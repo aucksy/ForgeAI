@@ -39,6 +39,15 @@ import { backupName, idOfBackupName, photoBudgetBytes, pickNewestThatFit, shrunk
 import { getProgressPhotos } from './progressPhotos';
 
 export const PHOTO_BACKUP_FOLDER = 'photo-backup/';
+/**
+ * R-917 (F325): the Profile photo's own backup copy (backup rules include `profile-backup/`). Always kept (not
+ * opt-in), one small JPEG, and taken off the progress photos' share so database + all photos stay under 22 MB.
+ */
+export const PROFILE_BACKUP_FOLDER = 'profile-backup/';
+export const PROFILE_BACKUP_NAME = 'profile.jpg';
+/** The copy is shrunk to this long side and dropped (not backed up) if it is still bigger than the cap. */
+export const PROFILE_BACKUP_LONG_SIDE = 512;
+export const PROFILE_BACKUP_MAX_BYTES = 200 * 1024;
 const PHOTOS_FOLDER = 'progress-photos/';
 const META_KEY = 'photo_backup_on';
 /** Per photo: the size of the last copy made, and how many shrinks failed. */
@@ -126,7 +135,13 @@ function release(x: Releasable | null | undefined): void {
  * can't see. (React Native's `Image.getSize` was not used to read the size first: on Android it
  * asks Fresco for the DECODED image, a second full decode; the photo rows store no size.)
  */
-export async function shrinkPhotoWith(from: string, to: string, d: ShrinkDeps): Promise<void> {
+export async function shrinkPhotoWith(
+  from: string,
+  to: string,
+  d: ShrinkDeps,
+  o: { longSide?: number; compress?: number } = {},
+): Promise<void> {
+  const longSide = o.longSide ?? BACKUP_LONG_SIDE;
   const held: Releasable[] = [];
   let saved: string | null = null;
   try {
@@ -135,14 +150,14 @@ export async function shrinkPhotoWith(from: string, to: string, d: ShrinkDeps): 
     let image = await ctx.renderAsync();
     held.push(image);
     const long = Math.max(image.width, image.height);
-    if (long > BACKUP_LONG_SIDE) {
+    if (long > longSide) {
       const small = d.manipulate(image);
       held.push(small);
-      small.resize(image.width >= image.height ? { width: BACKUP_LONG_SIDE } : { height: BACKUP_LONG_SIDE });
+      small.resize(image.width >= image.height ? { width: longSide } : { height: longSide });
       image = await small.renderAsync();
       held.push(image);
     }
-    saved = (await image.saveAsync({ format: JPEG, compress: 0.7 })).uri;
+    saved = (await image.saveAsync({ format: JPEG, compress: o.compress ?? 0.7 })).uri;
     await d.move(saved, to);
     saved = null;
   } finally {
@@ -151,12 +166,17 @@ export async function shrinkPhotoWith(from: string, to: string, d: ShrinkDeps): 
   }
 }
 
-export function shrinkPhoto(from: string, to: string): Promise<void> {
-  return shrinkPhotoWith(from, to, {
-    manipulate: (source) => ImageManipulator.manipulate(source as never) as unknown as ShrinkContext,
-    move: (a, b) => FileSystem.moveAsync({ from: a, to: b }),
-    remove: (uri) => FileSystem.deleteAsync(uri, { idempotent: true }),
-  });
+export function shrinkPhoto(from: string, to: string, o: { longSide?: number; compress?: number } = {}): Promise<void> {
+  return shrinkPhotoWith(
+    from,
+    to,
+    {
+      manipulate: (source) => ImageManipulator.manipulate(source as never) as unknown as ShrinkContext,
+      move: (a, b) => FileSystem.moveAsync({ from: a, to: b }),
+      remove: (uri) => FileSystem.deleteAsync(uri, { idempotent: true }),
+    },
+    o,
+  );
 }
 
 // ---------------------------------------------------------------- one run at a time
@@ -270,7 +290,9 @@ async function syncNow(fs: BackupFs, gen: number): Promise<PhotoBackupState> {
     const id = idOfBackupName(n);
     if (!copyOf.has(id) || n === shrunkBackupName(id)) copyOf.set(id, n);
   }
-  const budget = photoBudgetBytes(dbBytes);
+  // R-917 (F325): the Profile photo's backup copy shares the 22 MB with the database and these photos.
+  const profileBytes = (await fs.size(`${fs.docDir}${PROFILE_BACKUP_FOLDER}${PROFILE_BACKUP_NAME}`).catch(() => null)) ?? 0;
+  const budget = Math.max(0, photoBudgetBytes(dbBytes) - profileBytes);
 
   // Every photo that still has a picture (its own file, or a backup copy from before).
   const photos: { id: string; dateISO: string; createdAt: number; uri: string; hasFile: boolean }[] = [];
@@ -405,8 +427,18 @@ async function relinkNow(fs: BackupFs): Promise<number> {
 /**
  * At start-up: relink after a restore, then keep the folder current when the member chose it —
  * or, when the backup is off, delete any backup folder left behind.
+ *
+ * R-917 (F325): on the phone (no stand-in `fs`), the Profile photo comes back from its backup copy first, and
+ * a photo set before this build gets its copy made (`profilePhotoAtStart`, never throws).
  */
-export async function photoBackupAtStart(fs: BackupFs = deviceFs()): Promise<void> {
+export async function photoBackupAtStart(given?: BackupFs): Promise<void> {
+  const fs = given ?? deviceFs();
+  if (!given) {
+    // Loaded here, not imported at the top: profilePhoto.ts imports this file (shrinkPhoto).
+    await import('./profilePhoto')
+      .then((m) => m.profilePhotoAtStart())
+      .catch((e) => console.warn('[ForgeErr] profile photo: start check failed', e));
+  }
   await relinkPhotosFromBackup(fs).catch(() => 0);
   if (await isPhotoBackupOn()) {
     await syncPhotoBackup(fs).catch(() => undefined);

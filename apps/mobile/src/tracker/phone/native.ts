@@ -75,6 +75,11 @@ export interface ForgePhone {
   playUpdateCheck?(): Promise<PlayUpdateInfo | null>;
   /** R-782: Google Play's install referrer text ("gym=RAMS01"), or null. Absent on builds before it. */
   installReferrer?(): Promise<string | null>;
+  /**
+   * R-917 / R-912 (F324): the referrer text plus when Play began this install (epoch ms, null when Play does
+   * not say), or null when Play cannot answer. Absent on builds before it (then use installReferrer).
+   */
+  installReferrerDetails?(): Promise<{ referrer: string | null; installBeginMs: number | null } | null>;
   /** R-260: Google's update box; the download then runs while the app is used. */
   playUpdateStart?(): Promise<'accepted' | 'declined' | 'unavailable' | 'failed'>;
   /** R-260: install the downloaded update (the app restarts into it). */

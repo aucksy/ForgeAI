@@ -65,6 +65,22 @@ class ForgePhoneModule : Module() {
       }
     }
 
+    // R-917 / R-912 (F324): the referrer text plus when Play began this install (ms), or null. Answers within 3 s.
+    AsyncFunction("installReferrerDetails") { promise: Promise ->
+      val c = ctx
+      if (c == null) {
+        promise.resolve(null)
+      } else {
+        InstallReferrer.readDetails(c) { d ->
+          if (d == null) {
+            promise.resolve(null)
+          } else {
+            promise.resolve(mapOf("referrer" to d.referrer, "installBeginMs" to d.installBeginMs?.toDouble()))
+          }
+        }
+      }
+    }
+
     Function("playUpdateFinish") {
       val c = ctx ?: return@Function false
       PlayUpdate.finish(c)

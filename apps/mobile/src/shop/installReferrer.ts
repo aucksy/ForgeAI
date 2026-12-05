@@ -43,10 +43,21 @@ export function referrerMarkValid(markAt: number | null, installBeginAt: number 
   return markAt >= installBeginAt;
 }
 
+/** What Play says about this install: the referrer text and when Play began the install (epoch ms). */
+export interface ReferrerDetails {
+  referrer: string | null;
+  installBeginMs: number | null;
+}
+
 export interface ReferrerDeps {
   platform: string;
   /** The native read (null on iPhone, the web and builds before R-782). */
   read: (() => Promise<string | null>) | null;
+  /**
+   * R-917 / R-912: the native read that also says when Play began this install (null or absent on builds
+   * before it; then `read` is used and a saved mark always counts, the old behaviour).
+   */
+  readDetails?: (() => Promise<ReferrerDetails | null>) | null;
   getItem: (k: string) => Promise<string | null>;
   setItem: (k: string, v: string) => Promise<void>;
   /** A code already waiting (an invite link the member tapped) wins over the referrer. */
@@ -55,23 +66,45 @@ export interface ReferrerDeps {
   timeoutMs?: number;
 }
 
+/** The saved mark as a time (ms), or null. A mark from before R-917 that is not a number counts as "long ago". */
+function markTime(raw: string | null): number | null {
+  if (!raw) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : 0;
+}
+
 /**
  * R-782: on Android, once per install, reads Play's referrer and keeps its gym code like an invite link.
  * Returns the kept code, else null. Never throws; gives up after 3 s so the welcome never waits on Play.
+ *
+ * R-917 / R-912 (F324): safe to call at EVERY app start. A saved mark counts only when it was written after
+ * Play began this install (`referrerMarkValid`): a mark Android's backup restored from an older install is
+ * ignored and the new install's referrer is read. When Play cannot say when the install began (builds before
+ * R-917, a copy not from Play, a slow Play), a saved mark counts, as before. With no saved mark on a build
+ * before R-917 nothing native is asked twice; with one, the check costs one quick Play call in the background.
  */
 export async function keepGymCodeFromPlay(d: ReferrerDeps): Promise<string | null> {
-  if (d.platform !== 'android' || !d.read) return null;
+  if (d.platform !== 'android' || (!d.read && !d.readDetails)) return null;
   try {
-    if (await d.getItem(REFERRER_READ_KEY)) return null;
+    const mark = markTime(await d.getItem(REFERRER_READ_KEY));
+    // Old build (no install time from Play): a saved mark always counts, without asking Play.
+    if (mark != null && !d.readDetails) return null;
     const late = Symbol('late');
-    const text = await Promise.race([
-      d.read(),
+    const ask = async (): Promise<ReferrerDetails | null> => {
+      if (d.readDetails) return d.readDetails();
+      const text = d.read ? await d.read() : null;
+      return { referrer: text, installBeginMs: null };
+    };
+    const got = await Promise.race([
+      ask(),
       new Promise<typeof late>((r) => setTimeout(() => r(late), d.timeoutMs ?? 3000)),
     ]);
     // R-782 G5: a slow Play (cold phone) is not marked as read, so the next app start tries again.
-    if (text === late) return null;
+    if (got === late) return null;
+    // Read already on THIS install (or Play cannot say when it began): nothing to do.
+    if (mark != null && referrerMarkValid(mark, got?.installBeginMs ?? null)) return null;
     await d.setItem(REFERRER_READ_KEY, String(Date.now()));
-    const code = gymCodeFromReferrer(text);
+    const code = gymCodeFromReferrer(got?.referrer);
     if (!code || d.waiting()) return null;
     d.keep(code);
     return code;

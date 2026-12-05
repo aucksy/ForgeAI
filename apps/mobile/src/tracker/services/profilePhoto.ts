@@ -3,10 +3,13 @@
  * progress photos are (`progressPhotos.ts`): the picked picture is COPIED into the app's own
  * `profile-photo/` folder, so deleting it from the gallery later does not lose it. One photo:
  * a new one replaces the old file. It stays on this phone — the Drive backup keeps only its
- * path, and "Erase all data" deletes the folder (`photoEraseSteps`).
+ * path, and "Erase all data" deletes the folder (`PHOTO_FOLDERS` in onboarding/eraseList.ts).
  *
- * Not in the opt-in photo backup (`photoBackup.ts` copies progress photos only): after a fresh
- * install the Profile shows the first letter until a photo is picked again.
+ * R-917 (F325): `profile-photo/` is in no automatic backup, so after a reinstall the Profile showed the first
+ * letter. Now every photo set also leaves ONE shrunk copy (512 px JPEG, at most 200 KB) in `profile-backup/`,
+ * which Android's backup includes (inside the 22 MB budget). At start, a photo that is missing but has a copy
+ * comes back (`profilePhotoAtStart`, called by `photoBackupAtStart`). Removing the photo deletes the copy, and
+ * "Erase all data" deletes the folder (`PHOTO_FOLDERS`).
  */
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
@@ -16,6 +19,7 @@ import { launchFor, takePendingPick } from '@/lib/pendingPick';
 import { uuid } from '@/lib/uuid';
 
 import { getProfileExtras, setProfileExtras } from '../db/profileExtras';
+import { PROFILE_BACKUP_FOLDER, PROFILE_BACKUP_LONG_SIDE, PROFILE_BACKUP_MAX_BYTES, PROFILE_BACKUP_NAME, shrinkPhoto } from './photoBackup';
 import { photoExtension } from './progressPhotos';
 
 export const PROFILE_PHOTO_FOLDER = 'profile-photo/';
@@ -71,13 +75,138 @@ function deps(): ProfilePhotoDeps {
   };
 }
 
+/** What the Profile photo's backup copy touches — the phone's files, or a stand-in in tests. */
+export interface ProfileBackupFs {
+  /** The app's files folder, ending in "/" ('' when unknown: then nothing is touched). */
+  docDir: string;
+  /** Size in bytes, or null when there is no such file. */
+  size: (uri: string) => Promise<number | null>;
+  copy: (from: string, to: string) => Promise<void>;
+  /** Write a small JPEG of `from` at `to` (long side at most `longSide`). */
+  shrink: (from: string, to: string, longSide: number) => Promise<void>;
+  /** Delete a file or folder; no error when it is not there. */
+  remove: (uri: string) => Promise<void>;
+  mkdir: (dir: string) => Promise<void>;
+}
+
+export const profileBackupUri = (docDir: string): string => `${docDir}${PROFILE_BACKUP_FOLDER}${PROFILE_BACKUP_NAME}`;
+
+/**
+ * R-917 (F325): make the backup copy of `photo` (or delete the copy when `photo` is null). The old copy goes
+ * first, so a copy never shows an older photo; a copy over 200 KB is dropped. true when a copy is kept. Never throws.
+ */
+export async function backupProfilePhotoWith(photo: string | null, fs: ProfileBackupFs): Promise<boolean> {
+  if (!fs.docDir) return false;
+  const dir = `${fs.docDir}${PROFILE_BACKUP_FOLDER}`;
+  const target = profileBackupUri(fs.docDir);
+  try {
+    if (!photo) {
+      await fs.remove(dir);
+      return false;
+    }
+    await fs.remove(target);
+    await fs.mkdir(dir);
+    await fs.shrink(photo, target, PROFILE_BACKUP_LONG_SIDE);
+    const size = await fs.size(target);
+    if (size == null) return false;
+    if (size > PROFILE_BACKUP_MAX_BYTES) {
+      await fs.remove(target);
+      return false;
+    }
+    return true;
+  } catch (e) {
+    await fs.remove(target).catch(() => undefined);
+    console.warn('[ForgeErr] profile photo: backup copy failed', e);
+    return false;
+  }
+}
+
+/** What the start-up check needs besides files. */
+export interface ProfileStartDeps {
+  fs: ProfileBackupFs;
+  /** The saved photo path (throws when it cannot be read: then nothing is touched). */
+  current: () => Promise<string | null>;
+  save: (uri: string) => Promise<void>;
+  newId: () => string;
+}
+
+export type ProfileStartResult = 'none' | 'ok' | 'copied' | 'relinked' | 'missing';
+
+/**
+ * R-917 (F325), at every start: a saved photo whose file is missing (a reinstall) is brought back from the backup
+ * copy into `profile-photo/` and the path saved; a photo with no copy yet (set before this build) gets one; with
+ * no photo, a leftover copy is deleted. Never throws.
+ */
+export async function profilePhotoAtStartWith(d: ProfileStartDeps): Promise<ProfileStartResult> {
+  const { fs } = d;
+  if (!fs.docDir) return 'none';
+  try {
+    const photo = await d.current();
+    const copy = profileBackupUri(fs.docDir);
+    if (!photo) {
+      if ((await fs.size(copy)) != null) await fs.remove(`${fs.docDir}${PROFILE_BACKUP_FOLDER}`);
+      return 'none';
+    }
+    if ((await fs.size(photo)) != null) {
+      if ((await fs.size(copy)) != null) return 'ok';
+      return (await backupProfilePhotoWith(photo, fs)) ? 'copied' : 'ok';
+    }
+    if ((await fs.size(copy)) == null) return 'missing';
+    const dir = `${fs.docDir}${PROFILE_PHOTO_FOLDER}`;
+    const to = `${dir}${d.newId()}.jpg`;
+    await fs.mkdir(dir);
+    await fs.copy(copy, to);
+    try {
+      await d.save(to);
+    } catch (e) {
+      await fs.remove(to).catch(() => undefined);
+      throw e;
+    }
+    return 'relinked';
+  } catch (e) {
+    console.warn('[ForgeErr] profile photo: start check failed', e);
+    return 'none';
+  }
+}
+
+function backupFs(): ProfileBackupFs {
+  return {
+    docDir: FileSystem.documentDirectory ?? '',
+    size: async (uri) => {
+      const info = await FileSystem.getInfoAsync(uri).catch(() => null);
+      return info && info.exists && !info.isDirectory ? info.size ?? 0 : null;
+    },
+    copy: (from, to) => FileSystem.copyAsync({ from, to }),
+    shrink: (from, to, longSide) => shrinkPhoto(from, to, { longSide, compress: 0.7 }),
+    remove: (uri) => FileSystem.deleteAsync(uri, { idempotent: true }),
+    mkdir: (dir) => FileSystem.makeDirectoryAsync(dir, { intermediates: true }).catch(() => undefined),
+  };
+}
+
+/** The phone's start-up check (see `profilePhotoAtStartWith`). */
+export function profilePhotoAtStart(): Promise<ProfileStartResult> {
+  return profilePhotoAtStartWith({
+    fs: backupFs(),
+    current: async () => (await getProfileExtras()).photoUri,
+    save: (uri) => setProfileExtras({ photoUri: uri }),
+    newId: uuid,
+  });
+}
+
+/** Keep a picked photo, then its backup copy (a failed copy never fails the pick). */
+async function keepWithBackup(asset: { uri: string }): Promise<string> {
+  const dest = await keepProfilePhoto(asset, deps());
+  await backupProfilePhotoWith(dest, backupFs());
+  return dest;
+}
+
 /** Gallery pick (square crop). null when cancelled. */
 export async function pickProfilePhoto(): Promise<string | null> {
   const res = await launchFor('profile-photo', () =>
     ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85, allowsEditing: true, aspect: [1, 1] }),
   );
   if (res.canceled || res.assets.length === 0) return null;
-  return keepProfilePhoto(res.assets[0], deps());
+  return keepWithBackup(res.assets[0]);
 }
 
 /** Camera (square crop). null when cancelled; throws 'camera-denied' when refused. */
@@ -90,18 +219,19 @@ export async function takeProfilePhoto(): Promise<string | null> {
     ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85, allowsEditing: true, aspect: [1, 1] }),
   );
   if (res.canceled || res.assets.length === 0) return null;
-  return keepProfilePhoto(res.assets[0], deps());
+  return keepWithBackup(res.assets[0]);
 }
 
 /** The photo Android's restart left behind (it closed ForgeAI behind the camera), or null. */
 export async function keepPendingProfilePhoto(): Promise<string | null> {
   const asset = await takePendingPick('profile-photo');
-  return asset ? keepProfilePhoto(asset, deps()) : null;
+  return asset ? keepWithBackup(asset) : null;
 }
 
-/** Remove the photo: the path first, then the file. */
+/** Remove the photo: the path first, then the file and its backup copy (R-917). */
 export async function removeProfilePhoto(): Promise<void> {
   const before = (await getProfileExtras()).photoUri;
   await setProfileExtras({ photoUri: null });
   if (before && isOwnProfilePhoto(before)) await FileSystem.deleteAsync(before, { idempotent: true }).catch(() => undefined);
+  await backupProfilePhotoWith(null, backupFs());
 }

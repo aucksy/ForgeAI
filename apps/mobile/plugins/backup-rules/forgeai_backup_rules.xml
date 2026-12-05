@@ -16,13 +16,17 @@
                              empty unless Profile -> Backup -> "Include photos in my backup" is
                              on; then the newest photos that fit a budget (at most 15 MB, and
                              database + photos under 22 MB). Turning it off deletes the folder.
+  - file "profile-backup/"   R-917 (F325): ONE shrunk copy of the Profile photo (512 px JPEG, at most
+                             200 KB), so the photo comes back after a reinstall. Counted inside the
+                             22 MB budget (photoBackup.ts takes it off the photos' share). Removing the
+                             photo or "Erase all data" deletes it.
   Not included (so not backed up): the progress-photos/ folder itself, exercise photos/videos
   (files area, outside SQLite/), and every cache. (Android 12+ carries progress-photos/ in a
   phone-to-phone transfer only — see forgeai_data_extraction_rules.xml, device-transfer. These
   older-Android rules serve cloud backup too, so the folder can't be added here.)
 
   Size: Android's cloud backup holds at most 25 MB per app. Above that it backs up NOTHING for
-  the app, so never include pictures or videos here except the budgeted photo-backup/ folder.
+  the app, so never include pictures or videos here except the budgeted photo-backup/ and profile-backup/ folders.
   A 5-year history is roughly 9 MB.
 
   Source of truth: apps/mobile/plugins/backup-rules/ (copied here by the config plugin on a
@@ -33,6 +37,7 @@
   <exclude domain="sharedpref" path="SecureStore"/>
   <include domain="file" path="SQLite/"/>
   <include domain="file" path="photo-backup/"/>
+  <include domain="file" path="profile-backup/"/>
   <include domain="database" path="RKStorage"/>
   <include domain="database" path="RKStorage-journal"/>
   <include domain="database" path="RKStorage-wal"/>

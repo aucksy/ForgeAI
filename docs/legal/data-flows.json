@@ -210,6 +210,27 @@
       }
     },
     {
+      "id": "android-backup-profile-photo",
+      "what": "One small copy of the Profile photo (at most 200 KB) in the profile-backup folder",
+      "from": "member app (Android's own Auto Backup)",
+      "to": "Google: the member's own Google account backup",
+      "platform": "Android",
+      "who_sees": "the member's Google account; Google",
+      "why": "the Profile photo comes back after the app is installed again or on a new phone",
+      "keep_for": "unknown: set by Google, not by MettleUp; the copy is deleted when the member removes the photo or erases all data",
+      "how_deleted": "remove the Profile photo or use 'Erase all data' (the copy is deleted), then Android's next backup drops it; or delete the backup in Android settings",
+      "switch": "Android Settings, Google, Backup: the member's own switch; the app cannot read it",
+      "live_or_test": "live",
+      "under18": "keep",
+      "notice_section_en": "phone",
+      "notice_section_hi": "hi-phone",
+      "source_link": "https://support.google.com/android/answer/2819582",
+      "code": {
+        "backup": ["cloud-backup:include:file:profile-backup/", "full-backup:include:file:profile-backup/", "device-transfer:include:file:profile-backup/"],
+        "markers": [{ "file": "apps/mobile/src/tracker/services/photoBackup.ts", "has": "profile-backup/" }]
+      }
+    },
+    {
       "id": "android-device-transfer",
       "what": "The workout database, settings, app storage and every progress photo, full size",
       "from": "member app (Android's 'Copy apps and data' to a new phone)",

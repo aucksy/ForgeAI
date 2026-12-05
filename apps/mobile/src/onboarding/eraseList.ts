@@ -56,5 +56,8 @@ export const KEPT_FOLDERS: Readonly<Record<string, KeptPlace>> = {
   'exercise-clips/': { why: "the app's own library clips, the same for everyone", flow: 'none (app files)' },
 };
 
-/** The member's photo folders in the documents folder, deleted by the "progress-photos" step. */
-export const PHOTO_FOLDERS = ['progress-photos/', 'photo-backup/', 'profile-photo/'] as const;
+/**
+ * The member's photo folders in the documents folder, deleted by the "progress-photos" step.
+ * R-917 (F325): `profile-backup/` holds the Profile photo's small backup copy.
+ */
+export const PHOTO_FOLDERS = ['progress-photos/', 'photo-backup/', 'profile-photo/', 'profile-backup/'] as const;

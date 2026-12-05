@@ -228,6 +228,7 @@ describe('DS-13 / EX-04: erase clears what lives outside the database', () => {
       'file:///docs/progress-photos/',
       'file:///docs/photo-backup/',
       'file:///docs/profile-photo/',
+      'file:///docs/profile-backup/',
       'file:///docs/forgeai-workouts-2026-10-01.xlsx',
       'file:///cache/DocumentPicker',
       'file:///cache/forgeai-data-2026.db',
