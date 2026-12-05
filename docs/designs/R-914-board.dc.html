@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>R-914 Members: same person joined twice</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Sora:wght@600;700&family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+/* The admin panel's colour tokens (apps/dashboard/src/theme.ts). Light and dark differ ONLY here. */
+.light{--bg:#F3F4F7;--surface:#FFFFFF;--sunken:#ECEEF2;--ink:#14161C;--ink2:#464D5B;--muted:#5E6574;--faint:#B3B8C2;--accent:#D9571A;--accentBright:#A84200;--accentSoft:rgba(217,87,26,0.12);--border:rgba(20,22,28,0.20);--borderStrong:rgba(20,22,28,0.34);--warning:#8A5300;--critical:#C62828;--criticalText:#B42318;--goodText:#137333;--scrim:rgba(20,22,28,0.45)}
+.dark{--bg:#07080C;--surface:#10131C;--sunken:#0B0D14;--ink:#F4F5F7;--ink2:#A9AFBD;--muted:#868D9C;--faint:#3D4354;--accent:#FF7A3B;--accentBright:#FFA043;--accentSoft:rgba(255,122,59,0.14);--border:rgba(255,255,255,0.08);--borderStrong:rgba(255,255,255,0.14);--warning:#FAB219;--critical:#D03B3B;--criticalText:#F0716F;--goodText:#3DCB6C;--scrim:rgba(0,0,0,0.6)}
+.pill{display:inline-block;font-family:Manrope,system-ui,sans-serif;font-size:11px;font-weight:700;background:var(--sunken);border:1px solid var(--border);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.av{width:36px;height:36px;border-radius:999px;background:var(--accentSoft);border:1px solid var(--border);display:grid;place-items:center;font-weight:700;font-size:13px;color:var(--accentBright);flex-shrink:0}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:16px}
+.btn{min-height:44px;padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;cursor:pointer}
+.ghost{border:1px solid var(--borderStrong);background:transparent;color:var(--ink)}
+.danger{border:none;background:var(--critical);color:#FFF}
+.cell{padding:12px 16px;vertical-align:middle}
+</style>
+</helmet>
+<div class="{{themeClass}}">
+<div style="width:960px;min-height:760px;box-sizing:border-box;background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,sans-serif;padding:28px 32px;position:relative">
+
+<div style="display:flex;align-items:center;justify-content:space-between">
+<h1 style="margin:0;font-family:Sora,system-ui,sans-serif;font-size:26px;font-weight:700">Members</h1>
+<sc-if value="{{isList}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;gap:8px"><button class="btn" style="border:none;background:linear-gradient(135deg,#FF8B4A,#F0570F);color:#1F0D05">+ Add member</button><button class="btn ghost">Import from Excel</button></div>
+</sc-if>
+</div>
+
+<div style="margin:18px 0 16px;display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--sunken);border:1px solid var(--border)">
+<span style="{{tabAll}}">All members</span>
+<span style="{{tabApp}}">Joined in the app</span>
+</div>
+
+<!-- ============ "All members": the table, with the app-only rows on top ============ -->
+<sc-if value="{{isList}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="padding:0;overflow:hidden">
+<table style="width:100%;border-collapse:collapse;font-size:14px">
+<thead><tr style="text-align:left;color:var(--muted);font-size:12px;border-bottom:1px solid var(--border)">
+<th class="cell">Member</th><th class="cell">Status</th><th class="cell">Plan</th><th class="cell">Ends</th><th class="cell">Dues</th><th class="cell">App</th><th class="cell"></th></tr></thead>
+<tbody>
+<tr style="border-bottom:1px solid var(--border)">
+<td class="cell"><div style="display:flex;gap:12px;align-items:center"><div class="av">RK</div><div><div style="font-weight:600">Ravi Kumar</div><div style="font-size:12px;color:var(--muted);font-family:'Space Grotesk',monospace">Number not confirmed</div></div></div></td>
+<td class="cell"><span class="pill" style="color:var(--accentBright)">Only in the app</span></td>
+<td class="cell" colspan="3" style="font-size:13px;color:var(--ink2)">{{w.unchecked}}</td>
+<td class="cell" style="font-size:13px;color:var(--ink2)">Joined 1 day ago</td>
+<td class="cell" style="text-align:right;color:var(--faint)">—</td>
+</tr>
+<tr style="border-bottom:1px solid var(--border);background:var(--accentSoft)">
+<td class="cell"><div style="display:flex;gap:12px;align-items:center"><div class="av">RK</div><div><div style="font-weight:600">Ravi Kumar</div><div style="font-size:12px;color:var(--muted);font-family:'Space Grotesk',monospace">Number not confirmed</div></div></div></td>
+<td class="cell"><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start"><span class="pill" style="color:var(--accentBright)">Only in the app</span><span class="pill" style="color:var(--warning)">{{w.tag}}</span></div></td>
+<td class="cell" colspan="3" style="font-size:13px;color:var(--ink2);max-width:360px">{{w.rowHint}}</td>
+<td class="cell" style="font-size:13px;color:var(--ink2)">Joined 4 days ago</td>
+<td class="cell" style="text-align:right;color:var(--muted);font-size:20px">›</td>
+</tr>
+<tr style="border-bottom:1px solid var(--border)">
+<td class="cell"><div style="display:flex;gap:12px;align-items:center"><div class="av">AM</div><div><div style="font-weight:600">Anita Mehra</div><div style="font-size:12px;color:var(--muted);font-family:'Space Grotesk',monospace">+91 98XXX 21456</div></div></div></td>
+<td class="cell"><span class="pill" style="color:var(--goodText)">Active</span></td>
+<td class="cell">3 months</td><td class="cell">12 Feb</td><td class="cell">—</td>
+<td class="cell" style="font-size:13px;color:var(--ink2)">In the app · seen 2 hours ago</td>
+<td class="cell" style="text-align:right;color:var(--muted);font-size:20px">›</td>
+</tr>
+<tr>
+<td class="cell"><div style="display:flex;gap:12px;align-items:center"><div class="av">SV</div><div><div style="font-weight:600">Suresh Verma</div><div style="font-size:12px;color:var(--muted);font-family:'Space Grotesk',monospace">+91 97XXX 80312</div></div></div></td>
+<td class="cell"><span class="pill" style="color:var(--warning)">Ends soon</span></td>
+<td class="cell">1 month</td><td class="cell">9 Dec</td><td class="cell">₹1,500</td>
+<td class="cell" style="font-size:13px;color:var(--ink2)">Not in the app</td>
+<td class="cell" style="text-align:right;color:var(--muted);font-size:20px">›</td>
+</tr>
+</tbody></table>
+</div>
+<p style="margin:12px 0 0;font-size:12px;color:var(--muted)">Board note: the highlighted row is the older "Ravi Kumar". A tap opens "Joined in the app" at that card, where the two buttons are.</p>
+</sc-if>
+
+<!-- ============ "Joined in the app": cards ============ -->
+<sc-if value="{{isCards}}" hint-placeholder-val="{{ false }}">
+<p style="margin:0 0 16px;font-size:14px;color:var(--ink2)">Members who joined your gym in the MettleUp app with gym code <strong style="font-family:'Space Grotesk',monospace;color:var(--accentBright);letter-spacing:2px">139990</strong>.</p>
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+<div style="margin:0 0 12px;padding:12px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--borderStrong);font-size:14px">{{toast}}</div>
+</sc-if>
+<div style="display:grid;gap:8px;max-width:640px">
+
+<div class="card"><div style="display:flex;gap:12px;align-items:center">
+<div class="av">RK</div>
+<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600">Ravi Kumar</div><div style="font-size:12px;color:var(--muted);margin-top:2px">{{newerSeen}}</div></div>
+<div style="text-align:right"><div style="font-size:15px;font-weight:600">{{newerOrders}}</div><div style="font-size:12px;color:var(--muted);margin-top:2px">{{newerPaid}}</div></div>
+<span style="font-size:20px;color:var(--muted)">›</span>
+</div>
+<div style="font-size:12px;color:var(--muted);margin-top:8px">{{w.unchecked}}</div>
+</div>
+
+<sc-if value="{{showOlder}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="{{olderStyle}}"><div style="display:flex;gap:12px;align-items:center">
+<div class="av">RK</div>
+<div style="flex:1;min-width:0"><div style="display:flex;gap:8px;align-items:center"><span style="font-size:15px;font-weight:600">Ravi Kumar</span><sc-if value="{{showTag}}" hint-placeholder-val="{{ true }}"><span class="pill" style="color:var(--warning)">{{w.tag}}</span></sc-if></div><div style="font-size:12px;color:var(--muted);margin-top:2px">Joined 4 days ago · last seen 4 days ago</div></div>
+<div style="text-align:right"><div style="font-size:15px;font-weight:600">1 order</div><div style="font-size:12px;color:var(--muted);margin-top:2px">₹450 paid for shop orders</div></div>
+<span style="font-size:20px;color:var(--muted)">›</span>
+</div>
+<sc-if value="{{showTag}}" hint-placeholder-val="{{ true }}">
+<p style="margin:12px 0 0;font-size:13px;line-height:19px;color:var(--ink2)">{{w.cardLine}}</p>
+<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+<button class="btn ghost" style="color:var(--criticalText)" onClick="{{openConfirm}}">{{w.remove}}</button>
+<button class="btn ghost" onClick="{{keepBoth}}">{{w.keep}}</button>
+</div>
+</sc-if>
+<sc-if value="{{showUnchecked}}" hint-placeholder-val="{{ false }}">
+<div style="font-size:12px;color:var(--muted);margin-top:8px">{{w.unchecked}}</div>
+</sc-if>
+</div>
+</sc-if>
+
+<div class="card"><div style="display:flex;gap:12px;align-items:center">
+<div class="av">AM</div>
+<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600">Anita Mehra</div><div style="font-size:12px;color:var(--muted);margin-top:2px">Joined 3 weeks ago · last seen 2 hours ago</div></div>
+<div style="text-align:right"><div style="font-size:15px;font-weight:600">2 orders</div><div style="font-size:12px;color:var(--muted);margin-top:2px">₹900 paid for shop orders</div></div>
+<span style="font-size:20px;color:var(--muted)">›</span>
+</div></div>
+</div>
+</sc-if>
+
+<!-- ============ The remove pop-up (the panel's Sheet: raised surface, 520 wide, Cancel + danger button) ============ -->
+<sc-if value="{{isSheet}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;background:var(--scrim);display:grid;place-items:center">
+<div role="dialog" aria-label="{{w.title}}" style="width:520px;background:var(--surface);border:1px solid var(--border);border-radius:20px;overflow:hidden">
+<div style="padding:20px 20px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+<h2 style="margin:0;font-family:Sora,system-ui,sans-serif;font-size:20px;font-weight:700">{{w.title}}</h2>
+<button onClick="{{closeSheet}}" aria-label="Close" style="all:unset;cursor:pointer;font-size:22px;color:var(--muted);line-height:1">×</button>
+</div>
+<div style="padding:16px 20px">
+<sc-if value="{{isRefused}}" hint-placeholder-val="{{ false }}">
+<div style="margin:0 0 12px;padding:12px 14px;border-radius:14px;border:1px solid var(--criticalText);color:var(--criticalText);font-size:14px;line-height:20px">{{w.refused}}</div>
+</sc-if>
+<p style="margin:0;font-size:14px;line-height:21px;color:var(--ink2)">{{w.body1}}</p>
+<p style="margin:12px 0 0;font-size:14px;line-height:21px;color:var(--ink2)">{{w.body2}}</p>
+</div>
+<div style="padding:12px 20px 20px;display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--border)">
+<button class="btn ghost" onClick="{{closeSheet}}">{{w.cancel}}</button>
+<button class="btn danger" onClick="{{doRemove}}" style="{{removeBtnStyle}}">{{w.remove}}</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["list","card","confirm","removed","refused","kept"],"default":"card"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":960,"height":760}}'>
+// R-914. Made-up names and dates only (today = 5 Dec; the older Ravi Kumar joined 1 Dec, the newer one 4 Dec).
+// Every line passed member-words step 0 and a Gemini style pass; facts checked against docs/designs/R-914.md.
+const W = {
+  tag: 'Possible duplicate',
+  cardLine: 'Ravi Kumar joined again on 4 Dec, maybe after getting the app again. This older one has not opened the app since 1 Dec. If they are the same person, you can remove this older one.',
+  remove: 'Remove older one',
+  keep: 'Keep both',
+  title: 'Remove the older Ravi Kumar?',
+  body1: 'This removes the Ravi Kumar who joined on 1 Dec and has not opened the app since then. The newer one from 4 Dec stays on the list and keeps the 1 Dec join date, plus the shop orders and leaderboard days of both.',
+  body2: 'Only remove it if both are the same person. They lose nothing in the app. You cannot undo this. If you remove someone by mistake, they can join again with your gym code.',
+  cancel: 'Cancel',
+  removed: 'We removed the older one. Ravi Kumar now shows once, with the 1 Dec join date.',
+  refused: 'We could not remove this older Ravi Kumar, because they opened the app in the last 3 days. If they are two different people with the same name, tap "Keep both".',
+  kept: 'We kept both, and we will not ask you about these two again.',
+  rowHint: 'Ravi Kumar joined again on 4 Dec, and this older one has not opened the app since 1 Dec. Tap to remove the older one or keep both.',
+  unchecked: 'Their mobile number is not confirmed yet, so it is not linked to a member on your list. It links when they confirm their number in the MettleUp app.',
+};
+const TAB_ON = 'padding:8px 16px;border-radius:999px;font-size:14px;font-weight:700;background:var(--surface);color:var(--ink);border:1px solid var(--borderStrong)';
+const TAB_OFF = 'padding:8px 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--ink2);border:1px solid transparent';
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { st: (p && p.state) || 'card' }; }
+  renderVals() {
+    const st = this.state.st;
+    const isList = st === 'list';
+    const removed = st === 'removed', kept = st === 'kept';
+    const sheet = st === 'confirm' || st === 'refused';
+    return {
+      w: W,
+      themeClass: this.props.theme === 'dark' ? 'dark' : 'light',
+      isList, isCards: !isList, isSheet: sheet, isRefused: st === 'refused',
+      tabAll: isList ? TAB_ON : TAB_OFF, tabApp: isList ? TAB_OFF : TAB_ON,
+      showOlder: !removed, showTag: !kept, showUnchecked: kept,
+      olderStyle: kept ? '' : 'border-color:var(--borderStrong)',
+      newerSeen: removed ? 'Joined 4 days ago · last seen today' : 'Joined 1 day ago · last seen today',
+      newerOrders: removed ? '1 order' : 'No orders yet',
+      newerPaid: removed ? '₹450 paid for shop orders' : 'No shop orders paid yet',
+      toast: removed ? W.removed : kept ? W.kept : '',
+      removeBtnStyle: st === 'refused' ? 'opacity:0.45;cursor:not-allowed' : '',
+      openConfirm: () => this.setState({ st: 'confirm' }),
+      closeSheet: () => this.setState({ st: 'card' }),
+      doRemove: () => { if (st === 'confirm') this.setState({ st: 'removed' }); },
+      keepBoth: () => this.setState({ st: 'kept' }),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+{
+  "id": "R-914",
+  "framework": 3,
+  "title": "Reinstalling the member app no longer makes a second member in the admin panel: the same person joins up by themselves, and an unproven same-name pair gets a 'Possible duplicate' tag with a remove button",
+  "lane": "full",
+  "family": "One app install = one gym_members row: member_join (0020) inserts a new row for every join and reuses a row only for the same p_join_id within 1 day, so a reinstall, a new phone or 'Clear data' makes a second live row for the same person; every list or count that reads gym_members with left_at null then shows or counts that person twice.",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "No phone-app file changes: the merge runs on the server (a new migration redefines member_join, member_claim_phone, phone_account_claim, owner_app_members and adds owner_app_member_twin), and the tag, buttons and pop-up are in the admin panel (apps/dashboard). iPhone and Android members call the same server functions with the same arguments, so both get the merge the same day the migration goes live, with no app release.",
+    "parity": "",
+    "real_iphone": [
+      "none: no phone-app code changes; both phones call the same server functions."
+    ]
+  },
+  "findings": [
+    "Owner, 5 Dec 2026: reinstalling the member app makes a second member in the admin panel's Members list and its 'Joined in the app' tab.",
+    "Live (read by the main chat in Supabase, 5 Dec 2026): gym Crispy Curves has 2 live gym_members rows with one name, joined 1 Dec 04:07 UTC (last_seen 04:33) and 1 Dec 04:36 UTC (last_seen 5 Dec); both left_at null; neither has phone or checkin_phone. The old install went quiet 3 minutes before the new one joined.",
+    "Cause: supabase/migrations/0020_gym_side_retries.sql member_join (still the latest definition) reuses a row only for the same p_join_id within 1 day, else inserts; owner_app_members (0121) lists every row with left_at null."
+  ],
+  "approved_by": "Owner, main chat, 5 Dec 2026 ~15:50 IST: \"Yes, both\" (1: automatic merge when proven the same person, keeping the first join date; 2: a desk flag when there is no proof, with a way to remove the old row).",
+  "status": "waiting",
+  "waiting_reason": "Opened 5 Dec 2026 while 15 cards were active (owner cap). Plan, design note and board are written; G2 and the build start when a slot frees and the owner approves the board (Claude Design rule) and answers the questions in docs/designs/R-914.md section 6 (HIM).",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "supabase/migrations/0131_one_member_per_person.sql",
+    "supabase/tests/0131_one_member_per_person.sql",
+    "apps/dashboard/src/crm/shop/AppMembers.tsx",
+    "apps/dashboard/src/crm/shop/logic.ts",
+    "apps/dashboard/src/crm/shop/api.ts",
+    "apps/dashboard/src/crm/ui/screens/Members.tsx",
+    "apps/dashboard/src/crm/logic/audience.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/demo/demoServer.ts",
+    "apps/dashboard/test/crm/sameNameTwice.test.ts",
+    "apps/dashboard/test/crm/appMembersTwin.test.tsx",
+    "apps/hq/public/logic.js",
+    "docs/legal/privacy.body.html",
+    "docs/legal/privacy-hi.body.html",
+    "docs/legal/data-flows.json",
+    "docs/changes/R-914.json",
+    "docs/designs/R-914.md",
+    "docs/designs/R-914-board.dc.html"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-914.md section 2. Searched: every create function in supabase/migrations whose body reads gym_members, gym_member_board or gym_member_days (awk over all *.sql, latest definition per name: 140 functions), every 'count(' and 'left_at is null' on those tables, every table with a foreign key to gym_members (20 tables, 17 files) or a member_id without one (gym_challenge_hits), every trigger on gym_members (6 left_at clean-ups), and in apps/dashboard/src every use of listAppMembers / owner_app_members (12 files) plus apps/hq membersApp. Siblings that show or count one person twice: (1) Members 'Joined in the app' tab, (2) All members 'Only in the app' rows (splitAppMembers already collapses rows linked to one list person, not unlinked ones), (3) 'X joined in the app' bell alert (0075 trigger on insert), (4) gym messages 'Everyone N' count (audience.everyoneCount) and owner_send_message recipients (0042), (5) HQ app-member counts (0026 _hq_gym_counts / hq_system), (6) leaderboard rows and challenge entrants (0037 / 0091) when the old install has days this week, (7) trainer member list (0050) and gym mates board (0040) when the old install shared, (8) messages-with-the-desk threads split over two rows (0069 / 0087). Not siblings (count activity, not rows): AI answers (0083), gym busy (0039 / 0049), shop orders. Billing: no price counts app members (HQ counts are display only). The fix removes the cause for proven pairs (no second live row), so every sibling is fixed at once; the flag covers the unproven rest. Family guard: one SQL test that joins twice with the same proof and asserts one live row in every sibling read."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-914.md (full note) and the Claude Design board docs/designs/R-914-board.dc.html (Members row with the tag, 'Joined in the app' card, remove pop-up, after-remove and refused states, light and dark). Waits for the owner's yes on the board before the build.",
+      "checks": {
+        "moment": "Gym owner or front desk at the desk computer or on a phone, between customers, glancing at the member list for 5-10 seconds; knows members by name, not how the app works inside.",
+        "picture": "docs/designs/R-914-board.dc.html (states: list, card, confirm, removed, refused; theme light or dark).",
+        "leader": "n/a: touches has no workout_flow. Duplicate handling compared with gym software and CRMs in the note (section 5): a 'Possible duplicate' tag and a merge or keep-both choice."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": "n/a: iPhone tag none (no phone-app files)."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none."
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "n/a: iPhone tag none (admin panel only).",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "n/a: no watch.",
+        "iphone_flows": "n/a: iPhone tag none.",
+        "iphone_life_events": "n/a: iPhone tag none."
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {"at": "2026-12-05", "gate": "G0", "A": 0, "B": 0, "C": 0, "note": "family searched; 8 siblings"},
+    {"at": "2026-12-05", "gate": "G1", "A": 0, "B": 0, "C": 0, "note": "note + board written; owner questions in section 6"}
+  ],
+  "escapes": [],
+  "notes_later": []
+}
