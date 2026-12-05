@@ -1,0 +1,76 @@
+{
+  "id": "R-908",
+  "framework": 3,
+  "title": "Terms changed sheet: one title, two boxes with Learn more (owner's minimal board), and Agree closes it for good (it came back once on his phone)",
+  "lane": "full",
+  "family": "Start-up sheets can open twice and close one copy at a time; consent sheets carry paragraphs instead of the industry-standard minimum",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "shared",
+    "why": "app/terms-changed.tsx and shop/termsTickRun.ts are shared code; the iPhone gets the same sheet.",
+    "real_iphone": [
+      "none: shared screen, proven on the iPhone simulator"
+    ]
+  },
+  "findings": [
+    "Owner, 5 Dec 2026, Android 0.81.0: after ticking and 'Agree and continue' the same terms sheet showed again."
+  ],
+  "approved_by": "Owner, 5 Dec 2026 ~09:15 IST: \"Prepare this for next release\" right after the minimal board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx (his ask ~09:00: \"Show me the most minimalistic version of this ... One title ... 2 simple checkboxes with minimal sentences, and then they can expand to learn a bit more\").",
+  "design_board": "https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/app/terms-changed.tsx",
+    "apps/mobile/src/shop/termsTickRun.ts",
+    "apps/mobile/src/shop/termsReask.ts",
+    "apps/mobile/src/shop/joinSharing.ts",
+    "apps/mobile/src/shop/",
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/test/",
+    "apps/mobile/qa/",
+    "docs/designs/R-908.md",
+    "docs/changes/R-908.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [],
+  "escapes": []
+}
