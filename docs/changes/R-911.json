@@ -52,7 +52,9 @@
     "docs/legal/privacy-hi.body.html",
     "apps/dashboard/public/privacy.html",
     "apps/dashboard/public/privacy-hi.html",
-    "docs/legal/data-flows.json"
+    "docs/legal/data-flows.json",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/mobile/test/shop/r782InstallReferrer.test.ts"
   ],
   "gates": {
     "G0_family": {
@@ -163,6 +165,11 @@
       "time": "2026-12-05 ~13:50 IST",
       "gate": "G3",
       "note": "tests first pushed (9 node expected-to-fail + 3 Playwright test.fail); owner \"Yes, both\" recorded"
+    },
+    {
+      "time": "2026-12-05 ~11:05 IST",
+      "gate": "G4",
+      "note": "build commit 5896a10df; CI 47483176676 red at Unit tests (mobile): 1 mine (r782InstallReferrer reads the old join.html, fixed and added to the boundary) + 3 already red on main from other cards (caughtGuard app/import, r782ConnectGym words, boardWords long line; same 3 on 911f7ebbb run 47482257914)"
     }
   ],
   "escapes": []
