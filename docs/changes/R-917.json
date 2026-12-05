@@ -1,0 +1,220 @@
+{
+  "id": "R-917",
+  "framework": 3,
+  "title": "A new member who scans the gym's QR joins that gym first, verifies once with WhatsApp after joining, and is never told 'not found' when the gym is known",
+  "lane": "full",
+  "family": "The app asks who the person is (phone search across every gym, plan-today rule) before it uses what it already knows (the gym from the QR / Play referrer); siblings: referrer read only on the welcome and its mark restored by backup, double verify, desk invite without the gym link, switch with no choice after a restore, profile photo outside every backup",
+  "touches": [
+    "screen",
+    "words",
+    "links",
+    "numbers"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "check",
+    "why": "Shared code touching links (gym code, /j/ link), sign-in style WhatsApp proof hand-off, the keyboard on the number box, back on new views.",
+    "parity": "Play install referrer is Android-only (Apple has none); the iPhone app gets the gym from the /j/ universal link once it ships. Join and verify views are shared.",
+    "real_iphone": [
+      "none: no iPhone-only behaviour; the WhatsApp hand-off is already covered by R-866's check"
+    ]
+  },
+  "findings": [
+    "Owner report (prototype session, 5 Dec 2026): QR member sees phone sign-in first and 'We did not find your number at a gym on MettleUp'.",
+    "F324 (owner 5 Dec): reinstall + another gym's QR put him back in Ram Fitness Club with no choice. Cause (helper sweep 5 Dec): Android Auto Backup restores the gym link and the profile, the welcome is skipped, and the referrer is read only on the welcome (_layout.tsx:265,283; gymStore.ts:19,93; onboardingStore.ts:265); the 'read' mark is in the restored AsyncStorage (installReferrer.ts:34,55).",
+    "F325 (owner 5 Dec): profile photo not back after reinstall. Cause: profile-photo/ is in no automatic backup (profilePhoto.ts:1-22, backup rules, cloud/snapshot.ts:47-51 keeps only the path, photoBackup.ts progress photos only).",
+    "R-912 (folded in): referrer read once in a 3 s window; mark copied by Android backup.",
+    "NEW ISSUE (not fixed here, kind: data loss, my priority: high, SERIOUS): workout photos (workout-photos/), members' own exercise photos/videos (exercise-media/) and food-log photos are lost on a reinstall the same way; members are not told.",
+    "NEW ISSUE (not fixed here, kind: privacy promise, my priority: high): the phone sign-in straight-in join (WelcomePhone.tsx:282-290) joins with no sharing choice shown; phonePrefs defaults (messages ON, machines ON) apply silently.",
+    "NEW ISSUE (not fixed here, kind: dead end, my priority: medium): the gym's join-online page refuses a number already on the gym's list (0077 MEMBER), so 'Become a member' cannot serve a list member with no plan.",
+    "Owner, Sat 5 Dec 2026 ~18:50 IST, 'Fix now': the gym WhatsApp check also signs the member in (backup); and the Skip backup? sheet + Profile 'Back up your workouts' card ship on the gym paths Verify later / Continue to the app. Design note section 14."
+  ],
+  "approved_by": "Owner, Sat 5 Dec 2026 ~18:15 IST: \"I am good with the prototype. I have given you my suggestions here. Let's carefully ensure that we achieve these scenarios, like whatever changes are needed, let's do that, and release the Android app as soon as possible with all of this.\" The design = the prototype as updated with his 4 changes (Hinglish link page; R-908 terms design on the join screen; remove both intro slides; scenario G plan only). Owner, Sat 5 Dec 2026 ~18:35 IST, optional switches: \"On by default\".",
+  "owner_decisions": [
+    {
+      "when": "2026-12-05 ~18:35 IST",
+      "what": "Optional feature switches on the join screen start ON",
+      "his_words": "On by default",
+      "accepted_risk": "He was told first that India's DPDP Act and Google Play's data policy expect a clear opt-in action and that pre-switched toggles may not count as consent; he chose ON. Built as one constant (JOIN_FEATURES_START_ON); each switch stays visible with Learn more before Join; changeable later in Settings -> Your gym -> What my gym can see, and Settings -> Notifications -> Messages from my gym."
+    },
+    {
+      "when": "2026-12-05 ~18:15 IST (prototype)",
+      "what": "Remove both intro slides (Beat your last workout; Your gym, in your pocket)",
+      "his_words": "remove both the welcome screens",
+      "accepted_risk": "Removal named by him. The conditional third screen (We found your watch) is NOT covered: kept, see design note Q5."
+    }
+  ],
+  "design_board": "Prototype (owner-approved): C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/418136756159/scratchpad/onboard-proto/index.html (version of 5 Dec 18:27 IST)",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": true,
+  "slices": {
+    "1": "mobile gym-first join + verify + intro removal + referrer (R-912) + switch choice (F324) + Gym tab verify card",
+    "2": "membership 'No plan yet' next step + CI SQL proof that member_claim_phone links any plan",
+    "3": "no-QR welcome order + Welcome back + profile photo backup (F325)",
+    "4": "desk invite message (panel) + Hinglish link pages (R-911 files), no deploy"
+  },
+  "file_boundary": [
+    "docs/changes/R-917.json",
+    "docs/designs/R-917.md",
+    "docs/changes/R-912.json",
+    "docs/CLAUDE-NOTES.md",
+    "docs/OWNER-INBOX.md",
+    "apps/mobile/src/shop/installReferrer.ts",
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/android/app/src/main/res/xml/forgeai_backup_rules.xml",
+    "apps/mobile/android/app/src/main/res/xml/forgeai_data_extraction_rules.xml",
+    "apps/mobile/plugins/backup-rules/",
+    "apps/mobile/src/onboarding/gymFirst.ts",
+    "apps/mobile/src/onboarding/gymFirstApi.ts",
+    "apps/mobile/src/onboarding/components/GymFirstJoin.tsx",
+    "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
+    "apps/mobile/src/onboarding/components/IntroSlides.tsx",
+    "apps/mobile/src/onboarding/introSlides.ts",
+    "apps/mobile/src/onboarding/welcomeStart.ts",
+    "apps/mobile/src/onboarding/connectGym.ts",
+    "apps/mobile/src/onboarding/phoneSignInApi.ts",
+    "apps/mobile/src/onboarding/components/WelcomePhone.tsx",
+    "apps/mobile/src/shop/VerifyMembership.tsx",
+    "apps/mobile/src/shop/verifyMembership.ts",
+    "apps/mobile/src/app/verify-gym.tsx",
+    "apps/mobile/src/shop/InviteScreen.tsx",
+    "apps/mobile/src/shop/joinSharing.ts",
+    "apps/mobile/src/shop/JoinFeatures.tsx",
+    "apps/mobile/src/shop/VerifyPromptHost.tsx",
+    "apps/mobile/src/shop/verifyPrompt.ts",
+    "apps/mobile/src/shop/membership.ts",
+    "apps/mobile/src/shop/MembershipCard.tsx",
+    "apps/mobile/src/shop/PlanRequestPanel.tsx",
+    "apps/mobile/src/shop/planRequest.ts",
+    "apps/mobile/src/shop/findGymApi.ts",
+    "apps/mobile/src/cloud/restoreAsk.ts",
+    "apps/mobile/src/components/RestoreChoiceHost.tsx",
+    "apps/mobile/src/tracker/services/profilePhoto.ts",
+    "apps/mobile/src/tracker/services/photoBackup.ts",
+    "apps/mobile/src/onboarding/eraseList.ts",
+    "apps/mobile/src/lib/whatsNew.ts",
+    "apps/mobile/test/",
+    "apps/mobile/qa/",
+    ".github/workflows/qa-device.yml",
+    "scripts/ci/test-name-exempt.txt",
+    "supabase/tests/0917_claim_any_plan.sql",
+    "apps/dashboard/src/crm/shop/invite.ts",
+    "apps/dashboard/test/crm/invite.test.ts",
+    "apps/dashboard/e2e/r579-uat.spec.mjs",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/dashboard/public/join.html",
+    "apps/dashboard/public/checkin.html",
+    "apps/dashboard/public/get-app.html",
+    "deploy/panel/linkPages.test.mjs",
+    "apps/dashboard/e2e/r911-uat.spec.mjs",
+    "docs/legal/privacy.body.html",
+    "docs/legal/privacy-hi.body.html",
+    "apps/dashboard/public/privacy.html",
+    "apps/dashboard/public/privacy-hi.html",
+    "apps/mobile/src/shop/gymActions.ts",
+    "apps/mobile/src/plan/planSync.ts",
+    "apps/mobile/src/shop/findGym.ts",
+    "apps/mobile/src/shop/gymStore.ts",
+    "apps/mobile/src/onboarding/store/onboardingStore.ts",
+    "apps/mobile/src/shop/pendingInvite.ts",
+    "apps/mobile/src/store/accountStore.ts",
+    "apps/mobile/src/cloud/phoneAccount.ts",
+    "apps/mobile/src/onboarding/components/BackupAsk.tsx",
+    "apps/mobile/src/onboarding/backupAsk.ts",
+    "apps/mobile/src/components/settings/ProfileCard.tsx",
+    "apps/mobile/src/app/(tabs)/profile.tsx",
+    "apps/mobile/src/components/BackupReminderCard.tsx",
+    "apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/InstallReferrer.kt",
+    "apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/ForgePhoneModule.kt",
+    "apps/mobile/src/tracker/phone/native.ts",
+    "supabase/migrations/0133_claim_recent_member.sql",
+    "supabase/tests/0133_claim_recent_member.sql",
+    "docs/legal/data-flows.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-917.md section 2: causes A1-A5, B1-B2, C1-C2 with file:line; searched by grep over apps/mobile/src, supabase/migrations, apps/dashboard, backup rules; two read-only helper sweeps 5 Dec 2026 (F324/F325 causes; invite message, link page, sharing defaults). Guard: one pure gymFirst decision used by every entry point + a source test. iPhone twins: A1 welcome order: same shared screen on iPhone (no referrer there; a /j/ universal link will set the same waiting code once the iPhone app ships). A2 referrer: not on iPhone (Apple has no install referrer); iCloud backup restores AsyncStorage the same way, so the file mark also protects the iPhone link path. A3 double verify: VerifyPromptHost was Android-only; the new verify screen is shared, so the iPhone gains the single verify step. A4 desk invite: the /j/ page shows iPhone people 'iPhone app coming soon' (R-911). A5 phone sign-in straight-in: shared, same fix. B1/B2 server: same for both. C1 profile photo: iPhone keeps documentDirectory in iCloud backup by default (profile-photo/ is under it), so the iPhone twin of F325 is to be checked on the iPhone run, not assumed."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-917.md",
+      "checks": {
+        "moment": "A new member at the gym's front desk (or at home with the desk's WhatsApp message), low-cost Android, sometimes Hindi-first, desk person waiting; 1-3 minutes of patience, one obvious next tap per screen, reads 1-2 lines.",
+        "picture": "Owner-approved prototype onboard-proto/index.html (screens joinW, verify, notOnList, gym, joinSwitch, welcomeMain, accountFound; today = scenario Z); extracted words scratchpad proto_body.html.",
+        "leader": "n/a: touches has no workout_flow; deferred deep link via Play install referrer is the industry pattern (R-912)."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic (agent a7900df93242c2f8f): 8 A, 3 B, 2 C; goldfish-promises (agent a8fc2193b1a787c00): 4 A, 4 B, 2 C. Every A has a plan fix or an owner question in docs/designs/R-917.md section 15. Owner questions open: recycled number limit (0133), privacy notice lines (switches ON, gym check signs in, profile photo in backup), Choose a plan label, verify without name box, watch screen, panel deploy timing. Accepted risk with his words: switches ON (owner_decisions)."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/onboarding/r917GymFirst.test.ts: it.fails for every pure-code Sees / Must NOT see line of section 4 (start decision A/E/G, verify answer A-D incl. timeout -> check membership, sign-in-after-verify 18+/F290/no change to a signed-in account, prototype words incl. Skip backup sheet + Profile backup card, switches-ON constant + hidden switch saved off, NO_PHONE verify card, referrer mark vs install time, no intro slides, no verify pop-up after join, Stay at). SQL claim proof (supabase/tests/0917), panel invite and link-page tests are written with their slices 2 and 4 (CI-only). Not run locally (no node_modules in the worktree; laptop rule): proven in GitHub Actions.",
+      "checks": {
+        "examples": "n/a: numbers touched only as the existing membership formatter (dates); no computed suggestion",
+        "item_kinds": "n/a: touches has no watch",
+        "platform_sides": "shared screens: the same tests cover iPhone; referrer test is Android-only (Apple has none)."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "n/a: touches has no watch",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-05 ~19:00 IST",
+      "gate": "open + G0 + G1",
+      "note": "card opened, design note written; R-912 folded in"
+    },
+    {
+      "time": "2026-12-05 ~19:40 IST",
+      "gate": "G2",
+      "note": "critic A8 B3 C2; promises A4 B4 C2; plan fixed (section 15); scope added (section 14, owner 18:50)"
+    },
+    {
+      "time": "2026-12-05 ~20:00 IST",
+      "gate": "G3",
+      "note": "tests first pushed as it.fails (r917GymFirst.test.ts)"
+    }
+  ],
+  "escapes": []
+}

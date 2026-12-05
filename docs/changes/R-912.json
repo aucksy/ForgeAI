@@ -104,7 +104,13 @@
       "time": "2026-12-05 ~13:25 IST",
       "gate": "open",
       "note": "short backlog card from R-911 G2; waits for the main chat to pick it"
+    },
+    {
+      "time": "2026-12-05 ~19:00 IST",
+      "gate": "folded",
+      "note": "Folded into R-917 slice 1 (coordinator brief 5 Dec 2026): the referrer read and its backup-proof mark are built and proven there. This card stays waiting and closes with R-917."
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "folded_into": "R-917"
 }
