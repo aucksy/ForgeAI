@@ -113,12 +113,12 @@
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Part u673 on main e4d07409d (run 47559479209, owner profile) passed 7 of 7: the finish screen with R-792 in it, on an every-target-met day, turned sideways and back, Home and back, screen off 20 s and on: 'Every target met.' held in the same box in every tree (u673-life.txt PASS), then every control on the screen, a missed-target day, the history feed and an easy week. 2 pictures read: the met card now carries 'See each exercise' (the G5 review fix) and no reason line (slice 2).",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
+        "life_events": "u673 run 47559479209: turn, Home, screen off on the finish screen; line held at 0 px in 7 trees",
+        "regression_30d": "finish-screen parts re-run on the new code: u673 (R-673 met, missed, easy week, history) and u792; CI unit and real-database finish tests green in run 47557794532 (R-858, T76, R-726 weak-day, R-673 words)",
+        "untested_neighbours": "the share picture line (R-858) keys on tone 'up' only, unchanged; the weak-day card and sleep line key on tone 'down' with WEAK_DROP 0.1, so a dip under 5 % never reached them",
         "new_person": "n/a: no links",
         "paired": "n/a: not watch"
       }
