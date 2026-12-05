@@ -42,6 +42,46 @@
       "what": "Remove both intro slides (Beat your last workout; Your gym, in your pocket)",
       "his_words": "remove both the welcome screens",
       "accepted_risk": "Removal named by him. The conditional third screen (We found your watch) is NOT covered: kept, see design note Q5."
+    },
+    {
+      "when": "2026-12-05 ~19:10 IST",
+      "what": "Privacy words: section 14 drafts (app line under 'Verify with WhatsApp'; privacy notice EN + Hindi) plus notice lines for switches ON and profile photo in backup; ship exactly as drafted (Gemini-checked)",
+      "his_words": "Yes, your picks"
+    },
+    {
+      "when": "2026-12-05 ~19:10 IST",
+      "what": "Recycled numbers: LIMIT. An ended plan matches only if it ended within the last 12 months; older go through the desk. Migration 0133 + CI test; NOT applied live: he applies it in the browser when told it is ready",
+      "his_words": "Yes, your picks"
+    },
+    {
+      "when": "2026-12-05 ~19:10 IST",
+      "what": "'Choose a plan' label on 'No plan yet'",
+      "his_words": "Yes, your picks"
+    },
+    {
+      "when": "2026-12-05 ~19:10 IST",
+      "what": "Drop the second name box on the verify screen",
+      "his_words": "Yes, your picks"
+    },
+    {
+      "when": "2026-12-05 ~19:10 IST",
+      "what": "Keep the 'We found your watch' screen (only with a Wear OS watch)",
+      "his_words": "Yes, your picks"
+    },
+    {
+      "when": "2026-12-05 ~19:10 IST",
+      "what": "Panel invite message goes live together with the app release (built here; he does the deploy)",
+      "his_words": "Yes, your picks"
+    },
+    {
+      "when": "2026-12-05 ~19:10 IST",
+      "what": "New issue A (workout / own exercise / food photos lost on reinstall): BACKLOG, top priority next sprint",
+      "his_words": "Yes, your picks"
+    },
+    {
+      "when": "2026-12-05 ~19:10 IST",
+      "what": "New issue B (phone sign-in joins a gym without showing the sharing choices): FIX NOW inside R-917",
+      "his_words": "Yes, your picks"
     }
   ],
   "design_board": "Prototype (owner-approved): C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/418136756159/scratchpad/onboard-proto/index.html (version of 5 Dec 18:27 IST)",
@@ -214,6 +254,11 @@
       "time": "2026-12-05 ~20:00 IST",
       "gate": "G3",
       "note": "tests first pushed as it.fails (r917GymFirst.test.ts)"
+    },
+    {
+      "time": "2026-12-05 ~20:10 IST",
+      "gate": "owner",
+      "note": "owner answers to all 8 points: 'Yes, your picks' (19:10 IST); recorded in owner_decisions"
     }
   ],
   "escapes": []
