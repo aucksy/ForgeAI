@@ -1,0 +1,16 @@
+# Part u698 life events (R-698 G6, 6 Dec 2026), run by part_u698 after uat-rel-r698-repeats.yaml leaves the empty
+# workout open on the remembered Push-Up card. The shell turns the phone sideways and back, or sends the app Home and
+# brings it back; this flow then checks the new suggestion is still on the card, unchanged, and takes a picture.
+# SHOT = the picture's name.
+appId: com.mettleup.app
+---
+# in-view: the workout screen is already open on the Push-Up card; nothing scrolls between the event and this check
+- extendedWaitUntil:
+    visible: '.*aim for 26 · or try a harder version.*'
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*aim for 26 · or try a harder version.*'
+- assertNotVisible: '^Try a harder version$'
+- takeScreenshot: ${SHOT}

@@ -4857,6 +4857,21 @@ part_u792() {
 # the owner profile and with env font=2.0). Pictures rel-r698-*.png.
 part_u698() {
   uat_flow uatr698 uat-rel-r698-repeats.yaml || return 1
+  # G6 life events on the open workout with the new suggestion: turned sideways and back (auto-rotate off, the turn
+  # set by hand, as R-688 did), then Home for 10 s and back from the launcher. Each time the Push-Up card must still
+  # read "aim for 26 · or try a harder version" (uat-rel-r698-life.yaml). Pictures rel-r698-c..e.
+  local rot
+  mkdir -p "$OUT/feel"
+  rot=$(adb shell settings get system accelerometer_rotation | tr -d '\r')
+  adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+  adb shell settings put system user_rotation 1; sleep 5
+  feel_shot rel-r698-c-sideways
+  adb shell settings put system user_rotation 0; sleep 5
+  adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
+  uat_flow uatr698t uat-rel-r698-life.yaml -e SHOT=rel-r698-d-upright-again || return 1
+  adb shell input keyevent KEYCODE_HOME; sleep 10
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3
+  uat_flow uatr698h uat-rel-r698-life.yaml -e SHOT=rel-r698-e-back-from-home || return 1
 }
 # R-344: also runs alone with only=u344 (flow a starts from a fresh install with the demo, gate-demo.yaml).
 part_u344() {

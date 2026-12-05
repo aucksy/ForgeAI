@@ -116,4 +116,4 @@ appId: com.mettleup.app
       FIND: '.*aim for 26 · or try a harder version.*'
 - assertNotVisible: '^Try a harder version$'
 - takeScreenshot: rel-r698-b-pushup-at-the-top
-- runFlow: sub-workout-fresh.yaml
+# The workout stays open: part_u698 then turns the phone and sends the app Home (uat-rel-r698-life.yaml checks).
