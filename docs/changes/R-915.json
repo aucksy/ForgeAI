@@ -101,7 +101,7 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
+      "evidence": "LIVE UAT 5 Dec 2026 ~21:55 IST, owner's personal Chrome, Crispy Curves: added throwaway 'Test Remove' (9000000001) via Add member; member page shows 'Remove test member' + 'This button only shows on your test gym.' (C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/r915-uat/1-member-page-button-caption.jpg); pop-up words identical to the board (title, body1, body2a/b, Keep member, Remove member) (C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/r915-uat/2-popup-words.jpg); Keep member closed it, member still there; Remove member -> 'You removed Test Remove completely. They can now join again as a new member.', list back to 2 members (C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/r915-uat/3-removed-done-list.jpg); after reload: name and number gone from Members and Today (C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/r915-uat/4-today-after.jpg), old member link says 'Member not found'; 'Joined in the app' card shows the button (C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/r915-uat/5-joined-in-app-button.jpg); R-893 Sell membership opens with Discount (optional), reason and 'Pay the rest by' (C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/r915-uat/6-r893-sell-membership.jpg), cancelled unsaved.",
       "checks": {
         "life_events": "",
         "regression_30d": "",
@@ -113,8 +113,8 @@
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": "HELD 5 Dec 2026 ~21:00 IST, not deployed. Ready: 0132 live (line 2 updated), What's new 2026-12-05 (R-893, R-894) on main 8ce959457, J149 fix 09933086c. Hold reason: the deploy would also ship R-911's rebuilt gym link page (join/checkin/get-app + Worker), whose card G6 is not done, whose pre-deploy item (Android 0.81.0 at 100% production) is not met (public Play listing shows 0.80.0), and whose 8 admin journeys are red on main (R866-3, R911-1/2/3, R-513 x4). Main chat decides."
+      "done": true,
+      "evidence": "Deployed 5 Dec 2026 ~21:50 IST, Worker version 94fd54e8-dd58-48b4-9184-c8a7522ac875 (owner 'A', ~19:45 IST; main chat picked the smaller deploy). Panel = CI dashboard-dist of 09933086c (run 47508491741, artifact 15928680525) with join.html, checkin.html, get-app.html swapped back to the live 0435de800 copies; Worker = main with R-911's worker.js/appLink.js lines left out (local reverse patch of 5896a10df, not committed). After deploy: the 3 link pages byte-equal to before; index.html and privacy.html byte-equal to the new build. Ships R-915 (incl. pay.js -> removeTestMember.js), R-893, R-894, R-899 legal words, R-908 privacy wording, What's new 2026-12-05. PAY_LIVE off. 0132 live (19:50 IST). R-911 HELD."
     }
   },
   "gate_log": [

@@ -22,7 +22,8 @@
     "Owner, 5 Dec 2026: approved the minimal gym link page (board bottom row, version 1796445800-bffa) and asked for the gym code to be removed from this screen.",
     "Today join.html, checkin.html and get-app.html show English with Hinglish under every line.",
     "Today a person without the app taps Join, lands back on the page (?try=old, then ?noapp=1), and must follow 3 steps and come back; the gym is kept only if they come back and tap again.",
-    "Pre-deploy hard item (G2 A3): before the panel deploy, read Play Console (simpleapps108): MettleUp phone production 0.81.0 (81000) or later at 100 % rollout. CI cannot check this without the Play API."
+    "Pre-deploy hard item (G2 A3): before the panel deploy, read Play Console (simpleapps108): MettleUp phone production 0.81.0 (81000) or later at 100 % rollout. CI cannot check this without the Play API.",
+    "HELD 5 Dec 2026 ~21:50 IST: the 5 Dec panel deploy (Worker 94fd54e8, R-915/R-893/R-894) left R-911 out (old join/checkin/get-app pages and the pre-R-911 worker.js/appLink.js lines shipped). R-911 deploys only when Android 0.81.0 is at 100% on Play production (public listing showed 0.80.0 on 5 Dec) AND its admin journeys pass (red on main 5 Dec: R866-3, R911-1/2/3, R-513 selfjoin x4). Its What's new line stays in ADMIN_NEWS_PENDING."
   ],
   "approved_by": "Owner, main chat, 5 Dec 2026 ~11:55 IST: \"Yes, build it\" for board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx, bottom row, version 1796445800-bffa. Then ~12:00 IST, gym code removed: \"I still don't understand the purpose of the gym code. On this screen at least.\" Owner choices approved 5 Dec 2026 ~13:05 IST: \"Yes, all 3\" to (1) keep \"Become a member\" on iPhone and computer, (2) stop trying the old ForgeAI app (straight to Google Play), (3) take the gym code out of the WhatsApp link preview too (preview says \"Join <gym> on MettleUp\"). Owner, main chat, 5 Dec 2026 ~13:30 IST: \"Yes, both\" to (1) the tap-to-reveal backup line on the gym link page (\"Gym not showing in the app?\" shows the code and the board steps with Copy) and (2) the privacy notice line about Google Play getting the gym's code.",
   "design_board": "https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx",
@@ -144,7 +145,7 @@
     },
     "G7_delivered": {
       "done": false,
-      "evidence": ""
+      "evidence": "Not deployed: held 5 Dec 2026 (see findings); waits for 0.81.0 at 100% and green R-911 journeys."
     }
   },
   "gate_log": [
