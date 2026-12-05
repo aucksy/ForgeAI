@@ -21,8 +21,8 @@
     "Coordinator scope add, 6 Dec 2026: main stayed red 3 rounds because each failed step in the check job stopped the job: lint/card checks hid 7 unit-test failures, then one unit test hid 3 Panel Worker test failures; each fix looked green for its own step only."
   ],
   "approved_by": "Standard lane: coordinator brief for the owner, 6 Dec 2026 (owner rule 6 Dec ~00:10 IST: 'Take best decisions')",
-  "status": "waiting",
-  "waiting_reason": "G0-G6 done 6 Dec 2026 (CI 47568900240 green). Kept 'waiting' only because the 15-card in-progress cap was full when it opened; G7 (delivered) is for the coordinator to close.",
+  "status": "done",
+  "waiting_reason": "",
   "session_id": "",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -72,8 +72,8 @@
       "evidence": "CI run 47568900240 on a03219252 (the push's own run): conclusion success. database job: 'Start a local Supabase (applies every migration)' success (through scripts/ci/supabase_start_retry.sh), then plpgsql lint, Security check and feature tests, Backup restore drill all success. check job: every test/check step ran and passed - steps 3-19 (all lints, card check, script tests), 20-23 setup, 24 Promise ratchet, 26 Typecheck mobile, 27-29 Unit tests mobile (UTC, Kolkata, New York), 30-31 dashboard typecheck + unit tests, 32 Panel Worker tests, 33 HQ tests, 34 Build, 36 Panel crawl, 37 Admin journeys, 40 Live claims; 38 traces skipped (no failure). Failure branch: the G3 dry run (busy port twice -> start on try 3; busy every time -> exit 1 after 3 tries; migration error -> exit 1 at once, no retry). The 'later steps run after a failure' path is GitHub's documented !cancelled() behaviour; it shows on the next red main run."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI tooling: delivered when on main and running. On main since 19063233f / a03219252 (6 Dec 2026); push run 47568900240 green, every check step in the check job ran. No app release needed. Retry path not yet fired for real in CI (no busy port since); proven by the local fake-tool table on G6."
     }
   },
   "escapes": []
