@@ -125,7 +125,8 @@ for (const [size, scheme, lang] of [
     page.on('pageerror', (e) => errors.push(e.message));
     const { sent, started } = await servePage(page, GYM);
     await page.goto('https://app.mettleup.fit/m/QA0002');
-    await expect(page.locator('#title')).toHaveText('Join Shakti Gym on MettleUp');
+    // /m/ is the join form (join-online.html): its title is the gym's name. Only the /j/ gym link page says "Join <gym> on MettleUp".
+    await expect(page.locator('#title')).toHaveText('Shakti Gym');
     if (lang === 'hi') {
       await page.locator('#lang').click();
       await expect(page.locator('#lang')).toHaveText('English');

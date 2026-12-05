@@ -58,11 +58,13 @@ object InstallReferrer {
           val text = try {
             details.installReferrer
           } catch (e: Exception) {
+            android.util.Log.w("ForgeReferrer", "could not read the Play install link text", e)
             null
           }
           val beginSec = try {
             details.installBeginTimestampSeconds
           } catch (e: Exception) {
+            android.util.Log.w("ForgeReferrer", "could not read the Play install time", e)
             0L
           }
           finish(Details(text?.takeIf { it.isNotBlank() }, if (beginSec > 0L) beginSec * 1000L else null))

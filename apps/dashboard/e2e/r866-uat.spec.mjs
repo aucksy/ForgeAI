@@ -264,7 +264,10 @@ test('R866-3 a new person taps the invite link: Android without the app goes to 
   await expectFitsPhone(a, 'on the invite link page, Android');
   await a.waitForTimeout(300);
   await a.screenshot({ path: `${DIR}/r866-new-1-link-android.png`, fullPage: true });
-  // Still on the page 2 seconds later: the Google Play link shows, with the gym code in the install referrer.
+  // A Join tap that leaves the page in front (no app, a browser that ignores the app link): ~2 seconds later the
+  // Google Play link shows, with the gym code in the install referrer. Hidden before the tap.
+  await expect(a.locator('#play-late')).toBeHidden();
+  await open.tap({ noWaitAfter: true }).catch(() => undefined);
   await expect(a.locator('#play-late')).toBeVisible({ timeout: 5000 });
   await expect(a.locator('#play-late')).toHaveAttribute('href', PLAY_FOR_GYM);
   await a.waitForTimeout(300);
