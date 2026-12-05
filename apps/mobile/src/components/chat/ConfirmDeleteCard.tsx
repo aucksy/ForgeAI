@@ -132,6 +132,7 @@ export function ConfirmDeleteCard({ cardId, view }: { cardId: string; view: Conf
         <Pressable
           accessibilityRole="button"
           accessibilityHint={`Keeps "${view.name}". Nothing is deleted.`}
+          testID={`confirm-delete-${view.what}-keep`}
           disabled={busy}
           onPress={() => void answer('keep')}
           style={({ pressed }) => ({
@@ -151,6 +152,7 @@ export function ConfirmDeleteCard({ cardId, view }: { cardId: string; view: Conf
         <Pressable
           accessibilityRole="button"
           accessibilityHint={`${act}s "${view.name}". You can't undo this.`}
+          testID={`confirm-delete-${view.what}-action`}
           disabled={busy}
           onPress={() => void answer('delete')}
           style={({ pressed }) => ({

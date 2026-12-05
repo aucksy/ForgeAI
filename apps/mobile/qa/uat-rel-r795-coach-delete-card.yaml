@@ -27,7 +27,8 @@ appId: com.mettleup.app
 - assertNotVisible: '.*<untrusted.*'
 - takeScreenshot: rel-r795-a-ask
 # ---------------------------------------------------------------- Delete on the routine card
-- tapOn: "^Delete$"
+- tapOn:
+    id: "confirm-delete-routine-action"
 - extendedWaitUntil:
     visible: '^Routine ".+" deleted$'
     timeout: 15000
@@ -41,7 +42,8 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Remove$"
-- tapOn: "^Remove$"
+- tapOn:
+    id: "confirm-delete-routine_exercise-action"
 # in-view: the card just tapped turns into its result in place
 - extendedWaitUntil:
     visible: "^Already deleted$"
@@ -56,7 +58,8 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Keep$"
-- tapOn: "^Keep$"
+- tapOn:
+    id: "confirm-delete-workout-keep"
 # in-view: the card just tapped turns into its result in place
 - extendedWaitUntil:
     visible: "^Kept your workout$"
