@@ -55,7 +55,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Test plan \(stand-in\)$"
+      FIND: '^Test plan \(stand-in\)$'
 - runFlow:
     file: sub-see.yaml
     env:
