@@ -1,0 +1,104 @@
+{
+  "id": "R-919",
+  "framework": 3,
+  "title": "The workout notification says why it paused, how long you trained, and what to do next (\"Workout paused\" / \"No sets for an hour, so your workout timer stopped at 45 min. Tap to carry on or finish.\"); plus 4 small pause fixes from the R-731 code review",
+  "lane": "full",
+  "family": "The paused notification reuses the running layout and the in-app prefix 'Paused · ' (PAUSED_PREFIX), made for a pause the member started while looking at the app: no reason, an unlabelled time, a cut line, no next step. Same family: 4 pause edge cases found by R-731's code review (B1-B4 in the note).",
+  "touches": [
+    "screen",
+    "words",
+    "numbers",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "liveCard.ts and workoutPresence.ts are shared: the iPhone's quiet workout notification gets the same paused words; the closed-app self-pause and the time on the right are Android only (WorkoutCard.kt).",
+    "parity": "",
+    "real_iphone": [
+      "none: until built; G0 names them when he picks it"
+    ]
+  },
+  "findings": [
+    "R-731 feel review 30 Nov 2026 (fresh-eyes-screens on device QA 46471351027): no reason after Paused, unlabelled time, cut line, no Resume/Finish",
+    "R-731 code review 5 Dec 2026: B1 closed-app tick drops the stop time, B2 paused hold timer gives a late start, B3 hold timer started then closed leaves the workout paused, B4 late watch set makes a zero-length pause"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/designs/R-919.md",
+    "docs/changes/R-919.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "Draft: docs/designs/R-919.md (exact words in section 4a, owner questions in section 6). Waits for his yes, then the Claude Design board.",
+      "checks": {
+        "moment": "Phone in a pocket or bag, app closed, a 1-3 s glance at the lock screen after forgetting to finish (note section 3)",
+        "picture": "Text mocks today/after in note section 3; the Claude Design board is made after his yes on the words",
+        "leader": "Hevy: no public source on its paused notification; Strong: no auto pause (note section 5)"
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [],
+  "escapes": [],
+  "notes": "Opened 5 Dec 2026 from R-731 (coordinator: one card for the 4 notification follow-ups plus anything the review finds; a design for the owner to approve, no screen change built).",
+  "waiting_reason": "Waits for the owner: yes on the exact words (note section 4a) and the buttons question (note section 6, recommended A: keep no buttons, per his 5 Dec 2026 decision). Then the Claude Design board, then G0-G7."
+}
