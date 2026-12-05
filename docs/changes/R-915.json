@@ -1,0 +1,131 @@
+{
+  "id": "R-915",
+  "framework": 3,
+  "title": "Test gyms only: a 'Remove test member' button on a member's page removes that person completely from the gym, so the owner can test the new-member journey again from a clean start",
+  "lane": "full",
+  "family": "No way exists in the product to remove one person completely from a gym: 'Archive member' keeps everything, crm_push refuses to delete a hand-typed member, payment or membership (0017), and the app link (gym_members) can only be left by the member. So every repeat of the new-member test needs hand deletes in Supabase across 30+ tables keyed by the member's app id, list id, phone and enquiry id; any one missed (an alert, a pending phone link, an online-join request, a leaderboard day) changes what the next test run shows.",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "No phone-app file changes: a new server function (migration 0132) and one button with its pop-up in the admin panel (apps/dashboard). A removed member's phone, iPhone or Android, gets BAD_KEY on its next gym call and unlinks with the existing words (apps/mobile/src/shop/gymActions.ts lostKey).",
+    "parity": "",
+    "real_iphone": [
+      "none: no phone-app code changes."
+    ]
+  },
+  "findings": [
+    "Owner, main chat, 5 Dec 2026 ~17:20 IST: \"you can have an helper build the reset test member ... I want to remove them completely\". He tests the new-member journey again and again at his test gym and needs to remove ONE member completely (not a reset), on test gyms only.",
+    "Main chat did it by hand on 5 Dec 2026 in Supabase for two test members at the test gym: deleted their gym_members rows, soft-deleted every crm record of theirs with one new crm version, deleted the gym alerts that named them.",
+    "SERIOUS FIND for the design: the existing test mark gyms.is_test (0120, live) is what the night job hq_purge_qa_gyms DELETES (every marked gym over a day old, with all its members and money). Marking the owner's test gym with is_test would delete the whole gym overnight. This card uses a separate mark, gyms.owner_test_gym."
+  ],
+  "approved_by": "Owner, main chat, 5 Dec 2026 ~17:20 IST: \"you can have an helper build the reset test member ... I want to remove them completely\". Board not approved yet.",
+  "status": "waiting",
+  "waiting_reason": "Opened 5 Dec 2026 while 15 cards were active (owner cap; the edit gate refused 'active'). Plan, design note and board are written; G2 and the build start when a slot frees and the owner approves the board by name (Claude Design rule) and answers docs/designs/R-915.md section 6 (HIM).",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "supabase/migrations/0132_remove_test_member.sql",
+    "supabase/tests/0132_remove_test_member.sql",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/ui/RemoveTestMember.tsx",
+    "apps/dashboard/src/crm/shop/api.ts",
+    "apps/dashboard/src/crm/shop/logic.ts",
+    "apps/dashboard/src/crm/demo/demoServer.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/test/crm/removeTestMember.test.tsx",
+    "docs/changes/R-915.json",
+    "docs/designs/R-915.md",
+    "docs/designs/R-915-board.dc.html",
+    "docs/OWNER-INBOX.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-915.md section 2. Searched: every 'references public.gym_members' in supabase/migrations (20 tables: 16 cascade, 4 set null), every create table with a roster_id / enquiry_id / phone / member_id column (awk over all *.sql), every trigger on gym_members (no delete triggers; 7 left_at clean-ups) and on crm_records (receipt history, suspended, branch rules, plan gate, fee-due stamp, alert done), every _alert( caller (ref_id kinds: member id, list id, enquiry id, thread, question, plan/report request, phone link, order, payment), and every test-gym / demo mark (0066, 0120, apps/hq testKind, apps/dashboard demoLock). Siblings (same cause: no complete remove): (1) gym_members + 16 cascade children; (2) 4 set-null children: shop_orders, offer_members, gym_report_requests, gym_friend_referrals; (3) list-id tables with no key: gym_trainer_members, gym_pt_bookings, gym_member_photos, offer_members/offer_days/offer_log, gym_report_requests, gym_plan_requests, trainer_questions, gym_progress_summaries, gym_talk_threads; (4) gym_challenge_hits (member id, no key); (5) phone / enquiry keyed: gym_self_joins, gym_page_asks, gym_page_chats, gym_friend_referrals; (6) crm_records: the member, every record with memberId = the list id, enquiries with their number; (7) receipt_history rows the soft-delete writes; (8) gym_alerts by ref_id. Not siblings (not this gym's data, or global rate limits): member_find_tries, phone_gym_checks, phone_proofs_used, trial_phones, member_copy_trash, plus_purchases, member_plus_trials, the member's MettleUp account. Family guard: one SQL test seeds a member in every sibling table and asserts zero rows of theirs remain, and that a second member on the same gym and a member of a real gym are untouched."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-915.md (full note) and the Claude Design board docs/designs/R-915-board.dc.html (member page on a test gym, member page on a real gym, pop-up, removing, error, done; light and dark). Waits for the owner's yes on the board before the build.",
+      "checks": {
+        "moment": "The owner of a test gym at a computer or phone, mid-test, 10-20 seconds on the member's page; wants to wipe one test person and run the join again.",
+        "picture": "docs/designs/R-915-board.dc.html (states: page, realGym, confirm, removing, error, done; theme light or dark).",
+        "leader": "n/a: touches has no workout_flow. Destructive confirm pattern compared in the note (section 5)."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "n/a: touches has no numbers.",
+        "item_kinds": "n/a: no watch.",
+        "platform_sides": "n/a: iPhone tag none (no phone-app files)."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none."
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "n/a: iPhone tag none (admin panel only).",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: touches has no links.",
+        "paired": "n/a: no watch.",
+        "iphone_flows": "n/a: iPhone tag none.",
+        "iphone_life_events": "n/a: iPhone tag none."
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-12-05",
+      "gate": "G0",
+      "A": 1,
+      "B": 0,
+      "C": 0,
+      "note": "family searched; 8 sibling groups; A = is_test is the night-delete mark, so a separate mark"
+    },
+    {
+      "at": "2026-12-05",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "note + board written; owner questions in section 6"
+    }
+  ],
+  "escapes": [],
+  "notes_later": []
+}

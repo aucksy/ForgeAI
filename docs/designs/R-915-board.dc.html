@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>R-915 Member page: Remove test member (test gyms only)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Sora:wght@600;700&family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+/* The admin panel's colour tokens (apps/dashboard/src/theme.ts). Light and dark differ ONLY here. */
+.light{--bg:#F3F4F7;--surface:#FFFFFF;--sunken:#ECEEF2;--ink:#14161C;--ink2:#464D5B;--muted:#5E6574;--faint:#B3B8C2;--accent:#D9571A;--accentBright:#A84200;--accentSoft:rgba(217,87,26,0.12);--border:rgba(20,22,28,0.20);--borderStrong:rgba(20,22,28,0.34);--warning:#8A5300;--critical:#C62828;--criticalText:#B42318;--goodText:#137333;--scrim:rgba(20,22,28,0.45)}
+.dark{--bg:#07080C;--surface:#10131C;--sunken:#0B0D14;--ink:#F4F5F7;--ink2:#A9AFBD;--muted:#868D9C;--faint:#3D4354;--accent:#FF7A3B;--accentBright:#FFA043;--accentSoft:rgba(255,122,59,0.14);--border:rgba(255,255,255,0.08);--borderStrong:rgba(255,255,255,0.14);--warning:#FAB219;--critical:#D03B3B;--criticalText:#F0716F;--goodText:#3DCB6C;--scrim:rgba(0,0,0,0.6)}
+.pill{display:inline-block;font-family:Manrope,system-ui,sans-serif;font-size:11px;font-weight:700;background:var(--sunken);border:1px solid var(--border);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.av{width:52px;height:52px;border-radius:999px;background:var(--accentSoft);border:1px solid var(--border);display:grid;place-items:center;font-weight:700;font-size:17px;color:var(--accentBright);flex-shrink:0}
+.avs{width:36px;height:36px;font-size:13px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:16px}
+.btn{min-height:44px;padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;cursor:pointer}
+.ghost{border:1px solid var(--borderStrong);background:transparent;color:var(--ink)}
+.full{width:100%}
+.danger{border:none;background:var(--critical);color:#FFF}
+.primary{border:none;background:linear-gradient(135deg,#FF8B4A,#F0570F);color:#1F0D05}
+.cell{padding:12px 16px;vertical-align:middle}
+</style>
+</helmet>
+<div class="{{themeClass}}">
+<div style="width:960px;min-height:780px;box-sizing:border-box;background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,sans-serif;padding:28px 32px;position:relative">
+
+<!-- ============ The member's page (owner of a test gym, or of a real gym) ============ -->
+<sc-if value="{{isPage}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px">
+<div>
+<h1 style="margin:0;font-family:Sora,system-ui,sans-serif;font-size:26px;font-weight:700">Ravi Kumar</h1>
+<div style="margin-top:4px;font-size:14px;color:var(--ink2)">Evening batch · Member since 1 Dec 2026</div>
+</div>
+<div style="display:flex;gap:8px"><button class="btn ghost">Edit</button><button class="btn primary">Sell membership</button></div>
+</div>
+
+<div class="card" style="margin-top:20px">
+<div style="display:flex;gap:16px;align-items:flex-start">
+<div class="av">RK</div>
+<div style="flex:1;min-width:0">
+<div style="display:flex;gap:8px;flex-wrap:wrap"><span class="pill" style="color:var(--muted)">No plan</span><span class="pill" style="color:var(--accentBright)">Using the app</span></div>
+<div style="margin-top:10px;font-size:14px;color:var(--ink2)">+91 98XXX 41230 · Joined online on 5 Dec</div>
+<div style="margin-top:4px;font-size:13px;color:var(--muted)">No visits yet</div>
+</div>
+<div style="display:grid;gap:8px;width:220px;flex-shrink:0">
+<button class="btn ghost full">Check in</button>
+<button class="btn ghost full" style="color:var(--criticalText)">Archive member</button>
+<button class="btn ghost full">Member card</button>
+<button class="btn ghost full">Share app link</button>
+<sc-if value="{{showRemove}}" hint-placeholder-val="{{ true }}">
+<div style="margin-top:4px;padding-top:12px;border-top:1px solid var(--border);display:grid;gap:6px">
+<button class="btn ghost full" style="border-color:var(--criticalText);color:var(--criticalText)" onClick="{{openConfirm}}">{{w.button}}</button>
+<div style="font-size:12px;line-height:17px;color:var(--muted);text-align:center">{{w.caption}}</div>
+</div>
+</sc-if>
+</div>
+</div>
+</div>
+
+<div class="card" style="margin-top:16px">
+<div style="font-family:Sora,system-ui,sans-serif;font-size:16px;font-weight:700">Memberships</div>
+<p style="margin:8px 0 0;font-size:14px;color:var(--ink2)">No membership yet. Sell one to start their plan.</p>
+</div>
+<p style="margin:12px 0 0;font-size:12px;color:var(--muted)">{{boardNote}}</p>
+</sc-if>
+
+<!-- ============ Members list after removing ============ -->
+<sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;justify-content:space-between">
+<h1 style="margin:0;font-family:Sora,system-ui,sans-serif;font-size:26px;font-weight:700">Members</h1>
+<div style="display:flex;gap:8px"><button class="btn primary">+ Add member</button><button class="btn ghost">Import from Excel</button></div>
+</div>
+<div role="status" style="margin:16px 0 0;padding:12px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--borderStrong);font-size:14px">{{w.done}}</div>
+<div style="margin:16px 0;display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--sunken);border:1px solid var(--border)">
+<span style="padding:8px 16px;border-radius:999px;font-size:14px;font-weight:700;background:var(--surface);color:var(--ink);border:1px solid var(--borderStrong)">All members</span>
+<span style="padding:8px 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--ink2);border:1px solid transparent">Joined in the app</span>
+</div>
+<div class="card" style="padding:0;overflow:hidden">
+<table style="width:100%;border-collapse:collapse;font-size:14px">
+<thead><tr style="text-align:left;color:var(--muted);font-size:12px;border-bottom:1px solid var(--border)">
+<th class="cell">Member</th><th class="cell">Status</th><th class="cell">Plan</th><th class="cell">Ends</th><th class="cell">Dues</th><th class="cell">App</th><th class="cell"></th></tr></thead>
+<tbody>
+<tr style="border-bottom:1px solid var(--border)">
+<td class="cell"><div style="display:flex;gap:12px;align-items:center"><div class="av avs">AM</div><div><div style="font-weight:600">Anita Mehra</div><div style="font-size:12px;color:var(--muted);font-family:'Space Grotesk',monospace">+91 98XXX 21456</div></div></div></td>
+<td class="cell"><span class="pill" style="color:var(--goodText)">Active</span></td>
+<td class="cell">3 months</td><td class="cell">12 Feb</td><td class="cell">—</td>
+<td class="cell" style="font-size:13px;color:var(--ink2)">In the app · seen 2 hours ago</td>
+<td class="cell" style="text-align:right;color:var(--muted);font-size:20px">›</td>
+</tr>
+<tr>
+<td class="cell"><div style="display:flex;gap:12px;align-items:center"><div class="av avs">SV</div><div><div style="font-weight:600">Suresh Verma</div><div style="font-size:12px;color:var(--muted);font-family:'Space Grotesk',monospace">+91 97XXX 80312</div></div></div></td>
+<td class="cell"><span class="pill" style="color:var(--warning)">Ends soon</span></td>
+<td class="cell">1 month</td><td class="cell">9 Dec</td><td class="cell">₹1,500</td>
+<td class="cell" style="font-size:13px;color:var(--ink2)">Not in the app</td>
+<td class="cell" style="text-align:right;color:var(--muted);font-size:20px">›</td>
+</tr>
+</tbody></table>
+</div>
+<p style="margin:12px 0 0;font-size:12px;color:var(--muted)">Board note: Ravi Kumar is gone from every list, Enquiries and the bell. On his phone the app says "This phone is no longer joined to the gym. Join again with its code."</p>
+</sc-if>
+
+<!-- ============ The pop-up (the panel's Sheet: raised surface, 520 wide, keep + danger button) ============ -->
+<sc-if value="{{isSheet}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;background:var(--scrim);display:grid;place-items:center">
+<div role="dialog" aria-label="{{w.title}}" style="width:520px;background:var(--surface);border:1px solid var(--border);border-radius:20px;overflow:hidden">
+<div style="padding:20px 20px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+<h2 style="margin:0;font-family:Sora,system-ui,sans-serif;font-size:20px;font-weight:700">{{w.title}}</h2>
+<button onClick="{{closeSheet}}" aria-label="Close" style="all:unset;cursor:pointer;font-size:22px;color:var(--muted);line-height:1">×</button>
+</div>
+<div style="padding:16px 20px">
+<sc-if value="{{isError}}" hint-placeholder-val="{{ false }}">
+<div style="margin:0 0 12px;padding:12px 14px;border-radius:14px;border:1px solid var(--criticalText);color:var(--criticalText);font-size:14px;line-height:20px">{{w.errOther}}</div>
+</sc-if>
+<p style="margin:0;font-size:14px;line-height:21px;color:var(--ink2)">{{w.body1}}</p>
+<p style="margin:12px 0 0;font-size:14px;line-height:21px;color:var(--ink2)"><strong style="color:var(--ink)">{{w.body2a}}</strong> {{w.body2b}}</p>
+</div>
+<div style="padding:12px 20px 20px;display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--border)">
+<button class="btn ghost" onClick="{{closeSheet}}" style="{{keepStyle}}">{{w.keep}}</button>
+<button class="btn danger" onClick="{{doRemove}}" style="{{removeStyle}}">{{removeLabel}}</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["page","realGym","confirm","removing","error","done"],"default":"page"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":960,"height":780}}'>
+// R-915. Made-up names only (Ravi Kumar, Anita Mehra, Suresh Verma; today = 5 Dec 2026).
+// Every line passed member-words step 0 and a Gemini style pass; facts checked against docs/designs/R-915.md.
+const W = {
+  button: 'Remove test member',
+  caption: 'This button only shows on your test gym.',
+  title: 'Remove Ravi Kumar completely?',
+  body1: 'This removes Ravi Kumar from this gym and deletes everything about them here: memberships, payments and receipts, check-ins, enquiries, app link, messages, shop orders and alerts.',
+  body2a: 'You cannot undo this.',
+  body2b: 'Their workouts stay in their own MettleUp app, and they can join again as a new member with your gym code.',
+  keep: 'Keep member',
+  remove: 'Remove member',
+  removing: 'Removing…',
+  done: 'You removed Ravi Kumar completely. They can now join again as a new member.',
+  errOther: 'We could not remove Ravi Kumar. Check your internet connection and try again.',
+  errRealGym: 'You can only remove a member completely on a test gym. On a real gym, use "Archive member" to hide them while keeping their details.',
+  errOwnerOnly: 'Only the gym owner can remove a test member. Ask the owner to sign in and try again.',
+  errSaving: 'Some edits for Ravi Kumar on this computer are still saving to the internet. Wait a moment for them to finish saving, then try again.',
+};
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { st: (p && p.state) || 'page' }; }
+  renderVals() {
+    const st = this.state.st;
+    const sheet = st === 'confirm' || st === 'removing' || st === 'error';
+    const busy = st === 'removing';
+    return {
+      w: W,
+      themeClass: this.props.theme === 'dark' ? 'dark' : 'light',
+      isPage: st !== 'done', isDone: st === 'done', isSheet: sheet, isError: st === 'error',
+      showRemove: st !== 'realGym',
+      boardNote: st === 'realGym'
+        ? 'Board note: the same page on a real gym, and for the front desk or trainers on any gym. No new button; nothing else changes.'
+        : 'Board note: the owner of a test gym. The new button sits under "Share app link", apart from the other buttons, with its caption.',
+      removeLabel: busy ? W.removing : W.remove,
+      removeStyle: busy ? 'opacity:0.6;cursor:progress' : '',
+      keepStyle: busy ? 'opacity:0.45;cursor:not-allowed' : '',
+      openConfirm: () => this.setState({ st: 'confirm' }),
+      closeSheet: () => { if (!busy) this.setState({ st: 'page' }); },
+      doRemove: () => { if (st === 'confirm' || st === 'error') this.setState({ st: 'removing' }); else if (busy) this.setState({ st: 'done' }); },
+    };
+  }
+}
+</script>
+</body>
+</html>
