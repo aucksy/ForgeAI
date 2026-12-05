@@ -77,24 +77,24 @@
       "evidence": "Part 1 fbc9c27b8 + 386cc17d1 (5 Dec 2026): rep-cap, hold-cap, assisted-no-help and easier-version Targets keep per-set numbers beside the version tip; pyramids fill only the heaviest set; tipNumbers/holdSecs carried through kgTarget, todayGoal and the chat payload; Plus line W6 and builder help (member-words + Gemini). CI 47549408966 failed 2 old R-660 checks (r660Range expected a flat 25 at the cap: changed for H1 a; r660Pack H14 is a +30 help fixture my 'no help' test misread: engine now needs exactly 0 help, no pack answer changed); CI 47550278660 mobile typecheck and all three unit-test runs green. Part 2 (H2) tests first 78cf9a6fd, build a1625b62f: new getTargetsForLooseCards, query carries historyRoutineId + loose (signature), own try, both catches log, reopen waits for Targets without a routine day. Red fix c5a0d38f1; CI 47556932209 (3e73069eb, includes it): every R-698 test green (r698LooseReal, r698Repeats, targetsReal, targetSettingsReal); main red there only from other cards' tests. G5 phone part u698 added (uat-rel-r698-repeats.yaml)."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Runs 47575677566 and 47575692555 green, 10 pictures read, feel review 9 findings (0 fixed, each reasoned).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": ""
+        "pictures": "qa-device part u698 on main c1a821d2e: run 47575677566 (owner profile) and run 47575692555 (owner profile, font 2.0), both green; 10 pictures read (rel-r698-a..e in each): empty workout bench 60 x 8 -> row 60 / 9, target 540 kg; Push-Up 25 at the top -> row 26, 'Previous reps: 25 · Today's target: 26', coach line 'Aim for one more rep on each set, or try Decline Push-Up'. First runs 47568981085 / 47568997863 failed in the flow itself (sub-workout-fresh called with the open workout full screen), fixed in the flow by going back to the tabs first.",
+        "screen_facts": "not owed: no new screen; the existing exercise card and target box with new numbers",
+        "feel_review": "one fresh-eyes-screens review (member between sets, 60-90 s, sweaty hands, one glance) on the 4 a/b pictures: 9 findings, 0 fixed in this card. New-but-kept: 25/26 said three times and 'at the top for' wording (the approved G2 'say why' line, owner H1 a; shortening it changes pinned engine sentences, offered as a backlog item); at font 2.0 the coach line pushes the set row below the bar (one short scroll; the bench card at font 2.0 is cut the same way without it, an older look; offered as a backlog item); harder version not tappable (swap stays in the card menu, as every version tip); no reason line on a plain +1 rep (by design, the reason shows only when it is not the usual step); suggested vs typed numbers (existing grey-suggestion style). Older: 'Previous total' unlabelled sum, 'last empty workout' banner wording, font 2.0 cut row.",
+        "words": "W4/W5 What's new lines through member-words with Gemini (in PROGRESS.md for his top-5 pick); coach lines are the G2 approved sentences"
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "CI 47568959257 green (new watch item-kinds tests); life events in qa runs 47575677566 and 47575692555.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": ""
+        "life_events": "part u698 on the open workout with the Push-Up suggestion: turned sideways and back (rel-r698-c, d) and Home 10 s and back (rel-r698-e), suggestion unchanged each time, both runs 47575677566 and 47575692555 (the app stays upright as app.json locks portrait)",
+        "regression_30d": "the R-660 cap, R-439 same-set, R-436 empty-workout memory and R-637 target tests stay green on CI 47568959257 (r660Range cap changed on purpose, H1 a; r660Pack answers untouched)",
+        "untested_neighbours": "correcting a past workout gets no new Targets (E1); a never-done added move gets none (N); a second card of the same move reads its own history (M1); real SQL in r698LooseReal",
+        "new_person": "never done = no suggestion (N in r698LooseReal), the free path shows no Plus Targets",
+        "paired": "watch: r698Repeats 'G6 item kinds' proves the watch goal equals the phone row for body-weight (26 reps) and hold (65 s) rows, CI 47568959257 green; no code changed on the watch (it reads the phone's row fill), so the contract test is the proof; the cloud has no paired watch"
       }
     },
     "G7_delivered": {
@@ -144,6 +144,18 @@
       "date": "2026-12-05",
       "by": "helper of chat 7f322364",
       "note": "parts 1 and 2 built; Red fix c5a0d38f1; CI 47556932209 (3e73069eb, includes it): every R-698 test green (r698LooseReal, r698Repeats, targetsReal, targetSettingsReal); main red there only from other cards' tests. G5 phone part u698 added (uat-rel-r698-repeats.yaml)."
+    },
+    {
+      "gate": "G5_review",
+      "date": "2026-12-06",
+      "by": "helper of chat 7f322364",
+      "note": "runs 47575677566 + 47575692555, 10 pictures, feel review 9 findings, 0 fixed (reasoned)"
+    },
+    {
+      "gate": "G6_proven",
+      "date": "2026-12-06",
+      "by": "helper of chat 7f322364",
+      "note": "life events and watch item kinds proven; G7 waits for the release"
     }
   ],
   "escapes": [],
