@@ -17,11 +17,13 @@ const on = { enabled: true, keyboardOpen: false, unread: 0, undoBars: 0 };
 const SCREENS: { path: string; file: string }[] = [
   { path: '/terms-changed', file: 'terms-changed.tsx' },
   { path: '/j/ABC123', file: 'j/[code].tsx' },
+  // R-917 / R-872: the join's next step (the verify screen) has none either.
+  { path: '/verify-gym', file: 'verify-gym.tsx' },
 ];
 
 describe('R-908: no round help button on consent and join screens', () => {
-  it('the list names exactly the terms sheet and the join screen', () => {
-    expect([...HIDDEN_ON_SHEETS].sort()).toEqual(['/j', '/terms-changed']);
+  it('the list names exactly the terms sheet, the join screen and the verify screen', () => {
+    expect([...HIDDEN_ON_SHEETS].sort()).toEqual(['/j', '/terms-changed', '/verify-gym']);
   });
 
   it.each(SCREENS)('$path: route file exists and the button is not drawn (also with a reply waiting)', ({ path, file }) => {

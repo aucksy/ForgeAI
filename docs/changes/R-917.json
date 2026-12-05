@@ -124,6 +124,7 @@
     "apps/mobile/src/shop/VerifyMembership.tsx",
     "apps/mobile/src/shop/verifyMembership.ts",
     "apps/mobile/src/app/verify-gym.tsx",
+    "apps/mobile/src/lib/feedbackButton.ts",
     "apps/mobile/src/shop/InviteScreen.tsx",
     "apps/mobile/src/shop/joinSharing.ts",
     "apps/mobile/src/shop/JoinFeatures.tsx",

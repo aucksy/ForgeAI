@@ -77,8 +77,10 @@ const HIDDEN_ON = new Set(['/session/active', '/session/finish', '/settings/feed
  * terms sheet it sat on the "Get news from your gym" switch at large text (phone run 47485024837) and on the join
  * screen on the sharing switch (the join-box flow opened Help). Help stays in Settings > Help and feedback.
  * A path counts when it is the entry or starts with it (the join link carries a code: /j/<code>).
+ * R-917 / R-872: and the join's next step, "Verify your gym membership" (/verify-gym): on his phone's text size the
+ * button sat on the privacy lines' words at rest (phone run 47550851706); the welcome's verify step has none either.
  */
-export const HIDDEN_ON_SHEETS: readonly string[] = ['/terms-changed', '/j'];
+export const HIDDEN_ON_SHEETS: readonly string[] = ['/terms-changed', '/j', '/verify-gym'];
 
 function hiddenOn(path: string): boolean {
   return HIDDEN_ON.has(path) || HIDDEN_ON_SHEETS.some((p) => path === p || path.startsWith(`${p}/`));
