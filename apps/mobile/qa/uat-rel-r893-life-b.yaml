@@ -7,7 +7,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Your gym can share your fee due date so the app can remind you\\. It never shares the fee amount\\.$"
+      FIND: "^The app reminds you of the day a gym fee is due, and never the amount\\. You can switch these reminders off\\.$"
 - runFlow:
     file: sub-see.yaml
     env:

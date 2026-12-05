@@ -15,7 +15,8 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^We've updated our terms$"
     timeout: 30000
-- assertVisible: "^Please read the changes and agree below to keep using MettleUp\\.$"
+# in-view: the subtitle sits right under the title at the top of the sheet
+- assertVisible: "^Please read the changes and agree below\\.$"
 - assertNotVisible: "^Not now$"
 - assertNotVisible: "^Our terms and privacy notice changed$"
 - runFlow:
@@ -36,7 +37,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Your trainers see a weekly summary of your exercises.*never see your body weight or photos\\.$"
+      FIND: "^Your trainers see your workouts since you joined the gym.*never see your body weight or photos\\.$"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -44,19 +45,23 @@ appId: com.mettleup.app
 - takeScreenshot: rel-r630-b-${BIG}-2-feature-more
 - tapOn:
     id: "terms-feature-trainers-more"
-- assertNotVisible: "^Your trainers see a weekly summary of your exercises.*"
+- assertNotVisible: "^Your trainers see your workouts since you joined the gym.*"
+# The test gym has busy machines off, so "See how busy the gym is" is not offered (R-908 A5)
+- assertNotVisible:
+    id: "terms-feature-machines"
 # one switch off: only that one changes
 - runFlow:
     file: sub-see-id.yaml
     env:
-      FIND: "terms-feature-machines"
+      FIND: "terms-feature-messages"
 - tapOn:
-    id: "terms-feature-machines"
-- assertVisible:
-    id: "terms-feature-machines"
-    checked: false
+    id: "terms-feature-messages"
 - assertVisible:
     id: "terms-feature-messages"
+    checked: false
+# in-view: the trainers switch sits just above the messages switch on the same card
+- assertVisible:
+    id: "terms-feature-trainers"
     checked: true
 - runFlow:
     file: sub-see.yaml
@@ -76,11 +81,11 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Your gym can share your fee due date so the app can remind you\\. It never shares the fee amount\\.$"
+      FIND: "^The app reminds you of the day a gym fee is due, and never the amount\\. You can switch these reminders off\\.$"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Until you agree to the new terms, your gym sees only your leaderboard numbers\\.$"
+      FIND: "^Until you agree, your gym sees only your leaderboard numbers\\.$"
 - takeScreenshot: rel-r630-b-${BIG}-3-changed
 - tapOn:
     id: "terms-changed-agree-more"
