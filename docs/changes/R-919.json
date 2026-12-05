@@ -83,7 +83,7 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "Code review 5 Dec 2026 ~23:40 IST (fresh helper, read-only) of build commit 7e33b8796: A0 B3 C4. Fixed in the follow-up commit: B1 the settings line now also reaches members who already have the channel (create again with the same id); B2 a clock saved before R-919 (only 'note') that pauses itself after an update still shows 'Paused · ' once (noted kept, Kotlin test); B3 part u731 now fails if the paused card still shows its clock view. C4 not taken: a timed set that ENDS after the pause began means the member was there, so resuming is right. C5 (one rest early) and C7 (folded line cuts the time; opened shows all) accepted in the design (A4, D6). C6 (JSON tree fallback skips opening) left: safe, logged.",
       "checks": {
         "pictures": "",
         "screen_facts": "",
@@ -125,6 +125,14 @@
       "A": 4,
       "B": 9,
       "C": 7
+    },
+    {
+      "at": "2026-12-05T23:41+05:30",
+      "gate": "G5",
+      "what": "fresh code review of 7e33b8796 (general-purpose helper, read-only, medium)",
+      "A": 0,
+      "B": 3,
+      "C": 4
     }
   ],
   "escapes": [],

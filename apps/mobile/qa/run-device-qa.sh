@@ -4511,6 +4511,12 @@ part_u731() {
     else
       uat_fail U731 "the paused card's words were missing or changed: '$c1' then '$c2' (feel/r731-shade-paused-*)"; rc=1
     fi
+    # Review B3: the card's own clock (forge_live_time) is hidden while paused: no such view in the shade.
+    if grep -q 'forge_live_time' "$(feel_tree r731-shade-paused-2)" 2>/dev/null; then
+      uat_fail U731 "the paused card still shows its clock (forge_live_time in feel/r731-shade-paused-2)"; rc=1
+    else
+      log "UAT R731: the paused card shows no clock (no forge_live_time view in the shade)"
+    fi
     # R-919: opened (a swipe down on its title), the whole sentence shows. Picture for the eye check.
     f=$(r919_title_at "$(feel_tree r731-shade-paused-2)")
     if [ -n "$f" ]; then

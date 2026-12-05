@@ -84,11 +84,18 @@ object WorkoutCard {
   private fun ensureChannel(ctx: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val m = RestCard.nm(ctx)
-    if (m.getNotificationChannel(CH) != null) return
+    // R-919 (review B1): an existing channel gets the new settings line (creating it again with the
+    // same id updates its description; sound and importance stay as the member set them).
+    m.getNotificationChannel(CH)?.let {
+      if (it.description != SETTINGS_LINE) {
+        it.description = SETTINGS_LINE
+        m.createNotificationChannel(it)
+      }
+      return
+    }
     m.createNotificationChannel(
       NotificationChannel(CH, "Live workout", NotificationManager.IMPORTANCE_DEFAULT).apply {
-        // R-919: names no button (the card has none since 5 Dec 2026). Android keeps the words a
-        // channel was first made with; an existing channel shows the old line until reinstalled.
+        // R-919: names no button (the card has none since 5 Dec 2026).
         description = SETTINGS_LINE
         setSound(null, null)
         enableVibration(false)
@@ -249,7 +256,7 @@ object WorkoutCard {
       val c = settleIdleNow(ctx)
       val words = pausedWords(c)
       val shownTitle = words?.first ?: title
-      val shown = words?.second ?: text
+      val shown = words?.second ?: noted(text, c)
       b.setContentTitle(shownTitle)
       b.setContentText(shown)
       armIdle(ctx)
@@ -298,6 +305,8 @@ object WorkoutCard {
       val pauseAt: Long = 0L,
       val title: String = "",
       val text: String = "",
+      /** Before R-919: the words a self-paused card's text started with ("Paused · "); kept for a clock saved then. */
+      val note: String = "",
     ) : Clock()
     /**
      * [auto] = the card paused itself ([settled]). R-919: [title] and [text] = the words shown now
@@ -310,6 +319,8 @@ object WorkoutCard {
       val title: String = "",
       val text: String = "",
       val idleText: String = "",
+      /** Before R-919 (see [Running.note]). */
+      val note: String = "",
     ) : Clock()
   }
 
@@ -326,6 +337,7 @@ object WorkoutCard {
             o.optDouble("pauseAt", 0.0).toLong(),
             o.optString("title", ""),
             o.optString("text", ""),
+            o.optString("note", ""),
           )
         }
         o.has("paused") -> Clock.Paused(
@@ -334,6 +346,7 @@ object WorkoutCard {
           o.optString("title", ""),
           o.optString("text", ""),
           o.optString("idleText", ""),
+          o.optString("note", ""),
         )
         else -> null
       }
@@ -348,10 +361,12 @@ object WorkoutCard {
     is Clock.Running -> JSONObject().put("base", c.base).apply {
       if (c.idleAt > 0L) put("idleAt", c.idleAt).put("pauseAt", c.pauseAt)
       if (c.title.isNotEmpty()) put("title", c.title).put("text", c.text)
+      if (c.note.isNotEmpty()) put("note", c.note)
     }.toString()
     is Clock.Paused -> JSONObject().put("paused", c.ms).apply {
       if (c.auto) put("auto", true)
       if (c.title.isNotEmpty()) put("title", c.title).put("text", c.text).put("idleText", c.idleText)
+      if (c.note.isNotEmpty()) put("note", c.note)
     }.toString()
   }
 
@@ -366,7 +381,7 @@ object WorkoutCard {
    */
   internal fun settled(c: Clock?, now: Long): Clock? {
     if (c !is Clock.Running || c.idleAt <= 0L || c.pauseAt <= 0L || now < c.idleAt) return c
-    return Clock.Paused(maxOf(0L, minOf(c.pauseAt, now) - c.base), auto = true, title = c.title, text = c.text, idleText = c.text)
+    return Clock.Paused(maxOf(0L, minOf(c.pauseAt, now) - c.base), auto = true, title = c.title, text = c.text, idleText = c.text, note = c.note)
   }
 
   /**
@@ -380,6 +395,13 @@ object WorkoutCard {
     val m = min % 60L
     return if (m > 0L) "$h h $m min" else "$h h"
   }
+
+  /**
+   * Review B2: a clock saved before R-919 (only a [Clock.Paused.note]) that paused itself after an
+   * update still shows [text] with that note in front, once, as it did. PURE.
+   */
+  internal fun noted(text: String, c: Clock?): String =
+    if (c !is Clock.Paused || !c.auto || c.title.isNotEmpty() || c.note.isEmpty() || text.startsWith(c.note)) text else c.note + text
 
   /** R-919: [template] with every "{time}" filled with [ms] in words. PURE. */
   internal fun fillTime(template: String, ms: Long): String = template.replace(TIME_SLOT, durationWords(ms))

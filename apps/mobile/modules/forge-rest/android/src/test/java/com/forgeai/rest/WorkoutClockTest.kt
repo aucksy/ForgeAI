@@ -111,4 +111,14 @@ class WorkoutClockTest {
     val c = OfflineTick.nextIdle(now - paused.ms, now, 90, paused.title, paused.idleText)
     assertEquals(WorkoutCard.Clock.Running(now - 20 * min, now + WorkoutCard.IDLE_MS + 1, now + 90_000, title, idle), c)
   }
+
+  @Test
+  fun `a clock saved before R-919 still says Paused once after an update`() {
+    val old = WorkoutCard.parseClock("""{"base":$t0,"idleAt":${t0 + 70 * min + 1},"pauseAt":${t0 + 11 * min},"note":"Paused · "}""")
+    val s = WorkoutCard.settled(old, t0 + 75 * min)
+    assertEquals(null, WorkoutCard.pausedWords(s))
+    assertEquals("Paused · Set 3 of 5", WorkoutCard.noted("Set 3 of 5", s))
+    assertEquals("Paused · Set 3 of 5", WorkoutCard.noted("Paused · Set 3 of 5", s))
+    assertEquals("Set 3 of 5", WorkoutCard.noted("Set 3 of 5", old))
+  }
 }
