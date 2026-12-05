@@ -24,7 +24,7 @@
     "Owner 2 Dec 2026 on R-827 Q5 (owner_answers in docs/changes/R-827.json): \"yes, all your picks\" = Q5 b: 'joining fee only on a member's first plan, as the published words say; the Sell sheet rule changes too (in this card's family or a card before it)'."
   ],
   "approved_by": "",
-  "status": "active",
+  "status": "waiting",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -156,5 +156,6 @@
       "words": "Enabling and choosing a joining fee is upto the Gym ... If joining fee is enabled then yes to both",
       "meaning": "The gym sets the joining fee per plan on Plans (0 = no fee; already built). When the plan has a fee: a member whose only earlier purchase is a day pass/short trial, or only a PT pack, still pays it. Matches the code as built; nothing new to build."
     }
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 ~23:10 IST under the 15-card cap (owner 'Yes', 4 Dec 2026) to free slots for his 5 Dec picks: nobody is working on it now; it resumes from G4 when a slot is free."
 }

@@ -1,98 +1,99 @@
 {
- "id": "R-918",
- "framework": 3,
- "title": "Main's cloud test check goes green again: two gym-link page tests and one join-form test follow the R-911 page as built, and two new Play install-link errors get logged",
- "lane": "standard",
- "family": "Tests and a lint on main left red by in-flight cards: R-911's test edits expected a title on the wrong page and a late Google Play link without the tap that shows it; R-917's new install-link code added two catch blocks that drop the error",
- "touches": [
-  "none"
- ],
- "iphone": {
-  "machine_tag": "",
-  "tag": "none",
-  "why": "Tests, a log line in Android-only native code (Play install referrer has no iPhone side) and the tracker; no screen or word a person sees changes.",
-  "parity": "",
-  "real_iphone": [
-   "none: no screen change; Android-only log lines"
-  ]
- },
- "findings": [
-  "Owner, Sat 5 Dec 2026 ~19:40 IST: \"fix\" to \"The cloud test check on main is red ... My pick: fix now.\"",
-  "Owner rule change, 5 Dec ~19:45 IST (via the main chat): an issue that blocks main's CI green, or is part of the same link-page journey, is fixed in this card without asking.",
-  "CI run 47526589780 (eb77684a4): check job stops at silent_catch_ratchet: native-kt 58 silent catches, baseline 57 (InstallReferrer.kt lines 60 and 65, added by fa88666fc / R-917).",
-  "CI run 47517761550 (f90c5a39b): admin journeys red: R866-3, R911-1/2/3, R-513 selfjoin x4.",
-  "selfjoin x4: line 128 expects 'Join Shakti Gym on MettleUp' on /m/QA0002, which serves join-online.html (the join form, not changed by R-911; its title is the gym name). R-911's build commit 5896a10df changed this line by mistake while updating the /j/ page tests. TEST stale/wrong; page right.",
-  "R866-3: expects #play-late visible without ever tapping #open; join.html shows it only ~2 s after a Join tap that leaves the page in front (R-911 G2 A5, as R911-1 tests). TEST wrong; page right.",
-  "R911-1/2/3: R-917 (8edda3fea) rewrote r911-uat.spec.mjs and the three pages for Hinglish after the failing run; their state is read again once the run reaches the admin journeys.",
-  "Coordinator, 5 Dec ~20:15 IST: main's check also stops at the phone-test scroll lint: 4 bare waits for 'Gym code .*' (checkin-f1, invite-e, store-d, uat-rel-r782-d-join; left by 25e802dcb). They turned red when R-917 slice 1a (ab791f2a5) added the text 'Gym code <code>' (gymFirst.ts codeLine) to a screen that scrolls, so the lint now counts that text as one that can be off screen. R-917's work is kept; the 4 waits go through sub-see.yaml (scroll only when out of view, then assertVisible; up to 35 s of looking vs the old 30 s wait), as the lint asks. Lint not switched off, baseline unchanged.",
-  "Run 47529610290 (049efe505): native-kt 57 vs the lowered baseline 56: R-910's 093289f4f (pushed between my two pushes) added bigCountdownView with a catch that drops the error. Fixed by logging it (Log.w, LOG_TAG, null kept), not by raising the baseline; R-910's behaviour unchanged."
- ],
- "approved_by": "Standard lane: owner \"fix\", Sat 5 Dec 2026 ~19:40 IST (main chat).",
- "status": "active",
- "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
- "also_sessions": [],
- "project_path": "D:/Apps/ForgeAI/Codebase",
- "dark": false,
- "file_boundary": [
-  "docs/changes/R-918.json",
-  "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
-  "apps/dashboard/e2e/r866-uat.spec.mjs",
-  "apps/dashboard/e2e/r911-uat.spec.mjs",
-  "apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/InstallReferrer.kt",
-  "docs/OWNER-INBOX.md",
-  "scripts/ci/silent-catch-baseline.json",
-  "apps/dashboard/public/join.html",
-  "apps/dashboard/public/checkin.html",
-  "apps/dashboard/public/get-app.html",
-  "apps/mobile/qa/checkin-f1.yaml",
-  "apps/mobile/qa/invite-e.yaml",
-  "apps/mobile/qa/store-d.yaml",
-  "apps/mobile/qa/uat-rel-r782-d-join.yaml",
-  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestCard.kt"
- ],
- "gates": {
-  "G0_family": {
-   "done": true,
-   "evidence": "Cause: tests and lints on main edited or added by in-flight cards without a green check run (each run stops at its first red step, so later reds hid behind earlier ones). Siblings searched: every e2e spec R-911 touched (r579, r866, selfjoin, r911: git show 5896a10df), every /m/ vs /j/ title assertion in apps/dashboard/e2e (grep 'Join Shakti Gym on MettleUp'), every catch in the Kotlin R-917 added (git show fa88666fc -- '*.kt'). Found: selfjoin line 128 (/m/ = join-online.html), R866-3 late link without a tap, InstallReferrer.kt catches at 60 and 65. R911-1/2/3 depend on R-917's rewrite and are read again from the next run that reaches the admin journeys. R-917's own tests-first reds (r917GymFirst, introWatchAnswer) belong to R-917 and are not changed here."
+  "id": "R-918",
+  "framework": 3,
+  "title": "Main's cloud test check goes green again: two gym-link page tests and one join-form test follow the R-911 page as built, and two new Play install-link errors get logged",
+  "lane": "standard",
+  "family": "Tests and a lint on main left red by in-flight cards: R-911's test edits expected a title on the wrong page and a late Google Play link without the tap that shows it; R-917's new install-link code added two catch blocks that drop the error",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Tests, a log line in Android-only native code (Play install referrer has no iPhone side) and the tracker; no screen or word a person sees changes.",
+    "parity": "",
+    "real_iphone": [
+      "none: no screen change; Android-only log lines"
+    ]
   },
-  "G1_design": {
-   "done": true,
-   "evidence": "PLAN: (1) selfjoin-uat.spec.mjs line 128: back to toHaveText('Shakti Gym') - the /m/ join form's title is the gym name (join-online.html line 896, unchanged since R-658); the /j/ lines R-911 changed stay. (2) r866-uat.spec.mjs R866-3: before expecting #play-late, assert it is hidden, then tap #open with noWaitAfter (the intent:// link does not leave a desktop-Chromium page), then expect #play-late visible with the Play link - the same order R911-1 uses; nothing removed. (3) InstallReferrer.kt lines 60/65: add android.util.Log.w(\"ForgeReferrer\", ..., e) before the fallback value (behaviour unchanged). (4) After push: read the check job; if R911-1/2/3 or anything else in the link-page journey is still red, read each failure and fix test or page here (pages stay undeployed; R-917 owns the Hinglish wording, so only selectors/flow, not words). (5) OWNER-INBOX backlog row (admin panel Members group): 'Members count does not match the filter chip', Idea. No test weakened; no test deleted. REVIEW (fresh goldfish-critic, 5 Dec): B1 R911-1's tap is unproven -> checked: in run 47517761550 R911-1 failed later, at the #lang tap (spec line 140), so its #open tap + #play-late steps (lines 144-148) passed in CI; the same order is safe for R866-3. B2 page edits outside the boundary -> join/checkin/get-app added to the boundary, used only if a link-page journey stays red, and only after reading origin/main for R-917's edits. C3 ratchet slot -> baseline lowered to the new count with --update. C5 the backlog row is a separate owner ask, recorded here only because it ships in the same push. ADDED (6): the 4 bare 'Gym code .*' waits become runFlow sub-see.yaml with the same FIND (no weaker check; same or longer wait).",
-   "checks": {
-    "moment": "n/a: touches none",
-    "picture": "n/a: touches none",
-    "leader": "n/a: touches none"
-   }
+  "findings": [
+    "Owner, Sat 5 Dec 2026 ~19:40 IST: \"fix\" to \"The cloud test check on main is red ... My pick: fix now.\"",
+    "Owner rule change, 5 Dec ~19:45 IST (via the main chat): an issue that blocks main's CI green, or is part of the same link-page journey, is fixed in this card without asking.",
+    "CI run 47526589780 (eb77684a4): check job stops at silent_catch_ratchet: native-kt 58 silent catches, baseline 57 (InstallReferrer.kt lines 60 and 65, added by fa88666fc / R-917).",
+    "CI run 47517761550 (f90c5a39b): admin journeys red: R866-3, R911-1/2/3, R-513 selfjoin x4.",
+    "selfjoin x4: line 128 expects 'Join Shakti Gym on MettleUp' on /m/QA0002, which serves join-online.html (the join form, not changed by R-911; its title is the gym name). R-911's build commit 5896a10df changed this line by mistake while updating the /j/ page tests. TEST stale/wrong; page right.",
+    "R866-3: expects #play-late visible without ever tapping #open; join.html shows it only ~2 s after a Join tap that leaves the page in front (R-911 G2 A5, as R911-1 tests). TEST wrong; page right.",
+    "R911-1/2/3: R-917 (8edda3fea) rewrote r911-uat.spec.mjs and the three pages for Hinglish after the failing run; their state is read again once the run reaches the admin journeys.",
+    "Coordinator, 5 Dec ~20:15 IST: main's check also stops at the phone-test scroll lint: 4 bare waits for 'Gym code .*' (checkin-f1, invite-e, store-d, uat-rel-r782-d-join; left by 25e802dcb). They turned red when R-917 slice 1a (ab791f2a5) added the text 'Gym code <code>' (gymFirst.ts codeLine) to a screen that scrolls, so the lint now counts that text as one that can be off screen. R-917's work is kept; the 4 waits go through sub-see.yaml (scroll only when out of view, then assertVisible; up to 35 s of looking vs the old 30 s wait), as the lint asks. Lint not switched off, baseline unchanged.",
+    "Run 47529610290 (049efe505): native-kt 57 vs the lowered baseline 56: R-910's 093289f4f (pushed between my two pushes) added bigCountdownView with a catch that drops the error. Fixed by logging it (Log.w, LOG_TAG, null kept), not by raising the baseline; R-910's behaviour unchanged."
+  ],
+  "approved_by": "Standard lane: owner \"fix\", Sat 5 Dec 2026 ~19:40 IST (main chat).",
+  "status": "waiting",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-918.json",
+    "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
+    "apps/dashboard/e2e/r866-uat.spec.mjs",
+    "apps/dashboard/e2e/r911-uat.spec.mjs",
+    "apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/InstallReferrer.kt",
+    "docs/OWNER-INBOX.md",
+    "scripts/ci/silent-catch-baseline.json",
+    "apps/dashboard/public/join.html",
+    "apps/dashboard/public/checkin.html",
+    "apps/dashboard/public/get-app.html",
+    "apps/mobile/qa/checkin-f1.yaml",
+    "apps/mobile/qa/invite-e.yaml",
+    "apps/mobile/qa/store-d.yaml",
+    "apps/mobile/qa/uat-rel-r782-d-join.yaml",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestCard.kt"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: tests and lints on main edited or added by in-flight cards without a green check run (each run stops at its first red step, so later reds hid behind earlier ones). Siblings searched: every e2e spec R-911 touched (r579, r866, selfjoin, r911: git show 5896a10df), every /m/ vs /j/ title assertion in apps/dashboard/e2e (grep 'Join Shakti Gym on MettleUp'), every catch in the Kotlin R-917 added (git show fa88666fc -- '*.kt'). Found: selfjoin line 128 (/m/ = join-online.html), R866-3 late link without a tap, InstallReferrer.kt catches at 60 and 65. R911-1/2/3 depend on R-917's rewrite and are read again from the next run that reaches the admin journeys. R-917's own tests-first reds (r917GymFirst, introWatchAnswer) belong to R-917 and are not changed here."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN: (1) selfjoin-uat.spec.mjs line 128: back to toHaveText('Shakti Gym') - the /m/ join form's title is the gym name (join-online.html line 896, unchanged since R-658); the /j/ lines R-911 changed stay. (2) r866-uat.spec.mjs R866-3: before expecting #play-late, assert it is hidden, then tap #open with noWaitAfter (the intent:// link does not leave a desktop-Chromium page), then expect #play-late visible with the Play link - the same order R911-1 uses; nothing removed. (3) InstallReferrer.kt lines 60/65: add android.util.Log.w(\"ForgeReferrer\", ..., e) before the fallback value (behaviour unchanged). (4) After push: read the check job; if R911-1/2/3 or anything else in the link-page journey is still red, read each failure and fix test or page here (pages stay undeployed; R-917 owns the Hinglish wording, so only selectors/flow, not words). (5) OWNER-INBOX backlog row (admin panel Members group): 'Members count does not match the filter chip', Idea. No test weakened; no test deleted. REVIEW (fresh goldfish-critic, 5 Dec): B1 R911-1's tap is unproven -> checked: in run 47517761550 R911-1 failed later, at the #lang tap (spec line 140), so its #open tap + #play-late steps (lines 144-148) passed in CI; the same order is safe for R866-3. B2 page edits outside the boundary -> join/checkin/get-app added to the boundary, used only if a link-page journey stays red, and only after reading origin/main for R-917's edits. C3 ratchet slot -> baseline lowered to the new count with --update. C5 the backlog row is a separate owner ask, recorded here only because it ships in the same push. ADDED (6): the 4 bare 'Gym code .*' waits become runFlow sub-see.yaml with the same FIND (no weaker check; same or longer wait).",
+      "checks": {
+        "moment": "n/a: touches none",
+        "picture": "n/a: touches none",
+        "leader": "n/a: touches none"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Standard lane: one fresh goldfish-critic on the plan (agent a683528c0fc95ba6c): 2 B, 3 C; all answered in G1."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "The failing tests ARE the tests: R866-3 and R-513 selfjoin x4 are red on main (run 47517761550) for a wrong expectation, the ratchet is red (run 47526589780). The fix is proven by the same tests going green on the next main run.",
+      "checks": {
+        "examples": "n/a: touches none",
+        "item_kinds": "n/a: touches none",
+        "platform_sides": "n/a: Android-only log lines, no platform branch changes"
+      }
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Pushed 1a78fd301 (tests + 2 referrer logs + baseline), 049efe505 (4 scroll-helper waits), f4a418e63 (rest card log). Lints green on CI: run 47530179476 passed silent-catch ratchet and phone-test scroll lint (then stopped at R-917's typecheck); run 47532903482 (24d454dfd) passed typecheck and stopped at Unit tests (mobile): 12 failures, all in R-917's in-progress welcome/backup/phone-box/r917Build work."
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "OPEN: the admin journeys (R866-3, R-513 selfjoin x4, R911-1/2/3) run after the mobile unit tests; no main run has reached them since R-917's reds. Read them on the first main run past the unit tests. Local run not possible (local Chromium fails to start: spawn UNKNOWN)."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
   },
-  "G2_goldfish": {
-   "done": true,
-   "evidence": "Standard lane: one fresh goldfish-critic on the plan (agent a683528c0fc95ba6c): 2 B, 3 C; all answered in G1."
-  },
-  "G3_tests_first": {
-   "done": true,
-   "evidence": "The failing tests ARE the tests: R866-3 and R-513 selfjoin x4 are red on main (run 47517761550) for a wrong expectation, the ratchet is red (run 47526589780). The fix is proven by the same tests going green on the next main run.",
-   "checks": {
-    "examples": "n/a: touches none",
-    "item_kinds": "n/a: touches none",
-    "platform_sides": "n/a: Android-only log lines, no platform branch changes"
-   }
-  },
-  "G4_build": {
-   "done": true,
-   "evidence": "Pushed 1a78fd301 (tests + 2 referrer logs + baseline), 049efe505 (4 scroll-helper waits), f4a418e63 (rest card log). Lints green on CI: run 47530179476 passed silent-catch ratchet and phone-test scroll lint (then stopped at R-917's typecheck); run 47532903482 (24d454dfd) passed typecheck and stopped at Unit tests (mobile): 12 failures, all in R-917's in-progress welcome/backup/phone-box/r917Build work."
-  },
-  "G5_review": {
-   "done": false,
-   "evidence": ""
-  },
-  "G6_proven": {
-   "done": false,
-   "evidence": "OPEN: the admin journeys (R866-3, R-513 selfjoin x4, R911-1/2/3) run after the mobile unit tests; no main run has reached them since R-917's reds. Read them on the first main run past the unit tests. Local run not possible (local Chromium fails to start: spawn UNKNOWN)."
-  },
-  "G7_delivered": {
-   "done": false,
-   "evidence": ""
-  }
- },
- "escapes": []
+  "escapes": [],
+  "waiting_reason": "Parked 5 Dec 2026 ~23:10 IST under the 15-card cap (owner 'Yes', 4 Dec 2026) to free slots for his 5 Dec picks: main is green since CI 47540898386; G5/G6 resume when a slot is free."
 }
