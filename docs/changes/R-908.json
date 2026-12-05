@@ -103,8 +103,8 @@
       "evidence": "Commits 57d790428 (tests first), 85c9b1050 (build), 184183c85 (privacy notice), ed362d054 (busy-state finally), e63bfdcaa (no round help button on /terms-changed and /j/<code>, owner 'Yes, hide it' 5 Dec ~15:15 IST; guard test test/lib/feedbackHiddenSheets.test.ts 4/4), flow fixes a24107e32, 82491bfb1, a0bdf67c3, 367fbe6c1. CI 47490440320 on e63bfdcaa: every mobile unit-test step green (UTC, Asia/Kolkata, America/New_York) incl. termsSheetOnce, termsReask, feedbackHiddenSheets, caughtGuard; its red step is R-911's gym-link web journeys. PHONE RUN 47494631214 (Device QA partial u630, API 34, owner profile 1080x2400 font 1.3, 367fbe6c1): GREEN, first try, every part (u630_seed, uatr630a join box, uatr893la, uatr893lb, uatr630b base, uatr630big font 2.0 on 1080x1920); crash/ANR/JS-error scan clean. Both passes: 2 switches shown (machines hidden: test gym has busy machines off, A5), trainer Learn more opens and closes, news switch turns off alone, agree Learn more shows 'What changed on 4 Dec 2026:' + 3 lines + the after-list paragraph, NEGATIVE Continue dimmed and does nothing unticked, Back closes ('[terms] closing the terms sheet', 'back', 1). LOOP CHECK both passes: two copies opened, tick, Continue -> one close ('continue', 1); gone and stays gone 10 s (base-7 Gym tab, big-7 Workout tab), and after stopApp/launchApp it does not come back (base-8, big-8 Workout tab). No round help button on the terms sheet or the join screen in any picture; it still shows on the tab screens. The join-box flow, red on 'Help and feedback' in runs 47477948098, 47481761612, 47485024837 try 1, is green: hiding the button cured it. 32 pictures, every one read: rel-r630-b-base-1..8, rel-r630-b-big-1..8, rel-r893-l0, l4, l5, rel-r893-feel-l1-sideways, l1-upright, l2-home, l2-back, l3-wake, rel-r630-a-0..6 (8). iPhone: OWED (tag shared), see iphone.owed."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "G5 review findings (4 A, 2 B) fixed in ebacbb6b6 + 7628705f0 (see gate_log 16:30). CI 47498860871: mobile typecheck and unit tests green in UTC, Asia/Kolkata, America/New_York (incl. termsSheetOnce, termsReask, joinAgreement); its only red is R-915's tests-first dashboard test (removeTestMember.test.ts), not this card. PHONE RUN 47498658518 (Device QA partial u630, API 34, owner profile) GREEN: join box, life events a/b, terms sheet at normal text and font 2.0 on 1080x1920. Pictures read (rel-r630-b-base/big-1..8 + new 7b-back-from-home, rel-r893-*): plain page as the board (small capitals OPTIONAL FEATURES, a line, Learn more under the sentence), Continue pinned and visible at the bottom at both sizes with the scroll bar shown, machines switch hidden (test gym busy machines off), after Continue Home-and-back keeps the sheet gone (7b). Words unchanged; owner words listed in findings (not shipped). Note for later: at font 2.0 the fixed title and subtitle use about a third of a short screen."
     },
     "G6_proven": {
       "done": true,
@@ -160,6 +160,14 @@
       "B": 2,
       "C": 0,
       "note": "G5 review findings fixed: (A1) a failed tick save closed the sheet as if agreed -> agreeFromReask/saveTermsAgreed return success; the sheet stays open with the app's existing 'Could not save. Please try again.' and Continue retries; the pause stays on. (A2) a switch hidden on this gym (busy machines off; news on iPhone) was saved with its old value (machine use defaults ON) and counted as consent -> choiceToSave saves hidden switches OFF. (A3) the sheet came back only after a full restart while its words say 'next time you open the app' -> recheckTermsOnReturn on a real return from the background (after this open's start-up check, never while the sheet shows, never over an open workout, never while a check runs). (A4) at largest text the agree box and Continue sat below the fold -> Continue pinned under a scrolling list with its scroll bar shown, as the board. (B1) layout differed from the board -> plain page, small capitals label, a line between parts, Learn more under the sentence. (B2) words differ from the board -> kept the true built lines (owner-approved 10:40 IST), listed for the owner with one untrue line ('Until you agree, your gym sees only your leaderboard numbers.') and a proposed replacement; not shipped. Tests: termsSheetOnce.test.ts (failed save, hidden switches off, return check + loop checks, pinned Continue), joinAgreement.test.ts (save says false). Flow: uat-rel-r630-b adds Home-and-back after Continue (stays gone)."
+    },
+    {
+      "time": "2026-12-05 ~17:45 IST",
+      "gate": "G5",
+      "A": 0,
+      "B": 0,
+      "C": 1,
+      "note": "phone run 47498658518 green (owner profile); CI 47498860871 mobile green. C: fixed header is tall at font 2.0 (later card)."
     }
   ],
   "escapes": [],
