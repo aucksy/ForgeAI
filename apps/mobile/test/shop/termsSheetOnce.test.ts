@@ -204,7 +204,7 @@ describe('R-908 G2 A4/A5: which features show', () => {
   it('the line under What changed: the gym part only in a gym', () => {
     expect(reaskAfterList(false)).toBe('If you go back without agreeing, we ask you again next time you open the app.');
     expect(reaskAfterList(true)).toBe(
-      'If you go back without agreeing, we ask you again next time you open the app. Until you agree, your gym sees only your leaderboard numbers.',
+      'If you go back without agreeing, we ask you again next time you open the app. Until you agree, the optional features above are paused. Your gym still sees your name, check-ins, payments and leaderboard numbers.',
     );
   });
 });

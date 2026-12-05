@@ -154,7 +154,7 @@ describe('R-630 3d / R-908: the sheet (short, owner board 5 Dec 2026)', () => {
     expect(REASK_WORDS.changed[2]).toMatch(/iPhone app/);
     expect(REASK_WORDS.changed.join(' ')).not.toMatch(/You choose what the app shares|every company/);
     // G5 code review (R-630): the leaderboard keeps going while paused, so the line says so.
-    expect(REASK_WORDS.until).toBe('Until you agree, your gym sees only your leaderboard numbers.');
+    expect(REASK_WORDS.until).toBe('Until you agree, the optional features above are paused. Your gym still sees your name, check-ins, payments and leaderboard numbers.');
     expect(REASK_WORDS.continue).toBe('Continue');
     for (const l of [REASK_WORDS.title, REASK_WORDS.sub, REASK_WORDS.until, REASK_WORDS.again, REASK_WORDS.stay, ...REASK_WORDS.changed]) {
       expect(l.split(/\s+/).length, l).toBeLessThanOrEqual(40);

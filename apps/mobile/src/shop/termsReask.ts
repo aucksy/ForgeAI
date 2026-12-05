@@ -142,7 +142,7 @@ export const REASK_WORDS = {
   /** Under the list, for everyone. "Next time" = the next start of the app, or its next return from the background (G5). */
   again: 'If you go back without agreeing, we ask you again next time you open the app.',
   /** Added after `again` for members in a gym: the leaderboard comes with the gym and keeps going (R-630 G5). */
-  until: 'Until you agree, your gym sees only your leaderboard numbers.',
+  until: 'Until you agree, the optional features above are paused. Your gym still sees your name, check-ins, payments and leaderboard numbers.',
   more: 'Learn more',
   less: 'Show less',
   continue: 'Continue',

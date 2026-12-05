@@ -87,7 +87,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^If you go back without agreeing, we ask you again next time you open the app\\. Until you agree, your gym sees only your leaderboard numbers\\.$"
+      FIND: "^If you go back without agreeing, we ask you again next time you open the app\\. Until you agree, the optional features above are paused\\. Your gym still sees your name, check-ins, payments and leaderboard numbers\\.$"
 - takeScreenshot: rel-r630-b-${BIG}-3-changed
 # At font 2.0 the open list pushes "Show less" above the top edge (run 47490832693): bring it back first
 - runFlow:
