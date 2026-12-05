@@ -23,8 +23,10 @@
   ],
   "approved_by": "",
   "status": "waiting",
-  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
-  "also_sessions": [],
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [
+    "939ae594-17ee-4dc6-9ba6-f9f5273f9acf"
+  ],
   "project_path": "D:/Apps/_wt_d05",
   "dark": false,
   "file_boundary": [
@@ -147,5 +149,7 @@
     }
   ],
   "escapes": [],
-  "waiting_for": "Owner answers (note section 11): 1. a dip under 5% reads 'About the same as previous' (my view: yes); 2. a Hevy screen recording of its workout-complete screen, if he has one. Asked 2 Dec 2026. G2 done; G3 tests next after his answer."
+  "waiting_for": "Owner answers, re-asked 5 Dec 2026 after his pick (note section 11, plus the removal rule of 3 Dec 2026, which needs his yes naming each line that goes away): 1. a dip under 5% reads 'About the same as previous' instead of 'Lighter than previous. Every workout counts.' (my view: yes); 2. REMOVAL: after a much shorter workout, the comparison line ('45% less kg lifted than Push 1 on 15 Oct'), the per-exercise comparison list and the 'Mostly ...' reason no longer show under the card that already says 'A shorter workout than the previous one' (my view: yes; the workout's own page keeps every set); 3. REMOVAL: on a day every target was met, the 'Mostly <exercise>: 2 fewer reps.' reason line at the top of the exercise list goes; the rows keep their own % (my view: yes); 4. a Hevy screen recording of its workout-complete screen, only if he has one to hand (my view: go ahead without it). G3 starts on his answers; nothing built meanwhile.",
+  "owner_priority": "5 Dec 2026 pick 2 of 5",
+  "family_check_r688": "5 Dec 2026: R-688 (live running total) is not a member of this slice: it compares nothing with a previous workout and already uses the one counting rule with a real-database guard. No batch; R-688 is built to G6 and waits for 0.81.0 to go live."
 }
