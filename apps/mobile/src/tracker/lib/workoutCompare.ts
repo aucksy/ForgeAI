@@ -36,6 +36,12 @@ export interface ExerciseDelta {
    * explain a small gain the card shows; the row itself still shows "same" and no reason of its own.
    */
   moveReason?: string | null;
+  /**
+   * R-792 slice 3: an "up" or "down" row that moved under 5 %. It exists ONLY on the row the reason line names
+   * (`explainTotal`), so that row shows the same move as the line instead of "same". Every other row keeps the 5 %
+   * rule, so "up"/"down" without this mark still means 5 % or more.
+   */
+  small?: true;
 }
 
 const num = (n: number): string => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
@@ -129,17 +135,50 @@ export function exerciseDeltas(
  * line shows at all is the one verdict's call (lib/kgVerdict.ts `reasonShows`, R-792). PURE.
  */
 export function mainCause(deltas: readonly ExerciseDelta[], totalDelta: number): string | null {
+  return causeLine(pickCause(deltas, totalDelta));
+}
+
+/**
+ * The ONE pick of the exercise the reason line names (R-792 slice 3: the rows read the same pick): the one whose
+ * kilos moved most in the total's direction. Skipped (slice 3 goldfish review): a row whose own measure moved the
+ * other way (kilos on one side only, measured in reps), and a "same" row with no move in words (kilos rose by body
+ * weight or rounding), so the named row can always show the move the line gives. PURE.
+ */
+function pickCause(deltas: readonly ExerciseDelta[], totalDelta: number): ExerciseDelta | null {
   if (Math.abs(totalDelta) < 1e-6) return null;
   const sign = Math.sign(totalDelta);
+  const against = sign > 0 ? 'down' : 'up';
   let best: ExerciseDelta | null = null;
   for (const d of deltas) {
     const moved = d.todayKg - d.lastKg;
     if (Math.sign(moved) !== sign) continue;
+    if (d.kind === against) continue;
+    if (d.kind === 'same' && (d.pct == null || Math.sign(d.pct) !== sign || !d.moveReason)) continue;
     if (!best || Math.abs(moved) > Math.abs(best.todayKg - best.lastKg)) best = d;
   }
+  return best;
+}
+
+function causeLine(best: ExerciseDelta | null): string | null {
   if (!best) return null;
   const why = best.kind === 'skipped' ? 'not done this time' : best.kind === 'new' ? 'new this time' : (best.reason ?? best.moveReason ?? null);
   return why ? `Mostly ${best.name}: ${why}.` : `Mostly ${best.name}.`;
+}
+
+/**
+ * R-792 slice 3 (6 Dec 2026, G5 feel review): the reason line AND the rows from one pick. The row the line names, if
+ * it says "same", shows the same move instead ("2.5 kg heavier" under its name, "+3%" on the right; a dip grey,
+ * never red). Every other row keeps the 5 % rule. Call it only when the reason shows (kgVerdict `reasonShows`).
+ * `dir`: the card's direction, +1 more, -1 lighter. PURE.
+ */
+export function explainTotal(deltas: readonly ExerciseDelta[], dir: 1 | -1): { cause: string | null; exercises: ExerciseDelta[] } {
+  const best = pickCause(deltas, dir);
+  const exercises = deltas.map((d) =>
+    d === best && d.kind === 'same' && d.moveReason
+      ? { ...d, kind: dir > 0 ? ('up' as const) : ('down' as const), reason: d.moveReason, small: true as const }
+      : d,
+  );
+  return { cause: causeLine(best), exercises };
 }
 
 /** One row's right-hand words: "+8%", "−20%", "same", "new", "not done". PURE. */
@@ -151,8 +190,12 @@ export function deltaTag(d: ExerciseDelta): string {
       return 'not done';
     case 'same':
       return 'same';
-    default:
-      return `${d.kind === 'up' ? '+' : '−'}${Math.max(1, Math.round(Math.abs(d.pct ?? 0) * 100))}%`;
+    default: {
+      const pct = Math.max(1, Math.round(Math.abs(d.pct ?? 0) * 100));
+      // Slice 3: a named small row never reads as the 5 % band ("+5%" at 4.6 %).
+      const band = Math.round(SAME_SHARE * 100);
+      return `${d.kind === 'up' ? '+' : '−'}${d.small ? Math.min(pct, band - 1) : pct}%`;
+    }
   }
 }
 

@@ -119,11 +119,13 @@ describe('T76: the finish screen after a Counting change', () => {
     expect(note.cause ?? null).toBeNull();
   });
 
-  it('R-792: 3 % more with the row "same" still names its reason', async () => {
+  it('R-792: 3 % more still names its reason, and slice 3: the named row shows that move, not "same"', async () => {
     await logPull(3, [[10, 10], [10, 10], [10, 10]]);
     const note = await noteOf(await logPull(2, [[10, 10], [10, 10], [10, 11]]));
     expect(note.hero?.line).toBe('+10 kg more than previous');
-    expect(note.exercises?.[0]?.kind).toBe('same');
+    expect(note.exercises?.[0]?.kind).toBe('up');
+    expect(note.exercises?.[0]?.small).toBe(true);
+    expect(note.exercises?.[0]?.reason).toBe('1 more rep');
     expect(note.cause).toBe('Mostly Dumbbell Preacher Curl T76: 1 more rep.');
   });
 

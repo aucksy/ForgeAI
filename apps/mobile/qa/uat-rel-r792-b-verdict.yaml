@@ -2,8 +2,8 @@
 # each empty workout here compares with flow 1's bench 100 kg x 10 (1,000 kg). One rule now decides the big
 # card, its reason line and the line under it:
 #  W1  98 kg x 10 =   980 kg (2 % lighter):   "About the same as previous"; the list has no "Mostly ..." line.
-#  W2 102.5 kg x 10 = 1,025 kg (2.5 % more):  "+25 kg more than previous"; the row says "same", and the list
-#      still opens with its reason, "Mostly Barbell Bench Press: 2.5 kg heavier."
+#  W2 102.5 kg x 10 = 1,025 kg (2.5 % more):  "+25 kg more than previous"; slice 3: the row shows "+3%" and
+#      "2.5 kg heavier" (not "same"), under the reason "Mostly Barbell Bench Press: 2.5 kg heavier."
 #  W3  90 kg x 10 =   900 kg (10 % lighter):  "Lighter than previous. Every workout counts." (unchanged).
 #  W4  40 kg x 5 =    200 kg (much shorter):  "A shorter workout than the previous one. Every workout counts." and
 #      nothing else compares it: no "80% less kg lifted than ..." line, no exercise list, no reason.
@@ -65,7 +65,7 @@ appId: com.mettleup.app
     element: "^Done$"
     timeout: 20000
 - tapOn: "^Done$"
-# ---------------------------------------------------------------- W2: 2.5 % more, every row "same"
+# ---------------------------------------------------------------- W2: 2.5 % more, the named row shows its move
 - runFlow:
     file: sub-r792-bench.yaml
     env:
@@ -105,6 +105,15 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: '.*\+25 kg more than previous.*'
+      # Slice 3: the row the reason line names shows the same move ("2.5 kg heavier", "+3%"), never "same".
+      # The row is one accessible block, so its spoken label is what the phone reports.
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '(.*Barbell Bench Press: up 3 percent, 2\.5 kg heavier\..*|\+3%)'
+      - assertNotVisible: '.*Barbell Bench Press: about the same.*'
+      - assertNotVisible: '^same$'
+      - takeScreenshot: rel-r792-05b-small-gain-row
 - scrollUntilVisible:
     element: "^Done$"
     timeout: 20000

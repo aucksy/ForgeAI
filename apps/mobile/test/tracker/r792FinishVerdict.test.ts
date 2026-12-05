@@ -15,7 +15,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { exerciseDeltas, mainCause, SAME_SHARE, type CompareExercise } from '@/tracker/lib/workoutCompare';
+import * as Compare from '@/tracker/lib/workoutCompare';
+import { deltaTag, exerciseDeltas, mainCause, SAME_SHARE, spokenTag, type CompareExercise } from '@/tracker/lib/workoutCompare';
 import * as Verdict from '@/tracker/lib/kgVerdict';
 import { kgHero, SHORT_SHARE, type HeroLast, type HeroTotals, type KgHero } from '@/tracker/services/kgHero';
 import type { UnitSystem } from '@/lib/units';
@@ -159,5 +160,93 @@ describe('R-792: when the reason line ("Mostly ...") shows', () => {
     const d = exerciseDeltas(today, last);
     expect(d[0].kind).toBe('down');
     expect(mainCause(d, -1)).toBe('Mostly Bench Press: 1 set fewer.');
+  });
+});
+
+/**
+ * Slice 3 (6 Dec 2026, G5 feel review of phone run 47555731376): "Mostly Barbell Bench Press: 2.5 kg heavier." sat
+ * over a Barbell Bench Press row that said "same". The row the reason line names now shows that move; every other
+ * row keeps the 5 % rule. One pick (`explainTotal`) gives both the line and the rows.
+ */
+describe('R-792 slice 3: the row the reason line names shows its move, not "same"', () => {
+  const ex = (exerciseId: string, name: string, sets: [number, number][], volumeKg?: number): CompareExercise => ({
+    exerciseId,
+    name,
+    volumeKg: volumeKg ?? sets.reduce((a, [w, r]) => a + w * r, 0),
+    sets: sets.map(([weightKg, reps]) => ({ weightKg, reps })),
+  });
+  const explain = (deltas: ReturnType<typeof exerciseDeltas>, dir: 1 | -1) =>
+    (Compare as unknown as { explainTotal: (d: typeof deltas, dir: 1 | -1) => { cause: string | null; exercises: typeof deltas } }).explainTotal(deltas, dir);
+
+  it('the phone case: 102.5 kg x 10 against 100 kg x 10 (2.5 %): the row says "2.5 kg heavier" and "+3%"', () => {
+    const d = exerciseDeltas([ex('b', 'Barbell Bench Press', [[102.5, 10]])], [ex('b', 'Barbell Bench Press', [[100, 10]])]);
+    const r = explain(d, 1);
+    expect(r.cause).toBe('Mostly Barbell Bench Press: 2.5 kg heavier.');
+    const row = r.exercises[0];
+    expect(deltaTag(row)).not.toBe('same');
+    expect(deltaTag(row)).toBe('+3%');
+    expect(row.reason).toBe('2.5 kg heavier');
+    expect(row.small).toBe(true);
+    expect(spokenTag(row)).toBe('up 3 percent');
+  });
+
+  it('only the named row changes; the others keep "same" and no words', () => {
+    const last = [ex('bench', 'Bench Press', [[60, 10], [60, 10], [60, 10]]), ex('inc', 'Incline Dumbbell Press', [[20, 10], [20, 10], [20, 10]])];
+    const today = [ex('bench', 'Bench Press', [[60, 10], [60, 10], [60, 11]]), ex('inc', 'Incline Dumbbell Press', [[20, 10], [20, 10], [20, 11]])];
+    const r = explain(exerciseDeltas(today, last), 1);
+    expect(r.cause).toBe('Mostly Bench Press: 1 more rep.');
+    expect(r.exercises.map(deltaTag)).toEqual(['+3%', 'same']);
+    expect(r.exercises[0].reason).toBe('1 more rep');
+    expect(r.exercises[1].reason).toBeNull();
+  });
+
+  it('the line is the same as mainCause gives (one pick, not two)', () => {
+    const d = exerciseDeltas([ex('b', 'Barbell Bench Press', [[102.5, 10]])], [ex('b', 'Barbell Bench Press', [[100, 10]])]);
+    expect(explain(d, 1).cause).toBe(mainCause(d, 1));
+  });
+
+  it('lb: the row and the line write the move the same way', () => {
+    const fmt = (kg: number): string => `${Math.round((kg / 0.45359237) * 10) / 10} lb`;
+    const d = exerciseDeltas([ex('b', 'Barbell Bench Press', [[102.5, 10]])], [ex('b', 'Barbell Bench Press', [[100, 10]])], fmt);
+    const r = explain(d, 1);
+    expect(r.cause).toBe('Mostly Barbell Bench Press: 5.5 lb heavier.');
+    expect(r.exercises[0].reason).toBe('5.5 lb heavier');
+  });
+
+  it('a lighter day: the named small dip shows grey "−3%" with its move, never "same"', () => {
+    const last = [ex('row', 'Barbell Row', [[60, 10], [60, 10], [60, 10]]), ex('curl', 'Curl', [[20, 10], [20, 10]])];
+    const today = [ex('row', 'Barbell Row', [[60, 10], [60, 10], [60, 9]]), ex('curl', 'Curl', [[20, 10], [20, 10]])];
+    const r = explain(exerciseDeltas(today, last), -1);
+    expect(r.cause).toBe('Mostly Barbell Row: 1 fewer rep.');
+    expect(r.exercises[0].kind).toBe('down');
+    expect(deltaTag(r.exercises[0])).toBe('−3%');
+    expect(r.exercises[1].kind).toBe('same');
+  });
+
+  it('a named small row never reads "+5%" (the band): 4.6 % shows "+4%"', () => {
+    const d = exerciseDeltas([ex('b', 'Squat', [[104.6, 10]])], [ex('b', 'Squat', [[100, 10]])]);
+    expect(deltaTag(explain(d, 1).exercises[0])).toBe('+4%');
+  });
+
+  it('a row that moved the other way by its own measure is never named, nor changed', () => {
+    // Pull-up: kilos today only (5 kg added), reps fell 20 %: its row is measured in reps and says "−20%".
+    const last = [ex('pu', 'Pull-up', [[0, 10], [0, 10]], 0), ex('bench', 'Bench Press', [[60, 10]])];
+    const today = [ex('pu', 'Pull-up', [[5, 8], [5, 8]]), ex('bench', 'Bench Press', [[60, 10]])];
+    const r = explain(exerciseDeltas(today, last), 1);
+    expect(r.cause).toBeNull();
+    expect(r.exercises[0].kind).toBe('down');
+  });
+
+  it('a "same" row with no move in words (kilos rose, sets, weight and reps did not) is never named, nor turned green', () => {
+    const last = [ex('pu', 'Pull-up', [[0, 10]], 700)];
+    const today = [ex('pu', 'Pull-up', [[0, 10]], 710)];
+    const r = explain(exerciseDeltas(today, last), 1);
+    expect(r.cause).toBeNull();
+    expect(deltaTag(r.exercises[0])).toBe('same');
+  });
+
+  it('no reason shown (About the same, Every target met): rows are not touched', () => {
+    const d = exerciseDeltas([ex('b', 'Barbell Bench Press', [[98, 10]])], [ex('b', 'Barbell Bench Press', [[100, 10]])]);
+    expect(d.map(deltaTag)).toEqual(['same']);
   });
 });

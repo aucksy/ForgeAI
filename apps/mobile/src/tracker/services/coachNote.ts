@@ -36,7 +36,7 @@ import type { SessionDetail } from '@/types/models';
 
 import { RECORD_LABEL } from '../engine/records';
 import { getTrackerExercisesByIds } from '../db/exerciseInfo';
-import { countingChangedNames, exerciseDeltas, mainCause, type CompareExercise, type ExerciseDelta } from '../lib/workoutCompare';
+import { countingChangedNames, exerciseDeltas, explainTotal, type CompareExercise, type ExerciseDelta } from '../lib/workoutCompare';
 import { dayTypeLabel } from './finishSummary';
 import { fairCompare, kgHero, workingReps, workingSets, type KgHero } from './kgHero';
 import { comparesNothing, reasonShows, totalChange } from '../lib/kgVerdict';
@@ -311,11 +311,12 @@ export async function getSessionCoachNote(data: SessionSummaryData, targetsMet =
   // R-792 (Example B): the card said "A shorter workout than the previous one", so nothing else on the screen
   // compares it: no "45% less kg lifted than ..." line, no exercise list, no reason. (An easy week is never short.)
   if (hero?.verdict && comparesNothing({ tone: hero.verdict })) return { text: null, source: 'engine', hero, againstId, fair };
-  const exercises = exerciseDeltas(compareExercises(data.session), compareExercises(cmp.detail), (kg) => fmtW(kg, units));
+  const rows = exerciseDeltas(compareExercises(data.session), compareExercises(cmp.detail), (kg) => fmtW(kg, units));
   // R-792: the reason line follows the card's one verdict: always on "more" or "lighter" (a small gain names its
   // reason too), never under "Same as previous", "About the same as previous" or "Every target met.".
-  const cause = hero?.verdict && reasonShows({ tone: hero.verdict }) ? mainCause(exercises, hero.verdict === 'up' ? 1 : -1) : null;
-  return { text, source: 'engine', exercises, cause, hero, againstId, fair };
+  // Slice 3: the row it names shows the same move (one pick for both), never "same"; with no reason, rows as they are.
+  const shown = hero?.verdict && reasonShows({ tone: hero.verdict }) ? explainTotal(rows, hero.verdict === 'up' ? 1 : -1) : null;
+  return { text, source: 'engine', exercises: shown?.exercises ?? rows, cause: shown?.cause ?? null, hero, againstId, fair };
 }
 
 /** Compact, grounded fact sheet handed to Groq — only real numbers, no prose. */
