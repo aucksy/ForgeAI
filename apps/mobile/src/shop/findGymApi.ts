@@ -138,13 +138,16 @@ let qaFoundDone = false;
  * "Verify with WhatsApp" answers at once with this made-up result (the screen says so); find=off clears it.
  */
 export function setQaFind(p: Record<string, string | undefined>): void {
-  qaFoundDone = false;
+  const before = JSON.stringify(qaFind);
   if (p.find === 'off') qaFind = null;
   else if (p.find === 'none') qaFind = { gyms: [] };
   else if (p.find === 'found') {
     const code = String(p.findCode ?? 'QAGYM1').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'QAGYM1';
     qaFind = { gyms: [{ gymId: 'qa-find', gymName: (p.findGym ?? 'QA UAT Gym').slice(0, 80), joinCode: code, endsOn: /^\d{4}-\d{2}-\d{2}$/.test(p.findEnds ?? '') ? (p.findEnds as string) : null, pass: p.findPass === '1' }] };
   }
+  // R-917: the app opening after the welcome's found verify reads the same qa-plan link again (cloud phone run
+  // 47579886852): the same answer keeps the stand-in plan; only a different answer clears it.
+  if (JSON.stringify(qaFind) !== before) qaFoundDone = false;
 }
 
 /** The made-up answer, when a QA link set one (never in a store build: qa-plan applies only in QA builds). */

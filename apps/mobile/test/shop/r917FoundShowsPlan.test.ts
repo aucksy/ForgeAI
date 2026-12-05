@@ -100,6 +100,12 @@ describe('R-917 QA builds only: the made-up "found" shows a stand-in plan', () =
     expect(qaFoundStandIn()).toBeNull();
     noteQaFound();
     expect(qaFoundStandIn()?.gymName).toBe('QA');
+    // The app opening after the welcome reads the same link again: the stand-in stays (cloud run 47579886852).
+    setQaFind({ find: 'found', findGym: 'QA', findCode: 'QAGYM1' });
+    expect(qaFoundStandIn()?.gymName).toBe('QA');
+    setQaFind({ find: 'found', findGym: 'Other', findCode: 'QAGYM1' });
+    expect(qaFoundStandIn()).toBeNull();
+    noteQaFound();
     setQaFind({ find: 'off' });
     expect(qaFoundStandIn()).toBeNull();
     setQaFind({ find: 'none' });
