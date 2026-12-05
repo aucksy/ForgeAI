@@ -21,7 +21,7 @@
     "FN-B-truth-phone-tracker-components-1-b-01",
     "FN-B-truth-phone-tracker-components-1-b-02"
   ],
-  "approved_by": "Owner, 5 Dec 2026 ~23:15 IST (relayed by the main chat, owner asleep): \"go with your picks.. and take any other decisions yourself\". Main chat's reading: Q1 YES on the recommendation (a dip under 5% reads 'About the same as previous'); Q4 go ahead without a Hevy recording. Owner, 5 Dec ~23:40 IST: \"Take best decisions yourself .. I have already told you\".",
+  "approved_by": "Owner, 5 Dec 2026 ~23:15 IST (relayed by the main chat, owner asleep): \"go with your picks.. and take any other decisions yourself\" -> Q1 YES on the recommendation, Q4 go ahead without a Hevy recording. Owner ~23:40 IST: \"Take best decisions yourself .. I have already told you\". Owner 6 Dec ~00:10 IST (new rule, relayed): \"I do not want you to wait for my decisions overnight... Take best decisions. I will review stuff in morning to approve for release\" -> Q2 and Q3 (removals) built on Claude's pick. The 3 Dec removal rule wants a yes that NAMES each removal; that yes is collected at his morning review, before any release (nothing reaches members before he approves the release).",
   "status": "active",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [
@@ -47,7 +47,10 @@
     "apps/mobile/qa/uat-rel-r344-c-states.yaml",
     "apps/mobile/qa/run-device-qa.sh",
     "docs/changes/R-792.json",
-    "docs/designs/R-792.md"
+    "docs/designs/R-792.md",
+    "apps/mobile/qa/uat-rel-r792-a-previous.yaml",
+    "apps/mobile/qa/uat-rel-r792-b-verdict.yaml",
+    "apps/mobile/qa/sub-r792-bench.yaml"
   ],
   "later_slices": [
     "2 records count: Profile 'Records 40' vs Records page vs Charts; two record rules (FN-B-truth-phone-screens-1-b-01, FN-L16-phone-tracker-services-2-01, FN-B-truth-phone-lib-core-b-02, FN-L16-phone-onboarding-db-02)",
@@ -160,7 +163,7 @@
   "owner_priority": "5 Dec 2026 pick 2 of 5",
   "family_check_r688": "5 Dec 2026: R-688 (live running total) is not a member of this slice: it compares nothing with a previous workout and already uses the one counting rule with a real-database guard. No batch; R-688 is built to G6 and waits for 0.81.0 to go live.",
   "slices_in_card": {
-    "slice_1_built_now": "Q1: one rule module tracker/lib/kgVerdict.ts read by the big card, the reason line and the comparison line; a dip under 5% reads 'About the same as previous' (tone same, no reason line); a gain of any size (1 kg or more) always tries to name its reason, even when every row says 'same'; the D-05 guard test. Nothing members see today is removed.",
-    "slice_2_held": "Q2 (after a much shorter workout: no comparison line, no per-exercise list, no 'Mostly ...' reason) and Q3 (no reason line on an every-target-met day) are REMOVALS. The 3 Dec 2026 hard rule (ask-before-removing-anything.md) needs a yes that NAMES each removal, never a general 'take decisions'. Waits for owner yes naming each removal (main chat asks him in the morning). Until then the code keeps today's behaviour for both, marked 'slice 2' in coachNote.ts."
+    "slice_1": "Q1: one rule (tracker/lib/kgVerdict.ts); a dip under 5 % reads 'About the same as previous'; every gain names its reason; the D-05 guard.",
+    "slice_2": "Q2 and Q3, built on Claude's pick under the owner's 6 Dec ~00:10 rule. REMOVALS he must name at the morning review before release: (a) after a much shorter workout (under 60 % of previous reps and kilos) the line '80% less kg lifted than Push 1 on 15 Oct (2,000 kg).', the per-exercise list and the 'Mostly ...' reason no longer show under the card that already says 'A shorter workout than the previous one. Every workout counts.' Who notices: anyone who cuts a workout short. Why: the card was built not to compare a short workout (his test round A-06/B-02, 30 Oct 2026); the line under it undid that. Other way: keep them. My pick: remove; the workout's own page still lists every set. (b) on an every-target-met day, the 'Mostly <exercise>: 2 fewer reps.' line at the top of the exercise list goes; each row keeps its own %. Why: the card claims no dip, so a reason for one explains nothing. Other way: keep it. My pick: remove."
   }
 }
