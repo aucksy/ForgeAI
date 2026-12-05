@@ -1,8 +1,7 @@
 // R-579 UAT (owner, 15 Nov 2026): "a permanent share app link button on each member's profile" and ONE smart app link.
 // Pictures for a person to read: e2e/.results/uat/r579-*.png (CI keeps them as dashboard-uat-pictures).
 //  1. The member page: "Share app link" (WhatsApp icon) among the main buttons, for a member not on the app and one already
-//     on it (words for a new phone), WhatsApp opening on that member's chat with the gym link /j/<CODE> (R-917), the
-//     one-WhatsApp-message line and the gym code; the old
+//     on it (words for a new phone), WhatsApp opening on that member's chat with the smart link and the gym code; the old
 //     "Send app invite" link is gone; greyed out with "Needs internet" when the gym server cannot be reached. Phone and
 //     computer, light and dark.
 //  2. The gym link /j/<CODE> as each phone sees it: Android (the app button, unchanged), iPhone ("coming soon" + what works
@@ -82,7 +81,7 @@ test('R579-1 the member page: "Share app link" for every member, the smart link 
   const first = await nextWhatsApp(page, () => button.click());
   expect(first.to, 'WhatsApp opens on this member’s chat').toBe('919829011111');
   expect(first.text).toBe(
-    ['Hi Asha!', 'Join Shakti Gym in the MettleUp app. The app is free: track your workouts, check in with your phone and send feedback to the gym.', '', 'Tap to join:', `https://app.mettleup.fit/j/${code}`, '', 'The app asks you to verify this number with one WhatsApp message.', '', `Gym code, only if the app asks for it: ${code}`].join('\n'),
+    ['Hi Asha!', 'Get the free MettleUp app from Shakti Gym to track your workouts.', '', 'Tap to get the app:', 'https://app.mettleup.fit/app', '', 'Then open the app, tap "Continue with your phone number" and use this same number. The app connects you to Shakti Gym by itself.', '', `Gym code, only if the app asks for it: ${code}`].join('\n'),
   );
   await button.scrollIntoViewIfNeeded();
   await shot(page, 'member-page-phone-dark');
@@ -95,7 +94,7 @@ test('R579-1 the member page: "Share app link" for every member, the smart link 
   const again = await nextWhatsApp(page, () => shareButton(page).click());
   expect(again.to).toBe('919829011111');
   expect(again.text).toBe(
-    ['Hi Asha!', 'Here is the MettleUp app link from Shakti Gym, in case you need to install the app again or use a new phone.', '', 'Tap to get the app:', `https://app.mettleup.fit/j/${code}`, '', 'The app asks you to verify this number with one WhatsApp message.', '', `Gym code, only if the app asks for it: ${code}`].join('\n'),
+    ['Hi Asha!', 'Here is the MettleUp app link from Shakti Gym, in case you need to install the app again or use a new phone.', '', 'Tap to get the app:', 'https://app.mettleup.fit/app', '', 'Then open the app, tap "Continue with your phone number" and use this same number. The app connects you to Shakti Gym by itself.', '', `Gym code, only if the app asks for it: ${code}`].join('\n'),
   );
   await shareButton(page).scrollIntoViewIfNeeded();
   await shot(page, 'member-page-on-app-phone-light');

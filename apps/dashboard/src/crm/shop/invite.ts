@@ -57,8 +57,20 @@ export const APP_LINK = `${INVITE_ORIGIN}/app`;
  * MettleUp before?"). The gym code stays as the last line, only for when the app asks for it. A member already on the
  * app gets words for a new phone or a reinstall. A gym that is not online yet (no code) shares the plain smart app
  * link /app (deploy/panel/appLink.js). PURE.
+ *
+ * INVITE_GYM_FIRST (coordinator, 5 Dec 2026): the new message goes live only with the app release that has the gym-first
+ * join (R-917); until then (false) the panel keeps the old message. Flip to true in the release commit.
  */
-export function appLinkMessage(gymName: string, joinCode: string | null | undefined, memberName?: string | null, onApp = false): string {
+export const INVITE_GYM_FIRST = false;
+
+export function appLinkMessage(
+  gymName: string,
+  joinCode: string | null | undefined,
+  memberName?: string | null,
+  onApp = false,
+  gymFirst: boolean = INVITE_GYM_FIRST,
+): string {
+  if (!gymFirst) return phoneStepAppLinkMessage(gymName, joinCode, memberName, onApp);
   const code = (joinCode ?? '').trim().toUpperCase();
   const hi = firstName(memberName);
   const gym = gymName.trim();
@@ -86,6 +98,35 @@ export function appLinkMessage(gymName: string, joinCode: string | null | undefi
     '',
     `Gym code, only if the app asks for it: ${code}`,
   ].join('\n');
+}
+
+/**
+ * The message before R-917 (owner, 25 Nov 2026): the smart app link /app, then "Continue with your phone number" in the
+ * app; the gym code as the last line. Shown while INVITE_GYM_FIRST is false. PURE.
+ */
+export function phoneStepAppLinkMessage(gymName: string, joinCode: string | null | undefined, memberName?: string | null, onApp = false): string {
+  const code = (joinCode ?? '').trim().toUpperCase();
+  const hi = firstName(memberName);
+  const gym = gymName.trim();
+  const lines = [
+    hi ? `Hi ${hi}!` : 'Hi!',
+    onApp
+      ? `Here is the MettleUp app link${gym ? ` from ${gym}` : ''}, in case you need to install the app again or use a new phone.`
+      : `Get the free MettleUp app${gym ? ` from ${gym}` : ''} to track your workouts.`,
+    '',
+    'Tap to get the app:',
+    APP_LINK,
+  ];
+  if (code) {
+    lines.push(
+      '',
+      `Then open the app, tap "Continue with your phone number" and use this same number. The app connects you to ${gym || 'the gym'} by itself.`,
+      '',
+      `Gym code, only if the app asks for it: ${code}`,
+    );
+  }
+  return lines.join('
+');
 }
 
 /**
