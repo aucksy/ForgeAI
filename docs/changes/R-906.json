@@ -75,7 +75,8 @@
       "date": "2026-12-05",
       "kind": "review",
       "what": "C: Design board differences from the shared look: Restore and Connect use the grey outline button (board: orange outline); buy buttons are gradient with glow (board: flat orange); the feedback bubble is not on the board."
-    }
+    },
+    "From R-899 design_match (owner 5 Dec 2026 'Yes, keep them' for now): make the Plan page match board 91fNBHCJdGhSFeJ71UKbXH on both phones: D1 Restore and gym buttons orange outline + orange text, D2 flat orange price buttons, D3 orange '+' on the Plus list, D4 no feedback bubble over the buy section, D5 bare back arrow. These are shared looks (frozen src/components/ui): needs an owner yes to unfreeze or a Plan-page-only style."
   ],
   "approved_by": "",
   "status": "waiting",

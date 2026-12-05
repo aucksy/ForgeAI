@@ -7,6 +7,9 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-899. iPhone payments: design differences kept — 5 Dec 2026
+He said 'Yes, keep them' to keeping the 5 shared-look differences (grey outline buttons, gradient price buttons, green ticks, feedback bubble, round back button) on the iPhone Plan page for now. Recorded on R-899 G5 design_match; the both-phones fix is a finding on R-906.
+
 ## R-909. Android first; he tests the gym connect journey; find other wordy screens - 5 Dec 2026
 Owner, 5 Dec 2026 ~09:20 IST: "I want the Android app ready first of all. Give me some time let me try the gym connect journey. I have already told you one issue about this over worded terms screen ... Keep re-designing that while check for other issues". Done: told the R-908 helper Android proof first. Read the gym connect pictures (Device QA 47271482738, owner size). Found: (1) Join your gym is wordy like the terms sheet (2 paragraphs + the long share box); (2) Find my gym has 3 paragraphs around the form; (3) Join says 'Your workouts stay on this phone.' which is untrue for a signed-in member (copied to the account; R-598 family); (4) the chat bubble covers the share box's i on Join (R-872 family); (5) R-891's feel review listed 23 findings, 0 fixed (Find my gym, verify card, Join words and layout). Added minimal Find my gym + Join your gym artboards to the same board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx for his yes; build only after it.
 
