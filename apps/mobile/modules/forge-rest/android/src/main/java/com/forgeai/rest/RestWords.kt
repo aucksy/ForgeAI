@@ -20,6 +20,13 @@ object RestWords {
   /** The rest card's buttons, in order. Nothing that saves a set. */
   val CARD_BUTTONS = listOf(MINUS_15, PLUS_15, SKIP)
 
+  /** After the counting-down time on the opened-out card's first line: "2:53 left". */
+  const val LEFT = " left"
+
+  /** The opened-out card's own line for the set: "Bench Press, set 2", "All sets done", or "" (no line). */
+  fun setLine(allDone: Boolean, next: String?): String =
+    if (allDone) "All sets done" else next?.trim().orEmpty()
+
   /** The text after the counting-down time: " left · Bench Press, set 2", " left · All sets done", " left". */
   fun countdownLine(allDone: Boolean, next: String?): String =
     if (allDone) " left · All sets done" else if (!next.isNullOrBlank()) " left · $next" else " left"

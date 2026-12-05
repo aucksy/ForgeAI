@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The rest card opened out (R-910, 5 Dec 2026). The collapsed view (forge_rest_card.xml) keeps the time and
+  the set on ONE line, cut with "…" when long. At the largest text that cut the exercise name ("02:05 left ·
+  Barbell B…"), so the opened card (the one on top of the shade and the lock screen) gives each its own line:
+  the time left alone ("2:53 left"), the set on up to two lines ("Barbell Bench Press, set 2"), then the rest
+  and its end ("Rest 3:00 · ends 4:27 pm"). The buttons (−15 s, +15 s, Skip) are drawn by Android under it.
+  Looked up by name in RestCard.kt; kept by forge_rest_keep.xml.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <Chronometer
+        android:id="@+id/forge_rest_big_left"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:singleLine="true"
+        android:includeFontPadding="false"
+        android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/forge_rest_big_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:includeFontPadding="false"
+        android:textAppearance="@android:style/TextAppearance.Material.Notification.Title" />
+
+    <TextView
+        android:id="@+id/forge_rest_big_sub"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:singleLine="true"
+        android:includeFontPadding="false"
+        android:textAppearance="@android:style/TextAppearance.Material.Notification" />
+</LinearLayout>

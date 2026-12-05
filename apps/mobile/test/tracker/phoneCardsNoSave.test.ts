@@ -58,6 +58,18 @@ describe('phone notifications never save a set (owner, 5 Dec 2026)', () => {
     expect(fnBody(words, 'fun countdownLine(')).not.toContain('Next:');
   });
 
+  it('opened out, the card gives the time and the set their own lines (the largest text cut the name)', () => {
+    const big = fnBody(rest, 'private fun bigCountdownView(ctx: Context, r: Rest): RemoteViews?');
+    expect(big).toContain('getIdentifier("forge_rest_card_big", "layout", pkg)');
+    expect(big).toContain('RestWords.setLine(r.allDone, r.next)');
+    expect(code(fnBody(rest, 'private fun post(ctx: Context, r: Rest)'))).toContain('bigCountdownView(ctx, r)?.let { b.setCustomBigContentView(it) }');
+    const xml = fs.readFileSync(path.join(DIR, '../../../../res/layout/forge_rest_card_big.xml'), 'utf8');
+    expect(xml).toMatch(/android:id="@\+id\/forge_rest_big_name"[\s\S]*?android:maxLines="2"/);
+    expect(xml).not.toMatch(/android:id="@\+id\/forge_rest_big_name"[^/]*singleLine/);
+    const keep = fs.readFileSync(path.join(DIR, '../../../../res/raw/forge_rest_keep.xml'), 'utf8');
+    for (const k of ['@layout/forge_rest_card_big', '@id/forge_rest_big_left', '@id/forge_rest_big_name', '@id/forge_rest_big_sub']) expect(keep).toContain(k);
+  });
+
   it('"Rest is over" says so, with no button, and a tap opens the app', () => {
     const over = code(fnBody(rest, 'private fun postOver('));
     expect(over).toContain('.setContentTitle("Rest is over")');

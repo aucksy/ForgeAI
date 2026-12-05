@@ -25,4 +25,13 @@ class RestWordsTest {
     assertEquals(" left", RestWords.countdownLine(false, null))
     assertEquals(" left", RestWords.countdownLine(false, ""))
   }
+
+  @Test
+  fun openedCardGivesTheSetItsOwnLine() {
+    assertEquals(" left", RestWords.LEFT)
+    assertEquals("Barbell Bench Press, set 2", RestWords.setLine(false, "Barbell Bench Press, set 2"))
+    assertEquals("All sets done", RestWords.setLine(true, "Squat, set 1"))
+    assertEquals("", RestWords.setLine(false, null))
+    assertEquals("", RestWords.setLine(false, "  "))
+  }
 }

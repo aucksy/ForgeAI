@@ -1387,6 +1387,36 @@ object RestCard {
     }
   }
 
+  /**
+   * R-910 (5 Dec 2026): the card opened out (the top card of the shade and the lock screen): the time left on
+   * its own line, the set on up to two lines, then the rest and its end (res/layout/forge_rest_card_big.xml).
+   * At the largest text the one-line collapsed view cut the exercise name ("02:05 left · Barbell B…").
+   * Null (no such layout): Android opens out the collapsed view, as before.
+   */
+  private fun bigCountdownView(ctx: Context, r: Rest): RemoteViews? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return null
+    return try {
+      val res = ctx.resources
+      val pkg = ctx.packageName
+      val layout = res.getIdentifier("forge_rest_card_big", "layout", pkg)
+      val left = res.getIdentifier("forge_rest_big_left", "id", pkg)
+      val name = res.getIdentifier("forge_rest_big_name", "id", pkg)
+      val sub = res.getIdentifier("forge_rest_big_sub", "id", pkg)
+      if (layout == 0 || left == 0 || name == 0 || sub == 0) return null
+      val v = RemoteViews(pkg, layout)
+      val base = SystemClock.elapsedRealtime() + (r.endsAt - System.currentTimeMillis())
+      v.setChronometer(left, base, "%s" + RestWords.LEFT, true)
+      v.setChronometerCountDown(left, true)
+      val set = RestWords.setLine(r.allDone, r.next)
+      v.setTextViewText(name, set)
+      v.setViewVisibility(name, if (set.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE)
+      v.setTextViewText(sub, title(ctx, r))
+      v
+    } catch (_: Exception) {
+      null
+    }
+  }
+
   @Suppress("DEPRECATION")
   private fun post(ctx: Context, r: Rest) {
     try {
@@ -1424,6 +1454,7 @@ object RestCard {
         b.setShowWhen(false)
         b.setStyle(Notification.DecoratedCustomViewStyle())
         b.setCustomContentView(view)
+        bigCountdownView(ctx, r)?.let { b.setCustomBigContentView(it) }
       } else {
         // The plain card (no custom layout): the header chronometer IS its countdown.
         b.setShowWhen(true).setUsesChronometer(true)

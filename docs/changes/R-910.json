@@ -102,7 +102,9 @@
     "apps/mobile/test/tracker/liveCard.test.ts",
     "apps/mobile/test/tracker/phoneCardsNoSave.test.ts",
     "PROGRESS.md",
-    "docs/CLAUDE-NOTES.md"
+    "docs/CLAUDE-NOTES.md",
+    "apps/mobile/modules/forge-rest/android/src/main/res/layout/forge_rest_card_big.xml",
+    "apps/mobile/modules/forge-rest/android/src/main/res/raw/forge_rest_keep.xml"
   ],
   "gates": {
     "G0_family": {
@@ -237,6 +239,11 @@
       "when": "2026-12-05 G4 follow-up",
       "gate": "G4",
       "note": "Owner decision (5 Dec 2026, chat): no phone notification saves a set. Rest card buttons now exactly '−15 s' (the watch's existing ACTION_SUB, RestCard.sub), '+15 s', 'Skip'; countdown line drops R-910's 'Next: ' label (G5 A1 crowding); 'Rest is over' and the live workout card carry no button, a tap opens the app (Android asks to unlock). Removed RestCard.doneAction/doneIntent/doneCode, WorkoutCard.completeAction/CODE_SHIFT. Kept the ACTION_DONE road (OfflineTick, queued tap, captureDoneIntent) for the Wear OS watch's own 'Complete set' (unchanged, out of scope) and taps queued by older versions. G5 A2 fixed with the owner-approved line (5 Dec 2026, 'Yes to new line'): trainerShare shareCaption + shareCaptionRecent end 'If you switch this off or leave the gym, MettleUp deletes what your trainers can see as soon as your phone is online.' QA: notif.py card/over/live-back checks, flows h, h1d, h3b, r638-b rewritten to tap the card and tick in the app; C4e (late shade tap) retired. Suggested What's new line in PROGRESS.md (owner picks the top 5). The Wear OS watch app is unchanged (members type numbers there; out of scope). Tests: test/tracker/phoneCardsNoSave.test.ts, RestWordsTest.kt, liveCard, r910Words, trainerShare, trainerRecentYear."
+    },
+    {
+      "when": "2026-12-05 ~19:50 IST",
+      "gate": "G4",
+      "note": "Owner rule (5 Dec ~19:45 IST, via coordinator): an issue that hurts the user in the journey being fixed is fixed now. Largest-text run 47516937088 showed the countdown line cut the name ('02:05 left · Barbell B…'). Fix: the opened-out rest card (forge_rest_card_big.xml, setCustomBigContentView) puts the time left alone, the set on up to two lines, then 'Rest 3:00 · ends …'; collapsed view and −15 s/+15 s/Skip unchanged. Earlier runs on 3b5d7efe9: owner profile 47516934919 passed (h, h3, u638, ugym); font 2.0 47516937088 all H parts passed (red only in setup parts C, D, F, G). Gym-mates 'deleted at once' line goes to the owner (not changed)."
     }
   ],
   "escapes": []
