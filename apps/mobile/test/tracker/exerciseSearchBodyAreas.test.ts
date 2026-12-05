@@ -13,7 +13,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { CATALOG } from '@/tracker/catalog/exerciseCatalog';
-import { filterExercises } from '@/tracker/services/exerciseSearch';
+import { COMMON_FIRST, filterExercises } from '@/tracker/services/exerciseSearch';
 
 const LIBRARY = CATALOG.map((e) => ({
   key: e.key,
@@ -199,7 +199,7 @@ describe('R-788 G2 everyday words', () => {
 // moves first; a longer search ("back ext") still puts the named exercise first.
 describe('R-788 B1 an area search opens on the common moves', () => {
   const top = (q: string, n: number) => keys(q).slice(0, n);
-  it.fails('"back", "chest", "legs", "shoulders", "arms", "core" open on the moves members do most', () => {
+  it('"back", "chest", "legs", "shoulders", "arms", "core" open on the moves members do most', () => {
     expect(top('back', 3).some((k) => ['lat_pulldown', 'pull_up', 'seated_cable_row', 'barbell_row'].includes(k))).toBe(true);
     expect(top('back', 3)).not.toContain('machine_back_extension');
     expect(top('peeth', 3)).toEqual(top('back', 3));
@@ -208,6 +208,11 @@ describe('R-788 B1 an area search opens on the common moves', () => {
     expect(top('shoulders', 3).some((k) => ['overhead_press', 'dumbbell_shoulder_press', 'lateral_raise'].includes(k))).toBe(true);
     expect(top('arms', 3).some((k) => ['barbell_curl', 'dumbbell_curl', 'triceps_pushdown', 'rope_triceps_pushdown'].includes(k))).toBe(true);
     expect(top('core', 3)).toContain('plank');
+  });
+
+  it('every common-first move is a library exercise (no typo in the picked list)', () => {
+    const lib = new Set(LIBRARY.map((e) => e.key));
+    expect(COMMON_FIRST.filter((k) => !lib.has(k))).toEqual([]);
   });
 
   it('a longer search keeps the named exercise first ("back ext", "leg ext")', () => {

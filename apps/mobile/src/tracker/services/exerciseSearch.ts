@@ -93,6 +93,35 @@ const SPELLING: Record<string, string> = {
   belly: 'stomach',
 };
 
+/**
+ * R-788 B1 (6 Dec 2026): the moves members do most, most common first inside each area. A search of only
+ * body-area words ("back", "peeth", "legs") opens on these, so "back" shows Lat Pulldown and rows, not four
+ * Back Extension rows. A picked order (the staples of Hevy's and Strong's most-logged lists and Indian gym
+ * floors); a test keeps every key in the library. Not used for any other search.
+ */
+export const COMMON_FIRST: readonly string[] = [
+  // back
+  'lat_pulldown', 'pull_up', 'seated_cable_row', 'barbell_row', 'one_arm_dumbbell_row', 't_bar_row', 'deadlift',
+  'chin_up', 'barbell_shrug', 'dumbbell_shrug', 'back_extension',
+  // chest
+  'barbell_bench_press', 'dumbbell_bench_press', 'incline_dumbbell_press', 'incline_barbell_press', 'push_up',
+  'pec_deck_fly', 'cable_fly', 'machine_chest_press', 'chest_dip', 'dumbbell_fly',
+  // shoulders
+  'overhead_press', 'dumbbell_shoulder_press', 'lateral_raise', 'machine_shoulder_press', 'face_pull', 'rear_delt_fly',
+  'arnold_press', 'dumbbell_front_raise', 'cable_lateral_raise',
+  // arms
+  'barbell_curl', 'dumbbell_curl', 'triceps_pushdown', 'hammer_curl', 'rope_triceps_pushdown', 'overhead_triceps_extension',
+  'ez_bar_skull_crusher', 'preacher_curl', 'cable_curl', 'close_grip_bench_press', 'bench_dip',
+  // legs
+  'barbell_back_squat', 'leg_press', 'romanian_deadlift', 'leg_extension', 'lying_leg_curl', 'seated_leg_curl',
+  'walking_lunge', 'bulgarian_split_squat', 'barbell_hip_thrust', 'hack_squat', 'goblet_squat', 'standing_calf_raise',
+  'seated_calf_raise', 'front_squat', 'hip_abduction_machine', 'hip_adduction_machine',
+  // core
+  'plank', 'crunch', 'hanging_leg_raise', 'cable_crunch', 'russian_twist', 'sit_up', 'bicycle_crunch', 'ab_wheel_rollout',
+  'side_plank', 'lying_leg_raise', 'mountain_climber',
+];
+const COMMON_AT = new Map<string, number>(COMMON_FIRST.map((k, i) => [k, i]));
+
 /** Words that say nothing about which exercise ("with", "the", "exercise"). */
 const STOP = new Set([
   'with', 'the', 'and', 'a', 'an', 'on', 'of', 'for', 'exercise', 'exercises', 'workout', 'using', 'to',
@@ -377,6 +406,8 @@ interface Index {
   vocab: Int32Array;
   /** The name for A→Z order, lowercased once. */
   sortKey: string;
+  /** R-788 B1: place in COMMON_FIRST (how common the move is); past the end when not listed. */
+  common: number;
   /** Every phrase's folded and plural-free text, one per line (one `includes` rules bands 0–3 out). */
   text: string;
   /** Every phrase without spaces, one per line (band 6). */
@@ -473,8 +504,12 @@ const LIBRARY_PHRASES = new Map<string, readonly Phrase[]>();
 /** Muscle / gear words, built once per muscle and gear. */
 const EXTRA_WORDS = new Map<string, readonly string[]>();
 
+function libraryEntry(ex: SearchableExercise) {
+  return catalogEntry(ex.catalogKey) ?? (ex.catalogKey === undefined ? catalogEntryByName(ex.name) : null);
+}
+
 function libraryPhrases(ex: SearchableExercise): readonly Phrase[] {
-  const entry = catalogEntry(ex.catalogKey) ?? (ex.catalogKey === undefined ? catalogEntryByName(ex.name) : null);
+  const entry = libraryEntry(ex);
   if (!entry) return [];
   let made = LIBRARY_PHRASES.get(entry.key);
   if (!made) {
@@ -534,6 +569,7 @@ function indexOf(ex: SearchableExercise): Index {
     areas: areaList,
     vocab: vocabOf([name, ...others], areaList.length > 0 ? [...extraList, ...areaList] : extraList),
     sortKey: name.folded,
+    common: COMMON_AT.get(libraryEntry(ex)?.key ?? '') ?? COMMON_FIRST.length,
     text,
     compact: folds.replace(/ /g, ''),
     nameStarts: name.folded === name.stemmed ? name.words : [...name.words, ...name.folded.split(' ')],
@@ -742,7 +778,8 @@ export function filterExercises<T extends SearchableExercise>(
     }
   }
   // R-788: a search of only area words ("arms") lists that area first: "Single-Arm Row" (a back
-  // move) after the curls. Inside the area: name matches, then A→Z (no fit tie-break).
+  // move) after the curls. Inside the area (B1, 6 Dec 2026): the most common moves first (COMMON_FIRST), then
+  // name matches, then A→Z (no fit tie-break). An exact name ("kamar" is Back Extension's own) still leads.
   if (qy.areaOnly) {
     for (const r of ranked) {
       const areas = indexOf(r.ex).areas;
@@ -753,6 +790,7 @@ export function filterExercises<T extends SearchableExercise>(
     (a, b) =>
       Number(b.s.exact) - Number(a.s.exact) ||
       Number(b.inArea) - Number(a.inArea) ||
+      (a.inArea && b.inArea ? indexOf(a.ex).common - indexOf(b.ex).common : 0) ||
       a.s.rank - b.s.rank ||
       (a.s.rank >= 4 && !qy.areaOnly ? b.s.fit - a.s.fit : 0) ||
       byName(a.ex, b.ex),
