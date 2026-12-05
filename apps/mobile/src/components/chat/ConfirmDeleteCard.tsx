@@ -76,7 +76,8 @@ export function ConfirmDeleteCard({ cardId, view }: { cardId: string; view: Conf
         // A tap that started meanwhile wins: its own answer is set when it finishes.
         if (live && s) setResult(answeredResult(cardId) ?? s);
       })
-      .catch(() => undefined);
+      // The card stays as it was drawn (buttons shown); a tap still re-checks the item before any delete.
+      .catch((e) => console.warn('[ForgeErr] coach delete card: saved state not read', e));
     return () => {
       live = false;
     };
