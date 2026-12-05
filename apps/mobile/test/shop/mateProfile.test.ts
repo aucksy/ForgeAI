@@ -150,6 +150,9 @@ describe('words', () => {
     ];
     for (const l of lines) expect(l, l).not.toMatch(BANNED);
     expect(MATE_WORDS.shareCaption).toMatch(/kg lifted/);
+    // Owner approved, Sat 5 Dec 2026 ~20:05 IST ("Yes, use it", R-910): no "deleted at once" promise.
+    expect(MATE_WORDS.shareCaption).toMatch(/If you switch this off or leave the gym, MettleUp deletes what your gym mates can see as soon as your phone is online\.$/);
+    expect(MATE_WORDS.shareCaption).not.toMatch(/at once/);
   });
 
   it('best set lines', () => {

@@ -576,7 +576,7 @@
       "platform": "Android, iPhone",
       "who_sees": "the gym owner and the member's trainer; not the front desk",
       "why": "trainers coach from it",
-      "keep_for": "deleted at once when switched off or the member leaves, or after 90 days with no update",
+      "keep_for": "deleted by MettleUp as soon as the phone is online after the member switches it off or leaves the gym, or after 90 days with no update",
       "how_deleted": "the switch; Leave gym; nightly clean-up; the under-18 delete",
       "switch": "'Share my workouts with my trainers': the member's choice in the sharing box when joining (off unless ticked; older app versions: on)",
       "live_or_test": "live",

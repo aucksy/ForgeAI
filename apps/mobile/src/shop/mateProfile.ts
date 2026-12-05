@@ -252,7 +252,7 @@ export const MATE_WORDS = {
   // Settings → Your gym → What my gym can see
   shareSwitch: 'Let my gym mates see my workouts',
   shareCaption:
-    'Members of your gym can tap your name on the leaderboard to see up to 30 workouts from the last 60 days: name, date, time, kg lifted and your best set of each exercise. Never your bio, photos, body weight, notes or your phone number. Turn it off and what you shared is deleted at once.',
+    'Members of your gym can tap your name on the leaderboard to see up to 30 workouts from the last 60 days: name, date, time, kg lifted and your best set of each exercise. Never your bio, photos, body weight, notes or your phone number. If you switch this off or leave the gym, MettleUp deletes what your gym mates can see as soon as your phone is online.',
   needsName: "Gym mates can open your workouts only while 'Show my name on my gym's leaderboard' is on.",
   // The leaderboard row
   openHint: 'Opens their workouts',

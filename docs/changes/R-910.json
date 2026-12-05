@@ -21,7 +21,7 @@
     "Siblings fixed here: accountWords.deletedKeptSignIn, BOARD_WORDS.leaveSub (audit row 13), ERASE_WORDS.deleteAccountSub, WELCOME_GYM_WHY (unused, deleted), kgTarget and progression.ts 'Heavier weight' lines, restDoneRun.LATE_DONE_TEXT, the watch's rest card 'Done' (android/wear RestAlerts.kt).",
     "Later cards: shop/InviteScreen.tsx:219 (join screen, R-908's area); website and terms siblings (terms point 7, apps/dashboard/public/delete-account.html:18, CloudCard.tsx:155); notice says 'we ask the gym to delete its records' for under-18 but no code does it."
   ],
-  "approved_by": "Owner, 5 Dec 2026 ~11:40 IST, main chat 7f322364: \"Yes to fixing 13 serious word problems\" (the 13 High rows of D:/Brain/Projects/mettleup-words-audit-2026-12-05.md). Owner, 5 Dec 2026 ~12:45 IST, main chat: \"Yes, approve all\" to the exact 12 privacy lines (before/after) in docs/designs/R-910.md section 3: keep-safe card, Hevy/Strong card, What my gym can see, Leave sheet, Settings line under Leave, phone sign-in line, WhatsApp line (2 places), delete-account message, its Google twin, Erase screen delete line, voice feedback line, welcome line. Shipped exactly as written. Held for the owner, not in this card: row 7 under-18 pop-up (server deletes in 0101/0112 not applied), row 32 record pop-up, row 31's (i) layout.",
+  "approved_by": "Owner, 5 Dec 2026 ~11:40 IST, main chat 7f322364: \"Yes to fixing 13 serious word problems\" (the 13 High rows of D:/Brain/Projects/mettleup-words-audit-2026-12-05.md). Owner, 5 Dec 2026 ~12:45 IST, main chat: \"Yes, approve all\" to the exact 12 privacy lines (before/after) in docs/designs/R-910.md section 3: keep-safe card, Hevy/Strong card, What my gym can see, Leave sheet, Settings line under Leave, phone sign-in line, WhatsApp line (2 places), delete-account message, its Google twin, Erase screen delete line, voice feedback line, welcome line. Shipped exactly as written. Held for the owner, not in this card: row 7 under-18 pop-up (server deletes in 0101/0112 not applied), row 32 record pop-up, row 31's (i) layout. Owner, Sat 5 Dec 2026 ~20:05 IST, main chat (via coordinator): \"Yes, use it\" to the gym-mates line: \"If you switch this off or leave the gym, MettleUp deletes what your gym mates can see as soon as your phone is online.\" (replaces \"Turn it off and what you shared is deleted at once.\"), with every other gym-mates \"deleted at once\" promise aligned.",
   "design_board": "",
   "status": "active",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
@@ -104,7 +104,13 @@
     "PROGRESS.md",
     "docs/CLAUDE-NOTES.md",
     "apps/mobile/modules/forge-rest/android/src/main/res/layout/forge_rest_card_big.xml",
-    "apps/mobile/modules/forge-rest/android/src/main/res/raw/forge_rest_keep.xml"
+    "apps/mobile/modules/forge-rest/android/src/main/res/raw/forge_rest_keep.xml",
+    "apps/mobile/src/shop/mateProfile.ts",
+    "apps/mobile/test/shop/mateProfile.test.ts",
+    "docs/legal/privacy.body.html",
+    "docs/legal/privacy-hi.body.html",
+    "apps/dashboard/public/privacy.html",
+    "docs/legal/data-flows.json"
   ],
   "gates": {
     "G0_family": {
@@ -244,6 +250,11 @@
       "when": "2026-12-05 ~19:50 IST",
       "gate": "G4",
       "note": "Owner rule (5 Dec ~19:45 IST, via coordinator): an issue that hurts the user in the journey being fixed is fixed now. Largest-text run 47516937088 showed the countdown line cut the name ('02:05 left · Barbell B…'). Fix: the opened-out rest card (forge_rest_card_big.xml, setCustomBigContentView) puts the time left alone, the set on up to two lines, then 'Rest 3:00 · ends …'; collapsed view and −15 s/+15 s/Skip unchanged. Earlier runs on 3b5d7efe9: owner profile 47516934919 passed (h, h3, u638, ugym); font 2.0 47516937088 all H parts passed (red only in setup parts C, D, F, G). Gym-mates 'deleted at once' line goes to the owner (not changed)."
+    },
+    {
+      "when": "2026-12-05T20:20+05:30",
+      "gate": "G4",
+      "note": "Gym-mates words (owner \"Yes, use it\", ~20:05 IST): mateProfile.ts shareCaption last sentence replaced word for word; privacy notice gym-mates row (English + faithful Hindi) now says MettleUp deletes them as soon as the phone is online; the general \"deleted at once too\" line in both languages now points to section 6; data-flows.json keep_for aligned; public privacy.html rebuilt with scripts/legal_pages.py (--check same). Test: mateProfile.test.ts asserts the new sentence and no \"at once\". Not changed (flagged to coordinator): privacy rows for Trainer summary, Questions to a trainer and Machine use still say \"Deleted at once\"."
     }
   ],
   "escapes": []
