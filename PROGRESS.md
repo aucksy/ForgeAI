@@ -83,6 +83,12 @@ dated 16 Nov, 6 lines, 493 of 500 Play characters, R-597); the release commit on
   your trainers can see as soon as your phone is online." Card docs/changes/R-910.json. Suggested What's new (member
   English, for his top-5 pick): "The rest timer notification now has only −15 s, +15 s and Skip. When rest ends, tap
   it to log your set in the app."
+- R-910 more (5 Dec 2026): the opened-out rest notification puts the time, the full exercise name and the rest
+  line on their own lines (largest text cut the name; runs 47528894016, 47528896481). Gym-mates caption ("Yes, use
+  it", ~20:05 IST): "If you switch this off or leave the gym, MettleUp deletes what your gym mates can see as soon
+  as your phone is online." (run 47530089305). Privacy notice (website, goes live with the next admin-site deploy;
+  "Yes, same wording", ~21:10 IST): gym mates, trainer summary, questions to a trainer and machine use now say
+  MettleUp deletes it as soon as your phone is online (English + Hindi).
 - R-908 MEMBER APP: short "We've updated our terms" sheet (owner board 5 Dec 2026, "Yes to both" ~10:15 IST, words
   "Yes, approve" ~10:40): one title and line, "Optional features" (3 switches, Learn more each; news hidden on iPhone,
   busy machines only when the gym has it on), the agree box with its Learn more, Continue dimmed until ticked, no

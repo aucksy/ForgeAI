@@ -261,6 +261,11 @@
       "when": "2026-12-05T21:40+05:30",
       "gate": "G4",
       "note": "Privacy rows (owner \"Yes, same wording\", ~21:10 IST): Trainer summary, Questions to a trainer, Machine use now say MettleUp deletes it as soon as the phone is online (English + faithful Hindi); public privacy.html rebuilt (legal_pages.py --check same). data-flows keep_for: machine-use, gym-mates, member-messages-to-gym aligned (correction: the 20:20 entry's data-flows edit had landed on trainer-summary, not gym-mates; both now carry the approved meaning). New test apps/dashboard/test/crm/privacyDeleteWords.test.ts: one case per row (EN + HI) + data-flows (logic checked with a Python twin; CI runs it). Gym-sees \"line through your trainers see this\": NOT an app bug. It is Android's gesture bar drawn over the scrolling page (same place and size as in the shade picture 112a); at the end of the scroll (rel-r551-02, run 47530089305) the text clears it. No change made. Proof runs: big-card normal 47528894016 (14/14), largest text 47528896481 (all rest-card parts ok), gym-sees ugym 47530089305 (uatr551 passed; new mates sentence on rel-r551-01)."
+    },
+    {
+      "when": "2026-12-05T22:30+05:30",
+      "gate": "G6",
+      "note": "Pushed 1928edfd4 (privacy rows + new privacyDeleteWords test) on green main. CI 47544115168: success, every job (scope, database, razorpay-test-mode, check incl. typecheck, lints and unit tests). Earlier R-910 commits 3b5d7efe9, 093289f4f, 5afe70931 are inside this green run. Phone proof: 47528894016 (normal, 14/14), 47528896481 (largest text, all rest-card parts ok), 47530089305 (gym-sees passed). Added to PROGRESS \"Waiting for release\"."
     }
   ],
   "escapes": []
