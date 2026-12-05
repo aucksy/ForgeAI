@@ -40,10 +40,10 @@
     },
     "G1_design": {
       "done": false,
-      "evidence": "Draft: docs/designs/R-919.md (exact words in section 4a, owner questions in section 6). Waits for his yes, then the Claude Design board.",
+      "evidence": "docs/designs/R-919.md. Coordinator decisions 5 Dec 2026 ~23:45 IST (owner: 'Take best decisions yourself'): no buttons, keep 'Tap to carry on or finish'; the words approved as written. The owner sees the board before any build.",
       "checks": {
         "moment": "Phone in a pocket or bag, app closed, a 1-3 s glance at the lock screen after forgetting to finish (note section 3)",
-        "picture": "Text mocks today/after in note section 3; the Claude Design board is made after his yes on the words",
+        "picture": "Claude Design board https://claude.ai/artifact/BYn3Hn814urTHcgXU9xYiC (today, after: paused by the app, paused by the member, running, largest text), made 5 Dec 2026 from the approved words",
         "leader": "Hevy: no public source on its paused notification; Strong: no auto pause (note section 5)"
       }
     },
@@ -100,5 +100,5 @@
   "gate_log": [],
   "escapes": [],
   "notes": "Opened 5 Dec 2026 from R-731 (coordinator: one card for the 4 notification follow-ups plus anything the review finds; a design for the owner to approve, no screen change built).",
-  "waiting_reason": "Waits for the owner: yes on the exact words (note section 4a) and the buttons question (note section 6, recommended A: keep no buttons, per his 5 Dec 2026 decision). Then the Claude Design board, then G0-G7."
+  "waiting_reason": "Waits for the owner's yes on the Claude Design board https://claude.ai/artifact/BYn3Hn814urTHcgXU9xYiC (words and no-buttons already decided by the coordinator, 5 Dec 2026). Then G0-G7."
 }
