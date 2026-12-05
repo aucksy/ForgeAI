@@ -130,12 +130,15 @@ export async function claimIfJoined(link: GymLink | null): Promise<void> {
 // ------------------------------------------------------------------ QA builds only
 
 let qaFind: { gyms: FoundGym[] } | null = null;
+/** R-917: the made-up "found" was used by a verify (the Gym tab then shows its stand-in plan, membership.ts). */
+let qaFoundDone = false;
 
 /**
  * QA builds only (mettleup://qa-plan?find=found&findGym=QA%20UAT%20Gym&findCode=QAGYM1, or find=none): the next
  * "Verify with WhatsApp" answers at once with this made-up result (the screen says so); find=off clears it.
  */
 export function setQaFind(p: Record<string, string | undefined>): void {
+  qaFoundDone = false;
   if (p.find === 'off') qaFind = null;
   else if (p.find === 'none') qaFind = { gyms: [] };
   else if (p.find === 'found') {
@@ -147,4 +150,17 @@ export function setQaFind(p: Record<string, string | undefined>): void {
 /** The made-up answer, when a QA link set one (never in a store build: qa-plan applies only in QA builds). */
 export function qaFindAnswer(): { gyms: FoundGym[] } | null {
   return qaFind;
+}
+
+/** R-917, QA builds only: a verify just took the made-up "found" answer. */
+export function noteQaFound(): void {
+  if (qaFind && qaFind.gyms.length > 0) qaFoundDone = true;
+}
+
+/**
+ * R-917, QA builds only: the made-up gym a verify was "found" on, else null. The made-up check never reaches the
+ * gym's server, so the server still answers NO_PHONE; the Gym tab shows a stand-in plan instead (withQaFoundStandIn).
+ */
+export function qaFoundStandIn(): FoundGym | null {
+  return qaFoundDone ? (qaFind?.gyms[0] ?? null) : null;
 }

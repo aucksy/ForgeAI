@@ -100,6 +100,28 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t917_is('19helper',
     has_function_privilege('anon', 'public._claim_recent_ok(public.crm_records)', 'execute')::text, 'false');
 
+  -- 20-23: the Gym tab. Before the claim "My membership" (member_membership) answers NO_PHONE; after a found verify
+  -- the SAME app key gets the running plan, so a real member sees their plan, not "Verify your membership".
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (g, 'member', 't917-plan', jsonb_build_object('fullName', 'Neha Rao', 'phone', '9000917031', 'createdAt', ms_now - 400::bigint * 86400000), 1),
+    (g, 'membership', 't917-plan-m', jsonb_build_object('memberId', 't917-plan', 'planName', 'Gold 3 months',
+       'startsOn', to_char(d - 20, 'YYYY-MM-DD'), 'endsOn', to_char(d + 70, 'YYYY-MM-DD'), 'cancelled', false), 1);
+  -- The app member's own name differs from the list name: a proven number needs no name match.
+  insert into public.gym_members(gym_id, name, key_hash) values (g, 'N', public._hash_key('t917-key-plan'));
+  checks := checks + 1; fails := fails || pg_temp.t917_is('20before',
+    public.member_membership('t917-key-plan')->>'error', 'NO_PHONE');
+  checks := checks + 1; fails := fails || pg_temp.t917_is('21claim',
+    (select coalesce(case when r->>'ok' = 'true' then 'ok' end, r->>'error', r::text)
+       from (select public.member_claim_phone('t917-key-plan', pg_temp.t917_proof('9000917031', rpad(md5('plan'), 32, '0'))) as r) x),
+    'ok');
+  checks := checks + 1; fails := fails || pg_temp.t917_is('22after',
+    (select coalesce(a->>'error', 'none') || '/' || coalesce(a->>'ok', 'null') || '/' || coalesce(a->'current'->>'planName', 'null')
+            || '/' || coalesce(a->'current'->>'endsOn', 'null')
+       from (select public.member_membership('t917-key-plan') as a) x),
+    'none/true/Gold 3 months/' || to_char(d + 70, 'YYYY-MM-DD'));
+  checks := checks + 1; fails := fails || pg_temp.t917_is('23name',
+    public.member_membership('t917-key-plan')->>'memberName', 'Neha');
+
   if fails = '' then raise exception 'RESULT PASS (% checks)', checks;
   else raise exception 'RESULT FAIL:%', fails; end if;
 end $$;

@@ -5,7 +5,7 @@
  * month. No money is ever shown: the member's number is not verified (see 0023). This file reads
  * the answer and picks every word; MembershipCard.tsx lays them out.
  */
-import { daysBetween, tinyDateWithYear } from '@/lib/date';
+import { addDays, daysBetween, tinyDateWithYear } from '@/lib/date';
 
 export type MembershipProblem = 'NO_PHONE' | 'NOT_ON_ROSTER' | 'GYM_NOT_ONLINE' | 'NAME_MISMATCH' | 'SHARED_NUMBER';
 const PROBLEMS: readonly MembershipProblem[] = ['NO_PHONE', 'NOT_ON_ROSTER', 'GYM_NOT_ONLINE', 'NAME_MISMATCH', 'SHARED_NUMBER'];
@@ -167,6 +167,7 @@ export function membershipView(a: MembershipAnswer): MembershipView {
       lines.push(`Personal training: ${usedAll} of ${cur.ptSessions} used${cur.trainer ? `, with ${cur.trainer}` : ''}.`);
     }
     lines.push(visits);
+    if (a.qaStandIn) lines.push(QA_FOUND_STAND_IN_NOTE);
     return { tone: soon ? 'soon' : 'good', title: cur.planName, when: endsLine(cur.endsOn, a.day), lines };
   }
   if (a.next) {
@@ -193,6 +194,47 @@ export function keptLine(atMs: number, nowMs: number, clock: (ms: number) => str
  */
 export const QA_PASS_PLAN_PREFIX = 'QA pass stand-in: ';
 export const QA_PASS_STAND_IN_NOTE = "Test build: a stand-in pass, because your gym's server does not have this yet.";
+
+/**
+ * R-917: "Verify your membership" (NO_PHONE) is the one answer the member changes off this card, on the verify
+ * screen. A NO_PHONE kept from before (on the phone, or on screen from the last visit) is never shown again while
+ * the server is asked, nor offline: a member who just verified must not see "Verify your membership" again. PURE.
+ */
+export function staleAfterVerify(a: MembershipAnswer): boolean {
+  return !a.ok && a.problem === 'NO_PHONE';
+}
+
+/** R-917, QA builds only: the stand-in plan's name and the line saying it is test data. */
+export const QA_FOUND_PLAN_NAME = 'Test plan (stand-in)';
+export const QA_FOUND_STAND_IN_NOTE = "Test build: a stand-in plan, because this build's WhatsApp check is made up and never reaches your gym's server.";
+
+/**
+ * R-917, QA builds only: after a verify took the made-up "found" answer (findGymApi qaFoundStandIn), the gym's
+ * server still says NO_PHONE (nothing was claimed). The Gym tab then shows a stand-in running plan, as a real
+ * found member sees their plan (supabase/tests/0917_claim_any_plan.sql 20-23), marked as test data on screen.
+ * Any other answer, or no made-up found, is returned unchanged. PURE.
+ */
+export function withQaFoundStandIn(
+  a: MembershipAnswer,
+  found: { endsOn: string | null } | null,
+  memberName: string,
+  today: string,
+): MembershipAnswer {
+  if (!found || a.ok || a.problem !== 'NO_PHONE' || !ISO.test(today)) return a;
+  const endsOn = found.endsOn && ISO.test(found.endsOn) && found.endsOn >= today ? found.endsOn : addDays(today, 60);
+  return {
+    ok: true,
+    gymName: a.gymName,
+    memberName: memberName.trim().split(/\s+/)[0] ?? '',
+    day: today,
+    current: { planName: QA_FOUND_PLAN_NAME, startsOn: addDays(today, -30), endsOn, ptSessions: null, ptUsed: 0, trainer: null },
+    next: null,
+    lastEndedOn: null,
+    visitsThisMonth: 0,
+    pass: null,
+    qaStandIn: true,
+  };
+}
 
 /** True when this build was made for the device UAT with the pass-member stand-in. PURE. */
 export function hasQaPassStandIn(extra: unknown): boolean {

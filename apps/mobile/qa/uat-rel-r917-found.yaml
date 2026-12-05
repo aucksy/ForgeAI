@@ -44,3 +44,23 @@ appId: com.mettleup.app
       FIND: "^My gym$"
 - assertNotVisible: "^My orders$"
 - takeScreenshot: ${SHOT}-5-gym-tab
+# R-917 gap (6 Dec 2026): a found member sees their plan on the Gym tab, never "Verify your membership" again. This
+# QA build's made-up "found" never reaches the gym's server (still NO_PHONE there), so the card shows the stand-in
+# plan, saying on screen that it is test data (membership.ts withQaFoundStandIn). The real server chain is proven in
+# supabase/tests/0917_claim_any_plan.sql checks 20-23.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^My membership$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Test plan \(stand-in\)$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Test build: a stand-in plan.*"
+- assertNotVisible: "^Verify your membership$"
+- assertNotVisible:
+    id: membership-verify
+- takeScreenshot: ${SHOT}-6-gym-plan

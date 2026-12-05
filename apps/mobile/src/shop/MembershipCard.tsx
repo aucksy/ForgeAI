@@ -13,15 +13,16 @@ import { Text, View } from 'react-native';
 
 import { Card, PrimaryButton } from '@/components/ui';
 import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
-import { clockTime } from '@/lib/date';
+import { clockTime, todayISO } from '@/lib/date';
 import { FEEDBACK_BUTTON_SIZE } from '@/lib/feedbackButton';
 import { useFeedbackButton } from '@/lib/feedbackButtonStore';
 import { color, space, type } from '@/theme/tokens';
 
+import { qaFoundStandIn } from './findGymApi';
 import { apiMembership } from './gymApi';
 import { refreshGymReminders } from './gymReminders';
 import { GymReportPanel } from './GymReportPanel';
-import { hasQaPassStandIn, keptLine, membershipView, withQaPassStandIn, type MembershipAnswer, type MembershipTone } from './membership';
+import { hasQaPassStandIn, keptLine, membershipView, staleAfterVerify, withQaFoundStandIn, withQaPassStandIn, type MembershipAnswer, type MembershipTone } from './membership';
 import { keepMembership, readKeptMembership } from './membershipKept';
 import { PlanRequestPanel } from './PlanRequestPanel';
 import { isNoPlanYet } from './planRequest';
@@ -47,21 +48,30 @@ export function MembershipCard({ link }: { link: GymLink }) {
   useFocusEffect(
     useCallback(() => {
       let live = true;
+      // R-917: back from the verify screen, a "Verify your membership" from before never stays up (staleAfterVerify).
+      setShown((s) => (s && staleAfterVerify(s.answer) ? null : s));
       void (async () => {
         const kept = await readKeptMembership(link.memberId);
-        if (live && kept) setShown((s) => s ?? { answer: kept.answer, keptAt: kept.at });
+        const keptOk = kept && !staleAfterVerify(kept.answer) ? kept : null;
+        if (live && keptOk) setShown((s) => s ?? { answer: keptOk.answer, keptAt: keptOk.at });
         const r = await apiMembership(link.memberKey);
         if (!live) return;
         if (r.ok) {
           // F123: QA builds only - the device UAT's stand-in pass until the server has 0055 (membership.ts).
-          const answer = withQaPassStandIn(r.data, hasQaPassStandIn(Constants.expoConfig?.extra));
+          // R-917: QA builds only - after the made-up "found" verify, a stand-in plan (the server never heard of it).
+          const answer = withQaFoundStandIn(
+            withQaPassStandIn(r.data, hasQaPassStandIn(Constants.expoConfig?.extra)),
+            qaFoundStandIn(),
+            link.name,
+            todayISO(),
+          );
           setShown({ answer, keptAt: null });
           // R-86: the gym reminders follow the plan (a renewal cancels "ends soon").
           void keepMembership(link.memberId, answer).then(() => refreshGymReminders());
         } else if ('missing' in r) {
           setShown(null);
-        } else if (kept && (r.error.kind === 'offline' || r.error.kind === 'timeout')) {
-          setShown({ answer: kept.answer, keptAt: kept.at });
+        } else if (keptOk && (r.error.kind === 'offline' || r.error.kind === 'timeout')) {
+          setShown({ answer: keptOk.answer, keptAt: keptOk.at });
         } else {
           // Not a network problem (a key the gym no longer knows, an answer it can't read): a kept
           // plan would be wrong under "No internet", so nothing shows.

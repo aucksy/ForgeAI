@@ -18,7 +18,7 @@ import { create } from 'zustand';
 import { useRestoreAsk } from '@/cloud/restoreAsk';
 import { applyQaPlan, isQaPlanBuild } from '@/plan/memberPlanStore';
 import { checkProblemWords, firstNameOf, stateWords, whatsAppLink, type CheckStart } from '@/shop/findGym';
-import { checkStatus, qaFindAnswer, setQaFind, startCheck } from '@/shop/findGymApi';
+import { checkStatus, noteQaFound, qaFindAnswer, setQaFind, startCheck } from '@/shop/findGymApi';
 import { apiClaimPhone, apiMembership } from '@/shop/gymApi';
 import { useGymShop } from '@/shop/gymStore';
 import { afterMembershipRead, verifyNumber, type VerifyStep } from '@/shop/verifyMembership';
@@ -152,7 +152,10 @@ export async function startVerify(): Promise<void> {
   const stand = qaFindAnswer();
   if (stand) {
     useGymFirst.setState({ qa: true });
-    if (stand.gyms.length > 0) await onFound();
+    if (stand.gyms.length > 0) {
+      noteQaFound();
+      await onFound();
+    }
     else useGymFirst.setState({ step: 'notOnList' });
     return;
   }
