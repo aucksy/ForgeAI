@@ -21,9 +21,10 @@
   "findings": [
     "Owner, 5 Dec 2026: approved the minimal gym link page (board bottom row, version 1796445800-bffa) and asked for the gym code to be removed from this screen.",
     "Today join.html, checkin.html and get-app.html show English with Hinglish under every line.",
-    "Today a person without the app taps Join, lands back on the page (?try=old, then ?noapp=1), and must follow 3 steps and come back; the gym is kept only if they come back and tap again."
+    "Today a person without the app taps Join, lands back on the page (?try=old, then ?noapp=1), and must follow 3 steps and come back; the gym is kept only if they come back and tap again.",
+    "Pre-deploy hard item (G2 A3): before the panel deploy, read Play Console (simpleapps108): MettleUp phone production 0.81.0 (81000) or later at 100 % rollout. CI cannot check this without the Play API."
   ],
-  "approved_by": "Owner, main chat, 5 Dec 2026 ~11:55 IST: \"Yes, build it\" for board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx, bottom row, version 1796445800-bffa. Then ~12:00 IST, gym code removed: \"I still don't understand the purpose of the gym code. On this screen at least.\" Owner choices approved 5 Dec 2026 ~13:05 IST: \"Yes, all 3\" to (1) keep \"Become a member\" on iPhone and computer, (2) stop trying the old ForgeAI app (straight to Google Play), (3) take the gym code out of the WhatsApp link preview too (preview says \"Join <gym> on MettleUp\").",
+  "approved_by": "Owner, main chat, 5 Dec 2026 ~11:55 IST: \"Yes, build it\" for board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx, bottom row, version 1796445800-bffa. Then ~12:00 IST, gym code removed: \"I still don't understand the purpose of the gym code. On this screen at least.\" Owner choices approved 5 Dec 2026 ~13:05 IST: \"Yes, all 3\" to (1) keep \"Become a member\" on iPhone and computer, (2) stop trying the old ForgeAI app (straight to Google Play), (3) take the gym code out of the WhatsApp link preview too (preview says \"Join <gym> on MettleUp\"). Owner, main chat, 5 Dec 2026 ~13:30 IST: \"Yes, both\" to (1) the tap-to-reveal backup line on the gym link page (\"Gym not showing in the app?\" shows the code and the board steps with Copy) and (2) the privacy notice line about Google Play getting the gym's code.",
   "design_board": "https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx",
   "status": "active",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
@@ -45,7 +46,13 @@
     "apps/dashboard/e2e/r866-uat.spec.mjs",
     "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
     "apps/dashboard/e2e/r911-uat.spec.mjs",
-    "scripts/ci/test-name-exempt.txt"
+    "scripts/ci/test-name-exempt.txt",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "docs/legal/privacy.body.html",
+    "docs/legal/privacy-hi.body.html",
+    "apps/dashboard/public/privacy.html",
+    "apps/dashboard/public/privacy-hi.html",
+    "docs/legal/data-flows.json"
   ],
   "gates": {
     "G0_family": {
@@ -62,12 +69,39 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Round 1, 5 Dec 2026 ~13:15 IST, run by the main chat: goldfish-critic (9 A, 3 B, 4 C) and goldfish-promises (1 A, 10 B, 3 C) on docs/designs/R-911.md. No second round: no money or data-loss finding; the lock-out risk (referrer missed) is handled by R-912 and the held code-help line. Owner answers ~13:05 IST \"Yes, all 3\" (in approved_by).",
+      "findings": {
+        "A": [
+          "A1/A2 the install referrer can be missed (slow Play after the welcome; a restored backup keeps the read mark) -> mobile part = card R-912 (waiting); page part: a tap-to-reveal \"Gym not showing in the app?\" line with the code behind one constant SHOW_CODE_HELP, off until the owner says yes",
+          "A3 deploy while Play production is below 0.81.0 = gym lost -> no deploy from this card; hard pre-deploy item: read Play Console production 0.81.0 at 100 % before the deploy (CI cannot check without the Play API)",
+          "A4 gym server lookup fails -> keep \"Join in the app\" (the code is in the link), say \"Couldn't reach your gym right now.\" + \"Try again\"",
+          "A5 browser ignores the intent -> if the page is still in front about 2 s after the tap, show \"Get it on Google Play\" with the gym",
+          "A6 the computer view loses its Google Play button -> keep it (no removal)",
+          "A7 check-in Play link with the gym: could it duplicate a member? -> checked: member_join makes an app member matched to the gym list by phone (_member_roster_link), never a second list row; the join screen says \"You're already in <gym>\" for a phone already in it and joining is never automatic -> safe, the gym is added",
+          "A8 Hindi-language browsers start in English -> default to Hindi when the browser language is Hindi and no choice is saved",
+          "A9 every deploy tells its users -> owner news line in ADMIN_NEWS_PENDING (moves at the deploy): \"Your gym's link page is simpler: one language at a time, and no code to type.\"",
+          "promises A1 Google Play receives the gym code (privacy notice) -> main chat asks the owner; docs/legal not edited here"
+        ],
+        "B": [
+          "wrong-link line -> \"Ask your gym for the right link.\"",
+          "language choice is shared only on the same address (app.mettleup.fit), not with join.mettleup.fit -> note fixed",
+          "note section 8 claimed a privacy-notice referrer line that does not exist -> fixed",
+          "check-in iPhone line \"Android phones for now\" only while no App Store link is set",
+          "poster \"type gym code\" line (InviteScreen.tsx:318) stays: the poster is for the desk -> noted",
+          "other B words/tidy items folded into the note"
+        ],
+        "C": [
+          "friend.html one language (later card)",
+          "check-in WhatsApp preview still names the gym code (later card)",
+          "old ForgeAI app retired everywhere else (later card)",
+          "referrer read on iPhone n/a; R-912 for Android"
+        ]
+      }
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Tests first, as expected-to-fail on the old pages: deploy/panel/linkPages.test.mjs (9 tests, node:test expected-to-fail marker) run locally, one file, one worker, 5 Dec 2026: 9/9 fail on the old code as expected (appLink.playForGym missing; no LINKS block; Hinglish lines; no mettleup.site.lang switch; code card present; preview names the code / worker import). apps/dashboard/e2e/r911-uat.spec.mjs (R911-1..3, Playwright test.fail) runs in CI. The build commit turns them into plain tests.",
       "checks": {
         "examples": "n/a: touches has no numbers",
         "item_kinds": "n/a: touches has no watch",
@@ -116,6 +150,19 @@
       "time": "2026-12-05 ~12:45 IST",
       "gate": "G0+G1",
       "note": "card opened, design note written; words Gemini-styled (member-words step 0 applied); stopped at G2 for the main chat reviewers"
+    },
+    {
+      "time": "2026-12-05 ~13:15 IST",
+      "gate": "G2",
+      "A": 10,
+      "B": 13,
+      "C": 7,
+      "note": "two fresh reviewers by the main chat; fixes folded into the note; R-912 opened for the mobile part"
+    },
+    {
+      "time": "2026-12-05 ~13:50 IST",
+      "gate": "G3",
+      "note": "tests first pushed (9 node expected-to-fail + 3 Playwright test.fail); owner \"Yes, both\" recorded"
     }
   ],
   "escapes": []

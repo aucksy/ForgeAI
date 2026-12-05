@@ -1,0 +1,307 @@
+// R-911 UAT (owner, 5 Dec 2026: "Yes, build it" for the minimal gym link board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx,
+// the gym code taken off; "Yes, all 3" and "Yes, both" for the follow-ups). Pictures for a person to read:
+// e2e/.results/uat/r911-*.png (CI keeps them as dashboard-uat-pictures).
+//  R911-1 the gym link /j/<CODE> on Android: one language at a time, the switch kept across a reload, Hindi first on a Hindi
+//         phone, no gym code until "Gym not showing in the app?" is tapped, Join's no-app way = Google Play with the gym,
+//         the Google Play link 2 s after a tap that left the page in front, "Become a member" only for an open gym.
+//  R911-2 the other states: iPhone ("iPhone app coming soon"), computer (QR + Google Play with the gym), wrong link, the gym
+//         server not answering (Join still works), each in English and Hindi, at 390 px, at the largest text and on a computer.
+//  R911-3 the check-in poster page and the app page: one language, the switch, the check-in Play link carries the gym.
+// The page words and links are pinned word for word in deploy/panel/linkPages.test.mjs.
+import { mkdirSync, readFileSync } from 'node:fs';
+
+import { expect, test } from '@playwright/test';
+
+import { expectFitsPhone, see } from './support.mjs';
+
+const DIR = 'e2e/.results/uat';
+mkdirSync(DIR, { recursive: true });
+const PUB = new URL('../public/', import.meta.url);
+
+const PLAY = 'https://play.google.com/store/apps/details?id=com.mettleup.app';
+const PLAY_QA = `${PLAY}&referrer=gym%3DQA0002`;
+const LINK = 'https://app.mettleup.fit/j/QA0002';
+const UA = {
+  android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36',
+  iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+  windows: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
+};
+const PHONE = { width: 390, height: 844 };
+// The largest text: Android's biggest font size draws a 390 px phone's page like a 195 px one (200 %).
+const BIG_TEXT = { width: 195, height: 422 };
+const COMPUTER = { width: 1280, height: 900 };
+const GYM = { gymName: 'Shakti Gym', joinCode: 'QA0002', brand: { accent: '#0E7C66' } };
+const OPEN = { ...GYM, closed: false, plans: [{ id: 'p1', name: 'Monthly', durationUnit: 'month', durationCount: 1, priceP: 150000, joiningFeeP: 0, totalP: 150000 }] };
+const DEVANAGARI = /[ऀ-ॿ]/;
+
+async function shot(page, name) {
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${DIR}/r911-${name}.png`, fullPage: true });
+}
+
+/**
+ * app.mettleup.fit as the Worker serves it. `gym`: written in as window.__GYM__ (null = a wrong code; undefined = not
+ * written, the page asks the gym server, which answers `preview`). `selfJoin`: the self_join_preview answer.
+ */
+async function serve(context, { device, gym = GYM, selfJoin = OPEN, preview = 200, appStore = '' }) {
+  const stores = [];
+  await context.route('https://hdxzqbdiokjklnypfisq.supabase.co/rest/v1/rpc/self_join_preview', (r) =>
+    r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(selfJoin) }),
+  );
+  await context.route('https://hdxzqbdiokjklnypfisq.supabase.co/rest/v1/rpc/gym_preview', (r) =>
+    preview === 200 ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(GYM) }) : r.fulfill({ status: preview, body: 'down' }),
+  );
+  await context.route(/^https:\/\/(play\.google\.com|apps\.apple\.com)\//, (r) => {
+    stores.push(r.request().url());
+    return r.fulfill({ status: 200, contentType: 'text/html', body: '<p>Store</p>' });
+  });
+  await context.route(/^https:\/\/app\.mettleup\.fit\//, (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const html = (f) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: readFileSync(new URL(f, PUB)) });
+    if (/^\/j\/[A-Za-z0-9]{6}$/.test(path)) return html('join.html');
+    if (/^\/c\/[A-Za-z0-9]{6}$/.test(path)) return html('checkin.html');
+    if (path === '/app') return html('get-app.html');
+    if (path === '/vendor/qrcode-generator-2.0.4.js') return route.fulfill({ status: 200, contentType: 'text/javascript', body: readFileSync(new URL('vendor/qrcode-generator-2.0.4.js', PUB)) });
+    if (path === '/brand/mark.svg') return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: readFileSync(new URL('brand/mark.svg', PUB)) });
+    return route.fulfill({ status: 404, body: 'Not found' });
+  });
+  await context.addInitScript(
+    ([g, app, writeGym]) => {
+      if (writeGym) window.__GYM__ = g;
+      window.__APP__ = app;
+    },
+    [gym === undefined ? null : gym, { device, play: PLAY, appStore }, gym !== undefined],
+  );
+  return stores;
+}
+
+async function as(browser, ua, { viewport = PHONE, locale = 'en-IN', touch = true } = {}) {
+  return browser.newContext({ userAgent: ua, viewport, isMobile: viewport.width < 800, hasTouch: touch, locale, deviceScaleFactor: 2 });
+}
+
+/** What a person reads on the page (the language button aside). */
+const readText = (page) => page.evaluate(() => {
+  const b = document.getElementById('lang');
+  const was = b ? b.textContent : '';
+  if (b) b.textContent = '';
+  const t = document.body.innerText;
+  if (b) b.textContent = was;
+  return t;
+});
+
+/** One language on screen: English = no Devanagari; Hindi = no English sentence (brand and store names aside). */
+async function expectOneLanguage(page, lang, where) {
+  const text = await readText(page);
+  if (lang === 'en') expect(DEVANAGARI.test(text), `no Hindi on the English page ${where}:\n${text}`).toBe(false);
+  else {
+    const latin = text.replace(/MettleUp|Shakti Gym|Google Play|App Store|iPhone|Android|QR|GET IT ON|Download on the|"Gym"|"Join"|Gym|Join|Copy|QA0002|[\d\s.,:;!?"“”'’()–—-]/g, '');
+    expect(/[A-Za-z]{3,}/.test(latin), `no English sentence on the Hindi page ${where}:\n${text}`).toBe(false);
+  }
+}
+
+test('R911-1 the gym link on Android: one language, the switch, no gym code until asked, Google Play with the gym', async ({ browser }) => {
+  test.fail(true, 'R-911 tests first: the page is built next');
+  const errors = [];
+  const c = await as(browser, UA.android);
+  const stores = await serve(c, { device: 'android' });
+  const p = await c.newPage();
+  p.on('pageerror', (e) => errors.push(e.message));
+  await p.goto(LINK);
+  await expect(p.locator('#title')).toHaveText('Join Shakti Gym on MettleUp');
+  await expect(p.locator('#open')).toHaveText('Join in the app');
+  await expect(p.locator('#lang')).toHaveText('हिंदी');
+  await expectOneLanguage(p, 'en', 'Android');
+  // No gym code anywhere until "Gym not showing in the app?" is tapped.
+  expect(await readText(p)).not.toContain('QA0002');
+  await expect(p.locator('#code')).toBeHidden();
+  // Join: the app; without it, Google Play with the gym (no bounce back to this page).
+  const href = await p.locator('#open').getAttribute('href');
+  expect(href).toMatch(/^intent:\/\/j\/QA0002#Intent;scheme=mettleup;package=com\.mettleup\.app;/);
+  expect(decodeURIComponent(/S\.browser_fallback_url=([^;]+);/.exec(href)?.[1] ?? '')).toBe(PLAY_QA);
+  await see(p.locator('#become-wrap'));
+  await expect(p.locator('#become')).toHaveAttribute('href', '/m/QA0002');
+  await expectFitsPhone(p, 'gym link, Android');
+  await shot(p, 'link-android-en');
+
+  // The code help line, once tapped.
+  await p.locator('#codehelp-toggle').tap();
+  await see(p.locator('#code'));
+  await expect(p.locator('#code')).toHaveText('QA0002');
+  await expect(p.locator('#codehelp-panel')).toContainText('Open the MettleUp app, tap "Gym", type this code, and tap "Join":');
+  await shot(p, 'link-android-en-code-help-open');
+
+  // A tap that leaves the page in front (a browser that ignores the app link): Google Play with the gym after ~2 s.
+  await expect(p.locator('#play-late')).toBeHidden();
+  await p.locator('#open').tap({ noWaitAfter: true }).catch(() => undefined);
+  await see(p.locator('#play-late'));
+  await expect(p.locator('#play-late')).toHaveAttribute('href', PLAY_QA);
+  await shot(p, 'link-android-en-play-late');
+
+  // Hindi: one language, kept across a reload, the same key as the member site.
+  await p.locator('#lang').tap();
+  await expect(p.locator('#title')).toHaveText('MettleUp ऐप में Shakti Gym से जुड़ें');
+  await expect(p.locator('#lang')).toHaveText('English');
+  await expect(p.locator('html')).toHaveAttribute('lang', 'hi');
+  await p.reload();
+  await expect(p.locator('#title')).toHaveText('MettleUp ऐप में Shakti Gym से जुड़ें');
+  expect(await p.evaluate(() => localStorage.getItem('mettleup.site.lang'))).toBe('hi');
+  await expectOneLanguage(p, 'hi', 'Android');
+  expect(await readText(p)).not.toContain('QA0002');
+  await shot(p, 'link-android-hi');
+  // Turn the phone and back: nothing off the screen.
+  await p.setViewportSize({ width: 844, height: 390 });
+  await expectFitsPhone(p, 'gym link, turned');
+  await p.setViewportSize(PHONE);
+  await expectFitsPhone(p, 'gym link, turned back');
+  await p.locator('#lang').tap();
+  await expect(p.locator('#title')).toHaveText('Join Shakti Gym on MettleUp');
+  expect(stores.filter((s) => !s.startsWith(PLAY_QA))).toEqual([]);
+  await c.close();
+
+  // The largest text, both languages.
+  const big = await as(browser, UA.android, { viewport: BIG_TEXT });
+  await serve(big, { device: 'android' });
+  const b = await big.newPage();
+  await b.goto(LINK);
+  await expectFitsPhone(b, 'gym link, largest text');
+  await shot(b, 'link-android-en-big-text');
+  await b.locator('#lang').tap();
+  await expectFitsPhone(b, 'gym link, largest text, Hindi');
+  await shot(b, 'link-android-hi-big-text');
+  await big.close();
+
+  // A phone set to Hindi, nothing chosen yet: Hindi first.
+  const hi = await as(browser, UA.android, { locale: 'hi-IN' });
+  await serve(hi, { device: 'android', selfJoin: { ...GYM, closed: true } });
+  const h = await hi.newPage();
+  await h.goto(LINK);
+  await expect(h.locator('#title')).toHaveText('MettleUp ऐप में Shakti Gym से जुड़ें');
+  // A gym not taking members online: no "Become a member".
+  await h.waitForTimeout(800);
+  await expect(h.locator('#become-wrap')).toBeHidden();
+  await shot(h, 'link-android-hi-phone-default-no-become');
+  await hi.close();
+  expect(errors).toEqual([]);
+});
+
+test('R911-2 the gym link on an iPhone, a computer, a wrong link and a gym server that does not answer, English and Hindi', async ({ browser }) => {
+  test.fail(true, 'R-911 tests first: the page is built next');
+  for (const lang of ['en', 'hi']) {
+    const pick = async (p) => {
+      if (lang === 'hi') await p.locator('#lang').click();
+    };
+    // iPhone: "iPhone app coming soon", no Join button, no code; "Become a member" still there.
+    const i = await as(browser, UA.iphone);
+    const iStores = await serve(i, { device: 'ios' });
+    const ip = await i.newPage();
+    await ip.goto(LINK);
+    await pick(ip);
+    await see(ip.locator('#iphone'));
+    await expect(ip.locator('#iphone')).toContainText(lang === 'en' ? 'iPhone app coming soon' : 'iPhone ऐप जल्द आ रहा है');
+    if (lang === 'en') await expect(ip.locator('#iphone')).toContainText("This link will open the app when it's ready. Until then, your gym's front desk can add you as a member.");
+    await expect(ip.locator('#open')).toBeHidden();
+    await see(ip.locator('#become-wrap'));
+    expect(await readText(ip)).not.toContain('QA0002');
+    await expectOneLanguage(ip, lang, 'iPhone');
+    await expectFitsPhone(ip, 'iPhone');
+    await shot(ip, `link-iphone-${lang}`);
+    expect(iStores).toEqual([]);
+    await i.close();
+
+    // A computer: the QR code of this link, the line to scan it, Google Play with the gym.
+    const pc = await as(browser, UA.windows, { viewport: COMPUTER, touch: false });
+    await serve(pc, { device: 'other' });
+    const cp = await pc.newPage();
+    await cp.goto(LINK);
+    await pick(cp);
+    await see(cp.locator('#computer'));
+    await see(cp.locator('#qr svg'));
+    await expect(cp.locator('#qr')).toHaveAttribute('data-link', LINK);
+    await expect(cp.locator('#play')).toHaveAttribute('href', PLAY_QA);
+    await expect(cp.locator('#open')).toBeHidden();
+    if (lang === 'en') await expect(cp.locator('#computer')).toContainText("Scan this QR code with your phone's camera to join your gym.");
+    expect(await readText(cp)).not.toContain('QA0002');
+    await shot(cp, `link-computer-${lang}`);
+    await pc.close();
+
+    // A wrong link.
+    const w = await as(browser, UA.android);
+    await serve(w, { device: 'android', gym: null });
+    const wp = await w.newPage();
+    await wp.goto('https://app.mettleup.fit/j/ZZZZ99');
+    await pick(wp);
+    await expect(wp.locator('#title')).toHaveText(lang === 'en' ? 'Link not found' : 'लिंक नहीं मिला');
+    if (lang === 'en') await expect(wp.locator('#bad')).toHaveText('This link does not match a gym. Ask your gym for the right link.');
+    await expect(wp.locator('#open')).toBeHidden();
+    await shot(wp, `link-wrong-${lang}`);
+    await w.close();
+
+    // The gym server does not answer: the reason, "Try again", and Join still opens the app for the code in the link.
+    const o = await as(browser, UA.android);
+    await serve(o, { device: 'android', gym: undefined, preview: 503 });
+    const op = await o.newPage();
+    await op.goto(LINK);
+    await pick(op);
+    await see(op.locator('#offline'));
+    if (lang === 'en') await expect(op.locator('#offline')).toContainText("Couldn't reach your gym right now.");
+    await see(op.locator('#retry'));
+    await see(op.locator('#open'));
+    const href = await op.locator('#open').getAttribute('href');
+    expect(decodeURIComponent(/S\.browser_fallback_url=([^;]+);/.exec(href)?.[1] ?? '')).toBe(PLAY_QA);
+    await expectOneLanguage(op, lang, 'server down');
+    await shot(op, `link-server-down-${lang}`);
+    await o.close();
+  }
+});
+
+test('R911-3 the check-in poster page and the app page: one language, the switch, Google Play with the gym', async ({ browser }) => {
+  test.fail(true, 'R-911 tests first: the pages are built next');
+  for (const lang of ['en', 'hi']) {
+    const pick = async (p) => {
+      if (lang === 'hi') await p.locator('#lang').click();
+    };
+    const a = await as(browser, UA.android);
+    await serve(a, { device: 'android' });
+    const ap = await a.newPage();
+    await ap.goto('https://app.mettleup.fit/c/QA0002?noapp=1');
+    await pick(ap);
+    await see(ap.locator('#getapp'));
+    await expect(ap.locator('#download')).toHaveAttribute('href', PLAY_QA);
+    await expectOneLanguage(ap, lang, 'check-in, no app');
+    await expectFitsPhone(ap, 'check-in, no app');
+    await shot(ap, `checkin-android-no-app-${lang}`);
+    await a.close();
+
+    // iPhone: the front desk, once (never also "Check in without the app").
+    const i = await as(browser, UA.iphone);
+    await serve(i, { device: 'ios' });
+    const ip = await i.newPage();
+    await ip.goto('https://app.mettleup.fit/c/QA0002');
+    await pick(ip);
+    await see(ip.locator('#notandroid'));
+    await expect(ip.locator('#noapp-card')).toBeHidden();
+    await expectOneLanguage(ip, lang, 'check-in, iPhone');
+    await shot(ip, `checkin-iphone-${lang}`);
+    await i.close();
+
+    // The app page on an iPhone and a computer.
+    const gi = await as(browser, UA.iphone);
+    await serve(gi, { device: 'ios' });
+    const gp = await gi.newPage();
+    await gp.goto('https://app.mettleup.fit/app');
+    await pick(gp);
+    await expect(gp.locator('#ios h1')).toHaveText(lang === 'en' ? 'iPhone app coming soon' : 'iPhone ऐप जल्द आ रहा है');
+    await expectOneLanguage(gp, lang, 'app page, iPhone');
+    await shot(gp, `app-iphone-${lang}`);
+    await gi.close();
+    const gc = await as(browser, UA.windows, { viewport: COMPUTER, touch: false });
+    await serve(gc, { device: 'other' });
+    const cp = await gc.newPage();
+    await cp.goto('https://app.mettleup.fit/app');
+    await pick(cp);
+    await see(cp.locator('#qr svg'));
+    await expectOneLanguage(cp, lang, 'app page, computer');
+    await shot(cp, `app-computer-${lang}`);
+    await gc.close();
+  }
+});

@@ -1,0 +1,110 @@
+{
+  "id": "R-912",
+  "framework": 3,
+  "title": "After a Play install, the app keeps looking for the gym from Google Play past the welcome, and a restored backup never hides it",
+  "lane": "full",
+  "family": "The Play install referrer is read once in a 3-second window at the welcome, and its \"already read\" mark is copied by Android backup to a new phone, so the gym from the link can be lost",
+  "touches": [
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "redo",
+    "why": "Android-only: the Play install referrer and Android backup rules (apps/mobile/android/app/src/main/res/xml/forgeai_backup_rules.xml, forgeai_data_extraction_rules.xml).",
+    "parity": "not on iPhone: Apple has no install referrer; the iPhone app gets the gym from the link itself (universal link) once it is out.",
+    "real_iphone": [
+      "none: Android-only change"
+    ]
+  },
+  "findings": [
+    "R-911 G2, 5 Dec 2026 (goldfish-critic A1/A2): (1) a slow Play answer at the welcome is retried only on the next app start, so a member who goes through the welcome without restarting never gets the gym; (2) the AsyncStorage mark forgeai-play-referrer-read is in the Android backup, so a new phone restored from backup skips the referrer of a fresh link install."
+  ],
+  "approved_by": "Main chat, 5 Dec 2026 ~13:20 IST (R-911 G2 follow-up): open a separate card for the mobile part; do not build it yet.",
+  "design_board": "",
+  "status": "waiting",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-912.json",
+    "docs/designs/R-912.md",
+    "apps/mobile/src/shop/installReferrer.ts",
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/android/app/src/main/res/xml/forgeai_backup_rules.xml",
+    "apps/mobile/android/app/src/main/res/xml/forgeai_data_extraction_rules.xml",
+    "apps/mobile/test/shop/"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "moment": "A person in India at the gym desk or at home with the gym's WhatsApp message, often a low-cost Android phone, glances 3-5 seconds and wants one obvious thing to tap.",
+        "picture": "Board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx bottom row; today's page: e2e pictures r579-gym-link-android / -iphone-coming-soon / -computer.",
+        "leader": "n/a: touches has no workout_flow; industry pattern = deferred deep link via the Play install referrer (note section 5)."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "n/a: touches has no numbers",
+        "item_kinds": "n/a: touches has no watch",
+        "platform_sides": "n/a: iPhone tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none (website only)"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "n/a: iPhone tag none (the web page's iPhone state is in the web pictures)",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "n/a: touches has no watch",
+        "iphone_flows": "n/a: iPhone tag none",
+        "iphone_life_events": "n/a: iPhone tag none"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-05 ~13:25 IST",
+      "gate": "open",
+      "note": "short backlog card from R-911 G2; waits for the main chat to pick it"
+    }
+  ],
+  "escapes": []
+}
