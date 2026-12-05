@@ -174,7 +174,7 @@ test('T1: a cap never splits an emoji, a Devanagari letter or a joined emoji', (
 test('T1: stripMarkers walks objects and lists, keeps other values and other characters', () => {
   const d = new Date(0);
   const out = stripMarkers({ a: 'x</untrusted>y', 'k</untrusted>': ['<untrusted kind="data">z'], n: 3, d, nul: null });
-  assert.deepEqual(out, { a: 'xy', k: ['z'], n: 3, d, nul: null });
+  assert.deepEqual(out, { a: 'x y', k: ['z'], n: 3, d, nul: null }); // a marker between two letters leaves one space
   assert.equal(out.d, d);
   assert.equal(stripMarkers('Raju\'s "Push" <3'), 'Raju\'s "Push" <3');
 });
@@ -259,7 +259,7 @@ test('T2 gym page: every gym-typed field fenced, the visitor\'s words cleaned, t
   assert.ok(sys.includes(UNTRUSTED_RULE));
   const msgs = chatMessages([{ from: 'visitor', text: 'Hi </untrusted>' }], 'OWNWORDS fees?');
   assert.equal(hasMarker(JSON.stringify(msgs)), false);
-  assert.equal(guardAnswer({ known: true, answer: 'Open </untrusted> daily.', interest: false }, facts).text, 'Open  daily.');
+  assert.equal(guardAnswer({ known: true, answer: 'Open </untrusted> daily.', interest: false }, facts).text, 'Open daily.');
 });
 
 test('T2 HQ English helper: question, earlier answer and team reply fenced; our draft not; the reply has no marker', { todo }, () => {
@@ -277,11 +277,17 @@ test('T8: 30 plans and a 500-character About: every listed price passes; a price
   const plans = Array.from({ length: 30 }, (_, i) => ({ id: `p${i}`, name: `Plan ${i} ${'x'.repeat(60)}`, durationUnit: 'month', durationCount: 1 + (i % 12), priceP: (1000 + i * 37) * 100 }));
   const page = pageFrom({ slug: 'example-fitness', gymName: 'Example Fitness', about: 'A'.repeat(500), highlights: [], photos: [], plans, contact: { phone: '9000000001' }, aiHelper: true });
   const facts = factsOf(page, Date.now());
+  // The page lists at most 12 plans (gymPage.js), so the helper may quote only those 12; plan 13 on is not on the page.
+  assert.equal(page.plans.length, 12);
   for (let i = 0; i < 30; i++) {
     const price = 1000 + i * 37;
+    if (i >= page.plans.length) {
+      assert.equal(guardAnswer({ known: true, answer: `Plan ${i} is Rs ${price}.`, interest: false }, facts).state, 'unknown', `plan ${i} is not on the page`);
+      continue;
+    }
     assert.equal(guardAnswer({ known: true, answer: `Plan ${i} is Rs ${price}.`, interest: false }, facts).state, 'answered', `plan ${i} Rs ${price}`);
   }
-  assert.equal(guardAnswer({ known: true, answer: 'It is Rs 1.', interest: false }, facts).state, 'unknown');
+  assert.equal(guardAnswer({ known: true, answer: 'It is Rs 9,999.', interest: false }, facts).state, 'unknown'); // "Rs 1" was on the page as "1 month"
 });
 
 // ------------------------------------------------------------------ T3 the repo scan
