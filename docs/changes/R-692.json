@@ -14,7 +14,7 @@
     "O-22"
   ],
   "approved_by": "Standard lane: no yes needed. His list, 27 Nov 2026 (O-22): 'a count badge on the Dues tab itself, always shown, with the number of members who still owe money'. Overnight 29 Nov ~22:17 IST: 'you keep implementing the fixes basis your best decisions'. Built on my pick - review.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -82,5 +82,6 @@
       "evidence": "Waits: the admin panel deploy needs the owner's yes (R-659). Built on my pick - review. Main has it; members and owners do not have it yet."
     }
   },
-  "escapes": []
+  "escapes": [],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; the chat that opened it has ended. Reopen as active when it is picked."
 }

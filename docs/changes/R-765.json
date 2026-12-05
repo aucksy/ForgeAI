@@ -1,154 +1,155 @@
 {
- "id": "R-765",
- "framework": 3,
- "title": "A What's new line about a fix for one kind of phone stays hidden everywhere until a real test on that kind of phone is recorded beside it; the release stops if the version's own notes hold an unproven one",
- "lane": "standard",
- "family": "A-62 (T129): fixes are announced in What's new before they are proven on the phone that had the problem. Cause: a What's new line is plain text; nothing records which phone kind a fix was for or whether it was tested on that kind, so nothing can hold the line back",
- "touches": [
-  "screen",
-  "words"
- ],
- "iphone": {
-  "machine_tag": "check",
-  "tag": "check",
-  "why": "The queue tagged A-62 redo because its finding names AlertRing.kt (Android-only). This fix does not touch AlertRing.kt: it changes the shared What's new list (apps/mobile/src/lib/whatsNew.ts), which the iPhone shows too, and the card's words are about sound and alerts, so the machine gives check; check owes more than redo",
-  "parity": "",
-  "real_iphone": [
-   "none: the change only leaves text lines out of a list; nothing here buzzes, rings or waits, so a simulator or unit test proves it"
-  ]
- },
- "findings": [
-  "FN-A3-notes-claude-1-03",
-  "FN-A3-whats-new-phone-01"
- ],
- "approved_by": "Standard lane: no owner yes needed (change-360, 29 Nov 2026). Coordinator brief 1 Dec 2026: the owner approved running every planned fix through No Gaps.",
- "status": "active",
- "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
- "also_sessions": [],
- "project_path": "",
- "dark": false,
- "file_boundary": [
-  "apps/mobile/src/lib/whatsNew.ts (deviceFix field and its proof, the device-kind words, the filter every place reads through, the 0.79.0 sound line tagged; no other line's text changes)",
-  "apps/mobile/test/lib/a62DeviceProof.test.ts (new)",
-  "apps/dashboard/src/crm/logic/whatsNew.ts (the same field and filter for the admin panel's What's new; the 10 Nov 2026 iPhone line tagged)",
-  "apps/dashboard/test/crm/a62DeviceProof.test.ts (new)",
-  "scripts/ci/release_notes_check.py and scripts/ci/test_release_notes_check.py (the device-proof rule; the per-push test reads both real files)",
-  "apps/mobile/qa/uat-rel-f198-dots.yaml (Settings > What's new scrolled to Version 0.79.0: the unproven line is gone, pictures)",
-  "docs/changes/R-765.json",
-  "Not touched (D-66 helper's area and not needed): apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/AlertRing.kt"
- ],
- "gates": {
-  "G0_family": {
-   "done": true,
-   "evidence": "Searched: the two members (findings.jsonl, verify-results.jsonl: both point at whatsNew.ts 0.79.0 line 'On some phones, gym messages and \"Rest is over\" made no sound. Now they do.', not proven on the owner's OPPO; notes and OWNER-INBOX T96 say 'not proven on your OPPO yet', no later proof found by git grep -i oppo over docs/CLAUDE-NOTES*.md and OWNER-INBOX.md). Every place that announces changes: git grep for WHATS_NEW_LOG / ADMIN_NEWS readers and for device-kind words (some/certain/older phones, OPPO, OnePlus, Samsung, Galaxy, Xiaomi, Redmi, vivo, realme, Pixel, Motorola, iPhone, iPad...) in apps/mobile/src/lib/whatsNew.ts, apps/dashboard/src, deploy/panel. Siblings: (1) phone What's new: Workout card, Settings > What's new, See earlier updates, update pop-up, the watch's update card (watchUpdateCard.ts) all read WHATS_NEW_LOG; only the 0.79.0 line names a phone kind; (2) Play notes, whats-new.json, our feed and the watch's New on your watch card are made at release from the release's entry by scripts/ci/play_upload.whats_new_lines, whats_new_json.py, watch_news.py: covered by the release check; (3) admin panel What's new (apps/dashboard ADMIN_NEWS): the 10 Nov 2026 line 'On iPhone, Settings now shows clear numbered steps...' (R-446, an iPhone fix; nobody on the team has an iPhone, so never proven on one) is the same cause on another surface; its 2 Nov line about the gym link on Android and iPhone is a feature description, not a fix, but names a phone kind, so it gets the same tag. Not siblings: store listing and help pages (no fix announcements). iPhone twin: an iPhone fix line would need a real iPhone test the same way; the filter runs before linesForPhone, so an iPhone never shows an unproven line either. Cause removed: a line about a fix for one kind of phone must carry deviceFix (its phone kind); without proof (device, date, what was tested) every place leaves it out. Family guard: scripts/ci/test_release_notes_check.py (every push, both real files) + the strict release check."
+  "id": "R-765",
+  "framework": 3,
+  "title": "A What's new line about a fix for one kind of phone stays hidden everywhere until a real test on that kind of phone is recorded beside it; the release stops if the version's own notes hold an unproven one",
+  "lane": "standard",
+  "family": "A-62 (T129): fixes are announced in What's new before they are proven on the phone that had the problem. Cause: a What's new line is plain text; nothing records which phone kind a fix was for or whether it was tested on that kind, so nothing can hold the line back",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "The queue tagged A-62 redo because its finding names AlertRing.kt (Android-only). This fix does not touch AlertRing.kt: it changes the shared What's new list (apps/mobile/src/lib/whatsNew.ts), which the iPhone shows too, and the card's words are about sound and alerts, so the machine gives check; check owes more than redo",
+    "parity": "",
+    "real_iphone": [
+      "none: the change only leaves text lines out of a list; nothing here buzzes, rings or waits, so a simulator or unit test proves it"
+    ]
   },
-  "G1_design": {
-   "done": true,
-   "evidence": "Standard lane: the [F] answers here. Design: WhatsNewLine (member app) and AdminNewsLine (admin panel) get deviceFix: { on: <the kind of phone the fix was for>, proof?: { device, date with year, what was tested } }. provenLinesOnly() wraps WHATS_NEW_LOG and ADMIN_NEWS, so every reader (Workout card, Settings > What's new, See earlier updates, update pop-up, the watch update card, the admin Today card and Settings) only ever gets lines that either name no kind of phone, or carry a proof whose device shares a name with deviceFix.on. Fails closed: a line whose words name a kind of phone (some phones, phones that..., OPPO, OnePlus, Samsung, Galaxy, Xiaomi, Redmi, Poco, vivo, iQOO, realme, Motorola, Nokia, Pixel, Huawei, Honor, iPhone, iPad, iOS, Android <number>) but has no deviceFix is hidden too. Play notes, whats-new.json, our feed and the watch's New on your watch card are built from the release's source text at release time and do not pass through the filter, so release_notes_check.py (strict on a v* tag) stops a release whose own entry has an unproven or untagged phone line. Every push: test_release_notes_check.py reads both real files and fails on an untagged phone line or a mismatched copy of the phone words. Owner flow: test on the phone, add proof { device, date, what } beside the line, and it shows again in the next version. iPhone (QUESTIONS group O): the filter runs before linesForPhone, so the iPhone gets the same rule; an iPhone fix line needs a real iPhone test (nobody has one yet, so such a line stays hidden). No Apple review rule touched. No parity item: nothing Android-only changes.",
-   "checks": {
-    "moment": "A member opens Settings > What's new or the Workout card after an update, standing anywhere, one glance of 10-20 seconds; they believe each line and expect it to be true on their own phone",
-    "picture": "Today: Settings > What's new, Version 0.79.0 lists 6 lines, the 3rd says 'On some phones, gym messages and \"Rest is over\" made no sound. Now they do.' After: the same list with 5 lines, that one gone until it is heard on an OPPO. Admin panel Settings > What's new, 10 Nov: the 'On iPhone, Settings now shows clear numbered steps...' line gone; 2 Nov: the gym-link line naming iPhone gone. Pictures: the u198 device flow scrolled to Version 0.79.0 (rel-f198-16)",
-    "leader": "not owed: touches has no workout_flow"
-   }
+  "findings": [
+    "FN-A3-notes-claude-1-03",
+    "FN-A3-whats-new-phone-01"
+  ],
+  "approved_by": "Standard lane: no owner yes needed (change-360, 29 Nov 2026). Coordinator brief 1 Dec 2026: the owner approved running every planned fix through No Gaps.",
+  "status": "waiting",
+  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/lib/whatsNew.ts (deviceFix field and its proof, the device-kind words, the filter every place reads through, the 0.79.0 sound line tagged; no other line's text changes)",
+    "apps/mobile/test/lib/a62DeviceProof.test.ts (new)",
+    "apps/dashboard/src/crm/logic/whatsNew.ts (the same field and filter for the admin panel's What's new; the 10 Nov 2026 iPhone line tagged)",
+    "apps/dashboard/test/crm/a62DeviceProof.test.ts (new)",
+    "scripts/ci/release_notes_check.py and scripts/ci/test_release_notes_check.py (the device-proof rule; the per-push test reads both real files)",
+    "apps/mobile/qa/uat-rel-f198-dots.yaml (Settings > What's new scrolled to Version 0.79.0: the unproven line is gone, pictures)",
+    "docs/changes/R-765.json",
+    "Not touched (D-66 helper's area and not needed): apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/AlertRing.kt"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched: the two members (findings.jsonl, verify-results.jsonl: both point at whatsNew.ts 0.79.0 line 'On some phones, gym messages and \"Rest is over\" made no sound. Now they do.', not proven on the owner's OPPO; notes and OWNER-INBOX T96 say 'not proven on your OPPO yet', no later proof found by git grep -i oppo over docs/CLAUDE-NOTES*.md and OWNER-INBOX.md). Every place that announces changes: git grep for WHATS_NEW_LOG / ADMIN_NEWS readers and for device-kind words (some/certain/older phones, OPPO, OnePlus, Samsung, Galaxy, Xiaomi, Redmi, vivo, realme, Pixel, Motorola, iPhone, iPad...) in apps/mobile/src/lib/whatsNew.ts, apps/dashboard/src, deploy/panel. Siblings: (1) phone What's new: Workout card, Settings > What's new, See earlier updates, update pop-up, the watch's update card (watchUpdateCard.ts) all read WHATS_NEW_LOG; only the 0.79.0 line names a phone kind; (2) Play notes, whats-new.json, our feed and the watch's New on your watch card are made at release from the release's entry by scripts/ci/play_upload.whats_new_lines, whats_new_json.py, watch_news.py: covered by the release check; (3) admin panel What's new (apps/dashboard ADMIN_NEWS): the 10 Nov 2026 line 'On iPhone, Settings now shows clear numbered steps...' (R-446, an iPhone fix; nobody on the team has an iPhone, so never proven on one) is the same cause on another surface; its 2 Nov line about the gym link on Android and iPhone is a feature description, not a fix, but names a phone kind, so it gets the same tag. Not siblings: store listing and help pages (no fix announcements). iPhone twin: an iPhone fix line would need a real iPhone test the same way; the filter runs before linesForPhone, so an iPhone never shows an unproven line either. Cause removed: a line about a fix for one kind of phone must carry deviceFix (its phone kind); without proof (device, date, what was tested) every place leaves it out. Family guard: scripts/ci/test_release_notes_check.py (every push, both real files) + the strict release check."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Standard lane: the [F] answers here. Design: WhatsNewLine (member app) and AdminNewsLine (admin panel) get deviceFix: { on: <the kind of phone the fix was for>, proof?: { device, date with year, what was tested } }. provenLinesOnly() wraps WHATS_NEW_LOG and ADMIN_NEWS, so every reader (Workout card, Settings > What's new, See earlier updates, update pop-up, the watch update card, the admin Today card and Settings) only ever gets lines that either name no kind of phone, or carry a proof whose device shares a name with deviceFix.on. Fails closed: a line whose words name a kind of phone (some phones, phones that..., OPPO, OnePlus, Samsung, Galaxy, Xiaomi, Redmi, Poco, vivo, iQOO, realme, Motorola, Nokia, Pixel, Huawei, Honor, iPhone, iPad, iOS, Android <number>) but has no deviceFix is hidden too. Play notes, whats-new.json, our feed and the watch's New on your watch card are built from the release's source text at release time and do not pass through the filter, so release_notes_check.py (strict on a v* tag) stops a release whose own entry has an unproven or untagged phone line. Every push: test_release_notes_check.py reads both real files and fails on an untagged phone line or a mismatched copy of the phone words. Owner flow: test on the phone, add proof { device, date, what } beside the line, and it shows again in the next version. iPhone (QUESTIONS group O): the filter runs before linesForPhone, so the iPhone gets the same rule; an iPhone fix line needs a real iPhone test (nobody has one yet, so such a line stays hidden). No Apple review rule touched. No parity item: nothing Android-only changes.",
+      "checks": {
+        "moment": "A member opens Settings > What's new or the Workout card after an update, standing anywhere, one glance of 10-20 seconds; they believe each line and expect it to be true on their own phone",
+        "picture": "Today: Settings > What's new, Version 0.79.0 lists 6 lines, the 3rd says 'On some phones, gym messages and \"Rest is over\" made no sound. Now they do.' After: the same list with 5 lines, that one gone until it is heard on an OPPO. Admin panel Settings > What's new, 10 Nov: the 'On iPhone, Settings now shows clear numbered steps...' line gone; 2 Nov: the gym-link line naming iPhone gone. Pictures: the u198 device flow scrolled to Version 0.79.0 (rel-f198-16)",
+        "leader": "not owed: touches has no workout_flow"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Standard lane: G2 is not owed (Full only)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Tests first, pushed expected-to-fail (vitest it.fails, unittest expectedFailure): apps/mobile/test/lib/a62DeviceProof.test.ts (which words name a kind of phone; unproven line left out, proven kept; untagged phone line hidden; proof on another phone, no year or nothing tested does not count; 0.79.0's sound line hidden and its other 5 kept; iPhone and Android sides); apps/dashboard/test/crm/a62DeviceProof.test.ts (iPhone line waits for proof; live ADMIN_NEWS has no unproven phone line, keeps the rest); scripts/ci/test_release_notes_check.py PhoneProof (an unproven or untagged phone line stops the release; proof on another phone fails; proven passes; a go-button line untouched) and PhoneProofRealFiles (both real files tagged; the 3 copies of the phone words agree). Local: python unittest 22 run, OK with 6 expected failures; vitest files run in CI (no node_modules in this worktree).",
+      "checks": {
+        "examples": "not owed: touches has no numbers",
+        "item_kinds": "not owed: touches has no watch",
+        "platform_sides": "apps/mobile/test/lib/a62DeviceProof.test.ts 'the iPhone and the Android phone both get only proven lines (platform sides)': linesForPhone(..., true) and (..., false) on the real log and on a made-up entry"
+      }
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Commits on main: b0b0219a9 (build: deviceFix, provenLinesOnly in both apps, release check), a8f19a16b (review fixes: Android 14 provable, vague kinds refused, fewer false alarms; scroll lint), 2c10ee46e and b4c36c09f (u198 phone-test steps for G6). Cloud CI run 46518456465 on 64b6e12ef (holds b0b0219a9 and a8f19a16b): green; Typecheck (mobile) and Typecheck (dashboard/CRM) pass; Unit tests (mobile) in UTC, Asia/Kolkata and America/New_York: 527 files, 6937 tests pass, test/lib/a62DeviceProof.test.ts 7 tests pass; Unit tests (dashboard/CRM) pass (includes test/crm/a62DeviceProof.test.ts); scripts/ci release-notes self-test 23 tests OK. Earlier reds: 46515472012 (b0b0219a9, phone-test scroll lint on my new step: fixed in a8f19a16b); 46517172841 (a8f19a16b, typecheck error only in R-769's test/plan/c81PlanRange.test.ts, fixed by that card in 64b6e12ef).",
+      "checks": {
+        "iphone_build": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)"
+      }
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Code review (code-review at high, fresh helper a8ffeb3fee0cc40ff, did not write the code): A 0, B 4, C 2. Fixed: B1 (an Android 14 fix could never be proven; a vague kind like 'some phones' passed as a kind), B2 (false alarms on 'phone where', 'other devices', 'honor'; missing brands), C5 (u198 steps optional where 0.79.0 can leave the page). Written down: B3 (the admin panel's 2 Nov gym-link line names iPhone and is hidden whole, though it is a feature, not a fix: owner's call whether to reword it without the phone name), B4 (the copies of the word list are compared as text, not parsed: low), C6 (the proof date is checked for shape, not for a real calendar day: low).",
+      "checks": {
+        "pictures": "Runs 46515538059 (b0b0219a9) and 46522859326 (b4c36c09f), Device QA partial u198, profile owner (his phone size); 5 pictures of the changed page and its neighbour: rel-f198-15 (top of What's new), rel-f198-16 (Version 0.79.0 with 5 lines, the 'made no sound' line gone), rel-f198-15b (older updates), rel-f198-16b (after Home and back), rel-f198-16c (the page's 'Open Backup and restore' link opened Backup and restore). Largest text: part u198b in the same runs. Before: the same page with the line between 'Today's target' and 'Tapping a notification'",
+        "screen_facts": "By eye (no screen-facts script for this page yet): no text twice from this change, no unlabelled number, no line over 25 words; the list closes up with no gap where the line was. Seen, not caused by this change: the floating chat button covers the end of whichever line scrolls under it (rel-f198-15: 'opens')",
+        "feel_review": "1 reviewer, fresh-eyes-screens ac8cc747467533f45, member lens, 3 pictures: 10 findings, 0 caused by this change (it confirmed 0.79.0 looks complete with no gap). A: the floating chat button covers line text (C for this card, a different cause on every scrolling page: later card); A-minor: 0.78.0 and 0.79.0 both have a 'Message your gym' line (old release texts, kept by R-722). B, written down: uneven space above version headers, 'Join your gym' label for a member already in a gym, 'always beats ... If it can't', 'Tap a button' for text links, unlabelled chat button, no 'you are on' line. Fixed in this card: 0 (none is this card's cause)",
+        "words": "No new or changed words a member or owner reads: the change only leaves lines out; the deviceFix 'on' and proof texts are never shown. member-words not needed",
+        "iphone_pictures": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)"
+      }
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "Tests that failed before and pass now (G3 expected-to-fail, turned plain in b0b0219a9): a62DeviceProof.test.ts in both apps and PhoneProof + PhoneProofRealFiles in test_release_notes_check.py, green in CI 46518456465. Driven: u198 run 46522859326 asserts '.*made no sound.*' not visible on Version 0.79.0 (COMPLETED in maestro.log) and its other lines visible.",
+      "checks": {
+        "life_events": "Run 46522859326: Home and back by the app icon on Settings > What's new, the line stays away (rel-f198-16b, assert COMPLETED); app killed and reopened (rel-f198-09, same flow); largest text (u198b). The app is portrait-only (app.json), so turning the phone leaves the page as is. Offline, screen off and 10 minutes open have no path to this list: the lines are fixed inside the app with no server call or timer, and the unit test on the real WHATS_NEW_LOG proves the shipped list itself lacks the line",
+        "regression_30d": "Last 30 days of commits on this page and list: R-703 (headers with no year: rel-f198-15/15b asserts pass in 46522859326), R-389/R-581 new-feature dots (u198 dots steps pass, same run), R-722/R-723 line cap and watch card (Python self-test 23 OK and watchUpdateCard unit tests green in 46518456465), R-401 Workout 'New in this version' card (part u401 passed in run 46516733192 on 68c6e39c4, which holds b0b0219a9; that run's only failure was R-461's own Plus part)",
+        "untested_neighbours": "The page's 'go' links had no phone run: 46522859326 taps 'Open Backup and restore' on What's new and lands on Backup and restore (rel-f198-16c, assert COMPLETED). Admin panel Today card and Settings > What's new read ADMIN_NEWS through the same filter: dashboard unit test only, no browser picture (no deploy in this card)",
+        "new_person": "not owed: touches has no links",
+        "paired": "not owed: touches has no watch",
+        "iphone_flows": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)",
+        "iphone_life_events": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
   },
-  "G2_goldfish": {
-   "done": true,
-   "evidence": "Standard lane: G2 is not owed (Full only)"
-  },
-  "G3_tests_first": {
-   "done": true,
-   "evidence": "Tests first, pushed expected-to-fail (vitest it.fails, unittest expectedFailure): apps/mobile/test/lib/a62DeviceProof.test.ts (which words name a kind of phone; unproven line left out, proven kept; untagged phone line hidden; proof on another phone, no year or nothing tested does not count; 0.79.0's sound line hidden and its other 5 kept; iPhone and Android sides); apps/dashboard/test/crm/a62DeviceProof.test.ts (iPhone line waits for proof; live ADMIN_NEWS has no unproven phone line, keeps the rest); scripts/ci/test_release_notes_check.py PhoneProof (an unproven or untagged phone line stops the release; proof on another phone fails; proven passes; a go-button line untouched) and PhoneProofRealFiles (both real files tagged; the 3 copies of the phone words agree). Local: python unittest 22 run, OK with 6 expected failures; vitest files run in CI (no node_modules in this worktree).",
-   "checks": {
-    "examples": "not owed: touches has no numbers",
-    "item_kinds": "not owed: touches has no watch",
-    "platform_sides": "apps/mobile/test/lib/a62DeviceProof.test.ts 'the iPhone and the Android phone both get only proven lines (platform sides)': linesForPhone(..., true) and (..., false) on the real log and on a made-up entry"
-   }
-  },
-  "G4_build": {
-   "done": true,
-   "evidence": "Commits on main: b0b0219a9 (build: deviceFix, provenLinesOnly in both apps, release check), a8f19a16b (review fixes: Android 14 provable, vague kinds refused, fewer false alarms; scroll lint), 2c10ee46e and b4c36c09f (u198 phone-test steps for G6). Cloud CI run 46518456465 on 64b6e12ef (holds b0b0219a9 and a8f19a16b): green; Typecheck (mobile) and Typecheck (dashboard/CRM) pass; Unit tests (mobile) in UTC, Asia/Kolkata and America/New_York: 527 files, 6937 tests pass, test/lib/a62DeviceProof.test.ts 7 tests pass; Unit tests (dashboard/CRM) pass (includes test/crm/a62DeviceProof.test.ts); scripts/ci release-notes self-test 23 tests OK. Earlier reds: 46515472012 (b0b0219a9, phone-test scroll lint on my new step: fixed in a8f19a16b); 46517172841 (a8f19a16b, typecheck error only in R-769's test/plan/c81PlanRange.test.ts, fixed by that card in 64b6e12ef).",
-   "checks": {
-    "iphone_build": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)"
-   }
-  },
-  "G5_review": {
-   "done": true,
-   "evidence": "Code review (code-review at high, fresh helper a8ffeb3fee0cc40ff, did not write the code): A 0, B 4, C 2. Fixed: B1 (an Android 14 fix could never be proven; a vague kind like 'some phones' passed as a kind), B2 (false alarms on 'phone where', 'other devices', 'honor'; missing brands), C5 (u198 steps optional where 0.79.0 can leave the page). Written down: B3 (the admin panel's 2 Nov gym-link line names iPhone and is hidden whole, though it is a feature, not a fix: owner's call whether to reword it without the phone name), B4 (the copies of the word list are compared as text, not parsed: low), C6 (the proof date is checked for shape, not for a real calendar day: low).",
-   "checks": {
-    "pictures": "Runs 46515538059 (b0b0219a9) and 46522859326 (b4c36c09f), Device QA partial u198, profile owner (his phone size); 5 pictures of the changed page and its neighbour: rel-f198-15 (top of What's new), rel-f198-16 (Version 0.79.0 with 5 lines, the 'made no sound' line gone), rel-f198-15b (older updates), rel-f198-16b (after Home and back), rel-f198-16c (the page's 'Open Backup and restore' link opened Backup and restore). Largest text: part u198b in the same runs. Before: the same page with the line between 'Today's target' and 'Tapping a notification'",
-    "screen_facts": "By eye (no screen-facts script for this page yet): no text twice from this change, no unlabelled number, no line over 25 words; the list closes up with no gap where the line was. Seen, not caused by this change: the floating chat button covers the end of whichever line scrolls under it (rel-f198-15: 'opens')",
-    "feel_review": "1 reviewer, fresh-eyes-screens ac8cc747467533f45, member lens, 3 pictures: 10 findings, 0 caused by this change (it confirmed 0.79.0 looks complete with no gap). A: the floating chat button covers line text (C for this card, a different cause on every scrolling page: later card); A-minor: 0.78.0 and 0.79.0 both have a 'Message your gym' line (old release texts, kept by R-722). B, written down: uneven space above version headers, 'Join your gym' label for a member already in a gym, 'always beats ... If it can't', 'Tap a button' for text links, unlabelled chat button, no 'you are on' line. Fixed in this card: 0 (none is this card's cause)",
-    "words": "No new or changed words a member or owner reads: the change only leaves lines out; the deviceFix 'on' and proof texts are never shown. member-words not needed",
-    "iphone_pictures": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)"
-   }
-  },
-  "G6_proven": {
-   "done": true,
-   "evidence": "Tests that failed before and pass now (G3 expected-to-fail, turned plain in b0b0219a9): a62DeviceProof.test.ts in both apps and PhoneProof + PhoneProofRealFiles in test_release_notes_check.py, green in CI 46518456465. Driven: u198 run 46522859326 asserts '.*made no sound.*' not visible on Version 0.79.0 (COMPLETED in maestro.log) and its other lines visible.",
-   "checks": {
-    "life_events": "Run 46522859326: Home and back by the app icon on Settings > What's new, the line stays away (rel-f198-16b, assert COMPLETED); app killed and reopened (rel-f198-09, same flow); largest text (u198b). The app is portrait-only (app.json), so turning the phone leaves the page as is. Offline, screen off and 10 minutes open have no path to this list: the lines are fixed inside the app with no server call or timer, and the unit test on the real WHATS_NEW_LOG proves the shipped list itself lacks the line",
-    "regression_30d": "Last 30 days of commits on this page and list: R-703 (headers with no year: rel-f198-15/15b asserts pass in 46522859326), R-389/R-581 new-feature dots (u198 dots steps pass, same run), R-722/R-723 line cap and watch card (Python self-test 23 OK and watchUpdateCard unit tests green in 46518456465), R-401 Workout 'New in this version' card (part u401 passed in run 46516733192 on 68c6e39c4, which holds b0b0219a9; that run's only failure was R-461's own Plus part)",
-    "untested_neighbours": "The page's 'go' links had no phone run: 46522859326 taps 'Open Backup and restore' on What's new and lands on Backup and restore (rel-f198-16c, assert COMPLETED). Admin panel Today card and Settings > What's new read ADMIN_NEWS through the same filter: dashboard unit test only, no browser picture (no deploy in this card)",
-    "new_person": "not owed: touches has no links",
-    "paired": "not owed: touches has no watch",
-    "iphone_flows": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)",
-    "iphone_life_events": "not owed: switch.json has no iphone_runs (iPhone runs are switched off)"
-   }
-  },
-  "G7_delivered": {
-   "done": false,
-   "evidence": ""
-  }
- },
- "gate_log": [
-  {
-   "at": "2026-12-01 02:50 IST",
-   "gate": "G0",
-   "A": 1,
-   "B": 0,
-   "C": 0,
-   "note": "A: admin panel 10 Nov iPhone line, same cause, taken into this card"
-  },
-  {
-   "at": "2026-12-01 03:05 IST",
-   "gate": "G1+G3",
-   "A": 0,
-   "B": 0,
-   "C": 0,
-   "note": "tests first written; 6 Python expected failures confirmed locally"
-  },
-  {
-   "at": "2026-12-01 03:40 IST",
-   "gate": "G4",
-   "A": 1,
-   "B": 0,
-   "C": 0,
-   "note": "A: scroll lint red on my new phone step (46515472012), fixed in a8f19a16b"
-  },
-  {
-   "at": "2026-12-01 03:30 IST",
-   "gate": "G5 code",
-   "A": 0,
-   "B": 4,
-   "C": 2,
-   "note": "fixed B1, B2, C5; B3 to the owner, B4 and C6 written down"
-  },
-  {
-   "at": "2026-12-01 04:10 IST",
-   "gate": "G5 feel",
-   "A": 0,
-   "B": 6,
-   "C": 4,
-   "note": "fresh-eyes-screens: none caused by this card; chat button over text = later card"
-  },
-  {
-   "at": "2026-12-01 04:10 IST",
-   "gate": "G6",
-   "A": 0,
-   "B": 0,
-   "C": 0,
-   "note": "u198 run 46522859326: Home and back, go link, 0.79.0 line absent"
-  }
- ],
- "escapes": []
+  "gate_log": [
+    {
+      "at": "2026-12-01 02:50 IST",
+      "gate": "G0",
+      "A": 1,
+      "B": 0,
+      "C": 0,
+      "note": "A: admin panel 10 Nov iPhone line, same cause, taken into this card"
+    },
+    {
+      "at": "2026-12-01 03:05 IST",
+      "gate": "G1+G3",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "tests first written; 6 Python expected failures confirmed locally"
+    },
+    {
+      "at": "2026-12-01 03:40 IST",
+      "gate": "G4",
+      "A": 1,
+      "B": 0,
+      "C": 0,
+      "note": "A: scroll lint red on my new phone step (46515472012), fixed in a8f19a16b"
+    },
+    {
+      "at": "2026-12-01 03:30 IST",
+      "gate": "G5 code",
+      "A": 0,
+      "B": 4,
+      "C": 2,
+      "note": "fixed B1, B2, C5; B3 to the owner, B4 and C6 written down"
+    },
+    {
+      "at": "2026-12-01 04:10 IST",
+      "gate": "G5 feel",
+      "A": 0,
+      "B": 6,
+      "C": 4,
+      "note": "fresh-eyes-screens: none caused by this card; chat button over text = later card"
+    },
+    {
+      "at": "2026-12-01 04:10 IST",
+      "gate": "G6",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "u198 run 46522859326: Home and back, go link, 0.79.0 line absent"
+    }
+  ],
+  "escapes": [],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

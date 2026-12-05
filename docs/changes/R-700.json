@@ -13,7 +13,7 @@
     "R-637 code review point 8 (written down there): the routine editor's 'Default · 2:00' can differ from the exercise's own saved rest"
   ],
   "approved_by": "Standard lane: no yes needed. Overnight 29 Nov ~22:17 IST: 'you keep implementing the fixes basis your best decisions'. Built on my pick - review. | Owner 30 Nov 2026 ~08:15 IST, Fix Approvals page v16, items 14-19: \"I am good with all items 14 to 19 ... Now I don't need to see them, I'm just relying on your decisions. And in the decision tracker, keep this decision as same, that I said yes because I'm trusting your decisions.\" TRUST YES: he approved Claude's picks without seeing pictures (item 19 had none). If a UI problem shows up later in these picks, it is Claude's decision, not a miss in his review. Covers item 17b.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [
     "7f322364-2657-4ca7-84db-a8cb31e9b165"
@@ -116,5 +116,6 @@
     "G5 (C, pre-existing): at the largest text the exercise name on a routine card breaks inside a word (\"Leg Exte / nsion\", \"Dum / bbell Pu...\"); the arrows beside it leave it too little room (run 46363711505, rel-700-02/03).",
     "G5 (C, later card): the REST box says \"Default\" without its time; the member opens the picker to learn it is 1:30.",
     "G5 (C, later card): no line says a tap on a time saves it; \"Off\" is the biggest button and does not say what it does."
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; the chat that opened it has ended. Reopen as active when it is picked."
 }

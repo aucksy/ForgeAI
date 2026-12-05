@@ -20,7 +20,7 @@
   },
   "findings": [],
   "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026). Owner's yes to build F300 and F301: \"Yes build both\", 30 Nov 2026 (relayed by the coordinator).",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -143,5 +143,6 @@
       "note": "Risk B3 closed by a test, not by the real-watch check: WatchNewsResourceTest reads a % line through the real resource compiler; WatchNews.lines also drops a leftover backslash before %."
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

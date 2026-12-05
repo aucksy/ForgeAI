@@ -18,7 +18,7 @@
     "Run 47228675128 job 144697294210 (v0.81.0, owner phone): PART UA2 FAILED. Screen tree shows the 'Paused' chip and 'Workout duration 2 minutes 1 second, paused' but the 'Paused at ...' line is above the top edge (bench card scrolled to the top)."
   ],
   "approved_by": "Light lane: no yes needed (owner, 29 Nov 2026).",
-  "status": "active",
+  "status": "waiting",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "",
@@ -79,5 +79,6 @@
     "family_fix": "flow_scroll_lint.py now reads whole template lines (templates_in), so a regex wait over a templated line ('Paused at .*: no sets ...') counts as a check on a scrolling page; the 28 bare checks in 21 flows it then found were put through sub-see by the lint's --fix (R-895).",
     "gate_file": "scripts/ci/flow_scroll_lint.py",
     "gate_proof": "scripts/ci/test_flow_tools.py R883TemplateLines.test_the_old_uat_a2_wait_is_found (the pre-R-883 uat-a2 wait is found; the old lint missed it)"
-  }
+  },
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

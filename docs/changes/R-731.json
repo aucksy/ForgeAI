@@ -16,7 +16,7 @@
     "FN-B-alerts-phone-tracker-services-1-a-02"
   ],
   "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026). Coordinator 30 Nov 2026 brief: fix C-64; any automatic pause must be shown and undoable ('Count it'); never silently throw away real training time.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -78,7 +78,7 @@
       }
     },
     "G5_review": {
-      "done": true,
+      "done": false,
       "evidence": "Code self-review of the JS and Kotlin diff: no findings. Feel review by a fresh fresh-eyes-screens reader on the u731 pictures (shade card twice, the reopened app, Count it, Ended at, saved): 20 findings, most on screens this card did not change (Tick a set off screen, counting jumps the time with no note or undo, Count it does not say how much, banner times across midnight, the target box repeats a number). Touching this card: the shade card says 'Paused' with no reason, '02:05' has no label (existing format), the line is cut short, and the self-paused card has no Resume or Finish button. One review round (review-stopping rule): none changes behaviour, money or privacy, so they are follow-ups, not blockers.",
       "checks": {
         "pictures": "Device QA 46471351027 artifact: r731-shade-paused-1/-2 (card 'Paused · Set 2 of 4 · 50 kg × 7', time 02:05 both, no buttons), rel-r731-reopened, ua-02..ua-07 (Paused at 11:13 pm Mon 30 Nov, Count it, Ended at, saved).",
@@ -86,10 +86,11 @@
         "feel_review": "fresh-eyes-screens, 20 findings; 4 touch this card (no reason on the paused card, unlabelled time, cut line, no Resume/Finish on it): follow-ups",
         "words": "No new words: the card reuses the app's existing 'Paused · ' prefix (now one constant, PAUSED_PREFIX)",
         "iphone_pictures": "46484165807: ios-11-set-1-rest (rest runs after set 1, In use hint), ios-15-finish-summary (2 min, 2 sets: no stray pause); the iPhone has no clock card, so nothing new to see"
-      }
+      },
+      "reopened": "5 Dec 2026: set back to not done; an owed check had no evidence (the commit gate found it while parking)."
     },
     "G6_proven": {
-      "done": true,
+      "done": false,
       "evidence": "Android emulator, owner profile, api 34 (46471351027 part u731): one set logged, HOME, app process killed, phone clock +75 min across midnight IST (to Tue 1 Dec 00:27). With the app dead, the alarm woke it (logcat 'live card: workout left open, paused itself' from a new process) and within ~20 s the shade card read 'Paused · Set 2 of 4 · 50 kg × 7' with no Complete set, its time 02:05 and still 02:05 10 s later. Reopened: the app showed the same back-dated pause (Paused at 11:13 pm, Mon 30 Nov), Count it worked, Ended at -> Now, saved with its real length. iPhone 46484165807: the shared JS door runs before every tick and the full workout still rests and finishes normally.",
       "checks": {
         "life_events": "background (HOME), app killed, phone clock jump +75 min, midnight IST crossed: all in u731. Not covered: screen off / doze (inexact alarm may come late), reboot, OEM app killers.",
@@ -99,7 +100,8 @@
         "paired": "Not run on a paired watch: the watch has no workout clock of its own (own 4 h cap); a watch tick goes through the same store door (unit-tested)",
         "iphone_flows": "46484165807 full workout + rest alert open/closed green",
         "iphone_life_events": "Not provable on the simulator: it cannot move the wall clock an hour; the iPhone has no clock card (quiet text card), so the closed-app pause is Android only and the reopen check is unit-tested"
-      }
+      },
+      "reopened": "5 Dec 2026: set back to not done; an owed check had no evidence (the commit gate found it while parking)."
     },
     "G7_delivered": {
       "done": false,
@@ -137,5 +139,6 @@
     }
   ],
   "escapes": [],
-  "notes": ""
+  "notes": "",
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card. Gates G5_review, G6_proven set back to not done on 5 Dec 2026: their owed checks had no evidence."
 }

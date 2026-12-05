@@ -13,7 +13,7 @@
   ],
   "findings": [],
   "approved_by": "Owner decision 30 Nov 2026 (F299 option A, gym-only Plus; \"just build it carefully and ensure everything goes through the no gaps review\"; routine limit \"I think the heavy app also does it the same way\"), relayed by the coordinator brief of 30 Nov 2026. Full lane: no further owner yes needed (change-360, 29 Nov 2026). Prices, money and legal words stay his.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -152,5 +152,6 @@
     "Admin app: the gym owner's 'lock the extras after a member's plan ends' card reads MEMBER_PLAN_GATE_ON, so it appears at the first panel deploy after this is on main; move 'pending-plus-lock' into ADMIN_NEWS at that deploy (coordinator).",
     "Owner decisions to raise in the report: (1) terms.html says 'a free workout log for your phone and watch' while Basic locks the watch after the free month; (2) an import that would go over 4 routines is refused whole (alternative: bring in the first N); (3) iPhone gets no Plus and no locks until App Store buying exists (Apple 3.1.1).",
     "Release-time items for the coordinator: member website lines (member-site/index.html 14, 268, 317, 325, 419, English and Hindi) to 'free for members of a MettleUp gym'; one store listing line that some extras come with MettleUp Plus, free through a gym; deploy the panel together with the app release; un-hide the 'mettleup-plus' and 'find-my-gym-by-number' help articles at the release."
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

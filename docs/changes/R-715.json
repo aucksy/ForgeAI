@@ -12,7 +12,7 @@
   ],
   "findings": [],
   "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026). Items a-g decided in the helper brief of 30 Nov 2026; the key check asked by the coordinator on 30 Nov 2026 (owner added ASC_KEY_P8 at 11:42 IST).",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [
     "7f322364-2657-4ca7-84db-a8cb31e9b165"
@@ -126,5 +126,6 @@
       "note": "life events read from iPhone run 47018153593; real-iPhone 2-minute check written"
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

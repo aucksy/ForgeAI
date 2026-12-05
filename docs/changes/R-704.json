@@ -12,7 +12,7 @@
     "Approval page item 16 (Fix Approvals, 29-30 Nov 2026), points 1-6; before pictures approvals/img/16-today-{welcome,question,buttons,look,bubble}.jpg, mocks 16-mock-{erased,buttons,welcome,look,bubble}.jpg."
   ],
   "approved_by": "Owner 30 Nov 2026 ~08:15 IST, Fix Approvals page, items 14-19: \"I am good with all items 14 to 19 ... I'm just relying on your decisions.\" TRUST YES: he approved Claude's picks without seeing pictures. Each point is built exactly as the page describes it; if a UI problem shows up later in these picks, it is Claude's decision, not a miss in his review.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -197,5 +197,6 @@
     "real_iphone": [
       "none: the iPhone simulator can show every point (words, the bar, the row at the largest text, the button above the home bar); no hardware feature is touched."
     ]
-  }
+  },
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

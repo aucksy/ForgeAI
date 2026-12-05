@@ -16,7 +16,7 @@
   },
   "findings": [],
   "approved_by": "Owner, 3 Dec 2026: \"It should go Next...you can start now if slots are available\"",
-  "status": "active",
+  "status": "waiting",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/_wt_rv",
@@ -198,5 +198,6 @@
     "left": "Phone 469 unnamed: 181 GhostButton + other ui-kit controls (src/components/ui is frozen; GhostButton needs the same testID pass-through as PrimaryButton, an owner-approved exception), ~140 custom rows (SheetRow 59, Chip 41, LinkRow 21, MenuRow 10, ...) whose components do not pass testID through yet, controls inside an accessible parent (naming them would hide the name on iPhone), 1 close button pinned by a source test (r517GymHeader). Admin 517. 387 batch names wait in scripts/ci/test-name-exempt.txt until a flow taps them. Most flows still tap these controls by words; only the two iPhone shared steps moved to ids (another helper owns the flow files).",
     "G4_build": "CI 47255576049 on f6ff326ff green: R-874 step ran 64 tests (33 guards + 31 button names) OK, tap_lint ratchet 14, button_names 'Unnamed controls: phone 901, admin 599, watch 12' (first scanner; baseline met), Typecheck (mobile) and Unit tests (mobile, 3 time zones) green with r874HiddenNames.test.ts 17 tests passing. CI 47257417004 on 413ac54af (all batches): R-874 step, Typecheck (mobile) and Unit tests (mobile x3) green (the 386 new testIDs compile and no source test broke).",
     "G6_runs_started": "on 413ac54af, all read 4 Dec 2026: iPhone trial 47257498126 success; Android partial default 47257503270 success; owner 47257508301 success; Wear OS build 47257416983 success. Written to G4 checks.iphone_build and G6 checks.iphone_flows/android_flows."
-  }
+  },
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

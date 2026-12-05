@@ -19,7 +19,7 @@
     "O-02"
   ],
   "approved_by": "Owner, 29 Nov 2026 20:16 IST: \"I am okay with the rest\" (approval item 9: a, c, d, e first; then i, j, k, l, n, o; then f, g; h later; recorded in docs/CLAUDE-NOTES.md entry R-672). Item 11 words C1-C7: owner, 29 Nov 2026 20:44 IST: \"I am good with 11\" (design note section 4). The main chat records his words on the gates; this helper records no owner_ok.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -180,5 +180,6 @@
     "Slice 1 keeps the 4 s effort close (EFFORT_MS): a question that waits for him without the set going at once would leave a set unsent when he walks away. The waiting question ships together with send-at-once in slice 2.",
     "30 Nov 2026, watch helper a88d: code review findings written down, not fixed in slice 1. (2) Timed and distance sets carry no Done time: withLog returns the row unchanged without numbers and the phone's watchLog / parseWatchLog drop a log with no w and no r, so those rests start when the phone hears the set (the effort wait plus send time later). Slice 2 (send at once) removes most of that gap. (5) With the app open, tickFromWatch stamps the set's time on arrival while the rest starts at the Done time.",
     "30 Nov 2026: slices 2 (effort waits + send at once, Undo, count up, Updated from phone, held -15s/+15s, reps label) and 3 (the phone REPS header in ExerciseLogCard.tsx, fetch and rebase first) are open on this card."
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

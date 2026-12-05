@@ -9,7 +9,7 @@
     "Round 4 (30 Nov 2026, item 19d, the owner's trust yes ~08:15 IST): at the largest text (font 2.0) with the keyboard up, the custom entry's 'Use 2:00' button sits half under the sheet's lower edge until scrolled (Device QA 46327676839, rel-637-06). Cause: the sheet's main button sits inside the scrolling body, so when the body is taller than the room above the keyboard, the button is the part that is scrolled away. Fix (my pick): the button is pinned under the scrolling body, in the sheet's footer, the way the frozen shared Sheet already pins Save in BodyEntrySheet, LogPastSheet and FinishSheet; 'Back to the list' stays in the body. Also in this round (main chat, 30 Nov): the tap-size checker qa/r637_targets.py called the second card's 'Superset A' chip and rest button 3 dp tall: the list's lower edge slices them just above 'Finish workout', and the checker only knew the screen's edge (u637 red in 46340951449 and 46335925801; the whole copies measure 48 dp)."
   ],
   "approved_by": "Owner 28 Nov 2026: \"I'm okay with the design\" (page version 5) after \"keep the rest timer button on the right\", \"the date may be on the foreground ... the body part may go in the menu\" and \"the menu also has the rest timer changer. I don't understand the need of it.\" | Owner 30 Nov 2026 ~08:15 IST, Fix Approvals page v16, items 14-19: \"I am good with all items 14 to 19 ... Now I don't need to see them, I'm just relying on your decisions. And in the decision tracker, keep this decision as same, that I said yes because I'm trusting your decisions.\" TRUST YES: he approved Claude's picks without seeing pictures (item 19 had none). If a UI problem shows up later in these picks, it is Claude's decision, not a miss in his review. Covers item 19d.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "dark": false,
   "file_boundary": [
@@ -163,5 +163,6 @@
   ],
   "commits": [
     "20c3caeb3"
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

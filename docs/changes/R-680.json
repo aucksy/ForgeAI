@@ -12,7 +12,7 @@
   "touches_note": "numbers left out on purpose: the only number shown is a plain count of saved workouts on the server (no sum, no comparison, no setting changes it).",
   "findings": [],
   "approved_by": "Owner, 29 Nov 2026 about 21:45 IST: \"if you anticipate an issue, then you may keep a try again button, but do not explain to the user what you're doing, okay? So start over on this phone and delete my account. Yes, those two options look good, and both give them a concise, simple to understand line what it does. Now for the start over, we should give them an option to restore. Like when they log in with the phone number, we ask them that we have detected your data, do you want to restore? Or they can skip this and start over fresh. Okay. The second option, delete my account, we explain to them clearly that this deletes your account completely, you lose your data permanently, things like that.\" Owner, 29 Nov 2026 21:57 IST: \"No, when they start fresh, we do tell them that your data will be permanently deleted, but we keep the data for safeguard for 7 days, and we keep that in the privacy, or I don't know, wherever it fits. This is a safeguard in case they end up deleting by mistake. They can probably reach out to us and we can help them restore it.\" Owner, 29 Nov 2026 21:59 IST: \"In fact, we tell them right then and there is no need to hide it. When they choose to start fresh and choose to not restore the backup, we tell them that your data will be deleted permanently after 7 days.\" The live database change (migration 0125) is NOT approved: it needs his separate yes before any apply. Main chat, 29 Nov 2026 (after ~22:18 IST, owner asleep: \"you keep implementing the fixes basis your best decisions. I'll review them in the morning\"): \"Delete my account\" works the same as Start fresh: the server keeps a hidden copy 7 days, then deletes it for good; support can restore it inside the 7 days; the member is told at that moment; the privacy notice says 7 days for both. Main chat's pick overnight, owner to review in the morning.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -175,5 +175,6 @@
   "notes": [
     "Follow-up for a later card (not R-680, found by the G5 feel review round 2, 30 Nov 2026, picture ue-04): on the 'Import from Hevy' screen the heading 'Bring your Hevy history in' runs into the right edge of its box, and 'Paste a Hevy link' sits under the phone's home bar. Another screen; R-680 does not touch it.",
     "Follow-up for the kit (frozen files): DataCard draws its own circular arrow for 'Try again' because src/components/ui/Icon.tsx has no retry icon. When the kit is next opened, add a 'retry' icon there (and a row in docs/DESIGN-LANGUAGE.md Icons) and let DataCard use GhostButton with it."
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

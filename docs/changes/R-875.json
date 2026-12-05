@@ -16,7 +16,7 @@
   },
   "findings": [],
   "approved_by": "Light lane: no owner question owed (QA-build-only test path; members never see it). Asked for by the main chat to close R-867 G6.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/_wt_rv",
@@ -86,5 +86,6 @@
       "B": 2,
       "C": 1
     }
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; no time on it yet. Reopen as active when it is picked."
 }

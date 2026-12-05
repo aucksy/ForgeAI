@@ -20,7 +20,7 @@
   },
   "findings": [],
   "approved_by": "Owner, 1 Dec 2026: \"Can you add a dedicated section inside the project tracker under the release approval section at the very top about the overall issues fix status and ensure that it's updated?\"",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -76,5 +76,6 @@
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; the chat that opened it has ended. Reopen as active when it is picked."
 }

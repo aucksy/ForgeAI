@@ -18,7 +18,7 @@
     "F226 (its parts a and b are other causes: F226a already fixed, F226b on R-674)"
   ],
   "approved_by": "Standard lane: no yes needed (owner, 29 Nov 2026: no lane asks him first). The owner's words for the night: 29 Nov 2026 ~22:18 IST: \"Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning\".",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -132,5 +132,6 @@
   ],
   "notes": [
     "Opened 29 Nov 2026 by watch helper a88d (session 939ae594-17ee-4dc6-9ba6-f9f5273f9acf) from CARD_TEMPLATE.json before any code edit, as the coordinator asked: the warm-up family's sync part has a different cause from R-674."
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; the chat that opened it has ended. Reopen as active when it is picked."
 }

@@ -26,7 +26,7 @@
     "Round 5, Kiran check (30 Nov): the claim on this card is right. An alert carries id, kind, line, route, urgent, at and doneHow only (0075 _alert_json, 0098 doneHow); no member id and no enquiry id, so a finished online join can only open Enquiries searched by his name (G5 fix 3), never his member page. Opening his member page needs the server to put the member id in the alert: a server change, not done here (no server changes in this task)."
   ],
   "approved_by": "Standard lane, no ask needed. Owner, 29 Nov 2026 ~22:18 IST: \"Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning\" | Owner 30 Nov 2026 ~08:15 IST, Fix Approvals page v16, items 14-19: \"I am good with all items 14 to 19 ... Now I don't need to see them, I'm just relying on your decisions. And in the decision tracker, keep this decision as same, that I said yes because I'm trusting your decisions.\" TRUST YES: he approved Claude's picks without seeing pictures (item 19 had none). If a UI problem shows up later in these picks, it is Claude's decision, not a miss in his review. Covers items 17h, 19f.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -182,5 +182,6 @@
     }
   ],
   "escapes": [],
-  "iphone": "shared: admin panel web code only (React in the browser); no app code. The same page opens in an iPhone's browser; nothing iPhone-only."
+  "iphone": "shared: admin panel web code only (React in the browser); no app code. The same page opens in an iPhone's browser; nothing iPhone-only.",
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; the chat that opened it has ended. Reopen as active when it is picked."
 }

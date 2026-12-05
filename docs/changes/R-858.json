@@ -26,7 +26,7 @@
     "C, 3 Dec 2026 (release-card helper): iPhone share file is 3x too big with the picture in its top-left third (trial 47102381968 ios-58z-received-picture.png, 3240x4050, 88% transparent); cause in ShareSheet.tsx toDataURL size on iPhone, pre-existing; open a card before the iPhone release."
   ],
   "approved_by": "No lane asks the owner first (owner, 29 Nov 2026: \"You don't have to ask me to run the no gaps framework to all the fixes ... That should be default.\")",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [
     "7f322364-2657-4ca7-84db-a8cb31e9b165"
@@ -196,5 +196,6 @@
       "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
       "rerun_ci": "47110831935 (CI on 3b738d9cc, started; not yet read)"
     }
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

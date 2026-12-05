@@ -25,7 +25,7 @@
     "F307"
   ],
   "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026). The words come from the owner's own 2 Dec 2026 list F302-F307 (commit 2c86a9ebb).",
-  "status": "active",
+  "status": "waiting",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/_wt_rv",
@@ -180,5 +180,6 @@
       "fault": "test",
       "why": "new-person: after typing the name on the SE, both Next taps left the name step ('Kilograms or pounds?' never showed); the SE's keyboard covers Next on a 667 pt screen and the shared step's Next search does not reach it. verify: passed in 47161235395 but here ios-87 and ios-88 are the same 'Checking your number...' picture (the 20 s slow card did not come in 40 s). Both open; the SE welcome needs its own name step (tap the units title area to close the keyboard, then Next)."
     }
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

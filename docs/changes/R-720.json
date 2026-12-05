@@ -25,7 +25,7 @@
   },
   "findings": [],
   "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026). Owner goal 30 Nov 2026: \"The app need to make the sound even when it's not in foreground.\"",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [
     "7f322364-2657-4ca7-84db-a8cb31e9b165"
@@ -167,5 +167,6 @@
       "note": "feel review aee2274200c5d42a2: 12 findings, none an R-720 regression; iPhone set-row number alignment and the 'Turn on' target go to a separate card"
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

@@ -17,7 +17,7 @@
     "Words check (fresh reader, 30 Nov 2026): the pop-up never said the exercise was not saved, and 'Not now' sounded like it throws the typing away. Fixed: the body says both."
   ],
   "approved_by": "Light lane: no yes needed. Item 22 decisions a-e from his page, relayed by the main chat on 30 Nov 2026.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [
     "7f322364-2657-4ca7-84db-a8cb31e9b165"
@@ -109,5 +109,6 @@
     "G5 feel review: the pop-up body is 5 sentences (9 lines at text 2.0) and the heading repeats the line above Name. Kept: each sentence answers a question the words reader asked. A later words pass can try \"Add more with MettleUp Plus\" in place of \"More are part of MettleUp Plus\".",
     "G5 feel review: the name box hint is cut at text 2.0 (\"e.g. Incline Bench\") and the line above Name leaves \"7.\" alone on a third line. Outside this change.",
     "G5 feel review: no price on the pop-up and nothing after buying says Plus is on (item 18b, payments, another card)."
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; the chat that opened it has ended. Reopen as active when it is picked."
 }

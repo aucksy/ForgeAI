@@ -16,7 +16,7 @@
   },
   "findings": [],
   "approved_by": "Owner, 3 Dec 2026: \"Use these: 1. Each exercise card now shows the date of your last workout on the left, and a button to change rest time on the right. 2. My orders now shows if each order is paid, for example “Collected · Paid”. 3. On your watch, the workout now stays open while you log sets on your phone. 4. Search exercises by body area: type “back”, “legs” or “core”. 5. Stability improvements.\"",
-  "status": "active",
+  "status": "waiting",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/_wt_rv",
@@ -66,5 +66,6 @@
     }
   },
   "escapes": [],
-  "gate_log": []
+  "gate_log": [],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; no time on it yet. Reopen as active when it is picked."
 }

@@ -20,7 +20,7 @@
     "CI 46863225561 (2 Dec 2026): npm run build in apps/dashboard fails: 'not a Google font file address: https://fonts.gstatic.com/l/font?kit=...'"
   ],
   "approved_by": "",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [
     "7f322364-2657-4ca7-84db-a8cb31e9b165"
@@ -98,5 +98,6 @@
   ],
   "gate_log": [
     "2026-12-03 G5: code review high, 0 A / 1 B (written down) / 0 C; G6: red 46863225561 -> green 46868004834"
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; the chat that opened it has ended. Reopen as active when it is picked."
 }

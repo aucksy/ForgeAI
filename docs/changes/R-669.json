@@ -13,7 +13,7 @@
     "F234 (owner, 18 Nov 2026): desk confirmed a shop payment; member app dropped the pay button but the order still said only \"Collected\""
   ],
   "approved_by": "Owner, 29 Nov 2026 ~19:08 IST, via the main chat approval page (pictures 1-today-order.jpg and 1-mock-order-paid.jpg): \"Yes, I'm good with the rest of it.\" Covers exactly the 7 lines in docs/designs/R-669.md section 13 (pill words, the moved paid line, the waiting line, the offline line, the cancelled-and-paid line, no Cancel order on a paid order, the What's new line). Backlog row F234.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -129,5 +129,6 @@
       "C": 1
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

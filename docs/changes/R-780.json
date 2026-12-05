@@ -45,7 +45,7 @@
     }
   ],
   "approved_by": "Owner, 1 Dec 2026: \"the functionality of user adding the gyms icon on the hope screen is actually not working. I don't see any new icon for the gym ... on the realme phone of my father where I tried this.\"",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -86,17 +86,20 @@
       "evidence": "Commits c39e29b5a + 0df03b8d7 (scroll-lint in-view note for the pop-up button). Cloud CI run 46582780614 on 0df03b8d7 (contains all three): check job green (mobile + dashboard unit tests, Phone-test scroll lint); database job green after one rerun (first try failed: runner port 54322 already in use, not code). 1 Dec 2026."
     },
     "G5_review": {
-      "done": true,
-      "evidence": "Code: code-review skill (high, 2 Dec 2026) on the R-779..R-781 diff and a review of b23acd4b3 (test + phone-flow glue): no R-780 bug. Two later fixes were tests only: 4f0b0fa07 (an apostrophe in a single-quoted describe() name broke the mobile typecheck, CI 46881775502) and 9fbbe58de (brand-welcome.yaml closes R-782's new 'Verify your gym membership' sheet, which failed device runs 46881826252/46881831917 after every R-780 step had passed). Screens: pictures from Device QA 46889415083 (owner profile, 360 dp, text 1.3) and 46889410993 (default, 411 dp): br-w02 offer, w02b Android's question, w02c Not added, w03 Workout after, w04 Settings Your gym, w04a Settings question, w04b Settings after cancel (11 per run). Feel review, 2 Dec 2026: fresh-eyes-screens (12 findings) + screen-critic (15 findings), merged into R780-F1..F5. Fixed 0: none is behaviour, money or privacy, and none comes from R-780's own change (F1 and F2 were there before; F3 is Android's own text; F5 is neighbour screens); all written down. The blocked state ('Your phone stopped it', 'Open phone settings') cannot be pictured in the cloud (needs a Realme-type phone); its words are checked by r780IconBlocked.test.ts (names the switch, right retry button, no banned words)."
+      "done": false,
+      "evidence": "Code: code-review skill (high, 2 Dec 2026) on the R-779..R-781 diff and a review of b23acd4b3 (test + phone-flow glue): no R-780 bug. Two later fixes were tests only: 4f0b0fa07 (an apostrophe in a single-quoted describe() name broke the mobile typecheck, CI 46881775502) and 9fbbe58de (brand-welcome.yaml closes R-782's new 'Verify your gym membership' sheet, which failed device runs 46881826252/46881831917 after every R-780 step had passed). Screens: pictures from Device QA 46889415083 (owner profile, 360 dp, text 1.3) and 46889410993 (default, 411 dp): br-w02 offer, w02b Android's question, w02c Not added, w03 Workout after, w04 Settings Your gym, w04a Settings question, w04b Settings after cancel (11 per run). Feel review, 2 Dec 2026: fresh-eyes-screens (12 findings) + screen-critic (15 findings), merged into R780-F1..F5. Fixed 0: none is behaviour, money or privacy, and none comes from R-780's own change (F1 and F2 were there before; F3 is Android's own text; F5 is neighbour screens); all written down. The blocked state ('Your phone stopped it', 'Open phone settings') cannot be pictured in the cloud (needs a Realme-type phone); its words are checked by r780IconBlocked.test.ts (names the switch, right retry button, no banned words).",
+      "reopened": "5 Dec 2026: set back to not done; an owed check had no evidence (the commit gate found it while parking)."
     },
     "G6_proven": {
-      "done": true,
-      "evidence": "Test that failed before and passes now: r780IconBlocked.test.ts (G3: ERR_MODULE_NOT_FOUND on the old code); cloud CI run 46890259592 on 832861a6c (contains c39e29b5a, 0df03b8d7, b23acd4b3, 4f0b0fa07, 9fbbe58de) green: mobile typecheck + mobile unit tests (UTC, Asia/Kolkata, America/New_York). Driven run on an Android 14 emulator, part BR-WELCOME (qa/brand-welcome.yaml), Device QA 46889410993 (default profile, artifact qa-out 15610293813) and 46889415083 (owner profile 360 dp / text 1.3, artifact qa-out 15611920698), both green on 9fbbe58de: tap 'Add to home screen' -> Android's question shows and the app does NOT say 'Your phone stopped it' (br-w02b); Back -> 'Not added' (br-w02c); Settings row 'Gym logo on my home screen' -> question shows, Back -> no blocked words and no 'Open phone settings' row (br-w04a/w04b). Pictures read by eye 2 Dec 2026: as described. Not provable in the cloud: the blocked case on a real Realme/Oppo/Vivo/Xiaomi phone (the emulator always shows the question). After-release check, as G1 says: on the owner's father's Realme phone, join a gym with a logo, tap Add to home screen, expect 'Your phone stopped it' and 'Open phone settings' opening MettleUp's app settings."
+      "done": false,
+      "evidence": "Test that failed before and passes now: r780IconBlocked.test.ts (G3: ERR_MODULE_NOT_FOUND on the old code); cloud CI run 46890259592 on 832861a6c (contains c39e29b5a, 0df03b8d7, b23acd4b3, 4f0b0fa07, 9fbbe58de) green: mobile typecheck + mobile unit tests (UTC, Asia/Kolkata, America/New_York). Driven run on an Android 14 emulator, part BR-WELCOME (qa/brand-welcome.yaml), Device QA 46889410993 (default profile, artifact qa-out 15610293813) and 46889415083 (owner profile 360 dp / text 1.3, artifact qa-out 15611920698), both green on 9fbbe58de: tap 'Add to home screen' -> Android's question shows and the app does NOT say 'Your phone stopped it' (br-w02b); Back -> 'Not added' (br-w02c); Settings row 'Gym logo on my home screen' -> question shows, Back -> no blocked words and no 'Open phone settings' row (br-w04a/w04b). Pictures read by eye 2 Dec 2026: as described. Not provable in the cloud: the blocked case on a real Realme/Oppo/Vivo/Xiaomi phone (the emulator always shows the question). After-release check, as G1 says: on the owner's father's Realme phone, join a gym with a logo, tap Add to home screen, expect 'Your phone stopped it' and 'Open phone settings' opening MettleUp's app settings.",
+      "reopened": "5 Dec 2026: set back to not done; an owed check had no evidence (the commit gate found it while parking)."
     },
     "G7_delivered": {
       "done": false,
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; the chat that opened it has ended. Reopen as active when it is picked. Gates G5_review, G6_proven set back to not done on 5 Dec 2026: their owed checks had no evidence."
 }

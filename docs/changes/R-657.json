@@ -14,7 +14,7 @@
     "R-655"
   ],
   "approved_by": "Owner, 29 Nov 2026 (relayed by the main chat): \"yes you can run it\"",
-  "status": "active",
+  "status": "waiting",
   "session_id": "e1487a2b-9d28-4b4f-8121-da1d67c9a679",
   "also_sessions": [],
   "project_path": "",
@@ -98,5 +98,6 @@
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

@@ -17,7 +17,7 @@
     "C (later card, not this cause): on a wide window (an Android 16 tablet, where the upright request is ignored) the rows stretch edge to edge; nothing is cut or squashed, so it is written down, not fixed here."
   ],
   "approved_by": "Owner 30 Nov 2026 ~08:15 IST, Fix Approvals page item 19 (a, b, c, g): \"I am good with all items 14 to 19 ... I'm just relying on your decisions.\" TRUST YES: he approved Claude's picks without seeing pictures. If a UI problem shows up later in these picks, it is Claude's decision, not a miss in his review.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -110,5 +110,6 @@
     "30 Nov: phone runs on a980b055b. Text 1.0 (46353337796) passed but its pictures showed, sideways: the rest countdown shrunk past reading (37 dp of room) and the column heads kept their upright fit ('PREVIO' cut, KG and REPS tiny). Text 2.0 (46353334825) failed: the rest countdown got 0 dp and vanished, and the fixed header + rest bar + Finish filled the 360 dp window so the list had no height (no KG/REPS box). Cause, by family: (1) Android fits a shrink-to-fit text once and keeps that size after the window changes, so every such text on the workout screen (column heads, grey hints, PREVIOUS numbers, RPE, the clock) is now keyed on its width and fits again after a turn; (2) the rest bar stacks its countdown on its own line above the 3 buttons when the room beside them is under 64 dp; (3) in a window under 480 dp tall the clock and total scroll with the list instead of staying pinned, and on the switch the list moves by the header's height so the same set stays in view. Upright phones (560 dp tall or more, bars 280 dp or wider) are unchanged.",
     "30 Nov: G5 and G6. Commits d0e2354ce, 847f1a904 (the check swipes before it measures), 0edf4fa32 (picker), a8f91e080 (Keep going kept, the main chat's call), 56dbff591 (the sheet gets room to scroll), fac512745 (the picker's button and search hint), 8b2a71a8d (the picker's search box scrolls in a short window). Runs: 46362059347 failed (the check measured before swiping), 46366116236, 46368113770, 46368116759 cancelled for newer code, 46368938513 (text 1.0) passed, 46368934650 (text 2.0) failed on a 17 dp scrolling part, 46373203902 (text 2.0) passed the sheet and failed on the picker's 3-line button, 46377631252 (text 2.0) failed on a 105 dp list, then run 46383396588 PASS (0): the picker list 187 dp, Keep going 37 dp above the bottom, tapped, the sheet closed and run 46383391884 PASS (0): the picker list 165 dp with '+ Add' on one line, Keep going 104 dp above the bottom, tapped, the sheet closed."
   ],
-  "escapes": []
+  "escapes": [],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; the chat that opened it has ended. Reopen as active when it is picked."
 }

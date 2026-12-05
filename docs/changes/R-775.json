@@ -20,7 +20,7 @@
     "FN-B-run-watch-app-a-01"
   ],
   "approved_by": "Full lane needs no owner yes (29 Nov 2026); fix queue D-66 (tracker T125), every planned fix through No Gaps (owner, 30 Nov 2026)",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [
     "7f322364-2657-4ca7-84db-a8cb31e9b165"
@@ -176,5 +176,6 @@
       "note": "iPhone re-run 46549484883 green; G4 done. STOPPED HERE (usage guard 95%): open G6 regression_30d, untested_neighbours, new_person, iphone_life_events; G7 (PARITY.yaml rest-timer-card line, FAMILIES D-66 status, fix_queue.py for T125); 2 real-iPhone checks."
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

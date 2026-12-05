@@ -20,7 +20,7 @@
     "card_check.py --release can never pass: G7 needs the store, the store needs the release (found 3 Dec 2026)"
   ],
   "approved_by": "Owner, 3 Dec 2026: \"Fix the gate (A)\"",
-  "status": "active",
+  "status": "waiting",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "",
@@ -97,5 +97,6 @@
       "B": 0,
       "C": 0
     }
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

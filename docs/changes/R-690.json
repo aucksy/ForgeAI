@@ -12,7 +12,7 @@
     "G5 screen-critic 30 Nov: qa/r690_boxes.py skips the pictures taken during the events, so it passes on the broken build too; it must measure all 8 pictures, width and height, and fail on any change (FIXED 30 Nov: width and height, all 7 trees; proven on both saved runs)."
   ],
   "approved_by": "Owner, 29 Nov 2026 ~22:18 IST (overnight instruction): \"Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning\". change-360 (29 Nov 2026): no lane asks first. FIX-QUEUE rank 15 (F284) is covered by these words.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -83,5 +83,6 @@
     }
   },
   "gate_log": [],
-  "escapes": []
+  "escapes": [],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; the chat that opened it has ended. Reopen as active when it is picked."
 }

@@ -19,7 +19,7 @@
   },
   "findings": [],
   "approved_by": "Standard lane: no owner yes needed (change-360, 29 Nov 2026). Owner's yes to build F300 and F301: \"Yes build both\", 30 Nov 2026 (relayed by the coordinator).",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -150,5 +150,6 @@
       "note": "CI 46438871336 red: the exercise-card line was 127 letters, the app cap is 120 per line (whatsNew.test.ts). Cut to: Each exercise card now shows the date of your last workout on the left, and a button to change rest time on the right. (118). Commit 20c3caeb3; its own CI stopped at the card check (subject named no card), so this commit re-runs the tests."
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

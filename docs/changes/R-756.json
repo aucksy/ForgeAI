@@ -20,7 +20,7 @@
     "Every main CI run is red at the database step since 1 Dec 2026 (India time): supabase/tests/0055_pass_members.sql gives Bina a Monthly plan ending 30 Nov 2026, so member_membership (which uses today's India date) no longer finds a current plan and check 4plan fails. Run 46485375235 failed only on that line."
   ],
   "approved_by": "Owner, 30 Nov 2026: keep fixing planned issues while away",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [
     "7f322364-2657-4ca7-84db-a8cb31e9b165"
@@ -97,5 +97,6 @@
   "escapes": [],
   "written_down": [
     "supabase/tests/0063_gym_checkout.sql section 13: from 1 Apr 2027 (India) the founding lifetime offer is closed by the migration, so checks 13c to 13f, which use today's time, will fail. Fix before then: pass a time before the deadline to every founding call, or retire section 13 when the offer ends."
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; the chat that opened it has ended. Reopen as active when it is picked."
 }

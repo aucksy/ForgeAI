@@ -25,7 +25,7 @@
     "gate_proof": "wear-build.yml now also compiles the RELEASE unit tests (:wear:compileReleaseUnitTestSources :forge-rest:compileReleaseUnitTestSources) on every push that touches the watch, so a test that only the debug build can compile fails on main within minutes, never at release time."
   },
   "approved_by": "Light lane: no yes needed (owner, 29 Nov 2026).",
-  "status": "active",
+  "status": "waiting",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "",
@@ -94,5 +94,6 @@
   "notes_later": [
     "B2 from G2: wear-build.yml only COMPILES the release unit tests. A release-only RUN failure would still surface only at release. Running :wear:testReleaseUnitTest on main doubles the watch screen renders; decide when watch CI time is measured.",
     "B from G5: wear-build.yml path filter: a change outside the watch paths that breaks release test compile still reaches main unseen (gap existed before R-897)."
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

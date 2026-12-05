@@ -66,7 +66,7 @@
     }
   ],
   "approved_by": "Owner, 1 Dec 2026: \"if there are people who have joined the app, but not the member, I want to show that under the status ... a tag, like no membership ... and then a column to show whether they are connected in the app or not. I want this built and ready today.\"",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -106,17 +106,20 @@
       "evidence": "Commits 04c5f5e00 + e59a84753 (fix to the What's new test id list). Cloud CI run 46582780614 on 0df03b8d7 (contains all three): check job green (mobile + dashboard unit tests, Phone-test scroll lint); database job green after one rerun (first try failed: runner port 54322 already in use, not code). 1 Dec 2026."
     },
     "G5_review": {
-      "done": true,
-      "evidence": "Code review (code-review skill, high, 2 Dec 2026) on the R-779..R-781 diff: 'Joined {when}' blank when joinedAt is missing -> fixed in 808b71791 (guard + test); archived match hides the person -> no change (owner view, F8). Screen feel review, 2 Dec 2026: fresh-eyes-screens + screen-critic on the R-779 UAT pictures before the fix (phone Members All, add form filled, Vikram in Joined in the app, computer Members All): 9 findings (R779-F1..F9). Fixed 1: F1 'All 2' over four rows -> 1ea6ab1b2 ('All' counts the app-only people it lists; header stays '2 members'; UAT asserts 'All 4'). The other 8 are wording, layout and feature ideas, written down for later cards (none is behaviour, money or privacy). Fix checked: CI run 46890259592 on 832861a6c (contains 1ea6ab1b2) green; pictures r779-phone-members-all and r779-computer-members-all (artifact dashboard-uat-pictures 15610193003) read by eye: chip 'All 4', header '2 members', 'Only in the app 2'."
+      "done": false,
+      "evidence": "Code review (code-review skill, high, 2 Dec 2026) on the R-779..R-781 diff: 'Joined {when}' blank when joinedAt is missing -> fixed in 808b71791 (guard + test); archived match hides the person -> no change (owner view, F8). Screen feel review, 2 Dec 2026: fresh-eyes-screens + screen-critic on the R-779 UAT pictures before the fix (phone Members All, add form filled, Vikram in Joined in the app, computer Members All): 9 findings (R779-F1..F9). Fixed 1: F1 'All 2' over four rows -> 1ea6ab1b2 ('All' counts the app-only people it lists; header stays '2 members'; UAT asserts 'All 4'). The other 8 are wording, layout and feature ideas, written down for later cards (none is behaviour, money or privacy). Fix checked: CI run 46890259592 on 832861a6c (contains 1ea6ab1b2) green; pictures r779-phone-members-all and r779-computer-members-all (artifact dashboard-uat-pictures 15610193003) read by eye: chip 'All 4', header '2 members', 'Only in the app 2'.",
+      "reopened": "5 Dec 2026: set back to not done; an owed check had no evidence (the commit gate found it while parking)."
     },
     "G6_proven": {
-      "done": true,
-      "evidence": "Driven UAT in cloud CI, spec e2e/app-only-members-uat.spec.mjs (Admin journeys, phone + computer). Run 46806211627 (artifact dashboard-uat-pictures 15569494069): r779-phone-members-all, r779-phone-add-form-filled (tap Neha -> Add member with 'Neha Sharma', 9829033333), r779-phone-vikram-joined-in-app (tap Vikram -> Joined in the app tab, his row marked). After the G5 fix: CI run 46890259592 on 832861a6c green (check job: dashboard unit tests incl. appPresence.test.ts, Admin journeys phone real forms; database; razorpay-test-mode), artifact dashboard-uat-pictures 15610193003: phone and computer Members All show Neha and Vikram on top tagged 'Only in the app', 'All 4' / '2 members', App column 'In the app · seen yesterday' for Asha and 'Not in the app' for Ravi. Read by eye 2 Dec 2026: all correct."
+      "done": false,
+      "evidence": "Driven UAT in cloud CI, spec e2e/app-only-members-uat.spec.mjs (Admin journeys, phone + computer). Run 46806211627 (artifact dashboard-uat-pictures 15569494069): r779-phone-members-all, r779-phone-add-form-filled (tap Neha -> Add member with 'Neha Sharma', 9829033333), r779-phone-vikram-joined-in-app (tap Vikram -> Joined in the app tab, his row marked). After the G5 fix: CI run 46890259592 on 832861a6c green (check job: dashboard unit tests incl. appPresence.test.ts, Admin journeys phone real forms; database; razorpay-test-mode), artifact dashboard-uat-pictures 15610193003: phone and computer Members All show Neha and Vikram on top tagged 'Only in the app', 'All 4' / '2 members', App column 'In the app · seen yesterday' for Asha and 'Not in the app' for Ravi. Read by eye 2 Dec 2026: all correct.",
+      "reopened": "5 Dec 2026: set back to not done; an owed check had no evidence (the commit gate found it while parking)."
     },
     "G7_delivered": {
       "done": false,
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; the chat that opened it has ended. Reopen as active when it is picked. Gates G5_review, G6_proven set back to not done on 5 Dec 2026: their owed checks had no evidence."
 }

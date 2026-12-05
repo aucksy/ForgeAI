@@ -22,7 +22,7 @@
     "F234"
   ],
   "approved_by": "Standard lane: no yes needed (owner, 29 Nov 2026). Brief from the main chat, 2 Dec 2026.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [
     "7f322364-2657-4ca7-84db-a8cb31e9b165"
@@ -128,5 +128,6 @@
       "note": "pictures read, one feel reviewer, Gemini words; runs 46881948096, 47040743556, 47040740402, CI 47046709377"
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

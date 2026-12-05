@@ -20,7 +20,7 @@
     "R-782 G5 picture tour-22 (2 Dec 2026): box inside the Join-your-gym card. Same cause in every other GlassCard caller."
   ],
   "approved_by": "",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [
     "7f322364-2657-4ca7-84db-a8cb31e9b165"
@@ -112,5 +112,6 @@
       "C": 4,
       "note": "code review high + feel review a8657ad26affc3e64; G6 life events still owed"
     }
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; the chat that opened it has ended. Reopen as active when it is picked."
 }

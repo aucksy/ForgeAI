@@ -24,7 +24,7 @@
     "FN-A5-panel-logic-2-3-03 (S3): in the quick buttons sheet the up and down arrows move nothing the owner can see in the list (QuickActions.tsx:105-123)."
   ],
   "approved_by": "",
-  "status": "active",
+  "status": "waiting",
   "waiting_for": "",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [
@@ -140,5 +140,6 @@
     "B1 (G5 code review, 3 Dec 2026): acceptToggle drops a fast deliberate second tick inside the settle time; the owner has to tap again.",
     "B2 (G5 code review, 3 Dec 2026): the screen reader announcement for a move is English only.",
     "B3 (G5 code review, 3 Dec 2026): d5b9b678e alone does not build (handlers came in 1140780ff); main was never red from it. Arrows and divider read faint (feel review)."
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

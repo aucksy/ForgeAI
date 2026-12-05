@@ -14,7 +14,7 @@
     "FN-A5-phone-tracker-components-2-4-01 (fix list #151, S3): the same handler seen from the tracker audit; same cause, same fix."
   ],
   "approved_by": "Full lane: no yes needed (29 Nov 2026 rule). Overnight 29 Nov ~22:17 IST: 'you keep implementing the fixes basis your best decisions'. Built on my pick - review. | Owner 30 Nov 2026 ~08:15 IST, Fix Approvals page v16, items 14-19: \"I am good with all items 14 to 19 ... Now I don't need to see them, I'm just relying on your decisions. And in the decision tracker, keep this decision as same, that I said yes because I'm trusting your decisions.\" TRUST YES: he approved Claude's picks without seeing pictures (item 19 had none). If a UI problem shows up later in these picks, it is Claude's decision, not a miss in his review. Covers item 18a-c (18b = live server change: one open payment request per order).",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [
     "7f322364-2657-4ca7-84db-a8cb31e9b165"
@@ -168,5 +168,6 @@
     "G5 (C, pre-existing): the chat bubble covers the \"Also works\" arrow or the photo box corner on New exercise in some pictures.",
     "G5 (C, pre-existing): the MettleUp Plus screen opens with \"Your free month has ended\" and lists the exercise limit last or below the fold.",
     "G5 (B, pre-existing): the limit pop-up has both an X and \"Not now\" doing the same thing."
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

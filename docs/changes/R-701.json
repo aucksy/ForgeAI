@@ -12,7 +12,7 @@
     "FIX-QUEUE #146, audit family C-86 (cause_key typo-check-counts-replaced-weigh-in), member FN-A5-phone-tracker-engine-1-01 (S3, journey J-F-phone-904-05): today's weigh-in saved as 765 kg by mistake; typing 76.5 on Add measures asks '76.5 kg - that's far below your last (765 kg). Keep it?', comparing with the entry the save replaces."
   ],
   "approved_by": "Standard lane: no yes needed. Overnight 29 Nov ~22:17 IST: 'you keep implementing the fixes basis your best decisions'. Built on my pick - review. | Owner 30 Nov 2026 ~08:15 IST, Fix Approvals page v16, items 14-19: \"I am good with all items 14 to 19 ... Now I don't need to see them, I'm just relying on your decisions. And in the decision tracker, keep this decision as same, that I said yes because I'm trusting your decisions.\" TRUST YES: he approved Claude's picks without seeing pictures (item 19 had none). If a UI problem shows up later in these picks, it is Claude's decision, not a miss in his review. Covers item 17c.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [
     "7f322364-2657-4ca7-84db-a8cb31e9b165"
@@ -127,5 +127,6 @@
     "G5 (B): the family check's caller regex is weak; the phone flow covers only the today path; the test could live in test/tracker/engine/.",
     "G5 (C, same family as R-708, frozen Sheet): the typo question's heading is cut at two lines (\"... (765 kg). Keep i..\"), so \"Keep it?\" is lost; the question should be shorter or its last words should sit in the body (run 46363705265, 47i2).",
     "G5 (C, later card): after the fix saves, nothing says \"Replaced 765 kg\" (no message, no Undo); the fixed History row sits at the bottom edge."
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; the chat that opened it has ended. Reopen as active when it is picked."
 }

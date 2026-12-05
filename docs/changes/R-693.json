@@ -12,7 +12,7 @@
     "R-692 G5 feel review, 30 Nov 2026: '70 days doesn't say what it means. Overdue? Member for 70 days? It also wraps onto its own line.'"
   ],
   "approved_by": "Light lane: no yes needed. Overnight 29 Nov ~22:17 IST: 'you keep implementing the fixes basis your best decisions'. Built on my pick - review.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",
@@ -65,5 +65,6 @@
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; the chat that opened it has ended. Reopen as active when it is picked."
 }

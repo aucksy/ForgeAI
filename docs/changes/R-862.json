@@ -22,7 +22,7 @@
     "Apple rule 5.1.2(i) risk: help message to third-party AI without in-app notice (found 2 Dec 2026 store prep)"
   ],
   "approved_by": "Owner, 3 Dec 2026: \"A\" (option A: add both fixes now, on both phones, inside 0.81.0)",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [
     "7f322364-2657-4ca7-84db-a8cb31e9b165"
@@ -185,5 +185,6 @@
   "file_boundary_why": "Widened 3 Dec 2026 (helper, mate_no_bio): a QA-only stand-in 'mateSample' (qa-device.yml writes it; store and GitHub release builds never carry it) lets mateSync.readMateProfile answer one fixed QA mate id from mateQaSample.ts through the real parser mateProfileFrom, so Device QA (uat-rel-r862-mate.yaml) can picture the real mate page with a bio, photos, body weight, notes and phone in the data.",
   "open": [
     "CARRIED TO R-881 (4 Dec 2026): iPhone 4 Dec 2026 (trial 47185938595 ios-71): on Settings -> Help and feedback, with the keyboard up the AI line shows but Send is hidden under the keyboard (the round-button sheet is fine). Feel review called it A; decide: scroll Send into view on focus, or accept (the member closes the keyboard to send)."
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

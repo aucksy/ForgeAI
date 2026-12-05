@@ -18,7 +18,7 @@
   },
   "findings": [],
   "approved_by": "Owner, 30 Nov 2026: \"Yes build it\" (to: \"I build one cloud test that runs the 3 watch steps; you do nothing\"), relayed by the coordinator brief. Standard lane: no further yes needed.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [
     "7f322364-2657-4ca7-84db-a8cb31e9b165"
@@ -93,5 +93,6 @@
     "B4 (G5 review): watch_lock_items.py seen(within=...) searches from the P5 flow start, not from the plan change; a line before the change gives a negative gap that passes. Search from p5plan and fail a negative gap.",
     "B5 (G5 review): the P2 'no lock sent' check passes when the log is empty or P2 never ran. Require P2's start time and a ForgeWear line in its window first.",
     "B6-B9 (G5 review, nits): ready() in watch_lock_watch.sh goes on silently when the app never gets focus; dbl() in watch_lock_items.py catches only ValueError (TypeError too); watch-lock.yml defaults point at run artifacts that expire; make the inputs required or find the latest runs."
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; the chat that opened it has ended. Reopen as active when it is picked."
 }

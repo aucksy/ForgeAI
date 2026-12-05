@@ -21,7 +21,7 @@
     "docs/OWNER-INBOX.md F306 (2 Dec 2026): searching 'back' shows no pulldown exercises."
   ],
   "approved_by": "",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [
     "7f322364-2657-4ca7-84db-a8cb31e9b165"
@@ -133,5 +133,6 @@
     "B4 (G5 code review): \"Did you mean\" can suggest the first area exercise.",
     "B5 (G5 code review): panel stop words and plural rule differ from the app; 3-letter prefixes (but, pin) add whole areas.",
     "C1 (G4, 3 Dec 2026): the search speed test bar was raised from 3 ms to 16 ms (one screen frame) in a2653f273 because CI machines vary. A reviewer noted 16 ms lets a 5x slowdown pass. Bar left as is on purpose; a later card can compare against a baseline instead."
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; the chat that opened it has ended. Reopen as active when it is picked."
 }

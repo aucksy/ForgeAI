@@ -20,7 +20,7 @@
     "Helpers 2 Dec 2026: five ranked items (ranks 2, 18, 19, 20, 29) were already held by open cards R-630, R-632 and R-633 through sub_families; FIX-QUEUE.json showed no card for them."
   ],
   "approved_by": "",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "D:/Apps/_wt_rv",
@@ -78,5 +78,6 @@
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; the chat that opened it has ended. Reopen as active when it is picked."
 }

@@ -19,7 +19,7 @@
   },
   "findings": [],
   "approved_by": "Owner, 30 Nov 2026: \"can we update the project tracker and bring all items from fix approvals artifact in here under a new tab called review approval... here also add a comment box for me to leave comments and button for approve so it the change can be marked ready for release.. all ui/ux related items will have proper screenshots\"",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -76,7 +76,7 @@
       }
     },
     "G6_proven": {
-      "done": true,
+      "done": false,
       "evidence": "Driven in his Chrome on version 491, 30 Nov: Release approval tab count 4; orange 24, 23, 22, 21 at the top; '20 reviewed - tap to see the numbers' folded; item 24 open; opening the fold shows 20 green numbers; tapping 14 opened the folded 'Reviewed' box and landed on item 14, open. Absorb before rebuild: 0 approvals lost.",
       "checks": {
         "life_events": "n/a: static page",
@@ -86,12 +86,14 @@
         "paired": "",
         "iphone_flows": "n/a",
         "iphone_life_events": "n/a"
-      }
+      },
+      "reopened": "5 Dec 2026: set back to not done; an owed check had no evidence (the commit gate found it while parking)."
     },
     "G7_delivered": {
       "done": true,
       "evidence": "Live at the tracker URL, version 491 (owner-only page; no store or server)."
     }
   },
-  "escapes": []
+  "escapes": [],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; the chat that opened it has ended. Reopen as active when it is picked. Gates G6_proven set back to not done on 5 Dec 2026: their owed checks had no evidence."
 }

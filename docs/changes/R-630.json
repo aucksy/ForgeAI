@@ -22,7 +22,7 @@
     "FN-B-words-phone-screens-2-02"
   ],
   "approved_by": "his words, 27 Nov 2026: \"Okay go ahead with these 5 fixes\" (after the list of five)",
-  "status": "active",
+  "status": "waiting",
   "session_id": "5ba0a91d-d1e9-4d07-b1ec-217f78c933fd",
   "dark": false,
   "file_boundary": [
@@ -81,5 +81,6 @@
   "taken_over": "Owner, 3 Dec 2026: \"Yes, take them over\" (release manager chat 7f322364 finishes this card for v0.81.0; its code is already on main).",
   "not_here": [
     "Unbuilt slices moved to R-864 (next release), 3 Dec 2026."
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

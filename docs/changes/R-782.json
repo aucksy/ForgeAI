@@ -20,7 +20,7 @@
   },
   "findings": [],
   "approved_by": "Owner, 2 Dec 2026: \"No, you start building right now ... just ensure to save everything at 99%\" and \"You create a plan, then you run it through the 360 framework Then you improve the plan and then you start implementation\"",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [
     "7f322364-2657-4ca7-84db-a8cb31e9b165"
@@ -205,5 +205,6 @@
       "fault": "test",
       "why": "After the Try again picture the flow ran hideKeyboard with no keyboard open; Maestro pressed Back, Find my gym closed (uatr782i-failed: Workout tab), and 'Verify with WhatsApp' was not found. Removed in 15f40de72. Rerun 47109179050."
     }
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

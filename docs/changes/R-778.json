@@ -19,7 +19,7 @@
   },
   "findings": [],
   "approved_by": "Owner, 1 Dec 2026: \"for all of these items under release approval, I want to see how it was before, then what is the problem with that, and then what you are implementing or implemented to fix it\" + \"the buttons at the top ... unhighlighted after I have actioned a card ... If I have added a comment, then it may have a different color ... add a section where you add your response\"",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -68,5 +68,6 @@
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): work not started past planning; the chat that opened it has ended. Reopen as active when it is picked."
 }

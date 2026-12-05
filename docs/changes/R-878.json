@@ -20,7 +20,7 @@
   },
   "findings": [],
   "approved_by": "No lane asks the owner first (29 Nov 2026). Release blocker for v0.81.0 found by Device QA 47103454806 / 47103459392 (R-782 run_faults).",
-  "status": "active",
+  "status": "waiting",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -267,5 +267,6 @@
     "R-878 feel review of 47156379507 (b2, c1): after the camera is known missing, \"Scan the QR code at your gym\" (Gym tab) and \"Add a photo\" (Progress photos) stay the orange main buttons while the way that works (\"Type a gym code\" box, \"Choose from gallery\") is plain. A later card could swap which one leads on a phone whose camera check failed (owner design choice, Claude Design first).",
     "R-878 feel review of 47156379507 (d1, d2): with no camera, check-in only says \"ask the front desk\"; the Gym home \"Check in\" row still says \"Scan...\" with no hint. A check-in by code or number for camera-less phones is a product choice (R-152 keeps check-in camera or desk).",
     "R-878 feel review of 47156379507 (e2): the welcome flow's tap on the code box did not focus it, so e2 matches e1; fix the flow tap so the picture shows the keyboard."
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

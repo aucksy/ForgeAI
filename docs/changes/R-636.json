@@ -10,7 +10,7 @@
     "F244 (step A)"
   ],
   "approved_by": "Owner 28 Nov 2026: \"Ok, so yes, build it today ... don't worry about the limit, continue building it, and of course, take the whole thing through the 360 review\" | Owner 30 Nov 2026 ~08:15 IST, Fix Approvals page v16, items 14-19: \"I am good with all items 14 to 19 ... Now I don't need to see them, I'm just relying on your decisions. And in the decision tracker, keep this decision as same, that I said yes because I'm trusting your decisions.\" TRUST YES: he approved Claude's picks without seeing pictures (item 19 had none). If a UI problem shows up later in these picks, it is Claude's decision, not a miss in his review. Covers items 17f, 19e.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "dark": false,
   "iphone": "redo: Wear OS watch app (Kotlin, Android-only code under apps/mobile/android/wear); nothing here reaches an iPhone. An Apple Watch version would need its own build of this behaviour.",
@@ -72,5 +72,6 @@
     "30 Nov 2026 (G5 round 6): CI run 46337929515 on 05ed9f53f was red on one admin web journey (R-593 Today, today-handled-uat), which no R-636 file touches; the next CI on main, 46340238974, is green. A flaky test outside this card, not an R-636 fault.",
     "30 Nov 2026 (G5 round 6): G5 done by a reviewer who did not write the code. G5 round 7 (30 Nov 2026): the main chat decided the open screen points (the owner lets Claude decide UX): '♥ Reading…' replaces '♥ Finding…', 'Check strap' kept, the heart rate stays small and grey, TalkBack says 'last reading N beats per minute' for a held number; built in 6100e8e20, Wear OS build 46356367820 green. Still open: one heart position for every dim screen (a layout redesign, outside this card). G7 waits for a release.",
     "30 Nov 2026 (G5 round 6): CI 46346621526 on 9307491a4 was red only at 'Typecheck (mobile)' (an ImportMeta.glob type error from another card's test; R-636 changed only watch Kotlin files); fixed on main by bab99b826 (R-705). CI 46351304598 (typecheck and mobile unit tests success; red only on three R-687 admin web tests in poster-checkin-visit.spec.mjs, not an R-636 file) on bab99b826, which contains 9307491a4, is the main CI for this round."
-  ]
+  ],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }

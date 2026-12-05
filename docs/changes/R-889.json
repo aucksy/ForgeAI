@@ -19,7 +19,7 @@
     "Owner, 4 Dec 2026: the 3 Dec night groups block sat above the jump numbers and items 41-61 were decisions or status, not problems."
   ],
   "approved_by": "Standard lane: no yes needed before build (owner, 29 Nov 2026). Owner's words 4 Dec 2026 in the rule note approval-page-jump-to-item.md.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/_wt_rv",
@@ -95,5 +95,6 @@
   "open": [],
   "run_faults": [],
   "trials": [],
-  "notes_later": []
+  "notes_later": [],
+  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card."
 }
