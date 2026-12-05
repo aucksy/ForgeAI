@@ -81,8 +81,8 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Built in commits f508e6442 (server 0132, panel button and pop-up, outbox/cloud A2, Worker route A5) and e1d90f39e (receipt check asks removed-records first, so a waiting payment gets MEMBER_REMOVED; hidden test names). CI run 47499679880: database lane green (supabase/tests/0132_remove_test_member.sql RESULT PASS, security.sql PASS), dashboard typecheck green, dashboard unit tests green (removeTestMember.test.ts 8 tests), panel Worker tests green, button-name lint green. The run's only red step is Admin journeys: the same 8 gym-link and self-join specs (r866-3, r911-1/2/3, selfjoin R-513 x4) that already fail on main before R-915 (run 47497603475); none touch R-915 files.",
       "checks": {
         "iphone_build": "n/a: iPhone tag none."
       }
@@ -149,6 +149,14 @@
       "B": 0,
       "C": 0,
       "note": "tests first: dashboard it.fails, SQL 0132 pending, panel expected-to-fail"
+    },
+    {
+      "at": "2026-12-05",
+      "gate": "G4",
+      "note": "built and green in CI run 47499679880 except the pre-existing 8 Admin journeys specs",
+      "A": 0,
+      "B": 0,
+      "C": 0
     }
   ],
   "escapes": [],
