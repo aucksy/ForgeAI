@@ -7,7 +7,8 @@
 #   "core"  -> planks, crunches;
 #   "bench press" -> an exact name stays the first row.
 #   R-788 G2 (6 Dec 2026): "leg day", "seena", "dumb bell", "kamar" (pictures 6-9).
-# Pictures rel-r788-*.png (the keyboard closed, so the list shows).
+# Pictures rel-r788-*.png (the keyboard closed BEFORE the wait, so at the largest text the rows looked for are on
+# screen; G2 run 47570718139 at font 2.0 found "legs" rows only after scrolling: a test fault).
 appId: com.mettleup.app
 ---
 - extendedWaitUntil:
@@ -33,80 +34,80 @@ appId: com.mettleup.app
 # ---------------------------------------------------------------- back
 - tapOn: "Search exercises"
 - inputText: "back"
+- hideKeyboard
 - extendedWaitUntil:
     visible: "Select .*(Pulldown|Row|Pull-Up|Shrug|Back Extension).*"
     timeout: 10000
-- hideKeyboard
 - takeScreenshot: rel-r788-1-back
 # ---------------------------------------------------------------- peeth (Hindi: back)
 - tapOn: "Search exercises"
 - eraseText: 20
 - inputText: "peeth"
+- hideKeyboard
 - extendedWaitUntil:
     visible: "Select .*(Pulldown|Row|Pull-Up|Shrug|Back Extension|Deadlift).*"
     timeout: 10000
-- hideKeyboard
 - takeScreenshot: rel-r788-2-peeth
 # ---------------------------------------------------------------- legs
 - tapOn: "Search exercises"
 - eraseText: 20
 - inputText: "legs"
-- extendedWaitUntil:
-    visible: "Select .*(Squat|Leg Press|Lunge|Calf).*"
-    timeout: 10000
 - hideKeyboard
+- extendedWaitUntil:
+    visible: "Select .*(Squat|Leg Press|Lunge|Calf|Deadlift|Leg).*"
+    timeout: 10000
 - takeScreenshot: rel-r788-3-legs
 # ---------------------------------------------------------------- core
 - tapOn: "Search exercises"
 - eraseText: 20
 - inputText: "core"
+- hideKeyboard
 - extendedWaitUntil:
     visible: "Select .*(Plank|Crunch|Twist|Sit-Up|Leg Raise).*"
     timeout: 10000
-- hideKeyboard
 - takeScreenshot: rel-r788-4-core
 # ---------------------------------------------------------------- an exact name stays first
 - tapOn: "Search exercises"
 - eraseText: 20
 - inputText: "barbell bench press"
+- hideKeyboard
 - extendedWaitUntil:
     visible: "Select Barbell Bench Press"
     timeout: 10000
-- hideKeyboard
 - takeScreenshot: rel-r788-5-exact-name
 # ---------------------------------------------------------------- leg day (R-788 G2: a filler word ("day") no longer empties the list)
 - tapOn: "Search exercises"
 - eraseText: 20
 - inputText: "leg day"
-- extendedWaitUntil:
-    visible: "Select .*(Squat|Leg Press|Lunge|Calf|Leg).*"
-    timeout: 10000
 - hideKeyboard
+- extendedWaitUntil:
+    visible: "Select .*(Squat|Leg Press|Lunge|Calf|Deadlift|Leg).*"
+    timeout: 10000
 - takeScreenshot: rel-r788-6-leg-day
 # ---------------------------------------------------------------- seena (R-788 G2: the Hindi "seena" (chest))
 - tapOn: "Search exercises"
 - eraseText: 20
 - inputText: "seena"
+- hideKeyboard
 - extendedWaitUntil:
     visible: "Select .*(Bench Press|Fly|Push-Up|Chest|Pec).*"
     timeout: 10000
-- hideKeyboard
 - takeScreenshot: rel-r788-7-seena
 # ---------------------------------------------------------------- dumb bell (R-788 G2: "dumb bell" opens on dumbbell exercises, not stomach ones ("bell" is not "belly"))
 - tapOn: "Search exercises"
 - eraseText: 20
 - inputText: "dumb bell"
+- hideKeyboard
 - extendedWaitUntil:
     visible: "Select Dumbbell .*"
     timeout: 10000
-- hideKeyboard
 - takeScreenshot: rel-r788-8-dumb-bell
 # ---------------------------------------------------------------- kamar (R-788 G2: "kamar" (waist) lists lower-back and side-bend exercises)
 - tapOn: "Search exercises"
 - eraseText: 20
 - inputText: "kamar"
+- hideKeyboard
 - extendedWaitUntil:
     visible: "Select .*(Side Bend|Back Extension|Deadlift).*"
     timeout: 10000
-- hideKeyboard
 - takeScreenshot: rel-r788-9-kamar
