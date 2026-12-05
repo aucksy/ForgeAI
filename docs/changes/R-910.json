@@ -1,0 +1,182 @@
+{
+  "id": "R-910",
+  "framework": 3,
+  "title": "Untrue privacy and deletion lines in the member app made true (owner-approved words), the target box line shortened, and the rest card's 'Done' renamed 'Complete set' on phone and watch so nobody logs a set they never lifted",
+  "lane": "full",
+  "family": "Member-facing privacy and deletion lines were written as absolute promises ('never', 'only on this phone', 'everything is deleted') when the code and the privacy notice of 4 Dec 2026 say otherwise; between-sets lines were written for a reader with time, not for one glance",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Mostly shared React Native word modules (iPhone gets them too), plus Android-only files: modules/forge-rest/android/.../RestCard.kt (phone lock-screen rest card) and android/wear/.../RestAlerts.kt + RestText.kt (Wear OS rest card). iPhone has no rest card with buttons and no Apple Watch app (docs/ios/PARITY.yaml 'ios: todo'). Rule from scripts/audit/fix_queue.py iphone_of: shared + an Android file = check.",
+    "real_iphone": [
+      "none: no iPhone-only behaviour changes; the iPhone has no lock-screen rest card or Done button (PARITY.yaml), and every other change is a shared word line proven on the iPhone simulator"
+    ]
+  },
+  "findings": [
+    "D:/Brain/Projects/mettleup-words-audit-2026-12-05.md rows 1-10, 31, 32, 44 (the 13 rated High).",
+    "Siblings fixed here: accountWords.deletedKeptSignIn, BOARD_WORDS.leaveSub (audit row 13), ERASE_WORDS.deleteAccountSub, WELCOME_GYM_WHY (unused, deleted), kgTarget and progression.ts 'Heavier weight' lines, restDoneRun.LATE_DONE_TEXT, the watch's rest card 'Done' (android/wear RestAlerts.kt).",
+    "Later cards: shop/InviteScreen.tsx:219 (join screen, R-908's area); website and terms siblings (terms point 7, apps/dashboard/public/delete-account.html:18, CloudCard.tsx:155); notice says 'we ask the gym to delete its records' for under-18 but no code does it."
+  ],
+  "approved_by": "Owner, 5 Dec 2026 ~11:40 IST, main chat 7f322364: \"Yes to fixing 13 serious word problems\" (the 13 High rows of D:/Brain/Projects/mettleup-words-audit-2026-12-05.md). Owner, 5 Dec 2026 ~12:45 IST, main chat: \"Yes, approve all\" to the exact 12 privacy lines (before/after) in docs/designs/R-910.md section 3: keep-safe card, Hevy/Strong card, What my gym can see, Leave sheet, Settings line under Leave, phone sign-in line, WhatsApp line (2 places), delete-account message, its Google twin, Erase screen delete line, voice feedback line, welcome line. Shipped exactly as written. Held for the owner, not in this card: row 7 under-18 pop-up (server deletes in 0101/0112 not applied), row 32 record pop-up, row 31's (i) layout.",
+  "design_board": "",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-910.json",
+    "docs/designs/R-910.md",
+    "apps/mobile/src/lib/safekeepNudge.ts",
+    "apps/mobile/src/tracker/services/switcher.ts",
+    "apps/mobile/src/tracker/components/SwitcherCard.tsx",
+    "apps/mobile/src/shop/boardWords.ts",
+    "apps/mobile/src/app/settings/gym-sees.tsx",
+    "apps/mobile/src/shop/gym.ts",
+    "apps/mobile/src/components/settings/GymSettings.tsx",
+    "apps/mobile/src/onboarding/phoneSignIn.ts",
+    "apps/mobile/src/cloud/phoneAccount.ts",
+    "apps/mobile/src/cloud/accountWords.ts",
+    "apps/mobile/src/lib/feedbackVoice.ts",
+    "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
+    "apps/mobile/src/onboarding/welcomeStart.ts",
+    "apps/mobile/src/tracker/lib/kgTarget.ts",
+    "apps/mobile/src/tracker/engine/progression.ts",
+    "apps/mobile/src/tracker/services/restDoneRun.ts",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestCard.kt",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestWords.kt",
+    "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/RestWordsTest.kt",
+    "apps/mobile/test/lib/safekeepNudge.test.ts",
+    "apps/mobile/test/onboarding/welcomeIntro.test.ts",
+    "apps/mobile/test/plan/r721Keep.test.ts",
+    "apps/mobile/test/shop/boardWords.test.ts",
+    "apps/mobile/test/shop/ug1LeaveWithOrders.test.ts",
+    "apps/mobile/test/tracker/r350SimpleRule.test.ts",
+    "apps/mobile/test/tracker/r576TargetBox.test.ts",
+    "apps/mobile/test/tracker/r660Box.test.ts",
+    "apps/mobile/test/tracker/r673Words.test.ts",
+    "apps/mobile/test/tracker/r707TopFive.test.ts",
+    "apps/mobile/test/tracker/switcherLine.test.ts",
+    "apps/mobile/test/cloud/accountWords.test.ts",
+    "apps/mobile/test/cloud/phoneAccount.test.ts",
+    "apps/mobile/test/lib/feedbackVoice.test.ts",
+    "apps/mobile/test/onboarding/phoneSignIn.test.ts",
+    "apps/mobile/qa/notif.py",
+    "apps/mobile/qa/v0261-h.yaml",
+    "apps/mobile/qa/v0261-h1d.yaml",
+    "apps/mobile/qa/brand-welcome.yaml",
+    "apps/mobile/qa/uat-rel-f203-phone-sign-in.yaml",
+    "apps/mobile/qa/uat-rel-r576-b-normal-and-step.yaml",
+    "apps/mobile/qa/uat-rel-r910-",
+    ".github/workflows/qa-device.yml",
+    "docs/ios/PARITY.yaml",
+    "scripts/ci/test-name-exempt.txt",
+    "apps/mobile/test/words/r910Words.test.ts",
+    "apps/mobile/src/onboarding/eraseWords.ts",
+    "apps/mobile/src/onboarding/welcomeGym.ts",
+    "apps/mobile/test/onboarding/eraseQuietRetry.test.ts",
+    "apps/mobile/qa/uat-rel-6-member.yaml",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/RestAlerts.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/RestText.kt",
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/RestTextTest.kt"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-910.md section 2. Search (corrected after G2): apps/mobile/src (.ts, .tsx), modules/forge-rest and android/wear (.kt) for every exact audit line, then the promise shapes 'on this phone', 'never (message|sends|sent)', 'not kept', 'nor that service', 'everything (it keeps|saved)', 'is deleted', then every quoted \"Done\" on a rest card; each hit checked against docs/legal/privacy.body.html (4 Dec 2026) and supabase/migrations/0101, 0112. The first pass missed android/wear, WELCOME_GYM_WHY and deleteAccountSub (G2 found them). Cause: absolute promise lines written before later features (gym link without sign-in, account from the phone check, WhatsApp reply, Groq 30-day log, 7-day hidden copy + 7-day backup, server-side gym deletes) made them untrue. Siblings: accountWords.deletedKeptSignIn, BOARD_WORDS.leaveSub, ERASE_WORDS.deleteAccountSub, WELCOME_GYM_WHY, kgTarget and progression.ts heavier lines, restDoneRun.LATE_DONE_TEXT, the watch's rest card Done (RestAlerts.kt). Not a sibling: the phone's Rest is over alert already says 'Complete set'. Later cards: InviteScreen.tsx:219, terms point 7, delete-account.html:18, CloudCard.tsx:155. iPhone twins: every word sibling is shared code, so the iPhone shows the same new line; row 10's Google part never shows on iPhone (googleSignInHere false). The Android-only siblings (phone rest card, Wear rest card) have no iPhone twin: no rest card with buttons and no Apple Watch app on iPhone (docs/ios/PARITY.yaml 'ios: todo'); the iPhone R-720 'Rest is over' notification has no buttons and says 'Next: ...' (workoutAlerts.ts:240). Family guard: test/words/r910Words.test.ts scans every src .ts/.tsx (comments stripped) for the banned promises and RestCard.kt + RestAlerts.kt for a 'Done' action label."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-910.md (Full design note, revised after G2 round 1: each row with today's words, approved new words, file, proof; held and skipped items; siblings; tests; plan).",
+      "checks": {
+        "moment": "Rows 1-10: a member setting up, in Settings, or about to leave the gym or delete the account, reading carefully once before a hard-to-undo choice. Rows 31, 32, 44: a member between sets, 60-90 seconds of rest, sweaty hands, one glance (row 44: on the lock screen).",
+        "picture": "Today's screens from the audit's Android runs (3-4 Dec 2026): 99-workout-easy-week.png, rel-60-backup-card.png (row 1); r783-sees-upright.png (3); br-w05-leave-question.png (4); ios-85-verify-form.png (5, iPhone only); rel-110-backup-one-account.png, rel-111-backup-rows.png (6); rel-64-feedback-page-github-copy-on.png (9); 00-welcome.png (10); 03-active-workout.png, 08-first-set-ticked-rest-running.png (31); w-36-heavier-set-record.png, rel-357-01-record-pop-up-first.png (32); 111-shade-rest-card.png (44). Rows 2, 7, 8: no picture exists (code only); the build adds one per row.",
+        "leader": "n/a: touches has no workout_flow (words only; the rest card button keeps its behaviour, only its name changes to the watch's 'Complete set')."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Round 1, 5 Dec 2026 ~12:30 IST: goldfish-critic (3 A, 5 B, 3 C) and goldfish-promises (4 A, 4 B, 3 C) on docs/designs/R-910.md, run by the main chat. No second round: the privacy findings are fixed in the words (owner approved them ~12:45 IST) and each is held by a test in test/words/r910Words.test.ts; no money, data-loss or lock-out finding.",
+      "findings": {
+        "A": [
+          "Watch rest card (android/wear RestAlerts.kt ~235) still shows 'Done' and logs a set -> renamed 'Complete set' with the phone; watch added to card, boundary and a JVM test",
+          "Row 4 + Settings line under Leave: MettleUp's server deletes, not the gym, and only once the phone is online -> 'We delete ... when you leave, or as soon as your phone is back online'",
+          "Row 7 under-18 line depends on server deletes (0101, 0112) not applied live -> HELD, listed for the owner",
+          "Row 8 left out the nightly backup's 7 more days and put a gym clause on members never in a gym -> backup line added; 'If you joined a gym' (the phone keeps no gym history)",
+          "Missed siblings WELCOME_GYM_WHY and deleteAccountSub -> fixed (unused constant deleted; Erase line rewritten) and added to the banned-promise scan; InviteScreen.tsx:219 listed for the later join card",
+          "Row 2 removed a line people see -> a true line instead, nothing else removed; row 32 and row 31's layout option skipped and listed for the owner",
+          "Row 3 'never sent' and 'notes' lines did not say to whom -> 'never sent to your gym', 'Your gym gets your notes only in a workout report you agree to send'"
+        ],
+        "B": [
+          "Row 6 'reply once' promises more than the notice -> 'may reply to say if it worked'",
+          "Rows 5 and 10 left out measurements -> 'body weight and measurements'",
+          "qa/uat-rel-6-member.yaml checks the old row 1 words -> in the boundary, updated",
+          "Note said the Rest is over alert has a Done -> corrected (it already says 'Complete set'); sibling dropped",
+          "Section 2's search claim overstated (android/wear not searched) -> corrected",
+          "Website and terms siblings not listed -> listed as a later card (terms point 7, delete-account.html:18, CloudCard.tsx:155)"
+        ],
+        "C": [
+          "Notice says the app asks the gym to delete an under-18 member's records; no code does it -> owner / later card",
+          "Website and terms delete promises -> later card",
+          "Join screen line (InviteScreen.tsx:219) -> later join card",
+          "Record pop-up redesign (row 32) and target box (i) layout (row 31) -> owner + Claude Design board",
+          "Under-18 pop-up words after migrations 0101/0112 are applied -> later card"
+        ]
+      }
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Red on main code (local, one file, one worker, 5 Dec 2026 ~13:00 IST): apps/mobile/test/words/r910Words.test.ts = 16 it.fails, each failing on main as expected (vitest reports 16/16 'passed' as expected-to-fail). Covers rows 1-6, 8-10 word for word and their siblings, the welcome-line rule, row 31's lines, LATE_DONE_TEXT, the 'Done' action scan of RestCard.kt and RestAlerts.kt, and the banned-promise family scan. The Kotlin JVM tests (forge-rest RestWordsTest.kt, wear RestTextTest.kt) reference symbols that do not exist on main, so a red version cannot compile; the TS scan proves the label on main instead, and the JVM tests come with the build. The build turns every it.fails into a plain it.",
+      "checks": {
+        "examples": "n/a: touches has no numbers",
+        "item_kinds": "n/a: touches has no watch data contract (the watch change is a button name; WearWire carries no label)",
+        "platform_sides": "No Platform branch is changed. accountLineShown is platform-free; row 10's Google part never shows on iPhone through the existing welcomeGoogleShown(iphone) rule, unchanged and already tested."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-05 ~12:30 IST",
+      "gate": "G2",
+      "A": 7,
+      "B": 9,
+      "C": 6,
+      "note": "round 1: goldfish-critic 3A/5B/3C, goldfish-promises 4A/4B/3C (counts as reported by the main chat; findings merged above)"
+    },
+    {
+      "time": "2026-12-05 ~12:45 IST",
+      "gate": "G2",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "owner approved all 12 privacy lines ('Yes, approve all')"
+    },
+    {
+      "time": "2026-12-05 ~13:00 IST",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "tests pushed expected-to-fail first (16 it.fails)"
+    }
+  ],
+  "escapes": []
+}
