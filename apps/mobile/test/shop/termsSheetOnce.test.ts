@@ -226,6 +226,7 @@ describe('R-908 G5: a failed save keeps the sheet open', () => {
     expect(screen).toContain("if (ok) close('continue');");
     expect(screen).toContain('else setSaveFailed(true);');
     expect(screen).toContain('REASK_WORDS.saveFailed');
+    expect(screen).toContain('testID="terms-changed-save-failed"');
     expect(REASK_WORDS.saveFailed).toBe('Could not save. Please try again.');
     // the same words as the app's existing line (no new words)
     expect(src('components/analytics/BalanceCard.tsx')).toContain(REASK_WORDS.saveFailed);
