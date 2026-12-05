@@ -122,7 +122,7 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
         text: 'Renew membership: a member who already had a plan is no longer charged the joining fee again. The joining fee is only on a member’s first plan.',
       },
       {
-        text: 'Counts across the admin panel now say “1 member”, “1 day” and “1 visit”, never “1 members”.',
+        text: 'Counts across the admin panel now use the right word for one: “1 member”, “1 day” and “1 visit”.',
       },
     ],
   },
