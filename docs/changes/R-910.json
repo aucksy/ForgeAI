@@ -144,7 +144,13 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "Feel review 5 Dec 2026 (subagent of main chat 7f322364), first-time member, owner profile (font 2.0, 360 dp). 23 pictures read from runs 47482268088, 47500369719, 47508047771 (range reads of qa-out; pictures deleted after review, names below). 2 A findings open, so G5 stays open.",
+      "checks": {
+        "pictures": "23 pictures: 11 from 47482268088 (rest card in the shade, live card, welcome, phone sign-in, target box x3, safekeep card), 6 from 47500369719 (safekeep card, backup page x3, voice line, erase sheet), 6 from 47508047771 (leave sheet, Settings Your gym, after leaving, What my gym can see x3). Names: 47482268088 (qa-out): h-117-shade-rest-over.png, b-shade.png, 10-notification-shade.png, rel-345-11-shade-down.png, 00-welcome.png, rel-f203-2b-account-line.png, rel-f203-3-phone-screen.png, 03b-target-reason.png, 08-first-set-ticked-rest-running.png, rel-r576-d-weight-step-reason.png, r-01-workout-top.png; 47500369719 (qa-out): rel-60-backup-card.png, rel-61-backup-page-from-card.png, rel-64-feedback-page-github-copy-on.png, rel-77-erase-question-no-account.png, rel-110-backup-one-account.png, rel-111-backup-rows.png; 47508047771 (qa-out): br-w05-leave-question.png, br-w04-settings-your-gym.png, br-w06-left-no-gym-tab.png, rel-r551-01-gym-sees-caption.png, rel-r551-02-gym-sees-ask.png, r783-sees-upright.png. Not pictured (cloud phone cannot reach, or no picture taken): watch rest card, row 2 Hevy/Strong card, row 5 sign-in privacy line (below the fold in rel-f203-3), row 8 account-deleted messages and Erase 'Delete my account' line (need sign-in), full Settings line under Leave (cut by the screen edge in br-w04).",
+        "screen_facts": "Read by eye against each label: rest card in shade (rel-345-11) shows '04:03 left · Next: Lat...' and buttons 'Complet...', '+15 s', 'Skip' at font 2.0; the live card (h-117, b-shade, 10-notification-shade) shows 'Complete set' in full. Target box numbers match their labels (2,320 -> 2,100 kg with 75 vs 72.5 kg; 1,420 -> 1,215 kg with 22.5 vs 20 kg; 525 done + 1,575 to go = 2,100). No other numbers on the changed lines.",
+        "feel_review": "A1 (rel-345-11-shade-down.png): at the owner's text size the lock-screen rest card cuts the renamed button to 'Complet...' and the new 'Next: ' prefix pushes the exercise name off ('Next: Lat...'). Section 3 row 44 said this picture decides; the fallback (Next line on the second line) and a button label that fits are needed. A2 (rel-r551-02-gym-sees-ask.png, same screen as the new intro): the trainer-share caption still says 'If you switch this off or leave the gym, the gym deletes it at once' (and its short form 'Off: the gym deletes it at once', trainerShare.ts); G2 established MettleUp's server deletes, only once the phone is online, and the new leave sheet (br-w05) says exactly that, so the member reads two different stories. Owner approved the old caption 14 Nov: needs his yes on new words (sibling for this card or a fast follow card). B1 (03b, 08, rel-r576-d): 'The weight is heavier' does not say than what; 'than last time' would read at a glance. B2 (r783-sees-upright): 'Your gym's staff always see your name' is said in the intro and again under the leaderboard switch. B3 (rel-61, rel-110): backup page 'Only you can see what is saved. Your gym cannot.' feels at odds with What my gym can see; audit row 45 (Medium), later card. B4 (br-w04): Settings row subtitle 'Your name on the leaderboard' undersells what the page says staff see. B5 (br-w05): leave sheet is 10 lines; 'when you leave, or as soon as your phone is back online' reads clumsily but is the approved text. B6: picture gaps listed under pictures; rel-f203-3 predates the 'check' -> 'verification' fix.",
+        "words": "Against approved_by and design section 3: row 1 exact (rel-60, r-01); row 3 exact (r783-sees-upright); row 4 exact (br-w05); row 6 exact on the backup card (rel-61, rel-110, rel-111), and the code for the sign-in form matches (rel-f203-3 shows the earlier 'This check costs nothing', fixed in a later commit); row 9 exact (rel-64); row 10 exact and under the sign-in button only (00-welcome, rel-f203-2b); row 31 exact (03b, 08, rel-r576-d); row 44 phone: words right but cut at font 2.0 (A1); live card 'Complete set' exact. Not checked by picture: rows 2, 5, 8, Erase delete line, Settings Leave line, watch (unit tests cover them word for word)."
+      }
     },
     "G6_proven": {
       "done": false,
@@ -199,6 +205,14 @@
       "when": "2026-12-05 11:20 UTC (16:50 IST)",
       "gate": "G4",
       "note": "Run 47508047771 (ugym+br, owner profile, on 50b0e8c30): 18 of 18 parts passed. Brand gym leave sheet shows the approved words in full ('...You can join again with the gym code.'), the Settings Leave line check passed, and 'What my gym can see' (uatr551) shows the new intro ending 'Your gym gets your notes only in a workout report you agree to send.' Every changed screen the cloud phone can reach is now pictured and passed. Not reachable on the cloud phone (no sign-in): the account-deleted messages and the signed-in delete-account line; unit tests cover them word for word."
+    },
+    {
+      "when": "2026-12-05 G5",
+      "gate": "G5",
+      "A": 2,
+      "B": 6,
+      "C": 0,
+      "note": "feel review of 23 pictures from 47482268088, 47500369719, 47508047771; A1 rest card cut at font 2.0, A2 trainer-share 'the gym deletes it at once' contradicts the new leave sheet"
     }
   ],
   "escapes": []
