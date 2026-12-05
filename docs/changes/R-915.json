@@ -22,7 +22,7 @@
     "Main chat did it by hand on 5 Dec 2026 in Supabase for two test members at the test gym: deleted their gym_members rows, soft-deleted every crm record of theirs with one new crm version, deleted the gym alerts that named them.",
     "SERIOUS FIND for the design: the existing test mark gyms.is_test (0120, live) is what the night job hq_purge_qa_gyms DELETES (every marked gym over a day old, with all its members and money). Marking the owner's test gym with is_test would delete the whole gym overnight. This card uses a separate mark, gyms.owner_test_gym."
   ],
-  "approved_by": "Owner, main chat, 5 Dec 2026 ~17:20 IST: \"you can have an helper build the reset test member ... I want to remove them completely\". Board not approved yet.",
+  "approved_by": "Owner, main chat, 5 Dec 2026 ~17:20 IST: \"you can have an helper build the reset test member ... I want to remove them completely\". Board approved 5 Dec 2026 ~18:05 IST: \"Yes, I am good with remove test member design\". The 4 picks (only Crispy Curves; button on Members and on \"Joined in the app\"; no type-the-name confirm; shop orders deleted, no stock back) were shown with the board; he did not object.",
   "status": "waiting",
   "waiting_reason": "Opened 5 Dec 2026 while 15 cards were active (owner cap; the edit gate refused 'active'). Plan, design note and board are written; G2 and the build start when a slot frees and the owner approves the board by name (Claude Design rule) and answers docs/designs/R-915.md section 6 (HIM).",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
