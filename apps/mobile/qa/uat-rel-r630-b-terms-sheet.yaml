@@ -56,25 +56,11 @@ appId: com.mettleup.app
       FIND: "terms-feature-messages"
 - tapOn:
     id: "terms-feature-messages"
-# The base pass starts with every switch on (flow a shared all), so the tap turns news off; that pass then agrees
-# with news off, and the switches start from the member's current choice, so the big-text pass starts with news
-# off and the tap turns it back on.
-- runFlow:
-    when:
-      true: ${BIG == 'base'}
-    commands:
-      # in-view: the switch was just tapped where it is
-      - assertVisible:
-          id: "terms-feature-messages"
-          checked: false
-- runFlow:
-    when:
-      true: ${BIG == 'big'}
-    commands:
-      # in-view: the switch was just tapped where it is
-      - assertVisible:
-          id: "terms-feature-messages"
-          checked: true
+# Both passes start with every switch on: the base pass turns news off, then goes Back (nothing saved) and agrees
+# on fresh copies with the switches as they were.
+- assertVisible:
+    id: "terms-feature-messages"
+    checked: false
 # in-view: the trainers switch sits just above the messages switch on the same card
 - assertVisible:
     id: "terms-feature-trainers"

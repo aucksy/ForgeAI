@@ -15,7 +15,8 @@
     "why": "app/terms-changed.tsx and shop/termsTickRun.ts are shared code; the iPhone gets the same sheet.",
     "real_iphone": [
       "none: shared screen, proven on the iPhone simulator"
-    ]
+    ],
+    "owed": "OWED: iPhone simulator check of the terms sheet (tag shared). No iPhone flow opens it yet; a new iPhone terms test (top, Learn more, tick, Continue, stays gone after a restart) is needed. Android first per owner, 5 Dec 2026."
   },
   "findings": [
     "Owner, 5 Dec 2026, Android 0.81.0: after ticking and 'Agree and continue' the same terms sheet showed again.",
@@ -96,7 +97,7 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": ""
+      "evidence": "Commits 57d790428 (tests first), 85c9b1050 (build), 184183c85 (privacy notice), ed362d054 (busy-state finally), a24107e32 + 82491bfb1 + this commit (phone flows read the current words; iPhone parity line). CI: unit tests for R-908 green; caughtGuard red on main came from R-902 (fixed by R-913, c19796d11); R-910 word tests red on c19796d11 belong to R-910. Phone run 47485024837 (Device QA partial u630, API 34, owner profile 1080x2400 font 1.3, 82491bfb1): base pass of uat-rel-r630-b-terms-sheet GREEN on both tries: top (3 switches -> 2 shown: machines hidden because the test gym has busy machines off, A5), trainer Learn more opens and closes, news switch turns off alone, agree Learn more shows 'What changed on 4 Dec 2026:' and the 3 lines, NEGATIVE Continue dimmed and does nothing unticked, Back closes ('[terms] closing the terms sheet', 'back', 1), LOOP CHECK: two copies opened, tick, Continue -> '[terms] closing the terms sheet', 'continue', 1 ... the sheet is gone and stays gone 10 s (rel-r630-b-base-7-agreed: Gym tab), and after stopApp/launchApp it does not come back (rel-r630-b-base-8-reopened: Workout tab). OPEN: the big-text pass (1080x1920, font 2.0) FAILS on a real app finding, not a test fault: the floating help button sits on the 'Get news from your gym' switch (switch bounds [829,1410][969,1515], tap centre under the button; rel-r630-b-big-1-top shows it), so tapping the switch opens Help and feedback. The same button also covers the right edge of the agree sentence at font 1.3 (rel-r630-b-base-1-top) and is the likely cause of the join-box flow's repeated 'Help and feedback' failure (uat-rel-r630-a, runs 47477948098, 47481761612). Fix needs a decision (move the help button, or give screens with right-edge controls room under it); not built. Pictures: 18 (rel-r630-b-base-1..8, rel-r630-b-big-1..2, rel-r893-l0, l4, l5, rel-r893-feel-l1-sideways, l1-upright, l2-home, l2-back, l3-wake), every one read. iPhone: OWED (tag shared): no iPhone flow opens the terms sheet; a new iPhone terms test is needed before the iPhone check can run."
     },
     "G5_review": {
       "done": false,
@@ -104,7 +105,7 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "Life events, phone run 47485024837 (owner profile), uat-rel-r893-life-a + life-b GREEN on both tries, with the agree Learn more open on the fee line: turned sideways and back (the app stays upright, sheet whole, rel-r893-feel-l1-sideways / l1-upright), Home 10 s and back (sheet whole, same scroll and Learn more open, rel-r893-feel-l2-home / l2-back), screen off 20 s and on (sheet whole, rel-r893-feel-l3-wake), then flow b checks it is still whole (rel-r893-l4-after-events) and Back closes it (rel-r893-l5-not-now: Gym tab). Long list: the What changed text scrolls inside the sheet (rel-r630-b-base-3-changed). Not done: big-text pass (help button over the news switch, see G4); iPhone life events OWED with the iPhone terms test."
     },
     "G7_delivered": {
       "done": false,
@@ -134,7 +135,17 @@
       "B": 0,
       "C": 0,
       "note": "pushed 57d790428 (tests first), 85c9b1050 (build + G2 A1-A5), 184183c85 (privacy notice EN+HI, not deployed). CI 47477931681 red only on the R-895 journey word gate (J1/J5 'Not now' = the home-screen icon pop-up): recorded unaffected in the next commit. Phone run u630 owner 47477948098 started."
+    },
+    {
+      "time": "2026-12-05 12:20 IST",
+      "gate": "G4",
+      "A": 1,
+      "B": 0,
+      "C": 0
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "notes_later": [
+    "Floating help button covers right-edge controls on a short phone at big text (terms sheet news switch at font 2.0; join box switch at font 1.3 in the owner profile). Phone run 47485024837. Needs a decision before the big-text pass can go green."
+  ]
 }
