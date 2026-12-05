@@ -46,7 +46,7 @@ const { chatMessages, chatSystem, factsOf, guardAnswer } = pageChat;
 const { replyText, systemText, userText } = english;
 
 // Flipped to true by the build commit (tests first: before it, the builder canaries run as todo and show red-as-todo).
-const BUILT = false;
+const BUILT = true;
 const todo = BUILT ? false : 'R-795: the builders are fenced in the build commit';
 
 const OPENER = /<untrusted kind="[a-z]+">/g;

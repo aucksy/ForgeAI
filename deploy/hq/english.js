@@ -13,6 +13,7 @@
 // Use per month (calls, tokens, rough rupees) is kept in the same KV (english/month/YYYY-MM).
 // The instructions to Gemini live in englishPrompt.js (easy to edit). Tests: english.test.mjs.
 
+import { cleanUntrusted, fence, ownWords, stripMarkers } from '../../packages/theme/src/untrustedText.ts';
 import { HELP_ARTICLES } from '../panel/helpArticles.js';
 import { ENGLISH_SYSTEM } from './englishPrompt.js';
 
@@ -108,21 +109,19 @@ export function systemText(source) {
   return `${ENGLISH_SYSTEM}\n${namesFor(source)}`;
 }
 
-/** Text from the person or the team, made safe to put between our tags. PURE. */
-function part(v) {
-  return String(v ?? '').replace(/\r\n?/g, '\n').replace(/<\/?(question|earlier_ai_answer|earlier_team_reply|draft)\b[^>]*>/gi, '').trim().slice(0, PART_MAX);
-}
-
 /**
  * The user turn: ONE question (the row HQ read by its id), its earlier AI answer and team reply when
  * there are any, and the owner's draft. Nothing from any other message. PURE.
+ * R-795 (A-37): the person's question, the earlier AI answer and the earlier team reply are context written by others:
+ * each sits in its own fence (packages/theme/src/untrustedText.ts), cleaned and capped. The draft is our own team's
+ * words to rewrite: not fenced, cleaned and capped, so a typed marker can open or close nothing.
  */
 export function userText({ source, question, aiAnswer, earlierReply, draft }) {
   const who = source === 'admin' ? 'a gym owner or front-desk staff member (admin app)' : 'a gym member (member app)';
-  const lines = [`The person who asked: ${who}.`, '', '<question>', part(question), '</question>'];
-  if (part(aiAnswer)) lines.push('', '<earlier_ai_answer>', part(aiAnswer), '</earlier_ai_answer>');
-  if (part(earlierReply)) lines.push('', '<earlier_team_reply>', part(earlierReply), '</earlier_team_reply>');
-  lines.push('', '<draft>', part(draft), '</draft>', '', 'Rewrite the draft. Output only the reply text.');
+  const lines = [`The person who asked: ${who}.`, '', 'Their question:', fence('question', question, PART_MAX)];
+  if (cleanUntrusted(aiAnswer, PART_MAX)) lines.push('', 'The earlier AI answer:', fence('answer', aiAnswer, PART_MAX));
+  if (cleanUntrusted(earlierReply, PART_MAX)) lines.push('', 'The earlier team reply:', fence('reply', earlierReply, PART_MAX));
+  lines.push('', ownWords("Our team's draft (rewrite this):", draft, DRAFT_MAX), '', 'Rewrite the draft. Output only the reply text.');
   return lines.join('\n');
 }
 
@@ -143,7 +142,7 @@ export function replyText(data) {
   let t = (cand.content?.parts ?? []).filter((p) => !p.thought && typeof p.text === 'string').map((p) => p.text).join('').trim();
   const q = /^(["“'])([\s\S]*)(["”'])$/.exec(t);
   if (q) t = q[2].trim();
-  return t.replace(/\n{3,}/g, '\n\n').slice(0, DRAFT_MAX);
+  return stripMarkers(t).replace(/\n{3,}/g, '\n\n').slice(0, DRAFT_MAX); // R-795: never a fence marker in a reply
 }
 
 // ------------------------------------------------------------------ the small KV store

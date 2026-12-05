@@ -5,6 +5,8 @@
  */
 import * as FileSystem from 'expo-file-system/legacy';
 
+import { fenceInline, stripMarkers } from '@forgeai/theme';
+
 import * as chatRepo from '@/db/repos/chatRepo';
 import * as userRepo from '@/db/repos/userRepo';
 import { getAnthropicKey, getGroqKey, getOpenAiKey } from '@/lib/keys';
@@ -80,7 +82,8 @@ async function executeToolCall(
   const tool = COACH_TOOLS.find((t) => t.name === call.name);
   if (!tool) return { error: `Unknown tool: ${call.name}` };
   try {
-    const args = typeof call.args === 'object' && call.args !== null ? call.args : {};
+    // R-795: the AI's tool inputs become saved routine, exercise and meal names: never with a marker in them.
+    const args = stripMarkers(typeof call.args === 'object' && call.args !== null ? call.args : {});
     const run = await tool.execute(args);
     if (run.card) cards.push(run.card);
     return run.resultForModel;
@@ -90,17 +93,29 @@ async function executeToolCall(
 }
 
 async function persistReply(saved: ChatMessage[], text: string, cards: CoachCard[]): Promise<void> {
-  saved.push(await chatRepo.addMessage({ role: 'coach', kind: 'text', text }));
+  // R-795: nothing shown or saved carries a fence marker (the reply and every card field).
+  saved.push(await chatRepo.addMessage({ role: 'coach', kind: 'text', text: stripMarkers(text) }));
   for (const card of cards) {
     saved.push(
       await chatRepo.addMessage({
         role: 'coach',
         kind: card.kind,
-        text: card.text,
-        payload: card.payload,
+        text: stripMarkers(card.text),
+        payload: stripMarkers(card.payload),
       }),
     );
   }
+}
+
+/**
+ * One saved chat line as the AI reads it on the next turn. R-795: a card's caption is built from stored names (a
+ * routine, an exercise, a meal), so it goes back as fenced data; the member's own messages and the coach's own replies
+ * go back as they are (markers already stripped when saved). PURE.
+ */
+export function historyLine(m: Pick<ChatMessage, 'role' | 'kind' | 'text'>): ProviderMessage {
+  if (m.role === 'user') return { role: 'user', text: m.text };
+  if (m.kind === 'text') return { role: 'assistant', text: stripMarkers(m.text) };
+  return { role: 'assistant', text: `(card shown) ${fenceInline('data', m.text, 400)}` };
 }
 
 /**
@@ -180,7 +195,7 @@ export async function sendToCoach(
     const msgs: ProviderMessage[] = [];
     for (const m of history) {
       if (m.kind === 'error' || !m.text.trim()) continue;
-      msgs.push({ role: m.role === 'user' ? 'user' : 'assistant', text: m.text });
+      msgs.push(historyLine(m));
     }
     while (msgs.length && msgs[0].role !== 'user') msgs.shift();
 

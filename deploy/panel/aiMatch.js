@@ -27,6 +27,8 @@
 
 import Anthropic from '@anthropic-ai/sdk';
 
+import { UNTRUSTED_RULE, cleanUntrusted, fence } from '../../packages/theme/src/untrustedText.ts';
+
 import { SUPABASE } from './proxy.js';
 
 /**
@@ -370,18 +372,26 @@ export const SYSTEM = [
   '- "ignore" for serial numbers, member ids, blank columns, totals, signatures, and ID numbers such as Aadhaar or PAN (never extra).',
   'Use each field at most once; a field always wins over an extra. If unsure, use a lower confidence.',
   'confidence is from 0 to 1. Answer only with the JSON object, nothing else.',
+  // R-795 (A-37): headers and example cells come from the gym's own file: they arrive inside one fence.
+  UNTRUSTED_RULE,
 ].join('\n');
 
-/** The user's turn: the field list, then the columns. PURE. */
+/**
+ * The user's turn: the field list, then the columns. PURE.
+ * R-795 (A-37): every header and example cell is cleaned and capped BEFORE it is JSON-quoted (so the JSON is never cut
+ * and a fake marker cannot close the fence), and the whole column list sits inside ONE fence: it is the gym's file.
+ */
 export function buildPrompt(columns) {
   const fields = FIELD_NAMES.map((f) => `- ${f}: ${FIELDS[f]}`).join('\n');
   const cols = columns
     .map((c) => {
       const stats = c.stats ? `; stats % of rows: ${STAT_KEYS.map((k) => `${k} ${c.stats[k]}`).join(', ')}` : '';
-      return `Column ${c.column}: header ${JSON.stringify(c.header || '(none)')}; examples ${JSON.stringify(c.examples)}${stats}`;
+      const header = cleanUntrusted(c.header, MAX_CELL) || '(none)';
+      const examples = (Array.isArray(c.examples) ? c.examples : []).map((x) => cleanUntrusted(x, MAX_CELL));
+      return `Column ${c.column}: header ${JSON.stringify(header)}; examples ${JSON.stringify(examples)}${stats}`;
     })
     .join('\n');
-  return `Fields:\n${fields}\n\nColumns:\n${cols}`;
+  return `Fields:\n${fields}\n\nColumns (from the gym's file):\n${fence('file', cols, 200_000)}`;
 }
 
 const LABEL_OK = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .,'&/()#+-]*$/u;

@@ -17,6 +17,8 @@
  * No frozen file edited, no schema change. Reuses frozen reads only
  * (`getLastSessionOfDayType`) + the ai module's Groq provider for the opt-in path.
  */
+import { UNTRUSTED_RULE, fence, stripMarkers } from '@forgeai/theme';
+
 import { DEFAULT_GROQ_MODEL } from '@/ai/models';
 import { chatGroq } from '@/ai/providers/groq';
 import { FEATURES, type Features } from '@/lib/features';
@@ -352,12 +354,19 @@ function factSheet(data: SessionSummaryData, prevSameType: SessionDetail | null)
   return lines.join('\n');
 }
 
-const cloudSystem = (): string =>
+export const cloudSystem = (): string =>
+  // R-795 (A-37): exercise names in the facts can come from a gym-pushed routine or an imported file: fenced data.
+  `${UNTRUSTED_RULE}\n` +
   'You are an experienced, encouraging personal trainer. In ONE sentence of at most 28 words, ' +
   'give the member a specific post-workout note grounded ONLY in the facts provided. Reference at ' +
   `least one real number from the facts. Use ${weightUnitOf()}. No emoji, no lists, no invented data. If the facts ` +
   `are thin, keep it short. Say "record", never "PR"; say "${liftedWords()}", never "volume".` +
   (FEATURES.nutrition ? '' : ' Never mention food, protein, eating, drinking or sleep.');
+
+/** The user turn: the fact sheet inside one fence (R-795). PURE. */
+export function cloudUserText(sheet: string): string {
+  return `Facts:\n${fence('data', sheet, 6000)}`;
+}
 
 /**
  * OPT-IN richer note via Groq. Returns null (no network attempted) unless the
@@ -375,10 +384,10 @@ export async function getCloudCoachNote(data: SessionSummaryData): Promise<strin
     const turn = await chatGroq(
       { apiKey: key, model },
       cloudSystem(),
-      [{ role: 'user', text: `Facts:\n${factSheet(data, prevSameType)}` }],
+      [{ role: 'user', text: cloudUserText(factSheet(data, prevSameType)) }],
       [],
     );
-    const text = turn.text.trim();
+    const text = stripMarkers(turn.text).trim();
     // Nutrition hidden: a reply that strays into food or sleep advice is dropped.
     return text.length > 0 && noteAllowed(text) ? text : null;
   } catch {

@@ -118,8 +118,10 @@ test('the guard: a price, a discount, a number or a link that is not on the page
 test('the facts are what the page shows, nothing more', () => {
   for (const want of ['Gym: Example Fitness', 'Address: Example Plaza, Sector 12', 'Monthly: 1 month, ₹1,500', '₹500 joining fee', 'Quarterly: 3 months, ₹4,000',
     'Monday to Saturday', 'Ladies batch at 11 am', 'Air conditioned', 'Parking', 'A friendly gym near the market.', 'Phone: +91 9000000001', 'Thursday']) {
-    assert.ok(FACTS.includes(want), want);
+    // R-795: the gym's own words sit inside fences marked as data; read with the markers taken off.
+    assert.ok(FACTS.replace(/<untrusted kind="[a-z]+">|<\/untrusted>/g, '').includes(want), want);
   }
+  assert.ok(FACTS.includes('Gym: <untrusted kind="gym">Example Fitness</untrusted>'));
   const bare = factsOf(pageFrom({ slug: 'example-bare', gymName: 'Example Bare' }), NOW.getTime());
   for (const want of ['Plans and fees: not on the page', 'Timings: not on the page', 'Facilities: not on the page', 'Phone: not on the page']) assert.ok(bare.includes(want), want);
   const sys = chatSystem('Example Fitness', FACTS);
@@ -270,7 +272,7 @@ test('a question the page can answer: signed, answered by Claude Haiku from the 
   assert.equal(c.key, CLAUDE);
   assert.equal(c.body.model, 'claude-haiku-5-5');
   assert.deepEqual(c.body.tool_choice, { type: 'tool', name: 'reply' });
-  assert.match(c.body.system, /GYM FACTS:\nGym: Example Fitness/);
+  assert.match(c.body.system, /GYM FACTS:\nGym: <untrusted kind="gym">Example Fitness<\/untrusted>/); // R-795 fence
   assert.deepEqual(c.body.messages.map((m) => m.role), ['user', 'assistant', 'user']);
   assert.equal(c.body.messages[2].content, 'Is there parking?');
   assert.ok(!JSON.stringify(c.body).includes(VISITOR));

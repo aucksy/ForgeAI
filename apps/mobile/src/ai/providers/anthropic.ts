@@ -1,4 +1,5 @@
 import type { CoachTool, ProviderMessage, ProviderTurn } from '@/ai/types';
+import { toolResultText } from '@/ai/toolResultText';
 
 /**
  * Anthropic Messages API over plain fetch (no SDK).
@@ -21,14 +22,6 @@ interface AnthropicContentBlock {
   input?: unknown;
 }
 
-function safeJson(value: unknown): string {
-  try {
-    return JSON.stringify(value) ?? 'null';
-  } catch {
-    return String(value);
-  }
-}
-
 function toWire(messages: ProviderMessage[]): WireMessage[] {
   const wire: WireMessage[] = [];
   const push = (role: WireMessage['role'], blocks: Record<string, unknown>[]) => {
@@ -44,7 +37,8 @@ function toWire(messages: ProviderMessage[]): WireMessage[] {
         {
           type: 'tool_result',
           tool_use_id: m.toolResult.callId,
-          content: safeJson(m.toolResult.result),
+          // R-795: our words outside, the stored data inside one fence (toolResultText.ts).
+          content: toolResultText(m.toolResult.result),
         },
       ]);
     } else if (m.role === 'assistant') {

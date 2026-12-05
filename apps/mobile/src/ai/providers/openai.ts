@@ -1,4 +1,5 @@
 import type { CoachTool, ProviderMessage, ProviderTurn } from '@/ai/types';
+import { toolResultText } from '@/ai/toolResultText';
 
 /**
  * OpenAI Chat Completions API over plain fetch (no SDK).
@@ -56,7 +57,8 @@ function toWire(system: string, messages: ProviderMessage[]): Record<string, unk
       wire.push({
         role: 'tool',
         tool_call_id: m.toolResult.callId,
-        content: safeJson(m.toolResult.result),
+        // R-795: our words outside, the stored data inside one fence (toolResultText.ts).
+        content: toolResultText(m.toolResult.result),
       });
     } else if (m.role === 'assistant') {
       const msg: Record<string, unknown> = {
