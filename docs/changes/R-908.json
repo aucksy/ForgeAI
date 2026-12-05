@@ -18,9 +18,11 @@
     ]
   },
   "findings": [
-    "Owner, 5 Dec 2026, Android 0.81.0: after ticking and 'Agree and continue' the same terms sheet showed again."
+    "Owner, 5 Dec 2026, Android 0.81.0: after ticking and 'Agree and continue' the same terms sheet showed again.",
+    "Owner, 5 Dec 2026: the sharing part is 3 optional feature switches (board version 1796443248-f677, 'Yes to both' ~10:15 IST); corrected lines approved ~10:40 IST.",
+    "Later card: the join screen (shop/InviteScreen.tsx with JoinSharingBox and JoinAgreement) should get the same short shape (owner rule D:/Brain/How I Like Things/consent-screens-match-the-industry-minimum.md). Not changed here."
   ],
-  "approved_by": "Owner, 5 Dec 2026 ~09:15 IST: \"Prepare this for next release\" right after the minimal board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx (his ask ~09:00: \"Show me the most minimalistic version of this ... One title ... 2 simple checkboxes with minimal sentences, and then they can expand to learn a bit more\").",
+  "approved_by": "Owner, 5 Dec 2026 ~09:15 IST: \"Prepare this for next release\" right after the minimal board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx (his ask ~09:00: \"Show me the most minimalistic version of this ... One title ... 2 simple checkboxes with minimal sentences, and then they can expand to learn a bit more\"). Board version 1796443248-f677 (3 feature switches + Gemini-checked words) approved by name, 5 Dec 2026 ~10:15 IST: \"Yes to both\" (answer to: yes or no to the board's 3 feature switches and new words). Corrected words (subtitle, trainer Learn more, the 3 bullets for 4 Dec, the \"If you go back...\" line) approved 5 Dec 2026 ~10:40 IST: \"Yes, approve\". Privacy notice wording fix (2 untrue lines, English and Hindi; no date or version bump) approved 5 Dec 2026 ~10:45 IST: \"Yes, fix them\".",
   "design_board": "https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx",
   "status": "active",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
@@ -35,24 +37,61 @@
     "apps/mobile/test/",
     "apps/mobile/qa/",
     "docs/designs/R-908.md",
-    "docs/changes/R-908.json"
+    "docs/changes/R-908.json",
+    "apps/mobile/src/shop/TermsSheetParts.tsx",
+    "scripts/ci/test-name-exempt.txt",
+    "docs/legal/privacy.body.html",
+    "docs/legal/privacy-hi.body.html",
+    "apps/dashboard/public/privacy.html",
+    "apps/dashboard/public/privacy-hi.html"
   ],
   "gates": {
     "G0_family": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "docs/designs/R-908.md section 2. Searched: every router.push outside a tap handler in apps/mobile/src (grep 'router.push|router.navigate' in src/shop, src/cloud, src/lib, src/plan), every start-up effect in app/_layout.tsx, expo-router 56.2.21 routing queue/store (node_modules/expo-router/build/global-state/routingQueue.js, useStore.js) and React Navigation remount rules. Cause: shop/termsTickRun.startTermsCheck had no once guard and no already-showing guard, and the sheet closed with leave()=router.back() (one copy). Proven by test: a second check in the same open pushed the sheet twice on main (test/shop/termsSheetOnce.test.ts 'a second check in the same open pushes nothing': 'expected spy to be called 1 times, but got 2 times'). What re-ran the check on his phone is not proven (no log existed): candidates layout re-draw (root ErrorBoundary retry, Android rebuilding the screen in one process) or status back to 'ready'. Siblings: cloud/under18Ask.startUnder18Check (same effect: now once per open via startupSheetsRan in app/_layout.tsx); 600 ms link effect (/j, /c, /connect-gym) safe: take*() consumes before push; GymAddedYouCard, StaffDoorCard, VerifyPromptHost, PlanNotice push only on a tap. Also a double tap on Continue (busy was state) ran agree twice: now a ref. Family guard: termsSheetOnce.test.ts + source check of startupSheetsRan."
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "docs/designs/R-908.md (Full design note; owner board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx approved 5 Dec 2026 ~09:15 IST; owner updates the same day: 3 optional feature switches, exact 'What changed' lines).",
+      "checks": {
+        "moment": "A member opens the app to train, often at the gym, and meets a legal sheet first; wants to finish in 5 seconds: one title, tick, Continue. A few tap Learn more.",
+        "picture": "Board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx; today's sheet: phone run 47316535017 pictures rel-r630-b-base-1-top..3-bottom.",
+        "leader": "n/a: touches has no workout_flow. Industry pattern used: one title, one line, required box with inline links, optional choices, one primary button (docs/designs/R-908.md section 5)."
+      }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Round 1, 5 Dec 2026 ~10:20 IST: goldfish-critic (3 A, 2 B, 2 C) and goldfish-promises (3 A, 5 B, 1 C) on docs/designs/R-908.md. No second round: no money, data-loss or lock-out finding; the privacy-promise findings are fixed in the words and code below.",
+      "findings": {
+        "A": [
+          "critic A1: erase/start fresh keeps the old person's under-18 and sharing state because the once-per-open guard never resets -> reset the guard on erase and sign-out, with a test",
+          "critic A2: Continue waits up to ~60 s for 2 server saves on weak signal -> close as soon as the phone saves the tick; send to the server in the background, with a test",
+          "critic A3: Continue/back closes every screen above the tabs, which may include a workout the member opened -> close only the sheet's own copies, with a test",
+          "promises A1: 'What changed' list did not match the notice's 4 Dec list (missed the MettleUp Plus purchase line; showed 29 Nov and 10 Nov items) -> lines rewritten to the 4 Dec list, Gemini-checked, sent to owner for his yes",
+          "promises A2: 'Get news from your gym' does nothing on iPhone (notice: no pop-ups on iPhone) -> hide that switch on iPhone, with a platform test",
+          "promises A3: trainer Learn more left out the 12-month workout history -> Learn more rewritten"
+        ],
+        "B": [
+          "subtitle 'agree below to keep using MettleUp' untrue -> 'Please read the changes and agree below.'",
+          "'See how busy the gym is' shows where the gym has busy machines off -> show the switch only when the gym has it on",
+          "note sections 7, 11, 12 still describe the old single sharing box -> rewrite them to the 3 switches",
+          "'asked again next open' means next full restart -> say so in the note",
+          "notice says the app asks 'once' and consent only 'when you join' -> notice wording change goes to the owner (public legal words)"
+        ],
+        "C": [
+          "start-up check failure or offline under-18 delete not retried until restart -> later card",
+          "under-18 Cancel + corrected age keeps the block until restart (older than this change) -> later card"
+        ]
+      }
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Red on main code (local, one file, one worker, 5 Dec 2026): the expected-to-fail commit of test/shop/termsSheetOnce.test.ts run against main's src gives 17 it.fails (each fails on main as expected) + 2 plain passing = 19/19; before the G2 fixes the plain file was 8 failed / 3 passed of 11 on main (a second check pushed twice: 'expected spy to be called 1 times, but got 2 times'). After the build + G2 fixes: termsSheetOnce 20/20 and termsReask 16/16 locally. The build commit turns every it.fails into a plain typed test.",
+      "checks": {
+        "examples": "n/a: touches has no numbers",
+        "item_kinds": "n/a: touches has no watch",
+        "platform_sides": "n/a: iPhone tag shared, no platform branch touched"
+      }
     },
     "G4_build": {
       "done": false,
@@ -71,6 +110,22 @@
       "evidence": ""
     }
   },
-  "gate_log": [],
+  "gate_log": [
+    {
+      "time": "2026-12-05T10:25+05:30",
+      "gate": "G2",
+      "A": 6,
+      "B": 5,
+      "C": 2
+    },
+    {
+      "time": "2026-12-05 ~10:55 IST",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "tests pushed expected-to-fail first"
+    }
+  ],
   "escapes": []
 }
