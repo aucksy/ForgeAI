@@ -149,6 +149,51 @@ describe('R-788 what must not change', () => {
   });
 });
 
+// R-788 G2 goldfish review (6 Dec 2026): words a new Indian member really types that still found nothing or the
+// wrong area. Tests first (expected to fail); the build turns each into a plain test.
+describe('R-788 G2 everyday words', () => {
+  const topAreas = (q: string, n: number) => search(q).slice(0, n).flatMap((r) => r.muscles.primary as string[]);
+
+  it.fails('filler words do not empty the list ("leg day", "chest day", "peeth ki exercise", "belly fat")', () => {
+    expect(keys('leg day')).toEqual(expect.arrayContaining(['leg_press', 'barbell_back_squat']));
+    expect(keys('chest day')).toEqual(expect.arrayContaining(['barbell_bench_press']));
+    expect(keys('peeth ki exercise')).toEqual(expect.arrayContaining(['lat_pulldown']));
+    expect(keys('pet ke liye')).toEqual(expect.arrayContaining(['plank', 'crunch']));
+    expect(keys('belly fat')).toEqual(expect.arrayContaining(['plank', 'crunch']));
+  });
+
+  it.fails('more Hindi gym words: seena, chaati, kandhon, haath, baaju, baazu, tang, tange, taange, जाँघ', () => {
+    expect(keys('seena')).toEqual(expect.arrayContaining(['barbell_bench_press']));
+    expect(keys('chaati')).toEqual(expect.arrayContaining(['barbell_bench_press']));
+    expect(keys('kandhon')).toEqual(expect.arrayContaining(['lateral_raise']));
+    expect(keys('haath')).toEqual(expect.arrayContaining(['barbell_curl']));
+    expect(keys('baaju')).toEqual(expect.arrayContaining(['barbell_curl']));
+    expect(keys('baazu')).toEqual(expect.arrayContaining(['barbell_curl']));
+    for (const q of ['tang', 'tange', 'taange', 'जाँघ']) expect(keys(q), q).toEqual(expect.arrayContaining(['leg_press']));
+  });
+
+  it.fails('short one-handed misspellings: "lags" finds legs, "bak" finds back', () => {
+    expect(keys('lags')).toEqual(expect.arrayContaining(['leg_press']));
+    expect(keys('bak')).toEqual(expect.arrayContaining(['lat_pulldown']));
+  });
+
+  it.fails('"dumb bell" and "bar bell" do not open on stomach exercises ("bell" is not "belly")', () => {
+    expect(topAreas('dumb bell', 3).filter((m) => m === 'abs' || m === 'obliques')).toEqual([]);
+    expect(topAreas('bar bell', 3).filter((m) => m === 'abs' || m === 'obliques')).toEqual([]);
+  });
+
+  it.fails('"kamar" (waist) also lists side bends, as the library already says ("kamar ki exercise")', () => {
+    expect(keys('kamar').slice(0, 8)).toContain('dumbbell_side_bend');
+    expect(keys('kamar')).toEqual(expect.arrayContaining(['back_extension']));
+  });
+
+  it.fails('outer hip and thigh words reach the outer-hip exercises (abductors)', () => {
+    // Clamshell and Banded Lateral Walk train the outer hip; neither name says "hip" or "thigh".
+    expect(keys('hip')).toEqual(expect.arrayContaining(['clamshell', 'banded_lateral_walk']));
+    expect(keys('thigh')).toEqual(expect.arrayContaining(['clamshell', 'banded_lateral_walk']));
+  });
+});
+
 /** New-member searches: common names, small typos, Hindi gym words. Printed in the CI log (R-788 report). */
 const BASICS = [
   'back', 'core', 'legs', 'arms', 'chest', 'shoulders', 'abs', 'biceps', 'triceps', 'lats', 'glutes', 'calves', 'traps', 'forearms',
