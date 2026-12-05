@@ -173,7 +173,8 @@
     "apps/mobile/src/tracker/phone/native.ts",
     "supabase/migrations/0133_claim_recent_member.sql",
     "supabase/tests/0133_claim_recent_member.sql",
-    "docs/legal/data-flows.json"
+    "docs/legal/data-flows.json",
+    "docs/changes/R-911.json"
   ],
   "gates": {
     "G0_family": {

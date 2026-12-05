@@ -21,6 +21,8 @@
   R-911 (5 Dec 2026): ONE language at a time with the member site's switch (as join.html); the lines that said the same
   thing twice are gone; the Google Play button carries the gym (install referrer), so after install the app offers to join
   this gym. Words: member-words (step 0) and Gemini, 5 Dec 2026.
+  R-917 (owner, 5 Dec 2026): the second language is Hinglish (Hindi in Latin letters), button "Hinglish" / "English",
+  saved as 'hinglish' (an older saved 'hi' counts as Hinglish); words from the owner's approved prototype where it has them.
 -->
 <style>
   :root { --bg:#07080C; --surface:#12141B; --ink:#F4F5F8; --ink2:#B9BFCC; --muted:#8B92A3; --accent:#F0570F; --on-accent:#1F0D05; --line:#262A35; }
@@ -46,7 +48,7 @@
 </head>
 <body>
 <main>
-  <div class="bar"><button class="pill" type="button" id="lang" lang="hi" aria-label="हिंदी में देखें">हिंदी</button></div>
+  <div class="bar"><button class="pill" type="button" id="lang" lang="hi-Latn" aria-label="Show in Hinglish">Hinglish</button></div>
   <div class="logo" id="logo"><span id="initial">M</span></div>
   <h1 id="title">Check in at your gym</h1>
 
@@ -96,7 +98,7 @@
   /* WORDS */
   var WORDS = {
     en: {
-      langBtn: 'हिंदी', langAria: 'हिंदी में देखें',
+      langBtn: 'Hinglish', langAria: 'Show in Hinglish',
       start: 'Check in at your gym',
       title: 'Check in at {gym}',
       open: 'Check in with the MettleUp app',
@@ -116,26 +118,26 @@
       downHow: 'Check your internet and tap "Try again", or check in at the front desk.',
       retry: 'Try again'
     },
-    hi: {
+    hinglish: {
       langBtn: 'English', langAria: 'Show in English',
-      start: 'अपने जिम में चेक इन करें',
-      title: '{gym} में चेक इन करें',
-      open: 'MettleUp ऐप से चेक इन करें',
-      getTitle: 'पहले MettleUp ऐप लें',
-      step1: 'नीचे "Get it on Google Play" पर टैप करें।',
-      step2: 'Google Play में "Install" पर टैप करें।',
-      step3: 'ऐप में अपने जिम से जुड़ें, फिर पोस्टर दोबारा स्कैन करें।',
-      download: 'Google Play से ऐप लें',
-      noappTitle: 'बिना ऐप के चेक इन करें',
-      noappLine: 'फ़्रंट डेस्क आपका चेक इन कर देगा।',
-      deskTitle: 'फ़्रंट डेस्क पर चेक इन करें',
-      deskLineSoon: 'अभी MettleUp ऐप सिर्फ़ Android फ़ोन पर है। आज फ़्रंट डेस्क आपका चेक इन कर देगा।',
-      deskLine: 'आज फ़्रंट डेस्क आपका चेक इन कर देगा।',
-      badTitle: 'पोस्टर नहीं पहचाना गया',
-      bad: 'यह पोस्टर किसी जिम से नहीं जुड़ा है। फ़्रंट डेस्क पर चेक इन करें और उन्हें बताएं कि पोस्टर काम नहीं कर रहा है।',
-      down: 'अभी आपके जिम से कनेक्ट नहीं हो पाया।',
-      downHow: 'इंटरनेट चेक करके "फिर से कोशिश करें" पर टैप करें, या फ़्रंट डेस्क पर चेक इन करें।',
-      retry: 'फिर से कोशिश करें'
+      start: 'Apne gym mein check in karein',
+      title: '{gym} mein check in karein',
+      open: 'MettleUp app se check in karein',
+      getTitle: 'Pehle MettleUp app download karein',
+      step1: 'Neeche "Get it on Google Play" par tap karein.',
+      step2: 'Google Play mein "Install" par tap karein.',
+      step3: 'App mein apna gym join karein, aur phir gym ka poster dobara scan karein.',
+      download: 'Google Play se app download karein',
+      noappTitle: 'Bina app ke check in karein',
+      noappLine: 'Gym ka front desk aapka check in kar dega.',
+      deskTitle: 'Front desk par check in karein',
+      deskLineSoon: 'Abhi MettleUp app sirf Android phones ke liye hai. Aaj gym ka front desk aapka check in kar dega.',
+      deskLine: 'Aaj gym ka front desk aapka check in kar dega.',
+      badTitle: 'Yeh poster sahi nahi hai',
+      bad: 'Yeh poster kisi gym ka nahi hai. Front desk par check in karein aur unhe batayein ki yeh poster kaam nahi kar raha hai.',
+      down: 'Abhi aapke gym se connect nahi ho paya.',
+      downHow: 'Apna internet check karein aur "Phir se try karein" par tap karein, ya gym ke front desk par check in karein.',
+      retry: 'Phir se try karein'
     }
   };
   /* /WORDS */
@@ -155,15 +157,17 @@
   // MettleUp (R-105): set when the MettleUp app was not on the phone; the older ForgeAI app is tried next.
   var tryOld = /[?&]try=old/.test(location.search);
 
-  // One language at a time: the saved choice, else Hindi when the phone's first language is Hindi, else English.
+  // One language at a time: the saved choice, else Hinglish when the phone's first language is Hindi, else English.
   var LANG = 'mettleup.site.lang';
   var lang = 'en';
   var saved = null;
   try { saved = localStorage.getItem(LANG); } catch (e) { /* quiet: private window */ }
-  if (saved === 'hi' || saved === 'en') lang = saved;
+  // R-917: Hinglish (Hindi in Latin letters) is stored as 'hinglish'; an older saved 'hi' (Hindi script) counts as it.
+  if (saved === 'hinglish' || saved === 'hi') lang = 'hinglish';
+  else if (saved === 'en') lang = 'en';
   else {
     var first = (navigator.languages && navigator.languages[0]) || navigator.language || '';
-    if (/^hi\b/i.test(first)) lang = 'hi';
+    if (/^hi\b/i.test(first)) lang = 'hinglish';
   }
   function t(key, vars) {
     var s = WORDS[lang][key] || WORDS.en[key] || '';
@@ -173,9 +177,9 @@
   var bad = false;
 
   function drawWords() {
-    document.documentElement.lang = lang;
+    document.documentElement.lang = lang === 'hinglish' ? 'hi-Latn' : 'en';
     $('lang').textContent = t('langBtn');
-    $('lang').lang = lang === 'hi' ? 'en' : 'hi';
+    $('lang').lang = lang === 'hinglish' ? 'en' : 'hi-Latn';
     $('lang').setAttribute('aria-label', t('langAria'));
     Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (n) { n.textContent = t(n.getAttribute('data-t')); });
     // "Android phones for now" only while the iPhone app is not in the App Store.
@@ -186,7 +190,7 @@
     document.title = title;
   }
   $('lang').addEventListener('click', function () {
-    lang = lang === 'hi' ? 'en' : 'hi';
+    lang = lang === 'hinglish' ? 'en' : 'hinglish';
     try { localStorage.setItem(LANG, lang); } catch (e) { /* quiet: the choice just isn't kept */ }
     drawWords();
   });

@@ -15,13 +15,15 @@
   kind and the stores (window.__APP__, deploy/panel/appLink.js) and the WhatsApp preview before sending it. On an Android phone
   WITH the app, Android opens the app instead and this page is never seen.
   R-911 (5 Dec 2026), the owner's minimal design (board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx, "Yes, build it"):
-  ONE language at a time (the button top right; the member site's saved choice 'mettleup.site.lang'; with none, Hindi when
+  ONE language at a time (the button top right; the member site's saved choice 'mettleup.site.lang'; with none, Hinglish when
   the phone's language is Hindi). Android: one button "Join in the app": the app's "Join <gym>" screen, or without the app
   straight to Google Play with the gym in the install referrer, so the app opens the gym after install (0.81.0 on). No gym
   code on the page until "Gym not showing in the app?" is tapped (owner yes, 5 Dec ~13:30 IST). The old ForgeAI app is no
   longer tried (owner yes, ~13:05 IST). iPhone: "iPhone app coming soon" (once APP_STORE_URL is set the Worker sends iPhones
   to the App Store). A computer: a QR code of this link and Google Play. "Become a member" only for a gym open online.
   Words: the board's, exact; the lines not on the board went through member-words (step 0) and Gemini, 5 Dec 2026.
+  R-917 (owner, 5 Dec 2026): the second language is Hinglish (Hindi in Latin letters), button "Hinglish" / "English",
+  saved as 'hinglish' (an older saved 'hi' counts as Hinglish); words from the owner's approved prototype where it has them.
 -->
 <style>
   :root { --bg:#07080C; --surface:#12141B; --ink:#F4F5F8; --ink2:#B9BFCC; --muted:#8B92A3; --accent:#F0570F; --on-accent:#1F0D05; --line:#262A35; }
@@ -69,7 +71,7 @@
 </head>
 <body>
 <main>
-  <div class="bar"><button class="pill" type="button" id="lang" lang="hi" aria-label="हिंदी में देखें">हिंदी</button></div>
+  <div class="bar"><button class="pill" type="button" id="lang" lang="hi-Latn" aria-label="Show in Hinglish">Hinglish</button></div>
 
   <div class="logo" id="logo"><span id="initial">M</span></div>
   <h1 id="title">Join your gym in the MettleUp app</h1>
@@ -140,7 +142,7 @@
   /* WORDS */
   var WORDS = {
     en: {
-      langBtn: 'हिंदी', langAria: 'हिंदी में देखें',
+      langBtn: 'Hinglish', langAria: 'Show in Hinglish',
       start: 'Join your gym in the MettleUp app',
       title: 'Join {gym} on MettleUp',
       sub: 'A free app to track your workouts, see your progress every week and send feedback or questions to your trainers.',
@@ -161,27 +163,29 @@
       down: "Couldn't reach your gym right now.",
       retry: 'Try again'
     },
-    hi: {
+    hinglish: {
       langBtn: 'English', langAria: 'Show in English',
-      start: 'MettleUp ऐप में अपने जिम से जुड़ें',
-      title: 'MettleUp ऐप में {gym} से जुड़ें',
-      sub: 'फ़्री ऐप: अपने वर्कआउट ट्रैक करें, हर हफ़्ते अपनी प्रोग्रेस देखें और ट्रेनर को फ़ीडबैक या सवाल भेजें।',
-      join: 'ऐप में जिम से जुड़ें',
-      help: 'ऐप नहीं है? यह बटन पहले Google Play खोलेगा। ऐप लेने के बाद आपका जिम उसमें अपने आप खुल जाएगा।',
-      playLate: 'Google Play से ऐप लें',
-      trouble: 'ऐप में जिम नहीं दिख रहा?',
-      codeHow: 'MettleUp ऐप खोलें, "Gym" पर टैप करें, यह कोड लिखें और "Join" पर टैप करें:',
-      copy: 'कॉपी करें', copied: 'कॉपी हो गया',
-      notMember: 'अभी मेंबर नहीं हैं?', become: 'मेंबर बनें',
-      iTitle: 'iPhone ऐप जल्द आ रहा है',
-      iLine: 'iPhone ऐप तैयार होने पर यही लिंक उसे खोलेगा। तब तक आपके जिम का फ़्रंट डेस्क आपको मेंबर बना सकता है।',
-      scan: 'जिम से जुड़ने के लिए फ़ोन के कैमरे से यह QR कोड स्कैन करें।',
-      qrAria: 'इस जिम लिंक का QR कोड',
-      storeSoon: 'जल्द आ रहा है',
-      badTitle: 'लिंक नहीं मिला',
-      bad: 'यह लिंक किसी जिम का नहीं है। अपने जिम से सही लिंक मांगें।',
-      down: 'अभी आपके जिम से कनेक्ट नहीं हो पाया।',
-      retry: 'फिर से कोशिश करें'
+      start: 'MettleUp app mein apna gym join karein',
+      title: 'MettleUp par {gym} join karein',
+      sub: 'Yeh ek free app hai jisme aap apne workouts track kar sakte hain, har hafte apni progress dekh sakte hain, aur apne trainers ko feedback ya sawaal bhej sakte hain.',
+      join: 'App mein join karein',
+      help: 'Phone mein app nahi hai? Yeh button pehle Google Play kholega. Ise install karne ke baad aapka gym app mein apne aap khul jayega.',
+      playLate: 'Google Play se app download karein',
+      trouble: 'App mein aapka gym nahi dikh raha?',
+      codeHow: 'MettleUp app kholein, "Gym" par tap karein, yeh code type karein, aur "Join" par tap karein:',
+      copy: 'Copy karein',
+      copied: 'Copy ho gaya',
+      notMember: 'Abhi member nahi hain?',
+      become: 'Member banein',
+      iTitle: 'iPhone app jald aa raha hai',
+      iLine: 'Jab iPhone app ready ho jayega, tab yahi link use kholega. Tab tak aapke gym ka front desk aapko member ke taur par add kar sakta hai.',
+      scan: 'Apna gym join karne ke liye apne phone ke camera se yeh QR code scan karein.',
+      qrAria: 'Is gym link ka QR code',
+      storeSoon: 'Jald aa raha hai',
+      badTitle: 'Yeh link sahi nahi hai',
+      bad: 'Yeh link kisi gym ka nahi hai. Apne gym se sahi link maangein.',
+      down: 'Abhi aapke gym se connect nahi ho paya.',
+      retry: 'Phir se try karein'
     }
   };
   /* /WORDS */
@@ -203,15 +207,17 @@
   // An iPad asking for the computer site says "Macintosh" but has a touch screen.
   var ios = !android && (/iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
 
-  // One language at a time: the saved choice, else Hindi when the phone's first language is Hindi, else English.
+  // One language at a time: the saved choice, else Hinglish when the phone's first language is Hindi, else English.
   var LANG = 'mettleup.site.lang';
   var lang = 'en';
   var saved = null;
   try { saved = localStorage.getItem(LANG); } catch (e) { /* quiet: private window */ }
-  if (saved === 'hi' || saved === 'en') lang = saved;
+  // R-917: Hinglish (Hindi in Latin letters) is stored as 'hinglish'; an older saved 'hi' (Hindi script) counts as it.
+  if (saved === 'hinglish' || saved === 'hi') lang = 'hinglish';
+  else if (saved === 'en') lang = 'en';
   else {
     var first = (navigator.languages && navigator.languages[0]) || navigator.language || '';
-    if (/^hi\b/i.test(first)) lang = 'hi';
+    if (/^hi\b/i.test(first)) lang = 'hinglish';
   }
   function t(key, vars) {
     var s = WORDS[lang][key] || WORDS.en[key] || '';
@@ -223,9 +229,9 @@
   var copied = false;
 
   function drawWords() {
-    document.documentElement.lang = lang;
+    document.documentElement.lang = lang === 'hinglish' ? 'hi-Latn' : 'en';
     $('lang').textContent = t('langBtn');
-    $('lang').lang = lang === 'hi' ? 'en' : 'hi';
+    $('lang').lang = lang === 'hinglish' ? 'en' : 'hi-Latn';
     $('lang').setAttribute('aria-label', t('langAria'));
     Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (n) { n.textContent = t(n.getAttribute('data-t')); });
     $('copy').textContent = t(copied ? 'copied' : 'copy');
@@ -237,7 +243,7 @@
   }
 
   $('lang').addEventListener('click', function () {
-    lang = lang === 'hi' ? 'en' : 'hi';
+    lang = lang === 'hinglish' ? 'en' : 'hinglish';
     try { localStorage.setItem(LANG, lang); } catch (e) { /* quiet: the choice just isn't kept */ }
     drawWords();
   });

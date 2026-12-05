@@ -221,6 +221,21 @@ export function planRequestButtons(a: PlanRequestsAnswer | null, hasCurrentPlan:
   return { pause: hasCurrentPlan && !waiting('freeze'), renew: a.plans.length > 0 && !waiting('renew') };
 }
 
+/**
+ * R-917: "No plan yet" on the plan card: the gym's list knows the member, but no plan ran, runs or waits,
+ * and they do not train on a pass. PURE.
+ */
+export function isNoPlanYet(a: { current: unknown; next: unknown; lastEndedOn: string | null; pass?: string | null }): boolean {
+  return a.current == null && a.next == null && a.lastEndedOn == null && !a.pass;
+}
+
+/** The renew button's label and its sheet's title: "Choose a plan" on "No plan yet", else "Renew my plan". PURE. */
+export function renewWords(noPlanYet: boolean): { button: string; title: string } {
+  return noPlanYet
+    ? { button: PLAN_REQUEST_WORDS.chooseButton, title: PLAN_REQUEST_WORDS.chooseButton }
+    : { button: PLAN_REQUEST_WORDS.renewButton, title: PLAN_REQUEST_WORDS.renewTitle };
+}
+
 /** The decided requests the member has now been shown (to tell the gym they were seen). PURE. */
 export function decidedIds(a: PlanRequestsAnswer | null): string[] {
   if (!a || !a.ok) return [];

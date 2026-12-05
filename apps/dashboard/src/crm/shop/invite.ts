@@ -50,35 +50,42 @@ export function inviteMessage(gymName: string, joinCode: string, memberName?: st
 export const APP_LINK = `${INVITE_ORIGIN}/app`;
 
 /**
- * R-579 "Share app link" on a member's page, changed by the owner 25 Nov 2026: "we can now give the link of Google Play
- * directly ... because now we have a WhatsApp verification, it will automatically be connected with the gym".
- * The link is always the smart app link /app: Android goes straight to Google Play (one redirect, no page), an iPhone to
- * the App Store once APP_STORE_URL is set (deploy/panel/appLink.js). The member then taps "Continue with your phone number"
- * in the app: the WhatsApp check finds them in the gym's list and joins them by itself (R-587). The gym code stays as
- * the last line, for when their number in the gym's list is not the one they use. PURE.
+ * R-579 "Share app link" on a member's page. R-917 (owner, 5 Dec 2026, design note section 4 F): with a gym code the
+ * message carries the GYM's link (/j/<CODE>): Android opens an installed app on "Join <gym>", and a new install reads
+ * the gym from Google Play, so the app joins that gym first and then asks for ONE WhatsApp message to check this number
+ * against the gym's list. The old "Continue with your phone number" step is gone (that button moved under "Used
+ * MettleUp before?"). The gym code stays as the last line, only for when the app asks for it. A member already on the
+ * app gets words for a new phone or a reinstall. A gym that is not online yet (no code) shares the plain smart app
+ * link /app (deploy/panel/appLink.js). PURE.
  */
 export function appLinkMessage(gymName: string, joinCode: string | null | undefined, memberName?: string | null, onApp = false): string {
   const code = (joinCode ?? '').trim().toUpperCase();
   const hi = firstName(memberName);
   const gym = gymName.trim();
-  const lines = [
+  if (!code) {
+    return [
+      hi ? `Hi ${hi}!` : 'Hi!',
+      onApp
+        ? `Here is the MettleUp app link${gym ? ` from ${gym}` : ''}, in case you need to install the app again or use a new phone.`
+        : `Get the free MettleUp app${gym ? ` from ${gym}` : ''} to track your workouts.`,
+      '',
+      'Tap to get the app:',
+      APP_LINK,
+    ].join('\n');
+  }
+  return [
     hi ? `Hi ${hi}!` : 'Hi!',
     onApp
       ? `Here is the MettleUp app link${gym ? ` from ${gym}` : ''}, in case you need to install the app again or use a new phone.`
-      : `Get the free MettleUp app${gym ? ` from ${gym}` : ''} to track your workouts.`,
+      : `Join ${gym || 'your gym'} in the MettleUp app. The app is free: track your workouts, check in with your phone and send feedback to the gym.`,
     '',
-    'Tap to get the app:',
-    APP_LINK,
-  ];
-  if (code) {
-    lines.push(
-      '',
-      `Then open the app, tap "Continue with your phone number" and use this same number. The app connects you to ${gym || 'the gym'} by itself.`,
-      '',
-      `Gym code, only if the app asks for it: ${code}`,
-    );
-  }
-  return lines.join('\n');
+    onApp ? 'Tap to get the app:' : 'Tap to join:',
+    inviteLink(code),
+    '',
+    'The app asks you to verify this number with one WhatsApp message.',
+    '',
+    `Gym code, only if the app asks for it: ${code}`,
+  ].join('\n');
 }
 
 /**

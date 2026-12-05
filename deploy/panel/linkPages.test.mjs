@@ -2,7 +2,8 @@
 // check-in poster page (/c/<CODE>) and the app page (/app), the owner's minimal design (board
 // https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx): ONE language at a time with the member site's switch, no gym code on
 // the gym link page, and a phone without the app goes straight to Google Play with the gym in the install referrer.
-// The pages' look in each state, in English and Hindi, is driven in apps/dashboard/e2e/r911-uat.spec.mjs.
+// R-917 (owner, 5 Dec 2026): the second language is Hinglish (Hindi in Latin letters), button "Hinglish" / "English".
+// The pages' look in each state, in English and Hinglish, is driven in apps/dashboard/e2e/r911-uat.spec.mjs.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -13,7 +14,7 @@ const page = (f) => readFileSync(new URL(f, PUB), 'utf8');
 const PAGES = ['join.html', 'checkin.html', 'get-app.html'];
 const PLAY = 'https://play.google.com/store/apps/details?id=com.mettleup.app';
 const PLAY_QA = `${PLAY}&referrer=gym%3DQA0002`;
-// Hinglish in Latin letters, as the pages printed it under every English line before R-911.
+// Hinglish in Latin letters: the three link pages use it as their second language (R-917); no other page prints it.
 const HINGLISH = /\b(kijiye|karein|dabaayein|lijiye|baniye|aapke|aapka|sambhal|maangiye|kholiye|bulaaya)\b/i;
 
 /** The page's own block between /* NAME *\/ and /* /NAME *\/, run as plain script; returns what `ret` names. */
@@ -53,24 +54,43 @@ test('R-911 the check-in page: its Google Play button carries the gym too', asyn
   assert.match(page('checkin.html'), /\$\('download'\)\.href = playForGym\(/);
 });
 
-test('R-911 one language at a time: each page has English and Hindi word lists with the same keys, Hindi in Devanagari', () => {
+test('R-917 one language at a time: each page has English and Hinglish word lists with the same keys, Hinglish in Latin letters', () => {
   for (const f of PAGES) {
     const html = page(f);
-    assert.doesNotMatch(html, HINGLISH, `${f} prints no Hinglish line`);
+    assert.doesNotMatch(html, /[\u0900-\u097F]/, `${f} has no Devanagari (Hindi script) left`);
     const W = block(html, 'WORDS', 'WORDS');
-    assert.deepEqual(Object.keys(W.hi).sort(), Object.keys(W.en).sort(), `${f}: every English line has its Hindi line`);
-    for (const [k, v] of Object.entries(W.hi)) {
+    assert.equal(W.hi, undefined, `${f}: no Hindi-script word list`);
+    assert.deepEqual(Object.keys(W.hinglish).sort(), Object.keys(W.en).sort(), `${f}: every English line has its Hinglish line`);
+    for (const [k, v] of Object.entries(W.hinglish)) {
       if (/^(play|store|lang)/.test(k)) continue;
-      assert.match(v, /[\u0900-\u097F]/, `${f} hi.${k} is in Devanagari`);
+      assert.match(v, /^[\x20-\x7E]+$/, `${f} hinglish.${k} is in Latin letters`);
+      assert.notEqual(v, W.en[k], `${f} hinglish.${k} is not the English line`);
     }
+    assert.match(Object.values(W.hinglish).join(' '), HINGLISH, `${f}: the Hinglish list reads as Hinglish`);
   }
 });
 
-test('R-911 the switch: the member site\'s saved choice, Hindi when the browser is Hindi, one button', () => {
+test('R-917 the gym link page uses the owner\'s approved prototype words where it has them', () => {
+  const W = block(page('join.html'), 'WORDS', 'WORDS').hinglish;
+  assert.equal(W.title, 'MettleUp par {gym} join karein');
+  assert.equal(W.join, 'App mein join karein');
+  assert.equal(W.help, 'Phone mein app nahi hai? Yeh button pehle Google Play kholega. Ise install karne ke baad aapka gym app mein apne aap khul jayega.');
+  assert.equal(W.trouble, 'App mein aapka gym nahi dikh raha?');
+  assert.equal(W.codeHow, 'MettleUp app kholein, "Gym" par tap karein, yeh code type karein, aur "Join" par tap karein:');
+  assert.equal(W.copy, 'Copy karein');
+  assert.equal(W.iTitle, 'iPhone app jald aa raha hai');
+  assert.equal(W.langBtn, 'English');
+});
+
+test('R-917 the switch: the member site\'s key, saved as \'hinglish\' (an old \'hi\' counts), Hinglish when the browser is Hindi, one button', () => {
   for (const f of PAGES) {
     const html = page(f);
     assert.match(html, /'mettleup\.site\.lang'/, `${f} uses the member site's key`);
-    assert.match(html, /<button[^>]*id="lang"[^>]*>हिंदी<\/button>/, `${f} has the one switch, "हिंदी" first`);
+    assert.match(html, /<button[^>]*id="lang"[^>]*>Hinglish<\/button>/, `${f} has the one switch, "Hinglish" first`);
+    assert.match(html, /langBtn: 'Hinglish'/, `${f}: the English page's button reads "Hinglish"`);
+    assert.match(html, /if \(saved === 'hinglish' \|\| saved === 'hi'\) lang = 'hinglish';/, `${f} reads an old saved Hindi as Hinglish`);
+    assert.match(html, /localStorage\.setItem\(LANG, lang\)/, `${f} saves the choice`);
+    assert.doesNotMatch(html, /lang = 'hi';|=== 'hi' \? /, `${f} never switches to Hindi script`);
     assert.match(html, /navigator\.languages/, `${f} reads the browser language when nothing is saved`);
   }
 });
@@ -88,7 +108,8 @@ test('R-911 no gym code on the gym link page until "Gym not showing in the app?"
 test('R-911 the family: every public page people read shows one language (friend.html is the one later card)', () => {
   const later = new Set(['friend.html']); // R-911 C: later card
   for (const f of readdirSync(PUB).filter((n) => n.endsWith('.html'))) {
-    if (later.has(f)) continue;
+    // R-917: the three link pages show Hinglish as their second language, one language at a time (tested above).
+    if (later.has(f) || PAGES.includes(f)) continue;
     assert.doesNotMatch(page(f), HINGLISH, `${f} prints a Hinglish line next to English`);
   }
 });

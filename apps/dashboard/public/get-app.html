@@ -22,9 +22,11 @@
   both stores), and link previews (WhatsApp, Facebook: the og: lines above). The Worker writes window.__APP__ in:
   {device, play, appStore}. The page checks the phone itself too: an iPad asking for the computer site says "Macintosh",
   and an in-app browser the Worker took for a preview still gets to the right store.
-  R-911 (5 Dec 2026): ONE language at a time with the member site's switch (as join.html; with no saved choice, Hindi
+  R-911 (5 Dec 2026): ONE language at a time with the member site's switch (as join.html; with no saved choice, Hinglish
   when the phone's first language is Hindi). Link previews read the English in the page as sent. Words: member-words
   (step 0) and Gemini, 5 Dec 2026.
+  R-917 (owner, 5 Dec 2026): the second language is Hinglish (Hindi in Latin letters), button "Hinglish" / "English",
+  saved as 'hinglish' (an older saved 'hi' counts as Hinglish); words from the owner's approved prototype where it has them.
 -->
 <style>
   :root { --bg:#07080C; --surface:#12141B; --ink:#F4F5F8; --ink2:#B9BFCC; --muted:#8B92A3; --accent:#F0570F; --on-accent:#1F0D05; --line:#262A35; }
@@ -59,7 +61,7 @@
 </head>
 <body>
 <main>
-  <div class="bar"><button class="pill hide" type="button" id="lang" lang="hi" aria-label="हिंदी में देखें">हिंदी</button></div>
+  <div class="bar"><button class="pill hide" type="button" id="lang" lang="hi-Latn" aria-label="Show in Hinglish">Hinglish</button></div>
   <div class="mark"><img src="/brand/mark.svg" alt=""></div>
 
   <!-- Everyone without the page's script (a link preview): the app and both stores, in English. -->
@@ -115,7 +117,7 @@
   /* WORDS */
   var WORDS = {
     en: {
-      langBtn: 'हिंदी', langAria: 'हिंदी में देखें',
+      langBtn: 'Hinglish', langAria: 'Show in Hinglish',
       plainTitle: 'Get the MettleUp app',
       plainLead: 'The free MettleUp app tracks your workouts and connects you with your gym.',
       iosTitle: 'iPhone app coming soon',
@@ -128,19 +130,19 @@
       qrAria: 'QR code for the MettleUp app link',
       storeSoon: 'Coming soon'
     },
-    hi: {
+    hinglish: {
       langBtn: 'English', langAria: 'Show in English',
-      plainTitle: 'MettleUp ऐप लें',
-      plainLead: 'MettleUp का फ़्री ऐप आपके वर्कआउट ट्रैक करता है और आपको आपके जिम से जोड़ता है।',
-      iosTitle: 'iPhone ऐप जल्द आ रहा है',
-      iosLead: 'iPhone ऐप आने पर यही लिंक उसे App Store में खोलेगा।',
-      nowTitle: 'अभी आप क्या कर सकते हैं',
-      now1: 'अगर आप किसी जिम में जाते हैं, तो उसका फ़्रंट डेस्क बिना ऐप के आपको मेंबर बना सकता है।',
-      now2: 'अगर आपके पास Android फ़ोन भी है, तो ऐप लेने के लिए यह लिंक उस फ़ोन पर खोलें।',
-      pcTitle: 'अपने फ़ोन पर MettleUp ऐप लें',
-      pcScan: 'ऐप लेने के लिए इस QR कोड को अपने फ़ोन के कैमरे से स्कैन करें।',
-      qrAria: 'MettleUp ऐप लिंक का QR कोड',
-      storeSoon: 'जल्द आ रहा है'
+      plainTitle: 'MettleUp app download karein',
+      plainLead: 'MettleUp ek free app hai jo aapke workouts track karta hai aur aapko aapke gym se jodta hai.',
+      iosTitle: 'iPhone app jald aa raha hai',
+      iosLead: 'Jab iPhone app aa jayega, tab yahi link use App Store mein kholega.',
+      nowTitle: 'Abhi aap kya kar sakte hain',
+      now1: 'Agar aap kisi gym mein jaate hain, to wahan ka front desk bina app ke aapko member bana sakta hai.',
+      now2: 'Agar aapke paas Android phone bhi hai, to app download karne ke liye yeh link us phone par kholein.',
+      pcTitle: 'Apne phone par MettleUp app download karein',
+      pcScan: 'App download karne ke liye apne phone ke camera se yeh QR code scan karein.',
+      qrAria: 'MettleUp app link ka QR code',
+      storeSoon: 'Jald aa raha hai'
     }
   };
   /* /WORDS */
@@ -148,16 +150,18 @@
   var lang = 'en';
   var saved = null;
   try { saved = localStorage.getItem(LANG); } catch (e) { /* quiet: private window */ }
-  if (saved === 'hi' || saved === 'en') lang = saved;
+  // R-917: Hinglish (Hindi in Latin letters) is stored as 'hinglish'; an older saved 'hi' (Hindi script) counts as it.
+  if (saved === 'hinglish' || saved === 'hi') lang = 'hinglish';
+  else if (saved === 'en') lang = 'en';
   else {
     var first = (navigator.languages && navigator.languages[0]) || navigator.language || '';
-    if (/^hi\b/i.test(first)) lang = 'hi';
+    if (/^hi\b/i.test(first)) lang = 'hinglish';
   }
   function drawWords() {
-    document.documentElement.lang = lang;
+    document.documentElement.lang = lang === 'hinglish' ? 'hi-Latn' : 'en';
     var W = WORDS[lang];
     $('lang').textContent = W.langBtn;
-    $('lang').lang = lang === 'hi' ? 'en' : 'hi';
+    $('lang').lang = lang === 'hinglish' ? 'en' : 'hi-Latn';
     $('lang').setAttribute('aria-label', W.langAria);
     Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (n) { n.textContent = W[n.getAttribute('data-t')] || WORDS.en[n.getAttribute('data-t')]; });
     $('qr').setAttribute('aria-label', W.qrAria);
@@ -175,7 +179,7 @@
   show('lang', true);
   drawWords();
   $('lang').addEventListener('click', function () {
-    lang = lang === 'hi' ? 'en' : 'hi';
+    lang = lang === 'hinglish' ? 'en' : 'hinglish';
     try { localStorage.setItem(LANG, lang); } catch (e) { /* quiet: the choice just isn't kept */ }
     drawWords();
   });

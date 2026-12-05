@@ -49,6 +49,7 @@ appId: com.mettleup.app
 - assertVisible: '^Scan the gym''s check-in QR when you arrive\. The gym counts it as a FITPASS visit\.$'
 - assertVisible: '^[0-9]+ days? at the gym this month\.$'
 - assertNotVisible: "^Renew my plan$"
+- assertNotVisible: "^Choose a plan$"
 - assertNotVisible: "^Pause my plan$"
 - assertNotVisible: ".*Your plan has ended.*"
 - assertNotVisible: ".*QA pass stand-in.*"

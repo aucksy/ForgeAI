@@ -5,6 +5,7 @@ import { BANNED_MEMBER_WORDS } from '@/lib/words';
 import {
   askAnswerFromRow,
   decidedIds,
+  isNoPlanYet,
   pauseDays,
   pauseProblem,
   planLength,
@@ -13,6 +14,7 @@ import {
   planRequestsFromRow,
   PLAN_REQUEST_WORDS,
   refusedWords,
+  renewWords,
   requestLine,
   requestWhat,
   tapPauseDay,
@@ -132,6 +134,20 @@ describe('the card', () => {
     expect(planRequestButtons(answer([], []), true)).toEqual({ pause: true, renew: false });
     expect(planRequestButtons(null, true)).toEqual({ pause: false, renew: false });
     expect(planRequestButtons({ ok: false, problem: 'NO_PHONE' }, true)).toEqual({ pause: false, renew: false });
+  });
+
+  it('R-917: "Choose a plan" on "No plan yet"; "Renew my plan" once a plan ran, runs or waits', () => {
+    const none = { current: null, next: null, lastEndedOn: null, pass: null };
+    expect(isNoPlanYet(none)).toBe(true);
+    expect(isNoPlanYet({ ...none, lastEndedOn: '2026-09-01' })).toBe(false);
+    expect(isNoPlanYet({ ...none, next: { planName: 'Gold', startsOn: '2026-11-05', endsOn: '2027-02-04' } })).toBe(false);
+    expect(isNoPlanYet({ ...none, current: { planName: 'Gold' } })).toBe(false);
+    expect(isNoPlanYet({ ...none, pass: 'FITPASS' })).toBe(false);
+    expect(renewWords(true)).toEqual({ button: 'Choose a plan', title: 'Choose a plan' });
+    expect(renewWords(false)).toEqual({ button: 'Renew my plan', title: 'Renew my plan' });
+    // The button still shows only when the gym has plans to pick (the no-plan member has no running plan).
+    expect(planRequestButtons(answer([]), false).renew).toBe(true);
+    expect(planRequestButtons(answer([], []), false).renew).toBe(false);
   });
 
   it('the lines: waiting, done, not done', () => {

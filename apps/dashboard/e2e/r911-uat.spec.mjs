@@ -1,11 +1,13 @@
 // R-911 UAT (owner, 5 Dec 2026: "Yes, build it" for the minimal gym link board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx,
 // the gym code taken off; "Yes, all 3" and "Yes, both" for the follow-ups). Pictures for a person to read:
 // e2e/.results/uat/r911-*.png (CI keeps them as dashboard-uat-pictures).
-//  R911-1 the gym link /j/<CODE> on Android: one language at a time, the switch kept across a reload, Hindi first on a Hindi
+// R-917 (owner, 5 Dec 2026): the second language is Hinglish (Hindi in Latin letters), button "Hinglish" / "English",
+// saved as 'hinglish'; an older saved 'hi' opens in Hinglish.
+//  R911-1 the gym link /j/<CODE> on Android: one language at a time, the switch kept across a reload, Hinglish first on a Hindi
 //         phone, no gym code until "Gym not showing in the app?" is tapped, Join's no-app way = Google Play with the gym,
 //         the Google Play link 2 s after a tap that left the page in front, "Become a member" only for an open gym.
 //  R911-2 the other states: iPhone ("iPhone app coming soon"), computer (QR + Google Play with the gym), wrong link, the gym
-//         server not answering (Join still works), each in English and Hindi, at 390 px, at the largest text and on a computer.
+//         server not answering (Join still works), each in English and Hinglish, at 390 px, at the largest text and on a computer.
 //  R911-3 the check-in poster page and the app page: one language, the switch, the check-in Play link carries the gym.
 // The page words and links are pinned word for word in deploy/panel/linkPages.test.mjs.
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -89,13 +91,22 @@ const readText = (page) => page.evaluate(() => {
   return t;
 });
 
-/** One language on screen: English = no Devanagari; Hindi = no English sentence (brand and store names aside). */
+// Hinglish words (Hindi in Latin letters) and English-only words that never appear in a Hinglish line.
+const HINGLISH = /\b(karein|lein|nahi|aapka|aapke|apna|apne|mein|par|hai|hain|jald)\b/i;
+const ENGLISH_ONLY = /\b(the|your|with|until|when|and|from|this|can)\b/i;
+
+/**
+ * One language on screen: English = no Devanagari, no Hinglish words; Hinglish = no Devanagari, Hinglish words and no
+ * English sentence (brand and store names aside).
+ */
 async function expectOneLanguage(page, lang, where) {
   const text = await readText(page);
-  if (lang === 'en') expect(DEVANAGARI.test(text), `no Hindi on the English page ${where}:\n${text}`).toBe(false);
+  expect(DEVANAGARI.test(text), `no Hindi script on the page ${where}:\n${text}`).toBe(false);
+  if (lang === 'en') expect(/\b(karein|lein|nahi|aapka|aapke)\b/i.test(text), `no Hinglish on the English page ${where}:\n${text}`).toBe(false);
   else {
-    const latin = text.replace(/MettleUp|Shakti Gym|Google Play|App Store|iPhone|Android|QR|GET IT ON|Download on the|"Gym"|"Join"|Gym|Join|Copy|Install|QA0002|[\d\s.,:;!?"“”'’()–—-]/g, '');
-    expect(/[A-Za-z]{3,}/.test(latin), `no English sentence on the Hindi page ${where}:\n${text}`).toBe(false);
+    const rest = text.replace(/GET IT ON|Download on the|Get it on Google Play/gi, '');
+    expect(HINGLISH.test(rest), `Hinglish on the Hinglish page ${where}:\n${text}`).toBe(true);
+    expect(ENGLISH_ONLY.test(rest), `no English sentence on the Hinglish page ${where}:\n${text}`).toBe(false);
   }
 }
 
@@ -108,7 +119,7 @@ test('R911-1 the gym link on Android: one language, the switch, no gym code unti
   await p.goto(LINK);
   await expect(p.locator('#title')).toHaveText('Join Shakti Gym on MettleUp');
   await expect(p.locator('#open')).toHaveText('Join in the app');
-  await expect(p.locator('#lang')).toHaveText('हिंदी');
+  await expect(p.locator('#lang')).toHaveText('Hinglish');
   await expectOneLanguage(p, 'en', 'Android');
   // No gym code anywhere until "Gym not showing in the app?" is tapped.
   expect(await readText(p)).not.toContain('QA0002');
@@ -136,17 +147,18 @@ test('R911-1 the gym link on Android: one language, the switch, no gym code unti
   await expect(p.locator('#play-late')).toHaveAttribute('href', PLAY_QA);
   await shot(p, 'link-android-en-play-late');
 
-  // Hindi: one language, kept across a reload, the same key as the member site.
+  // Hinglish: one language, kept across a reload, the same key as the member site.
   await p.locator('#lang').tap();
-  await expect(p.locator('#title')).toHaveText('MettleUp ऐप में Shakti Gym से जुड़ें');
+  await expect(p.locator('#title')).toHaveText('MettleUp par Shakti Gym join karein');
+  await expect(p.locator('#open')).toHaveText('App mein join karein');
   await expect(p.locator('#lang')).toHaveText('English');
-  await expect(p.locator('html')).toHaveAttribute('lang', 'hi');
+  await expect(p.locator('html')).toHaveAttribute('lang', 'hi-Latn');
   await p.reload();
-  await expect(p.locator('#title')).toHaveText('MettleUp ऐप में Shakti Gym से जुड़ें');
-  expect(await p.evaluate(() => localStorage.getItem('mettleup.site.lang'))).toBe('hi');
-  await expectOneLanguage(p, 'hi', 'Android');
+  await expect(p.locator('#title')).toHaveText('MettleUp par Shakti Gym join karein');
+  expect(await p.evaluate(() => localStorage.getItem('mettleup.site.lang'))).toBe('hinglish');
+  await expectOneLanguage(p, 'hinglish', 'Android');
   expect(await readText(p)).not.toContain('QA0002');
-  await shot(p, 'link-android-hi');
+  await shot(p, 'link-android-hinglish');
   // Turn the phone and back: nothing off the screen.
   await p.setViewportSize({ width: 844, height: 390 });
   await expectFitsPhone(p, 'gym link, turned');
@@ -165,28 +177,39 @@ test('R911-1 the gym link on Android: one language, the switch, no gym code unti
   await expectFitsPhone(b, 'gym link, largest text');
   await shot(b, 'link-android-en-big-text');
   await b.locator('#lang').tap();
-  await expectFitsPhone(b, 'gym link, largest text, Hindi');
-  await shot(b, 'link-android-hi-big-text');
+  await expectFitsPhone(b, 'gym link, largest text, Hinglish');
+  await shot(b, 'link-android-hinglish-big-text');
   await big.close();
 
-  // A phone set to Hindi, nothing chosen yet: Hindi first.
+  // A phone set to Hindi, nothing chosen yet: Hinglish first.
   const hi = await as(browser, UA.android, { locale: 'hi-IN' });
   await serve(hi, { device: 'android', selfJoin: { ...GYM, closed: true } });
   const h = await hi.newPage();
   await h.goto(LINK);
-  await expect(h.locator('#title')).toHaveText('MettleUp ऐप में Shakti Gym से जुड़ें');
+  await expect(h.locator('#title')).toHaveText('MettleUp par Shakti Gym join karein');
   // A gym not taking members online: no "Become a member".
   await h.waitForTimeout(800);
   await expect(h.locator('#become-wrap')).toBeHidden();
-  await shot(h, 'link-android-hi-phone-default-no-become');
+  await shot(h, 'link-android-hinglish-phone-default-no-become');
   await hi.close();
+
+  // R-917: a visitor who picked Hindi before (saved 'hi', Hindi script): the page opens in Hinglish, no Hindi script.
+  const old = await as(browser, UA.android);
+  await serve(old, { device: 'android' });
+  await old.addInitScript(() => localStorage.setItem('mettleup.site.lang', 'hi'));
+  const o = await old.newPage();
+  await o.goto(LINK);
+  await expect(o.locator('#title')).toHaveText('MettleUp par Shakti Gym join karein');
+  await expect(o.locator('#lang')).toHaveText('English');
+  await expectOneLanguage(o, 'hinglish', 'old saved Hindi');
+  await old.close();
   expect(errors).toEqual([]);
 });
 
-test('R911-2 the gym link on an iPhone, a computer, a wrong link and a gym server that does not answer, English and Hindi', async ({ browser }) => {
-  for (const lang of ['en', 'hi']) {
+test('R911-2 the gym link on an iPhone, a computer, a wrong link and a gym server that does not answer, English and Hinglish', async ({ browser }) => {
+  for (const lang of ['en', 'hinglish']) {
     const pick = async (p) => {
-      if (lang === 'hi') await p.locator('#lang').click();
+      if (lang === 'hinglish') await p.locator('#lang').click();
     };
     // iPhone: "iPhone app coming soon", no Join button, no code; "Become a member" still there.
     const i = await as(browser, UA.iphone);
@@ -195,7 +218,7 @@ test('R911-2 the gym link on an iPhone, a computer, a wrong link and a gym serve
     await ip.goto(LINK);
     await pick(ip);
     await see(ip.locator('#iphone'));
-    await expect(ip.locator('#iphone')).toContainText(lang === 'en' ? 'iPhone app coming soon' : 'iPhone ऐप जल्द आ रहा है');
+    await expect(ip.locator('#iphone')).toContainText(lang === 'en' ? 'iPhone app coming soon' : 'iPhone app jald aa raha hai');
     if (lang === 'en') await expect(ip.locator('#iphone')).toContainText("This link will open the app when it's ready. Until then, your gym's front desk can add you as a member.");
     await expect(ip.locator('#open')).toBeHidden();
     await see(ip.locator('#become-wrap'));
@@ -228,7 +251,7 @@ test('R911-2 the gym link on an iPhone, a computer, a wrong link and a gym serve
     const wp = await w.newPage();
     await wp.goto('https://app.mettleup.fit/j/ZZZZ99');
     await pick(wp);
-    await expect(wp.locator('#title')).toHaveText(lang === 'en' ? 'Link not found' : 'लिंक नहीं मिला');
+    await expect(wp.locator('#title')).toHaveText(lang === 'en' ? 'Link not found' : 'Yeh link sahi nahi hai');
     if (lang === 'en') await expect(wp.locator('#bad')).toHaveText('This link does not match a gym. Ask your gym for the right link.');
     await expect(wp.locator('#open')).toBeHidden();
     await shot(wp, `link-wrong-${lang}`);
@@ -253,9 +276,9 @@ test('R911-2 the gym link on an iPhone, a computer, a wrong link and a gym serve
 });
 
 test('R911-3 the check-in poster page and the app page: one language, the switch, Google Play with the gym', async ({ browser }) => {
-  for (const lang of ['en', 'hi']) {
+  for (const lang of ['en', 'hinglish']) {
     const pick = async (p) => {
-      if (lang === 'hi') await p.locator('#lang').click();
+      if (lang === 'hinglish') await p.locator('#lang').click();
     };
     const a = await as(browser, UA.android);
     await serve(a, { device: 'android' });
@@ -287,7 +310,7 @@ test('R911-3 the check-in poster page and the app page: one language, the switch
     const gp = await gi.newPage();
     await gp.goto('https://app.mettleup.fit/app');
     await pick(gp);
-    await expect(gp.locator('#ios h1')).toHaveText(lang === 'en' ? 'iPhone app coming soon' : 'iPhone ऐप जल्द आ रहा है');
+    await expect(gp.locator('#ios h1')).toHaveText(lang === 'en' ? 'iPhone app coming soon' : 'iPhone app jald aa raha hai');
     await expectOneLanguage(gp, lang, 'app page, iPhone');
     await shot(gp, `app-iphone-${lang}`);
     await gi.close();

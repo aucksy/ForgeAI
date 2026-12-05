@@ -50,42 +50,61 @@ describe('the WhatsApp message', () => {
   });
 });
 
-// R-579: the member page's "Share app link": the smart link, the gym code, words for a member already on the app.
-describe('Share app link message (owner, 25 Nov 2026: the store link, then the phone number connects the gym)', () => {
-  it('a member not on the app gets the store link, the phone-number step and the code as a fallback', () => {
-    const lines = appLinkMessage('Shakti Gym', 'qa0002', 'Ravi Kumar', false).split('\n');
-    expect(lines[0]).toBe('Hi Ravi!');
-    expect(lines[1]).toBe('Get the free MettleUp app from Shakti Gym to track your workouts.');
-    expect(lines).toContain('https://app.mettleup.fit/app');
-    expect(lines).toContain('Then open the app, tap "Continue with your phone number" and use this same number. The app connects you to Shakti Gym by itself.');
-    expect(lines[lines.length - 1]).toBe('Gym code, only if the app asks for it: QA0002');
+// R-579: the member page's "Share app link". R-917 (owner, 5 Dec 2026, design note section 4 F): the gym's /j/ link, the
+// app joins that gym first and then asks for one WhatsApp message; the code stays as the last line; words for a member
+// already on the app.
+describe('Share app link message (R-917: the gym link, then one WhatsApp message checks the number)', () => {
+  it('a member not on the app gets the exact R-917 message: the gym link, the WhatsApp line and the code as a fallback', () => {
+    expect(appLinkMessage('Shakti Gym', 'qa0002', 'Ravi Kumar', false)).toBe(
+      [
+        'Hi Ravi!',
+        'Join Shakti Gym in the MettleUp app. The app is free: track your workouts, check in with your phone and send feedback to the gym.',
+        '',
+        'Tap to join:',
+        'https://app.mettleup.fit/j/QA0002',
+        '',
+        'The app asks you to verify this number with one WhatsApp message.',
+        '',
+        'Gym code, only if the app asks for it: QA0002',
+      ].join('\n'),
+    );
   });
 
-  it('never the old gym page link (it showed a web page before the store)', () => {
-    for (const onApp of [false, true]) expect(appLinkMessage('Shakti Gym', 'QA0002', 'Ravi', onApp)).not.toMatch(/\/j\//);
+  it('never the old "Continue with your phone number" step (that button moved under "Used MettleUp before?")', () => {
+    for (const onApp of [false, true]) {
+      expect(appLinkMessage('Shakti Gym', 'QA0002', 'Ravi', onApp)).not.toMatch(/Continue with your phone number|by itself/);
+    }
   });
 
-  it('a member already on the app gets words for a new phone or a reinstall, with the same link and steps', () => {
+  it('a member already on the app gets words for a new phone or a reinstall, with the same gym link and steps', () => {
     const lines = appLinkMessage('Shakti Gym', 'QA0002', 'Ravi Kumar', true).split('\n');
     expect(lines[1]).toBe('Here is the MettleUp app link from Shakti Gym, in case you need to install the app again or use a new phone.');
-    expect(lines).toContain(APP_LINK);
-    expect(lines.join(' ')).toMatch(/Continue with your phone number/);
+    expect(lines).toContain('https://app.mettleup.fit/j/QA0002');
+    expect(lines).toContain('The app asks you to verify this number with one WhatsApp message.');
+    expect(lines[lines.length - 1]).toBe('Gym code, only if the app asks for it: QA0002');
     expect(lines.join(' ')).not.toMatch(/Join Shakti Gym/);
   });
 
-  it('a gym that is not online yet shares the plain app link, with no code and no phone step', () => {
+  it('says the APP is free, never a bare "It is free" after the gym name (R-866)', () => {
+    const msg = appLinkMessage('Iron Temple', 'IRON01', null, false);
+    expect(msg.split('\n')[0]).toBe('Hi!');
+    expect(msg).toContain('The app is free:');
+    expect(msg).not.toContain('It is free');
+  });
+
+  it('a gym that is not online yet shares the plain app link, with no code and no WhatsApp step', () => {
     expect(APP_LINK).toBe('https://app.mettleup.fit/app');
     for (const onApp of [false, true]) {
       const msg = appLinkMessage('Shakti Gym', null, 'Ravi', onApp);
       expect(msg.split('\n')).toContain(APP_LINK);
-      expect(msg).not.toMatch(/Gym code|phone number|\/j\//);
+      expect(msg).not.toMatch(/Gym code|phone number|WhatsApp|\/j\//);
     }
   });
 
   it('carries no name or number in the link', () => {
     for (const onApp of [false, true]) {
       const msg = appLinkMessage('Shakti Gym', 'QA0002', 'Ravi Kumar', onApp);
-      expect(msg.split('\n').find((l) => l.startsWith('https://'))).toBe(APP_LINK);
+      expect(msg.split('\n').find((l) => l.startsWith('https://'))).toBe(inviteLink('QA0002'));
     }
   });
 });

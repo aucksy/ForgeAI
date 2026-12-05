@@ -32,7 +32,8 @@ import type { GymLink } from './types';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
-export function PlanRequestPanel({ link, hasCurrentPlan }: { link: GymLink; hasCurrentPlan: boolean }) {
+export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { link: GymLink; hasCurrentPlan: boolean; noPlanYet?: boolean }) {
+  const renew = renewWords(noPlanYet);
   const [answer, setAnswer] = useState<PlanRequestsAnswer | null>(null);
   const [open, setOpen] = useState<'pause' | 'renew' | null>(null);
   const [from, setFrom] = useState<string | null>(null);
@@ -187,7 +188,7 @@ export function PlanRequestPanel({ link, hasCurrentPlan }: { link: GymLink; hasC
         </View>
       ))}
       {buttons.pause ? <GhostButton label={W.pauseButton} onPress={openPause} /> : null}
-      {buttons.renew ? <GhostButton label={W.renewButton} onPress={openRenew} /> : null}
+      {buttons.renew ? <GhostButton label={renew.button} onPress={openRenew} /> : null}
 
       <Sheet
         visible={open === 'pause'}
@@ -264,7 +265,7 @@ export function PlanRequestPanel({ link, hasCurrentPlan }: { link: GymLink; hasC
 
       <Sheet
         visible={open === 'renew'}
-        title={W.renewTitle}
+        title={renew.title}
         subtitle={W.renewHelp}
         onClose={close}
         footer={answer.plans.length > 0 ? <PrimaryButton label={W.send} onPress={() => void send()} loading={sending} disabled={!plan} testID="plan-request-panel-send-2" /> : undefined}
