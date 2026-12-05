@@ -49,6 +49,9 @@ appId: com.mettleup.app
       - waitForAnimationToEnd:
           timeout: 3000
       - takeScreenshot: verify-screen
+      # R-917 / R-872: no round help button on the verify screen (it sat on the privacy line's words).
+      - assertNotVisible:
+          id: "feedback-button"
       - scrollUntilVisible:
           element: "^Verify later$"
           centerElement: true
