@@ -115,7 +115,7 @@ describe('Weight jumps and the gym plates reach the Target, with no stale answer
     const { querySignature, targetQuery, useTargets } = await import('@/tracker/store/targetStore');
     await useActiveWorkout.getState().startFromPlanDay(routine);
     const st = useActiveWorkout.getState();
-    expect(useTargets.getState().sig).toBe(querySignature(targetQuery(st.planDayId, st.exercises, { easy: false, effort: false })));
+    expect(useTargets.getState().sig).toBe(querySignature(targetQuery(st.planDayId, st.exercises, { easy: false, effort: false, historyRoutineId: st.planDayId, loose: true })));
     expect(useTargets.getState().targets.get(st.exercises[0].key)?.targetWeightKg).toBe(65);
   });
 });

@@ -31,8 +31,6 @@ beforeEach(async () => {
   await completeOnboarding(MEMBER);
   const { setDisplayUnits } = await import('@/lib/units');
   setDisplayUnits('metric');
-  const { useTrackerPrefs } = await import('@/tracker/store/trackerPrefsStore');
-  useTrackerPrefs.getState().setPreviousFrom('any');
 });
 
 const idOf = (name: string) => db.all<{ id: string }>('SELECT id FROM exercises WHERE name = ?', [name])[0].id;
@@ -68,13 +66,13 @@ async function add(name: string): Promise<void> {
 }
 
 /** The Targets the workout screen asks for now (the same query `active.tsx` builds). */
-async function targetsNow(opts: { correcting?: boolean } = {}) {
+async function targetsNow(opts: { correcting?: boolean; previousFrom?: 'any' | 'routine' } = {}) {
   const aw = await store();
   const { isCorrecting, historyRoutineOf } = await import('@/tracker/store/activeWorkoutStore');
   const { loadTargets, targetQuery, useTargets } = await import('@/tracker/store/targetStore');
   const st = aw.getState();
   const loose = opts.correcting ? false : !isCorrecting(st);
-  await loadTargets(targetQuery(st.planDayId, st.exercises, { easy: false, effort: false, historyRoutineId: historyRoutineOf(st), loose }));
+  await loadTargets(targetQuery(st.planDayId, st.exercises, { easy: false, effort: false, historyRoutineId: historyRoutineOf(st), loose, ...(opts.previousFrom ? { previousFrom: opts.previousFrom } : {}) }));
   return useTargets.getState().targets;
 }
 
@@ -146,11 +144,10 @@ describe('R-698 H2: a move added on the spot to a routine\'s workout', () => {
     const other = await routine('Push B', [bench]);
     await logged(bench, 6, [[60, 8], [60, 8], [60, 8]], { routineId: day });
     await logged(bench, 2, [[80, 8], [80, 8], [80, 8]], { routineId: other });
-    const { useTrackerPrefs } = await import('@/tracker/store/trackerPrefsStore');
-    useTrackerPrefs.getState().setPreviousFrom('routine');
     await (await store()).getState().startFromPlanDay(day);
     await add('Barbell Bench Press');
     const be = (await store()).getState().exercises.find((c) => c.exerciseId === bench)!;
-    expect((await targetsNow()).get(be.key)?.targetWeightKg).toBe(60);
+    // "Same routine" (the screen passes the setting; set here in the query, the stored setting needs the phone).
+    expect((await targetsNow({ previousFrom: 'routine' })).get(be.key)?.targetWeightKg).toBe(60);
   });
 });

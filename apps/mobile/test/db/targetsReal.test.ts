@@ -165,7 +165,7 @@ describe('TG-11 Targets arrive with the cards', () => {
     await useActiveWorkout.getState().startFromPlanDay(routine);
     const st = useActiveWorkout.getState();
     // Same signature as the screen computes → the screen does not reload; the map is there.
-    expect(useTargets.getState().sig).toBe(querySignature(targetQuery(st.planDayId, st.exercises, { easy: false, effort: false })));
+    expect(useTargets.getState().sig).toBe(querySignature(targetQuery(st.planDayId, st.exercises, { easy: false, effort: false, historyRoutineId: st.planDayId, loose: true })));
     expect(useTargets.getState().targets.get(st.exercises[0].key)?.targetWeightKg).toBe(62.5);
   });
 });

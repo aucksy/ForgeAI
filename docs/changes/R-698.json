@@ -40,7 +40,11 @@
     "apps/mobile/src/tracker/services/livePlan.ts and apps/mobile/src/tracker/services/restDone.ts (added at G2 round 2: the notification and rest card's no-typing numbers and the cold-start guard, S10; restDone.ts waits for R-674)",
     "deploy/panel/helpArticles.js (added at G2 round 2: only the W8 sentence, only after his yes; after R-632, R-634, R-696 and R-697)",
     "read only, never changed: apps/mobile/src/tracker/db/routineRepo.ts (default rep range), apps/mobile/src/tracker/services/todayGoalService.ts, liveCard.ts, restDoneRun.ts, OfflineTick.kt, the watch code",
-    "docs/designs/R-698.md, docs/designs/R-698-examples.md, docs/changes/R-698.json"
+    "docs/designs/R-698.md, docs/designs/R-698-examples.md, docs/changes/R-698.json",
+    "apps/mobile/test/tracker/r698LooseReal.test.ts (new, part 2 H2 tests against real SQL)",
+    "apps/mobile/test/db/targetsReal.test.ts (added 6 Dec 2026, part 2: its 'seeded Targets match the screen's query' check builds the screen's new query with historyRoutineId and loose)",
+    "apps/mobile/test/db/targetSettingsReal.test.ts (added 6 Dec 2026, part 2: the same check, same reason)",
+    "apps/mobile/test/tracker/phase2Types.test.ts, r439SameSetHint.test.ts, progression.test.ts, r660Range.test.ts (added 5 Dec 2026, part 1: their cap, same-set and pyramid expectations follow H1 a; each change named in its commit)"
   ],
   "gates": {
     "G0_family": {
@@ -145,6 +149,7 @@
     "Equal per-set goals print as 'aim for 26' (the app's existing line), not '26, 26, 26'.",
     "B2cap with no harder move: 'One more rep each, or try a harder version or a little added weight.' (keeps the released 'harder version' advice).",
     "Assisted at no help (A1) follows the body-weight rule and keeps rule name A2zero, so its reason shows in the box.",
-    "Build in two parts: part 1 now (engine, rows, box, Profile, chat marker, builder line, Plus line); part 2 H2 after R-688 lands (it needs active.tsx)."
+    "Build in two parts: part 1 now (engine, rows, box, Profile, chat marker, builder line, Plus line); part 2 H2 after R-688 lands (it needs active.tsx).",
+    "6 Dec 2026: test files outside the card's r698* pattern changed on purpose; listed in file_boundary with the reason (main chat told)."
   ]
 }
