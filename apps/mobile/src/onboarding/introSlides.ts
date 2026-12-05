@@ -31,6 +31,12 @@ export const INTRO_DONE = 'done';
 export const INTRO_WATCH_WAIT_MS = 10_000;
 
 /**
+ * R-917: the intro is now only the watch screen, so the start waits briefly for Wear OS before the welcome (blank,
+ * at most this long). A slower answer skips the screen; the Workout tab's watch card still offers the watch later.
+ */
+export const INTRO_WATCH_GATE_MS = 2_500;
+
+/**
  * The watch answer, or null when it came too late (the member left screen 1: the list stays as they saw it). PURE
  * apart from the two calls it is given.
  */
@@ -124,9 +130,13 @@ export function watchScreenShows(watch: WatchState): boolean {
   return watch === 'missing' || watch === 'installed';
 }
 
-/** The screens, in order: the watch one only when a watch is connected. PURE. */
+/**
+ * The screens: R-917 (owner, approved prototype 5 Dec 2026 ~18:15 IST, "remove both the welcome screens") removed
+ * "Beat your last workout" and "Your gym, in your pocket". Only "We found your watch" is left, and only when a watch is
+ * connected (owner 19:10 IST: keep it). No watch: no intro at all. PURE.
+ */
 export function introSlides(watch: WatchState): IntroSlide[] {
-  return watchScreenShows(watch) ? [INTRO_SLIDES.beat, INTRO_SLIDES.watch, INTRO_SLIDES.gym] : [INTRO_SLIDES.beat, INTRO_SLIDES.gym];
+  return watchScreenShows(watch) ? [INTRO_SLIDES.watch] : [];
 }
 
 /**

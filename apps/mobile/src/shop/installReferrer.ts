@@ -33,6 +33,16 @@ export function gymCodeFromReferrer(referrer: string | null | undefined): string
 /** Saved after the first read, so a later welcome (after "Start over") never brings back an old poster's gym. */
 export const REFERRER_READ_KEY = 'forgeai-play-referrer-read';
 
+/**
+ * R-917 / R-912: Android's automatic backup restores the "referrer read" mark onto a new install, so the new install's
+ * gym code was never read (F324). A mark counts only when it was written after Play began this install. PURE.
+ */
+export function referrerMarkValid(markAt: number | null, installBeginAt: number | null): boolean {
+  if (markAt == null || !Number.isFinite(markAt)) return false;
+  if (installBeginAt == null || !Number.isFinite(installBeginAt) || installBeginAt <= 0) return true;
+  return markAt >= installBeginAt;
+}
+
 export interface ReferrerDeps {
   platform: string;
   /** The native read (null on iPhone, the web and builds before R-782). */

@@ -46,21 +46,19 @@ const match = (role: SignInMatch['role'], n = 1): SignInMatch => ({
 });
 
 describe('how many welcome screens', () => {
-  it('a connected watch (with or without the app): 3 screens, the watch one in the middle', () => {
-    expect(introSlides('missing').map((s) => s.key)).toEqual(['beat', 'watch', 'gym']);
-    expect(introSlides('installed').map((s) => s.key)).toEqual(['beat', 'watch', 'gym']);
+  // R-917 (owner, 5 Dec 2026): both intro slides removed; only "We found your watch" is left, with a watch.
+  it('a connected watch (with or without the app): only the watch screen', () => {
+    expect(introSlides('missing').map((s) => s.key)).toEqual(['watch']);
+    expect(introSlides('installed').map((s) => s.key)).toEqual(['watch']);
   });
-  it('no watch, an iPhone or a lookup that failed or was slow: 2 screens, never the watch one', () => {
+  it('no watch, an iPhone or a lookup that failed or was slow: no intro screen at all', () => {
     for (const w of ['none', 'unknown'] as const) {
       expect(watchScreenShows(w)).toBe(false);
-      expect(introSlides(w).map((s) => s.key)).toEqual(['beat', 'gym']);
+      expect(introSlides(w)).toEqual([]);
     }
   });
-  it('the step labels: "1 of 3" ... with a watch; "1 of 2", "2 of 2" without', () => {
-    const three = introSlides('missing');
-    expect(three.map((_, i) => introStepLabel(i, three.length))).toEqual(['1 of 3', '2 of 3', '3 of 3']);
-    const two = introSlides('none');
-    expect(two.map((_, i) => introStepLabel(i, two.length))).toEqual(['1 of 2', '2 of 2']);
+  it('the step labels still count when there is more than one screen', () => {
+    expect(introStepLabel(0, 2)).toBe('1 of 2');
   });
 });
 

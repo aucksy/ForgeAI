@@ -61,8 +61,9 @@ describe('R-248 watch card at the first workout start', () => {
 
 describe('R-248 / R-587 intro screens', () => {
   it('R-587: two screens; the watch one in the middle only when a watch is connected (with or without the app)', () => {
-    for (const s of ['missing', 'installed'] as const) expect(introSlides(s).map((x) => x.key)).toEqual(['beat', 'watch', 'gym']);
-    for (const s of ['none', 'unknown'] as const) expect(introSlides(s).map((x) => x.key)).toEqual(['beat', 'gym']);
+    // R-917: the two intro slides are gone; the watch screen is left, only with a watch.
+    for (const s of ['missing', 'installed'] as const) expect(introSlides(s).map((x) => x.key)).toEqual(['watch']);
+    for (const s of ['none', 'unknown'] as const) expect(introSlides(s)).toEqual([]);
   });
 
   it('never more than 3 (owner: "maximum 2 or 3")', () => {

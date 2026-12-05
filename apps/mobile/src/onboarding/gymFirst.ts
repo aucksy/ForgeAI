@@ -1,0 +1,94 @@
+/**
+ * R-917: new member onboarding, "gym first" (owner-approved prototype, Sat 5 Dec 2026 ~18:15 IST).
+ * A gym code waiting (QR, Play referrer, desk invite) opens the gym's join screen; the WhatsApp check comes after the
+ * join and names the gym. Every entry point asks gymFirstStart, so no path shows phone sign-in first. PURE.
+ */
+import type { ClaimAnswer } from '@/shop/findGym';
+
+export type GymFirstStart = 'join' | 'switch' | 'none' | 'main';
+
+export interface GymFirstInput {
+  /** A gym code waiting from a link, a QR or Play's install referrer. */
+  codeWaiting: string | null;
+  /** The person finished the welcome on this phone (or it was restored from a backup). */
+  setUp: boolean;
+  /** The gym this phone is linked to now, if any. */
+  linkedGymCode: string | null;
+}
+
+const same = (a: string, b: string): boolean => a.trim().toUpperCase() === b.trim().toUpperCase();
+
+/** Where a start goes. A different gym never moves the member by itself: it asks (F324). PURE. */
+export function gymFirstStart(i: GymFirstInput): GymFirstStart {
+  const code = i.codeWaiting?.trim() || null;
+  if (!i.setUp) return code ? 'join' : 'main';
+  if (!code) return 'none';
+  if (!i.linkedGymCode) return 'join';
+  return same(code, i.linkedGymCode) ? 'none' : 'switch';
+}
+
+export type VerifyOutcome = 'found' | 'notOnList' | 'checkMembership' | 'error';
+
+/**
+ * The answer of the "link my number" step (member_claim_phone), which has no plan rule: an active, ended or no plan
+ * is found alike. No answer (offline, timeout) checks the membership, because the claim may have landed (G2 A1). PURE.
+ */
+export function verifyOutcome(a: ClaimAnswer | { ok: false; problem: 'OFFLINE' }): VerifyOutcome {
+  if (a.ok) return 'found';
+  if (a.problem === 'NOT_ON_ROSTER') return 'notOnList';
+  if (a.problem === 'OFFLINE') return 'checkMembership';
+  return 'error';
+}
+
+/**
+ * Owner 18:50 addition 1: the gym WhatsApp check also signs the member in with that number (F237 account, backup).
+ * Never for under-18s (nothing saved on the server), never over an account already signed in. A number that already
+ * has an account asks first (R-680), so nothing merges silently. PURE.
+ */
+export function signInAfterVerify(s: { signedIn: boolean; under18: boolean }): boolean {
+  return !s.signedIn && !s.under18;
+}
+
+/** The words, exactly as the approved prototype shows them. */
+export const GYM_FIRST_WORDS = {
+  finding: 'Finding your gym…',
+  joinTitle: (gym: string) => `Join ${gym}`,
+  codeLine: (code: string) => `Gym code ${code}`,
+  nameLabel: 'Your name',
+  featuresHeading: 'Optional features',
+  joinButton: 'Join gym',
+  notYourGym: 'Not your gym? Other ways to start',
+  joiningAs: (name: string) => `Joining as ${name}`,
+  change: 'Change',
+  switchNote: (oldGym: string) => `You're in ${oldGym} now. Switching takes you out of ${oldGym} on this phone.`,
+  switchTo: (gym: string) => `Switch to ${gym}`,
+  stayAt: (gym: string) => `Stay at ${gym}`,
+
+  verifyTitle: 'Verify your gym membership',
+  verifyBody: (gym: string) => `Use the phone number you gave ${gym}. It takes one WhatsApp message.`,
+  verifyOther: (gym: string) => `Try the other number ${gym} may have for you.`,
+  numberLabel: 'Phone number',
+  verifyButton: 'Verify with WhatsApp',
+  verifyLater: 'Verify later',
+  checking: 'Checking your number…',
+  opening: (gym: string) => `Opening ${gym}…`,
+  verifyError: 'We could not check your number. Please try again.',
+  tryAgain: 'Try again',
+
+  notOnListTitle: (gym: string) => `Not on ${gym}'s list yet`,
+  notOnListBody: (gym: string, number: string) =>
+    `${gym} does not have ${number} on its member list. It may have another number for you. Try that number, or ask the front desk to add this one.`,
+  tryAnother: 'Try another number',
+  continueApp: 'Continue to the app',
+  stillIn: (gym: string) => `You are still in ${gym}. You can verify later on the Gym tab.`,
+
+  skipTitle: 'Skip backup?',
+  skipBody:
+    'If you do not sign in, your workouts are saved only on this phone. If you lose or change your phone, they are gone.',
+  skipSignIn: 'Sign in to back up',
+  skipAnyway: 'Skip anyway',
+
+  backupCardTitle: 'Back up your workouts',
+  backupCardBody: 'Right now, your workouts are saved only on this phone. Sign in so they come back on a new phone.',
+  backupCardButton: 'Back up now',
+} as const;

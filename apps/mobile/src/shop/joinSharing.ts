@@ -22,6 +22,22 @@ export interface SharingChoice {
 
 export const SHARING_NONE: SharingChoice = { trainers: false, machines: false, messages: false };
 
+/**
+ * R-917 (owner decision, Sat 5 Dec 2026 ~18:35 IST, his words "On by default"; accepted risk recorded on the card): the
+ * optional features on every join screen start switched ON. He was told first that DPDP and Play expect a clear opt-in.
+ * Each switch stays visible with "Learn more" before "Join gym", and can be changed later in Settings. One constant.
+ */
+export const JOIN_FEATURES_START_ON = true;
+
+/** The switches a join screen starts with: only the shown ones may start on; a hidden one is never saved on. PURE. */
+export function joinStartChoice(shown: SharingChoice): SharingChoice {
+  return {
+    trainers: shown.trainers && JOIN_FEATURES_START_ON,
+    machines: shown.machines && JOIN_FEATURES_START_ON,
+    messages: shown.messages && JOIN_FEATURES_START_ON,
+  };
+}
+
 /** The box: ticked turns all three on, empty turns all three off. PURE. */
 export function fromBox(ticked: boolean): SharingChoice {
   return { trainers: ticked, machines: ticked, messages: ticked };

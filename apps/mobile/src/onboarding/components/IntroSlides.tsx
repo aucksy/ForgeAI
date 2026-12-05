@@ -25,7 +25,7 @@ import {
   GYM_ART,
   INTRO_DONE,
   INTRO_KEY,
-  INTRO_WATCH_WAIT_MS,
+  INTRO_WATCH_GATE_MS,
   INTRO_WORDS,
   WATCH_ART,
   introShows,
@@ -79,6 +79,8 @@ export function IntroSlides({ onDone }: { onDone: () => void }) {
   // QA builds only: the cloud phone has no watch; a qa-intro link stands in for Wear OS (onboarding/qaIntro.ts).
   const qaWatch = useQaIntroWatch((s) => s.watch);
   const watch = qaWatch ?? realWatch;
+  // R-917: the watch screen is the only one left, so nothing draws until Wear OS answers (at most INTRO_WATCH_GATE_MS).
+  const [decided, setDecided] = useState(qaWatch != null);
   const [index, setIndex] = useState(0);
   const indexRef = useRef(0);
   indexRef.current = index;
@@ -89,16 +91,25 @@ export function IntroSlides({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     let live = true;
     // R-587 review (G3): a slow Wear OS answer (seconds on a cold start) still adds the watch screen while screen 1 is up.
-    void introWatchAnswer(() => readWatchStateQuick(INTRO_WATCH_WAIT_MS), () => indexRef.current === 0).then((s) => {
-      if (live && s != null) setWatch(s);
-    });
+    void introWatchAnswer(() => readWatchStateQuick(INTRO_WATCH_GATE_MS), () => indexRef.current === 0)
+      .then((s) => {
+        if (live && s != null) setWatch(s);
+      })
+      .catch((e: unknown) => console.warn('[intro] watch lookup failed', e))
+      .finally(() => {
+        if (live) setDecided(true);
+      });
     return () => {
       live = false;
     };
   }, []);
 
   const slides = introSlides(watch);
-  const at = Math.min(index, slides.length - 1);
+  const none = decided && slides.length === 0;
+  useEffect(() => {
+    if (none) onDone();
+  }, [none, onDone]);
+  const at = Math.max(0, Math.min(index, slides.length - 1));
   const slide = slides[at];
 
   // Android back walks back through the screens; on the first one it leaves as usual.
@@ -126,7 +137,8 @@ export function IntroSlides({ onDone }: { onDone: () => void }) {
     Share.share({ message: recommendMessage() }).catch((e: unknown) => console.warn('[intro] recommend share did not open', e));
   };
 
-  const next = () => setIndex(at + 1);
+  const next = () => (at + 1 >= slides.length ? onDone() : setIndex(at + 1));
+  if (!decided || !slide) return <View style={{ flex: 1, backgroundColor: color.bg }} />;
   const bodyLine = slide.key === 'watch' && (busy || note) ? (busy ? WATCH_WORDS.opening : note) : slide.body;
   const words = (
     <View
@@ -148,7 +160,7 @@ export function IntroSlides({ onDone }: { onDone: () => void }) {
       <Glow width={width} top={slide.key === 'watch' ? -60 : slide.key === 'gym' ? -100 : -120} />
       <View style={{ flex: 1, paddingTop: insets.top + space.sm, paddingBottom: insets.bottom }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingLeft: space.xl, paddingRight: 6 }}>
-          <Text style={{ fontFamily: type.displaySemi, fontSize: 14, color: color.inkMuted }}>{introStepLabel(at, slides.length)}</Text>
+          <Text style={{ fontFamily: type.displaySemi, fontSize: 14, color: color.inkMuted }}>{slides.length > 1 ? introStepLabel(at, slides.length) : ''}</Text>
           <Pressable
             onPress={onDone}
             accessibilityRole="button"

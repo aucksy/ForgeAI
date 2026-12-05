@@ -102,6 +102,8 @@ export interface MembershipView {
   when: string | null;
   /** Small lines below, in order (renew, next plan, personal training, days at the gym). */
   lines: string[];
+  /** R-917: the card's button, when it has one. 'verify' = the WhatsApp check ("Verify with WhatsApp"). */
+  action?: 'verify';
 }
 
 const dayWord = (n: number): string => (n === 1 ? '1 day' : `${n} days`);
@@ -119,8 +121,14 @@ export function endsLine(endsOn: string, today: string): string {
 export function membershipView(a: MembershipAnswer): MembershipView {
   if (!a.ok) {
     if (a.problem === 'NO_PHONE') {
-      // Owner, 5 Nov 2026: a pass member (FITPASS...) saw "to see your plan" and has no plan. Neutral words.
-      return { tone: 'none', title: 'Check in once to link your membership', when: null, lines: [`Scan ${a.gymName}'s check-in QR at the gym once. Then your plan or pass, and your visits, show here.`] };
+      // R-917 (approved prototype, 5 Dec 2026): the member verifies with one WhatsApp message instead of a first check-in.
+      return {
+        tone: 'none',
+        title: 'Verify your membership',
+        when: null,
+        lines: [`Use the phone number you gave ${a.gymName}. Then your plan and your visits show here.`],
+        action: 'verify',
+      };
     }
     if (a.problem === 'NAME_MISMATCH') {
       return { tone: 'none', title: 'Ask the desk to check your name', when: null, lines: [`${a.gymName}'s list has a different name for the number you checked in with. Your plan shows here once they match.`] };
