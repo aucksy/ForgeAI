@@ -5,13 +5,12 @@
   "lane": "full",
   "family": "A-37: no shared rule for putting typed or imported text into an AI prompt; each of 9 prompt builders (member coach, Excel column matching, Help answer, AI Assistant, rewrite, plan writer, gym page helper, HQ English helper) fences it its own way or not at all",
   "touches": [
-    "words",
-    "screen"
+    "words"
   ],
   "iphone": {
     "machine_tag": "shared",
     "tag": "shared",
-    "why": "Member-app part is pure shared TypeScript in src/ai (no Platform branch, no native code); the rest is Workers and packages/theme.",
+    "why": "Member-app part is pure shared TypeScript in src/ai and src/tracker/services/coachNote.ts (no Platform branch, no native code); the rest is Workers and packages/theme.",
     "parity": "",
     "real_iphone": []
   },
@@ -19,9 +18,11 @@
     "A-37"
   ],
   "approved_by": "",
-  "status": "waiting",
-  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
-  "also_sessions": [],
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [
+    "939ae594-17ee-4dc6-9ba6-f9f5273f9acf"
+  ],
   "project_path": "D:/Apps/_wt_R-795",
   "dark": false,
   "file_boundary": [
@@ -39,6 +40,7 @@
     "apps/mobile/src/components/chat/MessageBubble.tsx",
     "apps/mobile/src/components/chat/payload.ts",
     "apps/mobile/src/types/models.ts (one new message kind)",
+    "apps/mobile/src/tracker/services/coachNote.ts (10th builder, coordinator yes 5 Dec 2026)",
     "deploy/panel/aiMatch.js",
     "deploy/panel/help.js",
     "deploy/panel/assist.js",
@@ -56,19 +58,23 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "grep of every tracked source in apps/, deploy/, supabase/, packages/, tools/, scripts/ for AI calls (messages.create, generateContent, systemInstruction, chat/completions, api.anthropic/openai/groq, openrouter, ai.run); 9 prompt builders found and read by hand, table in docs/designs/R-795.md section 2. Out of family, checked: voice.js transcription, dashboard aiImport.ts (posts to aiMatch), local coach, edge functions plus-check and phone-account, hqNews.js. No other card owns this family (grep of docs/changes for prompt/inject/fence)."
+      "evidence": "grep of every tracked source in apps/, deploy/, supabase/, packages/, tools/, scripts/ for AI calls (messages.create, generateContent, systemInstruction, chat/completions, api.anthropic/openai/groq, openrouter, ai.run); 9 prompt builders found and read by hand, table in docs/designs/R-795.md section 2. Out of family, checked: voice.js transcription, dashboard aiImport.ts (posts to aiMatch), local coach, edge functions plus-check and phone-account, hqNews.js. No other card owns this family (grep of docs/changes for prompt/inject/fence). 5 Dec 2026: re-searched on today's main (same 9 builders) plus a 10th found by scanning for prompt builders without an AI-call marker: apps/mobile/src/tracker/services/coachNote.ts (cloudSystem + factSheet, Groq). The guard: deploy/panel/promptFence.test.mjs T3 (scan for AI calls incl. chatGroq/chatAnthropic/chatOpenAi callers, every listed builder must use packages/theme/src/untrustedText.ts)."
     },
     "G1_design": {
-      "done": false,
-      "evidence": "docs/designs/R-795.md written 2 Dec 2026 (family table, Sees/Must NOT see, caps, pre-mortem, tests T1-T5, file boundary, 2 owner questions). Reopened 3 Dec 2026: v3 checks 'moment' and 'picture' are missing. The new 'Delete this?' chat card needs a Claude Design picture and the owner's yes before code (rule he-approves-screen-designs)."
+      "done": true,
+      "evidence": "docs/designs/R-795.md, sections 1-10 plus \"Revision 5 Dec 2026\" (slice split, 10th builder, 5 decisions) and \"G2 round 2\".",
+      "checks": {
+        "moment": "Nobody sees this change: AI answers look the same. Protected moments: a gym owner at the front desk asking the Assistant for a renewal message between members (one glance, about 10 seconds); a member asking Help how to do something; a visitor on a gym web page on a phone. Under a planted text they see an ordinary answer that treats the planted words as a name."
+      }
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "Three fresh reviewers (critic 15, newcomer 13, promises 10 findings): C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/g2_R-795_critic.md, C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/g2_R-795_newcomer.md, C:/Users/AAKASH~1/AppData/Local/Temp/claude/19050ed31f641eaa/939ae594-17ee-4dc6-9ba6-f9f5273f9acf/scratchpad/g2_R-795_promises.md. Each checked against the named code lines; note revised, G2 round 1 (docs/designs/R-795.md section 'G2 round 1' maps every finding). Added: tap-to-delete guard in the coach, our text outside / data inside tool results, per-field caps, own-words not fenced, owner questions Q1-Q5."
+      "evidence": "Round 1 (2 Dec, critic 15, newcomer 13, promises 10) mapped in docs/designs/R-795.md \"G2 round 1\". Round 2 on the 5 Dec revision and the drafted helper: goldfish-critic agent ae6826bbf3d1933cb (15 findings: A 8, B 6, C 1) and goldfish-promises agent a9bf96a63b0bf94cd (13 findings: A 2, B 6, C 5); every finding mapped in docs/designs/R-795.md \"G2 round 2\". Second round was owed: round 1 found privacy items, and round 2 found a fence break (nested markers) and a phone-masking gap, both fixed in the helper with tests (T1)."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Tests written before the builders change, pushed as expected-to-fail so main stays green: deploy/panel/promptFence.test.mjs (T1 helper and T5 caps run plainly; T2 canary per Worker builder, T3 repo scan and T8 gym page price check are marked expected-to-fail in node:test while BUILT=false), apps/mobile/test/ai/promptFence.test.ts (coach system prompt, history replay, post-workout note: it.fails; slice 2 guard: plain) and apps/mobile/test/ai/toolResultText.test.ts (T6 tool results and both connectors: it.fails). Hostile inputs: every marker look-alike (case, spaces, full-width, zero-width, joiners, soft hyphen, nested 30 deep), Hindi with virama and U+200C, joined emoji, skin tones, 600-item and 25,000-character tool results. The build commit flips BUILT to true.",
+      "checks": {}
     },
     "G4_build": {
       "done": false,
@@ -102,9 +108,58 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "time": "2026-12-05",
+      "gate": "G2",
+      "A": 10,
+      "B": 12,
+      "C": 6,
+      "note": "round 2: critic 15, promises 13; nested-marker break and masking gap fixed"
     }
   ],
   "escapes": [],
-  "waiting_for": "Full lane (personal data in AI prompts, many surfaces): stopped before code. Owner answers: Q1 keep the member's own coach chat unfenced (my view: yes, the member is the principal); Q2 may the Worker part be deployed after green CI and one real call per route (my view: yes, one deploy). Then G2 goldfish on the note, then G3 tests first.",
-  "owner_priority": "4 of 5. Owner, 3 Dec 2026: \"Lets pick these up next as and when slots are available 812, 794, 859, 795, 698\" (next release)."
+  "waiting_for": "",
+  "owner_priority": "5 Dec 2026 pick 4 of 5",
+  "slices": {
+    "slice_1": "The fence in every builder (10), marker stripping on every saved or shown AI output, the scan guard, hostile-input tests. No screen change. Built first (coordinator, 5 Dec 2026 ~23:00 IST: \"Build slice 1 only\").",
+    "slice_2": "The \"Delete this?\" chat card (design section 8 step 5, T7): owes a Claude Design board, then the build; the owner approves the board at the morning release review (owner rule 5 Dec ~00:10 IST: \"Take best decisions. I will review stuff in morning to approve for release\"). Must ship before the coach is switched back on; a test (apps/mobile/test/ai/promptFence.test.ts, slice 2 guard) fails if FEATURES.coach turns true first."
+  },
+  "decisions": [
+    {
+      "what": "Split into slice 1 (fence, no screen) and slice 2 (Delete card)",
+      "why": "Slice 1 removes the cause for the whole family and needs no owner answer; the coach is off, so slice 2 exposes nobody while it waits for its design board.",
+      "by": "coordinator, 5 Dec 2026"
+    },
+    {
+      "what": "coachNote.ts added to the file list (10th builder)",
+      "why": "It sends exercise names (gym-pushed or imported) to Groq; found by G0.",
+      "by": "coordinator, 5 Dec 2026"
+    },
+    {
+      "what": "Q1 = A: the asker's own words are not fenced, only cleaned and capped",
+      "why": "The person the AI works for must be obeyed; fencing them makes the AI refuse plain requests.",
+      "by": "R-795 builder under the owner rule of 5 Dec ~00:10 IST"
+    },
+    {
+      "what": "Q3 = A: public-pages wording (English and Hindi) goes on a separate card; nothing public changes without his yes on the exact words",
+      "why": "Privacy wording always needs his yes; this change sends nothing new.",
+      "by": "R-795 builder under the owner rule of 5 Dec ~00:10 IST"
+    },
+    {
+      "what": "Q5 = A: accept (a) old app versions keep the old coach, (b) a gym's own false About claim is repeated",
+      "why": "(a) has no server fix and the coach is off; (b) is the gym's own claim and every price carries the confirm-at-the-desk line.",
+      "by": "R-795 builder under the owner rule of 5 Dec ~00:10 IST"
+    },
+    {
+      "what": "Coach tool errors are fenced whole (not only quoted names)",
+      "why": "G2: errors quote stored names with no quotes, or names that hold a quote.",
+      "by": "R-795 builder, G2 round 2"
+    },
+    {
+      "what": "Gym page price check unchanged",
+      "why": "Prices, fees and the phone are written by our code outside the fences and never capped; T8 proves 30 plans pass.",
+      "by": "R-795 builder"
+    }
+  ]
 }

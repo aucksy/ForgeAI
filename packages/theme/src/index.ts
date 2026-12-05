@@ -20,3 +20,5 @@ export * from './busyMachines';
 export * from './shortcutIcon';
 // R-580: every mobile number box keeps only the 10-digit Indian number (autofill "+91 98765 43210" -> 9876543210).
 export * from './indianMobile';
+// R-795 (A-37): other people's text goes into an AI prompt only inside a fence marked as data (app and Workers).
+export * from './untrustedText';
