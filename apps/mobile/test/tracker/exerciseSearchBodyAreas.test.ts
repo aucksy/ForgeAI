@@ -194,6 +194,33 @@ describe('R-788 G2 everyday words', () => {
   });
 });
 
+// R-788 B1 (coordinator decision, 6 Dec 2026: fix now): "back" opened on four Back Extension rows (a plain
+// name match) with the pulldowns and rows further down. An area-only search lists the area's most common
+// moves first; a longer search ("back ext") still puts the named exercise first.
+describe('R-788 B1 an area search opens on the common moves', () => {
+  const top = (q: string, n: number) => keys(q).slice(0, n);
+  it.fails('"back", "chest", "legs", "shoulders", "arms", "core" open on the moves members do most', () => {
+    expect(top('back', 3).some((k) => ['lat_pulldown', 'pull_up', 'seated_cable_row', 'barbell_row'].includes(k))).toBe(true);
+    expect(top('back', 3)).not.toContain('machine_back_extension');
+    expect(top('peeth', 3)).toEqual(top('back', 3));
+    expect(top('chest', 3)).toContain('barbell_bench_press');
+    expect(top('legs', 3).some((k) => ['barbell_back_squat', 'leg_press'].includes(k))).toBe(true);
+    expect(top('shoulders', 3).some((k) => ['overhead_press', 'dumbbell_shoulder_press', 'lateral_raise'].includes(k))).toBe(true);
+    expect(top('arms', 3).some((k) => ['barbell_curl', 'dumbbell_curl', 'triceps_pushdown', 'rope_triceps_pushdown'].includes(k))).toBe(true);
+    expect(top('core', 3)).toContain('plank');
+  });
+
+  it('a longer search keeps the named exercise first ("back ext", "leg ext")', () => {
+    expect(keys('back ext')[0]).toBe('back_extension');
+    expect(keys('leg ext')[0]).toBe('leg_extension');
+  });
+
+  it("\"kamar\" keeps the library's own \"kamar\" exercise first, then side bends near the top", () => {
+    expect(keys('kamar')[0]).toBe('back_extension');
+    expect(top('kamar', 8)).toContain('dumbbell_side_bend');
+  });
+});
+
 /** New-member searches: common names, small typos, Hindi gym words. Printed in the CI log (R-788 report). */
 const BASICS = [
   'back', 'core', 'legs', 'arms', 'chest', 'shoulders', 'abs', 'biceps', 'triceps', 'lats', 'glutes', 'calves', 'traps', 'forearms',
