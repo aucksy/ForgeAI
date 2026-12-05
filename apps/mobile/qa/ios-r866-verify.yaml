@@ -51,9 +51,17 @@ appId: com.mettleup.app
     timeout: 10000
 - takeScreenshot: ios-85-verify-form
 - tapOn: "^Verify with WhatsApp$"
-- waitForAnimationToEnd:
-    timeout: 5000
+# Wait for the server's answer before leaving: the code request can take more than 5 s on the runner, and a Home press
+# while it is still running made iOS drop it ("No internet" on return, trial 47544069286). With an answer, wa.me opens
+# in Safari and the form is no longer in front.
+- extendedWaitUntil:
+    notVisible: "^Verify with WhatsApp$"
+    timeout: 30000
+    optional: true
 - takeScreenshot: ios-86-after-verify-tap
+# NEGATIVE: the code request must not end in the offline words (the app still in front with them = a real failure).
+# in-view: the form's error line sits right above the button the flow just tapped
+- assertNotVisible: '^No internet[.] Connect and try again[.]$'
 # Back from "WhatsApp" (Safari): the app comes to the front again.
 - pressKey: Home
 - launchApp:

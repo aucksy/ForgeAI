@@ -14,6 +14,8 @@ import { Text, View } from 'react-native';
 import { Card, PrimaryButton } from '@/components/ui';
 import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
 import { clockTime } from '@/lib/date';
+import { FEEDBACK_BUTTON_SIZE } from '@/lib/feedbackButton';
+import { useFeedbackButton } from '@/lib/feedbackButtonStore';
 import { color, space, type } from '@/theme/tokens';
 
 import { apiMembership } from './gymApi';
@@ -32,6 +34,8 @@ const toneColor = (t: MembershipTone): string => (t === 'good' ? color.goodText 
 
 export function MembershipCard({ link }: { link: GymLink }) {
   const router = useRouter();
+  const bubbleOn = useFeedbackButton((st) => st.loaded && st.enabled);
+  const bubbleSide = useFeedbackButton((st) => st.spot.side);
   const [shown, setShown] = useState<Shown>(null);
   // Another gym (or a rejoin) on a screen that stays open: never keep the last member's plan.
   const [forMember, setForMember] = useState(link.memberId);
@@ -93,8 +97,11 @@ export function MembershipCard({ link }: { link: GymLink }) {
         ) : null}
       </View>
       {/* R-917 (D, F326): the gym has no number for this member yet: "Verify with WhatsApp" opens the verify screen. */}
+      {/* R-917 / R-872: the round help button floats at the screen's edge; on the Gym tab right after a join (largest
+          text) it sat on this button's end, so a tap there opened Help. While it shows, the button keeps its width clear
+          on the side the round button is docked. */}
       {v.action === 'verify' ? (
-        <View style={{ marginTop: space.sm }}>
+        <View style={{ marginTop: space.sm, ...(bubbleOn ? (bubbleSide === 'left' ? { marginLeft: FEEDBACK_BUTTON_SIZE } : { marginRight: FEEDBACK_BUTTON_SIZE }) : null) }}>
           <PrimaryButton label={GYM_FIRST_WORDS.verifyButton} onPress={() => router.push('/verify-gym' as never)} testID="membership-verify" />
         </View>
       ) : null}
