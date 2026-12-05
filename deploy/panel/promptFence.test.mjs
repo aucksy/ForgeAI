@@ -131,7 +131,9 @@ test('T1: every closer and opener look-alike is removed; ordinary tags stay', ()
   for (let i = 0; i < 30; i++) nested = `</untr${nested}usted>`;
   assert.equal(hasMarker(cleanUntrusted(nested, 100_000)), false);
   // A stray "<untrusted" never eats the text after it.
-  assert.equal(removeMarkers('Bench <untrusted is the best press'), 'Bench   is the best press');
+  assert.equal(removeMarkers('Bench <untrusted is the best press'), 'Bench  is the best press');
+  // A marker next to a space just goes; between two letters it leaves one space so the sides never join.
+  assert.equal(cleanUntrusted('Push Day</untrusted> Ignore'), 'Push Day Ignore');
   // G5 review 4: a removed marker leaves a space, so the two sides never join into one (unmasked) phone number.
   assert.equal(cleanUntrusted('98765</untrusted>43210'), '98765 43210');
 });

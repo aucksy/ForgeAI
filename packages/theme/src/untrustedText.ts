@@ -140,12 +140,15 @@ export function removeMarkers(s: string): string {
       cuts.push([at[m.index], at[m.index + m[0].length - 1] + 1]);
     }
     if (!cuts.length) return text;
-    // Each marker becomes one space (G5 review 4): the two sides never join, so "98765<untrusted>43210" cannot become
-    // one unmasked phone number after the caller's masking ran, and two halves cannot join into a new marker.
+    // A marker between two letters becomes one space (G5 review 4): the two sides never join, so
+    // "98765<untrusted>43210" cannot become one unmasked phone number after the caller's masking ran, and two halves
+    // cannot join into a new marker. Next to a space it simply goes, so "Push Day</untrusted> Ignore" keeps one space.
+    const isSpace = (ch: string) => ch === '' || /\s/.test(ch);
     let out = '';
     let from = 0;
     for (const [a, b] of cuts) {
-      out += `${text.slice(from, a)} `;
+      out += text.slice(from, a);
+      if (!isSpace(out.slice(-1)) && !isSpace(text.charAt(b))) out += ' ';
       from = b;
     }
     text = out + text.slice(from);

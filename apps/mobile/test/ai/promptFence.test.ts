@@ -28,7 +28,8 @@ function fencedOnly(p: string, word: string): boolean {
   let at = p.indexOf(word);
   if (at < 0) return false;
   for (; at >= 0; at = p.indexOf(word, at + 1)) if (!spans.some(([a, b]) => at > a && at < b)) return false;
-  return (p.match(/<untrusted kind=/g) ?? []).length === (p.match(/<\/untrusted>/g) ?? []).length;
+  // Real openers only: the rule line itself names '<untrusted kind="...">' (dots, not a kind), as the Worker test counts.
+  return (p.match(/<untrusted kind="[a-z]+">/g) ?? []).length === (p.match(/<\/untrusted>/g) ?? []).length;
 }
 
 const PROFILE = {

@@ -167,9 +167,9 @@ export function ConfirmDeleteCard({ cardId, view }: { cardId: string; view: Conf
           })}
         >
           {busy ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={color.onAccent} />
           ) : (
-            <Text style={{ fontFamily: type.bodyBold, fontSize: type.size.body, color: '#FFFFFF' }}>{act}</Text>
+            <Text style={{ fontFamily: type.bodyBold, fontSize: type.size.body, color: color.onAccent }}>{act}</Text>
           )}
         </Pressable>
       </View>

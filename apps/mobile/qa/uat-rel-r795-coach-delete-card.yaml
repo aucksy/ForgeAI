@@ -78,5 +78,5 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^"Butter chicken" is no longer in your food log$'
+      FIND: '^"Mango lassi" is no longer in your food log$'
 - takeScreenshot: rel-r795-f-gone-on-open

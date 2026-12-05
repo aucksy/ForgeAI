@@ -1382,7 +1382,7 @@ export const COACH_TOOLS: CoachTool[] = [
   {
     name: 'delete_session',
     description:
-      'Ask to delete a logged workout session (all its sets) on a given day. Never deletes by itself: shows the member a card, and only their tap on it deletes. Call get_recent_workouts to see recent sessions and their dates.',
+      'Ask to delete a logged workout (all its sets) on a given day. Never deletes by itself: shows the member a card, and only their tap on it deletes. Call get_recent_workouts to see recent workouts and their dates.',
     parameters: {
       type: 'object',
       properties: {

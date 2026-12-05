@@ -65,6 +65,6 @@ export async function applyQaCoach(params: Record<string, string | undefined>): 
     await card({ what: 'routine', id: second.id, name: QA_PLANTED_NAME, count: second.exercises.length, state: 'ask' });
   }
   // An item that is not there: the card must open as "Already deleted", with no button.
-  await card({ what: 'meal', id: 'qa-meal-gone', name: 'Butter chicken', state: 'ask' });
+  await card({ what: 'meal', id: 'qa-meal-gone', name: 'Mango lassi', state: 'ask' });
   return true;
 }
