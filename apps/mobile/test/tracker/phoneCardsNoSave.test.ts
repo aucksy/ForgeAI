@@ -35,7 +35,7 @@ describe('phone notifications never save a set (owner, 5 Dec 2026)', () => {
 
   it('the rest card shows only −15 s, +15 s and Skip, in that order, and a tap opens the app', () => {
     const post = code(fnBody(rest, 'private fun post(ctx: Context, r: Rest)'));
-    const actions = [...post.matchAll(/b\.addAction\(Notification\.Action\.Builder\([^,]+, (RestWords\.\w+|"[^"]*"), actionIntent\(ctx, (ACTION_\w+)/g)].map((m) => [m[1], m[2]]);
+    const actions = [...post.matchAll(/b\.addAction\(Notification\.Action\.Builder\(Icon\.createWithResource\(ctx, icon\), (RestWords\.\w+|"[^"]*"), actionIntent\(ctx, (ACTION_\w+)/g)].map((m) => [m[1], m[2]]);
     expect(actions).toEqual([
       ['RestWords.MINUS_15', 'ACTION_SUB'],
       ['RestWords.PLUS_15', 'ACTION_ADD'],
