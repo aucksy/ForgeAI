@@ -33,6 +33,8 @@ appId: com.mettleup.app
       FIND: '.*60 kg · aim for 9.*'
 - takeScreenshot: rel-r698-a-empty-workout-bench
 # ---------------------------------------------------------------- b) push-ups at the top, then the next workout
+# The open workout fills the screen (no tab bar): back to the tabs first, then discard it (runs 47568981085, 47568997863).
+- runFlow: xc-sub-back-to-tabs.yaml
 - runFlow: sub-workout-fresh.yaml
 - tapOn: "Start empty workout"
 - tapOn:
