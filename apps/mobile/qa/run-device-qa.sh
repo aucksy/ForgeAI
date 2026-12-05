@@ -4225,8 +4225,11 @@ part_u795() {
   adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
   sleep 6; feel_shot r795-home-back
   for s in sideways upright home-back; do
-    if grep -q "Already deleted\|Kept your workout\|Tap Delete below" "$(feel_tree "r795-$s")" 2>/dev/null; then
+    if grep -q "Nothing is deleted until\|Already deleted\|Kept your workout\|Tap Delete below\|removed from\|Removed from your routines" "$(feel_tree "r795-$s")" 2>/dev/null; then
       echo "OK $s: the coach chat and its cards are still on screen" >> "$OUT/r795-life.txt"
+    elif grep -q "See and do more" "$(feel_tree "r795-$s")" 2>/dev/null; then
+      # The emulator's own sideways tip (a system window, not the app) covered the screen (run 47559715149).
+      echo "SKIP $s: the emulator's own 'See and do more' tip covered the app; the next event checks the chat" >> "$OUT/r795-life.txt"
     else
       echo "FAIL $s: the coach chat is not on screen" >> "$OUT/r795-life.txt"; rc=1
     fi
