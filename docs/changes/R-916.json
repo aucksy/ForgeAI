@@ -66,24 +66,24 @@
       "evidence": "apps/dashboard/test/crm/appMemberNote.test.ts written before any code: 15 tests (split with the note, archived, two holders, matching / differing confirmed number, real match wins, W7 line, same-name rules incl. case/spaces/two/first-name/archived/not-same/taken, form check, source checks for the loop, the form, every approved word, the member type). Committed as it.fails; the G4 commit flips them to it()."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Built in worktree _wt_apponly, commits a24b8ae00 (build), 7d34c1145 (review fixes), 3674bc572 (words). CI run 47520475751: dashboard typecheck, unit tests (appMemberNote 16 tests), build, panel crawl, lint and button-name gates green; Playwright r916-app-member-uat (light, dark, computer) and r779 app-only regression green. The run is red only on r866/r911/selfjoin link-page specs, which fail the same way on f90c5a39b (run 47517761550) before any R-916 code: not R-916."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Fresh code review (high depth, medium-effort helper): 0 A, 1 B, 6 C. Fixed: no 'other number' question for an archived person (+ test), card hint hidden under a question, step-7 assertion. Declined with reason: B1 (asking same-name against a person already matched would loop; the add form's same-name note covers it), C3/C5/C7 nits. Feel review: 14 findings; fixed the leftover 'now shows as one person' line after a different answer and the two contradicting notes on the add form (one note at a time). Others are by design (W6 says the number is still to confirm; mismatch row is R3b) or pre-existing (list count vs All chip, F-row to log).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
+        "pictures": "AFTER: CI run 47520475751 artifact dashboard-uat-pictures: r916-{light,dark}-{today,form,page,done,sameName,sameNameYes,sameNameNo,formSameName,mismatch,separate}.png + r916-computer-members.png + r779-*.png. BEFORE: run 47517761550 (f90c5a39b, pre-R-916) r779-phone-members-all, r779-phone-vikram-add-form, r779-computer-members-all.",
+        "screen_facts": "By eye on every AFTER picture: Seeta's row 'Not on your list yet. Tap to add them.', old dead-end line gone; form has her name, empty number, W2 note; page shows the note, next step, Remind on WhatsApp, pill; done shows one Seeta row 'In the app · number not confirmed' (Active, Monthly); mismatch shows both numbers +91 98290 55201 / 55210 correctly; dark theme readable in all states. Full-page captures show the sticky header mid-page (capture artefact, not on screen).",
+        "feel_review": "fresh-eyes-screens (medium), desk role, 5 Dec 2026: 14 findings; 2 fixed (leftover notice, contradicting form notes), rest by design or pre-existing (listed in the report).",
+        "words": "member-words + Gemini (gemini-4-argon) 5 Dec 2026 for W1-W20 at plan time; at G5 Gemini re-read the 3 build-time lines (shared number, Separate sheet body, What's new): rewrites taken after a fact check, What's new 209 characters, Hinglish updated.",
         "iphone_pictures": "n/a: iPhone tag none (admin panel only).",
-        "design_match": ""
+        "design_match": "Against docs/designs/R-916-board.dc.html, light and dark: all 8 board states match in layout and words. Differences: (1) the build adds the Separate confirm sheet and the shared-number line (rules R3c/0105, not drawn on the board); (2) the phone card shows the question as a separate card under the row, as on the board, but full-page captures place the sticky header over it; (3) the list header count ('2 members') differs from the All chip (5) as before R-916."
       }
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "Driven run: Playwright r916-app-member-uat (10 steps per theme: add from the row, page note, sell, one row, Joined in the app opens her page, same-name yes/no, form same-name, mismatch use-app-number, separate keep/confirm) + regression r779 app-only Members spec and Joined in the app step: green in runs 47520106479 and 47520475751; final run on the feel-review fix commit pending."
     },
     "G7_delivered": {
       "done": false,

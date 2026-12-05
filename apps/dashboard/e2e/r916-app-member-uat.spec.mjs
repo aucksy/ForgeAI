@@ -125,6 +125,7 @@ for (const theme of ['light', 'dark']) {
     await kiranBlock.getByTestId('r916-not-same').tap();
     const kiran = main.getByRole('button', { name: 'Kiran Rao: Not on your list yet. Tap to add them.' });
     await expect(main.getByText('Is this the Kiran Rao on your list?')).toHaveCount(0);
+    await expect(page.getByText(/^Digvijay Singh now shows as one person/)).toHaveCount(0);
     await expect(main.getByTestId('r916-question').filter({ hasText: 'Kiran Rao' })).toHaveCount(0);
     await see(kiran);
     await shot('sameNameNo');
@@ -133,6 +134,7 @@ for (const theme of ['light', 'dark']) {
     await kiran.tap();
     const form2 = sheet(page, 'Add member');
     await see(form2.getByText('Someone named Kiran Rao is already on your list.'));
+    await expect(form2.getByText(/joined in the MettleUp app but has not confirmed/)).toHaveCount(0);
     await shot('formSameName');
     // "Add as a new person" hides the note; "Open their page" goes to the Kiran Rao on the list.
     await form2.getByTestId('r916-form-add-new').tap();

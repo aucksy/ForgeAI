@@ -87,6 +87,7 @@ export function AppRowQuestionBlock({ m, q }: { m: AppMember; q: AppRowQuestion 
   const run = async (fn: () => Promise<unknown>, after?: () => void) => {
     setBusy(true);
     setError(null);
+    tell(null); // G5 feel review: an older "now shows as one person" line never stays over a different answer.
     try {
       await fn();
       after?.();

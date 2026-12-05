@@ -355,7 +355,8 @@ export function MemberFormSheet({
         placeholder="Riya Sharma"
       />
 
-      {fromApp && (
+      {/* R-916 G5 feel review: one note at a time; the same-name question comes first. */}
+      {fromApp && !sameName && (
         <div role="note" style={{ border: `1px solid ${color.border}`, background: color.accentSoft, borderRadius: 14, padding: `${space.md}px ${space.lg}px`, marginBottom: space.md, fontFamily: font.body, fontSize: 14, lineHeight: '21px', color: color.ink }}>
           {t('{name} joined in the MettleUp app but has not confirmed their mobile number. Ask them for their number and type it here. When you save, they show as one person in your member list.', { name: fromApp.fullName ?? '' })}
         </div>
