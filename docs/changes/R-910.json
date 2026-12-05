@@ -181,9 +181,19 @@
       "note": "tests pushed expected-to-fail first (16 it.fails)"
     },
     {
-      "when": "2026-12-05 ~11:15 UTC (~16:45 IST)",
+      "when": "2026-12-05 05:38 UTC (11:08 IST)",
       "gate": "G4",
       "note": "Main CI red after a77b6fbe6 (run 47484001644): r782ConnectGym (WhatsApp words say 'verify', never 'check') and boardWords (160-character guard). Coordinator's instruction: 'This check costs nothing' became 'This verification costs nothing' (same meaning, no other approved line changed); leaveSub keeps the owner's exact 205-character words and its layout guard is raised to 210 for that one line, with the reason in the test. Also the f203 phone sign-in UAT now uses welcome-account-line (911f7ebbb)."
+    },
+    {
+      "when": "2026-12-05 07:20 UTC (12:50 IST)",
+      "gate": "G4",
+      "note": "Evidence so far. Phone unit tests green on main 82491bfb1 (CI 47484963811: 7304 passed; that run's only red is the website journeys for R-911's gym link and self-join pages, not R-910). Watch build with the Kotlin tests green (47481921096). Phone run 47482268088 (owner, font 2.0, 360 dp): rest card buttons exactly Complete set, +15 s, Skip, line 'Next: Barbell Bench Press, set 3'; Rest is over button Complete set; f203 passed with the welcome account line; R-576 box shows 'The weight is heavier, so the target total is lower.'; safekeep card shows the approved words in full. Its red parts (C exercise create, R routine folder, BR verify sheet, uat4 Bench Press scrolled off at font 2.0) touch no R-910 line; uat4 stopped the UAT chain, so uatc+br rerun at the owner profile: 47500369719."
+    },
+    {
+      "when": "2026-12-05 10:15 UTC (15:45 IST)",
+      "gate": "G4",
+      "note": "Rerun 47500369719 (uatc+br, owner profile): uat6 (safekeep card words), uat10 (erase and delete-account words), uat11 (backup and voice note lines) and 13 more parts passed. Test fault found and fixed: brand-welcome still expected the old leave-sheet body (it reached 'Leave QA BRAND GYM?' showing the new words); flow updated. uat13 (Help screen never opened, Send not found) is not R-910, and it stopped the chain before the gym-sees flow; next run: only=ugym,br."
     }
   ],
   "escapes": []

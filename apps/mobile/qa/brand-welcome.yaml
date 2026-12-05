@@ -191,7 +191,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '.*goes back to MettleUp''s colours\. Your workouts stay on this phone\. You can join again with the code\.'
+      FIND: '.*goes back to MettleUp''s colours\. Your workouts stay in the app\. We delete your leaderboard numbers, trainer summary, machine use, shared workouts and messages at this gym when you leave, or as soon as your phone is back online\. Your gym keeps your membership, payment and check-in records\. You can join again with the gym code\.'
 - takeScreenshot: br-w05-leave-question
 - runFlow:
     file: sub-see.yaml
