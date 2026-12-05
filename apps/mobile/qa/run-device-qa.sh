@@ -4447,6 +4447,13 @@ part_u731() {
   gate_flow u731_a1 uat-a1.yaml || { status=1; return 1; }
   adb shell input keyevent KEYCODE_HOME
   sleep 3
+  # R-731 G6 (5 Dec 2026): the phone also goes in the pocket: off the charger, screen off, then Android's deep
+  # sleep (Doze) forced, so the card's alarm must come through Doze, as on a real phone between sets.
+  adb shell dumpsys battery unplug >/dev/null 2>&1 || true
+  adb shell input keyevent KEYCODE_SLEEP
+  sleep 2
+  adb shell dumpsys deviceidle force-idle > "$OUT/u731-doze.txt" 2>&1 || true
+  log "UAT R731: screen off and Doze: $(adb shell dumpsys power 2>/dev/null | tr -d '\r' | grep -m1 -oE 'mWakefulness=[A-Za-z]+'), deviceidle: $(tr -d '\r' < "$OUT/u731-doze.txt" | head -1)"
   # R-890: keep the app's alarms (the card's idle alarm is com.forgeai.rest.LIVE_IDLE) before the kill and after
   # the clock jump, so a card that does not pause shows whether its alarm was ever set. Evidence only.
   # R-896: a member who just ticked a set has the app in the "active" standby bucket; a fresh emulator install may
@@ -4477,6 +4484,15 @@ part_u731() {
     adb shell dumpsys alarm > "$OUT/u731-alarm-after.txt" 2>/dev/null || true
     log "UAT R731: app alarms after the jump: $(grep -c "$PKG" "$OUT/u731-alarm-after.txt" 2>/dev/null) line(s) name the app (u731-alarm-before/after.txt)"
     grep -q ': ok$' "$OUT/u731-check.txt" || { uat_fail U731 "the live card did not pause itself with the app closed (u731-notif.txt)"; rc=1; }
+    log "UAT R731: still asleep when the card was read: $(adb shell dumpsys power 2>/dev/null | tr -d '\r' | grep -m1 -oE 'mWakefulness=[A-Za-z]+'), $(adb shell dumpsys deviceidle get deep 2>/dev/null | tr -d '\r' | head -1)"
+    # Out of the pocket: Doze ends, the screen wakes on the lock screen (picture), then the lock is put away.
+    adb shell dumpsys deviceidle unforce >/dev/null 2>&1 || true
+    adb shell dumpsys battery reset >/dev/null 2>&1 || true
+    adb shell input keyevent KEYCODE_WAKEUP
+    sleep 3
+    feel_shot r731-lock-paused
+    adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+    sleep 2
     adb shell cmd statusbar expand-notifications
     sleep 3
     feel_shot r731-shade-paused-1
@@ -4495,6 +4511,9 @@ part_u731() {
   else
     uat_fail U731 "the phone's clock could not be moved (uat-clock-set.txt)"; rc=1
   fi
+  adb shell dumpsys deviceidle unforce >/dev/null 2>&1 || true
+  adb shell dumpsys battery reset >/dev/null 2>&1 || true
+  adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
   uat_clock_set $(( $(date +%s) + off )) || uat_fail U731 "the phone's clock could not be put back (uat-clock-set.txt)"
   [ -n "$auto" ] && [ "$auto" != "null" ] && adb shell settings put global auto_time "$auto" >/dev/null 2>&1
   { find "$OUT" -path "$OUT/uat-release" -prune -o \( -name "rel-r731-*.png" -o -name "ua-0*.png" \) -print 2>/dev/null; find "$PWD" -maxdepth 1 \( -name "rel-r731-*.png" -o -name "ua-0*.png" \) 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done

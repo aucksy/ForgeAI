@@ -16,8 +16,9 @@
     "FN-B-alerts-phone-tracker-services-1-a-02"
   ],
   "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026). Coordinator 30 Nov 2026 brief: fix C-64; any automatic pause must be shown and undoable ('Count it'); never silently throw away real training time.",
-  "status": "waiting",
-  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "owner_priority": "5 Dec 2026 pick 3 of 5",
   "also_sessions": [],
   "project_path": "",
   "dark": false,
@@ -139,6 +140,6 @@
     }
   ],
   "escapes": [],
-  "notes": "",
-  "waiting_reason": "Parked 5 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026): built and proven, gates G0-G6 done; only G7 is left (store delivery and tracker Live), which waits for the release that carries it. Release checks still read this card. Gates G5_review, G6_proven set back to not done on 5 Dec 2026: their owed checks had no evidence."
+  "notes": "5 Dec 2026: the code shipped in v0.81.0 (a24fb119f, 7529177b9, ada7bea80 are in the tag). G5/G6 are closed against what shipped; any new finding goes to a new card.",
+  "waiting_reason": ""
 }
