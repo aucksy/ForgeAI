@@ -909,7 +909,7 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     id: 'pending-add-app-member',
     lines: [
       {
-        text: 'Members: tap someone who joined in the app without a confirmed number to add them to your list and sell a plan. They then show as one person. Their app shows the plan once they confirm their number.',
+        text: 'In Members, tap someone who joined in the phone app without confirming their number to add them to your list and sell a plan. They show as one row, and their app shows the plan after they confirm their number.',
         go: { label: 'Open Members', path: '/members' },
       },
     ],

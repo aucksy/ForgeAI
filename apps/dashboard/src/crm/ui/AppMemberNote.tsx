@@ -198,7 +198,7 @@ export function AppNumberNote({ member, split }: { member: Member; split: AppSpl
         <div style={{ fontSize: 16, fontWeight: 700, color: color.ink }}>{t('Number not confirmed in the app')}</div>
         <div style={{ fontSize: 14, lineHeight: '21px', color: color.inkSecondary }}>
           {shared
-            ? t('Two members share this number. Check them in at the desk.')
+            ? t('Two members on your list share this mobile number, so the phone app cannot tell which one they are. Check them in at the desk.')
             : t('{name}’s plan will show in their MettleUp app only after they confirm this mobile number. To do this now, ask them to scan your gym’s check-in QR code in their app and type this number. Then tap “Yes, it’s theirs” under “Numbers to confirm”.', {
                 name: member.fullName,
               })}
@@ -242,7 +242,7 @@ export function AppNumberNote({ member, split }: { member: Member; split: AppSpl
           }
         >
           <div style={{ fontFamily: font.body, fontSize: 14, lineHeight: '21px', color: color.inkSecondary }}>
-            {t('They show as two rows again: this member, and the app entry under “Only in the app”.')}
+            {t('If you tap “Separate”, Members shows them as two rows again: one for this member on your list, and one for the app entry under “Only in the app”.')}
           </div>
         </Sheet>
       )}

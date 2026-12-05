@@ -1782,14 +1782,15 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Use the app’s number': 'App wala number lagayein',
   'Not the same person': 'Yeh woh nahi hain',
   'Number not confirmed in the app': 'App mein number confirm nahi hua',
-  'Two members share this number. Check them in at the desk.': 'Do members ka ek hi number hai. Unhe desk par check in karein.',
+  'Two members on your list share this mobile number, so the phone app cannot tell which one they are. Check them in at the desk.':
+    'Aapki list ke do members ka ek hi mobile number hai, isliye phone app nahi bata sakta ki yeh kaun hain. Unhe desk par check in karein.',
   '{name}’s plan will show in their MettleUp app only after they confirm this mobile number. To do this now, ask them to scan your gym’s check-in QR code in their app and type this number. Then tap “Yes, it’s theirs” under “Numbers to confirm”.':
     '{name} ka plan unki MettleUp app mein tabhi dikhega jab woh yeh mobile number confirm karenge. Abhi karne ke liye, unse app mein aapke gym ka check-in QR code scan karke yeh number type karne ko kahein. Phir “Numbers to confirm” mein “Yes, it’s theirs” tap karein.',
   'Remind on WhatsApp': 'WhatsApp par yaad dilayein',
   'Not the same person? Separate them': 'Yeh woh nahi hain? Alag karein',
   'Separate {name} from the app entry?': '{name} ko app entry se alag karna hai?',
-  'They show as two rows again: this member, and the app entry under “Only in the app”.':
-    'Yeh phir se do rows mein dikhenge: yeh member, aur “Only in the app” mein app entry.',
+  'If you tap “Separate”, Members shows them as two rows again: one for this member on your list, and one for the app entry under “Only in the app”.':
+    'Agar aap “Separate” par tap karein, to Members mein yeh phir se do rows mein dikhenge: ek aapki list ka yeh member, aur ek “Only in the app” mein app entry.',
   'Keep': 'Rakhein',
   'Separate': 'Alag karein',
   'Someone named {name} is already on your list.': '{name} naam ke member pehle se aapki list mein hain.',
