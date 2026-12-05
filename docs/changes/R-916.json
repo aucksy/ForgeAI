@@ -22,9 +22,8 @@
     "Owner, 5 Dec 2026, testing onboarding at Crispy Curves: Seeta Pahuja (no confirmed number) loops between Members and Joined in the app; he cannot add her or sell a plan. 'Fix now'.",
     "Backlog F322: Digvijay Singh shows twice (same cause)."
   ],
-  "approved_by": "",
-  "status": "waiting",
-  "waiting_reason": "Parked 5 Dec 2026: plan and board done (G0, G2); G1 waits for the owner's yes on docs/designs/R-916-board.dc.html and his Q1 answer (R-916.md section 4b). Back to active when he approves; then G3 tests first.",
+  "approved_by": "Owner, main chat, 5 Dec 2026 ~23:55 IST, answering \"Do you approve the 'Add app member' design (R-916)?\": \"Yes, build it\". Q1 (server change for typed-but-unconfirmed numbers) NOT approved: open question, not built.",
+  "status": "active",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "dark": false,
   "file_boundary": [
@@ -48,16 +47,21 @@
       "evidence": "docs/designs/R-916.md section 2: 6 places (list row, Joined in the app card, same-name pair, list row app column, member page, search)."
     },
     "G1_design": {
-      "done": false,
-      "evidence": "docs/designs/R-916.md + docs/designs/R-916-board.dc.html drawn 5 Dec 2026; waiting for the owner's yes on the board."
+      "done": true,
+      "evidence": "Board docs/designs/R-916-board.dc.html approved by the owner 5 Dec 2026 ~23:55 IST (\"Yes, build it\"). Q1 left open.",
+      "checks": {
+        "moment": "A front-desk person or owner at the gym counter, a member standing in front of them, between other customers; 30-60 seconds to add the person and sell a plan; reads one row and taps.",
+        "picture": "docs/designs/R-916-board.dc.html (states: today, form, formSameName, page, done, sameName, sameNameNo, mismatch; theme light or dark). Approved 5 Dec 2026 ~23:55 IST.",
+        "leader": "n/a: touches has no workout_flow."
+      }
     },
     "G2_goldfish": {
       "done": true,
       "evidence": "5 Dec 2026: goldfish-critic + goldfish-promises (medium) on docs/designs/R-916.md. 3 A findings fixed in the plan: one shared split for the 'Joined in the app' tab (R8), number-mismatch question (R3b, W15-W17), typed-at-join number never re-asked -> owner Q1 (section 4b, server change recommended, not applied). B/C answered in section 9."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "apps/dashboard/test/crm/appMemberNote.test.ts written before any code: 15 tests (split with the note, archived, two holders, matching / differing confirmed number, real match wins, W7 line, same-name rules incl. case/spaces/two/first-name/archived/not-same/taken, form check, source checks for the loop, the form, every approved word, the member type). Committed as it.fails; the G4 commit flips them to it()."
     },
     "G4_build": {
       "done": false,
@@ -65,7 +69,15 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "n/a: iPhone tag none (admin panel only).",
+        "design_match": ""
+      }
     },
     "G6_proven": {
       "done": false,
