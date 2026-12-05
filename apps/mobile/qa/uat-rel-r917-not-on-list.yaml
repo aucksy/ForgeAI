@@ -78,6 +78,14 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: '^Sign in to back up$'
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "welcome-skip-backup"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "welcome-skip-sign-in"
       - takeScreenshot: ${SHOT}-6-skip-backup
       - runFlow:
           file: sub-see-id.yaml

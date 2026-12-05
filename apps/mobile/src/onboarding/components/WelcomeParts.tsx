@@ -161,7 +161,7 @@ export function TextLink({ label, onPress, faint, testID = 'welcome-parts-press'
 }
 
 /** "‹ Back" at the top of a sub-screen. */
-export function BackRow({ onPress }: { onPress: () => void }) {
+export function BackRow({ onPress, testID = 'welcome-parts-back' }: { onPress: () => void; testID?: string }) {
   return (
     <Pressable
       onPress={onPress}
@@ -177,7 +177,7 @@ export function BackRow({ onPress }: { onPress: () => void }) {
         gap: 6,
         opacity: pressed ? 0.6 : 1,
       })}
-      testID="welcome-parts-back"
+      testID={testID}
     >
       <Icon name="chevron-left" size={20} color={color.inkMuted} />
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.inkMuted }}>Back</Text>

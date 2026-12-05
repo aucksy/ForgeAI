@@ -643,6 +643,7 @@ export function WelcomeScreen() {
             <Animated.View key="phone" entering={FadeIn.duration(motion.base)} style={{ gap: space.xl }}>
               {/* ---------------------------------------------------------------- F203 "Continue with your phone number" */}
               <BackRow
+                testID="welcome-phone-back"
                 onPress={() => {
                   setBackupOnly(false);
                   goView('main');

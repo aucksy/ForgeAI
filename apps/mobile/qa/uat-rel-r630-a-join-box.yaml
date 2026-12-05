@@ -19,6 +19,10 @@ appId: com.mettleup.app
     env:
       FIND: "(?i)^optional features$"
 - takeScreenshot: rel-r630-a-0-join-look
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-choices"
 # The switches start ON (owner, 5 Dec 2026 18:35 IST).
 - scrollUntilVisible:
     element:

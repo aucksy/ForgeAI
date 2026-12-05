@@ -126,6 +126,15 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Verify with WhatsApp$"
+# R-917 issue B: the phone screen shows the "Optional features" switches for a straight-in join.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "welcome-phone-features"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "welcome-phone-back"
 - takeScreenshot: rel-f203-3-phone-screen
 - runFlow:
     file: sub-find.yaml

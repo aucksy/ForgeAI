@@ -65,12 +65,18 @@ appId: com.mettleup.app
 - hideKeyboard
 - runFlow: sub-share-all.yaml
 - runFlow: sub-agree.yaml
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-first-join"
 - scrollUntilVisible:
-    element: "^Join gym$"
+    element:
+      id: gym-first-join-button
     centerElement: true
     timeout: 15000
 - takeScreenshot: ${SHOT}-2-join-filled
-- tapOn: "^Join gym$"
+- tapOn:
+    id: gym-first-join-button
 # ---------------------------------------------------------------- 2. verify next, on the welcome
 # in-view: the title of the welcome's next step
 - extendedWaitUntil:
