@@ -156,8 +156,7 @@ describe('INVITE_GYM_FIRST: the old message stays on the panel until the gym-fir
         'Then open the app, tap "Continue with your phone number" and use this same number. The app connects you to Shakti Gym by itself.',
         '',
         'Gym code, only if the app asks for it: QA0002',
-      ].join('
-'),
+      ].join('\n'),
     );
     expect(appLinkMessage('Shakti Gym', null, 'Ravi', false)).not.toMatch(/Gym code|phone number|\/j\//);
   });

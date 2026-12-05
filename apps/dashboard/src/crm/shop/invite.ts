@@ -125,8 +125,7 @@ export function phoneStepAppLinkMessage(gymName: string, joinCode: string | null
       `Gym code, only if the app asks for it: ${code}`,
     );
   }
-  return lines.join('
-');
+  return lines.join('\n');
 }
 
 /**
