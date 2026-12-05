@@ -48,13 +48,14 @@ type TargetIn = Pick<
   ProgressionTarget,
   'targetWeightKg' | 'targetRepsMin' | 'targetSets' | 'repGoal' | 'setGoals' | 'last' | 'bodyweightOnly' | 'logType' | 'free'
 > &
-  Partial<Pick<ProgressionTarget, 'topSetOnly' | 'version'>>;
+  Partial<Pick<ProgressionTarget, 'topSetOnly' | 'version' | 'tipNumbers'>>;
 
 /**
  * One exercise's planned working sets, and whether its kilos can be counted. PURE.
  * Not counted (0.57.1 review): a weighted lift never done (no weight yet); a pyramid or heavy-top day
  * (the Target is for the top set only, so every set at the top weight would overstate it); a switch to
- * another version of the exercise (last time was a different lift). Their sets still count.
+ * another version of the exercise with no numbers (last time was a different lift). Their sets still count. R-698: a
+ * version tip WITH numbers (`tipNumbers`: the same move, one more rep) is counted.
  */
 export function plannedSets(t: TargetIn): { sets: { weightKg: number; reps: number }[]; kgKnown: boolean } {
   const n = Math.max(0, t.setGoals.length > 0 ? t.setGoals.length : t.targetSets);
@@ -62,7 +63,7 @@ export function plannedSets(t: TargetIn): { sets: { weightKg: number; reps: numb
   if (t.free) return { sets: Array.from({ length: n }, () => ({ weightKg: 0, reps: 0 })), kgKnown: true };
   // Assisted moves keep their (negative) help: the rule counts body weight minus it, as last time did.
   const weightKg = t.bodyweightOnly ? 0 : isBodyweightFamily(t.logType) ? t.targetWeightKg : Math.max(0, t.targetWeightKg);
-  const kgKnown = !((t.logType === 'weight_reps' && !t.bodyweightOnly && t.last == null) || t.topSetOnly === true || t.version != null);
+  const kgKnown = !((t.logType === 'weight_reps' && !t.bodyweightOnly && t.last == null) || t.topSetOnly === true || (t.version != null && t.tipNumbers !== true));
   return { sets: Array.from({ length: n }, (_, i) => ({ weightKg, reps: repsAt(i) })), kgKnown };
 }
 

@@ -460,10 +460,10 @@ describe('set-row fill from the Target (second review)', () => {
     expect(targetFill(t)).toBeNull();
   });
 
-  it('after a pyramid only the line speaks; rows keep last time', () => {
+  it('after a pyramid only the top set\'s row gets the Target (R-698, owner H3 = a); lighter rows keep last time', () => {
     const t = run(ex(), range(5, 8), [sess('2026-10-03', [[60, 10], [70, 8], [80, 5]])]);
     expect(t.topSetOnly).toBe(true);
-    expect(targetFill(t)).toBeNull();
+    expect(targetFill(t)).toMatchObject({ topSet: true, fromKg: 80, weightKg: t.targetWeightKg, reps: t.repGoal });
   });
 
   it('a normal Target fills its weight and rep goal', () => {

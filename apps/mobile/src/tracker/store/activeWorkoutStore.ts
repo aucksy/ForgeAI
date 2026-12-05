@@ -1533,6 +1533,8 @@ type TargetFillLike = SetFill & {
   nudge?: TargetFill['nudge'];
   beat?: TargetFill['beat'];
   comeback?: true;
+  setSecs?: readonly number[];
+  topSet?: true;
 };
 
 /** R-576: the card's working rows against today's target (`beatRows`). */
@@ -1735,6 +1737,43 @@ function onLbRack(ex: DraftExercise, f: SetFill | null, target?: TargetFillLike 
   return kg > 0 && Math.abs(kg - f.weightKg) > 1e-9 ? { ...f, weightKg: kg } : f;
 }
 
+/**
+ * R-698 (H3 = a, owner 5 Dec 2026): a working row of a pyramid card (`TargetFill.topSet`). The row of last time's
+ * heaviest set (`fromKg`) hints the Target; a lighter row hints its own set from last time. A weight above that is
+ * that row's own plan (ticked as shown) never carries down: after ticking 75 x 7 the 80 row still hints 80 x 7. A
+ * weight typed above that differs from its row's plan (the member changed plan) carries down: at the Target weight
+ * with the Target's reps (type 80 in row 1: the rows below hint 80 x 7). A row past last time's sets copies the row
+ * above. null = nothing to go on (the rules with no Target decide). PURE.
+ */
+function pyramidFill(ex: DraftExercise, idx: number, t: TargetFillLike): SetFill | null {
+  const fromKg = t.fromKg ?? null;
+  const near = (a: number | null | undefined, b: number | null | undefined): boolean => a != null && b != null && Math.abs(a - b) < 1e-6;
+  const working = (s: DraftSet): boolean => !s.isWarmup && s.setType !== 'drop';
+  const planOf = (k: number): SetFill | null => {
+    const p = prevForSet(ex, ex.sets[k].key);
+    if (!p || !(p.weightKg > 0) || !(p.reps > 0)) return null;
+    return near(p.weightKg, fromKg) ? { weightKg: t.weightKg, reps: t.reps } : { weightKg: p.weightKg, reps: p.reps };
+  };
+  for (let k = idx - 1; k >= 0; k--) {
+    const s = ex.sets[k];
+    if (!working(s) || s.weightKg == null || !(s.weightKg > 0)) continue;
+    const own = planOf(k);
+    if (own && near(own.weightKg, s.weightKg)) continue;
+    const mine = planOf(idx);
+    const reps = near(s.weightKg, t.weightKg) ? t.reps : mine && near(mine.weightKg, s.weightKg) ? mine.reps : (positive(s.reps) ?? t.reps);
+    return { weightKg: s.weightKg, reps };
+  }
+  const mine = planOf(idx);
+  if (mine) return mine;
+  for (let k = idx - 1; k >= 0; k--) {
+    const s = ex.sets[k];
+    if (!working(s)) continue;
+    if (s.weightKg != null && s.weightKg > 0 && s.reps != null && s.reps > 0) return { weightKg: s.weightKg, reps: s.reps };
+    return pyramidFill(ex, k, t);
+  }
+  return null;
+}
+
 function baseFillForSet(
   ex: DraftExercise,
   setKey: string,
@@ -1756,7 +1795,7 @@ function rawFillForSet(
   // 16 Oct 2026 audit (C3-4 / C3-5): a working row whose last-time set was 10% or more away from
   // last time's main weight (a heavy top set, a lighter back-off) is not one of the Target's main
   // sets: it hints that set as it was, and the Target's per-set goals go to the main rows only.
-  const fromKg = lt === 'weight_reps' && target?.fromKg != null && target.fromKg > 0 ? target.fromKg : null;
+  const fromKg = lt === 'weight_reps' && !target?.topSet && target?.fromKg != null && target.fromKg > 0 ? target.fromKg : null;
   const offMain = (s: DraftSet): PrevSet | null => {
     if (fromKg == null || s.isWarmup || s.setType === 'drop') return null;
     const p = prevForSet(ex, s.key);
@@ -1779,6 +1818,11 @@ function rawFillForSet(
   const planOff =
     plan?.weightKg != null && lt === 'weight_reps' && mainRef != null && mainRef > 0 && Math.abs(plan.weightKg - mainRef) >= mainRef * OFF_MAIN_SHARE - 1e-9;
   if (plan && planOff && plan.reps != null) return { weightKg: plan.weightKg as number, reps: plan.reps };
+  // R-698 (H3 = a): a pyramid card. Before the 10 % off-main rule, so a close step (75 under 80) is still a lighter row.
+  if (target?.topSet && lt === 'weight_reps' && !row.isWarmup && row.setType !== 'drop') {
+    const top = pyramidFill(ex, idx, target);
+    if (top) return top;
+  }
   const mineOff = offMain(row);
   if (mineOff) {
     // R-143 (owner, 28 Oct 2026): a lighter set that reached the top of the range moves up to the
@@ -1801,7 +1845,8 @@ function rawFillForSet(
         .slice(0, idx)
         .reverse()
         .filter((s) => !s.isWarmup && (drop || s.setType !== 'drop'));
-  const tgt = drop || warmup ? null : target ?? null;
+  // R-698: a pyramid's Target speaks only through `pyramidFill` above.
+  const tgt = drop || warmup || target?.topSet ? null : target ?? null;
   const pick = (
     typedOf: (s: DraftSet) => number | null,
     prevOf: (p: PrevSet | null | undefined) => number | null,
@@ -1842,7 +1887,22 @@ function rawFillForSet(
       lt === 'time' && !warmup && !drop
         ? sameSetOf(ex, idx, null, (s) => positive(s.durationSec), (p) => positive(p?.durationSec), positive(own?.durationSec), HOLD_STEP_SEC)
         : null;
-    const durationSec = lt === 'distance' ? null : sameSec ?? pick((s) => positive(s.durationSec), (p) => positive(p?.durationSec)) ?? planSec;
+    // R-698 (S2): a hold at its top has a goal per set (its own last hold + 5 s). After a tick the row follows the
+    // reps rule (R-454): capped by what the row above just held, never under its own last hold (above ticked at 65:
+    // 65; typed 60: 60; typed 45: still its own 60).
+    const perSetSec = (): number | null => {
+      const secs = lt === 'time' && !warmup && !drop ? tgt?.setSecs : undefined;
+      if (!secs || secs.length === 0) return null;
+      const n = ex.sets.slice(0, idx).filter((s) => !s.isWarmup && s.setType !== 'drop').length;
+      const goal = secs[Math.min(n, secs.length - 1)];
+      const ownSec = positive(own?.durationSec);
+      const held = above.find((s) => s.done && s.setType !== 'drop' && positive(s.durationSec) != null);
+      const heldSec = held ? positive(held.durationSec) : null;
+      if (heldSec == null) return goal;
+      return Math.max(ownSec ?? 0, Math.min(goal, heldSec));
+    };
+    const durationSec =
+      lt === 'distance' ? null : perSetSec() ?? sameSec ?? pick((s) => positive(s.durationSec), (p) => positive(p?.durationSec)) ?? planSec;
     const distanceM = lt === 'time' ? null : pick((s) => positive(s.distanceM), (p) => positive(p?.distanceM));
     if (durationSec == null && distanceM == null) return null;
     const out: SetFill = { weightKg: 0, reps: 0 };

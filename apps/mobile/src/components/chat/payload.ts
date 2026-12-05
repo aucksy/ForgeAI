@@ -31,6 +31,10 @@ export interface PlanTargetView {
   logType?: LogType;
   holdSec?: number | null;
   version?: { kind: 'harder' | 'easier' } | null;
+  /** R-698: the version tip carries numbers (absent on cards saved before it: the line names no number). */
+  tipNumbers?: boolean;
+  /** R-698: each set's hold goal at the top of a hold. */
+  holdSecs?: number[];
   each?: boolean;
   perSide?: boolean;
   /** No Target rule (distance work, timed cardio). */
@@ -189,6 +193,8 @@ export function parseWorkoutPlan(payload: unknown): WorkoutPlanView | null {
               isRecord(raw.version) && (raw.version.kind === 'harder' || raw.version.kind === 'easier')
                 ? { kind: raw.version.kind }
                 : null,
+            ...(raw.tipNumbers === true ? { tipNumbers: true } : {}),
+            ...(Array.isArray(raw.holdSecs) && raw.holdSecs.length > 0 && raw.holdSecs.every(num) ? { holdSecs: raw.holdSecs as number[] } : {}),
             ...(raw.each === true ? { each: true } : {}),
             ...(raw.perSide === true ? { perSide: true } : {}),
             ...(raw.free === true ? { free: true } : {}),

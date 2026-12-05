@@ -99,7 +99,7 @@ type TargetIn = Pick<ProgressionTarget, 'action' | 'targetWeightKg' | 'targetSet
     Pick<
       ProgressionTarget,
       | 'easy' | 'free' | 'version' | 'last' | 'targetRepsMin' | 'targetRepsMax' | 'sameWeightKg' | 'countingChanged' | 'change'
-      | 'breakWeeks' | 'dropNote' | 'extraReps' | 'heldGoals' | 'againGoals' | 'rule' | 'reason'
+      | 'breakWeeks' | 'dropNote' | 'extraReps' | 'heldGoals' | 'againGoals' | 'rule' | 'reason' | 'tipNumbers'
     >
   >;
 
@@ -202,7 +202,8 @@ function planWhy(t: TargetIn, places: ReturnType<typeof planPlaces>, last: reado
     });
   if (t.breakWeeks != null) why.push({ kind: 'break', weeks: t.breakWeeks, lighter: t.change === 'down' });
   else if (t.dropNote) why.push({ kind: 'stepBack', text: t.dropNote });
-  if (t.rule === 'B2cap' && t.reason) why.push({ kind: 'said', text: t.reason });
+  // R-698: every version tip with numbers keeps its own reason in the box (B2cap, B1easy).
+  if ((t.rule === 'B2cap' || (t.version != null && t.tipNumbers)) && t.reason) why.push({ kind: 'said', text: t.reason });
   if (p.lower === 'up') why.push({ kind: 'heavier', lower: true });
   else if (t.change === 'up' && places.some((x, i) => x.kind === 'goal' && last[i] != null && x.reps < last[i].reps)) why.push({ kind: 'heavier' });
   const lifted = places.flatMap((x, i) => (x.kind === 'liftUp' ? [i + 1] : []));

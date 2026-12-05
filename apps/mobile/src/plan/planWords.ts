@@ -39,7 +39,8 @@ export const PLUS_WORDS = {
     'As many routines of your own as you like',
     'MettleUp on your watch',
     `Charts older than ${FREE_CHART_MONTHS} months`,
-    'Suggested weight and reps for every exercise',
+    // R-698 (owner yes, 5 Dec 2026 ~23:15 IST): "every exercise" was untrue (a move never done has nothing to suggest from).
+    'Suggested weight and reps, from your own past workouts',
     'The 1-rep max and plate calculators',
     `More than ${FREE_OWN_EXERCISES} exercises of your own`,
   ],

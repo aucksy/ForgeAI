@@ -43,7 +43,7 @@ export const MINUTES: readonly number[] = [30, 45, 60, 75];
  * Research v3 §4.4: reps first, then the harder version, then added weight.
  */
 export const LADDER_INFO =
-  'Body-weight moves get harder in steps. First you add a rep or two each workout. At the top of the climb (for example 15 pull-ups or 25 push-ups), the app moves you to the next version under "Then". Added weight comes last.';
+  'Body-weight moves get harder in steps. First you add a rep or two each workout. When you reach the top rep count for a move (for example 15 pull-ups or 25 push-ups), the app still asks for one more rep on each set and suggests the harder move under "Then". Adding weight is another way to make it harder.';
 
 export interface BuilderInput extends FitContext {
   goal: Goal;

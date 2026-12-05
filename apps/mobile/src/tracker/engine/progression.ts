@@ -121,6 +121,17 @@ export interface ProgressionTarget extends OverloadTarget {
   holdSec: number | null;
   /** Phase 2: switch to a linked version of the exercise, when the rules say so. */
   version: ({ kind: 'harder' | 'easier' } & VersionLink) | null;
+  /**
+   * R-698 (F227, owner 5 Dec 2026): the version tip ALSO carries numbers to beat (B2cap, Tcap, B1easy, A2zero):
+   * the rows, the line, the box and the Profile use them like any Target, and the tip stays beside them. Absent
+   * (old saved chat cards, older engines): a version tip means "no numbers", as before.
+   */
+  tipNumbers?: true;
+  /**
+   * R-698: a hold's goal for each working set, in set order, when they differ or sit at the move's top (Tcap):
+   * each set its own last hold + 5 s. Absent = `holdSec` on every set.
+   */
+  holdSecs?: number[];
   /** Display hints from the exercise's counting (set by the caller): "12.5 kg each", "per side". */
   each?: boolean;
   perSide?: boolean;
@@ -270,7 +281,9 @@ export function toEasyTarget(t: ProgressionTarget, reason: string, sets: (n: num
     t.logType !== 'time' && base.length > 0
       ? base.map((r, i) => Math.max(1, Math.min(r - EASY_REPS_LEFT, t.setGoals[i] ?? t.setGoals[t.setGoals.length - 1] ?? Infinity)))
       : undefined;
-  const hold = t.logType === 'time' && t.change === 'up' && t.holdSec != null ? Math.max(1, t.holdSec - HOLD_STEP_SEC) : t.holdSec;
+  // R-698: a hold at its top (Tcap, per-set goals 5 s past each set) keeps last time's shortest hold too.
+  const hold =
+    t.logType === 'time' && (t.change === 'up' || t.holdSecs != null) && t.holdSec != null ? Math.max(1, t.holdSec - HOLD_STEP_SEC) : t.holdSec;
   return {
     ...t,
     easy: true,
@@ -282,6 +295,9 @@ export function toEasyTarget(t: ProgressionTarget, reason: string, sets: (n: num
     repGoal: null,
     setGoals: [],
     version: null,
+    // R-698: an easy week has no numbers to beat and no tip.
+    tipNumbers: undefined,
+    holdSecs: undefined,
     reason,
     // R-306 / R-308: the easy week keeps the weight, so no drop line and no step-back offer.
     dropNote: undefined,
@@ -343,6 +359,11 @@ const TEST_DAY_REPS = 2;
 const RANGE_MOVED_REPS = 2;
 /** Timed holds: seconds added when every set reached its target (research §4.5). */
 export const HOLD_STEP_SEC = 5;
+
+/** R-698 (member words): "60 and 40", "30, 28 and 26". PURE. */
+export function andList(n: readonly number[]): string {
+  return n.length <= 1 ? n.join('') : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`;
+}
 
 interface Summary {
   dateISO: string;
@@ -710,6 +731,19 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
     });
   };
   /**
+   * R-698 (F227): at or past a body-weight move's top, each set one rep more than the same set did in S (no cap);
+   * a set planned past S's sets copies the goal above it. A set after a long rest (F73) keeps what it did.
+   */
+  const pastTopGoals = (S: Summary): number[] => {
+    const rest = heldRest(S);
+    const goals: number[] = [];
+    for (let i = 0; i < nSets; i++) {
+      if (i >= S.mainSets.length) goals.push(goals[i - 1] ?? Math.max(1, S.mainSets[S.mainSets.length - 1].reps));
+      else goals.push(Math.max(1, S.mainSets[i].reps + (rest.held[i] ? 0 : 1)));
+    }
+    return goals;
+  };
+  /**
    * R-300 (owner, 3 Nov 2026): the newest workout at this weight fell short of its own goals (the
    * Target it had, worked out again from the workouts before it; goals are not saved) -> each set
    * aims for the better of its usual +1 and the goal it missed, never past `top`. null = not short,
@@ -836,31 +870,36 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
     // range never aims 31 or 32).
     const cap = Math.max(input.repCap && input.repCap > 0 ? input.repCap : bodyweightCap(name), max);
     if (allAt(cap)) {
-      // Never fill fewer reps than were just done (20, 20, 20 against a cap of 15 keeps 20).
-      const keep = Math.max(cap, lowestReps);
+      // R-698 (F227, owner 5 Dec 2026, H1 = a): at or past the move's top, each set still aims one more rep than
+      // its own set last time (60, 40 -> 61, 41; never one low goal for every set, which put 30, 28, 26 at 26),
+      // and the harder version is offered beside the numbers. A set planned past last time's sets copies the one
+      // above (61, 41 -> 61, 41, 41).
+      const goals = pastTopGoals(L);
+      const where = lowestReps > cap ? 'past the top' : 'at the top';
+      const lead = `You did ${andList(L.mainSets.map((s) => s.reps))} reps, ${where} for ${name}.`;
       if (input.harder) {
-        return out(
-          'B2cap',
-          0,
-          keep,
-          `You did ${repsList}. That's plenty: try ${input.harder.name} next, or add a little weight.`,
-          { kind: 'harder', ...input.harder },
-        );
+        return {
+          ...out('B2cap', 0, Math.max(...goals), `${lead} Aim for one more rep on each set, or try ${input.harder.name}.`, { kind: 'harder', ...input.harder }, goals, Math.max(...goals)),
+          tipNumbers: true,
+        };
       }
-      const floor = L.mainSets.length === nSets ? L.mainSets.map((s) => Math.max(keep, s.reps)) : undefined;
-      return out('B2cap', 0, keep, `You did ${repsList}. That's plenty — ready for a harder version, or a little added weight.`, null, floor);
+      return out('B2cap', 0, Math.max(...goals), `${lead} Aim for one more rep on each set, or try a harder version or add a little weight.`, null, goals, Math.max(...goals));
     }
     const plain = plusOne(L, cap);
     // Four workouts running under the range at body weight → an easier version builds up to it.
     if (input.easier && sessions.length >= RULE_WINDOW && sessions.every((s) => s.mainWeight <= 0 && best(s) < min)) {
-      return out(
-        'B1easy',
-        0,
-        Math.max(...plain),
-        `Under ${min} reps for ${RULE_WINDOW} workouts. ${input.easier.name} builds you up to it — then come back.`,
-        { kind: 'easier', ...input.easier },
-        plain,
-      );
+      // R-698: the +1 it works out reaches the rows (5, 4, 3 -> 6, 5, 4), with the easier version beside it.
+      return {
+        ...out(
+          'B1easy',
+          0,
+          Math.max(...plain),
+          `Under ${min} reps for ${RULE_WINDOW} workouts. ${input.easier.name} builds you up to it — then come back.`,
+          { kind: 'easier', ...input.easier },
+          plain,
+        ),
+        tipNumbers: true,
+      };
     }
     // R-576 rule 3: the reps add up to more than last time's (a set after a long rest is not raised).
     const b = beat(0, plain, cap, heldGoalsOf(L, cap));
@@ -876,17 +915,30 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
   if (allAt(max)) {
     const did = `All sets reached ${max}.`;
     if (assisted) {
+      const harder = input.harder ? { kind: 'harder' as const, ...input.harder } : null;
+      if (w >= -1e-6) {
+        // R-698 (A1): already at no help, every set at the top: one more rep each (the body-weight rule up to the
+        // move's top, then past it as B2cap does), never back to the bottom of the range (12 -> 8 was a cut).
+        const cap = Math.max(input.repCap && input.repCap > 0 ? input.repCap : bodyweightCap(name), max);
+        const goals = allAt(cap) ? pastTopGoals(L) : plusOne(L, cap);
+        const t = out(
+          'A2zero',
+          0,
+          Math.max(...goals),
+          `You did ${andList(L.mainSets.map((s) => s.reps))} reps with no help. Aim for one more rep on each set${harder ? `, or try ${harder.name}` : ''}.`,
+          harder,
+          goals,
+          Math.max(...goals),
+        );
+        return harder ? { ...t, tipNumbers: true } : t;
+      }
       const next = clean(round3(w + step));
       if (next >= -1e-6) {
-        // No help left to take away: the unassisted version is next.
-        const harder = input.harder ? { kind: 'harder' as const, ...input.harder } : null;
-        return out(
-          'A2zero',
-          harder ? w : 0,
-          min,
-          harder ? `${did} Ready for ${harder.name} without help.` : `${did} Time to try it with no help.`,
-          harder,
-        );
+        // No help left to take away: the unassisted version is next. R-698 (3m): the Target itself is no help at
+        // the bottom of the range, linked harder move or not (it kept the old help while the line said "without
+        // help"), so the line, the rows, the reasons and the Profile agree.
+        const t = out('A2zero', 0, min, harder ? `${did} Ready for ${harder.name} without help.` : `${did} Time to try it with no help.`, harder);
+        return harder ? { ...t, tipNumbers: true } : t;
       }
       // Less help is a harder set: every set starts again from the bottom of the range.
       return out('R2', next, min, `${did} Move to ${load(next)}: ${min} on every set.`);
@@ -1282,13 +1334,25 @@ function holdTarget(input: ProgressionInput): ProgressionTarget {
   const next = Math.max(goal ?? lowest, lowest);
 
   if (L.times.length >= need && lowest >= cap) {
+    // R-698 (F227, owner 5 Dec 2026, H1 = a): at the top each set still aims 5 s past its OWN hold last time (60, 75,
+    // 70 s -> 65, 80, 75 s; one card-wide 60 s sat under sets 2 and 3), with the harder version beside it. A set
+    // planned past last time's sets copies the goal above.
+    const n = Math.max(1, target.targetSets);
+    const secs: number[] = [];
+    for (let i = 0; i < n; i++) secs.push(i < L.times.length ? L.times[i] + HOLD_STEP_SEC : secs[i - 1] ?? L.times[L.times.length - 1] + HOLD_STEP_SEC);
+    const goal = Math.min(...secs);
+    const heldLead = `You held ${andList(L.times)} seconds, ${lowest > cap ? 'past the top' : 'at the top'} for ${name}.`;
     if (input.harder) {
-      return mk('Tcap', lowest, null, `You held ${list} — the top for ${name}. Try ${input.harder.name} next.`, {
-        kind: 'harder',
-        ...input.harder,
-      });
+      return {
+        ...mk('Tcap', goal, 'up', `${heldLead} Aim for 5 seconds more on each set, or try ${input.harder.name}.`, {
+          kind: 'harder',
+          ...input.harder,
+        }),
+        holdSecs: secs,
+        tipNumbers: true,
+      };
     }
-    return mk('Tcap', lowest, null, `You held ${list} — the top for ${name}. Hold it there, or make it harder.`);
+    return { ...mk('Tcap', goal, 'up', `${heldLead} Aim for 5 seconds more on each set, or make it harder.`), holdSecs: secs };
   }
   if (lastHit) {
     const up = before != null && next > before + 1e-9;
@@ -1308,6 +1372,10 @@ type LineInput = Pick<OverloadTarget, 'targetWeightKg' | 'targetRepsMin' | 'targ
   logType?: LogType;
   holdSec?: number | null;
   version?: { kind: 'harder' | 'easier' } | null;
+  /** R-698: the version tip carries numbers (absent on old saved cards: the line names no number). */
+  tipNumbers?: boolean;
+  /** R-698: each set's hold goal ("Hold 65, 80, 75 s" when they differ). */
+  holdSecs?: readonly number[] | null;
   /** Dumbbells: the weight is ONE dumbbell's ("12.5 kg each"). */
   each?: boolean;
   /** One side at a time: the rep goal is per side. */
@@ -1342,17 +1410,21 @@ export function targetLine(t: LineInput, fmtKg: (kg: number) => string = targetK
   const lt = t.logType ?? 'weight_reps';
   if (t.free) return lt === 'time_distance' ? 'Time and distance' : lt === 'distance' ? 'Distance' : 'Time';
   const easySets = t.easy && t.targetSets ? ` · ${t.targetSets} ${t.targetSets === 1 ? 'set' : 'sets'}` : '';
+  // R-698: a version tip with numbers names the numbers first, then the tip once.
+  const tipNumbers = t.tipNumbers === true && t.version != null;
   if (lt === 'time') {
     if (t.action === 'start') return 'First time · find a time you can hold';
-    const hold = `Hold ${fmtDurationWords(t.holdSec ?? 0)}`;
+    const secs = !t.easy ? perSetLine(t.holdSecs) : null;
+    const hold = secs ? `Hold ${secs} s` : `Hold ${fmtDurationWords(t.holdSec ?? 0)}`;
     if (t.easy) return `Easy week · ${hold}${easySets}`;
-    return t.version?.kind === 'harder' ? `${hold} · try a harder version` : hold;
+    if (t.version?.kind === 'harder') return tipNumbers ? `${hold} · or try a harder version` : `${hold} · try a harder version`;
+    return hold;
   }
   if (t.action === 'start') {
     if (lt === 'assisted') return `First time · find the help you need for ${range} reps`;
     return t.bodyweightOnly ? `First time · bodyweight, ${range} reps` : `First time · find a weight for ${range} reps`;
   }
-  if (lt === 'assisted' && t.version?.kind === 'harder') return 'Try it without help';
+  if (lt === 'assisted' && t.version?.kind === 'harder' && !tipNumbers) return 'Try it without help';
   // R-660 review fix: a machine from another routine has no weight to print (its 0 kg is not one).
   if (t.pickWeight && lt === 'weight_reps') {
     const aims = perSetLine(t.setGoals);
@@ -1368,15 +1440,18 @@ export function targetLine(t: LineInput, fmtKg: (kg: number) => string = targetK
         ? `+${fmtKg(t.targetWeightKg)}`
         : `${fmtKg(t.targetWeightKg)}${t.each ? ' each' : ''}`;
   if (t.easy) return `Easy week · ${load}${easySets}`;
-  if (t.version?.kind === 'harder') return `${load} · try a harder version`;
-  if (t.version?.kind === 'easier') return `${load} · try an easier version`;
+  if (!tipNumbers && t.version?.kind === 'harder') return `${load} · try a harder version`;
+  if (!tipNumbers && t.version?.kind === 'easier') return `${load} · try an easier version`;
   const side = t.perSide ? ' per side' : '';
   // Phase 4: this plan week's effort, for members who log RPE.
   const effort = t.effortRpe != null ? ` · RPE ${t.effortRpe}` : '';
+  // R-698: "Bodyweight · 61, 41 · or try a harder version". On an assisted move no help IS the harder move, so
+  // the line names no tip ("No help · aim for 8"; the Switch button stays in the opened box).
+  const tip = tipNumbers && lt !== 'assisted' ? ` · or try ${t.version?.kind === 'easier' ? 'an easier' : 'a harder'} version` : '';
   const goals = perSetLine(t.setGoals);
-  if (t.repGoal != null && goals) return `${load} · ${goals}${side}${effort}`;
-  if (t.repGoal != null) return `${load} · aim for ${t.repGoal}${side}${effort}`;
-  return `${load} × ${range}${effort}`;
+  if (t.repGoal != null && goals) return `${load} · ${goals}${side}${effort}${tip}`;
+  if (t.repGoal != null) return `${load} · aim for ${t.repGoal}${side}${effort}${tip}`;
+  return `${load} × ${range}${effort}${tip}`;
 }
 
 /** "11, 9, 8" when the per-set goals differ; null when there is one goal for every set. */
@@ -1424,6 +1499,14 @@ export interface TargetFill {
    * last time (a heavy last set) is no longer hinted as it was: it starts at the comeback weight and goal too.
    */
   comeback?: true;
+  /** R-698 (S2): each working set's hold goal (`ProgressionTarget.holdSecs`), in working-set order. */
+  setSecs?: number[];
+  /**
+   * R-698 (H3 = a, owner 5 Dec 2026): a pyramid (every set a different weight last time). Only the row of last
+   * time's heaviest set (`fromKg`) hints the Target (`weightKg` x `reps`); every lighter row hints its own set
+   * from last time.
+   */
+  topSet?: true;
 }
 
 /** An easy week stops with this many reps left (easyWeek.ts: "stop with 3 or more reps left"). */
@@ -1442,16 +1525,25 @@ export function targetFill(
         ProgressionTarget,
         | 'logType' | 'holdSec' | 'version' | 'free' | 'easy' | 'last' | 'setGoals' | 'change' | 'targetRepsMin' | 'targetRepsMax' | 'sameWeightKg'
         | 'effortRpe' | 'stepUpKg' | 'stepDownKg' | 'targetSets' | 'bodyweightOnly' | 'countingChanged'
-        | 'easyReps' | 'breakWeeks' | 'otherRoutine' | 'pickWeight'
+        | 'easyReps' | 'breakWeeks' | 'otherRoutine' | 'pickWeight' | 'tipNumbers' | 'holdSecs'
       >
     >,
 ): TargetFill | null {
-  if (t.action === 'start' || t.version || t.free) return null;
+  // R-698 (F227): a version tip that carries numbers fills the rows like any Target (the tip stays beside it).
+  if (t.action === 'start' || (t.version && !t.tipNumbers) || t.free) return null;
   // R-660 (D): a machine from another routine plans the reps only; the member picks the weight.
   // Review fix (G5): the fill says so (`pickWeight`), so a blank weight never ticks as 0 kg.
   if (t.pickWeight) return t.repGoal != null ? { weightKg: 0, reps: t.repGoal, pickWeight: true, ...(perSetLine(t.setGoals) != null ? { setReps: [...(t.setGoals as readonly number[])] } : {}) } : null;
-  if (t.logType === 'time') return t.holdSec != null && t.holdSec > 0 ? { weightKg: 0, reps: 0, durationSec: t.holdSec } : null;
-  if (t.topSetOnly) return null;
+  if (t.logType === 'time') {
+    if (t.holdSec == null || !(t.holdSec > 0)) return null;
+    const secs = !t.easy && t.holdSecs && t.holdSecs.length > 0 ? [...t.holdSecs] : null;
+    return secs ? { weightKg: 0, reps: 0, durationSec: t.holdSec, setSecs: secs } : { weightKg: 0, reps: 0, durationSec: t.holdSec };
+  }
+  if (t.topSetOnly) {
+    // R-698 (H3 = a): the heaviest set's row gets the goal the line names; lighter rows keep their own last time.
+    if (t.easy || t.repGoal == null || (t.logType ?? 'weight_reps') !== 'weight_reps' || !t.last || !(t.last.weightKg > 0) || !(t.targetWeightKg > 0)) return null;
+    return { weightKg: t.targetWeightKg, reps: t.repGoal, fromKg: t.last.weightKg, topSet: true };
+  }
   const weightKg = t.logType === 'assisted' ? Math.abs(t.targetWeightKg) : t.targetWeightKg;
   // LW-22 / TG-09: an easy week's rows hint the easy Target — its weight, and last time's
   // reps less 3 ("stop with 3 or more reps left"), never last normal week's near-failure set.
@@ -1595,9 +1687,10 @@ export interface PlanPlace {
  */
 export function beatMode(
   t: Pick<ProgressionTarget, 'action' | 'targetWeightKg' | 'targetSets' | 'repGoal' | 'topSetOnly'> &
-    Partial<Pick<ProgressionTarget, 'logType' | 'bodyweightOnly' | 'free' | 'easy' | 'version' | 'countingChanged' | 'breakWeeks' | 'otherRoutine'>>,
+    Partial<Pick<ProgressionTarget, 'logType' | 'bodyweightOnly' | 'free' | 'easy' | 'version' | 'countingChanged' | 'breakWeeks' | 'otherRoutine' | 'tipNumbers'>>,
 ): 'kg' | 'reps' | null {
-  if (t.action === 'start' || t.free || t.easy || t.topSetOnly || t.version || t.countingChanged) return null;
+  // R-698: a version tip with numbers keeps its box ("102 reps to beat"); a bare tip has none.
+  if (t.action === 'start' || t.free || t.easy || t.topSetOnly || (t.version && !t.tipNumbers) || t.countingChanged) return null;
   // R-660 (J, D): no box on a comeback after 6+ weeks (the plan is lighter on purpose), nor for a lift planned
   // from another routine (its first time in this routine; R-727 B3: no box yet, written down).
   if (t.breakWeeks != null || t.otherRoutine) return null;

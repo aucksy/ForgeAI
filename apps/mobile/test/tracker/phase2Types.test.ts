@@ -213,13 +213,13 @@ describe('timed holds: add 5 s when every set reached the target (research §4.5
     expect(t.holdSec).toBe(45);
     expect(t.change).toBeNull();
   });
-  it('at the cap → "try a harder version", naming it', () => {
+  it('at the cap → 5 s more on each set, with "or try a harder version" (R-698, owner H1 = a)', () => {
     const t = run([holds('2026-10-03', [60, 60, 60]), holds('2026-09-30', [55, 55, 55])], 60, { id: 'x', name: 'Long-Lever Plank' });
     expect(t.rule).toBe('Tcap');
-    expect(t.holdSec).toBe(60);
+    expect(t.holdSec).toBe(65);
     expect(t.version?.name).toBe('Long-Lever Plank');
-    expect(targetLine(t)).toBe('Hold 1 min · try a harder version');
-    expect(targetFill(t)).toBeNull();
+    expect(targetLine(t)).toBe('Hold 1 min 5 s · or try a harder version');
+    expect(targetFill(t)).toEqual({ weightKg: 0, reps: 0, durationSec: 65, setSecs: [65, 65, 65] });
   });
   it('review: never targets less than last time — a custom wall sit (no cap) at 2 min goes UP, not down to 1 min', () => {
     const t = run([holds('2026-10-03', [120, 120, 120])]);
@@ -227,17 +227,17 @@ describe('timed holds: add 5 s when every set reached the target (research §4.5
     expect(t.holdSec).toBe(125);
     expect(targetFill(t)).toEqual({ weightKg: 0, reps: 0, durationSec: 125 });
   });
-  it('review: past the cap with no harder version linked, the fill is what was held, not the cap', () => {
+  it('review: past the cap with no harder version linked, each set aims 5 s past its own hold (R-698), never the cap', () => {
     const t = run([holds('2026-10-03', [70, 65, 65])], 60);
     expect(t.rule).toBe('Tcap');
-    expect(t.holdSec).toBe(65);
-    expect(targetFill(t)).toEqual({ weightKg: 0, reps: 0, durationSec: 65 });
+    expect(t.holdSec).toBe(70);
+    expect(targetFill(t)).toEqual({ weightKg: 0, reps: 0, durationSec: 70, setSecs: [75, 70, 70] });
   });
   it('review: "try a harder version" stays up while the member keeps holding the cap', () => {
     const h = [holds('2026-10-06', [60, 60, 60]), holds('2026-10-03', [60, 60, 60]), holds('2026-09-30', [55, 55, 55])];
     const t = run(h, 60, { id: 'x', name: 'Long-Lever Plank' });
     expect(t.rule).toBe('Tcap');
-    expect(targetLine(t)).toBe('Hold 1 min · try a harder version');
+    expect(targetLine(t)).toBe('Hold 1 min 5 s · or try a harder version');
   });
   it('review: one set at the target is not a hit when three were planned', () => {
     const t = run([holds('2026-10-03', [45]), holds('2026-09-30', [40, 40, 40])]);
@@ -261,21 +261,21 @@ describe('bodyweight reps: cap → harder version; stuck → easier version (§4
     const t = computeProgressionTarget({ exercise: pushUp, target: range(8, 12), history: [reps('2026-10-03', [[0, 25], [0, 25], [0, 25]])], todayISO: TODAY, logType: 'reps', repCap: 25, harder });
     expect(t.rule).toBe('B2cap');
     expect(t.version).toEqual({ kind: 'harder', id: 'h', name: 'Decline Push-up' });
-    expect(targetLine(t)).toBe('Bodyweight · try a harder version');
+    expect(targetLine(t)).toBe('Bodyweight · aim for 26 · or try a harder version');
     expect(t.reason).toContain('Decline Push-up');
   });
-  it('review: at the cap with no harder version, the rows keep what was done (20 reps, not the cap of 15)', () => {
+  it('review: at the cap with no harder version, the rows never drop to the cap of 15; R-698: one more each (21)', () => {
     const pull = ex({ name: 'Pull-up', equipment: 'bodyweight' });
     const t = computeProgressionTarget({ exercise: pull, target: range(8, 12), history: [reps('2026-10-03', [[0, 20], [0, 20], [0, 20]])], todayISO: TODAY, logType: 'reps', repCap: 15 });
     expect(t.rule).toBe('B2cap');
-    expect(targetFill(t)).toEqual({ weightKg: 0, reps: 20, beat: 'reps' }); // R-576: the rows count reps toward the total
+    expect(targetFill(t)).toEqual({ weightKg: 0, reps: 21, beat: 'reps' }); // R-576: the rows count reps toward the total
   });
   it('four workouts under the range → try the easier version', () => {
     const low = (d: string) => reps(d, [[0, 4], [0, 3], [0, 3]]);
     const h = [low('2026-10-03'), low('2026-09-30'), low('2026-09-27'), low('2026-09-24')];
     const t = computeProgressionTarget({ exercise: pushUp, target: range(8, 12), history: h, todayISO: TODAY, logType: 'reps', easier });
     expect(t.rule).toBe('B1easy');
-    expect(targetLine(t)).toBe('Bodyweight · try an easier version');
+    expect(targetLine(t)).toBe('Bodyweight · 5, 4, 4 · or try an easier version');
     // Three workouts are not enough, and with no easier version linked it keeps "one more rep".
     expect(computeProgressionTarget({ exercise: pushUp, target: range(8, 12), history: h.slice(0, 3), todayISO: TODAY, logType: 'reps', easier }).rule).toBe('B1');
     expect(computeProgressionTarget({ exercise: pushUp, target: range(8, 12), history: h, todayISO: TODAY, logType: 'reps' }).rule).toBe('B1');
@@ -305,7 +305,8 @@ describe('assisted: the help goes DOWN (§4.4, Phase 2)', () => {
   it('no help left → try the unassisted version', () => {
     const t = run([reps('2026-10-03', [[-5, 12], [-5, 12], [-5, 12]])], { id: 'p', name: 'Pull-up' });
     expect(t.rule).toBe('A2zero');
-    expect(targetLine(t)).toBe('Try it without help');
+    // R-698 (3m): the Target is no help x 8, and the line says so (no help IS the harder move).
+    expect(targetLine(t)).toBe('No help · aim for 8');
     expect(t.reason).toContain('Pull-up');
   });
   it('review: no help left and no harder version linked reads "No help", never "Assist 0 kg"', () => {

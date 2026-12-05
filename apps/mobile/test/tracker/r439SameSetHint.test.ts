@@ -105,9 +105,9 @@ describe('R-439 his Air Squat screen', () => {
     harder: { id: 'pistol', name: 'Pistol Squat' },
   });
 
-  it('why it said 66: the Target only suggests a harder version, so the rows get no Target fill', () => {
+  it('why it said 66: the Target only suggested a harder version; R-698: it now also fills each set its +1 (66, 41)', () => {
     expect(t.version?.kind).toBe('harder');
-    expect(rowTargetFill(t)).toBeNull();
+    expect(rowTargetFill(t)).toMatchObject({ reps: 66, setReps: [66, 41], beat: 'reps' });
   });
 
   it('set 2 now hints 41 (40 last time x 66/65), not 66', () => {
