@@ -108,11 +108,13 @@ function CoachScreen() {
     return out;
   }, [messages]);
 
+  // Follows the rows drawn, not the messages: a "Delete this?" answer saves a line that draws nothing, and counting it
+  // jumped the chat to the newest line, away from the card just tapped (R-795 G5, run 47568866617).
   useEffect(() => {
-    if (messages.length > 0) {
+    if (rows.length > 0) {
       listRef.current?.scrollToOffset({ offset: 0, animated: true });
     }
-  }, [messages.length]);
+  }, [rows.length]);
 
   const handleSend = useCallback(
     async (text: string) => {

@@ -4256,9 +4256,10 @@ part_u795() {
   for s in sideways upright home-back; do
     if grep -q "Nothing is deleted until\|Already deleted\|Kept your workout\|Tap Delete below\|Deleted routine\|Removed " "$(feel_tree "r795-$s")" 2>/dev/null; then
       echo "OK $s: the coach chat and its cards are still on screen" >> "$OUT/r795-life.txt"
-    elif grep -q "See and do more" "$(feel_tree "r795-$s")" 2>/dev/null; then
-      # The emulator's own sideways tip (a system window, not the app) covered the screen (run 47559715149).
-      echo "SKIP $s: the emulator's own 'See and do more' tip covered the app; the next event checks the chat" >> "$OUT/r795-life.txt"
+    elif [ "$s" = sideways ] && grep -q "Ask your coach anything" "$(feel_tree "r795-$s")" 2>/dev/null; then
+      # Sideways the chat list is a strip and the emulator's own "See and do more" tip covers it (runs 47559715149,
+      # 47568866617): the coach screen is still open; upright and home-back check the cards themselves.
+      echo "OK $s: the coach screen is still open (the list is a strip sideways; the cards are checked upright)" >> "$OUT/r795-life.txt"
     else
       echo "FAIL $s: the coach chat is not on screen" >> "$OUT/r795-life.txt"; rc=1
     fi

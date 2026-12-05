@@ -99,5 +99,5 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Tap Delete below to remove it\\.$"
+      FIND: '^Sure\. Tap Delete below to remove it\.$'
 - takeScreenshot: rel-r795-f-first-routine
