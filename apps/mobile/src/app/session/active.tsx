@@ -499,6 +499,10 @@ export default function ActiveWorkoutScreen() {
     repRange: repRangeChoice,
     gym: gymPlatesFor(plateSetup, units),
     machineStep,
+    // R-698 (H2 = a): cards with no routine row get a Target too, from the workouts PREVIOUS reads; never while
+    // correcting a saved workout or logging a past one.
+    historyRoutineId: ownRoutineId,
+    loose: !isCorrecting({ editingSessionId, pastLog }),
   });
   const targetSig = querySignature(targetQ);
   const targetQRef = useRef(targetQ);

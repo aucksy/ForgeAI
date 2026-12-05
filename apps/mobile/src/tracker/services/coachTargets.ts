@@ -49,7 +49,7 @@ import {
   type VersionLink,
   type WeightJump,
 } from '@/tracker/engine/progression';
-import { isRepRangeChoice, rangeForRow, type RepRangeChoice } from '@/tracker/engine/repRanges';
+import { defaultRepRange, isRepRangeChoice, rangeForRow, type RepRangeChoice } from '@/tracker/engine/repRanges';
 import { DEFAULT_MACHINE_STEP, isMachineStep, type MachineStep } from '@/tracker/engine/weightLadder';
 import { EASY_REASON, easySets } from '@/tracker/plans/easyWeek';
 import { effortReason, STALL_RULES } from '@/tracker/plans/effort';
@@ -81,6 +81,11 @@ interface TargetItem {
   loadMode?: LoadMode;
   /** TG-05: the card's number among the cards of this exercise; its Target reads only that card's sets. */
   card?: number;
+  /**
+   * R-698 (H2): a card with no routine row (an empty workout, a move added on the spot). Its `pe` is made up
+   * here (the card's own working rows, the default range); with no last time at all it gets no Target.
+   */
+  loose?: true;
 }
 
 /** The member's experience and goal (the goal decides which rep range is a row's default). */
@@ -276,6 +281,8 @@ async function targetsFor(
         ...h,
         sets: h.sets.map((x) => ({ ...x, weightKg: convertCounting(x.weightKg, x.loadMode ?? dbMode, mode) })),
       }));
+    // R-698 (H2): a card with no routine row and no last time anywhere stays as it is today (no Target).
+    if (it.loose && !elsewhere && history.length === 0) return freeTarget({ exercise, target, logType });
     const sb = prefs.stepBack?.[id];
     let t = computeProgressionTarget({
       exercise: { ...exercise, id },
@@ -400,7 +407,7 @@ function memoKey(
   // Display units shape the ladder's rungs (kg / lb).
   const parts = items.map((it, i) => {
     const { pe } = it;
-    return [ids[i], pe.exerciseId, pe.targetSets, pe.repRangeMin, pe.repRangeMax, it.loadMode ?? '', it.card ?? ''].join(':');
+    return [ids[i], pe.exerciseId, pe.targetSets, pe.repRangeMin, pe.repRangeMax, it.loadMode ?? '', it.card ?? '', it.loose ? 'L' : ''].join(':');
   });
   // The member's goal (a row's default range), the two settings and the gym's plates (Oct 2026).
   return JSON.stringify([
@@ -519,6 +526,65 @@ export async function getTargetsForCards(
   targets.forEach((t, i) => {
     if (t.free) return; // no line for distance work and timed cardio
     out.set(keys[i], opts.easy ? toEasyTarget(t, EASY_REASON, easySets) : withEffort(t, rir, rir != null ? effortReason(rir) : ''));
+  });
+  return out;
+}
+
+/** R-698 (H2): one card with no routine row, with the working rows it has on screen. */
+export interface LooseTargetCard extends TargetCard {
+  /** The card's working rows now (warm-ups and drops not counted); the Target plans this many sets. */
+  sets: number;
+}
+
+/**
+ * R-698 (H2 = a, owner 5 Dec 2026): Targets for cards with NO routine row - every card of an empty workout,
+ * and a move added on the spot to a routine's workout - so they also aim one step past last time.
+ *
+ * - History: the same workouts the card's PREVIOUS column reads (`historyRoutineId` = the workout's routine
+ *   day, else the routine it counts as; null = every workout), body-weight moves by the body-weight switch.
+ *   Under "Same routine", a move done only in another routine gets R-660 D's "Last time in <routine>" Target.
+ * - A second card of a lift reads last time's second card (`card`), never the main card's sets.
+ * - Sets: the card's own working rows (a quick workout keeps the sets it was started with); rep range: the
+ *   range a new routine row would get (goal and experience), then the "Rep range" setting.
+ * - Never done anywhere: no Target. Distance work and timed cardio: none, as for routine rows.
+ * - No plan RPE (there is no plan week); an easy week (only ever set for a routine's workout) is applied.
+ */
+export async function getTargetsForLooseCards(
+  historyRoutineId: string | null,
+  cards: readonly LooseTargetCard[],
+  opts: { easy?: boolean; previousFrom?: PreviousFrom } & Partial<TargetPrefs> = {},
+): Promise<Map<string, ProgressionTarget>> {
+  const out = new Map<string, ProgressionTarget>();
+  if (cards.length === 0) return out;
+  const [known, { experience, goal }] = await Promise.all([getTrackerExercisesByIds(cards.map((c) => c.exerciseId)), profileFacts()]);
+  const keys: string[] = [];
+  const items: TargetItem[] = [];
+  cards.forEach((c, i) => {
+    const exercise = known.get(c.exerciseId);
+    if (!exercise) return;
+    keys.push(c.key);
+    items.push({
+      pe: {
+        id: `loose:${c.key}`,
+        planDayId: '',
+        exerciseId: c.exerciseId,
+        order: i,
+        targetSets: Math.max(1, Math.round(c.sets)),
+        ...defaultRepRange(exercise, goal, experience),
+        exercise,
+      },
+      ...(c.loadMode ? { loadMode: c.loadMode } : {}),
+      card: c.card ?? 0,
+      loose: true,
+    });
+  });
+  if (items.length === 0) return out;
+  const scope = await historyScopeOrAll(historyRoutineId, opts.previousFrom);
+  const prefs = targetPrefs({ jump: opts.jump, repRange: opts.repRange, gym: opts.gym, ...(opts.machineStep ? { machineStep: opts.machineStep } : {}) });
+  const targets = await scopedTargets(items, true, scope, prefs);
+  targets.forEach((t, i) => {
+    if (t.free) return;
+    out.set(keys[i], opts.easy ? toEasyTarget(t, EASY_REASON, easySets) : t);
   });
   return out;
 }

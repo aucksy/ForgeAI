@@ -1318,7 +1318,9 @@ async function cardsWithTargets(
     ),
   ]);
   try {
-    seedTargets(targetQuery(planDayId, exercises, { easy, effort, previousFrom }), early);
+    // R-698 (H2): the same query the workout screen builds (a routine start is never a correction), so the
+    // seeded Targets already answer it.
+    seedTargets(targetQuery(planDayId, exercises, { easy, effort, previousFrom, historyRoutineId: planDayId, loose: true }), early);
   } catch {
     // The screen loads them itself.
   }
@@ -1334,12 +1336,19 @@ export const RESTORE_TARGETS_WAIT_MS = 3000;
  * Targets BEFORE it opens, so the first hints are the Target's, never last time's. A slow or
  * failed read never keeps the workout shut (the screen loads them itself after the wait).
  */
-async function targetsBeforeHints(planDayId: string, exercises: DraftExercise[], easy: boolean, previousFrom?: PreviousFrom | null): Promise<void> {
+async function targetsBeforeHints(
+  planDayId: string | null,
+  exercises: DraftExercise[],
+  easy: boolean,
+  previousFrom?: PreviousFrom | null,
+  /** R-698 (H2): the routine PREVIOUS reads (routine day, else the one it counts as); null = every workout. */
+  historyRoutineId: string | null = planDayId,
+): Promise<void> {
   try {
     const effort = useTrackerPrefs.getState().advancedSets;
     let timer: ReturnType<typeof setTimeout> | null = null;
     await Promise.race([
-      loadTargets(targetQuery(planDayId, exercises, { easy, effort, previousFrom: previousFrom ?? undefined })),
+      loadTargets(targetQuery(planDayId, exercises, { easy, effort, previousFrom: previousFrom ?? undefined, historyRoutineId, loose: true })),
       new Promise<void>((resolve) => {
         timer = setTimeout(resolve, RESTORE_TARGETS_WAIT_MS);
       }),
@@ -2256,8 +2265,16 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
             void enqueueWrite(() => setMeta(DRAFT_KEY, '')).catch(() => undefined);
           } else if (snap && typeof snap.startedAt === 'number' && Array.isArray(snap.exercises)) {
             // TG-11 (reopening mid-workout): the Targets are ready before the rows show hints.
-            if (snap.planDayId && !snap.editingSessionId) {
-              await targetsBeforeHints(snap.planDayId, snap.exercises, snap.easyWeek === true, snap.previousFrom ?? null);
+            // R-698 (H2): a workout with no routine day (an empty workout, "start again") waits for its cards'
+            // Targets too (an edit left open is dropped above and never gets here).
+            if ((snap.planDayId || snap.exercises.length > 0) && !snap.editingSessionId) {
+              await targetsBeforeHints(
+                snap.planDayId ?? null,
+                snap.exercises,
+                snap.easyWeek === true,
+                snap.previousFrom ?? null,
+                historyRoutineOf({ planDayId: snap.planDayId ?? null, routineId: snap.routineId ?? null }),
+              );
               // A workout may have been started while they loaded — don't clobber it.
               if (get().active || get().hydrated) {
                 set({ hydrated: true });

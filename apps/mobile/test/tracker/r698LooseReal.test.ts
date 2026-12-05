@@ -81,7 +81,7 @@ async function targetsNow(opts: { correcting?: boolean } = {}) {
 const cardOf = async (i: number) => (await store()).getState().exercises[i];
 
 describe('R-698 H2: an empty workout', () => {
-  it.fails('T1: Bench 60 x 8, 8, 8 last time -> the added card aims 60 kg x 9, 9, 9', async () => {
+  it('T1: Bench 60 x 8, 8, 8 last time -> the added card aims 60 kg x 9, 9, 9', async () => {
     await logged(idOf('Barbell Bench Press'), 3, [[60, 8], [60, 8], [60, 8]]);
     (await store()).getState().startEmpty();
     await add('Barbell Bench Press');
@@ -96,7 +96,7 @@ describe('R-698 H2: an empty workout', () => {
     expect((await targetsNow()).get((await cardOf(0)).key)).toBeUndefined();
   });
 
-  it.fails('M1: a second Bench card reads last time\'s second card (40 x 12, 12), never the main card\'s 60 kg', async () => {
+  it('M1: a second Bench card reads last time\'s second card (40 x 12, 12), never the main card\'s 60 kg', async () => {
     const bench = idOf('Barbell Bench Press');
     const s = await logged(bench, 3, [[60, 8], [60, 8], [60, 8]]);
     const { addSetsWithMeta } = await import('@/tracker/db/trackerSets');
@@ -122,7 +122,7 @@ describe('R-698 H2: an empty workout', () => {
 });
 
 describe('R-698 H2: a move added on the spot to a routine\'s workout', () => {
-  it.fails('T2: Squat is the routine\'s, Bench is added: both get a Target (Bench 60 x 9, 9, 9)', async () => {
+  it('T2: Squat is the routine\'s, Bench is added: both get a Target (Bench 60 x 9, 9, 9)', async () => {
     const squat = idOf('Barbell Squat');
     const bench = idOf('Barbell Bench Press');
     const day = await routine('Legs A', [squat]);
@@ -139,7 +139,7 @@ describe('R-698 H2: a move added on the spot to a routine\'s workout', () => {
     expect(map.get(be.key)?.setGoals).toEqual([9, 9, 9]);
   });
 
-  it.fails('R1: under "Same routine" the added card reads this routine\'s workouts (60 kg here), like PREVIOUS', async () => {
+  it('R1: under "Same routine" the added card reads this routine\'s workouts (60 kg here), like PREVIOUS', async () => {
     const squat = idOf('Barbell Squat');
     const bench = idOf('Barbell Bench Press');
     const day = await routine('Push A', [squat]);

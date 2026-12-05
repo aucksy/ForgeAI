@@ -19,7 +19,7 @@ import { todayISO } from '@/lib/date';
 import type { RepRangeChoice } from '@/tracker/engine/repRanges';
 import { DEFAULT_MACHINE_STEP, isMachineStep, type MachineStep } from '@/tracker/engine/weightLadder';
 import { canUseNow, useMemberPlan } from '@/plan/memberPlanStore';
-import { getTargetsForCards, type TargetCard } from '@/tracker/services/coachTargets';
+import { getTargetsForCards, getTargetsForLooseCards, type TargetCard } from '@/tracker/services/coachTargets';
 import { gymKey, gymPlatesFor, type GymPlates } from '@/tracker/services/plateMath';
 import { usePlateSetup } from '@/tracker/store/plateSetupStore';
 import { useTrackerPrefs, type PreviousFrom } from '@/tracker/store/trackerPrefsStore';
@@ -35,11 +35,26 @@ export interface CardForTarget {
   card?: number;
   /** #2: the card this one continues after a swap mid-exercise (it shares that routine row). */
   splitFrom?: string;
+  /** R-698 (H2): the card's rows; its working ones (no warm-ups, no drops) are the sets a loose Target plans. */
+  sets?: readonly { isWarmup: boolean; setType?: string }[];
+}
+
+/** R-698 (H2): a card's working rows (warm-ups and drops not counted), at least 1. */
+function workingRows(e: CardForTarget): number {
+  const n = (e.sets ?? []).filter((x) => !x.isWarmup && x.setType !== 'drop').length;
+  return Math.max(1, n);
 }
 
 export interface TargetQuery {
   planDayId: string | null;
-  cards: TargetCard[];
+  cards: (TargetCard & { sets?: number })[];
+  /**
+   * R-698 (H2 = a): the routine whose workouts this workout's PREVIOUS column reads (its routine day, else the
+   * routine it counts as; null = every workout). Cards with no routine row read their Target from there.
+   */
+  historyRoutineId?: string | null;
+  /** R-698 (H2 = a): cards with no routine row get a Target too; false while correcting a saved or past workout. */
+  loose?: boolean;
   easy: boolean;
   effort: boolean;
   units: UnitSystem;
@@ -83,6 +98,10 @@ export function targetQuery(
     repRange?: RepRangeChoice;
     gym?: GymPlates | null;
     machineStep?: MachineStep;
+    /** R-698 (H2): see `TargetQuery.historyRoutineId` (absent = the routine day). */
+    historyRoutineId?: string | null;
+    /** R-698 (H2): see `TargetQuery.loose` (absent = false). */
+    loose?: boolean;
   },
 ): TargetQuery {
   const units = opts.units ?? displayUnits();
@@ -97,7 +116,10 @@ export function targetQuery(
       ...(e.loadMode ? { loadMode: e.loadMode } : {}),
       ...(e.card != null ? { card: e.card } : {}),
       ...(e.splitFrom ? { splitFrom: e.splitFrom } : {}),
+      ...(opts.loose ? { sets: workingRows(e) } : {}),
     })),
+    historyRoutineId: opts.historyRoutineId !== undefined ? opts.historyRoutineId : planDayId,
+    loose: opts.loose === true,
     easy: opts.easy,
     effort: opts.effort,
     units,
@@ -113,9 +135,9 @@ export function targetQuery(
 /** Everything a Target depends on, as one string: equal strings = the same Targets. */
 export function querySignature(q: TargetQuery): string {
   const cards = q.cards
-    .map((c) => `${c.key}:${c.exerciseId}:${c.planExerciseId ?? ''}:${c.loadMode ?? ''}:${c.card ?? ''}:${c.planCard ?? ''}:${c.splitFrom ?? ''}`)
+    .map((c) => `${c.key}:${c.exerciseId}:${c.planExerciseId ?? ''}:${c.loadMode ?? ''}:${c.card ?? ''}:${c.planCard ?? ''}:${c.splitFrom ?? ''}:${c.sets ?? ''}`)
     .join(',');
-  return `${q.planDayId ?? ''}|${q.easy ? 1 : 0}|${q.effort ? 1 : 0}|${q.units}|${q.previousFrom ?? 'any'}|${q.jump}|${q.repRange}|${gymKey(q.gym)}|${q.stuck ?? 'ask'}|${q.machineStep ?? DEFAULT_MACHINE_STEP}|${cards}`;
+  return `${q.planDayId ?? ''}|${q.historyRoutineId ?? ''}|${q.loose ? 'L' : ''}|${q.easy ? 1 : 0}|${q.effort ? 1 : 0}|${q.units}|${q.previousFrom ?? 'any'}|${q.jump}|${q.repRange}|${gymKey(q.gym)}|${q.stuck ?? 'ask'}|${q.machineStep ?? DEFAULT_MACHINE_STEP}|${cards}`;
 }
 
 /**
@@ -155,23 +177,34 @@ export async function loadTargets(q: TargetQuery): Promise<void> {
   if (answered(q, plus) || inflight === sig) return;
   inflight = sig;
   let map: Map<string, ProgressionTarget>;
+  const prefs = {
+    previousFrom: q.previousFrom ?? ('any' as const),
+    jump: q.jump,
+    repRange: q.repRange,
+    gym: q.gym,
+    ...(q.stuck ? { stuck: q.stuck } : {}),
+    ...(q.machineStep ? { machineStep: q.machineStep } : {}),
+  };
   try {
     // F56 (R-461): suggested weight and reps are part of MettleUp Plus; on the free part a workout has none
     // (each set still shows last time's numbers).
-    map = q.planDayId && plus
-      ? await getTargetsForCards(q.planDayId, q.cards, {
-          easy: q.easy,
-          effort: q.effort,
-          previousFrom: q.previousFrom ?? 'any',
-          jump: q.jump,
-          repRange: q.repRange,
-          gym: q.gym,
-          ...(q.stuck ? { stuck: q.stuck } : {}),
-          ...(q.machineStep ? { machineStep: q.machineStep } : {}),
-        })
-      : new Map();
-  } catch {
+    map = q.planDayId && plus ? await getTargetsForCards(q.planDayId, q.cards, { easy: q.easy, effort: q.effort, ...prefs }) : new Map();
+  } catch (e) {
+    console.warn('[ForgeErr] targets: the routine Targets could not be worked out', e);
     map = new Map();
+  }
+  // R-698 (H2 = a): cards with no routine row (an empty workout, a move added on the spot) get theirs, in their
+  // own try so a failure here never empties the routine cards' Targets.
+  if (q.loose && plus) {
+    const loose = q.cards.filter((c) => !map.has(c.key)).map((c) => ({ ...c, sets: c.sets ?? 1 }));
+    if (loose.length > 0) {
+      try {
+        const more = await getTargetsForLooseCards(q.historyRoutineId ?? null, loose, { easy: q.easy, ...prefs });
+        if (more.size > 0) map = new Map([...map, ...more]);
+      } catch (e) {
+        console.warn('[ForgeErr] targets: the Targets for cards with no routine row could not be worked out', e);
+      }
+    }
   }
   // A newer query started meanwhile: its answer wins.
   if (inflight !== sig) return;
@@ -196,7 +229,8 @@ export async function preloadTargets(
       exerciseIds.map((exerciseId, i) => ({ key: String(i), exerciseId })),
       opts,
     );
-  } catch {
+  } catch (e) {
+    console.warn('[ForgeErr] targets: the Targets of a routine being started could not be worked out', e);
     return new Map();
   }
 }
