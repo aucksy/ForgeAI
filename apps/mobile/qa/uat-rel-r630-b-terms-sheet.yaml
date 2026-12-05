@@ -56,9 +56,25 @@ appId: com.mettleup.app
       FIND: "terms-feature-messages"
 - tapOn:
     id: "terms-feature-messages"
-- assertVisible:
-    id: "terms-feature-messages"
-    checked: false
+# The base pass starts with every switch on (flow a shared all), so the tap turns news off; that pass then agrees
+# with news off, and the switches start from the member's current choice, so the big-text pass starts with news
+# off and the tap turns it back on.
+- runFlow:
+    when:
+      true: ${BIG == 'base'}
+    commands:
+      # in-view: the switch was just tapped where it is
+      - assertVisible:
+          id: "terms-feature-messages"
+          checked: false
+- runFlow:
+    when:
+      true: ${BIG == 'big'}
+    commands:
+      # in-view: the switch was just tapped where it is
+      - assertVisible:
+          id: "terms-feature-messages"
+          checked: true
 # in-view: the trainers switch sits just above the messages switch on the same card
 - assertVisible:
     id: "terms-feature-trainers"
@@ -85,7 +101,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Until you agree, your gym sees only your leaderboard numbers\\.$"
+      FIND: "^If you go back without agreeing, we ask you again next time you open the app\\. Until you agree, your gym sees only your leaderboard numbers\\.$"
 - takeScreenshot: rel-r630-b-${BIG}-3-changed
 - tapOn:
     id: "terms-changed-agree-more"
