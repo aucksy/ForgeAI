@@ -112,7 +112,7 @@ test('/app on an iPhone or iPad: "coming soon" while APP_STORE_URL is empty; str
     assert.match(res.headers.get('Content-Type'), /^text\/html/);
     const html = await res.text();
     assert.match(html, /window\.__APP__=\{"device":"ios","play":"[^"]+","appStore":""\};<\/script><\/head>/, k);
-    assert.match(html, /The iPhone app is coming soon/);
+    assert.match(html, /iPhone app coming soon/);
   }
   const out = fakeEnv({ APP_STORE_URL: STORE });
   for (const k of ['iphoneSafari', 'iphoneChrome', 'ipad']) {
@@ -242,14 +242,14 @@ test('/j/<CODE> on Android, a computer and a link preview: always the gym page (
 
 test('the gym page and the app page: what each kind of phone is shown, and the QR drawer only on a computer', () => {
   const join = readFileSync(new URL('../../apps/dashboard/public/join.html', import.meta.url), 'utf8');
-  for (const id of ['iphone', 'computer', 'qr', 'play', 'appstore', 'appstore-soon', 'code-head', 'desk-gym']) assert.match(join, new RegExp(`id="${id}"`), id);
+  for (const id of ['iphone', 'computer', 'qr', 'play', 'appstore', 'appstore-soon', 'iphone-next']) assert.match(join, new RegExp(`id="${id}"`), id);
   assert.doesNotMatch(join, /notandroid/);
   assert.doesNotMatch(join, /<script src="\/vendor\//, 'phones never download the QR drawer');
   assert.doesNotMatch(PAGE, /<script src="\/vendor\//);
   for (const html of [join, PAGE]) {
     assert.match(html, /location\.replace\(STORE\)/, 'an iPad that says "Macintosh" still goes to the App Store once it is set');
     assert.match(html, /navigator\.maxTouchPoints > 1/);
-    assert.match(html, /The iPhone app is coming soon/);
+    assert.match(html, /iPhone app coming soon/);
   }
   // R-579 public words: nothing promised that is not live, no other gym software named.
   assert.doesNotMatch(join + PAGE, /\b(available now on iPhone|download for iPhone)\b/i);

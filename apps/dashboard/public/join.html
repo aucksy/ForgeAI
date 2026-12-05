@@ -3,51 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Join your gym on MettleUp</title>
-<meta name="description" content="Your gym invited you to the MettleUp app.">
-<meta property="og:title" content="Join your gym on MettleUp">
-<meta property="og:description" content="Tap to join your gym in the MettleUp app.">
+<title>Join your gym in the MettleUp app</title>
+<meta name="description" content="A free app to track your workouts, see your progress every week and send feedback or questions to your trainers.">
+<meta property="og:title" content="Join your gym in the MettleUp app">
+<meta property="og:description" content="A free app to track your workouts, see your progress every week and send feedback or questions to your trainers.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#07080C">
 <!--
-  Invite link page (14 Oct 2026): https://app.mettleup.fit/j/<CODE> (and the old
-  https://forgeai.aakashpahuja.in/j/<CODE>, kept for good), served by the panel's
-  Worker (deploy/panel/worker.js), which also fills in the gym (window.__GYM__) and the WhatsApp
-  preview (og: tags) before sending it. On a phone WITH the app, Android opens the app instead and
-  this page is never seen. Here: the gym, one button that opens the app's "Join <gym>" screen, and
-  — when the app is not there — how to get it (/app = Google Play; /app/apk = the APK), with the code as fallback.
-  R-579 (15 Nov 2026): this link is the smart app link with a gym (deploy/panel/appLink.js). An iPhone sees "coming soon"
-  with only what works today (once APP_STORE_URL is set, the Worker sends iPhones straight to the App Store); a computer
-  sees a QR code of this link and both stores.
-  English first, Hinglish under it: most members read one of the two more easily.
+  The gym's link page (14 Oct 2026): https://app.mettleup.fit/j/<CODE> (and the old https://forgeai.aakashpahuja.in/j/<CODE>,
+  kept for good), served by the panel's Worker (deploy/panel/worker.js), which fills in the gym (window.__GYM__), the visitor's
+  kind and the stores (window.__APP__, deploy/panel/appLink.js) and the WhatsApp preview before sending it. On an Android phone
+  WITH the app, Android opens the app instead and this page is never seen.
+  R-911 (5 Dec 2026), the owner's minimal design (board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx, "Yes, build it"):
+  ONE language at a time (the button top right; the member site's saved choice 'mettleup.site.lang'; with none, Hindi when
+  the phone's language is Hindi). Android: one button "Join in the app": the app's "Join <gym>" screen, or without the app
+  straight to Google Play with the gym in the install referrer, so the app opens the gym after install (0.81.0 on). No gym
+  code on the page until "Gym not showing in the app?" is tapped (owner yes, 5 Dec ~13:30 IST). The old ForgeAI app is no
+  longer tried (owner yes, ~13:05 IST). iPhone: "iPhone app coming soon" (once APP_STORE_URL is set the Worker sends iPhones
+  to the App Store). A computer: a QR code of this link and Google Play. "Become a member" only for a gym open online.
+  Words: the board's, exact; the lines not on the board went through member-words (step 0) and Gemini, 5 Dec 2026.
 -->
 <style>
   :root { --bg:#07080C; --surface:#12141B; --ink:#F4F5F8; --ink2:#B9BFCC; --muted:#8B92A3; --accent:#F0570F; --on-accent:#1F0D05; --line:#262A35; }
   * { box-sizing:border-box; }
   html,body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  main { max-width:440px; margin:0 auto; padding:28px 16px 40px; }
-  .logo { width:88px; height:88px; border-radius:20px; background:var(--surface); display:flex; align-items:center; justify-content:center; overflow:hidden; margin:0 auto 14px; }
+  main { max-width:440px; min-height:100vh; min-height:100dvh; margin:0 auto; padding:20px 20px 32px; display:flex; flex-direction:column; }
+  .bar { display:flex; justify-content:flex-end; }
+  .pill { min-height:36px; padding:0 14px; border-radius:18px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+  .logo { width:88px; height:88px; border-radius:20px; background:var(--surface); display:flex; align-items:center; justify-content:center; overflow:hidden; margin:36px auto 0; flex:0 0 auto; }
   .logo img { max-width:76px; max-height:76px; object-fit:contain; }
   .logo span { font-size:40px; font-weight:800; color:var(--accent); }
-  h1 { font-size:26px; line-height:1.2; text-align:center; margin:0 0 6px; text-wrap:balance; }
-  .hi { color:var(--ink2); font-size:15px; text-align:center; margin:0; }
-  .lead { text-align:center; margin:16px 0 22px; font-size:16px; line-height:1.45; }
-  .lead small { display:block; color:var(--ink2); font-size:15px; margin-top:2px; }
-  .btn { display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; min-height:60px; border:0; border-radius:16px; background:var(--accent); color:var(--on-accent); font:inherit; font-size:18px; font-weight:800; text-decoration:none; padding:10px 16px; cursor:pointer; }
-  .btn small { font-size:14px; font-weight:600; opacity:.85; }
-  .btn.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
-  .card { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:16px; margin-top:16px; }
-  .card h2 { font-size:16px; margin:0 0 8px; }
-  ol { margin:0; padding-left:22px; line-height:1.55; }
-  ol li small, .note small { display:block; color:var(--ink2); }
-  .code { font-family:ui-monospace,Menlo,monospace; font-size:28px; font-weight:800; letter-spacing:4px; color:var(--accent); margin:6px 0 2px; }
-  .note { color:var(--muted); font-size:13px; line-height:1.45; margin-top:10px; }
+  h1 { margin:20px 0 0; text-align:center; font-size:26px; line-height:32px; font-weight:800; text-wrap:balance; overflow-wrap:anywhere; }
+  .sub { margin:10px 8px 0; text-align:center; font-size:16px; line-height:23px; color:var(--ink2); }
+  .grow { flex:1; min-height:40px; }
+  .btn { display:flex; align-items:center; justify-content:center; width:100%; min-height:58px; border:0; border-radius:16px; background:var(--accent); color:var(--on-accent); font:inherit; font-size:18px; font-weight:700; text-decoration:none; padding:10px 16px; cursor:pointer; text-align:center; }
+  .help { margin:12px 8px 0; text-align:center; font-size:14px; line-height:20px; color:var(--muted); }
+  .link { color:var(--accent); font-weight:600; text-decoration:none; background:none; border:0; font:inherit; padding:0; cursor:pointer; }
+  .center { text-align:center; }
+  .late { margin:12px 0 0; font-size:15px; }
+  .codehelp { margin:16px 0 0; text-align:center; font-size:15px; }
+  .panel { margin-top:10px; padding:14px; border-radius:14px; background:var(--surface); border:1px solid var(--line); text-align:left; }
+  .panel p { margin:0; font-size:15px; line-height:22px; color:var(--ink2); }
+  .coderow { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:10px; }
+  .code { font-family:ui-monospace,Menlo,monospace; font-size:26px; font-weight:800; letter-spacing:4px; color:var(--accent); }
+  .copy { min-height:44px; padding:0 16px; border-radius:12px; border:1px solid var(--line); background:transparent; color:var(--ink); font:inherit; font-size:15px; font-weight:600; cursor:pointer; }
+  .become { margin:18px 0 0; text-align:center; font-size:15px; color:var(--ink2); }
+  .card { margin-top:28px; padding:18px; border-radius:14px; background:var(--surface); border:1px solid var(--line); }
+  .card .head { font-size:17px; font-weight:700; }
+  .card p { margin:8px 0 0; font-size:15px; line-height:22px; color:var(--ink2); }
+  .say { margin:16px 8px 0; text-align:center; font-size:16px; line-height:23px; color:var(--ink2); }
+  .retry { margin-top:16px; }
   .hide { display:none !important; }
-  .gap { height:12px; }
-  /* R-579: the computer card's QR code and the two stores. */
-  .qr { width:200px; height:200px; margin:14px auto 4px; background:#fff; border-radius:12px; padding:8px; }
+  .qr { width:200px; height:200px; margin:28px auto 0; background:#fff; border-radius:12px; padding:8px; }
   .qr svg { width:100%; height:100%; display:block; }
-  .stores { display:grid; gap:10px; margin-top:14px; }
+  .stores { display:grid; gap:10px; margin:20px auto 0; width:100%; max-width:320px; }
   .store { display:flex; align-items:center; gap:12px; min-height:56px; border-radius:14px; border:1px solid var(--line); background:#000; color:#fff; text-decoration:none; padding:8px 16px; }
   .store svg { width:24px; height:24px; flex:0 0 auto; }
   .store span { display:flex; flex-direction:column; line-height:1.15; }
@@ -55,103 +64,194 @@
   .store b { font-size:17px; }
   .store.soon { background:transparent; color:var(--ink2); border-style:dashed; }
   .store.soon .tag { margin-left:auto; font-size:12px; font-weight:700; color:#1F0D05; background:#F0570F; border-radius:999px; padding:4px 10px; }
+  .pill:focus-visible, .btn:focus-visible, .link:focus-visible, .copy:focus-visible, .store:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 </style>
 </head>
 <body>
 <main>
-  <div class="logo" id="logo"><span id="initial">F</span></div>
-  <h1 id="title">Join your gym</h1>
-  <p class="hi" id="sub">on the MettleUp app</p>
+  <div class="bar"><button class="pill" type="button" id="lang" lang="hi" aria-label="हिंदी में देखें">हिंदी</button></div>
 
-  <div id="found">
-    <p class="lead">Your gym invited you to its free workout app. Track every workout, check in with your phone and send feedback to the gym.
-      <small>Aapke gym ne aapko apne free workout app mein bulaaya hai. Har workout track kijiye, phone se check in kijiye aur gym ko feedback bhejiye.</small></p>
+  <div class="logo" id="logo"><span id="initial">M</span></div>
+  <h1 id="title">Join your gym in the MettleUp app</h1>
 
-    <!-- Android: opens the app's Join screen; without the app Chrome comes back here with ?noapp=1. -->
-    <a class="btn" id="open" href="#">Join in the MettleUp app<small>MettleUp app mein join karein</small></a>
-
-    <div class="card hide" id="getapp">
-      <h2>First, get the MettleUp app<br><small style="color:var(--ink2);font-weight:600">Pehle MettleUp app lijiye</small></h2>
-      <ol>
-        <li>Tap “Get it on Google Play” below.<small>Neeche “Get it on Google Play” dabaayein.</small></li>
-        <li>In Google Play, tap Install.<small>Google Play mein Install dabaayein.</small></li>
-        <li>Come back here and tap “Join in the MettleUp app”.<small>Wapas aakar “Join in the MettleUp app” dabaayein.</small></li>
-      </ol>
-      <div class="gap"></div>
-      <a class="btn ghost" id="download" href="/app">Get it on Google Play<small>Google Play se app lijiye</small></a>
-    </div>
-
-    <!-- R-579: an iPhone or iPad while the iPhone app is not out (APP_STORE_URL empty; once set, the Worker sends iPhones
-         straight to the App Store and this card is never seen). Only what works today. -->
-    <div class="card hide" id="iphone">
-      <h2>The iPhone app is coming soon<br><small style="color:var(--ink2);font-weight:600">iPhone app jald aa raha hai</small></h2>
-      <p class="note" style="margin:0">MettleUp is on Android phones today. When the iPhone app is ready, this same link will open it. Keep this link.<small>Abhi MettleUp Android phone par hai. iPhone app aate hi yahi link use kholega. Yeh link sambhal kar rakhiye.</small></p>
-      <p class="note">Until then, the front desk at <b id="desk-gym">your gym</b> can add you as a member. You do not need the app for that.<small>Tab tak gym ka front desk aapko member bana sakta hai. Uske liye app zaroori nahi hai.</small></p>
-    </div>
-
-    <!-- R-579: a computer: a QR code of this link to open it on the phone, and both stores. -->
-    <div class="card hide" id="computer">
-      <h2>Open this link on your phone<br><small style="color:var(--ink2);font-weight:600">Yeh link apne phone par kholiye</small></h2>
-      <p class="note" style="margin:0">Scan this QR code with your phone’s camera.<small>Is QR code ko phone ke camera se scan kijiye.</small></p>
-      <div class="qr" id="qr" role="img" aria-label="QR code for this gym link"></div>
-      <div class="stores">
-        <a class="store" id="play" href="https://play.google.com/store/apps/details?id=com.mettleup.app" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8.9.6L21 12.6c.4-.2.4-.9 0-1.1L4.9 2.2c-.4-.2-.9.1-.9.6Z" fill="currentColor"/></svg>
-          <span><small>GET IT ON</small><b>Google Play</b></span>
-        </a>
-        <a class="store hide" id="appstore" href="#" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.6 3.2c.1 1.1-.3 2.2-1 3-.7.8-1.8 1.3-2.8 1.2-.1-1.1.4-2.2 1-2.9.7-.8 1.9-1.3 2.8-1.3ZM19 16.6c-.5 1.2-.8 1.7-1.4 2.7-.9 1.4-2.2 3.1-3.8 3.1-1.4 0-1.8-.9-3.7-.9s-2.3.9-3.7.9c-1.6 0-2.8-1.6-3.7-3-2.5-3.9-2.8-8.5-1.2-10.9 1.1-1.7 2.9-2.8 4.6-2.8 1.7 0 2.8.9 4.2.9 1.4 0 2.2-.9 4.2-.9 1.5 0 3.1.8 4.2 2.2-3.7 2-3.1 7.3.3 8.7Z" fill="currentColor"/></svg>
-          <span><small>Download on the</small><b>App Store</b></span>
-        </a>
-        <div class="store soon" id="appstore-soon">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.6 3.2c.1 1.1-.3 2.2-1 3-.7.8-1.8 1.3-2.8 1.2-.1-1.1.4-2.2 1-2.9.7-.8 1.9-1.3 2.8-1.3ZM19 16.6c-.5 1.2-.8 1.7-1.4 2.7-.9 1.4-2.2 3.1-3.8 3.1-1.4 0-1.8-.9-3.7-.9s-2.3.9-3.7.9c-1.6 0-2.8-1.6-3.7-3-2.5-3.9-2.8-8.5-1.2-10.9 1.1-1.7 2.9-2.8 4.6-2.8 1.7 0 2.8.9 4.2.9 1.4 0 2.2-.9 4.2-.9 1.5 0 3.1.8 4.2 2.2-3.7 2-3.1 7.3.3 8.7Z" fill="currentColor"/></svg>
-          <span><small>iPhone</small><b>App Store</b></span>
-          <span class="tag">Coming soon</span>
-        </div>
+  <!-- Android: the app's Join screen; without the app, Google Play with the gym (no page in between). -->
+  <section id="phone" class="hide" style="display:flex;flex-direction:column;flex:1">
+    <p class="sub" data-t="sub"></p>
+    <div class="grow"></div>
+    <a class="btn" id="open" href="#" data-t="join"></a>
+    <p class="help" id="help" data-t="help"></p>
+    <!-- R-911 G2 A5: still on this page ~2 s after the tap (a browser that ignores the app link): Google Play with the gym. -->
+    <p class="late center hide" id="play-late-wrap"><a class="link" id="play-late" href="#" data-t="playLate"></a></p>
+    <!-- R-911 (owner yes, 5 Dec 2026 ~13:30 IST): the gym code only after this tap. -->
+    <div class="codehelp" id="codehelp">
+      <button class="link" type="button" id="codehelp-toggle" aria-expanded="false" aria-controls="codehelp-panel" data-t="trouble"></button>
+      <div class="panel hide" id="codehelp-panel">
+        <p data-t="codeHow"></p>
+        <div class="coderow"><span class="code hide" id="code"></span><button class="copy" type="button" id="copy" data-t="copy"></button></div>
       </div>
     </div>
+  </section>
 
-    <!-- R-513: not a member yet? The gym's "Become a member" page (join-online.html), on any phone, no app needed.
-         Hidden until the gym server answers self_join_preview (supabase 0077) for this gym, open and with a plan. -->
-    <div class="card hide" id="become-card">
-      <h2>Not a member yet?<br><small style="color:var(--ink2);font-weight:600">Abhi member nahi hain?</small></h2>
-      <p class="note" style="margin:0 0 12px">Pick a plan and send your details to the gym from this phone. You pay at the gym desk.<small>Plan chuniye aur apni details isi phone se gym ko bhejiye. Paise gym ke counter par dene hain.</small></p>
-      <a class="btn ghost" id="become" href="#">Become a member<small>Member baniye</small></a>
+  <!-- An iPhone or iPad while the iPhone app is not out (APP_STORE_URL empty). -->
+  <section id="iphone" class="card hide">
+    <div class="head" data-t="iTitle"></div>
+    <p data-t="iLine"></p>
+    <!-- Kept for the "Notify me on WhatsApp" button (board 1796446183-a724), not built until the owner approves it. -->
+    <div id="iphone-next" class="hide"></div>
+  </section>
+
+  <!-- A computer: a QR code of this link, and the stores. -->
+  <section id="computer" class="hide">
+    <div class="qr" id="qr" role="img" aria-label=""></div>
+    <p class="say" data-t="scan"></p>
+    <div class="stores">
+      <a class="store" id="play" href="https://play.google.com/store/apps/details?id=com.mettleup.app" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8.9.6L21 12.6c.4-.2.4-.9 0-1.1L4.9 2.2c-.4-.2-.9.1-.9.6Z" fill="currentColor"/></svg>
+        <span><small>GET IT ON</small><b>Google Play</b></span>
+      </a>
+      <a class="store hide" id="appstore" href="#" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.6 3.2c.1 1.1-.3 2.2-1 3-.7.8-1.8 1.3-2.8 1.2-.1-1.1.4-2.2 1-2.9.7-.8 1.9-1.3 2.8-1.3ZM19 16.6c-.5 1.2-.8 1.7-1.4 2.7-.9 1.4-2.2 3.1-3.8 3.1-1.4 0-1.8-.9-3.7-.9s-2.3.9-3.7.9c-1.6 0-2.8-1.6-3.7-3-2.5-3.9-2.8-8.5-1.2-10.9 1.1-1.7 2.9-2.8 4.6-2.8 1.7 0 2.8.9 4.2.9 1.4 0 2.2-.9 4.2-.9 1.5 0 3.1.8 4.2 2.2-3.7 2-3.1 7.3.3 8.7Z" fill="currentColor"/></svg>
+        <span><small>Download on the</small><b>App Store</b></span>
+      </a>
+      <div class="store soon" id="appstore-soon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.6 3.2c.1 1.1-.3 2.2-1 3-.7.8-1.8 1.3-2.8 1.2-.1-1.1.4-2.2 1-2.9.7-.8 1.9-1.3 2.8-1.3ZM19 16.6c-.5 1.2-.8 1.7-1.4 2.7-.9 1.4-2.2 3.1-3.8 3.1-1.4 0-1.8-.9-3.7-.9s-2.3.9-3.7.9c-1.6 0-2.8-1.6-3.7-3-2.5-3.9-2.8-8.5-1.2-10.9 1.1-1.7 2.9-2.8 4.6-2.8 1.7 0 2.8.9 4.2.9 1.4 0 2.2-.9 4.2-.9 1.5 0 3.1.8 4.2 2.2-3.7 2-3.1 7.3.3 8.7Z" fill="currentColor"/></svg>
+        <span><small>iPhone</small><b>App Store</b></span>
+        <span class="tag" data-t="storeSoon"></span>
+      </div>
     </div>
+  </section>
 
-    <div class="card">
-      <h2 id="code-head">Or type your gym’s code in the app<br><small style="color:var(--ink2);font-weight:600">Ya MettleUp app mein yeh code daalein</small></h2>
-      <div class="code" id="code">——————</div>
-      <p class="note" id="code-note">Open MettleUp → Gym → type the code → Join.</p>
-    </div>
-  </div>
+  <!-- R-513: the gym's "Become a member" page (join-online.html), any phone or computer, no app needed. Shown only when
+       self_join_preview (supabase 0077) says the gym is open with a plan. -->
+  <p class="become hide" id="become-wrap"><span data-t="notMember"></span> <a class="link" id="become" href="#" data-t="become"></a></p>
 
-  <div class="card hide" id="none">
-    <h2>This link doesn’t match a gym</h2>
-    <p class="note" style="margin:0">Ask your gym for a new link or their gym code.<small>Apne gym se naya link ya gym code maangiye.</small></p>
-  </div>
+  <p class="say hide" id="bad" data-t="bad"></p>
 
-  <div class="card hide" id="offline">
-    <h2>Couldn’t reach the gym</h2>
-    <p class="note" style="margin:0">Check your internet and open the link again.<small>Internet check karke link dobara kholiye.</small></p>
-  </div>
+  <!-- The gym server did not answer: Join above still works (the code is in the link). -->
+  <section id="offline" class="hide center">
+    <p class="say" data-t="down"></p>
+    <button class="btn retry" type="button" id="retry" data-t="retry"></button>
+  </section>
 </main>
 <script>
 (function () {
   var KEY = 'sb_publishable_-GBJ1u036bdCX2mtff3ghQ_Gx-hZyGo';
   var API = 'https://hdxzqbdiokjklnypfisq.supabase.co/rest/v1/rpc/gym_preview';
+  /* WORDS */
+  var WORDS = {
+    en: {
+      langBtn: 'हिंदी', langAria: 'हिंदी में देखें',
+      start: 'Join your gym in the MettleUp app',
+      title: 'Join {gym} on MettleUp',
+      sub: 'A free app to track your workouts, see your progress every week and send feedback or questions to your trainers.',
+      join: 'Join in the app',
+      help: 'No app yet? This button opens Google Play first. After you install it, your gym opens in the app by itself.',
+      playLate: 'Get it on Google Play',
+      trouble: 'Gym not showing in the app?',
+      codeHow: 'Open the MettleUp app, tap "Gym", type this code, and tap "Join":',
+      copy: 'Copy', copied: 'Copied',
+      notMember: 'Not a member yet?', become: 'Become a member',
+      iTitle: 'iPhone app coming soon',
+      iLine: "This link will open the app when it's ready. Until then, your gym's front desk can add you as a member.",
+      scan: "Scan this QR code with your phone's camera to join your gym.",
+      qrAria: 'QR code for this gym link',
+      storeSoon: 'Coming soon',
+      badTitle: 'Link not found',
+      bad: 'This link does not match a gym. Ask your gym for the right link.',
+      down: "Couldn't reach your gym right now.",
+      retry: 'Try again'
+    },
+    hi: {
+      langBtn: 'English', langAria: 'Show in English',
+      start: 'MettleUp ऐप में अपने जिम से जुड़ें',
+      title: 'MettleUp ऐप में {gym} से जुड़ें',
+      sub: 'फ़्री ऐप: अपने वर्कआउट ट्रैक करें, हर हफ़्ते अपनी प्रोग्रेस देखें और ट्रेनर को फ़ीडबैक या सवाल भेजें।',
+      join: 'ऐप में जिम से जुड़ें',
+      help: 'ऐप नहीं है? यह बटन पहले Google Play खोलेगा। ऐप लेने के बाद आपका जिम उसमें अपने आप खुल जाएगा।',
+      playLate: 'Google Play से ऐप लें',
+      trouble: 'ऐप में जिम नहीं दिख रहा?',
+      codeHow: 'MettleUp ऐप खोलें, "Gym" पर टैप करें, यह कोड लिखें और "Join" पर टैप करें:',
+      copy: 'कॉपी करें', copied: 'कॉपी हो गया',
+      notMember: 'अभी मेंबर नहीं हैं?', become: 'मेंबर बनें',
+      iTitle: 'iPhone ऐप जल्द आ रहा है',
+      iLine: 'iPhone ऐप तैयार होने पर यही लिंक उसे खोलेगा। तब तक आपके जिम का फ़्रंट डेस्क आपको मेंबर बना सकता है।',
+      scan: 'जिम से जुड़ने के लिए फ़ोन के कैमरे से यह QR कोड स्कैन करें।',
+      qrAria: 'इस जिम लिंक का QR कोड',
+      storeSoon: 'जल्द आ रहा है',
+      badTitle: 'लिंक नहीं मिला',
+      bad: 'यह लिंक किसी जिम का नहीं है। अपने जिम से सही लिंक मांगें।',
+      down: 'अभी आपके जिम से कनेक्ट नहीं हो पाया।',
+      retry: 'फिर से कोशिश करें'
+    }
+  };
+  /* /WORDS */
+  /* LINKS */
+  var PLAY_URL = 'https://play.google.com/store/apps/details?id=com.mettleup.app';
+  function playForGym(code) { return PLAY_URL + '&referrer=' + encodeURIComponent('gym=' + code); }
+  function joinIntent(code, fallback) {
+    return 'intent://j/' + code + '#Intent;scheme=mettleup;package=com.mettleup.app;S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end';
+  }
+  /* /LINKS */
+
   var m = /^\/j\/([A-Za-z0-9]{6})\/?$/.exec(location.pathname);
   var code = m ? m[1].toUpperCase() : null;
   var $ = function (id) { return document.getElementById(id); };
   var show = function (id, on) { $(id).classList.toggle('hide', !on); };
   var android = /Android/i.test(navigator.userAgent);
-  // R-579: the Worker writes the stores in (window.__APP__, deploy/panel/appLink.js). An iPad asking for the computer site
-  // says "Macintosh" but has a touch screen.
   var APP = window.__APP__ || {};
   var STORE = typeof APP.appStore === 'string' && /^https:\/\/apps\.apple\.com\//.test(APP.appStore) ? APP.appStore : '';
+  // An iPad asking for the computer site says "Macintosh" but has a touch screen.
   var ios = !android && (/iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
 
-  // R-579: a computer gets a QR code of this link. The QR drawer (public/vendor, MIT) is fetched only here: phones never wait for it.
+  // One language at a time: the saved choice, else Hindi when the phone's first language is Hindi, else English.
+  var LANG = 'mettleup.site.lang';
+  var lang = 'en';
+  var saved = null;
+  try { saved = localStorage.getItem(LANG); } catch (e) { /* quiet: private window */ }
+  if (saved === 'hi' || saved === 'en') lang = saved;
+  else {
+    var first = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+    if (/^hi\b/i.test(first)) lang = 'hi';
+  }
+  function t(key, vars) {
+    var s = WORDS[lang][key] || WORDS.en[key] || '';
+    return s.replace(/\{(\w+)\}/g, function (_, k) { return vars && vars[k] != null ? String(vars[k]) : ''; });
+  }
+
+  var gym = null;     // the gym, once known
+  var state = 'start'; // start | phone | iphone | computer | bad | down
+  var copied = false;
+
+  function drawWords() {
+    document.documentElement.lang = lang;
+    $('lang').textContent = t('langBtn');
+    $('lang').lang = lang === 'hi' ? 'en' : 'hi';
+    $('lang').setAttribute('aria-label', t('langAria'));
+    Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (n) { n.textContent = t(n.getAttribute('data-t')); });
+    $('copy').textContent = t(copied ? 'copied' : 'copy');
+    $('qr').setAttribute('aria-label', t('qrAria'));
+    // textContent only: a gym's name is never read as HTML.
+    var title = state === 'bad' ? t('badTitle') : gym ? t('title', { gym: gym.gymName }) : t('start');
+    $('title').textContent = title;
+    document.title = title;
+  }
+
+  $('lang').addEventListener('click', function () {
+    lang = lang === 'hi' ? 'en' : 'hi';
+    try { localStorage.setItem(LANG, lang); } catch (e) { /* quiet: the choice just isn't kept */ }
+    drawWords();
+  });
+
+  function hexOk(h) { return typeof h === 'string' && /^#[0-9A-Fa-f]{6}$/.test(h); }
+  // Black or white words on the gym's colour, whichever reads better.
+  function onColour(h) {
+    var n = parseInt(h.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+    var lin = function (c) { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+    var L = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    return (L + 0.05) / 0.05 > 1.05 / (L + 0.05) ? '#111111' : '#FFFFFF';
+  }
+
+  // A computer gets a QR code of this link. The QR drawer (public/vendor, MIT) is fetched only here: phones never wait for it.
   function drawQr(link) {
     var s = document.createElement('script');
     s.src = '/vendor/qrcode-generator-2.0.4.js';
@@ -172,37 +272,44 @@
     s.onerror = function () { show('qr', false); };
     document.head.appendChild(s);
   }
-  var noApp = /[?&]noapp=1/.test(location.search);
-  // MettleUp (R-105): set when the MettleUp app was not on the phone; the older ForgeAI app is tried next.
-  var tryOld = /[?&]try=old/.test(location.search);
 
-  function hexOk(h) { return typeof h === 'string' && /^#[0-9A-Fa-f]{6}$/.test(h); }
-  // Black or white words on the gym's colour, whichever reads better.
-  function onColour(h) {
-    var n = parseInt(h.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
-    var lin = function (c) { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
-    var L = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-    return (L + 0.05) / 0.05 > 1.05 / (L + 0.05) ? '#111111' : '#FFFFFF';
-  }
-
-  // R-513: show "Become a member" only when that page works for this gym (0077 applied, gym open, a plan to pick).
+  // R-513: "Become a member" only when that page works for this gym (0077 applied, gym open, a plan to pick).
   function becomeIfOpen(c) {
     fetch(API.replace(/gym_preview$/, 'self_join_preview'), { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: c }) })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (g) { if (g && g.gymName && g.closed === false && g.plans && g.plans.length) $('become-card').classList.remove('hide'); })
-      .catch(function () { /* quiet: no answer = the card stays hidden; the app invite above still works */ });
+      .then(function (g) { if (g && g.gymName && g.closed === false && g.plans && g.plans.length) show('become-wrap', true); })
+      .catch(function () { /* quiet: no answer = the line stays hidden; Join still works */ });
   }
 
-  function render(gym) {
-    if (!gym) { show('found', false); show('none', true); $('title').textContent = 'Gym not found'; $('sub').textContent = ''; return; }
-    document.title = 'Join ' + gym.gymName + ' on MettleUp';
-    $('title').textContent = gym.gymName;
-    $('sub').textContent = 'invites you to the MettleUp app';
-    $('code').textContent = gym.joinCode;
-    $('become').href = '/m/' + gym.joinCode;
-    becomeIfOpen(gym.joinCode);
-    $('initial').textContent = (gym.gymName.trim().charAt(0) || 'M').toUpperCase();
-    var b = gym.brand || {};
+  // Android's Join button for a code: the app, else Google Play with the gym. A tap that leaves the page in front for ~2 s
+  // (a browser that ignores the app link) shows the Google Play link (R-911 G2 A5).
+  function armJoin(c) {
+    $('open').href = joinIntent(c, playForGym(c));
+    $('play-late').href = playForGym(c);
+    var left = false;
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') left = true; });
+    $('open').addEventListener('click', function () {
+      left = false;
+      setTimeout(function () { if (!left && document.visibilityState === 'visible') show('play-late-wrap', true); }, 2000);
+    });
+  }
+
+  function only(s) {
+    state = s;
+    show('phone', s === 'phone' || (s === 'down' && android && !!code));
+    show('iphone', s === 'iphone');
+    show('computer', s === 'computer');
+    show('bad', s === 'bad');
+    show('offline', s === 'down');
+    if (s === 'down') { show('codehelp', false); show('help', false); }
+    drawWords();
+  }
+
+  function render(g) {
+    if (!g) { gym = null; only('bad'); return; }
+    gym = g;
+    $('initial').textContent = (g.gymName.trim().charAt(0) || 'M').toUpperCase();
+    var b = g.brand || {};
     if (hexOk(b.accent)) {
       document.documentElement.style.setProperty('--accent', b.accent);
       document.documentElement.style.setProperty('--on-accent', onColour(b.accent));
@@ -214,51 +321,43 @@
       img.onload = function () { $('logo').innerHTML = ''; $('logo').appendChild(img); };
       img.src = b.logoUrl;
     }
-    // Android opens the MettleUp app (com.mettleup.app). Without it, Chrome comes back here with
-    // ?try=old and the older ForgeAI app (com.forgeai.app) is tried; without that too, ?noapp=1.
-    var base = location.origin + '/j/' + gym.joinCode;
-    // R-782: straight to Google Play with the gym code in the install referrer, so the app opens this gym's join
-    // screen after install. Not through /app: that redirect drops the referrer.
-    var PLAY_FOR_GYM = 'https://play.google.com/store/apps/details?id=com.mettleup.app&referrer=' + encodeURIComponent('gym=' + gym.joinCode);
-    $('download').href = PLAY_FOR_GYM;
-    $('play').href = PLAY_FOR_GYM;
-    var intent = function (scheme, pkg, fallback) {
-      return 'intent://j/' + gym.joinCode + '#Intent;scheme=' + scheme + ';package=' + pkg + ';S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end';
-    };
-    var oldApp = intent('forgeai', 'com.forgeai.app', base + '?noapp=1');
-    $('open').href = tryOld ? oldApp : intent('mettleup', 'com.mettleup.app', base + '?try=old');
-    // Chrome may want a tap for this one; then the button does it.
-    if (android && tryOld && !noApp) location.replace(oldApp);
-    if (!android) {
-      show('open', false);
-      $('code-head').innerHTML = 'Your gym’s code<br><small style="color:var(--ink2);font-weight:600">Aapke gym ka code</small>';
-      $('code-note').innerHTML = 'Keep this code. You type it in the MettleUp app to join your gym.<small>Yeh code sambhal kar rakhiye. App mein gym join karne ke liye yeh code daalna hota hai.</small>';
-      if (ios && STORE) { location.replace(STORE); return; }
-      if (ios) {
-        $('desk-gym').textContent = gym.gymName;
-        show('iphone', true);
-      } else {
-        if (STORE) { $('appstore').href = STORE; show('appstore', true); show('appstore-soon', false); }
-        show('computer', true);
-        drawQr(base);
-      }
-    }
-    else if (noApp) {
-      // No app yet: getting it comes first and is the big button; "Join" waits under it.
-      show('getapp', true);
-      $('open').parentNode.insertBefore($('getapp'), $('open'));
-      $('getapp').style.margin = '0 0 16px';
-      $('download').className = 'btn';
-      $('open').className = 'btn ghost';
-    }
+    $('become').href = '/m/' + g.joinCode;
+    becomeIfOpen(g.joinCode);
+    $('play').href = playForGym(g.joinCode);
+    if (android) { armJoin(g.joinCode); only('phone'); return; }
+    if (ios && STORE) { location.replace(STORE); return; }
+    if (ios) { only('iphone'); return; }
+    if (STORE) { $('appstore').href = STORE; show('appstore', true); show('appstore-soon', false); }
+    only('computer');
+    drawQr(location.origin + '/j/' + g.joinCode);
   }
 
+  // "Gym not showing in the app?": the code and how to type it, only after this tap (owner yes, 5 Dec 2026 ~13:30 IST).
+  $('codehelp-toggle').addEventListener('click', function () {
+    if (!gym) return;
+    var open = $('codehelp-panel').classList.contains('hide');
+    if (open) $('code').textContent = gym.joinCode;
+    show('codehelp-panel', open);
+    show('code', open);
+    $('codehelp-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  $('copy').addEventListener('click', function () {
+    if (!gym || !navigator.clipboard) return;
+    navigator.clipboard.writeText(gym.joinCode).then(function () { copied = true; drawWords(); }).catch(function () { /* quiet: the code is on screen to type */ });
+  });
+  $('retry').addEventListener('click', function () { location.reload(); });
+
+  drawWords();
   if (!code) { render(null); return; }
   if (window.__GYM__ !== undefined) { render(window.__GYM__); return; }
   fetch(API, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) })
     .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
     .then(function (g) { render(g && g.gymName ? g : null); })
-    .catch(function () { show('found', false); show('offline', true); });
+    .catch(function () {
+      // The gym server did not answer: Join still opens the app (or Google Play) for the code in the link.
+      if (android) armJoin(code);
+      only('down');
+    });
 })();
 </script>
 </body>

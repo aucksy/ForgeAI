@@ -14,93 +14,183 @@
   Check-in poster page (15 Oct 2026): https://app.mettleup.fit/c/<CODE> (and the old
   https://forgeai.aakashpahuja.in/c/<CODE>, kept for good), the QR on the gym's
   "Scan to check in" poster (panel: Attendance -> Check-in QR). Served by the panel's Worker
-  (deploy/panel/worker.js), which fills in the gym (window.__GYM__) before sending it, exactly like
-  the invite page (join.html). On a phone WITH the app, Android opens the app's "Check in at <gym>"
-  screen instead and this page is never seen. Here: one button that opens the app's check-in
-  screen and — when the app is not there — how to get it (/app = Google Play; /app/apk = the APK) and join the gym.
-  English first, Hinglish under it.
+  (deploy/panel/worker.js), which fills in the gym (window.__GYM__) and the visitor's kind and the stores (window.__APP__)
+  before sending it, exactly like the gym link page (join.html). On a phone WITH the app, Android opens the app's
+  "Check in at <gym>" screen instead and this page is never seen. Here: one button that opens the app's check-in screen
+  and, when the app is not there, how to get it and join the gym.
+  R-911 (5 Dec 2026): ONE language at a time with the member site's switch (as join.html); the lines that said the same
+  thing twice are gone; the Google Play button carries the gym (install referrer), so after install the app offers to join
+  this gym. Words: member-words (step 0) and Gemini, 5 Dec 2026.
 -->
 <style>
   :root { --bg:#07080C; --surface:#12141B; --ink:#F4F5F8; --ink2:#B9BFCC; --muted:#8B92A3; --accent:#F0570F; --on-accent:#1F0D05; --line:#262A35; }
   * { box-sizing:border-box; }
   html,body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  main { max-width:440px; margin:0 auto; padding:28px 16px 40px; }
-  .logo { width:88px; height:88px; border-radius:20px; background:var(--surface); display:flex; align-items:center; justify-content:center; overflow:hidden; margin:0 auto 14px; }
+  main { max-width:440px; margin:0 auto; padding:20px 16px 40px; }
+  .bar { display:flex; justify-content:flex-end; }
+  .pill { min-height:36px; padding:0 14px; border-radius:18px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+  .logo { width:88px; height:88px; border-radius:20px; background:var(--surface); display:flex; align-items:center; justify-content:center; overflow:hidden; margin:24px auto 14px; }
   .logo img { max-width:76px; max-height:76px; object-fit:contain; }
   .logo span { font-size:40px; font-weight:800; color:var(--accent); }
-  h1 { font-size:26px; line-height:1.2; text-align:center; margin:0 0 6px; text-wrap:balance; overflow-wrap:anywhere; }
-  .hi { color:var(--ink2); font-size:15px; text-align:center; margin:0; }
-  .lead { text-align:center; margin:16px 0 22px; font-size:16px; line-height:1.45; }
-  .lead small { display:block; color:var(--ink2); font-size:15px; margin-top:2px; }
-  .btn { display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; min-height:60px; border:0; border-radius:16px; background:var(--accent); color:var(--on-accent); font:inherit; font-size:18px; font-weight:800; text-decoration:none; padding:10px 16px; cursor:pointer; }
-  .btn small { font-size:14px; font-weight:600; opacity:.85; }
+  h1 { font-size:26px; line-height:1.2; text-align:center; margin:0 0 22px; text-wrap:balance; overflow-wrap:anywhere; }
+  .btn { display:flex; align-items:center; justify-content:center; width:100%; min-height:60px; border:0; border-radius:16px; background:var(--accent); color:var(--on-accent); font:inherit; font-size:18px; font-weight:800; text-decoration:none; padding:10px 16px; cursor:pointer; text-align:center; }
   .btn.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
   .card { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:16px; margin-top:16px; }
   .card h2 { font-size:16px; margin:0 0 8px; }
   ol { margin:0; padding-left:22px; line-height:1.55; }
-  ol li small, .note small { display:block; color:var(--ink2); }
-  .note { color:var(--muted); font-size:13px; line-height:1.45; margin-top:10px; }
+  .note { color:var(--ink2); font-size:15px; line-height:1.45; margin:0; }
   .hide { display:none !important; }
   .gap { height:12px; }
+  .pill:focus-visible, .btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 </style>
 </head>
 <body>
 <main>
-  <div class="logo" id="logo"><span id="initial">F</span></div>
+  <div class="bar"><button class="pill" type="button" id="lang" lang="hi" aria-label="हिंदी में देखें">हिंदी</button></div>
+  <div class="logo" id="logo"><span id="initial">M</span></div>
   <h1 id="title">Check in at your gym</h1>
-  <p class="hi" id="sub">with the MettleUp app</p>
 
   <div id="found">
-    <p class="lead">Open this in the MettleUp app to check in.
-      <small>Check in karne ke liye ise MettleUp app mein kholiye.</small></p>
-
     <!-- Android: opens the app's check-in screen; without the app Chrome comes back here with ?noapp=1. -->
-    <a class="btn" id="open" href="#">Check in with the MettleUp app<small>MettleUp app se check in karein</small></a>
+    <a class="btn" id="open" href="#" data-t="open"></a>
 
     <div class="card hide" id="getapp">
-      <h2>First, get the MettleUp app<br><small style="color:var(--ink2);font-weight:600">Pehle MettleUp app lijiye</small></h2>
+      <h2 data-t="getTitle"></h2>
       <ol>
-        <li>Tap “Get it on Google Play” below.<small>Neeche “Get it on Google Play” dabaayein.</small></li>
-        <li>In Google Play, tap Install.<small>Google Play mein Install dabaayein.</small></li>
-        <li>Join your gym in the app, then scan the poster again.<small>App mein apna gym join karein, phir poster dobara scan karein.</small></li>
+        <li data-t="step1"></li>
+        <li data-t="step2"></li>
+        <li data-t="step3"></li>
       </ol>
       <div class="gap"></div>
-      <a class="btn ghost" id="download" href="/app">Get it on Google Play<small>Google Play se app lijiye</small></a>
+      <a class="btn ghost" id="download" href="/app" data-t="download"></a>
     </div>
 
+    <!-- An iPhone or a computer: the front desk, once. -->
     <div class="card hide" id="notandroid">
-      <h2>MettleUp is an Android app for now</h2>
-      <p class="note" style="margin:0">Check in at the front desk today.<small>Abhi MettleUp sirf Android phone par hai. Aaj front desk par check in karein.</small></p>
+      <h2 data-t="deskTitle"></h2>
+      <p class="note" id="desk-line"></p>
     </div>
 
-    <div class="card">
-      <h2>No app? No problem.<br><small style="color:var(--ink2);font-weight:600">App nahi hai? Koi baat nahi.</small></h2>
-      <p class="note" style="margin:0">The front desk can check you in.<small>Front desk aapka check in kar dega.</small></p>
+    <!-- Android only: the desk is always a way in. -->
+    <div class="card" id="noapp-card">
+      <h2 data-t="noappTitle"></h2>
+      <p class="note" data-t="noappLine"></p>
     </div>
   </div>
 
   <div class="card hide" id="none">
-    <h2>This poster doesn’t match a gym</h2>
-    <p class="note" style="margin:0">Check in at the front desk, and ask them for a new poster.<small>Front desk par check in karein aur naya poster maangiye.</small></p>
+    <p class="note" data-t="bad"></p>
   </div>
 
   <div class="card hide" id="offline">
-    <h2>Couldn’t reach the gym</h2>
-    <p class="note" style="margin:0">Check your internet and scan again, or check in at the desk.<small>Internet check karke dobara scan karein, ya desk par check in karein.</small></p>
+    <h2 data-t="down"></h2>
+    <p class="note" data-t="downHow"></p>
+    <div class="gap"></div>
+    <button class="btn ghost" type="button" id="retry" data-t="retry"></button>
   </div>
 </main>
 <script>
 (function () {
   var KEY = 'sb_publishable_-GBJ1u036bdCX2mtff3ghQ_Gx-hZyGo';
   var API = 'https://hdxzqbdiokjklnypfisq.supabase.co/rest/v1/rpc/gym_preview';
+  /* WORDS */
+  var WORDS = {
+    en: {
+      langBtn: 'हिंदी', langAria: 'हिंदी में देखें',
+      start: 'Check in at your gym',
+      title: 'Check in at {gym}',
+      open: 'Check in with the MettleUp app',
+      getTitle: 'Get the MettleUp app first',
+      step1: 'Tap "Get it on Google Play" below.',
+      step2: 'In Google Play, tap "Install".',
+      step3: 'Join your gym in the app, then scan the poster again.',
+      download: 'Get it on Google Play',
+      noappTitle: 'Check in without the app',
+      noappLine: 'The front desk can check you in.',
+      deskTitle: 'Check in at the front desk',
+      deskLineSoon: 'The MettleUp app is on Android phones for now. The front desk can check you in today.',
+      deskLine: 'The front desk can check you in today.',
+      badTitle: 'Poster not recognised',
+      bad: 'This poster does not match any gym. Check in at the front desk and let them know the poster is not working.',
+      down: "Couldn't reach your gym right now.",
+      downHow: 'Check your internet and tap "Try again", or check in at the front desk.',
+      retry: 'Try again'
+    },
+    hi: {
+      langBtn: 'English', langAria: 'Show in English',
+      start: 'अपने जिम में चेक इन करें',
+      title: '{gym} में चेक इन करें',
+      open: 'MettleUp ऐप से चेक इन करें',
+      getTitle: 'पहले MettleUp ऐप लें',
+      step1: 'नीचे "Get it on Google Play" पर टैप करें।',
+      step2: 'Google Play में "Install" पर टैप करें।',
+      step3: 'ऐप में अपने जिम से जुड़ें, फिर पोस्टर दोबारा स्कैन करें।',
+      download: 'Google Play से ऐप लें',
+      noappTitle: 'बिना ऐप के चेक इन करें',
+      noappLine: 'फ़्रंट डेस्क आपका चेक इन कर देगा।',
+      deskTitle: 'फ़्रंट डेस्क पर चेक इन करें',
+      deskLineSoon: 'अभी MettleUp ऐप सिर्फ़ Android फ़ोन पर है। आज फ़्रंट डेस्क आपका चेक इन कर देगा।',
+      deskLine: 'आज फ़्रंट डेस्क आपका चेक इन कर देगा।',
+      badTitle: 'पोस्टर नहीं पहचाना गया',
+      bad: 'यह पोस्टर किसी जिम से नहीं जुड़ा है। फ़्रंट डेस्क पर चेक इन करें और उन्हें बताएं कि पोस्टर काम नहीं कर रहा है।',
+      down: 'अभी आपके जिम से कनेक्ट नहीं हो पाया।',
+      downHow: 'इंटरनेट चेक करके "फिर से कोशिश करें" पर टैप करें, या फ़्रंट डेस्क पर चेक इन करें।',
+      retry: 'फिर से कोशिश करें'
+    }
+  };
+  /* /WORDS */
+  /* LINKS */
+  var PLAY_URL = 'https://play.google.com/store/apps/details?id=com.mettleup.app';
+  function playForGym(code) { return PLAY_URL + '&referrer=' + encodeURIComponent('gym=' + code); }
+  /* /LINKS */
+
   var m = /^\/c\/([A-Za-z0-9]{6})\/?$/.exec(location.pathname);
   var code = m ? m[1].toUpperCase() : null;
   var $ = function (id) { return document.getElementById(id); };
   var show = function (id, on) { $(id).classList.toggle('hide', !on); };
   var android = /Android/i.test(navigator.userAgent);
+  var APP = window.__APP__ || {};
+  var STORE = typeof APP.appStore === 'string' && /^https:\/\/apps\.apple\.com\//.test(APP.appStore) ? APP.appStore : '';
   var noApp = /[?&]noapp=1/.test(location.search);
   // MettleUp (R-105): set when the MettleUp app was not on the phone; the older ForgeAI app is tried next.
   var tryOld = /[?&]try=old/.test(location.search);
+
+  // One language at a time: the saved choice, else Hindi when the phone's first language is Hindi, else English.
+  var LANG = 'mettleup.site.lang';
+  var lang = 'en';
+  var saved = null;
+  try { saved = localStorage.getItem(LANG); } catch (e) { /* quiet: private window */ }
+  if (saved === 'hi' || saved === 'en') lang = saved;
+  else {
+    var first = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+    if (/^hi\b/i.test(first)) lang = 'hi';
+  }
+  function t(key, vars) {
+    var s = WORDS[lang][key] || WORDS.en[key] || '';
+    return s.replace(/\{(\w+)\}/g, function (_, k) { return vars && vars[k] != null ? String(vars[k]) : ''; });
+  }
+  var gym = null;
+  var bad = false;
+
+  function drawWords() {
+    document.documentElement.lang = lang;
+    $('lang').textContent = t('langBtn');
+    $('lang').lang = lang === 'hi' ? 'en' : 'hi';
+    $('lang').setAttribute('aria-label', t('langAria'));
+    Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (n) { n.textContent = t(n.getAttribute('data-t')); });
+    // "Android phones for now" only while the iPhone app is not in the App Store.
+    $('desk-line').textContent = t(STORE ? 'deskLine' : 'deskLineSoon');
+    // textContent only: a gym's name is never read as HTML.
+    var title = bad ? t('badTitle') : gym ? t('title', { gym: gym.gymName }) : t('start');
+    $('title').textContent = title;
+    document.title = title;
+  }
+  $('lang').addEventListener('click', function () {
+    lang = lang === 'hi' ? 'en' : 'hi';
+    try { localStorage.setItem(LANG, lang); } catch (e) { /* quiet: the choice just isn't kept */ }
+    drawWords();
+  });
+  $('retry').addEventListener('click', function () { location.reload(); });
 
   function hexOk(h) { return typeof h === 'string' && /^#[0-9A-Fa-f]{6}$/.test(h); }
   // Black or white words on the gym's colour, whichever reads better.
@@ -111,13 +201,11 @@
     return (L + 0.05) / 0.05 > 1.05 / (L + 0.05) ? '#111111' : '#FFFFFF';
   }
 
-  function render(gym) {
-    if (!gym) { show('found', false); show('none', true); $('title').textContent = 'Gym not found'; $('sub').textContent = ''; return; }
-    // textContent only: a gym's name is never read as HTML.
-    document.title = 'Check in at ' + gym.gymName;
-    $('title').textContent = 'Check in at ' + gym.gymName;
-    $('initial').textContent = (gym.gymName.trim().charAt(0) || 'M').toUpperCase();
-    var b = gym.brand || {};
+  function render(g) {
+    if (!g) { bad = true; show('found', false); show('none', true); drawWords(); return; }
+    gym = g;
+    $('initial').textContent = (g.gymName.trim().charAt(0) || 'M').toUpperCase();
+    var b = g.brand || {};
     if (hexOk(b.accent)) {
       document.documentElement.style.setProperty('--accent', b.accent);
       document.documentElement.style.setProperty('--on-accent', onColour(b.accent));
@@ -129,17 +217,20 @@
       img.onload = function () { $('logo').innerHTML = ''; $('logo').appendChild(img); };
       img.src = b.logoUrl;
     }
+    // R-911: Google Play with the gym in the install referrer; after install the app offers to join this gym.
+    $('download').href = playForGym(g.joinCode);
     // Android opens the MettleUp app (com.mettleup.app). Without it, Chrome comes back here with
     // ?try=old and the older ForgeAI app (com.forgeai.app) is tried; without that too, ?noapp=1.
-    var base = location.origin + '/c/' + gym.joinCode;
+    var base = location.origin + '/c/' + g.joinCode;
     var intent = function (scheme, pkg, fallback) {
-      return 'intent://c/' + gym.joinCode + '#Intent;scheme=' + scheme + ';package=' + pkg + ';S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end';
+      return 'intent://c/' + g.joinCode + '#Intent;scheme=' + scheme + ';package=' + pkg + ';S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end';
     };
     var oldApp = intent('forgeai', 'com.forgeai.app', base + '?noapp=1');
     $('open').href = tryOld ? oldApp : intent('mettleup', 'com.mettleup.app', base + '?try=old');
+    drawWords();
     // Chrome may want a tap for this one; then the button does it.
     if (android && tryOld && !noApp) location.replace(oldApp);
-    if (!android) { show('open', false); show('notandroid', true); }
+    if (!android) { show('open', false); show('noapp-card', false); show('notandroid', true); }
     else if (noApp) {
       // No app yet: getting it comes first and is the big button; "Check in" waits under it.
       show('getapp', true);
@@ -150,6 +241,7 @@
     }
   }
 
+  drawWords();
   if (!code) { render(null); return; }
   if (window.__GYM__ !== undefined) { render(window.__GYM__); return; }
   fetch(API, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) })

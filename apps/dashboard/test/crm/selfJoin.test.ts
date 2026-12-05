@@ -135,7 +135,7 @@ describe('the ways in stay hidden until the page works', () => {
   });
   it('the invite page starts with the card hidden and asks the server', () => {
     const invite = readFileSync(new URL('../../public/join.html', import.meta.url), 'utf8');
-    expect(invite).toContain('<div class="card hide" id="become-card">');
+    expect(invite).toContain('<p class="become hide" id="become-wrap">');
     expect(invite).toContain("'self_join_preview'");
   });
 });

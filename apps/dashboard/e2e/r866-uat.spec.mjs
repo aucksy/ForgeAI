@@ -245,7 +245,7 @@ async function serveLink(context, device) {
   return stores;
 }
 
-test('R866-3 a new person taps the invite link: Android without the app goes to Play with the gym code; iPhone sees the code', async ({ browser }) => {
+test('R866-3 a new person taps the invite link: Android without the app goes to Play with the gym code; iPhone sees no code', async ({ browser }) => {
   const errors = [];
   // Android, no app yet: the button opens the app on "Join Shakti Gym"; without the app, Play with gym=QA0002.
   const android = await browser.newContext({ userAgent: UA.android, viewport: { width: 360, height: 760 }, isMobile: true, hasTouch: true, locale: 'en-IN', deviceScaleFactor: 2 });
@@ -253,38 +253,35 @@ test('R866-3 a new person taps the invite link: Android without the app goes to 
   const a = await android.newPage();
   a.on('pageerror', (e) => errors.push(e.message));
   await a.goto(LINK);
-  await expect(a.locator('#title')).toHaveText('Shakti Gym');
+  await expect(a.locator('#title')).toHaveText('Join Shakti Gym on MettleUp');
   const open = a.locator('#open');
   await expect(open).toBeVisible();
   const href = await open.getAttribute('href');
   expect(href).toMatch(/^intent:\/\/j\/QA0002#Intent;scheme=mettleup;package=com\.mettleup\.app;/);
-  // Without the app Chrome comes back with ?try=old (the old ForgeAI app), then ?noapp=1.
-  expect(decodeURIComponent(/S\.browser_fallback_url=([^;]+);/.exec(href)?.[1] ?? '')).toBe(`${LINK}?try=old`);
-  await expect(a.locator('#found')).toContainText('Your gym invited you to its free workout app. Track every workout, check in with your phone and send feedback to the gym.');
+  // R-911: without the app Chrome goes straight to Google Play with the gym code (no old-app try, no extra page).
+  expect(decodeURIComponent(/S\.browser_fallback_url=([^;]+);/.exec(href)?.[1] ?? '')).toBe(PLAY_FOR_GYM);
+  await expect(a.locator('body')).not.toContainText('QA0002');
   await expectFitsPhone(a, 'on the invite link page, Android');
   await a.waitForTimeout(300);
   await a.screenshot({ path: `${DIR}/r866-new-1-link-android.png`, fullPage: true });
-  // No app: "First, get the MettleUp app" comes first; Google Play opens with the gym code in the install referrer.
-  await a.goto(`${LINK}?noapp=1`);
-  await expect(a.locator('#getapp')).toBeVisible();
-  await expect(a.locator('#download')).toHaveAttribute('href', PLAY_FOR_GYM);
-  await expect(a.locator('#code')).toHaveText('QA0002');
+  // Still on the page 2 seconds later: the Google Play link shows, with the gym code in the install referrer.
+  await expect(a.locator('#play-late')).toBeVisible({ timeout: 5000 });
+  await expect(a.locator('#play-late')).toHaveAttribute('href', PLAY_FOR_GYM);
   await a.waitForTimeout(300);
   await a.screenshot({ path: `${DIR}/r866-new-2-no-app-android.png`, fullPage: true });
-  await a.locator('#download').tap();
+  await a.locator('#play-late').tap();
   await expect.poll(() => aStores.length).toBe(1);
   expect(aStores[0]).toBe(PLAY_FOR_GYM);
   await android.close();
 
-  // iPhone (small): what works today and the gym code to type, nothing sent to a store by itself.
+  // iPhone (small): what works today, no gym code, nothing sent to a store by itself.
   const iphone = await browser.newContext({ userAgent: UA.iphone, viewport: SE, isMobile: true, hasTouch: true, locale: 'en-IN', deviceScaleFactor: 2 });
   const iStores = await serveLink(iphone, 'ios');
   const i = await iphone.newPage();
   i.on('pageerror', (e) => errors.push(e.message));
   await i.goto(LINK);
-  await expect(i.locator('#title')).toHaveText('Shakti Gym');
   await expect(i.locator('#iphone')).toBeVisible();
-  await expect(i.locator('#code')).toHaveText('QA0002');
+  await expect(i.locator('body')).not.toContainText('QA0002');
   await expectFitsPhone(i, 'on the invite link page, iPhone SE');
   await i.waitForTimeout(300);
   await i.screenshot({ path: `${DIR}/r866-new-3-link-iphone-se.png`, fullPage: true });

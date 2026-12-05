@@ -7,8 +7,9 @@
 //                 a redirect from another address would not.
 // The device rules (deviceOf, from the User-Agent only; no cookie, nothing kept, nothing personal in the address):
 //   bot (WhatsApp, Facebook, Telegram... link previews)  a page with a proper preview (title, picture), never a redirect.
-//   android      /app: straight to Google Play (one 302, no page). /j/<CODE>: the gym page, which opens the app or says how
-//                to get it (the app reads no Play install referrer, so the gym page keeps the gym; R-579 checked apps/mobile).
+//   android      /app: straight to Google Play (one 302, no page). /j/<CODE>: the gym page, whose one button opens the app,
+//                or without it goes straight to Google Play with the gym in the install referrer (R-911, playForGym): the
+//                app reads it once after install (apps/mobile/src/shop/installReferrer.ts, 0.81.0 on) and opens the gym.
 //   ios (iPhone, iPad, iPod)  APP_STORE_URL empty (today): a "coming soon" page, with the gym when the code is known.
 //                APP_STORE_URL set (the day the iPhone app is out, wrangler.jsonc vars): straight to the App Store, no code
 //                change. An iPad that asks for the computer site says "Macintosh"; the page itself spots it by touch.
@@ -16,6 +17,20 @@
 //                until APP_STORE_URL is set).
 
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.mettleup.app';
+
+/**
+ * R-782/R-911: Google Play with the gym's code in the install referrer ("gym=QA0002"). Straight to play.google.com, never
+ * through /app: that redirect drops the referrer. join.html and checkin.html build the same address in their LINKS block
+ * (deploy/panel/linkPages.test.mjs checks the two agree). PURE.
+ */
+export function playForGym(code) {
+  return `${PLAY_URL}&referrer=${encodeURIComponent(`gym=${code}`)}`;
+}
+
+/** R-911: the gym link's Join button: the MettleUp app's "Join <gym>" screen; without the app, `fallback`. PURE. */
+export function joinIntent(code, fallback) {
+  return `intent://j/${code}#Intent;scheme=mettleup;package=com.mettleup.app;S.browser_fallback_url=${encodeURIComponent(fallback)};end`;
+}
 
 /** Link-preview fetchers and search crawlers, by name. Checked before the phone kinds (Googlebot says "Android"). */
 const BOT =

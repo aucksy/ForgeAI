@@ -271,7 +271,9 @@ async function preview(code, ctx, fn = 'gym_preview') {
 const JOIN = {
   asset: '/join',
   title: (g) => `Join ${g.gymName} on MettleUp`,
-  desc: (g) => `${g.gymName} invites you to the MettleUp app. Tap to join. Gym code ${g.joinCode}.`,
+  // R-911 (owner, 5 Dec 2026 ~13:05 IST, "Yes, all 3"): no gym code in the WhatsApp or search preview either; the line is
+  // the page's own (board words).
+  desc: () => 'A free app to track your workouts, see your progress every week and send feedback or questions to your trainers.',
 };
 /** F147: a member's invite for a friend. The page names the member by first name only. */
 const FRIEND = {
@@ -318,7 +320,9 @@ async function joinPage(request, env, ctx, url, code, kind = JOIN) {
   const gym = code ? await preview(code, ctx, kind.fn) : null;
   let rw = new HTMLRewriter();
   // R-579: the invite page shows each kind of phone its own way to the app (the visitor's kind and the stores).
-  if (kind === JOIN) rw = rw.on('head', { element: (e) => e.append(appBoot(env, deviceOf(request.headers.get('User-Agent'))), { html: true }) });
+  // R-911: the check-in page too (its iPhone line follows the App Store).
+  const byDevice = kind === JOIN || kind === CHECKIN;
+  if (byDevice) rw = rw.on('head', { element: (e) => e.append(appBoot(env, deviceOf(request.headers.get('User-Agent'))), { html: true }) });
   if (gym !== undefined) {
     // Inside a <script>: "<" escaped so a gym name can never close the tag.
     const json = JSON.stringify(gym).replace(/</g, '\\u003c');
@@ -345,7 +349,7 @@ async function joinPage(request, env, ctx, url, code, kind = JOIN) {
   headers.set('Content-Type', 'text/html; charset=utf-8');
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  if (kind === JOIN) headers.set('Vary', 'User-Agent');
+  if (byDevice) headers.set('Vary', 'User-Agent');
   return new Response(out.body, { status: !code || gym === null ? 404 : 200, headers });
 }
 

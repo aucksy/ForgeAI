@@ -125,7 +125,7 @@ for (const [size, scheme, lang] of [
     page.on('pageerror', (e) => errors.push(e.message));
     const { sent, started } = await servePage(page, GYM);
     await page.goto('https://app.mettleup.fit/m/QA0002');
-    await expect(page.locator('#title')).toHaveText('Shakti Gym');
+    await expect(page.locator('#title')).toHaveText('Join Shakti Gym on MettleUp');
     if (lang === 'hi') {
       await page.locator('#lang').click();
       await expect(page.locator('#lang')).toHaveText('English');
@@ -311,27 +311,27 @@ test('R-513 page, phone and computer: a paused gym, and a wrong code', async ({ 
 test('R-513 invite page /j/: "Become a member" opens the join page', async ({ page }) => {
   await servePage(page, GYM);
   await page.goto('https://app.mettleup.fit/j/QA0002');
-  await expect(page.locator('#become-card')).toBeVisible();
+  await expect(page.locator('#become-wrap')).toBeVisible();
   await expect(page.locator('#become')).toHaveAttribute('href', '/m/QA0002');
-  await expect(page.locator('#become-card')).toContainText('Not a member yet?');
-  await page.locator('#become-card').scrollIntoViewIfNeeded();
+  await expect(page.locator('#become-wrap')).toContainText('Not a member yet?');
+  await page.locator('#become-wrap').scrollIntoViewIfNeeded();
   await shot(page, 'selfjoin-invite-page-become-member-phone');
 });
 
 test('R-513 invite page /j/: no "Become a member" before 0077 is live, or for a paused gym', async ({ page }) => {
   await servePage(page, GYM, { has0077: false });
   await page.goto('https://app.mettleup.fit/j/QA0002');
-  await expect(page.locator('#title')).toHaveText('Shakti Gym');
+  await expect(page.locator('#title')).toHaveText('Join Shakti Gym on MettleUp');
   await page.waitForTimeout(800);
-  await expect(page.locator('#become-card')).toBeHidden();
+  await expect(page.locator('#become-wrap')).toBeHidden();
   await shot(page, 'selfjoin-invite-page-before-0077-phone');
 
   const paused = await page.context().newPage();
   await servePage(paused, { ...GYM, closed: true, plans: undefined });
   await paused.goto('https://app.mettleup.fit/j/QA0002');
-  await expect(paused.locator('#title')).toHaveText('Shakti Gym');
+  await expect(paused.locator('#title')).toHaveText('Join Shakti Gym on MettleUp');
   await paused.waitForTimeout(800);
-  await expect(paused.locator('#become-card')).toBeHidden();
+  await expect(paused.locator('#become-wrap')).toBeHidden();
 });
 
 // ---------------------------------------------------------------- the gym's side

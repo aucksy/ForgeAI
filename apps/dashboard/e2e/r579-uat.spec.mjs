@@ -183,7 +183,7 @@ test('R579-2 the gym link on Android, iPhone, an iPad and a computer', async ({ 
   await serve(android, { device: 'android' });
   const a = await android.newPage();
   await a.goto('https://app.mettleup.fit/j/QA0002');
-  await expect(a.locator('#title')).toHaveText('Shakti Gym');
+  await expect(a.locator('#title')).toHaveText('Join Shakti Gym on MettleUp');
   await expect(a.locator('#open')).toBeVisible();
   await expect(a.locator('#open')).toHaveAttribute('href', /^intent:\/\/j\/QA0002#Intent;scheme=mettleup;package=com\.mettleup\.app;/);
   await expect(a.locator('#iphone')).toBeHidden();
@@ -191,20 +191,18 @@ test('R579-2 the gym link on Android, iPhone, an iPad and a computer', async ({ 
   await shot(a, 'gym-link-android');
   await android.close();
 
-  // iPhone today: "coming soon", the gym's name, what works now ("Become a member" when the gym has it), the code.
+  // iPhone today (R-911): "coming soon", what works now ("Become a member" when the gym has it); no gym code.
   const iphone = await phoneAs(browser, UA.iphone);
   const iStores = await serve(iphone, { device: 'ios' });
   const i = await iphone.newPage();
   await i.goto('https://app.mettleup.fit/j/QA0002');
   await expect(i.locator('#iphone')).toBeVisible();
-  await expect(i.locator('#iphone')).toContainText('The iPhone app is coming soon');
-  await expect(i.locator('#iphone')).toContainText('Until then, the front desk at Shakti Gym can add you as a member.');
+  await expect(i.locator('#iphone')).toContainText('iPhone app coming soon');
+  await expect(i.locator('#iphone')).toContainText("Until then, your gym's front desk can add you as a member.");
   await expect(i.locator('#open')).toBeHidden();
   await expect(i.locator('#computer')).toBeHidden();
-  await expect(i.locator('#become-card')).toBeVisible();
-  await expect(i.locator('#code-head')).toContainText('Your gym’s code');
-  await expect(i.locator('#code')).toHaveText('QA0002');
-  await expect(i.locator('#code-note')).toContainText('Keep this code. You type it in the MettleUp app to join your gym.');
+  await expect(i.locator('#become-wrap')).toBeVisible();
+  await expect(i.locator('body')).not.toContainText('QA0002');
   await expectFitsPhone(i, 'on the iPhone gym page');
   await shot(i, 'gym-link-iphone-coming-soon', true);
   expect(iStores).toEqual([]);
@@ -262,8 +260,8 @@ test('R579-3 the app link /app on an iPhone and a computer, and once the App Sto
   const i = await iphone.newPage();
   await i.goto('https://app.mettleup.fit/app');
   await expect(i.locator('#ios')).toBeVisible();
-  await expect(i.locator('#ios h1')).toHaveText('The iPhone app is coming soon');
-  await expect(i.locator('#ios')).toContainText('If you train at a gym, ask the front desk to add you as a member.');
+  await expect(i.locator('#ios h1')).toHaveText('iPhone app coming soon');
+  await expect(i.locator('#ios')).toContainText('If you go to a gym, its front desk can add you as a member without the app.');
   await expect(i.locator('#play')).toBeHidden();
   await expect(i.locator('#appstore-soon')).toBeVisible();
   await expect(i.locator('#computer')).toBeHidden();

@@ -94,13 +94,12 @@ async function expectOneLanguage(page, lang, where) {
   const text = await readText(page);
   if (lang === 'en') expect(DEVANAGARI.test(text), `no Hindi on the English page ${where}:\n${text}`).toBe(false);
   else {
-    const latin = text.replace(/MettleUp|Shakti Gym|Google Play|App Store|iPhone|Android|QR|GET IT ON|Download on the|"Gym"|"Join"|Gym|Join|Copy|QA0002|[\d\s.,:;!?"“”'’()–—-]/g, '');
+    const latin = text.replace(/MettleUp|Shakti Gym|Google Play|App Store|iPhone|Android|QR|GET IT ON|Download on the|"Gym"|"Join"|Gym|Join|Copy|Install|QA0002|[\d\s.,:;!?"“”'’()–—-]/g, '');
     expect(/[A-Za-z]{3,}/.test(latin), `no English sentence on the Hindi page ${where}:\n${text}`).toBe(false);
   }
 }
 
 test('R911-1 the gym link on Android: one language, the switch, no gym code until asked, Google Play with the gym', async ({ browser }) => {
-  test.fail(true, 'R-911 tests first: the page is built next');
   const errors = [];
   const c = await as(browser, UA.android);
   const stores = await serve(c, { device: 'android' });
@@ -185,7 +184,6 @@ test('R911-1 the gym link on Android: one language, the switch, no gym code unti
 });
 
 test('R911-2 the gym link on an iPhone, a computer, a wrong link and a gym server that does not answer, English and Hindi', async ({ browser }) => {
-  test.fail(true, 'R-911 tests first: the page is built next');
   for (const lang of ['en', 'hi']) {
     const pick = async (p) => {
       if (lang === 'hi') await p.locator('#lang').click();
@@ -255,7 +253,6 @@ test('R911-2 the gym link on an iPhone, a computer, a wrong link and a gym serve
 });
 
 test('R911-3 the check-in poster page and the app page: one language, the switch, Google Play with the gym', async ({ browser }) => {
-  test.fail(true, 'R-911 tests first: the pages are built next');
   for (const lang of ['en', 'hi']) {
     const pick = async (p) => {
       if (lang === 'hi') await p.locator('#lang').click();

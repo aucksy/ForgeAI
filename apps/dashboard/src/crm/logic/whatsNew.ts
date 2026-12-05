@@ -869,4 +869,14 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
       },
     ],
   },
+  {
+    // R-911 (5 Dec 2026): moves into ADMIN_NEWS at the first admin panel deploy that ships the new gym link page. Words:
+    // the main chat's line (member-words), 5 Dec 2026.
+    id: 'pending-simpler-link-page',
+    lines: [
+      {
+        text: 'Your gym’s link page is simpler: one language at a time, and no code to type.',
+      },
+    ],
+  },
 ];
