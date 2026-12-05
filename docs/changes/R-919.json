@@ -23,24 +23,36 @@
     "R-731 feel review 30 Nov 2026 (fresh-eyes-screens on device QA 46471351027): no reason after Paused, unlabelled time, cut line, no Resume/Finish",
     "R-731 code review 5 Dec 2026: B1 closed-app tick drops the stop time, B2 paused hold timer gives a late start, B3 hold timer started then closed leaves the workout paused, B4 late watch set makes a zero-length pause"
   ],
-  "approved_by": "",
-  "status": "waiting",
+  "approved_by": "Coordinator for the owner, 5 Dec 2026 ~23:45 IST (owner: 'Take best decisions yourself'): no buttons, words as written; owner rule ~00:10 IST 6 Dec: 'Please continue working. Take best decisions. I will review stuff in morning to approve for release' -> build tonight, he approves the board at the morning release review.",
+  "status": "active",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "",
   "dark": false,
   "file_boundary": [
+    "apps/mobile/src/tracker/services/liveClock.ts",
+    "apps/mobile/src/tracker/services/liveCard.ts",
+    "apps/mobile/src/tracker/services/workoutPresence.ts",
+    "apps/mobile/src/tracker/services/idlePause.ts",
+    "apps/mobile/src/tracker/store/activeWorkoutStore.ts (completeTimedSet, updateSet, toggleDone only)",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WorkoutCard.kt",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/OfflineTick.kt",
+    "apps/mobile/modules/forge-rest/android/src/main/res/layout/forge_live_card.xml",
+    "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/WorkoutClockTest.kt",
+    "apps/mobile/test/tracker/r919PausedWords.test.ts (new)",
+    "apps/mobile/test/tracker/r731IdleEverywhere.test.ts, watchNextSet.test.ts, workoutPause.test.ts (they lock 'Paused · ')",
+    "apps/mobile/qa/run-device-qa.sh (part u731 only)",
     "docs/designs/R-919.md",
     "docs/changes/R-919.json"
   ],
   "gates": {
     "G0_family": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "6 Dec 2026: git grep on main 2979a2c0a for PAUSED_PREFIX, 'Paused · ', liveCardContent(, ongoingText(, noted(, nextIdle(, autoPause/pausedAuto, resumeWorkout(, completeTimedSet(, holdTimerSince over apps/mobile/src, modules/forge-rest, apps/wear, android/wear, qa. Siblings: (1) the Android notification paused by the app with the app closed (WorkoutCard.kt noted + clock note), (2) the same paused by the app while open and (3) paused by the member (liveCard.ts prefix), (4) the Android fallback quiet notification (workoutPresence.ts ongoingText prefix; the iPhone shows no workout notification), (5) a closed-app watch tick on a paused workout (OfflineTick nextIdle, B1), (6) timed set start (completeTimedSet, B2), (7) hold timer start (idlePause onHoldTimer, B3), (8) a late watch set or typed number before the pause (updateSet, toggleDone, B4). The watch reads the same title/text (G2 critic A1): kept unchanged on purpose. Not siblings: RestTimerBar (no start, never paused), the in-app 'Paused at ...' line (unchanged). Family guard: one source of the paused words (liveClock.ts pausedWords); Kotlin only fills {time} with durationWords pinned to the JS table."
     },
     "G1_design": {
-      "done": false,
-      "evidence": "docs/designs/R-919.md. Coordinator decisions 5 Dec 2026 ~23:45 IST (owner: 'Take best decisions yourself'): no buttons, keep 'Tap to carry on or finish'; the words approved as written. The owner sees the board before any build.",
+      "done": true,
+      "evidence": "docs/designs/R-919.md (sections 1-13, G2 outcome, decisions D1-D7, Detailed Implementation Plan, Target Scope & File Boundary). Board https://claude.ai/artifact/BYn3Hn814urTHcgXU9xYiC (updated after G2: 'after', one folded line). Coordinator for the owner 5 Dec ~23:45 IST: no buttons, words approved; owner rule 6 Dec ~00:10 IST: build tonight, he approves the board at the morning release review.",
       "checks": {
         "moment": "Phone in a pocket or bag, app closed, a 1-3 s glance at the lock screen after forgetting to finish (note section 3)",
         "picture": "Claude Design board https://claude.ai/artifact/BYn3Hn814urTHcgXU9xYiC (today, after: paused by the app, paused by the member, running, largest text), made 5 Dec 2026 from the approved words",
@@ -48,16 +60,16 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "goldfish-critic and goldfish-promises, fresh read-only, 6 Dec 2026 ~00:30 IST. Critic A4 B4 C2; promises A0 B5 C5. Fixed in the plan (note 'G2 outcome'): A1 the watch keeps today's title/text (the words ride in the clock, drawn only by the notification); A2 folded one line + expanded view (Android 12+ cannot fit 2 lines folded); A3 no hold-timer start beyond its 1-hour cap (B2 now proven through B3, D7); A4 accepted (pause start off by at most one rest, Count it kept); 'at' -> 'after'; the settings line names no removed button; the iPhone shows no workout notification (sections 2/13 fixed). Reported, not this card: the store listing draft line 9 promises ticking from the phone notification."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Pushed before any code: apps/mobile/test/tracker/r919PausedWords.test.ts. it.fails: the duration table, both paused sentences, the fallback quiet card, the clock carrying title/text/idleText (running, member, app), Kotlin holds the same table and no sentence, the expanded view and the settings line, the layout's body line not forced to one line, B3, B2 through B3, B4 typing and B4 watch set. Locks that hold today: what the watch gets while paused (A1), a watch set after the pause still ends it. Kotlin JVM tests (durationWords table, self-pause words, B1 nextIdle from a paused clock) land with the Kotlin code. CI only (no vitest binary on the laptop); the CI run is recorded in G4.",
       "checks": {
-        "examples": "",
-        "item_kinds": "",
-        "platform_sides": ""
+        "examples": "The duration table (30 s, 59.999 s, 45 min 59 s, 60 min, 72 min, 125 min) and the worked times of B2-B4 (last set +90 s rest, a set 1 min / 30 s before the pause, 80 min after); times and words, not training numbers, so no numbers-coach read.",
+        "item_kinds": "Watch: a watch set before / after the pause (tickFromWatch); what the watch gets while paused is locked unchanged (A1).",
+        "platform_sides": "describe.each(['android','ios']) runs B2-B4 with Platform.OS set to each side."
       }
     },
     "G4_build": {
@@ -97,8 +109,23 @@
       "evidence": ""
     }
   },
-  "gate_log": [],
+  "gate_log": [
+    {
+      "at": "2026-12-06T00:15+05:30",
+      "gate": "G0-G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "at": "2026-12-06T00:35+05:30",
+      "gate": "G2",
+      "A": 4,
+      "B": 9,
+      "C": 7
+    }
+  ],
   "escapes": [],
-  "notes": "Opened 5 Dec 2026 from R-731 (coordinator: one card for the 4 notification follow-ups plus anything the review finds; a design for the owner to approve, no screen change built).",
-  "waiting_reason": "Waits for the owner's yes on the Claude Design board https://claude.ai/artifact/BYn3Hn814urTHcgXU9xYiC (words and no-buttons already decided by the coordinator, 5 Dec 2026). Then G0-G7."
+  "notes": "Opened 5 Dec 2026 from R-731 (coordinator: one card for the 4 notification follow-ups plus anything the review finds; a design for the owner to approve, no screen change built). 6 Dec 2026 ~00:15 IST: set active to build tonight (owner rule).",
+  "waiting_reason": ""
 }
