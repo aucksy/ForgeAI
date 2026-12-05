@@ -23,7 +23,7 @@
     "Today join.html, checkin.html and get-app.html show English with Hinglish under every line.",
     "Today a person without the app taps Join, lands back on the page (?try=old, then ?noapp=1), and must follow 3 steps and come back; the gym is kept only if they come back and tap again."
   ],
-  "approved_by": "Owner, main chat, 5 Dec 2026 ~11:55 IST: \"Yes, build it\" for board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx, bottom row, version 1796445800-bffa. Then ~12:00 IST, gym code removed: \"I still don't understand the purpose of the gym code. On this screen at least.\"",
+  "approved_by": "Owner, main chat, 5 Dec 2026 ~11:55 IST: \"Yes, build it\" for board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx, bottom row, version 1796445800-bffa. Then ~12:00 IST, gym code removed: \"I still don't understand the purpose of the gym code. On this screen at least.\" Owner choices approved 5 Dec 2026 ~13:05 IST: \"Yes, all 3\" to (1) keep \"Become a member\" on iPhone and computer, (2) stop trying the old ForgeAI app (straight to Google Play), (3) take the gym code out of the WhatsApp link preview too (preview says \"Join <gym> on MettleUp\").",
   "design_board": "https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx",
   "status": "active",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
