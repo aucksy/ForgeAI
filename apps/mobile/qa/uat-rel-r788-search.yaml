@@ -52,6 +52,11 @@ appId: com.mettleup.app
 - tapOn: "Search exercises"
 - eraseText: 20
 - inputText: "legs"
+# R-788 G5 (coordinator check): the first result must show above the OPEN keyboard at the largest text.
+- extendedWaitUntil:
+    visible: "Select .*"
+    timeout: 10000
+- takeScreenshot: rel-r788-3k-legs-keyboard-open
 - hideKeyboard
 - extendedWaitUntil:
     visible: "Select .*(Squat|Leg Press|Lunge|Calf|Deadlift|Leg).*"
@@ -75,9 +80,12 @@ appId: com.mettleup.app
     visible: "Select Barbell Bench Press"
     timeout: 10000
 - takeScreenshot: rel-r788-5-exact-name
+# G2 steps clear the box with its x first: run 47570714337 typed "leg day" into the middle of "barbell bench
+# press" (eraseText left "press"), so its picture showed "leg day press".
 # ---------------------------------------------------------------- leg day (R-788 G2: a filler word ("day") no longer empties the list)
+- tapOn:
+    id: "exercise-picker-list-clear-the-search"
 - tapOn: "Search exercises"
-- eraseText: 20
 - inputText: "leg day"
 - hideKeyboard
 - extendedWaitUntil:
@@ -85,8 +93,9 @@ appId: com.mettleup.app
     timeout: 10000
 - takeScreenshot: rel-r788-6-leg-day
 # ---------------------------------------------------------------- seena (R-788 G2: the Hindi "seena" (chest))
+- tapOn:
+    id: "exercise-picker-list-clear-the-search"
 - tapOn: "Search exercises"
-- eraseText: 20
 - inputText: "seena"
 - hideKeyboard
 - extendedWaitUntil:
@@ -94,8 +103,9 @@ appId: com.mettleup.app
     timeout: 10000
 - takeScreenshot: rel-r788-7-seena
 # ---------------------------------------------------------------- dumb bell (R-788 G2: "dumb bell" opens on dumbbell exercises, not stomach ones ("bell" is not "belly"))
+- tapOn:
+    id: "exercise-picker-list-clear-the-search"
 - tapOn: "Search exercises"
-- eraseText: 20
 - inputText: "dumb bell"
 - hideKeyboard
 - extendedWaitUntil:
@@ -103,8 +113,9 @@ appId: com.mettleup.app
     timeout: 10000
 - takeScreenshot: rel-r788-8-dumb-bell
 # ---------------------------------------------------------------- kamar (R-788 G2: "kamar" (waist) lists lower-back and side-bend exercises)
+- tapOn:
+    id: "exercise-picker-list-clear-the-search"
 - tapOn: "Search exercises"
-- eraseText: 20
 - inputText: "kamar"
 - hideKeyboard
 - extendedWaitUntil:
