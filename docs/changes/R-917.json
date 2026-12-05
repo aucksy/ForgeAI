@@ -155,6 +155,7 @@
     "apps/dashboard/public/get-app.html",
     "deploy/panel/linkPages.test.mjs",
     "apps/dashboard/e2e/r911-uat.spec.mjs",
+    "apps/dashboard/e2e/r866-uat.spec.mjs",
     "docs/legal/privacy.body.html",
     "docs/legal/privacy-hi.body.html",
     "apps/dashboard/public/privacy.html",

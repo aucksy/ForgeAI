@@ -267,7 +267,11 @@ test('R866-3 a new person taps the invite link: Android without the app goes to 
   // A Join tap that leaves the page in front (no app, a browser that ignores the app link): ~2 seconds later the
   // Google Play link shows, with the gym code in the install referrer. Hidden before the tap.
   await expect(a.locator('#play-late')).toBeHidden();
-  await open.tap({ noWaitAfter: true }).catch(() => undefined);
+  // Headless Chromium never finishes an intent:// navigation and then hangs every later tap. This step is about a
+  // browser that ignores the app link, so the tap's navigation is held back; the page's own tap handler still runs.
+  // (The intent link itself is checked above.)
+  await open.evaluate((el) => el.addEventListener('click', (e) => e.preventDefault()));
+  await open.tap({ noWaitAfter: true });
   await expect(a.locator('#play-late')).toBeVisible({ timeout: 5000 });
   await expect(a.locator('#play-late')).toHaveAttribute('href', PLAY_FOR_GYM);
   await a.waitForTimeout(300);

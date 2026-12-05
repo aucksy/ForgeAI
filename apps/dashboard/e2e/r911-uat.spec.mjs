@@ -45,7 +45,10 @@ async function shot(page, name) {
  * app.mettleup.fit as the Worker serves it. `gym`: written in as window.__GYM__ (null = a wrong code; undefined = not
  * written, the page asks the gym server, which answers `preview`). `selfJoin`: the self_join_preview answer.
  */
-async function serve(context, { device, gym = GYM, selfJoin = OPEN, preview = 200, appStore = '' }) {
+async function serve(context, opts) {
+  const { device, selfJoin = OPEN, preview = 200, appStore = '' } = opts;
+  // `gym: undefined` must stay undefined (the page asks the gym server): a destructuring default would swap in GYM.
+  const gym = 'gym' in opts ? opts.gym : GYM;
   const stores = [];
   await context.route('https://hdxzqbdiokjklnypfisq.supabase.co/rest/v1/rpc/self_join_preview', (r) =>
     r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(selfJoin) }),
@@ -142,7 +145,11 @@ test('R911-1 the gym link on Android: one language, the switch, no gym code unti
 
   // A tap that leaves the page in front (a browser that ignores the app link): Google Play with the gym after ~2 s.
   await expect(p.locator('#play-late')).toBeHidden();
-  await p.locator('#open').tap({ noWaitAfter: true }).catch(() => undefined);
+  // Headless Chromium never finishes an intent:// navigation and then hangs every later tap. This step is about a
+  // browser that ignores the app link, so the tap's navigation is held back; the page's own tap handler still runs.
+  // (The intent link itself is checked above.)
+  await p.locator('#open').evaluate((a) => a.addEventListener('click', (e) => e.preventDefault()));
+  await p.locator('#open').tap({ noWaitAfter: true });
   await see(p.locator('#play-late'));
   await expect(p.locator('#play-late')).toHaveAttribute('href', PLAY_QA);
   await shot(p, 'link-android-en-play-late');
