@@ -4232,6 +4232,16 @@ part_u795() {
     fi
   done
   sed 's/^/[r795] /' "$OUT/r795-life.txt" | tee -a "$OUT/timeline.txt"
+  # Dark look (G5, 6 Dec 2026): the phone turns dark, the link writes fresh cards, and the ask state is photographed
+  # (the red Delete button's words must read on the dark red). The phone's own setting is put back after.
+  local was
+  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
+  adb shell cmd uimode night yes >/dev/null 2>&1 || true
+  sleep 4
+  adb shell am start -a android.intent.action.VIEW -d "mettleup://qa-plan?coach=cards" "$PKG" >/dev/null 2>&1 || true
+  sleep 8; feel_shot r795-dark-ask
+  adb shell input swipe 540 1600 540 700 400 >/dev/null 2>&1; sleep 2; feel_shot r795-dark-lower
+  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
   cp "$OUT/feel/r795-"*.png "$OUT/uat-release/" 2>/dev/null || true
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r795-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r795-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   log "UAT R795: $(find "$OUT/uat-release" -name 'rel-r795-*.png' | wc -l | tr -d ' ') pictures"

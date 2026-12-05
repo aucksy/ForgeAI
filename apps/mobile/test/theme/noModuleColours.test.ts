@@ -139,6 +139,8 @@ describe('no token colour is copied at load time (gym branding repaints the app)
     const ALLOWED: Record<string, string> = {
       'tracker/components/SetRow.tsx #05140A': 'the tick on the green "done" fill (color.good)',
       'tracker/components/SetRow.tsx #FFFFFF': '"Delete" on the red swipe action',
+      'components/chat/ConfirmDeleteCard.tsx #FFFFFF':
+        '"Delete" on the coach card\'s red button: white reads 5.3:1 (light) and 4.8:1 (dark) on color.critical; onAccent is 4.0:1 in dark and flips with gym branding (R-795)',
       'tracker/components/DoneSheet.tsx #1A0F08': 'fixed in its own change (out of this one)',
       'components/brand/mettleUpMark.ts #FFFFFF': 'a stop in the MettleUp steel-shine gradient (the brand name), not an ink colour (R-426)',
       'components/brand/mettleUpMark.ts #16191F': 'the darkest stop of the steel name on light pages (a brand gradient, not an ink colour; 9 Nov 2026)',

@@ -34,6 +34,9 @@ import type { ConfirmDeleteView } from './payload';
 const BAD_BG = 'rgba(208, 59, 59, 0.16)';
 const GOOD_BG = 'rgba(61, 203, 108, 0.14)';
 const GREY_BG = 'rgba(144, 151, 168, 0.14)';
+// White on color.critical: 5.3:1 light, 4.8:1 dark, like the red Delete swipe on a set. Not onAccent: that is 4.0:1
+// on the dark red and flips with a gym's brand colour (G5 design match, 6 Dec 2026).
+const ON_RED = '#FFFFFF';
 
 function Header({ icon, iconColor, iconBg, title, line }: { icon: IconName; iconColor: string; iconBg: string; title: string; line: string }) {
   return (
@@ -167,9 +170,9 @@ export function ConfirmDeleteCard({ cardId, view }: { cardId: string; view: Conf
           })}
         >
           {busy ? (
-            <ActivityIndicator color={color.onAccent} />
+            <ActivityIndicator color={ON_RED} />
           ) : (
-            <Text style={{ fontFamily: type.bodyBold, fontSize: type.size.body, color: color.onAccent }}>{act}</Text>
+            <Text style={{ fontFamily: type.bodyBold, fontSize: type.size.body, color: ON_RED }}>{act}</Text>
           )}
         </Pressable>
       </View>
