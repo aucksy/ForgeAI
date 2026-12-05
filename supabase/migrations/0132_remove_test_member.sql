@@ -1,5 +1,5 @@
 -- 0132 R-915 "Remove test member" (owner, 5 Dec 2026: "I want to remove them completely"; board approved 5 Dec ~18:05 IST:
--- "Yes, I am good with remove test member design"). NOT APPLIED until the owner says yes; then this line says so.
+-- "Yes, I am good with remove test member design"). APPLIED LIVE 5 Dec 2026 ~19:50 IST (owner yes 'A'), recorded as 20261205150000.
 -- Re-runnable. Apply after 0126 (fee_due alerts), 0120 (gyms.is_test and its mettleup.gym_mark switch), 0111 / 0058
 -- (entry machines), 0100 (phone_gym_checks), 0075 / 0098 (gym alerts) and 0017 / 0024 (crm_push).
 -- Test: supabase/tests/0132_remove_test_member.sql (CI runs it after every migration). Design: docs/designs/R-915.md.

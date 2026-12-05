@@ -102,6 +102,31 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // Admin panel deploy 5 Dec 2026 (owner "A", 5 Dec ~19:45 IST): R-893 discount with a reason, pay-by day and the
+    // "Due amount reminders" bell card (0126 + 0127 live), R-894 joining fee on the first plan only and "1 member".
+    // Not listed: R-915 "Remove test member" (shows only on the owner's own test gym, 0132 live), R-899 legal words.
+    // Still pending: R-911's link page line (waits for its own deploy). Words: member-words + Gemini, 5 Dec 2026.
+    id: '2026-12-05',
+    lines: [
+      {
+        text: 'Sell membership: a new “Discount (optional)” box takes rupees or %. Any discount, or a price below the plan price, needs a reason. Only your gym sees the reason; it is not printed on the receipt.',
+      },
+      {
+        text: 'Sell membership: when part of the fee is still due, use “Pay the rest by” to pick the day the member will pay it. Money → Dues and the member’s page show that day, and “Change pay-by day” moves it.',
+        go: { label: 'Open Money', path: '/money' },
+      },
+      {
+        text: 'Bell: at 9:30 in the morning on a member’s pay-by day, you, the front desk and trainers get a “Due amount reminders” card. It lists who should pay, with phone numbers. “Remind me later” picks another day.',
+      },
+      {
+        text: 'Renew membership: a member who already had a plan is no longer charged the joining fee again. The joining fee is only on a member’s first plan.',
+      },
+      {
+        text: 'Counts across the admin panel now say “1 member”, “1 day” and “1 visit”, never “1 members”.',
+      },
+    ],
+  },
+  {
     // Admin panel deploy 4 Dec 2026, with the member app 0.81.0 test build (owner, 3 Dec 2026 14:16Z: "yes, deploy with
     // the test build"). Moved from ADMIN_NEWS_PENDING: R-779 (two Members lines), R-658, R-775. New: R-692/R-693 Dues,
     // R-687 bell History, R-637/R-687 desk Yes checks in, R-845, R-846, R-788, R-782/R-866 poster and invite words,

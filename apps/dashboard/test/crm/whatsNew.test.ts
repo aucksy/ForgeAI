@@ -105,8 +105,8 @@ describe('the list itself', () => {
 describe('the 15 Nov 2026 deploy (R-589)', () => {
   it('names what went live and nothing that is still off or waiting for the gym server', () => {
     const entry = ADMIN_NEWS.find((e) => e.id === '2026-11-15')!;
-    // Newer on top: 4 Dec, 25 Nov, 17 Nov, 16 Nov; this one is fifth.
-    expect(ADMIN_NEWS[4]).toBe(entry);
+    // Newer on top: 5 Dec, 4 Dec, 25 Nov, 17 Nov, 16 Nov; this one is sixth.
+    expect(ADMIN_NEWS[5]).toBe(entry);
     const all = entry.lines.map((l) => l.text).join(' ');
     for (const fact of ['10-digit number', 'Share app link', 'day first', 'Let people join your gym online', 'Branding', 'Saved ✓', 'round button', 'Send a test alert']) {
       expect(all, fact).toContain(fact);
@@ -124,7 +124,7 @@ describe('the 15 Nov 2026 deploy (R-589)', () => {
 describe('the 16 Nov 2026 deploy (R-600)', () => {
   it('comes right after the 17 Nov bell update: the Today lines moved out of pending; the recipient lines wait, with the real words', () => {
     const entry = ADMIN_NEWS.find((e) => e.id === '2026-11-16')!;
-    expect(ADMIN_NEWS[3]).toBe(entry);
+    expect(ADMIN_NEWS[4]).toBe(entry);
     expect(entry.lines[0].text).toContain('Today now shows only what still needs you');
     const all = entry.lines.map((l) => l.text).join(' ');
     for (const fact of ['See who', 'small phones']) expect(all, fact).toContain(fact);
@@ -217,9 +217,27 @@ describe('words and buttons', () => {
   });
 });
 
-describe('the 4 Dec 2026 deploy (with the 0.81.0 test build)', () => {
-  it('is on top: the lines that waited for this deploy and the new panel changes; nothing still waiting', () => {
+describe('the 5 Dec 2026 deploy (R-893, R-894; owner "A")', () => {
+  it('is on top: discount with a reason, pay-by day, the bell card, joining fee once, "1 member"; nothing still waiting', () => {
     const entry = ADMIN_NEWS[0];
+    expect(entry.id).toBe('2026-12-05');
+    const all = entry.lines.map((l) => l.text).join(' ');
+    for (const fact of ['“Discount (optional)”', 'reason', '“Pay the rest by”', '“Change pay-by day”', '“Due amount reminders”', 'joining fee', '“1 member”']) {
+      expect(all, fact).toContain(fact);
+    }
+    // R-915 shows only on the owner's test gym; R-911's link page waits for its own deploy.
+    expect(all).not.toMatch(/Remove test member|link page|Google Play|member app/i);
+    expect(entry.lines.some((l) => l.feature)).toBe(false);
+    for (const l of entry.lines) {
+      expect(l.text, l.text).toMatch(/^["“A-Z]/);
+      expect(l.text, l.text).toMatch(/\.$/);
+    }
+  });
+});
+
+describe('the 4 Dec 2026 deploy (with the 0.81.0 test build)', () => {
+  it('comes right after 5 Dec: the lines that waited for this deploy and the new panel changes; nothing still waiting', () => {
+    const entry = ADMIN_NEWS[1];
     expect(entry.id).toBe('2026-12-04');
     const all = entry.lines.map((l) => l.text).join(' ');
     for (const fact of [
@@ -248,7 +266,7 @@ describe('the 4 Dec 2026 deploy (with the 0.81.0 test build)', () => {
 
 describe('the 25 Nov 2026 deploy', () => {
   it('comes right after 4 Dec: the store link from "Share app link", and the message recipient lines', () => {
-    const entry = ADMIN_NEWS[1];
+    const entry = ADMIN_NEWS[2];
     expect(entry.id).toBe('2026-11-25');
     const all = entry.lines.map((l) => l.text).join(' ');
     for (const fact of ['“Share app link”', 'Google Play', 'phone number', '“To: Gym owner”']) expect(all, fact).toContain(fact);
