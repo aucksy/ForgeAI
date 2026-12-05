@@ -151,6 +151,7 @@ export function lastStartDay(today: string): string {
 export const PLAN_REQUEST_WORDS = {
   pauseButton: 'Pause my plan', // member-words
   renewButton: 'Renew my plan', // member-words
+  chooseButton: 'Choose a plan', // member-words (R-917: the renew button on "No plan yet")
   pauseTitle: 'Pause my plan', // member-words
   pauseHelp: 'Tap the first day you will be away, then the last day. The desk adds those days to the end of your plan.', // member-words
   renewTitle: 'Renew my plan', // member-words

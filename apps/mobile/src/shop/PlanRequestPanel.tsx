@@ -22,6 +22,7 @@ import {
   planRequestButtons,
   PLAN_REQUEST_WORDS as W,
   refusedWords,
+  renewWords,
   requestLine,
   requestWhat,
   tapPauseDay,

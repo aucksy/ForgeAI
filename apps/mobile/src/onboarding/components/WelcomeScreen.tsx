@@ -71,7 +71,7 @@ import { isDriveConfigured } from '@/cloud/drive';
 import { RestoreBackupPanel } from '@/components/settings/BackupFilePanels';
 import { useGymShop } from '@/shop/gymStore';
 import { useAccount } from '@/store/accountStore';
-import { ConfirmSheet, GhostButton, Icon, IconButton, PrimaryButton, Screen, Sheet } from '@/components/ui';
+import { ConfirmSheet, Icon, IconButton, PrimaryButton, Screen, Sheet } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { MettleUpLogo } from '@/components/brand/MettleUpLogo';
 import { success, thud } from '@/lib/haptics';
@@ -113,7 +113,7 @@ import { WelcomePhone } from './WelcomePhone';
 import { GymFirstJoin } from './GymFirstJoin';
 import { GYM_FIRST_WORDS } from '../gymFirst';
 import { clearJoined, resumeJoined, useGymFirst } from '../gymFirstApi';
-import { VerifyMembership } from '@/shop/VerifyMembership';
+import { NamedGhost, VerifyMembership } from '@/shop/VerifyMembership';
 import { phoneBackupWords } from '@/cloud/ageRule';
 
 const GOAL_OPTIONS: readonly RadioOption<Goal>[] = [
@@ -1063,7 +1063,7 @@ export function WelcomeScreen() {
               }}
               testID="welcome-skip-sign-in"
             />
-            <GhostButton
+            <NamedGhost
               testID="welcome-skip-anyway"
               label={GYM_FIRST_WORDS.skipAnyway}
               onPress={() => {

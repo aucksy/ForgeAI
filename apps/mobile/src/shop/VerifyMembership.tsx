@@ -11,7 +11,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, TextInput, View } from 'react-native';
 
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
-import { Card, GhostButton, PrimaryButton } from '@/components/ui';
+import { Card, GhostButton, PrimaryButton, type GhostButtonProps } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { useWaCheckPhase, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { GYM_FIRST_WORDS, signInAfterVerify } from '@/onboarding/gymFirst';
@@ -36,6 +36,15 @@ const inputStyle = () =>
     fontFamily: type.bodyMedium,
     fontSize: type.size.body,
   }) as const;
+
+/** GhostButton (a frozen file) takes no test name, so the name sits on a wrapper the phone tests find (as plus.tsx). */
+export function NamedGhost({ testID, ...rest }: GhostButtonProps & { testID: string }) {
+  return (
+    <View testID={testID}>
+      <GhostButton {...rest} />
+    </View>
+  );
+}
 
 export function VerifyMembership({ gymName, onLater }: { gymName: string; onLater: () => void }) {
   const step = useGymFirst((s) => s.step);
@@ -114,7 +123,7 @@ export function VerifyMembership({ gymName, onLater }: { gymName: string; onLate
           <Text style={small} testID="verify-membership-privacy">
             {verifyPrivacyLine(signsInToo)}
           </Text>
-          <GhostButton label={GYM_FIRST_WORDS.verifyLater} onPress={onLater} testID="verify-membership-later" />
+          <NamedGhost label={GYM_FIRST_WORDS.verifyLater} onPress={onLater} testID="verify-membership-later" />
         </Card>
       ) : null}
 
@@ -142,7 +151,7 @@ export function VerifyMembership({ gymName, onLater }: { gymName: string; onLate
           </Text>
           <Text style={body}>{GYM_FIRST_WORDS.notOnListBody(gymName, shownNumber(tried))}</Text>
           <PrimaryButton label={GYM_FIRST_WORDS.tryAnother} onPress={tryAnotherNumber} testID="verify-membership-try-another" />
-          <GhostButton label={GYM_FIRST_WORDS.continueApp} onPress={onLater} testID="verify-membership-continue" />
+          <NamedGhost label={GYM_FIRST_WORDS.continueApp} onPress={onLater} testID="verify-membership-continue" />
           <Text style={small}>{GYM_FIRST_WORDS.stillIn(gymName)}</Text>
         </Card>
       ) : null}

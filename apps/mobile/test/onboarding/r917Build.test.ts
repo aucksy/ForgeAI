@@ -155,7 +155,7 @@ describe('R-917 E: a member of another gym (F324)', () => {
   const invite = read('shop/InviteScreen.tsx');
   it('"Switch to <new gym>" and "Stay at <old gym>"; Stay changes nothing', () => {
     expect(invite).toContain('GYM_FIRST_WORDS.switchTo(look.gym.gymName)');
-    expect(invite).toContain('<GhostButton label={GYM_FIRST_WORDS.stayAt(link.gymName)} onPress={toShop} testID="join-stay" />');
+    expect(invite).toContain('<NamedGhost label={GYM_FIRST_WORDS.stayAt(link.gymName)} onPress={toShop} testID="join-stay" />');
     expect(invite).toContain('GYM_FIRST_WORDS.switchNote(link.gymName)');
   });
   it('a set-up start reads Play\'s referrer and asks gymFirstStart (another gym = the switch screen; same gym = nothing)', () => {

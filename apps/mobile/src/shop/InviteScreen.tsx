@@ -52,6 +52,7 @@ import { joinClearsConnect } from '@/onboarding/connectGym';
 import { joinFeatures, joinFeaturesStart, JoinChoices, JoinHead } from '@/onboarding/components/GymFirstJoin';
 import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
 import { dropHiddenMachines } from '@/onboarding/phoneSignInApi';
+import { NamedGhost } from '@/shop/VerifyMembership';
 
 type Look = { state: 'loading' } | { state: 'found'; gym: GymPreview } | { state: 'none' } | { state: 'failed'; words: string };
 
@@ -284,7 +285,7 @@ export function InviteScreen() {
                 loading={busy}
               />
               {/* R-917 (E, F324): a switch never moves the member by itself; Stay changes nothing. */}
-              {standing === 'other' && link ? <GhostButton label={GYM_FIRST_WORDS.stayAt(link.gymName)} onPress={toShop} testID="join-stay" /> : null}
+              {standing === 'other' && link ? <NamedGhost label={GYM_FIRST_WORDS.stayAt(link.gymName)} onPress={toShop} testID="join-stay" /> : null}
             </>
           )}
         </Card>
