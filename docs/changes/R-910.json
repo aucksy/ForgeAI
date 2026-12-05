@@ -80,7 +80,10 @@
     "apps/mobile/qa/uat-rel-6-member.yaml",
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/RestAlerts.kt",
     "apps/mobile/android/wear/src/main/java/com/forgeai/wear/RestText.kt",
-    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/RestTextTest.kt"
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/RestTextTest.kt",
+    "apps/mobile/test/tracker/restDone.test.ts",
+    "apps/mobile/qa/xc-4e-late-note.yaml",
+    "apps/mobile/qa/redesign-r.yaml"
   ],
   "gates": {
     "G0_family": {

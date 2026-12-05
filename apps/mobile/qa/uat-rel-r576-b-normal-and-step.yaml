@@ -86,7 +86,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Heavier weight, so the target total is lower than your previous total[.]$"
+      FIND: "^The weight is heavier, so the target total is lower[.]$"
 # R-707 (owner O-08, 27 Nov 2026): the reason is about the whole exercise, so it is one note in the box (found just
 # above), with no "i" at all and no mark on any set.
 - assertNotVisible: ".*1,440.kg.*"
@@ -103,7 +103,7 @@ appId: com.mettleup.app
 - tapOn: "^Previous total: 1,420.kg · Today's target: 1,215.kg$"
 # Nothing waits behind the box: the tap opens nothing, the note stays, still no "i".
 # in-view: the note sits in the same box as the line just tapped.
-- assertVisible: "^Heavier weight, so the target total is lower than your previous total[.]$"
+- assertVisible: "^The weight is heavier, so the target total is lower[.]$"
 - assertNotVisible:
     id: "target-why-.*-Lateral Raise"
 - takeScreenshot: rel-r576-e-weight-step-opened

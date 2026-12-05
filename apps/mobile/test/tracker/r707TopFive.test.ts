@@ -29,7 +29,7 @@ const box = (why: Why[], o: Partial<{ workingSets: number; doneSets: number[]; f
 describe('F251: an "i" on a set only when that set alone is the exception', () => {
   it('a reason for the whole exercise is a note, with no "i" and no set marks', () => {
     const b = box([{ kind: 'heavier', lower: true }]);
-    expect(b.notes).toEqual(['Heavier weight, so the target total is lower than your previous total.']);
+    expect(b.notes).toEqual(['The weight is heavier, so the target total is lower.']);
     expect(b.more).toEqual([]);
     expect(b.marks).toEqual([]);
     expect(b.showI).toBe(false);

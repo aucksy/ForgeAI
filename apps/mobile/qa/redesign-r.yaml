@@ -1182,7 +1182,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Your workouts stay on this phone. You can join again with the code.'
+      FIND: 'Your workouts stay in the app. We delete your leaderboard numbers.*'
 - runFlow:
     file: sub-see.yaml
     env:

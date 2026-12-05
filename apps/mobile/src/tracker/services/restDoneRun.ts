@@ -83,7 +83,8 @@ export interface RestDoneDeps {
 }
 
 /** R-764 (D-46): the row note for a Done tap read too late to tick (member words, R-98). */
-export const LATE_DONE_TEXT = 'The app opened more than 10 minutes after you tapped "Done", so this set was not saved. Tick it to save it.';
+// R-910: the rest card's button is "Complete set" (was "Done").
+export const LATE_DONE_TEXT = 'The app opened more than 10 minutes after you tapped "Complete set", so this set was not saved. Tick it to save it.';
 
 /** Start listening for Done taps. Returns the stop function. */
 export function startRestDone(deps: RestDoneDeps): () => void {

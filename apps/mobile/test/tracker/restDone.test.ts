@@ -370,7 +370,7 @@ describe('the request kept for the app', () => {
 
   it('R-764: a late Done read with the app in the background is held and shown when the app comes to the front', async () => {
     const run = (await import(/* @vite-ignore */ '@/tracker/services/restDoneRun')) as { LATE_DONE_TEXT?: string };
-    expect(run.LATE_DONE_TEXT).toBe('The app opened more than 10 minutes after you tapped "Done", so this set was not saved. Tick it to save it.');
+    expect(run.LATE_DONE_TEXT).toBe('The app opened more than 10 minutes after you tapped "Complete set", so this set was not saved. Tick it to save it.');
     useActiveWorkout.setState({ hydrated: true });
     start();
     pending = { workout: 1_000_000, exKey: 'a', setKey: 's2', endsAt: 3_700_000, at: 5_000_000 - 20 * 60_000, open: false, label: 'Bench Press, set 2', values: '80|8||' };

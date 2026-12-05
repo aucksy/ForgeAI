@@ -4,6 +4,9 @@ package com.forgeai.wear
  * Pure helpers for the watch's rest screen (no Android types, so the JVM unit test covers them).
  */
 object RestText {
+  /** R-910: the rest card's first button (logs the next set), named as on the phone. Never "Done". */
+  const val COMPLETE_SET = "Complete set"
+
   /** Whole seconds left, rounded UP: 0.2 s left still reads "0:01", never a premature "0:00". */
   fun secondsLeft(nowMs: Long, endsAtMs: Long): Long {
     val ms = endsAtMs - nowMs

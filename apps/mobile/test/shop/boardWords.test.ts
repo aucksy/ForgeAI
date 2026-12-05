@@ -109,24 +109,25 @@ describe('member words', () => {
     );
   });
 
-  it('the page intro is the privacy draft, word for word', () => {
+  it('the page intro is the owner-approved paragraph, word for word (R-910, 5 Dec 2026)', () => {
     expect(BOARD_WORDS.seesIntro).toBe(
-      "Your gym's staff see how many workouts you did and how much weight you lifted each day, with your name, so they can run challenges and give rewards. Other members see you as 'A member' unless you switch your name on. MettleUp never sends which exercises you did, your body weight, photos or notes.",
+      "Your gym's staff always see your name, join date, check-ins, when you last opened the app, and how many workouts and kg you log each day. Other members see 'A member' unless you switch your name on. Your body weight and photos are never sent to your gym. Your gym gets your notes only in a workout report you agree to send.",
     );
   });
 
-  it('Busy machines on (F137): the owner-approved line, word for word (3 Nov 2026, #84), and the intro drops "which exercises"', () => {
+  it('Busy machines on (F137): the owner-approved line, word for word (3 Nov 2026, #84); one intro for every case (R-910)', () => {
     expect(BOARD_WORDS.machinesLine).toBe(
       "If your gym turns on Busy machines, the app sends which of the gym's machines you used, and the day and hour. Your gym sees only totals, never your name.",
     );
-    expect(BOARD_WORDS.seesIntroMachines).not.toMatch(/which exercises/);
-    expect(BOARD_WORDS.seesIntroMachines).toMatch(/never sends your body weight, photos or notes\.$/);
+    expect('seesIntroMachines' in BOARD_WORDS).toBe(false);
     expect(BOARD_WORDS.machinesSwitch).toBe('Share which machines I use');
   });
 
   it('the not-live page line and the Leave row line', () => {
     expect(BOARD_WORDS.notLive).toBe("Your gym's leaderboard is not switched on yet.");
-    expect(BOARD_WORDS.leaveSub).toBe('Your workouts stay on this phone. Your leaderboard numbers are removed from the gym.');
+    expect(BOARD_WORDS.leaveSub).toBe(
+      'Your workouts stay in the app. We delete your workout numbers and messages at your gym when you leave, or as soon as your phone is back online. Your gym keeps your membership, payment and check-in records.',
+    );
   });
 
   it('no banned word anywhere a member reads', () => {

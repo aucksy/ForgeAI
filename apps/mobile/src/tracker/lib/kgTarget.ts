@@ -129,7 +129,7 @@ export function beatPlan(t: TargetIn, lastSets: readonly KgSet[]): KgPlan | null
 export const PLAN_SAID_ONCE = true;
 export function reasonPlanOnce(reason: string, goals: readonly number[] | null | undefined, boxLines: readonly string[] = []): string {
   if (!PLAN_SAID_ONCE) return reason;
-  const heavierInBox = boxLines.some((l) => l.startsWith('Heavier weight'));
+  const heavierInBox = boxLines.some((l) => l.startsWith('The weight is heavier'));
   let text = reason;
   if (goals && goals.length >= 2) {
     const list = goals.join(', ').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -139,7 +139,7 @@ export function reasonPlanOnce(reason: string, goals: readonly number[] | null |
   return text
     .replace(/\.\s+(?=[A-Z])/g, '.\n')
     .split('\n')
-    .filter((s) => !/^Move up to [^:]+\.$/.test(s.trim()) && !(heavierInBox && s.trim().startsWith('Heavier weight')))
+    .filter((s) => !/^Move up to [^:]+\.$/.test(s.trim()) && !(heavierInBox && s.trim().startsWith('The weight is heavier')))
     .join(' ')
     .trim();
 }
@@ -259,7 +259,8 @@ export function whyText(w: Why, weight: WeightFmt): string {
     case 'said':
       return w.text;
     case 'heavier':
-      return w.lower ? 'Heavier weight, so the target total is lower than your previous total.' : 'Heavier weight, so some sets aim for fewer reps than previous.';
+      // R-910: a full short sentence (the box already shows "Previous total" one line up).
+      return w.lower ? 'The weight is heavier, so the target total is lower.' : 'The weight is heavier, so some sets aim for fewer reps.';
     case 'liftUp':
       return w.sets.length === 1
         ? `${capital(setsText(w.sets))} reached the top of its range, so it moves up to ${weight(w.weightKg)}.`

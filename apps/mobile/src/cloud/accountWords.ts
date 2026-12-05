@@ -34,9 +34,11 @@ export const ACCOUNT_WORDS = {
   // R-680: the account's saved copy is kept 7 days, then deleted permanently; said the same way as Start fresh.
   deleteBody: 'This deletes your MettleUp account. Everything saved in it is deleted permanently after 7 days. To get it back, write to contact@mettleup.fit within those 7 days. The workouts on this phone stay.',
   deleteConfirm: 'Delete account',
-  deleted: 'Your account and everything saved on MettleUp are deleted. Your workouts are still on this phone.',
+  // R-910 (owner approved, 5 Dec 2026): the 7-day hidden copy, the way back, the nightly backup (privacy notice 6 and 7).
+  deleted:
+    'We deleted your MettleUp account. We keep a hidden copy of your saved data for 7 days. To get it back, write to contact@mettleup.fit within those 7 days. After that we delete it for good, and our nightly backup can keep it for up to 7 more days. Your workouts stay on this phone. If you joined a gym, that gym keeps its own records about you.',
   deletedKeptSignIn:
-    'Everything saved on MettleUp is deleted. Your Google sign-in stays, because your gym also uses it. Your workouts are still on this phone.',
+    'We deleted your saved data on MettleUp, and we keep a hidden copy for 7 days. To get it back, write to contact@mettleup.fit within those 7 days. After that we delete it for good, and our nightly backup can keep it for up to 7 more days. Your Google sign-in stays because your gym uses it. Your workouts stay on this phone, and your gym keeps its own records about you.',
   otherPerson:
     'This phone has another person’s workouts. To use a different Google account, first erase this phone in Settings → "Erase or start over".',
   finishWorkoutFirst: 'Finish your workout first, then try again.',

@@ -77,7 +77,7 @@ describe('R-660: the box on a step-up day (1.1 box)', () => {
     expect(p.total).toBe(1890);
     expect(p.last).toBe(2400);
     const words = (p.why ?? []).map((w) => whyText(w, weight));
-    expect(words).toContain('Heavier weight, so the target total is lower than your previous total.');
+    expect(words).toContain('The weight is heavier, so the target total is lower.');
     expect((p.why ?? []).some((w) => w.kind === 'notAbove')).toBe(false);
     expect(words.join(' ')).not.toMatch(/Even with 2 extra reps/);
   });

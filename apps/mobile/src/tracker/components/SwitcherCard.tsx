@@ -6,11 +6,9 @@
  * choice (`choosePendingImport`); Home opens the import as soon as it first shows
  * (`takePendingImport`).
  */
-import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 
 import { Card, Chip, Icon } from '@/components/ui';
-import { useAccount } from '@/store/accountStore';
 import { color, space, type } from '@/theme/tokens';
 
 import { switcherLine, type SwitchApp } from '../services/switcher';
@@ -31,16 +29,6 @@ export function SwitcherCard({
   /** Welcome: the import opens after "Start training". */
   later?: boolean;
 }) {
-  // R-598: "Everything stays on this phone." only when NOT signed in (a signed-in member's workouts
-  // are copied to the MettleUp account). Until the account is read, the sentence stays hidden.
-  const signedIn = useAccount((s) => !s.ready || s.account != null);
-  useEffect(() => {
-    if (useAccount.getState().ready) return;
-    void useAccount
-      .getState()
-      .init()
-      .catch((e: unknown) => console.warn('[switcher] could not read the account', e));
-  }, []);
   return (
     <Card style={{ gap: space.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
@@ -50,7 +38,7 @@ export function SwitcherCard({
         <Text style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>Coming from Hevy or Strong?</Text>
       </View>
       <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted, lineHeight: 19 }}>
-        {switcherLine({ later, selected, signedIn })}
+        {switcherLine({ later, selected })}
       </Text>
       <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
         <Chip label="From Hevy" icon={selected === 'hevy' ? 'check' : undefined} selected={selected === 'hevy'} onPress={() => onPick('hevy')} />

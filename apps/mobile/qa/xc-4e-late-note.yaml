@@ -8,13 +8,13 @@ appId: com.mettleup.app
     stopApp: false
 # in-view: the app scrolls to the set itself and the note lasts only 6 s; a scroll here would miss it.
 - extendedWaitUntil:
-    visible: 'The app opened more than 10 minutes after you tapped .Done., so this set was not saved\. Tick it to save it\.'
+    visible: 'The app opened more than 10 minutes after you tapped .Complete set., so this set was not saved\. Tick it to save it\.'
     timeout: 45000
 - takeScreenshot: xc4e-03-late-note-under-set
 - assertVisible: 'Mark Barbell Bench Press set 2 complete'
 - assertNotVisible: 'Barbell Bench Press set 2 complete\. Tap to undo'
 # The note goes by itself after 6 seconds; the row stays unticked.
 - extendedWaitUntil:
-    notVisible: 'The app opened more than 10 minutes after you tapped .Done., so this set was not saved\. Tick it to save it\.'
+    notVisible: 'The app opened more than 10 minutes after you tapped .Complete set., so this set was not saved\. Tick it to save it\.'
     timeout: 20000
 - takeScreenshot: xc4e-04-note-gone-set-not-ticked

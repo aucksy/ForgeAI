@@ -231,8 +231,9 @@ object RestAlerts {
         .setContentIntent(open)
         .setTimeoutAfter(maxOf(1_000L, r.endsAt - System.currentTimeMillis()) + 60_000L)
       // C5-3 / C5-2: the phone's rest card is no longer copied here (Bridging), so its buttons are
-      // this card's: Done (ticks the set the rest leads to, as the phone card's Done), +15 s, Skip.
-      if (r.done.isNotEmpty()) b.addAction(R.drawable.ic_stat_forge, "Done", WatchActions.pending(ctx, "done", r.done, 11))
+      // this card's: Complete set (ticks the set the rest leads to, as the phone card's), +15 s, Skip.
+      // R-910: was "Done", read as "done resting", which logged a set never lifted.
+      if (r.done.isNotEmpty()) b.addAction(R.drawable.ic_stat_forge, RestText.COMPLETE_SET, WatchActions.pending(ctx, "done", r.done, 11))
       b.addAction(R.drawable.ic_stat_forge, "+15 s", WatchActions.pending(ctx, "add", "", 12))
       b.addAction(R.drawable.ic_stat_forge, "Skip", WatchActions.pending(ctx, "skip", "", 13))
       // The watch face / Recents chip: "Rest 1:23", counting down to the end.

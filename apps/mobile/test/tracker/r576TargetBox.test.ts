@@ -179,11 +179,11 @@ describe('R-660 (was R-576 rule 3): a weight step aims fewer reps, and the box s
     expect(t.setGoals).toEqual([10, 9, 8]);
     expect(t.extraReps).toBeUndefined();
     expect(t.targetRepsMax).toBe(10);
-    expect(t.reason).toBe('All sets reached 10. Move up to 32.5 kg: 10, 9, 8. Heavier weight, so each set aims for fewer reps. Your range is 6-10, so no set aims past 10.');
+    expect(t.reason).toBe('All sets reached 10. Move up to 32.5 kg: 10, 9, 8. The weight is heavier, so each set aims for fewer reps. Your range is 6-10, so no set aims past 10.');
     const p = kgPlan(t, lastOf(h))!;
     expect(p.total).toBe(877.5);
     expect(p.lower).toBe('up');
-    expect(words(p.why)).toEqual(['Heavier weight, so the target total is lower than your previous total.']);
+    expect(words(p.why)).toEqual(['The weight is heavier, so the target total is lower.']);
     expect(whySets(p.why!)).toEqual([]);
     expect(whyIcon(p.why!, null)).toBe('standout');
   });
@@ -193,7 +193,7 @@ describe('R-660 (was R-576 rule 3): a weight step aims fewer reps, and the box s
     expect(t.change).toBe('up');
     const p = kgPlan(t, lastOf(h))!;
     expect(p.total).toBeLessThan(p.last!);
-    expect(words(p.why)).toEqual(['Heavier weight, so the target total is lower than your previous total.']);
+    expect(words(p.why)).toEqual(['The weight is heavier, so the target total is lower.']);
   });
 });
 

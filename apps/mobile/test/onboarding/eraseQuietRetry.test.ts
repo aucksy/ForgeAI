@@ -260,7 +260,7 @@ describe('the two choices and their confirms', () => {
     expect(ERASE_WORDS.startOver).toBe('Start over on this phone');
     expect(ERASE_WORDS.startOverSub).toBe('It clears this phone. Your workouts stay saved in your MettleUp account for when you sign in again.');
     expect(ERASE_WORDS.deleteAccount).toBe('Delete my account');
-    expect(ERASE_WORDS.deleteAccountSub).toBe('It deletes your MettleUp account and everything saved in it. It also clears this phone.');
+    expect(ERASE_WORDS.deleteAccountSub).toBe('This choice deletes your MettleUp account and clears this phone. You can get your saved data back within 7 days if you write to us.');
     expect(ERASE_WORDS.cancel).toBe('Cancel');
   });
 

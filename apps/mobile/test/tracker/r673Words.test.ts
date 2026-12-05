@@ -155,15 +155,15 @@ describe('R-673 7h: the finish headline on a day every target was met', () => {
 
 describe('R-673 7c: the opened box says the plan once', () => {
   it('the owner\'s picture: the reason loses "Move up to 22.5 kg: 15, 13, 11, 15." and keeps every other sentence', () => {
-    const reason = 'All sets reached 15. Move up to 22.5 kg: 15, 13, 11, 15. Heavier weight, so each set aims for fewer reps. Your range is 10-15, so no set aims past 15.';
+    const reason = 'All sets reached 15. Move up to 22.5 kg: 15, 13, 11, 15. The weight is heavier, so each set aims for fewer reps. Your range is 10-15, so no set aims past 15.';
     expect(reasonPlanOnce(reason, [15, 13, 11, 15])).toBe(
-      'All sets reached 15. Heavier weight, so each set aims for fewer reps. Your range is 10-15, so no set aims past 15.',
+      'All sets reached 15. The weight is heavier, so each set aims for fewer reps. Your range is 10-15, so no set aims past 15.',
     );
   });
 
   it('a kept sentence that ends in the goals keeps its words, without the list', () => {
-    expect(reasonPlanOnce('22.5 kg is the nearest dumbbell to your previous 10 kg. Heavier weight, so each set aims for fewer reps: 12, 10, 9.', [12, 10, 9])).toBe(
-      '22.5 kg is the nearest dumbbell to your previous 10 kg. Heavier weight, so each set aims for fewer reps.',
+    expect(reasonPlanOnce('22.5 kg is the nearest dumbbell to your previous 10 kg. The weight is heavier, so each set aims for fewer reps: 12, 10, 9.', [12, 10, 9])).toBe(
+      '22.5 kg is the nearest dumbbell to your previous 10 kg. The weight is heavier, so each set aims for fewer reps.',
     );
     expect(reasonPlanOnce('Your range is 8-12, so a lighter weight: 50 kg × 12, 10.', [12, 10])).toBe('Your range is 8-12, so a lighter weight: 50 kg.');
   });
@@ -176,15 +176,15 @@ describe('R-673 7c: the opened box says the plan once', () => {
   });
 
   it('the heavier-weight line once: the box\'s own heavier line stays, the reason\'s heavier sentence goes', () => {
-    const box = ['Heavier weight, so the target total is lower than your previous total.'];
-    const reason = 'All sets reached 15. Move up to 22.5 kg: 15, 13, 11, 15. Heavier weight, so each set aims for fewer reps. Your range is 10-15, so no set aims past 15.';
+    const box = ['The weight is heavier, so the target total is lower.'];
+    const reason = 'All sets reached 15. Move up to 22.5 kg: 15, 13, 11, 15. The weight is heavier, so each set aims for fewer reps. Your range is 10-15, so no set aims past 15.';
     expect(reasonPlanOnce(reason, [15, 13, 11, 15], box)).toBe('All sets reached 15. Your range is 10-15, so no set aims past 15.');
     // The nearest-dumbbell line (owner: kept) stays; only its heavier sentence, said in the box, goes.
-    expect(reasonPlanOnce('22.5 kg is the nearest dumbbell to your previous 10 kg. Heavier weight, so each set aims for fewer reps: 12, 10, 9.', [12, 10, 9], box)).toBe(
+    expect(reasonPlanOnce('22.5 kg is the nearest dumbbell to your previous 10 kg. The weight is heavier, so each set aims for fewer reps: 12, 10, 9.', [12, 10, 9], box)).toBe(
       '22.5 kg is the nearest dumbbell to your previous 10 kg.',
     );
     // No heavier line in the box (another reason shown there): the reason keeps its heavier sentence.
-    expect(reasonPlanOnce(reason, [15, 13, 11, 15], ['Set 2 fell short, so it aims again.'])).toContain('Heavier weight, so each set aims for fewer reps.');
+    expect(reasonPlanOnce(reason, [15, 13, 11, 15], ['Set 2 fell short, so it aims again.'])).toContain('The weight is heavier, so each set aims for fewer reps.');
   });
 
   // R-707 (owner O-09, O-12): the card no longer tells the plan at all (no Suggested line, no italic reason); the

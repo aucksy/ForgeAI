@@ -14,6 +14,9 @@ export const START_WORDS = {
   title: 'Get stronger every week',
   sub: 'Log every set at the gym. See what you lifted the previous time.',
   googleButton: 'Continue with Google',
+  // R-910 (owner approved, 5 Dec 2026): the privacy notice promises that before sign-in the app says body weight is saved.
+  accountLine:
+    'Signing in makes a MettleUp account that saves your workouts, routines, body weight and measurements. They come back when you sign in on a new phone.',
   joinGym: 'Join my gym',
   bringWorkouts: 'Bring workouts',
   useWithout: 'Use without an account',
@@ -108,6 +111,16 @@ export function startButtons(i: { phoneOn: boolean; others: boolean; googleShown
   if (!i.phoneOn) return [i.googleShown ? 'google' : 'useWithout', ...rest, ...(i.googleShown ? (['useWithoutLink'] as const) : []), 'demo'];
   if (!i.others) return ['phone', 'otherWays'];
   return ['phone', ...(i.googleShown ? (['google'] as const) : []), ...rest, 'useWithoutLink', 'demo'];
+}
+
+/**
+ * R-910: the "Signing in makes a MettleUp account ..." line under the first screen's buttons. Only where a button
+ * that signs in to a MettleUp account shows: the phone button, or the Google button when it signs in to an account
+ * (`googleMakesAccount` = accountOffered); never under a Google button that only restores a Drive backup, and never on
+ * a build that cannot sign in. PURE.
+ */
+export function accountLineShown(shown: readonly StartButton[], googleMakesAccount: boolean): boolean {
+  return shown.includes('phone') || (shown.includes('google') && googleMakesAccount);
 }
 
 /**

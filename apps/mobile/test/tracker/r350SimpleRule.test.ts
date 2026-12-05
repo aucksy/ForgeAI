@@ -63,7 +63,7 @@ describe('R-350: the owner T-Bar Row', () => {
     expect(t.setGoals).toEqual([10, 9, 8]);
     expect(t.extraReps).toBeUndefined();
     expect(targetLine(t)).toBe('32.5 kg · 10, 9, 8');
-    expect(t.reason).toBe('All sets reached 10. Move up to 32.5 kg: 10, 9, 8. Heavier weight, so each set aims for fewer reps. Your range is 6-10, so no set aims past 10.');
+    expect(t.reason).toBe('All sets reached 10. Move up to 32.5 kg: 10, 9, 8. The weight is heavier, so each set aims for fewer reps. Your range is 6-10, so no set aims past 10.');
   });
 
   it('R-660 A: the target is the sets the rows show, 877.5 kg, under the previous 1,050 on purpose', () => {

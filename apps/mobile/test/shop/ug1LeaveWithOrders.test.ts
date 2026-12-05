@@ -164,14 +164,14 @@ describe('U-G1: the words before Leave', () => {
     expect(q.title).toBe('Leave MettleUp Test Gym?');
     expect(q.confirmLabel).toBe('Leave gym');
     expect(q.cancelLabel).toBe('Stay');
-    expect(q.body).toBe('Your workouts stay on this phone. You can join again with the code.');
+    expect(q.body).toBe('Your workouts stay in the app. We delete your leaderboard numbers, trainer summary, machine use, shared workouts and messages at this gym when you leave, or as soon as your phone is back online. Your gym keeps your membership, payment and check-in records. You can join again with the gym code.');
     expect(leaveQuestion({ gymName: 'X', branded: true, orders: [] }).body).toMatch(/goes back to MettleUp's colours/);
   });
 
   it('one open order: how much, and that leaving cancels it', () => {
     expect(openOrdersText([order(1, 'ordered', 45000)], 'leave')).toBe('You have 1 open order (₹450). Leaving cancels it.');
     const q = leaveQuestion({ gymName: 'MettleUp Test Gym', branded: false, orders: [order(1, 'ordered', 45000)] });
-    expect(q.body).toBe('You have 1 open order (₹450). Leaving cancels it. Your workouts stay on this phone. You can join again with the code.');
+    expect(q.body).toBe('You have 1 open order (₹450). Leaving cancels it. Your workouts stay in the app. We delete your leaderboard numbers, trainer summary, machine use, shared workouts and messages at this gym when you leave, or as soon as your phone is back online. Your gym keeps your membership, payment and check-in records. You can join again with the gym code.');
     expect(q.confirmLabel).toBe('Cancel order and leave');
   });
 

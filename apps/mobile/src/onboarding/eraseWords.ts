@@ -29,7 +29,8 @@ export const ERASE_WORDS = {
   startOver: 'Start over on this phone',
   startOverSub: 'It clears this phone. Your workouts stay saved in your MettleUp account for when you sign in again.',
   deleteAccount: 'Delete my account',
-  deleteAccountSub: 'It deletes your MettleUp account and everything saved in it. It also clears this phone.',
+  // R-910 (owner approved, 5 Dec 2026): a hidden copy is kept 7 days, so not "everything".
+  deleteAccountSub: 'This choice deletes your MettleUp account and clears this phone. You can get your saved data back within 7 days if you write to us.',
   cancel: 'Cancel',
   startOverTitle: 'Start over on this phone?',
   startOverConfirm: 'Start over',

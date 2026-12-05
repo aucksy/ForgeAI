@@ -910,7 +910,7 @@ object RestCard {
     if (t == null) return null
     return try {
       val pi = doneIntent(ctx, t, endsAt, label) ?: return null
-      Notification.Action.Builder(Icon.createWithResource(ctx, icon), "Done", pi).build()
+      Notification.Action.Builder(Icon.createWithResource(ctx, icon), RestWords.COMPLETE_SET, pi).build() // R-910: was "Done"
     } catch (_: Exception) {
       null
     }
@@ -1412,7 +1412,7 @@ object RestCard {
       val base = SystemClock.elapsedRealtime() + (r.endsAt - System.currentTimeMillis())
       v.setChronometer(left, base, null, true)
       v.setChronometerCountDown(left, true)
-      v.setTextViewText(line, if (r.allDone) " left · All sets done" else if (r.next != null) " left · ${r.next}" else " left")
+      v.setTextViewText(line, RestWords.countdownLine(r.allDone, r.next)) // R-910: "Next: " names the set the button logs
       v.setTextViewText(sub, title(ctx, r))
       v
     } catch (_: Exception) {

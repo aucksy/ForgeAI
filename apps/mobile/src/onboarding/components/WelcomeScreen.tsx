@@ -100,7 +100,7 @@ import { RadioList, type RadioOption } from './RadioList';
 import { SIGN_IN } from '../phoneSignIn';
 import { usePhoneSignInShown, useStraightIn } from '../phoneSignInApi';
 import { welcomeGymChecked, welcomeGymKept } from '../welcomeGym';
-import { keptWorkoutsLine, START_WORDS, startButtons, type StartButton } from '../welcomeStart';
+import { accountLineShown, keptWorkoutsLine, START_WORDS, startButtons, type StartButton } from '../welcomeStart';
 import { welcomeGoogleShown, WelcomeGoogle } from './WelcomeGoogle';
 import { useWaitingGym, WelcomeGymCode } from './WelcomeGymCode';
 import { BackRow, OrangePill, OutlinePill, SubHeading, TextLink } from './WelcomeParts';
@@ -547,6 +547,8 @@ export function WelcomeScreen() {
   // R-587: the ways in this first screen shows (only the phone and "Other ways to start" until that is opened).
   const shown = startButtons({ phoneOn, others: othersOpen || kept > 0, googleShown });
   const has = (b: StartButton): boolean => shown.includes(b);
+  // R-910: say that signing in saves body weight (privacy notice), only under a button that signs in to an account.
+  const accountLine = accountLineShown(shown, accountOffered({ configured, inGym, gymCodeWaiting: gymCodeWaiting != null }));
 
   // R-587: the join drew this screen afresh in the gym's colours; the phone screen's own line went with it.
   if (entering != null && !(view === 'phone' && phoneOn)) {
@@ -740,6 +742,11 @@ export function WelcomeScreen() {
                   </View>
                 ) : has('useWithout') ? (
                   <OrangePill label={START_WORDS.useWithout} onPress={startSteps} />
+                ) : null}
+                {accountLine ? (
+                  <Text testID="welcome-account-line" style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 19 }}>
+                    {START_WORDS.accountLine}
+                  </Text>
                 ) : null}
 
                 {/* While a Google restore runs, nothing else here can start (a demo or a second restore would mix data). */}

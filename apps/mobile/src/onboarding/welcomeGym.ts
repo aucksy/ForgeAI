@@ -9,7 +9,6 @@ import { JOIN_CODE_LENGTH, joinCodeFromTyped } from '@/shop/gym';
 import { inviteCodeFromUrl } from '@/shop/pendingInvite';
 
 export const WELCOME_GYM_ASK = 'Have a gym code? Join your gym';
-export const WELCOME_GYM_WHY = 'Your gym gives you a code to check in and order from its shop. Your workouts stay on this phone.';
 
 /** What was typed, as a code to keep, or what to say. PURE. */
 export function welcomeGymCode(typed: string): { ok: true; code: string } | { ok: false; error: string } {

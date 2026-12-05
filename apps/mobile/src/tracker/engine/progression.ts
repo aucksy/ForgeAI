@@ -907,7 +907,7 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
     // a step up: the total is planned lower on purpose, and the box says so.
     const goals = Array.from({ length: nSets }, (_, i) => stepGoal(L.mainSets[Math.min(i, L.mainSets.length - 1)].reps, next));
     const lastTop = Math.max(...L.mainSets.map((s) => s.reps));
-    const fewer = goals.some((g, i) => g < L.mainSets[Math.min(i, L.mainSets.length - 1)].reps) ? ' Heavier weight, so each set aims for fewer reps.' : '';
+    const fewer = goals.some((g, i) => g < L.mainSets[Math.min(i, L.mainSets.length - 1)].reps) ? ' The weight is heavier, so each set aims for fewer reps.' : '';
     const above =
       lastTop > max
         ? goals.every((g) => g === goals[0])
@@ -1011,7 +1011,7 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
     }
     const goals = Array.from({ length: nSets }, (_, i) => stepGoal(G.mainSets[Math.min(i, G.mainSets.length - 1)].reps, same));
     const build = goals.some((g) => g < min) ? ` Add reps at this weight until you reach ${min}.` : '';
-    return out('R5', same, Math.max(...goals), `${near} Heavier weight, so each set aims for fewer reps: ${goals.join(', ')}.${build}`, null, goals, max);
+    return out('R5', same, Math.max(...goals), `${near} The weight is heavier, so each set aims for fewer reps: ${goals.join(', ')}.${build}`, null, goals, max);
   }
   // R-576 rule 3: when these do not add up to more than last time (fewer sets than last time, a set after a
   // long rest, a lighter set moved up), 1 rep at a time on the first sets, at most 2 a set.

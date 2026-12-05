@@ -65,4 +65,10 @@ class RestTextTest {
     assertFalse(RestText.buzzOnLateArrival(16_000L, 10_000L))
     assertFalse(RestText.buzzOnLateArrival(9_000L, 10_000L))
   }
+
+  /** R-910: the rest card's first button logs a set, so it says so ("Done" read as "done resting"). */
+  @Test
+  fun completeSetLabelMatchesThePhone() {
+    assertEquals("Complete set", RestText.COMPLETE_SET)
+  }
 }

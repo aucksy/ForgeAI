@@ -325,9 +325,11 @@ describe('fresh-eyes review fixes (R-587, 15 Nov 2026)', () => {
     expect(api).toContain("markStraightInNote('done')");
     expect(read('app/(tabs)/workout.tsx')).toContain("<StraightInNoteCard hidden={notice !== 'setupGuess'}");
   });
-  it('G5 (release blocker): the number the form promises is "not kept" is never stored', () => {
-    // The promise on the screen, word for word (changing it needs the owner's yes).
-    expect(SIGN_IN.privacy).toBe('We only use your number to find your gym. Your number is verified once and is not kept for this.');
+  it('G5 (release blocker): the number typed on the form is never stored in the setup', () => {
+    // The line on the screen, word for word (R-910, owner approved 5 Dec 2026): the account keeps only a scrambled code.
+    expect(SIGN_IN.privacy).toBe(
+      'Sending the WhatsApp message makes your MettleUp account. Your account saves your workouts, routines, body weight and measurements, and keeps only a scrambled code of your phone number. If you join the gym we find, we save your number with that gym.',
+    );
     // The setup a found member gets carries no number, for any number typed.
     for (const name of ['Priya', '  Ravi Kumar ']) {
       const d = straightInDraft(name, 'Iron Gym');

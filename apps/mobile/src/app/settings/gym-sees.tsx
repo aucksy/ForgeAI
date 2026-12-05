@@ -140,8 +140,8 @@ export default function GymSeesPage() {
     <SettingsPage title={BOARD_WORDS.seesTitle}>
       {live ? (
         <>
-          {/* F109: with the trainer view live, "never sends which exercises you did" is no longer true (best sets). */}
-          <Text style={body}>{machinesOn || trainer ? BOARD_WORDS.seesIntroMachines : BOARD_WORDS.seesIntro}</Text>
+          {/* R-910 (owner approved, 5 Dec 2026): one true paragraph whatever the gym has switched on. */}
+          <Text style={body}>{BOARD_WORDS.seesIntro}</Text>
           {machinesOn ? <Text style={body}>{BOARD_WORDS.machinesLine}</Text> : null}
           <GlassCard style={{ backgroundColor: color.surface }}>
             <ToggleRow icon="trophy" title={BOARD_WORDS.nameSwitch} caption={BOARD_WORDS.nameCaption} value={on} onChange={flip} />

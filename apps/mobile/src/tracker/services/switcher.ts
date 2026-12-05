@@ -20,31 +20,25 @@ export function takePendingImport(): SwitchApp | null {
 }
 
 /**
- * R-598 (16 Nov 2026): the card's line under "Coming from Hevy or Strong?". PURE.
- * "Everything stays on this phone." is shown ONLY to a member who is not signed in to a MettleUp
- * account: a signed-in member's workouts are copied to the account (cloud/copySync.ts). The check is
- * the one the copy itself uses (startCloudCopy: an account build with a stored account), which the
- * app's screens read as `useAccount((s) => s.account != null)`. Owner rule: privacy words stay word
- * for word; they only show where they are true.
+ * The card's line under "Coming from Hevy or Strong?". PURE.
+ * R-910 (owner approved the words, 5 Dec 2026): one true line for everyone. The old second sentence
+ * for members not signed in (R-598) was untrue: a gym member's gym gets daily totals without any sign-in,
+ * and the phone's own backup may hold a copy. `signedIn` is no longer read (kept so callers need no change).
  */
-export const SWITCHER_LOCAL_LINE = 'Everything stays on this phone.';
-
 export function switcherLine({
   later,
   selected,
-  signedIn,
 }: {
   /** Welcome: the import opens after "Start training". */
   later: boolean;
   selected: SwitchApp | null;
-  /** Signed in to a MettleUp account (or not known yet): the workouts are copied to it. */
-  signedIn: boolean;
+  /** No longer used (R-910). */
+  signedIn?: boolean;
 }): string {
   if (later) {
     return selected
       ? `Your ${selected === 'hevy' ? 'Hevy' : 'Strong'} workouts and routines come in right after you tap Start training.`
       : 'Bring your workouts, records and routines with you. Pick your app; it opens right after you start.';
   }
-  const bring = 'Bring your workouts, records and routines with you.';
-  return signedIn ? bring : `${bring} ${SWITCHER_LOCAL_LINE}`;
+  return 'Bring your workouts, records and routines into MettleUp.';
 }

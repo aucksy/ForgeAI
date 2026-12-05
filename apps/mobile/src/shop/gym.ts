@@ -707,9 +707,10 @@ function leaveButton(orders: readonly GymOrder[], kind: LeaveKind): string | nul
  * shop), with what is still open. PURE.
  */
 export function leaveQuestion(a: { gymName: string; branded: boolean; orders: readonly GymOrder[] }): LeaveQuestion {
-  const base = a.branded
-    ? "The app goes back to MettleUp's colours. Your workouts stay on this phone. You can join again with the code."
-    : 'Your workouts stay on this phone. You can join again with the code.';
+  // R-910 (owner approved, 5 Dec 2026): what MettleUp deletes and what the gym keeps (privacy notice 6 and 7).
+  const facts =
+    'Your workouts stay in the app. We delete your leaderboard numbers, trainer summary, machine use, shared workouts and messages at this gym when you leave, or as soon as your phone is back online. Your gym keeps your membership, payment and check-in records. You can join again with the gym code.';
+  const base = a.branded ? `The app goes back to MettleUp's colours. ${facts}` : facts;
   const open = openOrdersText(a.orders, 'leave');
   return {
     title: `Leave ${a.gymName}?`,

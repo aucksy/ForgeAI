@@ -375,13 +375,13 @@ def main():
         f = flags_of(header(b))
         swipe = f >= 0 and not (f & 0x2) and not (f & 0x20)
         # The buttons are the record's notification ACTIONS ('[1] "Skip" -> PendingIntent...'),
-        # not any text that happens to contain the word. Phase 6: exactly Done, +15 s, Skip, in
-        # that order (a watch shows them in this order too).
+        # not any text that happens to contain the word. Phase 6: exactly Complete set, +15 s, Skip, in
+        # that order (a watch shows them in this order too). R-910: the first button was "Done".
         acts = [a for _, a in sorted((int(i), a) for i, a in re.findall(r'^\s*\[(\d+)\] "(.*?)" ->', b, re.M))]
         plus = "+15 s" in acts
         skip = "Skip" in acts
-        done = "Done" in acts
-        order = acts == ["Done", "+15 s", "Skip"]
+        done = "Complete set" in acts
+        order = acts == ["Complete set", "+15 s", "Skip"]
         part = sys.argv[4] if len(sys.argv) > 4 else ""
         text_ok = not part or part in text_of(b)
         t = title(b)
@@ -402,7 +402,7 @@ def main():
             chan += f" (NOT {want_ch})"
         chan += f" [phone's watch: {mode or 'unknown, taken as none'}]"
         want_text = f" (want '{part}' in it: {'yes' if text_ok else 'NO'})" if part else ""
-        print(f"[qa] REST CARD: title='{t}' (want '{want}...') text='{text_of(b)}'{want_text} channel={chan} flags={hex(f)} swipe-away={'yes' if swipe else 'NO'} done={'yes' if done else 'NO'} +15={'yes' if plus else 'NO'} skip={'yes' if skip else 'NO'} buttons={acts} order-Done,+15 s,Skip={'yes' if order else 'NO'} chronometer={'yes' if chrono else 'no'} countdown={'yes' if down else 'no'} countdown-view={'yes' if view else 'no'}")
+        print(f"[qa] REST CARD: title='{t}' (want '{want}...') text='{text_of(b)}'{want_text} channel={chan} flags={hex(f)} swipe-away={'yes' if swipe else 'NO'} done={'yes' if done else 'NO'} +15={'yes' if plus else 'NO'} skip={'yes' if skip else 'NO'} buttons={acts} order-Complete set,+15 s,Skip={'yes' if order else 'NO'} chronometer={'yes' if chrono else 'no'} countdown={'yes' if down else 'no'} countdown-view={'yes' if view else 'no'}")
         return 0 if swipe and order and on_v2 and t.startswith(want) and text_ok else 1
     if check == "watch":
         # Part W (13 Oct 2026 audit): what a paired watch gets. "Rest is over" must reach it (not

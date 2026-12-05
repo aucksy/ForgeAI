@@ -50,7 +50,9 @@ export const VOICE_WORDS = {
   failed: "Couldn't turn your voice into text. Try again, or type.",
   // Same facts as the approved privacy notice line (#73 A), so the screen and the notice agree.
   // Fresh-eyes review (5 Nov 2026): no company name members do not know; what is sent and why.
-  privacy: 'When you tap Stop, your recording goes through our server to an AI service in the USA that turns speech into text. Only the recording is sent. Neither we nor that service keep it. The text reaches us only if you tap Send.',
+  // R-910 (owner approved, 5 Dec 2026): the speech service may keep a log up to 30 days (privacy notice 4D and 5).
+  privacy:
+    'When you tap "Stop", your recording goes through our server to an AI service in the USA that turns it into text. We do not keep the recording. That service may keep a log for up to 30 days to fix a fault or stop misuse. The text reaches us only if you tap "Send".',
 } as const;
 
 export type VoiceResult = { ok: true; text: string } | { ok: false; words: string };

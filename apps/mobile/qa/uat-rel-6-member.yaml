@@ -27,7 +27,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^Your workouts are only on this phone\. Confirm your phone number once, and MettleUp keeps them safe in your account\.$'
+      FIND: '^Your workouts are not saved in a MettleUp account yet, so you could lose them with this phone\. Confirm your phone number once, and MettleUp keeps a copy in your account\.$'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -62,7 +62,7 @@ appId: com.mettleup.app
       FIND: "^Hide for 30 days$"
 - tapOn: "^Hide for 30 days$"
 - extendedWaitUntil:
-    notVisible: '^Your workouts are only on this phone\..*'
+    notVisible: '^Your workouts are not saved in a MettleUp account yet.*'
     timeout: 10000
 - takeScreenshot: rel-62-backup-card-hidden
 # Still hidden after the app starts again.
@@ -87,10 +87,10 @@ appId: com.mettleup.app
     visible: "Up next: .*|Done: .*"
     timeout: 30000
 - extendedWaitUntil:
-    visible: '^Your workouts are only on this phone\..*'
+    visible: '^Your workouts are not saved in a MettleUp account yet.*'
     timeout: 5000
     optional: true
-- assertNotVisible: '^Your workouts are only on this phone\..*'
+- assertNotVisible: '^Your workouts are not saved in a MettleUp account yet.*'
 - takeScreenshot: rel-63-still-hidden-after-restart
 # ---------------------------------------------------------------- #4 feedback still reachable
 - runFlow:
