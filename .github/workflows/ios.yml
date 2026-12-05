@@ -1001,7 +1001,11 @@ jobs:
             maestro --device "$1" test "$GITHUB_WORKSPACE/.maestro/ios/$2.yaml" --test-output-dir "$OUT/r899-$3" --debug-output "$OUT/r899-$3" > "$OUT/maestro-r899-$3-$2.log" 2>&1
             local rc=$?
             set -e
-            . "$RUNNER_TEMP/save_tree.sh"; save_tree "ios-$3-$2" $rc
+            # Run 47485913177: the failed small-iPhone runs left no picture, and save_tree read the BIG iPhone
+            # ($UDID), so their trees showed the wrong phone. A failure now photographs the device that ran it,
+            # and the tree is read from that same device.
+            if [ $rc -ne 0 ]; then xcrun simctl io "$1" screenshot "$OUT/shots/$3-$2-FAILED.png" 2>/dev/null || true; fi
+            . "$RUNNER_TEMP/save_tree.sh"; UDID="$1" save_tree "ios-$3-$2" $rc
             if [ $rc -eq 0 ]; then echo "ok      $2 ($3)"; else echo "::error::$2 ($3) failed (exit $rc), see maestro-r899-$3-$2.log"; bad=1; tail -30 "$OUT/maestro-r899-$3-$2.log"; fi
             for f in $(find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/r899-$3" -name "$2-*.png" -newer "$OUT/r899-$3/.start-$2" -not -path "$OUT/shots/*" 2>/dev/null); do
               cp "$f" "$OUT/shots/$3-$(basename "$f")"

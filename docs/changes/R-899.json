@@ -192,6 +192,14 @@
       "A": 0,
       "B": 0,
       "C": 5
+    },
+    {
+      "time": "2026-12-05T17:40+05:30",
+      "gate": "G5",
+      "note": "iPhone sizes run 47485913177 red. xl plus-monthly and plus-restore: TEST FAULT (tree shows the Plan page open at the largest text; the Plus title reads 'MettleUp Plus, Active', the wait regex wanted '^MettleUp Plus$'; now also accepts the 'Your plan' header). small / smallxl onboarding Next: cause NOT yet known, the run kept no picture and save_tree read the big iPhone (test fault in the evidence); failures now take a picture of the device that ran and read its tree. Rerun owed.",
+      "A": 0,
+      "B": 0,
+      "C": 0
     }
   ]
 }

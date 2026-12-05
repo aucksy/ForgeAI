@@ -10,8 +10,10 @@ appId: com.mettleup.app
     text: "^Open$"
     optional: true
 # in-view: the top of the page just opened
+# Run 47485913177: at the largest text the page top shows "Your plan" and the Basic card; the Plus card title reads
+# "MettleUp Plus, Active" lower down, so the page header counts as the page being open too.
 - extendedWaitUntil:
-    visible: "^MettleUp Plus$|^Get MettleUp Plus$|Loading prices from Apple.*"
+    visible: "^Your plan$|^MettleUp Plus$|^Get MettleUp Plus$|Loading prices from Apple.*"
     timeout: 30000
 - takeScreenshot: plus-${TAG}-01-plan-top
 # Apple's own price words; never our own numbers on iPhone (section 4).
