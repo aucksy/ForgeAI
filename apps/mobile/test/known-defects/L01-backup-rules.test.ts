@@ -109,11 +109,12 @@ describe('L-01 the workout database is in Android automatic backup', () => {
       // empty unless the member turns "Include photos in my backup" on.
       // Review fix (Phase 5): a phone-to-phone transfer (Android 12+) has no 25 MB limit, so it
       // also carries the full-size photos themselves; cloud backup never does.
+      // R-917 (F325): profile-backup/ holds ONE shrunk copy of the Profile photo, so it comes back after a reinstall.
       const fileIncludes = tags.filter((t) => t.kind === 'include' && t.domain === 'file').map((t) => t.path);
       if (section === 'device-transfer') {
-        expect(fileIncludes).toEqual(['SQLite/', 'photo-backup/', 'progress-photos/']);
+        expect(fileIncludes).toEqual(['SQLite/', 'photo-backup/', 'profile-backup/', 'progress-photos/']);
       } else {
-        expect(fileIncludes).toEqual(['SQLite/', 'photo-backup/']);
+        expect(fileIncludes).toEqual(['SQLite/', 'photo-backup/', 'profile-backup/']);
         expect(fileIncludes).not.toContain('progress-photos/');
       }
       expect(fileIncludes).not.toContain('.');
