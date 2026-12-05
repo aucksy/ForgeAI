@@ -75,6 +75,16 @@ dated 16 Nov, 6 lines, 493 of 500 Play characters, R-597); the release commit on
 - RELEASE STEP, PUBLIC BETA (owner #96 "A = now", 14 Nov 2026): every version goes to Play open testing first and to production about 3 days later. Done at 0.78.0 (R-560): set up the open-testing track in Play Console (countries, feedback email) and make play-upload send the AAB to it; the watch follows the phone tracks.
 
 ### Next phone release after 0.81.0 (next Sunday; he approves on Saturday)
+- R-698 MEMBER APP: THE NEXT SET'S SUGGESTION ALWAYS BEATS LAST TIME, OR SAYS WHY IT HOLDS (F227, repeat bug; owner
+  H1/H2/H3 = a, 5 Dec ~23:15 IST). Body-weight exercises at the top of their reps now ask for one more rep on each
+  set (holds +5 s) plus "or try a harder version"; workouts started without a routine and exercises added mid-workout
+  now get a suggestion when there is history (never done = none; correcting a past workout = none); assisted lifts
+  count "no help" only at exactly 0. Commits e1a087920, fbc9c27b8, 386cc17d1, 78cf9a6fd, a1625b62f, c5a0d38f1; UAT
+  part u698. Card docs/changes/R-698.json. Suggested What's new (member English, for his top-5 pick):
+  W4 "When every set of a body-weight exercise reaches its top reps, the app now asks for one more rep on each set,
+  or 5 more seconds on a hold, and suggests a harder version."
+  W5 "Workouts you start without a routine, and exercises you add during a workout, now get a suggested weight and
+  reps if you have done those exercises before."
 - R-910 follow-up MEMBER APP (Android): NO PHONE NOTIFICATION SAVES A SET (owner, 5 Dec 2026 chat: "during the rest,
   it should just show the minus 15, plus 15 and skip button ... remove this button [Complete set] altogether"). Rest
   card: only "−15 s", "+15 s", "Skip"; its line drops "Next: " (G5 A1: cut off at his text size). "Rest is over" and
