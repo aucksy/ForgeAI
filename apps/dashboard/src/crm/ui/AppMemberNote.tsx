@@ -1,5 +1,5 @@
 /**
- * R-916 (owner approved the board 5 Dec 2026 ~23:55 IST: "Yes, build it"; docs/designs/R-916.md).
+ * R-916 (owner approved the board Sat 5 Dec 2026 ~17:40 IST: "Yes, build it"; docs/designs/R-916.md).
  *
  * A member who joined in the MettleUp app with no confirmed number matches nobody on the gym's list (R-653: a typed
  * number is never identity). The desk can add them from their row, and the list person then keeps a note of the app

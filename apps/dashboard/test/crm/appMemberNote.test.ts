@@ -13,7 +13,7 @@ import {
   type RosterForApp,
 } from '../../src/crm/shop/logic';
 
-// R-916 (owner approved the board 5 Dec 2026 ~23:55 IST: "Yes, build it"). An app member with no confirmed number
+// R-916 (owner approved the board Sat 5 Dec 2026 ~17:40 IST: "Yes, build it"). An app member with no confirmed number
 // can be added to the list from their row, and then shows as ONE person. The desk's note never reaches the app.
 const app = (o: Partial<AppMember> & { memberId: string; name: string }): AppMember => ({
   phone: null,

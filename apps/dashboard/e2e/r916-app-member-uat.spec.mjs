@@ -1,4 +1,4 @@
-// R-916 (owner approved the board 5 Dec 2026 ~23:55 IST: "Yes, build it"; docs/designs/R-916-board.dc.html).
+// R-916 (owner approved the board Sat 5 Dec 2026 ~17:40 IST: "Yes, build it"; docs/designs/R-916-board.dc.html).
 // UAT: a member who joined in the MettleUp app with NO confirmed number can be added to the list from their row, sold
 // a plan, and then shows as ONE person. Every step taps the real screen; the server is the pretend one (support.mjs).
 // Pictures of every board state, light and dark, go to e2e/.results/uat/r916-<theme>-<state>.png (CI uploads them as
