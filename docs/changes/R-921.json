@@ -35,7 +35,7 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "TRUE CAUSE (found after G2 doubted the first one): the e2e's last keyboard step moves Shop orders later (order New member, Shop orders, ...). Done, reopen, a 300 ms picture and the measure took under 500 ms on attempt 1, so moveTarget took the tap on New member's down arrow as 'continue moving Shop orders' (lastMove survived the closed sheet), and the second tap did the same: received New member, Collect dues, Check in, Shop orders = Shop orders moved two places. Attempt 2 was slower than 500 ms and passed. Family: both tap memories in QuickActions.tsx (lastMove for arrows, lastTick for ticks, lines ~72 and ~93) outlive the sheet; the sheet opens in one place only (the 'Change buttons' press). No other component keeps a tap memory across a sheet (grep 'useRef<.*at: number' in apps/dashboard/src finds lastTick only; lastMove is useRef<MoveTap>, the only MoveTap ref). First cause (sheet still sliding) RULED OUT: the test already waits 300 ms + a picture before measuring."
+      "evidence": "TRUE CAUSE (found after G2 doubted the first one): the e2e's last keyboard step moves Shop orders later (order New member, Shop orders, ...). Done, reopen, a 300 ms picture and the measure took under 500 ms on attempt 1, so moveTarget took the tap on New member's down arrow as 'continue moving Shop orders' (lastMove survived the closed sheet), and the second tap did the same: received New member, Collect dues, Check in, Shop orders = Shop orders moved two places. Attempt 2 was slower than 500 ms and passed. Family: both tap memories in QuickActions.tsx (lastMove for arrows, lastTick for ticks, lines ~72 and ~93) outlive the sheet; the sheet opens in one place only (the 'Change buttons' press). No other component keeps a tap memory across a sheet (grep 'useRef<.*at: number' in apps/dashboard/src finds lastTick only; lastMove is useRef<MoveTap>, the only MoveTap ref). First cause (sheet still sliding) RULED OUT: the test already waits 300 ms + a picture before measuring. Code review (06 Dec ~03:50) found two more members of the family in the same sheet: the screen-reader line (said) kept its old place words, and a pending focus request (focusNext) could survive a close. All four are now cleared in one openSheet function, and the test checks it is the only place that opens the sheet."
     },
     "G1_design": {
       "done": true,
@@ -65,7 +65,8 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "",
+      "code_review": "Fresh helper, high care, diff only (scratchpad R921_diff.patch). A: 0. B: 3, fixed 2 (screen-reader line cleared on open; focusNext cleared on open; brittle test regex replaced by an openSheet check that also counts the open paths), 1 noted (the test reads code, not behaviour: the panel has no component test kit; the e2e step drives the behaviour). C: 2 to the owner's review list as backlog: (1) the button order is read once and not again when the gym changes (QuickActions.tsx:59); (2) the e2e double tap clicks one screen spot twice, which could miss if focus scrolls a short sheet (the 390 px sheet fits all 8 rows, so not today)."
     },
     "G6_proven": {
       "done": false,
@@ -81,6 +82,13 @@
       "at": "2026-12-06T03:20+05:30",
       "gate": "G2",
       "A": 4,
+      "B": 3,
+      "C": 2
+    },
+    {
+      "at": "2026-12-06T03:55+05:30",
+      "gate": "G5 code review",
+      "A": 0,
       "B": 3,
       "C": 2
     }

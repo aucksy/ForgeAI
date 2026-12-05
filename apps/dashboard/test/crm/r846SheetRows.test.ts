@@ -113,12 +113,16 @@ describe('R-846 taps and the screen reader', () => {
 
   // R-921: a tap from before Done never steers a tap after "Change buttons" opens the sheet again. CI 47562527391
   // (attempt 1): a keyboard move of Shop orders, Done, reopen and a tap on New member's arrow inside 500 ms moved
-  // Shop orders on, because the last move outlived the closed sheet.
-  it('R-921 opening the sheet forgets the last arrow press and the last tick', () => {
+  // Shop orders on, because the last move outlived the closed sheet. Code review: the screen-reader line did too.
+  it('R-921 the sheet opens only through openSheet, which forgets every memory of the last open', () => {
     const src = readFileSync(fileURLToPath(new URL('../../src/crm/ui/QuickActions.tsx', import.meta.url)), 'utf8');
-    const open = src.match(/onClick=\{\(\) => \{([^}]*)setEditing\(true\);\s*\}\}/);
-    expect(open, 'the "Change buttons" press opens the sheet in a block').not.toBeNull();
-    expect(open![1]).toMatch(/lastMove\.current = null;/);
-    expect(open![1]).toMatch(/lastTick\.current = null;/);
+    expect(src.match(/setEditing\(true\)/g), 'one place opens the sheet').toHaveLength(1);
+    const body = src.match(/const openSheet = \(\) => \{([\s\S]*?)\r?\n  \};/);
+    expect(body, 'openSheet is a block').not.toBeNull();
+    for (const reset of [/lastMove\.current = null;/, /lastTick\.current = null;/, /setSaid\(''\);/, /setFocusNext\(null\);/]) {
+      expect(body![1]).toMatch(reset);
+    }
+    expect(body![1].trim().endsWith('setEditing(true);'), 'the sheet opens after the memories are cleared').toBe(true);
+    expect(src).toMatch(/onClick=\{openSheet\}/);
   });
 });
