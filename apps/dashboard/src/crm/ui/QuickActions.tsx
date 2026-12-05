@@ -146,7 +146,12 @@ export function QuickActions() {
       {owner ? (
         <button
           type="button"
-          onClick={() => setEditing(true)}
+          onClick={() => {
+            // R-921: a press from before Done never steers the first press after the sheet opens again.
+            lastMove.current = null;
+            lastTick.current = null;
+            setEditing(true);
+          }}
           style={{ marginTop: space.xs, minHeight: TOUCH, background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: color.inkSecondary, fontFamily: font.body, fontSize: 14, fontWeight: 700 }}
         >
           {t('Change buttons')}

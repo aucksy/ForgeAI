@@ -1,0 +1,89 @@
+{
+  "id": "R-921",
+  "framework": 3,
+  "title": "Opening the quick-buttons sheet forgets the last arrow press, so a press from before Done never moves the wrong row (and the R-846 double-tap e2e stops failing at random)",
+  "lane": "standard",
+  "family": "A tap memory (lastMove, lastTick refs) that outlives the sheet it belongs to. QuickActions stays mounted when the sheet closes, so the 500 ms double-tap rule (moveTarget, acceptToggle; TOGGLE_SETTLE_MS) still sees a press made before Done.",
+  "touches": [
+    "screen"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "panel e2e test only, no app file",
+    "parity": "",
+    "real_iphone": [
+      "none: panel e2e test only"
+    ]
+  },
+  "findings": [
+    "Main chat, 6 Dec 2026 ~02:45 IST: CI 47562527391 attempt 1 failed in 'Admin journeys (phone, real forms)', e2e/quickactions.spec.mjs:88 (R-846 double tap). Received order New member, Collect dues, Check in, Shop orders: Shop orders moved down twice, so both taps hit Shop orders' down arrow (row 2), not New member's (row 1). The box was measured right after the sheet reopened, while it still slid in. Attempt 2 passed with no code change."
+  ],
+  "approved_by": "Standard lane, no owner yes needed (change-360, 29 Nov 2026); main chat for the owner under his 6 Dec ~00:10 IST rule. Issue blocks the build (red main), so fixed now (rule 12).",
+  "status": "active",
+  "waiting_reason": "",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-921.json",
+    "apps/dashboard/src/crm/ui/QuickActions.tsx",
+    "apps/dashboard/test/crm/r846SheetRows.test.ts",
+    "docs/CLAUDE-NOTES.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "TRUE CAUSE (found after G2 doubted the first one): the e2e's last keyboard step moves Shop orders later (order New member, Shop orders, ...). Done, reopen, a 300 ms picture and the measure took under 500 ms on attempt 1, so moveTarget took the tap on New member's down arrow as 'continue moving Shop orders' (lastMove survived the closed sheet), and the second tap did the same: received New member, Collect dues, Check in, Shop orders = Shop orders moved two places. Attempt 2 was slower than 500 ms and passed. Family: both tap memories in QuickActions.tsx (lastMove for arrows, lastTick for ticks, lines ~72 and ~93) outlive the sheet; the sheet opens in one place only (the 'Change buttons' press). No other component keeps a tap memory across a sheet (grep 'useRef<.*at: number' in apps/dashboard/src finds lastTick only; lastMove is useRef<MoveTap>, the only MoveTap ref). First cause (sheet still sliding) RULED OUT: the test already waits 300 ms + a picture before measuring."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN (revised after G2): the 'Change buttons' press clears lastMove and lastTick before it opens the sheet. A member sees no change except that the first press after reopening always moves the row pressed. The R-846 double-tap promise inside one open sheet is unchanged. Test: r846SheetRows.test.ts 'R-921 opening the sheet forgets the last arrow press and the last tick' reads the open press. The e2e double-tap step stays as it is; with the cause gone it no longer depends on timing.",
+      "checks": {
+        "moment": "The gym owner at the front desk, on the admin panel (phone or laptop), sets which quick buttons Today shows. Calm, a minute or two. They may press Done, see Today, and open 'Change buttons' again at once to fix one more row: that quick reopen is when the old press steered the wrong row.",
+        "picture": "Today's sheet, reopened: scratchpad rv_pics/after/phone-quick-r846-4-reopened.png (R-846 e2e step 4, 390 px phone). Marked change: none on screen. Only the first arrow press after this reopen changes: it now moves the row pressed (New member), never the row moved before Done (Shop orders).",
+        "leader": "n/a: admin panel, no workout flow"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Standard lane: one fresh goldfish-critic on the first plan (6 Dec 2026): 4 A, 3 B, 2 C. A1 right: the test already waits 300 ms + a picture, so 'sheet still sliding' was unproven. A2 right that the failed order points elsewhere; reading moveTarget showed the real cause (a press from before Done steering the tap). A3/A4 (trial click too early, sturdier waits) dropped with the trial-click plan. B7: no force option needed. C8 answered: the second press inside one sheet is the designed R-846 rule, checked on purpose by the e2e. C9: family grep done in G0."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Test written before the fix: r846SheetRows.test.ts 'R-921 opening the sheet forgets...'. On the old QuickActions.tsx its open-press pattern does not match (checked with the same regex in Python, 6 Dec ~03:20 IST: match False), so it fails; on the fixed file it matches and both resets are inside it (match True). Pushed together with the fix so main never goes red.",
+      "checks": {
+        "examples": "n/a: touches none",
+        "item_kinds": "n/a: touches none",
+        "platform_sides": "n/a: panel only"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "Fix: QuickActions.tsx 'Change buttons' onClick clears lastMove.current and lastTick.current, then setEditing(true). Commit and CI run below."
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-12-06T03:20+05:30",
+      "gate": "G2",
+      "A": 4,
+      "B": 3,
+      "C": 2
+    }
+  ],
+  "escapes": []
+}

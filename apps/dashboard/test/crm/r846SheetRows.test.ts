@@ -110,4 +110,15 @@ describe('R-846 taps and the screen reader', () => {
     expect(src).toMatch(/sheetRows\(ids\)\.map/);
     expect(src).not.toMatch(/QUICK_ACTIONS\.map/);
   });
+
+  // R-921: a tap from before Done never steers a tap after "Change buttons" opens the sheet again. CI 47562527391
+  // (attempt 1): a keyboard move of Shop orders, Done, reopen and a tap on New member's arrow inside 500 ms moved
+  // Shop orders on, because the last move outlived the closed sheet.
+  it('R-921 opening the sheet forgets the last arrow press and the last tick', () => {
+    const src = readFileSync(fileURLToPath(new URL('../../src/crm/ui/QuickActions.tsx', import.meta.url)), 'utf8');
+    const open = src.match(/onClick=\{\(\) => \{([^}]*)setEditing\(true\);\s*\}\}/);
+    expect(open, 'the "Change buttons" press opens the sheet in a block').not.toBeNull();
+    expect(open![1]).toMatch(/lastMove\.current = null;/);
+    expect(open![1]).toMatch(/lastTick\.current = null;/);
+  });
 });

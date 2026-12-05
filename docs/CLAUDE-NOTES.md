@@ -7,6 +7,15 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## 6 Dec 2026 ~03:30 IST RESUME (main chat 7f322364, owner asleep, delegation in force)
+Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
+Owner words in force: 5 Dec ~23:15 "go with your picks.. and take any other decisions yourself"; ~23:40 "Take best decisions yourself"; 6 Dec ~00:10 "I do not want you to wait for my decisions overnight... I will review stuff in morning to approve for release". iPhone 0.81.1 submit ON HOLD until the new gym join works end to end (~23:55).
+- Main green since 47562527391 att 2. R-920 DONE (e94e812cd). Proven to G6, wait release: R-731, R-919, R-792, R-688.
+- Pushed, runs pending: R-698 (fe6c59753), R-795 (ecff3f808), R-788 (11f200725). R-917 helper + subs (iPhone flows, life events).
+- R-921 in this commit: real cause of the R-846 e2e flake = lastMove/lastTick outlive the closed quick-buttons sheet; 'Change buttons' now clears both. Next: its CI run, G5 code review, close.
+- QUEUED (next free helper, cap 6): R-792 row shows the small move the reason line names (not 'same').
+- Morning review list (publish private page by 08:30): D:/Brain/Projects/forgeai-morning-review-2026-12-06.md
+
 ## R-917. New member onboarding from the approved prototype (gym first, verify after join) — 5 Dec 2026
 - Card docs/changes/R-917.json (Full, R-912 folded in); design docs/designs/R-917.md (sections 4, 14, 15 are the spec).
 - Owner approved the prototype Sat 5 Dec ~18:15 IST; switches start ON (his decision ~18:35, accepted risk); gym check also signs in + Skip backup sheet + Profile backup card (~18:50).
