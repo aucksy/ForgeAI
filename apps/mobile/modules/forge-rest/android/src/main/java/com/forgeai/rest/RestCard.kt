@@ -1412,7 +1412,8 @@ object RestCard {
       v.setViewVisibility(name, if (set.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE)
       v.setTextViewText(sub, title(ctx, r))
       v
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+      android.util.Log.w(LOG_TAG, "opened-out rest card view not built", e)
       null
     }
   }

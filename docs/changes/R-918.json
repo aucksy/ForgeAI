@@ -24,7 +24,8 @@
   "selfjoin x4: line 128 expects 'Join Shakti Gym on MettleUp' on /m/QA0002, which serves join-online.html (the join form, not changed by R-911; its title is the gym name). R-911's build commit 5896a10df changed this line by mistake while updating the /j/ page tests. TEST stale/wrong; page right.",
   "R866-3: expects #play-late visible without ever tapping #open; join.html shows it only ~2 s after a Join tap that leaves the page in front (R-911 G2 A5, as R911-1 tests). TEST wrong; page right.",
   "R911-1/2/3: R-917 (8edda3fea) rewrote r911-uat.spec.mjs and the three pages for Hinglish after the failing run; their state is read again once the run reaches the admin journeys.",
-  "Coordinator, 5 Dec ~20:15 IST: main's check also stops at the phone-test scroll lint: 4 bare waits for 'Gym code .*' (checkin-f1, invite-e, store-d, uat-rel-r782-d-join; left by 25e802dcb). They turned red when R-917 slice 1a (ab791f2a5) added the text 'Gym code <code>' (gymFirst.ts codeLine) to a screen that scrolls, so the lint now counts that text as one that can be off screen. R-917's work is kept; the 4 waits go through sub-see.yaml (scroll only when out of view, then assertVisible; up to 35 s of looking vs the old 30 s wait), as the lint asks. Lint not switched off, baseline unchanged."
+  "Coordinator, 5 Dec ~20:15 IST: main's check also stops at the phone-test scroll lint: 4 bare waits for 'Gym code .*' (checkin-f1, invite-e, store-d, uat-rel-r782-d-join; left by 25e802dcb). They turned red when R-917 slice 1a (ab791f2a5) added the text 'Gym code <code>' (gymFirst.ts codeLine) to a screen that scrolls, so the lint now counts that text as one that can be off screen. R-917's work is kept; the 4 waits go through sub-see.yaml (scroll only when out of view, then assertVisible; up to 35 s of looking vs the old 30 s wait), as the lint asks. Lint not switched off, baseline unchanged.",
+  "Run 47529610290 (049efe505): native-kt 57 vs the lowered baseline 56: R-910's 093289f4f (pushed between my two pushes) added bigCountdownView with a catch that drops the error. Fixed by logging it (Log.w, LOG_TAG, null kept), not by raising the baseline; R-910's behaviour unchanged."
  ],
  "approved_by": "Standard lane: owner \"fix\", Sat 5 Dec 2026 ~19:40 IST (main chat).",
  "status": "active",
@@ -46,7 +47,8 @@
   "apps/mobile/qa/checkin-f1.yaml",
   "apps/mobile/qa/invite-e.yaml",
   "apps/mobile/qa/store-d.yaml",
-  "apps/mobile/qa/uat-rel-r782-d-join.yaml"
+  "apps/mobile/qa/uat-rel-r782-d-join.yaml",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestCard.kt"
  ],
  "gates": {
   "G0_family": {
