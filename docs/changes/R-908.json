@@ -23,7 +23,7 @@
     "Owner, 5 Dec 2026: the sharing part is 3 optional feature switches (board version 1796443248-f677, 'Yes to both' ~10:15 IST); corrected lines approved ~10:40 IST.",
     "Later card: the join screen (shop/InviteScreen.tsx with JoinSharingBox and JoinAgreement) should get the same short shape (owner rule D:/Brain/How I Like Things/consent-screens-match-the-industry-minimum.md). Not changed here."
   ],
-  "approved_by": "Owner, 5 Dec 2026 ~09:15 IST: \"Prepare this for next release\" right after the minimal board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx (his ask ~09:00: \"Show me the most minimalistic version of this ... One title ... 2 simple checkboxes with minimal sentences, and then they can expand to learn a bit more\"). Board version 1796443248-f677 (3 feature switches + Gemini-checked words) approved by name, 5 Dec 2026 ~10:15 IST: \"Yes to both\" (answer to: yes or no to the board's 3 feature switches and new words). Corrected words (subtitle, trainer Learn more, the 3 bullets for 4 Dec, the \"If you go back...\" line) approved 5 Dec 2026 ~10:40 IST: \"Yes, approve\". Privacy notice wording fix (2 untrue lines, English and Hindi; no date or version bump) approved 5 Dec 2026 ~10:45 IST: \"Yes, fix them\".",
+  "approved_by": "Owner, 5 Dec 2026 ~09:15 IST: \"Prepare this for next release\" right after the minimal board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx (his ask ~09:00: \"Show me the most minimalistic version of this ... One title ... 2 simple checkboxes with minimal sentences, and then they can expand to learn a bit more\"). Board version 1796443248-f677 (3 feature switches + Gemini-checked words) approved by name, 5 Dec 2026 ~10:15 IST: \"Yes to both\" (answer to: yes or no to the board's 3 feature switches and new words). Corrected words (subtitle, trainer Learn more, the 3 bullets for 4 Dec, the \"If you go back...\" line) approved 5 Dec 2026 ~10:40 IST: \"Yes, approve\". Privacy notice wording fix (2 untrue lines, English and Hindi; no date or version bump) approved 5 Dec 2026 ~10:45 IST: \"Yes, fix them\". Owner, main chat, 5 Dec 2026 ~15:15 IST: \"Yes, hide it\" (option A): hide the round help button on the \"We've updated our terms\" screen and the \"Join your gym\" screen; Help stays in Settings > Help and feedback.",
   "design_board": "https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx",
   "status": "active",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
@@ -45,7 +45,9 @@
     "docs/legal/privacy-hi.body.html",
     "apps/dashboard/public/privacy.html",
     "apps/dashboard/public/privacy-hi.html",
-    "scripts/ci/button-names-baseline.json"
+    "scripts/ci/button-names-baseline.json",
+    "apps/mobile/src/lib/feedbackButton.ts",
+    "apps/mobile/test/lib/feedbackHiddenSheets.test.ts"
   ],
   "gates": {
     "G0_family": {
@@ -145,7 +147,5 @@
     }
   ],
   "escapes": [],
-  "notes_later": [
-    "HELP BUTTON OVERLAP (A, phone run 47485024837), WAITING FOR THE OWNER'S YES (rule ask-before-removing-anything, 3 Dec 2026): the main chat chose to hide the floating help button on sheet and form screens. Hiding a button people see is a removal, so no code until his yes names it. G0 sibling list (routes where the bubble shows today and covers a right-edge control or a bottom main button): /terms-changed (news switch at font 2.0, agree sentence end at 1.3; pictures rel-r630-b-big-1-top, base-1-top); /j/[code] join screen (JoinSharingBox switch: the join-box flow opened Help in runs 47477948098, 47481761612, 47485024837 try 1). Checked, not siblings: under-18 ask (pushes the normal edit-profile form, no sheet); phone sign-in (WelcomePhone draws on the welcome screen before the app's screens; Settings AccountCard is on the normal Settings page); /connect-gym already hides it (R-782). The way it is built when he says yes: add the two routes to HIDDEN_ON in lib/feedbackButton.ts, one guard test over that list; help stays in Settings > Help and feedback. Other way (not a removal): keep the bubble on those two screens but dock it at the top right, beside the title."
-  ]
+  "notes_later": []
 }

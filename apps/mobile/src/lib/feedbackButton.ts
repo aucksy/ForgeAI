@@ -72,6 +72,18 @@ export const DEFAULT_SPOT: ButtonSpot = { side: 'right', y: 1 };
 // R-782 G5 design match (owner, 2 Dec 2026): the approved connect-your-gym board has no chat bubble.
 const HIDDEN_ON = new Set(['/session/active', '/session/finish', '/settings/feedback', '/calendar', '/connect-gym']);
 
+/**
+ * R-908 (owner, 5 Dec 2026 ~15:15 IST, "Yes, hide it"): consent and join screens have no round button. On the
+ * terms sheet it sat on the "Get news from your gym" switch at large text (phone run 47485024837) and on the join
+ * screen on the sharing switch (the join-box flow opened Help). Help stays in Settings > Help and feedback.
+ * A path counts when it is the entry or starts with it (the join link carries a code: /j/<code>).
+ */
+export const HIDDEN_ON_SHEETS: readonly string[] = ['/terms-changed', '/j'];
+
+function hiddenOn(path: string): boolean {
+  return HIDDEN_ON.has(path) || HIDDEN_ON_SHEETS.some((p) => path === p || path.startsWith(`${p}/`));
+}
+
 export interface ScreenRoom {
   width: number;
   height: number;
@@ -109,7 +121,7 @@ export const TAB_BAR_HEIGHT = 58;
  */
 export function listEndRoom(pathname: string, insetBottom: number): number {
   const path = normalPath(pathname);
-  if (HIDDEN_ON.has(path)) return 0;
+  if (hiddenOn(path)) return 0;
   const aboveBottom = bottomClearFor(path) + FEEDBACK_BUTTON_SIZE + LIST_END_GAP;
   return TAB_PATHS.has(path) ? Math.max(0, aboveBottom - TAB_BAR_HEIGHT) : aboveBottom + Math.max(0, insetBottom);
 }
@@ -162,7 +174,7 @@ export function parseSpot(raw: string | null | undefined): ButtonSpot {
 export function showsFloatingButton(p: { pathname: string; enabled: boolean; keyboardOpen: boolean; unread?: number; undoBars?: number }): boolean {
   if ((!p.enabled && !(p.unread && p.unread > 0)) || p.keyboardOpen) return false;
   if (p.undoBars && p.undoBars > 0) return false;
-  return !HIDDEN_ON.has(normalPath(p.pathname));
+  return !hiddenOn(normalPath(p.pathname));
 }
 
 function normalPath(pathname: string): string {
