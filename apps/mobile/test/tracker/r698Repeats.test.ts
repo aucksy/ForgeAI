@@ -52,6 +52,8 @@ import { parseWorkoutPlan } from '@/components/chat/payload';
 import type { LogType } from '@/tracker/engine/logTypes';
 import { computeProgressionTarget, targetFill, targetLine, toEasyTarget, type ProgSession, type VersionLink } from '@/tracker/engine/progression';
 import { beatPlan } from '@/tracker/lib/kgTarget';
+import { setInWords } from '@/tracker/lib/previousSource';
+import { liveCardContent } from '@/tracker/services/liveCard';
 import { plannedSets } from '@/tracker/lib/todayGoal';
 import { fillForSet, toPrevSet, type DraftExercise, type DraftSet, type PrevSet } from '@/tracker/store/activeWorkoutStore';
 import type { Exercise } from '@/types/models';
@@ -259,6 +261,49 @@ describe('R-698 S2: a hold at its top gets 5 s more on each set, each from its o
   });
   it('an easy week keeps last time\'s hold, never the +5 s (N4, guard)', () => {
     expect(toEasyTarget(plank([60, 60, 60]), 'Easy week.', (n) => n).holdSec).toBe(60);
+  });
+});
+
+describe('R-698 G6 item kinds: the watch reads the new goal the phone hints, on body-weight and hold rows', () => {
+  // The watch's "Complete set" goal comes from the phone's own row fill (liveCardContent -> fillForSet), so the new
+  // +1 rep and +5 s goals reach it with no watch change. Each kind: the goal is the phone's hint, never last time.
+  const live = (c: DraftExercise, fill: ReturnType<typeof targetFill>) =>
+    liveCardContent({ startedAt: 1_760_000_000_000, exercises: [c] }, (e, key) => fillForSet(e, key, fill), 'metric').watch;
+  it('body-weight reps: Push-ups 25, 25, 25 at the top -> the watch goal is 26 reps, as the phone row', () => {
+    const t = computeProgressionTarget({
+      exercise: move('Push-up', 'bodyweight', 'chest'),
+      target: { targetSets: 3, repRangeMin: 8, repRangeMax: 12 },
+      history: [repsDay(LAST, [25, 25, 25])],
+      todayISO: TODAY,
+      logType: 'reps',
+      repCap: 25,
+      harder: { id: 'd', name: 'Decline Push-up' },
+    });
+    const fill = targetFill(t);
+    const prev = [25, 25, 25].map((r) => prevReps(r));
+    const c = card('reps', 'bodyweight', keys(3).map((k) => row(k)), prev);
+    expect(fillForSet(c, 's1', fill)?.reps).toBe(26);
+    const watch = live(c, fill);
+    expect(watch?.goal).toBe(setInWords({ ...prev[0], reps: 26 }, 'reps', 'metric'));
+    expect(watch?.goal).not.toBe(watch?.last);
+  });
+  it('hold: Plank 60, 60, 60 s at the top -> the watch goal is 65 s, as the phone row', () => {
+    const t = computeProgressionTarget({
+      exercise: move('Plank', 'bodyweight', 'core'),
+      target: { targetSets: 3, repRangeMin: 8, repRangeMax: 12 },
+      history: [holdDay(LAST, [60, 60, 60])],
+      todayISO: TODAY,
+      logType: 'time',
+      holdCapSec: 60,
+      harder: { id: 's', name: 'Side Plank' },
+    });
+    const fill = targetFill(t);
+    const prev = [60, 60, 60].map(prevHold);
+    const c = card('time', 'bodyweight', keys(3).map((k) => row(k)), prev);
+    expect(fillForSet(c, 's1', fill)?.durationSec).toBe(65);
+    const watch = live(c, fill);
+    expect(watch?.goal).toBe(setInWords({ ...prev[0], durationSec: 65 }, 'time', 'metric'));
+    expect(watch?.goal).not.toBe(watch?.last);
   });
 });
 
