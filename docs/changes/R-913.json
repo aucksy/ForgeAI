@@ -45,16 +45,16 @@
       "evidence": "The failing check already exists on main: caughtGuard.test.ts in CI 47478523544 (expected [ 'app/import/index.tsx:347' ] to deeply equal [])."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Commit c19796d11 (main). CI 47484732203 on c19796d11: caughtGuard.test.ts is no longer among the failures (1 file failing before: app/import/index.tsx:347; after: 0 for this test). The 2 remaining unit-test failures in that run (r782ConnectGym, boardWords) are R-910 word tests, not this file."
     },
     "G5_review": {
       "done": false,
       "evidence": ""
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Same CI run 47484732203: the R-634 guard passes for all 11 guarded files. Local: caughtGuard.test.ts 13/13 (one file, one worker)."
     },
     "G7_delivered": {
       "done": false,
