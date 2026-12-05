@@ -11,6 +11,7 @@ import { BubbleRoom } from '@/components/BubbleRoom';
 import { Screen } from '@/components/ui';
 import { firstNameOf } from '@/shop/findGym';
 import { afterJoinPath } from '@/shop/gym';
+import { requestGymSection } from '@/shop/gymSectionRequest';
 import { useGymShop } from '@/shop/gymStore';
 import { VerifyMembership } from '@/shop/VerifyMembership';
 import { openVerify, restartVerify, useGymFirst } from '@/onboarding/gymFirstApi';
@@ -32,7 +33,10 @@ export default function VerifyGymScreen() {
   const leave = (found = false): void => {
     restartVerify();
     const next = link ? afterJoinPath(link.joinCode, params.then) : '/shop';
-    router.replace((found && next === '/workout' ? '/shop' : next) as never);
+    const to = found && next === '/workout' ? '/shop' : next;
+    // Found on the Gym tab: "My gym" with the plan, not the Shop a gym with products opens on.
+    if (found && to === '/shop') requestGymSection('gym');
+    router.replace(to as never);
   };
 
   useEffect(() => {

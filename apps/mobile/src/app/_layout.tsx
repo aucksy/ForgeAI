@@ -32,6 +32,7 @@ import { applyQaSignInLink } from '@/onboarding/phoneSignInApi';
 import { applyQaIntroLink } from '@/onboarding/qaIntro';
 import { useOnboarding, type BootStatus } from '@/onboarding/store/onboardingStore';
 import { refreshGymIfDue, refreshGymNow } from '@/shop/gymActions';
+import { requestGymSection } from '@/shop/gymSectionRequest';
 import { checkInCodeFromUrl } from '@/shop/checkIn';
 import { startGymShortcutSync } from '@/shop/gymShortcut';
 import { startNoticeTaskSync } from '@/shop/noticeTaskSync';
@@ -340,7 +341,11 @@ export default function RootLayout() {
       void restorePendingLinks().then(() => {
         if (!live) return;
         // R-917: verified on the welcome and straight in: the Gym tab with the plan, once.
-        if (takeLandOnGym()) router.replace('/shop');
+        // A gym with a shop opens its tab on Shop: ask for "My gym", where the plan (or the verify card) is.
+        if (takeLandOnGym()) {
+          requestGymSection('gym');
+          router.replace('/shop');
+        }
         const code = takePendingInvite();
         if (code) router.push(`/j/${code}`);
         const checkIn = takePendingCheckIn();

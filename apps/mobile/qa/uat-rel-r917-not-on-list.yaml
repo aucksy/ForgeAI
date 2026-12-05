@@ -135,6 +135,12 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '^${TGYM}$'
+# A gym with a shop opens its tab on Shop; the membership card (with its verify button) is under "My gym".
+- runFlow:
+    when:
+      visible: '^My gym$'
+    commands:
+      - tapOn: '^My gym$'
 - scrollUntilVisible:
     element:
       id: membership-verify
