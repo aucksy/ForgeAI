@@ -688,7 +688,7 @@ function AppOnlyCard({ m, now, ask }: { m: AppMember; now: number; ask?: AppRowQ
             <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginTop: 6 }}>
               {m.joinedAt ? t('Joined {when}', { when: timeAgo(m.joinedAt, now) }) : null}
             </div>
-            <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 2 }}>{appOnlyHint(m)}</div>
+            {!ask && <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 2 }}>{appOnlyHint(m)}</div>}
           </div>
         </Row>
       </Card>

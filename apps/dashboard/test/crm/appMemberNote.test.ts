@@ -78,6 +78,15 @@ describe('R-916: the desk note shows an unconfirmed app entry as one person', ()
     expect(s.byRosterId.has('r1')).toBe(false);
   });
 
+  it('a confirmed different number never asks about an ARCHIVED noted person (review C2)', () => {
+    const s = splitAppMembers(
+      [app({ memberId: 'a1', name: 'Seeta Pahuja', phone: '+919811155201' })],
+      [person({ id: 'r1', phone: '+919811155210', fullName: 'Seeta Pahuja', archived: true, appMemberId: 'a1' })],
+    );
+    expect(s.ask.size).toBe(0);
+    expect(s.appOnly.map((m) => m.memberId)).toEqual(['a1']);
+  });
+
   it('a real match wins: the noted list person already matched another app entry by number', () => {
     const s = splitAppMembers(
       [app({ memberId: 'real', name: 'Seeta', phone: '+919811155210' }), app({ memberId: 'a1', name: 'Seeta' })],

@@ -124,8 +124,9 @@ for (const theme of ['light', 'dark']) {
     const kiranBlock = main.getByTestId('r916-question').filter({ hasText: 'Is this the Kiran Rao on your list?' });
     await kiranBlock.getByTestId('r916-not-same').tap();
     const kiran = main.getByRole('button', { name: 'Kiran Rao: Not on your list yet. Tap to add them.' });
-    await see(kiran);
     await expect(main.getByText('Is this the Kiran Rao on your list?')).toHaveCount(0);
+    await expect(main.getByTestId('r916-question').filter({ hasText: 'Kiran Rao' })).toHaveCount(0);
+    await see(kiran);
     await shot('sameNameNo');
 
     // 8. The form asks before a second Kiran Rao.

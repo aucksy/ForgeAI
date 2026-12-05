@@ -332,7 +332,8 @@ export function splitAppMembers(appMembers: readonly AppMember[] | null, roster:
       unconfirmed.add(noted.id);
       continue;
     }
-    if (noted && m.phone) ask.set(m.memberId, { kind: 'other-number', rosterId: noted.id });
+    // An archived noted person is not asked about (R3c keeps the note; nobody edits an archived record from here).
+    if (noted && m.phone && !noted.archived) ask.set(m.memberId, { kind: 'other-number', rosterId: noted.id });
     appOnly.push(m);
   }
   // 3. R-916 (F322): same full name, for app entries with no confirmed number and no question yet.
