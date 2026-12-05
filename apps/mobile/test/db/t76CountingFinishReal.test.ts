@@ -39,7 +39,7 @@ beforeEach(async () => {
 });
 
 /** A pull workout `daysAgo` days back with these curl sets (kg, reps). */
-async function logPull(daysAgo: number, sets: [number, number][], dayType = 'pull'): Promise<string> {
+async function logPull(daysAgo: number, sets: [number, number][], dayType: 'pull' | 'full' = 'pull'): Promise<string> {
   const { createSession } = await import('@/db/repos/workoutRepo');
   const { addSetsWithMeta } = await import('@/tracker/db/trackerSets');
   const { addDays, todayISO } = await import('@/lib/date');
