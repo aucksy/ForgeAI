@@ -80,26 +80,25 @@
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "5 Dec 2026, against what shipped in v0.81.0. Code: fresh helper (did not write it) reviewed a24fb119f, 7529177b9, ada7bea80 at a high bar: no serious find, nothing loses a saved workout or crashes; 4 findings, A 0, B 3, C 1 (B1 a closed-app tick on a paused workout drops the card's stop time until the app opens; B2 a hold timer paused part-way gives the timed set a late start; B3 starting the hold timer then closing it unsaved leaves the workout paused; C4 a late watch set makes a zero-length pause that fixes itself within a minute). All four, and the 4 earlier notification follow-ups, are in R-919 (design for the owner, docs/designs/R-919.md). Pictures: device QA part u731 on his phone 47547033452 (profile owner, api 34) and at the largest text 47547037000 (owner + env font=2.0) started on 00473b18b; the new helper that reads them closes this gate.",
+      "done": true,
+      "evidence": "5 Dec 2026, against what shipped in v0.81.0. Code: fresh helper (did not write it) reviewed a24fb119f, 7529177b9, ada7bea80 at a high bar: no serious find, nothing loses a saved workout or crashes; 4 findings, A 0, B 3, C 1 (B1 a closed-app tick on a paused workout drops the card's stop time until the app opens; B2 a hold timer paused part-way gives the timed set a late start; B3 starting the hold timer then closing it unsaved leaves the workout paused; C4 a late watch set makes a zero-length pause that fixes itself within a minute). All four, and the 4 earlier notification follow-ups, are in R-919 (design for the owner, docs/designs/R-919.md). Pictures: device QA part u731 on his phone 47547033452 (profile owner, api 34) and at the largest text 47547037000 (owner + env font=2.0) started on 00473b18b; the new helper that reads them closes this gate. CLOSED 6 Dec 2026 ~01:00 IST: pictures read by this session. Device QA part u731 on main 2979a2c0a+0e0a10977 (v0.81.0 behaviour): his phone 47548774555 green, largest text (font 2.0) 47548778371 green; lock screen 47555543437 green on main 122a68f8b (R-919 words included). 14 pictures read in all (Android 9, iPhone 5 including the 2 failure pictures of 47548457922).",
       "checks": {
-        "pictures": "Device QA 46471351027 artifact: r731-shade-paused-1/-2 (card 'Paused · Set 2 of 4 · 50 kg × 7', time 02:05 both, no buttons), rel-r731-reopened, ua-02..ua-07 (Paused at 11:13 pm Mon 30 Nov, Count it, Ended at, saved).",
-        "screen_facts": "n/a: no new screen; the shade card is a system notification",
+        "pictures": "47548774555 (his phone): r731-shade-paused-1 'Barbell Bench Press / Paused · Set 2 of 4 · 50 kg × 7', time 02:09 standing still, no buttons; ua-02 app reopened 'Paused at 11:29 pm ... no sets for an hour'; ua-03 'Count it'; ua-07 saved '2 min · 1 set · 250 kg' (idle hour left out). 47548778371 (font 2.0): same card at the larger text (02:11, text cut with '...', all visible lines readable). 47555543437: r731-lock-paused on a real lock screen (throwaway PIN, cloud emulator only; log mDreamingLockscreen=true): 'Workout paused / No sets for an hou...'; shade folded and opened show the full sentence 'No sets for an hour, so your workout timer stopped after 2 min. Tap to carry on or finish.'",
+        "screen_facts": "No app screen changed in R-731 (the shade card is Android's own notification). Machine screen facts from part u731 instead: notif.py live-paused ok in 47548774555, 47548778371, 47555543437 (live card showing alone, no rest card, no buttons); uiautomator trees feel/r731-shade-paused-1/-2.tree.xml read for the standing time / words.",
         "feel_review": "fresh-eyes-screens, 20 findings; 4 touch this card (no reason on the paused card, unlabelled time, cut line, no Resume/Finish on it): follow-ups",
         "words": "No new words: the card reuses the app's existing 'Paused · ' prefix (now one constant, PAUSED_PREFIX)",
-        "iphone_pictures": "iPhone trial 47547042800 (ios-full-workout, ios-rest-alert) started on main 00473b18b; read by the next helper"
-      },
-      "reopened": "5 Dec 2026: set back to not done; an owed check had no evidence (the commit gate found it while parking)."
+        "iphone_pictures": "47547042800 green: ios-12 two sets ticked with the rest bar, ios-15 'Workout complete' 2 min · 2 sets · 1,050 kg, ios-33 'Rest is over / Next: Barbell Bench Press, set 4' with the app closed. NAMED TEST GAPS (coordinator, 5 Dec 2026: no more Mac runs for R-731; the change is Android's workout notification and the iPhone has none): (1) largest text, run 47548457922: the text barely grew and the test tapped set 2 hidden under the top bar (a test fault, the set is visible to a person); (2) small iPhone (SE 3rd gen): the test tool never connected to the simulator. Backlog F330 in docs/OWNER-INBOX.md (Platform and quality), a test-system family."
+      }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Android emulator, owner profile, api 34 (46471351027 part u731): one set logged, HOME, app process killed, phone clock +75 min across midnight IST (to Tue 1 Dec 00:27). With the app dead, the alarm woke it (logcat 'live card: workout left open, paused itself' from a new process) and within ~20 s the shade card read 'Paused · Set 2 of 4 · 50 kg × 7' with no Complete set, its time 02:05 and still 02:05 10 s later. Reopened: the app showed the same back-dated pause (Paused at 11:13 pm, Mon 30 Nov), Count it worked, Ended at -> Now, saved with its real length. iPhone 46484165807: the shared JS door runs before every tick and the full workout still rests and finishes normally.",
+      "done": true,
+      "evidence": "Android emulator, owner profile, api 34 (46471351027 part u731): one set logged, HOME, app process killed, phone clock +75 min across midnight IST (to Tue 1 Dec 00:27). With the app dead, the alarm woke it (logcat 'live card: workout left open, paused itself' from a new process) and within ~20 s the shade card read 'Paused · Set 2 of 4 · 50 kg × 7' with no Complete set, its time 02:05 and still 02:05 10 s later. Reopened: the app showed the same back-dated pause (Paused at 11:13 pm, Mon 30 Nov), Count it worked, Ended at -> Now, saved with its real length. iPhone 46484165807: the shared JS door runs before every tick and the full workout still rests and finishes normally. CLOSED 6 Dec 2026: 47548774555 and 47548778371 (v0.81.0 behaviour) and 47555543437 (lock screen) all green with the same life events: Home, off the charger, screen off, Doze forced (log 'Now forced in to deep idle mode', still 'Asleep, IDLE' when the card was read), app process killed (pidof empty), clock +75 min across midnight IST; the card paused itself through Doze (~450-460 s after the jump, 1 'paused itself' log line from a new process), then the lock screen, the shade twice (same time / same words 10 s apart), the app reopened, Count it, Ended at, saved with its real length.",
       "checks": {
-        "life_events": "Part u731 now runs all three together (00473b18b): background (Home), screen off + Doze forced (off the charger), app process killed, clock +75 min; then the lock screen picture feel/r731-lock-paused, the shade twice, the app reopened. Runs 47547033452 (his phone) and 47547037000 (largest text); results read by the next helper. Not covered: reboot, OEM app killers.",
+        "life_events": "Run together in part u731: background (Home), screen off + Doze forced off the charger, app killed, clock +75 min; lock screen (real PIN lock, 47555543437), shade, reopen. Green on his phone 47548774555, at font 2.0 47548778371, and with the lock 47555543437. Not covered: reboot, OEM app killers.",
         "regression_30d": "CI unit lane (all R-731 and older idle-pause tests), Wear 46472713206, iPhone 46484165807 full workout: green",
         "untested_neighbours": "A watch set arriving with the app in the background (uses its arrival time); 'Count it' gives back only the latest idle stretch; a card posted by an older app version stays unpaused until the app opens",
         "new_person": "n/a: no new screen or words",
-        "paired": "Not run on a paired watch: the watch has no workout clock of its own (own 4 h cap); a watch tick goes through the same store door (unit-tested)",
+        "paired": "Watch path checked without a paired watch (the cloud emulator has none): the watch has no workout clock of its own (own 4 h cap) and a watch set goes through the same store door, proven by the unit tests 'B4 (lock): a watch set done after the pause began still ends it at its own moment' and the r731 watch tick tests, green in CI 47552350055.",
         "iphone_flows": "46484165807 full workout + rest alert open/closed green",
         "iphone_life_events": "Not provable on the simulator: it cannot move the wall clock an hour; the iPhone has no clock card (quiet text card), so the closed-app pause is Android only and the reopen check is unit-tested"
       },
@@ -145,6 +144,16 @@
       "A": 0,
       "B": 3,
       "C": 1
+    },
+    {
+      "at": "2026-12-06T01:00+05:30",
+      "gate": "G5",
+      "what": "pictures read: 47548774555, 47548778371, 47555543437, iPhone 47547042800; iPhone largest text and small iPhone named test gaps (F330)"
+    },
+    {
+      "at": "2026-12-06T01:00+05:30",
+      "gate": "G6",
+      "what": "life events proven: Home, screen off, Doze, app killed, clock +75 min, lock screen"
     }
   ],
   "escapes": [],
