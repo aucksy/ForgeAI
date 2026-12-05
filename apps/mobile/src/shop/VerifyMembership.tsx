@@ -114,7 +114,7 @@ export function VerifyMembership({ gymName, onLater }: { gymName: string; onLate
           <Text style={small} testID="verify-membership-privacy">
             {verifyPrivacyLine(signsInToo)}
           </Text>
-          <GhostButton label={GYM_FIRST_WORDS.verifyLater} onPress={onLater} />
+          <GhostButton label={GYM_FIRST_WORDS.verifyLater} onPress={onLater} testID="verify-membership-later" />
         </Card>
       ) : null}
 
@@ -142,7 +142,7 @@ export function VerifyMembership({ gymName, onLater }: { gymName: string; onLate
           </Text>
           <Text style={body}>{GYM_FIRST_WORDS.notOnListBody(gymName, shownNumber(tried))}</Text>
           <PrimaryButton label={GYM_FIRST_WORDS.tryAnother} onPress={tryAnotherNumber} testID="verify-membership-try-another" />
-          <GhostButton label={GYM_FIRST_WORDS.continueApp} onPress={onLater} />
+          <GhostButton label={GYM_FIRST_WORDS.continueApp} onPress={onLater} testID="verify-membership-continue" />
           <Text style={small}>{GYM_FIRST_WORDS.stillIn(gymName)}</Text>
         </Card>
       ) : null}

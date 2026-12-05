@@ -284,7 +284,7 @@ export function InviteScreen() {
                 loading={busy}
               />
               {/* R-917 (E, F324): a switch never moves the member by itself; Stay changes nothing. */}
-              {standing === 'other' && link ? <GhostButton label={GYM_FIRST_WORDS.stayAt(link.gymName)} onPress={toShop} /> : null}
+              {standing === 'other' && link ? <GhostButton label={GYM_FIRST_WORDS.stayAt(link.gymName)} onPress={toShop} testID="join-stay" /> : null}
             </>
           )}
         </Card>

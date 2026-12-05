@@ -1,20 +1,34 @@
-# R-782 G6 regression_30d (3 Dec 2026): the verify pop-up's close X (top right of the sheet, read out as "Later"),
-# the one pop-up control not yet driven. run-device-qa.sh opened the run's brand gym's link while the phone is in the
-# run's shop gym, with no QA stand-in answer: "Switch to this gym" is a join too, so the pop-up comes again; the X
-# closes it, the app is on the Workout tab in the new gym, and nothing else opened (no Find my gym).
+# R-782 G6, R-917 scenario E (5 Dec 2026): a member of one gym opens another gym's link. run-device-qa.sh opened the
+# run's brand gym's link while the phone is in the run's shop gym, with no QA stand-in answer. The join screen says
+# "You're in <old gym> now..." with "Switch to <new gym>" and "Stay at <old gym>". Switching is a join too, so the
+# screen "Verify your gym membership" comes; its back arrow leaves it: the Workout tab in the new gym, nothing else
+# opened (no Find my gym).
 appId: com.mettleup.app
 ---
 # in-view: the Join screen's card is at the top of a page just opened
 - extendedWaitUntil:
     visible: "Gym code ${BCODE}"
     timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "You're in .* now\\. Switching takes you out of .* on this phone\\."
 - runFlow: sub-share-all.yaml
 - runFlow: sub-agree.yaml
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Stay at .*$'
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-stay"
 - scrollUntilVisible:
-    element: '^Switch to this gym$'
+    element: '^Switch to .*$'
     centerElement: true
     timeout: 15000
-- tapOn: '^Switch to this gym$'
+- takeScreenshot: rel-r782-j0-switch-or-stay
+- tapOn: '^Switch to .*$'
 - extendedWaitUntil:
     visible:
       id: "brand-opening"
@@ -38,23 +52,19 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           notVisible: "Put .* on your home screen"
           timeout: 10000
-# in-view: a pop-up sheet
+# in-view: the title of a page just opened
 - extendedWaitUntil:
     visible: '^Verify your gym membership$'
     timeout: 15000
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: rel-r782-j1-popup-after-switch
-# THE TEST: the X sits in the sheet's title row, right of the title (the "Later" button is below the text, and the
-# dark backdrop, also read out as "Later", starts at the left edge), so this tap can only be the X.
-- tapOn:
-    text: '^Later$'
-    rightOf:
-      text: '^Verify your gym membership$'
+# THE TEST: the screen's back arrow (top left, "Go back") leaves it like "Verify later".
+- tapOn: 'Go back'
 - extendedWaitUntil:
     notVisible: '^Verify your gym membership$'
     timeout: 10000
-# in-view: the top of the Workout tab the closed sheet uncovered
+# in-view: the top of the Workout tab the screen went back to
 - extendedWaitUntil:
     visible: 'Up next: .*|Done: .*|Workout in progress|Start empty workout'
     timeout: 20000

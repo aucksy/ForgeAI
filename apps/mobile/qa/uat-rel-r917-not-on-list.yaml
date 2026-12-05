@@ -1,0 +1,135 @@
+# Sub-flow of uat-rel-r917-a-welcome-join.yaml (R-917 scenario D, the made-up answer "not on the list"): the answer
+# card, "Try another number", "Continue to the app", "Skip backup?" (only when the build has accounts and nobody is
+# signed in), then the setup questions with the name already known, then the Workout tab. The gym stays joined: the
+# Gym tab shows it with "Verify with WhatsApp" on the membership card. Called with TGYM and SHOT from the caller.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# in-view: the answer card replaces the form
+- extendedWaitUntil:
+    visible: "^Not on .*list yet$"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.* does not have 98765 00002 on its member list\. It may have another number for you\. Try that number, or ask the front desk to add this one\.'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Test build: no WhatsApp message\. This answer is made up\.'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Continue to the app$'
+- takeScreenshot: ${SHOT}-4-not-on-list
+# Try another number: the form again, saying why.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-try-another"
+- tapOn:
+    id: verify-membership-try-another
+# in-view: the form replaces the answer card at the top
+- extendedWaitUntil:
+    visible:
+      id: verify-membership-number
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Try the other number .* may have for you\.'
+- takeScreenshot: ${SHOT}-5-try-another
+- tapOn:
+    id: verify-membership-number
+- eraseText: 20
+- inputText: "9876500003"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: verify-membership-go
+    centerElement: true
+    timeout: 15000
+- tapOn:
+    id: verify-membership-go
+# in-view: the answer card replaces the form at the top
+- extendedWaitUntil:
+    visible: "^Not on .*list yet$"
+    timeout: 20000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-continue"
+- tapOn:
+    id: verify-membership-continue
+# "Skip backup?" when the build has accounts and nobody is signed in.
+- extendedWaitUntil:
+    visible: '^Skip backup.$'
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: '^Skip backup.$'
+    commands:
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^If you do not sign in, your workouts are saved only on this phone\. If you lose or change your phone, they are gone\.$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Sign in to back up$'
+      - takeScreenshot: ${SHOT}-6-skip-backup
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "welcome-skip-anyway"
+      - tapOn:
+          id: welcome-skip-anyway
+# The setup questions; the name is known, so no name box.
+- extendedWaitUntil:
+    visible: 'Kilograms or pounds[?]'
+    timeout: 20000
+- assertNotVisible: 'e.g. Rahul Sharma'
+- takeScreenshot: ${SHOT}-7-setup-units
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Kilograms(, kg and km)?$'
+- tapOn: '^Kilograms(, kg and km)?$'
+- tapOn:
+    id: "onboard-next"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Build muscle$'
+- tapOn: '^Build muscle$'
+- scrollUntilVisible:
+    element: '^New to lifting$'
+    optional: true
+- tapOn:
+    text: '^New to lifting$'
+    optional: true
+- scrollUntilVisible:
+    element: '^Start training$'
+    timeout: 15000
+- tapOn: '^Start training$'
+# in-view: the top of the Workout tab the setup lands on
+- extendedWaitUntil:
+    visible: 'Up next: .*|Done: .*|Workout in progress|Start empty workout'
+    timeout: 45000
+- assertNotVisible: '^Verify your gym membership$'
+- takeScreenshot: ${SHOT}-8-workout
+# The gym stays joined; the Gym tab offers the check again.
+- tapOn:
+    text: '^Gym$'
+    index: 0
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^${TGYM}$'
+- scrollUntilVisible:
+    element:
+      id: membership-verify
+    centerElement: true
+    timeout: 30000
+- takeScreenshot: ${SHOT}-9-gym-tab-verify

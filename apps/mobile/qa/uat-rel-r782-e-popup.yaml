@@ -1,15 +1,21 @@
-# R-782 G6 life events on the verify pop-up: after Home and back, the screen off and on, the phone turned, the pop-up
-# is still there with both buttons. SHOT names the picture.
+# R-782 G6 life events, now on R-917's screen "Verify your gym membership": after Home and back, the screen off and on,
+# the phone turned, the screen is still there with both buttons. SHOT names the picture.
 appId: com.mettleup.app
 ---
 - extendedWaitUntil:
     visible: '^Verify your gym membership$'
     timeout: 15000
     optional: true
-# in-view: a pop-up sheet
-- assertVisible: '^Verify your gym membership$'
-# in-view: a pop-up sheet
-- assertVisible: '^Verify with WhatsApp$'
-# in-view: a pop-up sheet
-- assertVisible: '^Later$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Verify your gym membership$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Verify with WhatsApp$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Verify later$'
 - takeScreenshot: ${SHOT}

@@ -117,6 +117,7 @@
     "apps/mobile/src/onboarding/connectGym.ts",
     "apps/mobile/src/onboarding/phoneSignInApi.ts",
     "apps/mobile/src/onboarding/components/WelcomePhone.tsx",
+    "apps/mobile/src/onboarding/components/WelcomeParts.tsx",
     "apps/mobile/src/shop/VerifyMembership.tsx",
     "apps/mobile/src/shop/verifyMembership.ts",
     "apps/mobile/src/app/verify-gym.tsx",

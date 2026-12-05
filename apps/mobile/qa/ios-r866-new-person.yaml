@@ -67,7 +67,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^QA Invite Gym$"
+      FIND: "^(Join )?QA Invite Gym$"
 - takeScreenshot: ios-81-join-page-after-welcome
 - runFlow: sub-join-name-box.yaml
 - tapOn: "Your name"
@@ -80,11 +80,11 @@ appId: com.mettleup.app
     timeout: 15000
 - tapOn: "I'm 18 or older.*"
 - scrollUntilVisible:
-    element: "^Join this gym$"
+    element: "^Join gym$"
     centerElement: true
     timeout: 15000
 - takeScreenshot: ios-82-join-ready
-- tapOn: "^Join this gym$"
+- tapOn: "^Join gym$"
 - extendedWaitUntil:
     notVisible: "Your name|Joining as .*"
     timeout: 30000

@@ -1,6 +1,6 @@
 # Part UAT u239, F239 / R-629 "A gym added you", flow a: the happy join. A member with no gym sees "QA UAT Gym added
 # you as a member." on the Workout tab, taps "Join QA UAT Gym", and the gym's own join screen opens (the live
-# gym_preview of the fresh test gym; nothing joins by itself). Name, the 18+ tick, "Join this gym": the Gym tab shows
+# gym_preview of the fresh test gym; nothing joins by itself). Name, the 18+ tick, "Join gym": the Gym tab shows
 # the gym, and the card is gone (the gym they are in is never shown). Starts with no gym. Pictures rel-f239-a-*.png.
 appId: com.mettleup.app
 ---
@@ -24,7 +24,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Join this gym$"
+      FIND: "^Join gym$"
 - takeScreenshot: rel-f239-a-2-join-screen
 - runFlow: sub-join-name-box.yaml
 - tapOn: "Your name"
@@ -41,10 +41,10 @@ appId: com.mettleup.app
 - runFlow: sub-share-all.yaml  # R-630 3e: the sharing box starts empty; tick it as joins did before
 - runFlow: sub-agree.yaml
 - scrollUntilVisible:
-    element: "^Join this gym$"
+    element: "^Join gym$"
     centerElement: true
     timeout: 15000
-- tapOn: "^Join this gym$"
+- tapOn: "^Join gym$"
 - extendedWaitUntil:
     notVisible: "Your name|Joining as .*"
     timeout: 45000

@@ -34,7 +34,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Switch to this gym$"
+      FIND: "^Switch to .*$"
 - runFlow:
     file: sub-see.yaml
     env:

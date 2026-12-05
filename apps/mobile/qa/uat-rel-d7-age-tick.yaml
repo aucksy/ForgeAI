@@ -74,7 +74,10 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '^Please tick the box above\. You need to be 18 or older and agree to the terms and privacy notice\.$'
-- assertVisible: "^Join my gym$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join my gym$"
 - assertNotVisible: "Signing in…"
 - takeScreenshot: rel-d7-2-welcome-not-ticked
 # ---------------------------------------------------------------- 3. tick, untick, tick

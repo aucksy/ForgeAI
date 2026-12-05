@@ -4180,6 +4180,26 @@ part_u891() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-917 (owner-approved prototype, 5 Dec 2026): a NEW phone with the gym's code waiting. (a) scenario A: the welcome
+# opens on the gym's join screen first, "Join gym", "Verify your gym membership", the made-up answer "found" ->
+# "Opening <gym>…" -> the Gym tab; (d) scenario D: the same with "not on the list" -> Try another number, Continue to
+# the app, Skip backup?, the setup questions, the Workout tab, the Gym tab's verify button. Each starts from a fresh
+# install (the flow clears the app). Runs alone with only=u917. Pictures rel-r917-*.png.
+part_u917() {
+  local rc=0
+  mkdir -p "$OUT/uat-release"
+  if qa_gym shop; then
+    uat_flow uatr917a uat-rel-r917-a-welcome-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=found -e SHOT=rel-r917-a || rc=1
+    uat_flow uatr917d uat-rel-r917-a-welcome-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=none -e SHOT=rel-r917-d || rc=1
+    inv_open "'mettleup://qa-plan?find=off'"
+  else
+    rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r917-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r917-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R917: $(find "$OUT/uat-release" -name 'rel-r917-*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-878 G6 (3 Dec 2026): the gym scanner's other doors and the photo screens on this emulator, which has NO camera
 # (-camera-back none, no front camera). (b) the Gym tab's "Join your gym" card -> scanner -> no-camera line -> Close
 # back to the card; (c) Progress photos and the profile photo, camera ALLOWED, "Take a photo" -> "This phone has no
@@ -4991,6 +5011,7 @@ qa_runs u781 && ! qa_runs uat && { upart u781 part_u781; }
 qa_runs u782 && ! qa_runs uat && { upart u782 part_u782; }
 qa_runs u782b && ! qa_runs uat && { upart u782b part_u782b; }
 qa_runs u891 && ! qa_runs uat && { upart u891 part_u891; }
+qa_runs u917 && ! qa_runs uat && { upart u917 part_u917; }
 qa_runs u878 && ! qa_runs uat && { upart u878 part_u878; }
 qa_runs u788 && ! qa_runs uat && { upart u788 part_u788; }
 qa_runs u862 && ! qa_runs uat && { upart u862 part_u862; }

@@ -1,5 +1,5 @@
 # Part U704, flow 3 of 3 (after uat-rel-r704-b-erase.yaml, on the intro). R-704:
-#  P4. The welcome's words with the phone sign-in on (the QA link, as F203 does): "Continue with phone number"
+#  P4. The welcome's words with the phone sign-in on (the QA link, as F203 does): "Used MettleUp before? Bring back your workouts"
 #      and "Other ways to start"; the link still opens every other way in. The old words are gone.
 appId: com.mettleup.app
 ---
@@ -13,7 +13,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Continue with phone number$"
+      FIND: "^Used MettleUp before. Bring back your workouts$"
 - runFlow:
     file: sub-see.yaml
     env:

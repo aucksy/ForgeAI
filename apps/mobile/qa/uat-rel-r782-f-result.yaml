@@ -1,39 +1,43 @@
-# R-782 G6: the pop-up's result. run-device-qa.sh set the QA build's stand-in answer to "not on the gym's list"
-# (mettleup://qa-plan?find=none, said on screen as made up). "Verify with WhatsApp" opens Find my gym from the
-# pop-up; the number and name go in; the answer is the pop-up's own words with "Try again".
-# The other two results (name does not match, took too long) have no QA stand-in: not testable here.
+# R-782 G6, R-917: the verify screen's result. run-device-qa.sh set the QA build's stand-in answer to "not on the gym's
+# list" (mettleup://qa-plan?find=none, said on screen as made up). The number goes in the ONE box on the screen
+# "Verify your gym membership" (R-917: no Find my gym, no name box); the answer is "Not on <gym>'s list yet" with the
+# number and two next steps. The other results (took too long, the claim answer) need a real WhatsApp proof.
 appId: com.mettleup.app
 ---
-- tapOn: '^Verify with WhatsApp$'
-# in-view: the number box is the first thing on Find my gym as it opens
-- extendedWaitUntil:
-    visible:
-      id: find-gym-phone
-    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: verify-membership-number
+    timeout: 15000
 - tapOn:
-    id: find-gym-phone
+    id: verify-membership-number
 - eraseText: 20
 - inputText: "9876500002"
-- tapOn:
-    id: find-gym-name
-- eraseText: 40
-- inputText: "Qa"
 - hideKeyboard
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: '^Verify with WhatsApp$'
-- tapOn: '^Verify with WhatsApp$'
-# in-view: the answer card replaces the form at the top
+- scrollUntilVisible:
+    element:
+      id: verify-membership-go
+    centerElement: true
+    timeout: 15000
+- tapOn:
+    id: verify-membership-go
+# in-view: the answer card replaces the form
 - extendedWaitUntil:
-    visible: "^Not on your gym's list yet$"
+    visible: "^Not on .*'s list yet$"
     timeout: 20000
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Your gym does not have this number yet\. Ask the front desk to add it, then tap Try again\.'
+      FIND: 'Test build: no WhatsApp message\. This answer is made up\.'
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Try again$'
+      FIND: '.* does not have 98765 00002 on its member list\. It may have another number for you\. Try that number, or ask the front desk to add this one\.'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Try another number$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Continue to the app$'
 - takeScreenshot: rel-r782-f1-not-on-list

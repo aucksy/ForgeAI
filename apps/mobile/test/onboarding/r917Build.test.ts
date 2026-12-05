@@ -140,8 +140,10 @@ describe('R-917 G: the welcome with no code', () => {
   it('"Join my gym" first, then "Used MettleUp before? Bring back your workouts", then "Other ways to start"', () => {
     expect(startButtons({ phoneOn: true, others: false, googleShown: true })).toEqual(['joinGymMain', 'returning', 'otherWays']);
     const w = read('onboarding/components/WelcomeScreen.tsx');
-    expect(w).toContain("<OrangePill label={START_WORDS.joinGym} onPress={() => goView('gym')} />");
-    expect(w).toContain("{has('returning') ? <TextLink label={SIGN_IN.returning} onPress={() => goView('phone')} /> : null}");
+    expect(w).toContain("<OrangePill label={START_WORDS.joinGym} onPress={() => goView('gym')} testID=\"welcome-join-gym\" />");
+    expect(w).toContain("{has('returning') ? <TextLink label={SIGN_IN.returning} onPress={() => goView('phone')} testID=\"welcome-returning\" /> : null}");
+    // NEGATIVE: the old orange "Continue with phone number" is gone from the first screen.
+    expect(w).not.toContain('<OrangePill label={SIGN_IN.button}');
     expect(w).toContain('testID="welcome-main"');
   });
   it('a code typed or scanned on "Join my gym" opens the join screen now, not after the setup', () => {
@@ -153,7 +155,7 @@ describe('R-917 E: a member of another gym (F324)', () => {
   const invite = read('shop/InviteScreen.tsx');
   it('"Switch to <new gym>" and "Stay at <old gym>"; Stay changes nothing', () => {
     expect(invite).toContain('GYM_FIRST_WORDS.switchTo(look.gym.gymName)');
-    expect(invite).toContain('<GhostButton label={GYM_FIRST_WORDS.stayAt(link.gymName)} onPress={toShop} />');
+    expect(invite).toContain('<GhostButton label={GYM_FIRST_WORDS.stayAt(link.gymName)} onPress={toShop} testID="join-stay" />');
     expect(invite).toContain('GYM_FIRST_WORDS.switchNote(link.gymName)');
   });
   it('a set-up start reads Play\'s referrer and asks gymFirstStart (another gym = the switch screen; same gym = nothing)', () => {

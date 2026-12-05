@@ -1,5 +1,5 @@
-# R-782 G6: join the run's own shop gym from its invite link (run-device-qa.sh opened /j/<TCODE>). On Android the
-# join offers "Verify your gym membership" (a sheet over the Workout tab). It is left OPEN here for the life events.
+# R-782 G6, R-917: join the run's own shop gym from its invite link (run-device-qa.sh opened /j/<TCODE>). The join
+# opens the screen "Verify your gym membership" (R-917 replaced R-782's pop-up). It is left OPEN here for the life events.
 appId: com.mettleup.app
 ---
 - runFlow:
@@ -14,10 +14,10 @@ appId: com.mettleup.app
 - runFlow: sub-share-all.yaml
 - runFlow: sub-agree.yaml
 - scrollUntilVisible:
-    element: '^Join this gym$'
+    element: '^Join gym$'
     centerElement: true
     timeout: 15000
-- tapOn: '^Join this gym$'
+- tapOn: '^Join gym$'
 - extendedWaitUntil:
     notVisible: 'Your name|Joining as .*'
     timeout: 30000
@@ -44,16 +44,43 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           notVisible: "Put .* on your home screen"
           timeout: 10000
-# in-view: a pop-up sheet
+# in-view: the title of a page just opened
 - extendedWaitUntil:
     visible: '^Verify your gym membership$'
     timeout: 15000
 - waitForAnimationToEnd:
     timeout: 3000
-# in-view: a pop-up sheet
-- assertVisible: 'Use the phone number you gave your gym\. It takes one WhatsApp message\.'
-# in-view: a pop-up sheet
-- assertVisible: '^Verify with WhatsApp$'
-# in-view: a pop-up sheet
-- assertVisible: '^Later$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Use the phone number you gave .*\. It takes one WhatsApp message\.'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Phone number$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Verify with WhatsApp$'
+# R-917: the owner's privacy line sits under the button (with the sign-in sentence when the check also signs in).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^This one message links you to your gym's member list, so your plan shows in the app\\..*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Verify later$'
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-later"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-privacy"
+# NEGATIVE: one number box only (owner, 19:10 IST: no second name box), and no "delete after 2 days" line.
+- assertNotVisible:
+    id: find-gym-name
+- assertNotVisible: '.*2 days.*'
 - takeScreenshot: rel-r782-d1-verify-popup

@@ -203,7 +203,7 @@ export function GymFirstJoin({ code, initialName, onOtherWays }: { code: string;
       <Card style={{ gap: space.md }}>
         <InlineError message={look.words} />
         <PrimaryButton label={GYM_FIRST_WORDS.tryAgain} onPress={() => void ask()} testID="gym-first-try-again" />
-        <TextLink label={GYM_FIRST_WORDS.notYourGym} onPress={onOtherWays} />
+        <TextLink label={GYM_FIRST_WORDS.notYourGym} onPress={onOtherWays} testID="gym-first-other-ways" />
       </Card>
     );
   }
@@ -211,7 +211,7 @@ export function GymFirstJoin({ code, initialName, onOtherWays }: { code: string;
     return (
       <View style={{ gap: space.md }}>
         <GymNotFoundCard code={code} onClose={onOtherWays} />
-        <TextLink label={GYM_FIRST_WORDS.notYourGym} onPress={onOtherWays} />
+        <TextLink label={GYM_FIRST_WORDS.notYourGym} onPress={onOtherWays} testID="gym-first-other-ways" />
       </View>
     );
   }
@@ -259,7 +259,7 @@ export function GymFirstJoin({ code, initialName, onOtherWays }: { code: string;
       />
       <InlineError message={error} />
       <PrimaryButton label={GYM_FIRST_WORDS.joinButton} onPress={() => void join()} loading={busy} testID="gym-first-join-button" />
-      <TextLink label={GYM_FIRST_WORDS.notYourGym} onPress={onOtherWays} />
+      <TextLink label={GYM_FIRST_WORDS.notYourGym} onPress={onOtherWays} testID="gym-first-other-ways" />
     </View>
   );
 }

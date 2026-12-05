@@ -1,6 +1,6 @@
 # Sub-flow (called with runFlow; not a part of its own). R-77 (22 Oct 2026): what comes after a
 # join, once the caller has seen the join land (sub-join-gym.yaml, or an invite flow after "Join this
-# gym" / "Switch to this gym"; NOT a check-in poster's join, which goes back to the check-in):
+# gym" / "Switch to <gym>"; NOT a check-in poster's join, which goes back to the check-in):
 #  1. a branded gym's opening, now "Welcome to <gym>" and held ~1.8 s longer (testID brand-opening),
 #     is waited out (it covers the screen and eats taps);
 #  2. the home-screen icon pop-up ("Put <gym> on your home screen", once per gym, only when the gym
@@ -36,11 +36,11 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           notVisible: "Put .* on your home screen"
           timeout: 10000
-# R-782 (2 Dec 2026, run 46834962675 INV-a): on Android a join now offers "Verify your gym membership" (a sheet
-# over the Workout tab; it waits for the icon pop-up). It covers the tab, so "Later" closes it.
+# R-917 (5 Dec 2026): a join without a WhatsApp proof opens the screen "Verify your gym membership" (src/app/
+# verify-gym.tsx; it replaced R-782's pop-up). "Verify later" goes on to where the join went before (the Workout tab).
 - extendedWaitUntil:
     visible: "^Verify your gym membership$"
-    timeout: 5000
+    timeout: 8000
     optional: true
 - runFlow:
     when:
@@ -48,8 +48,12 @@ appId: com.mettleup.app
     commands:
       - waitForAnimationToEnd:
           timeout: 3000
-      - takeScreenshot: verify-popup
-      - tapOn: "^Later$"
+      - takeScreenshot: verify-screen
+      - scrollUntilVisible:
+          element: "^Verify later$"
+          centerElement: true
+          timeout: 15000
+      - tapOn: "^Verify later$"
       - extendedWaitUntil:
           notVisible: "^Verify your gym membership$"
           timeout: 10000

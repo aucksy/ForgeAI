@@ -11,28 +11,28 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '^Join your gym$'
-# R-77: the intro no longer talks about ordering (the shop shows only when the gym has one).
+# R-917: the R-908 join look: "Optional features" (switches that start ON) replaced the old intro line.
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Join to see your membership and your gym''s messages here\. Your workouts stay on this phone\.'
+      FIND: '(?i)^optional features$'
 - takeScreenshot: inv-01-join-screen
 - runFlow: sub-join-name-box.yaml
 - tapOn: "Your name"
 - eraseText: 70
 - inputText: "QA Member"
 - hideKeyboard
-# The gym's name is the heading (audit C9-34: the button never repeats it).
-- assertVisible: "^${TGYM}$"
+# R-917: "Join <gym>" is the heading; the button says only "Join gym".
+- assertVisible: "^Join ${TGYM}$"
 # The button by its full words: "Join your gym" (title) and "Join to see…" (intro) also start with Join.
 # Owner profile (360 dp, font 1.3): the button can be below the form.
 - runFlow: sub-share-all.yaml  # R-630 3e: the sharing box starts empty; tick it as joins did before
 - runFlow: sub-agree.yaml  # launch D5/D6: tick 18+ / terms before joining
 - scrollUntilVisible:
-    element: "^Join this gym$"
+    element: "^Join gym$"
     centerElement: true
     timeout: 15000
-- tapOn: "^Join this gym$"
+- tapOn: "^Join gym$"
 # Joined = the invite screen has gone, its "Your name" box with it (Release A: the Gym tab is
 # there with or without a gym). Then the Workout tab (sub-after-join.yaml).
 - extendedWaitUntil:

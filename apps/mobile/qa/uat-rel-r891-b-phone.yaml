@@ -215,8 +215,8 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           notVisible: "Put .* on your home screen"
           timeout: 10000
-# The QA stand-in proof is not a real one, so the verify pop-up may follow the join (a real proof links the gym
-# list itself and shows none). Later closes it.
+# A join with the WhatsApp proof skips "Verify your gym membership" (R-917); if a run ever shows it, "Verify later"
+# goes on.
 - extendedWaitUntil:
     visible: '^Verify your gym membership$'
     timeout: 10000
@@ -225,7 +225,11 @@ appId: com.mettleup.app
     when:
       visible: '^Verify your gym membership$'
     commands:
-      - tapOn: '^Later$'
+      - scrollUntilVisible:
+          element: '^Verify later$'
+          centerElement: true
+          timeout: 15000
+      - tapOn: '^Verify later$'
       - extendedWaitUntil:
           notVisible: '^Verify your gym membership$'
           timeout: 10000

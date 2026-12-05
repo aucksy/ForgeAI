@@ -6,7 +6,7 @@
 #  2. With a watch: the QA build's 'watchIntro' stand-in (mettleup://qa-intro?watch=...) answers for Wear OS on
 #     screen 1: "1 of 3", the watch screen with "Install on my watch", then with "On your watch" (app already
 #     there), then "3 of 3".
-#  3. The first sign-in screen: only "Continue with phone number" and "Other ways to start"; the link opened; the
+#  3. The first sign-in screen: only "Used MettleUp before? Bring back your workouts" and "Other ways to start"; the link opened; the
 #     phone number screen.
 #  4. "Join my gym".  5. "Bring workouts".  6. "Continue with Google" without the 18+ tick.
 #  7. "Use without an account": the 3 setup questions, then the first screen after "Start training".
@@ -102,12 +102,12 @@ appId: com.mettleup.app
     optional: true
 - takeScreenshot: tour-09-signin-other-ways-bottom
 - scrollUntilVisible:
-    element: "^Continue with phone number$"
+    element: "^Used MettleUp before. Bring back your workouts$"
     direction: UP
     timeout: 15000
     optional: true
 - tapOn:
-    text: "^Continue with phone number$"
+    text: "^Used MettleUp before. Bring back your workouts$"
     optional: true
 - waitForAnimationToEnd:
     timeout: 3000

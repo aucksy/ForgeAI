@@ -2,14 +2,14 @@
 # with no gym joined the Gym tab is ONE "Join your gym" screen (src/shop/ShopScreen.tsx JoinGymDoor):
 # the gym code, Next, and "Scan the poster". Settings → Your gym only links there. A member joins
 # there or from the gym's own link; both open the invite screen (src/shop/InviteScreen.tsx: the
-# gym's name and code, "Your name", the 18+ / terms tick, "Join this gym"). This joins the first way:
+# gym's name and code, "Your name", the 18+ / terms tick, "Join gym"). This joins the first way:
 #   - runFlow:
 #       file: sub-join-gym.yaml
 #       env:
 #         CODE: "${TCODE}"
 #         NAME: "QA Member"
 #         GYM: "${TGYM}"
-# CODE, NAME and GYM are also matched as regexes (GYM = the invite screen's heading, exactly).
+# CODE, NAME and GYM are also matched as regexes (the invite screen's heading is "Join <GYM>", exactly).
 # No `env:` default here: a flow-level default would override the caller's (trap 22).
 # Call it with the phone in NO gym and the app's tab bar on screen (any tab).
 # Ends on the Workout tab with the gym joined (sub-after-join.yaml: the opening waited out, the
@@ -52,7 +52,8 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Gym code ${CODE}"
     timeout: 45000
-- assertVisible: "^${GYM}$"
+# R-917: the R-908 join look: "Join <gym>" is the heading.
+- assertVisible: "^Join ${GYM}$"
 - runFlow: sub-join-name-box.yaml
 - tapOn: "Your name"
 - eraseText: 70
@@ -66,17 +67,17 @@ appId: com.mettleup.app
       - inputText: "${NAME}"
 - assertVisible: "^${NAME}$"
 - hideKeyboard
-# R-630 3e: the sharing box starts empty; tick it so the phone shares as it did before 3e (later flows expect it).
+# R-917: the "Optional features" switches start ON (sub-share-all.yaml checks it), as later flows expect.
 - runFlow: sub-share-all.yaml
 # Owner profile (360 dp, font 1.3): the tick box and the button can be below the form.
 - runFlow: sub-agree.yaml  # launch D5/D6: tick 18+ / terms before joining
 - scrollUntilVisible:
-    element: "^Join this gym$"
+    element: "^Join gym$"
     centerElement: true
     timeout: 15000
-- tapOn: "^Join this gym$"
+- tapOn: "^Join gym$"
 # The join is on the live server. Joined = the invite screen has gone (its "Your name" box with it):
-# the app goes on to the Workout tab.
+# R-917: the app shows "Verify your gym membership"; sub-after-join.yaml taps "Verify later", then the Workout tab.
 - extendedWaitUntil:
     notVisible: "Your name|Joining as .*"
     timeout: 45000

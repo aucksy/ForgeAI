@@ -3,7 +3,7 @@
 # name BGYM, given to this flow with -e; RAMS01 until 9 Nov 2026) and opened its invite link
 # (https://forgeai.aakashpahuja.in/j/<BCODE>) at the app, with the phone in no gym. (The gym's link is
 # one way in; brand-theme.yaml, next, joins the other way: the Gym tab's "Join your gym" screen.)
-#  1. The invite screen: BGYM, the new intro line, "Join this gym".
+#  1. The invite screen: "Join BGYM", "Optional features", "Join gym".
 #  2. The welcome opening: "Welcome to" above the gym's name (spoken "Welcome to <gym>"), held ~1.8 s
 #     longer than the opening at launch. Photographed best effort: it can be gone before the photo.
 #  3. The home-screen icon pop-up "Put BGYM on your home screen" ("Add to home
@@ -32,11 +32,11 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '^Join your gym$'
-- assertVisible: "^${BGYM}$"
+- assertVisible: "^Join ${BGYM}$"  # R-917: the R-908 join look's heading
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: 'Join to see your membership and your gym''s messages here\. Your workouts stay on this phone\.'
+      FIND: '(?i)^optional features$'
 - takeScreenshot: br-w00-invite
 - runFlow: sub-join-name-box.yaml
 - tapOn: "Your name"
@@ -47,10 +47,10 @@ appId: com.mettleup.app
 - runFlow: sub-share-all.yaml  # R-630 3e: the sharing box starts empty; tick it as joins did before
 - runFlow: sub-agree.yaml  # launch D5/D6: tick 18+ / terms before joining
 - scrollUntilVisible:
-    element: "^Join this gym$"
+    element: "^Join gym$"
     centerElement: true
     timeout: 15000
-- tapOn: "^Join this gym$"
+- tapOn: "^Join gym$"
 # ---------------------------------------------------------------- 2. the welcome opening
 # Joined = the invite screen has gone, its "Your name" box with it (Release A: the Gym tab is there with
 # or without a gym, so it says nothing). The opening, or the icon pop-up, may lie over the app.
@@ -110,12 +110,11 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           notVisible: "^Not added$"
           timeout: 10000
-# R-782 (2 Dec 2026, run 46881826252 part BR-WELCOME): on Android a join now offers "Verify your gym membership"
-# (a sheet over the Workout tab, after the icon pop-up). It covers the tab, so "Later" closes it.
-# in-view: the verify sheet is a short bottom sheet that does not scroll
+# R-917 (5 Dec 2026): a join opens the screen "Verify your gym membership" (it replaced R-782's pop-up);
+# "Verify later" goes on to the Workout tab.
 - extendedWaitUntil:
     visible: "^Verify your gym membership$"
-    timeout: 5000
+    timeout: 8000
     optional: true
 - runFlow:
     when:
@@ -123,8 +122,11 @@ appId: com.mettleup.app
     commands:
       - waitForAnimationToEnd:
           timeout: 3000
-      - tapOn: "^Later$"
-      # in-view: the verify sheet is a short bottom sheet that does not scroll
+      - scrollUntilVisible:
+          element: "^Verify later$"
+          centerElement: true
+          timeout: 15000
+      - tapOn: "^Verify later$"
       - extendedWaitUntil:
           notVisible: "^Verify your gym membership$"
           timeout: 10000

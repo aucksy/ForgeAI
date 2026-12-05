@@ -25,17 +25,17 @@ appId: com.mettleup.app
     timeout: 15000
 - tapOn: "I'm 18 or older.*"
 - scrollUntilVisible:
-    element: "^Join this gym$"
+    element: "^Join gym$"
     centerElement: true
     timeout: 15000
-- tapOn: "^Join this gym$"
+- tapOn: "^Join gym$"
 - extendedWaitUntil:
     notVisible: "Your name|Joining as .*"
     timeout: 20000
     optional: true
 - runFlow:
     when:
-      visible: "^Join this gym$"
+      visible: "^Join gym$"
     commands:
       - scrollUntilVisible:
           element: "I'm 18 or older.*"
@@ -43,10 +43,10 @@ appId: com.mettleup.app
           timeout: 15000
       - tapOn: "I'm 18 or older.*"
       - scrollUntilVisible:
-          element: "^Join this gym$"
+          element: "^Join gym$"
           centerElement: true
           timeout: 15000
-      - tapOn: "^Join this gym$"
+      - tapOn: "^Join gym$"
 - extendedWaitUntil:
     notVisible: "Your name|Joining as .*"
     timeout: 30000

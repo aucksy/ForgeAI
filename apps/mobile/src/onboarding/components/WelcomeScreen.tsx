@@ -796,18 +796,13 @@ export function WelcomeScreen() {
 
                 {/* F203 / R-587: with its switch on, the phone number is the one orange button, and every other way
                     in waits under "Other ways to start". Off: exactly as before (welcomeStart.startButtons). */}
-                {has('phone') ? (
-                  <View pointerEvents={googleRestoring ? 'none' : 'auto'} style={{ opacity: googleRestoring ? 0.5 : 1 }}>
-                    <OrangePill label={SIGN_IN.button} onPress={() => goView('phone')} />
-                  </View>
-                ) : null}
                 {/* R-917 (prototype welcomeMain): "Join my gym" first, then the way back for a returning member. */}
                 {has('joinGymMain') ? (
                   <View pointerEvents={googleRestoring ? 'none' : 'auto'} style={{ opacity: googleRestoring ? 0.5 : 1 }}>
-                    <OrangePill label={START_WORDS.joinGym} onPress={() => goView('gym')} />
+                    <OrangePill label={START_WORDS.joinGym} onPress={() => goView('gym')} testID="welcome-join-gym" />
                   </View>
                 ) : null}
-                {has('returning') ? <TextLink label={SIGN_IN.returning} onPress={() => goView('phone')} /> : null}
+                {has('returning') ? <TextLink label={SIGN_IN.returning} onPress={() => goView('phone')} testID="welcome-returning" /> : null}
                 {has('otherWays') ? <TextLink label={SIGN_IN.otherWays} onPress={() => setOthersOpen(true)} /> : null}
                 {/* Google: finds the member's Drive backup and offers it (gym members: the server copy). A build
                     that cannot sign in has no Google button: "Use without an account" is the orange one. */}
@@ -847,7 +842,7 @@ export function WelcomeScreen() {
                     </View>
                   ) : null}
                   {has('bringWorkouts') && !has('joinGym') ? (
-                    <OutlinePill label={START_WORDS.bringWorkouts} icon="import" onPress={() => goView('bring')} />
+                    <OutlinePill label={START_WORDS.bringWorkouts} icon="import" onPress={() => goView('bring')} testID="welcome-bring-workouts" />
                   ) : null}
                   {has('useWithoutLink') ? <TextLink label={START_WORDS.useWithout} onPress={startSteps} /> : null}
                   {/* For showing MettleUp off (it asks first). The phone tests' way into a filled app. */}
@@ -1068,6 +1063,7 @@ export function WelcomeScreen() {
               testID="welcome-skip-sign-in"
             />
             <GhostButton
+              testID="welcome-skip-anyway"
               label={GYM_FIRST_WORDS.skipAnyway}
               onPress={() => {
                 setSkipAsk(false);

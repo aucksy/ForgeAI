@@ -47,6 +47,7 @@ export function OrangePill({
   loading,
   disabled,
   accessibilityLabel,
+  testID,
 }: {
   label: string;
   onPress: () => void;
@@ -54,6 +55,8 @@ export function OrangePill({
   loading?: boolean;
   disabled?: boolean;
   accessibilityLabel?: string;
+  /** R-917: the phone tests' hidden name for this button. */
+  testID?: string;
 }) {
   const inactive = Boolean(disabled || loading);
   return (
@@ -61,6 +64,7 @@ export function OrangePill({
       onPress={onPress}
       disabled={inactive}
       accessibilityLabel={accessibilityLabel}
+      testID={testID}
       accessibilityState={loading ? { busy: true } : undefined}
       style={{ borderRadius: radius.pill, opacity: disabled ? 0.45 : 1, ...(inactive ? null : shadow.glow) }}
     >
@@ -96,17 +100,21 @@ export function OutlinePill({
   glyph,
   loading,
   onPress,
+  testID,
 }: {
   label: string;
   icon?: IconName;
   glyph?: ReactNode;
   loading?: boolean;
   onPress: () => void;
+  /** R-917: the phone tests' hidden name for this button. */
+  testID?: string;
 }) {
   return (
     <PressScale
       onPress={onPress}
       disabled={loading}
+      testID={testID}
       accessibilityState={loading ? { busy: true } : undefined}
       style={{
         minHeight: 52,
@@ -128,14 +136,14 @@ export function OutlinePill({
 }
 
 /** An underlined text link, 48 dp tall. */
-export function TextLink({ label, onPress, faint }: { label: string; onPress: () => void; faint?: boolean }) {
+export function TextLink({ label, onPress, faint, testID = 'welcome-parts-press' }: { label: string; onPress: () => void; faint?: boolean; testID?: string }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
       style={({ pressed }) => ({ minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.md, opacity: pressed ? 0.6 : 1 })}
-      testID="welcome-parts-press"
+      testID={testID}
     >
       <Text
         style={{

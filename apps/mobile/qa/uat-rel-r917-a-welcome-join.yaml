@@ -1,0 +1,119 @@
+# R-917 scenarios A and D (owner-approved prototype, 5 Dec 2026): a NEW phone with the gym's code waiting (the gym's
+# link opened at the welcome, as a QR or Play's install link does). Run by part u917 with the run's shop gym
+# (TCODE / TGYM) and FIND = found | none (the QA build's made-up WhatsApp answer, said on screen). SHOT = picture prefix.
+#  1. The welcome opens on the gym's join screen FIRST: "Join <gym>", "Gym code", "Your name", "Optional features"
+#     (switches ON), the 18+ box, "Join gym", "Not your gym? Other ways to start". NEGATIVE: not the phone sign-in.
+#  2. "Join gym" -> "Verify your gym membership": one number box, "Verify with WhatsApp", the owner's privacy line,
+#     "Verify later".
+#  3a. FIND=found: "Opening <gym>…" -> straight into the app, on the Gym tab (no setup questions).
+#  3b. FIND=none: "Not on <gym>'s list yet" with the number, "Try another number" (the form again, saying why),
+#     "Continue to the app" -> "Skip backup?" when the build has accounts -> "Skip anyway" -> the setup questions (the
+#     name is known) -> the Workout tab; the Gym tab shows the gym with "Verify with WhatsApp" on its membership card.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week"
+    timeout: 60000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- openLink: "mettleup://j/${TCODE}"
+- openLink: "mettleup://qa-plan?find=${FIND}&findGym=QA&findCode=${TCODE}"
+# ---------------------------------------------------------------- 1. the gym's join screen first
+# in-view: the top of the welcome's join screen as it opens
+- extendedWaitUntil:
+    visible: "Gym code ${TCODE}"
+    timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join ${TGYM}$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your name$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "(?i)^optional features$"
+- assertNotVisible: "^Used MettleUp before.*"
+- assertNotVisible: "^Verify with WhatsApp$"
+- takeScreenshot: ${SHOT}-1-join-first
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-first-other-ways"
+- tapOn:
+    id: gym-first-name
+- eraseText: 70
+- inputText: "Riya QA"
+- runFlow:
+    when:
+      notVisible: "^Riya QA$"
+    commands:
+      - tapOn:
+          id: gym-first-name
+      - eraseText: 70
+      - inputText: "Riya QA"
+- hideKeyboard
+- runFlow: sub-share-all.yaml
+- runFlow: sub-agree.yaml
+- scrollUntilVisible:
+    element: "^Join gym$"
+    centerElement: true
+    timeout: 15000
+- takeScreenshot: ${SHOT}-2-join-filled
+- tapOn: "^Join gym$"
+# ---------------------------------------------------------------- 2. verify next, on the welcome
+# in-view: the title of the welcome's next step
+- extendedWaitUntil:
+    visible: "^Verify your gym membership$"
+    timeout: 45000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Use the phone number you gave .*\. It takes one WhatsApp message\.'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^This one message links you to your gym's member list, so your plan shows in the app.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Verify later$"
+- assertNotVisible:
+    id: find-gym-name
+- takeScreenshot: ${SHOT}-3-verify
+- scrollUntilVisible:
+    element:
+      id: verify-membership-number
+    timeout: 15000
+- tapOn:
+    id: verify-membership-number
+- eraseText: 20
+- inputText: "9876500002"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: verify-membership-go
+    centerElement: true
+    timeout: 15000
+- tapOn:
+    id: verify-membership-go
+# ---------------------------------------------------------------- 3a. found: straight into the gym
+- runFlow:
+    when:
+      true: ${FIND == 'found'}
+    file: uat-rel-r917-found.yaml
+# ---------------------------------------------------------------- 3b. not on the list
+- runFlow:
+    when:
+      true: ${FIND == 'none'}
+    file: uat-rel-r917-not-on-list.yaml

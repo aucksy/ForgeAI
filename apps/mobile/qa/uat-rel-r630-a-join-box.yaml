@@ -1,103 +1,83 @@
-# Part UAT u630, R-630 3e (29 Nov 2026), flow a: the new sharing box on the join screen. The invite screen of the
-# fresh test gym (qa/uat_gym.py slot R, "QA UAT Gym") opens from the gym's link. The box "Share with my gym: ..."
-# starts EMPTY, with "You can join without ticking this." under it (NEGATIVE: never ticked by itself). The "i" opens
-# what each one does; "Choose one by one" opens the 3 switches with the names Settings -> Your gym uses. One switch
-# on = the box shows a dash (some); the box ticked = all three on. Then the member joins with the box ticked, as the
-# other phone flows expect. Starts with no gym. Pictures rel-r630-a-*.png.
+# Part UAT u630, flow a. R-917 (5 Dec 2026, owner-approved prototype) replaced R-630 3e's "Share with my gym" box with
+# the R-908 join look: "Join <gym>", "Gym code", "Optional features" (3 switches that START ON, each with Learn more),
+# the 18+ terms box with its own Learn more, "Join gym". The invite screen of the fresh test gym (qa/uat_gym.py slot R,
+# "QA UAT Gym") opens from the gym's link. NEGATIVE: the old box and its "You can join without ticking this." are gone.
+# One switch is turned off and back on (the member's choice is what the join saves). Starts with no gym.
+# Pictures rel-r630-a-*.png.
 appId: com.mettleup.app
 ---
 - openLink: "mettleup://j/${CODE}"
 - extendedWaitUntil:
     visible: "Gym code ${CODE}"
     timeout: 60000
-# G5 feel review 29 Nov 2026 (finding a): the join line says what joining alone sends, apart from the box
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^When you join, your gym's leaderboard gets 2 numbers for each day: how many workouts you did and the total weight you lifted\\. Other members see your name only if you switch it on\\.$"
-- takeScreenshot: rel-r630-a-0-join-note
+      FIND: "^Join QA UAT Gym$"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Share with my gym:.*"
+      FIND: "(?i)^optional features$"
+- takeScreenshot: rel-r630-a-0-join-look
+# The switches start ON (owner, 5 Dec 2026 18:35 IST).
+- scrollUntilVisible:
+    element:
+      id: "terms-feature-trainers"
+    timeout: 15000
 - assertVisible:
-    text: "^Share with my gym:.*"
-    checked: false
+    id: "terms-feature-trainers"
+    checked: true
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^You can join without ticking this\\.$"
-- takeScreenshot: rel-r630-a-1-box-empty
-# the "i": what each one does
-- tapOn: "^What each one does$"
+      FIND: "^Get coaching from your trainers$"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Workout summary: .*"
+      FIND: "^See how busy the gym is$"
+- assertVisible:
+    id: "terms-feature-machines"
+    checked: true
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Messages: get news from your gym.*"
-- takeScreenshot: rel-r630-a-2-info-open
-- tapOn: "^What each one does$"
-- assertNotVisible: "^Workout summary: .*"
-# one by one: the 3 switches, all off
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^Choose one by one.*"
-- tapOn: "^Choose one by one.*"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Messages from my gym$"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Share which machines I use$"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Share my workouts with my trainers$"
-- takeScreenshot: rel-r630-a-3-one-by-one-off
-# one switch on: the box is "some" (a dash), not ticked
-# the switch itself (the row's name is plain text): only the switch is checkable (as real-workout-w1.yaml does)
+      FIND: "^Get news from your gym$"
+- assertVisible:
+    id: "terms-feature-messages"
+    checked: true
+- assertNotVisible: "^Share with my gym:.*"
+- assertNotVisible: "^You can join without ticking this\\.$"
+- takeScreenshot: rel-r630-a-1-switches-on
+# One switch off, then on again: each switch is the member's own choice.
 - tapOn:
-    text: "^Share which machines I use$"
-    checked: false
+    id: "terms-feature-machines"
 # in-view: the switch was just tapped
 - assertVisible:
-    text: "^Share which machines I use$"
-    checked: true
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Share with my gym:.*"
-- assertVisible:
-    text: "^Share with my gym:.*"
+    id: "terms-feature-machines"
     checked: false
-- takeScreenshot: rel-r630-a-4-some
-# the box ticked: all three on
-- tapOn: "^Share with my gym:.*"
-# in-view: the box was just tapped
+- takeScreenshot: rel-r630-a-2-one-off
+- tapOn:
+    id: "terms-feature-machines"
+# in-view: the switch was just tapped
 - assertVisible:
-    text: "^Share with my gym:.*"
+    id: "terms-feature-machines"
     checked: true
+# The terms box's Learn more says what joining shares.
+- scrollUntilVisible:
+    element:
+      id: "join-agree-more"
+    timeout: 15000
+- tapOn:
+    id: "join-agree-more"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Messages from my gym$"
-- assertVisible:
-    text: "^Messages from my gym$"
-    checked: true
+      FIND: "^You see your membership details and messages from your gym in the app\\.$"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Share my workouts with my trainers$"
-- assertVisible:
-    text: "^Share my workouts with my trainers$"
-    checked: true
-- takeScreenshot: rel-r630-a-5-all-on
+      FIND: "^Each day, the app sends your gym's leaderboard 2 numbers: how many workouts you did and how much weight you lifted\\.$"
+- takeScreenshot: rel-r630-a-3-agree-learn-more
 # join, with everything shared
 - runFlow: sub-join-name-box.yaml
 - tapOn: "Your name"
@@ -113,16 +93,15 @@ appId: com.mettleup.app
 - hideKeyboard
 - runFlow: sub-agree.yaml
 - scrollUntilVisible:
-    element: "^Join this gym$"
+    element: "^Join gym$"
     centerElement: true
     timeout: 15000
-# G5 feel review 29 Nov 2026 (finding g): a picture of the button the member taps
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Join this gym$"
+      FIND: "^Join gym$"
 - takeScreenshot: rel-r630-a-5b-join-button
-- tapOn: "^Join this gym$"
+- tapOn: "^Join gym$"
 - extendedWaitUntil:
     notVisible: "Your name|Joining as .*"
     timeout: 45000
