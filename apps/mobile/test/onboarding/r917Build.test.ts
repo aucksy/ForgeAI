@@ -7,7 +7,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
+import { GYM_FIRST_WORDS, parseJoined } from '@/onboarding/gymFirst';
 import { startButtons } from '@/onboarding/welcomeStart';
 import { choiceToSave, shownFeatures } from '@/shop/termsReask';
 import { afterMembershipRead, shownNumber, verifyNumber, verifyPrivacyLine, verifyView } from '@/shop/verifyMembership';
@@ -177,11 +177,11 @@ describe('R-917 issue B: phone sign-in\'s straight-in join shows the switches an
     expect(phone).toContain('joinStartChoice(');
     expect(phone).toContain('await goStraightIn(m, first, proof, choiceToSave(sharingRef.current, features))');
   });
-  it('A5: never straight into another gym while a code for a different gym waits', async () => {
-    const { straightInHeld } = await import('@/onboarding/phoneSignInApi');
-    expect(straightInHeld('IRON01', 'RAMS01')).toBe(true);
-    expect(straightInHeld('RAMS01', 'rams01')).toBe(false);
-    expect(straightInHeld('IRON01', null)).toBe(false);
+  it('A5: never straight into another gym while a code for a different gym waits', () => {
+    // phoneSignInApi pulls in React Native, so this lane reads the rule from the source.
+    const api = read('onboarding/phoneSignInApi.ts');
+    expect(api).toContain('export function straightInHeld(joinCode: string, waiting: string | null = peekPendingInvite()): boolean {');
+    expect(api).toContain('return waiting != null && waiting.trim().toUpperCase() !== joinCode.trim().toUpperCase();');
   });
 });
 
@@ -194,8 +194,7 @@ describe('R-917 the Gym tab verify card (D)', () => {
 });
 
 describe('R-917 "joined, verify next" kept on the phone (G2 A4)', () => {
-  it('a fresh record comes back; an old or broken one does not', async () => {
-    const { parseJoined } = await import('@/onboarding/gymFirstApi');
+  it('a fresh record comes back; an old or broken one does not', () => {
     const now = 1_000_000_000;
     const raw = JSON.stringify({ code: 'RAMS01', gymName: 'Rams Gym', firstName: 'Riya', at: now - 60_000 });
     expect(parseJoined(raw, now)).toEqual({ code: 'RAMS01', gymName: 'Rams Gym', firstName: 'Riya' });

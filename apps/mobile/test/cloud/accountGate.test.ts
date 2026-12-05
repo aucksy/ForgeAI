@@ -34,7 +34,8 @@ describe('R-320: the MettleUp account is the one backup, for every member', () =
     expect(welcome).toMatch(/accountOffered\(\{ configured, inGym, gymCodeWaiting \}\)/);
     expect(welcome).not.toMatch(/if \(!configured\) return null/);
     const screen = readFileSync(join(ROOT, 'src/onboarding/components/WelcomeScreen.tsx'), 'utf8');
-    expect(screen).toMatch(/<WelcomeGymCode gym=\{gym\} onJoin=\{startSteps\} \/>/);
+    // R-917: a code typed or scanned on "Join my gym" opens the gym's join screen now (the main view draws it), not the setup.
+    expect(screen).toContain("<WelcomeGymCode gym={gym} onJoin={() => goView('main')} />");
     expect(screen).toMatch(/const gymCodeWaiting = gym\.code;/);
     expect(screen).toMatch(/gymCodeWaiting=\{gymCodeWaiting != null\}/);
   });

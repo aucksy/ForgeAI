@@ -24,15 +24,10 @@ import { useGymShop } from '@/shop/gymStore';
 import { afterMembershipRead, verifyNumber, type VerifyStep } from '@/shop/verifyMembership';
 import { useAccount } from '@/store/accountStore';
 
-import { GYM_FIRST_WORDS, signInAfterVerify, verifyOutcome } from './gymFirst';
+import { GYM_FIRST_WORDS, parseJoined, signInAfterVerify, verifyOutcome, type JoinedGym } from './gymFirst';
 import { finishStraightIn, useStraightIn } from './phoneSignInApi';
 
-/** The gym just joined, waiting for the verify ("joined, verify next"). */
-export interface JoinedGym {
-  code: string;
-  gymName: string;
-  firstName: string;
-}
+export { parseJoined, type JoinedGym };
 
 /** Who shows the verify screen: the welcome (found = straight into the app) or the set-up app (/verify-gym). */
 export type VerifyHost = 'welcome' | 'app';
@@ -83,22 +78,6 @@ export const useGymFirst = create<GymFirstState>(() => ({
 // ------------------------------------------------------------------ "joined, verify next" kept on the phone
 
 export const GYM_FIRST_KEY = 'forgeai-gym-first';
-/** A saved phase older than this is dropped (G2 C10: an old code never comes back). */
-const KEEP_MS = 24 * 60 * 60 * 1000;
-
-/** A saved phase, read back; null when none, too old or unreadable. PURE. */
-export function parseJoined(raw: string | null, nowMs: number): JoinedGym | null {
-  if (!raw) return null;
-  try {
-    const o = JSON.parse(raw) as Partial<JoinedGym & { at: number }> | null;
-    if (!o || typeof o.code !== 'string' || typeof o.gymName !== 'string' || typeof o.at !== 'number') return null;
-    if (!(nowMs - o.at >= 0 && nowMs - o.at < KEEP_MS)) return null;
-    return { code: o.code, gymName: o.gymName, firstName: typeof o.firstName === 'string' ? o.firstName : '' };
-  } catch {
-    // quiet: a damaged record is the same as none (the Gym tab's verify card stays)
-    return null;
-  }
-}
 
 async function saveJoined(j: JoinedGym | null): Promise<void> {
   try {

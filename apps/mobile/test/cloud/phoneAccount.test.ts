@@ -128,7 +128,8 @@ describe('the welcome (must happen / must NOT happen)', () => {
 
   it('a saved profile sets the app up instead of the 3 questions', () => {
     expect(w).toMatch(/const saved = useAccount\.getState\(\)\.welcomeProfile;\n\s+if \(!saved\) return onSetUp\(typed\.current\.name\.trim\(\)\);/);
-    expect(read('src/onboarding/phoneSignInApi.ts')).toMatch(/input = \{ \.\.\.saved, gymName: m\.gymName \};/);
+    // R-917: the straight-in end moved into finishStraightIn(firstName, gymName), shared with the verify step's "found".
+    expect(read('src/onboarding/phoneSignInApi.ts')).toContain('input = { ...saved, gymName };');
   });
 });
 

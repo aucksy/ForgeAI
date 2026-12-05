@@ -107,6 +107,7 @@
     "apps/mobile/android/app/src/main/res/xml/forgeai_backup_rules.xml",
     "apps/mobile/android/app/src/main/res/xml/forgeai_data_extraction_rules.xml",
     "apps/mobile/plugins/backup-rules/",
+    "apps/mobile/src/backup/backupCoverage.ts",
     "apps/mobile/src/onboarding/gymFirst.ts",
     "apps/mobile/src/onboarding/gymFirstApi.ts",
     "apps/mobile/src/onboarding/components/GymFirstJoin.tsx",

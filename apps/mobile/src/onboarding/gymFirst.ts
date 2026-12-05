@@ -102,3 +102,29 @@ export const GYM_FIRST_WORDS = {
   backupCardBody: 'Right now, your workouts are saved only on this phone. Sign in so they come back on a new phone.',
   backupCardButton: 'Back up now',
 } as const;
+
+// ------------------------------------------------------------------ "joined, verify next" kept on the phone
+
+/** The gym just joined, waiting for the verify ("joined, verify next"). */
+export interface JoinedGym {
+  code: string;
+  gymName: string;
+  firstName: string;
+}
+
+/** A saved phase older than this is dropped (G2 C10: an old code never comes back). */
+const KEEP_MS = 24 * 60 * 60 * 1000;
+
+/** A saved phase, read back; null when none, too old or unreadable. PURE. */
+export function parseJoined(raw: string | null, nowMs: number): JoinedGym | null {
+  if (!raw) return null;
+  try {
+    const o = JSON.parse(raw) as Partial<JoinedGym & { at: number }> | null;
+    if (!o || typeof o.code !== 'string' || typeof o.gymName !== 'string' || typeof o.at !== 'number') return null;
+    if (!(nowMs - o.at >= 0 && nowMs - o.at < KEEP_MS)) return null;
+    return { code: o.code, gymName: o.gymName, firstName: typeof o.firstName === 'string' ? o.firstName : '' };
+  } catch {
+    // quiet: a damaged record is the same as none (the Gym tab's verify card stays)
+    return null;
+  }
+}

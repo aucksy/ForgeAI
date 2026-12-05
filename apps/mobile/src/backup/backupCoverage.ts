@@ -94,6 +94,8 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
   'forgeai-gym-inbox': 'gym messages (from the gym\'s server)',
   'forgeai-pending-link': 'gym invite in progress',
   'forgeai-gym-join-try': 'gym join in progress',
+  'forgeai-gym-first': 'R-917: "joined, verify next" on the welcome (24 h; this phone only, the gym link itself is in the backup)',
+  'forgeai-play-referrer-read': 'R-917: when this install last read the Play install link (this install only; a new install reads it again)',
   'forgeai-gym-shortcut-offered': 'one-off "add the gym logo" offer',
   'forgeai-gym-shortcut-art': 'which drawing the home-screen gym icon was last redrawn with (T74; this phone\'s icon)',
   'forgeai-membership': 'gym membership',
