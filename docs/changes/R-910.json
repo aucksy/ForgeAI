@@ -194,6 +194,11 @@
       "when": "2026-12-05 10:15 UTC (15:45 IST)",
       "gate": "G4",
       "note": "Rerun 47500369719 (uatc+br, owner profile): uat6 (safekeep card words), uat10 (erase and delete-account words), uat11 (backup and voice note lines) and 13 more parts passed. Test fault found and fixed: brand-welcome still expected the old leave-sheet body (it reached 'Leave QA BRAND GYM?' showing the new words); flow updated. uat13 (Help screen never opened, Send not found) is not R-910, and it stopped the chain before the gym-sees flow; next run: only=ugym,br."
+    },
+    {
+      "when": "2026-12-05 11:20 UTC (16:50 IST)",
+      "gate": "G4",
+      "note": "Run 47508047771 (ugym+br, owner profile, on 50b0e8c30): 18 of 18 parts passed. Brand gym leave sheet shows the approved words in full ('...You can join again with the gym code.'), the Settings Leave line check passed, and 'What my gym can see' (uatr551) shows the new intro ending 'Your gym gets your notes only in a workout report you agree to send.' Every changed screen the cloud phone can reach is now pictured and passed. Not reachable on the cloud phone (no sign-in): the account-deleted messages and the signed-in delete-account line; unit tests cover them word for word."
     }
   ],
   "escapes": []
