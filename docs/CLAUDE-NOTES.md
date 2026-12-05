@@ -7,6 +7,9 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-907. Terms-changed screen: make it minimal - 5 Dec 2026
+Owner, 5 Dec 2026, with a screenshot of "Our terms and privacy notice changed": "This is way too much information on the screen. Show me the most minimalistic version of this. Design something. And I want a learn more expendable clickable button after each permission ... match the industry standard. One title, we have updated our terms and conditions, and then 2 simple checkboxes with minimal sentences, and then they can expand to learn a bit more." Doing: a Claude Design board first (his rule), build only after his yes. Rule saved: consent-screens-match-the-industry-minimum.md.
+
 ## R-906. Migration 0127 live: his yes - 5 Dec 2026
 Owner, 5 Dec 2026, in chat: "yes to putting the database change 0127". Scope: 0127_fee_due_desk_trainers.sql only (trainers get the fee-due alert; server stamps who set or moved a pay-by day; member phone sees the day up to 30 days after; one-time dueMoves clean-up). DONE 02:51 UTC (08:21 IST): applied in the Supabase SQL editor (his personal Chrome), text matched git by sha256 f6a21a02..., recorded as schema_migrations 20261205025129. Proven read-only: stamp trigger, clean-up function, 30-day _fee_due_on, trainers see 'dues' alerts, 0 odd dueMoves left. Admin-panel deploy of R-893 is NOT covered and still needs his yes.
 
