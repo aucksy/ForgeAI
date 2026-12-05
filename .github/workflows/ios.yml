@@ -885,7 +885,7 @@ jobs:
         id: r899_plus
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-r899-plus,'))
         continue-on-error: true
-        timeout-minutes: 40
+        timeout-minutes: 80
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
@@ -930,6 +930,60 @@ jobs:
             cp "$f" "$OUT/shots/light-$(basename "$f")"
           done
           xcrun simctl ui "$UDID" appearance dark || true
+          # R-899 G5/G6 iPhone sizes (tag check): the buy and Restore flows at the LARGEST text on the big iPhone,
+          # and on a small iPhone (SE, 16e or mini) at normal and largest text. Pictures <prefix>-plus-*.png:
+          # xl- (big, largest), small- (small, normal), smallxl- (small, largest). Only pictures newer than each
+          # run's start mark are kept, so no other run's pictures can pose as these.
+          run_r899() { # $1 device, $2 flow, $3 picture prefix
+            pkill -f "maestro-driver-ios" 2>/dev/null || true
+            xcrun simctl terminate "$1" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
+            if [ "$2" != plus-restore ]; then xcrun simctl uninstall "$1" com.mettleup.app; xcrun simctl install "$1" "$APP"; fi
+            mkdir -p "$OUT/r899-$3"; touch "$OUT/r899-$3/.start-$2"
+            set +e
+            maestro --device "$1" test "$GITHUB_WORKSPACE/.maestro/ios/$2.yaml" --test-output-dir "$OUT/r899-$3" --debug-output "$OUT/r899-$3" > "$OUT/maestro-r899-$3-$2.log" 2>&1
+            local rc=$?
+            set -e
+            . "$RUNNER_TEMP/save_tree.sh"; save_tree "ios-$3-$2" $rc
+            if [ $rc -eq 0 ]; then echo "ok      $2 ($3)"; else echo "::error::$2 ($3) failed (exit $rc), see maestro-r899-$3-$2.log"; bad=1; tail -30 "$OUT/maestro-r899-$3-$2.log"; fi
+            for f in $(find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/r899-$3" -name "$2-*.png" -newer "$OUT/r899-$3/.start-$2" -not -path "$OUT/shots/*" 2>/dev/null); do
+              cp "$f" "$OUT/shots/$3-$(basename "$f")"
+            done
+          }
+          xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large || true
+          run_r899 "$UDID" plus-monthly xl
+          run_r899 "$UDID" plus-restore xl
+          xcrun simctl ui "$UDID" content_size large || true
+          rt=$(xcrun simctl list runtimes -j | python3 -c "
+          import json, sys
+          rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
+          rs.sort(key=lambda r: [int(x) for x in r['version'].split('.')])
+          print(rs[-1]['identifier'] if rs else '')")
+          SMALL=""
+          for t in "iPhone SE (3rd generation)" "iPhone 16e" "iPhone 13 mini" "iPhone SE (2nd generation)"; do
+            SMALL=$(xcrun simctl create "R899 small" "$t" "$rt" 2>/dev/null) && { echo "small iPhone: $t ($rt)"; break; }
+            SMALL=""
+          done
+          if [ -z "$SMALL" ]; then
+            echo "::error::no small iPhone simulator could be made"; bad=1
+          else
+            pkill -f "maestro-driver-ios" 2>/dev/null || true
+            xcrun simctl boot "$SMALL"
+            xcrun simctl bootstatus "$SMALL" -b
+            xcrun simctl ui "$SMALL" appearance dark || true
+            xcrun simctl ui "$SMALL" content_size large || true
+            xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+            xcrun simctl install "$SMALL" "$APP"
+            xcrun simctl launch "$SMALL" com.mettleup.app || true
+            sleep 30
+            xcrun simctl terminate "$SMALL" com.mettleup.app || true
+            run_r899 "$SMALL" plus-monthly small
+            xcrun simctl ui "$SMALL" content_size accessibility-extra-extra-extra-large || true
+            run_r899 "$SMALL" plus-monthly smallxl
+            run_r899 "$SMALL" plus-restore smallxl
+            pkill -f "maestro-driver-ios" 2>/dev/null || true
+            xcrun simctl shutdown "$SMALL" || true
+            xcrun simctl delete "$SMALL" || true
+          fi
           ls -la "$OUT/shots" | grep "plus-" || true
           exit $bad
 
