@@ -82,8 +82,8 @@
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Driven run: Playwright r916-app-member-uat (10 steps per theme: add from the row, page note, sell, one row, Joined in the app opens her page, same-name yes/no, form same-name, mismatch use-app-number, separate keep/confirm) + regression r779 app-only Members spec and Joined in the app step: green in runs 47520106479 and 47520475751; final run on the feel-review fix commit pending."
+      "done": true,
+      "evidence": "Driven run in CI run 47523593988 (commit 6d88e36a8, final code): Playwright r916-app-member-uat light + dark (10 steps each: add from the row, page note, sell, one row, Joined in the app opens her page, same-name yes/no with no leftover line, form same-name with one note, mismatch use-app-number, separate keep/confirm) + computer test, green; regression: r779 app-only Members spec (phone + computer) and the Joined in the app step, green. Also green in runs 47520106479 and 47520475751. The run's only reds are r866/r911/selfjoin link-page specs, red the same way before R-916 (run 47517761550). No deploy: G7 waits for the owner's deploy yes."
     },
     "G7_delivered": {
       "done": false,
