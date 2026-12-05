@@ -28,11 +28,12 @@ describe('R-660 G: the body-weight cap and the range top', () => {
     for (const g of t.setGoals.slice(1)) expect(g).toBeLessThanOrEqual(30);
   });
 
-  it('push-ups on the default 8-12 still progress past 12, up to 25', () => {
+  it('push-ups on the default 8-12 still progress past 12, up to 25, then one more rep each (R-698)', () => {
     const t = go([15, 14, 13], 8, 12);
     expect(Math.max(...t.setGoals)).toBeGreaterThan(12);
     for (const g of t.setGoals) expect(g).toBeLessThanOrEqual(25);
+    // R-698 (owner H1 a, 5 Dec 2026): at the cap (25) each set still asks one more rep, never a flat repeat.
     const top = go([25, 25, 25], 8, 12);
-    for (const g of top.setGoals) expect(g).toBeLessThanOrEqual(25);
+    expect(top.setGoals).toEqual([26, 26, 26]);
   });
 });

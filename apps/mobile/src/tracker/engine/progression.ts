@@ -916,8 +916,8 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
     const did = `All sets reached ${max}.`;
     if (assisted) {
       const harder = input.harder ? { kind: 'harder' as const, ...input.harder } : null;
-      if (w >= -1e-6) {
-        // R-698 (A1): already at no help, every set at the top: one more rep each (the body-weight rule up to the
+      if (Math.abs(w) < 1e-6) {
+        // R-698 (A1): already at no help (exactly 0; help is stored negative, a stray positive number is not "no help"), every set at the top: one more rep each (the body-weight rule up to the
         // move's top, then past it as B2cap does), never back to the bottom of the range (12 -> 8 was a cut).
         const cap = Math.max(input.repCap && input.repCap > 0 ? input.repCap : bodyweightCap(name), max);
         const goals = allAt(cap) ? pastTopGoals(L) : plusOne(L, cap);
