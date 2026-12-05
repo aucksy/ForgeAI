@@ -107,8 +107,13 @@ jobs:
     env:
       # R-887: 'false' only when the last full run, whose code this is, passed (see `scope` above).
       HEAVY: ${{ needs.scope.outputs.level != 'light' || needs.inherit.outputs.ok != 'true' }}
+    # R-920 (6 Dec 2026): a red step used to hide every step after it (main stayed red 3 rounds: lints hid 7 unit-test
+    # failures, then a unit test hid 3 Panel Worker failures). Each check now runs after an earlier FAILURE (never after
+    # a cancel) as long as the setup step it needs succeeded (checkout, node, install, pictures, build ids below), so one
+    # red run shows every failure. Any failed step still makes the job red.
     steps:
       - name: Checkout
+        id: checkout
         uses: actions/checkout@v4
 
       # Audit toolkit (14 Oct 2026): a caught-and-dropped error hid the dead Health Connect button
@@ -116,6 +121,7 @@ jobs:
       # 15 Oct 2026: a phone-test file Maestro cannot parse wasted a 2-hour cloud run (a heredoc
       # ate a backslash). Every qa/*.yaml must parse before anything else runs.
       - name: Phone-test files parse
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           python3 -m pip install --quiet pyyaml
           python3 -c "import glob,yaml,sys; bad=[]
@@ -130,6 +136,7 @@ jobs:
       # from the app); a NEW bare check there fails here (scripts/ci/flow-scroll-baseline.json may only go
       # down). Use the sub-flow sub-see.yaml, or mark a line `# in-view` when it must be seen unscrolled.
       - name: Phone-test scroll lint
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_flow_tools.py'
           python3 scripts/ci/flow_scroll_lint.py
@@ -138,6 +145,7 @@ jobs:
       # every inexact alarm the app sets is listed with its window, and every phone-test look at what it drives
       # waits at least that long. A fixed short wait or a single look fails. Seconds.
       - name: Phone-test alarm-wait lint
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_alarm_wait_lint.py'
           python3 scripts/ci/alarm_wait_lint.py
@@ -146,6 +154,7 @@ jobs:
       # taps by position fails here; the count of position taps may only go down (scripts/ci/tap-point-baseline.json);
       # new taps by visible words are listed in the summary. Its tests (and the iPhone trial wiring's) run first.
       - name: Phone-test tap lint (R-874)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
           BEFORE: ${{ github.event.before }}
         run: |
@@ -163,6 +172,7 @@ jobs:
       # 12 Nov 2026: which phone flows use what this push changed (its words, screens, links and
       # sub-flows). A warning list in the run summary, never a failure; the release gate runs them first.
       - name: Phone flows to check
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         continue-on-error: true
         env:
           BEFORE: ${{ github.event.before }}
@@ -178,6 +188,7 @@ jobs:
       # FAILS a push that changes app or admin-app code a journey step uses without touching that journey (or naming
       # it in "Journeys-checked: J4 run <id>"), and a push that removes words a phone flow or spec still expects.
       - name: Flows and journeys that check what you changed (R-895)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
           BEFORE: ${{ github.event.before }}
         run: |
@@ -190,25 +201,30 @@ jobs:
           python3 scripts/ci/flows_to_check.py --gate --base "$base" --head "${{ github.sha }}" --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Silent-catch ratchet
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 scripts/ci/silent_catch_ratchet.py
 
       # R-702 (C-63): a save handler that turns busy on must turn it off (or leave the screen) on every return.
       # Named list in scripts/ci/busy-reset-baseline.json; a new pair fails. Seconds.
       - name: Busy-reset ratchet
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 scripts/ci/busy_reset_ratchet.py
 
       - name: Busy-reset ratchet tests
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 -m unittest discover -s scripts/ci -p 'test_busy_reset_ratchet.py'
 
       # R-653 (C-01): every gym a test makes on the live server is MARKED as a test gym, and nothing (HQ, the night
       # job, the gym maker) recognises a test gym by its name. Seconds.
       - name: Test gyms go by their mark, never their name
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 -m unittest discover -s scripts/ci -p 'test_test_gym_mark.py'
 
       # No Gaps framework (owner, 27 Nov 2026: "Yes build this framework"). From R-630 every change that touches
       # app files carries a card (docs/changes/R-<n>.json); a card marked done has every gate of its lane done,
       # with real proof (never only "read the code"). Seconds.
       - name: No Gaps card check
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
           BEFORE: ${{ github.event.before }}
         run: |
@@ -223,6 +239,7 @@ jobs:
       # release-ready count: the release run's own card rules against main's cards ("N cards block the next release:
       # R-..."). A summary line only; it never fails the push (the release run is still the gate). Seconds.
       - name: Release-speed scripts and the release-ready count (R-898)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_release_speed.py'
           if [ "${{ github.ref }}" = "refs/heads/main" ]; then
@@ -233,6 +250,7 @@ jobs:
       # R-887 (T-14): the full-or-light sorting's tests, and its guard: every docs/ or phone-test file that code a heavy
       # step runs names must be on its read-by-code list, so a push changing it always gets the full check. Seconds.
       - name: Build-check scope guard (R-887)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_ci_scope.py'
           python3 scripts/ci/ci_scope.py --guard
@@ -240,6 +258,7 @@ jobs:
       # R-887 (T-06, T-08): browser tests move the page clock only through support.mjs (it waits for the page's reads
       # to land first), and the count of bare visible-checks per test file may only go down (use see()). Seconds.
       - name: Browser test lint (R-887)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_e2e_lint.py'
           python3 scripts/ci/e2e_lint.py
@@ -247,10 +266,12 @@ jobs:
       # R-716 (30 Nov 2026): the App Store key rebuild and the built-iPhone-app checks used by ios.yml and
       # ios-release.yml, on made-up inputs (never the real key). Seconds.
       - name: Apple basics scripts
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 -m unittest discover -s scripts/ci -p 'test_apple_basics.py'
       # R-722 / R-723 (30 Nov 2026): the release-notes rules (5 lines + the stability flag, Play's 500, a watch
       # line when the watch changed), the watch's own news lines, and the feed / Play line caps. Seconds.
       - name: Release notes scripts
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_release_notes_check.py'
           python3 -m unittest discover -s scripts/ci -p 'test_watch_news.py'
@@ -260,6 +281,7 @@ jobs:
       # permission, plugin, Gradle library, Android switch in TS, the Wear app) needs its iPhone twin
       # or a line in docs/ios/PARITY.yaml saying what iPhone does instead. Seconds; pyyaml is above.
       - name: iPhone parity gate
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         # R-348: iPhone work is paused, so a gap only warns (it never blocks Android work). Remove
         # continue-on-error when iPhone work starts again.
         continue-on-error: true
@@ -268,6 +290,8 @@ jobs:
           python3 scripts/ci/ios_parity.py
 
       - name: Set up Node
+        id: node
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         uses: actions/setup-node@v4
         with:
           # 22 (23 Oct 2026): Node 20 is past its end of life, and on it the Anthropic SDK call in
@@ -280,28 +304,31 @@ jobs:
       # its list of screens with nothing to ask, with the reason. A new screen without either fails
       # here, with the file to add. Reads the whole tree, so a rebase or an unrelated edit cannot fool it.
       - name: Help library covers every screen
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
         run: node scripts/ci/help_coverage.mjs
 
       - name: Install JS dependencies
-        if: env.HEAVY == 'true'
+        id: install
+        if: ${{ !cancelled() && env.HEAVY == 'true' && steps.node.outcome == 'success' }}
         run: npm ci
 
       - name: Exercise pictures (RepDB, fetched at build time)
-        if: env.HEAVY == 'true'
+        id: pictures
+        if: ${{ !cancelled() && env.HEAVY == 'true' && steps.install.outcome == 'success' }}
         uses: ./.github/actions/exercise-pictures
 
       # Audit toolkit pick 4 (15 Oct 2026): type-aware ESLint for promise errors nobody sees
       # (never awaited, async handler whose rejection is dropped, empty catch). The count per
       # workspace may only go down (scripts/ci/promise_baseline.json).
       - name: Promise ratchet
-        if: env.HEAVY == 'true'
+        if: ${{ !cancelled() && env.HEAVY == 'true' && steps.install.outcome == 'success' }}
         run: node scripts/ci/promise_ratchet.mjs
 
       # Audit v2 B3 (16 Oct 2026): Expo's own project check (duplicate native modules, SDK
       # regressions, config drift). WARN only for now: it never fails the build; what it finds is
       # printed here and as warnings on the run page. The plan's next step makes it fail.
       - name: Expo doctor (mobile, warn only)
-        if: env.HEAVY == 'true'
+        if: ${{ !cancelled() && env.HEAVY == 'true' && steps.install.outcome == 'success' }}
         working-directory: apps/mobile
         continue-on-error: true
         timeout-minutes: 10
@@ -316,12 +343,12 @@ jobs:
           fi
 
       - name: Typecheck (mobile)
-        if: env.HEAVY == 'true'
+        if: ${{ !cancelled() && env.HEAVY == 'true' && steps.install.outcome == 'success' }}
         working-directory: apps/mobile
         run: npm run typecheck
 
       - name: Unit tests (mobile)
-        if: env.HEAVY == 'true'
+        if: ${{ !cancelled() && env.HEAVY == 'true' && steps.install.outcome == 'success' }}
         working-directory: apps/mobile
         run: npm test
 
@@ -330,33 +357,33 @@ jobs:
       # UTC nor IST can. Same suite, ~15 s each. A test red in only one of these is a real
       # date bug, not a flake.
       - name: Unit tests (mobile, TZ=Asia/Kolkata)
-        if: env.HEAVY == 'true'
+        if: ${{ !cancelled() && env.HEAVY == 'true' && steps.install.outcome == 'success' }}
         working-directory: apps/mobile
         env:
           TZ: Asia/Kolkata
         run: npm test
 
       - name: Unit tests (mobile, TZ=America/New_York)
-        if: env.HEAVY == 'true'
+        if: ${{ !cancelled() && env.HEAVY == 'true' && steps.install.outcome == 'success' }}
         working-directory: apps/mobile
         env:
           TZ: America/New_York
         run: npm test
 
       - name: Typecheck (dashboard/CRM)
-        if: env.HEAVY == 'true'
+        if: ${{ !cancelled() && env.HEAVY == 'true' && steps.install.outcome == 'success' }}
         working-directory: apps/dashboard
         run: npm run typecheck
 
       # Money maths, calendar maths, membership state and the storage adapter.
       - name: Unit tests (dashboard/CRM)
-        if: env.HEAVY == 'true'
+        if: ${{ !cancelled() && env.HEAVY == 'true' && steps.install.outcome == 'success' }}
         working-directory: apps/dashboard
         run: npm test
 
       # Launch H7 (21 Oct 2026): the panel Worker's own code ("Send feedback", deploy/panel).
       - name: Panel Worker tests
-        if: env.HEAVY == 'true'
+        if: ${{ !cancelled() && env.HEAVY == 'true' && steps.install.outcome == 'success' }}
         # Node 22 takes files, not a folder (a folder is run as a script and fails).
         # #34 alerts: the outage and crash watch scripts (.github/workflows/watch.yml) run with them.
         # Backup (3 Nov 2026): the restore file maker (scripts/backup); the real round trip is the database job.
@@ -364,13 +391,14 @@ jobs:
 
       # ForgeAI HQ (#51): the system owner's panel Worker (sign-in, API, clean-up) and its page logic.
       - name: HQ Worker and page tests
-        if: env.HEAVY == 'true'
+        if: ${{ !cancelled() && env.HEAVY == 'true' && steps.install.outcome == 'success' }}
         run: node --test deploy/hq/*.test.mjs apps/hq/test/*.test.mjs
 
       # A build failure here is a shipping failure — the CRM is served as static
       # files, so `vite build` succeeding IS the deployability check.
       - name: Build (dashboard/CRM)
-        if: env.HEAVY == 'true'
+        id: build
+        if: ${{ !cancelled() && env.HEAVY == 'true' && steps.install.outcome == 'success' && steps.pictures.outcome == 'success' }}
         working-directory: apps/dashboard
         run: npm run build
 
@@ -387,7 +415,7 @@ jobs:
       # Audit toolkit pick 9 (15 Oct 2026): every panel page of a demo gym at 390 px and 1280 px,
       # dark theme; fails on a page error, console error, sideways overflow or a critical axe finding.
       - name: Panel crawl (every page, phone + computer, dark theme)
-        if: env.HEAVY == 'true'
+        if: ${{ !cancelled() && env.HEAVY == 'true' && steps.build.outcome == 'success' }}
         working-directory: apps/dashboard
         run: |
           bash ../../scripts/ci/install_playwright.sh
@@ -399,7 +427,7 @@ jobs:
       # freeze, enquiries, expenses, check-in, import + undo, load demo / erase, staff limits,
       # receipt. The server is faked like the crawl (apps/dashboard/e2e/support.mjs).
       - name: Admin journeys (phone, real forms)
-        if: env.HEAVY == 'true'
+        if: ${{ !cancelled() && env.HEAVY == 'true' && steps.build.outcome == 'success' }}
         working-directory: apps/dashboard
         run: npx playwright test
 
