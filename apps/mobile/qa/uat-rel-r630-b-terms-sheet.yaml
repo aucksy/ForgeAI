@@ -89,6 +89,11 @@ appId: com.mettleup.app
     env:
       FIND: "^If you go back without agreeing, we ask you again next time you open the app\\. Until you agree, your gym sees only your leaderboard numbers\\.$"
 - takeScreenshot: rel-r630-b-${BIG}-3-changed
+# At font 2.0 the open list pushes "Show less" above the top edge (run 47490832693): bring it back first
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "terms-changed-agree-more"
 - tapOn:
     id: "terms-changed-agree-more"
 - assertNotVisible: "^What changed on 4 Dec 2026:$"
