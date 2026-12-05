@@ -430,8 +430,11 @@ export function Button({
   ariaLabel,
   wrap,
   needsInternet,
+  'data-testid': testId,
 }: {
   children: ReactNode;
+  /** The hidden test name on the <button> itself (scripts/ci/button_names.py). */
+  'data-testid'?: string;
   /**
    * May be async (15 Oct 2026, promise ratchet): an error the handler did not catch itself is
    * logged as [ForgeErr] here instead of vanishing as an unhandled rejection.
@@ -506,6 +509,7 @@ export function Button({
       disabled={disabled}
       aria-label={ariaLabel}
       aria-description={offline ? NEEDS_INTERNET_WORDS : undefined}
+      data-testid={testId}
       style={{ ...base, ...skin }}
     >
       {children}

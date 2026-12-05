@@ -116,6 +116,29 @@ drop trigger if exists crm_records_removed_guard on public.crm_records;
 create trigger crm_records_removed_guard before insert or update on public.crm_records
   for each row execute function public._crm_removed_guard();
 
+-- The receipt check (0021/0041 _receipt_ok) runs inside crm_push BEFORE the row is written, so a waiting payment for a
+-- removed person met "WRONG_PLAN" (their membership is gone) and sat on the desk as a refused receipt. The check is
+-- kept as it is under a new name and called after one question first: is this payment, or its member, removed?
+-- Then the desk gets MEMBER_REMOVED and drops it (data/cloud.ts). Re-runnable: renamed only once.
+do $$
+begin
+  if to_regprocedure('public._receipt_ok_0041(uuid,text,jsonb,boolean)') is null then
+    alter function public._receipt_ok(uuid, text, jsonb, boolean) rename to _receipt_ok_0041;
+  end if;
+end $$;
+
+create or replace function public._receipt_ok(p_gym uuid, p_id text, p_new jsonb, p_is_staff boolean)
+  returns void language plpgsql stable set search_path = public as $$
+begin
+  if exists (select 1 from public.removed_test_records r
+              where r.gym_id = p_gym and (r.id = p_id or r.id = coalesce(p_new->>'memberId', ''))) then
+    raise exception 'MEMBER_REMOVED';
+  end if;
+  perform public._receipt_ok_0041(p_gym, p_id, p_new, p_is_staff);
+end $$;
+revoke all on function public._receipt_ok(uuid, text, jsonb, boolean) from public, anon, authenticated;
+revoke all on function public._receipt_ok_0041(uuid, text, jsonb, boolean) from public, anon, authenticated;
+
 -- ------------------------------------------------------------------ the button's question
 create or replace function public.owner_test_gym_status(p_key text) returns boolean
   language plpgsql stable security definer set search_path = public as $$

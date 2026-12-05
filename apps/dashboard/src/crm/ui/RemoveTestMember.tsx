@@ -169,6 +169,7 @@ export function RemoveTestMemberButton({
 
   return (
     <div
+      data-testid="remove-test-member-area"
       style={{
         gridColumn: '1 / -1',
         borderTop: compactCaption ? undefined : `1px solid ${color.border}`,
@@ -176,7 +177,7 @@ export function RemoveTestMemberButton({
       }}
       onClick={(e) => e.stopPropagation()}
     >
-      <Button full variant="ghost" tone="danger" needsInternet disabled={offline} onClick={start}>
+      <Button data-testid="remove-test-member" full variant="ghost" tone="danger" needsInternet disabled={offline} onClick={start}>
         {W.button}
       </Button>
       {!compactCaption && (
@@ -190,10 +191,16 @@ export function RemoveTestMemberButton({
           onClose={() => (busy ? undefined : setOpen(false))}
           footer={
             <>
-              <Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>
+              <Button data-testid="remove-test-member-keep" variant="ghost" disabled={busy} onClick={() => setOpen(false)}>
                 {W.keep}
               </Button>
-              <Button tone="danger" needsInternet disabled={busy || offline || blocked} onClick={confirm}>
+              <Button
+                data-testid="remove-test-member-confirm"
+                tone="danger"
+                needsInternet
+                disabled={busy || offline || blocked}
+                onClick={confirm}
+              >
                 {busy ? W.removing : W.remove}
               </Button>
             </>

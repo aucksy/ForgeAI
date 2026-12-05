@@ -49,7 +49,9 @@
     "docs/changes/R-915.json",
     "docs/designs/R-915.md",
     "docs/designs/R-915-board.dc.html",
-    "docs/OWNER-INBOX.md"
+    "docs/OWNER-INBOX.md",
+    "apps/dashboard/src/crm/ui/kit.tsx",
+    "scripts/ci/test-name-exempt.txt"
   ],
   "gates": {
     "G0_family": {
