@@ -14,7 +14,8 @@ Usage: notif.py <check> <dump-file> [args]
                           Without that dump the due time is tick + 30 s (approximate): lateness
                           is then printed but cannot fail the run. C5 review (16 Oct 2026): with
                           that dump given, NO rest card in it FAILS (it used to pass, ungated);
-                          "Rest is over" must carry "Complete set" (audit C5-1); and while the
+                          "Rest is over" must carry NO button (owner, 5 Dec 2026: it only says the
+                          rest is over; a tap opens the app; it carried "Complete set" from C5-1); and while the
                           phone is still asleep a second snapshot is taken ~60 s after the rest's
                           end (this script runs adb), which FAILS when the alert has gone: the
                           11 Oct regression (run 38081757903: removed within 30 s once it carried
@@ -30,7 +31,8 @@ Usage: notif.py <check> <dump-file> [args]
                           used to pass, so a build whose live card never came back passed)
   live-back [action]      v0.37.1 (C4): the live workout card is BACK - showing, with no rest card,
                           no "Rest is over" and no "Open ForgeAI to ..." note; with [action], the
-                          card also carries that button (e.g. "Complete set")
+                          card also carries that button; with "-", the card carries NO button
+                          (owner, 5 Dec 2026: the phone's live card has no "Complete set")
   live-paused <prefix> [gone-action]
                           R-731 (C-64): the live workout card paused ITSELF with the app closed - showing
                           (no rest card), its text starting with <prefix> ("Paused · "), and without
@@ -42,7 +44,7 @@ Usage: notif.py <check> <dump-file> [args]
   over-text <text-part>   v0.37.1 (C9): "Rest is over" is showing and its text contains text-part
   card <title-prefix> [text-part]
                           the rest card is showing: swipe-away, its three buttons in the order
-                          Done, +15 s, Skip (Phase 6), the given title (and, if given, a text
+                          −15 s, +15 s, Skip (owner, 5 Dec 2026; was Complete set, +15 s, Skip), the given title (and, if given, a text
                           "Next: ..." containing text-part), on the channel "rest-card-live"
                           (C5-3: no watch is paired with the emulator; "rest-card-v2" is only used
                           while a watch WITHOUT the ForgeAI watch app is connected). U-W5: the
@@ -89,7 +91,9 @@ PLAIN_WATCH_CHANNEL = "rest-card-v2"
 # C5-4: "Rest is over" with the app on screen rings itself on this channel ("rest-over-open" is
 # now only the "Workout sounds" off, vibrate-only one).
 OVER_OPEN_CHANNEL = "rest-over-open-sound"
-# C5-1: the button "Rest is over" carries (the live card's own).
+# Owner decision (5 Dec 2026): no phone notification saves a set. The rest card's buttons, in order;
+# "Rest is over" and the live card carry none.
+CARD_BUTTONS = ["−15 s", "+15 s", "Skip"]
 COMPLETE = "Complete set"
 # How long after the rest's end the alert must still be showing (its own timeout is 120 s asleep).
 HOLD_S = 60
@@ -225,7 +229,7 @@ def asleep():
 
 def hold_check(path, key, due):
     """C5-1 / the 11 Oct regression: the "Rest is over" posted at the rest's end is still showing
-    ~HOLD_S s after that end (a second, fresh snapshot), with its "Complete set". 0 = ok, 1 = gone."""
+    ~HOLD_S s after that end (a second, fresh snapshot), with no button (owner, 5 Dec 2026). 0 = ok, 1 = gone."""
     if not shutil.which("adb"):
         print("[qa] REST IS OVER HELD: not checked (no adb here)")
         return 0
@@ -246,8 +250,8 @@ def hold_check(path, key, due):
     still = [b for b in records(snap) if title(b) == "Rest is over" and key_of(b) == key]
     if still:
         acts = actions(still[0])
-        ok = COMPLETE in acts
-        print(f"[qa] REST IS OVER HELD: still showing {since:.0f}s after the rest's end ({os.path.basename(hold_path)}), buttons={acts}: {'ok' if ok else 'BUTTON GONE'}")
+        ok = not acts
+        print(f"[qa] REST IS OVER HELD: still showing {since:.0f}s after the rest's end ({os.path.basename(hold_path)}), buttons={acts} (want none): {'ok' if ok else 'HAS A BUTTON'}")
         return 0 if ok else 1
     ev = subprocess.run(["adb", "logcat", "-b", "events", "-d"], capture_output=True, text=True, timeout=60).stdout
     why = [ln.strip() for ln in ev.splitlines() if "notification_cancel" in ln and "41002" in ln][-2:]
@@ -278,8 +282,8 @@ def main():
         posted = int(m.group(1))
         # Due time = the rest card's `when`, the exact end time the app set when the rest began.
         acts = actions(b)
-        has_complete = COMPLETE in acts
-        print(f"[qa] REST IS OVER buttons={acts} (want {COMPLETE!r}, audit C5-1): {'ok' if has_complete else 'MISSING'}")
+        has_complete = not acts  # owner, 5 Dec 2026: no button (the name is kept for the returns below)
+        print(f"[qa] REST IS OVER buttons={acts} (want none: it only says the rest is over, a tap opens the app): {'ok' if has_complete else 'HAS A BUTTON'}")
         due = None
         if len(sys.argv) > 4:
             during = records(open(sys.argv[4], encoding="utf-8", errors="replace").read())
@@ -323,10 +327,10 @@ def main():
         notes = [title(b) for b in cards if not title(b).startswith("Rest ")]
         want = sys.argv[3] if len(sys.argv) > 3 else ""
         acts = actions(lives[0]) if lives else []
-        has = not want or want in acts
+        has = not want or (not acts if want == "-" else want in acts)
         ok = bool(lives) and not rests and not notes and has
         live = f"'{title(lives[0])}' / '{text_of(lives[0])}' buttons={acts}" if lives else "NONE"
-        want_s = f" (want button '{want}': {'yes' if has else 'NO'})" if want else ""
+        want_s = (f" (want no button: {'yes' if has else 'NO'})" if want == "-" else f" (want button '{want}': {'yes' if has else 'NO'})") if want else ""
         print(f"[qa] LIVE CARD BACK: live card {live}{want_s}; rest card / Rest is over {len(rests)}; notes {notes}: {'ok' if ok else 'NOT BACK'}")
         return 0 if ok else 1
     if check == "live-paused":
@@ -375,13 +379,14 @@ def main():
         f = flags_of(header(b))
         swipe = f >= 0 and not (f & 0x2) and not (f & 0x20)
         # The buttons are the record's notification ACTIONS ('[1] "Skip" -> PendingIntent...'),
-        # not any text that happens to contain the word. Phase 6: exactly Complete set, +15 s, Skip, in
-        # that order (a watch shows them in this order too). R-910: the first button was "Done".
+        # not any text that happens to contain the word. Owner, 5 Dec 2026: exactly −15 s, +15 s, Skip, in
+        # that order (a watch shows them in this order too); no "Complete set" (R-910) or "Done" (Phase 6).
         acts = [a for _, a in sorted((int(i), a) for i, a in re.findall(r'^\s*\[(\d+)\] "(.*?)" ->', b, re.M))]
         plus = "+15 s" in acts
         skip = "Skip" in acts
-        done = "Complete set" in acts
-        order = acts == ["Complete set", "+15 s", "Skip"]
+        done = COMPLETE in acts or "Done" in acts
+        minus = "−15 s" in acts
+        order = acts == CARD_BUTTONS
         part = sys.argv[4] if len(sys.argv) > 4 else ""
         text_ok = not part or part in text_of(b)
         t = title(b)
@@ -402,7 +407,7 @@ def main():
             chan += f" (NOT {want_ch})"
         chan += f" [phone's watch: {mode or 'unknown, taken as none'}]"
         want_text = f" (want '{part}' in it: {'yes' if text_ok else 'NO'})" if part else ""
-        print(f"[qa] REST CARD: title='{t}' (want '{want}...') text='{text_of(b)}'{want_text} channel={chan} flags={hex(f)} swipe-away={'yes' if swipe else 'NO'} done={'yes' if done else 'NO'} +15={'yes' if plus else 'NO'} skip={'yes' if skip else 'NO'} buttons={acts} order-Complete set,+15 s,Skip={'yes' if order else 'NO'} chronometer={'yes' if chrono else 'no'} countdown={'yes' if down else 'no'} countdown-view={'yes' if view else 'no'}")
+        print(f"[qa] REST CARD: title='{t}' (want '{want}...') text='{text_of(b)}'{want_text} channel={chan} flags={hex(f)} swipe-away={'yes' if swipe else 'NO'} save-button={'YES (wrong)' if done else 'no'} -15={'yes' if minus else 'NO'} +15={'yes' if plus else 'NO'} skip={'yes' if skip else 'NO'} buttons={acts} order--15 s,+15 s,Skip={'yes' if order else 'NO'} chronometer={'yes' if chrono else 'no'} countdown={'yes' if down else 'no'} countdown-view={'yes' if view else 'no'}")
         return 0 if swipe and order and on_v2 and t.startswith(want) and text_ok else 1
     if check == "watch":
         # Part W (13 Oct 2026 audit): what a paired watch gets. "Rest is over" must reach it (not

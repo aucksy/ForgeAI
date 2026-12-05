@@ -83,7 +83,26 @@
     "apps/mobile/android/wear/src/test/java/com/forgeai/wear/RestTextTest.kt",
     "apps/mobile/test/tracker/restDone.test.ts",
     "apps/mobile/qa/xc-4e-late-note.yaml",
-    "apps/mobile/qa/redesign-r.yaml"
+    "apps/mobile/qa/redesign-r.yaml",
+    "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WorkoutCard.kt",
+    "apps/mobile/qa/run-conditions.sh",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/uat-rel-r551-gym-sees.yaml",
+    "apps/mobile/qa/uat-rel-r638-a-drop.yaml",
+    "apps/mobile/qa/uat-rel-r638-b-shade.yaml",
+    "apps/mobile/qa/uat-rel-r638-c-open.yaml",
+    "apps/mobile/qa/v0371-h3a.yaml",
+    "apps/mobile/qa/v0371-h3b.yaml",
+    "apps/mobile/qa/v0371-h3c.yaml",
+    "apps/mobile/qa/xc_phone.py",
+    "apps/mobile/src/lib/whatsNew.ts",
+    "apps/mobile/src/shop/trainerShare.ts",
+    "apps/mobile/test/shop/trainerRecentYear.test.ts",
+    "apps/mobile/test/shop/trainerShare.test.ts",
+    "apps/mobile/test/tracker/liveCard.test.ts",
+    "apps/mobile/test/tracker/phoneCardsNoSave.test.ts",
+    "PROGRESS.md",
+    "docs/CLAUDE-NOTES.md"
   ],
   "gates": {
     "G0_family": {
@@ -213,6 +232,11 @@
       "B": 6,
       "C": 0,
       "note": "feel review of 23 pictures from 47482268088, 47500369719, 47508047771; A1 rest card cut at font 2.0, A2 trainer-share 'the gym deletes it at once' contradicts the new leave sheet"
+    },
+    {
+      "when": "2026-12-05 G4 follow-up",
+      "gate": "G4",
+      "note": "Owner decision (5 Dec 2026, chat): no phone notification saves a set. Rest card buttons now exactly '−15 s' (the watch's existing ACTION_SUB, RestCard.sub), '+15 s', 'Skip'; countdown line drops R-910's 'Next: ' label (G5 A1 crowding); 'Rest is over' and the live workout card carry no button, a tap opens the app (Android asks to unlock). Removed RestCard.doneAction/doneIntent/doneCode, WorkoutCard.completeAction/CODE_SHIFT. Kept the ACTION_DONE road (OfflineTick, queued tap, captureDoneIntent) for the Wear OS watch's own 'Complete set' (unchanged, out of scope) and taps queued by older versions. G5 A2 fixed with the owner-approved line (5 Dec 2026, 'Yes to new line'): trainerShare shareCaption + shareCaptionRecent end 'If you switch this off or leave the gym, MettleUp deletes what your trainers can see as soon as your phone is online.' QA: notif.py card/over/live-back checks, flows h, h1d, h3b, r638-b rewritten to tap the card and tick in the app; C4e (late shade tap) retired. Suggested What's new line in PROGRESS.md (owner picks the top 5). The Wear OS watch app is unchanged (members type numbers there; out of scope). Tests: test/tracker/phoneCardsNoSave.test.ts, RestWordsTest.kt, liveCard, r910Words, trainerShare, trainerRecentYear."
     }
   ],
   "escapes": []

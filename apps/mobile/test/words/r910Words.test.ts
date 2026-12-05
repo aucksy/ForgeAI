@@ -135,7 +135,8 @@ describe('R-910 between-set lines', () => {
     const watch = readFileSync(join(MOBILE, 'android/wear/src/main/java/com/forgeai/wear/RestAlerts.kt'), 'utf8');
     expect(phone).not.toMatch(/Builder\([^)]*\), "Done",/);
     expect(watch).not.toMatch(/addAction\([^,]+, "Done",/);
-    expect(phone).toContain('RestWords.COMPLETE_SET');
+    // Owner decision 5 Dec 2026: the phone card has no set button at all now (test/tracker/phoneCardsNoSave.test.ts).
+    expect(phone).not.toContain('COMPLETE_SET');
     expect(watch).toContain('RestText.COMPLETE_SET');
   });
 });

@@ -4,17 +4,19 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
-/** R-910: the rest card's first button and its countdown line (docs/designs/R-910.md row 44). */
+/** Owner decision 5 Dec 2026 (R-910 follow-up): the phone rest card has only time buttons, and its line no "Next: ". */
 class RestWordsTest {
   @Test
-  fun buttonSaysCompleteSetNotDone() {
-    assertEquals("Complete set", RestWords.COMPLETE_SET)
+  fun cardButtonsAreOnlyTheTimeButtons() {
+    assertEquals(listOf("−15 s", "+15 s", "Skip"), RestWords.CARD_BUTTONS)
+    assertFalse(RestWords.CARD_BUTTONS.contains("Complete set"))
+    assertFalse(RestWords.CARD_BUTTONS.contains("Done"))
   }
 
   @Test
-  fun lineNamesTheNextSet() {
-    assertEquals(" left · Next: Barbell Bench Press, set 2", RestWords.countdownLine(false, "Barbell Bench Press, set 2"))
-    assertFalse(RestWords.countdownLine(false, "Squat, set 1").contains("Next: Next:"))
+  fun lineNamesTheNextSetWithoutALabel() {
+    assertEquals(" left · Barbell Bench Press, set 2", RestWords.countdownLine(false, "Barbell Bench Press, set 2"))
+    assertFalse(RestWords.countdownLine(false, "Squat, set 1").contains("Next:"))
   }
 
   @Test

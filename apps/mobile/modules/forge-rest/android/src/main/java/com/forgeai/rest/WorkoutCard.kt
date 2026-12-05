@@ -10,7 +10,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
-import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
@@ -25,11 +24,12 @@ import org.json.JSONObject
  *    35 kg × 11" — what a tick would save; the app works the words out);
  *  - the exercise's picture, when there is one (in the card's own view with the workout time, R-55;
  *    as the large icon on the plain card);
- *  - "Complete set": the rest card's own Done ([RestCard.doneIntent] → [RestActionReceiver]), so it
- *    ticks exactly that set with those numbers and starts the rest, also with the app stopped
- *    (v0.37.1: then the rest starts here at once from the app's plan, [OfflineTick], and the app
- *    saves the tick when it next starts);
- *  - all sets done: "All sets done · Finish", no button.
+ *  - no buttons (owner decision, 5 Dec 2026): it had "Complete set", which saved the suggested
+ *    numbers in one tap; members rarely lift exactly those, so it saved wrong numbers. A tap on the
+ *    card opens the app on the workout (Android asks to unlock first). The row JSON ("done") and
+ *    the plan are still kept: the Wear OS watch's own "Complete set" ticks that row through
+ *    [RestActionReceiver] and, with the app stopped, [OfflineTick];
+ *  - all sets done: "All sets done · Finish".
  *
  * Channel traps (read RestCard's notes first):
  *  - "workout-live" is DEFAULT importance, so the phone files it with the normal notifications,
@@ -63,8 +63,6 @@ object WorkoutCard {
   /** R-731: the card's own alarm at the clock's idle moment ([settleIdle], then [restore]). */
   const val ACTION_IDLE = "com.forgeai.rest.LIVE_IDLE"
   private const val IDLE_CODE = 10
-  /** Keeps "Complete set"'s PendingIntent apart from the rest card's Done for the same row. */
-  private const val CODE_SHIFT = 1_100_000
   /** The large icon's side, in pixels (Android scales it down to its slot). */
   private const val ICON_PX = 192
   /** The app's dark surface behind a drawing (the library's drawings are light lines). */
@@ -92,7 +90,7 @@ object WorkoutCard {
     )
   }
 
-  /** The "Complete set" row from the app's JSON (null = no button: nothing to save, or no set). */
+  /** The row the watch's "Complete set" ticks, from the app's JSON (null = nothing to save, or no set). */
   private fun doneOf(json: String?): Pair<RestCard.DoneTarget, String?>? {
     if (json.isNullOrEmpty()) return null
     return try {
@@ -141,23 +139,6 @@ object WorkoutCard {
     val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     val at = maxOf(p.getLong("at", 0L), p.getLong("planAt", 0L))
     return at > 0L && System.currentTimeMillis() - at <= ms
-  }
-
-  /**
-   * C5-1: the card's "Complete set" for "Rest is over" (the row the card names now: the set the
-   * rest led to), or null when that row has nothing to save. The same PendingIntent as the card's.
-   */
-  internal fun completeAction(ctx: Context, icon: Int): Notification.Action? {
-    return try {
-      val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-      val done = doneOf(p.getString("done", null)) ?: return null
-      if (done.first.open) return null
-      val pi = RestCard.doneIntent(ctx, done.first, 0L, done.second, CODE_SHIFT) ?: return null
-      Notification.Action.Builder(Icon.createWithResource(ctx, icon), "Complete set", pi).build()
-    } catch (e: Exception) {
-      android.util.Log.w("ForgeRest", "Complete set not added to Rest is over", e)
-      null
-    }
   }
 
   /**
@@ -253,8 +234,7 @@ object WorkoutCard {
         b.setPriority(Notification.PRIORITY_DEFAULT).setSound(null).setVibrate(null)
       }
       // R-731: a workout left open an hour pauses itself here too, back-dated (the app has the say
-      // when it next runs, with "Count it"). Its card then says "Paused · " and offers no
-      // "Complete set": a set ticked on a paused, forgotten workout would only be refused later.
+      // when it next runs, with "Count it"). Its card then says "Paused · ".
       val c = settleIdleNow(ctx)
       val selfPaused = c is Clock.Paused && c.auto
       val shown = if (selfPaused) noted(text, (c as Clock.Paused).note) else text
@@ -269,13 +249,7 @@ object WorkoutCard {
       } else {
         pic?.let { b.setLargeIcon(it) }
       }
-      // "Complete set" only when the row has numbers to save; else a tap on the card opens the app.
-      val done = doneOf(doneJson)
-      if (done != null && !done.first.open && !selfPaused) {
-        RestCard.doneIntent(ctx, done.first, 0L, done.second, CODE_SHIFT)?.let { pi ->
-          b.addAction(Notification.Action.Builder(Icon.createWithResource(ctx, icon), "Complete set", pi).build())
-        }
-      }
+      // Owner decision (5 Dec 2026): no "Complete set" (or any button) here; a tap opens the app.
       RestCard.openIntent(ctx)?.let { b.setContentIntent(it) }
       // C5-10: swiped away (Android 14+ allows it): back it comes. Not sent when the app cancels.
       b.setDeleteIntent(RestCard.actionIntent(ctx, ACTION_GONE, 9))

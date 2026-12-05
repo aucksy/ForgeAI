@@ -1,8 +1,9 @@
-# v0.37.1 device QA, part H3B (audit C1). The app's process has been STOPPED by the script (as
-# Android does to a background app). "Complete set" on the live workout card, from the shade:
-# the phone itself ticks set 4 for the app and starts that set's rest — the rest card ALONE
-# ("Rest 0:30 · ends …"; set 4 is the last set, so it says "All sets done") — and NOT the old
-# "Open ForgeAI to save …" note. The script reads the notification list after this part.
+# Device QA, part H3B (owner decision 5 Dec 2026). The app's process has been STOPPED by the script (as
+# Android does to a background app). The live workout card in the shade has NO "Complete set" any more
+# (it saved the suggested numbers in one tap): a TAP ON THE CARD opens the app on the workout (a locked
+# phone asks to unlock first; the cloud phone has no lock). The member ticks set 4 (the last) in the
+# app, which starts its rest; then home. The script reads the notification list after this part: the
+# rest card ALONE ("Rest 0:30 · ends …", "All sets done").
 appId: com.mettleup.app
 ---
 - swipe:
@@ -33,34 +34,55 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Set 4 of 4.*'
     timeout: 15000
-# A notification lower in the shade shows its buttons only when opened out.
-- runFlow:
-    when:
-      notVisible: '^Complete set$'
-    commands:
-      - swipe:
-          from:
-            text: 'Set 4 of 4.*'
-          direction: DOWN
-- takeScreenshot: h3b-shade-live-card-app-closed
+- assertNotVisible: '^Complete set$'
+- takeScreenshot: h3b-shade-live-card-no-button
 - tapOn:
-    text: '^Complete set$'
+    text: 'Set 4 of 4.*'
     waitToSettleTimeoutMs: 300
+# ---------------------------------------------------------------- the app, opened by the card
+- tapOn:
+    text: "Wait"
+    optional: true
 - extendedWaitUntil:
-    visible: 'Rest 0:30 · ends .*'
-    timeout: 15000
-- runFlow:
-    when:
-      notVisible: '.*All sets done.*'
-    commands:
-      - swipe:
-          from:
-            text: 'Rest 0:30 · ends .*'
-          direction: DOWN
+    visible: "More for Barbell Bench Press|Resume workout|^Workout$"
+    timeout: 60000
+    optional: true
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '.*All sets done.*'
-- assertNotVisible: 'Open MettleUp to .*'
-- takeScreenshot: h3b-shade-rest-after-complete-set-app-closed
-- pressKey: Back
+      FIND: 'More for Barbell Bench Press|Resume workout|^Workout$'
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      notVisible: "More for Barbell Bench Press"
+    commands:
+      - tapOn:
+          text: "^Workout$"
+          optional: true
+      - extendedWaitUntil:
+          visible: "Resume workout"
+          timeout: 20000
+          optional: true
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Resume workout'
+      - tapOn: "Resume workout"
+- extendedWaitUntil:
+    visible: "More for Barbell Bench Press"
+    timeout: 20000
+- scrollUntilVisible:
+    element: 'Mark Barbell Bench Press set 4 complete'
+    centerElement: true
+    timeout: 10000
+- takeScreenshot: h3b-app-opened-from-live-card
+- tapOn:
+    text: 'Mark Barbell Bench Press set 4 complete'
+    waitToSettleTimeoutMs: 300
+- runFlow: sub-inuse-close.yaml
+- extendedWaitUntil:
+    visible: 'Barbell Bench Press set 4 complete\. Tap to undo'
+    timeout: 10000
+- takeScreenshot: h3b-app-after-tick
+- pressKey: Home

@@ -1,15 +1,26 @@
 package com.forgeai.rest
 
 /**
- * R-910 (owner, 5 Dec 2026): the rest card's words, pure (no Android types) so the JVM test holds them.
- * The first button logs the set the card names, with its planned numbers. It said "Done", which members
- * read as "done resting" and so logged a set they never lifted; it now says "Complete set", as the live
- * workout card, "Rest is over" and the watch do. The countdown line labels the set as the next one.
+ * The phone rest card's words, pure (no Android types) so the JVM test holds them.
+ *
+ * Owner decision (5 Dec 2026, R-910 follow-up): the phone's notifications carry NO "Complete set" any
+ * more. Members rarely lift exactly the suggested numbers, so a one-tap save from the shade or lock
+ * screen saved wrong numbers. During a rest the card shows only the time buttons, "−15 s", "+15 s" and
+ * "Skip"; when the rest ends, "Rest is over" has no buttons and a tap opens the app (Android asks to
+ * unlock first). The Wear OS watch keeps its own "Complete set" (members type numbers there).
+ *
+ * With no button to name a set for, the countdown line drops the "Next: " label R-910 gave it (at the
+ * largest text size it pushed the exercise name off the card, G5 finding A1).
  */
 object RestWords {
-  const val COMPLETE_SET = "Complete set"
+  const val MINUS_15 = "−15 s"
+  const val PLUS_15 = "+15 s"
+  const val SKIP = "Skip"
 
-  /** The text after the counting-down time: " left · Next: Bench Press, set 2", " left · All sets done", " left". */
+  /** The rest card's buttons, in order. Nothing that saves a set. */
+  val CARD_BUTTONS = listOf(MINUS_15, PLUS_15, SKIP)
+
+  /** The text after the counting-down time: " left · Bench Press, set 2", " left · All sets done", " left". */
   fun countdownLine(allDone: Boolean, next: String?): String =
-    if (allDone) " left · All sets done" else if (!next.isNullOrBlank()) " left · Next: $next" else " left"
+    if (allDone) " left · All sets done" else if (!next.isNullOrBlank()) " left · $next" else " left"
 }

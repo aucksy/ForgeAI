@@ -1,10 +1,11 @@
 # Part UAT, R-638 flow b: the app is CLOSED (run-device-qa.sh stopped its process after flow a, as Android
 # does in the background; the phone in a pocket). The live card in the shade names
 # Single-Arm Overhead Dumbbell Extension "Set 1 of 2" (rows 1, D; neither ticked).
-#   "Complete set": set 1 is saved and NO rest starts, because its drop set is next: the card moves to
-#   "Set 2 of 2" and no rest card ("Rest 0:30 · ends ...") shows.
-#   "Complete set" again (the drop set, the workout's last set): the rest starts as usual (0:30).
-# The script reads the notification list after this flow (rest card up, alone).
+# Owner decision (5 Dec 2026): the phone's live card has NO "Complete set" (it saved the suggested numbers
+# in one tap). A tap on the card opens the app on the workout (a locked phone asks to unlock first), where:
+#   set 1 ticked: NO rest starts, because its drop set is next;
+#   the drop set ticked (the workout's last set): the rest starts as usual (0:30).
+# Then home; the script reads the notification list after this flow (rest card up, alone).
 appId: com.mettleup.app
 ---
 - swipe:
@@ -35,55 +36,37 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Set 1 of 2.*'
     timeout: 15000
-# A notification lower in the shade shows its buttons only when opened out.
-- runFlow:
-    when:
-      notVisible: '^Complete set$'
-    commands:
-      - swipe:
-          from:
-            text: 'Set 1 of 2.*'
-          direction: DOWN
+- assertNotVisible: '^Complete set$'
 - takeScreenshot: rel-r638-10-shade-before
 - tapOn:
-    text: '^Complete set$'
+    text: 'Set 1 of 2.*'
     waitToSettleTimeoutMs: 300
+# ---------------------------------------------------------------- the app, opened by the card
+- runFlow:
+    file: sub-uat-r638-back.yaml
+    env:
+      EX: "Single-Arm Overhead Dumbbell Extension"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Single-Arm Overhead Dumbbell Extension set 1"
+- runFlow: sub-popup-gone.yaml
+# negative: no rest before the drop set (In use would open 0.3 s after a rest starts).
 - extendedWaitUntil:
-    visible: 'Set 2 of 2.*'
-    timeout: 15000
-# negative: no rest before the drop set, from the shade either (a rest card would show at once).
-- extendedWaitUntil:
-    visible: "never shown, a 3 s wait for a rest card that must not come"
+    visible: "never shown, a 3 s wait for a rest that must not come"
     timeout: 3000
     optional: true
-- assertNotVisible: 'Rest .* · ends .*'
-- assertNotVisible: 'Open MettleUp to .*'
+- assertNotVisible: "Skip rest"
+- takeScreenshot: rel-r638-11-set-1-no-rest
 - runFlow:
-    when:
-      notVisible: '^Complete set$'
-    commands:
-      - swipe:
-          from:
-            text: 'Set 2 of 2.*'
-          direction: DOWN
-- takeScreenshot: rel-r638-11-shade-set-1-no-rest
-- tapOn:
-    text: '^Complete set$'
-    waitToSettleTimeoutMs: 300
-- extendedWaitUntil:
-    visible: 'Rest 0:30 · ends .*'
-    timeout: 15000
-- runFlow:
-    when:
-      notVisible: '.*All sets done.*'
-    commands:
-      - swipe:
-          from:
-            text: 'Rest 0:30 · ends .*'
-          direction: DOWN
-- runFlow:
-    file: sub-see.yaml
+    file: sub-uat-tick.yaml
     env:
-      FIND: '.*All sets done.*'
-- takeScreenshot: rel-r638-12-shade-drop-done-rest
-- pressKey: Back
+      WHO: "Single-Arm Overhead Dumbbell Extension drop set 1"
+# in-view: the rest bar is pinned above the tab bar; In use is a pop-up
+- extendedWaitUntil:
+    visible: 'Skip rest|.*[Ii]n use\. .*Back in .*'
+    timeout: 8000
+- runFlow: sub-inuse-close.yaml
+- assertVisible: "Skip rest"
+- takeScreenshot: rel-r638-12-drop-done-rest
+- pressKey: Home

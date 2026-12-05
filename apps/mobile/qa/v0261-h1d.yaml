@@ -1,11 +1,12 @@
-# Phase 6 device QA, part H1D — "Done" on the rest card. Runs right after part H1, once the script
-# has read H1's card ("Rest 3:15", buttons Done, +15 s, Skip) from the notification list. The app
-# is still in the background (its process alive) and the shade is still open on that card, which
-# names "Barbell Bench Press, set 2".
-# "Done" from the shade → the app ticks set 2 (with its grey hint) and starts that set's rest: the
-# card is posted again as "Rest 3:00 · ends …" naming set 3 (the script reads it from the
-# notification list after this part) → the app, opened again, shows set 2 ticked, set 3 not, and
-# a rest running. Part H2 then uses this card's "Skip" with the app's process stopped.
+# Device QA, part H1D (owner decision 5 Dec 2026: no phone notification saves a set). Runs right after
+# part H1, once the script has read H1's card ("Rest 3:15", buttons −15 s, +15 s, Skip) from the
+# notification list. The app is in the background (its process alive), the shade open on that card,
+# which names "Barbell Bench Press, set 2".
+# "−15 s" from the shade → the card is "Rest 3:00 · ends …" again, still naming set 2 (the watch's own
+# −15: the rest ends 15 s sooner). No "Complete set" anywhere. A TAP ON THE CARD opens the app on the
+# workout (on a locked phone Android asks to unlock first; the cloud phone has no lock). There the
+# member ticks set 2 themselves → that set's rest starts (3:00) and the card, read by the script after
+# this part, names set 3. Part H2 then uses that card's "Skip" with the app's process stopped.
 appId: com.mettleup.app
 ---
 # The shade normally stays open between H1 and this part; open it again if it closed.
@@ -35,46 +36,31 @@ appId: com.mettleup.app
     timeout: 15000
 - runFlow:
     when:
-      notVisible: '^Complete set$'
+      notVisible: '^−15 s$'
     commands:
       - swipe:
           from:
             text: 'Rest 3:15 · ends .*'
           direction: DOWN
-# R-910: the card names the set as the next one, and the button says what it does.
-- assertVisible: '.*Next: Barbell Bench Press, set 2'
+- assertVisible: '.*Barbell Bench Press, set 2'
+- assertNotVisible: '.*Next: .*'
+- assertNotVisible: '^Complete set$'
 - assertNotVisible: '^Done$'
-- takeScreenshot: 112a-shade-before-done
+- takeScreenshot: 112a-shade-time-buttons-only
 - tapOn:
-    text: '^Complete set$'
+    text: '^−15 s$'
     waitToSettleTimeoutMs: 300
-# The app (in the background, its JS running) ticks set 2 and starts set 2's rest (3:00 for this
-# exercise): the card comes back naming set 3. Not "Open ForgeAI to save …" (that note is only
-# for a phone where ForgeAI was closed).
 - extendedWaitUntil:
     visible: 'Rest 3:00 · ends .*'
     timeout: 15000
-- runFlow:
-    when:
-      notVisible: '.*Barbell Bench Press, set 3'
-    commands:
-      - swipe:
-          from:
-            text: 'Rest 3:00 · ends .*'
-          direction: DOWN
-- extendedWaitUntil:
-    visible: '.*Barbell Bench Press, set 3'
-    timeout: 10000
-- assertNotVisible: 'Open MettleUp to .*'
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: '^Complete set$'
-- takeScreenshot: 112b-shade-after-done
+- assertVisible: '.*Barbell Bench Press, set 2'
+- assertNotVisible: '^Complete set$'
+- takeScreenshot: 112b-shade-after-minus-15
+# A tap on the card itself (not a button) opens the app.
+- tapOn:
+    text: 'Rest 3:00 · ends .*'
+    waitToSettleTimeoutMs: 300
 # ---------------------------------------------------------------- the app again
-- pressKey: Back
-- launchApp:
-    stopApp: false
 - tapOn:
     text: "Wait"
     optional: true
@@ -109,14 +95,22 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "More for Barbell Bench Press"
     timeout: 20000
-# Done ticked exactly the row the card named (LW-27 labels): set 2 done, set 3 still open.
+# The card opened the app on the workout, the rest still running; nothing was ticked from the shade.
+- assertVisible: "Skip rest"
 - scrollUntilVisible:
-    element: 'Barbell Bench Press set 2 complete\. Tap to undo'
+    element: 'Mark Barbell Bench Press set 2 complete'
     centerElement: true
     timeout: 10000
+- takeScreenshot: 112c-app-opened-from-card
+# The member ticks set 2 in the app (its grey hint is saved, as on screen), which starts its rest.
+- tapOn:
+    text: 'Mark Barbell Bench Press set 2 complete'
+    waitToSettleTimeoutMs: 300
+- runFlow: sub-inuse-close.yaml
+- extendedWaitUntil:
+    visible: 'Barbell Bench Press set 2 complete\. Tap to undo'
+    timeout: 10000
 - assertVisible: 'Mark Barbell Bench Press set 3 complete'
-- assertNotVisible: 'Mark Barbell Bench Press set 2 complete'
-# … and started set 2's rest, as a tick on screen does.
 - assertVisible: "Skip rest"
-- takeScreenshot: 112c-app-after-done-on-card
+- takeScreenshot: 112d-app-after-tick
 - pressKey: Home

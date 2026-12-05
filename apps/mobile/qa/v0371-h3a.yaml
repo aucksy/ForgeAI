@@ -2,7 +2,8 @@
 # which left its workout open with Barbell Bench Press's sets 1-3 ticked, its LAST set (4 of 4)
 # still to do, and a 0:30 rest on the exercise (run 38390826292: the live card read "Set 4 of 4";
 # adding a set made it "4 of 5"). Here: the app goes to the background on that set. The script then STOPS the app's process
-# (Android closed it) and checks the live card is up with "Complete set" (part H3B taps it).
+# (Android closed it) and checks the live card is up with NO button (owner, 5 Dec 2026: no
+# "Complete set" on the phone; part H3B taps the card itself, which opens the app).
 appId: com.mettleup.app
 ---
 - launchApp:

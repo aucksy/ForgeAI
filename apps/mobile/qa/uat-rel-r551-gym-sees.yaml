@@ -20,7 +20,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Your phone sends your gym your workouts since you joined, up to the last 12 months\. For each workout, it sends the day, .*It also sends a weekly total of the weight you lifted and your new best lifts\. .*They never see your body weight, photos or notes\. If you switch this off or leave the gym, the gym deletes it at once\.$'
+      FIND: '^Your phone sends your gym your workouts since you joined, up to the last 12 months\. For each workout, it sends the day, .*It also sends a weekly total of the weight you lifted and your new best lifts\. .*They never see your body weight, photos or notes\. If you switch this off or leave the gym, MettleUp deletes what your trainers can see as soon as your phone is online\.$'
 - takeScreenshot: rel-r551-01-gym-sees-caption
 # in-view: the same switch row; the old caption was its only other text
 - assertNotVisible: '^Your gym and your trainer see a weekly summary.*'

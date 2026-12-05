@@ -1,7 +1,7 @@
-# v0.37.1 device QA, part H3C (audit C1). Set 4 was "Complete set" in the shade with the app's
-# process stopped (part H3B), and its rest has run out ("Rest is over"). The app is opened (NOT
-# force-stopped first, so its notifications stay): set 4 is ticked, saved from the phone's queue,
-# and no second rest starts. The script then reads the notification list: "Rest is over" went
+# Device QA, part H3C. Part H3B opened the app from the live card (its process had been stopped),
+# ticked set 4 there and went home; its rest has run out ("Rest is over", no button). The app is
+# opened (NOT force-stopped first, so its notifications stay): set 4 is still ticked and no second
+# rest starts. The script then reads the notification list: "Rest is over" went
 # when the app came to the front and the live card is back.
 appId: com.mettleup.app
 ---

@@ -24,13 +24,14 @@ export const TRAINER_WORDS = {
   joinNote: 'Your gym and your trainer see your workouts, so they can help you progress.',
   // words: owner approved 3 Nov 2026 (#86)
   shareSwitch: 'Share my workouts with my trainers',
-  // words: owner approved 3 Nov 2026 (#86); "gym and your trainer" R-296
+  // words: owner approved 3 Nov 2026 (#86); "gym and your trainer" R-296; last sentence owner approved 5 Dec 2026
+  // ("Yes to new line"): MettleUp's server deletes it, once the phone is online (was "Off: the gym deletes it at once").
   shareCaption:
-    'Your gym and your trainer see a weekly summary: how many workouts, kg lifted, your best sets and new bests. Never your body weight, photos or notes. Off: the gym deletes it at once.',
-  // words: owner approved 14 Nov 2026 (R-551), exactly as written; shown once the gym's server has 0053. The phone sends
+    'Your gym and your trainer see a weekly summary: how many workouts, kg lifted, your best sets and new bests. Never your body weight, photos or notes. If you switch this off or leave the gym, MettleUp deletes what your trainers can see as soon as your phone is online.',
+  // words: owner approved 14 Nov 2026 (R-551), exactly as written; last sentence owner approved 5 Dec 2026 ("Yes to new line"); shown once the gym's server has 0053. The phone sends
   // a year (trainerRecent.ts SHARE_A_YEAR) and never before the day the member joined this gym (trainerSync.ts).
   shareCaptionRecent:
-    "Your phone sends your gym your workouts since you joined, up to the last 12 months. For each workout, it sends the day, the workout's name, and, for each exercise, your heaviest set and how many sets you did. It also sends a weekly total of the weight you lifted and your new best lifts. Your gym and your trainers see this as charts, to check that you are getting stronger. They never see your body weight, photos or notes. If you switch this off or leave the gym, the gym deletes it at once.",
+    "Your phone sends your gym your workouts since you joined, up to the last 12 months. For each workout, it sends the day, the workout's name, and, for each exercise, your heaviest set and how many sets you did. It also sends a weekly total of the weight you lifted and your new best lifts. Your gym and your trainers see this as charts, to check that you are getting stronger. They never see your body weight, photos or notes. If you switch this off or leave the gym, MettleUp deletes what your trainers can see as soon as your phone is online.",
   // words: owner approved 3 Nov 2026 (#86)
   yourTrainer: (name: string): string => `Your trainer: ${name}`,
   // words: owner approved 3 Nov 2026 (#86)

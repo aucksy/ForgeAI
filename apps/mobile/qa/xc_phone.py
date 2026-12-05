@@ -13,7 +13,7 @@
   due <dump>                       the running rest's end (the rest card's `when`, epoch ms), or 0
   cards <dump>                     how many rest cards / "Rest is over" / live cards are showing
   over-any <after-dump> <due-ms>   a "Rest is over" was posted at all; prints how late (no budget)
-  over-has <dump> <button>         the newest "Rest is over" carries that button
+  over-has <dump> <button>         the newest "Rest is over" carries that button ("-" = no button at all)
   late <after-dump> <due-ms>       just the number of seconds it came after the rest's end, or none
   rest-clean <dump> <due-ms>       after the rest's end: EITHER "Rest is over" was posted (any time
                                    after the end) OR nothing of that rest is left (no rest card still
@@ -200,8 +200,10 @@ def cmd_over_has(path, action):
         print("CHECK FAILED no 'Rest is over' in the list")
         return 1
     acts = notif.actions(o[0])
-    ok = action in acts
-    print(f"CHECK {'OK' if ok else 'FAILED'} 'Rest is over' buttons {acts} (want '{action}')")
+    # "-": no button at all (owner, 5 Dec 2026: "Rest is over" only says so; a tap opens the app).
+    ok = (not acts) if action == "-" else action in acts
+    want = "no button" if action == "-" else f"'{action}'"
+    print(f"CHECK {'OK' if ok else 'FAILED'} 'Rest is over' buttons {acts} (want {want})")
     return 0 if ok else 1
 
 

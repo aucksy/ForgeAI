@@ -636,12 +636,12 @@ maestro test --format junit --output "$OUT/part-h1.xml" --test-output-dir "$OUT/
   > "$OUT/part-h1.log" 2>&1 || { status=1; log "PART H1 FAILED"; }
 adb shell dumpsys notification --noredact > "$OUT/h-card-after-plus15.txt"
 # The card must be swipe-away (no ongoing / no-clear flag), on its Phase 2 channel (rest-card-v2,
-# no sound), with its three buttons in the order Done, +15 s, Skip (Phase 6). Its shade view
-# counts down; notif.py reads the title it still sets.
+# no sound), with its three buttons in the order −15 s, +15 s, Skip (owner, 5 Dec 2026: no
+# "Complete set"). Its shade view counts down; notif.py reads the title it still sets.
 python3 "$QA_DIR/notif.py" card "$OUT/h-card-after-plus15.txt" "Rest 3:15" "Barbell Bench Press, set 2" >> "$OUT/timeline.txt" || status=1
-# Phase 6: "Done" on that card, from the shade (still open), with the app in the background:
-# set 2 is ticked and its rest starts, so the card comes back as "Rest 3:00" naming set 3; the
-# app, opened again, shows it. H2 then uses THIS card's Skip.
+# Owner decision (5 Dec 2026): "−15 s" on that card from the shade (back to "Rest 3:00", set 2),
+# then a tap on the card opens the app, where set 2 is ticked by hand: its rest starts, so the card
+# names set 3. H2 then uses THIS card's Skip.
 free_maestro
 log "part H1D start"
 maestro test --format junit --output "$OUT/part-h1d.xml" --test-output-dir "$OUT/part-h1d" "$QA_DIR/v0261-h1d.yaml"   > "$OUT/part-h1d.log" 2>&1 || { status=1; log "PART H1D FAILED"; }
@@ -678,13 +678,15 @@ fi  # part h
 
 # ---------------------------------------------------------------- part H3 (v0.37.1, audit C1)
 if qa_runs h3; then
-# "Complete set" on the live workout card with ForgeAI CLOSED (Android stopped it in the
-# background; phone in a pocket, a watch tap). H3A leaves the app on set 4 (the last) and goes home; the
-# script stops the app's process; H3B taps "Complete set" in the shade: the phone itself starts
-# set 4's rest (the rest card alone, "All sets done": set 4 is the last) - never the old "Open
-# ForgeAI to save ..." note beside the live card. The rest runs out ("Rest is over", alone); H3C
-# opens the app: set 4 is ticked (saved from the phone's queue) and no second rest starts; the
-# app in front clears "Rest is over" and the live card is back.
+# The live workout card with ForgeAI CLOSED (Android stopped it in the background). Owner decision
+# (5 Dec 2026): the card has NO button ("Complete set" saved the suggested numbers in one tap).
+# H3A leaves the app on set 4 (the last) and goes home; the script stops the app's process and
+# checks the card is back with no button; H3B taps the card, which opens the app, ticks set 4
+# there and goes home: set 4's rest runs (the rest card alone, "All sets done"). The rest runs out
+# ("Rest is over", alone, no button); H3C opens the app: set 4 is ticked and no second rest
+# starts; the app in front clears "Rest is over" and the live card is back.
+# (A "Complete set" from the WATCH with the app closed still takes the phone's OfflineTick road;
+# the cloud phone cannot pair a watch, so unit tests hold that road.)
 free_maestro
 log "part H3A start"
 maestro test --format junit --output "$OUT/part-h3a.xml" --test-output-dir "$OUT/part-h3a" "$QA_DIR/v0371-h3a.yaml" \
@@ -694,7 +696,7 @@ adb shell am kill "$PKG"
 sleep 3
 log "H3: app process after kill: '$(adb shell pidof $PKG | tr -d '\r')' (empty = stopped)"
 adb shell dumpsys notification --noredact > "$OUT/h3-before-tap.txt"
-python3 "$QA_DIR/notif.py" live-back "$OUT/h3-before-tap.txt" "Complete set" >> "$OUT/timeline.txt" || status=1
+python3 "$QA_DIR/notif.py" live-back "$OUT/h3-before-tap.txt" "-" >> "$OUT/timeline.txt" || status=1
 free_maestro
 log "part H3B start"
 maestro test --format junit --output "$OUT/part-h3b.xml" --test-output-dir "$OUT/part-h3b" "$QA_DIR/v0371-h3b.yaml" \
@@ -3412,8 +3414,9 @@ part_u858() {
 # (menu, one tap = one drop row, set 1 ticked: no rest and no In use, Home and back, the app stopped and
 # opened, the drop set's own rest, untick, "Add set" rests as before, Remove set + Undo, the longest name).
 # The watch: the phone's own log of what it tells the watch after set 1 ("watch next: Hip Thrust Machine |
-# Set 2 of 2"). The app is stopped; flow b ticks the long-name exercise's two rows from the shade (no rest
-# card after set 1, the rest card alone after its drop set); flow c opens the app (both ticked, no line);
+# Set 2 of 2"). The app is stopped; flow b taps the live card (no button since 5 Dec 2026), which opens the
+# app, and ticks the long-name exercise's two rows there (no rest after set 1, the rest card alone after its
+# drop set); flow c opens the app (both ticked, no line);
 # flow d: in a superset the app stays on A's own drop set, then goes to B (approval item 8c, built 29 Nov
 # 2026); flow e finishes. Also runs alone with
 # only=u638. Pictures rel-r638-*.png.
@@ -3440,7 +3443,7 @@ part_u638() {
   sleep 3
   log "UAT R-638: app process after kill: '$(adb shell pidof $PKG | tr -d '\r')' (empty = stopped)"
   adb shell dumpsys notification --noredact > "$OUT/r638-before-shade.txt" 2>/dev/null || true
-  python3 "$QA_DIR/notif.py" live-back "$OUT/r638-before-shade.txt" "Complete set" >> "$OUT/timeline.txt" || rc=1
+  python3 "$QA_DIR/notif.py" live-back "$OUT/r638-before-shade.txt" "-" >> "$OUT/timeline.txt" || rc=1
   adb logcat -c >/dev/null 2>&1 || true
   if uat_flow uatr638b uat-rel-r638-b-shade.yaml; then
     adb shell dumpsys notification --noredact > "$OUT/r638-after-shade.txt" 2>/dev/null || true
@@ -3449,7 +3452,7 @@ part_u638() {
     python3 "$QA_DIR/notif.py" alone "$OUT/r638-after-shade.txt" >> "$OUT/timeline.txt" || rc=1
     adb logcat -d -s ForgeWear:I > "$OUT/r638-b-logcat.txt" 2>/dev/null || true
     log "UAT R-638 b: the watch was told (app closed): $(grep -o 'watch next: .*' "$OUT/r638-b-logcat.txt" | tr '\n' ';' | cut -c1-400)"
-    # 8a with the app closed (the plan the app left behind names the drop set the same way).
+    # 8a after the app was opened from the card (it names the drop set the same way).
     if grep -q 'watch next: Single-Arm Overhead Dumbbell Extension | Set 2 of 2 · drop |' "$OUT/r638-b-logcat.txt"; then
       log "UAT R-638 8a PASSED (app closed): the drop set is named 'Set 2 of 2 · drop'"
     else

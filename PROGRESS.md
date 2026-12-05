@@ -75,6 +75,14 @@ dated 16 Nov, 6 lines, 493 of 500 Play characters, R-597); the release commit on
 - RELEASE STEP, PUBLIC BETA (owner #96 "A = now", 14 Nov 2026): every version goes to Play open testing first and to production about 3 days later. Done at 0.78.0 (R-560): set up the open-testing track in Play Console (countries, feedback email) and make play-upload send the AAB to it; the watch follows the phone tracks.
 
 ### Next phone release after 0.81.0 (next Sunday; he approves on Saturday)
+- R-910 follow-up MEMBER APP (Android): NO PHONE NOTIFICATION SAVES A SET (owner, 5 Dec 2026 chat: "during the rest,
+  it should just show the minus 15, plus 15 and skip button ... remove this button [Complete set] altogether"). Rest
+  card: only "−15 s", "+15 s", "Skip"; its line drops "Next: " (G5 A1: cut off at his text size). "Rest is over" and
+  the live workout card: no buttons; a tap opens the app (unlock first). Watch unchanged (keeps Complete set). Also the
+  owner-approved trainer-sharing line on "What my gym can see" ("Yes to new line", 5 Dec): "...MettleUp deletes what
+  your trainers can see as soon as your phone is online." Card docs/changes/R-910.json. Suggested What's new (member
+  English, for his top-5 pick): "The rest timer notification now has only −15 s, +15 s and Skip. When rest ends, tap
+  it to log your set in the app."
 - R-908 MEMBER APP: short "We've updated our terms" sheet (owner board 5 Dec 2026, "Yes to both" ~10:15 IST, words
   "Yes, approve" ~10:40): one title and line, "Optional features" (3 switches, Learn more each; news hidden on iPhone,
   busy machines only when the gym has it on), the agree box with its Learn more, Continue dimmed until ticked, no

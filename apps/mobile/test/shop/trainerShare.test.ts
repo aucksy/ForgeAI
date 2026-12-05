@@ -147,8 +147,14 @@ describe('member words', () => {
     ];
     for (const l of lines) {
       expect(l, l).not.toMatch(BANNED);
-      expect(l.length, l).toBeLessThanOrEqual(190); // R-296: the caption names "your gym and your trainer"
+      // R-296: the caption names "your gym and your trainer". 5 Dec 2026: the caption's last sentence is the
+      // owner's exact approved line ("Yes to new line": MettleUp deletes it once the phone is online), 266
+      // characters in all; it sits under a switch on its own page (gym-sees.tsx), so that one line may be longer.
+      expect(l.length, l).toBeLessThanOrEqual(l === TRAINER_WORDS.shareCaption ? 270 : 190);
     }
+    expect(TRAINER_WORDS.shareCaption).toMatch(/If you switch this off or leave the gym, MettleUp deletes what your trainers can see as soon as your phone is online\.$/);
+    expect(TRAINER_WORDS.shareCaptionRecent).toMatch(/If you switch this off or leave the gym, MettleUp deletes what your trainers can see as soon as your phone is online\.$/);
+    expect(`${TRAINER_WORDS.shareCaption} ${TRAINER_WORDS.shareCaptionRecent}`).not.toMatch(/the gym deletes it/);
     expect(TRAINER_WORDS.joinNote).toBe('Your gym and your trainer see your workouts, so they can help you progress.');
   });
 });

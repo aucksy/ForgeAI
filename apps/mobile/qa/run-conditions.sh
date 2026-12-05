@@ -420,7 +420,7 @@ if runs 1; then
       wait_until_due "$C1_DUE" 10
       dump c1-after-due.txt
       step C1 3 phone "the rest across the update: Rest is over came, or nothing stale is left" -- c1_verdict_rest
-      step C1 4 phone "that Rest is over carries the live card's Complete set (audit C5-1)" -- phone over-has "$C_OUT/c1-after-due.txt" "Complete set"
+      step C1 4 phone "that Rest is over carries no button (owner, 5 Dec 2026; a tap opens the app)" -- phone over-has "$C_OUT/c1-after-due.txt" "-"
       reopen
       step C1 5 member "the open workout, 2 workouts, Body fat 17.5, lb, Ring through DND on, Full Body A" -- member xc-1-new-check
       dump c1-channels-new.txt
@@ -662,22 +662,10 @@ if runs 4; then
     adb shell "su 0 toybox date @$(( now + $1 * 60 ))" >/dev/null 2>&1 || adb shell "su 0 date @$(( now + $1 * 60 ))" >/dev/null 2>&1
     log "C4e: phone clock moved $1 min: was $now, now $(adb shell date +%s | tr -d '\r') ($(adb shell date | tr -d '\r'))"
   }
-  step C4e 1 member "a bench workout, rest 3:00 running" -- member xc-open-rest REST="Rest 3:00" SHOT=4e
-  step C4e 2 phone "killed mid-rest" -- kill_app
-  if ok_so_far C4e; then
-    clock_on 62
-    sleep 5
-    dump c4e-before-tap-notifications.txt
-    step C4e 3 member "62 minutes on: Done tapped in the shade with the app closed" -- member xc-4e-late-tap
-    dump c4e-after-tap-notifications.txt
-    log "C4e: after the tap, 'Open MettleUp to' note in the list: $(grep -c 'Open MettleUp to' "$C_OUT/c4e-after-tap-notifications.txt" 2>/dev/null)"
-    clock_on 15
-    step C4e 4 member "15 minutes later the app is opened: the late note under set 2, set 2 not ticked" -- member xc-4e-late-note
-  fi
-  adb shell "su 0 toybox date @$(date +%s)" >/dev/null 2>&1 || adb shell "su 0 date @$(date +%s)" >/dev/null 2>&1 || true
-  adb shell settings put global auto_time 1 >/dev/null 2>&1 || true
-  sleep 5
-  log "C4e: clock set back to the runner's time, automatic time on: $(adb shell date | tr -d '\r')"
+  # Owner decision (5 Dec 2026): the phone's notifications have no "Complete set" / Done any more, so a late
+  # tap can only come from the Wear OS watch, which the cloud phone cannot pair. C4e no longer runs here;
+  # the late note (LATE_DONE_TEXT) and the 10-minute rule stay held by unit tests (restDone.test.ts).
+  log "C4e: not run (no phone notification saves a set since 5 Dec 2026; the watch case is held by unit tests)"
 fi
 
 # ================================================================ C5 Doze + standby rare

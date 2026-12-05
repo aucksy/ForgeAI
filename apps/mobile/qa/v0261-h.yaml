@@ -2,10 +2,10 @@
 # An empty workout → Barbell Bench Press with a 3:00 rest and 3 sets → tick set 1 → the app
 # goes to the background → the phone's shade shows the swipe-away card, since Phase 2 (RT-05) its
 # own view: a countdown "2:53 left · Barbell Bench Press, set 2" over "Rest 3:00 · ends …", with
-# (Phase 6) three buttons in the order "Done", "+15 s", "Skip" → "+15 s" from the shade → the card
-# reads "Rest 3:15". (A watch shows this card's title and text, set as before; its buttons run
-# here, on the phone.) The card's "Done" is tapped next, in part H1D (v0261-h1d.yaml), after the
-# script has read this card from the notification list.
+# (owner, 5 Dec 2026) three buttons in the order "−15 s", "+15 s", "Skip" → "+15 s" from the shade →
+# the card reads "Rest 3:15". (A watch shows this card's title and text, set as before; its buttons
+# run here, on the phone.) The card's "−15 s" and a tap on the card are next, in part H1D
+# (v0261-h1d.yaml), after the script has read this card from the notification list.
 appId: com.mettleup.app
 ---
 - launchApp
@@ -126,11 +126,12 @@ appId: com.mettleup.app
           direction: DOWN
 # Phase 2 (RT-05): the card's big line counts down: '2:53 left · Barbell Bench Press, set 2'.
 - assertVisible: '.*Barbell Bench Press, set 2'
-# Phase 6: three buttons, Done first, then +15 s, then Skip (left to right in the shade).
+# Owner decision (5 Dec 2026): only the time buttons, -15 s, then +15 s, then Skip (left to right in
+# the shade). No "Complete set" (it saved the suggested numbers in one tap) and no "Done".
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Done$'
+      FIND: '^−15 s$'
 - assertVisible: '\+15 s'
 - runFlow:
     file: sub-see.yaml
@@ -139,7 +140,9 @@ appId: com.mettleup.app
 - assertVisible:
     text: '\+15 s'
     rightOf:
-      text: '^Done$'
+      text: '^−15 s$'
+- assertNotVisible: '^Complete set$'
+- assertNotVisible: '^Done$'
 - runFlow:
     file: sub-see.yaml
     env:

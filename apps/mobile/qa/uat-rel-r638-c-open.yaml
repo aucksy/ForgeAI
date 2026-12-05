@@ -1,5 +1,5 @@
-# Part UAT, R-638 flow c: the app is opened again after flow b's two shade taps. Both rows of
-# Single-Arm Overhead Dumbbell Extension are ticked (saved from the phone's queue), and as its drop set is
+# Part UAT, R-638 flow c: the app is opened again after flow b's two ticks (made in the app, opened from the
+# live card). Both rows of Single-Arm Overhead Dumbbell Extension are ticked, and as its drop set is
 # ticked too, no "Drop set next · no rest" line is left under set 1. Hip Thrust Machine is as flow a left it.
 appId: com.mettleup.app
 ---

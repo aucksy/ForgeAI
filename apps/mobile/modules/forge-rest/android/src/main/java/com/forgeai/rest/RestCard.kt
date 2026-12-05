@@ -74,6 +74,13 @@ import java.util.Locale
  * screen the alert rings itself at notification volume (C5-4, [restBell]); a restart mid-rest
  * brings the alarm and the cards back ([recover], C5-5); a swiped rest card brings the live card
  * back (C5-15).
+ *
+ * Owner decision (5 Dec 2026, R-910 follow-up): NO phone notification saves a set any more. The rest
+ * card carries only "−15 s", "+15 s" and "Skip"; "Rest is over" and the live workout card carry no
+ * buttons, and a tap on any of them opens the app. The Done road below ([ACTION_DONE], [doneTapped],
+ * [OfflineTick], the queued tap and [captureDoneIntent]) stays: the Wear OS watch's "Complete set"
+ * still arrives through it ([doneBroadcast]), and a tap queued by an older version is still taken
+ * safely by the app.
  */
 object RestCard {
   const val CARD_ID = 41001
@@ -855,36 +862,6 @@ object RestCard {
     }
   }
 
-  /** One PendingIntent per row, so a tap on an older card still names ITS row, not the newest. */
-  private fun doneCode(t: DoneTarget): Int {
-    // The hint too: a card posted with another hint for the same row keeps ITS hint.
-    val key = t.workout.toString() + "|" + t.exKey + "|" + t.setKey + "|" + (t.values ?: "")
-    return 10_000 + ((key.hashCode() and 0x7fffffff) % 1_000_000)
-  }
-
-  /**
-   * The Done button's intent. 13 Oct 2026: also the live workout card's "Complete set"
-   * ([WorkoutCard]), which passes [codeShift] so its PendingIntent never replaces the rest card's.
-   */
-  internal fun doneIntent(ctx: Context, t: DoneTarget, endsAt: Long, label: String?, codeShift: Int = 0): PendingIntent? {
-    val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-    val i: Intent
-    if (t.open) {
-      // Nothing to save: Done opens the app on the row. Android allows no app launch from a
-      // broadcast, so this button launches the app itself; the tap rides on the launch intent.
-      i = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName) ?: return null
-      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-    } else {
-      i = Intent(ctx, RestActionReceiver::class.java).setAction(ACTION_DONE)
-    }
-    putDone(i, t, endsAt, label)
-    return if (t.open) {
-      PendingIntent.getActivity(ctx, doneCode(t) + codeShift, i, flags)
-    } else {
-      PendingIntent.getBroadcast(ctx, doneCode(t) + codeShift, i, flags)
-    }
-  }
-
   private fun putDone(i: Intent, t: DoneTarget, endsAt: Long, label: String?) {
     i.putExtra(EXTRA_DONE_WORKOUT, t.workout)
     i.putExtra(EXTRA_DONE_EX, t.exKey)
@@ -904,16 +881,6 @@ object RestCard {
     // Watch logging: the numbers logged on the watch ride along (the app saves them as chosen).
     if (log != null) i.putExtra(EXTRA_DONE_LOG, log)
     return i
-  }
-
-  private fun doneAction(ctx: Context, icon: Int, t: DoneTarget?, endsAt: Long, label: String?): Notification.Action? {
-    if (t == null) return null
-    return try {
-      val pi = doneIntent(ctx, t, endsAt, label) ?: return null
-      Notification.Action.Builder(Icon.createWithResource(ctx, icon), RestWords.COMPLETE_SET, pi).build() // R-910: was "Done"
-    } catch (_: Exception) {
-      null
-    }
   }
 
   // ------------------------------------------------------------------ D8: access and settings
@@ -1412,7 +1379,7 @@ object RestCard {
       val base = SystemClock.elapsedRealtime() + (r.endsAt - System.currentTimeMillis())
       v.setChronometer(left, base, null, true)
       v.setChronometerCountDown(left, true)
-      v.setTextViewText(line, RestWords.countdownLine(r.allDone, r.next)) // R-910: "Next: " names the set the button logs
+      v.setTextViewText(line, RestWords.countdownLine(r.allDone, r.next)) // no "Next: " label: no button names a set
       v.setTextViewText(sub, title(ctx, r))
       v
     } catch (_: Exception) {
@@ -1441,13 +1408,16 @@ object RestCard {
         .setWhen(r.endsAt)
         .setCategory("stopwatch") // Notification.CATEGORY_STOPWATCH (Android 12+); older ones ignore it
         .setVisibility(Notification.VISIBILITY_PUBLIC)
-      // Phase 6: Done first (the most used), then +15 s and Skip; a watch shows them in this order.
-      doneAction(ctx, icon, doneTarget(ctx), r.endsAt, r.next)?.let { b.addAction(it) }
-      b.addAction(Notification.Action.Builder(Icon.createWithResource(ctx, icon), "+15 s", actionIntent(ctx, ACTION_ADD, 4)).build())
-      b.addAction(Notification.Action.Builder(Icon.createWithResource(ctx, icon), "Skip", actionIntent(ctx, ACTION_SKIP, 5)).build())
+      // Owner decision (5 Dec 2026): only the time buttons, "−15 s", "+15 s", "Skip" (RestWords). No
+      // "Complete set": a one-tap save from the shade saved the suggested numbers, which members rarely
+      // lift. A tap on the card opens the app (content intent below). "−15 s" is the watch's own
+      // ACTION_SUB ([sub]): the rest ends 15 s sooner, never sooner than a second from now.
+      b.addAction(Notification.Action.Builder(Icon.createWithResource(ctx, icon), RestWords.MINUS_15, actionIntent(ctx, ACTION_SUB, 31)).build())
+      b.addAction(Notification.Action.Builder(Icon.createWithResource(ctx, icon), RestWords.PLUS_15, actionIntent(ctx, ACTION_ADD, 4)).build())
+      b.addAction(Notification.Action.Builder(Icon.createWithResource(ctx, icon), RestWords.SKIP, actionIntent(ctx, ACTION_SKIP, 5)).build())
       val view = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) countdownView(ctx, r) else null
       if (view != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-        // The system still draws the header and the Done, +15 s and Skip buttons around it; a watch
+        // The system still draws the header and the −15 s, +15 s and Skip buttons around it; a watch
         // keeps showing the title and text set above. Review fix: no chronometer in the header
         // here. The custom line already counts down ("2:53 left"), and a header chronometer
         // was a second countdown right above it.
@@ -1603,15 +1573,10 @@ object RestCard {
       // which brings the live card back; the app coming to the front or a tick also clear it
       // ([dismissOver]).
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) b.setTimeoutAfter(if (open) 60_000L else OVER_TIMEOUT_MS)
-      // C5-1 (16 Oct 2026): the live card's "Complete set" (the set named by "Next: …"). Without
-      // it, a locked phone had no button anywhere for up to 2 minutes after every rest: the rest
-      // card (Done) goes at the end and the live card waits for this alert to leave.
-      // History: a "Done" here was taken off on 11 Oct (device QA run 38081757903: posted with 1
-      // action, then removed by Android within 30 s). The same fix gave every alert its own tag
-      // because an older alert's 60 s setTimeoutAfter timer removes whatever holds its id and tag:
-      // that timer fits the removal at least as well. If Android removes this alert early anyway,
-      // its delete intent brings the live card ("Complete set") back, so a button stays.
-      WorkoutCard.completeAction(ctx, icon)?.let { b.addAction(it) }
+      // Owner decision (5 Dec 2026): "Rest is over" has NO buttons. It just says the rest is over and a
+      // tap opens the app on the workout (Android asks to unlock first on a locked phone). It carried
+      // the live card's "Complete set" from C5-1 (16 Oct 2026) until then: removed, because members
+      // rarely lift the suggested numbers and a one-tap save stored wrong ones.
       openIntent(ctx)?.let { b.setContentIntent(it) }
       // v0.46: the ForgeAI watch app buzzes at the rest's end itself, so it asks Wear OS not to
       // copy THIS alert (its BridgingConfig excludes the tag "rest-over"). U-W1 (17 Oct 2026): it

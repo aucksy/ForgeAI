@@ -125,9 +125,10 @@ describe('the native card (source checks — Kotlin builds only in cloud CI)', (
     expect(kt).toContain('.setOnlyAlertOnce(true)');
     expect(kt).toContain('.setLocalOnly(true)');
     expect(kt).toContain('.setOngoing(true)');
-    // "Complete set" is the rest card's own Done (ticks that row, also with the app stopped).
-    expect(kt).toMatch(/RestCard\.doneIntent\(ctx, done\.first, 0L, done\.second, CODE_SHIFT\)/);
-    expect(kt).toContain('"Complete set"');
+    // Owner decision 5 Dec 2026: no "Complete set" on the phone's live card; a tap opens the app.
+    expect(kt).not.toMatch(/Builder\([^)]*\), "Complete set"/);
+    expect(kt).not.toContain('addAction(');
+    expect(kt).toContain('RestCard.openIntent(ctx)?.let { b.setContentIntent(it) }');
   });
 
   it('the module exposes it, and the rest countdown stays LOW and silent', () => {

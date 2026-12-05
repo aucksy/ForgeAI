@@ -13,7 +13,7 @@
 #   undo/delete: "Remove set" on that drop row, "Undo" brings it back, removed again.
 #   edge (long name): Single-Arm Overhead Dumbbell Extension (the longest weight-and-reps name), rest
 #   0:30 (a setting change), its drop set added, both rows typed, NOT ticked. Home. The shell then
-#   stops the app and the shade's "Complete set" ticks them (flow b).
+#   stops the app; a tap on the live card (no button since 5 Dec 2026) opens it and they are ticked there (flow b).
 # Pictures rel-r638-*.png (qa-out/uat-release/).
 appId: com.mettleup.app
 ---
