@@ -61,21 +61,33 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Fix: QuickActions.tsx 'Change buttons' onClick clears lastMove.current and lastTick.current, then setEditing(true). Commit and CI run below. CI 47573911055 on c869bb402 red only on the phone-test tap lint (R-874): the changed 'Change buttons' press needed a hidden test name. Fixed: data-testid='quick-change-buttons', used by the e2e reopen step (quickactions.spec.mjs S1, the exact R-921 reopen); button_names.py run locally on e94e812cd..HEAD after the fix."
+      "done": true,
+      "evidence": "Fix: QuickActions.tsx 'Change buttons' onClick clears lastMove.current and lastTick.current, then setEditing(true). Commit and CI run below. CI 47573911055 on c869bb402 red only on the phone-test tap lint (R-874): the changed 'Change buttons' press needed a hidden test name. Fixed: data-testid='quick-change-buttons', used by the e2e reopen step (quickactions.spec.mjs S1, the exact R-921 reopen); button_names.py run locally on e94e812cd..HEAD after the fix. Project checks green in cloud CI 47579869477 on 15029bb8b (contains all three R-921 commits; tap lint passed)."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "code_review": "Fresh helper, high care, diff only (scratchpad R921_diff.patch). A: 0. B: 3, fixed 2 (screen-reader line cleared on open; focusNext cleared on open; brittle test regex replaced by an openSheet check that also counts the open paths), 1 noted (the test reads code, not behaviour: the panel has no component test kit; the e2e step drives the behaviour). C: 2 to the owner's review list as backlog: (1) the button order is read once and not again when the gym changes (QuickActions.tsx:59); (2) the e2e double tap clicks one screen spot twice, which could miss if focus scrolls a short sheet (the 390 px sheet fits all 8 rows, so not today)."
+      "done": true,
+      "evidence": " Pictures from green CI 47579869477 (artifact dashboard-uat-pictures 15959860770, read by range): phone-quick-r846-4-reopened.png and phone-quick-r846-5-double-tap.png. After the reopen, the double tap on New member's down arrow moves New member two places (Shop orders, Collect dues, New member, Check in), the R-846 promise, now with the R-921 reopen before it.",
+      "code_review": "Fresh helper, high care, diff only (scratchpad R921_diff.patch). A: 0. B: 3, fixed 2 (screen-reader line cleared on open; focusNext cleared on open; brittle test regex replaced by an openSheet check that also counts the open paths), 1 noted (the test reads code, not behaviour: the panel has no component test kit; the e2e step drives the behaviour). C: 2 to the owner's review list as backlog: (1) the button order is read once and not again when the gym changes (QuickActions.tsx:59); (2) the e2e double tap clicks one screen spot twice, which could miss if focus scrolls a short sheet (the 390 px sheet fits all 8 rows, so not today).",
+      "checks": {
+        "pictures": "2 read from CI 47579869477 (390 px phone): step 4 reopened, step 5 double tap; pixel diff against the R-846 G5 set (scratchpad rv_pics) = one 57x19 px patch on the Done button only",
+        "screen_facts": "read by eye on both pictures: no text twice, every row labelled, arrows disabled at the ends, Done visible; nothing on screen changed (pixel diff above)",
+        "feel_review": "no visible change: the two pictures are pixel-identical (bar a 57x19 px patch on Done) to the R-846 set that fresh-eyes-screens reviewed at R-846 G5; behaviour-only fix, proven by the e2e double-tap step",
+        "words": "no new or changed words (screen-reader line text unchanged; it is only cleared on open)",
+        "design_match": "n/a: no board; no visible change"
+      }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Failed before, passes now: unit test 'R-921 the sheet opens only through openSheet...' (Python twin fails on the pre-R-921 file and on 7cf6181ad, passes on main; green in CI 47579869477). Driven run: Admin journeys e2e quickactions.spec.mjs reopen + double tap passed in CI 47579869477 on 15029bb8b (contains c869bb402 and ac43feb1d); the step that failed at random in 47562527391 attempt 1.",
+      "checks": {
+        "life_events": "quickactions.spec.mjs step 6 (phone turned sideways with the sheet open) and step 7 (page reload, saved order kept) passed in CI 47579869477; pictures phone-quick-r846-6-sideways and phone-quick-r846-7-after-reload are in artifact 15959860770",
+        "regression_30d": "quickactions.spec.mjs S1-S4 and R-846 steps all green in 47579869477",
+        "untested_neighbours": "none: every control on the sheet is driven by quickactions.spec.mjs"
+      }
     },
     "G7_delivered": {
       "done": false,
-      "evidence": ""
+      "evidence": "On main (7cf6181ad, c869bb402, ac43feb1d). Delivered to gym owners only with the next admin-panel deploy, which needs Aakash's yes (morning review 6 Dec)."
     }
   },
   "gate_log": [
@@ -92,6 +104,13 @@
       "A": 0,
       "B": 3,
       "C": 2
+    },
+    {
+      "at": "2026-12-06T05:15+05:30",
+      "gate": "G5/G6",
+      "A": 0,
+      "B": 0,
+      "C": 0
     }
   ],
   "escapes": []
