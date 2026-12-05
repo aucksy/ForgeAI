@@ -1,0 +1,204 @@
+// R-915 "Remove test member" (test gyms only). Pure rules of the button and pop-up, and G2 A2/A3: a removed person
+// can never come back from a change still waiting on a desk. The server side is supabase/tests/0132_remove_test_member.sql.
+import { describe, expect, it } from 'vitest';
+
+import { type RecordPaymentInput } from '../../src/crm/data/adapter';
+import { CloudCrmData, type CrmCloudApi, type CrmRecord, type PullResult } from '../../src/crm/data/cloud';
+import { newRequestId } from '../../src/crm/data/local';
+import { isRemovedRefusal, memoryOutbox, replayRecords, type OutboxItem } from '../../src/crm/data/outbox';
+import {
+  canShowRemove,
+  removeBlockedByWaiting,
+  removeErrorWords,
+  removeRefusal,
+  REMOVE_TEST_WORDS as W,
+} from '../../src/crm/logic/removeTestMember';
+import type { MemberDraft, Payment, PlanDraft } from '../../src/crm/types';
+
+const TODAY = '2026-12-05';
+
+describe('R-915 words (approved board, 5 Dec 2026)', () => {
+  it('says exactly what the board says, with the member name', () => {
+    expect(W.button).toBe('Remove test member');
+    expect(W.caption).toBe('This button only shows on your test gym.');
+    expect(W.title('Ravi Kumar')).toBe('Remove Ravi Kumar completely?');
+    expect(W.keep).toBe('Keep member');
+    expect(W.remove).toBe('Remove member');
+    expect(W.removing).toBe('Removing…');
+    expect(W.done('Ravi Kumar')).toBe('You removed Ravi Kumar completely. They can now join again as a new member.');
+    expect(W.errOther('Ravi Kumar')).toBe('We could not remove Ravi Kumar. Check your internet connection and try again.');
+    expect(W.body2a).toBe('You cannot undo this.');
+  });
+});
+
+describe('R-915 who sees the button', () => {
+  it.fails('only the owner, on a gym the server calls a test gym, never in the demo', () => {
+    expect(canShowRemove({ status: true, role: 'owner', demo: false })).toBe(true);
+    expect(canShowRemove({ status: false, role: 'owner', demo: false })).toBe(false); // a real gym
+    expect(canShowRemove({ status: null, role: 'owner', demo: false })).toBe(false); // older server, or not read yet
+    expect(canShowRemove({ status: true, role: 'staff', demo: false })).toBe(false); // front desk or trainer
+    expect(canShowRemove({ status: true, role: 'owner', demo: true })).toBe(false); // "Start demo"
+  });
+});
+
+describe('R-915 refusals in words', () => {
+  it.fails('each server refusal gets its own line; anything else says check the internet', () => {
+    expect(removeRefusal(new Error('NOT_TEST_GYM'))).toBe('NOT_TEST_GYM');
+    expect(removeRefusal({ message: 'OWNER_ONLY' })).toBe('OWNER_ONLY');
+    expect(removeRefusal(new Error('SAVING'))).toBe('SAVING');
+    expect(removeRefusal(new Error('timed out'))).toBe('OTHER');
+    expect(removeErrorWords(new Error('NOT_TEST_GYM'), 'Ravi Kumar')).toBe(W.errRealGym);
+    expect(removeErrorWords(new Error('OWNER_ONLY'), 'Ravi Kumar')).toBe(W.errOwnerOnly);
+    expect(removeErrorWords(new Error('SAVING'), 'Ravi Kumar')).toBe(W.errSaving('Ravi Kumar'));
+    expect(removeErrorWords(new Error('PLAN_READ_ONLY'), 'Ravi Kumar')).toBe(W.errOther('Ravi Kumar'));
+  });
+});
+
+describe('R-915 G2 A3: the lock covers every waiting row of the person', () => {
+  const rows = {
+    memberships: [{ id: 'ms-1', memberId: 'm-ravi' }, { id: 'ms-2', memberId: 'm-anita' }],
+    payments: [{ id: 'pay-1', memberId: 'm-ravi' }, { id: 'pay-2', memberId: 'm-anita' }],
+    visits: [{ id: 'v-1', memberId: 'm-ravi' }],
+  };
+  it.fails('member, membership, payment or visit waiting: locked; another member waiting: not', () => {
+    expect(removeBlockedByWaiting('m-ravi', new Set(['m-ravi']), rows)).toBe(true);
+    expect(removeBlockedByWaiting('m-ravi', new Set(['ms-1']), rows)).toBe(true);
+    expect(removeBlockedByWaiting('m-ravi', new Set(['pay-1']), rows)).toBe(true);
+    expect(removeBlockedByWaiting('m-ravi', new Set(['v-1']), rows)).toBe(true);
+    expect(removeBlockedByWaiting('m-ravi', new Set(['pay-2', 'ms-2']), rows)).toBe(false);
+    expect(removeBlockedByWaiting('m-ravi', new Set(), rows)).toBe(false);
+  });
+});
+
+// ------------------------------------------------------------------ G2 A2: no way back from a waiting change
+
+describe('R-915 G2 A2: a removed person never comes back from another desk', () => {
+  it.fails('MEMBER_REMOVED is the removed refusal (and nothing else is)', () => {
+    expect(isRemovedRefusal('MEMBER_REMOVED')).toBe(true);
+    expect(isRemovedRefusal('P0001: MEMBER_REMOVED')).toBe(true);
+    expect(isRemovedRefusal('INVALID')).toBe(false);
+    expect(isRemovedRefusal('NOT_MEMBER_REMOVED_X')).toBe(false);
+  });
+
+  it.fails('a payment whose member and plan are both gone is sent for the server to judge, not held for ever', () => {
+    const pay: Payment = {
+      id: 'pay-x', memberId: 'm-gone', membershipId: 'ms-gone', amountP: 50_000, method: 'cash', paidOn: TODAY,
+      reference: null, note: null, receiptNo: '2026-27/D1-0001', voided: false, offline: true,
+    } as unknown as Payment;
+    const item: OutboxItem = { id: 'it-1', kind: 'payment', at: 1, memberId: 'm-gone', records: [{ k: 'payment', id: pay.id, d: pay }] };
+    const server = { members: [], memberships: [], payments: [], visits: [] } as unknown as Parameters<typeof replayRecords>[1];
+    const r = replayRecords(item, server);
+    expect(r.hold).toBeUndefined();
+    expect(r.records.map((x) => x.id)).toEqual(['pay-x']);
+  });
+
+  it.fails('an offline payment for a person removed meanwhile is taken off the list, nothing saved, no endless error', async () => {
+    const { server, desk, outbox, ravi, membership } = await gymWithDue();
+    await goOffline(server, desk);
+    await desk.recordPayment(pay(ravi.id, membership.id, 50_000));
+    expect(desk.deskState().waiting).toBe(1);
+    // The owner removes Ravi on another computer (0132): tombstones, and the server refuses anything of his.
+    server.remove(ravi.id);
+    server.down = false;
+    await desk.refresh();
+    await desk.refresh();
+    expect(server.list<Payment>('payment')).toEqual([]);
+    expect(desk.deskState().waiting).toBe(0);
+    expect(desk.deskState().list).toEqual([]);
+    expect(outbox.docs.get('g1')?.items ?? []).toEqual([]);
+  });
+
+  it.fails('a live save for a removed person is refused once, never kept to send again', async () => {
+    const { server, desk, ravi, membership } = await gymWithDue();
+    server.remove(ravi.id);
+    await expect(desk.recordPayment(pay(ravi.id, membership.id, 10_000))).rejects.toThrow();
+    const tries = server.tries;
+    // The next save (another member) goes at once: nothing of Ravi's is sent again before it.
+    await desk.createMember(draft('Anita Mehra', '+919829022222'));
+    expect(server.tries).toBe(tries + 1);
+  });
+});
+
+// ------------------------------------------------------------------ a small gym server (as offlinePayments.test.ts)
+
+const draft = (fullName: string, phone: string): MemberDraft =>
+  ({
+    fullName, phone, email: null, gender: 'male', dateOfBirth: null, address: null, emergencyName: null,
+    emergencyPhone: null, joinedOn: TODAY, photoUri: null, notes: null, archived: false,
+  }) as MemberDraft;
+
+const MONTHLY: PlanDraft = {
+  name: 'Monthly', durationUnit: 'month', durationCount: 1, priceP: 150_000, joiningFeeP: 0, description: null, active: true, sortOrder: 1,
+};
+
+class Server implements CrmCloudApi {
+  version = 0;
+  rows = new Map<string, { r: CrmRecord; ver: number }>();
+  log = new Map<string, number>();
+  removed = new Set<string>();
+  down = false;
+  tries = 0;
+  gym = { gymId: 'g1', name: 'Crispy Test', joinCode: 'ABC123', createdAt: 1 };
+  async pull(_key: string, since: number): Promise<PullResult> {
+    if (this.down) throw new TypeError('Failed to fetch');
+    const records = [...this.rows.values()].filter((x) => x.ver > since).map((x) => JSON.parse(JSON.stringify(x.r)) as CrmRecord);
+    return { version: this.version, gym: { ...this.gym }, records };
+  }
+  async push(_key: string, base: number, records: CrmRecord[], pushId: string): Promise<number> {
+    if (this.down) throw new TypeError('Failed to fetch');
+    this.tries += 1;
+    const done = this.log.get(pushId);
+    if (done !== undefined) return done;
+    if (base !== this.version) throw new Error('STALE');
+    // 0132's trigger: nothing but a delete for a removed record or for a record of a removed member.
+    for (const r of records) {
+      const of = (r.d as { memberId?: string } | null)?.memberId;
+      if (!r.x && (this.removed.has(r.id) || (of && this.removed.has(of)))) throw new Error('MEMBER_REMOVED');
+    }
+    this.version += 1;
+    for (const r of records) this.rows.set(`${r.k}:${r.id}`, { r: JSON.parse(JSON.stringify(r)), ver: this.version });
+    this.log.set(pushId, this.version);
+    return this.version;
+  }
+  /** owner_remove_test_member: every record of the person becomes a tombstone at one new version. */
+  remove(memberId: string) {
+    this.version += 1;
+    for (const [k, x] of this.rows) {
+      const of = (x.r.d as { memberId?: string } | null)?.memberId;
+      if (x.r.id === memberId || of === memberId) {
+        this.removed.add(x.r.id);
+        this.rows.set(k, { r: { k: x.r.k, id: x.r.id, d: null, x: true } as CrmRecord, ver: this.version });
+      }
+    }
+  }
+  list<T>(k: string): T[] {
+    return [...this.rows.values()].filter((x) => x.r.k === k && !x.r.x).map((x) => x.r.d as T);
+  }
+}
+
+const pay = (memberId: string, membershipId: string, amountP: number): RecordPaymentInput => ({
+  memberId, membershipId, amountP, method: 'cash', paidOn: TODAY, reference: null, note: null, collectedBy: null, requestId: newRequestId(),
+});
+
+async function gymWithDue() {
+  const server = new Server();
+  const outbox = memoryOutbox();
+  const t = { now: 10_000 };
+  const desk = new CloudCrmData('key-desk', server, { outbox, now: () => t.now, today: () => TODAY, wait: async () => undefined });
+  await desk.load();
+  await desk.prepareOfflinePayments();
+  await desk.createPlan(MONTHLY);
+  const plan = (await desk.load()).plans[0];
+  const ravi = await desk.createMember(draft('Ravi Kumar', '+919829011111'));
+  const { membership } = await desk.sellMembership({
+    memberId: ravi.id, planId: plan.id, startsOn: TODAY, priceP: 150_000, joiningFeeP: 0, notes: null, collectNowP: 0,
+    method: 'cash', reference: null, paidOn: TODAY, soldBy: null,
+  });
+  return { server, desk, outbox, ravi, membership };
+}
+
+async function goOffline(server: Server, desk: CloudCrmData) {
+  server.down = true;
+  await desk.refresh().catch(() => undefined);
+  expect(desk.offlineState()).not.toBeNull();
+}

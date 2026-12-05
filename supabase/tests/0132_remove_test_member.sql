@@ -1,0 +1,294 @@
+-- R-915 test (0132: "Remove test member", test gyms only). Runs in CI after every migration (scripts/ci/db_checks.sh).
+-- It ALWAYS ends in an error:
+--   "RESULT PASS (n checks)"  - everything worked; the error only undoes the test rows;
+--   "RESULT FAIL: ..."         - the checks that failed (label:what came back).
+-- FAMILY GUARD: a NEW table that keeps a row per member (by app member id, list id, number or enquiry id) must get a row
+-- for Ravi below and be counted in check 1e, and 0132's owner_remove_test_member must delete it.
+-- Made-up people only: Ravi Kumar (removed), Anita Mehra (same gym, stays), Wasim + Zoya (one family number), a real gym.
+
+create or replace function pg_temp.t132_rm(p_key text, p_member text, p_app uuid default null, p_enq text default null) returns text
+  language plpgsql as $$
+begin
+  perform public.owner_remove_test_member(p_key, p_member, p_app, p_enq);
+  return 'ok';
+exception when others then
+  return sqlerrm;
+end $$;
+
+create or replace function pg_temp.t132_push(p_key text, p_rows jsonb) returns text
+  language plpgsql as $$
+declare v bigint;
+begin
+  select crm_version into v from public.gyms where gym_id = public._owner_gym(p_key);
+  perform public.crm_push(p_key, v, p_rows);
+  return 'ok';
+exception when others then
+  return sqlerrm;
+end $$;
+
+create or replace function pg_temp.t132_try(p_sql text) returns text
+  language plpgsql as $$
+begin
+  execute p_sql;
+  return 'ok';
+exception when others then
+  return sqlerrm;
+end $$;
+
+create or replace function pg_temp.t132_is(p_label text, p_got text, p_want text) returns text
+  language sql as $$
+  select case when p_got is not distinct from p_want then '' else ' ' || p_label || ':' || coalesce(p_got, 'null') end
+$$;
+
+do $$
+declare
+  gid uuid; rid uuid; gid3 uuid; s_owner uuid; s_staff uuid; r_owner uuid;
+  kop text := 't132-owner-session'; ks text := 't132-desk-session'; kold text := 't132-old-owner-key'; krop text := 't132-real-owner';
+  td date := (now() at time zone 'Asia/Kolkata')::date;
+  fails text := ''; checks int := 0;
+  ax uuid; ay uuid; ar uuid; awz uuid; a_only uuid; ord uuid; off uuid; chal uuid; mach uuid; rep uuid; u_x uuid; u_other uuid;
+  secret text := 'test-secret-0123456789abcdef0123456789abcdef';
+  v0 bigint; n int; j jsonb; t text;
+  stub jsonb := '{"removedTestMember": true}';
+  x_ids text[] := array['m-x', 'ms-x', 'pay-x', 'v-x', 'enq-x', 'enq-x2'];
+begin
+  -- Pending until 0132 is built (tests first, R-915 G3): the file passes with no checks.
+  if to_regprocedure('public.owner_remove_test_member(text,text,uuid,text)') is null then
+    raise exception 'RESULT PASS (0 checks: 0132 not built yet)';
+  end if;
+
+  -- ---------------------------------------------------------------- the gyms and people
+  insert into public.gyms(name, join_code) values ('T132 Test Gym', 'T132TG') returning gym_id into gid;
+  insert into public.gyms(name, join_code) values ('T132 Real Gym', 'T132RG') returning gym_id into rid;
+  insert into public.gyms(name, join_code) values ('T132 Third', 'T132TH') returning gym_id into gid3;
+  perform set_config('mettleup.gym_mark', 'on', true);
+  update public.gyms set owner_test_gym = true where gym_id in (gid, gid3);
+  perform set_config('mettleup.gym_mark', 'off', true);
+  insert into public.gym_staff(gym_id, name, phone, role) values (gid, 'Owner Om', '9876513201', 'owner') returning staff_id into s_owner;
+  insert into public.gym_staff(gym_id, name, phone, role) values (gid, 'Desk Ramesh', '9876513202', 'staff') returning staff_id into s_staff;
+  insert into public.gym_staff(gym_id, name, phone, role) values (rid, 'Real Owner', '9876513203', 'owner') returning staff_id into r_owner;
+  insert into public.gym_sessions(staff_id, key_hash) values
+    (s_owner, public._hash_key(kop)), (s_staff, public._hash_key(ks)), (r_owner, public._hash_key(krop));
+  insert into public.gym_owner_keys(gym_id, key_hash) values (gid, public._hash_key(kold));
+
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (gid, 'plan', 'pl-3m', '{"name":"3 Months","durationUnit":"month","durationCount":3,"priceP":400000,"joiningFeeP":0}', 1),
+    (gid, 'member', 'm-x', '{"fullName":"Ravi Kumar","phone":"+919811113201"}', 1),
+    (gid, 'membership', 'ms-x', jsonb_build_object('memberId', 'm-x', 'planId', 'pl-3m', 'priceP', 400000, 'joiningFeeP', 0,
+       'startsOn', to_char(td - 7, 'YYYY-MM-DD'), 'endsOn', to_char(td + 80, 'YYYY-MM-DD'), 'cancelled', false, 'dueOn', to_char(td, 'YYYY-MM-DD')), 1),
+    (gid, 'payment', 'pay-x', jsonb_build_object('memberId', 'm-x', 'membershipId', 'ms-x', 'amountP', 200000,
+       'paidOn', to_char(td - 7, 'YYYY-MM-DD'), 'voided', false, 'receiptNo', 'T132/1'), 1),
+    (gid, 'visit', 'v-x', jsonb_build_object('memberId', 'm-x', 'visitedOn', to_char(td, 'YYYY-MM-DD'), 'checkedInAt', 1, 'source', 'desk'), 1),
+    (gid, 'enquiry', 'enq-x', '{"name":"Ravi Kumar","phone":"+919811113201","memberId":"m-x","status":"joined"}', 1),
+    (gid, 'enquiry', 'enq-x2', '{"name":"Ravi K","phone":"+919811113201","memberId":null,"status":"new"}', 1),
+    (gid, 'member', 'm-y', '{"fullName":"Anita Mehra","phone":"+919811113299"}', 1),
+    (gid, 'membership', 'ms-y', jsonb_build_object('memberId', 'm-y', 'planId', 'pl-3m', 'priceP', 400000, 'joiningFeeP', 0,
+       'startsOn', to_char(td - 7, 'YYYY-MM-DD'), 'endsOn', to_char(td + 80, 'YYYY-MM-DD'), 'cancelled', false, 'dueOn', to_char(td, 'YYYY-MM-DD')), 1),
+    (gid, 'payment', 'pay-y', jsonb_build_object('memberId', 'm-y', 'membershipId', 'ms-y', 'amountP', 100000,
+       'paidOn', to_char(td - 7, 'YYYY-MM-DD'), 'voided', false, 'receiptNo', 'T132/2'), 1),
+    (gid, 'member', 'm-w', '{"fullName":"Wasim Khan","phone":"+919811113209"}', 1),
+    (gid, 'member', 'm-z', '{"fullName":"Zoya Khan","phone":"+919811113209"}', 1),
+    (gid, 'enquiry', 'enq-wz', '{"name":"Khan family","phone":"+919811113209","memberId":null,"status":"new"}', 1),
+    (gid, 'enquiry', 'enq-ao', '{"name":"Only App","phone":"+919811113202","memberId":null,"status":"new"}', 1),
+    (gid, 'enquiry', 'enq-eo', '{"name":"Only Asked","phone":"+919811113203","memberId":null,"status":"new"}', 1),
+    (rid, 'member', 'm-rx', '{"fullName":"Ravi Kumar","phone":"+919811113201"}', 1);
+  update public.gyms set crm_version = 1 where gym_id in (gid, rid);
+
+  -- Ravi's app link and everything hanging off it.
+  insert into public.gym_members(gym_id, name, phone, key_hash, roster_id, checkin_phone)
+    values (gid, 'Ravi', '9811113201', public._hash_key('t132-ax'), 'm-x', '+919811113201') returning member_id into ax;
+  insert into public.gym_members(gym_id, name, phone, key_hash, roster_id)
+    values (gid, 'Anita', '9811113299', public._hash_key('t132-ay'), 'm-y') returning member_id into ay;
+  insert into public.gym_members(gym_id, name, phone, key_hash, roster_id, checkin_phone)
+    values (rid, 'Ravi', '9811113201', public._hash_key('t132-ar'), 'm-rx', '+919811113201') returning member_id into ar;
+  insert into public.gym_members(gym_id, name, phone, key_hash, checkin_phone)
+    values (gid, 'Khan', '9811113209', public._hash_key('t132-awz'), '+919811113209') returning member_id into awz;
+  insert into public.gym_members(gym_id, name, phone, key_hash, checkin_phone)
+    values (gid, 'Only App', '9811113202', public._hash_key('t132-aonly'), '+919811113202') returning member_id into a_only;
+  insert into public.member_push_tokens(token, gym_id, member_id) values ('t132-token-0123456789abcdef', gid, ax);
+  insert into public.gym_member_days(gym_id, member_id, day, workouts, kg) values (gid, ax, td, 1, 100);
+  insert into public.shop_orders(gym_id, member_id, member_name, order_no, lines, total_p)
+    values (gid, ax, 'Ravi', 1, '[]', 0) returning order_id into ord;
+  insert into public.gym_offers(gym_id, title, starts_on, join_until) values (gid, 'T132 offer', td - 1, td + 5) returning offer_id into off;
+  insert into public.offer_members(offer_id, roster_id, gym_id, member_id, joined_on, window_ends_on, notice_version)
+    values (off, 'm-x', gid, ax, td, td + 30, 'v1');
+  insert into public.offer_days(offer_id, roster_id, day, source) values (off, 'm-x', td, 'desk');
+  insert into public.offer_log(gym_id, offer_id, roster_id, event) values (gid, off, 'm-x', 'joined');
+  insert into public.gym_report_requests(gym_id, roster_id, from_day, app_member) values (gid, 'm-x', td - 30, ax) returning request_id into rep;
+  insert into public.gym_report_files(request_id, gym_id, csv, workouts, sets) values (rep, gid, 'day,sets', 1, 1);
+  insert into public.gym_trainer_members(gym_id, roster_id, staff_id) values (gid, 'm-x', s_staff);
+  insert into public.gym_pt_bookings(gym_id, staff_id, roster_id, day, start_min, length_min) values (gid, s_staff, 'm-x', td + 1, 600, 60);
+  insert into public.gym_member_photos(gym_id, member_id, jpeg) values (gid, 'm-x', '\x01020304'::bytea);
+  insert into public.gym_plan_requests(gym_id, app_member, roster_id, kind, plan_id) values (gid, ax, 'm-x', 'renew', 'pl-3m');
+  insert into public.trainer_questions(gym_id, member_id, roster_id, question) values (gid, ax, 'm-x', 'How many sets?');
+  insert into public.gym_progress_summaries(member_id, gym_id, roster_id, summary) values (ax, gid, 'm-x', '{}');
+  insert into public.gym_talk_threads(gym_id, member_id, roster_id, kind) values (gid, ax, 'm-x', 'question');
+  insert into public.gym_challenges(gym_id, title, measure, goal, starts_on, ends_on, prize_days)
+    values (gid, 'T132 challenge', 'workouts', 10, td, td + 7, 0) returning id into chal;
+  insert into public.gym_challenge_hits(challenge_id, member_id, name, value) values (chal, ax, 'Ravi', 1);
+  insert into public.gym_self_joins(gym_id, enquiry_id, phone) values (gid, 'enq-x2', '9811113201'), (gid, 'enq-eo', '9811113203');
+  insert into public.gym_page_asks(gym_id, phone) values (gid, '9811113201'), (gid, '9811113209');
+  insert into public.gym_page_chats(gym_id, visitor, enquiry_id) values (gid, 't132visitorx', 'enq-x2');
+  insert into public.gym_friend_referrals(enquiry_id, gym_id, member_id, code) values ('enq-x2', gid, ay, 't132code');
+  insert into public.entry_machines(gym_id, serial) values (gid, 'T132SERIAL') returning machine_id into mach;
+  insert into public.entry_machine_members(gym_id, member_no, member_id) values (gid, '7', 'm-x'), (gid, '8', 'm-y');
+  insert into public.entry_machine_punches(machine_id, gym_id, member_no, member_id, at, local_time, kind)
+    values (mach, gid, '7', 'm-x', now(), '2026-12-05 10:00:00', 'visit'), (mach, gid, '8', 'm-y', now(), '2026-12-05 10:00:00', 'visit');
+  insert into public.gym_phone_links(gym_id, app_member, roster_id, phone) values (gid, ax, 'm-x', '+919811113201');
+  insert into public.receipt_history(gym_id, receipt_id, what, old_data, new_data, old_deleted, new_deleted)
+    values (gid, 'pay-x', 'made', '{}', '{"receiptNo":"T132/1"}', false, false);
+  perform public._alert(gid, 'paid_online', 'pay-x', 'paid:t132-pay-x', 'all', false, 'Ravi paid online.', '/money');
+  perform public._alert(gid, 'online_join', 'enq-x2', 'online_join:t132-enq-x2', 'all', true, 'Ravi joined online.', '/enquiries');
+  perform public.fee_due_alerts_run(now());
+
+  -- G2 A6: Ravi's phone account has used its 6 "A gym added you" checks today; another number's account too.
+  delete from public.phone_code_settings;
+  insert into public.phone_code_settings(secret) values (secret);
+  u_x := gen_random_uuid(); u_other := gen_random_uuid();
+  insert into auth.users(id, instance_id, aud, role, email, raw_app_meta_data, created_at, updated_at)
+  values (u_x, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+          'm-' || substr(encode(extensions.hmac('account:9811113201', secret, 'sha256'), 'hex'), 1, 40) || '@phone.mettleup.fit',
+          '{"via":"phone"}', now(), now()),
+         (u_other, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+          'm-' || substr(encode(extensions.hmac('account:9811113299', secret, 'sha256'), 'hex'), 1, 40) || '@phone.mettleup.fit',
+          '{"via":"phone"}', now(), now());
+  insert into public.phone_gym_checks(user_id) select u_x from generate_series(1, 6);
+  insert into public.phone_gym_checks(user_id) select u_other from generate_series(1, 6);
+
+  -- ---------------------------------------------------------------- 7. who may see the button
+  fails := fails || pg_temp.t132_is('7a owner of the test gym', public.owner_test_gym_status(kop)::text, 'true');
+  fails := fails || pg_temp.t132_is('7b old owner key', public.owner_test_gym_status(kold)::text, 'true');
+  fails := fails || pg_temp.t132_is('7c front desk', public.owner_test_gym_status(ks)::text, 'false');
+  fails := fails || pg_temp.t132_is('7d owner of a real gym', public.owner_test_gym_status(krop)::text, 'false');
+  checks := checks + 4;
+
+  -- ---------------------------------------------------------------- 3, 4, 5. refusals (nothing changes)
+  fails := fails || pg_temp.t132_is('3a real gym', pg_temp.t132_rm(krop, 'm-rx'), 'NOT_TEST_GYM');
+  fails := fails || pg_temp.t132_is('3b real gym member still there',
+    (select (not deleted)::text from public.crm_records where gym_id = rid and kind = 'member' and id = 'm-rx'), 'true');
+  fails := fails || pg_temp.t132_is('4a front desk', pg_temp.t132_rm(ks, 'm-x'), 'OWNER_ONLY');
+  fails := fails || pg_temp.t132_is('5a unknown list id', pg_temp.t132_rm(kop, 'm-nobody'), 'NOT_FOUND');
+  fails := fails || pg_temp.t132_is('5b another gym''s member', pg_temp.t132_rm(kop, 'm-rx'), 'NOT_FOUND');
+  fails := fails || pg_temp.t132_is('5c nothing named', pg_temp.t132_rm(kop, null), 'INVALID');
+  fails := fails || pg_temp.t132_is('5d bad key', pg_temp.t132_rm('t132-no-such-key', 'm-x'), 'BAD_KEY');
+  checks := checks + 7;
+
+  -- ---------------------------------------------------------------- 1. Ravi, completely (A1, A5, A6, B)
+  select crm_version into v0 from public.gyms where gym_id = gid;
+  fails := fails || pg_temp.t132_is('1a removed', pg_temp.t132_rm(kop, 'm-x'), 'ok');
+  fails := fails || pg_temp.t132_is('1b every record a scrubbed tombstone (A1)', (select count(*)::text from public.crm_records
+    where gym_id = gid and id = any(x_ids) and (not deleted or data <> stub or version <> v0 + 1)), '0');
+  fails := fails || pg_temp.t132_is('1c six records', (select count(*)::text from public.crm_records where gym_id = gid and id = any(x_ids)), '6');
+  fails := fails || pg_temp.t132_is('1d one new version', (select (crm_version - v0)::text from public.gyms where gym_id = gid), '1');
+  fails := fails || pg_temp.t132_is('1e no row of Ravi anywhere', (select (
+      (select count(*) from public.gym_members where member_id = ax)
+    + (select count(*) from public.member_push_tokens where member_id = ax)
+    + (select count(*) from public.gym_member_days where member_id = ax)
+    + (select count(*) from public.shop_orders where order_id = ord)
+    + (select count(*) from public.offer_members where offer_id = off and roster_id = 'm-x')
+    + (select count(*) from public.offer_days where offer_id = off and roster_id = 'm-x')
+    + (select count(*) from public.offer_log where offer_id = off and roster_id = 'm-x')
+    + (select count(*) from public.gym_report_requests where request_id = rep)
+    + (select count(*) from public.gym_report_files where request_id = rep)
+    + (select count(*) from public.gym_trainer_members where gym_id = gid and roster_id = 'm-x')
+    + (select count(*) from public.gym_pt_bookings where gym_id = gid and roster_id = 'm-x')
+    + (select count(*) from public.gym_member_photos where gym_id = gid and member_id = 'm-x')
+    + (select count(*) from public.gym_plan_requests where gym_id = gid and roster_id = 'm-x')
+    + (select count(*) from public.trainer_questions where gym_id = gid and roster_id = 'm-x')
+    + (select count(*) from public.gym_progress_summaries where member_id = ax)
+    + (select count(*) from public.gym_talk_threads where gym_id = gid and roster_id = 'm-x')
+    + (select count(*) from public.gym_challenge_hits where member_id = ax)
+    + (select count(*) from public.gym_self_joins where gym_id = gid and enquiry_id = 'enq-x2')
+    + (select count(*) from public.gym_page_asks where gym_id = gid and phone = '9811113201')
+    + (select count(*) from public.gym_page_chats where gym_id = gid and enquiry_id = 'enq-x2')
+    + (select count(*) from public.gym_friend_referrals where enquiry_id = 'enq-x2')
+    + (select count(*) from public.entry_machine_members where gym_id = gid and member_id = 'm-x')
+    + (select count(*) from public.entry_machine_punches where gym_id = gid and member_id = 'm-x')
+    + (select count(*) from public.gym_phone_links where gym_id = gid and roster_id = 'm-x')
+    + (select count(*) from public.receipt_history where gym_id = gid and receipt_id = any(x_ids))
+    )::text), '0');
+  fails := fails || pg_temp.t132_is('1f no alert about Ravi', (select count(*)::text from public.gym_alerts
+    where gym_id = gid and ref_id = any(x_ids || array[ax::text, ord::text, rep::text])), '0');
+  fails := fails || pg_temp.t132_is('1g fee-due alert recounted (B)', (select string_agg(line, '|') from public.gym_alerts
+    where gym_id = gid and kind = 'fee_due'), '1 member has a fee due today.');
+  fails := fails || pg_temp.t132_is('1h one audit row, no name or number', (select count(*)::text from public.hq_audit
+    where gym_id = gid and action = 'remove_test_member' and detail::text not like '%Ravi%' and detail::text not like '%9811113201%'), '1');
+  fails := fails || pg_temp.t132_is('1i remembered as removed (A2)', (select count(*)::text from public.removed_test_records
+    where gym_id = gid and id in ('m-x', 'pay-x', ax::text)), '3');
+  fails := fails || pg_temp.t132_is('1j gym-added-you checks reset for his number only (A6)',
+    (select count(*)::text from public.phone_gym_checks where user_id = u_x) || '/' ||
+    (select count(*)::text from public.phone_gym_checks where user_id = u_other), '0/6');
+  checks := checks + 10;
+
+  -- ---------------------------------------------------------------- 2. everyone else keeps every row
+  fails := fails || pg_temp.t132_is('2a Anita untouched', (select count(*)::text from public.crm_records
+    where gym_id = gid and id in ('m-y', 'ms-y', 'pay-y') and not deleted), '3');
+  fails := fails || pg_temp.t132_is('2b Anita''s app, door number and join alert', (
+      (select count(*) from public.gym_members where member_id = ay)
+    + (select count(*) from public.entry_machine_members where gym_id = gid and member_id = 'm-y')
+    + (select count(*) from public.entry_machine_punches where gym_id = gid and member_id = 'm-y')
+    + (select count(*) from public.gym_alerts where gym_id = gid and ref_id = ay::text and kind = 'member_joined'))::text, '4');
+  fails := fails || pg_temp.t132_is('2c the real gym''s Ravi untouched', (
+      (select count(*) from public.gym_members where member_id = ar)
+    + (select count(*) from public.crm_records where gym_id = rid and id = 'm-rx' and not deleted))::text, '2');
+  fails := fails || pg_temp.t132_is('2d the Khans'' page question stays', (select count(*)::text from public.gym_page_asks
+    where gym_id = gid and phone = '9811113209'), '1');
+  checks := checks + 4;
+
+  -- ---------------------------------------------------------------- A2. nothing brings Ravi back
+  fails := fails || pg_temp.t132_is('A2a a waiting payment for Ravi', pg_temp.t132_push(kop, jsonb_build_array(
+    jsonb_build_object('k', 'payment', 'id', 'pay-x9', 'd', jsonb_build_object('memberId', 'm-x', 'membershipId', 'ms-x',
+      'amountP', 100, 'paidOn', to_char(td, 'YYYY-MM-DD'), 'voided', false, 'receiptNo', 'T132/9')))), 'MEMBER_REMOVED');
+  fails := fails || pg_temp.t132_is('A2b a waiting edit of Ravi himself', pg_temp.t132_push(ks, jsonb_build_array(
+    jsonb_build_object('k', 'member', 'id', 'm-x', 'd', '{"fullName":"Ravi Kumar","phone":"+919811113201"}'::jsonb))), 'MEMBER_REMOVED');
+  fails := fails || pg_temp.t132_is('A2c a waiting check-in for Ravi', pg_temp.t132_push(ks, jsonb_build_array(
+    jsonb_build_object('k', 'visit', 'id', 'v-x9', 'd', jsonb_build_object('memberId', 'm-x', 'visitedOn', to_char(td, 'YYYY-MM-DD'),
+      'checkedInAt', 2, 'source', 'desk')))), 'MEMBER_REMOVED');
+  fails := fails || pg_temp.t132_is('A2d the same number joins again as a NEW member', pg_temp.t132_push(ks, jsonb_build_array(
+    jsonb_build_object('k', 'member', 'id', 'm-x-new', 'd', '{"fullName":"Ravi Kumar","phone":"+919811113201"}'::jsonb))), 'ok');
+  fails := fails || pg_temp.t132_is('A2e still a tombstone', (select (deleted and data = stub)::text from public.crm_records
+    where gym_id = gid and kind = 'member' and id = 'm-x'), 'true');
+  fails := fails || pg_temp.t132_is('5e a second remove of Ravi', pg_temp.t132_rm(kop, 'm-x'), 'NOT_FOUND');
+  checks := checks + 6;
+
+  -- ---------------------------------------------------------------- 8. a shared family number never pulls in the other one
+  fails := fails || pg_temp.t132_is('8a Wasim removed', pg_temp.t132_rm(kop, 'm-w'), 'ok');
+  fails := fails || pg_temp.t132_is('8b Zoya, the number-only app row and the family enquiry stay', (
+      (select count(*) from public.crm_records where gym_id = gid and id in ('m-z', 'enq-wz') and not deleted)
+    + (select count(*) from public.gym_members where member_id = awz)
+    + (select count(*) from public.gym_page_asks where gym_id = gid and phone = '9811113209'))::text, '4');
+  checks := checks + 2;
+
+  -- ---------------------------------------------------------------- A4. no member page: only in the app, or only an enquiry
+  fails := fails || pg_temp.t132_is('A4a by app member id (old owner key)', pg_temp.t132_rm(kold, null, a_only), 'ok');
+  fails := fails || pg_temp.t132_is('A4b app row gone, their online enquiry a tombstone', (
+      (select count(*) from public.gym_members where member_id = a_only)
+    + (select count(*) from public.crm_records where gym_id = gid and id = 'enq-ao' and not deleted))::text, '0');
+  fails := fails || pg_temp.t132_is('A4c by enquiry id', pg_temp.t132_rm(kop, null, null, 'enq-eo'), 'ok');
+  fails := fails || pg_temp.t132_is('A4d enquiry a tombstone, its online join request gone', (
+      (select count(*) from public.crm_records where gym_id = gid and id = 'enq-eo' and not deleted)
+    + (select count(*) from public.gym_self_joins where gym_id = gid and enquiry_id = 'enq-eo'))::text, '0');
+  fails := fails || pg_temp.t132_is('A4e an app member of another gym', pg_temp.t132_rm(kop, null, ar), 'NOT_FOUND');
+  checks := checks + 5;
+
+  -- ---------------------------------------------------------------- A5. the ids the panel Worker may clear (D1 payments)
+  j := public.owner_test_removed_ids(kop);
+  fails := fails || pg_temp.t132_is('A5a gym and Ravi''s ids', ((j->>'gymId') = gid::text and (j->'ids') ? 'm-x' and (j->'ids') ? ax::text
+    and (j->'ids') ? 'ms-x' and (j->'ids') ? 'enq-x2' and (j->'ids') ? ord::text and not ((j->'ids') ? 'm-y'))::text, 'true');
+  fails := fails || pg_temp.t132_is('A5b desk may not ask', pg_temp.t132_try(format('select public.owner_test_removed_ids(%L)', ks)), 'OWNER_ONLY');
+  fails := fails || pg_temp.t132_is('A5c a real gym may not ask', pg_temp.t132_try(format('select public.owner_test_removed_ids(%L)', krop)), 'NOT_TEST_GYM');
+  checks := checks + 3;
+
+  -- ---------------------------------------------------------------- 6. the mark
+  fails := fails || pg_temp.t132_is('6a a plain update cannot mark a gym', pg_temp.t132_try(
+    format('update public.gyms set owner_test_gym = true where gym_id = %L', rid)), 'GYM_MARK');
+  fails := fails || pg_temp.t132_is('6b a new gym cannot be made marked', pg_temp.t132_try(
+    'insert into public.gyms(name, join_code, owner_test_gym) values (''T132 Sneaky'', ''T132SN'', true)'), 'GYM_MARK');
+  fails := fails || pg_temp.t132_is('6c taking the mark off always works', pg_temp.t132_try(
+    format('update public.gyms set owner_test_gym = false where gym_id = %L', gid3)), 'ok');
+  fails := fails || pg_temp.t132_is('6d the night job''s mark is separate', (select is_test::text from public.gyms where gym_id = gid), 'false');
+  checks := checks + 4;
+
+  if fails = '' then raise exception 'RESULT PASS (% checks)', checks; end if;
+  raise exception 'RESULT FAIL:%', fails;
+end $$;

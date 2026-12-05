@@ -386,6 +386,14 @@ export function overPaidP(pay: Payment, plan: Membership, server: CrmSnapshot): 
   return Math.max(0, (Number(pay.amountP) || 0) - Math.max(0, owed));
 }
 
+/**
+ * R-915 G2 A2: the server refused a save because its person was removed completely ("Remove test member", 0132).
+ * Final, and the item can never be sent: it is taken off the waiting list (never held for ever). PURE.
+ */
+export function isRemovedRefusal(_msg: string): boolean {
+  return false; // R-915: not built yet
+}
+
 /** Same value, as the server keeps it (JSON). */
 function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);

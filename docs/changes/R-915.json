@@ -22,9 +22,8 @@
     "Main chat did it by hand on 5 Dec 2026 in Supabase for two test members at the test gym: deleted their gym_members rows, soft-deleted every crm record of theirs with one new crm version, deleted the gym alerts that named them.",
     "SERIOUS FIND for the design: the existing test mark gyms.is_test (0120, live) is what the night job hq_purge_qa_gyms DELETES (every marked gym over a day old, with all its members and money). Marking the owner's test gym with is_test would delete the whole gym overnight. This card uses a separate mark, gyms.owner_test_gym."
   ],
-  "approved_by": "Owner, main chat, 5 Dec 2026 ~17:20 IST: \"you can have an helper build the reset test member ... I want to remove them completely\". Board approved 5 Dec 2026 ~18:05 IST: \"Yes, I am good with remove test member design\". The 4 picks (only Crispy Curves; button on Members and on \"Joined in the app\"; no type-the-name confirm; shop orders deleted, no stock back) were shown with the board; he did not object.",
-  "status": "waiting",
-  "waiting_reason": "Opened 5 Dec 2026 while 15 cards were active (owner cap; the edit gate refused 'active'). Plan, design note and board are written; G2 and the build start when a slot frees and the owner approves the board by name (Claude Design rule) and answers docs/designs/R-915.md section 6 (HIM).",
+  "approved_by": "Owner, main chat, 5 Dec 2026 ~17:20 IST: \"you can have an helper build the reset test member ... I want to remove them completely\". Board approved 5 Dec 2026 ~18:05 IST: \"Yes, I am good with remove test member design\". The 4 picks (only Crispy Curves; button on Members and on \"Joined in the app\"; no type-the-name confirm; shop orders deleted, no stock back) were shown with the board; he did not object; the main chat's brief (5 Dec 2026) confirms them as his picks.",
+  "status": "active",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "",
@@ -32,13 +31,20 @@
   "file_boundary": [
     "supabase/migrations/0132_remove_test_member.sql",
     "supabase/tests/0132_remove_test_member.sql",
+    "supabase/tests/security.sql",
     "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/ui/screens/Members.tsx",
     "apps/dashboard/src/crm/ui/RemoveTestMember.tsx",
+    "apps/dashboard/src/crm/logic/removeTestMember.ts",
     "apps/dashboard/src/crm/shop/api.ts",
-    "apps/dashboard/src/crm/shop/logic.ts",
+    "apps/dashboard/src/crm/data/outbox.ts",
+    "apps/dashboard/src/crm/data/cloud.ts",
     "apps/dashboard/src/crm/demo/demoServer.ts",
     "apps/dashboard/src/crm/lang/hinglish.ts",
-    "apps/dashboard/test/crm/removeTestMember.test.tsx",
+    "apps/dashboard/test/crm/removeTestMember.test.ts",
+    "deploy/panel/removeTestMember.js",
+    "deploy/panel/removeTestMember.test.mjs",
+    "deploy/panel/pay.js",
     "docs/changes/R-915.json",
     "docs/designs/R-915.md",
     "docs/designs/R-915-board.dc.html",
@@ -59,12 +65,12 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Goldfish findings relayed by the main chat (5 Dec 2026), sorted and resolved in docs/designs/R-915.md section 14. A (6): A1 personal data stayed as hidden rows -> scrubbed tombstones + real deletes; A2 offline-queue resurrection -> removed_test_records + crm_records trigger MEMBER_REMOVED, panel drops the queued item; A3 waiting lock only on the member entry -> covers member, memberships, payments, visits; A4 no member page -> app member id / enquiry id inputs, button on Joined in the app; A5 door machine rows, photo/report rows, panel D1 payment rows -> deleted (Worker call written, not deployed); A6 daily limits -> gym-added-you checks reset on test gyms, gym search limit is per proof (nothing to reset). B (3): fee-due alert recounted; receipt number reuse acceptable on test gyms only (0132 header); file boundary completed. C (2): migration 0132 free (0129-0131 claimed); archive-purge on real gyms = separate backlog row."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Tests written before the build, expected to fail on shared main: apps/dashboard/test/crm/removeTestMember.test.ts (vitest it.fails: who sees the button, refusal words, A3 waiting lock over member/membership/payment/visit, A2 MEMBER_REMOVED is final, a payment with plan and member gone is sent not held, an offline payment for a removed person is dropped from the queue, a live save is refused once; words test passes now: approved board lines); supabase/tests/0132_remove_test_member.sql (45 checks: family guard over every table in note section 2, A1 scrubbed tombstones, A2 MEMBER_REMOVED for payment/member/visit and a new member on the same number allowed, A4 app-only and enquiry-only, A5 door machine/photo/report rows and owner_test_removed_ids, A6 gym-added-you reset, B fee-due recount, refusals NOT_TEST_GYM/OWNER_ONLY/NOT_FOUND/INVALID/BAD_KEY, the mark guard; passes with 0 checks while 0132 is absent); deploy/panel/removeTestMember.test.mjs (node:test, each marked expected-to-fail until built: deletes only confirmed ids at that test gym, refusals delete nothing; ran locally: 3 expected-to-fail, exit 0). The feature functions are placeholders that throw until the build lands, so these tests fail on main as intended.",
       "checks": {
         "examples": "n/a: touches has no numbers.",
         "item_kinds": "n/a: no watch.",
@@ -124,6 +130,22 @@
       "B": 0,
       "C": 0,
       "note": "note + board written; owner questions in section 6"
+    },
+    {
+      "at": "2026-12-05",
+      "gate": "G2",
+      "A": 6,
+      "B": 3,
+      "C": 2,
+      "note": "goldfish findings A1-A6, B1-B3, C1-C2 resolved in the plan (note section 14)"
+    },
+    {
+      "at": "2026-12-05",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "tests first: dashboard it.fails, SQL 0132 pending, panel expected-to-fail"
     }
   ],
   "escapes": [],
