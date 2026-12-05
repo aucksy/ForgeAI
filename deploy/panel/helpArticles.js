@@ -550,13 +550,12 @@ export const ALL_HELP_ARTICLES = [
     title: 'Join your gym in the app',
     text:
       '1. Open the Gym tab. ' +
-      '2. Tap "Scan the poster" and scan the poster at your gym\'s desk. Or type your gym\'s code and tap Next. ' +
-      '3. Check the gym name and type your name. Under "Optional features", switch off anything you do not want. Tick the box: you are 18 or older and agree to the terms. ' +
+      '2. Tap "Scan the poster" and scan the poster at the gym desk, or type the gym code and tap Next. ' +
+      '3. Type your name. Switch off any "Optional features" you do not want. Tick the box: you are 18 or older and agree to the terms. ' +
       '4. Tap "Join gym". ' +
-      '5. On "Verify your gym membership", type the phone number you gave your gym and tap "Verify with WhatsApp". You send one WhatsApp message, and your plan shows in the app. To do it later, tap "Verify later". The Gym tab offers it again. ' +
-      'On Android, a new app asks you to connect your gym. Tap "Scan the QR code at your gym" or "Type a gym code". To do it later, tap "Continue without gym membership". ' +
-      'To check in, open the Gym tab, tap "Check in" and scan the poster at the desk. ' +
-      'Is your gym not on MettleUp yet? Tap "Recommend MettleUp to my gym" in the Gym tab.',
+      '5. Type the phone number your gym has and tap "Verify with WhatsApp", so your plan shows in the app. Or tap "Verify later" and do it from the Gym tab. ' +
+      'A new Android app asks you to connect your gym first. "Continue without gym membership" skips it. ' +
+      'Gym not on MettleUp yet? Tap "Recommend MettleUp to my gym" in the Gym tab.',
     screens: [
       'apps/mobile/src/app/(tabs)/shop.tsx',
       'apps/mobile/src/app/j/[code].tsx',
