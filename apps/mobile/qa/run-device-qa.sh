@@ -294,7 +294,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u792 u750 u781 u782 u782b u891 u917 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -4851,6 +4851,13 @@ part_u792() {
   adb shell settings put global auto_time 1 >/dev/null 2>&1 || true
   log "UAT R-792: phone date back to $(adb shell date +%F | tr -d '\r')"
 }
+# R-698 (F227, 5 Dec 2026): the suggestion beats last time on cards that used to repeat it. Flow (fresh install +
+# demo): an empty workout's remembered bench card shows "60 kg · aim for 9" (H2: no routine row), and Push-Up after
+# 25 reps (its top) shows "Bodyweight · aim for 26 · or try a harder version". Runs alone with only=u698 (also on
+# the owner profile and with env font=2.0). Pictures rel-r698-*.png.
+part_u698() {
+  uat_flow uatr698 uat-rel-r698-repeats.yaml || return 1
+}
 # R-344: also runs alone with only=u344 (flow a starts from a fresh install with the demo, gate-demo.yaml).
 part_u344() {
   # R-344 (5 Nov 2026): "Sleep and workouts" in Settings -> Health apps, then the finish screen's one line on
@@ -5126,6 +5133,7 @@ qa_runs u727 && ! qa_runs uat && { upart u727 part_u727; }
 qa_runs u729 && ! qa_runs uat && { upart u729 part_u729; }
 qa_runs u731 && ! qa_runs uat && { upart u731 part_u731; }
 qa_runs u792 && ! qa_runs uat && { upart u792 part_u792; }
+qa_runs u698 && ! qa_runs uat && { upart u698 part_u698; }
 qa_runs u750 && ! qa_runs uat && { upart u750 part_u750; }
 qa_runs u781 && ! qa_runs uat && { upart u781 part_u781; }
 qa_runs u782 && ! qa_runs uat && { upart u782 part_u782; }

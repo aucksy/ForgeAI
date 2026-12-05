@@ -1,0 +1,119 @@
+# Part u698 (R-698, owner backlog F227, 5 Dec 2026): the next set's suggestion always beats last time, or says why.
+# Starts afresh (a fresh install with the demo), so it runs alone (only=u698).
+#  a) H2: an empty workout finishes Barbell Bench Press 60 kg x 8. The next empty workout brings the bench back
+#     (R-436 memory); that card has no routine row and now shows the Target "60 kg · aim for 9" (before: none).
+#  b) Rep cap: an empty workout finishes Push-Up x 25 (its top, 25). The next empty workout brings it back with
+#     "Bodyweight · aim for 26 · or try a harder version" (before: only "Try a harder version", the rows repeated 25).
+# Pictures rel-r698-*.png. Run on the owner profile and with env font=2.0 for the largest text.
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+# ---------------------------------------------------------------- a) bench, then an empty workout's card
+- runFlow:
+    file: sub-r792-bench.yaml
+    env:
+      KG: "60"
+      REPS: "8"
+- scrollUntilVisible:
+    element: "^Done$"
+    timeout: 20000
+- tapOn: "^Done$"
+- runFlow: sub-workout-fresh.yaml
+- tapOn: "Start empty workout"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+# in-view: the remembered bench card is added a moment after the screen opens (R-436); no Start blank here
+- extendedWaitUntil:
+    visible: '.*60 kg · aim for 9.*'
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*60 kg · aim for 9.*'
+- takeScreenshot: rel-r698-a-empty-workout-bench
+# ---------------------------------------------------------------- b) push-ups at the top, then the next workout
+- runFlow: sub-workout-fresh.yaml
+- tapOn: "Start empty workout"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- runFlow: sub-start-blank.yaml
+- extendedWaitUntil:
+    visible: "Add exercise"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Add exercise'
+- tapOn: "Add exercise"
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: " push-up"
+- tapOn:
+    text: "Select Push-Up"
+    index: 0
+- tapOn: "Add 1"
+- extendedWaitUntil:
+    visible: ".* set 1 reps"
+    timeout: 20000
+- tapOn: ".* set 1 reps"
+- eraseText
+- inputText: "25"
+- hideKeyboard
+- tapOn:
+    text: "Mark .* set 1 complete"
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    text: "Keep [0-9].*"
+    optional: true
+- runFlow: sub-uat-rest-clear.yaml
+- scrollUntilVisible:
+    element: "Finish workout"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: "Finish workout"
+    index: 0
+# in-view: the finish sheet opens over the workout; it does not scroll
+- extendedWaitUntil:
+    visible: 'Finish workout\?'
+    timeout: 10000
+- tapOn:
+    text: "Leave them out"
+    optional: true
+- tapOn:
+    text: "Finish workout"
+    above:
+      text: "Keep going"
+- extendedWaitUntil:
+    visible: "Workout complete"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout complete'
+- scrollUntilVisible:
+    element: "^Done$"
+    timeout: 20000
+- tapOn: "^Done$"
+- runFlow: sub-workout-fresh.yaml
+- tapOn: "Start empty workout"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+# in-view: the remembered Push-Up card is added a moment after the screen opens (R-436)
+- extendedWaitUntil:
+    visible: '.*aim for 26 · or try a harder version.*'
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*aim for 26 · or try a harder version.*'
+- assertNotVisible: '^Try a harder version$'
+- takeScreenshot: rel-r698-b-pushup-at-the-top
+- runFlow: sub-workout-fresh.yaml
