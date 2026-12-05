@@ -89,6 +89,16 @@ export interface Member extends GymScoped {
   passCompany?: string | null;
   /** F123: the day they became a pass member; visits before it are not pass visits. */
   passSince?: DateISO | null;
+  /**
+   * R-916 (owner approved 5 Dec 2026): the MettleUp app entry (gym_members.member_id) this person was added from, or
+   * that the desk said is them, while that app entry has no confirmed number. The panel then shows them as ONE person
+   * (shop/logic.ts splitAppMembers). Display only: no server function reads it, so nothing reaches the member's app
+   * on the desk's word; their app opens their plan only after they confirm the number. Kept inside the member record
+   * like `allBranches`: no gym-database change. Absent or null = none.
+   */
+  appMemberId?: string | null;
+  /** R-916: app entries the desk said are NOT this person ("Not the same person"); the panel never asks again. */
+  notSameAppMembers?: string[] | null;
   archived: boolean;
   /** Set once the member installs the app and links; null for everyone else. */
   appUserId: string | null;

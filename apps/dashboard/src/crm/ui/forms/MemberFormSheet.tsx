@@ -23,6 +23,7 @@ import {
   DIAL_CODES,
   emptyMemberForm,
   memberToForm,
+  formatPhone,
   splitE164,
   validateMember,
   type MemberField,
@@ -39,7 +40,7 @@ import { DeskCameraSheet } from '../DeskCameraSheet';
 import { useDeskPhotoKey } from '../MemberPhoto';
 import { MemberPhotoError, saveMemberPhoto } from '../../shop/memberPhotoApi';
 import { photoServerWords } from '../../logic/memberPhoto';
-import { errorWords } from '../../shop/logic';
+import { errorWords, sameNameOnList } from '../../shop/logic';
 import { t } from '../../lang/lang';
 import { isPassMember, normalizePassCompany, passCompanyChoices, passCompanyKey, passCompanyOf, passFields, PASS_COMPANY_MAX } from '../../logic/passMembers';
 import { DayField } from '../DayField';
@@ -66,7 +67,7 @@ export function MemberFormSheet({
   editing?: Member;
   /** A new member's name and E.164 mobile, filled in already (an enquiry being converted; R-513: and the gender
    *  they gave on the "Become a member" page). */
-  initial?: { fullName?: string; phone?: string; gender?: Gender };
+  initial?: { fullName?: string; phone?: string; gender?: Gender; fromAppMember?: string };
   onClose: () => void;
   onSaved?: (member: Member) => void;
 }) {
@@ -105,6 +106,13 @@ export function MemberFormSheet({
   const photoKey = useDeskPhotoKey();
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
   const [camera, setCamera] = useState(false);
+  // R-916: opened from an app entry with no confirmed number. ONE person already on the list with that name: ask first.
+  const fromApp = !editing && initial?.fromAppMember ? initial : null;
+  const [sameNameOk, setSameNameOk] = useState(false);
+  const sameName = useMemo(
+    () => (fromApp && !sameNameOk ? sameNameOnList(fromApp.fullName ?? '', memberViews.map((v) => v.member)) : null),
+    [fromApp, sameNameOk, memberViews],
+  );
   /** Added, but the photo did not save: the sheet stays open to say so, with one "Done" button. */
   const [addedNoPhoto, setAddedNoPhoto] = useState<Member | null>(null);
   useEffect(() => {
@@ -154,7 +162,15 @@ export function MemberFormSheet({
       const passPart = passFields(pass, passCompany, editing, today);
       const saved = editing
         ? await updateMember(editing.id, { ...result.value, ...branchPart, ...passPart })
-        : await createMember({ ...result.value, archived: false, photoUri: null, ...branchPart, ...passPart });
+        : await createMember({
+            ...result.value,
+            archived: false,
+            photoUri: null,
+            ...branchPart,
+            ...passPart,
+            // R-916: the new list person keeps the app entry it came from (display only; shop/logic.ts).
+            ...(!editing && initial?.fromAppMember ? { appMemberId: initial?.fromAppMember } : {}),
+          });
       if (!editing && photo && photoKey) {
         try {
           await saveMemberPhoto(photoKey, saved.id, photo.blob);
@@ -303,6 +319,33 @@ export function MemberFormSheet({
         </ErrorBanner>
       )}
 
+      {sameName && (
+        <div
+          role="note"
+          style={{ border: `1px solid ${color.border}`, background: color.surfaceSunken, borderRadius: 14, padding: `${space.md}px ${space.lg}px`, marginBottom: space.md, fontFamily: font.body, fontSize: 14, color: color.ink, display: 'grid', gap: space.xs }}
+        >
+          <strong>{t('Someone named {name} is already on your list.', { name: sameName.fullName ?? '' })}</strong>
+          <span style={{ color: color.inkSecondary }}>
+            {t('Their number on your list is {phone}. If this is the same person, open their page instead of adding them again.', { phone: formatPhone(sameName.phone) })}
+          </span>
+          <Row gap={space.sm}>
+            <Button
+              data-testid="r916-form-open-page"
+              variant="ghost"
+              onClick={() => {
+                onClose();
+                navigate(`/members/${sameName.id}`);
+              }}
+            >
+              {t('Open their page')}
+            </Button>
+            <Button data-testid="r916-form-add-new" variant="ghost" onClick={() => setSameNameOk(true)}>
+              {t('Add as a new person')}
+            </Button>
+          </Row>
+        </div>
+      )}
+
       <TextField
         label={t('Full name')}
         value={form.fullName}
@@ -311,6 +354,12 @@ export function MemberFormSheet({
         autoFocus={!editing}
         placeholder="Riya Sharma"
       />
+
+      {fromApp && (
+        <div role="note" style={{ border: `1px solid ${color.border}`, background: color.accentSoft, borderRadius: 14, padding: `${space.md}px ${space.lg}px`, marginBottom: space.md, fontFamily: font.body, fontSize: 14, lineHeight: '21px', color: color.ink }}>
+          {t('{name} joined in the MettleUp app but has not confirmed their mobile number. Ask them for their number and type it here. When you save, they show as one person in your member list.', { name: fromApp.fullName ?? '' })}
+        </div>
+      )}
 
       <Row gap={space.sm} align="flex-start">
         <div style={{ width: 110 }}>

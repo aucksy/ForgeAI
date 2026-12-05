@@ -141,6 +141,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       'pending-play-link-gym-code',
       // R-911: the simpler gym link page waits for the deploy that ships it.
       'pending-simpler-link-page',
+      // R-916: add an app member with no confirmed number waits for the deploy that ships it.
+      'pending-add-app-member',
     ]);
     // The waiting recipient lines use the words the member app (shop/gymMessages.ts TO_WORDS) and the panel
     // (memberMessages.ts) show.

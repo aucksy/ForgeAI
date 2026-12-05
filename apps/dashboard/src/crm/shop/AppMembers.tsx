@@ -5,7 +5,7 @@
  * member's page, matched by mobile (R-85), or the add form when they are not in the list.
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { foundExactly } from '../logic/alertInbox';
 import { formatINR } from '../logic/money';
@@ -17,13 +17,8 @@ import { useLandOnFound } from '../ui/landOn';
 import { radius } from '../../theme';
 import * as api from './api';
 import { JoinCodeCard } from './JoinCode';
-import { rosterIdFor, timeAgo, type AppMember } from './logic';
-
-/** R-653 (0121): words for an app member whose number is not checked yet (member-words pass, 29 Nov 2026). */
-export const APP_MEMBER_WORDS = {
-  unchecked: 'Their mobile number is not confirmed yet, so it is not linked to a member on your list. It links when they confirm their number in the MettleUp app.',
-} as const;
-import { prefillNextAdd } from '../ui/screens/Members';
+import { splitAppMembers, timeAgo, type AppMember } from './logic';
+import { openAppOnly } from '../ui/screens/Members';
 import { usePoll, useShop } from './ShopProvider';
 import { RemoveTestMemberButton, useRemovedCount } from '../ui/RemoveTestMember';
 
@@ -61,6 +56,8 @@ export function AppMembersSection({ find }: { find?: string } = {}) {
   const { cloud, now } = useShop();
   const { snapshot } = useCrm();
   const { members, error } = useAppMembers();
+  // R-916 (G2 A1): the SAME split as "All members", so a person the desk added from here shows as on the list here too.
+  const split = useMemo(() => splitAppMembers(members, snapshot.members), [members, snapshot.members]);
 
   // R-687 G5 (feel review 30 Nov 2026): a "joined in the app" bell card opens this list at that person. There is no
   // search box here, so the card is scrolled fully into view and ringed until the owner scrolls, taps or types.
@@ -96,23 +93,21 @@ export function AppMembersSection({ find }: { find?: string } = {}) {
         <div style={{ display: 'grid', gap: space.sm }}>
           {(members ?? []).map((m) => {
             // R-85: a tap opens the member's own page, or the add form when they are not in the list yet.
-            const rosterId = rosterIdFor(m.phone, snapshot.members, m.rosterId);
-            // R-653 (0121): no checked number yet, so the server matched them to nobody. Adding them now could
-            // make a second record for someone already on the list, so the tap opens the member list instead.
-            const unchecked = !rosterId && !m.phone;
+            // R-916: no confirmed number = the add form with their name; the desk types the number they give.
+            const rosterId = split.rosterOf.get(m.memberId) ?? null;
             return (
             <div key={m.memberId} style={{ display: 'grid', gap: space.xs }}>
             <button
               data-found-row={found?.memberId === m.memberId ? '' : undefined}
               // The card inside draws the look, so the ring's tint goes on it (ui/landOn.ts).
               data-ring-child=""
+              data-testid="joined-app-card"
               type="button"
               onClick={() => {
-                if (unchecked) return navigate('/members');
-                if (!rosterId) prefillNextAdd({ fullName: m.name, phone: m.phone ? (m.phone.startsWith('+') ? m.phone : `+91${m.phone.replace(/\D/g, '').slice(-10)}`) : undefined });
-                navigate(rosterId ? `/members/${rosterId}` : '/members/new');
+                if (rosterId) return navigate(`/members/${rosterId}`);
+                openAppOnly(m);
               }}
-              aria-label={rosterId ? `Open ${m.name}` : unchecked ? `${m.name}: ${APP_MEMBER_WORDS.unchecked}` : `${m.name} is not in your member list. Add them`}
+              aria-label={rosterId ? `Open ${m.name}` : `${m.name} is not in your member list. Add them`}
               style={{ all: 'unset', display: 'block', cursor: 'pointer', borderRadius: radius.lg }}
               className="tap-card"
             >
@@ -147,7 +142,7 @@ export function AppMembersSection({ find }: { find?: string } = {}) {
               </Row>
               {!rosterId && (
                 <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: space.sm }}>
-                  {unchecked ? APP_MEMBER_WORDS.unchecked : 'Not in your member list yet. Tap to add them.'}
+                  {'Not in your member list yet. Tap to add them.'}
                 </div>
               )}
             </Card>

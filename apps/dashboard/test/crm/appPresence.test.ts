@@ -53,8 +53,10 @@ describe('splitAppMembers', () => {
   });
 
   it('gives nothing when the app list is not loaded or empty', () => {
-    expect(splitAppMembers(null, roster)).toEqual({ byRosterId: new Map(), appOnly: [] });
-    expect(splitAppMembers([], [])).toEqual({ byRosterId: new Map(), appOnly: [] });
+    // R-916: the split also carries rosterOf, unconfirmed and ask; all empty here.
+    for (const s of [splitAppMembers(null, roster), splitAppMembers([], [])]) {
+      expect(s.byRosterId.size + s.appOnly.length + s.rosterOf.size + s.unconfirmed.size + s.ask.size).toBe(0);
+    }
   });
 });
 

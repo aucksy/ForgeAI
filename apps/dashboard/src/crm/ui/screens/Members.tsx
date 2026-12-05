@@ -19,8 +19,9 @@ import { emptyMembersCase, formatPhone, initials, matchesQuery } from '../../log
 import { isPtMembership, ptEndingMemberIds } from '../../logic/pt';
 import { activeBatches, ALL_BATCHES, countWithoutBatch, inBatch, listBatches, memberBatch, NO_BATCH } from '../../logic/batches';
 import type { MemberState, MemberView } from '../../types';
-import { APP_MEMBER_WORDS, AppMembersSection, useAppMembers } from '../../shop/AppMembers';
-import { appLine, splitAppMembers, timeAgo, type AppMember } from '../../shop/logic';
+import { AppMembersSection, useAppMembers } from '../../shop/AppMembers';
+import { AppRowQuestionBlock, JoinedNotice } from '../AppMemberNote';
+import { appLine, splitAppMembers, timeAgo, type AppMember, type AppRowQuestion } from '../../shop/logic';
 import { useShop } from '../../shop/ShopProvider';
 import { MemberFormSheet } from '../forms/MemberFormSheet';
 import {
@@ -61,8 +62,10 @@ type Filter = 'all' | MemberState | 'dues' | 'archived' | 'pt-ending' | 'app-onl
  * UAT A-30 (30 Oct 2026): "Joined in the app" opened an EMPTY add form, so the desk retyped a name and
  * phone the app already had (and a typo made the very mismatch it was fixing). The list hands them over here.
  */
-let pendingAdd: { fullName?: string; phone?: string } | null = null;
-export function prefillNextAdd(p: { fullName?: string; phone?: string }): void {
+/** R-916: `fromAppMember` = the app entry (no confirmed number) the desk is adding; the new list person keeps it. */
+export type PendingAdd = { fullName?: string; phone?: string; fromAppMember?: string };
+let pendingAdd: PendingAdd | null = null;
+export function prefillNextAdd(p: PendingAdd): void {
   pendingAdd = p;
 }
 
@@ -110,6 +113,7 @@ export function MembersScreen({
         }
       />
       <RemovedNotice />
+      <JoinedNotice />
       <div style={{ marginBottom: space.lg }}>
         <ChipToggle
           variant="tabs"
@@ -371,7 +375,7 @@ function RosterSection({
       ) : compact ? (
         <div style={{ display: 'grid', gap: space.sm }}>
           {appOnlyRows.map((m) => (
-            <AppOnlyCard key={`app-${m.memberId}`} m={m} now={now} />
+            <AppOnlyCard key={`app-${m.memberId}`} m={m} now={now} ask={app.ask.get(m.memberId)} />
           ))}
           {rows.map((v) => (
             <MemberCard
@@ -379,7 +383,7 @@ function RosterSection({
               view={v}
               today={today}
               found={v.member.id === foundId}
-              appText={appOn ? appLine(app.byRosterId.get(v.member.id), now) : null}
+              appText={appOn ? appLine(app.byRosterId.get(v.member.id), now, app.unconfirmed.has(v.member.id)) : null}
             />
           ))}
         </div>
@@ -414,7 +418,7 @@ function RosterSection({
               </thead>
               <tbody>
                 {appOnlyRows.map((m) => (
-                  <AppOnlyRow key={`app-${m.memberId}`} m={m} now={now} appOn={appOn} />
+                  <AppOnlyRow key={`app-${m.memberId}`} m={m} now={now} appOn={appOn} ask={app.ask.get(m.memberId)} />
                 ))}
                 {rows.map((v) => (
                   <MemberRow
@@ -422,7 +426,7 @@ function RosterSection({
                     view={v}
                     today={today}
                     found={v.member.id === foundId}
-                    appText={appOn ? appLine(app.byRosterId.get(v.member.id), now) : null}
+                    appText={appOn ? appLine(app.byRosterId.get(v.member.id), now, app.unconfirmed.has(v.member.id)) : null}
                   />
                 ))}
               </tbody>
@@ -593,21 +597,24 @@ function matchesAppQuery(m: AppMember, query: string): boolean {
 
 /**
  * R-779: where a tap on an app-only person goes. A confirmed number opens the add form filled in with their name and
- * number. No confirmed number: adding now could make a second record for someone already on the list, so the tap
- * opens the "Joined in the app" tab at that person, where the reason is written.
+ * number. R-916 (owner approved 5 Dec 2026): no confirmed number opens the add form with their name and the app
+ * entry, and the desk types the number the member gives them (before: a loop to "Joined in the app" and back).
  */
-function openAppOnly(m: AppMember): void {
-  if (!m.phone) return navigate(`/members/app/find/${encodeURIComponent(m.name)}`);
+export function openAppOnly(m: AppMember): void {
+  if (!m.phone) {
+    prefillNextAdd({ fullName: m.name, fromAppMember: m.memberId });
+    return navigate('/members/new');
+  }
   const digits = m.phone.replace(/\D/g, '').slice(-10);
   prefillNextAdd({ fullName: m.name, phone: m.phone.startsWith('+') ? m.phone : `+91${digits}` });
   navigate('/members/new');
 }
 
-function appOnlyHint(m: AppMember): string {
-  return m.phone ? t('Not on your list yet. Tap to add them.') : APP_MEMBER_WORDS.unchecked;
+function appOnlyHint(_m: AppMember): string {
+  return t('Not on your list yet. Tap to add them.');
 }
 
-function AppOnlyRow({ m, now, appOn }: { m: AppMember; now: number; appOn: boolean }) {
+function AppOnlyRow({ m, now, appOn, ask }: { m: AppMember; now: number; appOn: boolean; ask?: AppRowQuestion }) {
   const testGym = useShowsRemove();
   return (
     <tr onClick={() => openAppOnly(m)} style={{ cursor: 'pointer', borderBottom: `1px solid ${color.border}` }}>
@@ -636,7 +643,8 @@ function AppOnlyRow({ m, now, appOn }: { m: AppMember; now: number; appOn: boole
         <Pill tone="accent">{t('Only in the app')}</Pill>
       </td>
       <td colSpan={3} style={{ ...cell, fontSize: 13, color: color.inkSecondary }}>
-        {appOnlyHint(m)}
+        {/* R-916: same name on the list, or the app confirmed another number: the row asks instead. */}
+        {ask ? <AppRowQuestionBlock m={m} q={ask} /> : appOnlyHint(m)}
       </td>
       {appOn && (
         <td style={{ ...cell, fontSize: 13, color: color.inkSecondary }}>
@@ -655,7 +663,7 @@ function AppOnlyRow({ m, now, appOn }: { m: AppMember; now: number; appOn: boole
   );
 }
 
-function AppOnlyCard({ m, now }: { m: AppMember; now: number }) {
+function AppOnlyCard({ m, now, ask }: { m: AppMember; now: number; ask?: AppRowQuestion }) {
   // R-915: the remove button sits under the card, never inside it (the card is itself a button).
   return (
     <div style={{ display: 'grid', gap: space.xs }}>
@@ -685,6 +693,12 @@ function AppOnlyCard({ m, now }: { m: AppMember; now: number }) {
         </Row>
       </Card>
     </button>
+    {/* R-916: the question sits under the card (the card is itself a button). */}
+    {ask && (
+      <Card pad={space.lg}>
+        <AppRowQuestionBlock m={m} q={ask} />
+      </Card>
+    )}
     <RemoveTestMemberButton name={m.name} target={{ appMemberId: m.memberId }} compactCaption />
     </div>
   );

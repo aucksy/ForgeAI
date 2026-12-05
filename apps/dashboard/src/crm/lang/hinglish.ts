@@ -1769,4 +1769,33 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Test member sirf gym owner hata sakte hain. Owner se sign in karke phir try karne ko kahein.',
   'Some edits for {name} on this computer are still saving to the internet. Wait a moment for them to finish saving, then try again.':
     '{name} ke kuch badlav is computer se abhi internet par save ho rahe hain. Thoda rukiye, save hone ke baad phir try karein.',
+  // R-916: an app member with no confirmed number, added from their row and shown as one person (5 Dec 2026).
+  'Could not save. Check the internet and try again.': 'Save nahi hua. Internet check karke phir try karein.',
+  'Is this the {name} on your list?': 'Kya yeh aapki list wale {name} hain?',
+  'The person on your list has the mobile number {phone}. Check with them at the desk before you tap “Yes, same person”.':
+    'Aapki list wale member ka mobile number {phone} hai. “Yes, same person” tap karne se pehle desk par unse confirm karein.',
+  'This person confirmed {app} in their app, but your list has {list} for that name. Ask them at the desk which number is theirs.':
+    'Inhone app mein {app} confirm kiya hai, lekin aapki list mein is naam ke saath {list} hai. Desk par poochhein ki unka number kaunsa hai.',
+  '{name} now shows as one person in your member list. Their plan shows in their MettleUp app after they confirm their number at the desk.':
+    '{name} ab aapki member list mein ek hi member dikhenge. Desk par number confirm hone ke baad unka plan unki MettleUp app mein dikhega.',
+  'Yes, same person': 'Haan, yahi hain',
+  'Use the app’s number': 'App wala number lagayein',
+  'Not the same person': 'Yeh woh nahi hain',
+  'Number not confirmed in the app': 'App mein number confirm nahi hua',
+  'Two members share this number. Check them in at the desk.': 'Do members ka ek hi number hai. Unhe desk par check in karein.',
+  '{name}’s plan will show in their MettleUp app only after they confirm this mobile number. To do this now, ask them to scan your gym’s check-in QR code in their app and type this number. Then tap “Yes, it’s theirs” under “Numbers to confirm”.':
+    '{name} ka plan unki MettleUp app mein tabhi dikhega jab woh yeh mobile number confirm karenge. Abhi karne ke liye, unse app mein aapke gym ka check-in QR code scan karke yeh number type karne ko kahein. Phir “Numbers to confirm” mein “Yes, it’s theirs” tap karein.',
+  'Remind on WhatsApp': 'WhatsApp par yaad dilayein',
+  'Not the same person? Separate them': 'Yeh woh nahi hain? Alag karein',
+  'Separate {name} from the app entry?': '{name} ko app entry se alag karna hai?',
+  'They show as two rows again: this member, and the app entry under “Only in the app”.':
+    'Yeh phir se do rows mein dikhenge: yeh member, aur “Only in the app” mein app entry.',
+  'Keep': 'Rakhein',
+  'Separate': 'Alag karein',
+  'Someone named {name} is already on your list.': '{name} naam ke member pehle se aapki list mein hain.',
+  'Their number on your list is {phone}. If this is the same person, open their page instead of adding them again.':
+    'Aapki list mein unka number {phone} hai. Agar yeh wahi hain, to dobara add karne ke bajaye unka page kholein.',
+  'Add as a new person': 'Naye member ki tarah add karein',
+  '{name} joined in the MettleUp app but has not confirmed their mobile number. Ask them for their number and type it here. When you save, they show as one person in your member list.':
+    '{name} ne MettleUp app mein join kiya hai, lekin apna mobile number confirm nahi kiya. Unse number poochhkar yahan type karein. Save karne par woh aapki member list mein ek hi member dikhenge.',
 };

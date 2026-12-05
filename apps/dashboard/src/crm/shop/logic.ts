@@ -233,31 +233,128 @@ export function rosterIdFor(
   return (hits.find((m) => !m.archived) ?? hits[0])?.id ?? null;
 }
 
+/** A list person as the app split reads it (Member fits). R-916: the optional fields are the desk's own notes. */
+export interface RosterForApp {
+  id: string;
+  phone: string;
+  archived?: boolean;
+  fullName?: string;
+  createdAt?: number;
+  /** R-916: this list person was added from (or said to be) this app entry, whose number is not confirmed yet. */
+  appMemberId?: string | null;
+  /** R-916: app entries the desk said are NOT this person ("Not the same person"); never asked again. */
+  notSameAppMembers?: readonly string[] | null;
+}
+
+/** R-916: what the panel asks on an "Only in the app" row. */
+export type AppRowQuestion =
+  /** One live list person has the same full name (F322): "Is this the <name> on your list?" */
+  | { kind: 'same-name'; rosterId: string }
+  /** The desk noted this app entry on a list person, but the app later confirmed a different number. */
+  | { kind: 'other-number'; rosterId: string };
+
+export interface AppSplit {
+  byRosterId: Map<string, AppMember>;
+  appOnly: AppMember[];
+  /** App member id -> the list person it shows as (any match). */
+  rosterOf: Map<string, string>;
+  /** R-916: list people shown as one with an app entry by the desk's note only (number not confirmed yet). */
+  unconfirmed: Set<string>;
+  /** R-916: the question on an "Only in the app" row, by app member id. */
+  ask: Map<string, AppRowQuestion>;
+}
+
+/** R-916: "Seeta  pahuja" and "seeta Pahuja" are the same written name; anything else is not. PURE. */
+export function nameKey(name: string | null | undefined): string {
+  return (name ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+/** R-916: the oldest list person (archived too) holding the desk's note for this app entry. PURE. */
+function notedFor(memberId: string, roster: readonly RosterForApp[]): RosterForApp | null {
+  let best: RosterForApp | null = null;
+  for (const r of roster) {
+    if (r.appMemberId !== memberId) continue;
+    if (!best || (r.createdAt ?? 0) < (best.createdAt ?? 0)) best = r;
+  }
+  return best;
+}
+
+/**
+ * R-916 (R2b, R4): the ONE live list person with this full name, or null (none, or two or more). `skip` leaves out
+ * people the caller already counts as taken. PURE.
+ */
+export function sameNameOnList(
+  name: string,
+  roster: readonly RosterForApp[],
+  skip: (r: RosterForApp) => boolean = () => false,
+): RosterForApp | null {
+  const want = nameKey(name);
+  if (!want) return null;
+  const hits = roster.filter((r) => !r.archived && nameKey(r.fullName) === want && !skip(r));
+  return hits.length === 1 ? hits[0] : null;
+}
+
 /**
  * R-779 (owner, 1 Dec 2026): split the app list into people the gym's list already has (keyed by their list id, so
  * the member table can show "In the app") and people who are only in the app (shown at the top of "All members" with
  * an "Only in the app" tag), newest joiner first. `null` = the app list is not loaded (cloud off): nothing to show.
+ *
+ * R-916 (owner approved 5 Dec 2026): an app entry with NO confirmed number also shows as the list person the desk
+ * added it as (`appMemberId`), as one row, marked `unconfirmed`. Only while it has no confirmed number: once it has
+ * one, the server's answer wins, and a number that differs from that list person's makes the row ask
+ * ('other-number'). An app entry with no number and ONE live list person of the same full name (no app entry yet,
+ * not marked "not the same") asks 'same-name'. Nothing here ever reaches the member's app. Every screen uses this
+ * one split (the list, "Joined in the app", the member page). PURE.
  */
-export function splitAppMembers(
-  appMembers: readonly AppMember[] | null,
-  roster: readonly { id: string; phone: string; archived?: boolean }[],
-): { byRosterId: Map<string, AppMember>; appOnly: AppMember[] } {
+export function splitAppMembers(appMembers: readonly AppMember[] | null, roster: readonly RosterForApp[]): AppSplit {
   const byRosterId = new Map<string, AppMember>();
-  const appOnly: AppMember[] = [];
+  const rosterOf = new Map<string, string>();
+  const unconfirmed = new Set<string>();
+  const ask = new Map<string, AppRowQuestion>();
+  const rest: AppMember[] = [];
+  const put = (id: string, m: AppMember) => {
+    const had = byRosterId.get(id);
+    if (!had || m.lastSeen > had.lastSeen) byRosterId.set(id, m);
+    rosterOf.set(m.memberId, id);
+  };
+  // 1. The server's match or a confirmed number (as before).
   for (const m of appMembers ?? []) {
     const id = rosterIdFor(m.phone, roster, m.rosterId);
-    if (id) {
-      const had = byRosterId.get(id);
-      if (!had || m.lastSeen > had.lastSeen) byRosterId.set(id, m);
-    } else appOnly.push(m);
+    if (id) put(id, m);
+    else rest.push(m);
+  }
+  // 2. R-916: the desk's note, for app entries with no confirmed number, onto a list person nobody else is.
+  const appOnly: AppMember[] = [];
+  for (const m of rest) {
+    const noted = notedFor(m.memberId, roster);
+    if (noted && !m.phone && !byRosterId.has(noted.id)) {
+      put(noted.id, m);
+      unconfirmed.add(noted.id);
+      continue;
+    }
+    if (noted && m.phone) ask.set(m.memberId, { kind: 'other-number', rosterId: noted.id });
+    appOnly.push(m);
+  }
+  // 3. R-916 (F322): same full name, for app entries with no confirmed number and no question yet.
+  for (const m of appOnly) {
+    if (m.phone || ask.has(m.memberId)) continue;
+    const hit = sameNameOnList(
+      m.name,
+      roster,
+      (r) => byRosterId.has(r.id) || Boolean(r.appMemberId) || (r.notSameAppMembers ?? []).includes(m.memberId),
+    );
+    if (hit) ask.set(m.memberId, { kind: 'same-name', rosterId: hit.id });
   }
   appOnly.sort((a, b) => b.joinedAt - a.joinedAt);
-  return { byRosterId, appOnly };
+  return { byRosterId, appOnly, rosterOf, unconfirmed, ask };
 }
 
-/** R-779: the "App" column words for one list person. */
-export function appLine(m: AppMember | undefined, now: number): string {
+/** R-916 (W7): the App column of a list person shown as one with an app entry whose number is not confirmed. */
+export const APP_UNCONFIRMED_LINE = 'In the app · number not confirmed';
+
+export function appLine(m: AppMember | undefined, now: number, unconfirmed = false): string {
   if (!m) return 'Not in the app';
+  if (unconfirmed) return APP_UNCONFIRMED_LINE;
   const seen = timeAgo(m.lastSeen, now);
   return seen ? `In the app · seen ${seen}` : 'In the app';
 }

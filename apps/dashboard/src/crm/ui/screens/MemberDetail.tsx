@@ -53,6 +53,7 @@ import { dueState, stillDueLine, weekdayDay } from '../../logic/feeDue';
 import { ExtendMembershipSheet } from '../forms/ExtendMembershipSheet';
 import { useAuth, useCan } from '../../auth/AuthProvider';
 import { MemberFormSheet } from '../forms/MemberFormSheet';
+import { AppNumberNote, appUnconfirmedPillText, useAppSplit } from '../AppMemberNote';
 import { SellMembershipSheet } from '../forms/SellMembershipSheet';
 import { VoidPaymentSheet } from '../forms/VoidPaymentSheet';
 import { MemberCardSheet } from '../MemberCardSheet';
@@ -130,6 +131,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
   const { offline } = useOffline();
   const compact = useIsCompact();
   const { cloud } = useShop();
+  // R-916: is this person shown as one with an app entry whose number is not confirmed yet?
+  const appSplit = useAppSplit();
   // Staff (front desk) can sell, collect and check in, but cannot cancel, freeze or void (permissions.ts).
   const allowed = useCan();
   const online = Boolean(useAuth().session?.online);
@@ -458,6 +461,9 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
         </Card>
       )}
 
+      {/* R-916: added from an app entry whose number is not confirmed yet: the next step, and "Separate them". */}
+      <AppNumberNote member={member} split={appSplit} />
+
       <Card style={{ marginBottom: space.lg }}>
         <Row gap={space.lg} wrap={false} align="flex-start">
           <div style={{ display: 'grid', justifyItems: 'center', gap: space.xs, flexShrink: 0 }}>
@@ -473,6 +479,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
               <Pill tone={stateTone(view.state)}>{STATE_LABEL[view.state]}</Pill>
               {member.archived && <Pill tone="muted">Archived</Pill>}
               {member.appUserId && <Pill tone="accent">Using the app</Pill>}
+              {!member.appUserId && appSplit.unconfirmed.has(member.id) && <Pill tone="accent">{appUnconfirmedPillText()}</Pill>}
               {/* #41: may train at every branch (set on the member's form by an owner). */}
               {member.allBranches && <Pill tone="muted">Every branch</Pill>}
               {passCompany && <Pill tone="accent">{passCompany}</Pill>}

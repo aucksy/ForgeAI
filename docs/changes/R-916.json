@@ -39,7 +39,9 @@
     "docs/changes/R-916.json",
     "apps/dashboard/src/crm/lang/hinglish.ts",
     "apps/dashboard/src/crm/logic/whatsNew.ts",
-    "supabase/migrations/<next>_typed_number_asks_desk_once.sql (only if the owner picks Q1 = A)"
+    "apps/dashboard/src/crm/ui/AppMemberNote.tsx",
+    "apps/dashboard/e2e/r916-app-member-uat.spec.mjs",
+    "apps/dashboard/e2e/app-only-members-uat.spec.mjs"
   ],
   "gates": {
     "G0_family": {
@@ -88,5 +90,6 @@
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "open_question": "Q1 (docs/designs/R-916.md section 4b): a server change so a member whose number was typed at join and never proven is asked to confirm at the desk on the next check-in. NOT approved (coordinator, 5 Dec 2026): not written, not applied."
 }

@@ -904,4 +904,14 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
       },
     ],
   },
+  {
+    // R-916 (owner approved 5 Dec 2026): moves into ADMIN_NEWS at the first admin panel deploy that ships it.
+    id: 'pending-add-app-member',
+    lines: [
+      {
+        text: 'Members: tap someone who joined in the app without a confirmed number to add them to your list and sell a plan. They then show as one person. Their app shows the plan once they confirm their number.',
+        go: { label: 'Open Members', path: '/members' },
+      },
+    ],
+  },
 ];

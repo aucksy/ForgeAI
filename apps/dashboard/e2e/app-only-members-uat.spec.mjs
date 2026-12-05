@@ -7,7 +7,7 @@
 //  1. All members: Neha and Vikram at the top, tagged "Only in the app"; the member count stays 2 (never 4).
 //  2. The App line: Asha "In the app · seen ...", Ravi "Not in the app".
 //  3. Tap Neha: the add form opens with her name filled in.
-//  4. Tap Vikram (number not confirmed): the "Joined in the app" tab opens at him, not the add form.
+//  4. Tap Vikram (number not confirmed): R-916: the add form with his name; the desk types his number.
 //  5. A computer: the "App" column heading is in the table.
 import { mkdirSync } from 'node:fs';
 
@@ -78,12 +78,16 @@ test('R-779 on a phone: app-only people at the top, the App line, tap to add, nu
     .toBe(true);
   await shot(page, 'r779-phone-add-form-filled');
 
-  // 4. Tap Vikram: his number is not confirmed, so the Joined in the app tab opens at him.
+  // 4. R-916 (was: a loop to the Joined in the app tab): Vikram's number is not confirmed, so the add form opens with
+  //    his name and an EMPTY number; the desk types the number he gives them.
   await go(page, '/members');
   await expect(vikram).toBeVisible();
   await vikram.tap();
-  await expect.poll(() => page.evaluate(() => decodeURIComponent(window.location.hash))).toContain('/members/app/find/Vikram Rao');
-  await shot(page, 'r779-phone-vikram-joined-in-app');
+  await expect.poll(() => page.evaluate(() => window.location.hash)).toContain('/members/new');
+  await expect
+    .poll(() => page.evaluate(() => [...document.querySelectorAll('input')].some((i) => i.value === 'Vikram Rao')))
+    .toBe(true);
+  await shot(page, 'r779-phone-vikram-add-form');
 });
 
 test.describe('on a computer', () => {
