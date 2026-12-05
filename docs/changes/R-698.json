@@ -73,8 +73,8 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Part 1 fbc9c27b8 + 386cc17d1 (5 Dec 2026): rep-cap, hold-cap, assisted-no-help and easier-version Targets keep per-set numbers beside the version tip; pyramids fill only the heaviest set; tipNumbers/holdSecs carried through kgTarget, todayGoal and the chat payload; Plus line W6 and builder help (member-words + Gemini). CI 47549408966 failed 2 old R-660 checks (r660Range expected a flat 25 at the cap: changed for H1 a; r660Pack H14 is a +30 help fixture my 'no help' test misread: engine now needs exactly 0 help, no pack answer changed); CI 47550278660 mobile typecheck and all three unit-test runs green. Part 2 (H2) tests first 78cf9a6fd, build a1625b62f: new getTargetsForLooseCards, query carries historyRoutineId + loose (signature), own try, both catches log, reopen waits for Targets without a routine day. Red fix c5a0d38f1; CI 47556932209 (3e73069eb, includes it): every R-698 test green (r698LooseReal, r698Repeats, targetsReal, targetSettingsReal); main red there only from other cards' tests. G5 phone part u698 added (uat-rel-r698-repeats.yaml)."
     },
     "G5_review": {
       "done": false,
@@ -138,6 +138,12 @@
       "date": "2026-12-05",
       "by": "helper of chat 7f322364",
       "note": "r698Repeats.test.ts pushed as it.fails before any app code (part 1 rows); H2 tests follow with part 2"
+    },
+    {
+      "gate": "G4_build",
+      "date": "2026-12-05",
+      "by": "helper of chat 7f322364",
+      "note": "parts 1 and 2 built; Red fix c5a0d38f1; CI 47556932209 (3e73069eb, includes it): every R-698 test green (r698LooseReal, r698Repeats, targetsReal, targetSettingsReal); main red there only from other cards' tests. G5 phone part u698 added (uat-rel-r698-repeats.yaml)."
     }
   ],
   "escapes": [],
@@ -150,6 +156,11 @@
     "B2cap with no harder move: 'One more rep each, or try a harder version or a little added weight.' (keeps the released 'harder version' advice).",
     "Assisted at no help (A1) follows the body-weight rule and keeps rule name A2zero, so its reason shows in the box.",
     "Build in two parts: part 1 now (engine, rows, box, Profile, chat marker, builder line, Plus line); part 2 H2 after R-688 lands (it needs active.tsx).",
-    "6 Dec 2026: test files outside the card's r698* pattern changed on purpose; listed in file_boundary with the reason (main chat told)."
+    "6 Dec 2026: test files outside the card's r698* pattern changed on purpose; listed in file_boundary with the reason (main chat told).",
+    "5 Dec ~00:10 IST owner rule via main chat: no overnight waiting; every further open question is decided here with its reason.",
+    "H2 set count = the card's own working rows (not last time's count): a quick workout keeps the sets it was started with (critic finding 7) and the Target always matches the rows on screen; an added move starts with last time's rows anyway.",
+    "Assisted 'no help left' rule runs only at exactly 0 help: help is stored negative, so a stray positive number keeps the old path (found by r660Pack H14).",
+    "Old tests changed (each with 'Test changed because' in its commit): phase2Types, r439SameSetHint, progression.test, r660Range. Outside the card's test pattern; main chat told.",
+    "G5/G6 pictures are taken once after part 2, so one cloud round covers both parts."
   ]
 }
