@@ -4,6 +4,10 @@
  * PURE. The comparison workout is chosen by `services/coachNote` (this routine's last time first).
  * Member words: never "volume", "PR" or "session".
  */
+import { SAME_SHARE } from './kgVerdict';
+
+/** R-792: the band lives in the one verdict module (lib/kgVerdict.ts); re-exported for older imports. */
+export { SAME_SHARE };
 
 /** One exercise of a workout, as the finish screen holds it. */
 export interface CompareExercise {
@@ -27,10 +31,12 @@ export interface ExerciseDelta {
   pct: number | null;
   /** "2 sets fewer", "2.5 kg heavier", "3 more reps" — the main reason, or null. */
   reason: string | null;
+  /**
+   * R-792: on a "same" row that still moved a little, why it moved that way ("1 more rep"), so the reason line can
+   * explain a small gain the card shows; the row itself still shows "same" and no reason of its own.
+   */
+  moveReason?: string | null;
 }
-
-/** Changes under this share read as "about the same". */
-export const SAME_SHARE = 0.05;
 
 const num = (n: number): string => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
 
@@ -99,6 +105,7 @@ export function exerciseDeltas(
     const [a, b] = measure(e, was);
     const pct = b > 0 ? (a - b) / b : null;
     const kind: DeltaKind = pct == null || Math.abs(pct) < SAME_SHARE ? 'same' : pct > 0 ? 'up' : 'down';
+    const moved = Math.sign(a - b);
     out.push({
       exerciseId: e.exerciseId,
       name: e.name,
@@ -107,6 +114,7 @@ export function exerciseDeltas(
       lastKg: was.volumeKg,
       pct,
       reason: kind === 'same' ? null : deltaReason(e.sets, was.sets, fmtKg, kind === 'up' ? 1 : -1),
+      ...(kind === 'same' && moved !== 0 ? { moveReason: deltaReason(e.sets, was.sets, fmtKg, moved === 1 ? 1 : -1) } : {}),
     });
   }
   for (const w of then.values()) {
@@ -117,7 +125,8 @@ export function exerciseDeltas(
 
 /**
  * What explains most of the total change: the exercise whose kilos moved most in the total's
- * direction ("Mostly Barbell Row: 2 sets fewer."). null when the total barely moved. PURE.
+ * direction ("Mostly Barbell Row: 2 sets fewer."). null when the total did not move. Whether the
+ * line shows at all is the one verdict's call (lib/kgVerdict.ts `reasonShows`, R-792). PURE.
  */
 export function mainCause(deltas: readonly ExerciseDelta[], totalDelta: number): string | null {
   if (Math.abs(totalDelta) < 1e-6) return null;
@@ -129,7 +138,7 @@ export function mainCause(deltas: readonly ExerciseDelta[], totalDelta: number):
     if (!best || Math.abs(moved) > Math.abs(best.todayKg - best.lastKg)) best = d;
   }
   if (!best) return null;
-  const why = best.kind === 'skipped' ? 'not done this time' : best.kind === 'new' ? 'new this time' : best.reason;
+  const why = best.kind === 'skipped' ? 'not done this time' : best.kind === 'new' ? 'new this time' : (best.reason ?? best.moveReason ?? null);
   return why ? `Mostly ${best.name}: ${why}.` : `Mostly ${best.name}.`;
 }
 

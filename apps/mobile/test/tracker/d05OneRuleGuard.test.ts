@@ -17,7 +17,7 @@ import { join, relative, sep } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-const pending = it.fails;
+const pending = it;
 
 const SRC = join(__dirname, '..', '..', 'src');
 const HOME = 'tracker/lib/kgVerdict.ts';

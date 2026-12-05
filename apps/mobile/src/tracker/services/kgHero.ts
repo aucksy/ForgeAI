@@ -25,6 +25,8 @@
 import { fmtInt } from '@/lib/format';
 import { kgToShown, weightUnitOf, type UnitSystem } from '@/lib/units';
 
+import { kgVerdict, type VerdictTone } from '../lib/kgVerdict';
+
 import type { ShareTotals } from '../share/workoutInput';
 
 export interface HeroTotals {
@@ -66,12 +68,22 @@ export interface KgHero {
   shareLine: string | null;
   /** R-726: on a lighter result only, how much lighter (0.15 = 15 %), the smaller of the total and per-set drops. */
   drop?: number;
+  /** R-792: the one verdict the card was built from ('about' and 'short' map to tones same and first). */
+  verdict?: VerdictTone;
+  /** R-792: the total moved 5 % or more either way (raw). */
+  bigMove?: boolean;
 }
 
-/** Under this share of last time's reps, today is a different-sized workout and is not compared. */
-export const SHORT_SHARE = 0.6;
+/** R-792: the bands live in the one verdict module; re-exported so older imports keep working. */
+export { SHORT_SHARE } from '../lib/kgVerdict';
 
-/** Today's numbers against last time's (null = no last time). null = nothing to show (no weight, no reps). PURE. */
+/** R-792 (Q1, owner yes 5 Dec 2026): the card line for a dip under 5 % of previous. */
+export const ABOUT_LINE = 'About the same as previous'; // member-words
+
+/**
+ * Today's numbers against last time's (null = no last time). null = nothing to show (no weight, no reps). PURE.
+ * R-792: the decision is the one verdict (lib/kgVerdict.ts); this only turns it into the card's words and tone.
+ */
 export function kgHero(
   today: HeroTotals,
   last: HeroLast | null,
@@ -88,37 +100,36 @@ export function kgHero(
   /** R-858: the share picture's own totals today and in the compared workout; without them, no picture line. */
   share?: { today: ShareTotals; last: ShareTotals | null },
 ): KgHero | null {
-  const kgMode = today.kg > 0.5;
-  if (!kgMode && !(today.reps > 0)) return null;
+  const v = kgVerdict(today, last, units, { easyWeek, noiseKg, targetsMet });
+  if (!v) return null;
+  const kgMode = v.mode === 'kg';
   const unit = weightUnitOf(units);
-  const shown = (n: number): number => (kgMode ? Math.round(kgToShown(n, units)) : Math.round(n));
   const word = (n: number): string => (kgMode ? `${fmtInt(n)} ${unit}` : `${fmtInt(n)} ${n === 1 ? 'rep' : 'reps'}`);
-  const now = shown(kgMode ? today.kg : today.reps);
   const label = kgMode ? `${unit[0].toUpperCase()}${unit.slice(1)} lifted` : 'Reps done';
-  const base = { mode: kgMode ? 'kg' : 'reps', label, big: word(now) } as const;
-  // Kilos compare with kilos; a no-weight workout compares reps only with another no-weight one.
-  const comparable = last != null && (kgMode ? last.kg > 0.5 : !(last.kg > 0.5) && last.reps > 0);
-  if (!last || !comparable) {
+  const base = { mode: v.mode, label, big: word(v.now), verdict: v.tone, bigMove: v.bigMove } as const;
+  if (v.tone === 'first' || !last || v.then == null) {
     return { ...base, tone: 'first', line: 'Your number to beat next time.', lastLine: null, shareLine: null };
   }
-  // Review of 0.63.0: in kilos, fewer reps alone is not shorter (5x5 at 100 kg beats 4x15 at 20 kg);
-  // the kilos must be well under too.
-  const short = last.reps > 0 && today.reps < SHORT_SHARE * last.reps && (!kgMode || today.kg < SHORT_SHARE * last.kg);
-  if (!easyWeek && short) {
+  if (v.tone === 'short') {
     return { ...base, tone: 'first', line: 'A shorter workout than the previous one. Every workout counts.', lastLine: null, shareLine: null };
   }
-  const then = shown(kgMode ? last.kg : last.reps);
-  const diff = kgMode && noiseKg > 0 && Math.abs(today.kg - last.kg) <= noiseKg ? 0 : now - then;
-  const lastLine = `Previous: ${word(then)}${last.against ? ` in ${last.against}` : ''}`;
-  if (diff >= 1) {
-    const plus = `+${word(diff)} more than previous`;
-    return { ...base, tone: 'up', line: plus, lastLine, shareLine: pictureLine(share, units, noiseKg) };
+  const lastLine = `Previous: ${word(v.then)}${last.against ? ` in ${last.against}` : ''}`;
+  switch (v.tone) {
+    case 'up':
+      return { ...base, tone: 'up', line: `+${word(v.diff)} more than previous`, lastLine, shareLine: pictureLine(share, units, noiseKg) };
+    case 'same':
+      return { ...base, tone: 'same', line: 'Same as previous', lastLine, shareLine: null };
+    case 'about':
+      // R-792: under 5 % lighter reads like the rows under it ("same"); tone same, so no weak-day card or sleep line.
+      return { ...base, tone: 'same', line: ABOUT_LINE, lastLine, shareLine: null };
+    case 'met':
+      // R-673 (7h): lighter on a day every target was met (a heavier weight, fewer reps) is not a lesser day.
+      return { ...base, tone: 'met', line: TARGETS_MET_LINE, lastLine, shareLine: null };
+    default: {
+      const kind = easyWeek ? 'Easy week: lighter on purpose.' : kgMode ? 'Lighter than previous. Every workout counts.' : 'Fewer reps than previous. Every workout counts.';
+      return { ...base, tone: 'down', line: kind, lastLine, shareLine: null, drop: v.drop };
+    }
   }
-  if (diff > -1) return { ...base, tone: 'same', line: 'Same as previous', lastLine, shareLine: null };
-  // R-673 (7h): lighter on a day every target was met (a heavier weight, fewer reps) is not a lesser day.
-  if (targetsMet && !easyWeek) return { ...base, tone: 'met', line: TARGETS_MET_LINE, lastLine, shareLine: null };
-  const kind = easyWeek ? 'Easy week: lighter on purpose.' : kgMode ? 'Lighter than previous. Every workout counts.' : 'Fewer reps than previous. Every workout counts.';
-  return { ...base, tone: 'down', line: kind, lastLine, shareLine: null, drop: dropShare(today, last, kgMode) };
 }
 
 /**
@@ -139,24 +150,6 @@ function pictureLine(share: { today: ShareTotals; last: ShareTotals | null } | u
     return diff >= 1 ? `+${fmtInt(diff)} ${diff === 1 ? 'rep' : 'reps'} more than previous` : null;
   }
   return null;
-}
-
-/**
- * R-726: how much lighter today was, as a share (0.15 = 15 %): the smaller of the drop in total and the drop
- * per working set, in raw kg (reps for a no-weight workout). Fewer sets at the same weights is 0. PURE.
- */
-function dropShare(today: HeroTotals, last: HeroTotals, kgMode: boolean): number {
-  const now = kgMode ? today.kg : today.reps;
-  const then = kgMode ? last.kg : last.reps;
-  if (!(then > 0) || !Number.isFinite(now)) return 0;
-  let drop = (then - now) / then;
-  const a = today.sets ?? 0;
-  const b = last.sets ?? 0;
-  if (a > 0 && b > 0) {
-    const perThen = then / b;
-    drop = Math.min(drop, (perThen - now / a) / perThen);
-  }
-  return Math.max(0, drop);
 }
 
 /** Reps of a workout's working sets (warm-ups out). PURE. */

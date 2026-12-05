@@ -86,8 +86,10 @@ describe('T76: the finish screen big card after a switch to lb', () => {
   const today = { kg: sets.reduce((a, s) => a + s.weightKg * s.reps, 0), reps: 30 };
   const last = { kg: 300, reps: 30, against: 'Pull 1 on 22 Oct' };
 
-  it('the bug, as it was: with no allowance, 22.0 lb x 30 reads "Lighter than last time" against 10 kg x 30', () => {
-    expect(kgHero(today, last, 'imperial')?.tone).toBe('down');
+  it('with no allowance, 22.0 lb x 30 against 10 kg x 30 (0.2 % lighter) is no longer "Lighter" (R-792: "About the same as previous")', () => {
+    const h = kgHero(today, last, 'imperial');
+    expect(h?.tone).toBe('same');
+    expect(h?.line).toBe('About the same as previous');
   });
 
   it('regression: with the allowance it is "Same as last time" (so no sleep or protein line)', () => {

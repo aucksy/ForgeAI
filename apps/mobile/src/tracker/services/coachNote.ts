@@ -37,6 +37,7 @@ import { getTrackerExercisesByIds } from '../db/exerciseInfo';
 import { countingChangedNames, exerciseDeltas, mainCause, type CompareExercise, type ExerciseDelta } from '../lib/workoutCompare';
 import { dayTypeLabel } from './finishSummary';
 import { fairCompare, kgHero, workingReps, workingSets, type KgHero } from './kgHero';
+import { comparesNothing, reasonShows, totalChange } from '../lib/kgVerdict';
 import { offKgGrid, shownTotalNoise } from '../lib/kgTarget';
 import { shareTotalsOf, type PictureSource, type ShareTotals } from '../share/workoutInput';
 import { recordValueText } from './recordText';
@@ -107,13 +108,13 @@ export function buildSessionNote(
   // Kg lifted against the workout compared with (R-75: this routine's last time first).
   const kind = kindWord(data.session.dayType);
   const than = against ?? (kind ? `your last ${kind}` : null);
-  if (than && prevSameType && prevSameType.totalVolumeKg > 0 && data.totalVolumeKg > 0) {
-    const delta = (data.totalVolumeKg - prevSameType.totalVolumeKg) / prevSameType.totalVolumeKg;
-    const pct = Math.round(Math.abs(delta) * 100);
+  // R-792: the size and direction come from the one verdict module; the words are unchanged.
+  const change = than && prevSameType ? totalChange(data.totalVolumeKg, prevSameType.totalVolumeKg) : null;
+  if (than && prevSameType && change) {
     const lifted = liftedWords(units);
     const last = fmtVol(prevSameType.totalVolumeKg, units);
-    if (pct >= 5 && delta > 0) return `${pct}% more ${lifted} than ${than} (${last}).`;
-    if (pct >= 5 && delta < 0) return `${pct}% less ${lifted} than ${than} (${last}).`;
+    if (change.dir === 'more') return `${change.pct}% more ${lifted} than ${than} (${last}).`;
+    if (change.dir === 'less') return `${change.pct}% less ${lifted} than ${than} (${last}).`;
     return `About the same ${lifted} as ${than} (${last}).`;
   }
   return null;
@@ -302,11 +303,16 @@ export async function getSessionCoachNote(data: SessionSummaryData, targetsMet =
   const againstId = cmp?.detail.id ?? null;
   // R-726 (F287): the weak-day card shows only after a fair comparison (Legs 1 against Leg 2 is not one).
   const fair = cmp ? fairCompare({ routine: cmp.routine, todayISO: data.session.dateISO, prevISO: cmp.detail.dateISO }) : false;
-  if (!text || !cmp || data.easyWeek) return { text, source: 'engine', hero, againstId, fair };
+  // R-792 G5 review: the list and the reason follow the CARD, not the line. An empty workout ('full', no routine)
+  // has no line ("your last <kind>" has no kind), yet its card compares, so it gets its list and reason too.
+  if (!cmp || data.easyWeek) return { text, source: 'engine', hero, againstId, fair };
+  // R-792 (Example B): the card said "A shorter workout than the previous one", so nothing else on the screen
+  // compares it: no "45% less kg lifted than ..." line, no exercise list, no reason. (An easy week is never short.)
+  if (hero?.verdict && comparesNothing({ tone: hero.verdict })) return { text: null, source: 'engine', hero, againstId, fair };
   const exercises = exerciseDeltas(compareExercises(data.session), compareExercises(cmp.detail), (kg) => fmtW(kg, units));
-  // "About the same" in the line: no "Mostly …" under it (review nit).
-  const moved = data.totalVolumeKg - cmp.detail.totalVolumeKg;
-  const cause = cmp.detail.totalVolumeKg > 0 && Math.abs(moved) / cmp.detail.totalVolumeKg >= 0.05 ? mainCause(exercises, moved) : null;
+  // R-792: the reason line follows the card's one verdict: always on "more" or "lighter" (a small gain names its
+  // reason too), never under "Same as previous", "About the same as previous" or "Every target met.".
+  const cause = hero?.verdict && reasonShows({ tone: hero.verdict }) ? mainCause(exercises, hero.verdict === 'up' ? 1 : -1) : null;
   return { text, source: 'engine', exercises, cause, hero, againstId, fair };
 }
 

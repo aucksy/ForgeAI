@@ -7,24 +7,23 @@
  * Now: "About the same as previous". A gain of any size (1 kg or more) still reads "+N kg more than previous" and
  * always tries to name its reason, even when every row is under 5 % and says "same".
  *
- * Slice 2 (held for the owner's yes naming each removal): a short workout's comparison line / list / reason, and
- * the reason line on an every-target-met day, keep today's behaviour here.
+ * Slice 2 (owner, 5 Dec 2026 ~00:10 IST: "Take best decisions. I will review stuff in morning to approve for
+ * release"): after a short workout nothing else compares it (no comparison line, list or reason), and an
+ * every-target-met day has no reason line. The real-database half is in test/db/t76CountingFinishReal.test.ts.
  *
- * Tests first: `pending` is it.fails until the build commit turns it into it.
+ * Tests first (8ea40d59b) were it.fails; the build turned them into plain tests.
  */
 import { describe, expect, it } from 'vitest';
 
 import { exerciseDeltas, mainCause, SAME_SHARE, type CompareExercise } from '@/tracker/lib/workoutCompare';
-import { kgHero, SHORT_SHARE, type HeroLast, type HeroTotals } from '@/tracker/services/kgHero';
+import * as Verdict from '@/tracker/lib/kgVerdict';
+import { kgHero, SHORT_SHARE, type HeroLast, type HeroTotals, type KgHero } from '@/tracker/services/kgHero';
 import type { UnitSystem } from '@/lib/units';
 
-const pending = it.fails;
+const pending = it;
 
-/** Tests first: the verdict module and the card's `verdict` field do not exist yet, so they are read loosely. */
-const VERDICT_PATH = '@/tracker/lib/kgVerdict';
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const loadVerdict = (): Promise<any> => import(/* @vite-ignore */ VERDICT_PATH);
-const verdictOf = (h: object | null): unknown => (h as { verdict?: unknown } | null)?.verdict;
+const loadVerdict = async (): Promise<typeof Verdict> => Verdict;
+const verdictOf = (h: KgHero | null): unknown => h?.verdict;
 
 const W = (kg: number, reps: number, sets?: number): HeroTotals => ({ kg, reps, ...(sets ? { sets } : {}) });
 const L = (kg: number, reps: number, against: string | null = 'Push 1 on 15 Oct', sets?: number): HeroLast => ({ ...W(kg, reps, sets), against });
@@ -114,21 +113,21 @@ describe('R-792: one verdict for the big card (example table)', () => {
 });
 
 describe('R-792: when the reason line ("Mostly ...") shows', () => {
-  pending('up or down: always; same or about: never; first: never', async () => {
+  pending('up or down: always; same, about, first: never', async () => {
     const { reasonShows } = await loadVerdict();
-    expect(reasonShows({ tone: 'up', bigMove: false })).toBe(true);
-    expect(reasonShows({ tone: 'down', bigMove: true })).toBe(true);
-    expect(reasonShows({ tone: 'about', bigMove: false })).toBe(false);
-    expect(reasonShows({ tone: 'same', bigMove: false })).toBe(false);
-    expect(reasonShows({ tone: 'first', bigMove: false })).toBe(false);
+    expect(reasonShows({ tone: 'up' })).toBe(true);
+    expect(reasonShows({ tone: 'down' })).toBe(true);
+    expect(reasonShows({ tone: 'about' })).toBe(false);
+    expect(reasonShows({ tone: 'same' })).toBe(false);
+    expect(reasonShows({ tone: 'first' })).toBe(false);
   });
 
-  pending('slice 2 held: a met day or a short workout keeps today\'s rule (a reason only on a move of 5 % or more)', async () => {
-    const { reasonShows } = await loadVerdict();
-    expect(reasonShows({ tone: 'met', bigMove: true })).toBe(true);
-    expect(reasonShows({ tone: 'met', bigMove: false })).toBe(false);
-    expect(reasonShows({ tone: 'short', bigMove: true })).toBe(true);
-    expect(reasonShows({ tone: 'short', bigMove: false })).toBe(false);
+  pending('slice 2: never under "Every target met." or after a short workout; a short workout compares nothing', async () => {
+    const { reasonShows, comparesNothing } = await loadVerdict();
+    expect(reasonShows({ tone: 'met' })).toBe(false);
+    expect(reasonShows({ tone: 'short' })).toBe(false);
+    expect(comparesNothing({ tone: 'short' })).toBe(true);
+    for (const tone of ['first', 'up', 'same', 'about', 'met', 'down'] as const) expect(comparesNothing({ tone })).toBe(false);
   });
 
   const ex = (exerciseId: string, name: string, sets: [number, number][]): CompareExercise => ({

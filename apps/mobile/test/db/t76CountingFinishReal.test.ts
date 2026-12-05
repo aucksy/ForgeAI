@@ -39,12 +39,12 @@ beforeEach(async () => {
 });
 
 /** A pull workout `daysAgo` days back with these curl sets (kg, reps). */
-async function logPull(daysAgo: number, sets: [number, number][]): Promise<string> {
+async function logPull(daysAgo: number, sets: [number, number][], dayType = 'pull'): Promise<string> {
   const { createSession } = await import('@/db/repos/workoutRepo');
   const { addSetsWithMeta } = await import('@/tracker/db/trackerSets');
   const { addDays, todayISO } = await import('@/lib/date');
   clock += 86_400_000;
-  const s = await createSession({ dateISO: addDays(todayISO(), -daysAgo), dayType: 'pull', source: 'manual', startedAt: clock });
+  const s = await createSession({ dateISO: addDays(todayISO(), -daysAgo), dayType, source: 'manual', startedAt: clock });
   await addSetsWithMeta(
     s.id,
     sets.map(([w, r]) => ({ exerciseId: curl, weightKg: w, reps: r, isWarmup: false, rpe: null })),
@@ -109,6 +109,40 @@ describe('T76: the finish screen after a Counting change', () => {
     expect(note.hero?.tone).toBe('same');
     expect(note.hero?.line).toBe('Same as previous');
     setDisplayUnits('metric');
+  });
+
+  it('R-792: 3 % lighter reads "About the same as previous", with no reason line', async () => {
+    await logPull(3, [[10, 10], [10, 10], [10, 10]]);
+    const note = await noteOf(await logPull(2, [[10, 10], [10, 10], [10, 9]]));
+    expect(note.hero?.tone).toBe('same');
+    expect(note.hero?.line).toBe('About the same as previous');
+    expect(note.cause ?? null).toBeNull();
+  });
+
+  it('R-792: 3 % more with the row "same" still names its reason', async () => {
+    await logPull(3, [[10, 10], [10, 10], [10, 10]]);
+    const note = await noteOf(await logPull(2, [[10, 10], [10, 10], [10, 11]]));
+    expect(note.hero?.line).toBe('+10 kg more than previous');
+    expect(note.exercises?.[0]?.kind).toBe('same');
+    expect(note.cause).toBe('Mostly Dumbbell Preacher Curl T76: 1 more rep.');
+  });
+
+  it('R-792 G5 review: an empty workout (no routine, no line under the card) still gets its list and reason', async () => {
+    await logPull(3, [[10, 10], [10, 10], [10, 10]], 'full');
+    const note = await noteOf(await logPull(2, [[10, 10], [10, 10], [10, 11]], 'full'));
+    expect(note.hero?.line).toBe('+10 kg more than previous');
+    expect(note.text ?? null).toBeNull();
+    expect(note.exercises?.length).toBe(1);
+    expect(note.cause).toBe('Mostly Dumbbell Preacher Curl T76: 1 more rep.');
+  });
+
+  it('R-792 (Example B): a much shorter workout is not compared anywhere: no line, no list, no reason', async () => {
+    await logPull(3, [[10, 15], [10, 12], [10, 12]]);
+    const note = await noteOf(await logPull(2, [[10, 5]]));
+    expect(note.hero?.line).toBe('A shorter workout than the previous one. Every workout counts.');
+    expect(note.text ?? null).toBeNull();
+    expect(note.exercises ?? null).toBeNull();
+    expect(note.cause ?? null).toBeNull();
   });
 
   it('positive control: no Counting change at all is compared as before (a real lighter day says so)', async () => {
