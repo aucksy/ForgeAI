@@ -81,8 +81,13 @@ export default function TermsChangedScreen() {
     if (going.current || !agreed) return;
     going.current = true;
     setBusy(true);
-    await agreeFromReask(inGym ? choice : null);
-    close('continue');
+    try {
+      await agreeFromReask(inGym ? choice : null);
+      close('continue');
+    } finally {
+      setBusy(false);
+      going.current = false;
+    }
   };
 
   return (
