@@ -4455,6 +4455,10 @@ part_u731() {
   # R-731 G6 (5 Dec 2026): the phone also goes in the pocket: off the charger, screen off, then Android's deep
   # sleep (Doze) forced, so the card's alarm must come through Doze, as on a real phone between sets.
   adb shell dumpsys battery unplug >/dev/null 2>&1 || true
+  # R-731 G5 (coordinator, 5 Dec 2026): a real lock screen, so the picture shows what the member sees at a glance.
+  # 1111 is a throwaway PIN on this cloud emulator only; cleared again below and at the end.
+  adb shell locksettings set-pin 1111 > "$OUT/u731-lock.txt" 2>&1 || true
+  log "UAT R731: lock screen PIN set on the test emulator: $(tr -d '' < "$OUT/u731-lock.txt" | head -1)"
   adb shell input keyevent KEYCODE_SLEEP
   sleep 2
   adb shell dumpsys deviceidle force-idle > "$OUT/u731-doze.txt" 2>&1 || true
@@ -4497,6 +4501,8 @@ part_u731() {
     adb shell input keyevent KEYCODE_WAKEUP
     sleep 3
     feel_shot r731-lock-paused
+    log "UAT R731: lock screen showing for the picture: $(adb shell dumpsys window 2>/dev/null | tr -d '' | grep -m1 -oE 'mShowingLockscreen=[a-z]+|isKeyguardShowing=[a-z]+|mDreamingLockscreen=[a-z]+')"
+    adb shell locksettings clear --old 1111 >/dev/null 2>&1 || true
     adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
     sleep 2
     adb shell cmd statusbar expand-notifications
@@ -4536,7 +4542,9 @@ part_u731() {
   fi
   adb shell dumpsys deviceidle unforce >/dev/null 2>&1 || true
   adb shell dumpsys battery reset >/dev/null 2>&1 || true
+  adb shell locksettings clear --old 1111 >/dev/null 2>&1 || true
   adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+  adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
   uat_clock_set $(( $(date +%s) + off )) || uat_fail U731 "the phone's clock could not be put back (uat-clock-set.txt)"
   [ -n "$auto" ] && [ "$auto" != "null" ] && adb shell settings put global auto_time "$auto" >/dev/null 2>&1
   { find "$OUT" -path "$OUT/uat-release" -prune -o \( -name "rel-r731-*.png" -o -name "ua-0*.png" \) -print 2>/dev/null; find "$PWD" -maxdepth 1 \( -name "rel-r731-*.png" -o -name "ua-0*.png" \) 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
