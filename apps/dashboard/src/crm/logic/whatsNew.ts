@@ -124,6 +124,12 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
       {
         text: 'Counts across the admin panel now use the right word for one: “1 member”, “1 day” and “1 visit”.',
       },
+      {
+        // R-916 (owner "Deploy and fix", Sat 5 Dec 2026 ~19:40 IST): moved from ADMIN_NEWS_PENDING at its deploy. Added to
+        // today's entry (ids are one per day); words: member-words + Gemini, 5 Dec 2026.
+        text: 'In Members, tap someone who joined in the phone app without confirming their number to add them to your list and sell a plan. They show as one row, and their app shows the plan after they confirm their number.',
+        go: { label: 'Open Members', path: '/members' },
+      },
     ],
   },
   {
@@ -901,16 +907,6 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     lines: [
       {
         text: 'Your gym’s link page is simpler: one language at a time, and no code to type.',
-      },
-    ],
-  },
-  {
-    // R-916 (owner approved 5 Dec 2026): moves into ADMIN_NEWS at the first admin panel deploy that ships it.
-    id: 'pending-add-app-member',
-    lines: [
-      {
-        text: 'In Members, tap someone who joined in the phone app without confirming their number to add them to your list and sell a plan. They show as one row, and their app shows the plan after they confirm their number.',
-        go: { label: 'Open Members', path: '/members' },
       },
     ],
   },

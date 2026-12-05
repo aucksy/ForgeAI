@@ -141,8 +141,7 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       'pending-play-link-gym-code',
       // R-911: the simpler gym link page waits for the deploy that ships it.
       'pending-simpler-link-page',
-      // R-916: add an app member with no confirmed number waits for the deploy that ships it.
-      'pending-add-app-member',
+      // R-916 went out with its own deploy on 5 Dec 2026 (in that day's entry).
     ]);
     // The waiting recipient lines use the words the member app (shop/gymMessages.ts TO_WORDS) and the panel
     // (memberMessages.ts) show.
@@ -224,7 +223,7 @@ describe('the 5 Dec 2026 deploy (R-893, R-894; owner "A")', () => {
     const entry = ADMIN_NEWS[0];
     expect(entry.id).toBe('2026-12-05');
     const all = entry.lines.map((l) => l.text).join(' ');
-    for (const fact of ['“Discount (optional)”', 'reason', '“Pay the rest by”', '“Change pay-by day”', '“Due amount reminders”', 'joining fee', '“1 member”']) {
+    for (const fact of ['“Discount (optional)”', 'reason', '“Pay the rest by”', '“Change pay-by day”', '“Due amount reminders”', 'joining fee', '“1 member”', 'joined in the phone app without confirming their number']) {
       expect(all, fact).toContain(fact);
     }
     // R-915 shows only on the owner's test gym; R-911's link page waits for its own deploy.
