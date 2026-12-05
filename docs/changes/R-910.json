@@ -179,6 +179,11 @@
       "B": 0,
       "C": 0,
       "note": "tests pushed expected-to-fail first (16 it.fails)"
+    },
+    {
+      "when": "2026-12-05 ~11:15 UTC (~16:45 IST)",
+      "gate": "G4",
+      "note": "Main CI red after a77b6fbe6 (run 47484001644): r782ConnectGym (WhatsApp words say 'verify', never 'check') and boardWords (160-character guard). Coordinator's instruction: 'This check costs nothing' became 'This verification costs nothing' (same meaning, no other approved line changed); leaveSub keeps the owner's exact 205-character words and its layout guard is raised to 210 for that one line, with the reason in the test. Also the f203 phone sign-in UAT now uses welcome-account-line (911f7ebbb)."
     }
   ],
   "escapes": []

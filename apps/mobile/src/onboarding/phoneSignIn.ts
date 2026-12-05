@@ -249,7 +249,7 @@ export const SIGN_IN = {
   nameHint: 'e.g. Priya',
   go: 'Verify with WhatsApp',
   // R-910 (owner approved, 5 Dec 2026): MettleUp's WhatsApp number may reply (privacy notice 4D); the message makes an account (4A).
-  how: "WhatsApp opens with a message ready. Send it, then come back here. This check costs nothing, and MettleUp's WhatsApp number may reply to say if it worked.",
+  how: "WhatsApp opens with a message ready. Send it, then come back here. This verification costs nothing, and MettleUp's WhatsApp number may reply to say if it worked.",
   privacy:
     'Sending the WhatsApp message makes your MettleUp account. Your account saves your workouts, routines, body weight and measurements, and keeps only a scrambled code of your phone number. If you join the gym we find, we save your number with that gym.',
   skip: 'Skip',

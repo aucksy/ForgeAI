@@ -73,7 +73,7 @@ describe('R-910 privacy lines, word for word (owner approved 5 Dec 2026)', () =>
   });
 
   it('row 6: the WhatsApp line says MettleUp may reply, in both places', () => {
-    const how = "WhatsApp opens with a message ready. Send it, then come back here. This check costs nothing, and MettleUp's WhatsApp number may reply to say if it worked.";
+    const how = "WhatsApp opens with a message ready. Send it, then come back here. This verification costs nothing, and MettleUp's WhatsApp number may reply to say if it worked.";
     expect(SIGN_IN.how).toBe(how);
     expect(PHONE_ACCOUNT_WORDS.how).toBe(how);
   });

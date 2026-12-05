@@ -143,7 +143,9 @@ describe('member words', () => {
   it('nothing is long: each line fits a phone line or two (the page intro is a short paragraph)', () => {
     for (const [k, v] of Object.entries(BOARD_WORDS)) {
       // joinNote: read once while joining, and it must name both numbers the gym always gets (R-630 G5, 29 Nov 2026).
-      if (typeof v === 'string') expect(v.length, v).toBeLessThanOrEqual(k.startsWith('seesIntro') ? 330 : k === 'joinNote' ? 190 : 160);
+      // leaveSub: the owner approved these exact words (R-910, 5 Dec 2026): they must say what is deleted, when, and
+      // what the gym keeps, so they are a short paragraph under the Leave row; checked on his phone at font 2.0.
+      if (typeof v === 'string') expect(v.length, v).toBeLessThanOrEqual(k.startsWith('seesIntro') ? 330 : k === 'joinNote' ? 190 : k === 'leaveSub' ? 210 : 160);
     }
   });
 });

@@ -55,7 +55,7 @@ export const PHONE_ACCOUNT_WORDS = {
   signedIn: (end: string | null): string => (end ? `Backed up with your phone number ending in ${end}.` : 'Backed up with your phone number.'),
   saving: 'Saving your workouts to your number…',
   // R-910 (owner approved, 5 Dec 2026): the same line as the phone sign-in form.
-  how: "WhatsApp opens with a message ready. Send it, then come back here. This check costs nothing, and MettleUp's WhatsApp number may reply to say if it worked.",
+  how: "WhatsApp opens with a message ready. Send it, then come back here. This verification costs nothing, and MettleUp's WhatsApp number may reply to say if it worked.",
   waitingBody: 'After you send it, come back here. Your backup turns on as soon as the message arrives.',
   savingOk: 'Your workouts are now saved to your number.',
   /** The phone step worked for the gym, but the backup did not. Never blocks the gym sign-in. */
