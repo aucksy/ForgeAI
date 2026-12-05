@@ -30,7 +30,8 @@
     "docs/changes/R-921.json",
     "apps/dashboard/src/crm/ui/QuickActions.tsx",
     "apps/dashboard/test/crm/r846SheetRows.test.ts",
-    "docs/CLAUDE-NOTES.md"
+    "docs/CLAUDE-NOTES.md",
+    "apps/dashboard/e2e/quickactions.spec.mjs"
   ],
   "gates": {
     "G0_family": {
@@ -61,7 +62,7 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "Fix: QuickActions.tsx 'Change buttons' onClick clears lastMove.current and lastTick.current, then setEditing(true). Commit and CI run below."
+      "evidence": "Fix: QuickActions.tsx 'Change buttons' onClick clears lastMove.current and lastTick.current, then setEditing(true). Commit and CI run below. CI 47573911055 on c869bb402 red only on the phone-test tap lint (R-874): the changed 'Change buttons' press needed a hidden test name. Fixed: data-testid='quick-change-buttons', used by the e2e reopen step (quickactions.spec.mjs S1, the exact R-921 reopen); button_names.py run locally on e94e812cd..HEAD after the fix."
     },
     "G5_review": {
       "done": false,

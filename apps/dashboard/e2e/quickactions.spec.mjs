@@ -75,8 +75,9 @@ test('R-846 quick buttons sheet: chosen first in order, moves are seen, double t
   // S4: after Done, Today shows the sheet's order.
   await dlg.getByRole('button', { name: 'Done', exact: true }).tap();
   await expect(quick.getByRole('link')).toHaveText(['New member', 'Shop orders', 'Collect dues', 'Check in']);
-  // S1: reopened, a saved order that is not the catalogue order is drawn as saved.
-  await page.getByRole('button', { name: 'Change buttons' }).tap();
+  // S1: reopened, a saved order that is not the catalogue order is drawn as saved. R-921: this reopen is the one
+  // that used to carry the last arrow press over into the double tap below; it opens through openSheet.
+  await page.getByTestId('quick-change-buttons').tap();
   await expect(rows).toHaveText(['New member', 'Shop orders', 'Collect dues', 'Check in', ...REST]);
   await shot('phone-quick-r846-4-reopened');
 

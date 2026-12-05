@@ -156,6 +156,7 @@ export function QuickActions() {
       {owner ? (
         <button
           type="button"
+          data-testid="quick-change-buttons"
           onClick={openSheet}
           style={{ marginTop: space.xs, minHeight: TOUCH, background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: color.inkSecondary, fontFamily: font.body, fontSize: 14, fontWeight: 700 }}
         >
