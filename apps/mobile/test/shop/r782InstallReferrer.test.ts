@@ -33,10 +33,11 @@ describe('R-782 gym code from the Play install referrer', () => {
 
 describe('R-782 join.html sends the gym code to Google Play', () => {
   const html = readFileSync(join(__dirname, '../../../dashboard/public/join.html'), 'utf8');
-  it('both Play buttons carry referrer=gym%3D<code>', () => {
-    expect(html).toContain("encodeURIComponent('gym=' + gym.joinCode)");
-    expect(html).toMatch(/\$\('download'\)\.href = PLAY_FOR_GYM/);
-    expect(html).toMatch(/\$\('play'\)\.href = PLAY_FOR_GYM/);
+  it('every way to Google Play carries referrer=gym%3D<code>, the app button included', () => {
+    expect(html).toContain("encodeURIComponent('gym=' + code)");
+    expect(html).toMatch(/\$\('open'\)\.href = joinIntent\(c, playForGym\(c\)\)/);
+    expect(html).toMatch(/\$\('play-late'\)\.href = playForGym\(c\)/);
+    expect(html).toMatch(/\$\('play'\)\.href = playForGym\(g\.joinCode\)/);
   });
   it('the page does not talk about the shop', () => {
     expect(html).not.toMatch(/gym shop/i);
