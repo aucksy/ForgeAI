@@ -344,7 +344,12 @@ export default function ImportScreen() {
       // R-902: the iPhone simulator test build only (storeSample.ts): the cloud run's sample file, read by the real import.
       if (storeSampleOn(process.env.EXPO_PUBLIC_STORE_SAMPLE)) {
         const uri = storeSampleUri(FileSystem.documentDirectory);
-        const info = uri ? await FileSystem.getInfoAsync(uri).catch(() => null) : null;
+        const info = uri
+          ? await FileSystem.getInfoAsync(uri).catch((e: unknown) => {
+              console.warn('[import] store sample file check failed', e);
+              return null;
+            })
+          : null;
         if (uri && info?.exists) {
           await readFile(uri, STORE_SAMPLE_NAME, null, sharedFileKind({ name: STORE_SAMPLE_NAME, type: 'text/csv' }));
           return;

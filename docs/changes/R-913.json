@@ -1,0 +1,67 @@
+{
+  "id": "R-913",
+  "framework": 3,
+  "title": "Main is red: a silent catch in the routine-import screen (R-902 store-sample file check) breaks the R-634 catch guard",
+  "lane": "light",
+  "family": "A caught failure that leaves no trace (R-634): a .catch or catch block in a guarded file that neither reports, logs, rethrows nor says why it is quiet. R-902 added `FileSystem.getInfoAsync(uri).catch(() => null)` to app/import/index.tsx, a guarded file, so test/lib/caughtGuard.test.ts fails on main.",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "tag": "none",
+    "why": "File apps/mobile/src/app/import/index.tsx: one log line inside a branch that only the iPhone simulator store-picture build runs (EXPO_PUBLIC_STORE_SAMPLE). Nothing a member sees or does changes on either phone; the existing caughtGuard unit test is the proof.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "CI run 47478523544 (ed362d054, 5 Dec 2026): Unit tests (mobile) 1 failed of 7300: test/lib/caughtGuard.test.ts 'app/import/index.tsx: no silent catch', expected [ 'app/import/index.tsx:347' ] to deeply equal []. Line 347 is `const info = uri ? await FileSystem.getInfoAsync(uri).catch(() => null) : null;`, added by 949a2a725 (R-902)."
+  ],
+  "approved_by": "Light lane: no yes needed (owner, 29 Nov 2026). Opened by the main chat (coordinator), 5 Dec 2026, to turn main green.",
+  "status": "waiting",
+  "waiting_reason": "Opened 5 Dec 2026 while 15 cards were active (owner cap, 4 Dec 2026). Built under the active card R-908's session to unblock red main; the coordinator moves it to active or done when a slot frees.",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/app/import/index.tsx",
+    "docs/changes/R-913.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "The R-634 guard (test/lib/caughtGuard.test.ts) checks all 11 guarded files on every CI run; only app/import/index.tsx:347 fails on main (CI 47478523544 lists one failure). The guard is the family gate and already exists; no other silent catch in a guarded file."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Plan: the handler logs before falling back: `.catch((e: unknown) => { console.warn('[import] store sample file check failed', e); return null; })`. Behaviour unchanged (still falls back to the file picker); the failure now leaves a trace (Lesson: a try-again message must log the error). No test change: the existing guard turns green."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "No fresh critic helper: the coordinator's brief for this chat says not to start helpers. Self-check of the plan: the log runs only in the store-picture test build; console.warn is one of the guard's accepted reports; null keeps the old fallback. Coordinator may add a fresh critic at G5."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "The failing check already exists on main: caughtGuard.test.ts in CI 47478523544 (expected [ 'app/import/index.tsx:347' ] to deeply equal [])."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [],
+  "escapes": [],
+  "notes_later": []
+}
