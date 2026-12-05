@@ -1,0 +1,122 @@
+{
+  "id": "R-911",
+  "framework": 3,
+  "title": "Gym QR link page: the owner's minimal design (one language at a time, no gym code, no app = straight to Google Play with the gym kept); check-in and app pages get the same language switch",
+  "lane": "full",
+  "family": "Public link pages show English and Hinglish on every line and repeat themselves; the gym link page sends a person without the app back to a 3-step list and a gym code instead of straight to Google Play with the gym kept",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Website only: apps/dashboard/public/*.html and deploy/panel/*.js. No phone-app file changes. The iPhone visitor of the web page gets its own state (the 'not out yet' card), pictured in the web picture run.",
+    "parity": "",
+    "real_iphone": [
+      "none: website only, no phone-app change"
+    ]
+  },
+  "findings": [
+    "Owner, 5 Dec 2026: approved the minimal gym link page (board bottom row, version 1796445800-bffa) and asked for the gym code to be removed from this screen.",
+    "Today join.html, checkin.html and get-app.html show English with Hinglish under every line.",
+    "Today a person without the app taps Join, lands back on the page (?try=old, then ?noapp=1), and must follow 3 steps and come back; the gym is kept only if they come back and tap again."
+  ],
+  "approved_by": "Owner, main chat, 5 Dec 2026 ~11:55 IST: \"Yes, build it\" for board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx, bottom row, version 1796445800-bffa. Then ~12:00 IST, gym code removed: \"I still don't understand the purpose of the gym code. On this screen at least.\"",
+  "design_board": "https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-911.json",
+    "docs/designs/R-911.md",
+    "apps/dashboard/public/join.html",
+    "apps/dashboard/public/checkin.html",
+    "apps/dashboard/public/get-app.html",
+    "deploy/panel/appLink.js",
+    "deploy/panel/appLink.test.mjs",
+    "deploy/panel/linkPages.test.mjs",
+    "deploy/panel/worker.js",
+    "apps/dashboard/test/crm/selfJoin.test.ts",
+    "apps/dashboard/e2e/r579-uat.spec.mjs",
+    "apps/dashboard/e2e/r866-uat.spec.mjs",
+    "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
+    "apps/dashboard/e2e/r911-uat.spec.mjs",
+    "scripts/ci/test-name-exempt.txt"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-911.md section 2. Searched apps/dashboard/public for Hinglish words (kijiye|karein|dabaayein|lijiye|baniye): join.html, checkin.html, get-app.html, friend.html; ?noapp=1/?try=old across apps, deploy, packages: join.html, checkin.html, r866 spec only; Play links with a gym referrer: join.html only. Fixed here: join, checkin, get-app. friend.html = later card (C). Family guard: deploy/panel/linkPages.test.mjs over every public people page (one language, the shared switch key)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-911.md (Full design note). Board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx version 1796445800-bffa, iPhone card per 1796446183-a724 (headline only).",
+      "checks": {
+        "moment": "A person in India at the gym desk or at home with the gym's WhatsApp message, often a low-cost Android phone, glances 3-5 seconds and wants one obvious thing to tap.",
+        "picture": "Board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx bottom row; today's page: e2e pictures r579-gym-link-android / -iphone-coming-soon / -computer.",
+        "leader": "n/a: touches has no workout_flow; industry pattern = deferred deep link via the Play install referrer (note section 5)."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "n/a: touches has no numbers",
+        "item_kinds": "n/a: touches has no watch",
+        "platform_sides": "n/a: iPhone tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none (website only)"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "n/a: iPhone tag none (the web page's iPhone state is in the web pictures)",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "n/a: touches has no watch",
+        "iphone_flows": "n/a: iPhone tag none",
+        "iphone_life_events": "n/a: iPhone tag none"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-05 ~12:45 IST",
+      "gate": "G0+G1",
+      "note": "card opened, design note written; words Gemini-styled (member-words step 0 applied); stopped at G2 for the main chat reviewers"
+    }
+  ],
+  "escapes": []
+}
