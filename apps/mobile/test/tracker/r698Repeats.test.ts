@@ -264,6 +264,58 @@ describe('R-698 S2: a hold at its top gets 5 s more on each set, each from its o
   });
 });
 
+describe('R-698 G5 fix: the coach note in the box never repeats a number the box and set row already show', () => {
+  // Feel review (6 Dec 2026, runs 47575677566 / 47575692555): "25" and "26" were said three times each, and at the
+  // largest text the four-line note pushed the set row under the bottom bar. The note now says only what the numbers
+  // cannot: the top is reached, add a rep (or 5 seconds), or the harder move. Words through member-words + Gemini.
+  const digits = /\d/;
+  const pushUp = (harder: VersionLink | null) =>
+    computeProgressionTarget({
+      exercise: move('Push-up', 'bodyweight', 'chest'),
+      target: { targetSets: 3, repRangeMin: 8, repRangeMax: 12 },
+      history: [repsDay(LAST, [25, 25, 25])],
+      todayISO: TODAY,
+      logType: 'reps',
+      repCap: 25,
+      harder,
+    });
+  const plank = (secs: number[], harder: VersionLink | null) =>
+    computeProgressionTarget({
+      exercise: move('Plank', 'bodyweight', 'core'),
+      target: { targetSets: secs.length, repRangeMin: 8, repRangeMax: 12 },
+      history: [holdDay(LAST, secs)],
+      todayISO: TODAY,
+      logType: 'time',
+      holdCapSec: 60,
+      harder,
+    });
+  it.fails('reps at the top, harder move linked: "You hit the top. Add a rep, or try Decline Push-Up."', () => {
+    const t = pushUp({ id: 'd', name: 'Decline Push-Up' });
+    expect(t.setGoals).toEqual([26, 26, 26]);
+    expect(t.reason).toBe('You hit the top. Add a rep, or try Decline Push-Up.');
+    expect(t.reason).not.toMatch(digits);
+  });
+  it.fails('reps past the top: "You went past the top. Add a rep, or try Pistol Squat."', () => {
+    expect(squat([60, 40], 2).reason).toBe('You went past the top. Add a rep, or try Pistol Squat.');
+  });
+  it.fails('reps at the top, nothing harder linked: "You hit the top. Add a rep, or make it harder."', () => {
+    const t = pushUp(null);
+    expect(t.reason).toBe('You hit the top. Add a rep, or make it harder.');
+    expect(t.reason).not.toMatch(digits);
+  });
+  it.fails('hold at the top, harder move linked: "You hit the top. Add 5 seconds, or try Side Plank." (never the 60 or 65)', () => {
+    const t = plank([60, 60, 60], { id: 's', name: 'Side Plank' });
+    expect(t.reason).toBe('You hit the top. Add 5 seconds, or try Side Plank.');
+    expect(t.reason).not.toMatch(/60|65|min/);
+  });
+  it.fails('hold past the top, nothing harder linked: "You went past the top. Add 5 seconds, or make it harder."', () => {
+    expect(plank([60, 75, 70], null).reason).toBe('You went past the top. Add 5 seconds, or make it harder.');
+  });
+  it('the line the flows read is unchanged: "Bodyweight · aim for 26 · or try a harder version" (guard)', () => {
+    expect(targetLine(pushUp({ id: 'd', name: 'Decline Push-Up' }))).toBe('Bodyweight · aim for 26 · or try a harder version');
+  });
+});
+
 describe('R-698 G6 item kinds: the watch reads the new goal the phone hints, on body-weight and hold rows', () => {
   // The watch's "Complete set" goal comes from the phone's own row fill (liveCardContent -> fillForSet), so the new
   // +1 rep and +5 s goals reach it with no watch change. Each kind: the goal is the phone's hint, never last time.

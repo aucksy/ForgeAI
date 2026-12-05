@@ -4902,6 +4902,14 @@ part_u698() {
   adb shell input keyevent KEYCODE_HOME; sleep 10
   adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3
   uat_flow uatr698h uat-rel-r698-life.yaml -e SHOT=rel-r698-e-back-from-home || return 1
+  # G5 feel finding 2 (6 Dec 2026): the Push-Up set row starts above the bottom bar with no scroll (the long coach
+  # note pushed it under the bar at the largest text, run 47575692555). r698-row.txt says where it sits.
+  feel_shot rel-r698-f-row
+  if ! python3 "$QA_DIR/r698_row.py" "$(feel_tree rel-r698-f-row)" Push-Up > "$OUT/r698-row.txt" 2>&1; then
+    log "part u698: $(cat "$OUT/r698-row.txt")"
+    status=1; return 1
+  fi
+  log "part u698: $(cat "$OUT/r698-row.txt")"
 }
 # R-344: also runs alone with only=u344 (flow a starts from a fresh install with the demo, gate-demo.yaml).
 part_u344() {
