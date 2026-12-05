@@ -74,6 +74,15 @@ dated 16 Nov, 6 lines, 493 of 500 Play characters, R-597); the release commit on
   What's new 0.79.0 line 2: 'In a workout, "Today's target" now always beats your previous workout. If it can't, tap "i" to see why.'
 - RELEASE STEP, PUBLIC BETA (owner #96 "A = now", 14 Nov 2026): every version goes to Play open testing first and to production about 3 days later. Done at 0.78.0 (R-560): set up the open-testing track in Play Console (countries, feedback email) and make play-upload send the AAB to it; the watch follows the phone tracks.
 
+### Next phone release after 0.81.0 (next Sunday; he approves on Saturday)
+- R-908 MEMBER APP: short "We've updated our terms" sheet (owner board 5 Dec 2026, "Yes to both" ~10:15 IST, words
+  "Yes, approve" ~10:40): one title and line, "Optional features" (3 switches, Learn more each; news hidden on iPhone,
+  busy machines only when the gym has it on), the agree box with its Learn more, Continue dimmed until ticked, no
+  "Not now". Bug fix: after Agree the sheet came back (Android 0.81.0): the start-up check runs once per open, never
+  over itself, and Continue/back close only the sheet's copies. Commits 57d790428 (tests first), 85c9b1050. Card
+  docs/changes/R-908.json. Suggested What's new (member English, for his top-5 pick): "The terms screen is now short
+  and simple, and it closes for good when you agree."
+
 ### Next phone release after 0.80.0 (What's new draft 0.81.0; nothing tagged)
 - R-638 MEMBER APP: "ADD DROP SET" (owner items 4b, 8a, 8c, 29 Nov 2026; notes R-638, card docs/changes/R-638.json).
   Exercise ⋯ menu "Add drop set" (under "Add warm-up sets") adds one drop row after the last set. No rest before a drop
