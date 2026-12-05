@@ -94,22 +94,22 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Built and pushed 6 Dec 2026: 05ee6360a-line phone flows (rebased as part of cd752e9c5's parent), build cd752e9c5, typecheck fix 17747fb04 (CI 47555652708 had caught a string day type in the new test), R-858 test 4ef1fb943 (a 1 % dip now reads About the same). CI 47557794532 on 4ef1fb943: every R-792 test green (r792FinishVerdict 31, t76CountingFinishReal 9, d05OneRuleGuard 5, r858OutboundBodyWeight); the run stays red only on six tests of R-795 and R-917 (promptFence, toolResultText, memberWords, noModuleColours, f304SteadyLine, r917Build).",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "n/a: iphone tag shared; the change is pure TypeScript logic with no native or layout code"
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Phone runs (qa-device only=u792): BEFORE 47552551514 on tag qa-before-r792b (old app, words unchecked) passed, pictures read 5; AFTER owner profile 47555731376 passed, pictures read 3; AFTER largest text (env font=2.0,width=360) 47555740714 passed with every word check on, pictures read 6. 14 pictures read. Before: 980 kg read 'Lighter than previous', +25 kg had no list or reason. After: 'About the same as previous' with the list; '+25 kg more than previous' with 'Mostly Barbell Bench Press: 2.5 kg heavier.'; 10 % lighter unchanged with its reason; 200 kg shows only 'A shorter workout than the previous one. Every workout counts.'",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
+        "pictures": "14 read: before 5 (run 47552551514), after 9 (runs 47555731376 and 47555740714)",
+        "screen_facts": "read from the pictures: every number on the 9 after pictures matches its label (980, 1,025, 900, 200 kg; Previous: 1,000 kg)",
+        "feel_review": "fresh-eyes-screens, 21 findings. Caused by this card and for the owner's morning review: the reason line '2.5 kg heavier' sits over a row that says 'same' (rows call under 5 % same, the reason names every gain: both owner rules, R-147 and Q1). My view: the row should show the small move instead of 'same' when the card names it; a row-words change, so it waits for his pick. Older than this card (backlog): 'Mostly' with one exercise; '10 kg lighter' said three times on the list; the open list's arrow points down; a dip has no number on the card; 'Shorter' read as time; one-word line breaks at the largest text.",
         "design_match": "n/a: no board",
-        "words": "",
-        "iphone_pictures": ""
+        "words": "member-words: one new line, 'About the same as previous'; Gemini offered 'Close to previous', kept the draft (clearer, the owner approved it in Q1)",
+        "iphone_pictures": "n/a: iphone tag shared; no layout code changed (the card's existing slots carry the new words)"
       }
     },
     "G6_proven": {
