@@ -259,5 +259,14 @@
       "B": 0,
       "C": 0
     }
+  ],
+  "known_gaps": [
+    {
+      "date": "2026-12-06",
+      "gap": "Small iPhone (SE) at the LARGEST text: the monthly buy flow and Restore purchases are NOT run end to end in the cloud.",
+      "why": "At that size Apple's own 'Sign in to Apple Account' box (StoreKit sandbox, no Apple ID in the cloud simulator) is taller than the screen, and its own keyboard covers its Cancel button, so the test cannot close it (runs 47584670611, 47608372403, 47615156005). It is Apple's screen, not MettleUp's.",
+      "covered_instead": "plus-plan.yaml checks the whole Plan page at that size (prices, free-month line, renewal line, Terms, Privacy, Restore button, gym card, no other store's name). Buy and Restore after Apple's window are proven on the big iPhone at the largest text and on the small iPhone at normal text.",
+      "close_when": "A real-device or signed-in sandbox check at the largest text on a small iPhone (go-live check)."
+    }
   ]
 }
