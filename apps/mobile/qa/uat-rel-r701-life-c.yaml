@@ -21,5 +21,6 @@ appId: com.mettleup.app
     element: '.*, 76\.5 kg\. Fix or delete'
     centerElement: true
     timeout: 20000
+# loose-ok: the Body page shows weigh-ins (76.5 kg) and no workout total, so no correct line can read 765 kg
 - assertNotVisible: '.*765 kg.*'
 - takeScreenshot: rel-r701-l6-reopened

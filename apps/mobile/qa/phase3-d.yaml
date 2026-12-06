@@ -428,6 +428,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: '.*, 76\.5 kg\. Fix or delete'
     timeout: 10000
+# loose-ok: the Body page shows weigh-ins (76.5 kg) and no workout total, so no correct line can read 765 kg
 - assertNotVisible: '.*765 kg.*'
 - takeScreenshot: 47g-weight-fixed
 # ---------------------------------------------------------------- R-701: fixing today's weigh-in on "+"
@@ -503,6 +504,7 @@ appId: com.mettleup.app
     element: '.*, 76\.5 kg\. Fix or delete'
     centerElement: true
     timeout: 20000
+# loose-ok: the Body page shows weigh-ins (76.5 kg) and no workout total, so no correct line can read 765 kg
 - assertNotVisible: '.*765 kg.*'
 - takeScreenshot: 47j-r701-fixed-on-plus
 # ---------------------------------------------------------------- measurements

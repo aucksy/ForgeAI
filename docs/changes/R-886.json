@@ -34,7 +34,10 @@
     "scripts/ci/test_flow_tools.py",
     "docs/changes/R-886.json",
     "scripts/ci/r886_scroll_convert.py",
-    "scripts/ci/r886_inview_extra.json"
+    "scripts/ci/r886_inview_extra.json",
+    "scripts/ci/flow_fault_lint.py (new, test-fault gate)",
+    "scripts/ci/test_flow_fault_lint.py (new)",
+    ".github/workflows/ci.yml (the 'Phone-test fault lint' step only)"
   ],
   "plan": {
     "classify": "Each bare check's target is looked up in the app code. (a) Pinned by the app, so scrolling cannot hide it: an Alert/dialog title or button, a toast or snackbar, a modal sheet's header, the top bar, a button pinned to the bottom. These get a comment line '# in-view: <what pins it>' right above the check; the check itself is unchanged. (b) Everything else (content of a scrolling page) goes through the scroll helper.",

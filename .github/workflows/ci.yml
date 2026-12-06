@@ -159,6 +159,16 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_flow_tools.py'
           python3 scripts/ci/flow_scroll_lint.py
 
+      # R-886 / R-891 (owner rule 4 Dec 2026, "a red test must mean a real bug"): five test mistakes that turned
+      # release runs red while the app was right (a number-only negative check, blind fast swipes, an in-view
+      # claim resting on a neighbour line, a second "New record" pop-up, a QA stand-in answer lost to a restart).
+      # Each fails here now. Seconds.
+      - name: Phone-test fault lint
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_flow_fault_lint.py'
+          python3 scripts/ci/flow_fault_lint.py
+
       # R-896 (0.81.0: u731 looked 180 s for a card an inexact alarm pauses, which Android may run 30 min late):
       # every inexact alarm the app sets is listed with its window, and every phone-test look at what it drives
       # waits at least that long. A fixed short wait or a single look fails. Seconds.

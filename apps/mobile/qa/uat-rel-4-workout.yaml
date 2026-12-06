@@ -112,6 +112,7 @@ appId: com.mettleup.app
 - assertNotVisible: '(?i).*was very hard.*'
 - assertNotVisible: '(?i).*felt easy.*'
 - assertNotVisible: '(?i).*do not try for more.*'
+# loose-ok: checked at 0 kg done on this exercise (R-886 sweep, 4 Dec 2026): no total on screen can equal it at this step
 - assertNotVisible: '.*\b38 kg.*'
 - assertNotVisible: '^38$'
 - assertNotVisible: '(?i).*add a set.*'

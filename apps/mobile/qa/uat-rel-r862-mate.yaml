@@ -26,6 +26,7 @@ appId: com.mettleup.app
 # in-view: body weight marker
 - assertNotVisible: ".*83[.,]7.*"
 # in-view: phone number marker
+# loose-ok: privacy, the phone number must show nowhere on this screen, in any line
 - assertNotVisible: ".*98765.*"
 # in-view: photo address marker
 - assertNotVisible: ".*example\\.invalid.*"
@@ -40,6 +41,7 @@ appId: com.mettleup.app
 # in-view: body weight marker
 - assertNotVisible: ".*83[.,]7.*"
 # in-view: phone number marker
+# loose-ok: privacy, the phone number must show nowhere on this screen, in any line
 - assertNotVisible: ".*98765.*"
 # in-view: photo address marker
 - assertNotVisible: ".*example\\.invalid.*"
@@ -53,6 +55,7 @@ appId: com.mettleup.app
 # in-view: body weight marker
 - assertNotVisible: ".*83[.,]7.*"
 # in-view: phone number marker
+# loose-ok: privacy, the phone number must show nowhere on this screen, in any line
 - assertNotVisible: ".*98765.*"
 # The very bottom: the last workout's last exercise, then swipe on to the end of the page.
 - runFlow:
@@ -69,6 +72,7 @@ appId: com.mettleup.app
 # in-view: body weight marker
 - assertNotVisible: ".*83[.,]7.*"
 # in-view: phone number marker
+# loose-ok: privacy, the phone number must show nowhere on this screen, in any line
 - assertNotVisible: ".*98765.*"
 # in-view: photo address marker
 - assertNotVisible: ".*example\\.invalid.*"

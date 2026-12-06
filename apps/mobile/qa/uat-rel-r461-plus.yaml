@@ -246,10 +246,16 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Range: Last 3 months. Change"
     timeout: 20000
-# in-view: the caption sits right under the range button seen just above
+# R-886 (neighbour-in-view gate): a caption next to a line seen a moment ago is not proof it is in view; the
+# helper looks (and scrolls only when it is out of view).
 - extendedWaitUntil:
     visible: "(Kg|Lb) lifted in the last 3 months · [1-9].*"
     timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "(Kg|Lb) lifted in the last 3 months · [1-9].*"
 - assertNotVisible: "^No workouts yet\\. Your history shows here\\.$"
 - takeScreenshot: rel-r461-13e-profile-plan-drops
 # Plus again (as before this check), then the saved range back to Last 3 months.

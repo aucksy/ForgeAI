@@ -61,7 +61,12 @@ appId: com.mettleup.app
 - assertVisible:
     id: "terms-feature-messages"
     checked: false
-# in-view: the trainers switch sits just above the messages switch in the same list
+# R-886 (neighbour-in-view gate): a switch next to one just seen is not proof it is in view; the helper looks
+# (scrolls only when it is out of view), then the same checked-state assert.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "terms-feature-trainers"
 - assertVisible:
     id: "terms-feature-trainers"
     checked: true

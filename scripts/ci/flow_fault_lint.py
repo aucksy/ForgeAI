@@ -1,0 +1,550 @@
+﻿#!/usr/bin/env python3
+"""Phone-test fault lint (R-886 and R-891, owner rule 4 Dec 2026: "a red test must mean a real bug").
+
+Each rule below is a mistake a phone-test flow really made, that turned a release run red while the app was right
+(card run_faults "test"). A lesson note alone does not stop the next one; this lint does. It reads every flow in
+apps/mobile/qa/*.yaml (and run-device-qa.sh for the last rule) and fails CI on:
+
+  loose-negative   (R-886, UATR358B, run 47260707437) a NEGATIVE check (assertNotVisible, a wait for notVisible,
+                   a 'when: notVisible') whose text is only a number, maybe with a unit ('.*1,020 kg.*'). The
+                   screen shows computed numbers elsewhere (the workout's running total 'N kg lifted', charts), so
+                   the same number can appear in a correct line and the check fails while the app is right. Name the
+                   words of the line you mean ('.*in one workout.*1,020 kg.*'), or, when the number must show
+                   NOWHERE on purpose (a phone number, a body weight: privacy), say so in '# loose-ok: <reason>'.
+  blind-swipe      (R-886, W4B run 47260738605, and v0290-l) fast vertical swipes (under 1000 ms) repeated in one
+                   direction, then a bare check: a fling can carry the page past the line in either direction. Swipe
+                   slowly and both ways, or put the check through sub-see / sub-find; a group that really must be
+                   fast and one-way (to the very top, a gesture under test) says why in '# swipe-ok: <reason>'.
+  neighbour-in-view (R-886, uat-rel-4-workout run 47260726836) '# in-view: ... the line found just above': a
+                   neighbour that was in view a moment ago does not keep this line in view (the page moved on to the
+                   next card). Use the scroll helper; no waiver.
+  second-record    (R-886, gate-anim runs 47260695427 / 47281418594) a POSITIVE check of the 'New record' pop-up
+                   right after set 2 or later, while nothing shows the earlier sets were NOT records. Since R-362 an
+                   exercise gets ONE pop-up per workout, on its first record set; a later record set shows the medal
+                   only. Check the pop-up after the first record set, or put an 'assertNotVisible: "New record.*"'
+                   after the earlier set, or say why the earlier sets cannot be records in '# first-record: <reason>'.
+  standin-restart  (R-891, run 47265635214) a QA stand-in answer for Find my gym (mettleup://qa-plan?find=found or
+                   none) lives in the app's memory only. A restart after it is set (launchApp, stopApp, killApp,
+                   clearState in a flow or its sub-flows, or a kill in run-device-qa.sh) drops it, and Verify then
+                   opens a real WhatsApp check. Set the answer after the restart.
+
+A waiver comment sits on the comment lines right above the command (or above the first swipe of a group) and must
+give a reason of at least three words.
+
+Run: python3 scripts/ci/flow_fault_lint.py [--list]       (exit 1 on any finding)
+Self-test: python3 -m unittest discover -s scripts/ci -p 'test_flow_fault_lint.py'
+"""
+from __future__ import annotations
+
+import os
+import re
+import sys
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+QA = ROOT / "apps" / "mobile" / "qa"
+SHELL = QA / "run-device-qa.sh"
+SKIP = {"scrollable-screens.yaml"}
+
+
+class Cmd:
+    """One Maestro command, flattened in run order. depth > 0 = inside a runFlow / repeat / retry block."""
+
+    def __init__(self, name, val, line, file, depth, parent=None):
+        self.name, self.val, self.line, self.file, self.depth, self.parent = name, val, line, file, depth, parent
+
+    def __repr__(self):
+        return f"{self.file}:{self.line} {self.name}"
+
+
+def _load(node):
+    return node.value if isinstance(node, yaml.ScalarNode) else yaml.safe_load(yaml.serialize(node))
+
+
+def parse(text: str, file: str = "flow.yaml") -> list[Cmd] | None:
+    """Every command of a flow, nested blocks inline (after their parent), in order. None = does not parse."""
+    try:
+        docs = list(yaml.compose_all(text))
+    except yaml.YAMLError:
+        return None  # flow_scroll_lint already fails CI on a flow that does not parse
+    if not docs or not isinstance(docs[-1], yaml.SequenceNode):
+        return []
+    out: list[Cmd] = []
+
+    def walk(seq, depth, parent):
+        for item in seq.value:
+            if isinstance(item, yaml.ScalarNode):
+                out.append(Cmd(item.value, None, item.start_mark.line + 1, file, depth, parent))
+                continue
+            if not isinstance(item, yaml.MappingNode):
+                continue
+            for k, v in item.value:
+                c = Cmd(k.value, _load(v), item.start_mark.line + 1, file, depth, parent)
+                out.append(c)
+                if k.value in ("runFlow", "repeat", "retry") and isinstance(v, yaml.MappingNode):
+                    for kk, vv in v.value:
+                        if kk.value == "commands" and isinstance(vv, yaml.SequenceNode):
+                            walk(vv, depth + 1, c)
+
+    walk(docs[-1], 0, None)
+    return out
+
+
+def comment_above(lines: list[str], line_no: int, tag: str) -> str | None:
+    """The reason of a '# <tag>: reason' comment on the comment lines right above line_no (1-based), else None."""
+    j = line_no - 2
+    while j >= 0 and lines[j].strip().startswith("#"):
+        m = re.search(r"#\s*" + re.escape(tag) + r":(.*)", lines[j])
+        if m:
+            return m.group(1).strip()
+        j -= 1
+    return None
+
+
+def waived(lines, line_no, tag) -> bool:
+    r = comment_above(lines, line_no, tag)
+    return r is not None and len(r.split()) >= 3
+
+
+def text_target(val):
+    if isinstance(val, str):
+        return val
+    if isinstance(val, dict):
+        t = val.get("text")
+        return t if isinstance(t, str) else None
+    return None
+
+
+# ------------------------------------------------------------------ loose-negative
+
+NUMBER_ONLY = re.compile(
+    r"^(?:\.\*)?\^?(?:\\b)?\s*\d[\d,.\s]*(?:\s*(?:kg|kgs|lb|lbs|reps?|sets?|%|km|mi|cm|in))?\s*(?:\\b)?\$?(?:\.\*)?$",
+    re.I)
+
+
+def number_only(t: str) -> bool:
+    """'.*1,020 kg.*', '.*\\b38 kg.*', '.*98765.*' -> True; '.*in one workout.*1,020 kg.*' -> False. A text Maestro
+    matches whole ('765 kg', '^38$') is not loose: only a pattern open on a side ('.*') can match inside a longer
+    line such as the running total. A list number ('7\\. .*', a What's new line) is not a count. PURE."""
+    raw = t.strip()
+    if not (raw.startswith(".*") or raw.endswith(".*")):
+        return False
+    if re.match(r"^\^?\d+\\\.\s", raw):
+        return False
+    s = raw.replace("\\.", ".").replace("\\s", " ")
+    return bool(NUMBER_ONLY.match(s)) and any(ch.isdigit() for ch in s)
+
+
+def negative_targets(c: Cmd):
+    if c.name == "assertNotVisible":
+        t = text_target(c.val)
+        if t:
+            yield t
+    elif c.name == "extendedWaitUntil" and isinstance(c.val, dict):
+        t = text_target(c.val.get("notVisible"))
+        if t:
+            yield t
+    if isinstance(c.val, dict) and isinstance(c.val.get("when"), dict):
+        t = text_target(c.val["when"].get("notVisible"))
+        if t:
+            yield t
+
+
+def loose_negatives(cmds, lines, file):
+    out = []
+    for c in cmds:
+        for t in negative_targets(c):
+            if number_only(t) and not waived(lines, c.line, "loose-ok"):
+                out.append(f"{file}:{c.line}: loose-negative: '{t}' is only a number; a correct computed line "
+                           f"(a running total, a chart) can show it too. Name the words of the line, or "
+                           f"'# loose-ok: <why it must show nowhere>'")
+    return out
+
+
+# ------------------------------------------------------------------ blind-swipe
+
+def _pct(v):
+    try:
+        return float(str(v).strip().rstrip("%"))
+    except ValueError:
+        return None
+
+
+def swipe_dir(val) -> tuple[str | None, int]:
+    """('down'|'up'|None for horizontal or unknown, duration ms) of one swipe command. 'down' = finger moves up the
+    screen (the page moves on, further down). PURE."""
+    if not isinstance(val, dict):
+        return None, 400
+    dur = val.get("duration", 400)
+    try:
+        dur = int(dur)
+    except (TypeError, ValueError):
+        dur = 400
+    d = str(val.get("direction", "")).upper()
+    if d in ("UP", "DOWN"):
+        return ("down" if d == "UP" else "up"), dur
+    if d in ("LEFT", "RIGHT"):
+        return None, dur
+    s, e = val.get("start"), val.get("end")
+    if isinstance(s, str) and isinstance(e, str) and "," in s and "," in e:
+        sx, sy = (_pct(p) for p in s.split(",", 1))
+        ex, ey = (_pct(p) for p in e.split(",", 1))
+        if None in (sx, sy, ex, ey):
+            return None, dur
+        if abs(ey - sy) <= abs(ex - sx):
+            return None, dur
+        if sy <= 3 or sy >= 97 or sx <= 3 or sx >= 97:
+            return None, dur  # an edge gesture under test (the notification shade, the back edge), not a scroll
+        return ("down" if ey < sy else "up"), dur
+    return None, dur
+
+
+def swipe_step(c: Cmd, cmds: list[Cmd], i: int):
+    """When cmds[i] is a swipe, or a runFlow/repeat block holding only swipes and waits: (directions, fast, times,
+    index after the block). Else None."""
+    if c.name == "swipe" and c.depth == 0:
+        d, dur = swipe_dir(c.val)
+        return ({d} if d else set()), dur < 1000, 1, i + 1, False
+    if c.name in ("runFlow", "repeat") and isinstance(c.val, dict) and c.val.get("commands") is not None:
+        inner = []
+        j = i + 1
+        while j < len(cmds) and cmds[j].depth > c.depth:
+            inner.append(cmds[j])
+            j += 1
+        top = [x for x in inner if x.depth == c.depth + 1]
+        if not top or any(x.name not in ("swipe", "waitForAnimationToEnd", "scroll") for x in top):
+            return None
+        sw = [x for x in top if x.name == "swipe"]
+        if not sw:
+            return None
+        dirs, fast = set(), True
+        for x in sw:
+            d, dur = swipe_dir(x.val)
+            if d:
+                dirs.add(d)
+            fast = fast and dur < 1000
+        times = 1
+        if c.name == "repeat":
+            times = int(c.val.get("times", 2) or 2) if str(c.val.get("times", "2")).isdigit() else 2
+        cond = c.val.get("while") if c.name == "repeat" else c.val.get("when")
+        guarded = isinstance(cond, dict) and cond.get("notVisible") is not None
+        return dirs, fast, times * len(sw), j, guarded
+    return None
+
+
+HELPERS = ("sub-see.yaml", "sub-see-id.yaml", "sub-find.yaml", "xc-sub-find.yaml", "xj-sub-find.yaml")
+
+
+def is_helper(c: Cmd) -> bool:
+    return (c.name == "runFlow" and isinstance(c.val, dict)
+            and os.path.basename(str(c.val.get("file", ""))) in HELPERS) or c.name == "scrollUntilVisible"
+
+
+def bare_check(c: Cmd) -> bool:
+    if c.name == "assertVisible":
+        return True
+    return c.name == "extendedWaitUntil" and isinstance(c.val, dict) and c.val.get("visible") is not None \
+        and c.val.get("optional") is not True
+
+
+def blind_swipes(cmds, lines, file):
+    out = []
+    i = 0
+    top = [c for c in cmds]
+    while i < len(top):
+        c = top[i]
+        if c.depth != 0:
+            i += 1
+            continue
+        st = swipe_step(c, top, i)
+        if not st:
+            i += 1
+            continue
+        first = c
+        dirs, fast, count, guarded = set(st[0]), st[1], st[2], st[4]
+        j = st[3]
+        while j < len(top):
+            nxt = swipe_step(top[j], top, j) if top[j].depth == 0 else None
+            if not nxt:
+                if top[j].depth == 0 and top[j].name == "waitForAnimationToEnd":
+                    j += 1
+                    continue
+                break
+            dirs |= nxt[0]
+            fast = fast and nxt[1]
+            count += nxt[2]
+            guarded = guarded or nxt[4]
+            j = nxt[3]
+        after = next((x for x in top[j:] if x.depth == 0), None)
+        # Swipes TO THE TOP of a page, unguarded, are out of scope (a fling stops at the top, and the top is
+        # what the check wants). A search (guarded by 'notVisible: <line>') or swipes down into the page can pass it.
+        if (fast and count >= 2 and len(dirs) == 1 and (guarded or "down" in dirs)
+                and after is not None and bare_check(after)
+                and not waived(lines, first.line, "swipe-ok")):
+            out.append(f"{file}:{first.line}: blind-swipe: {count} fast {next(iter(dirs))} swipes (under 1000 ms, "
+                       f"one way), then a bare check at line {after.line}: a fling can pass the line. Swipe slowly "
+                       f"and both ways, or check through sub-see; or '# swipe-ok: <reason>'")
+        i = max(j, i + 1)
+    return out
+
+
+# ------------------------------------------------------------------ neighbour-in-view
+
+# A claim that rests on ANOTHER line, box or button seen, found or tapped a moment before. "The top of the page,
+# brought back just above" (after a swipe to the top) is not this: the top of a page cannot scroll away up.
+NEIGHBOUR = re.compile(r"(?i)\b(line found|found just (above|below)|seen just (above|below)|"
+                       r"line just (tapped|found|seen)|same \w+( \w+)? as the (line|one)|"
+                       r"the line just (above|below)|sits just (above|below) the|next to the line)\b")
+
+
+def neighbour_in_view(lines, file):
+    out = []
+    for n, s in enumerate(lines, 1):
+        m = re.search(r"#\s*in-view:(.*)", s)
+        if m and NEIGHBOUR.search(m.group(1)) and not _optional_below(lines, n):
+            out.append(f"{file}:{n}: neighbour-in-view: '{m.group(1).strip()}' rests on a neighbour line; the page "
+                       f"can move after it. Put the check through sub-see")
+    return out
+
+
+def _optional_below(lines, n) -> bool:
+    """The command under the comment at line n (1-based) is optional: it cannot turn a run red."""
+    j = n
+    while j < len(lines) and lines[j].strip().startswith("#"):
+        j += 1
+    if j >= len(lines) or not lines[j].lstrip().startswith("- "):
+        return False
+    ind = len(lines[j]) - len(lines[j].lstrip())
+    k = j + 1
+    while k < len(lines) and (not lines[k].strip() or len(lines[k]) - len(lines[k].lstrip()) > ind):
+        if re.match(r"^\s*optional:\s*true\b", lines[k]):
+            return True
+        k += 1
+    return False
+
+
+# ------------------------------------------------------------------ second-record
+
+POPUP = re.compile(r"^\^?New record(?!s)")
+SET_N = re.compile(r"\bset (\d+)\b")
+
+
+def tick_set(c: Cmd) -> int | None:
+    """The set number a command ticks complete, else None."""
+    if c.name == "tapOn":
+        t = text_target(c.val) or ""
+        if "complete" in t:
+            m = SET_N.search(t)
+            return int(m.group(1)) if m else None
+    if c.name == "runFlow" and isinstance(c.val, dict):
+        f = os.path.basename(str(c.val.get("file", "")))
+        env = c.val.get("env") or {}
+        if "tick" in f or re.search(r"-set\.yaml$", f):
+            if str(env.get("N", "")).isdigit():
+                return int(env["N"])
+            m = SET_N.search(str(env.get("WHO", "")))
+            if m:
+                return int(m.group(1))
+    return None
+
+
+def positive_popup(c: Cmd) -> str | None:
+    t = None
+    if c.name == "assertVisible":
+        t = text_target(c.val)
+    elif c.name == "extendedWaitUntil" and isinstance(c.val, dict) and c.val.get("optional") is not True:
+        t = text_target(c.val.get("visible"))
+    return t if t and POPUP.search(t) else None
+
+
+def negative_popup(c: Cmd) -> bool:
+    return any(POPUP.search(t) for t in negative_targets(c))
+
+
+def second_records(cmds, lines, file):
+    out = []
+    last_tick = None
+    ticks_seen = 0
+    negative_after_tick = False
+    for c in cmds:
+        n = tick_set(c)
+        if n is not None:
+            last_tick, ticks_seen = n, ticks_seen + 1
+            continue
+        if negative_popup(c) and ticks_seen:
+            negative_after_tick = True
+        t = positive_popup(c)
+        if t and last_tick is not None and last_tick >= 2 and not negative_after_tick \
+                and not waived(lines, c.line, "first-record"):
+            out.append(f"{file}:{c.line}: second-record: waits for the '{t}' pop-up after set {last_tick}, but "
+                       f"nothing shows the earlier sets were not records (R-362: one pop-up per exercise per "
+                       f"workout). Check after the first record set, assertNotVisible 'New record.*' after the "
+                       f"earlier set, or '# first-record: <why the earlier sets are not records>'")
+    return out
+
+
+# ------------------------------------------------------------------ standin-restart
+
+FIND_SET = re.compile(r"qa-plan\?[^\"' ]*\bfind=([A-Za-z${}_]+)")
+
+
+def restart(c: Cmd) -> bool:
+    if c.name in ("stopApp", "killApp", "clearState"):
+        return True
+    if c.name == "launchApp":
+        return not (isinstance(c.val, dict) and c.val.get("stopApp") is False)
+    return False
+
+
+def find_op(c: Cmd) -> str | None:
+    """'set' / 'off' when the command is an openLink of a qa-plan find= stand-in, else None."""
+    if c.name != "openLink":
+        return None
+    link = c.val if isinstance(c.val, str) else (c.val or {}).get("link", "") if isinstance(c.val, dict) else ""
+    m = FIND_SET.search(str(link))
+    if not m:
+        return None
+    return "off" if m.group(1) == "off" else "set"
+
+
+def inline(name: str, qa: Path, seen=None, depth=0) -> list[Cmd]:
+    """A flow's commands with its sub-flow files inlined (run order), for restart questions."""
+    seen = seen or set()
+    p = qa / name
+    if depth > 5 or name in seen or not p.is_file():
+        return []
+    seen = seen | {name}
+    cmds = parse(p.read_text(encoding="utf-8"), name) or []
+    out = []
+    for c in cmds:
+        out.append(c)
+        if c.name == "runFlow":
+            f = c.val if isinstance(c.val, str) else (c.val or {}).get("file") if isinstance(c.val, dict) else None
+            if isinstance(f, str) and "$" not in f and (c.val.get("commands") is None if isinstance(c.val, dict) else True):
+                out.extend(inline(os.path.basename(f), qa, seen, depth + 1))
+    return out
+
+
+def standin_in_flow(cmds, file):
+    """Inside one (inlined) flow: a restart while a stand-in is set, with no new stand-in set after it."""
+    out = []
+    armed = False
+    for i, c in enumerate(cmds):
+        op = find_op(c)
+        if op:
+            armed = op == "set"
+            continue
+        if armed and restart(c):
+            nxt = next((find_op(x) for x in cmds[i + 1:] if find_op(x)), None)
+            if nxt != "set":
+                out.append(f"{file}: standin-restart: {c.file}:{c.line} {c.name} restarts the app after the QA "
+                           f"stand-in answer (qa-plan find=) was set; it lives in memory only. Set it after the restart")
+            armed = False
+    return out
+
+
+def first_restart_before_find(cmds) -> Cmd | None:
+    for c in cmds:
+        if find_op(c):
+            return None
+        if restart(c):
+            return c
+    return None
+
+
+SH_FIND = re.compile(r"qa-plan\?[^\"' ]*\bfind=([A-Za-z${}_]+)")
+SH_FLOW = re.compile(r"(?:uat_flow\s+\S+\s+|\$QA_DIR/)([\w.-]+\.yaml)")
+
+
+# The APP stopped (not Maestro's own driver: free_maestro force-stops dev.mobile.maestro, which keeps the app).
+APP_STOP = re.compile(r"(?:force-stop|am kill|pm clear)\s+[\"']?(?:\$\{?PKG\}?|com\.mettleup\S*)")
+
+
+def killers(sh: str) -> set[str]:
+    """Shell functions whose body stops the app (force-stop, am kill, pm clear)."""
+    out = set()
+    for m in re.finditer(r"(?ms)^([A-Za-z_]\w*)\(\)\s*\{(.*?)^\}", sh):
+        # The maestro() wrapper stops the app only to retry a flow that did not START on the home tabs (R-884);
+        # a normal run never reaches that line.
+        if m.group(1) != "maestro" and APP_STOP.search(m.group(2)):
+            out.add(m.group(1))
+    return out
+
+
+def standin_in_shell(sh: str, qa: Path, file="run-device-qa.sh"):
+    out = []
+    kill = killers(sh)
+    kill_re = re.compile(r"(?:^|[\s;&|(])(" + "|".join(map(re.escape, sorted(kill))) + r")\b") if kill else None
+    armed_at = None
+    for n, line in enumerate(sh.splitlines(), 1):
+        s = line.strip()
+        if s.startswith("#"):
+            continue
+        m = SH_FIND.search(s)
+        if m:
+            armed_at = None if m.group(1) == "off" else n
+            continue
+        if armed_at is None:
+            continue
+        if APP_STOP.search(s) or (kill_re and kill_re.search(s)):
+            out.append(f"{file}:{n}: standin-restart: the app is stopped while the QA stand-in answer set at line "
+                       f"{armed_at} is still wanted; set it after the stop")
+            armed_at = None
+            continue
+        fm = SH_FLOW.search(s)
+        if fm:
+            r = first_restart_before_find(inline(fm.group(1), qa))
+            if r is not None:
+                out.append(f"{file}:{n}: standin-restart: {fm.group(1)} restarts the app ({r.file}:{r.line} "
+                           f"{r.name}) before it uses the QA stand-in answer set at line {armed_at}; the answer "
+                           f"lives in memory only. Set it inside the flow, after the restart")
+                armed_at = None
+    return out
+
+
+# ------------------------------------------------------------------ all
+
+def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
+    cmds = parse(text, file)
+    if cmds is None:
+        return []
+    lines = text.splitlines()
+    out = loose_negatives(cmds, lines, file) + blind_swipes(cmds, lines, file) + neighbour_in_view(lines, file)
+    out += second_records(cmds, lines, file)
+    out += standin_in_flow(cmds, file)
+    return out
+
+
+def all_faults(qa: Path = QA) -> list[str]:
+    out = []
+    for p in sorted(qa.glob("*.yaml")):
+        if p.name in SKIP:
+            continue
+        out += flow_faults(p.read_text(encoding="utf-8"), p.name, qa)
+    sh = qa / SHELL.name
+    if sh.is_file():
+        out += standin_in_shell(sh.read_text(encoding="utf-8"), qa)
+    return out
+
+
+def main(argv) -> int:
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:  # an old Python prints as before
+        pass
+    found = all_faults()
+    for f in found:
+        print(f)
+    if found:
+        print(f"\nphone-test fault lint: {len(found)} finding(s). Each rule is a test mistake that once turned a "
+              f"release run red while the app was right (see the top of scripts/ci/flow_fault_lint.py).")
+        return 1
+    print("phone-test fault lint: 0 findings (loose-negative, blind-swipe, neighbour-in-view, second-record, "
+          "standin-restart)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

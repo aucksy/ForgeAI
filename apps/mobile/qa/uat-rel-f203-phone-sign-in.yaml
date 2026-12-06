@@ -515,6 +515,7 @@ appId: com.mettleup.app
     env:
       FIND: "Mobile number, optional"
 - assertNotVisible: ".*90000 ?00293.*"
+# loose-ok: privacy, the phone number must show nowhere on this screen, in any line
 - assertNotVisible: ".*9000000293.*"
 - takeScreenshot: rel-f203-14-straight-in-profile-no-number
 - back

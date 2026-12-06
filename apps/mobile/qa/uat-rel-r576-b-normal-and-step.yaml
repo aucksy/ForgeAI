@@ -37,6 +37,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^0.kg done · 380.kg to go$"
+# loose-ok: checked at 0 kg done on this exercise (R-886 sweep, 4 Dec 2026): no total on screen can equal it at this step
 - assertNotVisible: ".*310.kg.*"
 - assertNotVisible:
     id: "target-reason-Hip Thrust Machine"
@@ -89,6 +90,7 @@ appId: com.mettleup.app
       FIND: "^The weight is heavier, so the target total is lower[.]$"
 # R-707 (owner O-08, 27 Nov 2026): the reason is about the whole exercise, so it is one note in the box (found just
 # above), with no "i" at all and no mark on any set.
+# loose-ok: the workout total at this step is 380 kg (R-886 sweep, 4 Dec 2026), so no correct line can read 1,440 kg
 - assertNotVisible: ".*1,440.kg.*"
 - assertNotVisible: ".*extra reps.*"
 - assertNotVisible:
@@ -102,8 +104,11 @@ appId: com.mettleup.app
       FIND: "^Previous total: 1,420.kg · Today's target: 1,215.kg$"
 - tapOn: "^Previous total: 1,420.kg · Today's target: 1,215.kg$"
 # Nothing waits behind the box: the tap opens nothing, the note stays, still no "i".
-# in-view: the note sits in the same box as the line just tapped.
-- assertVisible: "^The weight is heavier, so the target total is lower[.]$"
+# R-886 (neighbour-in-view gate; same cause as run 47260726836): the box can move after the tap, so the helper looks.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^The weight is heavier, so the target total is lower[.]$"
 - assertNotVisible:
     id: "target-why-.*-Lateral Raise"
 - takeScreenshot: rel-r576-e-weight-step-opened

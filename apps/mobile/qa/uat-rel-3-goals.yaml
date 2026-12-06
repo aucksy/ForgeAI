@@ -100,6 +100,7 @@ appId: com.mettleup.app
       FIND: '^Target 40 kg · .*(Tap for why\.)?$'
 - assertNotVisible: '.*Stuck at 40 kg.*'
 - assertNotVisible: "^Try 35 kg$"
+# loose-ok: checked at 0 kg done on this exercise (R-886 sweep, 4 Dec 2026): no total on screen can equal it at this step
 - assertNotVisible: '.*\b38 kg.*'
 - takeScreenshot: rel-23-pec-deck-plus-one
 - runFlow:

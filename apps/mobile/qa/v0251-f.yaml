@@ -143,6 +143,7 @@ appId: com.mettleup.app
     below:
       text: "More for Treadmill Run"
     waitToSettleTimeoutMs: 300
+# first-record: set 1 above is a 400 m sprint, under the 1 km a pace record needs (no record), so set 2 is the first record set
 - extendedWaitUntil:
     visible: 'New record.*Best pace.*'
     timeout: 3000
