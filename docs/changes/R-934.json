@@ -1,0 +1,78 @@
+{
+  "id": "R-934",
+  "framework": 3,
+  "title": "On every page the last button and row scroll fully clear of the phone's bottom bar, with the round Help button on or off",
+  "lane": "standard",
+  "family": "The shared page shell (components/ui/Screen) ends its scroll with a fixed space only, never the phone's bottom bar (system navigation bar / iPhone home indicator). R-872's strip holds that bar only while the round Help button shows on a Stack screen; everywhere else (button switched off, the screens where it never shows, the welcome flow outside the navigator, keyboard open) the last row sits under the bar. R-917 patched four of its own pages with BottomBarSpace.",
+  "touches": [
+    "screen"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "check",
+    "why": "Shared page shell: safe-area bottom inset (the iPhone home indicator is that inset), root navigator wiring.",
+    "parity": "Same code on both; on iPhone the bottom inset is the home indicator (34 pt on Face ID phones, 0 on the SE).",
+    "real_iphone": [
+      "Pro Max, a long Settings page (Help and feedback): scroll to the end, the last switch ends above the home indicator line",
+      "SE (no home indicator): no extra empty band at the end of a page"
+    ]
+  },
+  "findings": [
+    "R-917 fresh-eyes finding A1 (6 Dec 2026, phone run 47626599069 picture inv-04): 'Switch to <gym>' under Android's bottom bar; about 30 pages in the frozen shell share the cause.",
+    "Owner, 6 Dec 2026: \"Ok unlock the shared page frame\" (Screen.tsx may be edited)."
+  ],
+  "approved_by": "Owner, 6 Dec 2026: \"Ok unlock the shared page frame\" (main chat brief 7f322364)",
+  "status": "waiting",
+  "waiting_reason": "In-progress cap: 15 cards already active (all but R-899 owned by the main chat 7f322364). Opens as active when the main chat parks or finishes one.",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "plan": [
+    "1. One rule, pure (src/lib/screenBottom.ts): bottomHeldBelow({strip, routeName}) is true when something under the screen already holds the phone's bottom bar: R-872's strip is on (it includes the inset) or the route is the tab group (the tab bar pads itself by the inset). screenEndRoom({insetBottom, held}) = space.xxl + (held ? 0 : insetBottom).",
+    "2. Screen.tsx exports ScreenBottomHeld (a React context, default false = nothing below holds the bar) and useScreenBottomInset() (0 when held, else the real safe-area bottom inset). The scrolling Screen ends its content with screenEndRoom. Screen does NOT pad scroll={false} pages (they own their bottom); those pages use useScreenBottomInset() where they used insets.bottom for their pinned bar.",
+    "3. app/_layout.tsx ButtonStrip wraps every root Stack screen in ScreenBottomHeld.Provider value=bottomHeldBelow(...). The wrapper tree never changes shape (R-872 critical review: a changing wrapper rebuilt the screen and lost keyboard focus); only the value flips. The real safe-area insets stay untouched (sheets keep them).",
+    "4. Keyboard open: the strip is 0, so the page gets the inset back (a little more room at the end while typing; no overlap). Welcome flow (rendered outside the Stack): default false, so the inset is added.",
+    "5. Remove R-917's BottomBarSpace from verify-gym, WelcomeScreen, CheckInScreen, InviteScreen and delete the component: one mechanism.",
+    "6. Tests first (vitest, node lane): a layout model (screen height, bar, strip, end room) shows the last row under the bar for a strip-off page today and above it after; wiring checks read the sources (Screen uses screenEndRoom; ButtonStrip provides the context with an unchanging wrapper; no BottomBarSpace left).",
+    "7. Proof: CI app tests + typecheck; Maestro flow uat-rel-r934-end-room.yaml + r934_end.py tree check (Help and feedback, a screen with no round button: the last switch's bottom is above the navigation bar's top read from dumpsys); iPhone cloud trial ios.yml for the safe-area pictures."
+  ],
+  "case_classes": {
+    "scrolling page, strip on (button on, Stack screen)": "held: end room = space.xxl; strip below holds the bar (unchanged from today)",
+    "scrolling page, strip off (button off, hidden screens, keyboard open)": "end room = space.xxl + bottom inset (the fix)",
+    "scrolling page outside the navigator (welcome, boot error)": "default not held: inset added",
+    "tab screen (Workout, Gym, Profile and the shop pages shown in the Gym tab)": "held: the tab bar pads itself by the inset",
+    "fixed bottom button (scroll={false})": "page owns its bottom; switched from insets.bottom to useScreenBottomInset() where it pads for the bar",
+    "modal / sheet": "sheets are not Screens and keep the real safe-area insets (no faked inset)"
+  },
+  "file_boundary": [
+    "docs/changes/R-934.json",
+    "apps/mobile/src/components/ui/Screen.tsx",
+    "apps/mobile/src/lib/screenBottom.ts",
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/src/components/BottomBarSpace.tsx",
+    "apps/mobile/src/app/verify-gym.tsx",
+    "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
+    "apps/mobile/src/shop/CheckInScreen.tsx",
+    "apps/mobile/src/shop/InviteScreen.tsx",
+    "apps/mobile/src/app/exercise/[id].tsx",
+    "apps/mobile/src/app/library/new.tsx",
+    "apps/mobile/src/app/session/active.tsx",
+    "apps/mobile/src/app/terms-changed.tsx",
+    "apps/mobile/test/components/ui/r934ScreenEnd.test.ts",
+    "apps/mobile/qa/uat-rel-r934-end-room.yaml",
+    "apps/mobile/qa/r934_end.py",
+    "apps/mobile/qa/run-device-qa.sh"
+  ],
+  "gates": {
+    "G0_family": {"done": true, "evidence": "One cause: Screen's scroll end = space.xxl only (Screen.tsx contentContainerStyle). R-872 strip covers the bar only when on (screenStrip > 0). Siblings: R-917 BottomBarSpace on 4 pages (verify-gym, WelcomeScreen, CheckInScreen, InviteScreen); scroll={false} pages padding by raw insets.bottom double it under the strip (exercise/[id], library/new, session/active, terms-changed). 39 files render <Screen> directly plus 33 via SettingsPage."},
+    "G1_design": {"done": true, "evidence": "Plan on this card (plan, case_classes)."},
+    "G2_goldfish": {"done": false, "evidence": ""},
+    "G3_tests_first": {"done": false, "evidence": ""},
+    "G4_build": {"done": false, "evidence": ""},
+    "G5_review": {"done": false, "evidence": ""},
+    "G6_proven": {"done": false, "evidence": ""},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "escapes": []
+}
