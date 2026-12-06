@@ -35,6 +35,7 @@
     "apps/mobile/src/components/chat/cards/WorkoutPlanCard.tsx and apps/mobile/src/components/chat/payload.ts (added at G2: only if the old-saved-card test N18 fails)",
     "apps/mobile/src/lib/whatsNew.ts (draft lines W4, W5; waits for R-673)",
     "apps/mobile/test/tracker/r698*.test.ts (new)",
+    "apps/mobile/test/tracker/progression.test.ts (G5 fix: the B2cap row reads the new note words, 6 Dec)",
     "apps/mobile/qa/ (one new flow part uat-r698; waits for R-637 and R-673)",
     "apps/mobile/src/app/session/active.tsx (added at G2 round 2, H2 = a only: the workout's routine id and the correcting flag reach targetQuery from here, its only caller; waits for R-637, R-673 and R-688)",
     "apps/mobile/src/tracker/services/livePlan.ts and apps/mobile/src/tracker/services/restDone.ts (added at G2 round 2: the notification and rest card's no-typing numbers and the cold-start guard, S10; restDone.ts waits for R-674)",

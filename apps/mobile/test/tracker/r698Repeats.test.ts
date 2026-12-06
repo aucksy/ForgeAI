@@ -309,7 +309,8 @@ describe('R-698 G5 fix: the coach note in the box never repeats a number the box
     expect(t.reason).not.toMatch(/60|65|min/);
   });
   it('hold past the top, nothing harder linked: "You went past the top. Add 5 seconds, or make it harder."', () => {
-    expect(plank([60, 75, 70], null).reason).toBe('You went past the top. Add 5 seconds, or make it harder.');
+    // Past the top = every set over the 60 s cap (the lowest is judged); 60, 75, 70 only hits it.
+    expect(plank([65, 75, 70], null).reason).toBe('You went past the top. Add 5 seconds, or make it harder.');
   });
   it('the line the flows read is unchanged: "Bodyweight · aim for 26 · or try a harder version" (guard)', () => {
     expect(targetLine(pushUp({ id: 'd', name: 'Decline Push-Up' }))).toBe('Bodyweight · aim for 26 · or try a harder version');

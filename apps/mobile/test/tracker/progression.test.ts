@@ -254,11 +254,11 @@ describe('rules', () => {
     expect(t.change).toBeNull();
   });
 
-  it('B2cap: at the rep cap, suggest a harder version', () => {
+  it('B2cap: at the rep cap, suggest making it harder (R-698 G5: the note says "or make it harder")', () => {
     const pull = ex({ name: 'Pull Up', equipment: 'bodyweight' });
     const t = run(pull, range(8, 12), [sess('2026-10-03', [[0, 15], [0, 15], [0, 15]])]);
     expect(t.rule).toBe('B2cap');
-    expect(t.reason).toContain('harder version');
+    expect(t.reason).toContain('make it harder');
   });
 
   it('a loaded bodyweight move progresses its added weight', () => {
