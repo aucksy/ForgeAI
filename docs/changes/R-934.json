@@ -136,5 +136,10 @@
       "fault": "test",
       "why": "Two older source-reading tests asserted the exact old lines (Math.max(insets.bottom, ...) on add-exercise; </ScrollView> directly before the pinned Save on library/new). The app code is right; the tests now read the shared hook and the ScreenBottomHeld wrapper. Typecheck and the R-934 tests passed in the same run."
     }
-  ]
+  ],
+  "test_fault_gate": {
+    "family_fix": "TF-028. Family: source-reading tests that pin an exact line of a file R-934 changed. Swept: every test under apps/mobile/test that reads a changed file was searched for insets.bottom, BottomBarSpace, paddingBottom: space.xxl and the pinned-bar layouts; only r705NarrowWindow and exerciseFormChoices pinned old lines (fixed in e8594e259), r917FreshEyes was rewritten in the build commit, r704PlatformSides reads FeedbackButton (unchanged). Lock owed: R-929 (code reaches main only after its own CI passed), so this kind of red never lands on main.",
+    "gate_file": ".github/workflows/ci.yml",
+    "gate_proof": "ci.yml step 'Unit tests (mobile)' failed on the old mistake in CI 47663960246 (r705NarrowWindow, exerciseFormChoices: 2 failed, 575 passed) and passed after the fix in CI 47666072570."
+  }
 }
