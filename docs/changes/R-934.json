@@ -33,7 +33,8 @@
     "2. Screen.tsx exports ScreenBottomHeld (a React context, default false = nothing below holds the bar) and useScreenBottomInset() (0 when held, else the real safe-area bottom inset). The scrolling Screen ends its content with screenEndRoom. Screen does NOT pad scroll={false} pages (they own their bottom); those pages use useScreenBottomInset() where they used insets.bottom for their pinned bar.",
     "3. app/_layout.tsx ButtonStrip wraps every root Stack screen in ScreenBottomHeld.Provider value=bottomHeldBelow(...). The wrapper tree never changes shape (R-872 critical review: a changing wrapper rebuilt the screen and lost keyboard focus); only the value flips. The real safe-area insets stay untouched (sheets keep them).",
     "4. Keyboard open: the strip is 0, so the page gets the inset back (a little more room at the end while typing; no overlap). Welcome flow (rendered outside the Stack): default false, so the inset is added.",
-    "5. Remove R-917's BottomBarSpace from verify-gym, WelcomeScreen, CheckInScreen, InviteScreen and delete the component: one mechanism.",
+    "5. Remove R-917's BottomBarSpace from verify-gym, CheckInScreen, InviteScreen and WelcomeScreen's restore view, and delete the component: one mechanism. WelcomeScreen's main (scroll={false}) view pads by hand with insets.bottom: switch it to useScreenBottomInset() (outside the navigator that is the real inset, same as today).",
+    "5b. Critic finding 1 (pages with their own scrolling list: Records, Hidden exercises, Calendar, routine pages, Inbox, gym chat, Orders, Diet plan, Gym hours, mate profile; 52 files read BubbleRoom/useBubbleRoom): BubbleRoom's useBubbleRoom() returns useScreenBottomInset() (listEndRoom stays 0 for the round button; the strip holds that). Pinned bars on plan/avoid and session/add-exercise move from insets.bottom to useScreenBottomInset() too. Test: one list page's wiring (BubbleRoom reads the hook).",
     "6. Tests first (vitest, node lane): a layout model (screen height, bar, strip, end room) shows the last row under the bar for a strip-off page today and above it after; wiring checks read the sources (Screen uses screenEndRoom; ButtonStrip provides the context with an unchanging wrapper; no BottomBarSpace left).",
     "7. Proof: CI app tests + typecheck; Maestro flow uat-rel-r934-end-room.yaml + r934_end.py tree check (Help and feedback, a screen with no round button: the last switch's bottom is above the navigation bar's top read from dumpsys); iPhone cloud trial ios.yml for the safe-area pictures."
   ],
@@ -62,17 +63,47 @@
     "apps/mobile/test/components/ui/r934ScreenEnd.test.ts",
     "apps/mobile/qa/uat-rel-r934-end-room.yaml",
     "apps/mobile/qa/r934_end.py",
-    "apps/mobile/qa/run-device-qa.sh"
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/src/components/BubbleRoom.tsx",
+    "apps/mobile/src/app/plan/avoid.tsx",
+    "apps/mobile/src/app/session/add-exercise.tsx"
   ],
   "gates": {
-    "G0_family": {"done": true, "evidence": "One cause: Screen's scroll end = space.xxl only (Screen.tsx contentContainerStyle). R-872 strip covers the bar only when on (screenStrip > 0). Siblings: R-917 BottomBarSpace on 4 pages (verify-gym, WelcomeScreen, CheckInScreen, InviteScreen); scroll={false} pages padding by raw insets.bottom double it under the strip (exercise/[id], library/new, session/active, terms-changed). 39 files render <Screen> directly plus 33 via SettingsPage."},
-    "G1_design": {"done": true, "evidence": "Plan on this card (plan, case_classes)."},
-    "G2_goldfish": {"done": false, "evidence": ""},
-    "G3_tests_first": {"done": false, "evidence": ""},
-    "G4_build": {"done": false, "evidence": ""},
-    "G5_review": {"done": false, "evidence": ""},
-    "G6_proven": {"done": false, "evidence": ""},
-    "G7_delivered": {"done": false, "evidence": ""}
+    "G0_family": {
+      "done": true,
+      "evidence": "One cause: Screen's scroll end = space.xxl only (Screen.tsx contentContainerStyle). R-872 strip covers the bar only when on (screenStrip > 0). Siblings: R-917 BottomBarSpace on 4 pages (verify-gym, WelcomeScreen, CheckInScreen, InviteScreen); scroll={false} pages padding by raw insets.bottom double it under the strip (exercise/[id], library/new, session/active, terms-changed). 39 files render <Screen> directly plus 33 via SettingsPage."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Plan on this card (plan, case_classes)."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic ad4ec1e2d563ae628: 6 findings, 4 folded into plan (5, 5b), 2 accepted with reason (critic_findings)."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
   },
-  "escapes": []
+  "escapes": [],
+  "critic_findings": [
+    "G2 goldfish-critic ad4ec1e2d563ae628 (6 Dec 2026): (1) ~20 own-list pages keep the bug -> plan 5b; (2) plan/avoid, session/add-exercise double space -> plan 5b; (3) WelcomeScreen main view pads by hand -> plan 5; (4) tests miss list pages -> plan 5b test; (5) a team reply brings the button back for a while with the strip 0, button can float over the last row -> accepted, R-872's own rule (strip follows the setting so pages never jump), not this card; (6) keyboard open grows the end room by the inset -> accepted: the keyboard covers that end, no visible jump at rest."
+  ]
 }
