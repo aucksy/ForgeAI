@@ -439,6 +439,11 @@ if [ -n "$QA_ENV" ]; then
   sleep 3
   log "ENV $QA_ENV: screen $(adb shell wm size | tr -d '\r' | tail -1), density $(adb shell wm density | tr -d '\r' | tail -1), font scale $(adb shell settings get system font_scale | tr -d '\r'), time $(adb shell "date '+%a %d %b %Y %H:%M %Z'" | tr -d '\r'), battery saver $(adb shell settings get global low_power | tr -d '\r') ($(adb shell dumpsys power | tr -d '\r' | grep -m1 -oE 'mIsPowered=[a-z]+')), airplane $(adb shell settings get global airplane_mode_on | tr -d '\r')"
 fi
+# R-917 G6 (6 Dec 2026): the app is portrait-only, so turned sideways Android shows it in a box with its own
+# "See and do more" tip on top, and the tip swallows a flow's swipes (run 47583684453: uatr917l2 could not scroll
+# to the second switch, twice). Off once for the whole run, so every sideways step of every part sees the app
+# (four turn helpers below did not switch it off). A test-phone setting only; the app does not change.
+adb shell wm set-letterbox-style --isEducationEnabled false >/dev/null 2>&1 || true
 log "parts: only='${QA_ONLY_LIST}' shard='${QA_SHARD_LIST}' extra='${QA_EXTRA_LIST}' profile=$QA_PROFILE env='${QA_ENV}'"
 
 if [ -n "$QA_ONLY_LIST" ]; then
