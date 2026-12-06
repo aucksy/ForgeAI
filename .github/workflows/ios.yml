@@ -1009,7 +1009,9 @@ jobs:
               perl -e 'alarm shift; exec @ARGV' 1500 maestro --device "$1" test "$GITHUB_WORKSPACE/.maestro/ios/$2.yaml" --test-output-dir "$OUT/r899-$3" --debug-output "$OUT/r899-$3" > "$OUT/maestro-r899-$3-$2.log" 2>&1
               rc=$?
               set -e
-              [ $rc -ne 0 ] && grep -qE "deviceInfo failed|driver not ready" "$OUT/maestro-r899-$3-$2.log" || break
+              # Retry only a tool fault: a real test failure always prints its reason (run 47608372403: Maestro
+              # stopped mid-flow with no reason while the welcome screen showed).
+              [ $rc -ne 0 ] && ! grep -qE "Assertion is false|No visible element|Could not find" "$OUT/maestro-r899-$3-$2.log" || break
               echo "maestro driver fault on $2 ($3), trying once more"
               pkill -f "maestro-driver-ios" 2>/dev/null || true
               xcrun simctl terminate "$1" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
@@ -1043,6 +1045,12 @@ jobs:
             echo "::error::no small iPhone simulator could be made"; bad=1
           else
             pkill -f "maestro-driver-ios" 2>/dev/null || true
+            # Run 47608372403: setting the keyboard tip as seen after boot did not stop it, so it is also written
+            # into the new simulator's own settings before its first boot, and slide-typing is switched off.
+            PREF="$HOME/Library/Developer/CoreSimulator/Devices/$SMALL/data/Library/Preferences"
+            mkdir -p "$PREF"
+            defaults write "$PREF/com.apple.Preferences" DidShowContinuousPathIntroduction -bool true || true
+            defaults write "$PREF/com.apple.Preferences" KeyboardContinuousPathEnabled -bool false || true
             xcrun simctl boot "$SMALL"
             xcrun simctl bootstatus "$SMALL" -b
             # Run 47584670611: on a new simulator the first keyboard shows Apple's one-time "slide to type" tip, which
