@@ -39,32 +39,62 @@ class Shards(unittest.TestCase):
         self.assertIn("part zz is in a shard but not in the whole run", qa_shards.problems(alien))
 
     def test_matrix_whole_run_canary_shards_extras_with_w(self):
-        m = qa_shards.matrix("", "dnd,mk")["include"]
+        m = qa_shards.matrix("", "mk")["include"]
         self.assertEqual(m[0], {"shard": "0-canary", "parts": "", "only": qa_shards.CANARY, "extra": ""})
         shards = [row for row in m if row["only"] == ""]
-        # No "uat" asked for: the extras-only shards 5 and 6 have nothing to run and are left out.
-        self.assertEqual([r["shard"] for r in shards], ["1-history-routines", "2-gym-backup", "3-uat-a", "4-workout"])
+        # R-932: every whole run holds the uat chain and the gate parts, so shards 5 and 6 always run.
+        self.assertEqual([r["shard"] for r in shards], [n for n, _ in qa_shards.SHARDS])
         with_w = [row for row in m if "w" in row["parts"].split()]
         self.assertEqual(len(with_w), 1)
-        self.assertEqual(with_w[0]["extra"], "dnd mk")
-        self.assertTrue(all(row["extra"] == "" for row in shards if row is not with_w[0]))
+        # An explicit opt-in extra (mk: random taps, runs after W) still goes with W.
+        self.assertIn("mk", with_w[0]["extra"].split())
+        self.assertTrue(all("mk" not in row["extra"].split() for row in shards if row is not with_w[0]))
+
+    def test_r932_a_whole_run_without_extras_holds_every_release_part(self):
+        # R-932: qa-autostart.yml starts whole runs with no `extra`; they used to run no u-part at all and
+        # phone_gate.py still counted them. Now `uat` is implied and the gate parts always run.
+        bare = {r["shard"]: r for r in qa_shards.matrix("", "")["include"]}
+        with_uat = {r["shard"]: r for r in qa_shards.matrix("", "uat")["include"]}
+        self.assertEqual(bare, with_uat)
+        got = {p for r in bare.values() for p in r["extra"].split()}
+        self.assertTrue(set(qa_shards.uat_parts()) <= got)
+        for p in ("uatc", "u701", "dnd", "longrest", "anim", "clip", "u917", "u878", "u862", "u862m"):
+            self.assertIn(p, got)
+        # u701 leans on part D's body weights: only where part d runs.
+        self.assertIn("u701", bare["1-history-routines"]["extra"].split())
+        # dnd, longrest, anim run after part M (the runner's own rule): in the shard that holds m.
+        for p in ("dnd", "longrest", "anim"):
+            self.assertIn(p, bare["2-gym-backup"]["extra"].split())
+
+    def test_r932_gate_split_is_checked(self):
+        self.assertEqual(qa_shards.problems(), [])
+        bad = dict(qa_shards.GATE_SPLIT)
+        bad["6-uat-c"] = (bad.get("6-uat-c", "") + " zz9").strip()
+        self.assertTrue(any("zz9" in p for p in qa_shards.problems(gate_split=bad)))
+        twice = dict(qa_shards.GATE_SPLIT)
+        twice["6-uat-c"] = (twice.get("6-uat-c", "") + " u917").strip()
+        self.assertTrue(any("u917" in p for p in qa_shards.problems(gate_split=twice)))
 
     def test_matrix_splits_the_uat_chain(self):
         m = {r["shard"]: r for r in qa_shards.matrix("", "uat,dnd")["include"]}
-        self.assertEqual(m["4-workout"]["extra"].split()[:2], ["dnd", "uatc"])
+        # R-932: dnd is a gate part of every whole run now (shard 2, after M), never twice.
+        self.assertEqual(m["4-workout"]["extra"].split()[0], "uatc")
+        self.assertEqual(sum(r["extra"].split().count("dnd") for r in m.values()), 1)
         self.assertEqual(m["5-uat-b"]["parts"], "none")
         # R-884 (T-11): the u-parts spread over shards 2-6 by their minutes; together exactly the chain's.
-        got = [p for r in m.values() for p in r["extra"].split() if p not in ("dnd", "uatc")]
+        gate = {p for v in qa_shards.GATE_SPLIT.values() for p in v.split()}
+        got = [p for r in m.values() for p in r["extra"].split() if p != "uatc" and p not in gate]
         self.assertEqual(sorted(got), sorted(qa_shards.uat_parts()))
 
     def test_every_u_part_has_its_minutes(self):
         # R-884 (T-11): a new u-part must say how long it runs, or the shards drift apart again.
-        missing = sorted(set(qa_shards.uat_parts()) - set(qa_shards.PART_MINUTES))
+        gate = [p for v in qa_shards.GATE_SPLIT.values() for p in v.split()]
+        missing = sorted((set(qa_shards.uat_parts()) | set(gate)) - set(qa_shards.PART_MINUTES))
         self.assertEqual(missing, [], "add these to PART_MINUTES in qa_shards.py (minutes from its own only= run)")
 
     def test_no_shard_runs_much_longer_than_the_chain(self):
         # R-884 (T-11): was shard 5 ~233 min and shard 6 ~204 while shard 1 (the A..R chain, the floor) is ~122.
-        mins = qa_shards.shard_minutes("uat")
+        mins = qa_shards.shard_minutes("")
         floor = mins["1-history-routines"]
         long = {k: round(v) for k, v in mins.items() if v > floor + qa_shards.SHARD_SLACK}
         self.assertEqual(long, {}, "re-pack UAT_SPLIT in qa_shards.py: these shards run over %d min" % (floor + qa_shards.SHARD_SLACK))
@@ -82,12 +112,12 @@ class Shards(unittest.TestCase):
 
     def test_check_passes_only_when_every_shard_finished_green(self):
         with tempfile.TemporaryDirectory() as root:
+            ex = qa_shards.shard_extras("")  # R-932: every whole run carries its split parts
             for name, parts in qa_shards.SHARDS:
-                if parts != "none":
-                    write(root, name, "parts=%s\nextra=\nstatus=0\n" % parts)
+                write(root, name, "parts=%s\nextra=%s\nstatus=0\n" % (parts, ex[name]))
             self.assertEqual(qa_shards.check(root), [])
             name, parts = qa_shards.SHARDS[1]
-            write(root, name, "parts=%s\nextra=\nstatus=1\n" % parts)
+            write(root, name, "parts=%s\nextra=%s\nstatus=1\n" % (parts, ex[name]))
             self.assertTrue(any("ended with a failure" in e for e in qa_shards.check(root)))
             os.remove(os.path.join(root, name, "shard-done.txt"))
             errs = qa_shards.check(root)
@@ -96,11 +126,11 @@ class Shards(unittest.TestCase):
 
     def test_check_catches_a_shard_that_ran_other_parts(self):
         with tempfile.TemporaryDirectory() as root:
+            ex = qa_shards.shard_extras("")
             for name, parts in qa_shards.SHARDS:
-                if parts != "none":
-                    write(root, name, "parts=%s\nextra=\nstatus=0\n" % parts)
+                write(root, name, "parts=%s\nextra=%s\nstatus=0\n" % (parts, ex[name]))
             name, parts = qa_shards.SHARDS[0]
-            write(root, name, "parts=%s\nextra=\nstatus=0\n" % parts.replace(" i2", ""))
+            write(root, name, "parts=%s\nextra=%s\nstatus=0\n" % (parts.replace(" i2", ""), ex[name]))
             errs = qa_shards.check(root)
             self.assertTrue(any("shard 1-history-routines ran" in e for e in errs))
             self.assertTrue(any(e == "parts never run: i2" for e in errs))

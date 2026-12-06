@@ -169,6 +169,16 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_flow_fault_lint.py'
           python3 scripts/ci/flow_fault_lint.py
 
+      # R-932 (owner, 6 Dec 2026: "fix this for good without compromising on accuracy of releases"): the whole phone
+      # run left out ~100 flows (R-917, R-878, R-862 ...) and nothing failed. Every apps/mobile/qa/*.yaml must be run
+      # by a whole-run part (qa_shards.py) or be in scripts/ci/whole-run-allowlist.json with its reason. Seconds.
+      - name: Every phone flow is in the whole run (R-932)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_qa_shards.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_whole_run_flows.py'
+          python3 scripts/ci/whole_run_flows.py
+
       # R-896 (0.81.0: u731 looked 180 s for a card an inexact alarm pauses, which Android may run 30 min late):
       # every inexact alarm the app sets is listed with its window, and every phone-test look at what it drives
       # waits at least that long. A fixed short wait or a single look fails. Seconds.

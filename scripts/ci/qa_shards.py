@@ -55,12 +55,22 @@ UAT_SPLIT = {
     # the A..R chain of shard 1 (the floor, ~122 min). Was: shard 5 ~233 min (u725 alone is 62) and shard 6
     # ~204, so a round waited ~3 h 50 min for them. Every u-part starts from a fresh install + the demo (each
     # proven alone with `only`), so it may run in any shard, after that shard's own parts.
-    "2-gym-backup": "u709 ulook u194 u355 u452 u632 upic",            # 57 + 72 = ~129 min
-    "3-uat-a": "u638 u637 u366 u456 u239 u198 u401 u484",             # 66 + 65 = ~131 min
-    "4-workout": "uatc u358 u438 usel u517 u690 u404",                # W 16 + uatc 72 + 41 = ~129 min
+    # R-932 (6 Dec 2026): the 23 u-parts that were never in the chain (R-673 .. R-917; run 47626599069 left them
+    # out) added longest-first to the least-loaded shard; shard 1 takes u-parts after its A..R chain too.
+    "1-history-routines": "u750 u731 u729",                         # 122 + u701 8 + clip 10 + 40 = ~180 min
+    "2-gym-backup": "u709 ulook u194 u355 u452 u632 upic u788 u727 u721",  # 57 + 72 + gate 20 + 30 = ~179
+    "3-uat-a": "u638 u637 u366 u456 u239 u198 u401 u484 u702 u792 u782b u698 u76",  # 66 + 65 + 51 = ~182
+    "4-workout": "uatc u358 u438 usel u517 u690 u404 u673 u795 u862m",  # W 16 + uatc 72 + 41 + 54 = ~183
     # u458 (staff sign-in card) is out of the chain while the card is hidden (owner R-493, 14 Nov 2026).
-    "5-uat-b": "u725 u344 u439 u461 u203 u728 u704 uage u501",        # ~131 min
-    "6-uat-c": "u454 u482 u576 u436 u634 u630 u705 u444 u199",        # ~129 min
+    "5-uat-b": "u725 u344 u439 u461 u203 u728 u704 uage u501 u782 u858 u878 u775 u862",  # 131 + 51 = ~182
+    "6-uat-c": "u454 u482 u576 u436 u634 u630 u705 u444 u199 u781 u763 u917 u891",  # 129 + 50.5 = ~180
+}
+# R-932: parts every whole run adds that are NOT in the uat chain. u701 leans on part D's body weights, so it runs
+# only where part d runs (shard 1, after the A..R chain, as its own comment in the runner says). dnd, longrest and
+# anim run after part M (run-device-qa.sh QA_EXTRA note), so in the shard that holds m; clip seeds its own demo.
+GATE_SPLIT = {
+    "1-history-routines": "u701 clip",
+    "2-gym-backup": "dnd longrest anim",
 }
 # Minutes each piece takes on the emulator (R-884, T-11): from the "part X start" times of the green owner
 # round 45789912199 (26 Nov 2026), and for the parts added since, their own `only` runs (46251536156,
@@ -75,6 +85,15 @@ PART_MINUTES = {
     "u401": 4.0, "u199": 4.3, "u404": 3.3, "u452": 4.9, "u501": 2.5, "u438": 8.2, "u444": 4.8, "u439": 15.4,
     "u436": 14.4, "u454": 35.0, "u576": 20.2, "ulook": 17.3, "uage": 4.2, "u482": 27.4, "u484": 2.4, "u203": 7.7,
     "u638": 18.0, "u690": 4.6, "u705": 5.0,
+    # R-932: the parts added to every whole run. From their own `only=` runs (the "Run the workout QA" step minus
+    # ~3.5 min of emulator start; the slowest green run): u673 47599795216.., u750, u702, u782, u788, u792, u731,
+    # u763, u878, u917, u727, u775, u698, u891, u862, u862m, u795 (runs listed in docs/designs/R-932.md). No green
+    # single run yet, so estimated from flow count and waits: u701, u76, u858, u721, u729, u781 (10 min offline),
+    # u782b, longrest (two rests asleep + a 2-min timeout), clip, anim (dnd measured in run 47260695427: ~6).
+    "u673": 41.0, "u750": 23.2, "u702": 19.1, "u782": 17.8, "u788": 16.5, "u792": 11.4, "u731": 10.8,
+    "u763": 10.2, "u878": 9.9, "u917": 8.7, "u727": 8.5, "u775": 6.9, "u698": 6.6, "u891": 6.4, "u862": 4.0,
+    "u862m": 5.0, "u795": 8.0, "u701": 8.0, "u76": 4.0, "u858": 12.0, "u721": 5.0, "u729": 6.0, "u781": 25.0,
+    "u782b": 10.0, "dnd": 6.0, "longrest": 10.0, "anim": 4.0, "clip": 10.0,
 }
 SHARD_BASE = {"1-history-routines": 122.0, "2-gym-backup": 57.0, "3-uat-a": 66.0, "4-workout": 16.0,
               "5-uat-b": 0.0, "6-uat-c": 0.0}
@@ -115,8 +134,9 @@ def uat_parts(path=SCRIPT):
     return [p for p in re.findall(r"^\s*part_(u\w+)\s*$", m.group(1), re.M) if p != "uat_core"]
 
 
-def problems(shards=SHARDS, path=SCRIPT):
+def problems(shards=SHARDS, path=SCRIPT, gate_split=None):
     """Why these shards do not hold exactly the whole run's parts ([] = they do)."""
+    gate_split = GATE_SPLIT if gate_split is None else gate_split
     want = expected(path)
     got = [p for _, parts in shards for p in parts.split() if p != "none"]
     out = []
@@ -133,23 +153,38 @@ def problems(shards=SHARDS, path=SCRIPT):
         out.append("part %s is in a shard but not in the whole run" % p)
     for p in sorted({p for p in got if got.count(p) > 1}):
         out.append("part %s is in more than one shard" % p)
+    # R-932: the gate parts every whole run adds outside the uat chain.
+    gate = [p for parts in gate_split.values() for p in parts.split()]
+    names = {n for n, _ in shards}
+    _, _, gate_parts = script_lists(path)
+    for name in gate_split:
+        if name not in names:
+            out.append("GATE_SPLIT names shard %s, which is not a shard" % name)
+    for p in sorted(set(gate) - set(gate_parts)):
+        out.append("gate part %s is in GATE_SPLIT but not in the runner's GATE_PARTS" % p)
+    for p in sorted(set(gate) & (set(split) | set(want) | {"uatc"})):
+        out.append("gate part %s is in GATE_SPLIT and also in the uat chain or a shard's own parts" % p)
+    for p in sorted({p for p in gate if gate.count(p) > 1}):
+        out.append("gate part %s is in GATE_SPLIT twice" % p)
     return out
 
 
 def shard_extras(extra, shards=SHARDS):
-    """shard name -> its extras. Everything opt-in goes with W (mk runs after W), but "uat" is split."""
+    """shard name -> its extras. R-932 (6 Dec 2026): every whole run holds the uat chain (UAT_SPLIT) and the gate
+    parts (GATE_SPLIT), asked for or not, so no whole run can skip them (qa-autostart.yml starts whole runs with
+    no extra, and phone_gate.py counts them). Any other opt-in extra (mk: random taps after W) goes with W."""
     ex = extra.replace(",", " ").split()
-    rest = [e for e in ex if e != "uat"]
+    always = {p for d in (UAT_SPLIT, GATE_SPLIT) for v in d.values() for p in v.split()}
+    rest = [e for e in ex if e != "uat" and e not in always]
     out = {}
     for name, parts in shards:
         mine = list(rest) if "w" in parts.split() else []
-        if "uat" in ex:
-            mine += UAT_SPLIT.get(name, "").split()
+        mine += GATE_SPLIT.get(name, "").split() + UAT_SPLIT.get(name, "").split()
         out[name] = " ".join(mine)
     return out
 
 
-def shard_minutes(extra="uat", shards=SHARDS):
+def shard_minutes(extra="", shards=SHARDS):
     """Estimated minutes of each shard of a whole run with these extras (R-884, T-11)."""
     ex = shard_extras(extra, shards)
     return {name: SHARD_BASE.get(name, 0.0) + sum(PART_MINUTES.get(p, 0.0) for p in ex[name].split())

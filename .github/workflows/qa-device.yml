@@ -36,7 +36,7 @@ on:
         required: false
         default: ""
       extra:
-        description: "Opt-in parts added to a whole run: dnd, longrest, anim, mk, clip, uat. Empty = the whole run exactly as before."
+        description: "Opt-in parts added to a whole run: mk (Monkey). R-932: every whole run already holds uat (the chain and every u-part), u701, dnd, longrest, anim and clip, asked for or not."
         required: false
         default: ""
       api:

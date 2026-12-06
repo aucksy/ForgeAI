@@ -274,8 +274,9 @@ log "exact alarms: USE_EXACT_ALARM $(adb shell dumpsys package $PKG | tr -d '\r'
 #                       what the parts before it left (part A's workout for b, h, h3; part J's
 #                       routines for j2, j3), so name those too; when `a` is not named, the demo
 #                       data is loaded first (gate-demo.yaml) so the other parts have data.
-#   QA_EXTRA (`extra`): opt-in parts added to a WHOLE run (dnd, longrest, anim, mk, clip, uat): dnd, clip, longrest
-#                       and anim run after part M, mk after part W. Empty = the whole run exactly as before.
+#   QA_EXTRA (`extra`): parts added to a WHOLE run (dnd, longrest, anim, mk, clip, uat): dnd, clip, longrest
+#                       and anim run after part M, mk after part W. R-932: a split whole run (qa_shards.py) always
+#                       passes every u-part, uatc, u701, dnd, longrest, anim and clip; only mk stays opt-in.
 #   QA_PROFILE (`profile`): default = the emulator as it boots (411 dp, font 1.0, UTC). owner = the
 #                       owner's phone for EVERY part: ~360 dp wide (density 480), font 1.3,
 #                       Asia/Kolkata. Part W always sets these itself.
@@ -2329,6 +2330,31 @@ part_uat() {
   part_u239
   part_u630
   part_ulook
+  # R-932 (6 Dec 2026): the u-parts that were built but never put in the chain (run 47626599069 left them out).
+  # u701 stays out: it leans on part D's body weights, so a whole run runs it in shard 1 (qa_shards.GATE_SPLIT).
+  part_u702
+  part_u721
+  part_u727
+  part_u729
+  part_u731
+  part_u750
+  part_u763
+  part_u775
+  part_u781
+  part_u782
+  part_u782b
+  part_u788
+  part_u792
+  part_u795
+  part_u858
+  part_u862
+  part_u862m
+  part_u878
+  part_u891
+  part_u917
+  part_u673
+  part_u698
+  part_u76
   uat_gather
 }
 # Every rel-*.png the UAT flows took, in qa-out/uat-release/ for reading.
@@ -5249,7 +5275,7 @@ qa_runs u795 && ! qa_runs uat && { upart u795 part_u795; }
 qa_runs u878 && ! qa_runs uat && { upart u878 part_u878; }
 qa_runs u788 && ! qa_runs uat && { upart u788 part_u788; }
 qa_runs u862 && ! qa_runs uat && { upart u862 part_u862; }
-qa_runs u862m && { log "gate part U862M begins"; part_u862m; }
+qa_runs u862m && ! qa_runs uat && { upart u862m part_u862m; }
 qa_runs u775 && ! qa_runs uat && { upart u775 part_u775; }
 qa_runs u763 && ! qa_runs uat && { upart u763 part_u763; }
 qa_runs u482 && ! qa_runs uat && { upart u482 part_u482; }
@@ -5295,14 +5321,15 @@ qa_runs u15 && ! qa_runs uat && { log "gate part U15 begins"; uat_flow uat15 uat
 part_u76() {
   uat_flow uatt76a uat-rel-t76-a-units.yaml || { status=1; return 1; }
 }
-qa_runs u76 && { log "gate part U76 begins"; part_u76; }
+qa_runs u76 && ! qa_runs uat && { upart u76 part_u76; }
 
 # The u-parts run alone (a split round's shards 5 and 6, or `only`): their pictures in qa-out/uat-release/ too.
 ! qa_runs uat && [ -n "$(find "$OUT" -name 'rel-*.png' -print -quit 2>/dev/null)" ] && uat_gather
-qa_runs dnd && { log "gate part DND begins"; part_dnd; }
-qa_runs clip && { log "gate part CLIP begins"; part_clip; }
-qa_runs longrest && { log "gate part LONGREST begins"; part_longrest; }
-qa_runs anim && { log "gate part ANIM begins"; part_anim; }
+# R-932: part of every whole run now, so one more whole try when the first is red, as the u-parts get (T-03).
+qa_runs dnd && { upart dnd part_dnd; }
+qa_runs clip && { upart clip part_clip; }
+qa_runs longrest && { upart longrest part_longrest; }
+qa_runs anim && { upart anim part_anim; }
 
 # ---------------------------------------------------------------- part W (the "real workout" journey)
 # Audit lesson (13 Oct 2026): two audits missed what the owner found in ONE gym session, because

@@ -1,0 +1,95 @@
+{
+  "id": "R-932",
+  "framework": 3,
+  "title": "Every Android phone-test flow runs in the whole phone run, or is listed with the reason it cannot; a CI check keeps it so",
+  "lane": "standard",
+  "family": "whole-run-coverage gap: the whole phone run (qa-device.yml shards, scripts/ci/qa_shards.py) left out u-parts that were never added to the uat chain (R-917, R-878, R-862 and others), and nothing failed when a flow sat outside every whole-run part.",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "CI scripts, the phone-test runner's part lists and their tests only; no phone-app file changes.",
+    "parity": "n/a",
+    "real_iphone": []
+  },
+  "findings": [
+    "Main chat, 6 Dec 2026: the whole run 47626599069 (parts 0-canary .. 6-uat-c) never ran about 32 Maestro flows/checks, including R-917 (erase), R-878 and R-862; a release could pass without them."
+  ],
+  "approved_by": "Main chat brief, 6 Dec 2026 (owner: \"Just ensure you fix this for good without compromising on accuracy of releases\")",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-932.json",
+    "docs/changes/R-887.json",
+    "scripts/ci/qa_shards.py",
+    "scripts/ci/test_qa_shards.py",
+    "scripts/ci/whole_run_flows.py",
+    "scripts/ci/test_whole_run_flows.py",
+    "scripts/ci/whole-run-allowlist.json",
+    "apps/mobile/qa/run-device-qa.sh",
+    ".github/workflows/ci.yml",
+    "docs/designs/R-932.md",
+    ".github/workflows/qa-device.yml"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Measured with the new reader on origin/main ac8a89a7c: a whole run (qa_shards.matrix('', '')) reached 242 of 473 apps/mobile/qa flows; 231 left out. Three causes, one family: (1) 24 u-parts built with their part_uXXX and 'qa_runs uXXX && ! qa_runs uat' line but never added to part_uat / UAT_SPLIT (u673 u698 u701 u702 u721 u727 u729 u731 u750 u763 u775 u76 u781 u782 u782b u788 u792 u795 u858 u862 u862m u878 u891 u917; u458 off on purpose, R-493): ~100 flows incl. R-917/R-878/R-862; (2) 'uat' is opt-in: qa-autostart.yml's whole runs pass no extra, so uatc and every u-part are skipped, and phone_gate.run_kind still counts the run; (3) dnd, longrest, anim, clip only on request. Searched: all 473 flows, run-device-qa.sh + uat-wp4b.sh (part functions, qa_runs lines, part_uat, GATE_PARTS), qa_shards.py, phone_gate.py run_kind/green_runs, qa-autostart.yml dispatch, qa-device.yml inputs. Same family elsewhere: flows_to_check.part_map misses blocks with nested col-0 fi, 'if ! qa_runs br', uat_wp4b's internal gates and loop-built names (brand-*, invite-*, checkin-*, uat-rel-r482-*, uat-b/f/k/g/v, j3-end), so affected-part lists miss them (named for a later card); qa-conditions.yml (xc-*) and watch-lock.yml (watchlock-*) are not required by phone_gate (named for the main chat)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-932.md. (1) qa_shards.shard_extras: every whole run holds UAT_SPLIT + new GATE_SPLIT, asked for or not; 'uat' is a no-op for whole runs; mk stays opt-in with W; matrix() and check() share it. (2) part_uat calls the 23 fresh-install u-parts; u701 (needs part D) in GATE_SPLIT shard 1; dnd/longrest/anim in shard 2 after part M; clip shard 1; dnd/longrest/anim/clip/u76/u862m run through upart (one more whole try), u76/u862m get '! qa_runs uat'. (3) Packed longest-first: estimated 179-183 min per shard (was 122-131; run 47626599069 measured 121-151 real), under the 330-min job limit. (4) scripts/ci/whole-run-allowlist.json, one reason per flow (123: iPhone, cross-role journeys, conditions, watch lock, store pictures, picture passes, two switched-off features, the scroll lint's page list). (5) scripts/ci/whole_run_flows.py + test, ci.yml step next to the scroll lint (every push), also running test_qa_shards.py.",
+      "checks": {
+        "moment": "n/a: no screen",
+        "picture": "n/a: no screen",
+        "leader": "n/a"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic (medium) a215d1534606f3d7b, 6 Dec 2026: A1 parts never run whole -> named for the main chat's whole run (no phone run allowed here); A2 old green run -> moot: the release commit bumps app.json, so only a run on it counts; A3 dnd/longrest/anim -> shard 2 after M, retry via upart; B4 u701 after the chain -> kept, watched; B5 reach vs ran -> qa_shards check + labeller stay the after-run proof; B6 queueing -> 8 jobs per phone, as a '+ uat' round; B7 u76/u862m -> upart. C8-C10 named."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/ci/test_whole_run_flows.py written before whole_run_flows.py existed (first run: ImportError). Fixture runner covers gated blocks, nested col-0 if/fi, negated if with else, one-liners, functions, loop names, heredoc and python decoys, sub-flows; real-repo tests (every flow in run or list; R-917/R-878/R-862/R-701/gate-* reached; old part_map gaps reached; whole parts from qa_shards). test_qa_shards.py changed first on purpose: a bare whole run equals a '+ uat' one and holds every release part (red 2 failures + 2 errors before the qa_shards change); GATE_SPLIT checked; check tests write the always-on extras.",
+      "checks": {
+        "examples": "n/a",
+        "item_kinds": "n/a",
+        "platform_sides": "n/a: iPhone tag none"
+      }
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "qa_shards.py (GATE_SPLIT, always-on extras, 28 new PART_MINUTES, problems() checks GATE_SPLIT), run-device-qa.sh (part_uat +23, upart for 6 parts, QA_EXTRA note), whole_run_flows.py, whole-run-allowlist.json, ci.yml step, qa-device.yml extra description. Local: test_qa_shards 17 OK, test_whole_run_flows 15 OK, whole_run_flows.py: 473 flows, 350 run, 123 allow-listed; test_flows_gate, test_phone_gate, test_qa_autostart, test_flow_tools OK; bash -n OK. Same checker on origin/main's runner + planner: 231 gaps (red), incl. all R-917/R-878/R-862 flows.",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "gate": "G2",
+      "time": "2026-12-06",
+      "A": 3,
+      "B": 4,
+      "C": 3
+    }
+  ]
+}
