@@ -234,7 +234,7 @@
       "done": false,
       "evidence": "",
       "checks": {
-        "life_events": "",
+        "life_events": "Part u917 life events (flow uat-rel-r917-life, stages join / turned sideways and upright / Home and back / app killed / Android Back / verify turned): green on 2d39cd1f0 at his phone 47591454831, default phone 47591456602 and his phone at font 2.0 47591458730. 18 pictures rel-r917-life-* from the font 2.0 run; read 2-join-sideways-top, 3-join-upright-bottom, 6-killed-reopened, 11-verify-sideways-bottom, 11-verify-upright-bottom: the typed name and number survive the turn and the kill, the trainers switch stays off, the verify screen comes back. Earlier red 47583684453 was Android's own 'See and do more' tip over the sideways app eating the swipes; fixed in the runner (2d39cd1f0, off once per run). Seen, kept: sideways (forced on the emulator; phones keep this app upright) the last button 'Verify later' sits half under the system bar at the very bottom.",
         "regression_30d": "",
         "untested_neighbours": "",
         "new_person": "",
@@ -278,6 +278,14 @@
       "time": "2026-12-05 ~21:50 IST",
       "gate": "G6",
       "note": "phone run started: qa-device 47541356714 only=u917,u203,u239,u704,inv,invf,utour profile owner"
+    },
+    {
+      "time": "2026-12-06 07:10 IST",
+      "gate": "G6",
+      "A": 0,
+      "B": 0,
+      "C": 1,
+      "note": "life events green on 3 phones; sideways tip fixed in the runner; C = 'Verify later' under the bar only when forced sideways"
     }
   ],
   "escapes": []
