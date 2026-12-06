@@ -587,4 +587,9 @@ jobs:
       - name: Wake the landing robot
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run land.yml --repo "$GITHUB_REPOSITORY" --ref main -f after_run=${{ github.run_id }}
+        # Never red for the code: a main whose land.yml is older (no after_run input) is woken without it, and a wake-up
+        # that cannot be sent is only a warning (the robot's "CI finished" trigger and its timer still run).
+        run: |
+          gh workflow run land.yml --repo "$GITHUB_REPOSITORY" --ref main -f after_run=${{ github.run_id }} \
+            || gh workflow run land.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            || echo "::warning::could not wake the landing robot"
