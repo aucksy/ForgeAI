@@ -11,6 +11,7 @@ Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept her
 His words in chat: "Release android and complete IPhone work".
 - Android: this is the release approval (one approval = one version, the next after 0.81.0). Covers main as reviewed on the morning page + his answers R-922 (What's new 1,3,5,10,16 + Stability; R-792 removals). Release commit waits for the What's new draft and the R-792 removal to land, then a whole phone run on that commit (phone_gate), then bump + tag.
 - iPhone: "complete IPhone work" + his 5 Dec ~23:55 words "we will submit the Apple app when this new onboarding journey is working directly" = finish iPhone 0.81.1 (R-917 gym join on iPhone proven by cloud iPhone runs) and submit to the App Store once it works.
+- 6 Dec ~09:30 IST, his answer "backlog": HQ (system-owner panel) update goes to the feature backlog as F339 (Planned; the nightly door-entry delete job needs a dry run with a row count before HQ goes live).
 
 ## R-922. Morning review answers — 6 Dec 2026 ~08:10 IST
 His words (pasted from the review page): "Morning review answers (6 Dec): 1. Release Android: no answer 2. What's new lines: 1, 3, 5, 10, 16 + Stability improvements 3. Finish-screen removals: Remove both 4. Designs: Approve both 5. Server steps: Yes, do all three 6. Fix now: none (all to backlog)"
