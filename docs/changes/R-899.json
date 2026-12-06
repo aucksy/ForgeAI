@@ -242,6 +242,14 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "time": "2026-12-06T11:40+05:30",
+      "gate": "G5",
+      "note": "Run 47608372403: PASS all 7 big-iPhone flows again. Small iPhone, all TEST FAULTS: small monthly - Maestro stopped mid-flow with no reason while the welcome screen showed (retry now covers any failure with no reason); smallxl monthly/restore - Apple's slide-to-type tip still came (the after-boot setting did not take); it is now written into the new simulator's settings before its first boot, with slide-typing off. Repo is public: these runs cost no Actions money.",
+      "A": 0,
+      "B": 0,
+      "C": 0
     }
   ]
 }
