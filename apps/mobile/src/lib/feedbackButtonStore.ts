@@ -19,7 +19,9 @@ const ON_KEY = 'feedback_button';
  * R-704: a new key, so every phone starts once in the new bottom-right corner (a spot saved for the old edge
  * tab could sit over row arrows now that the whole button shows). The old key is simply no longer read.
  */
-const SPOT_KEY = 'feedback_button_spot_v2';
+const SPOT_KEY = 'feedback_button_spot_v3';
+// R-872 (6 Dec 2026): v3, so every phone starts once in the new resting spot inside the bottom strip (a spot dragged
+// up before could sit over content).
 
 interface FeedbackButtonState {
   loaded: boolean;
@@ -27,6 +29,9 @@ interface FeedbackButtonState {
   spot: ButtonSpot;
   /** The screen the sheet is open for; null = closed. */
   sheetFor: string | null;
+  /** R-872: the tab bar's measured height without its spacer (dp); null until it has drawn. Not saved. */
+  tabBarHeight: number | null;
+  setTabBarHeight: (h: number) => void;
   load: () => Promise<void>;
   setEnabled: (on: boolean) => void;
   setSpot: (spot: ButtonSpot) => void;
@@ -48,6 +53,10 @@ export const useFeedbackButton = create<FeedbackButtonState>((set, get) => ({
   enabled: false,
   spot: DEFAULT_SPOT,
   sheetFor: null,
+  tabBarHeight: null,
+  setTabBarHeight: (h) => {
+    if (h > 0 && Math.round(h) !== get().tabBarHeight) set({ tabBarHeight: Math.round(h) });
+  },
   load: async () => {
     if (get().loaded) return;
     try {

@@ -12,7 +12,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { bottomClearFor, FEEDBACK_BUTTON_SIZE, LIST_END_GAP, listEndRoom, TAB_BAR_HEIGHT } from '@/lib/feedbackButton';
+import { listEndRoom } from '@/lib/feedbackButton';
 
 const SRC = join(__dirname, '..', '..', 'src');
 const TABS = ['/', '/workout', '/profile', '/progress', '/shop', '/coach'];
@@ -20,26 +20,12 @@ const OTHERS = ['/settings', '/settings/units', '/history', '/routines/abc123', 
 const INSETS = [0, 12, 24, 48];
 
 describe('the room kept at the end of a list (one value for every screen)', () => {
-  it('a tab screen: the last row, scrolled to the end, sits above the round button at its resting spot', () => {
-    for (const path of TABS) {
-      for (const inset of INSETS) {
-        const buttonTop = inset + bottomClearFor(path) + FEEDBACK_BUTTON_SIZE; // above the phone's bottom edge
-        const listEnd = inset + TAB_BAR_HEIGHT; // the list ends at the top of the tab bar (at least this high)
-        expect(listEnd + listEndRoom(path, inset), `${path} inset ${inset}`).toBeGreaterThanOrEqual(buttonTop + LIST_END_GAP);
-      }
+  // R-872 (6 Dec 2026): the strip at the bottom of every screen keeps the last row clear of the resting button
+  // (test/lib/bubbleStrip.test.ts proves the geometry on five phones), so the end-of-list room is 0 everywhere.
+  it('R-872: no screen keeps end-of-list room any more; the bottom strip does that job', () => {
+    for (const path of [...TABS, ...OTHERS]) {
+      for (const inset of INSETS) expect(listEndRoom(path, inset), `${path} inset ${inset}`).toBe(0);
     }
-  });
-  it('any other screen: the list runs to the bottom of the phone, so the room covers the inset too', () => {
-    for (const path of OTHERS) {
-      for (const inset of INSETS) {
-        const buttonTop = inset + bottomClearFor(path) + FEEDBACK_BUTTON_SIZE;
-        expect(listEndRoom(path, inset), `${path} inset ${inset}`).toBeGreaterThanOrEqual(buttonTop + LIST_END_GAP);
-      }
-    }
-  });
-  it('the Workout tab keeps less (its button sits lower), but still enough for the folder "..." (part G)', () => {
-    expect(listEndRoom('/workout', 24)).toBeLessThan(listEndRoom('/profile', 24));
-    expect(listEndRoom('/workout', 24)).toBeGreaterThanOrEqual(bottomClearFor('/workout') + FEEDBACK_BUTTON_SIZE + LIST_END_GAP - TAB_BAR_HEIGHT);
   });
   it('screens where the button never shows keep no room', () => {
     for (const path of ['/session/active', '/session/finish', '/settings/feedback', '/calendar']) {

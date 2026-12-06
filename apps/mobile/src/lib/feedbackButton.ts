@@ -98,11 +98,68 @@ export interface ScreenRoom {
 /** The tab screens: they have the tab bar (and the minimised-workout bar and demo strip) at the bottom. */
 const TAB_PATHS = new Set(['/', '/workout', '/profile', '/progress', '/shop', '/coach']);
 
-/** R-704: how much room the bottom of this screen needs kept clear. PURE. */
-export function bottomClearFor(pathname: string): number {
+/**
+ * R-872 (family fix, 6 Dec 2026): the button never rests on top of a screen's content. Every screen where it shows
+ * keeps a clear STRIP at its bottom that content never enters (the button, and STRIP_GAP above and below), and the
+ * button rests inside it. Stack screens: the root navigator pads the screen by screenStrip (app/_layout.tsx). Tab
+ * screens: the tab bar draws the strip as a spacer on top of itself (tabSpacer) and reports its own height, and the
+ * button rests STRIP_GAP inside that spacer. Before this the button floated over every screen and covered whatever
+ * scrolled under it (release run 47626599069: the trainer-share switch on What my gym can see; Device QA
+ * 46892192339: the Gym tab card). The per-screen fixes before it (hidden screens, end-of-list room, one card's
+ * clearance) never removed that cause.
+ */
+export const STRIP_GAP = 8;
+export const BUTTON_STRIP = FEEDBACK_BUTTON_SIZE + 2 * STRIP_GAP;
+
+/** The tab bar's own height (tabs row, minimised-workout bar, demo strip, bottom inset), without the spacer. */
+export interface TabBarRoom {
+  tabBarHeight: number;
+  insetBottom: number;
+}
+
+/**
+ * How much room the bottom of this screen keeps clear below the resting button. PURE.
+ * R-872: a Stack screen's strip already sits above the phone's bottom inset, so only STRIP_GAP. A tab screen rests
+ * STRIP_GAP above the measured tab bar (inside its spacer); until the tab bar has measured itself the old room is
+ * returned (the host does not draw the button on a tab screen before that).
+ */
+export function bottomClearFor(pathname: string, tab?: TabBarRoom | null): number {
   const path = normalPath(pathname);
-  if (path === '/workout') return WORKOUT_TAB_CLEAR;
-  return TAB_PATHS.has(path) ? BOTTOM_CLEAR : BOTTOM_CLEAR_NO_TABS;
+  if (!TAB_PATHS.has(path)) return STRIP_GAP;
+  if (!tab || !(tab.tabBarHeight > 0)) return BOTTOM_CLEAR;
+  return Math.max(0, tab.tabBarHeight - Math.max(0, tab.insetBottom)) + STRIP_GAP;
+}
+
+/** Is this one of the tab screens (the tab bar draws their strip)? PURE. */
+export function isTabPath(pathname: string): boolean {
+  return TAB_PATHS.has(normalPath(pathname));
+}
+
+/** A root Stack route name (src/app file) as the address the button reads; null for a group such as "(tabs)". PURE. */
+export function routeNamePath(routeName: string): string | null {
+  if (routeName.startsWith('(')) return null;
+  const parts = routeName.split('/').filter(Boolean);
+  if (parts[parts.length - 1] === 'index') parts.pop();
+  return normalPath(`/${parts.join('/')}`);
+}
+
+/**
+ * R-872: the strip a root Stack screen keeps at its bottom (dp), the phone's bottom inset included (the screen is told
+ * its bottom inset is used up, so it never adds it twice). 0 when the member switched the button off, while the
+ * keyboard is open (the button hides then), for the tab group (its tab bar draws the strip) and where the button
+ * never shows. It follows the setting, not a team reply that brings the button back for a while (R-452), so a page
+ * never jumps on its own. PURE.
+ */
+export function screenStrip(p: { routeName: string; enabled: boolean; keyboardOpen: boolean; insetBottom: number }): number {
+  if (!p.enabled || p.keyboardOpen) return 0;
+  const path = routeNamePath(p.routeName);
+  if (path === null || hiddenOn(path)) return 0;
+  return BUTTON_STRIP + Math.max(0, p.insetBottom);
+}
+
+/** R-872: the spacer the tab bar draws on top of itself while the button is on (the tab screens' strip). PURE. */
+export function tabSpacer(p: { enabled: boolean }): number {
+  return p.enabled ? BUTTON_STRIP : 0;
 }
 
 /** R-704 escape: the gap kept between the last row of a list, scrolled to its end, and the round button. */
@@ -120,12 +177,13 @@ export const TAB_BAR_HEIGHT = 58;
  * taken off), any other screen's list runs to the bottom of the phone (so the bottom inset is added). The room is
  * kept even when the member switched the button off: a reply from the team brings it back (R-452), and the end of
  * a list does not jump when the setting changes. Screens where the button never shows keep none. PURE.
+ * R-872 (6 Dec 2026): the strip at the bottom of every screen (screenStrip, tabSpacer) now keeps the last row clear
+ * of the resting button, so no list keeps extra room at its end. Kept as the one value every screen reads.
  */
 export function listEndRoom(pathname: string, insetBottom: number): number {
-  const path = normalPath(pathname);
-  if (hiddenOn(path)) return 0;
-  const aboveBottom = bottomClearFor(path) + FEEDBACK_BUTTON_SIZE + LIST_END_GAP;
-  return TAB_PATHS.has(path) ? Math.max(0, aboveBottom - TAB_BAR_HEIGHT) : aboveBottom + Math.max(0, insetBottom);
+  void pathname;
+  void insetBottom;
+  return 0;
 }
 
 /** The top and bottom limits for the button's top edge. A tiny screen still gets one spot. */

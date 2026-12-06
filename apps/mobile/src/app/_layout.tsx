@@ -6,18 +6,21 @@ import { useEffect, type ReactElement } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandOpening } from '@/components/BrandOpening';
 import { FeedbackButtonHost } from '@/components/feedback/FeedbackButton';
 import { GymIconOfferHost } from '@/shop/GymIconOffer';
 import { RestoreChoiceHost } from '@/components/RestoreChoiceHost';
 import { VerifyPromptHost } from '@/shop/VerifyPromptHost';
-import { KeyboardRoom } from '@/components/KeyboardRoom';
+import { KeyboardRoom, useKeyboardFrame } from '@/components/KeyboardRoom';
 import { logScreenCrash, ScreenCrashFallback, ScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { SaveProblemBanner } from '@/components/SaveProblemBanner';
 import { ConfirmHost } from '@/components/ui';
 import { startUnitSync } from '@/lib/useUnits';
 import { FEATURES } from '@/lib/features';
+import { screenStrip } from '@/lib/feedbackButton';
+import { useFeedbackButton } from '@/lib/feedbackButtonStore';
 import { reportCaught } from '@/lib/reportCaught';
 import { useCloud } from '@/store/cloudStore';
 import { startCloudCopy } from '@/cloud/copySync';
@@ -147,9 +150,38 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   );
 }
 
+/**
+ * R-872 (family fix, 6 Dec 2026): while the round Help button is on, every Stack screen where it shows keeps a clear
+ * strip at its bottom (lib/feedbackButton.ts screenStrip: the button, 8 dp above and below, and the phone's bottom
+ * inset), so the page, its scroll view and any pinned main button end above it and the button rests inside it, never
+ * on a switch, card or row. The screen is told its bottom inset is used up (the strip holds it), so no screen adds it
+ * twice. The tab screens get theirs from the tab bar (TrackerTabBar). No strip while the keyboard is open.
+ */
+function ButtonStrip({ routeName, children }: { routeName: string; children: ReactElement }) {
+  const insets = useSafeAreaInsets();
+  const enabled = useFeedbackButton((s) => s.loaded && s.enabled);
+  const keyboardOpen = useKeyboardFrame() != null;
+  const strip = screenStrip({ routeName, enabled, keyboardOpen, insetBottom: insets.bottom });
+  if (strip === 0) return children;
+  return (
+    <SafeAreaInsetsContext.Provider value={{ ...insets, bottom: 0 }}>
+      <View style={{ flex: 1, backgroundColor: color.bg }}>
+        <View style={{ flex: 1 }}>{children}</View>
+        <View
+          testID="feedback-strip"
+          pointerEvents="none"
+          style={{ height: strip }}
+        />
+      </View>
+    </SafeAreaInsetsContext.Provider>
+  );
+}
+
 /** Every screen of the navigator gets its own boundary: one crash never closes the app. */
-const screenLayout = ({ children }: { children: ReactElement }) => (
-  <ScreenErrorBoundary>{children}</ScreenErrorBoundary>
+const screenLayout = ({ children, route }: { children: ReactElement; route: { name: string } }) => (
+  <ScreenErrorBoundary>
+    <ButtonStrip routeName={route.name}>{children}</ButtonStrip>
+  </ScreenErrorBoundary>
 );
 
 export default function RootLayout() {

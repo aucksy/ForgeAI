@@ -1,0 +1,54 @@
+# Part UAT, gym chain (right after uatr551): R-872 family fix (6 Dec 2026). The round Help button used to float over
+# every screen and covered whatever scrolled under it: the "Share my workouts with my trainers" switch on What my gym
+# can see (release run 47626599069, feel/r783-sees-home-back.png) and the Gym tab card (Device QA 46892192339).
+# Now every screen where the button shows keeps a clear strip at its bottom (id feedback-strip) and the button rests
+# inside it. The phone is Uma, a member of "QA UAT Gym" (the trainer switch is on).
+#  - HAPPY PATH: What my gym can see has the strip and the button at its top (picture 01) and with the trainer switch
+#    scrolled into view (picture 02, the switch must be clear of the button); the Gym tab and the Workout tab have the
+#    tab bar's strip (pictures 03, 04).
+#  - NEGATIVE: the strip never shows on a screen where the button never shows (the feedback page).
+appId: com.mettleup.app
+---
+- openLink: "forgeai://settings/gym-sees"
+# in-view: the page title, as the page opens at its top
+- extendedWaitUntil:
+    visible: "^What my gym can see$"
+    timeout: 30000
+# in-view: the strip and the button sit at the bottom of the screen, always in view (they do not scroll)
+- assertVisible:
+    id: "feedback-strip"
+- assertVisible:
+    id: "feedback-button"
+- takeScreenshot: rel-r872-01-gym-sees-top
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Share my workouts with my trainers$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*MettleUp deletes what your trainers can see as soon as your phone is online\.$'
+- takeScreenshot: rel-r872-02-gym-sees-trainer-switch
+- back
+- tapOn: "^Gym$"
+# in-view: the tab bar and its strip are always in view
+- assertVisible:
+    id: "feedback-strip"
+- assertVisible:
+    id: "feedback-button"
+- takeScreenshot: rel-r872-03-gym-tab
+- tapOn: "^Workout$"
+# in-view: the tab bar and its strip are always in view
+- assertVisible:
+    id: "feedback-strip"
+- takeScreenshot: rel-r872-04-workout-tab
+# NEGATIVE: the feedback page has no round button, so no strip either.
+- openLink: "forgeai://settings/feedback"
+# in-view: the page title, as the page opens at its top
+- extendedWaitUntil:
+    visible: "^Help and feedback$"
+    timeout: 30000
+# in-view: the strip would sit at the bottom of the screen, always in view
+- assertNotVisible:
+    id: "feedback-strip"
+- back

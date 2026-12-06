@@ -132,23 +132,25 @@ describe('R-704 P6: the whole chat bubble, in the bottom right corner', () => {
     expect(bubble.spotToXY({ side: 'right', y: 1 }, room).x).toBe(pixel.width - gap - bubble.FEEDBACK_BUTTON_SIZE);
     expect(bubble.spotToXY({ side: 'left', y: 1 }, room).x).toBe(gap);
   });
-  check('S: a screen without tabs: low in the corner, clear of one pinned main button', () => {
+  // R-872 (6 Dec 2026): the resting spot moved into a clear strip at the bottom of every screen, which sits above a
+  // pinned main button and the tab bar (test/lib/bubbleStrip.test.ts). These two checks follow the new rule.
+  check('S: a screen without tabs: low in the corner, inside the strip below the page (and below a pinned main button)', () => {
     const clear = any(bubble).bottomClearFor;
-    expect(clear('/settings/look')).toBe(96);
-    expect(clear('/routines/view/12')).toBe(96);
+    expect(clear('/settings/look')).toBe(any(bubble).STRIP_GAP);
+    expect(clear('/routines/view/12')).toBe(any(bubble).STRIP_GAP);
     const lookRoom = { ...pixel, bottomClear: clear('/settings/look') as number };
     const { maxY } = bubble.freeBand(lookRoom);
-    expect(maxY + bubble.FEEDBACK_BUTTON_SIZE).toBe(pixel.height - pixel.insetBottom - 96);
+    expect(maxY + bubble.FEEDBACK_BUTTON_SIZE).toBe(pixel.height - pixel.insetBottom - any(bubble).STRIP_GAP);
   });
-  check('N: over the tab bar or the minimised-workout bar on a tab screen', () => {
+  check('N: over the tab bar or the minimised-workout bar on a tab screen (it rests above the measured tab bar)', () => {
     const clear = any(bubble).bottomClearFor;
-    for (const p of ['/profile', '/progress', '/shop', '/coach', '/']) expect(clear(p)).toBe(bubble.BOTTOM_CLEAR);
-  });
-  check('S: the Workout tab keeps no room for the minimised-workout bar it never shows (G5: lower, clear of a card\'s "...")', () => {
-    const clear = any(bubble).bottomClearFor;
-    expect(clear('/workout')).toBe(any(bubble).WORKOUT_TAB_CLEAR);
-    expect(any(bubble).WORKOUT_TAB_CLEAR).toBe(bubble.BOTTOM_CLEAR - 44);
-    expect(raw('tracker/lib/miniBar.ts')).toMatch(/return p\.tab !== 'workout';/);
+    for (const p of ['/profile', '/progress', '/shop', '/coach', '/', '/workout']) {
+      for (const tabBarHeight of [82, 138, 178]) {
+        const room = { ...pixel, bottomClear: clear(p, { tabBarHeight, insetBottom: pixel.insetBottom }) as number };
+        const { maxY } = bubble.freeBand(room);
+        expect(maxY + bubble.FEEDBACK_BUTTON_SIZE).toBeLessThanOrEqual(pixel.height - tabBarHeight - any(bubble).STRIP_GAP);
+      }
+    }
   });
   check('S: a drop keeps the screen\'s own band (the saved height is read back in the same band)', () => {
     const room = { ...pixel, bottomClear: 96 };

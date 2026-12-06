@@ -21,6 +21,8 @@ import { confirmAndRemoveDemo } from '@/onboarding/demoRemoval';
 import { useOnboarding } from '@/onboarding/store/onboardingStore';
 import { color, motion, radius, shadow, space, type } from '@/theme/tokens';
 import { HIDDEN_TAB_ROUTES, isShownTab, tabTitle } from '@/lib/appTabs';
+import { tabSpacer } from '@/lib/feedbackButton';
+import { useFeedbackButton } from '@/lib/feedbackButtonStore';
 import { useLitSpots } from '@/lib/newDotsStore';
 import { useGymShop } from '@/shop/gymStore';
 import { askUnreadFor, useAskReplies } from '@/shop/askReplyStore';
@@ -273,9 +275,22 @@ export function TrackerTabBar({ state, descriptors, navigation }: TabBarProps) {
   const focusedRoute = state.routes[state.index];
   const tabShown = (name: string) => !HIDDEN.has(name) && isShownTab(name);
   const focusedPlace = focusedRoute && tabShown(focusedRoute.name) ? places[focusedRoute.key] : undefined;
+  // R-872: while the round Help button is on, the tab bar draws a clear strip on top of itself (page colour), so the
+  // tab page ends above it and the button rests inside it, never over a card or a row's control. The bar below the
+  // strip reports its height (minimised-workout bar and demo strip included) so the button knows where to rest.
+  const spacer = tabSpacer({ enabled: useFeedbackButton((s) => s.loaded && s.enabled) });
+  const setTabBarHeight = useFeedbackButton((s) => s.setTabBarHeight);
   if (typing) return null;
   return (
     <View>
+    {spacer > 0 ? (
+      <View
+        testID="feedback-strip"
+        pointerEvents="none"
+        style={{ height: spacer, backgroundColor: color.bg }}
+      />
+    ) : null}
+    <View onLayout={(e) => setTabBarHeight(e.nativeEvent.layout.height)}>
     {/* Phase 1: a workout left open shows here until finished — on every tab but Workout,
         whose Up next card says "Workout in progress" (redesign R1). */}
     {showsMiniBar({ tab: state.routes[state.index]?.name }) ? <WorkoutMiniBar /> : null}
@@ -321,6 +336,7 @@ export function TrackerTabBar({ state, descriptors, navigation }: TabBarProps) {
           />
         );
       })}
+    </View>
     </View>
     </View>
   );

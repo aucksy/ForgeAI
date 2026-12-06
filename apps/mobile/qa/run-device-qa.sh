@@ -644,6 +644,32 @@ adb shell dumpsys notification --noredact > "$OUT/h-card-after-plus15.txt"
 # no sound), with its three buttons in the order −15 s, +15 s, Skip (owner, 5 Dec 2026: no
 # "Complete set"). Its shade view counts down; notif.py reads the title it still sets.
 python3 "$QA_DIR/notif.py" card "$OUT/h-card-after-plus15.txt" "Rest 3:15" "Barbell Bench Press, set 2" >> "$OUT/timeline.txt" || status=1
+# R-910 G6 life events on the lock-screen rest card (6 Dec 2026), while this rest (3:15) still runs:
+# L1 the screen off 20 s and on again; L2 the phone offline 15 s. After each, the same card must still show,
+# alone, with the same title, set and buttons (notif.py card + alone), and a picture of the shade is kept.
+# (App killed during a rest is H2 below: the card's buttons work with the process stopped. Left open
+# 10 minutes is at the end of part H3.)
+adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+adb shell input keyevent KEYCODE_SLEEP; sleep 20
+adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell wm dismiss-keyguard >/dev/null 2>&1 || true; sleep 2
+adb shell dumpsys notification --noredact > "$OUT/h-r910-l1-screen-on.txt"
+python3 "$QA_DIR/notif.py" card "$OUT/h-r910-l1-screen-on.txt" "Rest 3:15" "Barbell Bench Press, set 2" >> "$OUT/timeline.txt" || { status=1; log "R910 L1 FAILED: the rest card changed or went after the screen was off"; }
+python3 "$QA_DIR/notif.py" alone "$OUT/h-r910-l1-screen-on.txt" >> "$OUT/timeline.txt" || status=1
+adb shell cmd statusbar expand-notifications; sleep 2
+adb exec-out screencap -p > "$OUT/h-r910-l1-shade-after-screen-off.png"
+adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+adb shell svc wifi disable >/dev/null 2>&1 || true
+adb shell svc data disable >/dev/null 2>&1 || true
+sleep 15
+adb shell dumpsys notification --noredact > "$OUT/h-r910-l2-offline.txt"
+python3 "$QA_DIR/notif.py" card "$OUT/h-r910-l2-offline.txt" "Rest 3:15" "Barbell Bench Press, set 2" >> "$OUT/timeline.txt" || { status=1; log "R910 L2 FAILED: the rest card changed or went while offline"; }
+python3 "$QA_DIR/notif.py" alone "$OUT/h-r910-l2-offline.txt" >> "$OUT/timeline.txt" || status=1
+adb shell cmd statusbar expand-notifications; sleep 2
+adb exec-out screencap -p > "$OUT/h-r910-l2-shade-offline.png"
+adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+adb shell svc wifi enable >/dev/null 2>&1 || true
+adb shell svc data enable >/dev/null 2>&1 || true
+sleep 3
 # Owner decision (5 Dec 2026): "−15 s" on that card from the shade (back to "Rest 3:00", set 2),
 # then a tap on the card opens the app, where set 2 is ticked by hand: its rest starts, so the card
 # names set 3. H2 then uses THIS card's Skip.
@@ -723,6 +749,24 @@ maestro test --format junit --output "$OUT/part-h3c.xml" --test-output-dir "$OUT
 sleep 3
 adb shell dumpsys notification --noredact > "$OUT/h3-app-open.txt"
 python3 "$QA_DIR/notif.py" live-back "$OUT/h3-app-open.txt" >> "$OUT/timeline.txt" || status=1
+# R-910 G6 life event L3 (6 Dec 2026): the workout left open in front for 10 minutes, the screen kept on. The live
+# card must still be the one workout notification (no rest card or "Rest is over" coming back by itself), the app
+# still running, and the app's notification lines in the log are counted per minute (printed: a card re-posted in
+# a loop shows here). Pictures before and after.
+adb shell svc power stayon true >/dev/null 2>&1 || true
+adb logcat -c >/dev/null 2>&1 || true
+adb exec-out screencap -p > "$OUT/h3-r910-l3-before-10-min.png"
+sleep 600
+adb exec-out screencap -p > "$OUT/h3-r910-l3-after-10-min.png"
+adb shell dumpsys notification --noredact > "$OUT/h3-r910-l3-after-10-min.txt"
+python3 "$QA_DIR/notif.py" live-back "$OUT/h3-r910-l3-after-10-min.txt" >> "$OUT/timeline.txt" || { status=1; log "R910 L3 FAILED: after 10 minutes open, the live card is not the one workout notification"; }
+python3 "$QA_DIR/notif.py" alone "$OUT/h3-r910-l3-after-10-min.txt" >> "$OUT/timeline.txt" || status=1
+adb logcat -d -v time > "$OUT/h3-r910-l3-logcat.txt" 2>/dev/null || true
+r910_pid=$(adb shell pidof "$PKG" | tr -d '\r')
+r910_lines=$(grep -c 'ForgeRest' "$OUT/h3-r910-l3-logcat.txt" 2>/dev/null || true)
+log "R910 L3: after 10 minutes open, app process '$r910_pid' (empty = stopped), ForgeRest log lines ${r910_lines:-0} (about $(( ${r910_lines:-0} / 10 )) a minute)"
+[ -n "$r910_pid" ] || { status=1; log "R910 L3 FAILED: the app stopped while left open"; }
+adb shell svc power stayon false >/dev/null 2>&1 || true
 fi  # part h3
 
 # ---------------------------------------------------------------- part P1 (15 Oct 2026: plates and bars)
@@ -2218,6 +2262,9 @@ part_uat_gym() {  # $1 = the phone's today (YYYY-MM-DD)
     uat_flow uat12 uat-rel-12-ask-trainer.yaml -e "GYM=QA UAT Gym" || rc=1
     # R-551 (0.78.0 round): Settings -> What my gym can see, the approved 12-month sharing caption (no flow opened it before).
     uat_flow uatr551 uat-rel-r551-gym-sees.yaml || rc=1
+    # R-872 (6 Dec 2026): the round Help button rests in a clear strip at the bottom of every screen, never on the
+    # trainer switch above or a Gym tab card (pictures rel-r872-01..04).
+    uat_flow uatr872 uat-rel-r872-strip.yaml || rc=1
     # R-783 G6: the solid-card pages turned sideways and back, and sent to Home and back.
     part_r783_life || rc=1
     part_uat_r586 || rc=1

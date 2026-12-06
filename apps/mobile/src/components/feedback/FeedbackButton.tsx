@@ -37,6 +37,7 @@ import {
   FEEDBACK_BUTTON_SIZE,
   FEEDBACK_BUTTON_WORDS,
   feedbackScreenName,
+  isTabPath,
   showsFloatingButton,
   spotFromDrop,
   spotToXY,
@@ -90,12 +91,22 @@ export function FeedbackButtonHost() {
     return () => sub.remove();
   }, []);
 
+  // R-872: on a tab screen the button rests inside the spacer the tab bar draws on top of itself, so it waits for the
+  // tab bar's measured height (one frame) instead of showing at a guess and jumping.
+  const tabBarHeight = useFeedbackButton((s) => s.tabBarHeight);
+  const onTab = isTabPath(pathname);
   const room: ScreenRoom = useMemo(
-    // R-704: a tab screen keeps its tab bar clear; any other screen only one pinned main button.
-    () => ({ width, height, insetTop: insets.top, insetBottom: insets.bottom, bottomClear: bottomClearFor(pathname) }),
-    [width, height, insets.top, insets.bottom, pathname],
+    // R-872: a Stack screen rests inside its bottom strip; a tab screen inside the tab bar's spacer.
+    () => ({
+      width,
+      height,
+      insetTop: insets.top, insetBottom: insets.bottom,
+      bottomClear: bottomClearFor(pathname, tabBarHeight != null ? { tabBarHeight, insetBottom: insets.bottom } : null),
+    }),
+    [width, height, insets.top, insets.bottom, pathname, tabBarHeight],
   );
-  const shows = loaded && sheetFor == null && showsFloatingButton({ pathname, enabled, keyboardOpen: kb != null, unread, undoBars });
+  const shows =
+    loaded && sheetFor == null && (!onTab || tabBarHeight != null) && showsFloatingButton({ pathname, enabled, keyboardOpen: kb != null, unread, undoBars });
 
   return (
     <>
