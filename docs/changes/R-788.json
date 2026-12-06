@@ -65,7 +65,7 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "Tests written before any code, pushed as expected-to-fail (vitest it.fails): apps/mobile/test/tracker/exerciseSearchBodyAreas.test.ts -> 5 it.fails (areas list their exercises; Hindi words; family guard every area word x every muscle; area-only search lists that area first; app and gym panel hold the same words) + 4 plain guards that already pass (exact name first; 2 letters add nothing; areas off keeps import/guess; speed under 3 ms) + the printed report; apps/dashboard/test/crm/workoutPlans.test.ts -> 1 it.fails (area fills the 8 picker rows) + 1 plain guard. The build commit turns each it.fails into it.",
+      "evidence": "Tests written before any code, pushed as expected-to-fail (vitest it.fails): apps/mobile/test/tracker/exerciseSearchBodyAreas.test.ts -> 5 it.fails (areas list their exercises; Hindi words; family guard every area word x every muscle; area-only search lists that area first; app and gym panel hold the same words) + 4 plain guards that already pass (exact name first; 2 letters add nothing; areas off keeps import/guess; speed under 3 ms) + the printed report; apps/dashboard/test/crm/workoutPlans.test.ts -> 1 it.fails (area fills the 8 picker rows) + 1 plain guard. The build commit turns each it.fails into it. G2 round (6 Dec 2026): six it.fails tests (filler words, more Hindi words, short misspellings, dumb bell, kamar, outer hip) + one panel it.fails in 76e1a84fc, proven failing by CI 47568882651 (mobile + panel unit steps green with them expected to fail). B1 (coordinator decision 6 Dec: fix now): common-moves it.fails in aad0359ba, proven by CI 47583707043; 'legs not Deadlift' it.fails in 2cd799cb4, proven by CI 47590681715.",
       "checks": {
         "examples": "n/a: touches has no 'numbers' (no number is worked out)",
         "item_kinds": "n/a: touches has no 'watch' (the watch has no exercise search)",
@@ -74,14 +74,14 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "Built in e9433b1aa (exercise search understands body areas) after tests first b422c109c. CI 46930685856 on 7e3070a94 green (mobile typecheck, mobile unit tests in all three time zones). Speed bar change a2653f273: CI 47030503502 green. G5 fix 371eff23a: CI 47039687989 mobile unit tests 12/12 files pass in all three time zones. Latest main CI 47046709377 green.",
+      "evidence": "Built in e9433b1aa (exercise search understands body areas) after tests first b422c109c. CI 46930685856 on 7e3070a94 green (mobile typecheck, mobile unit tests in all three time zones). Speed bar change a2653f273: CI 47030503502 green. G5 fix 371eff23a: CI 47039687989 mobile unit tests 12/12 files pass in all three time zones. Latest main CI 47046709377 green. G2 build e22914fa3 (rebased; first written as 459ae26a5): CI 47570701773 green in full. B1 build 1472d0607 (CI 47584634979 red only from R-698's 2 stale test rows, fixed by them in b97fba023; every R-788 test passed). B1 home-area build 3e8ccac96: CI 47591398765 mobile unit tests green.",
       "checks": {
-        "iphone_build": "iPhone build run 47018153593 green on a main that holds e9433b1aa. The iphone_runs switch is off, so iPhone pictures are not owed."
+        "iphone_build": "iPhone build run 47018153593 green on a main that holds e9433b1aa. The iphone_runs switch is off, so iPhone pictures are not owed. G2/B1 changes are shared TypeScript word lists and sort order only; iPhone build 47570721500 dispatched on 11f200725 (holds the G2 build) was cancelled by the runner (job simulator cancelled); not re-run, iphone_runs switch is off and the change has no iPhone-only code."
       }
     },
     "G5_review": {
       "done": true,
-      "evidence": "Code review by a reviewer that did not write it (3 Dec 2026): 3 important finds fixed tests-first (45fc324a9 then 371eff23a: area typos only for words of 5+ letters, so warm/hack/farm/rack/jack add no area; no typo pass on area-only searches; \"sholders\" still finds Lateral Raise). The rest written down B1 to B5 and C1. Pictures read by me from the panel e2e and from phone part u788.",
+      "evidence": "Code review by a reviewer that did not write it (3 Dec 2026): 3 important finds fixed tests-first (45fc324a9 then 371eff23a: area typos only for words of 5+ letters, so warm/hack/farm/rack/jack add no area; no typo pass on area-only searches; \"sholders\" still finds Lateral Raise). The rest written down B1 to B5 and C1. Pictures read by me from the panel e2e and from phone part u788. 6 Dec 2026 G2 pictures read by me: his-phone run 47578754764 (19 pictures: leg day lists leg curls, extension, press; seena lists chest; dumb bell opens on Arnold Press and dumbbell moves, no stomach rows; kamar shows Back Extension then Dumbbell Side Bend; legs with the keyboard OPEN shows Leg Extension above it). Test faults fixed on the way: font 2.0 legs wait before closing the keyboard (1c5219015), leg day typed into leftover text (e7f0b06ae). Coordinator check, largest text with keyboard open: first result readable above the keyboard (picture rel-r788-3k-legs-keyboard-open, runs 47578757804 and 47586925458); only half a row shows (B7).",
       "checks": {
         "pictures": "Panel e2e CI 47046709377 artifact 15692702124: phone-r788-1-back (Weighted Back Extension, Deadlift, Lat Pulldown, rows and \"Add back as your own exercise\"), phone-r788-2-peeth (Hindi word: Lat Pulldown, Barbell Row, Deadlift, Seated Cable Row...), phone-r788-3-legs (Deadlift, Barbell Squat, Front Squat, Leg Press, Hack Squat, Leg Extension, leg curls), phone-r788-4-core (Cable Crunch, Ab Crunch Machine, Russian Twist, Plank, Side Plank, leg and knee raises), phone-r788-5-exact-name (\"back extension\" lists Back Extension then Weighted Back Extension only). Phone: device run 47038753782 (5 pictures) and 47045016735 (14 pictures: back, peeth, legs, core, barbell bench press, then the back list after turn, Home, screen off, offline 10 min, kill). Read by me.",
         "screen_facts": "By eye: every area search lists real exercises with their muscle tag; the custom exercise row stays last; the search box keeps the typed word; no empty list for back, peeth, legs or core; a plain name search (barbell bench press) still puts that exercise first.",
@@ -93,7 +93,7 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "Failed before, passes now: tests-first CI 47039682338 (45fc324a9) had the short-word test as an expected failure and the mobile unit step passed with it; fix CI 47039687989 (371eff23a) turns it plain, mobile unit tests 12/12 in all three time zones. Phone part u788 run 47045016735: 8/8 parts pass.",
+      "evidence": "Failed before, passes now: tests-first CI 47039682338 (45fc324a9) had the short-word test as an expected failure and the mobile unit step passed with it; fix CI 47039687989 (371eff23a) turns it plain, mobile unit tests 12/12 in all three time zones. Phone part u788 run 47045016735: 8/8 parts pass. On 3e8ccac96: CI 47591398765 green; phone runs 47591400919 (owner profile, 360 dp, font 1.3) and 47591404156 (font 2.0) both success, life events c1-c4 and d passed in both. Pictures read: back opens Lat Pulldown, Pull Up, Seated Cable Row, Barbell Row, One-Arm Dumbbell Row; core opens Plank, Crunch, Hanging Leg Raise, Cable Crunch, Russian Twist; kamar opens Back Extension, Deadlift, Russian Twist, Bicycle Crunch, Side Plank; legs at font 2.0 opens Barbell Squat, Leg Press, Romanian Deadlift, Leg Extension; with the keyboard open at font 2.0 the first row (Barbell Squat) shows above the keyboard (half a row, see B7). G7 waits for the release.",
       "checks": {
         "life_events": "Run 47045016735 part u788: the \"back\" result list survives turning the phone, Home and back, screen off and on, offline 10 minutes and online again (pictures c1 to c4); after the app is killed the workout comes back as \"Workout in progress\" (picture d).",
         "regression_30d": "Name searches from earlier cards (barbell bench press, typo searches) still put the named exercise first (unit tests exerciseSearch*.test.ts green in 47046709377; phone picture 5 in 47045016735). The 16 ms speed test passes.",
@@ -131,17 +131,26 @@
       "A": 5,
       "B": 1,
       "C": 1
+    },
+    {
+      "time": "2026-12-06",
+      "gate": "G4-G6 G2 and B1 builds, pictures",
+      "A": 2,
+      "B": 2,
+      "C": 0
     }
   ],
   "written_down": [
-    "B1 (G5 feel review, 3 Dec 2026): \"back\" opens on Back Extension rows; for \"legs\" Deadlift sits above the squats. Member-visible; the order was a G1 choice. Owner decision; recommend a later card that ranks area hits by how common the exercise is.",
+    "B1 FIXED 6 Dec 2026 (coordinator decision 'fix now'): an area-only search opens on the area's most common moves (COMMON_FIRST, home area only); 'back' -> Lat Pulldown, Pull Up, Seated Cable Row, Barbell Row; 'legs' -> Barbell Squat, Leg Press.",
     "B2 (G5 code review): the area-first sort can push name matches out of the panel's 8-row picker (chest, leg, thigh).",
     "B3 (G5 code review): hip and thigh words do not reach abductor and adductor exercises.",
     "B4 (G5 code review): \"Did you mean\" can suggest the first area exercise.",
     "B5 (G5 code review): panel stop words and plural rule differ from the app; 3-letter prefixes (but, pin) add whole areas.",
     "C1 (G4, 3 Dec 2026): the search speed test bar was raised from 3 ms to 16 ms (one screen frame) in a2653f273 because CI machines vary. A reviewer noted 16 ms lets a 5x slowdown pass. Bar left as is on purpose; a later card can compare against a baseline instead.",
     "B6 (G2, 6 Dec 2026): the gym panel picker has no typo matching ('sholders', 'kandhon' typos work in the app, not in the panel). Trainer-only; later card.",
-    "C2 (G2, 6 Dec 2026): the gym panel never searches muscle names ('glutes', 'lats', 'quads' find only exercises with that word in an alias). Different cause; later card."
+    "C2 (G2, 6 Dec 2026): the gym panel never searches muscle names ('glutes', 'lats', 'quads' find only exercises with that word in an alias). Different cause; later card.",
+    "B7 (G5, 6 Dec 2026): at the largest text with the keyboard open, the picker shows only about half of the first result row: the muscle and gear chip rows take the space. Picker layout, not this card's cause; later card.",
+    "B8 (B1 fix, 6 Dec 2026): the gym panel's 8-row picker does not use the common-moves order yet ('back' there still leads with name matches). Trainer-only; later card."
   ],
   "owner_priority": "6 Dec 2026 overnight pick"
 }
