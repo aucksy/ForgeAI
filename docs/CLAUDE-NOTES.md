@@ -7,7 +7,14 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## STATE 6 Dec 2026 ~20:15 IST main chat 7f322364 (resume here; newest)
+## STATE 6 Dec 2026 ~22:35 IST main chat 7f322364 (OVERNIGHT; newest)
+Owner, 6 Dec 2026 ~22:30 IST, going to sleep: "You have the decision power. I'm giving you blanket permission for anything. For any database changes, for any form submissions. ... Please don't stop working during the night only for me to find out that you did not complete the objectives of submitting both the apps".
+Objective by morning: Android v0.82.0 tagged + submitted to Play; iPhone v0.82.0 submitted to App Store review.
+Decision (mine, under that permission): iPhone goes to Apple AS IT STANDS (slice 1: no Plus, no buying, gym screens hidden, sign-in not required per docs/ios/APP-STORE-LISTING.md). R-881 slice 2 (gym journey on iPhone, OQ2 yes) = next version, not tonight.
+Runs: whole phone run 47667618700 (default, 0ec8436ad); journeys started on main. iPhone trial 47663984054. Usage 88% weekly (stop line 95%).
+Still only-him: passwords, captchas, 2FA codes, payments.
+
+## STATE 6 Dec 2026 ~20:15 IST main chat 7f322364 
 Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
 - Running helpers: R-872/R-910 helper (part D re-runs 47660842703 default, 47660859105 owner; TF-027 wrong test fixed); R-934 Screen.tsx bottom-bar fix on ~30 pages (owner unlocked Screen.tsx).
 - Done today: 0134 applied live (owner yes); R-917 switches stay ON; strip kept (owner yes); backlog row added (tracker page NOT yet republished: absorb + rebuild + publish owed).
