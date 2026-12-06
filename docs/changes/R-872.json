@@ -68,7 +68,7 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "CI 47648613908 on 6c4a8c6b7 (tests first bf72cbcd8 + fix 25a78354a): every new and changed R-872 test passed (bubbleStrip, bubbleListRoom, r704-erase-later-fixes, r704PlatformSides); 2 faults of this change: backupCoverage.test.ts (the new meta key feedback_button_spot_v3 was not classified: test fault of the change, fixed by listing it as left out of backups, like v2) and flow_scroll_lint (two id checks of the round button had no '# in-view' reason: test fault, fixed). Rerun on the fix commit owed. Seen 6 Dec 2026, not marked done because G0 to G3 are open. The three commits are in the release candidate 4f082390e and in fa10a1ad7, whose full CI 47623511449 is green (the release CI 47626576960 inherits it). Release run 47626599069: parts that pass through sub-after-join's no-button check passed (R, BR, ue, uatf239a, uat7, uatr517a, uatr517b, uatf203, uatr630a); picture invite-a/verify-screen.png read: verify screen with no round button, privacy line whole. The Gym-tab membership card at largest text (u917) is outside the whole run, so the clearance change has no release picture."
+      "evidence": "CI 47650595220 on 5a5b4a9c3 (6 Dec 2026, read in the job log): scroll lint passes; backupCoverage passes; every R-872 test passes. The run is red only on two tests of another card's commits (r917FreshEyes.test.ts 'Restore from a backup ... BottomBarSpace' and checkIn.test.ts 'Wait a minute', from R-917 8683e1d9f/55d36512c), not files of this card. Automatic partial Device QA started on it: 47650645899 and 47650648131 (parts d, ubk, ugym). CI 47648613908 on 6c4a8c6b7 (tests first bf72cbcd8 + fix 25a78354a): every new and changed R-872 test passed (bubbleStrip, bubbleListRoom, r704-erase-later-fixes, r704PlatformSides); 2 faults of this change: backupCoverage.test.ts (the new meta key feedback_button_spot_v3 was not classified: test fault of the change, fixed by listing it as left out of backups, like v2) and flow_scroll_lint (two id checks of the round button had no '# in-view' reason: test fault, fixed). Rerun on the fix commit owed. Seen 6 Dec 2026, not marked done because G0 to G3 are open. The three commits are in the release candidate 4f082390e and in fa10a1ad7, whose full CI 47623511449 is green (the release CI 47626576960 inherits it). Release run 47626599069: parts that pass through sub-after-join's no-button check passed (R, BR, ue, uatf239a, uat7, uatr517a, uatr517b, uatf203, uatr630a); picture invite-a/verify-screen.png read: verify screen with no round button, privacy line whole. The Gym-tab membership card at largest text (u917) is outside the whole run, so the clearance change has no release picture."
     },
     "G5_review": {
       "done": false,
@@ -103,10 +103,11 @@
   ],
   "owner_decision": "Owner, 3 Dec 2026, choosing A for R-782 (\"Ship as Built\"): the overlap ships in 0.81.0 and is fixed in a later release.",
   "facts": "Seen 3 Dec 2026 in Device QA 46892192339 tour-22 (light) and tour-24 (dark): the round chat button floats over the text of the 'Is your gym not on MettleUp yet?' card. Pre-existing, not caused by R-782. Also seen 3 Dec 2026 by R-862's feel reviewer: the round button over a card corner on Settings, What my gym can see (Device QA 47038609283 rel-r551-01).",
-  "waiting_for": "BACKLOG: competes in his next top 10. G0 must list every screen where the floating chat button can cover text or a button.",
+  "waiting_for": "",
   "open": [
-    "G0: list every screen where the round button can cover text or a button (both phones, normal and largest text), including the Gym tab card and What my gym can see.",
-    "G1-G3: one family rule (hide, or keep a clear strip) with a design note, a goldfish review and a failing test first, then apply it to every listed screen.",
-    "G4-G6: a phone run at normal and largest text with pictures of each listed screen showing the button clear; the Gym-tab 'Verify with WhatsApp' clearance (daf4f09c2) needs its own picture."
+    "G4: main CI must go green once R-917's two failing tests are fixed (not this card's files); then G4 can close.",
+    "G5: AFTER pictures from the next whole phone run: rel-r872-01..04 (uat-rel-r872-strip.yaml, gym chain after uatr551) plus the 14 screens the before review found (Settings, Profile, Workout tab, Gym tab), at normal and largest text, read by eye and one fresh fresh-eyes-screens reviewer; iPhone pictures on the small and big iPhone (tag check).",
+    "G6: the uatr872 flow passing in that run; regression: a typed form (edit profile) with the keyboard open and a sheet opened from a Stack screen, to show nothing jumps or sits under the phone's bottom bar.",
+    "Design: the bottom strip is a layout change on every screen; the owner's morning release review is the approval (rule 10); nothing ships before it."
   ]
 }
