@@ -167,10 +167,10 @@ describe('the words', () => {
 
   it('tells a member the gym does not have their number, with the number', () => {
     expect(problemText({ problem: 'NOT_ON_ROSTER', gymName: 'G', phone: '+919829012345' })).toBe(
-      "The gym doesn't have your mobile number yet. Ask the desk to add +91 98290 12345, then scan again.",
+      'The gym does not have +91 98290 12345 on its member list yet. Ask the front desk to add it, then tap Check in.',
     );
     expect(problemText({ problem: 'NOT_ON_ROSTER', gymName: 'G', phone: null }, '9829054321')).toContain('+91 98290 54321');
-    expect(problemText({ problem: 'NOT_ON_ROSTER', gymName: 'G', phone: null })).toContain('add your number');
+    expect(problemText({ problem: 'NOT_ON_ROSTER', gymName: 'G', phone: null })).toContain('does not have your number');
   });
 
   it('has plain words for every other problem', () => {
@@ -187,8 +187,8 @@ describe('the words', () => {
   });
 
   it('says offline and slow plainly, and logs only the unplanned', () => {
-    expect(checkInErrorText({ kind: 'offline' })).toBe("No internet. Check in at the desk, or scan again when you're online.");
-    expect(checkInErrorText({ kind: 'timeout' })).toMatch(/didn't answer/);
+    expect(checkInErrorText({ kind: 'offline' })).toBe('Your phone is offline. Check in at the front desk, or tap Check in when you are back online.');
+    expect(checkInErrorText({ kind: 'timeout' })).toMatch(/could not reach the gym/);
     expect(checkInErrorText({ kind: 'other' })).toMatch(/Couldn't check you in/);
     expect(isRealFailure({ kind: 'offline' })).toBe(false);
     expect(isRealFailure({ kind: 'timeout' })).toBe(false);

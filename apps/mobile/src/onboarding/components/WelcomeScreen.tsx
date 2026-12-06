@@ -71,6 +71,7 @@ import { isDriveConfigured } from '@/cloud/drive';
 import { RestoreBackupPanel } from '@/components/settings/BackupFilePanels';
 import { useGymShop } from '@/shop/gymStore';
 import { useAccount } from '@/store/accountStore';
+import { BottomBarSpace } from '@/components/BottomBarSpace';
 import { ConfirmSheet, Icon, IconButton, PrimaryButton, Screen, Sheet } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { MettleUpLogo } from '@/components/brand/MettleUpLogo';
@@ -626,6 +627,8 @@ export function WelcomeScreen() {
             return useOnboarding.getState().boot();
           }}
         />
+        {/* R-917 fresh eyes: the restore buttons scroll clear of the phone's bottom bar. */}
+        <BottomBarSpace />
       </Screen>
     );
   }

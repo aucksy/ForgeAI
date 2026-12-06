@@ -42,6 +42,8 @@ export const ERASE_WORDS = {
   unsent: 'Some of your latest changes are not saved to your account yet. Connect to the internet first, or they will be lost.',
   deleteWarn: `This deletes your MettleUp account. Everything saved in it ${KEPT_7_DAYS}`,
   neverSaved: 'Your workouts are not saved in a MettleUp account, so we cannot bring them back.',
+  // R-917 fresh eyes (6 Dec 2026, ue-01): never a dead end; the backup file lives on Settings -> Backup and restore.
+  keepCopyFirst: 'To save a backup file first, tap Cancel, then go to Settings, Backup and restore.',
   gymRecords: 'Your gym keeps its own records of your membership and visits.',
   driveStays: 'Your backup file in Google Drive stays. Delete it in Google Drive if you want it gone.',
   healthConnect: 'Workouts already sent to Health Connect stay there. You can remove them in Health Connect.',
@@ -148,8 +150,10 @@ export function eraseConfirmBody(opts: {
     if (opts.hasMedia) lines.push(ERASE_WORDS.mediaNotSaved);
     if (opts.unsent) lines.push(ERASE_WORDS.unsent);
   }
-  if (opts.scope === null && opts.neverSaved && !opts.driveUsed) lines.push(ERASE_WORDS.neverSaved);
+  const cannotComeBack = opts.scope === null && opts.neverSaved && !opts.driveUsed;
+  if (cannotComeBack) lines.push(ERASE_WORDS.neverSaved);
   if (opts.driveUsed) lines.push(ERASE_WORDS.driveStays);
   if (opts.healthConnectUsed) lines.push(ERASE_WORDS.healthConnect);
+  if (cannotComeBack) lines.push(ERASE_WORDS.keepCopyFirst);
   return lines.join(' ');
 }

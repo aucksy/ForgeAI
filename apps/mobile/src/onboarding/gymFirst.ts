@@ -71,6 +71,8 @@ export const GYM_FIRST_WORDS = {
   verifyButton: 'Verify with WhatsApp',
   verifyLater: 'Verify later',
   checking: 'Checking your number…',
+  // R-917 words pass (6 Dec 2026): the gym is known here, so not Find my gym's "We look for your gym".
+  verifyWaitingBody: 'After you send the WhatsApp message, come back here. We check your number as soon as the message arrives.',
   opening: (gym: string) => `Opening ${gym}…`,
   verifyError: 'We could not check your number. Please try again.',
   // Owner's yes, 19:10 IST ("ship exactly as drafted"; design note section 14, Gemini-checked 5 Dec).

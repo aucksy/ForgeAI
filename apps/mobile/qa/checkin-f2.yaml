@@ -51,7 +51,7 @@ appId: com.mettleup.app
       FIND: '^Check in$'
 - tapOn: '^Check in$'
 - extendedWaitUntil:
-    visible: 'The gym doesn''t have your mobile number yet\. Ask the desk to add \+91 98765 00003, then scan again\.'
+    visible: 'The gym does not have \+91 98765 00003 on its member list yet\. Ask the front desk to add it, then tap Check in\.'
     timeout: 30000
 - takeScreenshot: inv-f2-not-on-roster
 - runFlow:

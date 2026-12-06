@@ -156,7 +156,7 @@ export function problemText(p: { problem: CheckInProblem; gymName: string | null
     case 'NOT_ON_ROSTER': {
       const number = p.phone ?? typed ?? null;
       const yours = number ? formatMobile(number) : 'your number';
-      return `The gym doesn't have your mobile number yet. Ask the desk to add ${yours}, then scan again.`;
+      return `The gym does not have ${yours} on its member list yet. Ask the front desk to add it, then tap Check in.`;
     }
     case 'GYM_NOT_ONLINE':
       return `${gym} doesn't take check-ins in the app yet. Check in at the desk today.`;
@@ -165,7 +165,7 @@ export function problemText(p: { problem: CheckInProblem; gymName: string | null
     case 'BAD_PHONE':
       return "That isn't a 10-digit mobile number. Check it and try again.";
     case 'TOO_MANY':
-      return 'Too many tries in a minute. Wait a minute, then scan again.';
+      return 'You tried to check in too many times. Wait one minute, then tap Check in.';
     case 'TOO_MANY_NUMBERS':
       return 'Too many numbers were tried today. Check in at the desk, and ask them to check your mobile number.';
     case 'DESK_CHECK':
@@ -179,8 +179,8 @@ export function problemText(p: { problem: CheckInProblem; gymName: string | null
 /** Words when the call itself failed (no answer from the gym). PURE. */
 export function checkInErrorText(err: GymError): string {
   if (err.kind === 'SUSPENDED') return GYM_PAUSED_TEXT;
-  if (err.kind === 'offline') return "No internet. Check in at the desk, or scan again when you're online.";
-  if (err.kind === 'timeout') return "The gym didn't answer. Scan again in a moment.";
+  if (err.kind === 'offline') return 'Your phone is offline. Check in at the front desk, or tap Check in when you are back online.';
+  if (err.kind === 'timeout') return 'We could not reach the gym. Wait a moment, then tap Check in.';
   return "Couldn't check you in. Try again, or check in at the desk.";
 }
 

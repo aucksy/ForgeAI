@@ -132,7 +132,7 @@ export function VerifyMembership({ gymName, onLater }: { gymName: string; onLate
           phase={step === 'waiting' ? phase : 'checking'}
           start={start}
           title={FIND_GYM.waitingTitle}
-          body={FIND_GYM.waitingBody}
+          body={GYM_FIRST_WORDS.verifyWaitingBody}
           error={error}
           noAnswer={noAnswer}
           openLabel={FIND_GYM.openWhatsApp}

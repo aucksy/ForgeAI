@@ -304,7 +304,7 @@ describe('the two choices and their confirms', () => {
 
   it('not signed in: "cannot bring them back" only on a phone never signed in and with no Drive', () => {
     const line = 'Your workouts are not saved in a MettleUp account, so we cannot bring them back.';
-    expect(eraseConfirmBody({ ...base, scope: null, neverSaved: true })).toBe(`${WHAT} ${line}`);
+    expect(eraseConfirmBody({ ...base, scope: null, neverSaved: true })).toBe(`${WHAT} ${line} To save a backup file first, tap Cancel, then go to Settings, Backup and restore.`);
     expect(eraseConfirmBody({ ...base, scope: null, neverSaved: false })).toBe(WHAT);
     expect(eraseConfirmBody({ ...base, scope: null, neverSaved: true, driveUsed: true })).not.toContain(line);
     expect(eraseConfirmBody({ ...base, scope: 'phone', neverSaved: true })).not.toContain(line);

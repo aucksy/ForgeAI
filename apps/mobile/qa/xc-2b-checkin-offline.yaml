@@ -12,13 +12,13 @@ appId: com.mettleup.app
       FIND: 'Tap Check in when you are at the gym\.'
 - tapOn: "^Check in$"
 - extendedWaitUntil:
-    visible: 'No internet\. Check in at the desk, or scan again when you''re online\.'
+    visible: 'Your phone is offline\. Check in at the front desk, or tap Check in when you are back online\.'
     timeout: 60000
     optional: true  # then sub-see
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'No internet\. Check in at the desk, or scan again when you''re online\.'
+      FIND: 'Your phone is offline\. Check in at the front desk, or tap Check in when you are back online\.'
 - runFlow:
     file: sub-see.yaml
     env:
