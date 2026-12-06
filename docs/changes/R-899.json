@@ -118,14 +118,14 @@
       }
     },
     "G5_review": {
-      "done": false,
+      "done": true,
       "evidence": "Pictures, screen facts, feel review and words done (see checks). Design match: D1-D5 approved by the owner by name on 5 Dec 2026. iPhone pictures at largest text and on small/big iPhone owed in G6.",
       "checks": {
         "pictures": "iPhone run 47458808797 (f41e13fdf, Plus-only trial, green): 27 pictures. Dark: plus-monthly/yearly/lifetime 6 each (plan top, Apple prices, buy section, Apple window, closed calm, still free) + plus-restore 3. Light: light-plus-monthly 6. States: free month, prices loaded, Apple window open, cancelled note open and closed, restore answer. Bought state not reachable in the cloud (unit test r899-apple-buy).",
         "screen_facts": "By eye (no iPhone screen-tree script yet), on the 27 pictures: no text twice on one screen except the free month (told in the status line, the Plus 'Active' badge and 'ends on' line -> R-906 B5); no unlabelled number (every price says a month / a year / once, for life; the date says 'Your free month ends on'); longest line is the renewal note (33 words, Apple 3.1.2 requires it, below the buttons); no control in the status bar or home strip; no Google or Play words (also asserted by the flows); box sizes the same in light and dark.",
         "feel_review": "fresh-eyes-screens (1 reviewer, Full lane, screen not new) on 14 pictures of trial 47444164416: 17 findings. Fixed in 891ae43e9 (iPhone only): A1 tapped price kept spinning behind the note; B9 'Apple ID' -> 'Apple Account'; B7 'no Plus' note gives a next step. A2 lifetime 'App Store not available' = Apple sandbox (card finding, recheck with a sandbox Apple Account). Shared Plan page findings (both phones: A3 free-month 'Active' badge, A4 what happens after the free month, B5, B6, B8, B10-B12, C13, C16, C17) -> R-906 (waiting), Android not touched in R-899. C14 no spinner on 'Loading prices', C15 Restore shows no busy state: written down (GhostButton is frozen).",
         "words": "member-words read of every new or changed iPhone line: restoreNone 'This Apple Account has no MettleUp Plus. Paid with another one? Sign in to it in your iPhone's Settings, then tap Restore purchases again.' (says what happened and the next step, 23 words) PASS; 'Apple Account' replaces 'Apple ID' in 5 app lines + delete-account line (Apple's own name since 2024, matches Apple's sign-in box) PASS; cancelled note 'You did not pay. Nothing was charged.' PASS. Legal pages keep 'Apple ID' (a change re-asks every member to accept the terms).",
-        "iphone_pictures": "Run 47458808797: one simulator, normal text, dark + light, 27 pictures (above). Still owed in G6: small iPhone and big iPhone at largest text (iphone_flows/iphone_life_events run).",
+        "iphone_pictures": "Big iPhone normal text dark + light: run 47458808797 (27 pictures). Sizes, read by eye: big iPhone (Pro Max, Dynamic Island) at the LARGEST text, xl-plus-monthly 01-06 (run 47550851199); small iPhone SE (home button) at normal text, small-plus-monthly 01-06 (run 47559125743); small iPhone at the largest text, smallxl-plus-monthly 01-03 (run 47571014743) and smallxl-plus-plan 01-03 (run 47623196778, all green). 18 size pictures. iPhone rules: no control in the status bar or home-bar strip; no Android or Google Play words; no text cut off at the largest text; the 3 price buttons each stay on one line at every size. Findings 1 (B, shared look D4, owner kept it 5 Dec 'Yes, keep them'): the round feedback button floats over content: over the right end of the month button (big, largest), over the end of a line (small, normal), over the end of 'for life' on the lifetime button and a heading (small, largest). Fixed 0 here; on R-906 for both phones.",
         "design_match": "Board 91fNBHCJdGhSFeJ71UKbXH Main/MainLight (Basic state) next to dark pictures (trial 47444164416) and light pictures (run 47458808797). Light and dark differ only in colours: PASS. Differences, all from the shared look both phones use (frozen src/components/ui or shared Plan page): D1 Restore and gym buttons grey outline + dark text (board: orange outline + orange text); D2 buy buttons have a gradient and shadow (board: flat orange); D3 Plus list uses green ticks (board: orange '+'); D4 feedback bubble shown (board: none); D5 back arrow in a round button (board: bare arrow). By design, not differences: prices in $ (Apple's test server; real phones show the store's money), 'Apple Account' (G5 words fix; board says Apple ID), free-month state words. Fixed: 0. Approved by name: owner 5 Dec 2026, 'Yes, keep them' (answer to 'Keep the 5 shared-look differences on iPhone for now?', D1 grey outline buttons, D2 gradient price buttons, D3 green ticks, D4 feedback bubble, D5 round back button); the fix for both phones is R-906."
       },
       "owner_ok": "5 Dec 2026: 'Yes, keep them' (design_match D1-D5 kept for now; R-906 fixes them on both phones)"
@@ -139,7 +139,7 @@
         "untested_neighbours": "",
         "new_person": "",
         "paired": "",
-        "iphone_flows": "iPhone tag check or iphone-only: the touched flows on the small and big iPhone, normal and largest text: run id and pass count",
+        "iphone_flows": "Run 47623196778 (commit 50da832b0, trial ios-r899-plus, green): 10 of 10 pass. Big iPhone normal text: plus-monthly, plus-yearly, plus-lifetime, plus-restore (dark) and plus-monthly (light). Big iPhone largest text: plus-monthly, plus-restore. Small iPhone SE normal text: plus-monthly. Small iPhone largest text: plus-plan (twin; known_gaps: Apple's own sign-in box covers its Cancel at that size, so buy and restore are not run end to end there).",
         "iphone_life_events": "iPhone tag check or iphone-only and touches screen: the iPhone life events (QUESTIONS.md L14-L22) on the changed screen: run id"
       }
     },
@@ -257,6 +257,14 @@
       "note": "Run 47615156005: TEST FAULT on the big iPhone: iOS 'Open in MettleUp?' deep-link pop-up came after the optional tap and stayed over every later flow (all 7 big flows red; picture light-plus-monthly-FAILED.png). Now waited for, and the start-of-flow close opens it. Small normal PASS (after one driver-fault retry). Small largest text: Apple's own sign-in box is taller than the SE screen and its keyboard covers its Cancel (Apple's screen, cannot be driven in the cloud); smallxl now runs the twin plus-plan.yaml: the whole Plan page checked (prices, free-month, renewal, Terms, Privacy, Restore, gym card, no other store). The buy/restore path after Apple's window stays proven on big largest text and small normal. Release chat told before the ios.yml change.",
       "A": 0,
       "B": 0,
+      "C": 0
+    },
+    {
+      "time": "2026-12-06T15:10+05:30",
+      "gate": "G5",
+      "note": "Run 47623196778 green, 10/10. iphone_pictures recorded (18 size pictures read); G5 done. G6 iphone_flows recorded. Next: G6 life events, regression_30d, untested_neighbours, iphone_life_events.",
+      "A": 0,
+      "B": 1,
       "C": 0
     }
   ],

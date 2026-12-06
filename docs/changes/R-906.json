@@ -82,6 +82,12 @@
       "from": "R-899 iPhone run 47550851199",
       "what": "The round feedback button floats over content: on the Plan page it covers the right end of the '$0.99 a month' button (big iPhone, largest text) and covers words of the Plus list on the small iPhone at the largest text. Same button on every screen, so the fix is one family fix (for example, leave room for it at the end of each list, or move it when a button sits under it).",
       "lane_guess": "Standard"
+    },
+    {
+      "date": "2026-12-06",
+      "from": "R-899 iPhone run 47623196778",
+      "what": "Small iPhone at the largest text: the feedback button covers the last letters of '$24.99 once, for life' on the lifetime price button. A money button with hidden words is worse than covered body text; fix this first in the family fix.",
+      "lane_guess": "Standard"
     }
   ],
   "approved_by": "",
