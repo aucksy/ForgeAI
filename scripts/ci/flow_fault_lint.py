@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Phone-test fault lint (R-886 and R-891, owner rule 4 Dec 2026: "a red test must mean a real bug").
 
 Each rule below is a mistake a phone-test flow really made, that turned a release run red while the app was right

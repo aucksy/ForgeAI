@@ -88,8 +88,8 @@
       "evidence": "Code review, 6 Dec 2026, by a helper of the main chat that did not write R-886: the 2a964cae6 diff of scripts/ci/flow_scroll_lint.py (exact helper names, reasoned in-view, the 'hanging' optional-wait rule), apps/mobile/qa/sub-see-id.yaml, and the fix commits 9b3290339, 199e6bb1e, e5b426f48, 299aa049b named in run_faults. 0 A, 2 B, 0 C. A converted check keeps what it proved: the wait becomes 'optional: true  # then sub-see' and the helper ends in the same assertVisible, and the lint refuses an optional wait with no helper after it. B1: an '# in-view' reason of two words passes the lint even when it is wrong (run 47260726836: 'the same Target box as the line found just above' did not hold); B2: dead 'if True:' branch in the hanging-wait code."
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Proof seen (6 Dec 2026): release-candidate whole run 47626599069 (4f082390e) green in all 7 shards, the converted flows among them (summary.md per shard in artifact qa-out 15984428852: 243 of 244 parts passed; the one 'W' row is the umbrella of w1..w4b, info-only L1F); the batch trials on both profiles all green after the wrong tests were fixed (trials: 47278638653/47278644436, 47283384219/47282787814, 47282793672/47282799150, 47285460515/47285466322, 47286253970/47286259657); 'Phone-test scroll lint' green in CI 47626576960. OPEN, why G6 is not marked done: five run_faults are test faults and the owner rule (card_check gate 3) needs a test_fault_gate with a machine gate that fails on the old mistake. Only one family has such a gate (template lines: flow_scroll_lint templates_in, R-895, test_flow_tools R883TemplateLines). No gate yet for: a negative check whose regex is only '.*<number>.*' (UATR358B), blind fixed swipes before a check (W4B, v0290-l), an in-view claim that rests on a neighbour line (uat-rel-4-workout), a wait for a second 'New record' pop-up in one workout (gate-anim). See open."
+      "done": true,
+      "evidence": "Proof seen (6 Dec 2026): release-candidate whole run 47626599069 (4f082390e) green in all 7 shards, the converted flows among them (summary.md per shard in artifact qa-out 15984428852: 243 of 244 parts passed; the one 'W' row is the umbrella of w1..w4b, info-only L1F); the batch trials on both profiles all green after the wrong tests were fixed (trials: 47278638653/47278644436, 47283384219/47282787814, 47282793672/47282799150, 47285460515/47285466322, 47286253970/47286259657); 'Phone-test scroll lint' green in CI 47626576960. The five test faults now have their machine gate (test_fault_gate: scripts/ci/flow_fault_lint.py, CI 47648176660 green)."
     },
     "G7_delivered": {
       "done": false,
@@ -258,10 +258,16 @@
       "B": 2,
       "C": 0,
       "note": "G6 stays open: 4 of 5 test-fault families have no machine gate (helper of the main chat)"
+    },
+    {
+      "time": "2026-12-06 IST",
+      "gate": "G6 (test_fault_gate)",
+      "note": "helper of the main chat: scripts/ci/flow_fault_lint.py (5 rules) + tests + ci.yml step, fd602cbb0; CI 47648176660 'Phone-test fault lint' green; G6 done."
     }
   ],
   "open": [
-    "test_fault_gate (needed before G6 done): a lint rule plus a test that fails on the old flow for each family in notes_later 'needs gate' (loose number-only negative regex, blind swipes, neighbour in-view, second record pop-up); then fill test_fault_gate {family_fix, gate_file, gate_proof}. New code work: a card slot, not evidence."
+    "Follow-up proof (after 0.82.0, not in its release commit): the 3 checks converted to sub-see by the neighbour-in-view gate (uat-rel-r461-plus, uat-rel-r576-b-normal-and-step, uat-rel-r630-b-terms-sheet) need a phone run only=u461,u576,u630 on profile default and owner (flows_to_check.py --parts on fd602cbb0 also names d,f,uatc,u701,u194,u454,u862m,u203 for comment-only edits).",
+    "Not built: notes_later's 'a part that has not run in 300 runs should be flagged as unproven' (ANIM)."
   ],
   "run_faults": [
     {
@@ -354,5 +360,10 @@
     "needs gate: '# in-view' right after a sub-find of a NEIGHBOUR line is not proof (the page can move after it: uat-rel-4-workout, run 47260726836); the lint should refuse in-view whose reason is 'just above/next to the line found' and ask for the helper.",
     "needs gate: blind swipe count before a check: the flow lint flags a fixed swipe (start/end or direction, duration under 1000 ms) that is repeated, or guarded by 'notVisible: <target>', toward a line in the middle of a scrolling page, unless the check after it is sub-see/sub-find or the swipe also runs back the other way (W4B, run 47260738605; v0290-l). Swipes that ARE the gesture under test (edge swipe, unlock, swipe-to-delete, notification shade) and swipes to the very top are out of scope.",
     "needs gate: a flow that waits for the 'New record' pop-up after the same exercise already had a record set in that workout (R-362: one pop-up per exercise per workout); part ANIM waited after set 2 for weeks (gate-anim.yaml, run 47281418594). Also: a part that has not run in 300 runs (ANIM) should be flagged as unproven."
-  ]
+  ],
+  "test_fault_gate": {
+    "family_fix": "Each of the five test faults was fixed in its flow (9b3290339, 199e6bb1e, e5b426f48, 299aa049b; template lines R-895) and its whole family swept by a machine rule over all 474 flows: loose number-only negative checks (15 kept on purpose now carry '# loose-ok: <reason>', the R-886 sweep reasons: Body page weigh-ins, checked at 0 kg done, total then 380 kg, privacy), blind fast one-way swipes hunting a mid-page line (none left), in-view claims resting on a neighbour line (3 more found and converted to sub-see: uat-rel-r461-plus, uat-rel-r576-b, uat-rel-r630-b; an optional check is exempt), a 'New record' pop-up waited for after set 2+ (v0251-f keeps its wait with '# first-record:': its set 1 is a 400 m sprint, no pace record), and the template-line family (flow_scroll_lint templates_in, R-895).",
+    "gate_file": "scripts/ci/flow_fault_lint.py",
+    "gate_proof": "ci.yml step 'Phone-test fault lint' (tests + lint) green in CI 47648176660 (fd602cbb0). scripts/ci/test_flow_fault_lint.py feeds each old flow and expects the finding: test_loose_negative_number_only (old uat-rel-r358-b), test_blind_swipes_w4b_and_v0290l (old real-workout-w4b and v0290-l), test_neighbour_in_view (old uat-rel-4-workout), test_second_record_popup (old gate-anim), plus test_the_repo_flows_pass. Run locally 6 Dec 2026 on the real old files (git show <fix>^): uat-rel-r358-b-switch.yaml:57 loose-negative '.*1,020 kg.*'; real-workout-w4b.yaml:40 and :117 blind-swipe (4 fast swipes, bare check at 81 / 158); v0290-l.yaml:326 blind-swipe (12 fast down swipes); uat-rel-4-workout.yaml:35 neighbour-in-view; gate-anim.yaml:63 second-record. Template lines: test_flow_tools R883TemplateLines."
+  }
 }
