@@ -76,7 +76,7 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "Tests that failed before and pass now: R930Comments (TF-009 fixture: no changed words; TF-017: comment lines not words, new lines are), R930Anchors (TF-017: '^Your profile$' no longer matches the What's new line; J5 flows not reached), plus still-red tests: JSX text, placeholder, accessibilityLabel and testID changes; 'Edit profile' change reaches J5; R-687 J4/J5. Scroll lint: bare checks 25 -> 23 and bare taps 548 -> 536; all 14 dropped were matched only through comment examples ('Mark Bench Press set 2 complete' in SetRow.tsx's comment) of template labels; no new red (below baseline). CI run id on the commit: see G7."
+      "evidence": "Tests that failed before and pass now: R930Comments (TF-009 fixture: no changed words; TF-017: comment lines not words, new lines are), R930Anchors (TF-017: '^Your profile$' no longer matches the What's new line; J5 flows not reached), plus still-red tests: JSX text, placeholder, accessibilityLabel and testID changes; 'Edit profile' change reaches J5; R-687 J4/J5. Scroll lint: bare checks 25 -> 23 and bare taps 548 -> 536; all 14 dropped were matched only through comment examples ('Mark Bench Press set 2 complete' in SetRow.tsx's comment) of template labels; no new red (below baseline). Fix commit 8f09c011d; TF-009/TF-017 lock set to it (test_test_faults OK, test_faults.py check ok)."
     },
     "G7_delivered": {
       "done": false,
