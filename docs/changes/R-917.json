@@ -84,6 +84,18 @@
       "when": "2026-12-05 ~19:10 IST",
       "what": "New issue B (phone sign-in joins a gym without showing the sharing choices): FIX NOW inside R-917",
       "his_words": "Yes, your picks"
+    },
+    {
+      "date": "2026-12-06",
+      "question": "Gym join screens: sharing switches start ON or OFF?",
+      "answer": "Start them ON",
+      "words": "Start them ON"
+    },
+    {
+      "date": "2026-12-06",
+      "question": "Unlock the frozen shared page frame (components/ui/Screen) to fix the bottom bar on ~30 pages at once?",
+      "answer": "yes",
+      "words": "Ok unlock the shared page frame"
     }
   ],
   "design_board": "Prototype (owner-approved): C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/418136756159/scratchpad/onboard-proto/index.html (version of 5 Dec 18:27 IST)",

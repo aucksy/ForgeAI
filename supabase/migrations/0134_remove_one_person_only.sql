@@ -1,5 +1,5 @@
 -- 0134 R-915 fix (6 Dec 2026, code review): "Remove test member" must remove ONE person, never another.
--- NOT APPLIED LIVE: written and tested in CI only; the main chat decides when (0132 is live since 5 Dec 2026 ~19:50 IST).
+-- APPLIED LIVE 6 Dec 2026 (owner: "Yes apply the database fix"), main chat via Supabase SQL editor; checked by obj_description.
 -- Re-runnable. Apply after 0132. Test: supabase/tests/0132_remove_test_member.sql section 9 (and every earlier check).
 -- Design: docs/designs/R-915.md section 15. Undo: re-run 0132's owner_remove_test_member.
 --

@@ -119,6 +119,7 @@ every number on a screenshot read against its label. Lesson: D:/Brain/Lessons/fo
 `src/db/repos/*` / `src/services/*` signatures. Any schema change is **additive only** (a new
 `initTracker…`-style migration; never edit `schema.ts`). See `docs/CONTRACTS.md`.
 **Unlocked 8 Nov 2026 (owner said "Yes"): `src/components/charts/*` may be edited** so every chart taps, picks and opens the same way (D:/Brain/How I Like Things/every-chart-behaves-the-same.md). Any chart change must be checked on every screen that uses that chart.
+**Unlocked 6 Dec 2026 (owner: "Ok unlock the shared page frame"): `src/components/ui/Screen.tsx` may be edited** so every page leaves room for the phone's bottom bar (R-917 finding: about 30 pages put their last button under it). Any change must be checked on every screen that uses it.
 
 ## Build & ship
 - **⭐ Owner rule (3 Nov 2026, R-309): proof before any release.** Before bumping, tagging or starting a release run, quote in chat HIS message that said "release", with its date and time, and name what it covers (the waiting list at that moment). One "release" = one version. No quoted message from this conversation = no release. A summary line or a note saying "he said release" is not proof.

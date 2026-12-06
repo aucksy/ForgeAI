@@ -7,6 +7,10 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-933. Owner answers, 6 Dec 2026 night
+He said: "I dont understand the chat button issue ..can you show me" / "Yes apply the database fix" / "Ok unlock the shared page frame... not sure what this is" / "Start them ON".
+Did: applied migration 0134 live (Supabase SQL editor, personal window; obj_description shows the 0134 note). Unlocked components/ui/Screen.tsx in CLAUDE.md (fix bottom bar on ~30 pages, one change). R-917 sharing switches stay ON (recorded on card). Chat button: showing him before/after pictures; strip still needs his yes.
+
 ## STATE 6 Dec 2026 night IST main chat 7f322364 (resume here; newest)
 - Landing robot R-929 live (land.yml + scripts/ci/land.py). Red trial refused (47640006068); trial 1 landed d74ccc8 via paperwork path. Branches land/r929-fixes (wake-up job) + trial 2 still open; push-lock hook is a tested copy, NOT swapped in. After v0.82.0 tag: land both, swap hook in. Lock works only on this laptop (server-side branch rule = later).
 - R-932: whole phone run skipped ~231 flows (uat was opt-in); now every flow is in a part or allow-listed; check whole_run_flows.py in CI. Parts ~3 h. 10 parts never green solo.
