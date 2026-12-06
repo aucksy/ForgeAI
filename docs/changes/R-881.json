@@ -1,29 +1,23 @@
 {
   "id": "R-881",
   "framework": 3,
-  "title": "The gym journey opens on iPhone: poster and invite links open the app, connect-gym, Find my gym and WhatsApp verify show, and Plus comes only through a gym membership (no price, no buying on iPhone)",
-  "lane": "full",
-  "family": "R-715/R-721 answered 'everything open' on iPhone and, with it, hid every screen that leads to a gym membership (plusPageOpen, connect-gym redirect, verify pop-up, Plus words) and the website sent iPhones to 'coming soon'; the owner only ever decided 'iPhone sells nothing'",
+  "title": "iPhone 'Take a photo' with no camera (the simulator) shows the no-camera line instead of closing the app (slice 1 of R-881, ships in 0.82.0; the gym journey is slice 2, not built)",
+  "lane": "standard",
+  "family": "expo-image-picker asked an iPhone with no camera for the camera and UIKit closed the app ('Source type 1 not available', trials 47161235395 / 47185938595); the R-878 camera check read only Android's camera facts. Family: every 'Take a photo' entry (exerciseMedia, profilePhoto, progressPhotos, workoutPhotos)",
   "touches": [
-    "screen",
-    "words",
-    "links"
+    "screen"
   ],
   "iphone": {
     "machine_tag": "check",
     "tag": "iphone-only",
-    "why": "Every behaviour change sits behind the iPhone check (memberPlan.ts iphone branches, Platform.OS android-only gates in connect-gym.tsx, connectGym.ts, verifyPrompt.ts, VerifyPromptHost.tsx) or on the website's iPhone path (appLink.js, join.html); Android must not change, so the card also owes an Android run.",
+    "why": "Slice 1: the change is the iPhone branch of photoCameraMissing() (src/lib/cameraCheck.ts): readCameraFacts() ?? (Platform.OS === 'ios' ? iphoneCameraFacts(...) : null). On Android readCameraFacts() is the same call the photo services made before, so Android behaviour is unchanged apart from a '[ForgeInfo] Take a photo: camera not opened' log line. Slice 2 (gym journey): see later_slices.",
     "parity": "gym-connect-onboarding n-a -> done (install referrer n-a on iPhone; join page keeps the code + connect-gym); verified-links todo -> done after the AASA file is live and a real iPhone opens a link; member-plus-billing reason rewritten (Plus by gym on iPhone, nothing sold). New: gym-messages-offer ios todo until the gym push card (owner, 3 Dec 2026: \"Yes of course build all of them\").",
     "real_iphone": [
-      "Camera app scans a /j/CODE gym poster with MettleUp installed: the app opens on Join <gym> (2 min)",
-      "Tap a /j/CODE invite link in WhatsApp: the app opens, not Safari (1 min)",
-      "No app: scan the poster -> join page -> App Store -> install -> welcome -> 'Open in MettleUp' or type the code -> Join <gym> (5 min)",
-      "Verify with WhatsApp: send the message, stay in WhatsApp 60+ s, come back: 'You are a member of <gym>' (3 min)",
-      "Verified member: PLUS pill shows, Settings > Plan says Plus through the gym, a calculator opens (1 min)"
+      "Slice 1: none owed for the fix itself (every real iPhone has a camera, so the new branch only fires on the simulator); 'Don't Allow' on the camera prompt and lock/unlock stay on R-878's carried list below. Slice 2's five real-iPhone checks are in later_slices[0]."
     ]
   },
   "findings": [],
-  "approved_by": "Owner, 3 Dec 2026, in chat: \"the only thing that we need in version 81 is for the verified membership journey, like the bare minimum, which can let the user at least start tracking their workout. So let's please build that and put the app on the App Store\" and \"keep the plus features behind a gym membership. If someone is using the iPhone app without a gym membership, we will not have the plus features ... I'm not targeting individual users without the gym for now.\" (the second names the iPhone Plus removal for people with no gym)",
+  "approved_by": "Owner, 3 Dec 2026, in chat: \"the only thing that we need in version 81 is for the verified membership journey, like the bare minimum, which can let the user at least start tracking their workout. So let's please build that and put the app on the App Store\" and \"keep the plus features behind a gym membership. If someone is using the iPhone app without a gym membership, we will not have the plus features ... I'm not targeting individual users without the gym for now.\" (the second names the iPhone Plus removal for people with no gym) | Slice 1 (camera fix): carried R-878 iPhone item, coordinator 6 Dec 2026 (file_boundary line); Standard lane needs no yes (owner, 29 Nov 2026).",
   "status": "active",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
@@ -48,63 +42,54 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "docs/designs/R-881.md section 2: git grep on origin/main e9d31c908 for onIphone|isIphone|iphone|Platform.OS|Platform.select over apps/mobile/src + app.json (138 code lines read), every caller of memberPlan.ts iPhone rules, PlusPageGate, connectGymAfterWelcome, findGymCardShown; website/server grep for coming soon|iphone|APP_STORE_URL over deploy/panel and apps/dashboard; hosts.js .well-known on both hosts; helpArticles and APP-STORE-LISTING. 18 gym-journey siblings (16 app, 2 website) plus 6 same-cause word surfaces and 5 non-gym Android-only gym-push files (separate card, OQ4). Family guard: test/plan/r881IphoneGym.test.ts runs rows 1-14 as iPhone and Android and asserts equal answers."
+      "evidence": "Slice 1. Cause: the camera check before launchCameraAsync read only Android's camera facts (readCameraFacts returns null on iPhone), so an iPhone with no camera reached expo-image-picker and UIKit closed the app. Siblings = every 'Take a photo' entry: src/tracker/services/exerciseMedia.ts, profilePhoto.ts, progressPhotos.ts, workoutPhotos.ts (all four call photoCameraMissing() in 070dd0796, diff read 6 Dec 2026). iPhone twin: the live gym-code scanner (expo-camera) on the simulator shows a black view instead of the no-camera card: a different cause (expo-camera reports no error), still open on iphone_carried_from_0_81_0 (R-878 item 4), not this slice. Guard: test/shop/r878CameraGuard.test.ts 'every \"Take a photo\" path asks photoCameraMissing ... before the picker'."
     },
     "G1_design": {
       "done": true,
-      "evidence": "docs/designs/R-881.md sections 1-9 + plan + file boundary; group O answered in section 4; Apple rules 3.1.1 / 3.1.3(e) / 2.3.10 / 2.1 / A9 named in sections 4 and 8 with the review-notes answer and the IPHONE_PLUS_BY_GYM fallback switch; owner questions OQ1-OQ4.",
+      "evidence": "Slice 1 plan: photoCameraMissing() in src/lib/cameraCheck.ts = Android facts first, else on iPhone expo-device isDevice === false means no camera (unknown keeps the camera; expo-device read lazily so tests and older builds never load it); the 4 photo services call it after the permission ask and before launchCameraAsync and throw 'camera-missing', which shows R-878's existing no-camera line / sheet with 'Choose from gallery'. No new words or screens.",
       "checks": {
-        "moment": "New gym member at the front desk, standing, one hand, scanning the poster or tapping the gym's WhatsApp link, 30-60 s, staff watching; and between sets (60-90 s, one glance) when a lock appears.",
-        "picture": "Today's iPhone screens: run 46371494715 artifact iphone-screens (ios-05-gym-tab, ios-07-settings: no Plan row, no connect card); approved Android boards and screens reused: docs/designs/R-782-mock.svg (connect-gym), R-721 Plan page; the one new picture needed is the iPhone join web page board (owner item 1).",
-        "leader": "n/a: not a workout_flow change; Hevy has no gym-membership unlock."
+        "moment": "A member on Progress photos or their profile taps 'Take a photo' on an iPhone that has no camera (in practice the simulator Apple's reviewer or our trial uses), expecting the camera.",
+        "picture": "R-878's no-camera line and sheet, unchanged; seen on the iPhone: ios-97-big-photos-no-camera.png (Progress photos, inline line under Add a photo) and ios-98-bigxl-profile-no-camera.png (profile, 'No camera' sheet), artifact iphone-screens of trial 47615291487."
       }
     },
     "G2_goldfish": {
       "done": false,
-      "evidence": "Seen 6 Dec 2026: round 1 ran 3 Dec (critic A5 B3 C1, promises A4 B3 C2, gate_log above); all A findings went into docs/designs/R-881.md in 88618c268. Owner answers recorded: OQ1 (rule 'both phones the same'), OQ3 ('Yes maka the demo GYM', 1186d8f85), OQ4 ('Yes of course build all of them'). Not marked done: OQ2 (submit with Plus behind the gym, fall back by switch only if Apple refuses) has no owner answer in the note or the card, and G2 closes on his decision.",
-      "gate_log": [
-        "3 Dec 2026: critic A5 B3 C1, promises A4 B3 C2; all A applied"
-      ]
+      "evidence": "Standard lane (slice 1) does not owe G2. Slice 2's goldfish round (3 Dec) and its open OQ2 are in later_slices[0]."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "Camera part only (the one R-881 code that ships in 0.82.0): tests first in test/shop/r878CameraGuard.test.ts (gate_log 6 Dec ~12:10 IST), then 070dd0796. Not marked done: the gym journey's own test file test/plan/r881IphoneGym.test.ts (file boundary) is absent from 4f082390e (git ls-tree), and the gym journey code is unbuilt.",
+      "done": true,
+      "evidence": "Slice 1: three tests in test/shop/r878CameraGuard.test.ts (describe 'R-881 (carried R-878)'): iphoneCameraFacts answers, every photo path asks photoCameraMissing() before launchCameraAsync, expo-device read lazily. They landed in the same commit as the fix (070dd0796, no separate tests-first run); failing-first holds by construction: 070dd0796^ has no iphoneCameraFacts or photoCameraMissing in src/lib/cameraCheck.ts (git show, 0 matches), so the tests cannot pass there. Green after: CI 47615282298 mobile unit tests (three time zones) and typecheck green on 070dd0796 (its red step was the dashboard data-flow row, TF-019, fixed in cd833eb3c).",
       "checks": {
-        "examples": "",
-        "item_kinds": "",
-        "platform_sides": "Camera guard: src/lib/cameraCheck.ts line 87 in 4f082390e, photoCameraMissing(): readCameraFacts() ?? (Platform.OS === 'ios' ? iphoneCameraFacts(...) : null). On Android readCameraFacts() is the same call the photo services made before (photoCameraProblem(readCameraFacts()), diff of 070dd0796), so Android behaviour is unchanged apart from a '[ForgeInfo] Take a photo: camera not opened' log line."
+        "platform_sides": "src/lib/cameraCheck.ts photoCameraMissing(): readCameraFacts() ?? (Platform.OS === 'ios' ? iphoneCameraFacts(Platform.OS, iphoneIsDevice()) : null). Android: readCameraFacts() is the same call the services made before (diff of 070dd0796), so the same answer; only a log line is added. iPhone: isDevice false = no camera; true or unknown = camera, as before. Pinned by the test 'an iPhone that is not a real device has no camera; a real iPhone or an unknown answer keeps the camera' (android false -> null)."
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Camera part, seen 6 Dec 2026: CI 47615282298 on 070dd0796: Typecheck (mobile) and Unit tests (mobile, three time zones) green; its only red step is Unit tests (dashboard/CRM), TF-019 (expo-device lacked a data-flow row), fixed in cd833eb3c (CI 47617964522: dashboard unit tests green; its mobile red is R-917's erase test, TF-022, fixed in c085ab8f3). All three R-881 app commits are in fa10a1ad7, whose full CI 47623511449 is green, and in the release candidate 4f082390e. Not marked done: the gym journey (connect-gym, Find my gym, verify, Plus by gym on iPhone) is unbuilt.",
+      "done": true,
+      "evidence": "Slice 1: 070dd0796; CI 47615282298 typecheck (mobile) and mobile unit tests green (dashboard red = TF-019, fixed cd833eb3c, CI 47617964522 dashboard green). In fa10a1ad7, whose full CI 47623511449 is green (re-checked 6 Dec 2026: completed success), and in the release candidate 4f082390e (git merge-base: 070dd0796 is an ancestor).",
       "checks": {
-        "iphone_build": "iPhone trial 47615291487 (only=ios-r878-camera) on 070dd0796: success."
+        "iphone_build": "iPhone trial 47615291487 (only=ios-r878-camera) on 070dd0796: success.",
+        "android_run": "Whole Android phone run 47626599069 (Device QA + uat, 4f082390e, holds 070dd0796): completed success (re-checked 6 Dec 2026), including shard 2-gym-backup with part upic (progress photos, scripts/ci/qa_shards.py)."
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Slice 1 code review, 6 Dec 2026, by a helper of the main chat that did not write 070dd0796 (diff of cameraCheck.ts, the 4 services and the test): 0 A, 0 B, 1 C. The check is called after requestCameraPermissionsAsync and before launchCameraAsync in all four; it never throws (require in try, readCameraFacts in try); only a definite isDevice === false blocks the camera, so a real iPhone is never refused; Android path identical. C1: on the simulator the permission prompt is still asked before the no-camera line (harmless; Apple's simulator grants it).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": "",
-        "design_match": ""
+        "pictures": "Read 6 Dec 2026 from artifact iphone-screens of trial 47615291487: ios-97-big-photos-no-camera.png (Progress photos: the line 'Your phone does not have a working camera to take a photo. Tap \"Choose from gallery\" ...' under Add a photo, 'Choose from gallery' button below, app still open) and ios-98-bigxl-profile-no-camera.png (profile at the largest text: 'No camera' sheet, the same words, 'Choose from gallery' and 'Close', nothing cut).",
+        "screen_facts": "By eye on those two pictures: the no-camera words show once per screen, every button labelled, no text cut at the largest text, the sheet sits above the profile page.",
+        "feel_review": "No new screen or words: the line and sheet are R-878's (its feel review). Seen difference worth naming for the owner: Progress photos shows the message inline while the profile shows a sheet (R-878 design, unchanged here).",
+        "iphone_pictures": "ios-97 (big, bigxl) and ios-98 (big, bigxl) from trial 47615291487 (only=ios-r878-camera); two of the four opened and read 6 Dec 2026 (ios-97-big, ios-98-bigxl)."
       }
     },
     "G6_proven": {
       "done": false,
-      "evidence": "Camera part proven (gate_log 6 Dec ~12:25 IST; runs re-checked 6 Dec: 47615291487 success, 47623511449 green). The rest of G6 (life events, new_person for the /j/ links, iPhone flows, the five real-iPhone checks) waits on the unbuilt gym journey. Note for the Android 0.82.0 release: this card is not dark because the dark flag hides a card on both platforms; the code it ships is iPhone-only behind the Platform.OS check above.",
+      "evidence": "Slice 1 proven by: iPhone trial 47615291487 (ios-r878-camera, O_R878 success): 'Take a photo' on Progress photos and the profile on the simulator shows the no-camera line / sheet, app still open; CI 47623511449 green with the three new tests; Android whole run 47626599069 green. OPEN for slice 1 (iPhone checks only, owed to the iPhone release): iPhone life events on the no-camera line and sheet (turn, Home and back, lock) are not driven; proof = an iPhone trial step after ios-r878-camera with those events, pictures read. Android: no Android change to drive (same call path, one log line). Slice 2 (gym journey) G6 is in later_slices[0].",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "life_events": "Android side: behaviour unchanged (platform_sides), and R-878's own Android life events on the no-camera line stand (part u878). The iPhone life events are the iphone_life_events check below.",
+        "regression_30d": "Every 'Take a photo' path on Android ran in the whole run 47626599069 (green): part upic drives Progress photos; the 4 service entries share the one check (test pins).",
+        "untested_neighbours": "'Choose from gallery' after the no-camera line: shown and reachable in ios-97 / ios-98 (trial 47615291487); picking from the gallery itself is R-878's (unchanged).",
+        "iphone_flows": "Trial 47615291487 only=ios-r878-camera success (flows ios-r878-camera on the big iPhone, big and largest text).",
+        "iphone_life_events": "OPEN: turn, Home and back, lock on the no-camera line and sheet not driven on the iPhone; proof = an ios-r878-camera life-event step, pictures read."
       },
       "notes": "4 Dec 2026: the App Store submit waits on EVERY item in iphone_carried_from_0_81_0 (R-862, R-866, R-878 iPhone checks carried from Android 0.81.0 under the owner's 3 Dec decision: \"Okay I will go with your pick\" and \"I do not want to delay releasing 81\"). Each item needs its fix or proof and a read iPhone run before this gate can be done."
     },
@@ -137,10 +122,14 @@
       "when": "2026-12-06 IST",
       "gate": "audit",
       "note": "Release audit: G2-G6 evidence of the camera part written from runs re-read (47615282298, 47617964522, 47615291487, 47623511449); gates stay open (OQ2 unanswered, gym journey unbuilt)."
+    },
+    {
+      "when": "2026-12-06 IST",
+      "gate": "split",
+      "note": "Card split honestly (helper of the main chat): slice 1 = camera fix (Standard, shipping), slice 2 = gym journey + OQ2 -> later_slices, waiting on the owner. G0-G5 of slice 1 written from the diff, CI/trial runs re-checked and ios-97-big / ios-98-bigxl read."
     }
   ],
   "owner_decision": "See approved_by. Open: OQ1 free month on iPhone; OQ2 submit with Plus behind the gym, fall back by switch only if Apple refuses; OQ3 a demo gym for Apple's reviewer (live data); OQ4 gym push on iPhone as the next card. Website deploy (AASA, join page, APP_STORE_URL, 'coming soon' lines) needs his yes at deploy time; the iPhone join page needs a Claude Design board and his yes first.",
-  "waiting_for": "G2 (main chat runs goldfish-critic + goldfish-promises); owner OQ1-OQ3; the v0.81.0 tag before any app code is pushed.",
   "iphone_carried_from_0_81_0": [
     {
       "card": "R-862",
@@ -174,8 +163,25 @@
     }
   ],
   "open": [
-    "G2: owner answer to OQ2 (submit with Plus behind the gym; switch back only if Apple refuses).",
-    "G3-G6: build the gym journey with test/plan/r881IphoneGym.test.ts first, then the iPhone and Android runs the plan names.",
-    "Release tooling: card_check has no per-platform dark flag, so this iPhone-only card blocks the Android release; a 'dark_on: [android]' style switch (or judging iPhone-only commits only on the iPhone release) would fix it for good."
-  ]
+    "Slice 1 (camera fix, ships in Android 0.82.0): only iPhone checks open (iphone_life_events), owed to the iPhone release, not the Android one.",
+    "Slice 2 (gym journey, later_slices[0]): waiting on the owner's OQ2 answer; then build and prove it as a Full-lane slice.",
+    "Release tooling: card_check has no per-platform dark flag (an iPhone-only card judged by the Android release)."
+  ],
+  "later_slices": [
+    {
+      "slice": "2 (NOT BUILT, waiting on the owner): the gym journey on iPhone",
+      "title": "The gym journey opens on iPhone: poster and invite links open the app, connect-gym, Find my gym and WhatsApp verify show, and Plus comes only through a gym membership (no price, no buying on iPhone)",
+      "family": "R-715/R-721 answered 'everything open' on iPhone and, with it, hid every screen that leads to a gym membership (plusPageOpen, connect-gym redirect, verify pop-up, Plus words) and the website sent iPhones to 'coming soon'; the owner only ever decided 'iPhone sells nothing'",
+      "lane": "full (its own G0-G7 when built; the design note docs/designs/R-881.md and the 3 Dec goldfish round carry over)",
+      "waiting_on_owner": "OQ2: submit to Apple with Plus behind a gym membership, and switch back (IPHONE_PLUS_BY_GYM) only if Apple refuses? No answer from the owner yet; not decided here. Also OQ1 (free month on iPhone) unanswered; OQ3 and OQ4 answered (see owner_decision).",
+      "what_is_left": "G2 closes on his OQ2 answer. Then tests first (test/plan/r881IphoneGym.test.ts, absent today), the build (connect-gym, Find my gym, WhatsApp verify, Plus by gym on iPhone, the website iPhone path and AASA file), and its G5-G6 runs: iPhone flows and life events, new_person for the /j/ links, an Android run, and the five real-iPhone checks in iphone.real_iphone. Website deploy needs his yes at deploy time; the iPhone join page needs a Claude Design board and his yes first.",
+      "old_gate_evidence": {
+        "G0_family": "docs/designs/R-881.md section 2: git grep on origin/main e9d31c908 for onIphone|isIphone|iphone|Platform.OS|Platform.select over apps/mobile/src + app.json (138 code lines read), every caller of memberPlan.ts iPhone rules, PlusPageGate, connectGymAfterWelcome, findGymCardShown; website/server grep for coming soon|iphone|APP_STORE_URL over deploy/panel and apps/dashboard; hosts.js .well-known on both hosts; helpArticles and APP-STORE-LISTING. 18 gym-journey siblings (16 app, 2 website) plus 6 same-cause word surfaces and 5 non-gym Android-only gym-push files (separate card, OQ4). Family guard: test/plan/r881IphoneGym.test.ts runs rows 1-14 as iPhone and Android and asserts equal answers.",
+        "G1_design": "docs/designs/R-881.md sections 1-9 + plan + file boundary; group O answered in section 4; Apple rules 3.1.1 / 3.1.3(e) / 2.3.10 / 2.1 / A9 named in sections 4 and 8 with the review-notes answer and the IPHONE_PLUS_BY_GYM fallback switch; owner questions OQ1-OQ4.",
+        "G2_goldfish": "Seen 6 Dec 2026: round 1 ran 3 Dec (critic A5 B3 C1, promises A4 B3 C2, gate_log above); all A findings went into docs/designs/R-881.md in 88618c268. Owner answers recorded: OQ1 (rule 'both phones the same'), OQ3 ('Yes maka the demo GYM', 1186d8f85), OQ4 ('Yes of course build all of them'). Not marked done: OQ2 (submit with Plus behind the gym, fall back by switch only if Apple refuses) has no owner answer in the note or the card, and G2 closes on his decision."
+      }
+    }
+  ],
+  "split_note": "6 Dec 2026 (helper of the main chat, asked to split honestly): the only R-881 code in 0.82.0 is the camera fix (070dd0796, carried R-878). It is this card's slice 1, judged as a Standard-lane bug fix (no new screen, words or links; the no-camera line and sheet are R-878's). The gym journey (the card's old title, Full lane) is not built and moves to later_slices[0], waiting on the owner's OQ2. Nothing of slice 2 ships in 0.82.0.",
+  "waiting_for": "Slice 2 only: owner OQ2 (and OQ1). Slice 1: the iPhone life events before the iPhone release."
 }
