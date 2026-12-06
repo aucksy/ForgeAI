@@ -7,7 +7,12 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## STATE 6 Dec 2026 ~evening IST main chat 7f322364 (resume here; newest)
+## STATE 6 Dec 2026 late evening IST main chat 7f322364 (resume here; newest)
+- 0.82.0 still untagged on purpose. Card proof: R-884, R-887, R-895, R-896, R-903, R-913, R-918, R-922, R-912, R-899 cleared.
+- 6 helpers running: landing robot R-929 (trial 2); R-915 shared-phone remove bug (dashboard); R-931 preflight trust gaps (switch_proof, What's-new card can't be "off", dashboard cards gated at their deploy not Android, per-platform not-built flag) + R-917 proof; R-932 whole phone run leaves out ~32 flows (add + CI check); R-910+R-872 chat-button overlap family + life events; R-886+R-891+R-926+R-881 (R-881 split: OQ2 waits on owner).
+- After all land: ONE new whole phone run via qa_dispatch.py, then lead (a269a5b) bumps/tags. Owner choices waiting: R-915 red Remove/Archive stacking; R-911 gym-code removals; R-881 OQ2.
+
+## STATE 6 Dec 2026 ~evening IST main chat 7f322364 
 - 0.82.0: phone run 47626599069 all 7 parts green; journeys + CI green on 4f082390e. Go given (approval "Release android and complete IPhone work", 6 Dec ~08:20 IST).
 - Preflight FAILED: 21 cards lack gate evidence. Two evidence helpers (batch A: R-872..R-911; batch B: R-912, R-915, R-918, R-922, R-926, R-891, R-899, R-903, R-913) fill them from real runs only.
 - Then the release lead builds the bump on top of 4f082390e + main's card files, hand-starts CI, tags, merges into main.
