@@ -46,6 +46,10 @@ CAUSES = {
     "checker-wrong-rule": "a screen or lint checker's own rule was wrong for a correct screen",
     "doc-list-missing-row": "a generated list the CI compares (data flows, permissions, help) missed a row",
     "card-paperwork": "a change card's own fields or evidence failed the card check",
+    "lint-not-run-before-push": "a quick CI lint (tap names, phone-test files parse, silent catches) failed on main that "
+                                "runs in seconds on the laptop; lock: a pre-push hook runs the quick lints first",
+    "outside-service-blip": "a real outside service in test mode (Razorpay, Supabase, WhatsApp) answered wrongly once and "
+                            "passed on the next run with no change; lock: retry that one call once and print both answers",
     "flow-timing": "a phone flow tapped or read before the screen settled",
     "flow-scroll": "a phone flow looked for something off screen without scrolling to it",
     "whole-run-cancelled": "a new whole run cancelled a running one that only needed a partial re-run",
