@@ -1,0 +1,106 @@
+# iPhone, R-899 G6 life events on the Plan page (QUESTIONS.md L14-L22), big iPhone, normal text, dark.
+# A new member opens the Plan page, then: Home and back after 90 s; lock and unlock; tap a price and leave the app
+# while Apple's window is open, then come back; swipe back from the left edge. After each one the page must be the
+# same calm page (no endless spinner, nothing bought, prices still there). Pictures plus-life-*.png.
+# Not here: offline. The iPhone simulator has no airplane mode a test can switch; the "prices did not load" answer
+# and its Try again are covered by plus-sub-open-plan.yaml (Apple's sandbox sometimes sends no prices).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    arguments:
+      forgeStoreKitTest: true
+- runFlow: apple-signin-close.yaml
+- extendedWaitUntil:
+    visible: "^Skip$|^Other ways to start$|Get stronger every week"
+    timeout: 60000
+- runFlow: ../../apps/mobile/qa/ios-sub-welcome.yaml
+- runFlow:
+    file: plus-sub-open-plan.yaml
+    env:
+      TAG: "life"
+
+# 1. Home, then back after 90 seconds.
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 90000
+    optional: true
+- launchApp:
+    stopApp: false
+- runFlow: apple-signin-close.yaml
+- extendedWaitUntil:
+    visible: "^Your plan$|^Get MettleUp Plus$|^[^0-9 ]{1,4} ?[0-9][0-9.,]* a month$"
+    timeout: 20000
+- takeScreenshot: plus-life-01-after-home-90s
+- runFlow:
+    file: ../../apps/mobile/qa/sub-find.yaml
+    env:
+      FIND: "^[^0-9 ]{1,4} ?[0-9][0-9.,]* a month$"
+
+# 2. Lock and unlock.
+- pressKey: Lock
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 15000
+    optional: true
+- pressKey: Home
+- swipe:
+    start: "50%, 95%"
+    end: "50%, 30%"
+    duration: 400
+- launchApp:
+    stopApp: false
+- runFlow: apple-signin-close.yaml
+- extendedWaitUntil:
+    visible: "^[^0-9 ]{1,4} ?[0-9][0-9.,]* a month$"
+    timeout: 20000
+- takeScreenshot: plus-life-02-after-lock
+
+# 3. Tap a price, leave the app while Apple's window is open, come back.
+- tapOn: "^[^0-9 ]{1,4} ?[0-9][0-9.,]* a month$"
+- extendedWaitUntil:
+    visible: "^(Cancel|Not Now|Sign In|Subscribe|Buy|Purchase|Sign in to Apple.Account)$"
+    timeout: 60000
+    optional: true
+- takeScreenshot: plus-life-03-apple-window
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
+- launchApp:
+    stopApp: false
+- runFlow: apple-signin-close.yaml
+- tapOn:
+    text: "^(Cancel|Not Now)$"
+    optional: true
+- extendedWaitUntil:
+    visible: "^(You did not pay\\. Nothing was charged\\.|The payment did not go through\\. Nothing was charged\\. Try again\\.|The App Store is not available right now\\. Try again later\\.|Apple did not answer in time\\..*|Sign in to Apple.Account)$"
+    timeout: 60000
+- runFlow: apple-signin-close.yaml
+- extendedWaitUntil:
+    visible: "^(You did not pay\\. Nothing was charged\\.|The payment did not go through\\. Nothing was charged\\. Try again\\.|The App Store is not available right now\\. Try again later\\.|Apple did not answer in time\\..*)$"
+    timeout: 60000
+- takeScreenshot: plus-life-04-back-calm
+- assertNotVisible: "^Thank you! MettleUp Plus is open\\.$"
+- tapOn: "^Close$"
+- assertNotVisible: "^You have MettleUp Plus.*"
+- runFlow:
+    file: ../../apps/mobile/qa/sub-find.yaml
+    env:
+      FIND: "^[^0-9 ]{1,4} ?[0-9][0-9.,]* a month$"
+- takeScreenshot: plus-life-05-still-free
+
+# 4. Swipe back from the left edge: the Plan page closes and the app is back where it was.
+- swipe:
+    start: "1%, 50%"
+    end: "85%, 50%"
+    duration: 300
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible: "Start empty workout|Up next: .*"
+    timeout: 15000
+- assertNotVisible: "^Your plan$"
+- takeScreenshot: plus-life-06-after-swipe-back

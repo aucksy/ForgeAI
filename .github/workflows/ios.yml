@@ -1031,6 +1031,8 @@ jobs:
           run_r899 "$UDID" plus-monthly xl
           run_r899 "$UDID" plus-restore xl
           xcrun simctl ui "$UDID" content_size large || true
+          # R-899 G6: life events on the Plan page (Home 90 s, lock, leave during Apple's window, swipe back).
+          run_r899 "$UDID" plus-life life
           rt=$(xcrun simctl list runtimes -j | python3 -c "
           import json, sys
           rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
