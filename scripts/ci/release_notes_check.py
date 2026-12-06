@@ -29,6 +29,15 @@ WEAR_DIR = "apps/mobile/android/wear/"
 # Paths under the watch app that are not watch code a member would notice: its JVM tests, and the lines file
 # the release build itself writes (watch_news.py).
 WEAR_NOT_CODE = ("/src/test/", "/src/main/res/values/watch_news.xml")
+# R-922 (main chat decision B, 6 Dec 2026): versions that owe NO watch line although watch code changed, each with
+# its reason (printed in the release log). Only for a watch change a member has nothing new to read about on the
+# watch. Never add a version to skip a real watch feature; the check should learn this case (card R-922 escapes).
+WATCH_LINE_NOT_OWED = {
+    "0.82.0": (
+        "the only watch change since v0.81.0 is the rest card's button renamed from 'Done' to 'Complete set' "
+        "(R-910, a77b6fbe6), the same words as the phone; the owner's 5 picked lines stay as he chose them"
+    ),
+}
 
 
 # R-765 (A-62, T129): words that name one kind of phone. A line with them is a claim about that kind of phone, so it
@@ -190,7 +199,7 @@ def problems(ts_source, version, watch_changed):
             out.append(
                 f"{version}: the watch line \"{w}\" is {len(w)} letters on the watch; keep it to {WATCH_MAX_CHARS}."
             )
-    if watch_changed and not watch:
+    if watch_changed and not watch and version not in WATCH_LINE_NOT_OWED:
         out.append(
             f"{version}: the watch app changed since the last release, but no line is about the watch. "
             "Add one that starts \"On your watch, \" (it shows on the watch's \"New on your watch\" card)."
@@ -268,6 +277,8 @@ def main(argv):
     print(f"What's new {version}: last release tag {tag or '(none)'}; watch app changed: {'yes' if wc else 'no'}")
     for t in whats_new_lines(ts, version):
         print(f"  - {t}")
+    if wc and version in WATCH_LINE_NOT_OWED:
+        print(f"Watch line not owed for {version}: {WATCH_LINE_NOT_OWED[version]}")
     found = problems(ts, version, wc)
     for p in found:
         print(f"::{'error' if strict else 'warning'}::{p}")

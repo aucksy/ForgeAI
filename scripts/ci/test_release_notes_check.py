@@ -113,6 +113,26 @@ class RealFile(unittest.TestCase):
         self.assertLessEqual(len(lines), 6)
 
 
+class WatchLineNotOwed(unittest.TestCase):
+    """R-924: a version listed in WATCH_LINE_NOT_OWED (with its reason) owes no watch line; no other version."""
+
+    def test_0_82_0_with_the_watch_changed_and_no_watch_line_passes(self):
+        self.assertEqual(rc.problems(log("0.82.0", FIVE), "0.82.0", watch_changed=True), [])
+
+    def test_a_version_not_listed_still_fails(self):
+        p = rc.problems(log("0.83.0", FIVE), "0.83.0", watch_changed=True)
+        self.assertTrue(any("no line is about the watch" in x for x in p), p)
+
+    def test_every_listed_version_names_its_reason(self):
+        for v, why in rc.WATCH_LINE_NOT_OWED.items():
+            self.assertGreater(len(why.strip()), 40, v)
+
+    def test_the_real_0_82_0_entry_passes_the_strict_release_check(self):
+        with open(WHATS_NEW, encoding="utf-8") as f:
+            src = f.read()
+        self.assertEqual(rc.problems(src, "0.82.0", watch_changed=True), [])
+
+
 ADMIN_NEWS = os.path.normpath(os.path.join(HERE, "..", "..", "apps", "dashboard", "src", "crm", "logic", "whatsNew.ts"))
 PROOF = "proof: { device: 'OPPO A78 (owner)', date: '2 Dec 2026', what: 'Rest is over rang with the screen off' }"
 FIX = "On some phones, gym messages made no sound. Now they do."
