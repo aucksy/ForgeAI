@@ -1090,7 +1090,8 @@ jobs:
         id: r917
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && env.TRIAL == '1' && contains(env.ONLY, ',ios-r917,')
         continue-on-error: true
-        timeout-minutes: 70
+        # 4 sizes x ~18-24 min on a slow Mac (trustd busy): 70 ran out on the 4th size in 47663984054 (TF-029).
+        timeout-minutes: 110
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1

@@ -355,6 +355,10 @@
       "time": "2026-12-06",
       "gate": "G6",
       "note": "iPhone trial 47649913666: big/bigxl green; small = fixed test number hit the server's daily limit (fixed: fresh number per run/size); smallxl = join timed out while trustd busy. CI 47652130761 on 19801c99a green."
+    },
+    {
+      "at": "2026-12-06 ~23:00 IST",
+      "note": "iPhone trial 47663984054: ios-r917-join passed big, bigxl, small; the step hit its 70 min limit on smallxl (slow Mac, trustd busy). Not an app fault: TF-029 CLOUD. Step limit raised to 110 min; trial re-run."
     }
   ],
   "escapes": []
