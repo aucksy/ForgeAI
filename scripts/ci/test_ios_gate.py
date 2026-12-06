@@ -29,11 +29,17 @@ class RealIphoneItems(unittest.TestCase):
         cards = {"R-1": card("R-1", real=["camera"]), "R-2": card("R-2", real=["sound"], status="done")}
         self.assertEqual(G.real_iphone_open(cards, None), ["R-1: camera"])
 
-    def test_dark_and_skipped_cards_ship_nothing(self):
+    def test_proven_dark_and_skipped_cards_ship_nothing(self):
         c = card("R-1", real=["camera"])
         c["dark"] = True
         s = card("R-2", real=["sound"], status="skipped")
-        self.assertEqual(G.real_iphone_open({"R-1": c, "R-2": s}, {"R-1", "R-2"}), [])
+        self.assertEqual(G.real_iphone_open({"R-1": c, "R-2": s}, {"R-1", "R-2"}, dark_ok={"R-1"}), [])
+
+    def test_unproven_dark_card_is_listed(self):
+        """R-931: the dark mark alone (no proven switch) no longer hides a card's open real-iPhone item."""
+        c = card("R-1", real=["camera"])
+        c["dark"] = True
+        self.assertEqual(G.real_iphone_open({"R-1": c}, {"R-1"}), ["R-1: camera"])
 
 
 class StringItem(unittest.TestCase):

@@ -1,0 +1,281 @@
+{
+  "id": "R-899",
+  "framework": 3,
+  "title": "MettleUp Plus can be bought on iPhone with Apple's in-app purchase, so the Plus/Basic split can go on for iPhone (behind payments live)",
+  "lane": "full",
+  "family": "The iPhone build has no store for MettleUp Plus, so iPhone must keep every feature open (Apple 3.1.1)",
+  "touches": [
+    "screen",
+    "words",
+    "numbers",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Card-wide tag, not per commit: shared plan code changes (packages/theme/src/memberPlan.ts, apps/mobile/src/plan/memberPlan.ts, apps/mobile/src/app/plus.tsx) and a new iPhone StoreKit module (ForgeBillingModule.swift); purchases, store and links are on the check list.",
+    "parity": "docs/ios/PARITY.yaml member-plus-billing: ios todo -> done behind MEMBER_PAYMENTS_LIVE",
+    "real_iphone": [
+      "A sandbox purchase on a TestFlight install with Face ID, then Restore after reinstall (2 min). Nobody on the team has an iPhone: listed in the release message as not yet proven on a real iPhone."
+    ]
+  },
+  "findings": [
+    {
+      "date": "2026-12-05",
+      "kind": "review",
+      "what": "Trial 47435321055 plus-lifetime: Apple's sandbox answered the lifetime buy with an error, so the app said 'The App Store is not available right now. Try again later.' (calm, nothing charged). Prices for lifetime loaded, so the product exists. Re-check the lifetime purchase in Apple's sandbox with a real test Apple Account before go-live."
+    }
+  ],
+  "approved_by": {
+    "who": "owner",
+    "words": "Yes, approve it",
+    "date": "2026-12-04",
+    "what": "R-899 iPhone Plan page board v3 (1796377397-1720): Basic can buy, Plus bought, Plus from a gym; dark and light"
+  },
+  "status": "active",
+  "session_id": "016f1a08-d676-4f60-a558-b83d4d7edc67",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": true,
+  "file_boundary": [
+    "packages/theme/src/memberPlan.ts",
+    "apps/mobile/modules/forge-billing/expo-module.config.json",
+    "scripts/ci/test-name-exempt.txt",
+    "apps/dashboard/public/terms.html",
+    "apps/dashboard/public/privacy.html",
+    "apps/dashboard/public/about.html",
+    "apps/dashboard/public/refund.html",
+    "docs/designs/R-899-legal-draft.md",
+    "apps/mobile/modules/forge-billing/ios/**",
+    "apps/mobile/src/plan/playBilling.ts",
+    "apps/mobile/src/plan/plusServer.ts",
+    "apps/mobile/src/plan/memberPlan.ts",
+    "apps/mobile/src/plan/memberPlanStore.ts",
+    "apps/mobile/src/plan/planWords.ts",
+    "apps/mobile/src/plan/PlusPageGate.tsx",
+    "apps/mobile/src/plan/planSync.ts",
+    "apps/mobile/src/app/plus.tsx",
+    "apps/mobile/app.json",
+    "apps/mobile/test/plan/r899-*.test.ts",
+    "supabase/migrations/0128_plus_purchases_apple.sql",
+    "supabase/tests/0128_plus_purchases_apple.sql",
+    "supabase/functions/plus-check/**",
+    "docs/legal/privacy.body.html",
+    "docs/legal/privacy-hi.body.html",
+    "docs/legal/terms.body.html",
+    "docs/legal/data-flows.json",
+    "docs/ios/PARITY.yaml",
+    ".maestro/ios/plus-*.yaml",
+    "docs/designs/R-899*",
+    "docs/changes/R-899.json",
+    "apps/mobile/src/plan/locked.ts",
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx",
+    "apps/mobile/src/components/settings/JoinGymCard.tsx",
+    "apps/mobile/src/onboarding/eraseWords.ts",
+    "apps/mobile/src/cloud/accountWords.ts",
+    "apps/mobile/ios-storekit/**",
+    ".github/workflows/ios.yml",
+    "docs/legal/about.body.html",
+    "docs/legal/refund.body.html",
+    "docs/legal/contact.body.html",
+    "docs/ios/APP-STORE-LISTING.md",
+    "apps/mobile/src/components/settings/AccountCard.tsx",
+    "apps/mobile/qa/step-onboard-name.yaml",
+    ".maestro/ios/apple-signin-close.yaml"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-899.md section 2: 11 places that answer 'iPhone has no store', found with git grep R-715|iphone|onIphone|storeKind|PLAY_PLUS|Google Play over apps/mobile/src/plan, app/plus.tsx, shop, packages/theme memberPlan.ts and PARITY.yaml. Family check: one pure planOnThisPhone() read by every place."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-899.md v2 (da5cbc1f4); board 1796377397-1720 approved by the owner 4 Dec 2026 (\"Yes, approve it\")",
+      "checks": {
+        "moment": "iPhone member at home or after a session, 1-2 minutes, deciding to pay; gym member: one glance (note section 3)",
+        "picture": "Claude Design board https://claude.ai/artifact/91fNBHCJdGhSFeJ71UKbXH (3 screens: Basic can buy, Plus bought, Plus from a gym; dark and light)",
+        "leader": "n/a: touches no workout_flow; Hevy note in section 5"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Round 1, 4 Dec 2026: goldfish-promises (15 finds) + goldfish-critic (20 finds) on docs/designs/R-899.md v1 and the board. All 35 sorted: A 28 fixed in note v2 (separate IPHONE_PAYMENTS_LIVE switch; sandbox saved as test; plus-check per-store readiness, 16k tokens, Apple product ids, re-check by store, 400 on bad notices; App Store Server API re-check needed before go-live; full Apple chain tests; verified-only + finish(); no fallback prices; buy waits for prices and server; all Google words, lock pop-ups, ExerciseLogCard, JoinGymCard, delete-account words; legal, about/refund/contact, APP-STORE-LISTING; ios folder via config + ios.yml; free-month disclosure and switch-on day; Ask to Buy; notice types; buy section before gym card; cancel-Apple line on Bought), B 3 fixed (board words win, 30% until SBP approved, Apple grace instead of our 3 days), C 4 to later cards (move purchase to new account, upgrade in app, orphan rows after deletion, anonymous purchase erase). Round 2 owed? Round 1 found money and lock-out: the fixes are proven by G3 tests (server sandbox, refund, Android snapshot), per the anti-spiral rule. Board republished 1796377397-1720."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Tests first, 4 Dec 2026: 72 tests in 3 files, 59 expected-to-fail (it.fails, 'R-899 G3: flip at build') + 13 plain. apps/mobile/test/plan/r899-plan.test.ts (22: 15 it.fails, 7 plain): planOnThisPhone 32-row table, IPHONE_PAYMENTS_LIVE off, Apple product ids, iPhone-live accessOf/plusPageOpen/plusRowShown/planLabelShown/connectCardShown/lockedSheet ('See MettleUp Plus')/suggestion line, family check (5 places read planOnThisPhone); plain: Android snapshot of today (9 member kinds x gate on/off x 6 places), iPhone with the switch off = today. apps/mobile/test/plan/r899-words.test.ts (15: 11 it.fails, 4 plain): no Google/Play Store/I already paid on iPhone, renewal line, Restore purchases, Terms/Privacy links, prices loading/failed/Try again, Ask to Buy, cancel-Apple line, other-account line, free-month line, no ₹ fallback on iPhone (buyLabel, shownPrices), delete-account Apple line; plain: shared lines carry no Google words, Android words unchanged. apps/mobile/test/plan/r899-server.test.ts (35: 33 it.fails, 2 plain): Apple JWS with fixture certificates built in the test (P-384 root/intermediate, P-256 leaf, Apple marker OIDs): valid production, sandbox saved as test, wrong bundle, wrong product, expired, revoked, forged payload, wrong signing key, self-signed, other root, missing marker (intermediate, leaf), expired certificate, Xcode local StoreKit refused, junk, pinned Apple Root CA G3 SHA-256; every notice type (9) + sandbox notice, unverifiable notice 400, forged inner transaction 400; per-store readiness (no Google key, Apple works), Apple token >3000 chars (<=16000), Apple row re-checked through Apple. Server tests run in the vitest lane (plus-check has no Deno test runner; new apple.ts/stores.ts must be pure like verdict.ts). Local: plan and server files checked with a transpile harness (all 57 pass as intended); vitest itself not runnable locally (main checkout's esbuild binary missing), cloud CI checks.",
+      "checks": {
+        "examples": "No workout numbers; the numbers this card touches are prices and plan days, each with its expected answer in a test: Apple price words '₹149' -> '₹149 a month', '₹999' -> '₹999 a year', '₹2,499' -> '₹2,499 once, for life', no Apple price -> no button (r899-words 'a buy button shows Apple's price, and no button (null) when Apple gave none'); only some Apple prices -> no buttons, Android with none -> ₹149/₹999/₹2,499 (shownPrices tests); free month last day 2027-01-03 -> 'Your free month ends on 3 January.'; new iPhone member with the switch on -> 30 days left (r899-plan); Apple subscription 1 day past its end -> ended, with Apple's billing grace 5 days ahead -> still Plus, grace passed -> ended (no extra 3 days of our own) (r899-server 'expired: opens nothing...').",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": "iPhone: 'iphone: every member kind answers \"everything open\" (no lock while the switch is off)', 'iphone: no Plan page, no Find my gym, no Settings row, no PLUS pill, no connect card', 'iphone live: accessOf gives the Android answer for every member kind', 'iphone live: the locked pop-up names MettleUp Plus and has \"See MettleUp Plus\", never only Close', 'iphone: MEMBER_PAYMENTS_LIVE (the Android switch) is never read', 'apple: no \"Google\", \"Play Store\" or \"I already paid\" in any line the iPhone Plan page can show'. Android: 'android: every member kind, gate on and off, every place', 'android: an extra iPhone-switch argument changes nothing (passed on today, ignored)', 'android: the iPhone switch and Apple prices are never read', 'android: Google Play lines and our own ₹ fallback stay as they are', 'play: today's fallback to the approved prices stays on Android'. Both: 'table: platform x gate x paymentsLive x iphonePaymentsLive x applePricesLoaded (32 rows)'."
+      }
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Commits 568c5f7fc..ebf62f0f3 on main, all inside the file boundary (card_check 0 problems each push). CI 47435320688 (8e2692ac7): Unit tests 7266 passed; the only red test is caughtGuard app/import/index.tsx:347, a file outside this card (another chat's import work; R-899 never touched it). R-899's own tests green: r899-apple-buy (10), r899-server (35), r899-plan (24), r899-words (15); R-874 trial-name and tap lint green.",
+      "checks": {
+        "iphone_build": "Full iPhone run 47389118766 (f8319f211): simulator build, Apple basics, launch, first screens, full workout green; red flows there not R-899 (ios-rest-alert-closed, ios-r866, ios-r878, other chats). Plus-only trial 47444164416 (ebf62f0f3) GREEN: plus-monthly, plus-yearly, plus-lifetime, plus-restore all ok; pictures read: monthly-05 'You did not pay. Nothing was charged.', restore-03 'This Apple ID has no MettleUp Plus.', lifetime-06 buttons back with no spinner. Cloud limit: a real Apple buy cannot finish (StoreKit file only loads under Xcode; sandbox needs an Apple ID), so bought/restore-found are proven by test/plan/r899-apple-buy.test.ts. Test faults fixed on the way: wrong gym-card title, sandbox 'prices did not load' (Try again), late 'Sign in to Apple Account' box (apple-signin-close.yaml)."
+      }
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Pictures, screen facts, feel review and words done (see checks). Design match: D1-D5 approved by the owner by name on 5 Dec 2026. iPhone pictures at largest text and on small/big iPhone owed in G6.",
+      "checks": {
+        "pictures": "iPhone run 47458808797 (f41e13fdf, Plus-only trial, green): 27 pictures. Dark: plus-monthly/yearly/lifetime 6 each (plan top, Apple prices, buy section, Apple window, closed calm, still free) + plus-restore 3. Light: light-plus-monthly 6. States: free month, prices loaded, Apple window open, cancelled note open and closed, restore answer. Bought state not reachable in the cloud (unit test r899-apple-buy).",
+        "screen_facts": "By eye (no iPhone screen-tree script yet), on the 27 pictures: no text twice on one screen except the free month (told in the status line, the Plus 'Active' badge and 'ends on' line -> R-906 B5); no unlabelled number (every price says a month / a year / once, for life; the date says 'Your free month ends on'); longest line is the renewal note (33 words, Apple 3.1.2 requires it, below the buttons); no control in the status bar or home strip; no Google or Play words (also asserted by the flows); box sizes the same in light and dark.",
+        "feel_review": "fresh-eyes-screens (1 reviewer, Full lane, screen not new) on 14 pictures of trial 47444164416: 17 findings. Fixed in 891ae43e9 (iPhone only): A1 tapped price kept spinning behind the note; B9 'Apple ID' -> 'Apple Account'; B7 'no Plus' note gives a next step. A2 lifetime 'App Store not available' = Apple sandbox (card finding, recheck with a sandbox Apple Account). Shared Plan page findings (both phones: A3 free-month 'Active' badge, A4 what happens after the free month, B5, B6, B8, B10-B12, C13, C16, C17) -> R-906 (waiting), Android not touched in R-899. C14 no spinner on 'Loading prices', C15 Restore shows no busy state: written down (GhostButton is frozen).",
+        "words": "member-words read of every new or changed iPhone line: restoreNone 'This Apple Account has no MettleUp Plus. Paid with another one? Sign in to it in your iPhone's Settings, then tap Restore purchases again.' (says what happened and the next step, 23 words) PASS; 'Apple Account' replaces 'Apple ID' in 5 app lines + delete-account line (Apple's own name since 2024, matches Apple's sign-in box) PASS; cancelled note 'You did not pay. Nothing was charged.' PASS. Legal pages keep 'Apple ID' (a change re-asks every member to accept the terms).",
+        "iphone_pictures": "Big iPhone normal text dark + light: run 47458808797 (27 pictures). Sizes, read by eye: big iPhone (Pro Max, Dynamic Island) at the LARGEST text, xl-plus-monthly 01-06 (run 47550851199); small iPhone SE (home button) at normal text, small-plus-monthly 01-06 (run 47559125743); small iPhone at the largest text, smallxl-plus-monthly 01-03 (run 47571014743) and smallxl-plus-plan 01-03 (run 47623196778, all green). 18 size pictures. iPhone rules: no control in the status bar or home-bar strip; no Android or Google Play words; no text cut off at the largest text; the 3 price buttons each stay on one line at every size. Findings 1 (B, shared look D4, owner kept it 5 Dec 'Yes, keep them'): the round feedback button floats over content: over the right end of the month button (big, largest), over the end of a line (small, normal), over the end of 'for life' on the lifetime button and a heading (small, largest). Fixed 0 here; on R-906 for both phones.",
+        "design_match": "Board 91fNBHCJdGhSFeJ71UKbXH Main/MainLight (Basic state) next to dark pictures (trial 47444164416) and light pictures (run 47458808797). Light and dark differ only in colours: PASS. Differences, all from the shared look both phones use (frozen src/components/ui or shared Plan page): D1 Restore and gym buttons grey outline + dark text (board: orange outline + orange text); D2 buy buttons have a gradient and shadow (board: flat orange); D3 Plus list uses green ticks (board: orange '+'); D4 feedback bubble shown (board: none); D5 back arrow in a round button (board: bare arrow). By design, not differences: prices in $ (Apple's test server; real phones show the store's money), 'Apple Account' (G5 words fix; board says Apple ID), free-month state words. Fixed: 0. Approved by name: owner 5 Dec 2026, 'Yes, keep them' (answer to 'Keep the 5 shared-look differences on iPhone for now?', D1 grey outline buttons, D2 gradient price buttons, D3 green ticks, D4 feedback bubble, D5 round back button); the fix for both phones is R-906."
+      },
+      "owner_ok": "5 Dec 2026: 'Yes, keep them' (design_match D1-D5 kept for now; R-906 fixes them on both phones)"
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "Run 47623196778 (commit 50da832b0, trial ios-r899-plus, green): 10 of 10 pass. Big iPhone normal text: plus-monthly, plus-yearly, plus-lifetime, plus-restore (dark) and plus-monthly (light). Big iPhone largest text: plus-monthly, plus-restore. Small iPhone SE normal text: plus-monthly. Small iPhone largest text: plus-plan (twin; known_gaps: Apple's own sign-in box covers its Cancel at that size, so buy and restore are not run end to end there).",
+        "iphone_life_events": "iPhone tag check or iphone-only and touches screen: the iPhone life events (QUESTIONS.md L14-L22) on the changed screen: run id"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [
+    {
+      "at": "2026-12-04",
+      "gate": "G0",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "at": "2026-12-04",
+      "gate": "G2",
+      "A": 28,
+      "B": 3,
+      "C": 4
+    },
+    {
+      "at": "2026-12-04",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "gate": "G4_build",
+      "time": "2026-12-05",
+      "A": 0,
+      "B": 1,
+      "C": 1,
+      "note": "B: spinner stays on the tapped button while the 'You did not pay' note is open (clears on Close) -> G5 feel review. C: full iPhone runs keep the Plus step continue-on-error (trial now gates it)."
+    },
+    {
+      "gate": "G5_review",
+      "time": "2026-12-05",
+      "A": 4,
+      "B": 8,
+      "C": 5,
+      "note": "A1 fixed; A2 sandbox, card finding; A3/A4 shared -> R-906. Light pictures: trial 47450131668."
+    },
+    {
+      "time": "2026-12-05T11:30+05:30",
+      "gate": "G5",
+      "note": "light pass fixed (test fault, literal \n) and green in 47458808797; design_match listed D1-D5",
+      "A": 0,
+      "B": 0,
+      "C": 5
+    },
+    {
+      "time": "2026-12-05T17:40+05:30",
+      "gate": "G5",
+      "note": "iPhone sizes run 47485913177 red. xl plus-monthly and plus-restore: TEST FAULT (tree shows the Plan page open at the largest text; the Plus title reads 'MettleUp Plus, Active', the wait regex wanted '^MettleUp Plus$'; now also accepts the 'Your plan' header). small / smallxl onboarding Next: cause NOT yet known, the run kept no picture and save_tree read the big iPhone (test fault in the evidence); failures now take a picture of the device that ran and read its tree. Rerun owed.",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "time": "2026-12-06T09:30+05:30",
+      "gate": "G5",
+      "note": "iPhone sizes run 47550851199: plus-monthly xl PASS (big iPhone, largest text; 6 pictures read: no cut words, the 3 price buttons each on one line). Still red, all TEST FAULTS read from the new FAILED pictures: plus-restore xl/smallxl used its own old page-open wait (now takes 'Your plan'); smallxl plus-monthly: the month button was below the screen (the flow now scrolls to it); small plus-monthly: focus moved to the mobile-number box and its number pad (no return key) covered Next (the shared name step now taps the keyboard's Done, as a member would). Finding (B, shared look D4, to R-906): the round feedback button covers the right end of the '$0.99 a month' button on the big iPhone and covers words on the small iPhone at the largest text.",
+      "A": 0,
+      "B": 1,
+      "C": 0
+    },
+    {
+      "time": "2026-12-06T10:00+05:30",
+      "gate": "G5",
+      "note": "iPhone sizes run 47559125743: PASS plus-monthly xl, plus-restore xl, plus-monthly small (small iPhone SE, normal text; 6 pictures read: no cut words, the calm 'You did not pay. Nothing was charged.' sheet shows; feedback button over the end of one line, already on R-906). Red: the light pass failed after 'Start training' (home screen not seen; it passed in 3 earlier runs; cause unknown, no picture: a failure picture is now taken); smallxl plus-monthly failed at the calm message after Apple's window closed (no picture: the 80-minute step limit hit during it). Step limit raised to 120.",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "time": "2026-12-06T11:00+05:30",
+      "gate": "G5",
+      "note": "Run 47571014743 attempt 1: pod install could not clone a Google repo (network, not ours); attempt 2: PASS 4 dark flows, light, xl monthly, xl restore, small monthly. smallxl monthly and restore red: TEST FAULT. Apple's own 'Sign in to Apple Account' box at the largest text writes 'Apple Account' (no-break space), so the close flow never matched it and the box stayed over the restore flow too; its keyboard also covered part of Cancel. Regexes now use 'Apple.Account' and the keyboard is closed first. smallxl pictures 01-03 read: no cut words, price buttons fit; feedback button over the end of a heading (R-906).",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "time": "2026-12-06T07:30+05:30",
+      "gate": "G5",
+      "note": "Run 47584670611: PASS monthly, yearly, restore, light, xl monthly, xl restore. Red, all TEST FAULTS: small plus-monthly (FAILED picture shows the Plan page open: the slow SE took over 30 s; wait now 60 s); smallxl monthly/restore (Apple's one-time 'slide to type' keyboard tip covered the sign-in box; the tip is marked seen on the new simulator and the close flow taps its Continue); plus-lifetime on the big iPhone failed tapping 'Other ways to start' on the welcome screen (passed in the 3 runs before; no picture from that loop; counted as a flake, watched in the next run).",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "time": "2026-12-06T10:15+05:30",
+      "gate": "G5",
+      "note": "Run 47595186275: PASS all 8 big-iPhone flows (monthly, yearly, lifetime, restore, light, xl monthly, xl restore; lifetime flake did not repeat). Small iPhone: TEST FAULT (tool) - Maestro could not reach its driver ('deviceInfo failed', code 500) and hung until the 120-minute step limit. Each sized flow now has a 25-minute limit and one retry on a driver fault; step limit 150.",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "time": "2026-12-06T11:40+05:30",
+      "gate": "G5",
+      "note": "Run 47608372403: PASS all 7 big-iPhone flows again. Small iPhone, all TEST FAULTS: small monthly - Maestro stopped mid-flow with no reason while the welcome screen showed (retry now covers any failure with no reason); smallxl monthly/restore - Apple's slide-to-type tip still came (the after-boot setting did not take); it is now written into the new simulator's settings before its first boot, with slide-typing off. Repo is public: these runs cost no Actions money.",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "time": "2026-12-06T13:10+05:30",
+      "gate": "G5",
+      "note": "Run 47615156005: TEST FAULT on the big iPhone: iOS 'Open in MettleUp?' deep-link pop-up came after the optional tap and stayed over every later flow (all 7 big flows red; picture light-plus-monthly-FAILED.png). Now waited for, and the start-of-flow close opens it. Small normal PASS (after one driver-fault retry). Small largest text: Apple's own sign-in box is taller than the SE screen and its keyboard covers its Cancel (Apple's screen, cannot be driven in the cloud); smallxl now runs the twin plus-plan.yaml: the whole Plan page checked (prices, free-month, renewal, Terms, Privacy, Restore, gym card, no other store). The buy/restore path after Apple's window stays proven on big largest text and small normal. Release chat told before the ios.yml change.",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "time": "2026-12-06T15:10+05:30",
+      "gate": "G5",
+      "note": "Run 47623196778 green, 10/10. iphone_pictures recorded (18 size pictures read); G5 done. G6 iphone_flows recorded. Next: G6 life events, regression_30d, untested_neighbours, iphone_life_events.",
+      "A": 0,
+      "B": 1,
+      "C": 0
+    }
+  ],
+  "known_gaps": [
+    {
+      "date": "2026-12-06",
+      "gap": "Small iPhone (SE) at the LARGEST text: the monthly buy flow and Restore purchases are NOT run end to end in the cloud.",
+      "why": "At that size Apple's own 'Sign in to Apple Account' box (StoreKit sandbox, no Apple ID in the cloud simulator) is taller than the screen, and its own keyboard covers its Cancel button, so the test cannot close it (runs 47584670611, 47608372403, 47615156005). It is Apple's screen, not MettleUp's.",
+      "covered_instead": "plus-plan.yaml checks the whole Plan page at that size (prices, free-month line, renewal line, Terms, Privacy, Restore button, gym card, no other store's name). Buy and Restore after Apple's window are proven on the big iPhone at the largest text and on the small iPhone at normal text.",
+      "close_when": "A real-device or signed-in sandbox check at the largest text on a small iPhone (go-live check)."
+    }
+  ],
+  "dark_proof": "6 Dec 2026 (evidence helper): every R-899 path is behind IPHONE_PAYMENTS_LIVE = false (packages/theme/src/memberPlan.ts:46 at 4f082390e). The only other way on is iphonePaymentsLiveHere() (apps/mobile/src/plan/memberPlan.ts:207-208): EXPO_PUBLIC_IPHONE_STOREKIT_TEST === '1' plus the forgeStoreKitTest launch argument, set only in .github/workflows/ios.yml:174 (the simulator test build, never a store build). The switch is never read on Android; Android-side branches keep their old answers (r899-plan 24, r899-words 18, r899-apple-buy 10, r899-server 35 tests green in CI 47623511449). So no member sees R-899 in the 0.82.0 Android build or the current iPhone build. Turning IPHONE_PAYMENTS_LIVE on needs this card finished first (G6 Android checks below are still empty)."
+}

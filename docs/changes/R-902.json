@@ -65,7 +65,7 @@
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
-  "dark": true,
+  "dark": false,
   "file_boundary": [
     "docs/changes/R-902.json",
     ".github/workflows/ios.yml",
@@ -159,6 +159,11 @@
       "A": 8,
       "B": 1,
       "C": 1
+    },
+    {
+      "time": "2026-12-06",
+      "gate": "R-931",
+      "note": "dark mark removed (R-931): no switch line holds this card's code off; the release judges it in full"
     }
   ],
   "plan_next": {

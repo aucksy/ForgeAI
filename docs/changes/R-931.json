@@ -1,0 +1,104 @@
+{
+  "id": "R-931",
+  "framework": 3,
+  "title": "The release card check proves a 'switched off' card is really switched off, and never skips a card that this version's What's new announces",
+  "lane": "standard",
+  "family": "The release card check trusts a card's own claim that it ships nothing (dark: true, status skipped) without reading the release commit: R-917 (the erase / gym-first feature) was marked dark while its code is live and 0.82.0 What's new lines 1-3 announce it, so card_check.py --release (and release_preflight.py through it) skipped an unfinished card.",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "CI scripts, their tests and code comments in the What's new list only; no behaviour change in any app.",
+    "parity": "n/a",
+    "real_iphone": []
+  },
+  "findings": [
+    "Main chat, 6 Dec 2026: R-917 is marked dark but nothing switches it off; its code is live and 0.82.0's What's new lines 1-2 announce it. release_preflight.py -> card_check.py --release skipped it (release_problems: `c.get('dark')` -> continue).",
+    "Owner, 6 Dec 2026: \"Just ensure you fix this for good without compromising on accuracy of releases\"."
+  ],
+  "approved_by": "Main chat brief, 6 Dec 2026 (owner: \"Just ensure you fix this for good without compromising on accuracy of releases\")",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-931.json",
+    "docs/designs/R-931.md",
+    "docs/changes/R-930.json",
+    "docs/changes/R-917.json",
+    "docs/changes/R-899.json",
+    "docs/changes/R-893.json",
+    "docs/changes/R-902.json",
+    "scripts/ci/card_check.py",
+    "scripts/ci/test_card_check.py",
+    "scripts/ci/ios_gate.py",
+    "scripts/ci/test_ios_gate.py",
+    "scripts/ci/release_preflight.py",
+    "scripts/ci/test_release_preflight.py",
+    "scripts/ci/fixtures/r931/",
+    "apps/mobile/src/lib/whatsNew.ts"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Readers of the dark mark (grep of scripts/ and .github/ for 'dark'): card_check.release_problems (both branches), card_check.release_notes, ios_gate.real_iphone_open; nothing else. Same trust family in the release check: status 'skipped' (owner words trusted even when What's new announces the card) and code_ids from commit subjects only (a card What's new announces but no subject names was 'ships nothing'). Kept on purpose: 'commits' claims only add cards; Fix 8 iPhone-only open items (owner 4 Dec) reads the checks themselves; TEST_FAULT_GRANDFATHERED only shrinks (pinned). Cards marked dark on main: R-893 (panel part live, Worker 94fd54e8), R-899 (IPHONE_PAYMENTS_LIVE = false, real), R-902 (no switch), R-917 (no switch, live, in What's new)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-931.md (plan), revised after the goldfish critic: per-line card ids only (header comments name nothing), whole-line switch match, test paths refused, the switch name must be read by a file the card's release commits changed, one release_scope used by card_check and ios_gate, R-910b counts as R-910, moved-line hint, no base tag = no dark.",
+      "checks": {
+        "moment": "n/a: no screen",
+        "picture": "n/a: no screen",
+        "leader": "n/a"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic (medium) a1628c2ea28e7bae2: A1 header/dropped-card comments named -> ids only from comments just above each text line; A2 any off line -> whole-line match, no test files, a reader in the card's changed files; A3 ios_gate own scope -> shared release_scope; A4 R-910b -> WN_ID allows a trailing letter. B5 moved line -> message names the new line (still fails safe); B6 same-line comment -> only comments above count; B8 no base tag -> None, no dark. Later (C): an id could name the wrong card (B7); push-time What's new id check (B9); JSON-key and server-side switches cannot be proven (judged in full, by design)."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/ci/test_card_check.py SwitchProof (11), WhatsNewNames (5), ReleaseTrustsNoClaim (8) + changed test_open_card_blocks_release_unless_proven_dark; test_ios_gate unproven dark listed. Real cases from fixtures/r931 (copies of main): R-917.main.json + whatsNew.main.ts -> judged in full; R-899.main.json + memberPlan.main.ts line 46 -> proven, line 46 turned true / wrong line / commented / NOT_ prefix / '|| remoteFlag' -> judged. First run before the code: 71 tests, 4 failures + 23 errors.",
+      "checks": {
+        "examples": "n/a",
+        "item_kinds": "n/a",
+        "platform_sides": "n/a: iPhone tag none"
+      }
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "card_check.py: proof_shape_gaps, switch_proof_gaps, whats_new_entries/_named/_problems, decide_dark, release_scope (git_reader, head_version, files_by_card); release_problems/release_notes take dark_ok and named; main prints why each dark mark is not trusted. ios_gate.py uses release_scope. Cards: R-899 switch_proof memberPlan.ts:46; dark removed from R-917, R-893, R-902. whatsNew.ts: comment-only card ids above 0.82.0 lines 2, 3 (R-917), 5 (R-698). Local: test_card_check + test_ios_gate + test_release_preflight + test_release_notes_check OK. Real release check on the checkout: R-899 'Switched off (switch proven off)', R-917 / R-893 / R-902 judged in full.",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-06",
+      "gate": "open",
+      "note": "card opened before any edit; R-930 parked as waiting (only G7 left) for the in-progress cap"
+    },
+    {
+      "time": "2026-12-06",
+      "gate": "G0-G4",
+      "note": "plan, critic, tests first, build"
+    }
+  ],
+  "escapes": []
+}

@@ -18,6 +18,12 @@ This check refuses:
           done) without a test_fault_gate block {family_fix, gate_file (exists in the repo), gate_proof (a run id
           or test name showing the gate fails on the old mistake; never "later" or "pending")}. --release also
           names every open card in the release that still lacks it.
+  R-931   (owner 6 Dec 2026: "fix this for good without compromising on accuracy of releases"): "dark" is no longer
+          trusted. A card counts as switched off only when its switch_proof {"at": "path:line", "off": "NAME = false"}
+          holds in the release commit (that whole line, not a comment or test file, and a file the card's release
+          commits changed reads NAME), and this version's What's new names it nowhere. Every What's new line of this
+          version must have its card id in a comment just above it; the cards it names are in the release, and a
+          named "skipped" card blocks. Push check: dark needs a well-formed switch_proof.
 
   R-898 (owner 4 Dec 2026: "optimize everything", every gate kept):
           --cards-ref REF reads the cards (and the files their checks name) from REF, a commit holding the release
@@ -135,7 +141,210 @@ def card_problems(card, root=".", files=None):
     if (gates["G6_proven"].get("done") or status == "done") and cid not in TEST_FAULT_GRANDFATHERED:
         for gap in test_fault_gate_gaps(card, root, files):
             out.append(f"{cid}: a proof run failed on a TEST fault, so G6 cannot be done: {gap}")
+    if card.get("dark") or "switch_proof" in card:
+        for gap in proof_shape_gaps(card.get("switch_proof")):
+            out.append(f"{cid}: dark (switched off) needs a well-formed switch_proof: {gap}")
     return out
+
+
+# R-931 (owner 6 Dec 2026: "Just ensure you fix this for good without compromising on accuracy of releases").
+# R-917 was marked dark while its code was live and 0.82.0's What's new announced it, and the release check trusted
+# the mark. Now a card counts as switched off only when its switch_proof {"at": "path:line", "off": "NAME = value"}
+# holds in the RELEASE commit: that whole line (declaration words and a trailing ; or , aside) is NAME = off value,
+# it is not a comment or a test file, and a non-comment line of a file the card's release commits changed reads
+# NAME. A card this version's What's new names is never dark. Anything unproven is judged in full.
+OFF_VALUE = r"(?:false|False|FALSE|0|null|None|nil|undefined|''|\"\"|'off'|\"off\")"
+OFF_TEXT = re.compile(r"^([A-Za-z_]\w*)\s*[=:]\s*(" + OFF_VALUE + r")$")
+PROOF_AT = re.compile(r"^([\w./@()\[\]+-]+):(\d+)$")
+DECL_WORDS = re.compile(r"^(?:(?:export|public|private|internal|protected|static|final|const|let|var|val|"
+                        r"readonly|boolean|bool|Boolean|default)\s+)+")
+COMMENT_LINE = re.compile(r"^\s*(?://|#|\*|/\*|<!--)")
+TEST_PATH = re.compile(r"(^|/)(test|tests|__tests__|fixtures|e2e|qa|androidTest)/|\.(test|spec)\.|(^|/)test_[^/]*\.py$")
+WHATS_NEW_FILE = "apps/mobile/src/lib/whatsNew.ts"
+WN_ID = re.compile(r"\bR-(\d{3,4})(?![0-9])")  # 'R-910b' names R-910
+
+
+def _proofs(sp):
+    return sp if isinstance(sp, list) else [sp]
+
+
+def proof_shape_gaps(sp):
+    """R-931. PURE. What is wrong with a switch_proof's shape (no git): empty = well formed."""
+    if sp is None or sp == [] or sp == {}:
+        return ["no switch_proof {\"at\": \"path:line\", \"off\": \"NAME = false\"}"]
+    out = []
+    for p in _proofs(sp):
+        if not isinstance(p, dict):
+            out.append(f"{p!r} is not {{\"at\": \"path:line\", \"off\": \"NAME = false\"}}")
+            continue
+        if not PROOF_AT.match(str(p.get("at", "")).strip()):
+            out.append(f"at {p.get('at')!r} is not path:line")
+        elif TEST_PATH.search(PROOF_AT.match(str(p.get("at")).strip()).group(1)):
+            out.append(f"at {p.get('at')!r} is a test file, never the app's switch")
+        if not OFF_TEXT.match(" ".join(str(p.get("off", "")).split())):
+            out.append(f"off {p.get('off')!r} is not NAME = an off value (false, 0, null, '', 'off')")
+    return out
+
+
+def _bare(line):
+    """A source line without declaration words, its type and a trailing ; or , (whitespace collapsed). PURE."""
+    s = " ".join(line.strip().rstrip(";,").split())
+    s = DECL_WORDS.sub("", s)
+    return re.sub(r"^([A-Za-z_]\w*)\s*:\s*[A-Za-z_][\w.<>\[\]]*\s*=", r"\1 =", s)  # NAME: boolean = false
+
+
+def _same(line, off):
+    a, b = _bare(line), " ".join(off.split())
+    norm = lambda s: re.sub(r"\s*([=:])\s*", r" \1 ", s)  # noqa: E731
+    return not COMMENT_LINE.match(line) and norm(a) == norm(b)
+
+
+def switch_proof_gaps(card, read_file, touched):
+    """R-931. Why this card does NOT count as switched off (empty = proven). read_file(path) -> the file's text at
+    the release commit, or None; touched: the files this card's release commits changed."""
+    if not card.get("dark"):
+        return ["not marked dark"]
+    sp = card.get("switch_proof")
+    shape = proof_shape_gaps(sp)
+    if shape:
+        return shape
+    out = []
+    for p in _proofs(sp):
+        path, n = PROOF_AT.match(p["at"].strip()).groups()
+        off = " ".join(p["off"].split())
+        name = OFF_TEXT.match(off).group(1)
+        text = read_file(path)
+        if text is None:
+            out.append(f"{path} is not in the release commit")
+            continue
+        lines = text.splitlines()
+        n = int(n)
+        if not 1 <= n <= len(lines) or not _same(lines[n - 1], off):
+            moved = [i for i, ln in enumerate(lines, 1) if _same(ln, off)]
+            got = lines[n - 1].strip()[:100] if 1 <= n <= len(lines) else "(no such line)"
+            out.append(f"{path}:{n} is not '{off}' in the release commit (it reads: {got})"
+                       + (f"; that line is now {path}:{moved[0]}, so update switch_proof.at" if moved else ""))
+            continue
+        word = re.compile(r"\b" + re.escape(name) + r"\b")
+        readers = []
+        for f in touched:
+            if TEST_PATH.search(f):
+                continue
+            t = read_file(f) or ""
+            for i, ln in enumerate(t.splitlines(), 1):
+                if word.search(ln) and not COMMENT_LINE.match(ln) and not (f == path and i == n):
+                    readers.append(f)
+                    break
+        if not readers:
+            out.append(f"no file this card's release commits changed reads {name} (outside comments and tests): "
+                       "the switch is not shown to hold this card's code")
+    return out
+
+
+def _tokens(src):
+    """R-931. PURE. (kind, text) for a TS source: 'comment', 'string' (unquoted), 'code'."""
+    out, i, n, code = [], 0, len(src), []
+    while i < n:
+        c = src[i]
+        if src.startswith("//", i) or src.startswith("/*", i):
+            end = src.find("\n", i) if c == "/" and src[i + 1] == "/" else src.find("*/", i + 2)
+            end = n if end < 0 else (end if src[i + 1] == "/" else end + 2)
+            out += [("code", "".join(code))] if code else []
+            code = []
+            out.append(("comment", src[i:end]))
+            i = end
+        elif c in "'\"`":
+            j, buf = i + 1, []
+            while j < n and src[j] != c:
+                if src[j] == "\\" and j + 1 < n:
+                    buf.append(src[j + 1])
+                    j += 2
+                    continue
+                buf.append(src[j])
+                j += 1
+            out += [("code", "".join(code))] if code else []
+            code = []
+            out.append(("string", "".join(buf)))
+            i = j + 1
+        else:
+            code.append(c)
+            i += 1
+    if code:
+        out.append(("code", "".join(code)))
+    return out
+
+
+def whats_new_entries(src):
+    """R-931. PURE. [(version, [(line text, {card ids in the comments since the previous line})])] of
+    WHATS_NEW_LOG; None when the list is not there. Header comments above `lines:` count for no line."""
+    if not isinstance(src, str) or "WHATS_NEW_LOG" not in src:
+        return None
+    toks = _tokens(src[src.find("WHATS_NEW_LOG"):])
+    entries, pending, key = [], set(), None
+    for kind, text in toks:
+        if kind == "comment":
+            pending |= {f"R-{x}" for x in WN_ID.findall(text)}
+        elif kind == "code":
+            m = re.search(r"\b(version|text|lines)\s*:\s*$", text)
+            key = m.group(1) if m else None
+            if re.search(r"\blines\s*:", text):
+                pending = set()
+        elif kind == "string" and key == "version":
+            entries.append((text, []))
+            pending = set()
+        elif kind == "string" and key == "text" and entries:
+            entries[-1][1].append((" ".join(text.split()), pending))
+            pending = set()
+        if kind != "code":
+            key = None if kind == "string" else key
+    return entries or None
+
+
+def _vkey(v):
+    return tuple(int(x) for x in re.findall(r"\d+", str(v))[:3]) or (0,)
+
+
+def whats_new_named(src, base_tag, head_version=None):
+    """R-931. PURE. (card ids named by this version's What's new lines, ['<version> line <n>: <text>' for each line
+    with no card id above it]). This version = every entry newer than the last release tag and not newer than the
+    tag at the release commit. None when the tag or the list cannot be read (then no card counts as dark)."""
+    entries = whats_new_entries(src)
+    if entries is None or not base_tag:
+        return None
+    named, unnamed = set(), []
+    for version, lines in entries:
+        if _vkey(version) <= _vkey(base_tag) or (head_version and _vkey(version) > _vkey(head_version)):
+            continue
+        for k, (text, ids) in enumerate(lines, 1):
+            named |= ids
+            if not ids:
+                unnamed.append(f"{version} line {k}: {text}")
+    return named, unnamed
+
+
+def whats_new_problems(unnamed):
+    """R-931. PURE. A What's new line of this version with no card id cannot be matched to its card."""
+    return [f"What's new {u[:120]}: no card id (// R-<n>) in a comment just above it, so the release cannot tell "
+            "which card it announces" for u in unnamed]
+
+
+def decide_dark(cards, proof_gaps, named):
+    """R-931. PURE. (ids that count as switched off, reason lines for each dark mark that does not).
+    proof_gaps: {card id: switch_proof_gaps(...)}; named: this version's What's new ids, or None (unknown)."""
+    ok, why = set(), []
+    for cid, c in sorted(cards.items()):
+        if not isinstance(c, dict) or not c.get("dark"):
+            continue
+        gaps = proof_gaps.get(cid, ["switch not checked"])
+        if named is None:
+            why.append(f"{cid}: marked dark but checked in full: this version's What's new could not be read")
+        elif cid in named:
+            why.append(f"{cid}: marked dark but checked in full: this version's What's new announces it")
+        elif gaps:
+            why.append(f"{cid}: marked dark but checked in full: {'; '.join(gaps)}")
+        else:
+            ok.add(cid)
+    return ok, why
 
 
 CARD_FILE = re.compile(r"^docs/changes/(R-\d+)\.json$")
@@ -335,22 +544,29 @@ def release_code_ids(commits, cards=None):
     return ids
 
 
-def release_problems(cards, code_ids=None, root=".", platform="android", files=None):
-    """code_ids None (the release's commits could not be read): every open card that is not dark blocks, as before.
+def release_problems(cards, code_ids=None, root=".", platform="android", files=None, dark_ok=frozenset(),
+                     named=frozenset()):
+    """code_ids None (the release's commits could not be read): every open card that is not proven dark blocks.
     Otherwise (R-863, owner 3 Dec 2026: "Fix the gate (A)") only cards with code in this release are judged:
-    dark never blocks; done is already checked by card_problems; skipped needs the owner's words in skipped_by;
-    active or waiting blocks while a gate of its lane before G7 lacks evidence. G7 (store delivery) can only
-    happen after the release, so it never blocks it; release_notes lists those cards on every release."""
+    a proven dark card never blocks; done is already checked by card_problems; skipped needs the owner's words in
+    skipped_by; active or waiting blocks while a gate of its lane before G7 lacks evidence. G7 (store delivery) can
+    only happen after the release, so it never blocks it; release_notes lists those cards on every release.
+    R-931: dark counts only for ids in dark_ok (switch proven in the release commit, not named by What's new; see
+    release_scope); a skipped card this version's What's new names (named) is a problem."""
+    dark_ok = set(dark_ok or ())
+    named = set(named or ())
     if code_ids is None:
-        return [f"{cid}: still {c.get('status')}; finish it, mark it dark (behind a switch that is off) or skipped"
+        return [f"{cid}: still {c.get('status')}; finish it, prove its switch is off (switch_proof) or mark it skipped"
                 for cid, c in sorted(cards.items())
-                if isinstance(c, dict) and c.get("status") in ("active", "waiting") and not c.get("dark")]
+                if isinstance(c, dict) and c.get("status") in ("active", "waiting") and cid not in dark_ok]
     out = []
     for cid, c in sorted(cards.items()):
-        if not isinstance(c, dict) or cid not in code_ids or c.get("dark"):
+        if not isinstance(c, dict) or cid not in code_ids or cid in dark_ok:
             continue
         status = c.get("status")
-        if status == "skipped" and not str(c.get("skipped_by", "")).strip():
+        if status == "skipped" and cid in named:
+            out.append(f"{cid}: skipped, but this version's What's new announces it: finish the card or take the line out")
+        elif status == "skipped" and not str(c.get("skipped_by", "")).strip():
             out.append(f"{cid}: skipped but its code is in this release and skipped_by (the owner's words) is empty")
         elif status in ("active", "waiting"):
             gaps = _open_before_store(c, platform)
@@ -364,12 +580,12 @@ def release_problems(cards, code_ids=None, root=".", platform="android", files=N
     return out
 
 
-def release_notes(cards, code_ids, platform="android"):
+def release_notes(cards, code_ids, platform="android", dark_ok=frozenset()):
     """Plain lines for the release summary: cards that wait only for the store (G7, checked after the release),
-    and open cards with no code in this release (they ship nothing)."""
+    and open cards with no code in this release (they ship nothing). R-931: only proven dark cards are left out."""
     store, later = [], []
     for cid, c in sorted(cards.items()):
-        if not isinstance(c, dict) or c.get("status") not in ("active", "waiting") or c.get("dark"):
+        if not isinstance(c, dict) or c.get("status") not in ("active", "waiting") or cid in (dark_ok or ()):
             continue
         if not _open_before_store(c, platform):
             store.append(cid)
@@ -393,6 +609,55 @@ def last_release_tag_before_head(head="HEAD"):
     plain_here = [t for t in here.stdout.split() if re.fullmatch(r"v\d+\.\d+\.\d+", t)]
     version = max(plain_here, key=lambda t: _key(t[1:]))[1:] if plain_here else "999999.0.0"
     return last_release_tag(tags.stdout.splitlines(), version)
+
+
+def git_reader(head, root="."):
+    """R-931: read_file(path) -> the file's text at commit `head`, or None (cached)."""
+    cache = {}
+
+    def read(path):
+        if path not in cache:
+            r = subprocess.run(["git", "show", f"{head}:{path}"], cwd=root, capture_output=True)
+            cache[path] = r.stdout.decode("utf-8", "replace") if r.returncode == 0 else None
+        return cache[path]
+    return read
+
+
+def head_version(head="HEAD"):
+    """R-931: X.Y.Z of the plain vX.Y.Z tag at the release commit, or None (a preflight before the tag)."""
+    r = subprocess.run(["git", "tag", "--points-at", head], capture_output=True, text=True)
+    plain = [t[1:] for t in r.stdout.split() if re.fullmatch(r"v\d+\.\d+\.\d+", t)] if r.returncode == 0 else []
+    return max(plain, key=_vkey) if plain else None
+
+
+def files_by_card(commits, cards):
+    """R-931. PURE. {card id: files its release commits changed} (subject ids and "commits" claims, as
+    release_code_ids)."""
+    out = {}
+    claims = claimed_commits(cards)
+    for sha, msg, files in commits or []:
+        subject = (msg or "").strip().splitlines()[0] if (msg or "").strip() else ""
+        for cid in {f"R-{x}" for x in R_ID.findall(subject)} | _claimed_by(sha, claims):
+            out.setdefault(cid, set()).update(files)
+    return out
+
+
+def release_scope(cards, base, head="HEAD", commits=None, read_file=None, version=None):
+    """R-931: everything the release judges a card by, from the release commit. One function for card_check and
+    ios_gate. {code_ids (None = unknown), named (None = unknown), unnamed, dark_ok, dark_why}."""
+    read_file = read_file or git_reader(head)
+    code_ids = release_code_ids(commits, cards) if commits is not None else None
+    wn = whats_new_named(read_file(WHATS_NEW_FILE), base, version or head_version(head))
+    named, unnamed = (None, []) if wn is None else wn
+    if code_ids is not None and named is not None:
+        code_ids = code_ids | named
+    touched = files_by_card(commits, cards)
+    gaps = {cid: switch_proof_gaps(c, read_file, sorted(touched.get(cid, ())))
+            for cid, c in cards.items() if isinstance(c, dict) and c.get("dark")}
+    if commits is None:
+        gaps = {cid: ["the release commits could not be read, so the switch's readers are unknown"] for cid in gaps}
+    dark_ok, dark_why = decide_dark(cards, gaps, named)
+    return {"code_ids": code_ids, "named": named, "unnamed": unnamed, "dark_ok": dark_ok, "dark_why": dark_why}
 
 
 def release_commits(base, head="HEAD", cap=RELEASE_COMMIT_CAP):
@@ -456,7 +721,8 @@ def main(argv=None):
     if a.release:
         base = a.since or last_release_tag_before_head(a.head)
         commits = release_commits(base, a.head) if base else None
-        code_ids = release_code_ids(commits, cards) if commits is not None else None
+        sc = release_scope(cards, base, a.head, commits)
+        code_ids = sc["code_ids"]
         if commits is not None and not a.base:
             before_rule = release_commits(base, RULE_START_SHA) or []
             exempt = {s for s, _m, _f in before_rule}
@@ -464,9 +730,19 @@ def main(argv=None):
         if code_ids is None:
             notes.append("Release commits could not be read: every open card blocks (strict rule).")
         else:
-            notes.append(f"Release range {base}..{a.head}: {len(commits)} commit(s), code for {len(code_ids)} change id(s).")
-        problems += release_problems(cards, code_ids, platform=a.platform)
-        notes += release_notes(cards, code_ids, a.platform)
+            notes.append(f"Release range {base}..{a.head}: {len(commits)} commit(s), code for {len(code_ids)} change id(s)"
+                         " (commit subjects plus cards this version's What's new names).")
+        if sc["named"] is None:
+            notes.append(f"This version's What's new ({WHATS_NEW_FILE}) could not be read: no card counts as dark.")
+        else:
+            notes.append(f"This version's What's new names: {', '.join(sorted(sc['named'])) or '(no card)'}.")
+        problems += whats_new_problems(sc["unnamed"])
+        problems += release_problems(cards, code_ids, platform=a.platform, dark_ok=sc["dark_ok"],
+                                     named=sc["named"] or ())
+        notes += sc["dark_why"]
+        if sc["dark_ok"]:
+            notes.append(f"Switched off (switch proven off in {a.head[:12]}): {', '.join(sorted(sc['dark_ok']))}")
+        notes += release_notes(cards, code_ids, a.platform, dark_ok=sc["dark_ok"])
         notes.append(f"Platform: {a.platform}" + (" (an open item that is only iPhone proof does not block)"
                                                    if a.platform == "android" else " (iPhone proof the tag owes blocks)"))
     open_cards = [c for c in cards.values() if isinstance(c, dict) and c.get("status") in ("active", "waiting")]

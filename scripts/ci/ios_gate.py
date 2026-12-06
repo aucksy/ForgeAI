@@ -28,12 +28,13 @@ STANDING = [
 DONE_ITEM = re.compile(r"^\s*(none|done)\b", re.I)
 
 
-def real_iphone_open(cards, code_ids):
+def real_iphone_open(cards, code_ids, dark_ok=frozenset()):
     """'R-n: item' for every real-iPhone item still open on a card that ships in this release. code_ids None (the
-    release range could not be read) = every open card. PURE."""
+    release range could not be read) = every open card. R-931: only a proven dark card (dark_ok, from
+    card_check.release_scope) is left out; the mark alone is not trusted. PURE."""
     out = []
     for cid, c in sorted(cards.items()):
-        if not isinstance(c, dict) or c.get("dark") or c.get("status") == "skipped":
+        if not isinstance(c, dict) or cid in (dark_ok or ()) or c.get("status") == "skipped":
             continue
         if code_ids is None:
             if c.get("status") not in ("active", "waiting"):
@@ -83,8 +84,8 @@ def main(argv=None):
             cards = cc.merge_cards(cards, newer[0])
     base = a.since or cc.last_release_tag_before_head(a.head)
     commits = cc.release_commits(base, a.head) if base else None
-    code_ids = cc.release_code_ids(commits, cards) if commits is not None else None
-    lines, rc = report(card_rc, buf.getvalue().splitlines(), real_iphone_open(cards, code_ids))
+    sc = cc.release_scope(cards, base, a.head, commits)  # R-931: commit ids + What's new ids; proven dark only
+    lines, rc = report(card_rc, buf.getvalue().splitlines(), real_iphone_open(cards, sc["code_ids"], sc["dark_ok"]))
     print("\n".join(lines))
     if a.summary:
         with open(a.summary, "a", encoding="utf-8") as f:

@@ -266,6 +266,11 @@
       "A": 0,
       "B": 1,
       "C": 0
+    },
+    {
+      "time": "2026-12-06",
+      "gate": "R-931",
+      "note": "switch_proof added: memberPlan.ts:46 IPHONE_PAYMENTS_LIVE = false (the release check reads that line in the release commit)"
     }
   ],
   "known_gaps": [
@@ -277,5 +282,9 @@
       "close_when": "A real-device or signed-in sandbox check at the largest text on a small iPhone (go-live check)."
     }
   ],
-  "dark_proof": "6 Dec 2026 (evidence helper): every R-899 path is behind IPHONE_PAYMENTS_LIVE = false (packages/theme/src/memberPlan.ts:46 at 4f082390e). The only other way on is iphonePaymentsLiveHere() (apps/mobile/src/plan/memberPlan.ts:207-208): EXPO_PUBLIC_IPHONE_STOREKIT_TEST === '1' plus the forgeStoreKitTest launch argument, set only in .github/workflows/ios.yml:174 (the simulator test build, never a store build). The switch is never read on Android; Android-side branches keep their old answers (r899-plan 24, r899-words 18, r899-apple-buy 10, r899-server 35 tests green in CI 47623511449). So no member sees R-899 in the 0.82.0 Android build or the current iPhone build. Turning IPHONE_PAYMENTS_LIVE on needs this card finished first (G6 Android checks below are still empty)."
+  "dark_proof": "6 Dec 2026 (evidence helper): every R-899 path is behind IPHONE_PAYMENTS_LIVE = false (packages/theme/src/memberPlan.ts:46 at 4f082390e). The only other way on is iphonePaymentsLiveHere() (apps/mobile/src/plan/memberPlan.ts:207-208): EXPO_PUBLIC_IPHONE_STOREKIT_TEST === '1' plus the forgeStoreKitTest launch argument, set only in .github/workflows/ios.yml:174 (the simulator test build, never a store build). The switch is never read on Android; Android-side branches keep their old answers (r899-plan 24, r899-words 18, r899-apple-buy 10, r899-server 35 tests green in CI 47623511449). So no member sees R-899 in the 0.82.0 Android build or the current iPhone build. Turning IPHONE_PAYMENTS_LIVE on needs this card finished first (G6 Android checks below are still empty).",
+  "switch_proof": {
+    "at": "packages/theme/src/memberPlan.ts:46",
+    "off": "IPHONE_PAYMENTS_LIVE = false"
+  }
 }

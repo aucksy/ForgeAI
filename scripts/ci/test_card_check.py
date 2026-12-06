@@ -86,11 +86,14 @@ class Commits(unittest.TestCase):
 
 
 class Release(unittest.TestCase):
-    def test_open_card_blocks_release_unless_dark(self):
+    def test_open_card_blocks_release_unless_proven_dark(self):
+        """R-931: dark counts only when the release proved its switch (dark_ok); the mark alone no longer does."""
         cards = {"R-630": card(), "R-631": card("R-631", status="waiting"),
                  "R-632": card("R-632", dark=True), "R-633": card("R-633", status="done")}
-        out = cc.release_problems(cards)
+        out = cc.release_problems(cards, dark_ok={"R-632"})
         self.assertEqual([p.split(":")[0] for p in out], ["R-630", "R-631"])
+        out = cc.release_problems(cards)
+        self.assertEqual([p.split(":")[0] for p in out], ["R-630", "R-631", "R-632"])
 
 
 BEFORE_G7 = [g for g in cc.GATES if g != "G7_delivered"]
@@ -244,6 +247,183 @@ class TestFaultGate(unittest.TestCase):
     def test_every_real_card_passes_today(self):
         _cards, problems = cc.load_cards(self.ROOT)
         self.assertEqual([p for p in problems if "TEST fault" in p], [])
+
+
+FIX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "r931")
+
+
+def fixture(name):
+    with open(os.path.join(FIX, name), encoding="utf-8") as f:
+        return f.read()
+
+
+def reader(files):
+    """read_file(path) for switch proofs: a dict of path -> text; None for any other path."""
+    return lambda p: files.get(p)
+
+
+R899_SWITCH = "packages/theme/src/memberPlan.ts"
+R899_READER = "apps/mobile/src/plan/locked.ts"
+R899_PROOF = {"at": f"{R899_SWITCH}:46", "off": "IPHONE_PAYMENTS_LIVE = false"}
+READER_TEXT = "import { IPHONE_PAYMENTS_LIVE } from 'theme';\nexport const open = !IPHONE_PAYMENTS_LIVE;\n"
+
+
+class SwitchProof(unittest.TestCase):
+    """R-931 (owner 6 Dec 2026: "fix this for good without compromising on accuracy of releases"): a card counts as
+    switched off only when its switch_proof line really holds the off value in the release commit."""
+
+    def files(self, switch_text=None):
+        return {R899_SWITCH: switch_text if switch_text is not None else fixture("memberPlan.main.ts"),
+                R899_READER: READER_TEXT}
+
+    def gaps(self, proof, files=None, touched=(R899_READER,)):
+        c = card("R-899", dark=True, switch_proof=proof)
+        return cc.switch_proof_gaps(c, reader(files if files is not None else self.files()), list(touched))
+
+    def test_r899_real_switch_is_off(self):
+        """R-899's real case: memberPlan.ts line 46 at main says IPHONE_PAYMENTS_LIVE = false."""
+        self.assertEqual(self.gaps(R899_PROOF), [])
+
+    def test_r899_switch_turned_on_is_judged(self):
+        on = fixture("memberPlan.main.ts").replace("IPHONE_PAYMENTS_LIVE = false;", "IPHONE_PAYMENTS_LIVE = true;")
+        self.assertTrue(self.gaps(R899_PROOF, self.files(on)))
+
+    def test_wrong_line_is_judged_and_names_where_it_moved(self):
+        g = self.gaps({"at": f"{R899_SWITCH}:45", "off": "IPHONE_PAYMENTS_LIVE = false"})
+        self.assertTrue(g)
+        self.assertIn("46", " ".join(g))
+
+    def test_no_proof_is_judged(self):
+        self.assertTrue(cc.switch_proof_gaps(card("R-1", dark=True), reader(self.files()), [R899_READER]))
+
+    def test_malformed_proofs_are_judged(self):
+        for bad in ({"at": R899_SWITCH, "off": "IPHONE_PAYMENTS_LIVE = false"},       # no line
+                    {"at": f"{R899_SWITCH}:46", "off": "false"},                       # bare value
+                    {"at": f"{R899_SWITCH}:46", "off": "IPHONE_PAYMENTS_LIVE = true"},  # not an off value
+                    {"at": "packages/nope.ts:1", "off": "X = false"},                  # no such file
+                    {"at": f"{R899_SWITCH}:9999", "off": "IPHONE_PAYMENTS_LIVE = false"},
+                    "packages/theme/src/memberPlan.ts:46"):
+            self.assertTrue(self.gaps(bad), bad)
+
+    def test_a_commented_line_is_not_a_switch(self):
+        commented = fixture("memberPlan.main.ts").replace("export const IPHONE_PAYMENTS_LIVE = false;",
+                                                          "// export const IPHONE_PAYMENTS_LIVE = false;")
+        self.assertTrue(self.gaps(R899_PROOF, self.files(commented)))
+
+    def test_the_whole_line_must_match_not_a_part(self):
+        for line in ("export const NOT_IPHONE_PAYMENTS_LIVE = false;",
+                     "export const IPHONE_PAYMENTS_LIVE = false || remoteFlag;"):
+            t = fixture("memberPlan.main.ts").replace("export const IPHONE_PAYMENTS_LIVE = false;", line)
+            self.assertTrue(self.gaps(R899_PROOF, self.files(t)), line)
+
+    def test_a_switch_in_a_test_file_is_refused(self):
+        files = {"apps/mobile/test/x.test.ts": "export const IPHONE_PAYMENTS_LIVE = false;\n", R899_READER: READER_TEXT}
+        self.assertTrue(self.gaps({"at": "apps/mobile/test/x.test.ts:1", "off": "IPHONE_PAYMENTS_LIVE = false"},
+                                  files))
+
+    def test_a_switch_no_changed_file_reads_is_refused(self):
+        """An unrelated off line: none of the files the card's commits changed reads that name."""
+        self.assertTrue(self.gaps(R899_PROOF, touched=()))
+        files = self.files()
+        files["apps/mobile/src/other.ts"] = "// IPHONE_PAYMENTS_LIVE is mentioned only in a comment\n"
+        self.assertTrue(self.gaps(R899_PROOF, files, touched=("apps/mobile/src/other.ts",)))
+
+    def test_a_list_of_switches_must_all_hold(self):
+        files = self.files()
+        files["apps/mobile/src/b.ts"] = "const OTHER_LIVE = true;\nif (OTHER_LIVE) go();\n"
+        both = [R899_PROOF, {"at": "apps/mobile/src/b.ts:1", "off": "OTHER_LIVE = false"}]
+        self.assertTrue(self.gaps(both, files, touched=(R899_READER, "apps/mobile/src/b.ts")))
+
+    def test_push_check_refuses_dark_without_a_well_formed_proof(self):
+        self.assertTrue(any("switch_proof" in p for p in cc.card_problems(card(dark=True))))
+        self.assertTrue(any("switch_proof" in p for p in cc.card_problems(card(dark=True, switch_proof={"at": "x"}))))
+        self.assertEqual(cc.card_problems(card(dark=True, switch_proof=R899_PROOF)), [])
+
+
+class WhatsNewNames(unittest.TestCase):
+    """R-931: a card whose feature this version's What's new announces is in the release and never dark."""
+
+    def test_real_082_draft_names_r917_and_r910(self):
+        named, unnamed = cc.whats_new_named(fixture("whatsNew.main.ts"), "v0.81.0")
+        self.assertIn("R-917", named)
+        self.assertIn("R-910", named)            # written 'R-910b'
+        self.assertNotIn("R-922", named)         # only in the entry's header comment, above no line
+        self.assertNotIn("R-703", named)
+        self.assertNotIn("R-660", named)         # 0.81.0's comment: dropped, and 0.81.0 is released
+        self.assertEqual(len(unnamed), 3)        # profile photo, Welcome back, suggested weight: no id above them
+        self.assertTrue(any("profile photo" in u for u in unnamed))
+
+    def test_released_entries_are_not_this_version(self):
+        named, unnamed = cc.whats_new_named(fixture("whatsNew.main.ts"), "v0.82.0")
+        self.assertEqual((named, unnamed), (set(), []))
+
+    def test_head_tag_caps_the_range(self):
+        named, _ = cc.whats_new_named(fixture("whatsNew.main.ts"), "v0.80.0", head_version="0.81.0")
+        self.assertNotIn("R-917", named)
+
+    def test_no_base_tag_or_unparsable_file_gives_none(self):
+        self.assertIsNone(cc.whats_new_named(fixture("whatsNew.main.ts"), None))
+        self.assertIsNone(cc.whats_new_named("export const X = 1;", "v0.81.0"))
+        self.assertIsNone(cc.whats_new_named(None, "v0.81.0"))
+
+    def test_each_line_needs_its_own_id_above_it(self):
+        src = ("export const WHATS_NEW_LOG = [\n  {\n    // R-950: header\n    version: '9.1.0',\n    lines: [\n"
+               "      // R-951: first\n      { text: 'One.' },\n      { text: \"Two, it's here.\" },\n"
+               "      /* R-952 */ { text: 'Three.', deviceFix: { proof: 'R-953 x' } },\n    ],\n  },\n];\n")
+        named, unnamed = cc.whats_new_named(src, "v9.0.0")
+        self.assertEqual(named, {"R-951", "R-952"})
+        self.assertEqual(unnamed, ["9.1.0 line 2: Two, it's here."])
+
+
+def scope(cards, code_ids, named, dark_ok=()):
+    return {"code_ids": None if code_ids is None else set(code_ids) | set(named or ()), "named": named,
+            "dark_ok": set(dark_ok), "unnamed": []}
+
+
+class ReleaseTrustsNoClaim(unittest.TestCase):
+    """R-931: release_problems / release_notes skip a dark card only when its switch is proven and What's new does
+    not announce it; a skipped card What's new announces is a problem."""
+
+    def test_r917_real_case_is_judged_in_full(self):
+        r917 = json.loads(fixture("R-917.main.json"))
+        self.assertTrue(r917.get("dark"))
+        self.assertTrue(cc.switch_proof_gaps(r917, reader({}), []))   # no proof at all
+        named, _ = cc.whats_new_named(fixture("whatsNew.main.ts"), "v0.81.0")
+        out = cc.release_problems({"R-917": r917}, code_ids={"R-917"} | named, dark_ok=set())
+        self.assertTrue(out and out[0].startswith("R-917: code is in this release"), out)
+
+    def test_proven_dark_card_is_skipped_unless_named(self):
+        cards = {"R-899": card("R-899", dark=True, switch_proof=R899_PROOF)}
+        self.assertEqual(cc.release_problems(cards, code_ids={"R-899"}, dark_ok={"R-899"}), [])
+        self.assertEqual(len(cc.release_problems(cards, code_ids={"R-899"}, dark_ok=set())), 1)
+
+    def test_named_card_is_never_dark(self):
+        s = cc.decide_dark({"R-899": card("R-899", dark=True, switch_proof=R899_PROOF)}, {"R-899": []}, {"R-899"})
+        self.assertEqual(s[0], set())
+        self.assertIn("What's new", " ".join(s[1]))
+
+    def test_unknown_whats_new_means_no_dark(self):
+        s = cc.decide_dark({"R-899": card("R-899", dark=True, switch_proof=R899_PROOF)}, {"R-899": []}, None)
+        self.assertEqual(s[0], set())
+
+    def test_skipped_card_named_in_whats_new_blocks(self):
+        cards = {"R-805": card("R-805", status="skipped", skipped_by="his words, 3 Dec 2026")}
+        out = cc.release_problems(cards, code_ids={"R-805"}, named={"R-805"})
+        self.assertEqual(len(out), 1)
+        self.assertIn("What's new", out[0])
+
+    def test_unreadable_range_blocks_unproven_dark(self):
+        cards = {"R-632": card("R-632", dark=True)}
+        self.assertEqual(len(cc.release_problems(cards, code_ids=None)), 1)
+        self.assertEqual(cc.release_problems(cards, code_ids=None, dark_ok={"R-632"}), [])
+
+    def test_notes_do_not_hide_an_unproven_dark_card(self):
+        cards = {"R-700": card("R-700", dark=True, done=BEFORE_G7)}
+        self.assertIn("R-700", "\n".join(cc.release_notes(cards, code_ids={"R-700"})))
+
+    def test_unnamed_whats_new_line_is_a_release_problem(self):
+        out = cc.whats_new_problems(["0.82.0 line 2: Your profile photo now comes back."])
+        self.assertTrue(out and "card id" in out[0])
 
 
 if __name__ == "__main__":

@@ -19,7 +19,7 @@
     "TF-017 (run 47600185143, commit af088cc51): J5's flow target '^Your profile$' was matched as a substring of the new What's new line 'Your profile photo now comes back when you install the app again.' -> J5."
   ],
   "approved_by": "Main chat brief, 6 Dec 2026 (fix the checker-wrong-rule cause)",
-  "status": "active",
+  "status": "waiting",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "",
@@ -97,6 +97,12 @@
       "A": 2,
       "B": 1,
       "C": 0
+    },
+    {
+      "time": "2026-12-06",
+      "gate": "park",
+      "note": "status waiting: only G7 left (in-progress cap, to open R-931)"
     }
-  ]
+  ],
+  "waiting_reason": "Parked by the R-931 helper (6 Dec 2026, in-progress cap of 15): every gate before G7 is done with evidence; only G7 (delivered with the next release) is left."
 }

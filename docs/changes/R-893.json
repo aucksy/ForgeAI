@@ -51,7 +51,7 @@
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
-  "dark": true,
+  "dark": false,
   "file_boundary": [
     "docs/changes/R-893.json",
     "docs/designs/R-893.md",
@@ -287,6 +287,11 @@
       "B": 3,
       "C": 2,
       "note": "B1 receipt says \"Price\" for the owner's raised price; B2 another-gym test hits the gym check with a control; B3 dueMoves clean-up in 0127 + tests; C1 reason enforced on the save path; C2 in notes_later."
+    },
+    {
+      "time": "2026-12-06",
+      "gate": "R-931",
+      "note": "dark mark removed (R-931): no switch holds this card's code off (the panel part is live since Worker 94fd54e8, the phone reminders ship in the app); the release judges it in full"
     }
   ],
   "escapes": [],

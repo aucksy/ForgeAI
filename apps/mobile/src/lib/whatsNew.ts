@@ -215,10 +215,13 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStabi
     lines: [
       // R-917: gym first, WhatsApp check after joining.
       { text: "Joining your gym is quicker: open your gym's link or QR code, confirm your number on WhatsApp, and you are in." },
+      // R-917 (F325): the profile photo is in the phone backup.
       { text: 'Your profile photo now comes back when you install the app again.' },
+      // R-917 (slice 3): Welcome back on the no-QR welcome.
       { text: 'Signing in again? "Welcome back" offers to bring back your saved workouts.' },
       // R-910b: the rest notification shows only -15 s, +15 s and Skip.
       { text: 'Rest notification: only -15 s, +15 s and Skip, so you never end a set by mistake.' },
+      // R-698 (H2): empty workouts get a suggestion too.
       { text: 'Workouts you start without a routine now get a suggested weight and reps, if you have done those exercises before.' },
     ],
   },
