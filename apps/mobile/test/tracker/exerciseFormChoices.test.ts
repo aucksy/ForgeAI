@@ -52,7 +52,8 @@ describe('R-572: the screen', () => {
 
   it('Save is pinned under the scrolling page, with the same labels as before', () => {
     expect(f).toContain('<Screen scroll={false}');
-    expect(f).toMatch(/<\/ScrollView>\s*\n\s*\{\/\* R-572: Save stays pinned/);
+    // R-934: the list sits in ScreenBottomHeld (it ends above the pinned bar, which keeps the phone's bottom bar clear).
+    expect(f).toMatch(/<\/ScrollView>\s*\n\s*<\/ScreenBottomHeld\.Provider>\s*\n\s*\{\/\* R-572: Save stays pinned/);
     expect(f).toContain("missing ?? (existing ? 'Save changes' : forWorkout ? 'Save and add to workout' : 'Save exercise')");
   });
 

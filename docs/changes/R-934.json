@@ -68,7 +68,9 @@
     "apps/mobile/src/app/session/add-exercise.tsx",
     "apps/mobile/src/app/calendar.tsx",
     "apps/mobile/src/app/routines/view/[id].tsx",
-    "apps/mobile/test/onboarding/r917FreshEyes.test.ts"
+    "apps/mobile/test/onboarding/r917FreshEyes.test.ts",
+    "apps/mobile/test/tracker/r705NarrowWindow.test.ts",
+    "apps/mobile/test/tracker/exerciseFormChoices.test.ts"
   ],
   "gates": {
     "G0_family": {
@@ -123,5 +125,13 @@
     "Calendar (no round button, own lists, not checked by the BubbleRoom test): its three lists add the hook.",
     "exercise/[id]: own list pad drops its raw insets.bottom (its BubbleRoom adds the room now). WelcomeScreen main scroll uses the hook (outside the navigator = real inset).",
     "BottomBarSpace deleted (verify-gym, CheckInScreen, InviteScreen, WelcomeScreen restore view now covered by the frame)."
+  ],
+  "run_faults": [
+    {
+      "run": "47663960246",
+      "flow": "Unit tests (mobile): r705NarrowWindow, exerciseFormChoices",
+      "fault": "test",
+      "why": "Two older source-reading tests asserted the exact old lines (Math.max(insets.bottom, ...) on add-exercise; </ScrollView> directly before the pinned Save on library/new). The app code is right; the tests now read the shared hook and the ScreenBottomHeld wrapper. Typecheck and the R-934 tests passed in the same run."
+    }
   ]
 }

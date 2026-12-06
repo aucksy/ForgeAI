@@ -230,7 +230,9 @@ describe('R-705 19g: the exercise picker and the Finish sheet in a short window'
     expect(src).toMatch(/const tight = tightWindow\(winH, fontScale\)/);
     expect(src).toMatch(/title=\{tight \? undefined : swapKey \? 'Swap exercise' : 'Add exercise'\}/);
     expect(src).toMatch(/subtitle=\{tight \? undefined :/);
-    expect(src).toMatch(/paddingTop: space\.sm, paddingBottom: Math\.max\(insets\.bottom, space\.md\)/);
+    // R-934: the bar's room comes from the shared hook (0 where the round button's strip holds it).
+    expect(src).toMatch(/paddingTop: space\.sm, paddingBottom: Math\.max\(bottomInset, space\.md\)/);
+    expect(src).toMatch(/const bottomInset = useScreenBottomInset\(\)/);
     const routine = read('app/routines/add-exercise.tsx');
     expect(routine).toMatch(/title=\{tightWindow\(winH, fontScale\) \? undefined : 'Add exercise'\}/);
     // The hook runs before the "No routine" early return (rules of hooks).
