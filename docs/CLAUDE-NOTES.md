@@ -13,6 +13,7 @@ Chat compacts at 35% now; after it, read these notes before saying we never disc
 - **Android 0.82.0:** NOT tagged yet. Phone run 47600289002 still running. Release lead a269a5b3be9ac4797 waits on it; on green it bumps, tags v0.82.0, reports APK + Play + notes. Journeys 47600291217, CI 47600462552, watch 47600516363 passed.
 - **iPhone (helper ad414ef5e292750fc), told to HOLD after closing the release-check card (run 47611629890):** submit blocked by (1) release check: 27 cards miss iPhone proof (19 shared with Android); (2) only Apple build is #1 from 0.81.0, store page says version 1.0; (3) App Review contact empty (his personal data: only he types it). R-917 gym-link join passed on 3 of 4 iPhone setups (run 47601026050). Photo-crash fix R-881 not written.
 - **Open decision for him (grill-first applied):** first iPhone version ships with today's 0.82.0 quick-join onboarding (my pick: clears Apple's slow first review now; v2 goes to both phones later) OR waits for the sign-in-first v2. His 5 Dec condition "submit when this new onboarding journey is working directly" is ambiguous after v2.
+- **DECIDED 6 Dec ~12:40 IST, his words: "Today's 0.82.0 one"** = first iPhone version ships 0.82.0 onboarding. iPhone helper restarted: fill 27 proofs, build from v0.82.0 tag, R-881 fix (ask before push), TestFlight; no Submit without my go.
 - Prototype v2 still waits for his review (version 1796534197-6c9d).
 
 ## STATE 6 Dec 2026 ~10:50 IST (resume here)
