@@ -1,0 +1,78 @@
+{
+  "id": "R-927",
+  "framework": 3,
+  "title": "A whole phone run can no longer cancel a running one or be started for a test-only fix",
+  "lane": "standard",
+  "family": "Test faults cost whole hour-long phone runs because the runner path allows it. 6 Dec 2026 (0.82.0): a checker fault in one piece (6-uat-c, run 47616316001) was answered with a NEW whole run (47626599069); the concurrency group cancelled the 5 other pieces after 1 h 40 min of work. T-13 (R-885) already lets a test-only fix re-run just the red pieces, but nothing stopped the whole run. Every start path: scripts/ci/qa_dispatch.py (the one allowed path) and raw API or gh dispatches that skip it (guarded by the hook qa_dispatch_guard.py outside the repo).",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "CI script only (scripts/ci); no phone-app file changes.",
+    "parity": "n/a",
+    "real_iphone": []
+  },
+  "findings": [
+    "Owner, 6 Dec 2026: \"Same wrong test cases problem for months now... Fix it permanently\". Hard rule a-red-test-must-mean-a-real-bug: a test-only fix never re-runs the round; every test fault gets a family fix and a machine gate."
+  ],
+  "approved_by": "Owner, 6 Dec 2026: \"Fix it permanently\"",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-927.json",
+    "scripts/ci/qa_dispatch.py",
+    "scripts/ci/test_release_speed.py"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Run 47616316001 jobs: 6-uat-c failed 06:49Z on a checker fault; 1,2,3,4,5 cancelled 08:11:5xZ, the minute run 47626599069 started (qa-device.yml concurrency group qa-device-whole-<ref>-<profile>-<api>, cancel-in-progress true). Start paths: grep -rn 'qa-device.yml' scripts/ci .github: only qa_dispatch.py and release_preflight.py --dispatch (which calls qa_dispatch) start runs; helpers can also POST the dispatch API by hand or run gh workflow run. Guard for the family: qa_dispatch refuses both cases; a PreToolUse hook refuses a hand-made dispatch of qa-device.yml."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Plan (after review): qa_dispatch.py, before a WHOLE run only: find whole runs with the same profile/api/env queued or running on the same branch at another commit (starting would cancel them through the concurrency group). For each, ask phone_gate.only_paperwork(its commit, head): when only paperwork or phone-test files changed, refuse (exit 4) and say: let it finish; re-run just the fixed or red parts as partials (R-375 / T-13). App code changed, the compare fails, or the API is down = allow (a fresh whole run is right, cancelling the stale one is correct). Override: --whole-because '<reason>'. Dropped after review: refusing a whole run after a FAILED run (could demand partials the gate will not accept, and deadlock release_preflight --dispatch).",
+      "checks": {
+        "moment": "n/a: no screen",
+        "picture": "n/a: no screen",
+        "leader": "n/a"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic 6 Dec 2026 (agent a31cf1f0d2927aa62): A1 refusal (2) could demand partials the gate rejects -> dropped. A2 preflight deadlock via refusal (2) -> dropped; refusal (1) uses exit 4 so preflight prints 'could not start' plus the reason above it, never 'twin'. A3 test-system fixes blocked -> only refusal (1) remains; it never blocks a run after the old one finished. A4 refusal (1) blocked real app changes -> now fires only when only_paperwork() is truthy. B5 profile filter -> run_key match includes profile/api/env. B8 API down -> allow with a warning. C9 (>8 commits: compare not 'ahead' -> allow), C10 Re-run button bypass, C11 reason not in run name: written down, not built."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "5 tests in scripts/ci/test_release_speed.py class WholeRunCancels written first; they failed (5 errors: would_cancel/cancel_refusal missing), then passed after the build. Covers: running whole run at another commit is found; partials, owner phone, other branch, same commit, finished runs are not; a partial request never cancels; refuse only when only paperwork/phone tests changed; a failed compare allows.",
+      "checks": {
+        "examples": "n/a",
+        "item_kinds": "n/a",
+        "platform_sides": "n/a: iPhone tag none"
+      }
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "qa_dispatch.py: would_cancel(), cancel_refusal(), exit 4, --whole-because. Whole test_release_speed.py passed locally (seconds). Hook ~/.claude/hooks/qa_dispatch_guard.py (outside the repo) denies a qa-device.yml dispatch not made through qa_dispatch.py; self-test 7/7 ok; registered in settings.json PreToolUse Bash|PowerShell.",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  }
+}

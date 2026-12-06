@@ -351,6 +351,44 @@ class OneOwner(unittest.TestCase):
 
 # ---------------------------------------------------------------- fix 7: red test SLA
 
+class WholeRunCancels(unittest.TestCase):
+    """R-927 (owner, 6 Dec 2026: "Fix it permanently"): a new whole run must not cancel a running whole run when only
+    paperwork or phone-test files changed since its commit (run 47616316001 lost 5 pieces after 1 h 40 min)."""
+
+    def runs(self, *rows):
+        return [{"id": i, "head_sha": s, "status": st, "display_title": t, "head_branch": b}
+                for i, (t, s, st, b) in enumerate(rows, 1)]
+
+    def test_a_running_whole_run_on_the_branch_at_another_commit_would_be_cancelled(self):
+        want = qd.want_key("", "default")
+        rows = self.runs(("Device QA (Android emulator)", "OLD", "in_progress", "main"))
+        self.assertEqual([r["id"] for r in qd.would_cancel(rows, "NEW", want, "main")], [1])
+
+    def test_partials_other_phones_branches_same_commit_or_finished_runs_are_not_cancelled(self):
+        want = qd.want_key("", "default")
+        rows = self.runs(("Device QA (partial u705, api 34, profile default)", "OLD", "in_progress", "main"),
+                         ("Device QA (owner phone, api 34)", "OLD", "in_progress", "main"),
+                         ("Device QA (Android emulator)", "OLD", "in_progress", "other"),
+                         ("Device QA (Android emulator)", "NEW", "in_progress", "main"),
+                         ("Device QA (Android emulator)", "OLD", "completed", "main"))
+        self.assertEqual(qd.would_cancel(rows, "NEW", want, "main"), [])
+
+    def test_a_partial_request_never_cancels(self):
+        rows = self.runs(("Device QA (Android emulator)", "OLD", "in_progress", "main"))
+        self.assertEqual(qd.would_cancel(rows, "NEW", qd.want_key("u705", "default"), "main"), [])
+
+    def test_refused_only_when_nothing_but_paperwork_or_phone_tests_changed(self):
+        victim = {"id": 7, "head_sha": "OLD", "html_url": "u"}
+        self.assertEqual(qd.cancel_refusal([victim], lambda base: True)["id"], 7)
+        self.assertEqual(qd.cancel_refusal([victim], lambda base: ["apps/mobile/qa/r705_narrow.py"])["id"], 7)
+        self.assertIsNone(qd.cancel_refusal([victim], lambda base: False))  # app code changed: cancelling is right
+
+    def test_a_failed_compare_allows_the_run(self):
+        def boom(base):
+            raise OSError("GitHub down")
+        self.assertIsNone(qd.cancel_refusal([{"id": 7, "head_sha": "OLD"}], boom))
+
+
 class RedFlows(unittest.TestCase):
     H = 3600
 

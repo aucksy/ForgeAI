@@ -11,7 +11,9 @@ same commit, and names that run, so the helper writes ITS id on the card instead
 
 --ref is the branch (or tag) to run on; the commit is that ref's head on GitHub (a dispatch always runs a ref's
 head). --sha, when given, must equal it (so a helper never starts a run on a commit it did not mean). Empty --only =
-a whole run. Exit 0 = started (or, with --check, no twin), 3 = a twin is queued or running, 1 = error.
+a whole run. Exit 0 = started (or, with --check, no twin), 3 = a twin is queued or running, 1 = error,
+4 = R-927: a whole run would cancel a running whole run on the branch while only paperwork or phone-test files
+changed since its commit (re-run the fixed parts as a partial instead; --whole-because '<reason>' overrides).
 Token: GITHUB_TOKEN, else `git credential fill`. Self-test: test_release_speed.py.
 """
 from __future__ import annotations
@@ -57,6 +59,27 @@ def twins(runs, sha, key):
             and run_key(r.get("display_title")) == key]
 
 
+def would_cancel(runs, sha, key, branch):
+    """PURE. R-927. For a WHOLE run request: whole runs with the same profile/api/env queued or running on `branch` at
+    another commit. qa-device.yml's concurrency group (cancel-in-progress) cancels them when the new one starts."""
+    if key[0]:
+        return []
+    return [r for r in runs if r.get("status") in RUNNING and r.get("head_branch") == branch
+            and r.get("head_sha") != sha and run_key(r.get("display_title")) == key]
+
+
+def cancel_refusal(victims, paper):
+    """R-927. The first victim whose commit -> head changes only paperwork or phone-test files (paper(base) truthy),
+    else None. A failed compare (GitHub down, a long line of commits) allows the run: never block a needed one."""
+    for v in victims:
+        try:
+            if paper(v.get("head_sha")):
+                return v
+        except Exception as e:  # noqa: BLE001
+            print(f"warning: could not compare {str(v.get('head_sha'))[:12]} with the new commit ({e}); allowing")
+    return None
+
+
 def main(argv=None):
     import phone_gate as pg
     import release_preflight as rp
@@ -69,6 +92,7 @@ def main(argv=None):
     ap.add_argument("--env", default="")
     ap.add_argument("--extra", default="")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--whole-because", default="", help="R-927: reason to start a whole run that cancels a running one")
     a = ap.parse_args(argv)
     rp.cert_env(os.environ)
     pg.TOKEN = pg.TOKEN or rp.token()
@@ -89,6 +113,19 @@ def main(argv=None):
         print(f"REFUSED: run {r['id']} ({r.get('status')}) already runs {what} on {head[:12]}: {r.get('html_url')}. "
               f"Write that run id on the card; do not start another.")
         return 3
+    victims = would_cancel(pg.api(f"/repos/{pg.REPO}/actions/workflows/{pg.QA_WORKFLOW}/runs?branch="
+                                  f"{urllib.parse.quote(a.ref, safe='')}&per_page=50").get("workflow_runs", []),
+                           head, key, a.ref)
+    v = cancel_refusal(victims, lambda base: pg.only_paperwork(base, head)) if victims else None
+    if v and not a.whole_because:
+        print(f"REFUSED (R-927): a new whole run would cancel run {v['id']} ({v.get('status')}) on "
+              f"{str(v.get('head_sha'))[:12]}, and only paperwork or phone-test files changed since: "
+              f"{v.get('html_url')}. Let it finish. For a test-only fix re-run just the fixed or red parts as a "
+              f"partial (--only <parts>) on the new commit; the release gate accepts that (R-375, T-13). "
+              f"Only if a whole run is truly needed: --whole-because '<reason>'.")
+        return 4
+    if v:
+        print(f"WARNING (R-927): this whole run cancels run {v['id']}. Reason given: {a.whole_because}")
     if a.check:
         print(f"OK: no run with {what} is queued or running on {head[:12]}")
         return 0
