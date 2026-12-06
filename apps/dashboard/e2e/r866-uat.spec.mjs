@@ -33,7 +33,7 @@ const UA = {
 const LINK = 'https://app.mettleup.fit/j/QA0002';
 const MESSAGE = [
   'Hi!',
-  'Join Shakti Gym in the MettleUp app. The app is free: track your workouts, check in with your phone and send feedback to the gym.',
+  'Join Shakti Gym in the MettleUp app. The app is free: track your workouts, see your membership and send feedback to the gym.',
   '',
   'Tap to join:',
   LINK,

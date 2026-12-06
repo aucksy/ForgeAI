@@ -1,0 +1,101 @@
+{
+  "id": "R-926",
+  "framework": 3,
+  "title": "The gym's invite poster and WhatsApp invite promise 'See your membership' instead of 'Check in with your phone', a real benefit to the member",
+  "lane": "light",
+  "family": "Invite words listed a desk task (checking in) as a member benefit. Every place the invite promise is written: the poster perks (POSTER in InviteScreen.tsx) and the two WhatsApp invite lines in invite.ts (inviteMessage, appLinkMessage gym-first), plus their tests",
+  "touches": [
+    "words",
+    "screen"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "Dashboard (gym panel) only: apps/dashboard files; no phone-app file changes.",
+    "parity": "n/a",
+    "real_iphone": []
+  },
+  "findings": [
+    "Owner decision, 6 Dec 2026 (\"Yes to all\"): the gym poster and invite should not list \"Check in with your phone\" as a member benefit; checking in at the desk is not a benefit to the member. Replace it with a live benefit: \"See your membership\" (plan, end date, days left on the Gym tab). \"Send feedback to the gym\" stays the 3rd perk."
+  ],
+  "approved_by": "Light lane: owner decision 6 Dec 2026, \"Yes to all\", relayed by main chat 7f322364",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-926.json",
+    "apps/dashboard/src/crm/shop/InviteScreen.tsx",
+    "apps/dashboard/src/crm/shop/invite.ts",
+    "apps/dashboard/test/crm/invite.test.ts",
+    "apps/dashboard/test/crm/r782Poster.test.ts",
+    "apps/dashboard/e2e/r866-uat.spec.mjs"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched the whole repo (grep -rniE 'check.?in (with|from) (your )?phone|phone se check|फ़ोन से|फोन से', node_modules and .git left out). Member-benefit copies: InviteScreen.tsx POSTER.perks (screen, print and downloaded picture all read it), invite.ts inviteMessage and appLinkMessage (gym-first branch). Tests: invite.test.ts, r782Poster.test.ts, e2e r866-uat.spec.mjs. No Hindi or Hinglish twin exists (privacy.html / privacy-hi hits are other sentences). Left alone on purpose: apps/mobile/src/shop/gymAddedYou.ts 'Join to check in with your phone and see your plan.' (an in-app line, different screen, owner brief says keep), its test and qa/uat-rel-f239-b-not-now.yaml. Guard: the existing tests pin the exact new words on all three lines."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Plan: change the 2nd poster perk to 'See your membership'; change both WhatsApp lines to '...track your workouts, see your membership and send feedback to the gym.'; update the three tests to the new words; nothing else. 'See your membership' is shorter than the old perk, so the poster layout cannot overflow.",
+      "checks": {
+        "moment": "A gym member glances at the poster at the desk or reads the WhatsApp invite on their phone, a few seconds, deciding whether to install.",
+        "picture": "Poster perks list under the lead (tick + 3 lines); 2nd line changes. WhatsApp invite 2nd line changes.",
+        "leader": "n/a: not a workout_flow change"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "One fresh goldfish-critic on the plan (6 Dec 2026, agent a18210488e7fbb027). A: in-app lines still mention phone check-in (ShopScreen.tsx:85 'Check in at the desk with your phone.', gymAddedYou.ts:292) - outside this brief, owner said leave gymAddedYou; listed for him. A (suspected): a member with no plan sees 'No plan yet' on the Gym tab - the promise is still true (the tab shows their membership state). B: 3rd perk vs prototype v2.1 wording 'Send questions or feedback to your gym' - kept, owner's brief keeps 'Send feedback to the gym'. B: invite.ts line 92 is behind INVITE_GYM_FIRST=false, changed anyway so it is right when switched on. B: old design notes R-782/R-866 keep the old words (history, not changed). Layout safe: new perk is shorter. C: ADMIN_NEWS entry owed at the next panel deploy, not at push."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Light lane: the existing exact-words tests now pin the new words: test/crm/invite.test.ts (3 assertions), test/crm/r782Poster.test.ts (POSTER.perks), e2e/r866-uat.spec.mjs (WhatsApp text).",
+      "checks": {
+        "examples": "n/a: no numbers",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": "n/a: iPhone tag none"
+      }
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "5 files, 8 lines changed (words only). No local test run: this worktree has no node_modules; the dashboard tests run in GitHub Actions on the push.",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "member-words run 6 Dec 2026 with Gemini (gemini-4-argon): 'See your membership' kept unchanged by Gemini. WhatsApp line: Gemini offered 'Join Shakti Gym in the free MettleUp app to track your workouts, see your membership and send us feedback.'; kept the owner's chosen words. Facts checked: Gym tab shows plan, end date, days left (apps/mobile/src/shop/ShopScreen.tsx:84).",
+        "iphone_pictures": "n/a: iPhone tag none",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "n/a: iPhone tag none",
+        "iphone_life_events": "n/a: iPhone tag none"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": []
+}

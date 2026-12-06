@@ -313,7 +313,7 @@ export interface PosterWords {
 
 export const POSTER: PosterWords = {
   lead: "Our gym's free workout app, powered by MettleUp",
-  perks: ['Free: track every workout', 'Check in with your phone', 'Send feedback to the gym'],
+  perks: ['Free: track every workout', 'See your membership', 'Send feedback to the gym'],
   steps: ['Scan with your phone camera', 'Get the MettleUp app', 'Tap Join'],
   codeLine: (code: string) => `Or type gym code ${code} in the MettleUp app`,
   file: 'invite-poster',

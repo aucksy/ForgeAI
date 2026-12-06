@@ -31,7 +31,7 @@ describe('the WhatsApp message', () => {
   });
   it('R-782: says the app is free and never mentions the shop', () => {
     const msg = inviteMessage('Iron Temple', 'IRON01');
-    expect(msg).toContain('The app is free: track your workouts, check in with your phone and send feedback to the gym.');
+    expect(msg).toContain('The app is free: track your workouts, see your membership and send feedback to the gym.');
     expect(msg).not.toMatch(/shop/i);
   });
   // R-866 G2 (goldfish critic A1, 3 Dec 2026): "It is free" right after the gym's name reads as "the gym is free", so a
@@ -39,7 +39,7 @@ describe('the WhatsApp message', () => {
   it('R-866: says the APP is free, never a bare "It is free" after the gym name', () => {
     const msg = inviteMessage('Iron Temple', 'IRON01');
     expect(msg).toContain(
-      'Join Iron Temple in the MettleUp app. The app is free: track your workouts, check in with your phone and send feedback to the gym.',
+      'Join Iron Temple in the MettleUp app. The app is free: track your workouts, see your membership and send feedback to the gym.',
     );
     expect(msg).not.toContain('It is free');
   });
@@ -58,7 +58,7 @@ describe('Share app link message (R-917: the gym link, then one WhatsApp message
     expect(appLinkMessage('Shakti Gym', 'qa0002', 'Ravi Kumar', false, true)).toBe(
       [
         'Hi Ravi!',
-        'Join Shakti Gym in the MettleUp app. The app is free: track your workouts, check in with your phone and send feedback to the gym.',
+        'Join Shakti Gym in the MettleUp app. The app is free: track your workouts, see your membership and send feedback to the gym.',
         '',
         'Tap to join:',
         'https://app.mettleup.fit/j/QA0002',

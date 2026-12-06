@@ -14,7 +14,7 @@ import { GYM_PAGE_POSTER, JOIN_ONLINE_POSTER, POSTER, POSTER_PX, qrBoxFor } from
 describe('R-782 poster words', () => {
   it('free, powered by MettleUp, 3 perks', () => {
     expect(POSTER.lead).toBe("Our gym's free workout app, powered by MettleUp");
-    expect(POSTER.perks).toEqual(['Free: track every workout', 'Check in with your phone', 'Send feedback to the gym']);
+    expect(POSTER.perks).toEqual(['Free: track every workout', 'See your membership', 'Send feedback to the gym']);
     expect(POSTER.codeLine('RAMS01')).toBe('Or type gym code RAMS01 in the MettleUp app');
   });
   it('never mentions the Shop', () => {
