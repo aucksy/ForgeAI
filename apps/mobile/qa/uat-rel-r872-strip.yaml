@@ -17,6 +17,7 @@ appId: com.mettleup.app
 # in-view: the strip and the button sit at the bottom of the screen, always in view (they do not scroll)
 - assertVisible:
     id: "feedback-strip"
+# in-view: the round button floats at the bottom of the screen, it never scrolls with the page
 - assertVisible:
     id: "feedback-button"
 - takeScreenshot: rel-r872-01-gym-sees-top
@@ -34,6 +35,7 @@ appId: com.mettleup.app
 # in-view: the tab bar and its strip are always in view
 - assertVisible:
     id: "feedback-strip"
+# in-view: the round button floats at the bottom of the screen, it never scrolls with the page
 - assertVisible:
     id: "feedback-button"
 - takeScreenshot: rel-r872-03-gym-tab
