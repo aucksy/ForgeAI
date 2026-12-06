@@ -53,7 +53,11 @@ def main():
     if top >= bar_top:
         print(f'R698 ROW FAILED: the set row starts at {top}, under the bar top {bar_top}')
         return 1
-    whole = 'whole row visible' if bottom <= bar_top else f'row cut by the bar ({bottom - bar_top} px under it)'
+    # The tree clips a node to the screen, so compare what shows with the tick box (a square) to see if it is whole.
+    tick = [b for lab, b in ns if re.search(rf'Mark {re.escape(name)} set 1 complete', lab)]
+    full = (tick[0][2] - tick[0][0]) if tick else bottom - top
+    shown = min(bottom, bar_top) - top
+    whole = 'whole row visible' if shown >= 0.9 * full else f'only {shown} of about {full} px of the row shows above the bar'
     print(f'R698 ROW OK: the set row starts at {top}, above the bar top {bar_top}; {whole}')
     return 0
 

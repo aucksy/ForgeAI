@@ -81,7 +81,7 @@
     },
     "G5_review": {
       "done": true,
-      "evidence": "Runs 47575677566 and 47575692555 green, 10 pictures read, feel review 9 findings (0 fixed, each reasoned).",
+      "evidence": "Runs 47575677566 and 47575692555 green, 10 pictures read, feel review 9 findings (0 fixed, each reasoned). G5 FIX (6 Dec 2026, coordinator: fix findings 1 and 2 now): the top-of-range note repeats no number or name: 'You hit the top. Add a rep, or try Decline Push-Up.' (member-words + Gemini, clarity only). Tests first 21aa7a24c (5 it.fails rows, CI 47583748886 unit tests green = they failed on the old words; qa r698_row.py failed on run 47575692555's font-2.0 tree), build fcef73beb, my red 47584467100 (no-harder wording, hold fixture) fixed by main chat in b97fba023. Phone runs on fcef73beb: 47584479271 (owner) and 47584492372 (owner, font 2.0) green, 12 pictures (rel-r698-a..f each); read: b, d (normal), e, f (font 2.0), the rest the same screens as the 10 read before. Note now 2 lines (was 4); 25 and 26 each shown twice (box line + row), not three times. Row check: normal text whole row above the bar (1858 vs 2166); font 2.0 the set row starts above the bar (2114 vs 2157) but the reps box is still mostly under it: the 'We added the exercises from your last empty workout' banner (R-436) takes the space; a routine workout has no banner. Named to main chat as a separate item.",
       "checks": {
         "pictures": "qa-device part u698 on main c1a821d2e: run 47575677566 (owner profile) and run 47575692555 (owner profile, font 2.0), both green; 10 pictures read (rel-r698-a..e in each): empty workout bench 60 x 8 -> row 60 / 9, target 540 kg; Push-Up 25 at the top -> row 26, 'Previous reps: 25 · Today's target: 26', coach line 'Aim for one more rep on each set, or try Decline Push-Up'. First runs 47568981085 / 47568997863 failed in the flow itself (sub-workout-fresh called with the open workout full screen), fixed in the flow by going back to the tabs first.",
         "screen_facts": "not owed: no new screen; the existing exercise card and target box with new numbers",
@@ -91,7 +91,7 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "CI 47568959257 green (new watch item-kinds tests); life events in qa runs 47575677566 and 47575692555.",
+      "evidence": "CI 47568959257 green (new watch item-kinds tests); life events in qa runs 47575677566 and 47575692555. Life events re-run green on fcef73beb with the new note (runs 47584479271, 47584492372).",
       "checks": {
         "life_events": "part u698 on the open workout with the Push-Up suggestion: turned sideways and back (rel-r698-c, d) and Home 10 s and back (rel-r698-e), suggestion unchanged each time, both runs 47575677566 and 47575692555 (the app stays upright as app.json locks portrait)",
         "regression_30d": "the R-660 cap, R-439 same-set, R-436 empty-workout memory and R-637 target tests stay green on CI 47568959257 (r660Range cap changed on purpose, H1 a; r660Pack answers untouched)",
@@ -159,6 +159,12 @@
       "date": "2026-12-06",
       "by": "helper of chat 7f322364",
       "note": "life events and watch item kinds proven; G7 waits for the release"
+    },
+    {
+      "gate": "G5_review",
+      "date": "2026-12-06",
+      "by": "helper of chat 7f322364",
+      "note": "findings 1 and 2 fixed (short note); runs 47584479271 + 47584492372 green; font-2.0 reps box still under the bar because of the R-436 banner, named"
     }
   ],
   "escapes": [],
