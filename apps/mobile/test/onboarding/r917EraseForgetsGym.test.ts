@@ -22,6 +22,31 @@ vi.mock('@/shop/pendingLeave', () => ({
 vi.mock('@/shop/gymReminders', () => ({ forgetGymReminders: async () => undefined }));
 vi.mock('@/tracker/services/trainerVideos', () => ({ forgetTrainerVideos: async () => undefined }));
 vi.mock('@/shop/gymApi', () => ({ apiClaimPhone: async () => null, apiFindGyms: async () => null, apiMembership: async () => null }));
+// The unit lane has no native modules: expo-constants (through phoneSignInApi) pulls expo-modules-core, which
+// needs the native EventEmitter (CI 47615873484). Stub the native edges; the gym-first store stays real.
+vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
+vi.mock('@/onboarding/phoneSignInApi', () => ({
+  finishStraightIn: async () => 'in',
+  useStraightIn: { getState: () => ({ gymName: null, needsSteps: null }), setState: () => undefined },
+}));
+vi.mock('react-native', () => {
+  const fixed: Record<string, unknown> = {
+    AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
+    Linking: { openURL: async () => undefined, canOpenURL: async () => true },
+    Platform: { OS: 'test', select: (o: Record<string, unknown>) => o.default },
+  };
+  const stub: unknown = new Proxy({}, {
+    has: () => true,
+    get(_t, k) {
+      if (k === 'default') return stub;
+      if (k === '__esModule') return true;
+      if (k === 'then' || typeof k === 'symbol') return undefined;
+      if (k in fixed) return fixed[k as string];
+      return () => { throw new Error(`native ${String(k)} in a unit test`); };
+    },
+  });
+  return stub;
+});
 
 import { mem, resetFakes } from './eraseFakes';
 import { eraseDeviceData } from '@/onboarding/eraseDevice';
