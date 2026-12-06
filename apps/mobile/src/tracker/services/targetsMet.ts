@@ -5,10 +5,26 @@
  * "Every target met." instead of "Lighter than previous. Every workout counts.". PURE except the hand-over.
  */
 import { rowTargetFill, type ProgressionTarget } from '../engine/progression';
-import { beatPlan, kgProgress, lineGreen, stayedPlan } from '../lib/kgTarget';
+import { beatPlan, kgBeaten, kgProgress, stayedPlan, type KgPlan, type KgProgress } from '../lib/kgTarget';
 import { beatRows, fillForSet, type DraftExercise } from '../store/activeWorkoutStore';
 
-/** The card's box went green (true), not (false), or the card has no box (null). PURE. */
+/**
+ * R-792 (release phone run 47600289002, part u344; main chat rule, 6 Dec 2026): a box counts toward the headline
+ * "Every target met." only when its target was a real step the progression engine set: a target above Previous, or
+ * a planned-lower day (a heavier weight, a step back), and every working set was ticked with the target reached.
+ * A box that only matched Previous (its green "Previous total matched" line) never counts: half last time's weight
+ * on a same-day repeat read as a green "Every target met.". With no previous workout the box does not count either
+ * way (null). PURE.
+ */
+export function headlineMet(p: KgPlan, g: KgProgress): boolean | null {
+  if ((g.open ?? g.next.length) > 0) return false;
+  if (p.lower) return kgBeaten(g);
+  if (p.last == null) return null;
+  if (!(p.total > p.last)) return false;
+  return kgBeaten(g);
+}
+
+/** The card's box met its target for the headline (true), not (false), or the box does not count (null). PURE. */
 export function exerciseTargetMet(ex: DraftExercise, target: ProgressionTarget | null | undefined): boolean | null {
   if (!target) return null;
   const planned = beatPlan(target, ex.previousSets.filter((p) => p.setType !== 'drop'));
@@ -23,7 +39,7 @@ export function exerciseTargetMet(ex: DraftExercise, target: ProgressionTarget |
       return { weightKg: s.weightKg, reps: s.reps, done: s.done, isWarmup: s.isWarmup, setType: s.setType, hintKg: f?.weightKg, hintReps: f?.reps };
     }),
   );
-  return lineGreen(plan, g);
+  return headlineMet(plan, g);
 }
 
 /**

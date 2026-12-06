@@ -209,9 +209,24 @@ async function comparisonWorkout(
     const name = named?.title?.trim() || named?.routine?.trim() || null;
     return { detail: withKg, against: name ? `${name} on ${tinyDateWithYear(d.dateISO)}` : `your workout on ${tinyDateWithYear(d.dateISO)}`, routine };
   }
-  const prev = await lastSameTypeWithVolume(data);
+  // R-792 (release phone run 47600289002, part u344): the last of its kind BEFORE this workout, by start time, so an
+  // earlier workout the same day counts. The box and the PREVIOUS column already use it; the old lookup (date only)
+  // skipped it and compared a same-day repeat with the day before (Previous: 400 kg next to a box "matched" at 200 kg).
+  const prev = me ? await lastSameTypeBefore(data, me.started_at) : await lastSameTypeWithVolume(data);
   if (prev && mine && demo.has(prev.id)) return null;
   return prev ? { detail: prev, against: null, routine } : null;
+}
+
+/** R-792: the workout of the same day type that started last before `startedAt` (any day, today included), with its volume. */
+async function lastSameTypeBefore(data: SessionSummaryData, startedAt: number): Promise<SessionDetail | null> {
+  const row = await getDb().getFirstAsync<{ id: string }>(
+    `SELECT id FROM workout_sessions WHERE day_type = ? AND id != ? AND started_at < ?
+      ORDER BY started_at DESC LIMIT 1`,
+    [data.session.dayType, data.session.id, startedAt],
+  );
+  if (!row) return null;
+  const d = await getSessionDetail(row.id);
+  return d ? (await withVolume([d]))[0] : null;
 }
 
 /** The previous workout of the same day type, its volume counted by the Phase 2 rule (like today's). */

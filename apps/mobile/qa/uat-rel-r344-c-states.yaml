@@ -6,6 +6,10 @@
 #  Killed on the finish screen: the app opens again normally on the Workout tab.
 #  "Stop and remove MettleUp's access" -> the sleep switch goes back to Off; the next lighter
 #  workout G has the main line and no sleep row.
+# R-792 (release run 47600289002, 6 Dec 2026): the finish card now compares with the last workout BEFORE this one,
+# earlier the same day included (the box's Previous). So each workout here is lighter than the one just before it
+# (flow a 40 kg, then 30, 20, 15, 10 here and 7.5, 5, 2.5 in flow c): every step at least 25 % lighter, so the
+# weak-day card and its sleep row still show (WEAK_DROP 10 %, even if the suggested reps go up by one).
 appId: com.mettleup.app
 ---
 - launchApp
@@ -41,7 +45,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-uat-r344-bench.yaml
     env:
-      KG: "20"
+      KG: "7.5"
 - extendedWaitUntil:
     visible: '.*Lighter than previous\. Every workout counts\..*'
     timeout: 15000
@@ -102,7 +106,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-uat-r344-bench.yaml
     env:
-      KG: "20"
+      KG: "5"
 - extendedWaitUntil:
     visible: 'Short sleep or too little protein over a few days can make a workout feel harder\. Look after both\.'
     timeout: 15000
@@ -169,7 +173,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-uat-r344-bench.yaml
     env:
-      KG: "20"
+      KG: "2.5"
 - extendedWaitUntil:
     visible: '.*Lighter than previous\. Every workout counts\..*'
     timeout: 15000

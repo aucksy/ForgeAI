@@ -19,7 +19,8 @@
   },
   "findings": [
     "FN-B-truth-phone-tracker-components-1-b-01",
-    "FN-B-truth-phone-tracker-components-1-b-02"
+    "FN-B-truth-phone-tracker-components-1-b-02",
+    "Release phone run 47600289002 (part u344 flow b section C, 6 Dec 2026): a same-day repeat empty workout, bench 20 x 10 after 20 x 10 earlier that day, showed a green 'Every target met.' with 'Previous: 400 kg' (the day before), and the coach rule then hid the sleep row. Two causes: (1) the finish card's no-routine lookup (getLastSessionOfDayType, date_iso < today) skipped an earlier workout the SAME day, while the box (and PREVIOUS column) used it; (2) a box counted as met on its green line (total at least Previous), so a plain 'Previous total matched' counted. Main chat rule (6 Dec): only a target above Previous (or a planned-lower day) that was reached counts for the headline; box and card use the same previous workout. Fix: targetsMet.headlineMet; coachNote's no-routine lookup orders by started_at (earlier the same day counts), matching the box."
   ],
   "approved_by": "Owner, 5 Dec 2026 ~23:15 IST (relayed by the main chat, owner asleep): \"go with your picks.. and take any other decisions yourself\" -> Q1 YES on the recommendation, Q4 go ahead without a Hevy recording. Owner ~23:40 IST: \"Take best decisions yourself .. I have already told you\". Owner 6 Dec ~00:10 IST (new rule, relayed): \"I do not want you to wait for my decisions overnight... Take best decisions. I will review stuff in morning to approve for release\" -> Q2 and Q3 (removals) built on Claude's pick. The 3 Dec removal rule wants a yes that NAMES each removal; that yes is collected at his morning review, before any release (nothing reaches members before he approves the release). OWNER NAMED BOTH REMOVALS, 6 Dec 2026 ~08:10 IST (morning review, pasted in chat): \"3. Finish-screen removals: Remove both\" -> Q2 (a very short workout shows only the big card line; the comparison line under it goes) and Q3 (on an every-target-met day the 'Mostly ...' reason line goes; the card says 'Every target met.') approved by name (docs/CLAUDE-NOTES.md R-922).",
   "status": "active",
@@ -51,7 +52,11 @@
     "apps/mobile/qa/uat-rel-r792-a-previous.yaml",
     "apps/mobile/qa/uat-rel-r792-b-verdict.yaml",
     "apps/mobile/qa/sub-r792-bench.yaml",
-    "apps/mobile/test/tracker/r858OutboundBodyWeight.test.ts"
+    "apps/mobile/test/tracker/r858OutboundBodyWeight.test.ts",
+    "apps/mobile/src/tracker/services/targetsMet.ts",
+    "apps/mobile/test/tracker/r792HeadlineSamePrevious.test.ts",
+    "apps/mobile/test/tracker/r673Words.test.ts",
+    "docs/uat/r792-headline-examples.md"
   ],
   "later_slices": [
     "2 records count: Profile 'Records 40' vs Records page vs Charts; two record rules (FN-B-truth-phone-screens-1-b-01, FN-L16-phone-tracker-services-2-01, FN-B-truth-phone-lib-core-b-02, FN-L16-phone-onboarding-db-02)",
