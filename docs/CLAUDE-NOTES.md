@@ -7,6 +7,14 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## STATE 6 Dec 2026 ~12:30 IST (resume here; newer than the block below)
+Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
+- **Grill-first rule saved (his ask, 6 Dec):** hard note be-his-product-partner-push-back.md (times_said 6), safety-net rule 7 in ~/.claude/CLAUDE.md, new prompt hook ~/.claude/hooks/grill_first.py (registered, 5 samples tested), change-360 SKILL.md plan step "target journey first". Every new feature/journey/fix: zoom out, max 5 questions with my answers, target + surviving slice, build after his yes on the target.
+- **Android 0.82.0:** NOT tagged yet. Phone run 47600289002 still running. Release lead a269a5b3be9ac4797 waits on it; on green it bumps, tags v0.82.0, reports APK + Play + notes. Journeys 47600291217, CI 47600462552, watch 47600516363 passed.
+- **iPhone (helper ad414ef5e292750fc), told to HOLD after closing the release-check card (run 47611629890):** submit blocked by (1) release check: 27 cards miss iPhone proof (19 shared with Android); (2) only Apple build is #1 from 0.81.0, store page says version 1.0; (3) App Review contact empty (his personal data: only he types it). R-917 gym-link join passed on 3 of 4 iPhone setups (run 47601026050). Photo-crash fix R-881 not written.
+- **Open decision for him (grill-first applied):** first iPhone version ships with today's 0.82.0 quick-join onboarding (my pick: clears Apple's slow first review now; v2 goes to both phones later) OR waits for the sign-in-first v2. His 5 Dec condition "submit when this new onboarding journey is working directly" is ambiguous after v2.
+- Prototype v2 still waits for his review (version 1796534197-6c9d).
+
 ## STATE 6 Dec 2026 ~10:50 IST (resume here)
 - His newest asks: (1) "check that onboarding prototype ... mandatory log in with the Google or Apple ... then connect GIM with the phone number" -> done: gap list given (offline launch, Apple rule, recycled number, number on 2 accounts, shared phone, under-18 unchanged). (2) "what I need for my review is an updated prototype" -> done: prototype v2 https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan (version 1796534197-6c9d), scenarios A-N; A, K, L, N clicked through in Chrome; M not yet. Design board only if the build needs it. Waiting on his review. For the version AFTER 0.82.0; 0.82.0 stays phone-first.
 - After his yes: update questions page Q1/Q2 (main door becomes Google/Apple, phone = second key), slug 6066504d-654b-4e5c-8791-4c6923d09303.
