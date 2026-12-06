@@ -71,11 +71,11 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "Code review by a fresh helper (agent a7420bc488b496ab4, 6 Dec): A1 a paper-drift landing could stack on code landed earlier in the same sweep -> every later branch is judged again after a landing; A2 a green run of the same commit on another branch could outvote a red land run -> only the land branch's own runs count, red wins; A3 a follow-up that failed to start was lost -> ROBOT ERROR naming the hand step, job ends red, other branches continue; B4 workflow-file pushes refused for GITHUB_TOKEN -> NEEDS A HAND LANDING text + the hook allows a hand push of a commit green on a land branch; B5 release branch match tightened; B6 hook judged merged-in main commits -> judged against the remote main; B7 unshallow without --filter. Fixes are on land/r929-fixes (commits b7ed523f8, bd6cedae4, edf44bc8e), landing through the robot. Not done: lands with that branch."
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "Partial (not done). Red trial: land/r929-red (failing unit test) CI 47637393853 red -> land run 47640006068: 'RED ... main untouched, branch kept', branch then deleted. Green trial 1: land/r929-trial CI 47637374251 green; main had moved only by a card -> land run 47640274444 rebased and landed d74ccc8 (paper path), ci.yml then run on main for d74ccc8: 47640312003 green. Trial 2: CI 47640388538 green on c4a3280; main moved by code -> land run 47643862091 rebased to f3f3691 and started CI 47643895585 (green), but a run the robot starts sends no finished event -> fixed by the wake-up job (land/r929-fixes); land run 47648281390 rebased again. Real-world red: land/r929-fixes CI 47648279514 red only in its wake-up job (main's older land.yml) -> robot did not land it. Owed: one plain fast-forward landing at the same commit id, after the v0.82.0 tag."
     },
     "G7_delivered": {
       "done": false,
@@ -89,6 +89,13 @@
       "A": 7,
       "B": 4,
       "C": 1
+    },
+    {
+      "time": "2026-12-06",
+      "gate": "G5",
+      "A": 3,
+      "B": 4,
+      "C": 0
     }
   ]
 }
