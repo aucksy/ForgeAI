@@ -7,6 +7,15 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## iPhone 0.82.0 helper STATE 6 Dec 2026 ~14:40 IST (helper of main chat 7f322364; worktree D:/Apps/_wt_ios081)
+Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
+- Owner decision (6 Dec): first iPhone version ships with today's 0.82.0 onboarding. Coordinator plan: fill iPhone proof on the release cards, build iPhone from the v0.82.0 tag commit, version 0.82.0 (ASC version field 1.0 -> 0.82.0), TestFlight when ios_gate green. NO Submit for Review without coordinator go.
+- PARKED until the coordinator sends the v0.82.0 tag. Nothing running.
+- Done: R-924 iPhone release check (ios_gate.py) closed e6ab4c3dc; R-917 iPhone checks filled 4180cf77c (trial 47601026050: big, bigxl, small green; smallxl cut by 70-min limit); R-881 photo-crash fix 070dd0796 + data-flow row cd833eb3c (Fixes red 47615282298; CI 47617964522 dashboard green) + proof 0f4cae62b (trial 47615291487 ios-97/98 big+bigxl: no-camera line, app open).
+- Main still red from another session: 2a15c419a test r917EraseForgetsGym cannot load (unmocked native lib, EventEmitter); reported to coordinator.
+- ASC (simpleapps108 confirmed): version 1.0 Prepare for Submission, only build = 1 from 4 Dec (0.81.0), 8 iPhone 6.7" shots, review notes set, sign-in not required, auto release after approval. Review contact IS filled (coordinator 14:25). Open: medical-device declaration (EU/UK/US).
+- On the tag, to do: (1) full iPhone run on the tag commit, fill the 14 iPhone-owed cards (R-731, R-782, R-784, R-788, R-792, R-795, R-858, R-872, R-884, R-891, R-899, R-908, R-910, R-922); the 13 Android-open cards are the Android lead's. (2) gym-join test must open the real poster link https://app.mettleup.fit/j/<CODE> (and mettleup://j/), forgeai:// only as an extra old-install case; add the late "Open in MettleUp?" pop-up handling from .maestro/ios/apple-signin-close.yaml / plus-sub-open-plan.yaml to ios-gate-qr and the join flow. (3) release build: prove no EXPO_PUBLIC_IPHONE_STOREKIT_TEST in ios-release env and a Plan page picture with no Apple buy button; report run ids. (4) payments/StoreKit/R-899/PAY_LIVE belong to the payments chat; git pull and read its commits before editing ios*.yml or ios_gate.py.
+
 ## STATE 6 Dec 2026 ~12:30 IST (resume here; newer than the block below)
 Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
 - **Grill-first rule saved (his ask, 6 Dec):** hard note be-his-product-partner-push-back.md (times_said 6), safety-net rule 7 in ~/.claude/CLAUDE.md, new prompt hook ~/.claude/hooks/grill_first.py (registered, 5 samples tested), change-360 SKILL.md plan step "target journey first". Every new feature/journey/fix: zoom out, max 5 questions with my answers, target + surviving slice, build after his yes on the target.
