@@ -4256,6 +4256,24 @@ part_u891() {
   adb shell settings put system font_scale "${font:-1.0}" >/dev/null 2>&1 || true
   adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
   sleep 3
+  # c) G6 life events on Connect your gym with the new button (r78_* as R-782): turn and back, Home and back, screen
+  # off and on, 10 minutes offline; after each the button and its hint are still there and still open Find my gym.
+  # Then killed in the background: the app opens normally on the Workout tab, nothing stuck over it.
+  if uat_flow uatr891c0 uat-rel-r891-a-look.yaml -e SHOT=rel-r891-c0-before; then
+    r78_turn r891-connect
+    uat_flow uatr891c1 uat-rel-r891-c-still.yaml -e SHOT=rel-r891-c1-after-turn || rc=1
+    r78_home
+    uat_flow uatr891c2 uat-rel-r891-c-still.yaml -e SHOT=rel-r891-c2-after-home || rc=1
+    r78_sleep
+    uat_flow uatr891c3 uat-rel-r891-c-still.yaml -e SHOT=rel-r891-c3-after-screen-off || rc=1
+    r78_offline r891-connect-offline-10min
+    r78_online
+    uat_flow uatr891c4 uat-rel-r891-c-still.yaml -e SHOT=rel-r891-c4-after-offline-10min || rc=1
+    r78_kill
+    uat_flow uatr891c5 uat-rel-r782-c-reopened.yaml -e SHOT=rel-r891-c5-reopened-after-kill || rc=1
+  else
+    rc=1
+  fi
   if qa_gym shop; then
     uat_flow uatr891b uat-rel-r891-b-phone.yaml -e TCODE="$TCODE" || rc=1
     inv_open "'mettleup://qa-plan?find=off'"

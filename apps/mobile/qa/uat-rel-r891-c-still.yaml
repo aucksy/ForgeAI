@@ -1,0 +1,42 @@
+# R-891 G6 life events for "Connect with my phone number" (Standard lane): after the phone turned sideways and back,
+# went Home and back, slept with the screen off, or sat offline for 10 minutes (run-device-qa.sh part_u891 step c does
+# the event, then runs this), Connect your gym is still there with the new button and its hint, and the button still
+# opens Find my gym; its back arrow returns to Connect your gym. SHOT names the pictures.
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible: '^Connect your gym$'
+    timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Connect your gym$'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Connect with my phone number$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Use the number you gave your gym\.$'
+- takeScreenshot: ${SHOT}
+- tapOn:
+    id: connect-gym-phone
+# in-view: the number box is the first thing on Find my gym as it opens
+- extendedWaitUntil:
+    visible:
+      id: find-gym-phone
+    timeout: 30000
+# in-view: the title of a page just opened
+- assertVisible: '^Find my gym$'
+- takeScreenshot: ${SHOT}-find
+- tapOn: 'Go back'
+# in-view: the title of a page just opened
+- extendedWaitUntil:
+    visible: '^Connect your gym$'
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Connect with my phone number$'
