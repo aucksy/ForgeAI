@@ -48,7 +48,8 @@
     "deploy/gate/wrangler.jsonc",
     "scripts/ci/deploy_gate.py",
     "scripts/ci/test_deploy_gate.py",
-    "scripts/ci/ci_scope.py"
+    "scripts/ci/ci_scope.py",
+    "docs/qa/test-faults.jsonl"
   ],
   "gates": {
     "G0_family": {
