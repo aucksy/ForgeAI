@@ -39,6 +39,10 @@ His words in chat: "I'll tell you when to fix these data issues but keep them as
 - Do NOT build them until he says so. Whenever he asks what to fix next, show these first. Rule kept in CLAUDE.md too (notes get trimmed).
 - Focus now: Android 0.82.0 and iPhone 0.81.1 out. Their questions go to him on one page (R-808 Q1-Q11, R-861 Q1-Q6, R-850 Q1-Q5, R-829 Q1-Q6).
 
+## 6 Dec 2026 ~13:45 IST main chat: prototype v2.4 (Additional benefits)
+- His ask (6 Dec): rename 'Optional features' to 'Additional benefits'; one main switch for all 3; closed by default with 'Review benefits' that opens the 3 switches AND the small print (stay-in-gym + leaderboard line).
+- Built: live version 1796538113-770e. Closed line names all 3 (my privacy call: nobody turns on what they cannot see); shows '2 of 3 on' or 'Off. Switch them on anytime in Settings.'. Main switch on/off sets all 3. Tested in Chrome: open, one off -> 2 of 3, main off -> all off, small print inside. Waiting for his design yes.
+
 ## 6 Dec 2026 ~13:35 IST main chat: prototype v2.3 (merged join + verify)
 - His yes (6 Dec): Plus free only after the check finds an active plan; headline 'Unlock MettleUp Plus free'; number not on the list = stays joined, Gym tab offers try another number / verify later; Gym-tab path uses the same screen. He wants it clean and minimal.
 - Prototype https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan live version 1796537677-51f7 (v2.3.1: sample number 98xxxxxx12 now passes the check; error line shown under the phone field). Tested in Chrome: scenario A join+verify -> WhatsApp -> Gym in 8 steps; 'Join now, verify later' -> Gym tab with toast; Profile -> What your gym sees shows the same 3 names.
