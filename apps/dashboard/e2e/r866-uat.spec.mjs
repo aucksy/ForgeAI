@@ -139,6 +139,12 @@ test.describe('R866 Invite members on a small iPhone', () => {
     const poster = main.getByTestId('poster-perks').first();
     await poster.scrollIntoViewIfNeeded();
     await expect(poster).toContainText('Free: track every workout');
+    // R-926: the 2nd perk is a member benefit now ("See your membership", not "Check in with your phone"); the
+    // perk list itself is photographed (the poster picture below starts under it).
+    await expect(poster).toContainText('See your membership');
+    await expect(poster).not.toContainText('Check in with your phone');
+    await page.waitForTimeout(300);
+    await poster.screenshot({ path: `${DIR}/r866-iphone-se-4a-poster-perks.png` });
     await main.getByRole('button', { name: 'Print poster', exact: true }).tap();
     expect(await page.evaluate(() => window.__printed)).toBe(1);
     const pic = page.waitForEvent('download');
