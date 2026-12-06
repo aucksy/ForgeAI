@@ -39,6 +39,7 @@ VERDICTS = ("APP_BUG", "WRONG_TEST", "CHECKER", "CLOUD", "PROCESS", "UNKNOWN")
 CAUSES = {
     "app-bug": "a real app bug the test caught (good: the test did its job)",
     "new-test-not-run-alone": "a new or changed test joined a guarding run before it ever passed on its own",
+    "part-leans-on-earlier-part": "a phone-test part marked as able to run alone checks data an earlier part makes",
     "test-missing-native-stub": "a unit test imports a native phone part that has no stand-in in the test lane",
     "test-typecheck": "a test file fails the typecheck (wrong types, imports of code not written yet)",
     "test-expects-old-words": "a test still checks words or a value the app changed on purpose",

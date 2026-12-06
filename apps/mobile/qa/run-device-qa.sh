@@ -324,8 +324,10 @@ done
 # folder was never there and R failed in 47 s at its first Jaipur check. A part of the A..R chain that
 # leans on the parts before it (forgeai-qa-lessons trap 27; the same lists as scripts/ci/flows_to_check.py
 # CHAIN / ALONE, checked by scripts/ci/test_flow_tools.py) now brings them in: only=r runs A..R, then r.
+# 6 Dec 2026 (runs 47650645899 / 47650648131, only=d,ubk,ugym, TF-027): part D checks the Treadmill Run
+# part C logs today ("Previous · ..."), so D alone from the demo always failed there; d left ALONE.
 QA_CHAIN="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r"
-QA_ALONE="a c d e f g p1 p2"
+QA_ALONE="a c e f g p1 p2"
 if [ -n "$QA_ONLY_LIST" ]; then
   qa_need=""
   for p in $QA_ONLY_LIST; do

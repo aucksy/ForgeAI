@@ -55,7 +55,7 @@ BROAD = 0.35
 # Parts of the A..R chain that run alone (only=<part>) from a fresh install; every other chain part leans on
 # the parts before it (forgeai-qa-lessons trap 27: A..H alone, I..R only after them).
 CHAIN = "a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r".split()
-ALONE = set("a c d e f g p1 p2".split())
+ALONE = set("a c e f g p1 p2".split())  # not d: D checks the Treadmill Run part C logs (TF-027)
 
 
 def git(*args) -> str:

@@ -42,7 +42,9 @@
     "scripts/ci/test-name-exempt.txt",
     "apps/mobile/src/backup/backupCoverage.ts",
     "scripts/ci/flow-scroll-baseline.json",
-    "docs/qa/test-faults.jsonl"
+    "docs/qa/test-faults.jsonl",
+    "scripts/ci/flows_to_check.py",
+    "scripts/ci/test_faults.py"
   ],
   "gates": {
     "G0_family": {
