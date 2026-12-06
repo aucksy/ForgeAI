@@ -93,9 +93,11 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Commit f765118bf on main. CI 47362491847 red at 'Phone-test tap lint (R-874)': test_r874_test_guards expects the iPhone trial-name list without 'ios-store-shots', added by the other R-902 card's commit d980f88a8 (test fault, not this change; this card touches no workflow). The legalPages vitest did not run there because that step stopped the job; owed on the next green CI. Locally: scripts/legal_pages.py --check = all 7 pages same as source; the R-903 test's 8 text checks pass on the committed files.",
-      "checks": {}
+      "done": true,
+      "evidence": "Commit f765118bf on main. The red CI 47362491847 stopped at the R-902 tap-lint list (test fault of the other card) before the dashboard tests. Green since: CI 47623511449 (fa10a1ad7; check job 145999726212 success, database job 145999726227 success), which the release candidate's CI 47626576960 (4f082390e) inherits (ci_scope 'light': from fa10a1ad7 to 4f082390e the only app-path change is apps/mobile/qa/r705_narrow.py): dashboard unit tests 187 files passed, incl. test/crm/legalPages.test.ts (8 tests; 'R-903: the privacy notice covers the iPhone app, in English and Hindi' at line 107). f765118bf is an ancestor of fa10a1ad7 (git merge-base --is-ancestor).",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
     },
     "G5_review": {
       "done": true,
@@ -129,6 +131,13 @@
       "A": 0,
       "B": 0,
       "C": 1
+    },
+    {
+      "time": "2026-12-06T17:30+05:30",
+      "gate": "G4",
+      "A": 0,
+      "B": 0,
+      "C": 0
     }
   ],
   "escapes": []

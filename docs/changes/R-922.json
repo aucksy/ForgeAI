@@ -52,16 +52,33 @@
       "evidence": ""
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Build af088cc51 (whatsNew.ts: 0.82.0 draft, 5 owner lines + stability). CI 47600185143 on it: unit tests and checks passed (373 passed) but the R-895 journey gate failed: J5 flows xj-5-leave.yaml / xj-5-switch.yaml hold the regex '^Your profile$', which the word matcher read as using the new line 'Your profile photo now comes back...'. Test fault (false match): the regex is anchored to the whole 'Your profile' row on the Profile tab, and no build shows the 0.82.0 lines (app.json is 0.81.0). Cleared by 'Journeys-checked: J5 unaffected' in the follow-up commit. release_notes_check.py: 0.82.0 OK with the watch exception (3228a80ec)."
+      "done": true,
+      "evidence": "Commits af088cc51 (whatsNew.ts: 0.82.0 entry, the owner's 5 lines + stability), 3228a80ec (release_notes_check.py: 0.82.0 owes no watch line, with its reason; 4 new tests), 4f082390e (qa/r705_narrow.py skips Android SystemUI views). CI 47600185143 on af088cc51 red only at the R-895 journey-word gate: test fault (run_faults, TF-017). Green after all three: CI 47623511449 (fa10a1ad7; check job 145999726212 success, database job 145999726227 success), which the release candidate's CI 47626576960 (4f082390e) inherits (ci_scope 'light': from fa10a1ad7 to 4f082390e the only app-path change is apps/mobile/qa/r705_narrow.py): test/lib/whatsNew.test.ts 16 tests and test_release_notes_check.py passed. Release phone run 47626599069 on 4f082390e: all 7 parts green, incl. 6-uat-c (job 146017094828) where u705 (r705_narrow.py) had failed in run 47616316001 on the status-bar clock (TF-001; its machine lock is R-927's, not this card's).",
+      "checks": {
+        "iphone_build": ""
+      }
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Code review by a fresh reviewer (evidence helper of the main chat, 6 Dec 2026 (did not write this code)) of af088cc51, 3228a80ec, 4f082390e: 0 A, 1 B, 0 C. B1: the entry's date '6 Dec 2026' is a placeholder the releaser must set to the release day (the entry's own comment says so; whatsNew.test.ts checks only the format). WATCH_LINE_NOT_OWED names 0.82.0 only and its tests keep 0.83.0 strict. The r705 change skips only views whose resource id starts with com.android.systemui (the phone's own bars). Words: see checks.words.",
+      "checks": {
+        "pictures": "n/a: touches words only (no build shows the 0.82.0 lines until app.json is 0.82.0)",
+        "screen_facts": "n/a: touches words only",
+        "feel_review": "n/a: touches words only",
+        "words": "member-words with Gemini (gemini-4-argon), 6 Dec 2026, brief + the 6 lines (scratchpad h912/r922_brief.md, r922_gemini.json). Gemini offered longer rewrites of all 5 (adds 'from your phone's backup', 'the \"Welcome back\" screen', quoted button names, 'rest alert between sets'); kept the owner's lines unchanged (his pick 6 Dec ~08:10 IST and main chat decision B: his words stay as he chose them). Rule notes for him (B, not changed): line 4 'Rest notification: only -15 s, +15 s and Skip, ...' and line 3 'Signing in again?' are not full sentences (member-words rule 5). Facts: lines 1 and 2 are in this build with no switch (gym-first start in apps/mobile/src/app/_layout.tsx:330-335 and onboarding/gymFirst.ts; profile-photo backup fa88666fc); lines 3-5 were not re-checked here.",
+        "iphone_pictures": ""
+      }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Proof runs: (1) the strict notes check refused 0.82.0 before 3228a80ec (watch code changed since v0.81.0) and passes after: test_release_notes_check.py test_the_real_0_82_0_entry_passes_the_strict_release_check green in CI 47623511449; (2) u705 failed in phone run 47616316001 (6-uat-c, SystemUI clock) and passes in 47626599069 (6-uat-c green, artifact folder uat-rel-r705-narrow); (3) whatsNew.test.ts 16 tests (120 letters a line, at most 6 lines, banned words, newest first, dated) green in CI 47623511449. Test fault of run 47600185143: test_fault_gate filled (TF-017 lock).",
+      "checks": {
+        "life_events": "n/a: touches words only",
+        "regression_30d": "n/a: light lane",
+        "untested_neighbours": "n/a: light lane",
+        "new_person": "n/a: touches words only",
+        "paired": "n/a: touches words only"
+      }
     },
     "G7_delivered": {
       "done": false,
@@ -70,5 +87,27 @@
   },
   "escapes": [
     "The notes check cannot tell a label-only watch change that matches the phone (nothing new for a member to read on the watch) from a real watch feature, so it asked 0.82.0 for a watch line the owner's pick does not have. To learn: compare the watch's changed user-visible strings with the phone's (RestText vs RestWords) and owe a watch line only when the watch gains something the phone lines do not already say; until then each such version is listed by hand in WATCH_LINE_NOT_OWED with its reason."
+  ],
+  "run_faults": [
+    {
+      "run": "47600185143",
+      "flow": "CI check: Flows and journeys that check what you changed (R-895), J5 xj-5-leave.yaml / xj-5-switch.yaml",
+      "fault": "test",
+      "why": "The journey-word gate read J5's anchored '^Your profile$' as matching the new What's new line 'Your profile photo now comes back...'; no app fault. docs/qa/test-faults.jsonl TF-017 (verdict CHECKER, fix 84adf2fad, lock 8f09c011d)."
+    }
+  ],
+  "test_fault_gate": {
+    "family_fix": "8f09c011d (R-930): the journey-word gate reads only words a person sees: comments are stripped before words are read, and the loose 'target inside a longer line' match applies only to unanchored targets.",
+    "gate_file": "scripts/ci/test_flows_gate.py",
+    "gate_proof": "test_flows_gate.py test_tf017_an_anchored_target_does_not_match_inside_a_longer_line and test_tf017_j5_flows_are_not_reached_by_the_whats_new_lines, run on the committed before/after copies of whatsNew.ts (scripts/ci/fixtures/r930/tf017-whatsNew.*.txt); CI 47641140387 on 8f09c011d success."
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-06T17:30+05:30",
+      "gate": "G4-G6 evidence (release 0.82.0 preflight)",
+      "A": 0,
+      "B": 3,
+      "C": 0
+    }
   ]
 }

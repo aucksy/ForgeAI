@@ -49,8 +49,14 @@
       "evidence": "Commit c19796d11 (main). CI 47484732203 on c19796d11: caughtGuard.test.ts is no longer among the failures (1 file failing before: app/import/index.tsx:347; after: 0 for this test). The 2 remaining unit-test failures in that run (r782ConnectGym, boardWords) are R-910 word tests, not this file."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Code review by a fresh reviewer (evidence helper of the main chat, 6 Dec 2026 (did not write this code)) of c19796d11, apps/mobile/src/app/import/index.tsx lines 347-352: 0 A, 0 B, 0 C. The .catch now writes console.warn('[import] store sample file check failed', e) and still returns null, so the fallback to the file picker is unchanged; the branch runs only when storeSampleOn(EXPO_PUBLIC_STORE_SAMPLE) (the iPhone store-picture test build). Guard green on the release code: CI 47623511449 (fa10a1ad7; check job 145999726212 success, database job 145999726227 success), which the release candidate's CI 47626576960 (4f082390e) inherits (ci_scope 'light': from fa10a1ad7 to 4f082390e the only app-path change is apps/mobile/qa/r705_narrow.py): test/lib/caughtGuard.test.ts 13 tests passed. touches none: no pictures, screen facts, feel review or words owed.",
+      "checks": {
+        "pictures": "n/a: touches none",
+        "screen_facts": "n/a: touches none",
+        "feel_review": "n/a: touches none",
+        "words": "n/a: touches none (a log line no person sees)"
+      }
     },
     "G6_proven": {
       "done": true,
@@ -61,7 +67,15 @@
       "evidence": ""
     }
   },
-  "gate_log": [],
+  "gate_log": [
+    {
+      "time": "2026-12-06T17:30+05:30",
+      "gate": "G4-G6 evidence (release 0.82.0 preflight)",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ],
   "escapes": [],
   "notes_later": []
 }

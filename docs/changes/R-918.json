@@ -82,12 +82,24 @@
       "evidence": "Pushed 1a78fd301 (tests + 2 referrer logs + baseline), 049efe505 (4 scroll-helper waits), f4a418e63 (rest card log). Lints green on CI: run 47530179476 passed silent-catch ratchet and phone-test scroll lint (then stopped at R-917's typecheck); run 47532903482 (24d454dfd) passed typecheck and stopped at Unit tests (mobile): 12 failures, all in R-917's in-progress welcome/backup/phone-box/r917Build work."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Code review by a fresh reviewer (evidence helper of the main chat, 6 Dec 2026 (did not write this code)) of 1a78fd301, 049efe505, f4a418e63: 0 A, 0 B, 0 C. selfjoin-uat.spec.mjs:128 expects the gym name again on /m/ (the join-online form's title); r866-uat.spec.mjs R866-3 now checks #play-late hidden, taps Join with noWaitAfter, then visible with the Play link (no check removed); InstallReferrer.kt (2 catches) and RestCard.kt (1 catch) now Log.w and keep their old fallback values; silent-catch baseline lowered (app-ts 301 -> 290, native-kt 57 -> 56: stricter, not looser); checkin-f1, invite-e, store-d, uat-rel-r782-d-join wait for 'Gym code' through sub-see.yaml instead of a bare wait. touches none: no pictures, screen facts, feel review or words owed.",
+      "checks": {
+        "pictures": "n/a: touches none",
+        "screen_facts": "n/a: touches none",
+        "feel_review": "n/a: touches none",
+        "words": "n/a: touches none"
+      }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "OPEN: the admin journeys (R866-3, R-513 selfjoin x4, R911-1/2/3) run after the mobile unit tests; no main run has reached them since R-917's reds. Read them on the first main run past the unit tests. Local run not possible (local Chromium fails to start: spawn UNKNOWN)."
+      "done": true,
+      "evidence": "The tests that were red on main (G3: run 47517761550 R866-3 and R-513 selfjoin x4) pass: CI 47623511449 (fa10a1ad7; check job 145999726212 success, database job 145999726227 success), which the release candidate's CI 47626576960 (4f082390e) inherits (ci_scope 'light': from fa10a1ad7 to 4f082390e the only app-path change is apps/mobile/qa/r705_narrow.py): admin journeys 373 passed, 1 skipped, incl. R866-3 (e2e/r866-uat.spec.mjs:248), R911-1/2/3 (e2e/r911-uat.spec.mjs:116/216/285) and every R-513 selfjoin test (e2e/selfjoin-uat.spec.mjs:121 x4 sizes, :199, :240, :268, :292, :312, :322, :380, :442); the silent_catch_ratchet step is green. Phone flows: invite-e and checkin-f1 (2 of the 4 changed join flows) ran green in the release phone run 47626599069 on 4f082390e, part 2-gym-backup (job 146017094784; artifact folders part-inv-e, part-inv-f1). store-d and uat-rel-r782-d-join are not in that run's parts; their only change is the same sub-see.yaml wait that invite-e and checkin-f1 prove.",
+      "checks": {
+        "life_events": "n/a: touches none",
+        "regression_30d": "n/a: touches none",
+        "untested_neighbours": "n/a: touches none",
+        "new_person": "n/a: touches none"
+      }
     },
     "G7_delivered": {
       "done": false,
@@ -95,5 +107,14 @@
     }
   },
   "escapes": [],
-  "waiting_reason": "Parked 5 Dec 2026 ~23:10 IST under the 15-card cap (owner 'Yes', 4 Dec 2026) to free slots for his 5 Dec picks: main is green since CI 47540898386; G5/G6 resume when a slot is free."
+  "waiting_reason": "Parked 5 Dec 2026 ~23:10 IST under the 15-card cap (owner 'Yes', 4 Dec 2026) to free slots for his 5 Dec picks: main is green since CI 47540898386; G5/G6 resume when a slot is free.",
+  "gate_log": [
+    {
+      "time": "2026-12-06T17:30+05:30",
+      "gate": "G4-G6 evidence (release 0.82.0 preflight)",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    }
+  ]
 }
