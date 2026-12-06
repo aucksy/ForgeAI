@@ -37,7 +37,8 @@ describe('R-917 fresh eyes 1: the last button clears the phone\'s bottom bar', (
   });
   it('the welcome\'s "Restore from a backup" page (drawn in the shared shell) ends with BottomBarSpace', () => {
     const w = read('onboarding/components/WelcomeScreen.tsx');
-    const start = w.indexOf('if (restoring) {');
+    // The page itself (not Android Back's 'if (restoring) {' handler earlier in the file).
+    const start = w.search(/if \(restoring\) \{\s*return \(/);
     const end = w.indexOf('</Screen>', start);
     expect(start).toBeGreaterThan(0);
     expect(w.slice(start, end)).toContain('<BottomBarSpace />');

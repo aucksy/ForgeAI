@@ -332,6 +332,11 @@
       "time": "2026-12-06",
       "gate": "G5",
       "note": "code review high a4fa353c1945b453e: 0 A, 1 B fixed (check-in page bottom bar), 2 C kept"
+    },
+    {
+      "time": "2026-12-06",
+      "gate": "G4",
+      "note": "CI 47649899496 on 55d36512c: 2 test slips of this helper fixed (fresh-eyes test read Android Back's restoring branch; old 'Wait a minute' regex); R-895 journeys J4/J5 flagged by a shared word only (their check-in lines did not change); the third failure (backupCoverage meta key feedback_button_spot_v3) is R-872's, fixed in 5a5b4a9c3. iPhone trial ios-r917 47649913666 started on 55d36512c."
     }
   ],
   "escapes": []

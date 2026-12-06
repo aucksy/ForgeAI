@@ -175,7 +175,7 @@ describe('the words', () => {
 
   it('has plain words for every other problem', () => {
     expect(problemText({ problem: 'GYM_NOT_ONLINE', gymName: "RAM'S", phone: null })).toBe("RAM'S doesn't take check-ins in the app yet. Check in at the desk today.");
-    expect(problemText({ problem: 'TOO_MANY', gymName: null, phone: null })).toMatch(/Wait a minute/);
+    expect(problemText({ problem: 'TOO_MANY', gymName: null, phone: null })).toMatch(/Wait one minute, then tap Check in/);
     // Too many NUMBERS is not "wait a minute": the limit lasts the day, so it sends them to the desk.
     expect(problemText({ problem: 'TOO_MANY_NUMBERS', gymName: null, phone: null })).toBe(
       'Too many numbers were tried today. Check in at the desk, and ask them to check your mobile number.',
