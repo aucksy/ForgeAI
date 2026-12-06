@@ -4,7 +4,9 @@
   "title": "The iPhone release check exists: an iPhone build goes to Apple only when every release card holds its iPhone proof, and every open real-iPhone item is listed by name",
   "lane": "light",
   "family": "The iPhone release gate (change-360 section 7, scripts/ci/ios_gate.py) was written as a rule but never built, so a submit had nothing to read: the iPhone proof each card owes, the open real-iPhone items, and the checks the cloud runs do not do yet (iPad, oldest iOS, dark) stayed unnamed",
-  "touches": ["none"],
+  "touches": [
+    "none"
+  ],
   "iphone": {
     "machine_tag": "none",
     "tag": "none",
@@ -17,7 +19,7 @@
     "Coordinator decision (6 Dec 2026, main chat 7f322364): build the real check, kept small: read each release card's iPhone fields, refuse a card with no iPhone proof, list every open real-iPhone item by name; iPad, oldest iOS and light/dark are named open items, never a silent block. One card, normal tests, cloud only."
   ],
   "approved_by": "Light lane: coordinator (main chat 7f322364) decision, 6 Dec 2026",
-  "status": "active",
+  "status": "done",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "dark": false,
   "file_boundary": [
@@ -48,16 +50,16 @@
       "evidence": "scripts/ci/ios_gate.py (reuses card_check --platform ios for the refusal; adds real_iphone_open and the 3 standing named items), scripts/ci/test_ios_gate.py 9 tests pass locally (pytest, 0.1 s), wired into ios-release.yml in place of the bare card check. Local run on origin/main: REFUSED (27 card problems, the same list as card_check), real-iPhone list R-731, R-782, R-899, standing items iPad / oldest iOS / dark."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Light lane self-review: no screen, no member words. Re-read ios_gate.py against the coordinator decision: refuses on card_check --platform ios exit 1 (unchanged rule, reused), names every open real_iphone item of release cards (string or list, none/done items not counted, dark cards and cards set aside left out), always lists iPad / oldest iOS / dark as named non-blocking items, never submits. The release summary carries the full list."
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Local: scripts/ci/test_ios_gate.py 9/9 pass; real run on origin/main 6 Dec gives REFUSED with the same 27 problems as card_check plus R-731, R-782, R-899 real-iPhone items and the 3 standing items. Cloud: CI 47611629890 on 59b557013, job 'check': No Gaps card check, iPhone parity gate, Apple basics scripts, unit tests all green (later unrelated admin-journey steps still running when this was written)."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On main since 59b557013; ios-release.yml runs it as 'iPhone release check (R-924...)' before every TestFlight upload. A CI script, no store delivery."
     }
   },
   "gate_log": [
@@ -65,6 +67,11 @@
       "time": "2026-12-06 ~09:40 IST",
       "gate": "G4",
       "note": "built; tests first written with the script, a string real_iphone (R-874) split into letters found by the first local run and fixed with a test"
+    },
+    {
+      "time": "2026-12-06 ~11:45 IST",
+      "gate": "G5-G7",
+      "note": "closed; frees a card slot for R-881"
     }
   ],
   "escapes": []
