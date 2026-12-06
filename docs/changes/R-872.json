@@ -16,28 +16,51 @@
   },
   "findings": [],
   "approved_by": "",
-  "status": "waiting",
+  "status": "active",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/_wt_rv",
   "dark": false,
-  "file_boundary": [],
+  "file_boundary": [
+    "docs/changes/R-872.json",
+    "apps/mobile/src/lib/feedbackButton.ts",
+    "apps/mobile/src/lib/feedbackButtonStore.ts",
+    "apps/mobile/src/components/feedback/FeedbackButton.tsx",
+    "apps/mobile/src/components/BubbleRoom.tsx",
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/src/tracker/components/TrackerTabBar.tsx",
+    "apps/mobile/src/shop/MembershipCard.tsx",
+    "apps/mobile/test/lib/bubbleStrip.test.ts",
+    "apps/mobile/test/lib/bubbleListRoom.test.ts",
+    "apps/mobile/test/lib/feedbackButton.test.ts",
+    "apps/mobile/test/lib/r704PlatformSides.test.ts",
+    "apps/mobile/test/onboarding/r704-erase-later-fixes.test.ts",
+    "apps/mobile/test/lib/feedbackHiddenSheets.test.ts",
+    "apps/mobile/qa/uat-rel-r872-strip.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    ".github/workflows/qa-device.yml",
+    "scripts/ci/test-name-exempt.txt"
+  ],
   "gates": {
     "G0_family": {
       "done": false,
-      "evidence": "Open (6 Dec 2026 audit). Three commits named 'R-917 / R-872' ship in 0.82.0 (6f4c6cb86, daf4f09c2, e25166cfe) but were made for R-917 slices, screen by screen, with no family list first. Screens seen with the round button over words so far: Gym tab 'Is your gym not on MettleUp yet?' (Device QA 46892192339 tour-22/24), What my gym can see card corner (47038609283 rel-r551-01), What my gym can see 'Share my workouts with my trainers' switch covered (release run 47626599069 feel/r783-sees-home-back.png, read 6 Dec), verify screen privacy line (47550851706, fixed by 6f4c6cb86), Gym tab 'Verify with WhatsApp' at largest text (47558364462, changed by daf4f09c2)."
+      "evidence": "Done 6 Dec 2026 (late: after the three 0.82.0 commits, see gate_log). Cause: the round Help button floats OVER the screen's content, resting in the bottom-right corner of a free band that ends 150 dp (tab screens) or 96 dp (other screens) above the phone's bottom. Content scrolls behind it, so at rest or mid-scroll any control at the right end of a row in that band sits under it. listEndRoom (R-704) only clears the LAST row once a list is scrolled to its end; a page that opens with a control in the band (What my gym can see) or a card that rests there (Gym tab) is covered. Search: grep FeedbackButtonHost (mounted once in app/_layout.tsx, so it shows on EVERY Stack and tab screen except HIDDEN_ON / HIDDEN_ON_SHEETS), grep BubbleRoom/useBubbleRoom (71 uses = every scrolling screen), and the pictures already on file. Siblings seen: Gym tab 'Is your gym not on MettleUp yet?' (46892192339 tour-22/24); What my gym can see card corner (47038609283 rel-r551-01) and trainer-share switch (47626599069 feel/r783-sees-home-back.png and rel-r551-01-gym-sees-caption.png, read 6 Dec); verify screen privacy line (47550851706, hidden by 6f4c6cb86); Gym tab membership card 'Verify with WhatsApp' at largest text (47558364462, per-screen clearance daf4f09c2); Workout tab routine folder '...' (R-704 escape 46401901623); Calendar Sunday column (hidden, 0.60.0); terms sheet switch and join sheet switch (hidden, R-908). Every screen that shows the button can have it, because every screen's content runs behind it; the per-screen fixes (hide, end room, one membership-card clearance) never removed the cause. iPhone twin: the same shared code; the iPhone safe-area bottom (home bar) is the inset the strip adds."
     },
     "G1_design": {
-      "done": false,
-      "evidence": "Open: no design note or plan before the three commits; the fix chosen per screen (hide on /verify-gym, keep one button-width clear on the membership card) has no family rule for the other screens."
+      "done": true,
+      "evidence": "PLAN (written 6 Dec 2026, AFTER the three R-917 commits shipped in 0.82.0; the plan came late and is recorded as late). Target journey: a member on any screen reaches Help in one tap and the round button never sits on top of anything they can read or tap at its resting spot. Foundations: none (no data, account or money). Rule (one family fix): every screen where the round button shows keeps a clear STRIP at its bottom that content never enters, and the button rests inside it. Stack screens: the navigator's per-screen contentStyle gets paddingBottom = 64 dp (48 dp button + 8 dp above and below) + the phone's bottom inset, so the page, its scroll view and any pinned main button end above the strip. Tab screens: the tab bar draws a 64 dp spacer on top of itself (page colour), so the tab page ends above it; the tab bar reports its measured height and the button rests 8 dp inside the spacer, whether or not the minimised-workout bar or demo strip shows. No strip where the button never shows (HIDDEN_ON, HIDDEN_ON_SHEETS) or when the member switched it off (it comes back with the strip when a team reply is unread, R-452). Resting spot (default, y=1) = inside the strip; a member may still drag it up (their choice, unchanged). Rest room at the end of lists (listEndRoom) drops to 0: the strip does that job. The per-screen clearance on the membership card (daf4f09c2) is removed: the strip covers it. Kept: /verify-gym and the join/consent sheets stay hidden (owner yes, R-908). Cost: a page shows 64 dp less content while the button is on. Not a removal: nothing people use goes away. Design: a layout change on every screen; the owner's morning release review is the approval, and nothing ships before it. REVISED after the critic (below): the tab group gets no Stack strip (routeNamePath returns null for '(tabs)'); the Stack strip tells the screen its bottom inset is 0 (SafeAreaInsetsContext), so screens that add the inset themselves (library/new, plan/avoid, session/add-exercise, exercise/[id], photos) do not add it twice; the strip follows the Settings switch only (not a team reply, keyboard or Undo bar), and drops while the keyboard is open; the button waits for the tab bar's measured height before it shows on a tab screen; the saved spot key moves to v3 so a spot dragged up before starts again in the strip; WORKOUT_TAB_CLEAR and the end-of-list room retire. Accepted (B, written down): the spacer is page colour above the glass tab bar; a member who switched the button off and gets a team reply sees it float for a while with no strip; on a 3-button Android phone the strip is 112 dp.",
+      "checks": {
+        "moment": "A member between sets (60-90 s, sweaty hands, one glance) or reading Settings at the gym taps a switch or a card button near the bottom right of a screen; the round Help button must never be what their thumb lands on.",
+        "picture": "Today's screen with the fault marked: release run 47626599069 artifact qa-out, feel/r783-sees-home-back.png and rel-r551-01-gym-sees-caption.png (read 6 Dec 2026): the round button sits on the 'Share my workouts with my trainers' switch (the only one on). After: the same page with a 64 dp clear strip under it and the button resting in the strip (pictures rel-r872-01..04 come from the next whole phone run)."
+      }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": "Open: no goldfish review."
+      "done": true,
+      "evidence": "Standard lane: one fresh goldfish-critic on the plan, 6 Dec 2026 (agent a40806cd28162b4ec): 4 A, 4 B, 1 C. A1 tab group padded twice: fixed (group excluded). A2 inset added twice by screens that pad it: fixed (inset context 0 inside the strip). A3 page jumps on a team reply: fixed (strip follows the switch only). A4 empty band above the keyboard: fixed (no strip while typing). B5 saved spots: fixed (v3 key). B6 first-frame jump: fixed (wait for the measurement). B7 old constants: retired in tests. B8 seam: accepted. C9 112 dp on 3-button phones: written down for the owner's review."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "Open: tests were changed in the same commit as the code, not first. Existing machine checks: test/lib/feedbackHiddenSheets.test.ts lists /verify-gym among hidden sheets (6f4c6cb86); qa/sub-after-join.yaml asserts no 'feedback-button' on the verify screen (e25166cfe). No test covers the membership-card clearance (daf4f09c2) or the Gym-tab and What-my-gym-can-see overlaps."
+      "done": true,
+      "evidence": "test/lib/bubbleStrip.test.ts committed BEFORE the code (its own commit, red at that commit, pushed together with the code so main's head is never red): the strip rule, Stack and tab geometry on 4 phones (button wholly inside the strip, 8 dp below content), no strip where hidden / switched off / keyboard, the wiring in the root navigator, tab bar and host, the membership card's own clearance gone, the v3 spot key. Old tests changed because the rule changed: bubbleListRoom (end room now 0), r704-erase-later-fixes (resting spot now in the strip). Device: qa/uat-rel-r872-strip.yaml (gym chain, after uatr551): the strip and button on What my gym can see at top and at the trainer switch, the Gym and Workout tabs' strip, and no strip on the feedback page; pictures rel-r872-01..04."
     },
     "G4_build": {
       "done": false,
@@ -62,6 +85,11 @@
       "when": "2026-12-06 IST",
       "gate": "audit",
       "note": "Release audit: 6f4c6cb86, daf4f09c2, e25166cfe ship in 0.82.0 under this card with no G0-G3; evidence of what exists written, every gate left open."
+    },
+    {
+      "when": "2026-12-06 IST",
+      "gate": "G0/G1",
+      "note": "Helper of 7f322364: family search done and plan written AFTER the 0.82.0 commits (late, said so on G1). Card made active for the family fix."
     }
   ],
   "owner_decision": "Owner, 3 Dec 2026, choosing A for R-782 (\"Ship as Built\"): the overlap ships in 0.81.0 and is fixed in a later release.",
