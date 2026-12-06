@@ -10,7 +10,7 @@ Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept her
 ## 6 Dec 2026 ~15:05 IST main chat: release status
 - Android lead: CI 47619356038 failed only on its new R-917 test (typecheck + stand-in threw). Test-only fix fa10a1ad7; CI running. Journeys 47616318052 PASSED; phone 47616316001 still running. R-792 coach: 3 table faults fixed in 72edb2420; 3 extra histories proposed, owner to confirm (not blockers).
 - iPhone helper parked until the v0.82.0 tag (state in 73d09c9c1).
-- App Store Connect medical-device declaration (EU/UK/US): I opened it to answer No; the safety check blocked saving a legal declaration. Still OPEN; needed before Submit for Review. Owner saves it: App Compliance > Declare Regulated Medical Device > No > Save.
+- App Store Connect medical-device declaration (EU/UK/US): I opened it to answer No; the safety check blocked saving a legal declaration. DONE by owner ~15:10 IST (checked live: 'declared not a regulated medical device'). Never list it again.
 
 ## iPhone 0.82.0 helper STATE 6 Dec 2026 ~14:40 IST (helper of main chat 7f322364; worktree D:/Apps/_wt_ios081)
 Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
