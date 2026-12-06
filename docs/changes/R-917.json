@@ -182,7 +182,8 @@
     "docs/legal/data-flows.json",
     "apps/mobile/src/shop/joinTerms.ts",
     "apps/mobile/src/shop/termsReask.ts",
-    "docs/changes/R-911.json"
+    "docs/changes/R-911.json",
+    ".github/workflows/ios.yml"
   ],
   "gates": {
     "G0_family": {
@@ -286,6 +287,11 @@
       "B": 0,
       "C": 1,
       "note": "life events green on 3 phones; sideways tip fixed in the runner; C = 'Verify later' under the bar only when forced sideways"
+    },
+    {
+      "time": "2026-12-06 ~08:45 IST",
+      "gate": "G6",
+      "note": "iPhone helper (iPhone 0.81.1 submit): ios.yml + ios-r917-join.yaml for the iPhone proof; F5 cause = the fresh simulator's trust service busy (no TLS answer in 15 s), not the app"
     }
   ],
   "escapes": []

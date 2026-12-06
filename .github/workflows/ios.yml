@@ -20,7 +20,7 @@ on:
     # whole run, unchanged. A trial never stands in for a whole run (its name says "iPhone trial").
     inputs:
       only:
-        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min). Empty = the whole run."
+        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone, both text sizes), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min). Empty = the whole run."
         required: false
         default: ''
       store_wait_min:
@@ -61,7 +61,7 @@ jobs:
       - name: Trial names (R-874)
         if: env.TRIAL == '1'
         run: |
-          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r899-plus ios-store-shots"
+          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r899-plus ios-store-shots"
           only=$(printf '%s' "$ONLY_RAW" | tr -d ' ')
           bad=0
           [ -n "$only" ] || bad=1
@@ -1055,6 +1055,96 @@ jobs:
           ls -la "$OUT/shots" | grep "plus-" || true
           exit $bad
 
+      # R-917 G6 (6 Dec 2026, iPhone 0.81.1): the new gym-first join on the iPhone, ios-r917-join.yaml, from the gym's
+      # link to the Gym tab with the iPhone life events (Home, edge swipe, lock, app killed) on the join and verify
+      # screens and the live WhatsApp check start. On the small iPhone (SE, 16e or mini) and this big iPhone, each at
+      # normal and the largest text. Trials only (about 35 min; the whole run is already near its 200-minute ceiling).
+      # F5 (runs 47544069286, 47569207117): on a freshly made simulator the app's first call to app.mettleup.fit got
+      # no answer in 15 s ("No internet"). The simulator log shows why: the TLS handshake waited on trustd, which was
+      # busy for minutes checking thousands of signatures (its revocation list update after first boot), so the
+      # certificate check never came back. Not the app (a real iPhone updates that list in the background long
+      # before). So every simulator here waits until trustd is quiet before a flow that calls the server.
+      - name: R-917 gym join on the small and big iPhone (Maestro)
+        id: r917
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && env.TRIAL == '1' && contains(env.ONLY, ',ios-r917,')
+        continue-on-error: true
+        timeout-minutes: 70
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          # trustd quiet = no signature checks in the last 20 s (at most 8 minutes); the counts are the evidence.
+          wait_trust() {
+            for i in $(seq 1 48); do
+              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
+                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
+              echo "trustd on $1: $n signature checks in the last 20 s"
+              [ "${n:-0}" -eq 0 ] && return 0
+              sleep 10
+            done
+            echo "::warning::trustd on $1 still busy after 8 minutes"
+          }
+          rt=$(xcrun simctl list runtimes -j | python3 -c "
+          import json, sys
+          rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
+          rs.sort(key=lambda r: [int(x) for x in r['version'].split('.')])
+          print(rs[-1]['identifier'] if rs else '')")
+          SMALL=""
+          for t in "iPhone SE (3rd generation)" "iPhone 16e" "iPhone 13 mini" "iPhone SE (2nd generation)"; do
+            SMALL=$(xcrun simctl create "R917 small" "$t" "$rt" 2>/dev/null) && { echo "small iPhone: $t ($rt)"; break; }
+            SMALL=""
+          done
+          [ -n "$SMALL" ] || { echo "::error::no small iPhone simulator could be made"; exit 1; }
+          cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
+          url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
+          key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
+          g=$(curl -s -X POST "$url/rest/v1/rpc/gym_create_online" -H "apikey: $key" -H "Content-Type: application/json" \
+            -d '{"p_gym_name":"QA Invite Gym","p_name":"QA Owner","p_phone":"9876500011"}')
+          sess=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('sessionKey',''))" 2>/dev/null || true)
+          [ -n "$sess" ] && echo "::add-mask::$sess"
+          code=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('joinCode',''))" 2>/dev/null || true)
+          [ -n "$code" ] || { echo "::error::could not make the R-917 test gym: $(printf '%s' "$g" | head -c 120)"; exit 1; }
+          echo "R-917 test gym $code"
+          bad=0
+          set +e
+          run_r917() {  # $1 device, $2 tag
+            wait_trust "$1"
+            maestro --device "$1" test -e CODE="$code" -e TAG="$2" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r917-join.yaml" \
+              --test-output-dir "$OUT/maestro-r917-$2" --debug-output "$OUT/maestro-r917-$2" > "$OUT/maestro-r917-$2.log" 2>&1
+            if [ $? -eq 0 ]; then echo "ok      ios-r917-join ($2)"; else echo "::error::ios-r917-join ($2) failed, see maestro-r917-$2.log"; bad=1; fi
+            tail -25 "$OUT/maestro-r917-$2.log"
+          }
+          # The big iPhone first (already booted, the app installed), normal then the largest text.
+          xcrun simctl ui "$UDID" content_size large || true
+          run_r917 "$UDID" big
+          xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large || true
+          run_r917 "$UDID" bigxl
+          xcrun simctl ui "$UDID" content_size large || true
+          # The small iPhone: the big one's Maestro driver stopped and the big iPhone shut first (run 47122703945).
+          pkill -f "maestro-driver-ios" 2>/dev/null || true
+          xcrun simctl terminate "$UDID" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
+          xcrun simctl shutdown "$UDID" 2>/dev/null || true
+          xcrun simctl boot "$SMALL"
+          xcrun simctl bootstatus "$SMALL" -b
+          xcrun simctl ui "$SMALL" appearance light || true
+          xcrun simctl ui "$SMALL" content_size large || true
+          xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+          xcrun simctl install "$SMALL" "$APP"
+          xcrun simctl launch "$SMALL" com.mettleup.app || true
+          sleep 30
+          xcrun simctl terminate "$SMALL" com.mettleup.app || true
+          run_r917 "$SMALL" small
+          xcrun simctl ui "$SMALL" content_size accessibility-extra-extra-extra-large || true
+          run_r917 "$SMALL" smallxl
+          set -e
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-r917-* -name 'ios-r917-*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          ls -la "$OUT/shots" | grep "ios-r917" || true
+          xcrun simctl shutdown "$SMALL" || true
+          # The R-866 step after this one boots its own small iPhone and shuts the big one; boot it back for it.
+          xcrun simctl boot "$UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$UDID" -b || true
+          exit $bad
+
       # R-866 G5/G6 (3 Dec 2026): the gym invite on a SMALL iPhone, normal text size. A second simulator of its own (the
       # smallest iPhone this runner has: SE, 16e or mini) gets the same app. ios-r866-new-person.yaml: a clean install
       # opened by a fresh online test gym's invite link, the welcome, then "Join QA Invite Gym" and the join.
@@ -1110,6 +1200,13 @@ jobs:
             --test-output-dir "$OUT/maestro-r866" --debug-output "$OUT/maestro-r866" > "$OUT/maestro-r866-new-person.log" 2>&1
           [ $? -eq 0 ] && echo "ok      ios-r866-new-person" || { echo "::error::ios-r866-new-person failed, see maestro-r866-new-person.log"; bad=1; }
           tail -30 "$OUT/maestro-r866-new-person.log"
+          # F5 / R-917 (6 Dec 2026): wait until the fresh simulator's trustd is quiet before the flow that calls the
+          # server (see the R-917 step: its busy revocation-list update left the TLS check unanswered, "No internet").
+          for i in $(seq 1 48); do
+            n=$(xcrun simctl spawn "$SMALL" log show --last 20s --style compact \
+                  --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
+            echo "trustd: $n signature checks in the last 20 s"; [ "${n:-0}" -eq 0 ] && break; sleep 10
+          done
           maestro --device "$SMALL" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r866-verify.yaml" \
             --test-output-dir "$OUT/maestro-r866" --debug-output "$OUT/maestro-r866" > "$OUT/maestro-r866-verify.log" 2>&1
           [ $? -eq 0 ] && echo "ok      ios-r866-verify" || { echo "::error::ios-r866-verify failed, see maestro-r866-verify.log"; bad=1; }
@@ -1207,6 +1304,7 @@ jobs:
           O_R862: ${{ steps.r862_help.outcome }}
           O_R878: ${{ steps.r878_camera.outcome }}
           O_R866: ${{ steps.r866.outcome }}
+          O_R917: ${{ steps.r917.outcome }}
           O_R899: ${{ steps.r899_plus.outcome }}
           O_STORE: ${{ steps.store_shots.outcome }}
         run: |
@@ -1214,6 +1312,7 @@ jobs:
           for pair in "ios-first-screens:$O_FIRST" "ios-full-workout:$O_WORKOUT" "ios-save-to-gallery:$O_GALLERY" \
                       "ios-rest-alert:$O_REST" "ios-gate-qr:$O_GATE" "ios-share-r858:$O_SHARE" \
                       "ios-r783-cards:$O_R783" "ios-r862-help:$O_R862" "ios-r878-camera:$O_R878" "ios-r866:$O_R866" \
+                      "ios-r917:$O_R917" \
                       "ios-r899-plus:$O_R899" "ios-store-shots:$O_STORE"; do
             n=${pair%%:*}; o=${pair#*:}
             case "${ONLY:-}" in

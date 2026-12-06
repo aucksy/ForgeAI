@@ -1,0 +1,302 @@
+# iPhone R-917 (G6 iphone_flows + iphone_life_events, 6 Dec 2026): the new gym-first join on an iPhone, from the
+# gym's link to the Gym tab, with the iPhone life events on the two new screens. Run by .github/workflows/ios.yml
+# (trial name ios-r917) on the small iPhone and the big iPhone, each at normal and at the largest text size, with a
+# fresh ONLINE test gym the workflow made ("QA Invite Gym"): CODE. TAG = small | smallxl | big | bigxl.
+# The path:
+#  1. a clean install, closed; the gym's link opens it on "Join QA Invite Gym" (no intro slides, no questions first)
+#  2. name typed; Home and back, a swipe from the left edge, lock and unlock: still the join screen, name kept
+#  3. 18+ ticked, "Join gym" -> "Verify your gym membership"
+#  4. on verify: Home and back, edge swipe, lock and unlock, the app killed and opened: still verify, same gym
+#  5. a made-up number, "Verify with WhatsApp": the live server starts the check and wa.me opens (Safari: no WhatsApp
+#     on a simulator); back in the app the "Send the message in WhatsApp" card shows (the check really started)
+#  6. "Start again", "Verify later", the setup questions, then the Gym tab shows QA Invite Gym
+# A real WhatsApp message cannot be sent from the cloud: the found-member plan on the Gym tab is proven on Android
+# (part u917, same shared code) and by supabase/tests/0917_claim_any_plan.sql. Pictures ios-r917-${TAG}-*.png.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week"
+    timeout: 120000
+- stopApp
+# The gym's link opens the closed app (the iPhone may ask "Open in MettleUp?").
+- openLink: "forgeai://j/${CODE}"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# ================================================================ 1. the join screen first
+# in-view: the top of the welcome's join screen as it opens
+- extendedWaitUntil:
+    visible: "Gym code ${CODE}"
+    timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join QA Invite Gym$"
+- assertNotVisible: "^Build muscle$"
+- takeScreenshot: ios-r917-${TAG}-01-join-opens
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-first-name"
+- tapOn:
+    id: gym-first-name
+- eraseText: 70
+- inputText: "Asha QA"
+- hideKeyboard
+# ================================================================ 2. life events on the join screen
+# Home 8 s and back
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 8000
+    optional: true
+- launchApp:
+    stopApp: false
+# in-view: the whole join form (its box fills the screen), whatever the scroll
+- extendedWaitUntil:
+    visible:
+      id: "gym-first-join"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Asha QA$"
+- takeScreenshot: ios-r917-${TAG}-02-join-home-back
+# a swipe from the left edge (iPhone back): the welcome has nothing behind it, the join screen stays
+- swipe:
+    start: "1%, 50%"
+    end: "85%, 50%"
+    duration: 500
+- waitForAnimationToEnd:
+    timeout: 3000
+# in-view: the whole join form (its box fills the screen), whatever the scroll
+- extendedWaitUntil:
+    visible:
+      id: "gym-first-join"
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Asha QA$"
+- takeScreenshot: ios-r917-${TAG}-03-join-edge-swipe
+# lock 10 s, wake, unlock
+- pressKey: Lock
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 10000
+    optional: true
+- pressKey: Home
+- swipe:
+    start: "50%, 95%"
+    end: "50%, 30%"
+    duration: 400
+- launchApp:
+    stopApp: false
+# in-view: the whole join form (its box fills the screen), whatever the scroll
+- extendedWaitUntil:
+    visible:
+      id: "gym-first-join"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Asha QA$"
+- takeScreenshot: ios-r917-${TAG}-04-join-after-lock
+# ================================================================ 3. join
+- runFlow: sub-agree.yaml
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-first-join-button"
+- takeScreenshot: ios-r917-${TAG}-05-join-ready
+- tapOn:
+    id: gym-first-join-button
+# in-view: the title of the welcome's next step
+- extendedWaitUntil:
+    visible: "^Verify your gym membership$"
+    timeout: 45000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Use the phone number you gave QA Invite Gym[.] It takes one WhatsApp message[.]$"
+- takeScreenshot: ios-r917-${TAG}-06-verify-opens
+# ================================================================ 4. life events on the verify screen
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 8000
+    optional: true
+- launchApp:
+    stopApp: false
+# in-view: the verify screen's own box
+- extendedWaitUntil:
+    visible:
+      id: "verify-membership"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Verify your gym membership$"
+- takeScreenshot: ios-r917-${TAG}-07-verify-home-back
+- swipe:
+    start: "1%, 50%"
+    end: "85%, 50%"
+    duration: 500
+- waitForAnimationToEnd:
+    timeout: 3000
+# in-view: the verify screen's own box
+- extendedWaitUntil:
+    visible:
+      id: "verify-membership"
+    timeout: 10000
+- takeScreenshot: ios-r917-${TAG}-08-verify-edge-swipe
+- pressKey: Lock
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 10000
+    optional: true
+- pressKey: Home
+- swipe:
+    start: "50%, 95%"
+    end: "50%, 30%"
+    duration: 400
+- launchApp:
+    stopApp: false
+# in-view: the verify screen's own box
+- extendedWaitUntil:
+    visible:
+      id: "verify-membership"
+    timeout: 20000
+- takeScreenshot: ios-r917-${TAG}-09-verify-after-lock
+# the app killed and opened again: the verify screen for the same gym, not the join screen, not the plain welcome
+- stopApp
+- launchApp:
+    stopApp: true
+# in-view: the verify screen's own box
+- extendedWaitUntil:
+    visible:
+      id: "verify-membership"
+    timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Use the phone number you gave QA Invite Gym[.] It takes one WhatsApp message[.]$"
+- assertNotVisible: "^Join QA Invite Gym$"
+- takeScreenshot: ios-r917-${TAG}-10-verify-after-kill
+# ================================================================ 5. the WhatsApp check starts on the live server
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-number"
+- tapOn:
+    id: verify-membership-number
+- inputText: "9000009170"
+- runFlow:
+    file: step-ios-numpad-close.yaml
+    env:
+      AWAY: "^Verify your gym membership$"
+      NEXT: "^Verify with WhatsApp$"
+- takeScreenshot: ios-r917-${TAG}-11-verify-number
+- tapOn:
+    id: verify-membership-go
+# With the server's answer wa.me opens (Safari), and the form is no longer in front.
+- extendedWaitUntil:
+    notVisible:
+      id: "verify-membership-go"
+    timeout: 30000
+    optional: true
+- takeScreenshot: ios-r917-${TAG}-12-after-verify-tap
+# NEGATIVE: the code request must not end in the offline words.
+# in-view: the form's error line sits right above the button the flow just tapped
+- assertNotVisible: '^No internet[.] Connect and try again[.]$'
+# Back from "WhatsApp" (Safari): the app comes to the front with the check's card (only shown once the server
+# answered with a check: the proof the check really started).
+- pressKey: Home
+- launchApp:
+    stopApp: false
+# in-view: the check's card replaces the number form in the same box
+- extendedWaitUntil:
+    visible:
+      id: "verify-membership-waiting"
+    timeout: 20000
+- takeScreenshot: ios-r917-${TAG}-13-check-waiting
+# ================================================================ 6. Verify later -> the app -> the Gym tab
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Start again$"
+- tapOn: "^Start again$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-later"
+- tapOn:
+    id: verify-membership-later
+- extendedWaitUntil:
+    visible: '^Skip backup.$'
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: '^Skip backup.$'
+    commands:
+      - takeScreenshot: ios-r917-${TAG}-14-skip-backup
+      - tapOn:
+          id: welcome-skip-anyway
+# The setup questions; the name is known, so no name box.
+- extendedWaitUntil:
+    visible: 'Kilograms or pounds[?]'
+    timeout: 20000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Kilograms(, kg and km)?$"
+- tapOn: "^Kilograms(, kg and km)?$"
+- tapOn:
+    id: "onboard-next"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Build muscle$"
+- tapOn: "^Build muscle$"
+- scrollUntilVisible:
+    element: "^New to lifting$"
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "^New to lifting$"
+    optional: true
+- scrollUntilVisible:
+    element: "^Start training$"
+    timeout: 10000
+- tapOn: "^Start training$"
+- extendedWaitUntil:
+    notVisible:
+      id: "brand-opening"
+    timeout: 15000
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: "^Gym(, New)?$"
+    index: 0
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^QA Invite Gym$"
+- takeScreenshot: ios-r917-${TAG}-15-gym-tab
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Verify with WhatsApp$"
+- takeScreenshot: ios-r917-${TAG}-16-gym-tab-verify

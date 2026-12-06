@@ -146,7 +146,7 @@ class IphoneList(unittest.TestCase):
 
 
 TRIAL = ["ios-first-screens", "ios-full-workout", "ios-save-to-gallery", "ios-rest-alert", "ios-gate-qr",
-         "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera", "ios-r866", "ios-r899-plus",
+         "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera", "ios-r866", "ios-r917", "ios-r899-plus",
          "ios-store-shots"]  # R-902: the App Store pictures (trial only)
 
 
