@@ -88,6 +88,10 @@ records or losing workouts; R-861 personal data reaching the AI; R-844 nightly b
 editing a pass member moves old pass visits; R-850 one person's help questions shown to the next on a shared computer;
 A-08 data kept longer than the privacy notice says. Then D-09, D-14, D-20. Build none until he says so.
 
+## ⭐ Owner rule (6 Dec 2026): MettleUp has no real members yet — design for the future only
+Nobody but him tracks workouts in the app. Never ask about old data, members "before this change", backfills or
+move-over paths; cut them from questions and design notes. Ask only how it works from now on.
+
 ## ⭐ Research demand before building a feature
 Before building any NEW feature the owner asks for (not a bug fix): search the web first —
 Hevy/Strong and other competitor apps, their help pages and feature-request boards, Reddit.
