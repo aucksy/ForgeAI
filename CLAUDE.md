@@ -82,6 +82,12 @@ If the next step is clear and he approved the direction (or it is a "Next" item 
 same turn. Stop only for: a safety check, money, LIVE data, a release, or a step only he can do. Never end a
 reply listing work I could start now while nothing is running. This survives compaction: re-read it after one.
 
+## ⭐ Owner rule (6 Dec 2026, R-924): data problems are the top of the fix list
+When he asks what to fix next, show these first, in this order, until each is fixed: R-808 one person split into two
+records or losing workouts; R-861 personal data reaching the AI; R-844 nightly backup gaps (no real restore); R-829
+editing a pass member moves old pass visits; R-850 one person's help questions shown to the next on a shared computer;
+A-08 data kept longer than the privacy notice says. Then D-09, D-14, D-20. Build none until he says so.
+
 ## ⭐ Research demand before building a feature
 Before building any NEW feature the owner asks for (not a bug fix): search the web first —
 Hevy/Strong and other competitor apps, their help pages and feature-request boards, Reddit.

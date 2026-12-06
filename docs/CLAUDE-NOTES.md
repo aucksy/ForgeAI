@@ -7,6 +7,12 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-924. Data problems are the TOP of the fix list — 6 Dec 2026 ~10:15 IST
+His words in chat: "I'll tell you when to fix these data issues but keep them as top priority which means next time I ask you what are the next set of issues we should be fixing you will show me these. and for now let's focus on getting both the apps out with the latest changes and any questions that you have for these data issues I'll answer them and we pick these up"
+- The 6, in this order: 1 one person split into two records / lost workouts (R-808, family D-17); 2 personal data to the AI, guardian names, health notes, Aadhaar in the skipped-rows file (R-861, B-08); 3 nightly server backup gaps, no real restore ever (R-844, D-19; waits for his second Cloudflare account); 4 editing a pass member moves or wipes old pass visits (R-829, C-16); 5 shared computer shows one person's help questions to the next (R-850, C-08); 6 data kept longer than the privacy notice says (A-08, no card). Next below them: double taps save a payment twice (D-09), full phone drops data silently (D-14), items missed in an outage vanish (D-20).
+- Do NOT build them until he says so. Whenever he asks what to fix next, show these first. Rule kept in CLAUDE.md too (notes get trimmed).
+- Focus now: Android 0.82.0 and iPhone 0.81.1 out. Their questions go to him on one page (R-808 Q1-Q11, R-861 Q1-Q6, R-850 Q1-Q5, R-829 Q1-Q6).
+
 ## R-923. RELEASE YES — 6 Dec 2026 ~08:20 IST (Sunday)
 His words in chat: "Release android and complete IPhone work".
 - Android: this is the release approval (one approval = one version, the next after 0.81.0). Covers main as reviewed on the morning page + his answers R-922 (What's new 1,3,5,10,16 + Stability; R-792 removals). Release commit waits for the What's new draft and the R-792 removal to land, then a whole phone run on that commit (phone_gate), then bump + tag.
