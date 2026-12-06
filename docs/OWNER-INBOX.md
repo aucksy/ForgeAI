@@ -770,14 +770,14 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 | F182 Launch plan for the client gym | Waiting for you | 8-week trial: gym visit, data move from GGMS, training, side-by-side run, switch-over, go/no-go (docs/LAUNCH-PLAN.md). Starts with your gym visit and the GGMS export (#36). | Over 8 weeks: your gym visit and the GGMS export, two trial imports until the totals match, staff training, 10 days of entering everything in both systems, then switch-over mid-week. A go / no-go review in week 6; paid from week 8. GGMS stays paid until then. |
 | F188 Big banner at the top of the Play listing | Idea | Parked (owner, 1 Nov: "add it to backlog for now"). Our 1024x500 banner picture is already on the listing; Play shows it at the top only when the listing has a YouTube video. | I make a 30-second video from the real app screens, for free. You watch it first. After your yes, it goes on YouTube as Unlisted (only people with the link see it) and its link goes in the listing, so the banner shows on top. Best done when the app goes public. |
 | F200 Data leaks: how one could happen, and what we do then | Idea | Parked (owner, 27 Nov 2026: "I want to understand, first of all, how these leaks may happen"; nothing automatic). The privacy page says only that we tell the gym and the affected members if a leak happens; no automatic messages are built. | Way to solve: first a plain list of the ways a leak could happen here (a lost or shared admin login, a staff phone with gym data, a server key that gets out, a mistake in who can read a table, a member's own phone backup), what each would expose, and what already blocks it. Then he decides what to build. India's data law (DPDP) asks a business to tell the people affected; the exact steps wait for his read. |
-
----
 | F274 HQ is told of feedback and enquiries, with automatic replies | Planned | Your list, 27 Nov 2026 (O-27). | Your owner panel gets a notice for each feedback or enquiry, and the sender gets an automatic reply. |
 | F275 Shared links carry only the app link | Planned | Your list, 27 Nov 2026 (O-28). | Anything shared from the app carries only the app link, never the gym code or other details. |
 | F276 A watch picture on the Play listing | Planned | Your list, 27 Nov 2026 (O-29). | The Play listing gets a screenshot of the watch app. |
 | F277 A 20 to 30 second promo video | Planned | Your list, 27 Nov 2026 (O-30). | A short lifestyle video about what the app does for you, for the Play listing and ads. |
 | F278 Link with calorie apps like Lose It | Idea | Your list, 27 Nov 2026 (O-33): research. | Research whether protein intake and sleep can come in from calorie apps. |
 | F279 Research TLA+ for finding logic bugs | Idea | Your list, 27 Nov 2026 (O-35): research. | Find out whether TLA+ (a way to prove logic correct) would catch real bugs for its cost. |
+
+---
 
 ## 104. Put the new Apple key into GitHub so the iPhone test build can upload — 4 Dec 2026
 **Chat:** Mettle Up
