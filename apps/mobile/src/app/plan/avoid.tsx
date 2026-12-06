@@ -6,7 +6,6 @@
 import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton, Screen } from '@/components/ui';
 import { countWord } from '@/lib/words';
@@ -16,12 +15,14 @@ import { color, space, type } from '@/theme/tokens';
 import { ExercisePickerList } from '@/tracker/components/ExercisePickerList';
 import type { TrackerExercise } from '@/tracker/db/exerciseInfo';
 import { usePlanBuilder } from '@/tracker/store/planBuilderStore';
+import { ScreenBottomHeld, useScreenBottomInset } from '@/components/ui/Screen';
 
 const inLibrary = (ex: TrackerExercise): boolean => ex.catalogKey != null;
 
 export default function LeaveOutScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  // R-934: the phone's bottom bar room this page keeps itself (0 where the round button's strip holds it).
+  const bottomInset = useScreenBottomInset();
   const avoid = usePlanBuilder((s) => s.input.avoid);
   const toggleAvoid = usePlanBuilder((s) => s.toggleAvoid);
   // A new function each time the list changes, so the rows redraw their ticks.
@@ -34,15 +35,18 @@ export default function LeaveOutScreen() {
       subtitle={avoid.length > 0 ? `${countWord(avoid.length, 'exercise')} left out` : 'Tap the exercises you never want.'}
       onBack={() => goBack(router, '/workout')}
     >
-      <ExercisePickerList
-        actionLabel="Leave out"
-        only={inLibrary}
-        isMarked={isMarked}
-        onSelect={(ex) => {
-          if (ex.catalogKey) toggleAvoid(ex.catalogKey, ex.name);
-        }}
-      />
-      <View style={{ paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.md), gap: space.sm }}>
+      {/* R-934: this list ends above the pinned bar, which keeps the phone's bottom bar clear itself. */}
+      <ScreenBottomHeld.Provider value={true}>
+        <ExercisePickerList
+          actionLabel="Leave out"
+          only={inLibrary}
+          isMarked={isMarked}
+          onSelect={(ex) => {
+            if (ex.catalogKey) toggleAvoid(ex.catalogKey, ex.name);
+          }}
+        />
+      </ScreenBottomHeld.Provider>
+      <View style={{ paddingTop: space.sm, paddingBottom: Math.max(bottomInset, space.md), gap: space.sm }}>
         <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted }}>
           The plan picks another exercise for the same muscles.
         </Text>

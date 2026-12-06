@@ -125,7 +125,6 @@ export default function ExerciseScreen() {
   const fromWorkout = (typeof params.from === 'string' ? params.from : params.from?.[0]) === 'workout';
 
   const units = useSettings((s) => s.unitSystem);
-  const insets = useSafeAreaInsets();
   // 15 Oct 2026 (owner): the workout in progress heads the History tab, to compare with last time.
   const workoutOpen = useActiveWorkout((s) => s.active);
   const draftExercises = useActiveWorkout((s) => s.exercises);
@@ -375,8 +374,8 @@ export default function ExerciseScreen() {
 
   return (
     <Screen scroll={false}>
-      {/* 13 Oct 2026: room under the last control for the phone's gesture bar, so it is never cut off */}
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.xxl + insets.bottom }}>
+      {/* R-934: the BubbleRoom at the end of this list keeps the last control clear of the phone's bottom bar. */}
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.xxl }}>
         {/* header: back chevron + name + muscle + equipment */}
         <Animated.View
           entering={FadeInDown.duration(motion.slow)}

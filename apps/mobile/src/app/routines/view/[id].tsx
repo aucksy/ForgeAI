@@ -28,6 +28,7 @@ import { askAboutOpenWorkout, showActiveWorkout } from '@/tracker/services/worko
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { ScreenBottomHeld, useScreenBottomInset } from '@/components/ui/Screen';
 
 /**
  * "3 sets · 6–8 reps", with warm-ups / drops / failure sets and any per-set targets. Review fix
@@ -67,6 +68,8 @@ function targetsLine(pe: RoutineExercise): string | null {
 
 export default function RoutinePreviewScreen() {
   const router = useRouter();
+  // R-934: the pinned Start bar keeps the phone's bottom bar clear (0 where the round button's strip holds it).
+  const bottomInset = useScreenBottomInset();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = typeof params.id === 'string' ? params.id : params.id?.[0];
   const hydrate = useActiveWorkout((s) => s.hydrate);
@@ -163,6 +166,8 @@ export default function RoutinePreviewScreen() {
 
   return (
     <Screen scroll={false} title={routine.name} subtitle={facts} onBack={back}>
+      {/* R-934: this list ends above the pinned bar, which keeps the phone's bottom bar clear itself. */}
+      <ScreenBottomHeld.Provider value>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: space.md, paddingBottom: space.xl }}>
         {routine.exercises.length === 0 ? (
           <EmptyState icon="dumbbell" title="No exercises yet" body="Edit the routine to add exercises." />
@@ -208,8 +213,9 @@ export default function RoutinePreviewScreen() {
         <GhostButton label="Edit routine" icon="settings" onPress={() => router.push(`/routines/${routine.id}`)} />
         <BubbleRoom />
       </ScrollView>
+      </ScreenBottomHeld.Provider>
       {/* the main button, pinned above the gesture bar */}
-      <View style={{ gap: space.sm, paddingTop: space.sm, paddingBottom: space.md }}>
+      <View style={{ gap: space.sm, paddingTop: space.sm, paddingBottom: Math.max(bottomInset, space.md) }}>
         <PrimaryButton label="Start routine" icon="dumbbell" disabled={routine.exercises.length === 0} onPress={() => void onStart()} testID="view-start-routine" />
         <InlineError message={startError} />
       </View>

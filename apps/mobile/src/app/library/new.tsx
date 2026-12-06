@@ -27,7 +27,6 @@ import { explainLimit } from '@/cloud/limitsPrompt';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton, LoadError, PrimaryButton, Screen, Skeleton, askConfirm } from '@/components/ui';
 import { SHEET_CLOSE_MS } from '@/components/ui/sheetClock';
@@ -71,6 +70,7 @@ import {
   type PickedMedia,
 } from '@/tracker/services/exerciseMedia';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { ScreenBottomHeld, useScreenBottomInset } from '@/components/ui/Screen';
 
 type Equipment = Exercise['equipment'];
 
@@ -102,7 +102,8 @@ function FieldLabel({ children }: { children: string }) {
 
 export default function NewExerciseScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  // R-934: the phone's bottom bar room this page keeps itself (0 where the round button's strip holds it).
+  const bottomInset = useScreenBottomInset();
   const [open, setOpen] = useState<OpenSheet>(null);
   const params = useLocalSearchParams<{ id?: string | string[]; name?: string; for?: string; dayId?: string; with?: string }>();
   // A4 (13 Oct 2026 audit): exercises ticked in the workout's picker before Create, added with the new one.
@@ -534,6 +535,8 @@ export default function NewExerciseScreen() {
 
   return (
     <Screen scroll={false} title={title} right={<IconButton icon="close" onPress={() => router.back()} accessibilityLabel="Close" testID="new-close-2" />}>
+      {/* R-934: this list ends above the pinned bar, which keeps the phone's bottom bar clear itself. */}
+      <ScreenBottomHeld.Provider value>
       <ScrollView
         style={{ flex: 1, marginHorizontal: -space.screenX }}
         contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xl, gap: space.xl }}
@@ -602,6 +605,7 @@ export default function NewExerciseScreen() {
         </View>
         <BubbleRoom />
       </ScrollView>
+      </ScreenBottomHeld.Provider>
 
       {/* R-572: Save stays pinned to the bottom, always in view. */}
       <View
@@ -609,7 +613,7 @@ export default function NewExerciseScreen() {
           marginHorizontal: -space.screenX,
           paddingHorizontal: space.screenX,
           paddingTop: space.md,
-          paddingBottom: Math.max(insets.bottom, space.md),
+          paddingBottom: Math.max(bottomInset, space.md),
           borderTopWidth: 1,
           borderTopColor: color.border,
           backgroundColor: color.bg,

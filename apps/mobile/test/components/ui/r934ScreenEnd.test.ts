@@ -12,6 +12,7 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import * as screenBottom from '@/lib/screenBottom';
 import { space } from '@/theme/tokens';
 
 const ROOT = resolve(__dirname, '../../../src');
@@ -22,14 +23,10 @@ const code = (f: string) =>
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/(^|[\s;{}(),])\/\/[^\n]*/g, '$1');
 
-const open = true;
+const open = false;
 const check = (name: string, fn: () => unknown, isOpen = open) => (isOpen ? it.fails(name, fn) : it(name, fn));
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Mod = any;
-// Before the build the module does not exist, so it is loaded by a name the type check cannot see.
-const RULE = '@/lib/screenBottom';
-const rule = async (): Promise<Mod> => import(/* @vite-ignore */ RULE);
+const rule = async () => screenBottom;
 
 /**
  * A page scrolled to its end: the last row's bottom sits `endRoom` above the bottom of the scrolling area, which
@@ -113,7 +110,7 @@ describe('R-934 wiring: one mechanism', () => {
   });
 
   check('pinned bottom bars on pages that own their bottom read the same hook, not the raw inset', () => {
-    for (const f of ['app/library/new.tsx', 'app/session/active.tsx', 'app/terms-changed.tsx', 'app/plan/avoid.tsx', 'app/session/add-exercise.tsx']) {
+    for (const f of ['app/library/new.tsx', 'app/session/active.tsx', 'app/terms-changed.tsx', 'app/plan/avoid.tsx', 'app/session/add-exercise.tsx', 'app/routines/view/[id].tsx']) {
       expect(code(f), f).toMatch(/useScreenBottomInset\(\)/);
       expect(code(f), f).not.toMatch(/insets\.bottom/);
     }

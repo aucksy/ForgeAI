@@ -9,9 +9,8 @@
  * exercise's name; Save adds it to this workout. Not in the swap picker.
  */
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton, PrimaryButton, Screen } from '@/components/ui';
 import { ADD_EXERCISE_FAILED, navigateOnce, runGuarded } from '@/lib/guardedAction';
@@ -23,6 +22,7 @@ import type { TrackerExercise } from '@/tracker/db/exerciseInfo';
 import { getRecentExerciseIds } from '@/tracker/db/recentExercises';
 import { buttonLabel, tightWindow } from '@/tracker/lib/narrowWindow';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
+import { ScreenBottomHeld, useScreenBottomInset } from '@/components/ui/Screen';
 
 const SWAP_FAILED = "Couldn't swap it. Try again.";
 
@@ -105,7 +105,9 @@ export default function AddExerciseScreen() {
   const { height: winH, fontScale } = useWindowDimensions();
   const tight = tightWindow(winH, fontScale);
   // R-705 (19g): the screen does not pad for the system bar when it does not scroll, so the button sat under it (as plan/avoid).
-  const insets = useSafeAreaInsets();
+  // R-934: the phone's bottom bar room this page keeps itself (0 where the round button's strip holds it).
+  const bottomInset = useScreenBottomInset();
+  const outerHeld = useContext(ScreenBottomHeld);
   // R-705 (19g): the same one-line rule as Finish. At large text sideways "Pick exercises to add" took three lines
   // and left the list 35 dp (run 46373203902); there it reads "+ Add" (still off until one is picked), the long words spoken.
   const [barW, setBarW] = useState(0);
@@ -122,20 +124,23 @@ export default function AddExerciseScreen() {
         </View>
       }
     >
-      <ExercisePickerList
-        error={error}
-        recentIds={recent}
-        actionLabel={swapKey ? 'Swap to' : 'Select'}
-        markedLabel="Unselect"
-        isMarked={swapKey ? undefined : isMarked}
-        onSelect={onSelect}
-        // v0.28.0: not in the list? Make it here (the form adds it to this workout on Save).
-        onCreate={swapKey ? undefined : create}
-        onQueryChange={setTyped}
-      />
+      {/* R-934: this list ends above the pinned bar, which keeps the phone's bottom bar clear itself. */}
+      <ScreenBottomHeld.Provider value={swapKey ? outerHeld : true}>
+        <ExercisePickerList
+          error={error}
+          recentIds={recent}
+          actionLabel={swapKey ? 'Swap to' : 'Select'}
+          markedLabel="Unselect"
+          isMarked={swapKey ? undefined : isMarked}
+          onSelect={onSelect}
+          // v0.28.0: not in the list? Make it here (the form adds it to this workout on Save).
+          onCreate={swapKey ? undefined : create}
+          onQueryChange={setTyped}
+        />
+      </ScreenBottomHeld.Provider>
       {swapKey ? null : (
         <View
-          style={{ paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.md) }}
+          style={{ paddingTop: space.sm, paddingBottom: Math.max(bottomInset, space.md) }}
           onLayout={(e) => setBarW(Math.round(e.nativeEvent.layout.width))}
         >
           <PrimaryButton

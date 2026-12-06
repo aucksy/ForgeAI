@@ -7,7 +7,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
-import { BottomBarSpace } from '@/components/BottomBarSpace';
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { Screen } from '@/components/ui';
 import { firstNameOf } from '@/shop/findGym';
@@ -54,8 +53,6 @@ export default function VerifyGymScreen() {
   return (
     <Screen onBack={() => leave()}>
       {link ? <VerifyMembership gymName={link.gymName} onLater={() => leave()} /> : null}
-      {/* R-917 fresh eyes: "Verify later" scrolls clear of the phone's bottom bar (also sideways). */}
-      <BottomBarSpace />
       <BubbleRoom />
     </Screen>
   );

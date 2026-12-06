@@ -1,9 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { screenEndRoom } from '@/lib/screenBottom';
 import { color, gradients, motion, space, type } from '@/theme/tokens';
 
 import { IconButton } from './IconButton';
@@ -28,11 +29,30 @@ export interface ScreenProps {
 }
 
 /**
+ * R-934 (6 Dec 2026): true when something drawn under this screen already holds the phone's bottom bar (R-872's strip
+ * around the round Help button, or the tab bar). The root navigator sets it for every Stack screen (app/_layout.tsx);
+ * outside the navigator (the welcome flow) it stays false, so the page leaves the bar's room itself.
+ */
+export const ScreenBottomHeld = createContext(false);
+
+/**
+ * R-934: the bottom bar's height this page must keep clear itself (Android navigation bar, iPhone home indicator):
+ * 0 when something under the screen holds it, else the real safe-area bottom inset. Pages that pin their own bottom
+ * bar (scroll={false}) and lists that scroll on their own use this, never the raw inset.
+ */
+export function useScreenBottomInset(): number {
+  const insets = useSafeAreaInsets();
+  const held = useContext(ScreenBottomHeld);
+  return held ? 0 : Math.max(0, insets.bottom);
+}
+
+/**
  * Page shell: backdrop gradient wash + ember glow, safe area, animated header, and a solid
  * strip behind the status bar so nothing scrolls under the clock.
  */
 export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, children }: ScreenProps) {
   const insets = useSafeAreaInsets();
+  const held = useContext(ScreenBottomHeld);
   const reduced = useReduceMotion();
   const hasHeader = Boolean(title || subtitle || right || onBack);
 
@@ -94,11 +114,13 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
           contentContainerStyle={{
             paddingTop: padTop,
             paddingHorizontal: noPad ? 0 : space.screenX,
-            paddingBottom: space.xxl,
+            // R-934: the last row scrolls fully clear of the phone's bottom bar (lib/screenBottom.ts).
+            paddingBottom: screenEndRoom({ insetBottom: insets.bottom, held }),
           }}
         >
           {header}
-          {children}
+          {/* R-934: this scroll's own end room already clears the bar, so nothing inside adds it again (BubbleRoom). */}
+          <ScreenBottomHeld.Provider value>{children}</ScreenBottomHeld.Provider>
         </ScrollView>
       ) : (
         <View

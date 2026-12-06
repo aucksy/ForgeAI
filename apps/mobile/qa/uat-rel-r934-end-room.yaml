@@ -1,0 +1,30 @@
+# Part UAT, gym chain (right after uatr872): R-934 (6 Dec 2026). The shared page frame used to end every page with a
+# fixed space only, so where the round Help button's strip is not drawn (button switched off, the screens where it
+# never shows, the welcome flow) the last row sat under the phone's bottom bar (phone run 47626599069,
+# inv-04-switch.png). Help and feedback is a long page with no round button (no strip): scrolled to its end, its last
+# row "Show the feedback button on every screen" must end above the bar. run-device-qa.sh then photographs the screen
+# (feel/rel-r934-01-feedback-end) and r934_end.py compares the row's bottom with the bar's top from dumpsys.
+#  - HAPPY PATH: the last row is fully above the bar (r934-end.txt).
+#  - NEGATIVE: no strip on this page (the strip would hold the bar instead of the page).
+appId: com.mettleup.app
+---
+- openLink: "forgeai://settings/feedback"
+# in-view: the page title, as the page opens at its top
+- extendedWaitUntil:
+    visible: "^Help and feedback$"
+    timeout: 30000
+# in-view: the strip would sit at the bottom of the screen, always in view
+- assertNotVisible:
+    id: "feedback-strip"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Show the feedback button on every screen$'
+# The very end of the page: swipe up until nothing moves any more (the last row then sits at its lowest).
+- scroll
+- scroll
+- scroll
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Show the feedback button on every screen$'

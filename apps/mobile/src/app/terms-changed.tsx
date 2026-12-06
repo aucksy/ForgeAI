@@ -14,7 +14,6 @@
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Platform, ScrollView, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { PrimaryButton, Screen } from '@/components/ui';
@@ -25,6 +24,7 @@ import { choiceToSave, reaskAfterList, REASK_WORDS, sharingFromPrefs, shownFeatu
 import { agreeFromReask, closeTermsSheet, termsSheetShown, topSheetCopies } from '@/shop/termsTickRun';
 import { color, space, type } from '@/theme/tokens';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
+import { ScreenBottomHeld, useScreenBottomInset } from '@/components/ui/Screen';
 
 export default function TermsChangedScreen() {
   const router = useRouter();
@@ -38,7 +38,8 @@ export default function TermsChangedScreen() {
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
-  const insets = useSafeAreaInsets();
+  // R-934: the phone's bottom bar room this page keeps itself (0 where the round button's strip holds it).
+  const bottomInset = useScreenBottomInset();
   const features = shownFeatures({ os: Platform.OS, machinesOn });
   // A ref, not state: two fast taps in one frame must not run the tick twice (R-908).
   const going = useRef(false);
@@ -104,6 +105,8 @@ export default function TermsChangedScreen() {
   return (
     <Screen title={REASK_WORDS.title} subtitle={REASK_WORDS.sub} onBack={() => close('back')} scroll={false}>
       {/* The scroll bar shows that more sits below at large text; Continue stays pinned under the list. */}
+      {/* R-934: this list ends above the pinned bar, which keeps the phone's bottom bar clear itself. */}
+      <ScreenBottomHeld.Provider value>
       <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator persistentScrollbar contentContainerStyle={{ paddingBottom: space.lg }}>
         {inGym ? (
           <View style={{ gap: space.xs, marginBottom: space.xl }}>
@@ -142,7 +145,8 @@ export default function TermsChangedScreen() {
         </View>
         <BubbleRoom />
       </ScrollView>
-      <View style={{ paddingTop: space.md, paddingBottom: insets.bottom + space.lg, gap: space.sm }}>
+      </ScreenBottomHeld.Provider>
+      <View style={{ paddingTop: space.md, paddingBottom: bottomInset + space.lg, gap: space.sm }}>
         {saveFailed ? (
           <Text accessibilityLiveRegion="polite" style={[sheetText(), { color: color.criticalText }]} testID="terms-changed-save-failed">
             {REASK_WORDS.saveFailed}

@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { leavePage } from '@/components/stats/parts';
+import { useScreenBottomInset } from '@/components/ui/Screen';
 import { EmptyState, GhostButton, Icon, IconButton, LoadError, Screen, Sheet, Skeleton, type IconName } from '@/components/ui';
 import { dateWithYear, todayISO } from '@/lib/date';
 import { reportCaught } from '@/lib/reportCaught';
@@ -45,6 +46,8 @@ function savedLine(count: number): string {
 
 export default function CalendarScreen() {
   const router = useRouter();
+  // R-934: the Calendar has no round Help button (no strip), so its lists end above the phone's bottom bar themselves.
+  const bottomInset = useScreenBottomInset();
   const [mode, setMode] = useState<View_>('month');
   const [searching, setSearching] = useState(false);
   const [past, setPast] = useState(false);
@@ -179,7 +182,7 @@ export default function CalendarScreen() {
     }
     if (mode === 'year') {
       return (
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.xxl }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.xxl + bottomInset }}>
           {top}
           <YearView year={year} years={years} days={days} today={today} onYear={setYear} onMonth={jumpToMonth} />
         </ScrollView>
@@ -196,7 +199,7 @@ export default function CalendarScreen() {
         windowSize={5}
         onScrollToIndexFailed={(e) => setTimeout(() => list.current?.scrollToOffset({ offset: e.averageItemLength * e.index, animated: false }), 50)}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: space.xxl }}
+        contentContainerStyle={{ paddingBottom: space.xxl + bottomInset }}
         ListFooterComponent={
           <Text style={{ textAlign: 'center', paddingVertical: space.lg, fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted }}>
             {data.data.first ? `Back to your first workout, ${dateWithYear(data.data.first)}.` : 'Workouts you log show on these days.'}
@@ -454,6 +457,7 @@ function YearView({ year, years, days, today, onYear, onMonth }: { year: number;
 
 /** "Search workouts": every workout by exercise or workout name, as History's box did. */
 function SearchPanel({ onOpen }: { onOpen: (id: string) => void }) {
+  const bottomInset = useScreenBottomInset();
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
   const [items, setItems] = useState<HistoryItem[]>([]);
@@ -498,7 +502,7 @@ function SearchPanel({ onOpen }: { onOpen: (id: string) => void }) {
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xxl }}
+      contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xxl + bottomInset }}
       ListHeaderComponent={
         <View style={{ gap: space.md, paddingBottom: space.md }}>
           <View

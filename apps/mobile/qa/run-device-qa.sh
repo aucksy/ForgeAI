@@ -2268,6 +2268,22 @@ part_uat_gym() {  # $1 = the phone's today (YYYY-MM-DD)
     # R-872 (6 Dec 2026): the round Help button rests in a clear strip at the bottom of every screen, never on the
     # trainer switch above or a Gym tab card (pictures rel-r872-01..04).
     uat_flow uatr872 uat-rel-r872-strip.yaml || rc=1
+    # R-934 (6 Dec 2026): on a long page with no round button (no strip) the last row ends above the phone's bottom
+    # bar; the row's bottom is measured against the bar's top from dumpsys (r934-end.txt, picture rel-r934-01).
+    if uat_flow uatr934 uat-rel-r934-end-room.yaml; then
+      mkdir -p "$OUT/feel"
+      feel_shot rel-r934-01-feedback-end
+      adb shell dumpsys window > "$OUT/feel/rel-r934-01-dumpsys.txt" 2>/dev/null || true
+      if python3 "$QA_DIR/r934_end.py" "$(feel_tree rel-r934-01-feedback-end)" "$OUT/feel/rel-r934-01-dumpsys.txt"         'Show the feedback button on every screen' > "$OUT/r934-end.txt" 2>&1; then
+        log "UAT R-934: $(cat "$OUT/r934-end.txt")"
+      else
+        log "UAT R-934: $(cat "$OUT/r934-end.txt")"
+        rc=1
+      fi
+      adb shell input keyevent KEYCODE_BACK
+    else
+      rc=1
+    fi
     # R-783 G6: the solid-card pages turned sideways and back, and sent to Home and back.
     part_r783_life || rc=1
     part_uat_r586 || rc=1

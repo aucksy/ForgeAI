@@ -47,7 +47,6 @@ import { sendPendingTick } from './termsTickRun';
 import { leave, shopInputStyle } from './ShopParts';
 import { useGymHydrated } from './shopSource';
 import { armCheckInNow, CHECK_IN_NOW, checkInNowPath } from './checkInNow';
-import { BottomBarSpace } from '@/components/BottomBarSpace';
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { joinClearsConnect } from '@/onboarding/connectGym';
 import { joinFeatures, joinFeaturesStart, JoinChoices, JoinHead } from '@/onboarding/components/GymFirstJoin';
@@ -291,8 +290,6 @@ export function InviteScreen() {
           )}
         </Card>
       )}
-      {/* R-917 fresh eyes: the Switch / Join button scrolls clear of the phone's bottom bar. */}
-      <BottomBarSpace />
       <BubbleRoom />
     </Screen>
   );

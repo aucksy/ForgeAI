@@ -63,7 +63,6 @@ import {
   View,
 } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { accountOffered } from '@/cloud/accountGate';
 import { googleSignInHere } from '@/cloud/googleHere';
@@ -71,7 +70,7 @@ import { isDriveConfigured } from '@/cloud/drive';
 import { RestoreBackupPanel } from '@/components/settings/BackupFilePanels';
 import { useGymShop } from '@/shop/gymStore';
 import { useAccount } from '@/store/accountStore';
-import { BottomBarSpace } from '@/components/BottomBarSpace';
+import { useScreenBottomInset } from '@/components/ui/Screen';
 import { ConfirmSheet, Icon, IconButton, PrimaryButton, Screen, Sheet } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { MettleUpLogo } from '@/components/brand/MettleUpLogo';
@@ -269,7 +268,8 @@ export function WelcomeScreen() {
   const loadDemo = useOnboarding((s) => s.loadDemo);
   const busy = useOnboarding((s) => s.busy);
   const setUnits = useSettings((s) => s.setUnitSystem);
-  const insets = useSafeAreaInsets();
+  // R-934: the welcome flow sits outside the navigator, so this is the real bottom inset (the bar's room).
+  const bottomInset = useScreenBottomInset();
 
   // R-131: the start view comes before the 3 steps. R-277: it is three screens (main, gym, bring).
   const [started, setStarted] = useState(false);
@@ -627,8 +627,6 @@ export function WelcomeScreen() {
             return useOnboarding.getState().boot();
           }}
         />
-        {/* R-917 fresh eyes: the restore buttons scroll clear of the phone's bottom bar. */}
-        <BottomBarSpace />
       </Screen>
     );
   }
@@ -640,7 +638,7 @@ export function WelcomeScreen() {
           ref={scrollRef}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ flexGrow: 1, paddingBottom: space.xxl + insets.bottom }}
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: space.xxl + bottomInset }}
         >
           {!started && view === 'phone' && phoneOn ? (
             <Animated.View key="phone" entering={FadeIn.duration(motion.base)} style={{ gap: space.xl }}>

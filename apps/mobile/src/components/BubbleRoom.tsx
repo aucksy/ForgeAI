@@ -11,12 +11,14 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { listEndRoom } from '@/lib/feedbackButton';
+import { useScreenBottomInset } from '@/components/ui/Screen';
 
 /** The room (dp) to keep at the end of this screen's list. */
 export function useBubbleRoom(): number {
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
-  return listEndRoom(pathname, insets.bottom);
+  // R-934: a list that scrolls on its own ends above the phone's bottom bar too (0 where the strip or tab bar holds it).
+  return listEndRoom(pathname, insets.bottom) + useScreenBottomInset();
 }
 
 /** Empty room at the end of a scrolling page, so its last row scrolls clear of the round Help button. */

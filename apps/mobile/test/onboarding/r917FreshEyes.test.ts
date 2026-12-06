@@ -3,7 +3,7 @@
  *  1. inv-04: "Switch to <gym>" sat under Android's bottom bar. Cause: the shared page shell (components/ui/Screen,
  *     a frozen file) pads the bottom by a fixed space only, never the system bar's height (edge-to-edge Android).
  *     Family: every R-917 page drawn in that shell with its last button at the bottom (join / switch on a gym link,
- *     "Verify your gym membership", the welcome's "Restore from a backup"). Each now ends with BottomBarSpace.
+ *     "Verify your gym membership", the welcome's "Restore from a backup"). Each now ends above the bar through the shared frame (R-934).
  *  2. inv-f2-not-on-roster: the line said "then scan again" above a "Check in" button that tries again. Family: every
  *     check-in line shown above a "Check in" button (not on the list, too many tries, offline, no answer).
  *  3. ue-01: "Erase all data?" for a member never signed in said the workouts cannot come back, with no next step.
@@ -20,31 +20,27 @@ import { checkInErrorText, problemText } from '@/shop/checkIn';
 const SRC = path.resolve(__dirname, '../../src');
 const read = (rel: string): string => readFileSync(path.join(SRC, rel), 'utf8');
 
-describe('R-917 fresh eyes 1: the last button clears the phone\'s bottom bar', () => {
-  it('BottomBarSpace adds the bottom system bar\'s height', () => {
-    const s = read('components/BottomBarSpace.tsx');
-    expect(s).toContain('useSafeAreaInsets');
-    expect(s).toContain('insets.bottom');
-  });
+describe(`R-917 fresh eyes 1: the last button clears the phone's bottom bar`, () => {
+  // R-934 (6 Dec 2026): the per-page BottomBarSpace became one rule in the shared page frame (components/ui/Screen,
+  // lib/screenBottom.ts; test/components/ui/r934ScreenEnd.test.ts). These pages keep it through the frame.
   it.each([
     ['shop/InviteScreen.tsx'],
     ['app/verify-gym.tsx'],
     ['shop/CheckInScreen.tsx'],
-  ])('%s ends its page with BottomBarSpace', (file) => {
+  ])('%s is a scrolling page in the shared frame, which ends above the bar', (file) => {
     const s = read(file);
-    expect(s).toContain("import { BottomBarSpace } from '@/components/BottomBarSpace';");
-    expect(s).toContain('<BottomBarSpace />');
+    expect(s).not.toContain('BottomBarSpace');
+    expect(s).toMatch(/<Screen[\s>]/);
+    expect(s).not.toMatch(/<Screen[^>]*scroll=\{false\}/);
   });
-  it('the welcome\'s "Restore from a backup" page (drawn in the shared shell) ends with BottomBarSpace', () => {
+  it(`the welcome's "Restore from a backup" page is a scrolling page in the shared frame`, () => {
     const w = read('onboarding/components/WelcomeScreen.tsx');
-    // The page itself (not Android Back's 'if (restoring) {' handler earlier in the file).
     const start = w.search(/if \(restoring\) \{\s*return \(/);
-    const end = w.indexOf('</Screen>', start);
     expect(start).toBeGreaterThan(0);
-    expect(w.slice(start, end)).toContain('<BottomBarSpace />');
+    expect(w.slice(start, start + 200)).toMatch(/<Screen>/);
   });
-  it('the welcome\'s own scroll keeps adding the bar\'s height (unchanged guard)', () => {
-    expect(read('onboarding/components/WelcomeScreen.tsx')).toContain('paddingBottom: space.xxl + insets.bottom');
+  it(`the welcome's own scroll keeps adding the bar's height (through the shared hook)`, () => {
+    expect(read('onboarding/components/WelcomeScreen.tsx')).toContain('paddingBottom: space.xxl + bottomInset');
   });
 });
 
