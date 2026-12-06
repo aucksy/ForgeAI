@@ -234,6 +234,14 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "time": "2026-12-06T10:15+05:30",
+      "gate": "G5",
+      "note": "Run 47595186275: PASS all 8 big-iPhone flows (monthly, yearly, lifetime, restore, light, xl monthly, xl restore; lifetime flake did not repeat). Small iPhone: TEST FAULT (tool) - Maestro could not reach its driver ('deviceInfo failed', code 500) and hung until the 120-minute step limit. Each sized flow now has a 25-minute limit and one retry on a driver fault; step limit 150.",
+      "A": 0,
+      "B": 0,
+      "C": 0
     }
   ]
 }

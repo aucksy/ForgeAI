@@ -944,7 +944,8 @@ jobs:
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-r899-plus,'))
         continue-on-error: true
         # 80 ran out in run 47559125743 during the small iPhone at the largest text (8 flows on 2 phones).
-        timeout-minutes: 120
+        # 120 ran out in run 47595186275 (8 flows on the big iPhone, then the small iPhone boot took 6 minutes).
+        timeout-minutes: 150
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
@@ -1000,10 +1001,20 @@ jobs:
             xcrun simctl terminate "$1" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
             if [ "$2" != plus-restore ]; then xcrun simctl uninstall "$1" com.mettleup.app; xcrun simctl install "$1" "$APP"; fi
             mkdir -p "$OUT/r899-$3"; touch "$OUT/r899-$3/.start-$2"
-            set +e
-            maestro --device "$1" test "$GITHUB_WORKSPACE/.maestro/ios/$2.yaml" --test-output-dir "$OUT/r899-$3" --debug-output "$OUT/r899-$3" > "$OUT/maestro-r899-$3-$2.log" 2>&1
-            local rc=$?
-            set -e
+            # Run 47595186275: Maestro could not reach its driver on the small iPhone ("deviceInfo failed", code 500)
+            # and then hung for an hour. Each flow now has a 25-minute limit, and a driver fault is tried once more.
+            local rc try
+            for try in 1 2; do
+              set +e
+              perl -e 'alarm shift; exec @ARGV' 1500 maestro --device "$1" test "$GITHUB_WORKSPACE/.maestro/ios/$2.yaml" --test-output-dir "$OUT/r899-$3" --debug-output "$OUT/r899-$3" > "$OUT/maestro-r899-$3-$2.log" 2>&1
+              rc=$?
+              set -e
+              [ $rc -ne 0 ] && grep -qE "deviceInfo failed|driver not ready" "$OUT/maestro-r899-$3-$2.log" || break
+              echo "maestro driver fault on $2 ($3), trying once more"
+              pkill -f "maestro-driver-ios" 2>/dev/null || true
+              xcrun simctl terminate "$1" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
+              sleep 10
+            done
             # Run 47485913177: the failed small-iPhone runs left no picture, and save_tree read the BIG iPhone
             # ($UDID), so their trees showed the wrong phone. A failure now photographs the device that ran it,
             # and the tree is read from that same device.
