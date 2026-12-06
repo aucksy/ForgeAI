@@ -192,7 +192,8 @@
     "apps/mobile/src/components/BottomBarSpace.tsx",
     "apps/mobile/src/shop/checkIn.ts",
     "apps/mobile/src/onboarding/eraseWords.ts",
-    "apps/mobile/test/onboarding/r917FreshEyes.test.ts"
+    "apps/mobile/test/onboarding/r917FreshEyes.test.ts",
+    "apps/mobile/test/onboarding/eraseQuietRetry.test.ts"
   ],
   "gates": {
     "G0_family": {
