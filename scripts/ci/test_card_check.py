@@ -264,7 +264,7 @@ def reader(files):
 
 R899_SWITCH = "packages/theme/src/memberPlan.ts"
 R899_READER = "apps/mobile/src/plan/locked.ts"
-R899_PROOF = {"at": f"{R899_SWITCH}:46", "off": "IPHONE_PAYMENTS_LIVE = false"}
+R899_PROOF = {"at": f"{R899_SWITCH}:46", "off": "IPHONE_PAYMENTS_LIVE = false", "platform": "ios"}
 READER_TEXT = "import { IPHONE_PAYMENTS_LIVE } from 'theme';\nexport const open = !IPHONE_PAYMENTS_LIVE;\n"
 
 
@@ -276,9 +276,9 @@ class SwitchProof(unittest.TestCase):
         return {R899_SWITCH: switch_text if switch_text is not None else fixture("memberPlan.main.ts"),
                 R899_READER: READER_TEXT}
 
-    def gaps(self, proof, files=None, touched=(R899_READER,)):
+    def gaps(self, proof, files=None, touched=(R899_READER,), platform="ios"):
         c = card("R-899", dark=True, switch_proof=proof)
-        return cc.switch_proof_gaps(c, reader(files if files is not None else self.files()), list(touched))
+        return cc.switch_proof_gaps(c, reader(files if files is not None else self.files()), list(touched), platform)
 
     def test_r899_real_switch_is_off(self):
         """R-899's real case: memberPlan.ts line 46 at main says IPHONE_PAYMENTS_LIVE = false."""
@@ -289,7 +289,7 @@ class SwitchProof(unittest.TestCase):
         self.assertTrue(self.gaps(R899_PROOF, self.files(on)))
 
     def test_wrong_line_is_judged_and_names_where_it_moved(self):
-        g = self.gaps({"at": f"{R899_SWITCH}:45", "off": "IPHONE_PAYMENTS_LIVE = false"})
+        g = self.gaps({"at": f"{R899_SWITCH}:45", "off": "IPHONE_PAYMENTS_LIVE = false", "platform": "ios"})
         self.assertTrue(g)
         self.assertIn("46", " ".join(g))
 
@@ -297,11 +297,14 @@ class SwitchProof(unittest.TestCase):
         self.assertTrue(cc.switch_proof_gaps(card("R-1", dark=True), reader(self.files()), [R899_READER]))
 
     def test_malformed_proofs_are_judged(self):
-        for bad in ({"at": R899_SWITCH, "off": "IPHONE_PAYMENTS_LIVE = false"},       # no line
-                    {"at": f"{R899_SWITCH}:46", "off": "false"},                       # bare value
-                    {"at": f"{R899_SWITCH}:46", "off": "IPHONE_PAYMENTS_LIVE = true"},  # not an off value
-                    {"at": "packages/nope.ts:1", "off": "X = false"},                  # no such file
-                    {"at": f"{R899_SWITCH}:9999", "off": "IPHONE_PAYMENTS_LIVE = false"},
+        ok = {"off": "IPHONE_PAYMENTS_LIVE = false", "platform": "ios"}
+        for bad in ({**ok, "at": R899_SWITCH},                                        # no line
+                    {**ok, "at": f"{R899_SWITCH}:46", "off": "false"},                # bare value
+                    {**ok, "at": f"{R899_SWITCH}:46", "off": "IPHONE_PAYMENTS_LIVE = true"},  # not an off value
+                    {**ok, "at": "packages/nope.ts:1", "off": "X = false"},           # no such file
+                    {**ok, "at": f"{R899_SWITCH}:9999"},
+                    {"at": f"{R899_SWITCH}:46", "off": "IPHONE_PAYMENTS_LIVE = false"},  # no platform
+                    {**ok, "at": f"{R899_SWITCH}:46", "platform": "both"},            # not one platform
                     "packages/theme/src/memberPlan.ts:46"):
             self.assertTrue(self.gaps(bad), bad)
 
@@ -318,8 +321,8 @@ class SwitchProof(unittest.TestCase):
 
     def test_a_switch_in_a_test_file_is_refused(self):
         files = {"apps/mobile/test/x.test.ts": "export const IPHONE_PAYMENTS_LIVE = false;\n", R899_READER: READER_TEXT}
-        self.assertTrue(self.gaps({"at": "apps/mobile/test/x.test.ts:1", "off": "IPHONE_PAYMENTS_LIVE = false"},
-                                  files))
+        self.assertTrue(self.gaps({"at": "apps/mobile/test/x.test.ts:1", "off": "IPHONE_PAYMENTS_LIVE = false",
+                                   "platform": "ios"}, files))
 
     def test_a_switch_no_changed_file_reads_is_refused(self):
         """An unrelated off line: none of the files the card's commits changed reads that name."""
@@ -331,13 +334,113 @@ class SwitchProof(unittest.TestCase):
     def test_a_list_of_switches_must_all_hold(self):
         files = self.files()
         files["apps/mobile/src/b.ts"] = "const OTHER_LIVE = true;\nif (OTHER_LIVE) go();\n"
-        both = [R899_PROOF, {"at": "apps/mobile/src/b.ts:1", "off": "OTHER_LIVE = false"}]
+        both = [R899_PROOF, {"at": "apps/mobile/src/b.ts:1", "off": "OTHER_LIVE = false", "platform": "ios"}]
         self.assertTrue(self.gaps(both, files, touched=(R899_READER, "apps/mobile/src/b.ts")))
 
     def test_push_check_refuses_dark_without_a_well_formed_proof(self):
         self.assertTrue(any("switch_proof" in p for p in cc.card_problems(card(dark=True))))
         self.assertTrue(any("switch_proof" in p for p in cc.card_problems(card(dark=True, switch_proof={"at": "x"}))))
         self.assertEqual(cc.card_problems(card(dark=True, switch_proof=R899_PROOF)), [])
+
+
+class SwitchProofPerPlatform(unittest.TestCase):
+    """R-931 (b), main chat 6 Dec 2026: one mark must not hide a card from the iPhone and Android releases at once.
+    Each proof names its platform; a release counts only its own platform's proofs."""
+
+    def files(self):
+        return {R899_SWITCH: fixture("memberPlan.main.ts"), R899_READER: READER_TEXT}
+
+    def test_r899_iphone_switch_hides_it_from_the_iphone_release_only(self):
+        c = card("R-899", dark=True, switch_proof=R899_PROOF)
+        self.assertEqual(cc.switch_proof_gaps(c, reader(self.files()), [R899_READER], "ios"), [])
+        for platform in ("android", "web"):
+            g = cc.switch_proof_gaps(c, reader(self.files()), [R899_READER], platform)
+            self.assertTrue(g and platform in g[0], (platform, g))
+
+    def test_a_proof_per_platform_hides_it_from_both(self):
+        c = card("R-899", dark=True, switch_proof=[R899_PROOF, {**R899_PROOF, "platform": "android"}])
+        for platform in ("ios", "android"):
+            self.assertEqual(cc.switch_proof_gaps(c, reader(self.files()), [R899_READER], platform), [])
+
+    def test_only_this_platforms_proofs_must_hold(self):
+        broken = {"at": "apps/mobile/src/b.ts:1", "off": "OTHER_LIVE = false", "platform": "android"}
+        c = card("R-899", dark=True, switch_proof=[R899_PROOF, broken])
+        files = {**self.files(), "apps/mobile/src/b.ts": "const OTHER_LIVE = true;\nif (OTHER_LIVE) go();\n"}
+        self.assertEqual(cc.switch_proof_gaps(c, reader(files), [R899_READER, "apps/mobile/src/b.ts"], "ios"), [])
+        self.assertTrue(cc.switch_proof_gaps(c, reader(files), [R899_READER, "apps/mobile/src/b.ts"], "android"))
+
+
+def repo_like():
+    """A small repo: the phone app uses @x/theme; the panel Worker serves apps/dashboard and imports packages/util
+    by a relative path; hq imports the panel's folder."""
+    files = {
+        "package.json": '{"workspaces": ["apps/*", "packages/*"]}',
+        "apps/mobile/package.json": '{"name": "app", "dependencies": {"@x/theme": "*", "react": "1"}}',
+        "apps/dashboard/package.json": '{"name": "dash", "dependencies": {"@x/ui": "*"}}',
+        "apps/hq/package.json": '{"name": "hq"}',
+        "packages/theme/package.json": '{"name": "@x/theme", "dependencies": {"@x/core": "*"}}',
+        "packages/core/package.json": '{"name": "@x/core"}',
+        "packages/ui/package.json": '{"name": "@x/ui"}',
+        "packages/util/package.json": '{"name": "@x/util"}',
+        "packages/unused/package.json": '{"name": "@x/unused"}',
+        "deploy/panel/wrangler.jsonc": '{\n  // comment with "directory": "nope"\n  "main": "worker.js",\n'
+                                       '  "assets": { "directory": "../../apps/dashboard/dist" }\n}',
+        "deploy/panel/worker.js": "import { a } from '../../packages/util/src/a.js';\nimport x from './local.js';\n",
+        "deploy/panel/worker.test.mjs": "import t from '../../packages/unused/t.js';\n",
+        "deploy/hq/wrangler.jsonc": '{ "main": "worker.js" }',
+        "deploy/hq/worker.js": "import { p } from '../panel/payCrypto.js';\n",
+    }
+    return files, set(files)
+
+
+class ShipPrefixes(unittest.TestCase):
+    """R-931 (a), main chat 6 Dec 2026: the phone release covers only cards whose commits change what the phone app
+    ships, derived from workspace dependencies and imports; a Worker deploy covers what that Worker ships."""
+
+    def test_phone_app_is_mobile_and_its_workspace_packages(self):
+        files, paths = repo_like()
+        self.assertEqual(cc.ship_prefixes("app", reader(files), paths),
+                         ["apps/mobile/", "packages/core/", "packages/theme/"])
+
+    def test_panel_is_its_folder_its_assets_app_and_their_imports(self):
+        files, paths = repo_like()
+        self.assertEqual(cc.ship_prefixes("deploy/panel", reader(files), paths),
+                         ["apps/dashboard/", "deploy/panel/", "packages/ui/", "packages/util/"])
+
+    def test_imports_are_followed_into_other_deploy_folders(self):
+        files, paths = repo_like()
+        self.assertEqual(cc.ship_prefixes("deploy/hq", reader(files), paths),
+                         ["deploy/hq/", "deploy/panel/", "packages/util/"])  # panel's code, not its assets
+
+    def test_unknown_target_is_none(self):
+        files, paths = repo_like()
+        self.assertIsNone(cc.ship_prefixes("deploy/nope", reader(files), paths))
+
+    def test_real_repo_phone_app_and_panel(self):
+        root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        r = lambda p: open(os.path.join(root, p), encoding="utf-8").read() if os.path.isfile(os.path.join(root, p)) else None  # noqa: E731
+        paths = set()
+        for top in ("apps", "packages", "deploy"):
+            for d, _s, fs in os.walk(os.path.join(root, top)):
+                if "node_modules" in d:
+                    continue
+                paths |= {os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/") for f in fs}
+        app = cc.ship_prefixes("app", r, paths)
+        self.assertIn("apps/mobile/", app)
+        self.assertIn("packages/theme/", app)
+        self.assertNotIn("apps/dashboard/", app)
+        self.assertIn("apps/dashboard/", cc.ship_prefixes("deploy/panel", r, paths))
+
+    def test_dashboard_only_card_is_not_in_the_phone_release(self):
+        commits = [("a1", "R-915: panel button", ["apps/dashboard/src/x.tsx", "deploy/panel/y.js"]),
+                   ("a2", "R-899: shared plan words", ["packages/theme/src/memberPlan.ts"]),
+                   ("a3", "R-917: join screen", ["apps/mobile/src/a.tsx"]),
+                   ("a4", "R-900: migration", ["supabase/migrations/1.sql"])]
+        app = ["apps/mobile/", "packages/theme/"]
+        self.assertEqual(cc.release_code_ids(commits, prefixes=app), {"R-899", "R-917"})
+        panel = ["apps/dashboard/", "deploy/panel/", "packages/theme/"]
+        self.assertEqual(cc.release_code_ids(commits, prefixes=panel), {"R-899", "R-915"})
+        self.assertEqual(cc.release_code_ids(commits), {"R-899", "R-900", "R-915", "R-917"})  # unknown = old rule
 
 
 class WhatsNewNames(unittest.TestCase):

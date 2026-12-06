@@ -12,6 +12,9 @@
   "name": "forgeai-panel",
   "compatibility_date": "2026-10-01",
   "main": "worker.js",
+  // R-931: `wrangler deploy` runs this first and stops when it fails: the cards whose code this Worker ships
+  // must be finished (or proven switched off for "web"). No skip switch. See scripts/ci/deploy_gate.py.
+  "build": { "command": "python ../../scripts/ci/deploy_gate.py panel" },
   // No second public copy of the admin app (and its /sb) on workers.dev or preview URLs.
   "workers_dev": false,
   "preview_urls": false,

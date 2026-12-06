@@ -84,7 +84,7 @@ def main(argv=None):
             cards = cc.merge_cards(cards, newer[0])
     base = a.since or cc.last_release_tag_before_head(a.head)
     commits = cc.release_commits(base, a.head) if base else None
-    sc = cc.release_scope(cards, base, a.head, commits)  # R-931: commit ids + What's new ids; proven dark only
+    sc = cc.release_scope(cards, base, a.head, commits, platform="ios")  # R-931: commit ids + What's new ids; proven dark only
     lines, rc = report(card_rc, buf.getvalue().splitlines(), real_iphone_open(cards, sc["code_ids"], sc["dark_ok"]))
     print("\n".join(lines))
     if a.summary:

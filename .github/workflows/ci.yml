@@ -247,6 +247,8 @@ jobs:
           BEFORE: ${{ steps.range.outputs.base || github.event.before }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_card_check.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_ios_gate.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_deploy_gate.py'  # R-931: Worker deploys run the card check
           base="$BEFORE"
           if [ -z "$base" ] || [ "$base" = 0000000000000000000000000000000000000000 ]; then base=HEAD~1; fi
           git fetch --quiet --depth=200 origin "${{ github.sha }}" || true

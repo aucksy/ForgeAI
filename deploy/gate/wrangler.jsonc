@@ -10,6 +10,9 @@
   "name": "mettleup-gate",
   "compatibility_date": "2026-10-01",
   "main": "worker.ts",
+  // R-931: `wrangler deploy` runs this first and stops when it fails: the cards whose code this Worker ships
+  // must be finished (or proven switched off for "web"). No skip switch. See scripts/ci/deploy_gate.py.
+  "build": { "command": "python ../../scripts/ci/deploy_gate.py gate" },
   "workers_dev": false,
   "preview_urls": false,
   // "routes": [{ "pattern": "gate.mettleup.fit", "custom_domain": true }],

@@ -16,7 +16,9 @@
   },
   "findings": [
     "Main chat, 6 Dec 2026: R-917 is marked dark but nothing switches it off; its code is live and 0.82.0's What's new lines 1-2 announce it. release_preflight.py -> card_check.py --release skipped it (release_problems: `c.get('dark')` -> continue).",
-    "Owner, 6 Dec 2026: \"Just ensure you fix this for good without compromising on accuracy of releases\"."
+    "Owner, 6 Dec 2026: \"Just ensure you fix this for good without compromising on accuracy of releases\".",
+    "Main chat, 6 Dec 2026 (a): the Android release counted admin-panel (apps/dashboard) and website commits as Android code, so dashboard-only cards blocked it; cover only what the phone app ships (apps/mobile + the packages it imports, derived), and gate panel/website cards at their own deploy (none ran the card check: deploys are a manual `npx wrangler deploy`).",
+    "Main chat, 6 Dec 2026 (b): the dark flag hid a card from the iPhone and Android releases at once; make it per platform and verified like switch_proof."
   ],
   "approved_by": "Main chat brief, 6 Dec 2026 (owner: \"Just ensure you fix this for good without compromising on accuracy of releases\")",
   "status": "active",
@@ -39,16 +41,22 @@
     "scripts/ci/release_preflight.py",
     "scripts/ci/test_release_preflight.py",
     "scripts/ci/fixtures/r931/",
-    "apps/mobile/src/lib/whatsNew.ts"
+    "apps/mobile/src/lib/whatsNew.ts",
+    ".github/workflows/ci.yml",
+    "deploy/panel/wrangler.jsonc",
+    "deploy/hq/wrangler.jsonc",
+    "deploy/gate/wrangler.jsonc",
+    "scripts/ci/deploy_gate.py",
+    "scripts/ci/test_deploy_gate.py"
   ],
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "Readers of the dark mark (grep of scripts/ and .github/ for 'dark'): card_check.release_problems (both branches), card_check.release_notes, ios_gate.real_iphone_open; nothing else. Same trust family in the release check: status 'skipped' (owner words trusted even when What's new announces the card) and code_ids from commit subjects only (a card What's new announces but no subject names was 'ships nothing'). Kept on purpose: 'commits' claims only add cards; Fix 8 iPhone-only open items (owner 4 Dec) reads the checks themselves; TEST_FAULT_GRANDFATHERED only shrinks (pinned). Cards marked dark on main: R-893 (panel part live, Worker 94fd54e8), R-899 (IPHONE_PAYMENTS_LIVE = false, real), R-902 (no switch), R-917 (no switch, live, in What's new)."
+      "evidence": "Readers of the dark mark (grep of scripts/ and .github/ for 'dark'): card_check.release_problems (both branches), card_check.release_notes, ios_gate.real_iphone_open; nothing else. Same trust family in the release check: status 'skipped' (owner words trusted even when What's new announces the card) and code_ids from commit subjects only (a card What's new announces but no subject names was 'ships nothing'). Kept on purpose: 'commits' claims only add cards; Fix 8 iPhone-only open items (owner 4 Dec) reads the checks themselves; TEST_FAULT_GRANDFATHERED only shrinks (pinned). Cards marked dark on main: R-893 (panel part live, Worker 94fd54e8), R-899 (IPHONE_PAYMENTS_LIVE = false, real), R-902 (no switch), R-917 (no switch, live, in What's new). (a) release_code_ids counted every apps/ deploy/ supabase/ packages/ file as release code (APP_PATH), so dashboard/Worker-only cards were judged by the phone release; no Worker deploy ran any card check (grep of .github/workflows and deploy/: deploys are `npx wrangler deploy` from deploy/panel, deploy/hq, deploy/gate). supabase/ migrations are applied by the owner in the browser: no machine gate can run there (named, not closed). (b) the only 'not built yet' flag is dark, read once for every platform."
     },
     "G1_design": {
       "done": true,
-      "evidence": "docs/designs/R-931.md (plan), revised after the goldfish critic: per-line card ids only (header comments name nothing), whole-line switch match, test paths refused, the switch name must be read by a file the card's release commits changed, one release_scope used by card_check and ios_gate, R-910b counts as R-910, moved-line hint, no base tag = no dark.",
+      "evidence": "docs/designs/R-931.md (plan), revised after the goldfish critic: per-line card ids only (header comments name nothing), whole-line switch match, test paths refused, the switch name must be read by a file the card's release commits changed, one release_scope used by card_check and ios_gate, R-910b counts as R-910, moved-line hint, no base tag = no dark. (a)/(b) added after the main chat's message: ship_prefixes derives what a target ships (phone app = apps/mobile + its workspace package deps, transitively; a Worker = its folder + its assets app + relative imports, transitively); release_code_ids(prefixes); card_check --release --deploy <name> with base = last deploy-<name>-* tag (else the last app release, whose check covered every app file); deploy_gate.py runs it as each wrangler.jsonc build.command (wrangler stops the deploy when it fails; no skip switch) and tags on pass. switch_proof entries carry platform android | ios | web; a release counts only its own platform's proofs.",
       "checks": {
         "moment": "n/a: no screen",
         "picture": "n/a: no screen",
@@ -61,7 +69,7 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "scripts/ci/test_card_check.py SwitchProof (11), WhatsNewNames (5), ReleaseTrustsNoClaim (8) + changed test_open_card_blocks_release_unless_proven_dark; test_ios_gate unproven dark listed. Real cases from fixtures/r931 (copies of main): R-917.main.json + whatsNew.main.ts -> judged in full; R-899.main.json + memberPlan.main.ts line 46 -> proven, line 46 turned true / wrong line / commented / NOT_ prefix / '|| remoteFlag' -> judged. First run before the code: 71 tests, 4 failures + 23 errors.",
+      "evidence": "scripts/ci/test_card_check.py SwitchProof (11), WhatsNewNames (5), ReleaseTrustsNoClaim (8) + changed test_open_card_blocks_release_unless_proven_dark; test_ios_gate unproven dark listed. Real cases from fixtures/r931 (copies of main): R-917.main.json + whatsNew.main.ts -> judged in full; R-899.main.json + memberPlan.main.ts line 46 -> proven, line 46 turned true / wrong line / commented / NOT_ prefix / '|| remoteFlag' -> judged. First run before the code: 71 tests, 4 failures + 23 errors. (a)/(b): SwitchProofPerPlatform (3, incl. R-899 hidden from iPhone only), ShipPrefixes (6, incl. the real repo and a dashboard-only card left out of the phone release), test_deploy_gate.py (4, incl. every Worker's wrangler.jsonc runs the gate); 1 expectation of my own new test corrected (hq imports panel code, not its assets).",
       "checks": {
         "examples": "n/a",
         "item_kinds": "n/a",
@@ -70,7 +78,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "card_check.py: proof_shape_gaps, switch_proof_gaps, whats_new_entries/_named/_problems, decide_dark, release_scope (git_reader, head_version, files_by_card); release_problems/release_notes take dark_ok and named; main prints why each dark mark is not trusted. ios_gate.py uses release_scope. Cards: R-899 switch_proof memberPlan.ts:46; dark removed from R-917, R-893, R-902. whatsNew.ts: comment-only card ids above 0.82.0 lines 2, 3 (R-917), 5 (R-698). Local: test_card_check + test_ios_gate + test_release_preflight + test_release_notes_check OK. Real release check on the checkout: R-899 'Switched off (switch proven off)', R-917 / R-893 / R-902 judged in full.",
+      "evidence": "card_check.py: proof_shape_gaps, switch_proof_gaps, whats_new_entries/_named/_problems, decide_dark, release_scope (git_reader, head_version, files_by_card); release_problems/release_notes take dark_ok and named; main prints why each dark mark is not trusted. ios_gate.py uses release_scope. Cards: R-899 switch_proof memberPlan.ts:46; dark removed from R-917, R-893, R-902. whatsNew.ts: comment-only card ids above 0.82.0 lines 2, 3 (R-917), 5 (R-698). Local: test_card_check + test_ios_gate + test_release_preflight + test_release_notes_check OK. Real release check on the checkout: R-899 'Switched off (switch proven off)', R-917 / R-893 / R-902 judged in full. (a)/(b): real runs on the checkout: --platform android ships apps/mobile + packages/theme, 13 problems (dashboard-only cards such as R-915 left out); --deploy panel ships apps/dashboard + deploy/panel + packages/theme and judges R-893, R-899, R-915; --deploy hq ships apps/hq + deploy/hq + deploy/panel + packages/theme; R-899 proof platform ios: switched off on iPhone, judged in full on Android and web.",
       "checks": {
         "iphone_build": "n/a: iPhone tag none"
       }
@@ -98,6 +106,11 @@
       "time": "2026-12-06",
       "gate": "G0-G4",
       "note": "plan, critic, tests first, build"
+    },
+    {
+      "time": "2026-12-06",
+      "gate": "G0-G4",
+      "note": "main chat items (a) per-target release scope + Worker deploy gate, (b) per-platform switch proof"
     }
   ],
   "escapes": []

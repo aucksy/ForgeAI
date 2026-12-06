@@ -42,6 +42,7 @@ import argparse
 import glob
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -161,6 +162,7 @@ DECL_WORDS = re.compile(r"^(?:(?:export|public|private|internal|protected|static
 COMMENT_LINE = re.compile(r"^\s*(?://|#|\*|/\*|<!--)")
 TEST_PATH = re.compile(r"(^|/)(test|tests|__tests__|fixtures|e2e|qa|androidTest)/|\.(test|spec)\.|(^|/)test_[^/]*\.py$")
 WHATS_NEW_FILE = "apps/mobile/src/lib/whatsNew.ts"
+SHIP_PLATFORMS = ("android", "ios", "web")  # web = an admin panel / website Worker deploy (deploy_gate.py)
 WN_ID = re.compile(r"\bR-(\d{3,4})(?![0-9])")  # 'R-910b' names R-910
 
 
@@ -183,6 +185,9 @@ def proof_shape_gaps(sp):
             out.append(f"at {p.get('at')!r} is a test file, never the app's switch")
         if not OFF_TEXT.match(" ".join(str(p.get("off", "")).split())):
             out.append(f"off {p.get('off')!r} is not NAME = an off value (false, 0, null, '', 'off')")
+        if p.get("platform") not in SHIP_PLATFORMS:
+            out.append(f"platform {p.get('platform')!r} is not one of {', '.join(SHIP_PLATFORMS)} (each platform it "
+                       "is switched off on needs its own proof)")
     return out
 
 
@@ -199,17 +204,22 @@ def _same(line, off):
     return not COMMENT_LINE.match(line) and norm(a) == norm(b)
 
 
-def switch_proof_gaps(card, read_file, touched):
-    """R-931. Why this card does NOT count as switched off (empty = proven). read_file(path) -> the file's text at
-    the release commit, or None; touched: the files this card's release commits changed."""
+def switch_proof_gaps(card, read_file, touched, platform="android"):
+    """R-931. Why this card does NOT count as switched off on `platform` (empty = proven). read_file(path) -> the
+    file's text at the release commit, or None; touched: the files this card's release commits changed. Only the
+    proofs for this platform count (main chat 6 Dec: one mark must never hide a card from two releases)."""
     if not card.get("dark"):
         return ["not marked dark"]
     sp = card.get("switch_proof")
     shape = proof_shape_gaps(sp)
     if shape:
         return shape
+    mine = [p for p in _proofs(sp) if p.get("platform") == platform]
+    if not mine:
+        return [f"no switch_proof for the {platform} release (its proofs cover only "
+                f"{', '.join(sorted({str(p.get('platform')) for p in _proofs(sp)}))})"]
     out = []
-    for p in _proofs(sp):
+    for p in mine:
         path, n = PROOF_AT.match(p["at"].strip()).groups()
         off = " ".join(p["off"].split())
         name = OFF_TEXT.match(off).group(1)
@@ -524,20 +534,22 @@ def _open_before_store(card, platform="android"):
         if g == "G6_proven" and READ_ONLY_PROOF.search(ev):
             out.append(g)
         elif not st.get("done") or not ev:
-            if not (platform == "android" and _only_iphone_open(g, st)):
+            if not (platform in ("android", "web") and _only_iphone_open(g, st)):
                 out.append(g)
     if platform == "ios":
         out += iphone_gaps(card)
     return out
 
 
-def release_code_ids(commits, cards=None):
+def release_code_ids(commits, cards=None, prefixes=None):
     """R-863: the change ids whose code is in this release: named in the SUBJECT of a commit that changes app
-    files (the same subject-only rule as the push check). PURE."""
+    files (the same subject-only rule as the push check). R-931: with prefixes (ship_prefixes), only files that
+    ship in this target count (the phone app, or one Worker deploy). PURE."""
     ids = set()
     claims = claimed_commits(cards)
     for _sha, msg, files in commits:
-        if not any(APP_PATH.search(f) and not f.endswith(".md") for f in files):
+        if not any((f.startswith(tuple(prefixes)) if prefixes is not None else APP_PATH.search(f))
+                   and not f.endswith(".md") for f in files):
             continue
         subject = (msg or "").strip().splitlines()[0] if (msg or "").strip() else ""
         ids |= {f"R-{x}" for x in R_ID.findall(subject)} | _claimed_by(_sha, claims)
@@ -642,22 +654,112 @@ def files_by_card(commits, cards):
     return out
 
 
-def release_scope(cards, base, head="HEAD", commits=None, read_file=None, version=None):
+IMPORT_PATH = re.compile(r"""(?:\bfrom|\bimport)\s*\(?\s*['"](\.{1,2}/[^'"]+)['"]""")
+SOURCE_FILE = re.compile(r"\.(?:js|mjs|cjs|ts|tsx|jsx)$")
+
+
+def _top(path):
+    """'apps/dashboard/' for 'apps/dashboard/src/x.ts'. PURE."""
+    parts = path.split("/")
+    return "/".join(parts[:2]) + "/" if len(parts) > 2 else path
+
+
+def _deps(pkg_text):
+    try:
+        d = json.loads(pkg_text or "{}")
+    except ValueError:
+        return set()
+    return set(d.get("dependencies") or {}) | set(d.get("peerDependencies") or {})
+
+
+def ship_prefixes(target, read_file, paths):
+    """R-931 (main chat 6 Dec 2026: a release covers only what it ships, derived, never a hand-typed list). PURE
+    given read_file(path) at the release commit and paths (every file there). target "app" = the phone app
+    (apps/mobile); "deploy/<name>" = that Worker: its folder, the app folder its assets come from, and every folder
+    its sources import by a relative path. Both add, until nothing changes, the workspace packages an app folder
+    depends on (package.json dependencies) and the folders a deploy folder imports. Sorted list of path prefixes;
+    None when the target cannot be read (then every app file counts, the old strict rule)."""
+    names = {}
+    for f in paths:
+        m = re.fullmatch(r"((?:apps|packages)/[^/]+)/package\.json", f)
+        if m:
+            try:
+                names[json.loads(read_file(f) or "{}").get("name")] = m.group(1) + "/"
+            except ValueError:
+                continue
+    if target == "app":
+        if "apps/mobile/package.json" not in paths:
+            return None
+        todo = {"apps/mobile/"}
+    else:
+        cfg = read_file(f"{target}/wrangler.jsonc") or read_file(f"{target}/wrangler.toml")
+        if cfg is None:
+            return None
+        todo = {target.rstrip("/") + "/"}
+        body = "\n".join(ln for ln in cfg.splitlines() if not ln.strip().startswith("//"))
+        m = re.search(r'"directory"\s*:\s*"([^"]+)"', body)
+        if m:
+            todo.add(_top(posixpath.normpath(posixpath.join(target, m.group(1)))))
+    done = set()
+    while todo:
+        pre = todo.pop()
+        if pre in done:
+            continue
+        done.add(pre)
+        if pre.startswith(("apps/", "packages/")):
+            for dep in _deps(read_file(pre + "package.json")):
+                if dep in names and names[dep] not in done:
+                    todo.add(names[dep])
+        if pre.startswith("deploy/"):
+            for f in paths:
+                if f.startswith(pre) and SOURCE_FILE.search(f) and not TEST_PATH.search(f) \
+                        and ".test." not in f:
+                    for imp in IMPORT_PATH.findall(read_file(f) or ""):
+                        t = _top(posixpath.normpath(posixpath.join(posixpath.dirname(f), imp)))
+                        if t not in done and not t.startswith(".."):
+                            todo.add(t)
+    return sorted(done)
+
+
+def last_deploy_tag(name, head="HEAD"):
+    """R-931: the newest deploy-<name>-<UTC stamp> tag (written by deploy_gate.py when the check passed) that is
+    in `head`'s history, or None."""
+    r = subprocess.run(["git", "tag", "--merged", head, "--list", f"deploy-{name}-*"], capture_output=True, text=True)
+    tags = sorted(t for t in r.stdout.split() if re.fullmatch(rf"deploy-{re.escape(name)}-\d{{8}}T\d{{4,6}}Z?", t))
+    return tags[-1] if r.returncode == 0 and tags else None
+
+
+def git_paths(head, root="."):
+    r = subprocess.run(["git", "ls-tree", "-r", "--name-only", head], cwd=root, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+    return set(r.stdout.splitlines()) if r.returncode == 0 else set()
+
+
+def release_scope(cards, base, head="HEAD", commits=None, read_file=None, version=None, platform="android",
+                  prefixes=None, paths=None):
     """R-931: everything the release judges a card by, from the release commit. One function for card_check and
-    ios_gate. {code_ids (None = unknown), named (None = unknown), unnamed, dark_ok, dark_why}."""
+    ios_gate. platform android / ios (the phone app; What's new read) or web (a Worker deploy: deploy_gate.py).
+    prefixes: what this target ships (default: ship_prefixes('app')). {code_ids (None = unknown), named (None =
+    unknown), unnamed, dark_ok, dark_why, prefixes}."""
     read_file = read_file or git_reader(head)
-    code_ids = release_code_ids(commits, cards) if commits is not None else None
-    wn = whats_new_named(read_file(WHATS_NEW_FILE), base, version or head_version(head))
+    if prefixes is None and platform != "web":
+        prefixes = ship_prefixes("app", read_file, paths if paths is not None else git_paths(head))
+    code_ids = release_code_ids(commits, cards, prefixes) if commits is not None else None
+    if platform == "web":
+        wn = (set(), [])  # the member What's new is the phone app's; a Worker deploy has none to announce a card
+    else:
+        wn = whats_new_named(read_file(WHATS_NEW_FILE), base, version or head_version(head))
     named, unnamed = (None, []) if wn is None else wn
     if code_ids is not None and named is not None:
         code_ids = code_ids | named
     touched = files_by_card(commits, cards)
-    gaps = {cid: switch_proof_gaps(c, read_file, sorted(touched.get(cid, ())))
+    gaps = {cid: switch_proof_gaps(c, read_file, sorted(touched.get(cid, ())), platform)
             for cid, c in cards.items() if isinstance(c, dict) and c.get("dark")}
     if commits is None:
         gaps = {cid: ["the release commits could not be read, so the switch's readers are unknown"] for cid in gaps}
     dark_ok, dark_why = decide_dark(cards, gaps, named)
-    return {"code_ids": code_ids, "named": named, "unnamed": unnamed, "dark_ok": dark_ok, "dark_why": dark_why}
+    return {"code_ids": code_ids, "named": named, "unnamed": unnamed, "dark_ok": dark_ok, "dark_why": dark_why,
+            "prefixes": prefixes}
 
 
 def release_commits(base, head="HEAD", cap=RELEASE_COMMIT_CAP):
@@ -701,6 +803,8 @@ def main(argv=None):
                                         "--head; else this checkout's cards")
     ap.add_argument("--platform", choices=PLATFORMS, default="android",
                     help="release only: android (iPhone-only open checks never block) or ios (they do)")
+    ap.add_argument("--deploy", help="R-931, with --release: judge the cards a Worker deploy ships (deploy/<name>: "
+                                     "panel, hq, gate) instead of the phone app; base = its last deploy-<name>-* tag")
     a = ap.parse_args(argv)
     cards, problems = load_cards(".")
     notes = []
@@ -719,9 +823,22 @@ def main(argv=None):
     if a.base:
         problems += commits_needing_cards(git_commits(a.base, a.head), cards)
     if a.release:
-        base = a.since or last_release_tag_before_head(a.head)
+        platform = "web" if a.deploy else a.platform
+        if a.deploy:
+            dtag = last_deploy_tag(a.deploy, a.head)
+            base = a.since or dtag or last_release_tag_before_head(a.head)
+            notes.append(f"Deploy {a.deploy}: range from {base}" + ("" if a.since or dtag else
+                         " (no deploy tag yet: the last app release, whose check judged every app file before)"))
+        else:
+            base = a.since or last_release_tag_before_head(a.head)
         commits = release_commits(base, a.head) if base else None
-        sc = release_scope(cards, base, a.head, commits)
+        read = git_reader(a.head)
+        target = f"deploy/{a.deploy}" if a.deploy else "app"
+        prefixes = ship_prefixes(target, read, git_paths(a.head))
+        if a.deploy and prefixes is None:
+            problems.append(f"deploy/{a.deploy}/wrangler.jsonc is not in {a.head[:12]}: cannot tell what it ships")
+        notes.append(f"Ships ({target}): {', '.join(prefixes) if prefixes else 'unknown, so every app file counts'}")
+        sc = release_scope(cards, base, a.head, commits, read_file=read, platform=platform, prefixes=prefixes)
         code_ids = sc["code_ids"]
         if commits is not None and not a.base:
             before_rule = release_commits(base, RULE_START_SHA) or []
@@ -737,14 +854,14 @@ def main(argv=None):
         else:
             notes.append(f"This version's What's new names: {', '.join(sorted(sc['named'])) or '(no card)'}.")
         problems += whats_new_problems(sc["unnamed"])
-        problems += release_problems(cards, code_ids, platform=a.platform, dark_ok=sc["dark_ok"],
+        problems += release_problems(cards, code_ids, platform=platform, dark_ok=sc["dark_ok"],
                                      named=sc["named"] or ())
         notes += sc["dark_why"]
         if sc["dark_ok"]:
             notes.append(f"Switched off (switch proven off in {a.head[:12]}): {', '.join(sorted(sc['dark_ok']))}")
-        notes += release_notes(cards, code_ids, a.platform, dark_ok=sc["dark_ok"])
-        notes.append(f"Platform: {a.platform}" + (" (an open item that is only iPhone proof does not block)"
-                                                   if a.platform == "android" else " (iPhone proof the tag owes blocks)"))
+        notes += release_notes(cards, code_ids, platform, dark_ok=sc["dark_ok"])
+        notes.append(f"Platform: {platform}" + (" (iPhone proof the tag owes blocks)" if platform == "ios" else
+                                                " (an open item that is only iPhone proof does not block)"))
     open_cards = [c for c in cards.values() if isinstance(c, dict) and c.get("status") in ("active", "waiting")]
     lines = [f"No Gaps card check: {len(cards)} card(s), {len(open_cards)} open, {len(problems)} problem(s)."]
     lines += [f"- {p}" for p in problems]

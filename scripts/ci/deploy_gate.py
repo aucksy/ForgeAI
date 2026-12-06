@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""R-931 deploy gate (main chat, 6 Dec 2026): an admin-panel or website Worker deploy is judged by the same card
+check as an app release, for the cards whose code that Worker ships.
+
+Why: the phone release now judges only cards whose commits change what the phone app ships (apps/mobile and the
+workspace packages it depends on; card_check.ship_prefixes). Cards whose code ships only in a Worker (the admin
+panel and website = deploy/panel + apps/dashboard, HQ = deploy/hq + apps/hq, the gate) must be judged at THAT
+deploy instead, or accuracy drops.
+
+How it runs: each Worker's wrangler.jsonc has "build": {"command": "python ../../scripts/ci/deploy_gate.py <name>"}.
+`npx wrangler deploy` runs the build command first and stops when it exits non-zero, so a deploy cannot start
+without this check (there is no skip switch). It:
+  1. refuses uncommitted edits in the folders the Worker ships or in docs/changes (the upload would not be the
+     commit that was checked), and a commit that is not on origin/main (its cards could not be read there);
+  2. runs card_check.py --release --deploy <name> --head HEAD --cards-ref origin/main: every card with code in
+     this Worker since its last deploy-<name>-* tag (or, before the first one, the last app release) must have
+     every gate of its lane before G7 done with evidence, unless its switch is proven off for "web";
+  3. on PASS tags HEAD deploy-<name>-<UTC time> and pushes the tag: the next deploy judges only newer commits.
+     (A gate pass means every card up to here was judged, so a deploy that then fails loses nothing.)
+
+Run: python scripts/ci/deploy_gate.py panel|hq|gate      (exit 0 = deploy may go on)
+Self-test: python -m unittest discover -s scripts/ci -p 'test_deploy_gate.py'
+"""
+from __future__ import annotations
+
+import io
+import contextlib
+import datetime
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+import card_check as cc  # noqa: E402
+
+NAMES = ("panel", "hq", "gate")
+
+
+def git(*args: str) -> tuple[int, str]:
+    r = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return r.returncode, r.stdout.strip()
+
+
+def tree_problems(dirty: str, on_main: bool, head: str) -> list[str]:
+    """PURE. dirty: `git status --porcelain` of the shipped folders and docs/changes."""
+    out = []
+    if dirty.strip():
+        out.append("uncommitted edits in what this deploy uploads or in the cards (commit and push them first):\n  "
+                   + "\n  ".join(dirty.strip().splitlines()[:10]))
+    if not on_main:
+        out.append(f"this checkout ({head[:12]}) is not on origin/main: push it first, so its cards can be read")
+    return out
+
+
+def tag_name(name: str, now: datetime.datetime | None = None) -> str:
+    """PURE. deploy-panel-20261206T121500Z (matches card_check.last_deploy_tag)."""
+    t = (now or datetime.datetime.now(datetime.timezone.utc)).strftime("%Y%m%dT%H%M%SZ")
+    return f"deploy-{name}-{t}"
+
+
+def main(argv: list[str]) -> int:
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:  # quiet: an old Python prints as before
+        pass
+    if len(argv) != 2 or argv[1] not in NAMES:
+        print(f"FAIL: usage: deploy_gate.py {'|'.join(NAMES)}")
+        return 2
+    name = argv[1]
+    import os
+    os.chdir(ROOT)
+    _, head = git("rev-parse", "HEAD")
+    git("fetch", "-q", "origin", "main")
+    prefixes = cc.ship_prefixes(f"deploy/{name}", cc.git_reader(head), cc.git_paths(head))
+    if prefixes is None:
+        print(f"FAIL: deploy/{name}/wrangler.jsonc is not in {head[:12]}: cannot tell what this deploy ships")
+        return 1
+    _, dirty = git("status", "--porcelain", "--", *prefixes, "docs/changes")
+    on_main = git("merge-base", "--is-ancestor", head, "origin/main")[0] == 0
+    problems = tree_problems(dirty, on_main, head)
+    for p in problems:
+        print(f"FAIL: {p}")
+    if problems:
+        return 1
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = cc.main(["--release", "--head", head, "--deploy", name, "--cards-ref", "origin/main"])
+    print(buf.getvalue().strip())
+    if rc != 0:
+        print(f"FAIL: deploy gate for {name} at {head[:12]}: finish the cards above (or prove their switch off for "
+              "'web') before this deploy")
+        return 1
+    tag = tag_name(name)
+    if git("tag", tag, head)[0] != 0:
+        print(f"WARNING: could not write tag {tag}; the next deploy judges from the older base again (stricter)")
+    elif git("push", "-q", "origin", tag)[0] != 0:
+        print(f"WARNING: tag {tag} written here but not pushed; push it with: git push origin {tag}")
+    print(f"PASS: deploy gate for {name} at {head[:12]} (tag {tag})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
