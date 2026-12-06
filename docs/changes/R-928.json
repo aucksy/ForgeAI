@@ -71,8 +71,8 @@
       "evidence": "Fresh code-review subagent (medium effort, agent abe3c313ea1045b15) on the slice 3 diff: 1 real finding, fixed: a pasted template row (verdict '?') counted its runs as sorted, so the preflight now also FAILs on any row row_problems() refuses (BAD ROW lines), with a test. Checked fine: __main__ re-import, test isolation, loud failure on GitHub errors, missing origin/main blocks. Slice 2 sorting: 21 incidents each read from the failed step's log (GitHub API) and its fixing commit; TF-008 and TF-018 recorded as APP_BUG, TF-015 UNKNOWN (no fix, passed on re-run)."
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Self-tests: python -m unittest test_release_preflight test_test_faults, 24 pass (FaultLog: unsorted FAIL, sorted pass, '?' template row FAIL, unreadable runs FAIL, broken tool FAIL). CI on main green: run 47635216026 (slice 2, 03eadaf48) and run 47635529942 (slice 3, 22497a871), both success. test_faults.py check: ok. Live scan: checked 138 guarding runs since 2026-12-05T18:30:00Z: 21 red incidents, 0 unsorted, 23 cancelled runs."
     },
     "G7_delivered": {
       "done": false,
