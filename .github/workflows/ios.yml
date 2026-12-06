@@ -1130,7 +1130,10 @@ jobs:
           set +e
           run_r917() {  # $1 device, $2 tag
             wait_trust "$1"
-            maestro --device "$1" test -e CODE="$code" -e TAG="$2" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r917-join.yaml" \
+            # A fresh 10-digit number per run and size (9, then 9 digits from the run id and the size): one fixed number
+            # hit the live server's per-number daily limit on the third start of a day (trial 47649913666, small).
+            num=$(python3 -c "import sys,zlib;print('9'+str((int(sys.argv[1])*7+zlib.crc32(sys.argv[2].encode()))%10**9).zfill(9))" "$GITHUB_RUN_ID" "$2")
+            maestro --device "$1" test -e CODE="$code" -e TAG="$2" -e NUM="$num" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r917-join.yaml" \
               --test-output-dir "$OUT/maestro-r917-$2" --debug-output "$OUT/maestro-r917-$2" > "$OUT/maestro-r917-$2.log" 2>&1
             if [ $? -eq 0 ]; then echo "ok      ios-r917-join ($2)"; else echo "::error::ios-r917-join ($2) failed, see maestro-r917-$2.log"; bad=1; fi
             tail -25 "$OUT/maestro-r917-$2.log"

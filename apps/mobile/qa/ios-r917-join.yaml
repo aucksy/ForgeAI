@@ -194,7 +194,9 @@ appId: com.mettleup.app
       FIND: "verify-membership-number"
 - tapOn:
     id: verify-membership-number
-- inputText: "9000009170"
+# NUM: a fresh number per run and size (ios.yml run_r917). One fixed number hit the live server's daily limit
+# ("This number was tried too many times today") on the third start of a day (trial 47649913666, small).
+- inputText: "${NUM}"
 - runFlow:
     file: step-ios-numpad-close.yaml
     env:
