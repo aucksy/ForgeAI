@@ -40,7 +40,9 @@
     "apps/mobile/qa/run-device-qa.sh",
     ".github/workflows/qa-device.yml",
     "scripts/ci/test-name-exempt.txt",
-    "apps/mobile/src/backup/backupCoverage.ts"
+    "apps/mobile/src/backup/backupCoverage.ts",
+    "scripts/ci/flow-scroll-baseline.json",
+    "docs/qa/test-faults.jsonl"
   ],
   "gates": {
     "G0_family": {
