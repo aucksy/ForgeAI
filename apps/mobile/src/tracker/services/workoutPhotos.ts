@@ -23,7 +23,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 
-import { CAMERA_MISSING_TEXT, GALLERY_FAILED_TEXT, cameraMissingFor, photoCameraProblem, readCameraFacts } from '@/lib/cameraCheck';
+import { CAMERA_MISSING_TEXT, GALLERY_FAILED_TEXT, cameraMissingFor, photoCameraMissing } from '@/lib/cameraCheck';
 import { launchFor, takePendingPick } from '@/lib/pendingPick';
 import { isPermissionRefusal } from '@/lib/permissionRefusal';
 import { uuid } from '@/lib/uuid';
@@ -180,7 +180,7 @@ export async function addWorkoutPhotoFromCamera(sessionId: string): Promise<Work
   const perm = await ImagePicker.requestCameraPermissionsAsync();
   if (!perm.granted) throw new Error('camera-denied');
   // R-878: a phone with no camera at all says so (choose from the gallery), never "try again".
-  if (photoCameraProblem(readCameraFacts())) throw new Error('camera-missing');
+  if (photoCameraMissing()) throw new Error('camera-missing');
   const res = await launchFor('workout-photo', () => ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85 }), undefined, sessionId);
   if (res.canceled || res.assets.length === 0) return null;
   return keep(sessionId, res.assets[0]);

@@ -141,7 +141,7 @@ describe('R-878 family guard: every camera entry uses the check', () => {
     for (const f of ['profilePhoto', 'progressPhotos', 'workoutPhotos', 'exerciseMedia']) {
       const s = src(`src/tracker/services/${f}.ts`);
       const ask = s.indexOf('requestCameraPermissionsAsync');
-      const check = s.indexOf('photoCameraProblem(');
+      const check = s.indexOf('photoCameraMissing(');
       expect(check, f).toBeGreaterThan(ask);
       expect(ask, f).toBeGreaterThan(-1);
     }
@@ -233,5 +233,31 @@ describe('R-878 G5: no dead ends after "no camera"', () => {
   it('Device QA turns the phone and sends it to the background on every no-camera screen', () => {
     const sh = src('qa/run-device-qa.sh');
     for (const pg of ['scan', 'checkin', 'photos', 'welcome']) expect(sh, pg).toMatch(new RegExp(`r878_life ${pg} `));
+  });
+});
+
+describe('R-881 (carried R-878): "Take a photo" on an iPhone with no camera never closes the app', () => {
+  // iPhone trials 47161235395 / 47185938595: expo-image-picker asked a simulator (no camera) for the camera and
+  // UIKit closed the app ('Source type 1 not available'); nothing in JS can catch it, so the check runs first.
+  it('an iPhone that is not a real device has no camera; a real iPhone or an unknown answer keeps the camera', async () => {
+    const m = await import('@/lib/cameraCheck');
+    expect(m.photoCameraProblem(m.iphoneCameraFacts('ios', false))).toBe('no camera on this phone');
+    expect(m.iphoneCameraFacts('ios', true)).toBeNull();
+    expect(m.iphoneCameraFacts('ios', null)).toBeNull();
+    expect(m.iphoneCameraFacts('ios', undefined)).toBeNull();
+    expect(m.iphoneCameraFacts('android', false)).toBeNull();
+  });
+  it('every "Take a photo" path asks photoCameraMissing (Android facts or the iPhone check) before the picker', () => {
+    for (const p of ['src/tracker/services/exerciseMedia.ts', 'src/tracker/services/profilePhoto.ts',
+      'src/tracker/services/progressPhotos.ts', 'src/tracker/services/workoutPhotos.ts']) {
+      const s = src(p);
+      expect(s, p).toContain("if (photoCameraMissing()) throw new Error('camera-missing')");
+      expect(s.indexOf('photoCameraMissing()'), p).toBeLessThan(s.indexOf('launchCameraAsync'));
+    }
+  });
+  it('photoCameraMissing never throws and reads expo-device lazily (no native import at module load)', () => {
+    const s = src('src/lib/cameraCheck.ts');
+    expect(s).toContain("require('expo-device')");
+    expect(s).not.toMatch(/^import .*expo-device/m);
   });
 });

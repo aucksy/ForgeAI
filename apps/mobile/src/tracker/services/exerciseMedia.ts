@@ -12,7 +12,7 @@ import * as ImagePicker from 'expo-image-picker';
 
 import { getDb } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
-import { photoCameraProblem, readCameraFacts } from '@/lib/cameraCheck';
+import { photoCameraMissing } from '@/lib/cameraCheck';
 import { launchFor, takePendingPick } from '@/lib/pendingPick';
 
 export interface PickedMedia {
@@ -82,7 +82,7 @@ export async function takeWithCamera(kind: 'image' | 'video', forExercise?: stri
   const perm = await ImagePicker.requestCameraPermissionsAsync();
   if (!perm.granted) throw new Error('camera-denied');
   // R-878: a phone with no camera at all says so (choose from the gallery), never "try again".
-  if (photoCameraProblem(readCameraFacts())) throw new Error('camera-missing');
+  if (photoCameraMissing()) throw new Error('camera-missing');
   const res = await launchFor('exercise-media', () =>
     ImagePicker.launchCameraAsync(
       kind === 'video'

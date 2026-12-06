@@ -24,7 +24,7 @@
   },
   "findings": [],
   "approved_by": "Owner, 3 Dec 2026, in chat: \"the only thing that we need in version 81 is for the verified membership journey, like the bare minimum, which can let the user at least start tracking their workout. So let's please build that and put the app on the App Store\" and \"keep the plus features behind a gym membership. If someone is using the iPhone app without a gym membership, we will not have the plus features ... I'm not targeting individual users without the gym for now.\" (the second names the iPhone Plus removal for people with no gym)",
-  "status": "waiting",
+  "status": "active",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/_wt_rv",
@@ -41,6 +41,7 @@
     "apps/dashboard/public/.well-known/apple-app-site-association (new), public/_headers, join.html, get-app.html, member-site/index.html, member-site/member.js, home/index.html ('coming soon' lines only)",
     "docs/ios/PARITY.yaml, docs/ios/APP-STORE-LISTING.md, docs/designs/R-881.md, docs/changes/R-881.json",
     "apps/mobile/test: a connect-gym keyboard test (new)",
+    "apps/mobile/src/lib/cameraCheck.ts; src/tracker/services/exerciseMedia.ts, profilePhoto.ts, progressPhotos.ts, workoutPhotos.ts (the camera-missing check line only); apps/mobile/test/shop/r878CameraGuard.test.ts (carried R-878 'Take a photo' crash on an iPhone with no camera, coordinator 6 Dec 2026)",
     "server phone-proof check: review-only number for the demo gym (owner item, live)",
     "docs/legal/privacy.body.html, docs/legal/terms.body.html"
   ],
@@ -121,6 +122,11 @@
       "B": 0,
       "C": 1,
       "note": "C = iPhone gym notices by push (5 Android-only files) -> separate card (OQ4)."
+    },
+    {
+      "time": "2026-12-06 ~12:10 IST",
+      "gate": "G3/G4",
+      "note": "'Take a photo' with no camera (carried R-878): tests first in test/shop/r878CameraGuard.test.ts (iphoneCameraFacts, every photo service asks photoCameraMissing before launchCameraAsync, expo-device read lazily); then cameraCheck.ts photoCameraMissing (Android facts, else iPhone isDevice false = no camera) wired into the 4 photo services. Local vitest cannot start (the shared node_modules lack esbuild's Windows binary); proof is cloud CI unit tests + iPhone trial ios-r878-camera (ios-97 / ios-98 pictures: the no-camera line, app still open)."
     }
   ],
   "owner_decision": "See approved_by. Open: OQ1 free month on iPhone; OQ2 submit with Plus behind the gym, fall back by switch only if Apple refuses; OQ3 a demo gym for Apple's reviewer (live data); OQ4 gym push on iPhone as the next card. Website deploy (AASA, join page, APP_STORE_URL, 'coming soon' lines) needs his yes at deploy time; the iPhone join page needs a Claude Design board and his yes first.",

@@ -62,6 +62,34 @@ export function photoCameraProblem(f: CameraFacts | null): string | null {
   return f.total < 1 ? 'no camera on this phone' : null;
 }
 
+/**
+ * R-881 (carried R-878): an iPhone that is not a real device (the simulator) has no camera, and asking
+ * expo-image-picker for one there closes the app inside UIKit ('Source type 1 not available'; iPhone trials
+ * 47161235395 / 47185938595), where JS cannot catch it. Every real iPhone has a camera, so only a definite
+ * "not a device" counts; unknown keeps the camera. PURE.
+ */
+export function iphoneCameraFacts(os: string, isDevice: boolean | null | undefined): CameraFacts | null {
+  if (os !== 'ios' || isDevice !== false) return null;
+  return { saysBack: false, saysFront: false, back: 0, front: 0, total: 0, error: null };
+}
+
+/** expo-device's answer, read lazily so tests and older builds never load the native module. Never throws. */
+function iphoneIsDevice(): boolean | null {
+  try {
+    return (require('expo-device') as { isDevice?: boolean }).isDevice ?? null;
+  } catch {
+    return null; // quiet: unknown keeps the camera
+  }
+}
+
+/** Why "Take a photo" must not open the camera, on either platform, or null when it may. Never throws. */
+export function photoCameraMissing(): string | null {
+  const facts = readCameraFacts() ?? (Platform.OS === 'ios' ? iphoneCameraFacts(Platform.OS, iphoneIsDevice()) : null);
+  const problem = photoCameraProblem(facts);
+  if (problem) console.log('[ForgeInfo] Take a photo: camera not opened:', problem);
+  return problem;
+}
+
 export interface CameraPermissionLike {
   granted: boolean;
   canAskAgain: boolean;
