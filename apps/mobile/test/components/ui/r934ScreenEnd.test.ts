@@ -153,6 +153,20 @@ describe('TF-030: a pinned bottom bar adds no gap of its own above the strip', (
     });
   }
 
+  it('owner run 47695315968 (252 x 360 dp, title gone): a page that does not scroll keeps small top gaps, list >= 120', () => {
+    const tall = screenBottom.fixedPageGaps({ winH: 800, scroll: false });
+    const short = screenBottom.fixedPageGaps({ winH: 360, scroll: false });
+    expect(tall).toEqual({ top: space.lg, underHeader: space.xl });
+    expect(screenBottom.fixedPageGaps({ winH: 360, scroll: true })).toEqual(tall);
+    expect(screenBottom.fixedPageGaps({ winH: 0, scroll: false })).toEqual(tall);
+    const measuredList = 102; // with the tall gaps
+    expect(measuredList + (tall.top - short.top) + (tall.underHeader - short.underHeader)).toBeGreaterThanOrEqual(120);
+    const s = code('components/ui/Screen.tsx');
+    expect(s).toMatch(/fixedPageGaps\(\{ winH: useWindowDimensions\(\)\.height, scroll \}\)/);
+    expect(s).toMatch(/marginBottom: gaps\.underHeader/);
+    expect(s).toMatch(/const padTop = insets\.top \+ gaps\.top/);
+  });
+
   it('a negative inset never shrinks the pinned bar\'s gap', () => {
     expect(screenBottom.pinnedBarEnd({ insetBottom: -5, held: false })).toBe(space.md);
   });

@@ -6,6 +6,7 @@
  * shows, and on the welcome flow, the last row sat under the bar (phone run 47626599069, inv-04-switch.png). PURE.
  */
 import { space } from '@/theme/tokens';
+import { headerScrolls } from '@/tracker/lib/narrowWindow';
 
 /**
  * Does something under this root Stack screen already hold the phone's bottom bar? R-872's strip (screenStrip) holds
@@ -28,4 +29,15 @@ export function screenEndRoom(p: { insetBottom: number; held: boolean }): number
  */
 export function pinnedBarEnd(p: { insetBottom: number; held: boolean }): number {
   return p.held ? 0 : Math.max(space.md, p.insetBottom);
+}
+
+/**
+ * TF-030 (owner-profile phone run 47695315968, forced sideways 252 x 360 dp, text 1.3): with the picker's title gone
+ * its list was still 102 dp (least 120). A page that does not scroll (scroll={false}, it pins its own list and bar)
+ * in a short window keeps a small top gap and a small gap under its header row: 4 dp + 8 dp instead of 16 + 20.
+ * Scrolling pages and tall windows are unchanged. PURE.
+ */
+export function fixedPageGaps(p: { winH: number; scroll: boolean }): { top: number; underHeader: number } {
+  const compact = !p.scroll && headerScrolls(p.winH);
+  return compact ? { top: space.xs, underHeader: space.sm } : { top: space.lg, underHeader: space.xl };
 }

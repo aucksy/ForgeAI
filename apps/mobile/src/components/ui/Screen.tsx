@@ -1,10 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { createContext, useContext, type ReactNode } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { pinnedBarEnd, screenEndRoom } from '@/lib/screenBottom';
+import { fixedPageGaps, pinnedBarEnd, screenEndRoom } from '@/lib/screenBottom';
 import { color, gradients, motion, space, type } from '@/theme/tokens';
 
 import { IconButton } from './IconButton';
@@ -61,6 +61,8 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
   const insets = useSafeAreaInsets();
   const held = useContext(ScreenBottomHeld);
   const reduced = useReduceMotion();
+  // TF-030: a page that does not scroll keeps small top gaps in a short window (lib/screenBottom.ts).
+  const gaps = fixedPageGaps({ winH: useWindowDimensions().height, scroll });
   const hasHeader = Boolean(title || subtitle || right || onBack);
 
   const header = hasHeader ? (
@@ -72,7 +74,7 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
         alignItems: onBack ? 'flex-start' : 'flex-end',
         justifyContent: 'space-between',
         gap: onBack ? space.md : 0,
-        marginBottom: space.xl,
+        marginBottom: gaps.underHeader,
         paddingHorizontal: noPad ? space.screenX : 0,
       }}
     >
@@ -109,7 +111,7 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
     </Animated.View>
   ) : null;
 
-  const padTop = insets.top + space.lg;
+  const padTop = insets.top + gaps.top;
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>

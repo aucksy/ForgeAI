@@ -132,7 +132,8 @@
     "exercise/[id]: own list pad drops its raw insets.bottom (its BubbleRoom adds the room now). WelcomeScreen main scroll uses the hook (outside the navigator = real inset).",
     "BottomBarSpace deleted (verify-gym, CheckInScreen, InviteScreen, WelcomeScreen restore view now covered by the frame).",
     "TF-030 (phone run 47667618700, part U705, split window 291 x 411 dp): the exercise picker's list was 111 dp (least 120). Cause: under a pinned bottom bar sat the bar's own 12 dp gap (Math.max(inset, space.md)) AND R-872's strip (its STRIP_GAP above the round button), two gaps for one edge; R-934 itself had already taken 12 dp off (the pinned bar no longer added the inset under the strip). Fix: lib/screenBottom.ts pinnedBarEnd({insetBottom, held}) = held ? 0 : max(space.md, inset), Screen.tsx usePinnedBarEnd(); the 5 pinned bars (session/add-exercise, plan/avoid, library/new, session/active, routines/view) use it. Full-screen phone with the strip off unchanged (bar's height, at least 12 dp).",
-    "TF-030 part 2 (owner-profile phone run 47690488006, 252 x 360 dp forced sideways, text 1.3): (a) the picker kept its title because tightWindow compared fontScale >= 1.3 and Android hands 1.3 over as a 32-bit number (1.2999999523): narrowWindow.largeText() keeps a hundredth of slack (also fixes the Finish sheet's and the search box's large-text rules there). (b) Owner main chat 7 Dec: pickerTitleHidden(winH) drops both pickers' title (workout + routine) in ANY short window, text 1.0 too. (c) 'nothing measured' after the picker was a test fault: back from the picker the list stays at its end; part U705 now swipes back to the sets (r705_narrow.py --list-swipe-back) before the workout-again picture."
+    "TF-030 part 2 (owner-profile phone run 47690488006, 252 x 360 dp forced sideways, text 1.3): (a) the picker kept its title because tightWindow compared fontScale >= 1.3 and Android hands 1.3 over as a 32-bit number (1.2999999523): narrowWindow.largeText() keeps a hundredth of slack (also fixes the Finish sheet's and the search box's large-text rules there). (b) Owner main chat 7 Dec: pickerTitleHidden(winH) drops both pickers' title (workout + routine) in ANY short window, text 1.0 too. (c) 'nothing measured' after the picker was a test fault: back from the picker the list stays at its end; part U705 now swipes back to the sets (r705_narrow.py --list-swipe-back) before the workout-again picture.",
+    "TF-030 part 3 (owner run 47695315968: title gone, list 102 dp): Screen's fixed (scroll={false}) pages in a short window (< 480 dp tall: split screen, forced sideways) keep a 4 dp top gap and an 8 dp gap under the header row instead of 16 + 20 (lib/screenBottom.ts fixedPageGaps). Scrolling pages and every upright phone unchanged. Pages affected only in short windows: the scroll={false} pages (pickers, plan/avoid, library/new, live workout, routines view, terms-changed, welcome main view)."
   ],
   "run_faults": [
     {
@@ -175,6 +176,11 @@
       "time": "2026-12-07",
       "gate": "G4",
       "note": "TF-030 part 2: largeText slack, pickerTitleHidden in any short window, U705 swipes back to the sets"
+    },
+    {
+      "time": "2026-12-07",
+      "gate": "G4",
+      "note": "TF-030 part 3: fixedPageGaps for scroll={false} pages in short windows"
     }
   ]
 }
