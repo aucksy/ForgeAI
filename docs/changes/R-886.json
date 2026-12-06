@@ -81,12 +81,12 @@
       "evidence": "Pushed 2a964cae6 (4 Dec): 125 flows, sub-see-id.yaml, lint + tests; local lint 25 bare checks, test_flow_tools 13 OK, test_r874_test_guards 33 OK."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Code review, 6 Dec 2026, by a helper of the main chat that did not write R-886: the 2a964cae6 diff of scripts/ci/flow_scroll_lint.py (exact helper names, reasoned in-view, the 'hanging' optional-wait rule), apps/mobile/qa/sub-see-id.yaml, and the fix commits 9b3290339, 199e6bb1e, e5b426f48, 299aa049b named in run_faults. 0 A, 2 B, 0 C. A converted check keeps what it proved: the wait becomes 'optional: true  # then sub-see' and the helper ends in the same assertVisible, and the lint refuses an optional wait with no helper after it. B1: an '# in-view' reason of two words passes the lint even when it is wrong (run 47260726836: 'the same Target box as the line found just above' did not hold); B2: dead 'if True:' branch in the hanging-wait code."
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "Proof seen (6 Dec 2026): release-candidate whole run 47626599069 (4f082390e) green in all 7 shards, the converted flows among them (summary.md per shard in artifact qa-out 15984428852: 243 of 244 parts passed; the one 'W' row is the umbrella of w1..w4b, info-only L1F); the batch trials on both profiles all green after the wrong tests were fixed (trials: 47278638653/47278644436, 47283384219/47282787814, 47282793672/47282799150, 47285460515/47285466322, 47286253970/47286259657); 'Phone-test scroll lint' green in CI 47626576960. OPEN, why G6 is not marked done: five run_faults are test faults and the owner rule (card_check gate 3) needs a test_fault_gate with a machine gate that fails on the old mistake. Only one family has such a gate (template lines: flow_scroll_lint templates_in, R-895, test_flow_tools R883TemplateLines). No gate yet for: a negative check whose regex is only '.*<number>.*' (UATR358B), blind fixed swipes before a check (W4B, v0290-l), an in-view claim that rests on a neighbour line (uat-rel-4-workout), a wait for a second 'New record' pop-up in one workout (gate-anim). See open."
     },
     "G7_delivered": {
       "done": false,
@@ -247,9 +247,19 @@
       "cause": "a negative check whose regex is '.*<number>.*' also matches a correct line elsewhere on the screen (the workout's running total 'N kg lifted · N sets', R-688)",
       "sweep": "grep of all apps/mobile/qa flows for assertNotVisible/notVisible '.*...<digit>....*': 34 lines. Phone-number and body-weight lines (uat-rel-f203, uat-rel-r862-mate) are broad on purpose (privacy: the number must show nowhere). The 10 kg-number negatives were read against what the screen totals at that moment: phase3-d 426/501 and r701-life-b/c '765 kg' (Body page, weigh-ins 76.5 kg, no total), uat-rel-3-goals/4-workout '\b38 kg', f194-b '52.5 kg', r454-b '1,760 kg' and r576-b '310 kg' (all checked at 0 kg done), r576-b '1,440 kg' (total then 380 kg). None can equal a correct number at that step; only uat-rel-r358-b-switch did (fixed, 9b3290339).",
       "machine_check": "none today"
+    },
+    {
+      "time": "2026-12-06 ~19:50 IST",
+      "gate": "G5 (+G6 evidence)",
+      "A": 0,
+      "B": 2,
+      "C": 0,
+      "note": "G6 stays open: 4 of 5 test-fault families have no machine gate (helper of the main chat)"
     }
   ],
-  "open": [],
+  "open": [
+    "test_fault_gate (needed before G6 done): a lint rule plus a test that fails on the old flow for each family in notes_later 'needs gate' (loose number-only negative regex, blind swipes, neighbour in-view, second record pop-up); then fill test_fault_gate {family_fix, gate_file, gate_proof}. New code work: a card slot, not evidence."
+  ],
   "run_faults": [
     {
       "run": "47260707437 / 47260713564",
