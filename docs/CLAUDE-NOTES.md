@@ -7,7 +7,15 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## STATE 7 Dec 2026 ~03:10 IST main chat 7f322364 (OVERNIGHT; newest)
+## STATE 7 Dec 2026 ~05:15 IST main chat 7f322364 (OVERNIGHT; newest)
+- Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
+- uat13 owner red (TF-033) fixed test-only in fd5f8deb2; fault row fixed in fa6cc8d96 (CI check was red on the row).
+- Running: whole default 47705489281 + whole owner 47705509835 (5b3b180e6; owner already red at uat13); partial uatc 47715064939 (default) + 47715043210 (owner) on fd5f8deb2. Watcher bulk3gkdj watches the whole runs.
+- Journeys 47705533886 green on 5b3b180e6. iPhone trial 47703748183 green 4 sizes.
+- Next: if owner whole stays red only at uat13 and partial is green, try phone gate walk-back; else new owner whole run via qa_dispatch on main. Then G5 reviews (R-910/911/915/934), card_check --release, release_preflight, tag v0.82.0 (approval "Release android and complete IPhone work" 6 Dec ~08:20 IST + blanket permission 6 Dec ~22:30), Play submit, ios-release.yml, App Store submit.
+- Helper ae9b82dc087f70f7a finished (uat13).
+
+## STATE 7 Dec 2026 ~03:10 IST main chat 7f322364 (OVERNIGHT)
 - R-934 U705 picker: FIXED and green both profiles (c867bf1c6; CI 47699797862; u705 default 47699822004, owner 47699805591). TF-030.
 - Stale-flow sweep helper (a6c2663a450f18984): partial default 47691996935 RED (u701,u673,u858,u792), owner 47691999232 running; told to fix now and re-run on main tip. TF-031, lint scripts/ci/stale_flow_words.py.
 - iPhone R-917 smallxl join: helper aaa48f631bba6f664 found app bug, fix + TF-032 on d59fdfdcf; iPhone trial 47703748183 running. Blocks only the iPhone upload.
