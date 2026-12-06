@@ -758,14 +758,14 @@ export function filterExercises<T extends SearchableExercise>(
   },
 ): T[] {
   const qy = queryOf(opts.query, opts.bodyAreas !== false);
-  const ranked: { ex: T; s: Score; inArea: boolean }[] = [];
+  const ranked: { ex: T; s: Score; inArea: boolean; common: number }[] = [];
   const missed: T[] = [];
   for (const ex of all) {
     if (opts.muscle && !ex.muscles.primary.includes(opts.muscle)) continue;
     if (opts.equipment && ex.equipment !== opts.equipment) continue;
     const s = score(ex, qy);
     if (s == null) missed.push(ex);
-    else ranked.push({ ex, s, inArea: false });
+    else ranked.push({ ex, s, inArea: false, common: COMMON_FIRST.length });
   }
   // Second pass, typos: only when the plain levels found next to nothing (area-only finds don't count).
   let plain = 0;
@@ -774,23 +774,33 @@ export function filterExercises<T extends SearchableExercise>(
   if (plain < TYPO_PASS_BELOW && !qy.areaOnly) {
     for (const ex of missed) {
       const s = typoBand(ex, qy);
-      if (s) ranked.push({ ex, s, inArea: false });
+      if (s) ranked.push({ ex, s, inArea: false, common: COMMON_FIRST.length });
     }
   }
   // R-788: a search of only area words ("arms") lists that area first: "Single-Arm Row" (a back
   // move) after the curls. Inside the area (B1, 6 Dec 2026): the most common moves first (COMMON_FIRST), then
   // name matches, then A→Z (no fit tie-break). An exact name ("kamar" is Back Extension's own) still leads.
   if (qy.areaOnly) {
+    // B1 G6: a move is common only in its HOME area (its first main muscle): Deadlift (lower back, glutes) leads
+    // "back", not "legs". An area is named by its first English word (back, leg, chest, shoulder, arm, core).
+    const homes = new Set<string>();
+    for (const m of MUSCLES) {
+      const words = areaWordsOf(m);
+      if (words.length > 0 && qy.words.some((q) => areaHit(null, q, words) != null)) homes.add(words[0]);
+    }
     for (const r of ranked) {
-      const areas = indexOf(r.ex).areas;
-      r.inArea = areas.length > 0 && qy.words.every((q) => areaHit(null, q, areas) != null);
+      const idx = indexOf(r.ex);
+      r.inArea = idx.areas.length > 0 && qy.words.every((q) => areaHit(null, q, idx.areas) != null);
+      const first = r.ex.muscles.primary[0];
+      const home = first ? areaWordsOf(first)[0] : undefined;
+      if (r.inArea && home && homes.has(home)) r.common = idx.common;
     }
   }
   ranked.sort(
     (a, b) =>
       Number(b.s.exact) - Number(a.s.exact) ||
       Number(b.inArea) - Number(a.inArea) ||
-      (a.inArea && b.inArea ? indexOf(a.ex).common - indexOf(b.ex).common : 0) ||
+      (a.inArea && b.inArea ? a.common - b.common : 0) ||
       a.s.rank - b.s.rank ||
       (a.s.rank >= 4 && !qy.areaOnly ? b.s.fit - a.s.fit : 0) ||
       byName(a.ex, b.ex),

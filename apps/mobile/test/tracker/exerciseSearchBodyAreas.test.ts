@@ -212,7 +212,7 @@ describe('R-788 B1 an area search opens on the common moves', () => {
 
   // R-788 B1 G6 picture (run 47586925458, 6 Dec 2026): "legs" opened on Deadlift, a back staple whose second main
   // muscle is glutes. A move counts as common only in its home area (its first main muscle).
-  it.fails('"legs" opens on squats and leg press, not Deadlift (a move is common only in its home area)', () => {
+  it('"legs" opens on squats and leg press, not Deadlift (a move is common only in its home area)', () => {
     expect(top('legs', 1)).not.toEqual(['deadlift']);
     expect(top('legs', 2)).toEqual(['barbell_back_squat', 'leg_press']);
     expect(top('taang', 2)).toEqual(['barbell_back_squat', 'leg_press']);
