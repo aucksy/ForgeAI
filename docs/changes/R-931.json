@@ -47,7 +47,8 @@
     "deploy/hq/wrangler.jsonc",
     "deploy/gate/wrangler.jsonc",
     "scripts/ci/deploy_gate.py",
-    "scripts/ci/test_deploy_gate.py"
+    "scripts/ci/test_deploy_gate.py",
+    "scripts/ci/ci_scope.py"
   ],
   "gates": {
     "G0_family": {
@@ -119,6 +120,11 @@
       "time": "2026-12-06",
       "gate": "G6",
       "note": "tests and real runs; G5 code review still open"
+    },
+    {
+      "time": "2026-12-06",
+      "gate": "G4",
+      "note": "CI 47647792867 red on 'Build-check scope guard (R-887)': it read doc paths inside the R-931 card fixtures as code; scripts/ci/fixtures/ skipped like the scripts' own .py files"
     }
   ],
   "escapes": []

@@ -86,7 +86,8 @@ QA_READ_BY_CODE = (
 # by other workflows), not Python under scripts/ (the cheap part of ci.yml and other workflows run those, on every push).
 SCAN_PATHS = ("apps", "deploy", "packages", "supabase", "tools", "scripts", ".github/actions", ".github/workflows/ci.yml",
               "package.json")
-SCAN_SKIP = re.compile(r"(^|/)node_modules/|\.gitignore$|^apps/mobile/qa/|\.md$|^scripts/.*\.py$|\.(png|jpe?g|webp|gif|mp4|zip|ttf|woff2?)$")
+# R-931: scripts/ci/fixtures/ holds data copies for the CI scripts' own tests (like the .py files, never app code).
+SCAN_SKIP = re.compile(r"(^|/)node_modules/|\.gitignore$|^apps/mobile/qa/|\.md$|^scripts/.*\.py$|^scripts/ci/fixtures/|\.(png|jpe?g|webp|gif|mp4|zip|ttf|woff2?)$")
 # Lines that only look like they name a docs path: a fake phone folder in a unit test, never a repo file.
 NOT_A_REPO_PATH = re.compile(r"file:///|documentDirectory|['\"]docs/['\"]")
 
