@@ -115,3 +115,18 @@ export function removeBlockedByWaiting(
   const mine = (list: readonly Linked[]) => list.some((r) => r.memberId === memberId && waitingIds.has(r.id));
   return mine(rows.memberships) || mine(rows.payments) || mine(rows.visits);
 }
+
+/** Someone the screen knows, to tell the person being removed apart from them. */
+export interface WhoOther {
+  name: string;
+  /** Any number format; null when the screen does not know it. */
+  phone: string | null;
+}
+
+/**
+ * R-915 fix (6 Dec 2026): the pop-up's one extra line when the name or number of the person being removed is also
+ * another person's here; null when nobody collides. PURE. Placeholder until the build (tests first).
+ */
+export function removeWhoLine(_name: string, _phone: string | null, _others: readonly WhoOther[]): string | null {
+  throw new Error('not built yet');
+}

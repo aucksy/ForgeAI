@@ -20,7 +20,8 @@
   "findings": [
     "Owner, main chat, 5 Dec 2026 ~17:20 IST: \"you can have an helper build the reset test member ... I want to remove them completely\". He tests the new-member journey again and again at his test gym and needs to remove ONE member completely (not a reset), on test gyms only.",
     "Main chat did it by hand on 5 Dec 2026 in Supabase for two test members at the test gym: deleted their gym_members rows, soft-deleted every crm record of theirs with one new crm version, deleted the gym alerts that named them.",
-    "SERIOUS FIND for the design: the existing test mark gyms.is_test (0120, live) is what the night job hq_purge_qa_gyms DELETES (every marked gym over a day old, with all its members and money). Marking the owner's test gym with is_test would delete the whole gym overnight. This card uses a separate mark, gyms.owner_test_gym."
+    "SERIOUS FIND for the design: the existing test mark gyms.is_test (0120, live) is what the night job hq_purge_qa_gyms DELETES (every marked gym over a day old, with all its members and money). Marking the owner's test gym with is_test would delete the whole gym overnight. This card uses a separate mark, gyms.owner_test_gym.",
+    "Code review + feel review, 6 Dec 2026 (main chat): on a test gym, two app accounts sharing one phone number, neither on the list: removing one also removed the other, and the pop-up named only one. Two members with the same name looked identical in the pop-up. Cause: 0132 judged 'number shared?' from list people only and took app rows by number. Fix plan: docs/designs/R-915.md section 15 (migration 0134, no app row ever taken by number, typed numbers never identity; pop-up adds one line telling people apart)."
   ],
   "approved_by": "Owner, main chat, 5 Dec 2026 ~17:20 IST: \"you can have an helper build the reset test member ... I want to remove them completely\". Board approved 5 Dec 2026 ~18:05 IST: \"Yes, I am good with remove test member design\". The 4 picks (only Crispy Curves; button on Members and on \"Joined in the app\"; no type-the-name confirm; shop orders deleted, no stock back) were shown with the board; he did not object; the main chat's brief (5 Dec 2026) confirms them as his picks.",
   "status": "active",
@@ -51,16 +52,17 @@
     "docs/designs/R-915-board.dc.html",
     "docs/OWNER-INBOX.md",
     "apps/dashboard/src/crm/ui/kit.tsx",
-    "scripts/ci/test-name-exempt.txt"
+    "scripts/ci/test-name-exempt.txt",
+    "supabase/migrations/0134_remove_one_person_only.sql"
   ],
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "docs/designs/R-915.md section 2. Searched: every 'references public.gym_members' in supabase/migrations (20 tables: 16 cascade, 4 set null), every create table with a roster_id / enquiry_id / phone / member_id column (awk over all *.sql), every trigger on gym_members (no delete triggers; 7 left_at clean-ups) and on crm_records (receipt history, suspended, branch rules, plan gate, fee-due stamp, alert done), every _alert( caller (ref_id kinds: member id, list id, enquiry id, thread, question, plan/report request, phone link, order, payment), and every test-gym / demo mark (0066, 0120, apps/hq testKind, apps/dashboard demoLock). Siblings (same cause: no complete remove): (1) gym_members + 16 cascade children; (2) 4 set-null children: shop_orders, offer_members, gym_report_requests, gym_friend_referrals; (3) list-id tables with no key: gym_trainer_members, gym_pt_bookings, gym_member_photos, offer_members/offer_days/offer_log, gym_report_requests, gym_plan_requests, trainer_questions, gym_progress_summaries, gym_talk_threads; (4) gym_challenge_hits (member id, no key); (5) phone / enquiry keyed: gym_self_joins, gym_page_asks, gym_page_chats, gym_friend_referrals; (6) crm_records: the member, every record with memberId = the list id, enquiries with their number; (7) receipt_history rows the soft-delete writes; (8) gym_alerts by ref_id. Not siblings (not this gym's data, or global rate limits): member_find_tries, phone_gym_checks, phone_proofs_used, trial_phones, member_copy_trash, plus_purchases, member_plus_trials, the member's MettleUp account. Family guard: one SQL test seeds a member in every sibling table and asserts zero rows of theirs remain, and that a second member on the same gym and a member of a real gym are untouched."
+      "evidence": "docs/designs/R-915.md section 2. Searched: every 'references public.gym_members' in supabase/migrations (20 tables: 16 cascade, 4 set null), every create table with a roster_id / enquiry_id / phone / member_id column (awk over all *.sql), every trigger on gym_members (no delete triggers; 7 left_at clean-ups) and on crm_records (receipt history, suspended, branch rules, plan gate, fee-due stamp, alert done), every _alert( caller (ref_id kinds: member id, list id, enquiry id, thread, question, plan/report request, phone link, order, payment), and every test-gym / demo mark (0066, 0120, apps/hq testKind, apps/dashboard demoLock). Siblings (same cause: no complete remove): (1) gym_members + 16 cascade children; (2) 4 set-null children: shop_orders, offer_members, gym_report_requests, gym_friend_referrals; (3) list-id tables with no key: gym_trainer_members, gym_pt_bookings, gym_member_photos, offer_members/offer_days/offer_log, gym_report_requests, gym_plan_requests, trainer_questions, gym_progress_summaries, gym_talk_threads; (4) gym_challenge_hits (member id, no key); (5) phone / enquiry keyed: gym_self_joins, gym_page_asks, gym_page_chats, gym_friend_referrals; (6) crm_records: the member, every record with memberId = the list id, enquiries with their number; (7) receipt_history rows the soft-delete writes; (8) gym_alerts by ref_id. Not siblings (not this gym's data, or global rate limits): member_find_tries, phone_gym_checks, phone_proofs_used, trial_phones, member_copy_trash, plus_purchases, member_plus_trials, the member's MettleUp account. Family guard: one SQL test seeds a member in every sibling table and asserts zero rows of theirs remain, and that a second member on the same gym and a member of a real gym are untouched. | FIX 6 Dec 2026 (shared number): siblings S1-S5 and the not-siblings with how they were searched are in docs/designs/R-915.md section 15 (grep of _norm_phone/checkin_phone near delete/left_at in every migration, every remove/archive/merge/unlink function, dashboard grep of phone near remove/archive/merge; panel/Worker remove by id only)."
     },
     "G1_design": {
       "done": true,
-      "evidence": "docs/designs/R-915.md (full note) and the Claude Design board docs/designs/R-915-board.dc.html (member page on a test gym, member page on a real gym, pop-up, removing, error, done; light and dark). Waits for the owner's yes on the board before the build.",
+      "evidence": "docs/designs/R-915.md (full note) and the Claude Design board docs/designs/R-915-board.dc.html (member page on a test gym, member page on a real gym, pop-up, removing, error, done; light and dark). Waits for the owner's yes on the board before the build. | FIX 6 Dec 2026 (Standard rigor): short plan = docs/designs/R-915.md section 15 (target journey unchanged; cause; S1-S5; fix 0134; pop-up line; tests first; not applied live). Buttons untouched; owner choices left open: red remove button placement, 'Archive member' stacking.",
       "checks": {
         "moment": "The owner of a test gym at a computer or phone, mid-test, 10-20 seconds on the member's page; wants to wipe one test person and run the join again.",
         "picture": "docs/designs/R-915-board.dc.html (states: page, realGym, confirm, removing, error, done; theme light or dark).",
@@ -69,7 +71,7 @@
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "Goldfish findings relayed by the main chat (5 Dec 2026), sorted and resolved in docs/designs/R-915.md section 14. A (6): A1 personal data stayed as hidden rows -> scrubbed tombstones + real deletes; A2 offline-queue resurrection -> removed_test_records + crm_records trigger MEMBER_REMOVED, panel drops the queued item; A3 waiting lock only on the member entry -> covers member, memberships, payments, visits; A4 no member page -> app member id / enquiry id inputs, button on Joined in the app; A5 door machine rows, photo/report rows, panel D1 payment rows -> deleted (Worker call written, not deployed); A6 daily limits -> gym-added-you checks reset on test gyms, gym search limit is per proof (nothing to reset). B (3): fee-due alert recounted; receipt number reuse acceptable on test gyms only (0132 header); file boundary completed. C (2): migration 0132 free (0129-0131 claimed); archive-purge on real gyms = separate backlog row."
+      "evidence": "Goldfish findings relayed by the main chat (5 Dec 2026), sorted and resolved in docs/designs/R-915.md section 14. A (6): A1 personal data stayed as hidden rows -> scrubbed tombstones + real deletes; A2 offline-queue resurrection -> removed_test_records + crm_records trigger MEMBER_REMOVED, panel drops the queued item; A3 waiting lock only on the member entry -> covers member, memberships, payments, visits; A4 no member page -> app member id / enquiry id inputs, button on Joined in the app; A5 door machine rows, photo/report rows, panel D1 payment rows -> deleted (Worker call written, not deployed); A6 daily limits -> gym-added-you checks reset on test gyms, gym search limit is per proof (nothing to reset). B (3): fee-due alert recounted; receipt number reuse acceptable on test gyms only (0132 header); file boundary completed. C (2): migration 0132 free (0129-0131 claimed); archive-purge on real gyms = separate backlog row. | FIX 6 Dec 2026: one fresh goldfish-critic (medium) on section 15: A 5 (A1/A2 typed list or enquiry number could still take a proven stranger's app account -> plan changed: no app row by number ever; A3 enquiries on one number -> accepted, the desk's own duplicate check treats them as one person; A4 gym-added-you reset is per phone account -> accepted, rate-limit counter only, only the owner's one test gym, now only when not shared; A5 shared number leaves rows on re-test -> accepted, safety over clean start), B 2 (pop-up could under-report -> moot after A1 change; pending PASS line could hide -> marker comment on the function), C 1 (rows of a member who left: separate cause)."
     },
     "G3_tests_first": {
       "done": true,
@@ -164,8 +166,20 @@
       "A": 5,
       "B": 13,
       "C": 3
+    },
+    {
+      "at": "2026-12-06",
+      "gate": "G2",
+      "A": 5,
+      "B": 2,
+      "C": 1,
+      "note": "fix plan (shared number) critic; plan revised: no app row by number"
     }
   ],
   "escapes": [],
-  "notes_later": []
+  "notes_later": [],
+  "open_owner_choices": [
+    "Red 'Remove test member' button placement on the member page (feel review, 6 Dec 2026): owner approved the board, so not moved; owner to decide.",
+    "'Archive member' stacking next to/under the remove button (feel review, 6 Dec 2026): not restyled; owner to decide."
+  ]
 }

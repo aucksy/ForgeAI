@@ -11,6 +11,7 @@ import {
   removeBlockedByWaiting,
   removeErrorWords,
   removeRefusal,
+  removeWhoLine,
   REMOVE_TEST_WORDS as W,
 } from '../../src/crm/logic/removeTestMember';
 import type { MemberDraft, Payment, PlanDraft } from '../../src/crm/types';
@@ -202,3 +203,24 @@ async function goOffline(server: Server, desk: CloudCrmData) {
   await desk.refresh().catch(() => undefined);
   expect(desk.offlineState()).not.toBeNull();
 }
+
+describe('R-915 fix 6 Dec 2026: the pop-up tells people apart when names or numbers collide', () => {
+  it.fails('a shared number: says only this person goes, with the last 4 digits', () => {
+    expect(removeWhoLine('Pooja', '+919811113301', [{ name: 'Pooja sister', phone: '9811113301' }])).toBe(
+      'Only Pooja is removed, not the other person with the number ending 3301.',
+    );
+  });
+  it.fails('the same name, another number: names the number ending', () => {
+    expect(removeWhoLine('Ravi Kumar', '+919811113201', [{ name: 'ravi  kumar', phone: '+919899999999' }])).toBe(
+      'This is the Ravi Kumar with the number ending 3201.',
+    );
+  });
+  it.fails('the same name, number not known: says only this one goes', () => {
+    expect(removeWhoLine('Ravi Kumar', null, [{ name: 'Ravi Kumar', phone: null }])).toBe(
+      'Only this Ravi Kumar is removed, not the other Ravi Kumar.',
+    );
+  });
+  it.fails('nobody collides: no extra line', () => {
+    expect(removeWhoLine('Ravi Kumar', '+919811113201', [{ name: 'Anita Mehra', phone: '+919811113299' }])).toBeNull();
+  });
+});

@@ -49,6 +49,9 @@ declare
   ax uuid; ay uuid; ar uuid; awz uuid; a_only uuid; ord uuid; off uuid; chal uuid; mach uuid; rep uuid; u_x uuid; u_other uuid;
   secret text := 'test-secret-0123456789abcdef0123456789abcdef';
   v0 bigint; n int; j jsonb; t text;
+  -- section 9 (0134, 6 Dec 2026): one person removed, never another on the same number
+  f9 text := ''; c9 int := 0; has0134 boolean;
+  p1 uuid; p2 uuid; q1 uuid; q2 uuid; c1 uuid; c2 uuid; d1 uuid; f1 uuid; u_s1 uuid;
   stub jsonb := '{"removedTestMember": true}';
   x_ids text[] := array['m-x', 'ms-x', 'pay-x', 'v-x', 'enq-x', 'enq-x2'];
 begin
@@ -103,8 +106,8 @@ begin
     values (rid, 'Ravi', '9811113201', public._hash_key('t132-ar'), 'm-rx', '+919811113201') returning member_id into ar;
   insert into public.gym_members(gym_id, name, phone, key_hash, checkin_phone)
     values (gid, 'Khan', '9811113209', public._hash_key('t132-awz'), '+919811113209') returning member_id into awz;
-  insert into public.gym_members(gym_id, name, phone, key_hash, checkin_phone)
-    values (gid, 'Only App', '9811113202', public._hash_key('t132-aonly'), '+919811113202') returning member_id into a_only;
+  insert into public.gym_members(gym_id, name, phone, key_hash, checkin_phone, phone_checked_at)
+    values (gid, 'Only App', '9811113202', public._hash_key('t132-aonly'), '+919811113202', now()) returning member_id into a_only;
   insert into public.member_push_tokens(token, gym_id, member_id) values ('t132-token-0123456789abcdef', gid, ax);
   insert into public.gym_member_days(gym_id, member_id, day, workouts, kg) values (gid, ax, td, 1, 100);
   insert into public.shop_orders(gym_id, member_id, member_name, order_no, lines, total_p)
@@ -279,6 +282,74 @@ begin
   fails := fails || pg_temp.t132_is('A5c a real gym may not ask', pg_temp.t132_try(format('select public.owner_test_removed_ids(%L)', krop)), 'NOT_TEST_GYM');
   checks := checks + 3;
 
+  -- ---------------------------------------------------------------- 9. one person only, never another on the same number
+  -- (0134, R-915 fix 6 Dec 2026, design note section 15). Before 0134 these fail; the failures are printed inside the
+  -- PASS line as "pending 0134" so main stays green until the fix lands, then they count like every other check.
+  has0134 := coalesce(obj_description('public.owner_remove_test_member(text,text,uuid,text)'::regprocedure, 'pg_proc'), '') like '%0134%';
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (gid, 'enquiry', 'enq-s1', '{"name":"Pooja","phone":"+919811113301","memberId":null,"status":"new"}', 1),
+    (gid, 'member', 'm-s2', '{"fullName":"Sunil Rao","phone":"+919811113302"}', 1),
+    (gid, 'member', 'm-s3', '{"fullName":"Meena Iyer","phone":"+919811113303"}', 1),
+    (gid, 'member', 'm-s4', '{"fullName":"Arjun Das","phone":"+919811113304"}', 1),
+    (gid, 'enquiry', 'enq-s4', '{"name":"Kavya","phone":"+919811113306","memberId":null,"status":"new"}', 1),
+    (gid, 'member', 'm-s6', '{"fullName":"Nisha Jain","phone":"+919811113307"}', 1),
+    (gid, 'enquiry', 'enq-s6', '{"name":"Nisha","phone":"+919811113307","memberId":null,"status":"new"}', 1);
+  -- S1: two app accounts on one number, neither on the list (the bug).
+  insert into public.gym_members(gym_id, name, phone, key_hash, checkin_phone, phone_checked_at)
+    values (gid, 'Pooja', '9811113301', public._hash_key('t132-p1'), '+919811113301', now()) returning member_id into p1;
+  insert into public.gym_members(gym_id, name, phone, key_hash, checkin_phone, phone_checked_at)
+    values (gid, 'Pooja sister', '9811113301', public._hash_key('t132-p2'), '+919811113301', now()) returning member_id into p2;
+  insert into public.gym_page_asks(gym_id, phone) values (gid, '9811113301');
+  u_s1 := gen_random_uuid();
+  insert into auth.users(id, instance_id, aud, role, email, raw_app_meta_data, created_at, updated_at)
+  values (u_s1, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+          'm-' || substr(encode(extensions.hmac('account:9811113301', secret, 'sha256'), 'hex'), 1, 40) || '@phone.mettleup.fit',
+          '{"via":"phone"}', now(), now());
+  insert into public.phone_gym_checks(user_id) select u_s1 from generate_series(1, 6);
+  -- S2: a list person with no app, two unlinked app rows on the same number.
+  insert into public.gym_members(gym_id, name, phone, key_hash, checkin_phone, phone_checked_at)
+    values (gid, 'Q one', '9811113302', public._hash_key('t132-q1'), '+919811113302', now()) returning member_id into q1;
+  insert into public.gym_members(gym_id, name, phone, key_hash, checkin_phone, phone_checked_at)
+    values (gid, 'Q two', '9811113302', public._hash_key('t132-q2'), '+919811113302', now()) returning member_id into q2;
+  -- S3: a list person with a linked app, and another unlinked app row on the same number.
+  insert into public.gym_members(gym_id, name, phone, key_hash, roster_id, checkin_phone, phone_checked_at)
+    values (gid, 'Meena', '9811113303', public._hash_key('t132-c1'), 'm-s3', '+919811113303', now()) returning member_id into c1;
+  insert into public.gym_members(gym_id, name, phone, key_hash, checkin_phone, phone_checked_at)
+    values (gid, 'Meena husband', '9811113303', public._hash_key('t132-c2'), '+919811113303', now()) returning member_id into c2;
+  -- S4: a number only typed at join (never proven) is not identity.
+  insert into public.gym_members(gym_id, name, phone, key_hash, checkin_phone)
+    values (gid, 'Typed Arjun number', '9811113304', public._hash_key('t132-d1'), '+919811113304') returning member_id into d1;
+  insert into public.gym_members(gym_id, name, phone, key_hash, checkin_phone)
+    values (gid, 'Typed Kavya number', '9811113306', public._hash_key('t132-f1'), '+919811113306') returning member_id into f1;
+  insert into public.gym_self_joins(gym_id, enquiry_id, phone) values (gid, 'enq-s4', '9811113306');
+
+  f9 := f9 || pg_temp.t132_is('9a S1 Pooja removed by app id', pg_temp.t132_rm(kop, null, p1), 'ok');
+  f9 := f9 || pg_temp.t132_is('9b S1 the other app account on her number stays', (select count(*)::text from public.gym_members where member_id = p2), '1');
+  f9 := f9 || pg_temp.t132_is('9c S1/S5 shared number: the enquiry, page question and gym-added-you checks stay', (
+      (select count(*) from public.crm_records where gym_id = gid and id = 'enq-s1' and not deleted)
+    + (select count(*) from public.gym_page_asks where gym_id = gid and phone = '9811113301')
+    + (select count(*) from public.phone_gym_checks where user_id = u_s1))::text, '8');
+  f9 := f9 || pg_temp.t132_is('9d S2 Sunil removed', pg_temp.t132_rm(kop, 'm-s2'), 'ok');
+  f9 := f9 || pg_temp.t132_is('9e S2 both app rows on his number stay', (select count(*)::text from public.gym_members where member_id in (q1, q2)), '2');
+  f9 := f9 || pg_temp.t132_is('9f S3 Meena removed', pg_temp.t132_rm(kop, 'm-s3'), 'ok');
+  f9 := f9 || pg_temp.t132_is('9g S3 her linked app gone, the other app row stays', (
+      (select count(*) from public.gym_members where member_id = c1)::text || '/' ||
+      (select count(*) from public.gym_members where member_id = c2)::text), '0/1');
+  f9 := f9 || pg_temp.t132_is('9h S4 Arjun removed', pg_temp.t132_rm(kop, 'm-s4'), 'ok');
+  f9 := f9 || pg_temp.t132_is('9i S4 the app row that only typed his number stays', (select count(*)::text from public.gym_members where member_id = d1), '1');
+  f9 := f9 || pg_temp.t132_is('9j S4 an app row with a typed number removed by id', pg_temp.t132_rm(kop, null, f1), 'ok');
+  f9 := f9 || pg_temp.t132_is('9k S4 its typed number takes nobody''s enquiry or online-join request', (
+      (select count(*) from public.gym_members where member_id = f1)::text || '/' ||
+      (select count(*) from public.crm_records where gym_id = gid and id = 'enq-s4' and not deleted)::text || '/' ||
+      (select count(*) from public.gym_self_joins where gym_id = gid and enquiry_id = 'enq-s4')::text), '0/1/1');
+  f9 := f9 || pg_temp.t132_is('9l number not shared: Nisha removed', pg_temp.t132_rm(kop, 'm-s6'), 'ok');
+  f9 := f9 || pg_temp.t132_is('9m number not shared: her enquiry by number still goes', (select (deleted and data = stub)::text
+    from public.crm_records where gym_id = gid and id = 'enq-s6'), 'true');
+  c9 := 13;
+  if has0134 then
+    fails := fails || f9; checks := checks + c9;
+  end if;
+
   -- ---------------------------------------------------------------- 6. the mark
   fails := fails || pg_temp.t132_is('6a a plain update cannot mark a gym', pg_temp.t132_try(
     format('update public.gyms set owner_test_gym = true where gym_id = %L', rid)), 'GYM_MARK');
@@ -289,6 +360,9 @@ begin
   fails := fails || pg_temp.t132_is('6d the night job''s mark is separate', (select is_test::text from public.gyms where gym_id = gid), 'false');
   checks := checks + 4;
 
+  if fails = '' and not has0134 then
+    raise exception 'RESULT PASS (% checks; section 9 pending 0134, would fail:%)', checks, case when f9 = '' then ' none' else f9 end;
+  end if;
   if fails = '' then raise exception 'RESULT PASS (% checks)', checks; end if;
   raise exception 'RESULT FAIL:%', fails;
 end $$;
