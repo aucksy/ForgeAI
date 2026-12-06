@@ -3029,6 +3029,16 @@ part_u705() {
     rc=1
   fi
   uat_flow uatr705c uat-rel-r705-picker.yaml && { sleep 1; feel_shot r705-side-picker; adb shell input keyevent 4; sleep 2; } || rc=1
+  # TF-030 (run 47690488006): back from the picker the list is still at its end (the flow scrolled down to "Add
+  # exercise"), so no set row was in the window. A member swipes back up to the sets; so does the check (up to 3).
+  feel_shot r705-side-back
+  t=r705-side-back
+  for _ in 1 2 3; do
+    python3 "$QA_DIR/r705_narrow.py" --box-in-view "${dpi:-0}" "$(feel_tree $t)" && break
+    sw=$(python3 "$QA_DIR/r705_narrow.py" --list-swipe-back "${dpi:-0}" "$(feel_tree $t)") || break
+    adb shell input swipe $sw 800; sleep 2
+    t=r705-side-back-probe; feel_shot $t
+  done
   feel_shot r705-side-workout-again
   adb shell settings put system user_rotation 0
   adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true

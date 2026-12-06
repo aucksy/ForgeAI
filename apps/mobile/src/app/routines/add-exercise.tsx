@@ -14,7 +14,7 @@ import { space } from '@/theme/tokens';
 import { ExercisePickerList } from '@/tracker/components/ExercisePickerList';
 import { HeaderCreateButton } from '@/tracker/components/HeaderCreateButton';
 import { addExerciseToRoutine } from '@/tracker/db/routineRepo';
-import { tightWindow } from '@/tracker/lib/narrowWindow';
+import { pickerTitleHidden } from '@/tracker/lib/narrowWindow';
 import { tell } from '@/lib/tell';
 import { BubbleRoom } from '@/components/BubbleRoom';
 
@@ -28,7 +28,7 @@ export default function RoutineAddExerciseScreen() {
   const nav = useRef(false);
   const [typed, setTyped] = useState('');
   // R-705 (19g): as the workout's picker, forced sideways at large text the title broke one piece per line.
-  const { height: winH, fontScale } = useWindowDimensions();
+  const { height: winH } = useWindowDimensions();
 
   if (!dayId) {
     return (
@@ -49,7 +49,7 @@ export default function RoutineAddExerciseScreen() {
   return (
     <Screen
       scroll={false}
-      title={tightWindow(winH, fontScale) ? undefined : 'Add exercise'}
+      title={pickerTitleHidden(winH) ? undefined : 'Add exercise'}
       right={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
           <HeaderCreateButton onPress={() => create(typed)} />

@@ -3,6 +3,7 @@
   python3 r705_narrow.py <density> <tree> [<tree> ...]
   python3 r705_narrow.py --box-in-view <density> <tree>   exit 0 when a KG / REPS box is in the window
   python3 r705_narrow.py --list-swipe <density> <tree>    prints "x1 y1 x2 y2": a swipe up inside the list
+  python3 r705_narrow.py --list-swipe-back <density> <tree>   the same swipe the other way (back up to the sets)
   python3 r705_narrow.py --keep-going-in-view <density> <tree>   exit 0 and print "x y" (its middle) when the
                                                                  sheet's Keep going button is whole
 
@@ -208,10 +209,20 @@ def list_swipe(path):
     return "%d %d %d %d" % (x, y2 - h * 15 // 100, x, y1 + h * 15 // 100)
 
 
+def list_swipe_back(path):
+    """'x y_from x y_to': drag the workout list DOWN (back towards the sets above), as a member does after coming
+    back from the picker with the list left at its end (TF-030, phone run 47690488006: no set row in view)."""
+    sw = list_swipe(path)
+    if not sw:
+        return None
+    x, ya, _, yb = sw.split()
+    return "%s %s %s %s" % (x, yb, x, ya)
+
+
 def main(argv):
-    if len(argv) == 4 and argv[1] in ("--box-in-view", "--list-swipe", "--keep-going-in-view"):
-        if argv[1] == "--list-swipe":
-            sw = list_swipe(argv[3])
+    if len(argv) == 4 and argv[1] in ("--box-in-view", "--list-swipe", "--list-swipe-back", "--keep-going-in-view"):
+        if argv[1] in ("--list-swipe", "--list-swipe-back"):
+            sw = (list_swipe if argv[1] == "--list-swipe" else list_swipe_back)(argv[3])
             if sw:
                 print(sw)
             return 0 if sw else 1

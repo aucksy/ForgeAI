@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest';
 
 import * as layout from '@/tracker/components/setRowLayout';
 import * as live from '@/tracker/services/liveTotal';
-import { buttonLabel, headerScrolls, restBarStacked, tightWindow } from '@/tracker/lib/narrowWindow';
+import { buttonLabel, headerScrolls, pickerTitleHidden, restBarStacked, tightWindow } from '@/tracker/lib/narrowWindow';
 import { LOG_TYPES, hasDistance, hasReps, hasTime, hasWeight, type LogType } from '@/tracker/engine/logTypes';
 
 const SRC = join(__dirname, '..', '..', 'src');
@@ -225,16 +225,30 @@ describe('R-705 19g: the exercise picker and the Finish sheet in a short window'
     expect(tightWindow(0, 2)).toBe(false);
   });
 
-  it('the workout picker drops its title only when tight, and keeps its button clear of the system bar', () => {
+  it('TF-030: the phone\'s text size 1.3 as Android hands it over (a 32-bit number, 1.2999999523) is large text', () => {
+    // Phone run 47690488006 (profile owner, text 1.3, forced sideways 252 x 360 dp): the rule was false at 1.3.
+    const f32 = Math.fround(1.3);
+    expect(f32).toBeLessThan(1.3);
+    expect(tightWindow(360, f32)).toBe(true);
+    expect(tightWindow(360, Math.fround(1.15))).toBe(false);
+  });
+
+  it('TF-030: the pickers drop their title in any short window, text 1.0 included; tall windows keep it', () => {
+    for (const h of [360, 411]) expect(pickerTitleHidden(h), `${h}`).toBe(true);
+    for (const h of [568, 640, 732, 915]) expect(pickerTitleHidden(h), `${h}`).toBe(false);
+    expect(pickerTitleHidden(0)).toBe(false);
+  });
+
+  it('the workout picker drops its title in a short window, and keeps its button clear of the system bar', () => {
     const src = read('app/session/add-exercise.tsx');
-    expect(src).toMatch(/const tight = tightWindow\(winH, fontScale\)/);
+    expect(src).toMatch(/const tight = pickerTitleHidden\(winH\)/);
     expect(src).toMatch(/title=\{tight \? undefined : swapKey \? 'Swap exercise' : 'Add exercise'\}/);
     expect(src).toMatch(/subtitle=\{tight \? undefined :/);
     // R-934 / TF-030: the bar's room comes from the shared pinned-bar hook (flush on the round button's strip).
     expect(src).toMatch(/paddingTop: space\.sm, paddingBottom: barEnd \}/);
     expect(src).toMatch(/const barEnd = usePinnedBarEnd\(\)/);
     const routine = read('app/routines/add-exercise.tsx');
-    expect(routine).toMatch(/title=\{tightWindow\(winH, fontScale\) \? undefined : 'Add exercise'\}/);
+    expect(routine).toMatch(/title=\{pickerTitleHidden\(winH\) \? undefined : 'Add exercise'\}/);
     // The hook runs before the "No routine" early return (rules of hooks).
     expect(routine.indexOf('useWindowDimensions()')).toBeLessThan(routine.indexOf('if (!dayId)'));
   });

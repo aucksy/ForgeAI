@@ -20,7 +20,7 @@ import { ExercisePickerList } from '@/tracker/components/ExercisePickerList';
 import { HeaderCreateButton } from '@/tracker/components/HeaderCreateButton';
 import type { TrackerExercise } from '@/tracker/db/exerciseInfo';
 import { getRecentExerciseIds } from '@/tracker/db/recentExercises';
-import { buttonLabel, tightWindow } from '@/tracker/lib/narrowWindow';
+import { buttonLabel, pickerTitleHidden } from '@/tracker/lib/narrowWindow';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import { ScreenBottomHeld, usePinnedBarEnd } from '@/components/ui/Screen';
 
@@ -103,7 +103,8 @@ export default function AddExerciseScreen() {
   // R-705 (19g): forced sideways at large text the page title broke one piece per line and left the list no
   // room; there the list (its rows read "Select" or "Swap to") says enough. Create and Close stay.
   const { height: winH, fontScale } = useWindowDimensions();
-  const tight = tightWindow(winH, fontScale);
+  // TF-030: the title goes in any short window (split screen at text 1.0 too), not only at large text.
+  const tight = pickerTitleHidden(winH);
   // R-705 (19g): the screen does not pad for the system bar when it does not scroll, so the button sat under it (as plan/avoid).
   // R-934: the phone's bottom bar room this page keeps itself (0 where the round button's strip holds it).
   // TF-030: the pinned bar ends flush on R-872's strip (it keeps its own gap); else above the bar.

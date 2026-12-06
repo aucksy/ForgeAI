@@ -61,13 +61,30 @@ export function headerScrolls(winH: number): boolean {
 }
 
 /**
- * A short window with large text (1.3 and up). The exercise picker drops its page title (it broke one piece per
- * line, "A / dd / ex / erc / ise", and left the list no room); the Finish sheet pins only Finish and moves "Keep
- * going" to the end of the part that scrolls (the two pinned buttons did not fit and it ran under the system bar).
- * At text 1.0 both fit as they are. PURE.
+ * Large text: the phone's text size 1.3 and up. Android hands the size over as a 32-bit number, so the phone's
+ * "1.3" arrives as 1.2999999523 and a plain `>= 1.3` was false at exactly 1.3 (phone run 47690488006, profile
+ * owner: the picker kept its title, "Add / exer / cise", and its list was 33 dp). A hundredth of slack. PURE.
+ */
+export function largeText(fontScale: number): boolean {
+  return (fontScale || 1) >= 1.3 - 0.01;
+}
+
+/**
+ * A short window with large text (1.3 and up). The Finish sheet pins only Finish and moves "Keep going" to the end
+ * of the part that scrolls (the two pinned buttons did not fit and it ran under the system bar); the picker's search
+ * box reads "Search". At text 1.0 both fit as they are. PURE.
  */
 export function tightWindow(winH: number, fontScale: number): boolean {
-  return headerScrolls(winH) && (fontScale || 1) >= 1.3;
+  return headerScrolls(winH) && largeText(fontScale);
+}
+
+/**
+ * The exercise pickers drop their page title in ANY short window (R-934 / TF-030): at text 1.0 in a split window
+ * (291 x 411 dp) "Add exercise" still took two lines and left the list 111 dp; at large text it broke one piece per
+ * line. Create and Close stay, and the list's rows ("Select", "Swap to") say what the page is. PURE.
+ */
+export function pickerTitleHidden(winH: number): boolean {
+  return headerScrolls(winH);
 }
 
 /**
