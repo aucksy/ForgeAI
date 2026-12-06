@@ -29,6 +29,7 @@ describe('R-917 fresh eyes 1: the last button clears the phone\'s bottom bar', (
   it.each([
     ['shop/InviteScreen.tsx'],
     ['app/verify-gym.tsx'],
+    ['shop/CheckInScreen.tsx'],
   ])('%s ends its page with BottomBarSpace', (file) => {
     const s = read(file);
     expect(s).toContain("import { BottomBarSpace } from '@/components/BottomBarSpace';");

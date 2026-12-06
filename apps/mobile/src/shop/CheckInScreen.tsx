@@ -58,6 +58,7 @@ import { takePendingCheckIn } from './pendingInvite';
 import { takeCheckInNow } from './checkInNow';
 import { leave, shopInputStyle } from './ShopParts';
 import { useGymHydrated } from './shopSource';
+import { BottomBarSpace } from '@/components/BottomBarSpace';
 import { BubbleRoom } from '@/components/BubbleRoom';
 
 type Done = Extract<CheckInAnswer, { ok: true }>;
@@ -334,6 +335,8 @@ export function CheckInScreen() {
   return (
     <Screen title="Gym check-in" onBack={done}>
       {body}
+      {/* R-917 fresh eyes (code review B): the Check in button scrolls clear of the phone's bottom bar. */}
+      <BottomBarSpace />
       <BubbleRoom />
     </Screen>
   );
