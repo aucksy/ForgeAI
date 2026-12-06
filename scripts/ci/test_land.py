@@ -161,6 +161,24 @@ class Followups(unittest.TestCase):
                 land.followups(["a.txt"], "a", "b", d)
 
 
+class WakeUp(unittest.TestCase):
+    """A CI run the robot started itself sends no 'finished' event, so CI's last job on land/ wakes the robot."""
+
+    def test_ci_wakes_the_robot_on_land_branches(self):
+        import yaml
+        with open(os.path.join(WF, "ci.yml"), encoding="utf-8") as f:
+            ci = yaml.safe_load(f)
+        job = ci["jobs"]["land-next"]
+        self.assertIn("refs/heads/land/", job["if"])
+        self.assertIn("always()", job["if"])
+        others = set(ci["jobs"]) - {"land-next", "scope", "inherit"}
+        self.assertEqual(set(job["needs"]), others, "the wake-up must wait for every check job")
+        self.assertIn("gh workflow run land.yml", job["steps"][0]["run"])
+        with open(os.path.join(WF, "land.yml"), encoding="utf-8") as f:
+            ly = yaml.safe_load(f)
+        self.assertIn("after_run", land._on(ly)["workflow_dispatch"]["inputs"])
+
+
 class DirectCheck(unittest.TestCase):
     """What may still go straight to main (paperwork); everything else lands through a land/ branch."""
 

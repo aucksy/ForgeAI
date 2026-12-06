@@ -20,6 +20,10 @@ on:
         description: "true = only print what the robot would do (land.py status)"
         required: false
         default: "false"
+      after_run:
+        description: "CI run that woke the robot (its last job); the robot waits for it to finish first"
+        required: false
+        default: ""
 
 # One landing at a time; a running landing is never cut. (GitHub keeps one waiting run per group; every run looks at
 # ALL land/ branches, so a dropped waiting run loses nothing.)
@@ -50,6 +54,19 @@ jobs:
         run: |
           python3 -m pip install --quiet pyyaml
           python3 -m unittest discover -s scripts/ci -p 'test_land.py'
+
+      - name: Wait for the CI run that woke the robot
+        if: ${{ inputs.after_run != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.after_run }}
+        run: |
+          for i in $(seq 1 40); do
+            st=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq .status || echo unknown)
+            [ "$st" = completed ] && { echo "CI run $RUN finished"; exit 0; }
+            sleep 15
+          done
+          echo "CI run $RUN still $st after 10 minutes; sweeping anyway (a running run is left to wait)"
 
       - name: Land what is green
         env:
