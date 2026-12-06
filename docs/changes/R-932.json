@@ -71,8 +71,8 @@
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh code-review helper (medium) a37c2f3d848774c73 on 8aad7589f: no A. B1 part_u76 defined below the `qa_runs uat && part_uat` line, so an unsplit uat run left u76 out and stayed green ('command not found', no set -e) -> moved above part_uat, plus a test that every chain part is defined before the chain runs (fails on 8aad7589f's runner: part_u76 at 5327, call at 5226). C2 xc-4e-late-tap/-note reasons false (run-conditions.sh dropped C4e on 5 Dec) -> reasons now say nothing runs them. C4 shard limit relative only -> fixed ceiling test (no shard estimated over 240 of the 330-min job). C5 stale comments (qa_shards docstring, part_uat note) fixed. C3 (allow-list reasons not machine-checked against their runners; u458 not re-flagged when its switch turns on) named for later. Reader logic, single run line per part, upart fit and matrix/check/partial consistency checked fine by the reviewer."
     },
     "G6_proven": {
       "done": false,
@@ -90,6 +90,13 @@
       "A": 3,
       "B": 4,
       "C": 3
+    },
+    {
+      "gate": "G5",
+      "time": "2026-12-06",
+      "A": 0,
+      "B": 1,
+      "C": 4
     }
   ]
 }

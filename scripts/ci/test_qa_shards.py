@@ -99,6 +99,30 @@ class Shards(unittest.TestCase):
         long = {k: round(v) for k, v in mins.items() if v > floor + qa_shards.SHARD_SLACK}
         self.assertEqual(long, {}, "re-pack UAT_SPLIT in qa_shards.py: these shards run over %d min" % (floor + qa_shards.SHARD_SLACK))
 
+    def test_r932_every_chain_part_is_defined_before_the_chain_runs(self):
+        # R-932 review: part_u76 was defined below the `qa_runs uat && part_uat` line, so an unsplit uat run said
+        # "command not found" and went on green without it (no set -e).
+        import re
+        text = open(qa_shards.SCRIPT, encoding="utf-8").read()
+        lines = text.splitlines()
+        call = next(i for i, ln in enumerate(lines) if ln.startswith("qa_runs uat && "))
+        body = re.search(r"^part_uat\(\) \{(.*?)^\}", text, re.M | re.S).group(1)
+        wp4b = open(os.path.join(os.path.dirname(qa_shards.SCRIPT), "uat-wp4b.sh"), encoding="utf-8").read()
+        late = []
+        for fn in sorted(set(re.findall(r"^\s*(part_\w+)\s*$", body, re.M))):
+            at = [i for i, ln in enumerate(lines) if ln.startswith(fn + "() {")]
+            if not at and not re.search(r"^%s\(\) \{" % fn, wp4b, re.M):
+                late.append(fn + " (not defined)")
+            elif at and at[0] > call:
+                late.append(fn)
+        self.assertEqual(late, [])
+
+    def test_r932_no_shard_nears_the_job_limit(self):
+        # R-932: a fixed ceiling, not only "near shard 1" (shard 1 now carries extras too). The device-qa job stops at
+        # 330 min; run 47626599069 ran ~20 min over its estimates, so no shard may be estimated over 240.
+        over = {k: round(v) for k, v in qa_shards.shard_minutes("").items() if v > 240}
+        self.assertEqual(over, {}, "re-pack UAT_SPLIT / GATE_SPLIT: these shards are estimated over 240 min")
+
     def test_matrix_affected_piece(self):
         m = qa_shards.matrix("", "", affected="u401,u438,u336")["include"]
         self.assertEqual(m[1], {"shard": "0-affected", "parts": "", "only": "u401 u438 u336", "extra": ""})

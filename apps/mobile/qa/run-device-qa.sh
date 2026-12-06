@@ -2285,9 +2285,16 @@ part_uat_gym() {  # $1 = the phone's today (YYYY-MM-DD)
   python3 "$QA_DIR/uat_gym.py" sign-out U 2>&1 | sed 's/^/[uat gym] /' | tee -a "$OUT/timeline.txt"
   return $rc
 }
+# T76 (owner's full test round, 5 Nov 2026): negative checks found by the round. Flow a: kg history,
+# Units switched to lb, the same weight typed as shown -> no "New record" (it said so before the fix),
+# one more rep -> a record. Runs alone with only=u76 (a fresh install with the demo). Pictures rel-t76-*.png.
+# R-932: defined here, above part_uat, because the chain now calls it (a later definition is "command not found").
+part_u76() {
+  uat_flow uatt76a uat-rel-t76-a-units.yaml || { status=1; return 1; }
+}
 # 12 Nov 2026: the chain itself (u15 .. R-336 offline) is part_uat_core, extra "uatc" in a split whole run
-# (scripts/ci/qa_shards.py UAT_SPLIT); its u-parts then run in shards 5 and 6. `only=uat` / `extra=uat`
-# on one emulator still runs everything below, in this order.
+# (scripts/ci/qa_shards.py UAT_SPLIT); its u-parts then run in shards 1-6 (R-932: every whole run, asked for or
+# not). `only=uat` / `extra=uat` on one emulator still runs everything below, in this order.
 part_uat() {
   part_uat_core
   part_u344
@@ -5315,12 +5322,6 @@ part_lbl() {
 qa_runs lbl && { log "gate part LBL begins"; part_lbl; }
 # R-359/R-345 (5 Nov 2026): the In use journey alone (pictures rel-345/357/359), with only=u15.
 qa_runs u15 && ! qa_runs uat && { log "gate part U15 begins"; uat_flow uat15 uat-rel-15-inuse-journey.yaml || status=1; }
-# T76 (owner's full test round, 5 Nov 2026): negative checks found by the round. Flow a: kg history,
-# Units switched to lb, the same weight typed as shown -> no "New record" (it said so before the fix),
-# one more rep -> a record. Runs alone with only=u76 (a fresh install with the demo). Pictures rel-t76-*.png.
-part_u76() {
-  uat_flow uatt76a uat-rel-t76-a-units.yaml || { status=1; return 1; }
-}
 qa_runs u76 && ! qa_runs uat && { upart u76 part_u76; }
 
 # The u-parts run alone (a split round's shards 5 and 6, or `only`): their pictures in qa-out/uat-release/ too.
