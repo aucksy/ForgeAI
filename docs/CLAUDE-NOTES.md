@@ -7,6 +7,15 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-922. Morning review answers — 6 Dec 2026 ~08:10 IST
+His words (pasted from the review page): "Morning review answers (6 Dec): 1. Release Android: no answer 2. What's new lines: 1, 3, 5, 10, 16 + Stability improvements 3. Finish-screen removals: Remove both 4. Designs: Approve both 5. Server steps: Yes, do all three 6. Fix now: none (all to backlog)"
+- Release: NO yes. Do not bump or tag. Keep the waiting list.
+- What's new for the next version: 1 join quicker, 3 profile photo back, 5 Welcome back restores workouts, 10 rest notification -15/+15/Skip, 16 suggestions without a routine, + Stability improvements.
+- R-792 Q2 and Q3: remove both lines (approved by name).
+- R-919 paused-notification board and R-795 Delete-card board: approved.
+- Server steps approved: admin-panel deploy (R-921; ADMIN_NEWS first), Workers deploy (R-795), migration 0133 (recycled numbers) in his browser.
+- F1-F8 from the review page: all to the feature backlog (his confirm).
+
 ## 6 Dec 2026 ~07:40 IST RESUME (main chat 7f322364, owner asleep, delegation in force)
 Owner words in force: 5 Dec ~18:15 "release the Android app as soon as possible with all of this"; ~23:15 "go with your picks.. and take any other decisions yourself"; 6 Dec ~00:10 "I will review stuff in morning to approve for release". iPhone 0.81.1 submit ON HOLD. NO release yes yet: never bump/tag before his quoted yes.
 - MORNING REVIEW PAGE (private): https://claude.ai/artifact/C8By6kNWZnUJvDJitCX7ry (slug 5a157d8d-ab6d-4f79-9e92-3c8a17e8b62a). Six questions: release yes, pick 5 What's new lines (18 listed, my 5 ticked: 1,3,5,10,16), finish-screen removals (R-792 Q2/Q3), designs (R-919 board, R-795 board), server steps (panel deploy R-921, Workers R-795, migration 0133), fix-now F1-F7. He pastes answers into chat.
