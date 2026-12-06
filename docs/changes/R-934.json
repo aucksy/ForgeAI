@@ -149,9 +149,15 @@
     },
     {
       "run": "47690488006",
-      "flow": "part U705 profile owner",
-      "fault": "app + test",
-      "why": "App: picker title not hidden at text 1.3 (32-bit font scale under 1.3), list 33 dp. Test: workout-again tree measured with the list still at its end after Back from the picker (no set row in view)."
+      "flow": "part U705 profile owner (r705-side-picker)",
+      "fault": "app",
+      "why": "Picker title not hidden at text 1.3: Android's 32-bit font scale (1.2999999523) was under the >= 1.3 rule; list 33 dp. Fixed in 28f7f2ef1 (largeText slack, pickerTitleHidden)."
+    },
+    {
+      "run": "47690488006",
+      "flow": "part U705 profile owner (r705-side-workout-again)",
+      "fault": "test",
+      "why": "'nothing measured: no KG / REPS box': the tree was taken with the list still at its end after Back from the picker. Fixed in 28f7f2ef1 (the part swipes back to the sets first)."
     }
   ],
   "test_fault_gate": {
