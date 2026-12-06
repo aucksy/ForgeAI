@@ -54,15 +54,15 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "Commit 0435de800 (code push): ci.yml run 47257391081 green. scope said 'level=full: code: .github/workflows/ci.yml'; inherit skipped; check (all heavy steps incl. Admin journeys with the settle fix and today-handled-uat) success in 31 min; database and razorpay success. Light-path proof: the notes-only push of this card line (run id in G6)."
+      "evidence": "Commit 0435de800 (code push): ci.yml run 47257391081 green. scope said 'level=full: code: .github/workflows/ci.yml'; inherit job did not start (full run); check (all heavy steps incl. Admin journeys with the settle fix and today-handled-uat) success in 31 min; database and razorpay success. Light-path proof: the notes-only push of this card line (run id in G6)."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Code review, 6 Dec 2026, by a helper of the main chat that did not write R-887 (read in full: scripts/ci/ci_scope.py at origin/main 812af59cf; the 0435de800 diff of apps/dashboard/e2e/support.mjs, today-handled-uat.spec.mjs and every page.clock swap in the 9 other specs; the ci.yml lines that gate the heavy steps). 0 A, 2 B, 0 C. Checked and right: any doubt is a full run (pull request, manual run, new branch, a compare that is not 'ahead', 300+ files, API error, a crash of scope stops `check`, so the run is never green); a light run copies the verdict only of a full run whose commit the compare API shows is straight behind with only paperwork or phone flows between; a red, cancelled or timed-out target sets ok=false and HEAVY=true; the 25 bare page.clock calls of the parent commit all go through fixClock/wait/clockTo/runClock/setClock, and the R-658 join page (real-time server) is untracked on purpose. B1: settle() gives up after 5 s without a log line, so a read stuck in flight lets the jump go ahead silently (the old flake could come back unseen); B2: decide() looks at the last 50 push runs only (a long burst of light runs falls back to a full run: safe, only slower). Both written down, neither hurts a member."
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Light path, real: release-candidate CI 47626576960 on 4f082390e: job scope printed 'level=light: only paperwork and phone-test flows; its code was checked by run 47623511449 (fa10a1ad7d30)'; inherit printed 'ok=true: run 47623511449 passed' and copied its dashboard-dist; check ran every cheap step (cards, flow lints, R-895 gate, R-887 scope guard and browser test lint) and the 18 heavy steps did not execute. The full run it carried over, 47623511449 on fa10a1ad7, is green with every heavy step (Admin journeys included) and kept dashboard-uat-pictures and dashboard-dist. Full path: 0435de800 CI 47257391081 green (scope 'level=full: code: .github/workflows/ci.yml'). Clock fix: today-handled-uat.spec.mjs (the red of run 47206564886 attempt 2) passes inside Admin journeys of the full run 47623511449. Gate tests: python -m unittest scripts/ci/test_e2e_lint.py (OK) and scripts/ci/test_ci_scope.py (17 tests OK), run 6 Dec 2026 on origin/main 812af59cf; e2e_lint.py on the tree: 113 files, 0 problems."
     },
     "G7_delivered": {
       "done": false,
@@ -77,6 +77,14 @@
       "A": 4,
       "B": 4,
       "C": 2
+    },
+    {
+      "time": "2026-12-06 ~19:00 IST",
+      "gate": "G5+G6",
+      "A": 0,
+      "B": 2,
+      "C": 0,
+      "note": "evidence from the 0.82.0 candidate runs (helper of the main chat)"
     }
   ],
   "open": [],
@@ -99,5 +107,10 @@
     "phone_gate.py treats all of docs/ as paperwork (PAPERWORK_DIRS), including docs files code reads (docs/legal, docs/exercise-library, docs/ios): it could skip a phone run for a change that feeds the app. Use ci_scope.READ_BY_CODE there (file outside this card).",
     "vite build fetches self-hosted fonts over the network ('fetch failed', run 47206564886 attempt 1): add a retry or keep the fonts in the repo/cache (app build config, outside this card).",
     "T-08 rest: tests of dated things (What's new, new-feature dots) should read a fixed test list of updates, not the live one (needs an app-side test hook)."
-  ]
+  ],
+  "test_fault_gate": {
+    "family_fix": "One clock door for every admin-panel browser test: apps/dashboard/e2e/support.mjs fixClock/wait/clockTo/runClock/setClock wait until the page has no server read in flight before any clock jump (the cause of today-handled-uat.spec.mjs:137, run 47206564886 attempt 2); every bare page.clock call in the specs was moved through it. The other run_faults entry (fonts not downloaded during vite build, attempt 1) is a runner network fault, not a wrong test; it stays in notes_later.",
+    "gate_file": "scripts/ci/e2e_lint.py",
+    "gate_proof": "scripts/ci/test_e2e_lint.py Clock.test_only_support_moves_the_clock (a page.clock call outside support.mjs is reported). On the old mistake, 6 Dec 2026: e2e_lint.clock_problems over the parent commit 0435de800~1 reports 25 bare clock moves (r658-uat 9, r658-life-uat 11, launch-uat 2, newdots-uat 3). The step 'Browser test lint (R-887)' runs it on every push (green in CI 47626576960)."
+  }
 }
