@@ -7,14 +7,21 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## STATE 6 Dec 2026 ~20:15 IST main chat 7f322364 (resume here; newest)
+Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
+- Running helpers: R-872/R-910 helper (part D re-runs 47660842703 default, 47660859105 owner; TF-027 wrong test fixed); R-934 Screen.tsx bottom-bar fix on ~30 pages (owner unlocked Screen.tsx).
+- Done today: 0134 applied live (owner yes); R-917 switches stay ON; strip kept (owner yes); backlog row added (tracker page NOT yet republished: absorb + rebuild + publish owed).
+- Next: when R-934 and part D are green and main CI green -> ONE whole phone run via scripts/ci/qa_dispatch.py (api 34, default, now includes all ~231 flows, ~3 h/part) -> release_preflight -> lead a269a5b bumps on 4f08-child? NO: new run is on main tip, so bump on main tip, tag v0.82.0 quoting "Release android and complete IPhone work" (6 Dec ~08:20 IST) -> then swap in push-lock hook, land land/r929-fixes + trial 2.
+- Owner choices still open: R-915 red Remove/Archive stacking; R-911 gym-code removals; R-881 OQ2.
+
 ## R-935. Chat button strip approved, 6 Dec 2026 night
-He saw the before/after pictures, suggested hiding the Help button during setup, then said: "Lets not this removal change now if you have fixed the original issue". So: the R-872 bottom strip stays (his yes); hide-during-setup is NOT built (idea only, not in backlog unless he asks).
+He saw the before/after pictures, suggested hiding the Help button during setup, then said: "Lets not this removal change now if you have fixed the original issue". So: the R-872 bottom strip stays (his yes); hide-during-setup NOT built now; he then said "Add it to backlog...we will hide it in later releases" -> backlog row "Hide the Help button during setup" (Planned, Member app, after F69).
 
 ## R-933. Owner answers, 6 Dec 2026 night
 He said: "I dont understand the chat button issue ..can you show me" / "Yes apply the database fix" / "Ok unlock the shared page frame... not sure what this is" / "Start them ON".
 Did: applied migration 0134 live (Supabase SQL editor, personal window; obj_description shows the 0134 note). Unlocked components/ui/Screen.tsx in CLAUDE.md (fix bottom bar on ~30 pages, one change). R-917 sharing switches stay ON (recorded on card). Chat button: showing him before/after pictures; strip still needs his yes.
 
-## STATE 6 Dec 2026 night IST main chat 7f322364 (resume here; newest)
+## STATE 6 Dec 2026 night IST main chat 7f322364
 - Landing robot R-929 live (land.yml + scripts/ci/land.py). Red trial refused (47640006068); trial 1 landed d74ccc8 via paperwork path. Branches land/r929-fixes (wake-up job) + trial 2 still open; push-lock hook is a tested copy, NOT swapped in. After v0.82.0 tag: land both, swap hook in. Lock works only on this laptop (server-side branch rule = later).
 - R-932: whole phone run skipped ~231 flows (uat was opt-in); now every flow is in a part or allow-listed; check whole_run_flows.py in CI. Parts ~3 h. 10 parts never green solo.
 - R-872 chat-button strip (64 dp on every screen) needs OWNER yes before release; helper fixing scroll-lint red (47650208184).
