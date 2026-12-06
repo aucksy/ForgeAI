@@ -86,16 +86,16 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Commits on main: 12028a53d (the gate, card_check gate 3, flow_scroll_lint templates; its CI 47280134243 red only at 'Typecheck (dashboard/CRM)': FeeDueCard.tsx / alertHandled.ts of another card, 12028a53d changes no dashboard file), c8e13f60c and 572295b6a (release_preflight.py; CI 47281937854 / 47282074490 red at 'Unit tests (dashboard/CRM)', no dashboard file changed here), 109be04e8 CI 47381505118 green, d33fc1efc CI 47546819878 green, a077e8dc2 CI 47552350055 green, 84adf2fad (TF-017 fix of this gate; its CI 47602938132 was cancelled by a newer push). Release candidate: full CI 47623511449 on fa10a1ad7 green; CI 47626576960 on 4f082390e: step 'Flows and journeys that check what you changed (R-895)' and 'No Gaps card check' success."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Code review, 6 Dec 2026, by a helper of the main chat that did not write R-895: read the 12028a53d diff of scripts/ci/flows_to_check.py (journey_map, admin_steps, journeys_reached, checked_journeys, removed_words, stale_checks), the card_check.py gate 3 code at origin/main (test_fault_gate_gaps, release_problems) and the test fault log docs/qa/test-faults.jsonl. 0 A, 2 B, 0 C. Real misfires after the build, already fixed and locked: TF-009 (run 47558611225, read 'Verify your gym membership' from a code comment as a changed screen word) and TF-017 (run 47600185143, J5's anchored '^Your profile$' matched a new What's new line); fix 84adf2fad, lock 8f09c011d. B1: 'Journeys-checked: J4 run <8+ digits>' is accepted without asking GitHub whether that run exists or passed, so a typed number unblocks a push; B2: an admin screen word must be 8+ characters, so a short changed label (e.g. 'Yes') reaches no journey by words, only by testID. Neither hurts a member; both written here."
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Gate 1: python -m unittest scripts/ci/test_flows_gate.py OK on origin/main 812af59cf (6 Dec 2026), incl. Journeys.test_r687_fails_naming_j4_and_j5 (R-687's own files name J4 and J5) and test_the_fix_commit_passes; the step runs on every push (green on release CI 47626576960) and fired for real on 5-6 Dec (runs 47558611225, 47600185143, both checker faults, fixed). Gate 3: card_check.py --release --head 4f082390e, run 6 Dec 2026, names R-886 and R-887 'a proof run failed on a TEST fault: no test_fault_gate block' in this very release check (the gate stops a real release); test_card_check.py TestFaultGate runs in the release run (release-apk.yml line 98). Gate (3b) flow_scroll_lint templates: step 'Phone-test scroll lint' green on 47626576960."
     },
     "G7_delivered": {
       "done": false,
@@ -109,6 +109,14 @@
       "A": 3,
       "B": 0,
       "C": 0
+    },
+    {
+      "time": "2026-12-06 ~19:20 IST",
+      "gate": "G4+G5+G6",
+      "A": 0,
+      "B": 2,
+      "C": 0,
+      "note": "code shipped in 0.82.0 while the card was parked; evidence written from the real runs (helper of the main chat)"
     }
   ],
   "escapes": [],

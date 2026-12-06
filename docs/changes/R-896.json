@@ -59,16 +59,16 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Commit 12028a53d (u731 poll up to 1860 s, run-conditions wait_alert, alarm_wait_lint.py and its CI step; its CI 47280134243 red only at 'Typecheck (dashboard/CRM)' from another card's FeeDueCard.tsx, no dashboard file here), then 109be04e8 CI 47381505118 green and d33fc1efc CI 47546819878 green. Release candidate: full CI 47623511449 (fa10a1ad7) green; CI 47626576960 (4f082390e) step 'Phone-test alarm-wait lint' success."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Code review, 6 Dec 2026, by a helper of the main chat that did not write R-896: scripts/ci/alarm_wait_lint.py (TIMED_UI windows, the 4 listed inexact alarms) and the u731 / run-conditions.sh changes of 12028a53d. 0 A, 1 B, 0 C. The 1800 s window matches the rule in its own note (0.75 x 60 min, capped at 1 h, minus the 15 min the 75 min jump already passed). B1: the u731 part is not in any shard of a whole '+ uat' run (scripts/ci/qa_shards.py UAT_SPLIT; and the 0-affected shard is dropped above AFFECTED_MAX 12), so the release-candidate whole run 47626599069 left it out; its proof comes from partial runs only (below)."
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Old mistake fails, new wait passes: python -m unittest scripts/ci/test_alarm_wait_lint.py OK (6 Dec 2026, origin/main 812af59cf), incl. Runner.test_the_old_u731_wait_fails and test_a_single_look_at_a_late_alert_fails (old C6b); alarm_wait_lint.py on the tree: 4 inexact alarms known, 0 problems. Real runs with the new wait, all green: partial u731 47555543437 (122a68f8b, owner phone): the clock jump at 19:09:53, 'LIVE CARD PAUSED ITSELF' at 19:17:26 = about 450 s, past the old 180 s limit that failed 0.81.0; 47551623341 and 47551626915 (7e33b8796, owner and font 2.0); 47548774555 and 47548778371 (0e0a10977). The one red u731 run since, 47547033452, failed in the plan job's self-tests before any phone started."
     },
     "G7_delivered": {
       "done": false,
@@ -82,6 +82,14 @@
       "A": 1,
       "B": 0,
       "C": 0
+    },
+    {
+      "time": "2026-12-06 ~19:20 IST",
+      "gate": "G4+G5+G6",
+      "A": 0,
+      "B": 1,
+      "C": 0,
+      "note": "code shipped in 0.82.0 while the card was parked; evidence from real runs (helper of the main chat)"
     }
   ],
   "escapes": [],
