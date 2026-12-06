@@ -89,3 +89,15 @@ describe('R-917 fresh eyes 3: "Erase all data?" never ends without a next step',
     expect(eraseConfirmBody({ ...base, scope: null, neverSaved: true, driveUsed: true })).not.toContain(ERASE_WORDS.keepCopyFirst);
   });
 });
+
+describe('R-917 iPhone smallxl (TF-032): "Join gym" opens the verify step at its title', () => {
+  it('the welcome scrolls back to the top once a join is noted, like every other step change', () => {
+    const w = read('onboarding/components/WelcomeScreen.tsx');
+    const at = w.indexOf('const joinedCode = joined?.code ?? null;');
+    expect(at).toBeGreaterThan(0);
+    const effect = w.slice(at, at + 400);
+    expect(effect).toContain('scrollRef.current?.scrollTo({ y: 0, animated: false })');
+    expect(effect).toContain('announceForAccessibility(GYM_FIRST_WORDS.verifyTitle)');
+    expect(effect).toContain('[joinedCode]');
+  });
+});

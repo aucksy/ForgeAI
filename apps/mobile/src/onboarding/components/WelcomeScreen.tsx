@@ -441,6 +441,16 @@ export function WelcomeScreen() {
   useEffect(() => {
     void resumeJoined();
   }, []);
+  // R-917 (iPhone trials 47681488808, 47690579465, TF-032): "Join gym" swaps the join form for "Verify your gym
+  // membership" in the same scroll. On a small iPhone at the largest text the form was scrolled to its button, and
+  // the verify step kept that place: the member saw the middle of the card, never its title. Every other step change
+  // here goes back to the top; this one now does too, and says the new title out loud.
+  const joinedCode = joined?.code ?? null;
+  useEffect(() => {
+    if (!joinedCode) return;
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+    AccessibilityInfo.announceForAccessibility(GYM_FIRST_WORDS.verifyTitle);
+  }, [joinedCode]);
   // R-917: a gym code Play's referrer kept during the welcome is kept like a link (the join screen opens).
   useEffect(() => {
     if (playCode && !gym.code && !joined) gym.keep(playCode, null, null);

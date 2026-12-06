@@ -115,10 +115,18 @@ appId: com.mettleup.app
 - takeScreenshot: ios-r917-${TAG}-05-join-ready
 - tapOn:
     id: gym-first-join-button
-# in-view: the title of the welcome's next step
+# The verify box first, then a picture, so a red title check below shows what the member saw (TF-032).
+- extendedWaitUntil:
+    visible:
+      id: "verify-membership"
+    timeout: 45000
+    optional: true
+- takeScreenshot: ios-r917-${TAG}-05b-after-join
+# in-view: the title of the welcome's next step. NOT scrolled to: the member must see it without scrolling (TF-032:
+# on the small iPhone at the largest text the verify step kept the join form's scroll and hid its title).
 - extendedWaitUntil:
     visible: "^Verify your gym membership$"
-    timeout: 45000
+    timeout: 15000
 - runFlow:
     file: sub-see.yaml
     env:
