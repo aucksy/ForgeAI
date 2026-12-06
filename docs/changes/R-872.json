@@ -113,5 +113,13 @@
     "G5: AFTER pictures from the next whole phone run: rel-r872-01..04 (uat-rel-r872-strip.yaml, gym chain after uatr551) plus the 14 screens the before review found (Settings, Profile, Workout tab, Gym tab), at normal and largest text, read by eye and one fresh fresh-eyes-screens reviewer; iPhone pictures on the small and big iPhone (tag check).",
     "G6: the uatr872 flow passing in that run; regression: a typed form (edit profile) with the keyboard open and a sheet opened from a Stack screen, to show nothing jumps or sits under the phone's bottom bar.",
     "Design: the bottom strip is a layout change on every screen; the owner's morning release review is the approval (rule 10); nothing ships before it."
+  ],
+  "owner_decisions": [
+    {
+      "date": "2026-12-06",
+      "question": "Keep the 64 dp bottom strip for the round Help button on every screen (shown before/after pictures), or hide it during setup?",
+      "answer": "Keep the strip; do not build hide-during-setup now",
+      "words": "Lets not this removal change now if you have fixed the original issue"
+    }
   ]
 }
