@@ -135,9 +135,12 @@ export function isTabPath(pathname: string): boolean {
   return TAB_PATHS.has(normalPath(pathname));
 }
 
-/** A root Stack route name (src/app file) as the address the button reads; null for a group such as "(tabs)". PURE. */
+/**
+ * A root Stack route name (src/app file) as the address the button reads; null for a group such as "(tabs)" or an
+ * expo-router special screen such as "+not-found" (code review). PURE.
+ */
 export function routeNamePath(routeName: string): string | null {
-  if (routeName.startsWith('(')) return null;
+  if (routeName.startsWith('(') || routeName.startsWith('+')) return null;
   const parts = routeName.split('/').filter(Boolean);
   if (parts[parts.length - 1] === 'index') parts.pop();
   return normalPath(`/${parts.join('/')}`);

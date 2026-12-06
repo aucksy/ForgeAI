@@ -6,7 +6,8 @@
  * can see; Device QA 46892192339: the Gym tab card). The fix, once for every screen: a clear STRIP at the bottom of
  * each screen where the button shows, which content never enters, and the button rests inside it.
  * - Stack screens: the root navigator's screenLayout pads the screen by the strip (button + 8 dp above and below +
- *   the phone's bottom inset) and tells the screen its bottom inset is used up, so no screen adds it twice.
+ *   the phone's bottom inset), in one wrapper that never changes (the
+ *   screen keeps the real safe areas, so sheets opened from it still clear the phone's bottom bar).
  * - Tab screens: the tab bar draws the strip as a spacer on top of itself and reports its own height; the button
  *   rests 8 dp inside the spacer, with or without the minimised-workout bar and the demo strip.
  * - No strip where the button never shows, when the member switched it off, or while the keyboard is open.
@@ -47,6 +48,7 @@ describe('R-872 the strip rule', () => {
     expect(lib.routeNamePath('index')).toBe('/');
     expect(lib.routeNamePath('j/[code]')).toBe('/j/[code]');
     expect(lib.routeNamePath('(tabs)')).toBeNull();
+    expect(lib.routeNamePath('+not-found')).toBeNull();
   });
 
   it('Stack screens keep the strip plus the bottom inset while the button is on', () => {
@@ -101,11 +103,15 @@ describe('R-872 the strip rule', () => {
 });
 
 describe('R-872 the strip is wired once, for every screen', () => {
-  it('the root navigator pads every Stack screen by screenStrip and hands it a used-up bottom inset', () => {
+  it('the root navigator keeps a strip under every Stack screen by screenStrip, in one wrapper that never changes', () => {
     const root = read('app/_layout.tsx');
     expect(root).toMatch(/screenStrip\(/);
-    expect(root).toMatch(/SafeAreaInsetsContext\.Provider/);
     expect(root).toMatch(/useKeyboardFrame\(\)/);
+    // Code review (6 Dec 2026): a wrapper that changed with the strip rebuilt the screen when the keyboard opened
+    // (the text box lost its focus); and a faked bottom inset of 0 reached the sheets opened from a screen.
+    const strip = root.slice(root.indexOf('function ButtonStrip'), root.indexOf('const screenLayout'));
+    expect(strip).not.toMatch(/return children/);
+    expect(root).not.toMatch(/SafeAreaInsetsContext/);
   });
 
   it('the tab bar draws the spacer and reports its own height to the button', () => {

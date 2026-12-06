@@ -6,7 +6,7 @@ import { useEffect, type ReactElement } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandOpening } from '@/components/BrandOpening';
 import { FeedbackButtonHost } from '@/components/feedback/FeedbackButton';
@@ -154,26 +154,22 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
  * R-872 (family fix, 6 Dec 2026): while the round Help button is on, every Stack screen where it shows keeps a clear
  * strip at its bottom (lib/feedbackButton.ts screenStrip: the button, 8 dp above and below, and the phone's bottom
  * inset), so the page, its scroll view and any pinned main button end above it and the button rests inside it, never
- * on a switch, card or row. The screen is told its bottom inset is used up (the strip holds it), so no screen adds it
- * twice. The tab screens get theirs from the tab bar (TrackerTabBar). No strip while the keyboard is open.
+ * on a switch, card or row. The tab screens get theirs from the tab bar (TrackerTabBar). No strip while the keyboard
+ * is open. The wrapper is the same whether the strip shows or not, so a screen is never rebuilt when the keyboard
+ * opens or the setting changes (code review: a changing wrapper dropped the text box's focus). The screen keeps the
+ * real safe areas: sheets open from a screen read them for the phone's bottom bar (a screen that also adds the inset
+ * itself shows a little more empty room above the strip, written down on the card).
  */
 function ButtonStrip({ routeName, children }: { routeName: string; children: ReactElement }) {
   const insets = useSafeAreaInsets();
   const enabled = useFeedbackButton((s) => s.loaded && s.enabled);
   const keyboardOpen = useKeyboardFrame() != null;
   const strip = screenStrip({ routeName, enabled, keyboardOpen, insetBottom: insets.bottom });
-  if (strip === 0) return children;
   return (
-    <SafeAreaInsetsContext.Provider value={{ ...insets, bottom: 0 }}>
-      <View style={{ flex: 1, backgroundColor: color.bg }}>
-        <View style={{ flex: 1 }}>{children}</View>
-        <View
-          testID="feedback-strip"
-          pointerEvents="none"
-          style={{ height: strip }}
-        />
-      </View>
-    </SafeAreaInsetsContext.Provider>
+    <View style={{ flex: 1, backgroundColor: color.bg }}>
+      <View style={{ flex: 1 }}>{children}</View>
+      {strip > 0 ? <View testID="feedback-strip" pointerEvents="none" style={{ height: strip }} /> : null}
+    </View>
   );
 }
 
