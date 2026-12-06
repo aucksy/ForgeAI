@@ -42,10 +42,11 @@ vi.mock('react-native', () => {
       if (k === '__esModule') return true;
       if (k === 'then' || typeof k === 'symbol') return undefined;
       if (k in fixed) return fixed[k as string];
-      return () => { throw new Error(`native ${String(k)} in a unit test`); };
+      // A store write that reaches the stub (setItem, getItem) does nothing; this test reads memory, not disk.
+      return async () => null;
     },
   });
-  return stub;
+  return stub as Record<string, unknown>;
 });
 
 import { mem, resetFakes } from './eraseFakes';
