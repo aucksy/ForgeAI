@@ -13,7 +13,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { computeProgressionTarget, rowTargetFill, type ProgSession, type ProgressionTarget } from '@/tracker/engine/progression';
+import { computeProgressionTarget, rowTargetFill, toEasyTarget, type ProgSession, type ProgressionTarget } from '@/tracker/engine/progression';
+import { EASY_REASON, easySets } from '@/tracker/plans/easyWeek';
 import type { KgPlan, KgProgress } from '@/tracker/lib/kgTarget';
 import { kgHero } from '@/tracker/services/kgHero';
 import { headlineMet, workoutTargetsMet } from '@/tracker/services/targetsMet';
@@ -68,13 +69,15 @@ interface Example {
   kgShare: number;
   repShare: number;
   easy?: boolean;
+  /** Logged exactly these sets (overrides the shares). */
+  done?: { weightKg: number; reps: number }[];
 }
 
 const EXAMPLES: Example[] = [
   { name: 'same-day repeat at the same numbers (20 x 10 after 20 x 10)', setting: { targetSets: 1, repRangeMin: 8, repRangeMax: 12 }, prev: [{ weightKg: 20, reps: 10 }], kgShare: 1, repShare: 10 / 11 },
   { name: 'half last time\'s weight', setting: { targetSets: 3, repRangeMin: 8, repRangeMax: 12 }, prev: [40, 40, 40].map((w) => ({ weightKg: w, reps: 10 })), kgShare: 0.5, repShare: 1 },
   { name: 'beat: every set as suggested (+1 rep)', setting: { targetSets: 3, repRangeMin: 8, repRangeMax: 12 }, prev: [60, 60, 60].map((w) => ({ weightKg: w, reps: 9 })), kgShare: 1, repShare: 1 },
-  { name: 'match: same numbers as last time', setting: { targetSets: 3, repRangeMin: 8, repRangeMax: 12 }, prev: [60, 60, 60].map((w) => ({ weightKg: w, reps: 9 })), kgShare: 1, repShare: 9 / 10 },
+  { name: 'match: same numbers as last time', setting: { targetSets: 3, repRangeMin: 8, repRangeMax: 12 }, prev: [60, 60, 60].map((w) => ({ weightKg: w, reps: 9 })), kgShare: 1, repShare: 1, done: [60, 60, 60].map((w) => ({ weightKg: w, reps: 9 })) },
   { name: 'first-ever workout of the exercise', setting: { targetSets: 3, repRangeMin: 8, repRangeMax: 12 }, prev: null, kgShare: 1, repShare: 1 },
   { name: 'top of the range: heavier weight, fewer reps, as suggested', setting: { targetSets: 3, repRangeMin: 5, repRangeMax: 8 }, prev: [100, 100, 100].map((w) => ({ weightKg: w, reps: 8 })), kgShare: 1, repShare: 1 },
   { name: 'deload / easy week, sets as suggested', setting: { targetSets: 3, repRangeMin: 8, repRangeMax: 12 }, prev: [60, 60, 60].map((w) => ({ weightKg: w, reps: 10 })), kgShare: 1, repShare: 1, easy: true },
@@ -84,8 +87,10 @@ const EXAMPLES: Example[] = [
 
 function run(e: Example): { target: ProgressionTarget; ex: DraftExercise } {
   const history: ProgSession[] = e.prev ? [{ dateISO: '2026-12-06', sets: e.prev.map((s) => ({ ...s, rpe: null, setType: 'normal' as const })) }] : [];
-  const target = computeProgressionTarget({ exercise: bench, target: e.setting, history, todayISO: '2026-12-07' });
-  const keys = Array.from({ length: e.setting.targetSets }, (_, i) => `r${i + 1}`);
+  const normal = computeProgressionTarget({ exercise: bench, target: e.setting, history, todayISO: '2026-12-07' });
+  // The app's easy week goes through toEasyTarget (coachTargets), as on the phone (numbers-coach G3, 6 Dec 2026).
+  const target = e.easy ? toEasyTarget(normal, EASY_REASON, easySets) : normal;
+  const keys = Array.from({ length: e.done?.length ?? target.targetSets ?? e.setting.targetSets }, (_, i) => `r${i + 1}`);
   let ex = {
     key: 'c1', exerciseId: 'bench', name: 'Bench Press', muscleGroup: 'chest', equipment: 'barbell',
     previousSets: e.prev ?? [], prevTyped: true,
@@ -94,11 +99,19 @@ function run(e: Example): { target: ProgressionTarget; ex: DraftExercise } {
   const fill = rowTargetFill(target);
   for (const k of keys) {
     const f = fillForSet(ex, k, fill) ?? { weightKg: e.prev?.[0]?.weightKg ?? 20, reps: e.setting.repRangeMin };
-    const weightKg = Math.round(f.weightKg * e.kgShare * 2) / 2;
-    const reps = Math.max(1, Math.round(f.reps * e.repShare));
+    const i = keys.indexOf(k);
+    const weightKg = e.done ? e.done[i].weightKg : Math.round(f.weightKg * e.kgShare * 2) / 2;
+    const reps = e.done ? e.done[i].reps : Math.max(1, Math.round(f.reps * e.repShare));
     ex = { ...ex, sets: ex.sets.map((x) => (x.key === k ? { ...x, weightKg, reps, done: true } : x)) };
   }
   return { target, ex };
+}
+
+/** What the box shows: no target on a first time; the easy week's own hints. */
+function boxWords(t: ProgressionTarget): string {
+  if (t.action === 'start' || t.free) return 'first time: no target, pick a weight';
+  const goals = t.easy ? (t.easyReps ?? []) : (t.setGoals ?? [t.repGoal]);
+  return `${t.targetWeightKg} kg, ${t.easy ? `easy week, ${t.targetSets} sets, about` : 'goals'} ${goals.join('/')}`;
 }
 
 describe('G3 examples table', () => {
@@ -114,10 +127,19 @@ describe('G3 examples table', () => {
       const h = kgHero({ kg, reps, sets: ex.sets.length }, last, 'metric', e.easy === true, 0, met);
       const fmt = (s: readonly { weightKg: number | null; reps: number | null }[]): string => s.map((x) => `${x.weightKg} x ${x.reps}`).join(', ');
       rows.push(
-        `| ${e.name} | ${e.setting.targetSets} sets ${e.setting.repRangeMin}-${e.setting.repRangeMax}${e.easy ? ', easy week' : ''} | ${e.prev ? fmt(e.prev) : 'none'} | ${fmt(ex.sets)} | ${target.targetWeightKg ?? '-'} kg, goals ${(target.setGoals ?? [target.repGoal]).join('/')} | ${h?.line ?? '(no card)'} | ${h?.lastLine ?? '(nothing)'} |`,
+        `| ${e.name} | ${e.setting.targetSets} sets ${e.setting.repRangeMin}-${e.setting.repRangeMax}${e.easy ? ', easy week' : ''} | ${e.prev ? fmt(e.prev) : 'none'} | ${fmt(ex.sets)} | ${boxWords(target)} | ${h?.line ?? '(no card)'} | ${h?.lastLine ?? '(nothing)'} |`,
       );
       // The examples the rule decides by name.
       if (e.name.startsWith('same-day repeat') || e.name.startsWith('half') || e.name.startsWith('match')) expect(h?.line).not.toBe('Every target met.');
+      // numbers-coach G3 (6 Dec 2026): each wrong answer is a test.
+      if (e.name.startsWith('match')) expect(h?.line).toBe('Same as previous');
+      if (e.name.startsWith('first-ever')) expect(boxWords(target)).not.toMatch(/0 kg/);
+      if (e.easy) {
+        expect(target.targetSets).toBeLessThan(e.setting.targetSets);
+        expect(target.targetWeightKg).toBeLessThanOrEqual(e.prev![0].weightKg);
+        expect((target.easyReps ?? []).every((r, j) => r < e.prev![j].reps)).toBe(true);
+        expect(h?.line ?? '').not.toMatch(/more than previous/);
+      }
     }
     for (const r of rows) console.log(`[R792-TABLE] ${r}`);
     expect(rows.length).toBe(EXAMPLES.length + 2);
