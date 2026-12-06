@@ -97,8 +97,11 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Commits 24cbd55f9 (build) + e8594e259 (two older source tests). CI 47666072570: Typecheck (mobile) success, Unit tests (mobile) success incl. r934ScreenEnd (plain it, open=false). Earlier CI 47663960246: typecheck green, 2 older source tests red (run_faults, fault test).",
+      "checks": {
+        "iphone_build": "iPhone trial 47663984054 (ios.yml only=ios-r917,ios-r862-help): 'Build for the iPhone simulator' success on the R-934 build commit."
+      }
     },
     "G5_review": {
       "done": false,
