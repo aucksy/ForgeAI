@@ -15,7 +15,8 @@
     "C (later card): the per-exercise first-time kg line on the exercise card. That card is owned by live cards R-660, R-673 and R-637; the workout-level line covers the member's question without touching it."
   ],
   "approved_by": "Owner, 29 Nov 2026 ~22:18 IST: \"Yo, I'm going to sleep, so you keep implementing the fixes basis your best decisions. I'll review them in the morning\" | Owner 30 Nov 2026 ~08:15 IST, Fix Approvals page v16, items 14-19: \"I am good with all items 14 to 19 ... Now I don't need to see them, I'm just relying on your decisions. And in the decision tracker, keep this decision as same, that I said yes because I'm trusting your decisions.\" TRUST YES: he approved Claude's picks without seeing pictures (item 19 had none). If a UI problem shows up later in these picks, it is Claude's decision, not a miss in his review. Covers items 17d, 19a-c.",
-  "status": "active",
+  "status": "waiting",
+  "waiting_reason": "Parked 6 Dec 2026 ~08:30 IST (R-922 helper) to free a place under the 15-card cap: built and proven to G6, only G7 (the release) open",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [
     "939ae594-17ee-4dc6-9ba6-f9f5273f9acf"

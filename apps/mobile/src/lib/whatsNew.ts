@@ -203,7 +203,27 @@ export function entryHeading(e: Pick<WhatsNewEntry, 'version' | 'date'>): string
  */
 export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStability([
   {
-    // DRAFT for the next release (not released; app.json is still 0.80.0, so no build shows it yet). The releaser sets
+    // DRAFT for the next release (R-922; not released: app.json is still 0.81.0, so no build shows a higher version yet).
+    // The releaser sets the real version and the date (with its year, like '7 Dec 2026', R-703) when the owner's
+    // release yes is quoted. OWNER'S PICK (morning review, 6 Dec 2026 ~08:10 IST): "2. What's new lines: 1, 3, 5, 10,
+    // 16 + Stability improvements". His words, in his order, unchanged (letters 110/65/74/81/114, Play 484 of 500).
+    // The watch app changed since v0.81.0 (rest alerts and screens), so release_notes_check.py owes a watch line
+    // ("On your watch, ..."); none is in his pick: raised to the main chat, not invented here.
+    version: '0.82.0',
+    date: '6 Dec 2026',
+    stability: true,
+    lines: [
+      // R-917: gym first, WhatsApp check after joining.
+      { text: "Joining your gym is quicker: open your gym's link or QR code, confirm your number on WhatsApp, and you are in." },
+      { text: 'Your profile photo now comes back when you install the app again.' },
+      { text: 'Signing in again? "Welcome back" offers to bring back your saved workouts.' },
+      // R-910b: the rest notification shows only -15 s, +15 s and Skip.
+      { text: 'Rest notification: only -15 s, +15 s and Skip, so you never end a set by mistake.' },
+      { text: 'Workouts you start without a routine now get a suggested weight and reps, if you have done those exercises before.' },
+    ],
+  },
+  {
+    // RELEASED as 0.81.0 on 4 Dec 2026. Its old draft comment: DRAFT for the next release (not released; app.json is still 0.80.0, so no build shows it yet). The releaser sets
     // the version and date (with its year, like '2 Dec 2026': a date with no year lights no dot, R-703) when the owner
     // says "release". F239 / R-629 "A gym added you" (owner, 26 Nov 2026).
     // R-722 follow-up (owner's decision A1, 30 Nov 2026, relayed by the main chat): 0.81.0 keeps the 5-line rule too.

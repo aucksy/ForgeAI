@@ -16,7 +16,8 @@
     "FN-B-alerts-phone-tracker-services-1-a-02"
   ],
   "approved_by": "Full lane: no owner yes needed (change-360, 29 Nov 2026). Coordinator 30 Nov 2026 brief: fix C-64; any automatic pause must be shown and undoable ('Count it'); never silently throw away real training time.",
-  "status": "active",
+  "status": "waiting",
+  "waiting_reason": "Parked 6 Dec 2026 ~08:30 IST (R-922 helper) to free a place under the 15-card cap: built and proven to G6, only G7 (the release) open",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "owner_priority": "5 Dec 2026 pick 3 of 5",
   "also_sessions": [],
