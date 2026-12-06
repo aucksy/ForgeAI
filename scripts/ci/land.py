@@ -30,7 +30,7 @@ Commands:
                            paperwork (or every code commit says "Direct to main because: <reason>"), exit 2 = refused,
                            with the reason on stdout
 
-Tests: scripts/ci/test_land.py.
+Tests: scripts/ci/test_land.py. First fast-forward trial: land/r929-trial2 (R-929 G6).
 """
 from __future__ import annotations
 
