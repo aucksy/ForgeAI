@@ -28,12 +28,26 @@ appId: com.mettleup.app
     env:
       FIND: "^Your questions$"
 - takeScreenshot: rel-130-your-questions-empty
+# TF-033 (whole run 47705509835, owner phone 360 dp, text 1.3): bringing "Your questions" into view scrolled the
+# page so the message box sat UNDER the status bar ([111,0][969,150]). Maestro counts that as in view, so sub-find's
+# downward look stopped there without centring, the tap (540, 75) hit Android's status bar, the typing went nowhere
+# and hideKeyboard pressed Back to Settings ("^Send$" never came). The box is ABOVE: scroll up to it, centred.
+- scrollUntilVisible:
+    element: "^Type here, or tap Speak$"
+    direction: UP
+    centerElement: true
+    timeout: 20000
 - runFlow:
     file: sub-find.yaml
     env:
       FIND: "^Type here, or tap Speak$"
 - tapOn: "^Type here, or tap Speak$"
 - inputText: "QA check: how do I pause my plan"
+# The words must be in the box before hideKeyboard: with no keyboard up, hideKeyboard is a Back press.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^QA check: how do I pause my plan$"
 - hideKeyboard
 - runFlow:
     file: sub-find.yaml

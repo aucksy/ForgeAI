@@ -41,7 +41,9 @@
     "apps/mobile/qa/uat-rel-r792-b-verdict.yaml",
     "scripts/ci/stale_flow_words.py",
     "scripts/ci/test_stale_flow_words.py",
-    "docs/qa/test-faults.jsonl"
+    "docs/qa/test-faults.jsonl",
+    "apps/mobile/qa/uat-rel-13-help-questions.yaml",
+    "apps/mobile/qa/sub-find.yaml"
   ],
   "gates": {
     "G0_family": {
@@ -114,6 +116,11 @@
       "time": "2026-12-07",
       "gate": "fix",
       "note": "TF-031: whole run 47667618700 stopped on 4 whole-run flows new to it (u673c tap under the status bar, u858d sub-find swipe closed the menu sheet, u701 leaned on part D and met part I's lb units, u792b expected comparisons with flow 1 after 860f07470). Flows fixed, u701 seeds its own demo, new lint stale_flow_words.py (0 stale texts in 353 whole-run flows) wired in ci.yml."
+    },
+    {
+      "time": "2026-12-07",
+      "gate": "fix",
+      "note": "TF-033: owner whole run 47705509835 stopped at uat13 (help questions): after 'Your questions' was centred, the message box sat under the status bar; sub-find's downward look left it there, the tap hit the status bar, typing went nowhere and hideKeyboard pressed Back to Settings. The flow scrolls UP to the box, centred, and checks the typed words before hideKeyboard; sub-find's header now states the limit (2nd time after TF-031 u673c)."
     }
   ],
   "waiting_reason": "Every gate before G7 is done with evidence; G7 = the main chat's next whole phone run (all parts green or labelled) and the release."
