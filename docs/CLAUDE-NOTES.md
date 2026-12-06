@@ -39,6 +39,8 @@ His words in chat: "I'll tell you when to fix these data issues but keep them as
 - Do NOT build them until he says so. Whenever he asks what to fix next, show these first. Rule kept in CLAUDE.md too (notes get trimmed).
 - Focus now: Android 0.82.0 and iPhone 0.81.1 out. Their questions go to him on one page (R-808 Q1-Q11, R-861 Q1-Q6, R-850 Q1-Q5, R-829 Q1-Q6).
 
+## 6 Dec 2026 ~14:25 IST: App Store Connect App Review contact is DONE (he did it; checked live: first name, last name, phone, email all filled and saved). Never list it again.
+
 ## 6 Dec 2026 ~14:20 IST main chat: HIS DESIGN APPROVAL - join screen = 'B Quiet list'
 - His words (6 Dec ~14:15 IST): "I will go with Quiet list .. just ensure it works on iPhone too". Approved board: canvas https://claude.ai/artifact/6Zbu6QLj7Qc8EdMXGBv5ju (Quiet.dc.html + QuietIphone.dc.html). Build it NEXT release (not 0.82.0), with the Settings switch names and the merged join+verify.
 - iPhone board covers: notch/home-bar spacing, Apple sign-in that hides the name (Name row says 'Add your name', opens a name sheet, Join blocked with a clear line until a name exists), number pad has no Done key (the build must let a tap outside close it and keep the Join button above the keyboard).
