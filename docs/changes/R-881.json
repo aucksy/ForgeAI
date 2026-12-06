@@ -129,7 +129,7 @@
       "note": "Card split honestly (helper of the main chat): slice 1 = camera fix (Standard, shipping), slice 2 = gym journey + OQ2 -> later_slices, waiting on the owner. G0-G5 of slice 1 written from the diff, CI/trial runs re-checked and ios-97-big / ios-98-bigxl read."
     }
   ],
-  "owner_decision": "See approved_by. Open: OQ1 free month on iPhone; OQ2 submit with Plus behind the gym, fall back by switch only if Apple refuses; OQ3 a demo gym for Apple's reviewer (live data); OQ4 gym push on iPhone as the next card. Website deploy (AASA, join page, APP_STORE_URL, 'coming soon' lines) needs his yes at deploy time; the iPhone join page needs a Claude Design board and his yes first.",
+  "owner_decision": "See approved_by. Open: OQ1 free month on iPhone; OQ2 ANSWERED YES 6 Dec 2026 (Plus on iPhone only through a gym; fall back by switch only if Apple refuses); OQ3 a demo gym for Apple's reviewer (live data); OQ4 gym push on iPhone as the next card. Website deploy (AASA, join page, APP_STORE_URL, 'coming soon' lines) needs his yes at deploy time; the iPhone join page needs a Claude Design board and his yes first.",
   "iphone_carried_from_0_81_0": [
     {
       "card": "R-862",
@@ -183,5 +183,13 @@
     }
   ],
   "split_note": "6 Dec 2026 (helper of the main chat, asked to split honestly): the only R-881 code in 0.82.0 is the camera fix (070dd0796, carried R-878). It is this card's slice 1, judged as a Standard-lane bug fix (no new screen, words or links; the no-camera line and sheet are R-878's). The gym journey (the card's old title, Full lane) is not built and moves to later_slices[0], waiting on the owner's OQ2. Nothing of slice 2 ships in 0.82.0.",
-  "waiting_for": "Slice 2 only: owner OQ2 (and OQ1). Slice 1: the iPhone life events before the iPhone release."
+  "waiting_for": "Slice 2 only: owner OQ2 (and OQ1). Slice 1: the iPhone life events before the iPhone release.",
+  "owner_decisions": [
+    {
+      "at": "2026-12-06 ~20:45 IST",
+      "q": "OQ2: send the iPhone app to Apple with Plus only through a gym?",
+      "answer": "Yes",
+      "his_words": "Yes"
+    }
+  ]
 }
