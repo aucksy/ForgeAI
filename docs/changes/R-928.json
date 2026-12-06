@@ -1,0 +1,82 @@
+{
+  "id": "R-928",
+  "framework": 3,
+  "title": "Every red run that guards main is sorted by cause in one fault log, and a report shows which locks to tighten",
+  "lane": "standard",
+  "family": "Wrong-test and runner faults repeat for months because nobody records them by cause, so nobody sees which lock leaked. 6 Dec 2026: 87 failed runs since midnight IST, never sorted. Every red that guards main: CI on main, whole Device QA runs, cross-role journeys, iPhone release runs. Partial phone runs and iPhone trials are a card's build loop and are left out.",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "CI scripts and notes only; no phone-app file changes.",
+    "parity": "n/a",
+    "real_iphone": []
+  },
+  "findings": [
+    "Owner, 6 Dec 2026: \"I want these wrong test cases issues tracked and analysed if we see these again so we can keep tightning the framework which you have created to prevent it\""
+  ],
+  "approved_by": "Owner, 6 Dec 2026 (quoted in findings)",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-928.json",
+    "docs/qa/test-faults.jsonl",
+    "scripts/ci/test_faults.py",
+    "scripts/ci/test_test_faults.py",
+    "scripts/ci/release_preflight.py",
+    "scripts/ci/test_release_preflight.py",
+    ".github/workflows/ci.yml"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "GitHub runs API, status=failure, created since 2026-12-05T18:30Z: 87 runs (CI on main, Device QA whole and partial, iPhone trials, cloud-fault re-runs). Existing pieces: qa_label.py labels phone reds per run (7-day artifact, phone only); red_flows.py lists flows red over 24 h; docs/ESCAPES.jsonl is empty. Nothing keeps a lasting record by cause across CI, phone, journeys and iPhone, and nothing forces one."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Plan: (1) docs/qa/test-faults.jsonl, one row per INCIDENT: id TF-nnn, date, workflow, signature (failed job + failed step), runs [ids], verdict APP_BUG | WRONG_TEST | CHECKER | CLOUD | PROCESS, cause (short class key, e.g. new-test-not-run-alone), what, fix (commit), lock (commit or 'owed' or 'none'). (2) scripts/ci/test_faults.py: scan --since <ISO> lists failed runs of the guarding workflows (CI on main, whole Device QA, journeys, iPhone release), groups runs with the same signature in a row into one incident, and prints every incident whose runs are not in the log, with a ready row to fill. report --days 30: counts by verdict, causes seen 2+ times = TIGHTEN, a cause seen again after its lock was built = LOCK LEAKED. Pure grouping and report functions, tested with fake runs. (3) release_preflight.py runs scan from the later of the last v* tag and the log start (2026-12-06 00:00 IST), FAILs while any incident is unsorted, and prints the report. So every release sorts its reds, in minutes, before the tag. (4) Today's incidents are sorted into the log as the first data. (5) Later slice (not this card): the red-main hook asks for a log row in a 'Fixes red' push. REVISED after review: verdicts fixed (APP_BUG, WRONG_TEST, CHECKER, CLOUD, PROCESS, UNKNOWN, matching qa_label plus CHECKER/PROCESS); causes from a fixed list CAUSES in test_faults.py (new causes are added there, with their lock); every non-CLOUD row needs a fix commit (hex) and a lock (commit or 'owed:<card>'); a CI self-test validates the committed log. The preflight reads the log from origin/main (as the card check does), so sorting never loops. Scan reads workflows by FILE (ci.yml, qa-devices whole runs only, qa-journeys.yml, ios-release.yml, release-apk.yml), branch main or v* tags, conclusions failure/timed_out/startup_failure; cancelled runs are counted and shown, not sorted. Grouping: same workflow + failed job/step names, consecutive, a cancelled run between does not split, a green one does. Unreadable runs = FAIL with its own message; the scan prints how many runs it checked. LOCK LEAKED = a row whose cause had an earlier row with a built lock commit dated before it. release_tag_guard.py already refuses a v* tag push without a preflight PASS on that commit, so the stop cannot be skipped.",
+      "checks": {
+        "moment": "n/a: no screen",
+        "picture": "n/a: no screen",
+        "leader": "n/a"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic 6 Dec 2026 (agent a3a80d5320bf844ec): A1 outage -> FAIL with own message + checked count. A2 lazy rows -> fixed verdicts and cause list, fix/lock commit required, CI self-test of the log. A3 loop -> read the log from origin/main. B grouping per Maestro step merges flows -> accepted for whole runs (few; one incident per run lists its red pieces); B cancelled between reds -> no split; B missed reds -> timed_out/startup_failure added, workflows by file, tags included; B verdict list -> UNKNOWN added; B release run skips preflight -> release_tag_guard already enforces it. C lock-leak rule spelled out; owed locks listed in the report."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/ci/test_test_faults.py (14 tests) written before test_faults.py; first run: errors (module missing), then 13 pass + CommittedLog failed until the log existed; now 14 pass. Covers guarding filter, grouping (cancelled does not split, green does, timed_out/startup_failure red), unsorted, lazy rows refused, CLOUD rows, TIGHTEN, LOCK LEAKED, OWED, counts, and the committed log valid.",
+      "checks": {
+        "examples": "n/a",
+        "item_kinds": "n/a",
+        "platform_sides": "n/a: iPhone tag none"
+      }
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "scripts/ci/test_faults.py (scan/report/check), docs/qa/test-faults.jsonl seeded TF-001..002, ci.yml runs the self-test. Live scan since 2026-12-05T18:30Z: 130 guarding runs, 21 red incidents, 22 cancelled. Slice 2 (helper): sort the 21 incidents; slice 3: release_preflight FAILs while any incident is unsorted.",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  }
+}

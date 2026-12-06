@@ -242,6 +242,8 @@ jobs:
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_release_speed.py'
+          # R-928: the test-fault log's tool, and every committed row valid (fixed verdicts and causes, fix + lock).
+          python3 -m unittest discover -s scripts/ci -p 'test_test_faults.py'
           if [ "${{ github.ref }}" = "refs/heads/main" ]; then
             git fetch --quiet --filter=blob:none --unshallow --tags origin 2>/dev/null || git fetch --quiet --filter=blob:none --tags origin || true
             python3 scripts/ci/release_ready.py --ref HEAD --no-fetch --summary "$GITHUB_STEP_SUMMARY" || true
