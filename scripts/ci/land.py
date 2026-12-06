@@ -17,7 +17,8 @@ every branch); .github/workflows/land.yml runs this script after every CI run an
   only cancelled runs                  -> ci.yml again, at most MAX_RETRIES times per commit, then red
   no CI run 10 min after the push      -> ci.yml started once (a lost run)
   rebase conflict                      -> stop, say so, branch kept
-  docs/LAND-PAUSED.md on main          -> nothing lands (a release between his approval and the tag)
+  docs/LAND-PAUSED.md on main          -> nothing lands but land/release-* (a release between his approval and the
+                                         tag: only its version bump lands)
 
 Every run looks at EVERY land/ branch, so a run that GitHub drops from the one-at-a-time queue loses nothing.
 
@@ -206,6 +207,11 @@ def direct_blockers(paths, app_json_diff):
     return bad
 
 
+def is_release_branch(branch):
+    """land/release-<version>: the version bump itself still lands while landing is paused for that release."""
+    return branch.startswith(LAND_PREFIX + "release")
+
+
 def emergency_reason(message):
     return bool(EMERGENCY_RE.search(message or ""))
 
@@ -275,7 +281,8 @@ def state(branch, head, main_sha, paused, now):
         paper = bool(mb) and bool(moved) and all(ci_scope.is_paper(p) for p in moved)
         green = paper and verdict(ci_runs(main_sha)) == "pass"
     age = now - int(git("log", "-1", "--format=%ct", head) or now)
-    action = decide(verdict=v, main_inside=inside, paper_drift=paper, main_green=green, paused=paused,
+    action = decide(verdict=v, main_inside=inside, paper_drift=paper, main_green=green,
+                    paused=paused and not is_release_branch(branch),
                     retries=retries, head_age_s=age)
     red_run = next((r for r in runs if r.get("conclusion") in RED), None)
     return {"branch": branch, "head": head, "verdict": v, "action": action, "age": age, "retries": retries,

@@ -83,6 +83,13 @@ class Decide(unittest.TestCase):
         self.assertEqual(self.d(paused=True, main_inside=False), "paused")
 
 
+class ReleasePause(unittest.TestCase):
+    def test_only_the_release_branch_passes_a_pause(self):
+        self.assertTrue(land.is_release_branch("land/release-0.82.0"))
+        self.assertFalse(land.is_release_branch("land/r929-trial"))
+        self.assertFalse(land.is_release_branch("release/x"))
+
+
 class Globs(unittest.TestCase):
     def test_github_path_globs(self):
         m = land.path_matches

@@ -21,7 +21,10 @@ After the robot rebased your branch, `git pull --rebase` before pushing to it ag
 v* tags are pushed as before.
 
 **Release pause:** after his release approval, the release chat pushes `docs/LAND-PAUSED.md` (one line: which
-version) straight to main, so nothing else lands before the tag; it deletes the file after the tag.
+version) straight to main, so nothing else lands before the tag; it deletes the file after the tag. The version
+bump itself goes to `land/release-<version>`, which still lands while paused. A bump that changes only the `"version"`
+line and `PROGRESS.md` may go straight to main; one that also changes code (for example the What's new date in
+`whatsNew.ts`) lands through `land/release-<version>`, and the robot then starts the phone round (qa-autostart).
 
 **Emergency only:** every code commit of a direct push carries a line `Direct to main because: <reason>`.
 The laptop hook (`red_main_guard.py`) refuses any other direct code push to main.
