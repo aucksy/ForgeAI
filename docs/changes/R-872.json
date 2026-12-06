@@ -25,31 +25,31 @@
   "gates": {
     "G0_family": {
       "done": false,
-      "evidence": ""
+      "evidence": "Open (6 Dec 2026 audit). Three commits named 'R-917 / R-872' ship in 0.82.0 (6f4c6cb86, daf4f09c2, e25166cfe) but were made for R-917 slices, screen by screen, with no family list first. Screens seen with the round button over words so far: Gym tab 'Is your gym not on MettleUp yet?' (Device QA 46892192339 tour-22/24), What my gym can see card corner (47038609283 rel-r551-01), What my gym can see 'Share my workouts with my trainers' switch covered (release run 47626599069 feel/r783-sees-home-back.png, read 6 Dec), verify screen privacy line (47550851706, fixed by 6f4c6cb86), Gym tab 'Verify with WhatsApp' at largest text (47558364462, changed by daf4f09c2)."
     },
     "G1_design": {
       "done": false,
-      "evidence": ""
+      "evidence": "Open: no design note or plan before the three commits; the fix chosen per screen (hide on /verify-gym, keep one button-width clear on the membership card) has no family rule for the other screens."
     },
     "G2_goldfish": {
       "done": false,
-      "evidence": ""
+      "evidence": "Open: no goldfish review."
     },
     "G3_tests_first": {
       "done": false,
-      "evidence": ""
+      "evidence": "Open: tests were changed in the same commit as the code, not first. Existing machine checks: test/lib/feedbackHiddenSheets.test.ts lists /verify-gym among hidden sheets (6f4c6cb86); qa/sub-after-join.yaml asserts no 'feedback-button' on the verify screen (e25166cfe). No test covers the membership-card clearance (daf4f09c2) or the Gym-tab and What-my-gym-can-see overlaps."
     },
     "G4_build": {
       "done": false,
-      "evidence": ""
+      "evidence": "Seen 6 Dec 2026, not marked done because G0 to G3 are open. The three commits are in the release candidate 4f082390e and in fa10a1ad7, whose full CI 47623511449 is green (the release CI 47626576960 inherits it). Release run 47626599069: parts that pass through sub-after-join's no-button check passed (R, BR, ue, uatf239a, uat7, uatr517a, uatr517b, uatf203, uatr630a); picture invite-a/verify-screen.png read: verify screen with no round button, privacy line whole. The Gym-tab membership card at largest text (u917) is outside the whole run, so the clearance change has no release picture."
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "Open. Verify screen after the fix read by eye (above). A fresh review of R-910's pictures (6 Dec) found the round button on top of the only switched-on switch on What my gym can see in this release build, so the family is still live."
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "Open: no driven proof for the family; see open."
     },
     "G7_delivered": {
       "done": false,
@@ -57,8 +57,19 @@
     }
   },
   "escapes": [],
-  "gate_log": [],
+  "gate_log": [
+    {
+      "when": "2026-12-06 IST",
+      "gate": "audit",
+      "note": "Release audit: 6f4c6cb86, daf4f09c2, e25166cfe ship in 0.82.0 under this card with no G0-G3; evidence of what exists written, every gate left open."
+    }
+  ],
   "owner_decision": "Owner, 3 Dec 2026, choosing A for R-782 (\"Ship as Built\"): the overlap ships in 0.81.0 and is fixed in a later release.",
   "facts": "Seen 3 Dec 2026 in Device QA 46892192339 tour-22 (light) and tour-24 (dark): the round chat button floats over the text of the 'Is your gym not on MettleUp yet?' card. Pre-existing, not caused by R-782. Also seen 3 Dec 2026 by R-862's feel reviewer: the round button over a card corner on Settings, What my gym can see (Device QA 47038609283 rel-r551-01).",
-  "waiting_for": "BACKLOG: competes in his next top 10. G0 must list every screen where the floating chat button can cover text or a button."
+  "waiting_for": "BACKLOG: competes in his next top 10. G0 must list every screen where the floating chat button can cover text or a button.",
+  "open": [
+    "G0: list every screen where the round button can cover text or a button (both phones, normal and largest text), including the Gym tab card and What my gym can see.",
+    "G1-G3: one family rule (hide, or keep a clear strip) with a design note, a goldfish review and a failing test first, then apply it to every listed screen.",
+    "G4-G6: a phone run at normal and largest text with pictures of each listed screen showing the button clear; the Gym-tab 'Verify with WhatsApp' clearance (daf4f09c2) needs its own picture."
+  ]
 }
