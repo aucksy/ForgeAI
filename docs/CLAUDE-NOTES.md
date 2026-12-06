@@ -7,7 +7,13 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## STATE 7 Dec 2026 ~00:50 IST main chat 7f322364 (OVERNIGHT; newest)
+## STATE 7 Dec 2026 ~03:10 IST main chat 7f322364 (OVERNIGHT; newest)
+- R-934 U705 picker: FIXED and green both profiles (c867bf1c6; CI 47699797862; u705 default 47699822004, owner 47699805591). TF-030.
+- Stale-flow sweep helper (a6c2663a450f18984): partial default 47691996935 RED (u701,u673,u858,u792), owner 47691999232 running; told to fix now and re-run on main tip. TF-031, lint scripts/ci/stale_flow_words.py.
+- iPhone R-917 smallxl join: helper aaa48f631bba6f664 found app bug, fix + TF-032 on d59fdfdcf; iPhone trial 47703748183 running. Blocks only the iPhone upload.
+- NEXT when sweep parts green: qa_dispatch.py whole runs --profile default AND --profile owner on main tip (+ journeys if preflight asks) -> picture/feel reviews owed by R-910/911/915/934 (G5) -> card_check --release -> release_preflight -> tag v0.82.0 quoting "Release android and complete IPhone work" (6 Dec ~08:20 IST) + blanket permission (6 Dec ~22:30) -> Play -> ios-release.yml -> App Store submit (EU/UK off already).
+
+## STATE 7 Dec 2026 ~00:50 IST main chat 7f322364 (OVERNIGHT)
 - Whole run 47667618700 (0ec8436ad, default) RED in 5 parts: U705 narrow picker list 111dp<120 (R-934 app bug -> helper "R-934 narrow picker fix", TF-030); uat-rel r673c/r858d (Share -> Picture/Text), r701a (Body weight in kg), r792b (verdict words) = stale flows newly in whole run by R-932 -> helper "Sweep stale whole-run flows" (TF-031, new lint scripts/ci/stale_flow_words.py).
 - Journeys 47667714123 GREEN on 0ec8436ad. iPhone trial 47681488808 (r917, 110 min limit) running.
 - Release needs whole API 34 run on BOTH profiles (default AND owner). After both helpers green: start both whole runs via qa_dispatch.py, then preflight, tag, Play, iPhone TestFlight + App Store (EU/UK/Norway/Iceland/China already off; owner: no EU/UK, no trader status).
