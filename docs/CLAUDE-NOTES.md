@@ -7,6 +7,16 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## 6 Dec 2026 ~05:40 IST RESUME (main chat 7f322364, owner asleep, delegation in force)
+Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
+Owner words in force: 5 Dec ~23:15 "go with your picks.. and take any other decisions yourself"; ~23:40 "Take best decisions yourself"; 6 Dec ~00:10 "I do not want you to wait for my decisions overnight... I will review stuff in morning to approve for release". iPhone 0.81.1 submit ON HOLD until the new gym join works end to end.
+- Morning review list: D:/Brain/Projects/forgeai-morning-review-2026-12-06.md (live draft in the chat scratchpad, morning-review-draft.md). Publish as a private page by 08:30.
+- R-921 Quick buttons: G0-G6 done (7cf6181ad, c869bb402, ac43feb1d, e67199cd1; green CI 47579869477). G7 waits for the admin-panel deploy (his yes).
+- Main went red twice tonight: R-917 found.yaml (fixed 15029bb8b, green 47579869477); now R-788 fix 1472d0607 fails phone unit tests (check 47584634979) - helper a7260d4ef7c555bdd owns the fix.
+- Helpers: a4e7b07967405add3 R-917 lead (Gym-tab proof sub acec37c9aca048e17 + life-event sub; then release-gate whole runs); a911fe2cc37114af4 R-698 (coach sentence fix fcef73beb; phone runs 47584479271, 47584492372); a7260d4ef7c555bdd R-788 ('back' ordering fix; then u788 pictures + iPhone build 47570721500); R-792 slice 3 DONE (3874b435a); R-795 DONE to G7 (needs his yes on board + Workers deploy).
+- Decided for him tonight (in the morning list): R-792 row shows the named move; R-698 sentence stops repeating set-row numbers; R-788 'back' opens on common moves; R-921 openSheet clears every memory.
+- Usage 74% weekly; guard cron 44dd7fab at 09:47.
+
 ## 6 Dec 2026 ~03:30 IST RESUME (main chat 7f322364, owner asleep, delegation in force)
 Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
 Owner words in force: 5 Dec ~23:15 "go with your picks.. and take any other decisions yourself"; ~23:40 "Take best decisions yourself"; 6 Dec ~00:10 "I do not want you to wait for my decisions overnight... I will review stuff in morning to approve for release". iPhone 0.81.1 submit ON HOLD until the new gym join works end to end (~23:55).
