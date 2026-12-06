@@ -92,6 +92,14 @@ appId: com.mettleup.app
     env:
       FIND: '^Exercises, .*, see (them|it)$'
 # ---------------------------------------------------------------- 2. the Previous line opens that workout
+# TF-031 (whole run 47667618700): after the folds the page sat with this line UNDER the status bar
+# ([100,41][980,157]); Maestro counts that as fully in view, so sub-find did not centre it and the tap at y=99 went
+# to Android's status bar (the finish screen stayed, "^Share$" never came). The page goes back to its top first
+# (the title in view), which puts the line below the big number, well clear of the status bar.
+- scrollUntilVisible:
+    element: "Workout complete"
+    direction: UP
+    timeout: 20000
 - runFlow:
     file: sub-find.yaml
     env:

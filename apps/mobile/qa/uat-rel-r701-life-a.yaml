@@ -1,5 +1,6 @@
-# Part u701, R-701 G6 (3 Dec 2026), flow a of the life events. Runs right after part D (phase3-d.yaml), whose body
-# weights it leans on (earlier days' weigh-ins, today's fixed to 76.5). A wrong 765 is kept for today again (Save,
+# Part u701, R-701 G6 (3 Dec 2026), flow a of the life events. Part u701 seeds a fresh install with the demo first
+# (TF-031: it leaned on part D's weigh-ins, and in the whole run part I's "lb, miles" made the box "Body weight in lb"),
+# so the earlier days' weigh-ins are the demo's, in kg. A wrong 765 is kept for today (Save,
 # "Keep it"), then Add measures is opened and the right 76.5 typed for today, not saved yet (picture
 # rel-r701-l0-typed). Part u701 then turns the phone sideways and back, goes Home 10 s and back and turns the screen
 # off 20 s and on with the form open; uat-rel-r701-life-b.yaml saves it after.

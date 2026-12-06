@@ -2356,7 +2356,7 @@ part_uat() {
   part_u630
   part_ulook
   # R-932 (6 Dec 2026): the u-parts that were built but never put in the chain (run 47626599069 left them out).
-  # u701 stays out: it leans on part D's body weights, so a whole run runs it in shard 1 (qa_shards.GATE_SPLIT).
+  # u701 stays out: a whole run runs it in shard 1 (qa_shards.GATE_SPLIT); it seeds its own demo since TF-031.
   part_u702
   part_u721
   part_u727
@@ -4984,8 +4984,9 @@ part_u366() {
 }
 # R-792 (D-05 slice 1, 5 Dec 2026): one rule for "more, same or less than previous" on the finish screen.
 # Flow a (fresh install + demo) finishes bench 100 kg x 10; the phone's date moves ONE day on so flow b's
-# empty workouts compare with it: 98 kg reads "About the same as previous" (no reason line), 102.5 kg reads
-# "+25 kg more than previous" with "Mostly Barbell Bench Press: 2.5 kg heavier.", 90 kg stays "Lighter".
+# first empty workout compares with it, each later one with the one just before it (TF-031): 98 kg reads "About the
+# same as previous" (no reason line), 100.5 kg "+25 kg more than previous" with "Mostly Barbell Bench Press: 2.5 kg
+# heavier.", 90 kg "Lighter" (10.5 kg lighter than 100.5).
 # On a qa-before-* tag (the old app) flow b only takes the pictures (CHECK=0). Date put back afterwards.
 # Runs alone with only=u792. Pictures rel-r792-*.png.
 part_u792() {
@@ -5131,15 +5132,18 @@ part_u355() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
-# R-701 G6 (3 Dec 2026): fixing today's weigh-in on Add measures through the life events. Leans on part D's body
-# weights (phase3-d.yaml), so it runs first of the gate parts, straight after the A..R chain: only=c,d,u701. Flow a
+# R-701 G6 (3 Dec 2026): fixing today's weigh-in on Add measures through the life events. Starts from a fresh install
+# with the demo's weigh-ins (TF-031; it used to lean on part D's), so it runs alone: only=u701. Flow a
 # keeps a wrong 765 for today and types the right 76.5 on Add measures (not saved); with the form open the phone is
 # turned sideways and back, goes Home 10 s and back and the screen goes off 20 s and on (pictures feel/r701-l*);
 # flow b sees 76.5 still typed, saves with no "Keep it?" question and sees 76.5 kg listed; the app is stopped and
 # opened again and flow c sees 76.5 kg still listed. Pictures rel-r701-*.png in qa-out/uat-release/.
 part_u701() {
   local rc=0 rot f
-  if ! qa_runs d; then log "PART U701 FAILED: it leans on part D's body weights; run only=c,d,u701"; status=1; return 1; fi
+  # TF-031 (whole run 47667618700): leaning on part D's body weights broke in the whole run, where u701 runs after
+  # the whole A..R chain (part I switches Units to "lb, miles" and imports over the demo): the form said "Body weight
+  # in lb". Like every other u-part it now starts from a fresh install with the demo (13 weeks of weigh-ins, kg).
+  gate_flow u701_seed gate-demo.yaml || { status=1; return 1; }
   mkdir -p "$OUT/feel" "$OUT/uat-release"
   if uat_flow uatr701a uat-rel-r701-life-a.yaml; then
     rot=$(adb shell settings get system accelerometer_rotation | tr -d '\r')

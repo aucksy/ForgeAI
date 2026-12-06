@@ -29,6 +29,13 @@ appId: com.mettleup.app
 - tapOn:
     text: "More for .*"
     index: 0
+# TF-031 (whole run 47667618700): the menu reads the workout before it shows its rows. sub-find looked at once, saw
+# no row yet and swiped, and its swipe began on the dimmed backdrop above the sheet, which closes the sheet (Android
+# log: the sheet's window gone right after the swipe). The rows are waited for first; the sheet does not scroll.
+# in-view: the menu sheet opens over the Profile and holds every row on screen
+- extendedWaitUntil:
+    visible: "^Share as a picture$"
+    timeout: 15000
 - runFlow:
     file: sub-find.yaml
     env:

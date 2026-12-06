@@ -179,6 +179,15 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_whole_run_flows.py'
           python3 scripts/ci/whole_run_flows.py
 
+      # TF-031 (7 Dec 2026, whole run 47667618700): a whole-run flow that looks FOR words the app no longer has stops
+      # its emulator at the first red and hides every flow after it. Every positive text check of a whole-run flow
+      # must find its words in the app's sources (or the test data the scripts plant). Seconds.
+      - name: Phone-test words still in the app (TF-031)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_stale_flow_words.py'
+          python3 scripts/ci/stale_flow_words.py
+
       # R-896 (0.81.0: u731 looked 180 s for a card an inexact alarm pauses, which Android may run 30 min late):
       # every inexact alarm the app sets is listed with its window, and every phone-test look at what it drives
       # waits at least that long. A fixed short wait or a single look fails. Seconds.

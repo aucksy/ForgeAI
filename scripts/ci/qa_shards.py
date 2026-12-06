@@ -67,8 +67,8 @@ UAT_SPLIT = {
     # u891 grew by R-891's life events (turn, Home, screen off, 10 min offline, app killed): ~6 -> ~20 min.
     "6-uat-c": "u454 u482 u576 u436 u634 u630 u705 u444 u199 u781 u763 u891",  # 129 + 56 = ~185
 }
-# R-932: parts every whole run adds that are NOT in the uat chain. u701 leans on part D's body weights, so it runs
-# only where part d runs (shard 1, after the A..R chain, as its own comment in the runner says). dnd, longrest and
+# R-932: parts every whole run adds that are NOT in the uat chain. u701 runs in shard 1 after the A..R chain and
+# seeds its own demo (TF-031: it leaned on part D's weigh-ins, which part I's lb units and import broke). dnd, longrest and
 # anim run after part M (run-device-qa.sh QA_EXTRA note), so in the shard that holds m; clip seeds its own demo.
 GATE_SPLIT = {
     "1-history-routines": "u701 clip",

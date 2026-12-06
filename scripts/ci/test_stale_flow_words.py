@@ -1,0 +1,100 @@
+"""Self-test for stale_flow_words.py (R-932 / TF-031). Seconds, no network."""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import stale_flow_words as s  # noqa: E402
+
+CORPUS = s.corpus_words([
+    "label={`Previous: ${word(v.then)}. Open that workout`}",
+    "<Text>Picture</Text> spoken='Share as a picture'",
+    "`+${word(v.diff)} more than previous`",
+    "`Mostly ${best.name}: ${why}.`",
+    "`${fmtKg(d)} ${dw > 0 ? 'heavier' : 'lighter'}`",
+    "accessibilityLabel={`Body weight in ${wUnit}`} kg lb",
+    "`\"${v.name}\" is no longer in ${placeWords(v)}` 'your food log'",
+    "Barbell Bench Press Workout complete Update routine",
+    "{ name: 'Mango lassi' }",
+])
+
+
+class Phrases(unittest.TestCase):
+    def test_numbers_and_anchors_split(self):
+        self.assertEqual(s.phrases(r"^Previous: 3,200 kg\. Open that workout$"), ["previous", "kg", "open that workout"])
+
+    def test_cut_words_are_dropped(self):
+        # '.*' may complete the word next to it, a class and an optional letter break a word: those are dropped.
+        self.assertEqual(s.phrases(r".*Every target met[.].*"), ["target"])
+        self.assertEqual(s.phrases(r"[Ii]n use"), ["use"])
+        self.assertEqual(s.phrases(r"^New records, .*, see (them|it)$"), ["new records", "see"])
+        self.assertEqual(s.phrases(r"2 lifts? beat"), ["beat"])
+
+    def test_variables_and_flags_break(self):
+        self.assertEqual(s.phrases(r"(?i)^allow$"), ["allow"])
+        self.assertEqual(s.phrases("Hello ${NAME} there"), ["hello", "there"])
+
+    def test_capitals_after_the_first_word_stand_alone(self):
+        self.assertEqual(s.phrases("More for Barbell Bench Press"), ["more for", "barbell", "bench", "press"])
+
+
+class Missing(unittest.TestCase):
+    def test_todays_words_pass(self):
+        for t in (r"^Previous: 3,200 kg\. Open that workout$", r"^Share as a picture$", r"^Picture$",
+                  r".*\+25 kg more than previous.*", r"Mostly Barbell Bench Press: 2\.5 kg heavier\.",
+                  "Body weight in kg", '^"Mango lassi" is no longer in your food log$',
+                  "Update routine|Workout complete"):
+            self.assertEqual(s.missing(t, CORPUS), [], t)
+
+    def test_gone_words_fail(self):
+        self.assertEqual(s.missing("^Share to Instagram stories$", CORPUS), ["share to", "instagram", "stories"])
+        self.assertEqual(s.missing("Body weight in stones", CORPUS), ["body weight in stones"])
+
+    def test_one_alternative_is_enough(self):
+        self.assertEqual(s.missing("Nearby share|Picture", CORPUS), [])
+        self.assertNotEqual(s.missing("Nearby share|Quick Share", CORPUS), [])
+
+
+class Reading(unittest.TestCase):
+    FLOW = "\n".join([
+        "appId: x",
+        "---",
+        '- assertVisible: "Gone words here"',
+        "- tapOn:",
+        "    text: 'Old button'",
+        "- tapOn:",
+        '    text: "Maybe a dialog"',
+        "    optional: true",
+        '- tapOn: "Wait"',
+        "- tapOn:",
+        '    text: "Also maybe"',
+        "    optional: true",
+        "- scrollUntilVisible:",
+        '    element: "Far row"',
+        "- extendedWaitUntil:",
+        '    notVisible: "Never mind"',
+        "- runFlow:",
+        "    when:",
+        '      visible: "A condition"',
+        "    file: sub-see.yaml",
+        "    env:",
+        "      FIND: 'It''s here'",
+        '- assertNotVisible: "Old words are fine here"',
+    ])
+
+    def test_positive_checks_only(self):
+        got = [t for _, t in s.checked_texts(self.FLOW)]
+        self.assertEqual(sorted(got), sorted(["Gone words here", "Old button", "Wait", "Far row", "It's here"]))
+
+    def test_findings_and_allow_list(self):
+        corpus = s.corpus_words(["Old button Wait Far row It's here"])
+        bad, used = s.findings({"f.yaml": self.FLOW}, corpus, {})
+        self.assertEqual(len(bad), 1)
+        self.assertIn("f.yaml:3", bad[0])
+        bad, used = s.findings({"f.yaml": self.FLOW}, corpus, {"Gone words here": "Android's own screen, not the app"})
+        self.assertEqual(bad, [])
+        self.assertEqual(used, {"Gone words here"})
+
+
+if __name__ == "__main__":
+    unittest.main()

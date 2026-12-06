@@ -1,12 +1,15 @@
-# Part u792 (R-792, D-05 slice 1), flow 2 of 2. The phone's date is one day after flow 1 (run-device-qa.sh), so
-# each empty workout here compares with flow 1's bench 100 kg x 10 (1,000 kg). One rule now decides the big
-# card, its reason line and the line under it:
-#  W1  98 kg x 10 =   980 kg (2 % lighter):   "About the same as previous"; the list has no "Mostly ..." line.
-#  W2 102.5 kg x 10 = 1,025 kg (2.5 % more):  "+25 kg more than previous"; slice 3: the row shows "+3%" and
+# Part u792 (R-792, D-05 slice 1), flow 2 of 2. The phone's date is one day after flow 1 (run-device-qa.sh).
+# Since 860f07470 (R-792, 6 Dec 2026) each workout compares with the workout of its kind that STARTED just before
+# it, the same day included, so W1 compares with flow 1's bench 100 kg x 10 (1,000 kg) and each later one with the
+# one before it here (TF-031, whole run 47667618700: W2 read "+45 kg more" against W1's 980 kg). One rule decides
+# the big card, its reason line and the line under it:
+#  W1  98 kg x 10 =    980 kg vs 1,000 (2 % lighter):  "About the same as previous"; the list has no "Mostly ..." line.
+#  W2 100.5 kg x 10 = 1,005 kg vs 980 (2.6 % more):    "+25 kg more than previous"; slice 3: the row shows "+3%" and
 #      "2.5 kg heavier" (not "same"), under the reason "Mostly Barbell Bench Press: 2.5 kg heavier."
-#  W3  90 kg x 10 =   900 kg (10 % lighter):  "Lighter than previous. Every workout counts." (unchanged).
-#  W4  40 kg x 5 =    200 kg (much shorter):  "A shorter workout than the previous one. Every workout counts." and
-#      nothing else compares it: no "80% less kg lifted than ..." line, no exercise list, no reason.
+#  W3  90 kg x 10 =    900 kg vs 1,005 (10 % lighter): "Lighter than previous. Every workout counts.", reason
+#      "Mostly Barbell Bench Press: 10.5 kg lighter."
+#  W4  40 kg x 5 =     200 kg vs 900 (much shorter):   "A shorter workout than the previous one. Every workout counts."
+#      and nothing else compares it: no "less kg lifted than ..." line, no exercise list, no reason.
 # CHECK=1 asserts the words; CHECK=0 (the "before" run on the old app, tag qa-before-r792) only takes the card
 # pictures (the old app has no exercise list after an empty workout: the G5 review fix adds it).
 appId: com.mettleup.app
@@ -65,11 +68,11 @@ appId: com.mettleup.app
     element: "^Done$"
     timeout: 20000
 - tapOn: "^Done$"
-# ---------------------------------------------------------------- W2: 2.5 % more, the named row shows its move
+# ---------------------------------------------------------------- W2: 2.6 % more, the named row shows its move
 - runFlow:
     file: sub-r792-bench.yaml
     env:
-      KG: "102.5"
+      KG: "100.5"
       REPS: "10"
 # in-view: the top of the finish screen just opened (the big card is its first block)
 - extendedWaitUntil:
@@ -118,7 +121,7 @@ appId: com.mettleup.app
     element: "^Done$"
     timeout: 20000
 - tapOn: "^Done$"
-# ---------------------------------------------------------------- W3: 10 % lighter (unchanged)
+# ---------------------------------------------------------------- W3: 10 % lighter than W2
 - runFlow:
     file: sub-r792-bench.yaml
     env:
@@ -147,14 +150,14 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Mostly Barbell Bench Press: 10 kg lighter\.'
+            FIND: 'Mostly Barbell Bench Press: 10\.5 kg lighter\.'
       - takeScreenshot: rel-r792-07-ten-percent-lighter-list
 - scrollUntilVisible:
     element: "^Done$"
     timeout: 20000
 - tapOn: "^Done$"
 # ---------------------------------------------------------------- W4: a much shorter workout (Example B)
-# 40 kg x 5 = 200 kg and 5 reps against 1,000 kg and 10 reps: the card does not compare, and nothing else does.
+# 40 kg x 5 = 200 kg and 5 reps against W3's 900 kg and 10 reps: the card does not compare, and nothing else does.
 - runFlow:
     file: sub-r792-bench.yaml
     env:

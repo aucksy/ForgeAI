@@ -34,7 +34,14 @@
     "apps/mobile/qa/run-device-qa.sh",
     ".github/workflows/ci.yml",
     "docs/designs/R-932.md",
-    ".github/workflows/qa-device.yml"
+    ".github/workflows/qa-device.yml",
+    "apps/mobile/qa/uat-rel-r673-c-after-life.yaml",
+    "apps/mobile/qa/uat-rel-r858-d-neighbours.yaml",
+    "apps/mobile/qa/uat-rel-r701-life-a.yaml",
+    "apps/mobile/qa/uat-rel-r792-b-verdict.yaml",
+    "scripts/ci/stale_flow_words.py",
+    "scripts/ci/test_stale_flow_words.py",
+    "docs/qa/test-faults.jsonl"
   ],
   "gates": {
     "G0_family": {
@@ -102,6 +109,11 @@
       "time": "2026-12-06",
       "gate": "park",
       "note": "status waiting: only G7 left"
+    },
+    {
+      "time": "2026-12-07",
+      "gate": "fix",
+      "note": "TF-031: whole run 47667618700 stopped on 4 whole-run flows new to it (u673c tap under the status bar, u858d sub-find swipe closed the menu sheet, u701 leaned on part D and met part I's lb units, u792b expected comparisons with flow 1 after 860f07470). Flows fixed, u701 seeds its own demo, new lint stale_flow_words.py (0 stale texts in 353 whole-run flows) wired in ci.yml."
     }
   ],
   "waiting_reason": "Every gate before G7 is done with evidence; G7 = the main chat's next whole phone run (all parts green or labelled) and the release."
