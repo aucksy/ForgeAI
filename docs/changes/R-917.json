@@ -359,6 +359,11 @@
     {
       "at": "2026-12-06 ~23:00 IST",
       "note": "iPhone trial 47663984054: ios-r917-join passed big, bigxl, small; the step hit its 70 min limit on smallxl (slow Mac, trustd busy). Not an app fault: TF-029 CLOUD. Step limit raised to 110 min; trial re-run."
+    },
+    {
+      "time": "2026-12-07",
+      "gate": "G6",
+      "note": "TF-032 (APP_BUG): smallxl red twice (47681488808, 47690579465) because the welcome's verify step kept the join form's scroll place on a small iPhone at the largest text, hiding its title. Fixed 4d55b4e17 (scroll to top + announce on join). iPhone trial 47703748183 on d59fdfdcf: ios-r917-join green on big, bigxl, small and smallxl; picture smallxl-05b shows the title at the top."
     }
   ],
   "escapes": []
