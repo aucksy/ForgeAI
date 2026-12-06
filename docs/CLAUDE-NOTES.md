@@ -39,6 +39,12 @@ His words in chat: "I'll tell you when to fix these data issues but keep them as
 - Do NOT build them until he says so. Whenever he asks what to fix next, show these first. Rule kept in CLAUDE.md too (notes get trimmed).
 - Focus now: Android 0.82.0 and iPhone 0.81.1 out. Their questions go to him on one page (R-808 Q1-Q11, R-861 Q1-Q6, R-850 Q1-Q5, R-829 Q1-Q6).
 
+## 6 Dec 2026 ~14:20 IST main chat: HIS DESIGN APPROVAL - join screen = 'B Quiet list'
+- His words (6 Dec ~14:15 IST): "I will go with Quiet list .. just ensure it works on iPhone too". Approved board: canvas https://claude.ai/artifact/6Zbu6QLj7Qc8EdMXGBv5ju (Quiet.dc.html + QuietIphone.dc.html). Build it NEXT release (not 0.82.0), with the Settings switch names and the merged join+verify.
+- iPhone board covers: notch/home-bar spacing, Apple sign-in that hides the name (Name row says 'Add your name', opens a name sheet, Join blocked with a clear line until a name exists), number pad has no Done key (the build must let a tap outside close it and keep the Join button above the keyboard).
+- Prototype v2.5.1 live version 1796539443-e39e uses the Quiet list; Gym-tab card now says 'Unlock MettleUp Plus free'. Tested in Chrome: Android A (join+verify -> WhatsApp) and iPhone P (Apple sign-in -> verify -> verified join screen -> Gym tab).
+- Main red: expo-device row fixed (cd833eb3c, run 47617964522); R-917 test cannot load (unmocked native module) -> Android lead told to mock it; lead now waits on CI for 72edb2420.
+
 ## 6 Dec 2026 ~14:10 IST main chat: join screen redesign in Claude Design
 - His ask: the join screen (Plus card + Additional benefits) can look better; use Claude Design + a design-principles skill (impeccable used: critique + craft floor).
 - Canvas https://claude.ai/artifact/6Zbu6QLj7Qc8EdMXGBv5ju (slug 2d0b002d-774b-448b-9a1b-359fc6d6b710): A 'Member pass' (name + phone inside a gym pass card, Plus strip at its foot, locked PLUS chip) and B 'Quiet list' (Plus line in the subtitle, grouped Name/Phone rows, benefits group). Both use app tokens (bg #07080C, surface #10131C, ember #FF8B4A->#F0570F, Sora + Manrope). Both interactive (Review benefits, main switch). My pick: A. Waiting for his pick; nothing built in the app.
