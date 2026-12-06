@@ -21,7 +21,7 @@
     "docs/OWNER-INBOX.md F306 (2 Dec 2026): searching 'back' shows no pulldown exercises."
   ],
   "approved_by": "",
-  "status": "active",
+  "status": "waiting",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [
     "939ae594-17ee-4dc6-9ba6-f9f5273f9acf"
@@ -152,5 +152,6 @@
     "B7 (G5, 6 Dec 2026): at the largest text with the keyboard open, the picker shows only about half of the first result row: the muscle and gear chip rows take the space. Picker layout, not this card's cause; later card.",
     "B8 (B1 fix, 6 Dec 2026): the gym panel's 8-row picker does not use the common-moves order yet ('back' there still leads with name matches). Trainer-only; later card."
   ],
-  "owner_priority": "6 Dec 2026 overnight pick"
+  "owner_priority": "6 Dec 2026 overnight pick",
+  "parked": "6 Dec 2026 main chat: only G7 (delivered) is open; parked to free a slot under the 15-card cap. Reopen as active when the version holding it is released."
 }

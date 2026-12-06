@@ -19,7 +19,7 @@
     "A-37"
   ],
   "approved_by": "Owner, 5 Dec 2026 ~22:50 IST: \"next you can pick up the top five from group one\" (R-795 = pick 4 of 5, chosen by the main chat after the first 5 were found already shipped). Scope answers (coachNote fence; slice 1 first) were the MAIN CHAT's decisions, not the owner's words, under his delegation: 5 Dec ~23:40 IST \"Take best decisions yourself .. I have already told you\"; 6 Dec ~00:10 IST \"I do not want you to wait for my decisions overnight. Please continue working. Take best decisions. I will review stuff in morning to approve for release\". The Delete card board waits for his morning release review; the coach stays off for members until then.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [
     "939ae594-17ee-4dc6-9ba6-f9f5273f9acf"
@@ -209,5 +209,6 @@
       "what": "Left open: at the largest text a long routine name can still be cut in the result title (\"...from \\\"Pu...\"); the coach screen's ask box and its \"Today's workout\" / \"Log workout\" chips are cut off at his text sizes (pre-existing, not this card: fix before the coach is switched on for members; listed for the morning review, not in the inbox).",
       "why": "Coordinator, 6 Dec 2026: keep the coach large-text bug on this card under left open."
     }
-  ]
+  ],
+  "parked": "6 Dec 2026 main chat: only G7 (delivered) is open; parked to free a slot under the 15-card cap. Reopen as active when the version holding it is released."
 }
