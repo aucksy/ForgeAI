@@ -147,6 +147,25 @@ describe('T76: the finish screen after a Counting change', () => {
     expect(note.cause ?? null).toBeNull();
   });
 
+  it('R-792 slice 2 (b), owner yes 6 Dec 2026: every target met on a lighter day: no "Mostly ..." reason line', async () => {
+    await logPull(3, [[10, 10], [10, 10], [10, 10]]);
+    const today = await logPull(2, [[10, 10], [10, 10], [10, 8]]);
+    const { getSessionSummary } = await import('@/tracker/services/finishSummary');
+    const { getSessionCoachNote } = await import('@/tracker/services/coachNote');
+    const summary = (await getSessionSummary(today))!;
+    // Negative control: the same day without every target met is "lighter" and names its reason.
+    const missed = await getSessionCoachNote(summary, false);
+    expect(missed.hero?.tone).toBe('down');
+    expect(missed.cause).toBe('Mostly Dumbbell Preacher Curl T76: 2 fewer reps.');
+    const met = await getSessionCoachNote(summary, true);
+    expect(met.hero?.tone).toBe('met');
+    expect(met.hero?.line).toBe('Every target met.');
+    expect(met.cause ?? null).toBeNull();
+    // Each row keeps its own mark.
+    expect(met.exercises?.length).toBe(1);
+    expect(met.exercises?.[0]?.kind).toBe('down');
+  });
+
   it('positive control: no Counting change at all is compared as before (a real lighter day says so)', async () => {
     const first = await logPull(3, [[10, 15], [10, 12], [10, 12]]);
     const second = await logPull(2, [[10, 8], [10, 8], [10, 8]]);
