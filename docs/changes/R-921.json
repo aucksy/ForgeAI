@@ -20,7 +20,7 @@
     "Main chat, 6 Dec 2026 ~02:45 IST: CI 47562527391 attempt 1 failed in 'Admin journeys (phone, real forms)', e2e/quickactions.spec.mjs:88 (R-846 double tap). Received order New member, Collect dues, Check in, Shop orders: Shop orders moved down twice, so both taps hit Shop orders' down arrow (row 2), not New member's (row 1). The box was measured right after the sheet reopened, while it still slid in. Attempt 2 passed with no code change."
   ],
   "approved_by": "Standard lane, no owner yes needed (change-360, 29 Nov 2026); main chat for the owner under his 6 Dec ~00:10 IST rule. Issue blocks the build (red main), so fixed now (rule 12).",
-  "status": "active",
+  "status": "done",
   "waiting_reason": "",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
@@ -89,8 +89,8 @@
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": "On main (7cf6181ad, c869bb402, ac43feb1d). Delivered to gym owners only with the next admin-panel deploy, which needs Aakash's yes (morning review 6 Dec)."
+      "done": true,
+      "evidence": "LIVE 6 Dec 2026 ~08:50 IST: admin panel Worker forgeai-panel version 22dfe6a6-1941-495c-b850-beaf9d0afeb0, built by CI 47599929889 (green) on a35b04bd1, artifact dashboard-dist 15966672218 (the bundle served on app.mettleup.fit is index-uxuF6miD.js, same as the artifact). Owner's yes: 6 Dec 2026 ~08:10 IST '5. Server steps: Yes, do all three'. ADMIN_NEWS 2026-12-06 (R-333) added first. Live UAT in the browser on the demo gym (Start demo), phone 375 wide and desktop 1280: bell showed '1 new', 'Version 6 Dec 2026', 'Update of 6 Dec 2026' with both new lines, What's new page lists them in full; Change buttons: arrow on row 2, Done, open again at once, arrow on row 1 moved row 1 (phone: Check in, New member, Collect dues, Shop orders; desktop: New member, Check in, Shop orders, Collect dues), as expected; Workout plans > New plan > Start empty: 'kamar' lists Back Extension, Deadlift, Weighted Back Extension, Rack Pull, Russian Twist, Side Plank; 'leg day' lists Leg Press, Leg Extension, leg curls, Romanian Deadlift, Barbell Squat. Plan cancelled, nothing saved."
     }
   },
   "gate_log": [
@@ -111,6 +111,13 @@
     {
       "at": "2026-12-06T05:15+05:30",
       "gate": "G5/G6",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "at": "2026-12-06T08:55+05:30",
+      "gate": "G7",
       "A": 0,
       "B": 0,
       "C": 0

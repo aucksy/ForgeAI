@@ -113,7 +113,7 @@
     },
     "G7_delivered": {
       "done": false,
-      "evidence": ""
+      "evidence": "Server part (admin panel Worker: aiMatch, help, assist, assistPlan, pageChat fences) LIVE 6 Dec 2026 ~08:50 IST in forgeai-panel version 22dfe6a6-1941-495c-b850-beaf9d0afeb0 (CI 47599929889 on a35b04bd1; owner yes 6 Dec ~08:10 IST 'Yes, do all three'). PAGE_AI stays off; PAY_LIVE off; nothing to see, so no ADMIN_NEWS line. The member coach stays OFF for members. NOT deployed: deploy/hq english.js/englishPrompt.js fence (the HQ Worker was last deployed 16 Nov and carries other undeployed HQ changes, e.g. R-631/0111 nightly deletes, so a HQ deploy needs its own check). Still open: the member-app part (coach Delete card) ships with the next app release."
     }
   },
   "gate_log": [
