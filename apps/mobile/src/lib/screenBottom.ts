@@ -19,3 +19,13 @@ export function bottomHeldBelow(p: { strip: number; routeName: string }): boolea
 export function screenEndRoom(p: { insetBottom: number; held: boolean }): number {
   return space.xxl + (p.held ? 0 : Math.max(0, p.insetBottom));
 }
+
+/**
+ * TF-030 (phone run 47667618700, split window 291 x 411 dp): the room under a pinned bottom bar (a page that owns its
+ * bottom, scroll={false}). Where something below holds the phone's bottom bar (R-872's strip, which keeps its own
+ * clear gap above the round button) the bar ends flush: a gap of its own on top of the strip's took the exercise
+ * picker's list under 120 dp. Elsewhere it keeps the bar's height, never less than a small gap. PURE.
+ */
+export function pinnedBarEnd(p: { insetBottom: number; held: boolean }): number {
+  return p.held ? 0 : Math.max(space.md, p.insetBottom);
+}

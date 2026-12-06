@@ -62,7 +62,7 @@ import { usePlateSetupFor } from '@/tracker/store/plateSetupStore';
 import { gymPlatesFor } from '@/tracker/services/plateMath';
 import { useWorkoutUi } from '@/tracker/store/workoutUiStore';
 import { tell } from '@/lib/tell';
-import { useScreenBottomInset } from '@/components/ui/Screen';
+import { usePinnedBarEnd } from '@/components/ui/Screen';
 
 /**
  * Finish before any set is logged: a calm neutral pill with readable words (design critique,
@@ -108,7 +108,8 @@ export default function ActiveWorkoutScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   // R-934: the phone's bottom bar room this page keeps itself (0 where the round button's strip holds it).
-  const bottomInset = useScreenBottomInset();
+  // TF-030: the pinned bar ends flush on R-872's strip (it keeps its own gap); else above the bar.
+  const barEnd = usePinnedBarEnd();
 
   const active = useActiveWorkout((s) => s.active);
   const startedAt = useActiveWorkout((s) => s.startedAt);
@@ -982,7 +983,7 @@ export default function ActiveWorkoutScreen() {
         {/* With the keyboard open the screen already ends at its top: no room for the nav bar. */}
         <View
           onLayout={(e) => setBarW(Math.round(e.nativeEvent.layout.width))}
-          style={{ paddingTop: space.md, paddingBottom: entry ? space.sm : Math.max(bottomInset, space.md) }}
+          style={{ paddingTop: space.md, paddingBottom: entry ? space.sm : barEnd }}
         >
           <RestTimerBar />
           {lastDeleted ? (

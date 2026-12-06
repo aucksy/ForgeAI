@@ -70,7 +70,7 @@ import {
   type PickedMedia,
 } from '@/tracker/services/exerciseMedia';
 import { BubbleRoom } from '@/components/BubbleRoom';
-import { ScreenBottomHeld, useScreenBottomInset } from '@/components/ui/Screen';
+import { ScreenBottomHeld, usePinnedBarEnd } from '@/components/ui/Screen';
 
 type Equipment = Exercise['equipment'];
 
@@ -103,7 +103,8 @@ function FieldLabel({ children }: { children: string }) {
 export default function NewExerciseScreen() {
   const router = useRouter();
   // R-934: the phone's bottom bar room this page keeps itself (0 where the round button's strip holds it).
-  const bottomInset = useScreenBottomInset();
+  // TF-030: the pinned bar ends flush on R-872's strip (it keeps its own gap); else above the bar.
+  const barEnd = usePinnedBarEnd();
   const [open, setOpen] = useState<OpenSheet>(null);
   const params = useLocalSearchParams<{ id?: string | string[]; name?: string; for?: string; dayId?: string; with?: string }>();
   // A4 (13 Oct 2026 audit): exercises ticked in the workout's picker before Create, added with the new one.
@@ -613,7 +614,7 @@ export default function NewExerciseScreen() {
           marginHorizontal: -space.screenX,
           paddingHorizontal: space.screenX,
           paddingTop: space.md,
-          paddingBottom: Math.max(bottomInset, space.md),
+          paddingBottom: barEnd,
           borderTopWidth: 1,
           borderTopColor: color.border,
           backgroundColor: color.bg,

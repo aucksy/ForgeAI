@@ -22,7 +22,7 @@ import type { TrackerExercise } from '@/tracker/db/exerciseInfo';
 import { getRecentExerciseIds } from '@/tracker/db/recentExercises';
 import { buttonLabel, tightWindow } from '@/tracker/lib/narrowWindow';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
-import { ScreenBottomHeld, useScreenBottomInset } from '@/components/ui/Screen';
+import { ScreenBottomHeld, usePinnedBarEnd } from '@/components/ui/Screen';
 
 const SWAP_FAILED = "Couldn't swap it. Try again.";
 
@@ -106,7 +106,8 @@ export default function AddExerciseScreen() {
   const tight = tightWindow(winH, fontScale);
   // R-705 (19g): the screen does not pad for the system bar when it does not scroll, so the button sat under it (as plan/avoid).
   // R-934: the phone's bottom bar room this page keeps itself (0 where the round button's strip holds it).
-  const bottomInset = useScreenBottomInset();
+  // TF-030: the pinned bar ends flush on R-872's strip (it keeps its own gap); else above the bar.
+  const barEnd = usePinnedBarEnd();
   const outerHeld = useContext(ScreenBottomHeld);
   // R-705 (19g): the same one-line rule as Finish. At large text sideways "Pick exercises to add" took three lines
   // and left the list 35 dp (run 46373203902); there it reads "+ Add" (still off until one is picked), the long words spoken.
@@ -140,7 +141,7 @@ export default function AddExerciseScreen() {
       </ScreenBottomHeld.Provider>
       {swapKey ? null : (
         <View
-          style={{ paddingTop: space.sm, paddingBottom: Math.max(bottomInset, space.md) }}
+          style={{ paddingTop: space.sm, paddingBottom: barEnd }}
           onLayout={(e) => setBarW(Math.round(e.nativeEvent.layout.width))}
         >
           <PrimaryButton

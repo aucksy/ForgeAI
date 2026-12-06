@@ -4,7 +4,7 @@ import { ScrollView, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { screenEndRoom } from '@/lib/screenBottom';
+import { pinnedBarEnd, screenEndRoom } from '@/lib/screenBottom';
 import { color, gradients, motion, space, type } from '@/theme/tokens';
 
 import { IconButton } from './IconButton';
@@ -44,6 +44,13 @@ export function useScreenBottomInset(): number {
   const insets = useSafeAreaInsets();
   const held = useContext(ScreenBottomHeld);
   return held ? 0 : Math.max(0, insets.bottom);
+}
+
+/** TF-030: the room under a page's own pinned bottom bar (lib/screenBottom.ts pinnedBarEnd). */
+export function usePinnedBarEnd(): number {
+  const insets = useSafeAreaInsets();
+  const held = useContext(ScreenBottomHeld);
+  return pinnedBarEnd({ insetBottom: insets.bottom, held });
 }
 
 /**

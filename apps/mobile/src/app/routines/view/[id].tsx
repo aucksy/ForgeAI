@@ -28,7 +28,7 @@ import { askAboutOpenWorkout, showActiveWorkout } from '@/tracker/services/worko
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 import { BubbleRoom } from '@/components/BubbleRoom';
-import { ScreenBottomHeld, useScreenBottomInset } from '@/components/ui/Screen';
+import { ScreenBottomHeld, usePinnedBarEnd } from '@/components/ui/Screen';
 
 /**
  * "3 sets · 6–8 reps", with warm-ups / drops / failure sets and any per-set targets. Review fix
@@ -69,7 +69,8 @@ function targetsLine(pe: RoutineExercise): string | null {
 export default function RoutinePreviewScreen() {
   const router = useRouter();
   // R-934: the pinned Start bar keeps the phone's bottom bar clear (0 where the round button's strip holds it).
-  const bottomInset = useScreenBottomInset();
+  // TF-030: the pinned bar ends flush on R-872's strip (it keeps its own gap); else above the bar.
+  const barEnd = usePinnedBarEnd();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = typeof params.id === 'string' ? params.id : params.id?.[0];
   const hydrate = useActiveWorkout((s) => s.hydrate);
@@ -215,7 +216,7 @@ export default function RoutinePreviewScreen() {
       </ScrollView>
       </ScreenBottomHeld.Provider>
       {/* the main button, pinned above the gesture bar */}
-      <View style={{ gap: space.sm, paddingTop: space.sm, paddingBottom: Math.max(bottomInset, space.md) }}>
+      <View style={{ gap: space.sm, paddingTop: space.sm, paddingBottom: barEnd }}>
         <PrimaryButton label="Start routine" icon="dumbbell" disabled={routine.exercises.length === 0} onPress={() => void onStart()} testID="view-start-routine" />
         <InlineError message={startError} />
       </View>

@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 
 import * as screenBottom from '@/lib/screenBottom';
 import { space } from '@/theme/tokens';
+import { STRIP_GAP } from '@/lib/feedbackButton';
 
 const ROOT = resolve(__dirname, '../../../src');
 const has = (f: string) => existsSync(resolve(ROOT, f));
@@ -111,8 +112,48 @@ describe('R-934 wiring: one mechanism', () => {
 
   check('pinned bottom bars on pages that own their bottom read the same hook, not the raw inset', () => {
     for (const f of ['app/library/new.tsx', 'app/session/active.tsx', 'app/terms-changed.tsx', 'app/plan/avoid.tsx', 'app/session/add-exercise.tsx', 'app/routines/view/[id].tsx']) {
-      expect(code(f), f).toMatch(/useScreenBottomInset\(\)/);
+      expect(code(f), f).toMatch(/useScreenBottomInset\(\)|usePinnedBarEnd\(\)/);
       expect(code(f), f).not.toMatch(/insets\.bottom/);
     }
+  });
+
+  it('TF-030: pinned bars end with the one pinned-bar rule, never a gap of their own on top of the strip', () => {
+    expect(code('components/ui/Screen.tsx')).toMatch(/export function usePinnedBarEnd\b/);
+    for (const f of ['app/library/new.tsx', 'app/session/active.tsx', 'app/plan/avoid.tsx', 'app/session/add-exercise.tsx', 'app/routines/view/[id].tsx']) {
+      expect(code(f), f).toMatch(/usePinnedBarEnd\(\)/);
+      expect(code(f), f).not.toMatch(/Math\.max\(bottomInset, space\.md\)/);
+    }
+  });
+});
+
+/**
+ * TF-030 (phone run 47667618700, part U705): in a split window 291 x 411 dp the exercise picker's list was 111 dp tall
+ * (least 120). Under its pinned "Pick exercises to add" bar sat the bar's own 12 dp gap AND R-872's strip (88 dp,
+ * its own STRIP_GAP above the round button included): two gaps for one edge. The pinned bar keeps a gap only where
+ * nothing below holds the phone's bottom bar.
+ */
+describe('TF-030: a pinned bottom bar adds no gap of its own above the strip', () => {
+  it('strip holds the bar: the pinned bar ends flush; the strip keeps its own clear gap above the round button', () => {
+    expect(screenBottom.pinnedBarEnd({ insetBottom: 24, held: true })).toBe(0);
+    expect(STRIP_GAP).toBeGreaterThan(0);
+  });
+
+  it('the split window of run 47667618700: the picker list gets back to at least 120 dp', () => {
+    const measuredList = 111; // measured with the old bar end, Math.max(0, space.md) = 12 dp above the strip
+    const oldEnd = Math.max(0, space.md);
+    const list = measuredList + oldEnd - screenBottom.pinnedBarEnd({ insetBottom: 24, held: true });
+    expect(list).toBeGreaterThanOrEqual(120);
+  });
+
+  for (const ph of PHONES) {
+    it(`${ph.name}, nothing below (button off): the pinned bar still ends above the bar, with a gap`, () => {
+      const end = screenBottom.pinnedBarEnd({ insetBottom: ph.bar, held: false });
+      expect(end).toBeGreaterThanOrEqual(ph.bar);
+      expect(end).toBeGreaterThanOrEqual(space.md);
+    });
+  }
+
+  it('a negative inset never shrinks the pinned bar\'s gap', () => {
+    expect(screenBottom.pinnedBarEnd({ insetBottom: -5, held: false })).toBe(space.md);
   });
 });

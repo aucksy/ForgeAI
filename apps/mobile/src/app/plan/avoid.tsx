@@ -15,14 +15,15 @@ import { color, space, type } from '@/theme/tokens';
 import { ExercisePickerList } from '@/tracker/components/ExercisePickerList';
 import type { TrackerExercise } from '@/tracker/db/exerciseInfo';
 import { usePlanBuilder } from '@/tracker/store/planBuilderStore';
-import { ScreenBottomHeld, useScreenBottomInset } from '@/components/ui/Screen';
+import { ScreenBottomHeld, usePinnedBarEnd } from '@/components/ui/Screen';
 
 const inLibrary = (ex: TrackerExercise): boolean => ex.catalogKey != null;
 
 export default function LeaveOutScreen() {
   const router = useRouter();
   // R-934: the phone's bottom bar room this page keeps itself (0 where the round button's strip holds it).
-  const bottomInset = useScreenBottomInset();
+  // TF-030: the pinned bar ends flush on R-872's strip (it keeps its own gap); else above the bar.
+  const barEnd = usePinnedBarEnd();
   const avoid = usePlanBuilder((s) => s.input.avoid);
   const toggleAvoid = usePlanBuilder((s) => s.toggleAvoid);
   // A new function each time the list changes, so the rows redraw their ticks.
@@ -46,7 +47,7 @@ export default function LeaveOutScreen() {
           }}
         />
       </ScreenBottomHeld.Provider>
-      <View style={{ paddingTop: space.sm, paddingBottom: Math.max(bottomInset, space.md), gap: space.sm }}>
+      <View style={{ paddingTop: space.sm, paddingBottom: barEnd, gap: space.sm }}>
         <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted }}>
           The plan picks another exercise for the same muscles.
         </Text>
