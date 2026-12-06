@@ -104,27 +104,27 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Build ready in worktree D:/Apps/_wt_t894 (41 files, +179/-85, plus deploy/panel/plural.js and plural.test.mjs; copy in the scratchpad as R894_build.patch). Its commit is held by the commit gate: card R-893 (active, G3 open) shares 8 files with this build (SellMembershipSheet.tsx, selling.ts, membership.ts, MemberDetail.tsx, Money.tsx, answer.ts, suggestions.ts, hinglish.ts). Commit once R-893 G3 is done.",
+      "done": true,
+      "evidence": "Built and on main: tests first 227b4b867 (CI 47274330674 green, it.fails), build c87572d76 (43 files; its CI 47275224948 red only at 'Phone-test tap lint (R-874)', a phone-flow lint this admin-panel commit does not touch), Owner rule recorded 4b0e38716. Release candidate full CI 47623511449 (fa10a1ad7) green: Typecheck and Unit tests (dashboard/CRM), Panel Worker tests (plural.test.mjs), Admin journeys. Live since 5 Dec 2026 ~21:50 IST in panel Worker 94fd54e8 (R-915 card G7, commit 907408536: panel = CI dashboard-dist of 09933086c, run 47508491741). Earlier text kept for history: build first held by R-893's commit gate in worktree D:/Apps/_wt_t894.",
       "checks": {
         "iphone_build": "n/a: iPhone tag none"
       }
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "Code review DONE, 6 Dec 2026, by a helper of the main chat that did not write R-894: c87572d76 selling.ts (firstPlanDone, saleDefaults), plural.ts (countOf Number(n), oneOrMany), SellMembershipSheet.tsx hint, deploy/panel/plural.js, the new Hinglish lines; callers of saleDefaults (SellMembershipSheet, planRequests.ts:168, assistant plan.ts:356/389). 0 A, 2 B, 1 C. The fee rule matches the owner's words (4 Dec): a fee paid, an old-register plan, or any gym plan of MIN_TERM_DAYS (7) days or more counts as the first plan, except one cancelled with nothing paid; day pass, short trial and PT-only do not; unit tests selling.test.ts lines 85-130 pin it. B1 (words, admin): 'Charged once, on a member's first plan.' under a Rs 0 fee does not say THIS member already had a plan (the old line said why it is 0); proposed: 'No joining fee: this member already had a plan.' B2 (words): 'Plans ending in the next 1 day' and 'Joined in the last 1 day' read stiff; 'ending by tomorrow' / 'joined since yesterday' read like people talk. C1: the online join page (supabase 0081 join_pay) takes the plan's fee for every joiner; a returning member who pays through the join link is a different path, a later card. OPEN, why G5 is not done: pictures, screen_facts and feel_review need pictures of the changed states and none exist: the full run's dashboard-uat-pictures (artifact 15978330960, 1086 pictures) holds no picture of the Sell membership sheet at a renewal with the fee at Rs 0, nor of a '1 member' / '1 day' line. Proof needs an e2e step that pictures those states (phone and computer, light and dark), before and after.",
       "checks": {
         "pictures": "",
         "screen_facts": "",
         "feel_review": "",
-        "words": "",
+        "words": "Read 6 Dec 2026 by a helper of the main chat (first-time reader, gym owner at the counter): 21 new singular English lines with their Hinglish pairs in c87572d76 hinglish.ts and the Sell sheet hint; findings B1, B2 above (none wrong or untrue).",
         "iphone_pictures": "n/a: iPhone tag none",
         "design_match": "n/a: no board"
       }
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
+      "evidence": "Proof seen: the tests written first (selling.test.ts 'the joining fee is for the first plan only', plural.test.ts, pluralGuard.test.ts, planRequests.test.ts) failed on old code (CI 47274330674, it.fails) and pass as plain tests in Unit tests (dashboard/CRM) of full CI 47623511449; money.spec.mjs (renewal shows no fee) passes in its Admin journeys. OPEN: life_events, regression_30d and untested_neighbours have no run yet (the 5 Dec live UAT in R-915 G6 opened the Sell sheet for R-893 only, not a renewal of a member who already had a plan).",
       "checks": {
         "life_events": "",
         "regression_30d": "",
@@ -147,6 +147,14 @@
       "A": 4,
       "B": 10,
       "C": 2
+    },
+    {
+      "time": "2026-12-06 ~20:05 IST",
+      "gate": "G4 + G5 review + words",
+      "A": 0,
+      "B": 2,
+      "C": 1,
+      "note": "already live since 5 Dec; picture checks open (helper of the main chat)"
     }
   ],
   "escapes": [],
@@ -157,5 +165,9 @@
       "meaning": "The gym sets the joining fee per plan on Plans (0 = no fee; already built). When the plan has a fee: a member whose only earlier purchase is a day pass/short trial, or only a PT pack, still pays it. Matches the code as built; nothing new to build."
     }
   ],
-  "waiting_reason": "Parked 5 Dec 2026 ~23:10 IST under the 15-card cap (owner 'Yes', 4 Dec 2026) to free slots for his 5 Dec picks: nobody is working on it now; it resumes from G4 when a slot is free."
+  "waiting_reason": "Parked 5 Dec 2026 ~23:10 IST under the 15-card cap (owner 'Yes', 4 Dec 2026) to free slots for his 5 Dec picks: nobody is working on it now; it resumes from G4 when a slot is free.",
+  "open": [
+    "G5 pictures/screen_facts/feel_review: an admin e2e step that pictures (phone + computer, light + dark) the Sell membership sheet for a renewal (fee Rs 0 with its hint) and for a first plan (fee shown), and Today with 'Fees due: 1 member'; then one fresh-eyes-screens review.",
+    "G6: a driven renewal on the live or e2e panel for a member whose first plan had no fee (expect Rs 0), plus regression_30d over the Sell sheet controls."
+  ]
 }
