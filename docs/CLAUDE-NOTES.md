@@ -7,7 +7,13 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## STATE 6 Dec 2026 ~17:30 IST main chat 7f322364 (resume here; newest)
+## STATE 6 Dec 2026 ~evening IST main chat 7f322364 (resume here; newest)
+- 0.82.0: phone run 47626599069 all 7 parts green; journeys + CI green on 4f082390e. Go given (approval "Release android and complete IPhone work", 6 Dec ~08:20 IST).
+- Preflight FAILED: 21 cards lack gate evidence. Two evidence helpers (batch A: R-872..R-911; batch B: R-912, R-915, R-918, R-922, R-926, R-891, R-899, R-903, R-913) fill them from real runs only.
+- Then the release lead builds the bump on top of 4f082390e + main's card files, hand-starts CI, tags, merges into main.
+- Landing robot R-929: red trial refused (land run 47640006068); push block stays OFF until tag. Word-checker fix R-930 helper running. Fault log R-928 done: 21 incidents sorted, preflight fails on unsorted reds.
+
+## STATE 6 Dec 2026 ~17:30 IST main chat 7f322364 
 Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
 - Owner (6 Dec): "Just ensure you fix this for good without compromising on accuracy of releases" = build option A
   (test first, then land on main; Bors-lite). Builder helper started (card R-929): land/<topic> branches, land.yml
