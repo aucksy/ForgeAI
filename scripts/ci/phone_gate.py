@@ -448,7 +448,10 @@ SHIPPING_WORKFLOWS = {".github/workflows/release-apk.yml", ".github/workflows/pl
 
 
 def is_paperwork_path(name):
+    # R-927 (6 Dec 2026): .maestro/ios/ holds the iPhone Maestro flows (ios.yml runs them on the iPhone simulator);
+    # never in the Android APK, so an iPhone test push must not force a new whole Android phone run.
     return (name in PAPERWORK_FILES or name.startswith(PAPERWORK_DIRS) or name.startswith("apps/dashboard/test/")
+            or name.startswith(".maestro/ios/")
             or bool(TEST_SOURCE_DIR.match(name))
             or (name.startswith(".github/workflows/") and name not in SHIPPING_WORKFLOWS))
 

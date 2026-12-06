@@ -383,6 +383,12 @@ class WholeRunCancels(unittest.TestCase):
         self.assertEqual(qd.cancel_refusal([victim], lambda base: ["apps/mobile/qa/r705_narrow.py"])["id"], 7)
         self.assertIsNone(qd.cancel_refusal([victim], lambda base: False))  # app code changed: cancelling is right
 
+    def test_iphone_maestro_flows_are_paperwork_for_the_android_gate(self):
+        self.assertTrue(pg.is_paperwork_path(".maestro/ios/plus-life.yaml"))
+        self.assertFalse(pg.is_paperwork_path(".maestro/plus-life.yaml"))  # not an iPhone folder
+        self.assertFalse(pg.is_paperwork_path("apps/mobile/src/plus/PlanScreen.tsx"))
+        self.assertFalse(pg.is_build_paperwork_path(".maestro/ios/plus-life.yaml"))  # ci.yml still checks it
+
     def test_a_failed_compare_allows_the_run(self):
         def boom(base):
             raise OSError("GitHub down")

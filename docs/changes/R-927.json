@@ -27,12 +27,13 @@
     "docs/changes/R-927.json",
     "scripts/ci/qa_dispatch.py",
     "scripts/ci/test_release_speed.py",
-    ".github/workflows/qa-autostart.yml"
+    ".github/workflows/qa-autostart.yml",
+    "scripts/ci/phone_gate.py"
   ],
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "Run 47616316001 jobs: 6-uat-c failed 06:49Z on a checker fault; 1,2,3,4,5 cancelled 08:11:5xZ, the minute run 47626599069 started (qa-device.yml concurrency group qa-device-whole-<ref>-<profile>-<api>, cancel-in-progress true). Start paths: grep -rn 'qa-device.yml' scripts/ci .github: only qa_dispatch.py and release_preflight.py --dispatch (which calls qa_dispatch) start runs; helpers can also POST the dispatch API by hand or run gh workflow run. Guard for the family: qa_dispatch refuses both cases; a PreToolUse hook refuses a hand-made dispatch of qa-device.yml. Second member found in the build: qa-autostart.yml starts a whole round on both phones after a version bump (inside CI, past the hook); the bump is paperwork, so it would cancel a running whole run for nothing. Fix: skip that phone when a whole run of it is queued or running on main (the gate accepts the earlier run across a version-only bump and waits for a running one)."
+      "evidence": "Run 47616316001 jobs: 6-uat-c failed 06:49Z on a checker fault; 1,2,3,4,5 cancelled 08:11:5xZ, the minute run 47626599069 started (qa-device.yml concurrency group qa-device-whole-<ref>-<profile>-<api>, cancel-in-progress true). Start paths: grep -rn 'qa-device.yml' scripts/ci .github: only qa_dispatch.py and release_preflight.py --dispatch (which calls qa_dispatch) start runs; helpers can also POST the dispatch API by hand or run gh workflow run. Guard for the family: qa_dispatch refuses both cases; a PreToolUse hook refuses a hand-made dispatch of qa-device.yml. Second member found in the build: qa-autostart.yml starts a whole round on both phones after a version bump (inside CI, past the hook); the bump is paperwork, so it would cancel a running whole run for nothing. Fix: skip that phone when a whole run of it is queued or running on main (the gate accepts the earlier run across a version-only bump and waits for a running one). Third member: phone_gate.is_paperwork_path said False for .maestro/ios/** (iPhone Maestro flows, never in the APK), so an iPhone test push (72478cfed, payments chat) forced a new whole Android phone run before the tag. Fix: .maestro/ios/ counts as paperwork; test added."
     },
     "G1_design": {
       "done": true,
