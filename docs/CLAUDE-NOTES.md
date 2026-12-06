@@ -7,7 +7,15 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## STATE 6 Dec 2026 late evening IST main chat 7f322364 (resume here; newest)
+## STATE 6 Dec 2026 night IST main chat 7f322364 (resume here; newest)
+- Landing robot R-929 live (land.yml + scripts/ci/land.py). Red trial refused (47640006068); trial 1 landed d74ccc8 via paperwork path. Branches land/r929-fixes (wake-up job) + trial 2 still open; push-lock hook is a tested copy, NOT swapped in. After v0.82.0 tag: land both, swap hook in. Lock works only on this laptop (server-side branch rule = later).
+- R-932: whole phone run skipped ~231 flows (uat was opt-in); now every flow is in a part or allow-listed; check whole_run_flows.py in CI. Parts ~3 h. 10 parts never green solo.
+- R-872 chat-button strip (64 dp on every screen) needs OWNER yes before release; helper fixing scroll-lint red (47650208184).
+- R-915 fixed (8ef11b79c); migration 0134 NOT live: owner yes needed (live data). R-917 helper finishing.
+- Then ONE whole phone run via qa_dispatch.py; then lead a269a5b bumps/tags (approval quoted).
+- Owner choices: chat strip; R-915 red Remove/Archive stacking; R-911 gym-code removals; R-881 OQ2; apply 0134 live.
+
+## STATE 6 Dec 2026 late evening IST main chat 7f322364 
 - 0.82.0 still untagged on purpose. Card proof: R-884, R-887, R-895, R-896, R-903, R-913, R-918, R-922, R-912, R-899 cleared.
 - 6 helpers running: landing robot R-929 (trial 2); R-915 shared-phone remove bug (dashboard); R-931 preflight trust gaps (switch_proof, What's-new card can't be "off", dashboard cards gated at their deploy not Android, per-platform not-built flag) + R-917 proof; R-932 whole phone run leaves out ~32 flows (add + CI check); R-910+R-872 chat-button overlap family + life events; R-886+R-891+R-926+R-881 (R-881 split: OQ2 waits on owner).
 - After all land: ONE new whole phone run via qa_dispatch.py, then lead (a269a5b) bumps/tags. Owner choices waiting: R-915 red Remove/Archive stacking; R-911 gym-code removals; R-881 OQ2.
