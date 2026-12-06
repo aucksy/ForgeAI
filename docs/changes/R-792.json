@@ -114,7 +114,7 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "Part u673 on main e4d07409d (run 47559479209, owner profile) passed 7 of 7: the finish screen with R-792 in it, on an every-target-met day, turned sideways and back, Home and back, screen off 20 s and on: 'Every target met.' held in the same box in every tree (u673-life.txt PASS), then every control on the screen, a missed-target day, the history feed and an easy week. 2 pictures read: the met card now carries 'See each exercise' (the G5 review fix) and no reason line (slice 2). SLICE 3 proof: CI 47574469734 green on 3874b435a; phone u792 passed on both profiles (47574538279 owner, 47574542028 font 2.0 width 360) with the new row assertions on; 2 % lighter and 10 % lighter cases unchanged in the pictures. Untested neighbours: share picture and history read no rows (G0 family search), so unchanged.",
+      "evidence": "Part u673 on main e4d07409d (run 47559479209, owner profile) passed 7 of 7: the finish screen with R-792 in it, on an every-target-met day, turned sideways and back, Home and back, screen off 20 s and on: 'Every target met.' held in the same box in every tree (u673-life.txt PASS), then every control on the screen, a missed-target day, the history feed and an easy week. 2 pictures read: the met card now carries 'See each exercise' (the G5 review fix) and no reason line (slice 2). SLICE 3 proof: CI 47574469734 green on 3874b435a; phone u792 passed on both profiles (47574538279 owner, 47574542028 font 2.0 width 360) with the new row assertions on; 2 % lighter and 10 % lighter cases unchanged in the pictures. Untested neighbours: share picture and history read no rows (G0 family search), so unchanged. SLICE 2 AFTER HIS NAMED YES (6 Dec 2026): no app code change (built in cd752e9c5). New real-database test (8a41fb8fe, t76CountingFinishReal): met day = \"Every target met.\", no reason; same day not met names \"2 fewer reps\". CI 47599784157 green. Phone qa-device only=u792,u673 on 8a41fb8fe: owner 47599795216 passed; owner + env font=2.0,width=360 47599797696 passed. Pictures read 7: owner and font 08 (200 kg: only \"A shorter workout than the previous one. Every workout counts.\", no Previous line, no See each exercise, no comparison line), owner 09 (bottom: no \"less kg lifted\" line), owner and font r673-b2 (2,810 kg \"Every target met.\" green, Previous: 3,200 kg, See each exercise, no reason line on the card), owner 07 (10 % lighter keeps \"Mostly Barbell Bench Press: 10 kg lighter.\" and its row: unchanged). The met list opened is proven by the real-database test, not a picture. What's new: none of his picked lines (1, 3, 5, 10, 16) talks about the finish screen; nothing to change.",
       "checks": {
         "life_events": "u673 run 47559479209: turn, Home, screen off on the finish screen; line held at 0 px in 7 trees",
         "regression_30d": "finish-screen parts re-run on the new code: u673 (R-673 met, missed, easy week, history) and u792; CI unit and real-database finish tests green in run 47557794532 (R-858, T76, R-726 weak-day, R-673 words)",
@@ -159,6 +159,14 @@
       "B": 2,
       "C": 7,
       "note": "numbers-coach 9 marks: 2 fixed (table row 25, lb gain test), 2 slice 2 held, 5 other causes / owner rules"
+    },
+    {
+      "time": "2026-12-06",
+      "gate": "G6",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "slice 2 re-proven after the owner's named yes: 47599784157, 47599795216, 47599797696"
     }
   ],
   "escapes": [],
