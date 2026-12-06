@@ -127,7 +127,7 @@ jobs:
           git fetch --quiet --depth=200 origin "${{ github.sha }}" +refs/heads/main:refs/remotes/origin/main || true
           mb=$(git merge-base origin/main "${{ github.sha }}" 2>/dev/null || true)
           if [ -z "$mb" ]; then
-            git fetch --quiet --filter=blob:none --unshallow origin 2>/dev/null || git fetch --quiet --filter=blob:none origin || true
+            git fetch --quiet --unshallow origin "${{ github.sha }}" +refs/heads/main:refs/remotes/origin/main 2>/dev/null || true
             mb=$(git merge-base origin/main "${{ github.sha }}" 2>/dev/null || true)
           fi
           if [ -z "$mb" ]; then echo "::error::no merge base between origin/main and ${{ github.sha }}"; exit 1; fi

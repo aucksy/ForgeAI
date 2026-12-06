@@ -40,6 +40,10 @@ class Verdict(unittest.TestCase):
     def test_only_cancelled(self):
         self.assertEqual(land.verdict([run(conclusion="cancelled")]), "cancelled")
 
+    def test_red_wins_on_the_land_branch(self):
+        self.assertEqual(land.verdict([run(conclusion="failure"), run()], red_wins=True), "fail")
+        self.assertEqual(land.verdict([run(conclusion="cancelled"), run()], red_wins=True), "pass")
+
     def test_pull_request_runs_do_not_count(self):
         self.assertEqual(land.verdict([run(event="pull_request")]), "none")
 
@@ -88,6 +92,17 @@ class ReleasePause(unittest.TestCase):
         self.assertTrue(land.is_release_branch("land/release-0.82.0"))
         self.assertFalse(land.is_release_branch("land/r929-trial"))
         self.assertFalse(land.is_release_branch("release/x"))
+        self.assertFalse(land.is_release_branch("land/releases-x"))
+
+
+class Refusals(unittest.TestCase):
+    def test_workflow_permission_refusal_asks_for_a_hand_landing(self):
+        why = ("! [remote rejected] c4a3 -> main (refusing to allow a GitHub App to create or update workflow "
+               "`.github/workflows/land.yml` without `workflows` permission)")
+        self.assertIn("NEEDS A HAND LANDING", land.refused_text("land/x", "c" * 40, why))
+
+    def test_other_refusal_is_main_moved(self):
+        self.assertIn("main moved", land.refused_text("land/x", "c" * 40, "! [rejected] (fetch first)"))
 
 
 class Globs(unittest.TestCase):

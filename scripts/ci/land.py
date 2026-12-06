@@ -66,11 +66,14 @@ class LandError(Exception):
 
 
 # ------------------------------------------------------------------------------------------------- pure rules
-def verdict(runs):
-    """'pass' | 'fail' | 'wait' | 'none' | 'cancelled' for the CI runs of one commit (pull request runs ignored)."""
+def verdict(runs, red_wins=False):
+    """'pass' | 'fail' | 'wait' | 'none' | 'cancelled' for the CI runs of one commit (pull request runs ignored).
+    red_wins (the robot, on a land branch's own runs): any finished red run is 'fail', even next to a green one."""
     runs = [r for r in runs if r.get("event") != "pull_request"]
     if not runs:
         return "none"
+    if red_wins and any(r.get("status") == "completed" and r.get("conclusion") in RED for r in runs):
+        return "fail"
     if any(r.get("status") == "completed" and r.get("conclusion") == "success" for r in runs):
         return "pass"
     if any(r.get("status") != "completed" for r in runs):
@@ -207,9 +210,12 @@ def direct_blockers(paths, app_json_diff):
     return bad
 
 
+RELEASE_BRANCH_RE = re.compile(r"^land/release-\d+\.\d+\.\d+$")
+
+
 def is_release_branch(branch):
     """land/release-<version>: the version bump itself still lands while landing is paused for that release."""
-    return branch.startswith(LAND_PREFIX + "release")
+    return bool(RELEASE_BRANCH_RE.match(branch))
 
 
 def emergency_reason(message):
@@ -226,6 +232,24 @@ def git(*args, check=True, capture=True):
 
 def git_ok(*args):
     return subprocess.run(["git", *args], capture_output=True, text=True).returncode == 0
+
+
+def git_push(*args):
+    """(ok, why) for a git push."""
+    r = subprocess.run(["git", "push", *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return r.returncode == 0, (r.stderr or "").strip()
+
+
+WORKFLOW_REFUSAL_RE = re.compile(r"workflows?.{0,80}permission|refusing to allow .{0,80}workflow", re.I | re.S)
+
+
+def refused_text(branch, sha, why):
+    """What the summary says when the robot could not move main to `sha`."""
+    if WORKFLOW_REFUSAL_RE.search(why or ""):
+        return (f"- **{branch}: NEEDS A HAND LANDING** {sha[:12]} passed CI but changes workflow files, which the "
+                f"robot's GitHub token may not push. Its owner lands it: git push origin {sha}:main (the laptop hook "
+                "allows a commit that passed CI on a land branch).")
+    return f"- {branch}: main moved while landing; it is rebased on the next run"
 
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "aucksy/ForgeAI")
@@ -254,8 +278,15 @@ def failed_jobs(run_id):
         return []
 
 
-def dispatch(workflow, ref, inputs=None):
-    api(f"/repos/{REPO}/actions/workflows/{workflow}/dispatches", {"ref": ref, "inputs": inputs or {}})
+def dispatch(workflow, ref, inputs=None, tries=3):
+    for k in range(tries):
+        try:
+            api(f"/repos/{REPO}/actions/workflows/{workflow}/dispatches", {"ref": ref, "inputs": inputs or {}})
+            return
+        except Exception:
+            if k == tries - 1:
+                raise
+            time.sleep(5 * (k + 1) ** 2)
 
 
 # ------------------------------------------------------------------------------------------------- the sweep
@@ -270,8 +301,8 @@ def branches():
 
 def state(branch, head, main_sha, paused, now):
     git("fetch", "--quiet", "origin", f"+refs/heads/{branch}:refs/remotes/origin/{branch}")
-    runs = ci_runs(head)
-    v = verdict(runs)
+    runs = [r for r in ci_runs(head) if r.get("head_branch") == branch]  # only this land branch's own runs
+    v = verdict(runs, red_wins=True)
     retries = sum(1 for r in runs if r.get("event") == "workflow_dispatch")
     inside = git_ok("merge-base", "--is-ancestor", main_sha, head)
     paper, green = False, False
@@ -294,13 +325,33 @@ def say(lines, text):
     lines.append(text)
 
 
-def start_followups(old_main, new_main, lines):
-    changed = git("diff", "--name-only", old_main, new_main).split()
-    git("checkout", "--quiet", "--detach", new_main)  # read the workflows as they are on the new main
-    for wf, inputs in followups(changed, old_main, new_main, os.path.join(".github", "workflows")):
+ERRORS = []
+
+
+def start_on_main(wf, inputs, lines):
+    """Start one workflow on main after a robot landing; a failure is a ROBOT ERROR that names the hand step."""
+    try:
         dispatch(wf, "main", inputs)
         say(lines, f"  started {wf} on main{(' with ' + json.dumps(inputs)) if inputs else ''} (a robot push starts "
                    "no workflow by itself)")
+    except Exception as e:
+        msg = (f"  **ROBOT ERROR: {wf} NOT STARTED** on main ({type(e).__name__}: {e}). Start it by hand: "
+               f"gh workflow run {wf} --ref main" + "".join(f" -f {k}={v}" for k, v in (inputs or {}).items()))
+        say(lines, msg)
+        ERRORS.append(msg)
+
+
+def start_followups(old_main, new_main, lines):
+    changed = git("diff", "--name-only", old_main, new_main).split()
+    git("checkout", "--quiet", "--detach", new_main)  # read the workflows as they are on the new main
+    try:
+        todo = followups(changed, old_main, new_main, os.path.join(".github", "workflows"))
+    except LandError as e:
+        say(lines, f"  **ROBOT ERROR** {e}")
+        ERRORS.append(str(e))
+        return
+    for wf, inputs in todo:
+        start_on_main(wf, inputs, lines)
 
 
 def delete_branch(branch, sha):
@@ -309,8 +360,9 @@ def delete_branch(branch, sha):
 
 def do_land(st, main_sha, lines):
     b, sha = st["branch"], st["head"]
-    if not git_ok("push", "origin", f"{sha}:refs/heads/main"):
-        say(lines, f"- {b}: main moved while landing; it is rebased on the next run")
+    ok, why = git_push("origin", f"{sha}:refs/heads/main")
+    if not ok:
+        say(lines, refused_text(b, sha, why))
         return main_sha
     say(lines, f"- **{b}: LANDED** main {main_sha[:12]} -> {sha[:12]} (the commit CI passed on)")
     start_followups(main_sha, sha, lines)
@@ -336,13 +388,14 @@ def do_rebase(st, main_sha, lines, land_now):
         say(lines, f"- {b}: its owner pushed again while rebasing; that push's own CI decides")
         return main_sha
     if land_now:
-        if not git_ok("push", "origin", f"{new}:refs/heads/main"):
+        ok, why = git_push("origin", f"{new}:refs/heads/main")
+        if not ok:
             dispatch(CI_FILE, b)
-            say(lines, f"- {b}: main moved while landing; rebased to {new[:12]} and CI started on it")
+            say(lines, refused_text(b, new, why) + f" (rebased to {new[:12]}; CI started on it)")
             return main_sha
         say(lines, f"- **{b}: LANDED** {new[:12]} (CI passed on {head[:12]}; main had moved only by paperwork, "
-                   "which no test reads); ci.yml started on main for this commit")
-        dispatch(CI_FILE, "main")
+                   "which no test reads)")
+        start_on_main(CI_FILE, None, lines)
         start_followups(main_sha, new, lines)
         delete_branch(b, new)
         return new
@@ -372,7 +425,16 @@ def sweep(dry=False, only=None):
     stuck = [s for s in states if s["action"] in ("red",) and s["age"] >= STUCK_AFTER_S]
     if stuck:
         say(lines, "**Stuck over 24 h:** " + ", ".join(s["branch"] for s in stuck))
+    seen_main = main_sha
     for st in sorted(states, key=lambda s: -s["age"]):
+        if main_sha != seen_main and not dry:
+            # main moved in this sweep (a landing): judge the next branch again against the NEW main, so nothing
+            # lands on top of code it was never tested with
+            try:
+                st = state(st["branch"], st["head"], main_sha, paused, now)
+            except Exception as e:
+                say(lines, f"- {st['branch']}: could not read its state ({type(e).__name__}: {e})")
+                continue
         a, b = st["action"], st["branch"]
         if dry or a in ("wait", "paused"):
             extra = ""
@@ -394,10 +456,10 @@ def sweep(dry=False, only=None):
                 jobs = ", ".join(failed_jobs(rr["id"])) if rr else "only cancelled runs"
                 say(lines, f"- **{b}: RED** on {st['head'][:12]}; main untouched, branch kept for its owner. "
                            + (f"Run {rr['id']} ({rr.get('html_url', '')}), failed: {jobs}" if rr else jobs))
-        except LandError as e:
-            say(lines, f"- **{b}: ROBOT ERROR** {e}")
-            write_summary(lines)
-            raise
+        except Exception as e:  # one branch's failure never stops the others; the job still ends red
+            msg = f"- **{b}: ROBOT ERROR** {type(e).__name__}: {e}"
+            say(lines, msg)
+            ERRORS.append(msg)
     write_summary(lines)
     return lines
 
@@ -449,6 +511,9 @@ def main(argv):
     cmd = argv[0]
     if cmd == "sweep":
         sweep()
+        if ERRORS:
+            print(f"::error::{len(ERRORS)} robot error(s); see the summary")
+            return 1
         return 0
     if cmd == "status":
         sweep(dry=True, only=argv[1] if len(argv) > 1 else None)
