@@ -102,6 +102,21 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // Admin panel deploy 6 Dec 2026 (owner, 6 Dec ~08:10 IST: "5. Server steps: Yes, do all three"): R-921 quick-buttons
+    // sheet forgets the last press when it opens; R-788 G2 panel exercise picker Hindi/Hinglish words. Not listed: R-795
+    // (AI prompt fences, nothing to see; the member coach stays off), R-917 help/invite text (behind INVITE_GYM_FIRST, off).
+    // Words: member-words + Gemini, 6 Dec 2026.
+    id: '2026-12-06',
+    lines: [
+      {
+        text: 'Today: in “Change buttons” under “Quick buttons”, the up and down arrows now always move the button you tap, even if you tap “Done” and open the list again quickly.',
+      },
+      {
+        text: 'Workout plans: exercise search now also understands Hindi and Hinglish words for body areas. Type words like “kamar”, “seena”, “haath”, “tange” or “leg day” to find exercises for that area.',
+      },
+    ],
+  },
+  {
     // Admin panel deploy 5 Dec 2026 (owner "A", 5 Dec ~19:45 IST): R-893 discount with a reason, pay-by day and the
     // "Due amount reminders" bell card (0126 + 0127 live), R-894 joining fee on the first plan only and "1 member".
     // Not listed: R-915 "Remove test member" (shows only on the owner's own test gym, 0132 live), R-899 legal words.

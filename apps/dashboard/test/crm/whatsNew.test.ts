@@ -105,8 +105,8 @@ describe('the list itself', () => {
 describe('the 15 Nov 2026 deploy (R-589)', () => {
   it('names what went live and nothing that is still off or waiting for the gym server', () => {
     const entry = ADMIN_NEWS.find((e) => e.id === '2026-11-15')!;
-    // Newer on top: 5 Dec, 4 Dec, 25 Nov, 17 Nov, 16 Nov; this one is sixth.
-    expect(ADMIN_NEWS[5]).toBe(entry);
+    // Newer on top: 6 Dec, 5 Dec, 4 Dec, 25 Nov, 17 Nov, 16 Nov; this one is seventh.
+    expect(ADMIN_NEWS[6]).toBe(entry);
     const all = entry.lines.map((l) => l.text).join(' ');
     for (const fact of ['10-digit number', 'Share app link', 'day first', 'Let people join your gym online', 'Branding', 'Saved ✓', 'round button', 'Send a test alert']) {
       expect(all, fact).toContain(fact);
@@ -124,7 +124,7 @@ describe('the 15 Nov 2026 deploy (R-589)', () => {
 describe('the 16 Nov 2026 deploy (R-600)', () => {
   it('comes right after the 17 Nov bell update: the Today lines moved out of pending; the recipient lines wait, with the real words', () => {
     const entry = ADMIN_NEWS.find((e) => e.id === '2026-11-16')!;
-    expect(ADMIN_NEWS[4]).toBe(entry);
+    expect(ADMIN_NEWS[5]).toBe(entry);
     expect(entry.lines[0].text).toContain('Today now shows only what still needs you');
     const all = entry.lines.map((l) => l.text).join(' ');
     for (const fact of ['See who', 'small phones']) expect(all, fact).toContain(fact);
@@ -218,9 +218,27 @@ describe('words and buttons', () => {
   });
 });
 
-describe('the 5 Dec 2026 deploy (R-893, R-894; owner "A")', () => {
-  it('is on top: discount with a reason, pay-by day, the bell card, joining fee once, "1 member"; nothing still waiting', () => {
+describe('the 6 Dec 2026 deploy (R-921, R-788; owner "Yes, do all three")', () => {
+  it('is on top: the quick-buttons arrows and the Hindi/Hinglish exercise words; nothing switched off', () => {
     const entry = ADMIN_NEWS[0];
+    expect(entry.id).toBe('2026-12-06');
+    const all = entry.lines.map((l) => l.text).join(' ');
+    for (const fact of ['“Change buttons”', '“Quick buttons”', '“Done”', 'Workout plans', 'Hinglish', '“kamar”', '“leg day”']) {
+      expect(all, fact).toContain(fact);
+    }
+    // R-795's AI fences show nothing and the member coach stays off; R-917's invite text waits behind INVITE_GYM_FIRST.
+    expect(all).not.toMatch(/coach|\bAI\b|verify|link page|Google Play/i);
+    expect(entry.lines.some((l) => l.feature)).toBe(false);
+    for (const l of entry.lines) {
+      expect(l.text, l.text).toMatch(/^["“A-Z]/);
+      expect(l.text, l.text).toMatch(/\.$/);
+    }
+  });
+});
+
+describe('the 5 Dec 2026 deploy (R-893, R-894; owner "A")', () => {
+  it('comes right after 6 Dec: discount with a reason, pay-by day, the bell card, joining fee once, "1 member"; nothing still waiting', () => {
+    const entry = ADMIN_NEWS[1];
     expect(entry.id).toBe('2026-12-05');
     const all = entry.lines.map((l) => l.text).join(' ');
     for (const fact of ['“Discount (optional)”', 'reason', '“Pay the rest by”', '“Change pay-by day”', '“Due amount reminders”', 'joining fee', '“1 member”', 'joined in the phone app without confirming their number']) {
@@ -238,7 +256,7 @@ describe('the 5 Dec 2026 deploy (R-893, R-894; owner "A")', () => {
 
 describe('the 4 Dec 2026 deploy (with the 0.81.0 test build)', () => {
   it('comes right after 5 Dec: the lines that waited for this deploy and the new panel changes; nothing still waiting', () => {
-    const entry = ADMIN_NEWS[1];
+    const entry = ADMIN_NEWS[2];
     expect(entry.id).toBe('2026-12-04');
     const all = entry.lines.map((l) => l.text).join(' ');
     for (const fact of [
@@ -267,7 +285,7 @@ describe('the 4 Dec 2026 deploy (with the 0.81.0 test build)', () => {
 
 describe('the 25 Nov 2026 deploy', () => {
   it('comes right after 4 Dec: the store link from "Share app link", and the message recipient lines', () => {
-    const entry = ADMIN_NEWS[2];
+    const entry = ADMIN_NEWS[3];
     expect(entry.id).toBe('2026-11-25');
     const all = entry.lines.map((l) => l.text).join(' ');
     for (const fact of ['“Share app link”', 'Google Play', 'phone number', '“To: Gym owner”']) expect(all, fact).toContain(fact);
