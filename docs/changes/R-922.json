@@ -51,7 +51,7 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": ""
+      "evidence": "Build af088cc51 (whatsNew.ts: 0.82.0 draft, 5 owner lines + stability). CI 47600185143 on it: unit tests and checks passed (373 passed) but the R-895 journey gate failed: J5 flows xj-5-leave.yaml / xj-5-switch.yaml hold the regex '^Your profile$', which the word matcher read as using the new line 'Your profile photo now comes back...'. Test fault (false match): the regex is anchored to the whole 'Your profile' row on the Profile tab, and no build shows the 0.82.0 lines (app.json is 0.81.0). Cleared by 'Journeys-checked: J5 unaffected' in the follow-up commit. release_notes_check.py: 0.82.0 OK with the watch exception (3228a80ec)."
     },
     "G5_review": {
       "done": false,
