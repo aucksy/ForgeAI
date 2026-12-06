@@ -82,7 +82,18 @@ jobs:
             msg="main moved on to ${now:0:12} after this push (${SHA:0:12}, $WHY); no round started, because it would run on the newer code. Start qa-device.yml (profile default and owner) and qa-journeys.yml on the commit to be tagged by hand."
             echo "::warning::$msg"; echo "$msg" >> "$GITHUB_STEP_SUMMARY"; exit 0
           fi
+          # R-927 (6 Dec 2026): a whole run cancels a running whole run of the same phone (concurrency). A version
+          # bump is paperwork for the phone gate, which accepts the earlier run and waits for a running one, so a
+          # phone that already has a whole run queued or running is left alone (run 47616316001 lost 5 pieces).
           for profile in default owner; do
+            if [ "$profile" = owner ]; then pat='^Device QA \\(owner phone'; else pat='^Device QA \\(Android emulator'; fi
+            going=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow qa-device.yml --branch main --limit 30 \
+              --json status,displayTitle \
+              --jq "[.[] | select(.status != \"completed\") | select(.displayTitle | test(\"$pat\"))] | length")
+            if [ "${going:-0}" != "0" ]; then
+              echo "profile $profile: a whole run is already queued or running on main; not starting another (R-927)." | tee -a "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
             gh workflow run qa-device.yml --repo "$GITHUB_REPOSITORY" --ref main -f api=34 -f profile=$profile
           done
           busy=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow qa-journeys.yml --json status --jq '[.[] | select(.status != "completed")] | length')
