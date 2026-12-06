@@ -85,11 +85,14 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "",
+      "checks": {
+        "code_review": "Open: a fresh code-review helper (high) that did not write it has not run yet."
+      }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Tests that failed before and pass now (first run 71 tests: 4 failures + 23 errors; now 121 OK across test_card_check, test_ios_gate, test_deploy_gate, test_release_preflight, test_release_notes_check), with R-917's and R-899's real files as fixtures. Real runs on main: card_check --release (android) judges R-917 in full (it lists R-917's open G4, G5 and G6) where the old check let it through; R-899 switched off on iPhone only (memberPlan.ts:46 read in the release commit); dashboard-only cards (R-915) left out of the phone release; deploy_gate.py panel on f37224a0d refuses the deploy (9 cards listed) and wrote no tag."
     },
     "G7_delivered": {
       "done": false,
@@ -111,6 +114,11 @@
       "time": "2026-12-06",
       "gate": "G0-G4",
       "note": "main chat items (a) per-target release scope + Worker deploy gate, (b) per-platform switch proof"
+    },
+    {
+      "time": "2026-12-06",
+      "gate": "G6",
+      "note": "tests and real runs; G5 code review still open"
     }
   ],
   "escapes": []

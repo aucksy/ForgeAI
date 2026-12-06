@@ -218,21 +218,21 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "",
+      "evidence": "Built in the commits of gate_log (slices 1-4, 5 Dec) plus the erase fix 2a15c419a (6 Dec, Erase everything and Leave gym forget the gym-first join) and its test fixes c085ab8f3 (CI 47619189350 red: expo-constants import in the unit lane) and fa10a1ad7 (CI 47623511449 green on fa10a1ad7; its database job shows supabase/tests/0917_claim_any_plan.sql RESULT PASS, 23 checks; the check job is green but its per-test log was no longer readable). On 4f082390e (holds the fix and both test fixes): CI 47626576960 green (check job; unit lane inherited), cross-role journeys 47626601423 green, whole phone run 47626599069 green on all 7 parts (0-canary, 1-history-routines, 2-gym-backup, 3-uat-a, 4-workout, 5-uat-b, 6-uat-c). Seen 6 Dec 2026 by the R-931 helper from the GitHub API.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "iPhone trial 47601026050 on 0d65acea5 green (build, launch, ios-r917-join on the small iPhone at normal text), but that commit is before the erase fix 2a15c419a (shared code eraseDevice.ts); no iPhone run on a commit holding the fix yet: an iPhone run (ios.yml) on 4f082390e or later would prove it."
       }
     },
     "G5_review": {
       "done": false,
       "evidence": "",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
+        "pictures": "Whole phone run 47626599069 (4f082390e), after pictures only (no before set exists: the old screens were not captured), 19 read from its artifacts with range reads: w-00-welcome, br-w01-welcome-opening, bk-01-welcome-links, inv-01-join-screen, inv-f1-joined, inv-f2-ask-number, inv-f2-not-on-roster, inv-04-switch, inv-05-switched, inv-06-unknown-code, rel-60-backup-card, 181-after-reinstall-first-screen, 188-after-reinstall-photo-open, ue-01..03, ue-05..07. Missing for this card: the verify-your-gym screen, Welcome back, the backup question sheet and the Profile backup card (no picture of them in this run; part u917 / uat-rel-r917-life was not in the whole run's parts). Not his phone size or largest text.",
+        "screen_facts": "By eye only (no screen-facts script yet), by the fresh-eyes helper on the 19 pictures: 'Learn more' 4 times on the join screen (inv-01); 'Machine Day' 3 times on rel-60; the Switch button sits under the gesture bar in inv-04 (seen by me too; the page may scroll, not proven); open: the same pass on his phone size and largest text.",
+        "feel_review": "fresh-eyes-screens a6fafd57cfcd255da (6 Dec 2026, R-931 helper), new member at the desk: 18 findings, 6 A, 9 B, 3 C, 0 fixed (this helper changes no app code). A: inv-04 Switch button under the bottom bar and the leave warning small grey; inv-f2-not-on-roster says 'scan again' under a 'Check in' button and names +91 98765 00003 (the helper read the grey 98290 12345 in inv-f2-ask-number as typed; I think it is the box's hint, not proven); demo-data strip and sample plan after join / reinstall with no 'You joined X' (inv-f1-joined, inv-05, 181); the three optional switches start ON (owner's decision, 5 Dec) but read as unclear on/off; bk-01 has 7 taps incl. two 'bring back' buttons; ue-01 erase warning offers no 'back up first'. Open until each A is fixed or sorted by the main chat.",
+        "words": "Open: no member-words / first-reader pass recorded on the shipped lines (join, verify, Welcome back, backup sheet, erase). Proof = that pass on the strings, with its findings sorted.",
         "iphone_pictures": "iPhone trial 47601026050 (0d65acea5), flow ios-r917-join: 16 pictures ios-r917-<size>-01..16 on the big iPhone, big at the largest text and the small iPhone (SE class). Read bigxl-04-join-after-lock (largest text: name 'Asha QA' kept after lock, both switches, 18+ box, Join gym and 'Not your gym?' all on screen, nothing cut), small-11-verify-number (heading, body names QA Invite Gym, number box, Verify with WhatsApp, Verify later all fit the small screen), small-16-gym-tab-verify (Gym tab shows QA Invite Gym, 'My membership: Verify your membership' card, check-in and message cards). Seen, kept: nothing wrong. Small at the largest text did not run (step 70-min time limit, see G6).",
-        "design_match": ""
+        "design_match": "Open: no after picture has been put next to the approved prototype (onboard-proto, 5 Dec 18:27 IST) in light and dark. Proof = picture pairs per prototype screen with every difference listed."
       }
     },
     "G6_proven": {
@@ -240,9 +240,9 @@
       "evidence": "",
       "checks": {
         "life_events": "Part u917 life events (flow uat-rel-r917-life, stages join / turned sideways and upright / Home and back / app killed / Android Back / verify turned): green on 2d39cd1f0 at his phone 47591454831, default phone 47591456602 and his phone at font 2.0 47591458730. 18 pictures rel-r917-life-* from the font 2.0 run; read 2-join-sideways-top, 3-join-upright-bottom, 6-killed-reopened, 11-verify-sideways-bottom, 11-verify-upright-bottom: the typed name and number survive the turn and the kill, the trainers switch stays off, the verify screen comes back. Earlier red 47583684453 was Android's own 'See and do more' tip over the sideways app eating the swipes; fixed in the runner (2d39cd1f0, off once per run). Seen, kept: sideways (forced on the emulator; phones keep this app upright) the last button 'Verify later' sits half under the system bar at the very bottom.",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
+        "regression_30d": "Partly: whole phone run 47626599069 on 4f082390e green on all 7 parts, including UE (erase solo, then as a member of QA Test Gym: after Erase everything the app opens the welcome 'Get stronger every week' and the Gym tab shows the join screen with no gym; ue-06/ue-07 read; this is the case release run 47600289002 caught as the verify screen), the INV invite / check-in parts, UBK (welcome gym code, restore from a backup) and BR. Open: a drive of every control on the verify screen and the Profile backup card (not in this run).",
+        "untested_neighbours": "Open: no list of the switched-on features on the join / verify / Gym tab screens without a test, and no run for them. Proof = that list and one real run each.",
+        "new_person": "Partly: the INV parts (INV-a..e, INV-f1..f3: gym link / poster code, check-in) passed in 47626599069 as a person with the app; open: a clean phone following the gym's QR to the Play store and back (install referrer). The cloud cannot do a real store install: 2-minute check for him = scan the gym poster on a phone without the app, install from Play, open: the join screen names the gym.",
         "paired": "n/a: touches has no watch",
         "iphone_flows": "iPhone trial 47601026050 (0d65acea5): ios-r917-join green on big (03:46 UTC), bigxl largest text (04:03) and small (04:27): /j/ link opens the join view with the gym, name typed, join, verify screen with the gym's name, number typed, Verify with WhatsApp reached the server wait (id verify-membership-waiting, no 'No internet'), Verify later, setup, Gym tab shows the gym and the verify card. smallxl not reached: the step hit its 70-min limit (trustd waits on fresh simulators take 2-8 min each); a runner time limit, not an app fault. R-866 neighbour in the same run: ios-r866-new-person and ios-r866-verify green on the small iPhone, step then hit its 45-min limit.",
         "iphone_life_events": "iPhone trial 47601026050, same flow, on big, bigxl and small: on the join view Home 8 s and back, left-edge swipe back, lock and unlock: the view and the typed name 'Asha QA' stay (asserted each time); on the verify view Home, swipe, lock, then the app killed and reopened: it comes back to verify, never to the join view (asserted). Pictures bigxl-04 read."
@@ -306,6 +306,14 @@
       "time": "2026-12-06",
       "gate": "R-931",
       "note": "false dark mark removed: nothing switches R-917 off (its code is live and 0.82.0 What's new lines 1-3 announce it); the release judges it in full"
+    },
+    {
+      "time": "2026-12-06",
+      "gate": "G4/G5/G6",
+      "A": 6,
+      "B": 9,
+      "C": 3,
+      "note": "R-931 helper: evidence from CI 47623511449, 47626576960, journeys 47626601423, phone run 47626599069 (19 pictures, fresh-eyes a6fafd57cfcd255da); open items kept open with what would prove them"
     }
   ],
   "escapes": []
