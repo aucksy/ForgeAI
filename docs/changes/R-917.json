@@ -227,7 +227,7 @@
         "screen_facts": "",
         "feel_review": "",
         "words": "",
-        "iphone_pictures": "",
+        "iphone_pictures": "iPhone trial 47601026050 (0d65acea5), flow ios-r917-join: 16 pictures ios-r917-<size>-01..16 on the big iPhone, big at the largest text and the small iPhone (SE class). Read bigxl-04-join-after-lock (largest text: name 'Asha QA' kept after lock, both switches, 18+ box, Join gym and 'Not your gym?' all on screen, nothing cut), small-11-verify-number (heading, body names QA Invite Gym, number box, Verify with WhatsApp, Verify later all fit the small screen), small-16-gym-tab-verify (Gym tab shows QA Invite Gym, 'My membership: Verify your membership' card, check-in and message cards). Seen, kept: nothing wrong. Small at the largest text did not run (step 70-min time limit, see G6).",
         "design_match": ""
       }
     },
@@ -240,8 +240,8 @@
         "untested_neighbours": "",
         "new_person": "",
         "paired": "n/a: touches has no watch",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "iphone_flows": "iPhone trial 47601026050 (0d65acea5): ios-r917-join green on big (03:46 UTC), bigxl largest text (04:03) and small (04:27): /j/ link opens the join view with the gym, name typed, join, verify screen with the gym's name, number typed, Verify with WhatsApp reached the server wait (id verify-membership-waiting, no 'No internet'), Verify later, setup, Gym tab shows the gym and the verify card. smallxl not reached: the step hit its 70-min limit (trustd waits on fresh simulators take 2-8 min each); a runner time limit, not an app fault. R-866 neighbour in the same run: ios-r866-new-person and ios-r866-verify green on the small iPhone, step then hit its 45-min limit.",
+        "iphone_life_events": "iPhone trial 47601026050, same flow, on big, bigxl and small: on the join view Home 8 s and back, left-edge swipe back, lock and unlock: the view and the typed name 'Asha QA' stay (asserted each time); on the verify view Home, swipe, lock, then the app killed and reopened: it comes back to verify, never to the join view (asserted). Pictures bigxl-04 read."
       }
     },
     "G7_delivered": {
@@ -292,6 +292,11 @@
       "time": "2026-12-06 ~08:45 IST",
       "gate": "G6",
       "note": "iPhone helper (iPhone 0.81.1 submit): ios.yml + ios-r917-join.yaml for the iPhone proof; F5 cause = the fresh simulator's trust service busy (no TLS answer in 15 s), not the app"
+    },
+    {
+      "time": "2026-12-06 ~11:15 IST",
+      "gate": "G5/G6",
+      "note": "iPhone checks filled from trial 47601026050: 3 of 4 sizes green, small at largest text cut by the runner time limit"
     }
   ],
   "escapes": []
