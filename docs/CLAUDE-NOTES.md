@@ -7,6 +7,15 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## 6 Dec 2026 ~07:40 IST RESUME (main chat 7f322364, owner asleep, delegation in force)
+Owner words in force: 5 Dec ~18:15 "release the Android app as soon as possible with all of this"; ~23:15 "go with your picks.. and take any other decisions yourself"; 6 Dec ~00:10 "I will review stuff in morning to approve for release". iPhone 0.81.1 submit ON HOLD. NO release yes yet: never bump/tag before his quoted yes.
+- MORNING REVIEW PAGE (private): https://claude.ai/artifact/C8By6kNWZnUJvDJitCX7ry (slug 5a157d8d-ab6d-4f79-9e92-3c8a17e8b62a). Six questions: release yes, pick 5 What's new lines (18 listed, my 5 ticked: 1,3,5,10,16), finish-screen removals (R-792 Q2/Q3), designs (R-919 board, R-795 board), server steps (panel deploy R-921, Workers R-795, migration 0133), fix-now F1-F7. He pastes answers into chat.
+- Proven tonight: R-917 gym join (life events green 47591454831/47591456602/47591458730, card b12119d70); R-698 (b97fba023 fixed 2 stale tests that turned main red; phone 47584479271/47584492372 green); R-788 'back' (47586923381/47586925458 green) + 'legs' fix 3e8ccac96 (runs 47591400919/47591404156, helper a7260d4ef7c555bdd reports once); R-921 G0-G6; R-795 done to G7.
+- Release check started early on b12119d70: journeys 47594742108 GREEN; whole phone run default+uat 47594739854 running. After his What's new pick, whatsNew.ts changes = app code, so the whole run repeats on the release commit (phone_gate.py rule).
+- 2d39cd1f0: the phone-test runner switches off Android's sideways 'See and do more' tip once per run (it ate swipes; 6 turn helpers lacked it).
+- After his yes: release (quote his message+time first), INVITE_GYM_FIRST true, panel deploy (R-921 G7, ADMIN_NEWS first), Workers deploy (R-795), migration 0133 in his browser.
+- Usage 77% weekly; guard cron 44dd7fab 09:47. Background CI waits: scratchpad wait_runs.ps1 (key via Git Bash; the PS pipe to git fails).
+
 ## 6 Dec 2026 ~05:40 IST RESUME (main chat 7f322364, owner asleep, delegation in force)
 Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
 Owner words in force: 5 Dec ~23:15 "go with your picks.. and take any other decisions yourself"; ~23:40 "Take best decisions yourself"; 6 Dec ~00:10 "I do not want you to wait for my decisions overnight... I will review stuff in morning to approve for release". iPhone 0.81.1 submit ON HOLD until the new gym join works end to end.
