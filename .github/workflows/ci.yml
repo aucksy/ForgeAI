@@ -116,6 +116,24 @@ jobs:
         id: checkout
         uses: actions/checkout@v4
 
+      # R-929 (the landing robot): on a land/ branch every range check below (tap lint, phone flows to check, the R-895
+      # flows-and-journeys gate, the card check) starts from where the branch left main, so EVERY commit of the branch
+      # is checked, also on a new branch (no "before") and on the robot's dispatched re-run. Main pushes keep the push's
+      # own "before". No merge base on a land branch = red (a land branch must never pass half-checked).
+      - name: Push range (R-929)
+        id: range
+        if: ${{ steps.checkout.outcome == 'success' && startsWith(github.ref, 'refs/heads/land/') }}
+        run: |
+          git fetch --quiet --depth=200 origin "${{ github.sha }}" +refs/heads/main:refs/remotes/origin/main || true
+          mb=$(git merge-base origin/main "${{ github.sha }}" 2>/dev/null || true)
+          if [ -z "$mb" ]; then
+            git fetch --quiet --filter=blob:none --unshallow origin 2>/dev/null || git fetch --quiet --filter=blob:none origin || true
+            mb=$(git merge-base origin/main "${{ github.sha }}" 2>/dev/null || true)
+          fi
+          if [ -z "$mb" ]; then echo "::error::no merge base between origin/main and ${{ github.sha }}"; exit 1; fi
+          echo "base=$mb" >> "$GITHUB_OUTPUT"
+          echo "Land branch: every range check reads ${mb:0:12}..${GITHUB_SHA:0:12} ($(git rev-list --count "$mb..${{ github.sha }}") commits)." | tee -a "$GITHUB_STEP_SUMMARY"
+
       # Audit toolkit (14 Oct 2026): a caught-and-dropped error hid the dead Health Connect button
       # for 11 releases. The count of silent catches may only go down; a new one fails here.
       # 15 Oct 2026: a phone-test file Maestro cannot parse wasted a 2-hour cloud run (a heredoc
@@ -156,7 +174,7 @@ jobs:
       - name: Phone-test tap lint (R-874)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          BEFORE: ${{ github.event.before }}
+          BEFORE: ${{ steps.range.outputs.base || github.event.before }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_r874_*.py'
           # R-902: the App Store pictures' sample switch stays in the iPhone simulator test build only.
@@ -175,7 +193,7 @@ jobs:
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         continue-on-error: true
         env:
-          BEFORE: ${{ github.event.before }}
+          BEFORE: ${{ steps.range.outputs.base || github.event.before }}
         run: |
           base="$BEFORE"
           if [ -z "$base" ] || [ "$base" = 0000000000000000000000000000000000000000 ]; then base=HEAD~1; fi
@@ -190,7 +208,7 @@ jobs:
       - name: Flows and journeys that check what you changed (R-895)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          BEFORE: ${{ github.event.before }}
+          BEFORE: ${{ steps.range.outputs.base || github.event.before }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_flows_gate.py'
           python3 -m unittest discover -s scripts/ci -p 'test_release_preflight.py'
@@ -226,7 +244,7 @@ jobs:
       - name: No Gaps card check
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          BEFORE: ${{ github.event.before }}
+          BEFORE: ${{ steps.range.outputs.base || github.event.before }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_card_check.py'
           base="$BEFORE"
@@ -244,7 +262,12 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_release_speed.py'
           # R-928: the test-fault log's tool, and every committed row valid (fixed verdicts and causes, fix + lock).
           python3 -m unittest discover -s scripts/ci -p 'test_test_faults.py'
-          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+          # R-929: the landing robot's rules, and the guard that every workflow a push to main starts is still started
+          # after a robot landing.
+          python3 -m pip install --quiet pyyaml || true
+          python3 -m unittest discover -s scripts/ci -p 'test_land.py'
+          # R-929: also on land/ branches, whose commit is the one the robot puts on main (no CI runs on main then).
+          if [ "${{ github.ref }}" = "refs/heads/main" ] || [ "${GITHUB_REF#refs/heads/land/}" != "$GITHUB_REF" ]; then
             git fetch --quiet --filter=blob:none --unshallow --tags origin 2>/dev/null || git fetch --quiet --filter=blob:none --tags origin || true
             python3 scripts/ci/release_ready.py --ref HEAD --no-fetch --summary "$GITHUB_STEP_SUMMARY" || true
           fi
@@ -507,11 +530,11 @@ jobs:
         run: bash scripts/backup/ci_drill.sh
 
   # R-547 (owner, 14 Nov 2026): our real Razorpay code against Razorpay's real TEST API (a Rs 1 link: made, read,
-  # cancelled, read; a wrong key is "bad keys"). Push to main and by hand only; refuses anything but an rzp_test_ key;
+  # cancelled, read; a wrong key is "bad keys"). Push to main or a land/ branch (R-929) and by hand only; refuses anything but an rzp_test_ key;
   # no keys (a fork, a pull request) = it says so and passes. Never prints a key. Cashfree is not checked here yet.
   razorpay-test-mode:
     needs: [scope, inherit]
-    if: ${{ !cancelled() && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch') && (needs.scope.outputs.level != 'light' || (needs.inherit.result == 'success' && needs.inherit.outputs.ok != 'true')) }}
+    if: ${{ !cancelled() && ((github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/land/'))) || github.event_name == 'workflow_dispatch') && (needs.scope.outputs.level != 'light' || (needs.inherit.result == 'success' && needs.inherit.outputs.ok != 'true')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

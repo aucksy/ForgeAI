@@ -1,0 +1,94 @@
+{
+  "id": "R-929",
+  "framework": 3,
+  "title": "Code reaches main only after its own CI passed on top of current main (land/** branches and a landing robot)",
+  "lane": "standard",
+  "family": "Untested code pushed straight to main turns main red, and every later push then shows red too (a cascade). 6 Dec 2026: 87 failed cloud runs since midnight IST; CI runs 47619189350, 47619356038, 47620281398, 47623196039, 47623266887 were one failure. The cause is that main moves to commits whose checks have not run yet. Fix: the Not Rocket Science Rule (Bors, GitHub merge queue, Google TAP): main only moves to a commit whose checks already passed.",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "CI workflows, CI scripts and a laptop hook only; no phone-app file changes.",
+    "parity": "n/a",
+    "real_iphone": []
+  },
+  "findings": [
+    "Owner, 6 Dec 2026: \"Just ensure you fix this for good without compromising on accuracy of releases\""
+  ],
+  "approved_by": "Owner, 6 Dec 2026 (quoted in findings)",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/land.yml",
+    ".github/workflows/qa-autostart.yml",
+    "docs/LAND-PAUSED.md",
+    "docs/LANDING.md",
+    "docs/changes/R-929.json",
+    "scripts/ci/land.py",
+    "scripts/ci/land_trial.py",
+    "scripts/ci/test_land.py",
+    "scripts/ci/test_land_trial.py"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched: grep 'push:' over .github/workflows (ci.yml, qa-autostart.yml, wear-build.yml, release-apk.yml), grep 'refs/heads/main|github.ref|event_name' in ci.yml, grep 'branch=main|head_sha' in scripts/ci and the red-main hook, grep 'workflow_run'. Siblings of 'main moves to an untested commit / a GITHUB_TOKEN push starts nothing': (1) ci.yml razorpay-test-mode runs only on a push to main -> would never run for landed code; (2) ci.yml release-ready summary only on main; (3) ci.yml card check base = event.before, which is empty on a dispatch and 0000 on a new branch -> only HEAD~1 checked, so a 3-commit land branch would skip 2 commits' cards; (4) qa-autostart.yml (qa/** and app.json on main) and wear-build.yml (watch paths on main) do not start after a GITHUB_TOKEN push; qa-autostart's workflow_dispatch is a dry run only; (5) red-main hook reads runs?branch=main only, so after a landing it keeps reading an old main run; (6) phone_gate.py ci_runs/ci_ancestor already read runs?head_sha= with no branch filter: a green land-branch run on the same commit counts, no change needed; (7) release-apk.yml is tags only, store-truth and watch are schedules, qa-cloud-retry and test-lab are workflow_run on other workflows: unaffected; (8) red_flows.py reads phone runs on main, which stay on main (dispatched --ref main): unaffected; (9) the hook's wrong-test check (A) only judges pushes to main; a land/** push would skip it and then land by robot; (10) a land.yml rebase push with GITHUB_TOKEN starts no CI, so land.yml must dispatch ci.yml itself. Guard for the family: a test that reads every workflow with a push trigger on main and fails unless land.py starts it after a landing (or it is ci.yml, which ran on the same commit)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN v1. TARGET JOURNEY: every code change from any chat or helper reaches main only through a branch land/<topic>; a robot moves main to that exact commit only after CI passed on it with current main inside. Paperwork (docs/**, *.md, cards, the release version bump) and v* tags stay direct, so the release flow is unchanged. Foundations touched: the main branch and the CI/release gate (GitHub Actions only; no accounts, data or money). Later rework: none; if a real GitHub merge queue is ever wanted, each land branch maps to one pull request. (1) scripts/ci/land.py, stdlib + PyYAML, GITHUB_TOKEN from env. Pure decide(branch_head, run_head_sha, verdict, main_inside) -> wait | stale | red | land | rebase. sweep(): list every land/* branch (git ls-remote); per branch read CI runs on its head sha (events push or workflow_dispatch, same branch); verdict as phone_gate.ci_verdict (any green = pass, any running = wait, else red). land: git push origin <sha>:refs/heads/main (no force, no merge commit); if refused because main moved, the branch goes to rebase. Then followups(changed files old_main..sha): every workflow with a push trigger on main (read from .github/workflows, PyYAML, 'on' may load as True) other than ci.yml whose paths match a changed file (no paths = always) is started with workflow_dispatch --ref main; qa-autostart gets before/after/live=true; a push-on-main workflow with no workflow_dispatch or unknown required inputs fails the land job loudly (and the family test below fails first). Then delete the branch with a lease on <sha>. rebase: git rebase origin/main; a conflict = abort, summary 'conflict', branch kept. Else push with --force-with-lease=<branch>:<old head> and dispatch ci.yml on the branch (a GITHUB_TOKEN push starts no CI). No CI run on a head older than 10 minutes = dispatch ci.yml once (a lost run). red: summary names the run and failed jobs; branch kept. One line per branch in the run summary. (2) .github/workflows/land.yml: workflow_run on workflow 'CI' types completed (job runs only when head_branch starts with land/ and the repo is ours, or on schedule/dispatch), schedule hourly as a safety sweep, workflow_dispatch. concurrency group 'land', cancel-in-progress false (a pending run replaced by a newer one is harmless because every run sweeps ALL land branches). permissions contents write, actions write. Checkout fetch-depth 0, git identity github-actions[bot]. Runs test_land.py first (seconds). (3) ci.yml: card check base on refs/heads/land/* = merge-base(origin/main, sha) (fetch main, unshallow if the merge base is missing), so every commit of the branch is card-checked; main unchanged. razorpay-test-mode and the release-ready summary also run on land/** pushes (dispatch already). New step runs test_land.py. (4) qa-autostart.yml: new input live (boolean, default false); live=true makes a dispatch act like the push (before/after from inputs, SHA = after); live=false stays the dry run. wear-build.yml needs no edit (plain workflow_dispatch). (5) red-main hook, edited as a COPY, tested, swapped in only after the v0.82.0 tag: (a) red-main check reads CI runs on main's current tip sha from any branch first, then falls back to branch=main; (b) the wrong-test check also judges pushes to land/**; (c) LOCK: a push to main is refused unless every changed file is paperwork (docs/**, *.md, docs/changes/*.json, apps/mobile/app.json with only its version line changed) or a pushed commit says 'Direct to main because: <reason>'; the refusal names: git push origin HEAD:land/<topic>. (6) phone_gate.py: no change; ci_runs/ci_ancestor read head_sha with no branch, so the land run counts (a test proves it). (7) docs/LANDING.md: how to land, in a few lines. TESTS FIRST: test_land.py (decide table; followups guard over the real workflows folder = family guard; path globs; qa-autostart inputs; phone_gate.ci_runs with a land-branch run) and hook self-tests for lock, land A check and B by sha. PROOF: land/r929-trial (comment line in a scripts/ci file) lands on main at the same sha; land/r929-red (one failing assert in test_land.py) is refused, then deleted. REVISED after review (v2): (a) The lock is opt-in per repo: the hook acts only where the repo's origin/main holds .github/workflows/land.yml, and it asks the repo itself: python scripts/ci/land.py direct-check --base <origin main> --head <sha> (one home for the paperwork list; exit 2 = refuse with its text; crash or 20 s timeout = allow with a warning, as the guard does today). Other projects are untouched. (b) Paperwork for a direct push = docs/** and top-level or nested *.md that ci_scope does not list as read by code (READ_BY_CODE), docs/changes/*.json only when card_check.py passes on the range locally (seconds, offline), and apps/mobile/app.json when its diff changes only the \"version\" line. (c) The emergency line must be on EVERY pushed commit that changes non-paperwork, not one commit for the whole push. (d) One range base for every range check in ci.yml: an early step 'Push range (R-929)' sets base = merge-base(origin/main, sha) on land/* refs (unshallow when needed); the card check, the tap lint, phone flows to check and the R-895 flows-and-journeys gate all read it, so every commit of a land branch is checked, and main pushes keep event.before. (e) No starvation: when main moved only by paperwork (ci_scope.classify == 'paper' on old main..new main) AND main's tip has a green CI run, the robot rebases and lands at once, then dispatches ci.yml on main so the landed commit gets its own run (the same rule R-887 light runs already use: paper is never read by a test). Code drift = rebase and full CI on the branch first. (f) A cancelled CI run (no green, no red, at least one cancelled) gets ci.yml dispatched again, at most 2 times per commit; then it is reported red. (g) Visibility: land.py status [branch] (plain script, no model) prints each land branch's state (waiting, red with run link, conflict, landed); helpers run it instead of reading summaries; branches red or in conflict for 24 h are listed at the top of every sweep summary. (h) workflow_run reliability is proven in the trial; if it does not fire, ci.yml gets a last job on land/* refs that dispatches land.yml (workflow_dispatch works with GITHUB_TOKEN). The schedule stays as a safety sweep every 30 minutes. (i) Release pause: while docs/LAND-PAUSED.md exists on main (pushed directly by the release chat after his approval, removed after the tag), the robot lands nothing and says so, so a release tags exactly the approved code. (j) qa-autostart live dispatch compares main to the 'after' input. (k) Not changed: ci_scope's first notes push after a landing runs a full check (costs minutes only, C).",
+      "checks": {
+        "moment": "n/a: no screen",
+        "picture": "n/a: no screen",
+        "leader": "n/a"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic 6 Dec 2026 (agent a36f4220c5d3f0dfb), medium effort, plan v1: A1 lock hit every project -> opt-in per repo via land.yml + land.py direct-check (a). A2 three range checks fell back to HEAD~1 -> one range base step (d). A3 direct paperwork could turn main red (docs read by code, cards) -> READ_BY_CODE excluded, card_check run locally (b). A4 one escape line unlocked the whole push -> every code commit needs it (c). A5 starvation by notes pushes, cancelled = red forever, red branches unseen -> paper-drift landing (e), cancelled retry (f), status script and 24 h list (g). A6 workflow_run may not fire -> proven in trial, fallback kick job, 30 min sweep (h). A7 robot lands between approval and bump -> LAND-PAUSED file (i). B8 qa-autostart main moved -> compare to 'after' (j). B9 paperwork in two places -> one home in land.py (a). B10 chats vs rebase -> docs/LANDING.md says pull --rebase. B11 no branch protection on main (checked via API: protected false); lock is laptop-only (accepted, server-side lock would need a ruleset; noted). C12 full CI after landing (accepted)."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/ci/test_land.py (31 tests) written before scripts/ci/land.py: first run = import error (module missing); after land.py, 30 pass and test_qa_autostart_has_a_live_switch failed until qa-autostart.yml got its live input; now 31 pass. Covers: verdict (green wins, running waits, red, red beats cancelled, only cancelled, pull requests ignored), decide (land, rebase, rebase_land only on paper drift with a green main, red never lands, cancelled retried twice then red, no run kicked after 10 min only, paused lands nothing), GitHub path globs, the FAMILY GUARD over the real .github/workflows (every push-on-main workflow other than ci.yml is dispatchable with inputs land.py knows; qa-autostart and wear-build found, release-apk not), qa change -> qa-autostart live, wear change -> wear-build, script change -> nothing, ci.yml never restarted, an undispatchable push workflow raises, direct-check paperwork rules (notes, cards, nested md ok; code, docs read by code, app.json beyond the version line refused; emergency line), and phone_gate.ci_runs reads by commit with no branch filter so a green land-branch run counts. Live checks: land.py direct-check on origin/main~6..main = refused (exit 2, names the 5 code files); on 03eadaf48..1d63e3f24 (notes + cards) = allowed in 1 s with the local card check; land.py status = 'No land/ branches.'; test_ci_scope, ci_scope --guard (0 not covered) and test_qa_autostart still pass.",
+      "checks": {
+        "examples": "n/a",
+        "item_kinds": "n/a",
+        "platform_sides": "n/a: iPhone tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "Built: scripts/ci/land.py, .github/workflows/land.yml (workflow_run on CI + 30-minute sweep + dispatch; group land, no cancel; contents/actions write; self-test first), ci.yml (Push range step: merge base on land/ refs for the tap lint, phone flows to check, R-895 gate and card check; razorpay test mode and release-ready summary also on land/ pushes; test_land.py step), qa-autostart.yml (live input; SHA = after when live), docs/LANDING.md. Hook change kept as a tested copy until the v0.82.0 tag.",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-06",
+      "gate": "G2",
+      "A": 7,
+      "B": 4,
+      "C": 1
+    }
+  ]
+}

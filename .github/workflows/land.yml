@@ -1,0 +1,61 @@
+name: Land (main moves only to a tested commit)
+
+# R-929 (owner, 6 Dec 2026: "Just ensure you fix this for good without compromising on accuracy of releases").
+# Code goes to a branch land/<short-topic>; ci.yml runs on it; this robot fast-forwards main to that exact commit only
+# when CI passed on it with current main inside (the "Not Rocket Science Rule": Bors, GitHub merge queue, Google TAP).
+# Green but main moved on -> rebase and CI again; red -> main untouched, branch kept; conflict -> stop and say so.
+# Paperwork (docs, *.md, cards, the version bump) and v* tags still go straight to main. All rules and their tests:
+# scripts/ci/land.py, scripts/ci/test_land.py. How to use it: docs/LANDING.md.
+# GITHUB_TOKEN only (no key). Its pushes start no workflow, so land.py starts CI and the push-on-main workflows itself.
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+  # A safety sweep: a run GitHub dropped from the queue below, or a lost CI event, is picked up within 30 minutes.
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "true = only print what the robot would do (land.py status)"
+        required: false
+        default: "false"
+
+# One landing at a time; a running landing is never cut. (GitHub keeps one waiting run per group; every run looks at
+# ALL land/ branches, so a dropped waiting run loses nothing.)
+concurrency:
+  group: land
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  land:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (startsWith(github.event.workflow_run.head_branch, 'land/') &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main (full history, for rebases)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Robot self-test (seconds)
+        run: |
+          python3 -m pip install --quiet pyyaml
+          python3 -m unittest discover -s scripts/ci -p 'test_land.py'
+
+      - name: Land what is green
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DRY: ${{ inputs.dry }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$DRY" = "true" ]; then python3 scripts/ci/land.py status; else python3 scripts/ci/land.py sweep; fi

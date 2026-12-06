@@ -19,7 +19,9 @@ on:
     paths:
       - "apps/mobile/qa/**"
       - "apps/mobile/app.json"
-  # A dry run by hand: prints what a push of before..after would start, and starts nothing.
+  # By hand (live false): a dry run that prints what a push of before..after would start, and starts nothing.
+  # R-929: the landing robot (land.yml) moves main with GITHUB_TOKEN, which starts no workflow, so after it lands
+  # qa/** or app.json changes it starts this with live=true: then it acts exactly as the push would have.
   workflow_dispatch:
     inputs:
       before:
@@ -28,6 +30,10 @@ on:
       after:
         description: "Commit after the push"
         required: true
+      live:
+        description: "true = act like the push (the landing robot); false = dry run"
+        required: false
+        default: "false"
 
 permissions:
   actions: write
@@ -62,7 +68,10 @@ jobs:
           PUSH_BEFORE: ${{ github.event.before }}
         run: |
           python3 -m pip install --quiet pyyaml || true
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.live }}" = "true" ]; then
+            python3 scripts/ci/qa_autostart.py --before "$IN_BEFORE" --after "$IN_AFTER" | tee plan.json
+            echo "Started by the landing robot (R-929) for $IN_BEFORE..$IN_AFTER: $(cat plan.json)" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             python3 scripts/ci/qa_autostart.py --before "$IN_BEFORE" --after "$IN_AFTER" | tee plan.json
             echo "Dry run (started by hand): $(cat plan.json)" >> "$GITHUB_STEP_SUMMARY"
             grep -v '^mode=' "$GITHUB_OUTPUT" > o.tmp || true; cp o.tmp "$GITHUB_OUTPUT"; echo "mode=dry-run" >> "$GITHUB_OUTPUT"
@@ -74,7 +83,7 @@ jobs:
         if: steps.plan.outputs.mode == 'full'
         env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.sha }}
+          SHA: ${{ inputs.live == 'true' && inputs.after || github.sha }}
           WHY: ${{ steps.plan.outputs.why }}
         run: |
           now=$(git ls-remote origin refs/heads/main | cut -f1)
@@ -109,7 +118,7 @@ jobs:
         if: steps.plan.outputs.mode == 'preflight'
         env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.sha }}
+          SHA: ${{ inputs.live == 'true' && inputs.after || github.sha }}
           PARTS: ${{ steps.plan.outputs.parts }}
         run: |
           now=$(git ls-remote origin refs/heads/main | cut -f1)
