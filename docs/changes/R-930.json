@@ -1,0 +1,102 @@
+{
+  "id": "R-930",
+  "framework": 3,
+  "title": "The journey-word gate reads only words a person sees: not code comments, and an anchored flow target matches whole lines only",
+  "lane": "standard",
+  "family": "checker-wrong-rule in docs/qa/test-faults.jsonl (TF-009, TF-017): the R-895 journey gate (scripts/ci/flows_to_check.py --gate, CI step 'Flows and journeys that check what you changed') went red on pushes that changed no screen words.",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "CI scripts and their tests only; no phone-app file changes.",
+    "parity": "n/a",
+    "real_iphone": []
+  },
+  "findings": [
+    "TF-009 (run 47558611225, commit 6f4c6cb86): a comment in feedbackButton.ts with apostrophes (join's ... welcome's) was read as one quoted string: changed word 's next step, \"Verify your gym membership\" (/verify-gym): on his phone' -> J1, J5.",
+    "TF-017 (run 47600185143, commit af088cc51): J5's flow target '^Your profile$' was matched as a substring of the new What's new line 'Your profile photo now comes back when you install the app again.' -> J5."
+  ],
+  "approved_by": "Main chat brief, 6 Dec 2026 (fix the checker-wrong-rule cause)",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-930.json",
+    "docs/changes/R-928.json",
+    "docs/qa/test-faults.jsonl",
+    "scripts/ci/flow_scroll_lint.py",
+    "scripts/ci/flows_to_check.py",
+    "scripts/ci/precommit_fast.py",
+    "scripts/ci/test_flows_gate.py",
+    "scripts/ci/test_flow_tools.py",
+    "scripts/ci/flow-scroll-baseline.json",
+    "scripts/ci/fixtures/r930/"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Both incidents reproduced locally: flows_to_check.py --base X~1 --head X --gate on 6f4c6cb86 (J1, J5 red) and af088cc51 (J5 red). Cause 1 (comments): flow_scroll_lint.words_in / templates_in / ids_in scan raw file text, so quoted text, apostrophe pairs and commented-out JSX inside // and /* */ comments count as screen words; diff_words also joins half-file hunks. Readers: diff_words (changed tier), words_of (screen tier, scroll lint), removed_words / app_words / stale_checks, journeys_reached and admin_steps (spec bodies), phone_gate, red_flows, qa_autostart, precommit_fast. Cause 2 (anchors): flows_to_check.matches(loose=True) and flow_scroll_lint.on_scrolling_page treat a plain flow target of 12+ letters as matching any longer app line that contains it, even when anchored ^...$ (whole line only; Maestro full-matches text). Searched: grep of scripts/ for words_in/words_of/ids_in/templates_in/STR/JSX_TEXT/looks_like_words and every .tsx-reading script with regexes (fix_queue, busy_reset_ratchet, button_names, ios_parity, silent_catch_ratchet): those read tags, catches or file names, not screen words."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Plan (revised after goldfish-critic a8627b1503be6b294): (1) flow_scroll_lint.strip_comments(t): line by line, keeping every newline. Blanks a /* ... */ block (JSDoc, JSX {/* */}) and a // line comment only where the text before it on that line has an even count of ' \" and ` and the // is not after ':' or '\\' (keeps 'https://...', glob strings, regex literals). Tracks an open multi-line backtick string and an open block comment across lines; inside a backtick string nothing is stripped. Where it cannot tell (an apostrophe in JSX text before a //), it keeps the line: the old behaviour, never fewer words. words_in, templates_in and ids_in read the stripped text, so every reader (flows_to_check report/diff/removed/stale/journeys/admin steps, phone_gate, red_flows, qa_autostart, precommit_fast, the scroll lint) gets it. (2) Diffs are no longer stripped as joined half-files (critic A3): diff_words and removed_words take the -U0 hunk line numbers and read those lines from the stripped base file and stripped head file (git show), so a comment that opens above a hunk is still a comment. (3) The loose substring match (12+ letters inside a longer app line) applies only to an unanchored target (no ^ or $), in flows_to_check.matches and flow_scroll_lint.on_scrolling_page. Exact matches of anchored targets are unchanged. (4) precommit_fast's scroll-words cache key adds the lint's own source, so the old word list is not served after this change (critic B7). (5) Tests first, fixtures in scripts/ci/fixtures/r930/ (committed): the real TF-009 feedbackButton.ts before/after and the TF-017 whatsNew.ts before/after. Green: comment-only diff -> no changed words, J1/J5 not reached; '^Your profile$' not reached by the What's new line. Still red: JSX text change and string props (placeholder, accessibilityLabel, title) changed without the journey -> journey reached; unanchored long target still loose-matches; 'https://x' and a // after an apostrophe in JSX text still read; commented-out <Text> no longer read. (6) Run the scroll lint after the change; fewer findings is a fix, never a new red. (7) TF-009/TF-017 lock -> fix commit. Out of scope, named for later cards (critic C): spec regex checks like getByText(/x/) are never read (A1); diff_words/removed_words skip templates_in (A2); one-word removals never count as removed (B6).",
+      "checks": {
+        "moment": "n/a: no screen",
+        "picture": "n/a: no screen",
+        "leader": "n/a"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic (medium) a8627b1503be6b294, 6 Dec 2026: A3 half-file hunks -> plan reads diff lines from stripped whole files; A4/A5 strings, URLs, apostrophes, division -> quote-count and ':' guard, keep the line when unsure, tests for each; B7 stale precommit cache -> key includes lint source; B8 readers -> all go through the shared helpers, test_flow_tools rerun. C (later cards): A1 spec regex checks unread, A2 templates_in missing from diffs, B6 one-word removals, C9 lint drift silent."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/ci/test_flows_gate.py: 10 R-930 tests written before the fix, first run 22 tests: 1 failure + 7 errors (helpers missing). Fixtures scripts/ci/fixtures/r930/ = the real files before/after 6f4c6cb86 (TF-009) and af088cc51 (TF-017), committed. The first build also turned the old test_r687 red: its 'Numbers to confirm' was found only in PhoneLinksCard.tsx's comment; the real title lives in logic/phoneLinks.ts, so own_word_modules now reads a screen's own .ts words module (imported by at most 3 admin screens) and test_r687 is green for the right reason.",
+      "checks": {
+        "examples": "n/a",
+        "item_kinds": "n/a",
+        "platform_sides": "n/a: iPhone tag none"
+      }
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "flow_scroll_lint.strip_comments/anchored; words_in, templates_in, ids_in read stripped text; flows_to_check text_diff_sides/file_diff_sides (whole stripped files), matches() loose only for unanchored targets, own_word_modules for admin screens; precommit_fast cache key includes the lint source. Local: test_flows_gate 24 OK, test_flow_tools + test_test_faults OK (52 total). Real pushes through the gate: 6f4c6cb86 exit 0 (was J1 J5 red), af088cc51 exit 0 (was J5 red), 112cd5bea (R-687) still red J4 J5 on 'Numbers to confirm'.",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Fresh code-review helper (medium) a070b22174f758a49: compared words before/after across all 1,360 app + admin source files, every lost word came from a comment; 3 stripper edge bugs found and fixed with a test each (regex /\\/*$/ opened a block comment; JSX text with '//' and an even apostrophe count; a backtick inside \"...\" turned stripping off, and text after a closing multi-line backtick was not stripped). Paths fine on Windows and Linux; 68 KB diff 0.17 s."
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "Tests that failed before and pass now: R930Comments (TF-009 fixture: no changed words; TF-017: comment lines not words, new lines are), R930Anchors (TF-017: '^Your profile$' no longer matches the What's new line; J5 flows not reached), plus still-red tests: JSX text, placeholder, accessibilityLabel and testID changes; 'Edit profile' change reaches J5; R-687 J4/J5. Scroll lint: bare checks 25 -> 23 and bare taps 548 -> 536; all 14 dropped were matched only through comment examples ('Mark Bench Press set 2 complete' in SetRow.tsx's comment) of template labels; no new red (below baseline). CI run id on the commit: see G7."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "gate": "G2",
+      "time": "2026-12-06",
+      "A": 2,
+      "B": 2,
+      "C": 4
+    },
+    {
+      "gate": "G5",
+      "time": "2026-12-06",
+      "A": 2,
+      "B": 1,
+      "C": 0
+    }
+  ]
+}

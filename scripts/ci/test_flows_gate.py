@@ -124,5 +124,143 @@ class Words(unittest.TestCase):
         self.assertEqual(F.diff_sides("--- a\n+++ b\n-old line\n+new line\n"), ("old line", "new line"))
 
 
+# R-930 (6 Dec 2026): checker-wrong-rule, docs/qa/test-faults.jsonl TF-009 and TF-017. The gate went red on pushes
+# that changed no screen words. The fixtures are the real files before and after each push (committed, not ignored).
+FIX = Path(__file__).resolve().parent / "fixtures" / "r930"
+
+
+def fixture(name):
+    return (FIX / name).read_text(encoding="utf-8")
+
+
+def changed(before, after):
+    minus, plus = F.text_diff_sides(before, after)
+    return F.L.words_in(minus) ^ F.L.words_in(plus), F.L.ids_in(minus) ^ F.L.ids_in(plus)
+
+
+class R930Comments(unittest.TestCase):
+    def test_tf009_a_comment_only_push_changes_no_words(self):
+        # 6f4c6cb86: two comment lines with apostrophes (join's ... welcome's) were read as one quoted string.
+        words, ids = changed(fixture("tf009-feedbackButton.before.txt"), fixture("tf009-feedbackButton.after.txt"))
+        self.assertEqual((words, ids), (set(), set()))
+
+    def test_tf017_comment_lines_are_not_words_but_the_new_lines_are(self):
+        words, _ = changed(fixture("tf017-whatsNew.before.txt"), fixture("tf017-whatsNew.after.txt"))
+        self.assertIn("Your profile photo now comes back when you install the app again.", words)
+        self.assertIn("Rest notification: only -15 s, +15 s and Skip, so you never end a set by mistake.", words)
+        self.assertFalse([w for w in words if "OWNER'S PICK" in w or "releaser" in w or "R-910b" in w], words)
+
+    def test_screen_text_still_counts(self):
+        before = ('<View>\n  <Text>Check in again</Text>\n  <TextInput placeholder="Type a gym code" />\n'
+                  "  <Pressable accessibilityLabel='Open your gym' testID=\"gym-open\" />\n</View>\n")
+        after = ('<View>\n  <Text>Check in now</Text>\n  <TextInput placeholder="Type your gym code" />\n'
+                 "  <Pressable accessibilityLabel='Open my gym' testID=\"gym-go\" />\n</View>\n")
+        words, ids = changed(before, after)
+        self.assertEqual(words, {"Check in again", "Check in now", "Type a gym code", "Type your gym code",
+                                 "Open your gym", "Open my gym"})
+        self.assertEqual(ids, {"gym-open", "gym-go"})
+
+    def test_what_the_stripper_keeps_and_drops(self):
+        src = "\n".join([
+            "/**",
+            " * The join's next step, 'Verify your gym membership': the welcome's step has none.",
+            " */",
+            "// <Text>Old words here</Text> and it's 'Old quoted words'",
+            "{/* <Text>Commented out words</Text> */}",
+            "const help = 'See https://mettleup.app for help'; // the user's 'Trailing note words'",
+            "<Text>Don't lose your sets</Text> // it's kept: an apostrophe before the slashes",
+            r"const r = /^https?:\/\//; const s = 'After the regex words';",
+            "const half = a / b; // and 'Division note words'",
+            "const t = `Line one words",
+            "  // still inside the template words`;",
+            "<Text>Shown words here</Text>",
+            "// testID=\"old-id\"",
+        ])
+        out = F.L.strip_comments(src)
+        self.assertEqual(out.count("\n"), src.count("\n"))
+        words = F.L.words_in(src)
+        for w in ("See https://mettleup.app for help", "Don't lose your sets", "After the regex words",
+                  "Shown words here"):
+            self.assertIn(w, words)
+        self.assertTrue(any("still inside the template words" in w for w in words), words)
+        for w in ("Verify your gym membership", "Old words here", "Old quoted words", "Commented out words",
+                  "Trailing note words", "Division note words"):
+            self.assertFalse([x for x in words if w in x], (w, words))
+        self.assertEqual(F.L.ids_in(src), set())
+
+    def test_review_cases_regex_slash_star_jsx_slashes_and_a_quoted_backtick(self):
+        # G5 review (R-930): each of these lost real words or leaked comment words in the first build.
+        src = "\n".join([
+            r's = s.replace(/\/*$/, "");',
+            "<Text>Your profile photo here</Text>",
+            "<Text>It's ready, you're set // or later</Text>",
+            "<Text>See example.com//help pages</Text>",
+            'const parts = s.split("`"); // the owner\'s \'Leaked note words\'',
+            "// and the gym's 'Second leaked words'",
+            "const t = `Multi line start words",
+            "  end of template` + x; // the user's 'After close words'",
+        ])
+        words = F.L.words_in(src)
+        for w in ("Your profile photo here", "It's ready, you're set // or later", "See example.com//help pages",
+                  "Multi line start words\n  end of template"):
+            self.assertTrue(any(w in x for x in words), (w, words))
+        for w in ("Leaked note words", "Second leaked words", "After close words"):
+            self.assertFalse([x for x in words if w in x], (w, words))
+
+    def test_a_hunk_inside_a_comment_that_opened_above_it_is_still_a_comment(self):
+        before = "/*\n * first line\n * the gym's 'Old inner words' line\n * the owner's note\n */\nconst x = 1;\n"
+        after = before.replace("Old inner words", "New inner words")
+        self.assertEqual(changed(before, after), (set(), set()))
+
+
+class R930OwnWords(unittest.TestCase):
+    def test_an_admin_screen_reads_its_own_words_module_not_a_shared_one(self):
+        screen = F.ROOT / "apps/dashboard/src/crm/ui/PhoneLinksCard.tsx"
+        names = [p.name for p in F.own_word_modules(screen)]
+        self.assertIn("phoneLinks.ts", names)  # title: 'Numbers to confirm' lives here, not in the .tsx
+        self.assertNotIn("kit.ts", names)
+        self.assertNotIn("store.ts", names)
+
+
+class R930Anchors(unittest.TestCase):
+    LINE = "Your profile photo now comes back when you install the app again."
+
+    def test_tf017_an_anchored_target_does_not_match_inside_a_longer_line(self):
+        w = {self.LINE}
+        self.assertIsNone(F.matches("^Your profile$", w, {self.LINE.lower(): self.LINE}, loose=True))
+        self.assertFalse(F.L.on_scrolling_page("text", "^Your profile$", w, set(), {self.LINE.lower(): self.LINE}))
+
+    def test_an_anchored_target_still_matches_its_own_line(self):
+        w = {"Your profile"}
+        self.assertEqual(F.matches("^Your profile$", w, {"your profile": "Your profile"}, loose=True), "Your profile")
+
+    def test_an_unanchored_long_target_still_matches_loosely(self):
+        w = {self.LINE}
+        self.assertEqual(F.matches("Your profile photo", w, {self.LINE.lower(): self.LINE}, loose=True), self.LINE)
+
+    @unittest.skipUnless(F.L.yaml is not None, "pyyaml is not installed")
+    def test_tf017_j5_flows_are_not_reached_by_the_whats_new_lines(self):
+        words, _ = changed(fixture("tf017-whatsNew.before.txt"), fixture("tf017-whatsNew.after.txt"))
+        lower = {w.lower(): w for w in words}
+        jmap = F.journey_map()
+        for flow in sorted(jmap["J5"]["flows"]):
+            p = F.QA / flow
+            if not p.is_file():
+                continue
+            hits = [t for t in F.flow_strings_with_steps(p) if F.matches(t, words, lower, loose=True)]
+            self.assertEqual(hits, [], flow)
+
+    @unittest.skipUnless(F.L.yaml is not None, "pyyaml is not installed")
+    def test_a_real_journey_word_change_still_reaches_j5(self):
+        # 'Edit profile' is a word J5 checks; changing its screen text without J5 must stay red.
+        words, _ = changed("<Text>Edit profile</Text>\n", "<Text>Edit your profile</Text>\n")
+        lower = {w.lower(): w for w in words}
+        flows = [f for f in sorted(F.journey_map()["J5"]["flows"]) if (F.QA / f).is_file()
+                 and any(F.matches(t, words, lower, loose=True) for t in F.flow_strings_with_steps(F.QA / f))]
+        self.assertTrue(flows)
+        hits = {f: ["changed word 'Edit profile' in profile/ProfileScreen.tsx"] for f in flows}
+        self.assertIn("J5", F.journeys_reached([], hits))
+
+
 if __name__ == "__main__":
     unittest.main()

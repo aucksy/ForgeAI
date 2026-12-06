@@ -176,11 +176,30 @@ def changed_files(base: str, head: str) -> list[str]:
 
 def diff_words(base: str, head: str, path: str) -> tuple[set[str], set[str]]:
     """(changed words, changed testIDs) of one file: in removed lines and not added back, or the reverse."""
-    diff = git("diff", "-U0", f"{base}..{head}", "--", path)
-    minus = "\n".join(l[1:] for l in diff.splitlines() if l.startswith("-") and not l.startswith("---"))
-    plus = "\n".join(l[1:] for l in diff.splitlines() if l.startswith("+") and not l.startswith("+++"))
-
+    minus, plus = file_diff_sides(base, head, path)
     return (L.words_in(minus) ^ L.words_in(plus)), (L.ids_in(minus) ^ L.ids_in(plus))
+
+
+def text_diff_sides(before: str, after: str) -> tuple[str, str]:
+    """R-930: (removed lines, added lines) of one file, each read from the WHOLE file with its comments blanked
+    (flow_scroll_lint.strip_comments keeps every newline, so line numbers hold). A diff's lines joined on their own
+    lose where a comment opened: a /* above a hunk left its middle lines read as code, and comment words counted
+    as screen words (TF-009). PURE."""
+    import difflib
+    a = L.strip_comments(before).split("\n")
+    b = L.strip_comments(after).split("\n")
+    minus, plus = [], []
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, before.split("\n"), after.split("\n"),
+                                                      autojunk=False).get_opcodes():
+        if op != "equal":
+            minus += a[i1:i2]
+            plus += b[j1:j2]
+    return "\n".join(minus), "\n".join(plus)
+
+
+def file_diff_sides(base: str, head: str, path: str) -> tuple[str, str]:
+    """text_diff_sides of one file between two commits ('' for a side where the file does not exist)."""
+    return text_diff_sides(git("show", f"{base}:{path}"), git("show", f"{head}:{path}"))
 
 
 def route_of(path: str) -> str | None:
@@ -328,7 +347,8 @@ def matches(target: str, words: set[str], lower: dict[str, str], loose: bool = F
             return None
         if cl in lower:
             return lower[cl]
-        if loose and len(cl) >= 12:
+        # R-930 (TF-017): '^Your profile$' is that whole line, never a piece of "Your profile photo now comes back".
+        if loose and len(cl) >= 12 and not L.anchored(target):
             for w in lower:
                 if cl in w:
                     return lower[w]
@@ -516,6 +536,35 @@ def admin_steps(live_dir: Path | None = None) -> dict[str, tuple[str, str]]:
     return out
 
 
+OWN_MODULE_MAX = 3  # a .ts imported by at most this many admin screens is those screens' own words, not a shared list
+_IMPORTERS: dict[Path, int] | None = None
+
+
+def own_word_modules(screen: Path) -> list[Path]:
+    """R-930: the .ts modules an admin screen imports that hold ITS words (title: 'Numbers to confirm' lives in
+    logic/phoneLinks.ts, not in PhoneLinksCard.tsx). Before R-930 the screen's words were found only because the
+    file's comment repeated the title; with comments no longer read, the words come from where the screen gets them.
+    A module many screens import (kit, store) is a shared list and is left out (it shares words with every step)."""
+    global _IMPORTERS
+    if _IMPORTERS is None:
+        _IMPORTERS = {}
+        for d in PANEL_DIRS:
+            for p in (ROOT / d).rglob("*.tsx"):
+                for m in L.IMPORT.finditer(L.strip_comments(p.read_text(encoding="utf-8", errors="replace"))):
+                    r = L.resolve(m.group(1) or m.group(2), p)
+                    if r is not None and r.suffix == ".ts":
+                        _IMPORTERS[r] = _IMPORTERS.get(r, 0) + 1
+    out = []
+    if not screen.is_file():
+        return out
+    for m in L.IMPORT.finditer(L.strip_comments(screen.read_text(encoding="utf-8", errors="replace"))):
+        spec = m.group(1) or m.group(2)
+        r = L.resolve(spec, screen) if spec.startswith(".") else None
+        if r is not None and r.suffix == ".ts" and _IMPORTERS.get(r, 0) <= OWN_MODULE_MAX and r not in out:
+            out.append(r)
+    return out
+
+
 def journeys_reached(files: list[str], hits: dict[str, list[str]], jmap=None, steps=None) -> dict[str, list[str]]:
     """journey -> reasons, for the changed app files (through the journey's member flows, already in `hits`) and
     the changed admin-app files (their words in the journey's admin steps)."""
@@ -536,6 +585,8 @@ def journeys_reached(files: list[str], hits: dict[str, list[str]], jmap=None, st
         if not path.startswith(PANEL_DIRS) or not path.endswith(".tsx") or not (ROOT / path).is_file():
             continue
         words = {w for w in L.words_of(ROOT / path) if len(w) >= 8}
+        for mod in own_word_modules(ROOT / path):
+            words |= {w for w in L.words_of(mod) if len(w) >= 8}
         ids = L.ids_of(ROOT / path)
         short = path.split("/src/", 1)[-1]
         for j, parts in sorted(jmap.items()):
@@ -598,8 +649,7 @@ def removed_words(base: str, head: str, files: list[str], current: set[str] | No
     for path in files:
         if not path.startswith(APP_DIRS + PANEL_DIRS) or not path.endswith((".ts", ".tsx")):
             continue
-        diff = git("diff", "-U0", f"{base}..{head}", "--", path)
-        minus, plus = diff_sides(diff)
+        minus, plus = file_diff_sides(base, head, path)  # R-930: comments blanked in the whole file first
         for w in L.words_in(minus) - L.words_in(plus):
             if len(w) >= 8 and " " in w:
                 gone.setdefault(w, path.split("/src/", 1)[-1])

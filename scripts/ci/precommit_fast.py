@@ -66,7 +66,9 @@ def cached_words(fl, conf, app_staged):
     by the committed app tree and the screens file; never cached when app files are staged with the flows."""
     import hashlib
     tree = subprocess.run(["git", "rev-parse", "HEAD:apps/mobile"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    key = hashlib.sha1((tree + fl.SCREENS.read_text(encoding="utf-8")).encode()).hexdigest()
+    # R-930: the lint's own code is in the key too, so a change to how it reads words never serves an old list
+    key = hashlib.sha1((tree + fl.SCREENS.read_text(encoding="utf-8")
+                        + open(fl.__file__, encoding="utf-8").read()).encode()).hexdigest()
     common = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     path = os.path.join(common if os.path.isabs(common) else os.path.join(ROOT, common), "precommit-scroll-words.json")
     if tree and not app_staged:

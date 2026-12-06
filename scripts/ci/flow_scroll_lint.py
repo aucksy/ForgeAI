@@ -147,7 +147,70 @@ def words_of(f: Path) -> set[str]:
     return words_in(text_of(f))
 
 
+def _quotes_even(s: str) -> bool:
+    """True when ' \" and ` each appear an even number of times (unescaped) in s: s opens no string."""
+    s = re.sub(r"\\.", "", s)
+    bare = re.sub(r"""'[^']*'|"[^"]*\"""", "", s)  # a backtick inside '...' or "..." opens nothing
+    return s.count("'") % 2 == 0 and s.count('"') % 2 == 0 and bare.count("`") % 2 == 0
+
+
+def strip_comments(t: str) -> str:
+    """R-930 (TF-009): the text with // and /* */ comments blanked, every newline kept. A comment is words for the
+    reader of the code, never for the person on the screen: an apostrophe pair in a comment ("the join's ... the
+    welcome's") read as a quoted string turned the journey gate red on a comment-only push.
+    Line by line: a // or /* counts only when the text before it on its line opens no string (even ' \" `) and the
+    // is not after ':' or a backslash (a URL, an escaped slash in a regex). Inside a multi-line `...` string nothing
+    is stripped. When it cannot tell (an apostrophe in JSX text before the //, or a closing tag after it:
+    `<Text>It's ready, you're set // or later</Text>`), the line is kept as it is."""
+    out = []
+    in_block = False
+    in_tpl = False
+    for line in t.split("\n"):
+        head = ""
+        if in_block:
+            end = line.find("*/")
+            if end < 0:
+                out.append("")
+                continue
+            head, line = " " * (end + 2), line[end + 2:]
+            in_block = False
+        if in_tpl:
+            # still inside a backtick string that opened above: keep it up to its closing backtick, read the rest
+            m = re.search(r"(?<!\\)(?:\\\\)*`", line)
+            if not m:
+                out.append(head + line)
+                continue
+            head, line = head + line[:m.end()], line[m.end():]
+            in_tpl = False
+        res = ""
+        rest = line
+        while True:
+            m = re.search(r"(?<![:\\])(?://|/\*)", rest)
+            if not m or not _quotes_even(res + rest[:m.start()]):
+                res += rest
+                break
+            if m.group(0) == "//" and (res + rest[:m.start()]).strip() and "</" in rest[m.end():]:
+                res += rest  # JSX text with '//' in it, closed on the same line: screen words, not a comment
+                break
+            res += rest[:m.start()]
+            if m.group(0) == "//":
+                break
+            end = rest.find("*/", m.end())
+            if end < 0:
+                in_block = True
+                break
+            res += " "
+            rest = rest[end + 2:]
+        # a backtick inside a '...' or "..." string (s.split("`")) opens no template
+        bare = re.sub(r"""'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*\"""", "", re.sub(r"\\.", "", res))
+        if bare.count("`") % 2 == 1 and not in_block:
+            in_tpl = True
+        out.append(head + res)
+    return "\n".join(out)
+
+
 def words_in(t: str) -> set[str]:
+    t = strip_comments(t)
     t = re.sub(r"^\s*(import|export)\s.*?from\s+['\"][^'\"]+['\"];?", "", t, flags=re.M)
     out = set()
     for m in STR.finditer(t):
@@ -172,11 +235,11 @@ def looks_like_words(s: str) -> bool:
 
 
 def ids_of(f: Path) -> set[str]:
-    return set(TESTID.findall(text_of(f)))
+    return ids_in(text_of(f))
 
 
 def ids_in(t: str) -> set[str]:
-    return set(TESTID.findall(t))
+    return set(TESTID.findall(strip_comments(t)))  # R-930: a commented-out testID is on no screen
 
 
 def route_files() -> list[Path]:
@@ -251,7 +314,7 @@ def templates_in(t: str) -> set[str]:
     'Paused at .*: no sets for an hour\\. ...' matches no single piece of `Paused at ${time}: no sets ...`, so the
     bare wait on it in uat-a2.yaml (0.81.0 tag run 47228675128) was never seen; the filled line matches it."""
     out = set()
-    for m in STR.finditer(t):
+    for m in STR.finditer(strip_comments(t)):  # R-930: no words from comments
         s = m.group(3)
         if s and "${" in s and "\n" not in s:
             filled = re.sub(r"\$\{[^}]*\}", "0", s).replace("\\'", "'").replace('\\"', '"').strip()
@@ -292,6 +355,12 @@ def core(t: str) -> str | None:
     return re.sub(r"\\(.)", r"\1", m.group(1))
 
 
+def anchored(t: str) -> bool:
+    """R-930: a flow target that says 'this whole line' with ^ or $ (after an optional (?i))."""
+    body = re.sub(r"^\(\?i\)", "", t)
+    return body.startswith("^") or (body.endswith("$") and not body.endswith(r"\$"))
+
+
 def on_scrolling_page(kind: str, t: str, words: set[str], ids: set[str], lower: dict) -> bool:
     if "${" in t:
         return False  # a value the flow fills in at run time (a sub-flow's FIND, a gym name)
@@ -304,7 +373,8 @@ def on_scrolling_page(kind: str, t: str, words: set[str], ids: set[str], lower: 
             return False
         if cl in lower:
             return True
-        return len(cl) >= 12 and any(cl in w for w in lower if len(w) >= len(cl))
+        # R-930 (TF-017): an anchored target ('^Your profile$') is that whole line only, never part of a longer one.
+        return not anchored(t) and len(cl) >= 12 and any(cl in w for w in lower if len(w) >= len(cl))
     if too_loose(t):
         return False
     try:

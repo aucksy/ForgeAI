@@ -18,7 +18,7 @@
     "Owner, 6 Dec 2026: \"I want these wrong test cases issues tracked and analysed if we see these again so we can keep tightning the framework which you have created to prevent it\""
   ],
   "approved_by": "Owner, 6 Dec 2026 (quoted in findings)",
-  "status": "active",
+  "status": "done",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "",
@@ -75,8 +75,8 @@
       "evidence": "Self-tests: python -m unittest test_release_preflight test_test_faults, 24 pass (FaultLog: unsorted FAIL, sorted pass, '?' template row FAIL, unreadable runs FAIL, broken tool FAIL). CI on main green: run 47635216026 (slice 2, 03eadaf48) and run 47635529942 (slice 3, 22497a871), both success. test_faults.py check: ok. Live scan: checked 138 guarding runs since 2026-12-05T18:30:00Z: 21 red incidents, 0 unsorted, 23 cancelled runs."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI-only tool: live on main since 22497a871 (CI 47635529942 green); release_preflight reads it on every release; no app version carries it. Closed by R-930's helper (6 Dec 2026) to free an in-progress slot; owed locks TF-009/TF-017 move to R-930."
     }
   }
 }
