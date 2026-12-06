@@ -39,6 +39,13 @@ His words in chat: "I'll tell you when to fix these data issues but keep them as
 - Do NOT build them until he says so. Whenever he asks what to fix next, show these first. Rule kept in CLAUDE.md too (notes get trimmed).
 - Focus now: Android 0.82.0 and iPhone 0.81.1 out. Their questions go to him on one page (R-808 Q1-Q11, R-861 Q1-Q6, R-850 Q1-Q5, R-829 Q1-Q6).
 
+## 6 Dec 2026 ~13:35 IST main chat: prototype v2.3 (merged join + verify)
+- His yes (6 Dec): Plus free only after the check finds an active plan; headline 'Unlock MettleUp Plus free'; number not on the list = stays joined, Gym tab offers try another number / verify later; Gym-tab path uses the same screen. He wants it clean and minimal.
+- Prototype https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan live version 1796537677-51f7 (v2.3.1: sample number 98xxxxxx12 now passes the check; error line shown under the phone field). Tested in Chrome: scenario A join+verify -> WhatsApp -> Gym in 8 steps; 'Join now, verify later' -> Gym tab with toast; Profile -> What your gym sees shows the same 3 names.
+- Open: Gym-tab card still says 'Verify your membership' (not the Plus line); text lives in the older part of the page. Settings switch names + merged screen = NEXT release, build only after his design yes.
+- Android lead a269a5b3be9ac4797 resumed by SendMessage to read runs on 860f07470 and report; no tag before my fresh go.
+- Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
+
 ## 6 Dec 2026 ~13:30 IST RESUME (0.82.0 release helper, worktree D:/Apps/_wt_rel082)
 - Owner approval for the tag: "Release android and complete IPhone work" (6 Dec ~08:20 IST). The main chat's go is needed again on the FINAL commit; no bump or tag before that.
 - Done: 3228a80ec watch line not owed for 0.82.0 (R-922). 2a15c419a erase/leave forgets the gym-first join (R-917, run 47600289002 part ue). 860f07470 R-792: "Every target met." only for real targets reached; finish card compares with the box's previous workout (same day counts); r344 flows step down 30..2.5 kg.
