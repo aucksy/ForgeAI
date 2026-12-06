@@ -123,6 +123,17 @@ export function clearJoined(): void {
   void saveJoined(null);
 }
 
+/**
+ * "Erase everything" and Leave gym (release phone run 47600289002, part ue): no joined gym, no Play code, no number,
+ * no running WhatsApp check, in memory and on the phone. The Play referrer's "read" mark (a file outside every
+ * backup, shop/installReferrer) stays, so the old install link never brings the gym back.
+ */
+export function forgetGymFirst(): void {
+  stopPoll();
+  useGymFirst.setState(useGymFirst.getInitialState(), true);
+  void saveJoined(null);
+}
+
 /** /verify-gym (a join in the set-up app, or the Gym tab's card): a fresh verify for the gym this phone is in. */
 export function openVerify(gymName: string, firstName: string, code: string): void {
   const s = useGymFirst.getState();

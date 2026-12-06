@@ -542,6 +542,13 @@ export async function leaveGym(): Promise<void> {
   retireGymPlans();
   forgetGymDietsQuietly();
   forgetGymHoursQuietly();
+  // R-917: no "verify your membership" step left for a gym the member left (a join to another gym since is kept).
+  import('@/onboarding/gymFirstApi')
+    .then((m) => {
+      const j = m.useGymFirst.getState().joined;
+      if (!j || !link || j.code.toUpperCase() === link.joinCode.toUpperCase()) m.forgetGymFirst();
+    })
+    .catch((e: unknown) => console.warn('[ForgeErr] leave: forgetting the gym verify step', e));
   if (!link) return;
   const told = await leaveOnServer(link.memberKey);
   // A join in the meantime owns the card now: its words win.

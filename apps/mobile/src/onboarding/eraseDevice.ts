@@ -267,6 +267,19 @@ function deviceSteps(): EraseStep[] {
       },
     },
     {
+      // R-917 (release phone run 47600289002, part ue): the gym-first join kept in memory (the joined gym, the Play
+      // code, the number, the WhatsApp check) and a gym code waiting from a link or poster. Without this the
+      // welcome after an erase reopened "Verify your gym membership". The Play referrer's read mark stays.
+      name: 'gym-first',
+      run: async () => {
+        const { setPendingCheckIn, setPendingInvite } = await import('@/shop/pendingInvite');
+        setPendingInvite(null);
+        setPendingCheckIn(null);
+        const { forgetGymFirst } = await import('./gymFirstApi');
+        forgetGymFirst();
+      },
+    },
+    {
       // S2: the gym's real shop — its member key, cached list, orders and bag. Forgotten on the
       // phone first; then the server is told the key is retired (a few seconds at most, so an
       // erase offline never hangs). C6-2: with no signal, the key alone is kept and sent again on

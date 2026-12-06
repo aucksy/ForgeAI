@@ -27,7 +27,8 @@
     "NEW ISSUE (not fixed here, kind: data loss, my priority: high, SERIOUS): workout photos (workout-photos/), members' own exercise photos/videos (exercise-media/) and food-log photos are lost on a reinstall the same way; members are not told.",
     "NEW ISSUE (not fixed here, kind: privacy promise, my priority: high): the phone sign-in straight-in join (WelcomePhone.tsx:282-290) joins with no sharing choice shown; phonePrefs defaults (messages ON, machines ON) apply silently.",
     "NEW ISSUE (not fixed here, kind: dead end, my priority: medium): the gym's join-online page refuses a number already on the gym's list (0077 MEMBER), so 'Become a member' cannot serve a list member with no plan.",
-    "Owner, Sat 5 Dec 2026 ~18:50 IST, 'Fix now': the gym WhatsApp check also signs the member in (backup); and the Skip backup? sheet + Profile 'Back up your workouts' card ship on the gym paths Verify later / Continue to the app. Design note section 14."
+    "Owner, Sat 5 Dec 2026 ~18:50 IST, 'Fix now': the gym WhatsApp check also signs the member in (backup); and the Skip backup? sheet + Profile 'Back up your workouts' card ship on the gym paths Verify later / Continue to the app. Design note section 14.",
+    "Release phone run 47600289002 (part ue, 6 Dec 2026): after Settings > Erase all data > Erase everything, the app opened 'Verify your gym membership' for QA Test Gym instead of the fresh welcome. Cause: the gym-first state in memory (useGymFirst: joined, playCode, number, the WhatsApp check poll) and the pending invite / check-in codes in memory were never reset by the erase or by Leave gym; resumeJoined returns the in-memory join before checking the gym link. Fix (main chat decision, 6 Dec: 'Erase everything must leave no gym, no gym code, no pending verify step; only the referrer read mark may stay'): forgetGymFirst() resets the store and stops the poll; the erase runs it in its own step 'gym-first' and clears the pending invite and check-in; Leave gym runs it too. The referrer read mark (a file outside every backup) stays."
   ],
   "approved_by": "Owner, Sat 5 Dec 2026 ~18:15 IST: \"I am good with the prototype. I have given you my suggestions here. Let's carefully ensure that we achieve these scenarios, like whatever changes are needed, let's do that, and release the Android app as soon as possible with all of this.\" The design = the prototype as updated with his 4 changes (Hinglish link page; R-908 terms design on the join screen; remove both intro slides; scenario G plan only). Owner, Sat 5 Dec 2026 ~18:35 IST, optional switches: \"On by default\".",
   "owner_decisions": [
@@ -183,7 +184,10 @@
     "apps/mobile/src/shop/joinTerms.ts",
     "apps/mobile/src/shop/termsReask.ts",
     "docs/changes/R-911.json",
-    ".github/workflows/ios.yml"
+    ".github/workflows/ios.yml",
+    "apps/mobile/src/onboarding/eraseDevice.ts",
+    "apps/mobile/test/onboarding/r917EraseForgetsGym.test.ts",
+    "apps/mobile/test/onboarding/eraseCoverage.test.ts"
   ],
   "gates": {
     "G0_family": {
