@@ -110,6 +110,10 @@ def check(path, dpi, need_rows=False, picker=False, sheet=False):
             continue
         labels.append(label)
         labels.append(text.strip())
+        # R-922 (phone run 47616316001): the status bar's clock (com.android.systemui:id/clock at x=0) is not the
+        # app's; the phone's own bars are never measured.
+        if _rid.startswith("com.android.systemui"):
+            continue
         if y2 <= wy1 or y1 >= wy2 or x2 <= wx1 or x1 >= wx2:
             continue  # wholly outside the window: not drawn
         # Android reports a view clipped by the window at its visible size: the chat button read 27 dp wide with
