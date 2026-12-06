@@ -127,6 +127,11 @@
       "time": "2026-12-06 ~12:10 IST",
       "gate": "G3/G4",
       "note": "'Take a photo' with no camera (carried R-878): tests first in test/shop/r878CameraGuard.test.ts (iphoneCameraFacts, every photo service asks photoCameraMissing before launchCameraAsync, expo-device read lazily); then cameraCheck.ts photoCameraMissing (Android facts, else iPhone isDevice false = no camera) wired into the 4 photo services. Local vitest cannot start (the shared node_modules lack esbuild's Windows binary); proof is cloud CI unit tests + iPhone trial ios-r878-camera (ios-97 / ios-98 pictures: the no-camera line, app still open)."
+    },
+    {
+      "time": "2026-12-06 ~12:25 IST",
+      "gate": "G6 (camera part)",
+      "note": "Proven: CI 47615282298 on 070dd0796 mobile unit tests + typecheck green (new camera tests pass); data-flow row fixed in cd833eb3c, CI 47617964522 dashboard tests green. iPhone trial 47615291487 (ios-r878-camera, O_R878 success): Progress photos and profile photo 'Take a photo' on the simulator show the no-camera line with Choose from gallery, app still open, big and largest text (pictures ios-97/ios-98 big and bigxl read)."
     }
   ],
   "owner_decision": "See approved_by. Open: OQ1 free month on iPhone; OQ2 submit with Plus behind the gym, fall back by switch only if Apple refuses; OQ3 a demo gym for Apple's reviewer (live data); OQ4 gym push on iPhone as the next card. Website deploy (AASA, join page, APP_STORE_URL, 'coming soon' lines) needs his yes at deploy time; the iPhone join page needs a Claude Design board and his yes first.",
