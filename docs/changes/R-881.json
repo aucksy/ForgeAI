@@ -41,7 +41,7 @@
     "apps/dashboard/public/.well-known/apple-app-site-association (new), public/_headers, join.html, get-app.html, member-site/index.html, member-site/member.js, home/index.html ('coming soon' lines only)",
     "docs/ios/PARITY.yaml, docs/ios/APP-STORE-LISTING.md, docs/designs/R-881.md, docs/changes/R-881.json",
     "apps/mobile/test: a connect-gym keyboard test (new)",
-    "apps/mobile/src/lib/cameraCheck.ts; src/tracker/services/exerciseMedia.ts, profilePhoto.ts, progressPhotos.ts, workoutPhotos.ts (the camera-missing check line only); apps/mobile/test/shop/r878CameraGuard.test.ts (carried R-878 'Take a photo' crash on an iPhone with no camera, coordinator 6 Dec 2026)",
+    "apps/mobile/src/lib/cameraCheck.ts; src/tracker/services/exerciseMedia.ts, profilePhoto.ts, progressPhotos.ts, workoutPhotos.ts (the camera-missing check line only); apps/mobile/test/shop/r878CameraGuard.test.ts (carried R-878 'Take a photo' crash on an iPhone with no camera, coordinator 6 Dec 2026); docs/legal/data-flows.json (the expo-device row: nothing sent)",
     "server phone-proof check: review-only number for the demo gym (owner item, live)",
     "docs/legal/privacy.body.html, docs/legal/terms.body.html"
   ],

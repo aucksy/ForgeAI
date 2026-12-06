@@ -60,6 +60,7 @@
       { "package": "expo-crypto", "why": "Random ids and hashes on the phone." },
       { "package": "expo-font", "why": "Loads the built-in fonts." },
       { "package": "expo-haptics", "why": "Phone buzz." },
+      { "package": "expo-device", "why": "Asks the phone whether it is a real iPhone or the simulator (R-881: no camera on the simulator); nothing is sent." },
       { "package": "expo-keep-awake", "why": "Keeps the screen on during a workout." },
       { "package": "expo-linear-gradient", "why": "Drawing." },
       { "package": "expo-modules-core", "why": "Glue for the phone's own modules." },
