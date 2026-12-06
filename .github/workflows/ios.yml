@@ -1034,6 +1034,9 @@ jobs:
             pkill -f "maestro-driver-ios" 2>/dev/null || true
             xcrun simctl boot "$SMALL"
             xcrun simctl bootstatus "$SMALL" -b
+            # Run 47584670611: on a new simulator the first keyboard shows Apple's one-time "slide to type" tip, which
+            # covered Apple's sign-in box. Mark the tip as already seen.
+            xcrun simctl spawn "$SMALL" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true || true
             xcrun simctl ui "$SMALL" appearance dark || true
             xcrun simctl ui "$SMALL" content_size large || true
             xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true

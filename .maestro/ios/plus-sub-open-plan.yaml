@@ -14,7 +14,8 @@ appId: com.mettleup.app
 # "MettleUp Plus, Active" lower down, so the page header counts as the page being open too.
 - extendedWaitUntil:
     visible: "^Your plan$|^MettleUp Plus$|^Get MettleUp Plus$|Loading prices from Apple.*"
-    timeout: 30000
+    # 60 s: the small iPhone opened the page just after 30 s (run 47584670611).
+    timeout: 60000
 - takeScreenshot: plus-${TAG}-01-plan-top
 # Apple's own price words; never our own numbers on iPhone (section 4).
 - runFlow:

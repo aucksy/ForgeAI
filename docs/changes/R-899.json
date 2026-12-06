@@ -226,6 +226,14 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "time": "2026-12-06T07:30+05:30",
+      "gate": "G5",
+      "note": "Run 47584670611: PASS monthly, yearly, restore, light, xl monthly, xl restore. Red, all TEST FAULTS: small plus-monthly (FAILED picture shows the Plan page open: the slow SE took over 30 s; wait now 60 s); smallxl monthly/restore (Apple's one-time 'slide to type' keyboard tip covered the sign-in box; the tip is marked seen on the new simulator and the close flow taps its Continue); plus-lifetime on the big iPhone failed tapping 'Other ways to start' on the welcome screen (passed in the 3 runs before; no picture from that loop; counted as a flake, watched in the next run).",
+      "A": 0,
+      "B": 0,
+      "C": 0
     }
   ]
 }

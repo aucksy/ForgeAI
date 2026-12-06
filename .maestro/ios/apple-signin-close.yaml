@@ -12,6 +12,10 @@ appId: com.mettleup.app
       visible: "^Sign in to Apple.Account$"
     commands:
       - takeScreenshot: plus-apple-signin-box
+      # Apple's one-time "slide to type" keyboard tip can cover the box (run 47584670611); close it first.
+      - tapOn:
+          text: "^Continue$"
+          optional: true
       - hideKeyboard:
           optional: true
       - tapOn: "^Cancel$"
