@@ -39,6 +39,11 @@ His words in chat: "I'll tell you when to fix these data issues but keep them as
 - Do NOT build them until he says so. Whenever he asks what to fix next, show these first. Rule kept in CLAUDE.md too (notes get trimmed).
 - Focus now: Android 0.82.0 and iPhone 0.81.1 out. Their questions go to him on one page (R-808 Q1-Q11, R-861 Q1-Q6, R-850 Q1-Q5, R-829 Q1-Q6).
 
+## 6 Dec 2026 ~14:10 IST main chat: join screen redesign in Claude Design
+- His ask: the join screen (Plus card + Additional benefits) can look better; use Claude Design + a design-principles skill (impeccable used: critique + craft floor).
+- Canvas https://claude.ai/artifact/6Zbu6QLj7Qc8EdMXGBv5ju (slug 2d0b002d-774b-448b-9a1b-359fc6d6b710): A 'Member pass' (name + phone inside a gym pass card, Plus strip at its foot, locked PLUS chip) and B 'Quiet list' (Plus line in the subtitle, grouped Name/Phone rows, benefits group). Both use app tokens (bg #07080C, surface #10131C, ember #FF8B4A->#F0570F, Sora + Manrope). Both interactive (Review benefits, main switch). My pick: A. Waiting for his pick; nothing built in the app.
+- Also: main red from R-881 (expo-device has no data-flow row); iPhone helper ad414ef5e292750fc told to add it. Blocks 0.82.0 CI.
+
 ## 6 Dec 2026 ~13:45 IST main chat: prototype v2.4 (Additional benefits)
 - His ask (6 Dec): rename 'Optional features' to 'Additional benefits'; one main switch for all 3; closed by default with 'Review benefits' that opens the 3 switches AND the small print (stay-in-gym + leaderboard line).
 - Built: live version 1796538113-770e. Closed line names all 3 (my privacy call: nobody turns on what they cannot see); shows '2 of 3 on' or 'Off. Switch them on anytime in Settings.'. Main switch on/off sets all 3. Tested in Chrome: open, one off -> 2 of 3, main off -> all off, small print inside. Waiting for his design yes.
