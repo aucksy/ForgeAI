@@ -39,6 +39,12 @@ His words in chat: "I'll tell you when to fix these data issues but keep them as
 - Do NOT build them until he says so. Whenever he asks what to fix next, show these first. Rule kept in CLAUDE.md too (notes get trimmed).
 - Focus now: Android 0.82.0 and iPhone 0.81.1 out. Their questions go to him on one page (R-808 Q1-Q11, R-861 Q1-Q6, R-850 Q1-Q5, R-829 Q1-Q6).
 
+## 6 Dec 2026 ~13:30 IST RESUME (0.82.0 release helper, worktree D:/Apps/_wt_rel082)
+- Owner approval for the tag: "Release android and complete IPhone work" (6 Dec ~08:20 IST). The main chat's go is needed again on the FINAL commit; no bump or tag before that.
+- Done: 3228a80ec watch line not owed for 0.82.0 (R-922). 2a15c419a erase/leave forgets the gym-first join (R-917, run 47600289002 part ue). 860f07470 R-792: "Every target met." only for real targets reached; finish card compares with the box's previous workout (same day counts); r344 flows step down 30..2.5 kg.
+- Running on 860f07470: whole phone run 47616316001 (default + uat), journeys (dispatched), CI 47616302036. The CI log's [R792-TABLE] lines = the G3 examples table, to go into docs/uat/r792-headline-examples.md, then a numbers-coach review; each wrong answer becomes a test.
+- Next: read the results, send the main chat the run ids + table path, and wait for its fresh go. Then PROGRESS block (scratchpad progress_block.md), app.json 0.82.0, tag v0.82.0, watch the release, and send the final report (APK link, Play result, notes block).
+
 ## R-923. RELEASE YES — 6 Dec 2026 ~08:20 IST (Sunday)
 His words in chat: "Release android and complete IPhone work".
 - Android: this is the release approval (one approval = one version, the next after 0.81.0). Covers main as reviewed on the morning page + his answers R-922 (What's new 1,3,5,10,16 + Stability; R-792 removals). Release commit waits for the What's new draft and the R-792 removal to land, then a whole phone run on that commit (phone_gate), then bump + tag.
