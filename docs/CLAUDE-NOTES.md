@@ -7,7 +7,13 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## STATE 6 Dec 2026 ~22:35 IST main chat 7f322364 (OVERNIGHT; newest)
+## STATE 7 Dec 2026 ~00:50 IST main chat 7f322364 (OVERNIGHT; newest)
+- Whole run 47667618700 (0ec8436ad, default) RED in 5 parts: U705 narrow picker list 111dp<120 (R-934 app bug -> helper "R-934 narrow picker fix", TF-030); uat-rel r673c/r858d (Share -> Picture/Text), r701a (Body weight in kg), r792b (verdict words) = stale flows newly in whole run by R-932 -> helper "Sweep stale whole-run flows" (TF-031, new lint scripts/ci/stale_flow_words.py).
+- Journeys 47667714123 GREEN on 0ec8436ad. iPhone trial 47681488808 (r917, 110 min limit) running.
+- Release needs whole API 34 run on BOTH profiles (default AND owner). After both helpers green: start both whole runs via qa_dispatch.py, then preflight, tag, Play, iPhone TestFlight + App Store (EU/UK/Norway/Iceland/China already off; owner: no EU/UK, no trader status).
+- Crons: RELEASE WATCH fd577355 (twice an hour till 9), usage guard 2:31.
+
+## STATE 6 Dec 2026 ~22:35 IST main chat 7f322364 (OVERNIGHT)
 Owner, 6 Dec 2026 ~22:30 IST, going to sleep: "You have the decision power. I'm giving you blanket permission for anything. For any database changes, for any form submissions. ... Please don't stop working during the night only for me to find out that you did not complete the objectives of submitting both the apps".
 Objective by morning: Android v0.82.0 tagged + submitted to Play; iPhone v0.82.0 submitted to App Store review.
 Decision (mine, under that permission): iPhone goes to Apple AS IT STANDS (slice 1: no Plus, no buying, gym screens hidden, sign-in not required per docs/ios/APP-STORE-LISTING.md). R-881 slice 2 (gym journey on iPhone, OQ2 yes) = next version, not tonight.
