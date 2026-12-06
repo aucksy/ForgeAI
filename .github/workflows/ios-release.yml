@@ -52,12 +52,14 @@ jobs:
       # proof"): the Android release no longer waits for a card's iPhone checks, so the iPhone upload does: every
       # card with code since the last release tag has every lane gate before G7 done AND every iPhone check its tag
       # owes holds a run id (real_iphone filled for check / iphone-only). Seconds.
-      - name: No Gaps iPhone release gate (iPhone proof on every card)
+      - name: iPhone release check (R-924, iPhone proof on every card)
         if: env.HAS_KEY == 'true'
         run: |
           git fetch --quiet --filter=blob:none --unshallow --tags origin 2>/dev/null || git fetch --quiet --tags origin || true
           git fetch --quiet origin main || true
-          python3 scripts/ci/card_check.py --release --head HEAD --cards-ref origin/main --platform ios --summary "$GITHUB_STEP_SUMMARY"
+          # R-924: the iPhone release check (change-360 section 7) runs that card check and also lists, by name, every open
+          # real-iPhone item and the checks the cloud runs do not do yet (iPad, oldest iOS, dark). Those inform; they never block.
+          python3 scripts/ci/ios_gate.py --head HEAD --cards-ref origin/main --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Set up Node
         if: env.HAS_KEY == 'true'
