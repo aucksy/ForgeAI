@@ -39,6 +39,13 @@ His words in chat: "I'll tell you when to fix these data issues but keep them as
 - Do NOT build them until he says so. Whenever he asks what to fix next, show these first. Rule kept in CLAUDE.md too (notes get trimmed).
 - Focus now: Android 0.82.0 and iPhone 0.81.1 out. Their questions go to him on one page (R-808 Q1-Q11, R-861 Q1-Q6, R-850 Q1-Q5, R-829 Q1-Q6).
 
+## 6 Dec 2026 ~14:30 IST: APPLE WORK SPLIT (his ask: keep Apple work coordinated)
+- Audit Manager chat (main, this notes owner) owns: 0.82.0 release (Android tag; iPhone 0.82.0 build/TestFlight/submit via helper ad414ef5e292750fc), the App Store Connect VERSION page, onboarding/join screen (Quiet list, next release).
+- 'New topic chat' (local_0b443f69-707d-4be4-884b-cdf6fa6d186f, the Apple Payments chat) owns: Apple payments (StoreKit/IAP, products, paywall, agreements; PAY_LIVE off) and R-899 iPhone test-run fixes.
+- Rules: only Audit Manager bumps app.json / pushes v* tags (his approval quoted). Message the other chat before touching the ASC version page, .github/workflows/ios*.yml or scripts/ci/ios_gate.py. Payments chat tells Audit Manager before pushing apps/mobile code that would ship in iPhone 0.82.0.
+- Asked the payments chat for: its ASC changes so far, its next pushes + target version, its runs in flight. Waiting for its reply.
+- Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
+
 ## 6 Dec 2026 ~14:25 IST: App Store Connect App Review contact is DONE (he did it; checked live: first name, last name, phone, email all filled and saved). Never list it again.
 
 ## 6 Dec 2026 ~14:20 IST main chat: HIS DESIGN APPROVAL - join screen = 'B Quiet list'
