@@ -17,7 +17,9 @@
     ]
   },
   "findings": [
-    "R-911 G2, 5 Dec 2026 (goldfish-critic A1/A2): (1) a slow Play answer at the welcome is retried only on the next app start, so a member who goes through the welcome without restarting never gets the gym; (2) the AsyncStorage mark forgeai-play-referrer-read is in the Android backup, so a new phone restored from backup skips the referrer of a fresh link install."
+    "R-911 G2, 5 Dec 2026 (goldfish-critic A1/A2): (1) a slow Play answer at the welcome is retried only on the next app start, so a member who goes through the welcome without restarting never gets the gym; (2) the AsyncStorage mark forgeai-play-referrer-read is in the Android backup, so a new phone restored from backup skips the referrer of a fresh link install.",
+    "6 Dec 2026 (evidence helper): the work was built inside R-917 (folded in): ab791f2a5 (referrerMarkValid, the start read) and fa88666fc (Play's install time from forge-phone, keepGymCodeFromPlay reads again when the saved mark is older than this install). The backup-rule files in this card's boundary were not used for it: fa88666fc changed them only for the profile photo (R-917 F325). Gate evidence below points at R-917's note and reviews and at runs read today.",
+    "6 Dec 2026, gate accuracy (reported to the main chat, not changed here): R-917 is marked dark: true, but nothing in the build switches it off: the referrer read runs at every start (apps/mobile/src/app/_layout.tsx:330-335), the gym-first decisions (onboarding/gymFirst.ts) have no switch, and the 0.82.0 What's new lines 1-2 announce it. So the release check skips an open Full card whose code ships."
   ],
   "approved_by": "Main chat, 5 Dec 2026 ~13:20 IST (R-911 G2 follow-up): open a separate card for the mobile part; do not build it yet.",
   "design_board": "",
@@ -37,12 +39,12 @@
   ],
   "gates": {
     "G0_family": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Cause and siblings in docs/designs/R-917.md section 2, A2 (the referrer is read only on the welcome in a 3 s window; its read mark sits in AsyncStorage, which Android backup restores, so a restored phone never reads a new install's gym code; F324 main cause) and A1/A3 siblings, searched there by grep over apps/mobile/src and the backup rules. Family fix: one read at every start (welcome or set up) whose saved mark counts only when written after Play began this install (installReferrer.ts referrerMarkValid). Guard: test/shop/installReferrerR917.test.ts (8 tests)."
     },
     "G1_design": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "No separate R-912 note: R-912 is folded into docs/designs/R-917.md (line 3 'Folds in R-912'): section 2 A2, section 6 Q6, section 12 (installReferrer tests), section 15 critic A1 (line 278: a mark counts only when newer than Play's installBeginTimestamp, so an app update never re-reads the referrer).",
       "checks": {
         "moment": "A person in India at the gym desk or at home with the gym's WhatsApp message, often a low-cost Android phone, glances 3-5 seconds and wants one obvious thing to tap.",
         "picture": "Board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx bottom row; today's page: e2e pictures r579-gym-link-android / -iphone-coming-soon / -computer.",
@@ -50,12 +52,12 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "R-917's G2 covered it: goldfish-critic a7900df93242c2f8f (8 A, 3 B, 2 C) and goldfish-promises a8fc2193b1a787c00 (4 A, 4 B, 2 C) on docs/designs/R-917.md; the referrer finding is critic A1 (section 15 line 278: re-read after an update), fixed in the plan by the install-time check."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Tests first in d8295c22a: r917GymFirst.test.ts 'a read mark older than this install is ignored (restored from backup)' as it.fails, written before referrerMarkValid existed (git grep at d8295c22a: 0 hits in apps/mobile/src). CI 47523984022 on d8295c22a stopped at typecheck (R-917's missing gymFirst module), so no run shows that test failing first; ab791f2a5 added referrerMarkValid and made the test plain.",
       "checks": {
         "examples": "n/a: touches has no numbers",
         "item_kinds": "n/a: touches has no watch",
@@ -63,32 +65,32 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Commits ab791f2a5 and fa88666fc (plus 1a78fd301 from R-918: the two new Kotlin catches log). CI 47623511449 (fa10a1ad7; check job 145999726212 success, database job 145999726227 success), which the release candidate's CI 47626576960 (4f082390e) inherits (ci_scope 'light': from fa10a1ad7 to 4f082390e the only app-path change is apps/mobile/qa/r705_narrow.py): test/shop/installReferrerR917.test.ts 8 tests and test/onboarding/r917GymFirst.test.ts 26 tests passed. The native change (InstallReferrer.kt installBeginTimestampSeconds) builds: the release phone run 47626599069 built the APK on 4f082390e (build job 146010682243 success).",
       "checks": {
         "iphone_build": "n/a: iPhone tag none (website only)"
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review by a fresh reviewer (evidence helper of the main chat, 6 Dec 2026 (did not write this code)) of installReferrer.ts, _layout.tsx readPlayReferrer (lines 55-95, 330-335), InstallReferrer.kt and native.ts: 0 A, 3 B, 0 C. Checked: an app update keeps the old mark (old builds wrote Date.now(), later than Play's client-side install time), so no re-read and no join screen for existing members; a restored mark from an older install is earlier than the new install time, so the code is read again; no mark and no Play answer writes a mark and keeps nothing; a slow Play (3 s) is not marked; a waiting invite link still wins; on a set-up phone a different gym's code opens /j/CODE in its switch state, never a silent move. B1: every app start on Android now makes one Play referrer call in the background (up to 3 s), by design. B2: a phone whose clock was set ahead on the old install could keep an old mark (rare). B3: R-917's later finding text says the mark is 'a file outside every backup'; the code keeps it in AsyncStorage with the install-time check (words only).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
+        "pictures": "n/a: touches links only (no screen of this card's own)",
+        "screen_facts": "n/a: touches links only",
+        "feel_review": "n/a: touches links only",
+        "words": "n/a: no new words",
         "iphone_pictures": "n/a: iPhone tag none (the web page's iPhone state is in the web pictures)",
-        "design_match": ""
+        "design_match": "n/a: no board"
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "CI 47623511449 (fa10a1ad7; check job 145999726212 success, database job 145999726227 success), which the release candidate's CI 47626576960 (4f082390e) inherits (ci_scope 'light': from fa10a1ad7 to 4f082390e the only app-path change is apps/mobile/qa/r705_narrow.py): installReferrerR917.test.ts 8 tests green (restored older mark -> reads again and keeps the new gym once; mark after the install -> no second read; no install time -> old behaviour; builds without the details call; waiting link wins; slow Play not marked; iPhone never asks) and r917GymFirst's referrer test green. Before the change that test had nothing to call (no referrerMarkValid at d8295c22a). Every start now reads Play: the release phone run 47626599069 (not a Play install, so no referrer) passed all 7 parts, so the extra start call broke no flow.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
+        "life_events": "n/a: touches links only",
+        "regression_30d": "n/a: touches links only",
+        "untested_neighbours": "n/a: touches links only",
+        "new_person": "The cloud cannot install from Google Play or restore an Android backup onto a new phone. Owner 2-minute check (named, not done): on an Android phone already set up with gym A, back up, reinstall MettleUp from gym B's QR poster (Play), restore the backup, open the app: it offers 'Switch to <gym B>' / 'Stay at <gym A>'.",
         "paired": "n/a: touches has no watch",
         "iphone_flows": "n/a: iPhone tag none",
         "iphone_life_events": "n/a: iPhone tag none"
@@ -109,6 +111,13 @@
       "time": "2026-12-05 ~19:00 IST",
       "gate": "folded",
       "note": "Folded into R-917 slice 1 (coordinator brief 5 Dec 2026): the referrer read and its backup-proof mark are built and proven there. This card stays waiting and closes with R-917."
+    },
+    {
+      "time": "2026-12-06T17:45+05:30",
+      "gate": "G4-G6 evidence (release 0.82.0 preflight)",
+      "A": 0,
+      "B": 3,
+      "C": 0
     }
   ],
   "escapes": [],

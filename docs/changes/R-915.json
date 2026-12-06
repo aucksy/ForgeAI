@@ -89,19 +89,19 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "6 Dec 2026, evidence helper. Code review at high by a fresh helper (agent a4ed9d9736e566fdd, did not write it) of f508e6442 and e1d90f39e: authorization, search_path, atomicity (one call, gym row lock), the MEMBER_REMOVED guard and the Worker's checks hold. 1 A (confirmed by reading supabase/migrations/0132_remove_test_member.sql:199-217): 'shared' counts only people on the gym's list, so two app accounts at the test gym with the same number and no list entry (two phones, a couple) are both removed when one is removed, plus every unconverted enquiry, self-join and page question of that number; the pop-up names one person. Test gyms only. NOT FIXED (reported to the main chat). 7 B: phone checks reset even when the number is shared (0132:291-301); rows deleted earlier keep their data (0132:226 'not r.deleted'); double tap sends two calls and briefly shows a network error (RemoveTestMember.tsx:142, state not a ref); a failed status call hides the button until reload (RemoveTestMember.tsx:35-36); panel payment rows have no retry if the Worker call fails; outbox.ts:521 sends a payment with plan and member both missing on a real gym too (server still refuses it, harsher words); workout plans keep the removed list id. OPEN: the A above, the picture set, design_match, Hinglish words.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
+        "pictures": "6 live AFTER pictures read (computer width, dark, Crispy Curves test gym, 5 Dec live UAT): scratchpad/r915-uat/1-member-page-button-caption.jpg .. 6-r893-sell-membership.jpg. OPEN: no BEFORE pictures, no light theme, no phone width, no largest text, no 'removing' or error state, no real-gym page without the button (Full lane asks about 20). What proves it: an admin journey that photographs the board's states (page, realGym, confirm, removing, error, done) in light and dark at phone and computer width.",
+        "screen_facts": "By eye on the 6 pictures: picture 3 heading '2 members' while the chip says 'All 3' (old, OWNER-INBOX backlog row from R-918); the long 'Their mobile number is not confirmed yet' line is repeated on the row and the card (old). No cut text.",
+        "feel_review": "fresh-eyes-screens (agent a55e54b292f134f39, 6 Dec 2026), 13 findings, 0 fixed: A1 the pop-up names only the person (no number) while two members share a name (picture 3: two 'Digvijay Singh'); A2 a red 'Remove test member' button sits on a Members list row next to an Active member; A3 'Remove test member' (red) sits right under 'Archive member' (red) with nothing saying one cannot be undone; A4 on the 'Joined in the app' card the full-width button reads as acting on the whole list. B5 caption says where the button shows, not what it does; B6 nothing marks the gym as a test gym; B7 three button shapes; B8 long list in the pop-up; B9 done line has no next step; B10 '2 members' vs 'All 3'. C11-C13 old. The A items need the owner (his board was approved 5 Dec, cffc4e0f5): reported to the main chat.",
+        "words": "Pop-up words read in picture 2 match the approved board (title, body, 'You cannot undo this.', Keep member, Remove member) and the done line in picture 3. OPEN: the Hinglish lines (apps/dashboard/src/crm/lang/hinglish.ts, 22 lines in f508e6442) were not photographed or read through member-words.",
         "iphone_pictures": "n/a: iPhone tag none (admin panel only).",
-        "design_match": ""
+        "design_match": "OPEN: AFTER pictures not yet laid next to docs/designs/R-915-board.dc.html in light and dark."
       }
     },
     "G6_proven": {
       "done": false,
-      "evidence": "LIVE UAT 5 Dec 2026 ~21:55 IST, owner's personal Chrome, Crispy Curves: added throwaway 'Test Remove' (9000000001) via Add member; member page shows 'Remove test member' + 'This button only shows on your test gym.' (C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/r915-uat/1-member-page-button-caption.jpg); pop-up words identical to the board (title, body1, body2a/b, Keep member, Remove member) (C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/r915-uat/2-popup-words.jpg); Keep member closed it, member still there; Remove member -> 'You removed Test Remove completely. They can now join again as a new member.', list back to 2 members (C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/r915-uat/3-removed-done-list.jpg); after reload: name and number gone from Members and Today (C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/r915-uat/4-today-after.jpg), old member link says 'Member not found'; 'Joined in the app' card shows the button (C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/r915-uat/5-joined-in-app-button.jpg); R-893 Sell membership opens with Discount (optional), reason and 'Pay the rest by' (C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/r915-uat/6-r893-sell-membership.jpg), cancelled unsaved.",
+      "evidence": "LIVE UAT 5 Dec 2026 ~21:55 IST, owner's personal Chrome, Crispy Curves: added throwaway 'Test Remove' (9000000001) via Add member; member page shows 'Remove test member' + 'This button only shows on your test gym.' (C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/r915-uat/1-member-page-button-caption.jpg); pop-up words identical to the board (title, body1, body2a/b, Keep member, Remove member) (C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/r915-uat/2-popup-words.jpg); Keep member closed it, member still there; Remove member -> 'You removed Test Remove completely. They can now join again as a new member.', list back to 2 members (C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/r915-uat/3-removed-done-list.jpg); after reload: name and number gone from Members and Today (C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/r915-uat/4-today-after.jpg), old member link says 'Member not found'; 'Joined in the app' card shows the button (C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/r915-uat/5-joined-in-app-button.jpg); R-893 Sell membership opens with Discount (optional), reason and 'Pay the rest by' (C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/418136756159/scratchpad/r915-uat/6-r893-sell-membership.jpg), cancelled unsaved. | 6 Dec 2026 (evidence helper): on the release code, CI 47623511449 (fa10a1ad7) database job 145999726227: migration 0132 applied, supabase/tests/0132_remove_test_member.sql RESULT PASS (45 checks), security.sql RESULT PASS (9 checks); check job: test/crm/removeTestMember.test.ts 8 tests passed. OPEN: life_events, regression_30d and untested_neighbours below are empty: no driven run of the member page's other controls (Check in, Archive member, Member card, Share app link, Sell membership) and no life events (reload half-way through a removal, offline tap, second desk open) after this change; and the G5 A finding (shared number) is unfixed.",
       "checks": {
         "life_events": "",
         "regression_30d": "",
@@ -157,6 +157,13 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "time": "2026-12-06T18:00+05:30",
+      "gate": "G5-G6 evidence (release 0.82.0 preflight)",
+      "A": 5,
+      "B": 13,
+      "C": 3
     }
   ],
   "escapes": [],

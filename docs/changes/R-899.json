@@ -36,7 +36,7 @@
   "session_id": "016f1a08-d676-4f60-a558-b83d4d7edc67",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
-  "dark": false,
+  "dark": true,
   "file_boundary": [
     "packages/theme/src/memberPlan.ts",
     "apps/mobile/modules/forge-billing/expo-module.config.json",
@@ -276,5 +276,6 @@
       "covered_instead": "plus-plan.yaml checks the whole Plan page at that size (prices, free-month line, renewal line, Terms, Privacy, Restore button, gym card, no other store's name). Buy and Restore after Apple's window are proven on the big iPhone at the largest text and on the small iPhone at normal text.",
       "close_when": "A real-device or signed-in sandbox check at the largest text on a small iPhone (go-live check)."
     }
-  ]
+  ],
+  "dark_proof": "6 Dec 2026 (evidence helper): every R-899 path is behind IPHONE_PAYMENTS_LIVE = false (packages/theme/src/memberPlan.ts:46 at 4f082390e). The only other way on is iphonePaymentsLiveHere() (apps/mobile/src/plan/memberPlan.ts:207-208): EXPO_PUBLIC_IPHONE_STOREKIT_TEST === '1' plus the forgeStoreKitTest launch argument, set only in .github/workflows/ios.yml:174 (the simulator test build, never a store build). The switch is never read on Android; Android-side branches keep their old answers (r899-plan 24, r899-words 18, r899-apple-buy 10, r899-server 35 tests green in CI 47623511449). So no member sees R-899 in the 0.82.0 Android build or the current iPhone build. Turning IPHONE_PAYMENTS_LIVE on needs this card finished first (G6 Android checks below are still empty)."
 }

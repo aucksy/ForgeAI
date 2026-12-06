@@ -85,7 +85,7 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": "Driven runs, pictures read by eye: Device QA 47271478916 + 47271482738 (both success, part u891 on 5e85b4f68). iPhone trial 47265050887 success.",
+      "evidence": "Driven runs, pictures read by eye: Device QA 47271478916 + 47271482738 (both success, part u891 on 5e85b4f68). iPhone trial 47265050887 success. Release candidate: r891PhoneConnect.test.ts 9 tests green in CI 47623511449 (fa10a1ad7, inherited by CI 47626576960 on 4f082390e); the release phone run 47626599069 has no u891 part, so it does not drive this button. OPEN (6 Dec 2026, evidence helper): (1) life_events for the new button are not driven (see checks.life_events); proof = u891 with the life events (turn and back, Home and back, screen off and on, offline, app killed) on the connect screen with the phone button, on both profiles, pictures read. (2) run 47265635214 failed on a test fault (run_faults), so G6 also needs a test_fault_gate block: the family fix plus a machine check that fails when a flow restarts the app after setting a QA stand-in answer.",
       "checks": {
         "life_events": "Not driven for this change: the new button adds no state of its own (it only opens a page); the connect screen's life events (turn, home, screen off, offline 10 min, kill) were proven for R-782 in run 46903811633 (rel-r782-b1..b4, c1), and Find my gym's in R-458/R-782. Standard lane owes them; listed as not proven for the new button.",
         "regression_30d": "Every control on Connect your gym driven: the new phone button (b1-c6), Type a gym code and the scan button are driven by u782/u782b (last green 47112518325); this run's flows re-saw 'Type a gym code', the QR hint and 'Continue without gym membership' on every look (a-*). Find my gym: Verify, Try again card, its leave button, back arrow, Join found gym all driven in u891.",
@@ -105,8 +105,23 @@
       "A": 4,
       "B": 6,
       "C": 2
+    },
+    {
+      "time": "2026-12-06T18:00+05:30",
+      "gate": "G5-G6 evidence (release 0.82.0 preflight)",
+      "A": 0,
+      "B": 0,
+      "C": 0
     }
   ],
   "escapes": [],
-  "waiting_reason": "Parked 5 Dec 2026 to free an in-progress slot: built and proven; only G7 (delivered) is open, which waits for the next release or deploy. Set back to active when it ships."
+  "waiting_reason": "Parked 5 Dec 2026 to free an in-progress slot: built and proven; only G7 (delivered) is open, which waits for the next release or deploy. Set back to active when it ships.",
+  "run_faults": [
+    {
+      "run": "47265635214",
+      "flow": "Device QA u891 part b (uat-rel-r891-b-phone.yaml), default profile, c52cce715",
+      "fault": "test",
+      "why": "The flow's app restart dropped the in-memory QA stand-in answer, so Verify opened a real WhatsApp check in Chrome (card G5 evidence); fixed in the flow by 5e85b4f68, no app change."
+    }
+  ]
 }
