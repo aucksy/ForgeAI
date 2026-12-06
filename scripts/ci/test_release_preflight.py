@@ -49,5 +49,67 @@ class Checkout(unittest.TestCase):
         self.assertEqual(R.repo_of("https://example.com/x"), "")
 
 
+class FaultLog(unittest.TestCase):
+    """R-928: the release stops while a red run that guards main is unsorted, or the runs cannot be read."""
+
+    def setUp(self):
+        import test_faults as tf
+        self.tf = tf
+        self.saved = tf.fetch_runs
+        self.addCleanup(setattr, tf, "fetch_runs", self.saved)
+        self.runs = [{"id": 11, "path": ".github/workflows/ci.yml", "head_branch": "main", "conclusion": "failure",
+                      "created_at": "2026-12-06T01:00:00Z", "sig": ["check: Unit tests (mobile)"],
+                      "display_title": "x", "head_sha": "b" * 40}]
+        self.row = {"id": "TF-001", "date": "2026-12-06", "workflow": "ci.yml", "signature": "check: Unit tests (mobile)",
+                    "runs": [11], "verdict": "WRONG_TEST", "cause": "test-typecheck", "what": "w", "fix": "abc1234",
+                    "lock": "owed:R-928"}
+
+    def check(self, rows):
+        return R.fault_log_check(self.tf, since="2026-12-05T18:30:00Z", rows=rows)
+
+    def test_an_unsorted_red_fails(self):
+        self.tf.fetch_runs = lambda since: list(self.runs)
+        ok, lines, _ = self.check([])
+        self.assertFalse(ok)
+        self.assertTrue(any(l.startswith("UNSORTED:") for l in lines))
+
+    def test_every_red_sorted_passes_and_reports(self):
+        self.tf.fetch_runs = lambda since: list(self.runs)
+        ok, lines, info = self.check([self.row])
+        self.assertTrue(ok)
+        self.assertIn("0 unsorted", lines[0])
+        self.assertTrue(info and info[0].startswith("Test-fault log"))
+
+    def test_a_pasted_template_row_does_not_count_as_sorted(self):
+        self.tf.fetch_runs = lambda since: list(self.runs)
+        lazy = {**self.row, "verdict": "?", "cause": "?", "what": "?", "fix": "?", "lock": "?"}
+        ok, lines, _ = self.check([lazy])
+        self.assertFalse(ok)
+        self.assertTrue(any(l.startswith("BAD ROW TF-001") for l in lines))
+
+    def test_an_unreadable_run_list_fails_with_its_own_message(self):
+        def boom(since):
+            raise RuntimeError("HTTP 502")
+        self.tf.fetch_runs = boom
+        ok, lines, _ = self.check([self.row])
+        self.assertFalse(ok)
+        self.assertIn("could not read the runs from GitHub", lines[0])
+        self.assertIn("HTTP 502", lines[0])
+
+    def test_a_broken_fault_log_tool_fails(self):
+        class Broken:
+            @staticmethod
+            def scan_lines(since, rows):
+                raise ValueError("bad log line")
+
+            @staticmethod
+            def row_problems(r):
+                return []
+        ok, lines, info = R.fault_log_check(Broken, since="x", rows=[])
+        self.assertFalse(ok)
+        self.assertIn("could not be checked", lines[0])
+        self.assertEqual(info, [])
+
+
 if __name__ == "__main__":
     unittest.main()

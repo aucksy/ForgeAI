@@ -67,8 +67,8 @@
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh code-review subagent (medium effort, agent abe3c313ea1045b15) on the slice 3 diff: 1 real finding, fixed: a pasted template row (verdict '?') counted its runs as sorted, so the preflight now also FAILs on any row row_problems() refuses (BAD ROW lines), with a test. Checked fine: __main__ re-import, test isolation, loud failure on GitHub errors, missing origin/main blocks. Slice 2 sorting: 21 incidents each read from the failed step's log (GitHub API) and its fixing commit; TF-008 and TF-018 recorded as APP_BUG, TF-015 UNKNOWN (no fix, passed on re-run)."
     },
     "G6_proven": {
       "done": false,

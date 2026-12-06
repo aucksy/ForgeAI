@@ -22,6 +22,10 @@ R-898 (owner 4 Dec 2026: "optimize everything"; every gate kept):
     Run it again when those runs end; PASS writes the stamp as before.
   - prints the daily red-flow list (red_flows.py, flows red on main for more than 24 h) as a warning.
 
+R-928 (owner 6 Dec 2026: "I want these wrong test cases issues tracked and analysed"): FAILs while any red run
+that guards main since the last v* tag (or the log start) is not sorted in docs/qa/test-faults.jsonl on origin/main,
+or when the run list cannot be read; prints the fault report (TIGHTEN, LOCK LEAKED, OWED) as information.
+
 Run: python3 scripts/ci/release_preflight.py [<commit>] [--dispatch --ref BRANCH]   (default HEAD; exit 0 = PASS)
 Self-test: python3 -m unittest discover -s scripts/ci -p 'test_release_preflight.py'
 """
@@ -158,6 +162,27 @@ def start(plan: list[tuple], ref: str, sha: str) -> list[str]:
     return out
 
 
+def fault_log_check(tf=None, since=None, rows=None) -> tuple[bool, list[str], list[str]]:
+    """R-928. (ok, scan lines, report lines). ok is False while any red since the last tag is unsorted, or when the
+    runs (or the fault-log tool itself) cannot be read. The report is information only."""
+    try:
+        if tf is None:
+            sys.path.insert(0, str(HERE))
+            import test_faults as tf
+        since = since or tf.last_tag_time()
+        rows = tf.log_rows("origin/main") if rows is None else rows
+        ok, lines = tf.scan_lines(since, rows)
+        bad = [f"BAD ROW {r.get('id')}: {p}" for r in rows for p in tf.row_problems(r)]
+        ok, lines = ok and not bad, lines + bad
+    except Exception as e:  # noqa: BLE001 a broken fault-log check must stop a release, loudly
+        return False, [f"the test-fault log could not be checked ({str(e)[:160]})"], []
+    try:
+        info = tf.report(rows, lock_dates=tf.lock_dates(rows))
+    except Exception as e:  # noqa: BLE001 the report is information only
+        info = [f"could not build the test-fault report ({str(e)[:120]})"]
+    return ok, lines, info
+
+
 def main(argv: list[str]) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
@@ -224,6 +249,12 @@ def main(argv: list[str]) -> int:
             print(f"WARNING: {line}")
     except Exception as e:  # noqa: BLE001 a warning only; never stops the preflight
         print(f"WARNING: could not read the red-flow list ({str(e)[:120]})")
+    tf_ok, tf_lines, tf_info = fault_log_check()
+    results["test-fault log (every red since the last tag sorted)"] = tf_ok
+    for line in tf_lines:
+        print(f"TEST FAULTS: {line}")
+    for line in tf_info:
+        print(f"TEST FAULTS (info): {line}")
     ok = all(results.values())
     for name, good in results.items():
         print(f"{'PASS' if good else 'FAIL'}: {name}")
