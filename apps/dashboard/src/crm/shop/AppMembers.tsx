@@ -148,7 +148,18 @@ export function AppMembersSection({ find }: { find?: string } = {}) {
             </Card>
             </button>
             {/* R-915: someone not on the list has no member page, so the owner's test gym offers it here, under the card. */}
-            {!rosterId && <RemoveTestMemberButton name={m.name} target={{ appMemberId: m.memberId }} compactCaption />}
+            {!rosterId && (
+              <RemoveTestMemberButton
+                name={m.name}
+                target={{ appMemberId: m.memberId }}
+                compactCaption
+                phone={m.phone}
+                others={[
+                  ...(members ?? []).filter((o) => o.memberId !== m.memberId).map((o) => ({ name: o.name, phone: o.phone })),
+                  ...snapshot.members.map((x) => ({ name: x.fullName, phone: x.phone })),
+                ]}
+              />
+            )}
             </div>
             );
           })}

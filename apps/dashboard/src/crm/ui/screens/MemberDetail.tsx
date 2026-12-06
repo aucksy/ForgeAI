@@ -401,7 +401,12 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
         </Button>
       </div>
       {/* R-915 (owner, 5 Dec 2026): the owner's test gym only; draws nothing anywhere else. */}
-      <RemoveTestMemberButton name={member.fullName} target={{ memberId }} />
+      <RemoveTestMemberButton
+        name={member.fullName}
+        target={{ memberId }}
+        phone={member.phone}
+        others={snapshot.members.filter((x) => x.id !== memberId).map((x) => ({ name: x.fullName, phone: x.phone }))}
+      />
     </div>
   );
 

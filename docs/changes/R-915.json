@@ -75,7 +75,7 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "Tests written before the build, expected to fail on shared main: apps/dashboard/test/crm/removeTestMember.test.ts (vitest it.fails: who sees the button, refusal words, A3 waiting lock over member/membership/payment/visit, A2 MEMBER_REMOVED is final, a payment with plan and member gone is sent not held, an offline payment for a removed person is dropped from the queue, a live save is refused once; words test passes now: approved board lines); supabase/tests/0132_remove_test_member.sql (45 checks: family guard over every table in note section 2, A1 scrubbed tombstones, A2 MEMBER_REMOVED for payment/member/visit and a new member on the same number allowed, A4 app-only and enquiry-only, A5 door machine/photo/report rows and owner_test_removed_ids, A6 gym-added-you reset, B fee-due recount, refusals NOT_TEST_GYM/OWNER_ONLY/NOT_FOUND/INVALID/BAD_KEY, the mark guard; passes with 0 checks while 0132 is absent); deploy/panel/removeTestMember.test.mjs (node:test, each marked expected-to-fail until built: deletes only confirmed ids at that test gym, refusals delete nothing; ran locally: 3 expected-to-fail, exit 0). The feature functions are placeholders that throw until the build lands, so these tests fail on main as intended.",
+      "evidence": "Tests written before the build, expected to fail on shared main: apps/dashboard/test/crm/removeTestMember.test.ts (vitest it.fails: who sees the button, refusal words, A3 waiting lock over member/membership/payment/visit, A2 MEMBER_REMOVED is final, a payment with plan and member gone is sent not held, an offline payment for a removed person is dropped from the queue, a live save is refused once; words test passes now: approved board lines); supabase/tests/0132_remove_test_member.sql (45 checks: family guard over every table in note section 2, A1 scrubbed tombstones, A2 MEMBER_REMOVED for payment/member/visit and a new member on the same number allowed, A4 app-only and enquiry-only, A5 door machine/photo/report rows and owner_test_removed_ids, A6 gym-added-you reset, B fee-due recount, refusals NOT_TEST_GYM/OWNER_ONLY/NOT_FOUND/INVALID/BAD_KEY, the mark guard; passes with 0 checks while 0132 is absent); deploy/panel/removeTestMember.test.mjs (node:test, each marked expected-to-fail until built: deletes only confirmed ids at that test gym, refusals delete nothing; ran locally: 3 expected-to-fail, exit 0). The feature functions are placeholders that throw until the build lands, so these tests fail on main as intended. | FIX 6 Dec 2026: tests first in commit 27c45ded4: supabase/tests/0132_remove_test_member.sql section 9 (13 checks, S1-S5 + not-shared still works), failures printed in a 'pending 0134' PASS line (CI run 47646106618); apps/dashboard/test/crm/removeTestMember.test.ts removeWhoLine 4 cases as it.fails.",
       "checks": {
         "examples": "n/a: touches has no numbers.",
         "item_kinds": "n/a: no watch.",
@@ -84,7 +84,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "Built in commits f508e6442 (server 0132, panel button and pop-up, outbox/cloud A2, Worker route A5) and e1d90f39e (receipt check asks removed-records first, so a waiting payment gets MEMBER_REMOVED; hidden test names). CI run 47499679880: database lane green (supabase/tests/0132_remove_test_member.sql RESULT PASS, security.sql PASS), dashboard typecheck green, dashboard unit tests green (removeTestMember.test.ts 8 tests), panel Worker tests green, button-name lint green. The run's only red step is Admin journeys: the same 8 gym-link and self-join specs (r866-3, r911-1/2/3, selfjoin R-513 x4) that already fail on main before R-915 (run 47497603475); none touch R-915 files.",
+      "evidence": "Built in commits f508e6442 (server 0132, panel button and pop-up, outbox/cloud A2, Worker route A5) and e1d90f39e (receipt check asks removed-records first, so a waiting payment gets MEMBER_REMOVED; hidden test names). CI run 47499679880: database lane green (supabase/tests/0132_remove_test_member.sql RESULT PASS, security.sql PASS), dashboard typecheck green, dashboard unit tests green (removeTestMember.test.ts 8 tests), panel Worker tests green, button-name lint green. The run's only red step is Admin journeys: the same 8 gym-link and self-join specs (r866-3, r911-1/2/3, selfjoin R-513 x4) that already fail on main before R-915 (run 47497603475); none touch R-915 files. | FIX 6 Dec 2026: migration 0134_remove_one_person_only.sql (NOT applied live) + pop-up who-line (logic/removeTestMember.ts removeWhoLine, RemoveTestMember.tsx, MemberDetail.tsx, AppMembers.tsx, hinglish.ts); tests turned plain.",
       "checks": {
         "iphone_build": "n/a: iPhone tag none."
       }
@@ -174,6 +174,14 @@
       "B": 2,
       "C": 1,
       "note": "fix plan (shared number) critic; plan revised: no app row by number"
+    },
+    {
+      "at": "2026-12-06",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "fix tests first: SQL section 9 pending 0134, vitest it.fails"
     }
   ],
   "escapes": [],

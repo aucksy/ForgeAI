@@ -123,10 +123,24 @@ export interface WhoOther {
   phone: string | null;
 }
 
+const nameKey = (n: string) => n.trim().toLowerCase().replace(/\s+/g, ' ');
+const phoneKey = (p: string | null) => {
+  const d = (p ?? '').replace(/\D/g, '');
+  return d.length >= 10 ? d.slice(-10) : null;
+};
+
 /**
  * R-915 fix (6 Dec 2026): the pop-up's one extra line when the name or number of the person being removed is also
- * another person's here; null when nobody collides. PURE. Placeholder until the build (tests first).
+ * another person's here; null when nobody collides. Only the last 4 digits are shown. PURE.
  */
-export function removeWhoLine(_name: string, _phone: string | null, _others: readonly WhoOther[]): string | null {
-  throw new Error('not built yet');
+export function removeWhoLine(name: string, phone: string | null, others: readonly WhoOther[]): string | null {
+  const ph = phoneKey(phone);
+  const nk = nameKey(name);
+  const last4 = ph ? ph.slice(-4) : '';
+  if (ph && others.some((o) => phoneKey(o.phone) === ph)) {
+    return t('Only {name} is removed, not the other person with the number ending {last4}.', { name, last4 }); // member-words
+  }
+  if (!others.some((o) => nameKey(o.name) === nk)) return null;
+  if (ph) return t('This is the {name} with the number ending {last4}.', { name, last4 }); // member-words
+  return t('Only this {name} is removed, not the other {name}.', { name }); // member-words
 }

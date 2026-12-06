@@ -1756,6 +1756,10 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'You cannot undo this.': 'Yeh wapas nahi ho sakta.',
   'Their workouts stay in their own MettleUp app, and they can join again as a new member with your gym code.':
     'Unke workouts unki apni MettleUp app mein rahenge, aur woh aapke gym code se naye member ki tarah phir se join kar sakte hain.',
+  'Only {name} is removed, not the other person with the number ending {last4}.':
+    'Sirf {name} hatenge, {last4} par khatam hone wale number wala doosra member nahi.',
+  'This is the {name} with the number ending {last4}.': 'Yeh woh {name} hain jinka number {last4} par khatam hota hai.',
+  'Only this {name} is removed, not the other {name}.': 'Sirf yeh {name} hatenge, doosre {name} nahi.',
   'Keep member': 'Member rakho',
   'Remove member': 'Member hatao',
   'Removing…': 'Hata rahe hain…',

@@ -12,7 +12,14 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { useAuth, useRole } from '../auth/AuthProvider';
 import { isDemoLocked } from '../../lib/demoLock';
-import { canShowRemove, removeBlockedByWaiting, removeErrorWords, REMOVE_TEST_WORDS as W } from '../logic/removeTestMember';
+import {
+  canShowRemove,
+  removeBlockedByWaiting,
+  removeErrorWords,
+  removeWhoLine,
+  REMOVE_TEST_WORDS as W,
+  type WhoOther,
+} from '../logic/removeTestMember';
 import { payCall } from '../pay/payApi';
 import { removeTestMember, testGymStatus, type RemoveTarget } from '../shop/api';
 import { useCrm } from '../store';
@@ -109,8 +116,14 @@ export function RemoveTestMemberButton({
   name,
   target,
   compactCaption,
+  phone = null,
+  others = [],
 }: {
   name: string;
+  /** Their number, when the screen knows it: only its last 4 digits are ever shown, and only on a collision. */
+  phone?: string | null;
+  /** Everyone else this screen knows (fix 6 Dec 2026): a shared name or number gets one line telling them apart. */
+  others?: readonly WhoOther[];
   /** A list person (member page), or someone who only joined in the app ("Joined in the app" card). */
   target: RemoveTarget;
   /** Inside a list card: the caption is left out (the card has no room; the pop-up says what happens). */
@@ -125,6 +138,7 @@ export function RemoveTestMemberButton({
 
   if (!key) return null;
 
+  const whoLine = removeWhoLine(name, phone, others);
   const blocked =
     'memberId' in target &&
     removeBlockedByWaiting(target.memberId, waitingIds, {
@@ -207,6 +221,11 @@ export function RemoveTestMemberButton({
           }
         >
           {error && <ErrorBanner>{error}</ErrorBanner>}
+          {whoLine && (
+            <p data-testid="remove-test-member-who" style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>
+              {whoLine}
+            </p>
+          )}
           <p style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
             {W.body1(name)}
           </p>
