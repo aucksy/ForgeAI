@@ -250,6 +250,14 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "time": "2026-12-06T13:10+05:30",
+      "gate": "G5",
+      "note": "Run 47615156005: TEST FAULT on the big iPhone: iOS 'Open in MettleUp?' deep-link pop-up came after the optional tap and stayed over every later flow (all 7 big flows red; picture light-plus-monthly-FAILED.png). Now waited for, and the start-of-flow close opens it. Small normal PASS (after one driver-fault retry). Small largest text: Apple's own sign-in box is taller than the SE screen and its keyboard covers its Cancel (Apple's screen, cannot be driven in the cloud); smallxl now runs the twin plus-plan.yaml: the whole Plan page checked (prices, free-month, renewal, Terms, Privacy, Restore, gym card, no other store). The buy/restore path after Apple's window stays proven on big largest text and small normal. Release chat told before the ios.yml change.",
+      "A": 0,
+      "B": 0,
+      "C": 0
     }
   ]
 }

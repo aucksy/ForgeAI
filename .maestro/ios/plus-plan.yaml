@@ -1,0 +1,22 @@
+# iPhone, R-899 (design section 4): the Plan page alone, for the small iPhone at the LARGEST text. A new member opens
+# the Plan page and every line of it is checked (Apple's prices, the free-month line, the renewal line, Terms, Privacy,
+# Restore purchases, the gym card, no other store's name). Pictures plus-plan-*.png.
+# Why no buy tap here (run 47615156005): at this size Apple's own "Sign in to Apple Account" box is taller than the
+# screen and its keyboard covers its own Cancel button, so the cloud cannot close it. That box is Apple's screen, not
+# MettleUp's. The buy and restore paths after Apple's window are proven by plus-monthly and plus-restore on the big
+# iPhone at the largest text and on the small iPhone at normal text.
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    arguments:
+      forgeStoreKitTest: true
+- runFlow: apple-signin-close.yaml
+- extendedWaitUntil:
+    visible: "^Skip$|^Other ways to start$|Get stronger every week"
+    timeout: 60000
+- runFlow: ../../apps/mobile/qa/ios-sub-welcome.yaml
+- runFlow:
+    file: plus-sub-open-plan.yaml
+    env:
+      TAG: "plan"

@@ -6,6 +6,12 @@
 appId: com.mettleup.app
 ---
 - openLink: "mettleup://plus"
+# Run 47615156005: iOS asked "Open in MettleUp?" a moment AFTER the optional tap had looked for it, so the pop-up
+# stayed over every later flow. Wait for it first (it does not always come).
+- extendedWaitUntil:
+    visible: "^Open$"
+    timeout: 10000
+    optional: true
 - tapOn:
     text: "^Open$"
     optional: true

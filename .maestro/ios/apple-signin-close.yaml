@@ -6,7 +6,13 @@ appId: com.mettleup.app
 # Run 47571014743 (small iPhone, largest text): Apple wrote the title with a no-break space ("Apple\u00a0Account"), so
 # "Apple Account" with a plain space never matched and the box stayed open; "." matches either space. Its keyboard also
 # covered part of Cancel, so the keyboard is closed first.
+# Run 47615156005: a late iOS "Open in MettleUp?" pop-up from an earlier flow can also stay on the phone; open it.
 ---
+- runFlow:
+    when:
+      visible: "^Open in .MettleUp.\\?$"
+    commands:
+      - tapOn: "^Open$"
 - runFlow:
     when:
       visible: "^Sign in to Apple.Account$"
