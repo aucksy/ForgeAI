@@ -61,7 +61,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "5 files, 8 lines changed (words only). No local test run: this worktree has no node_modules; the dashboard tests run in GitHub Actions on the push.",
+      "evidence": "5 files, 8 lines changed (words only). No local test run: this worktree has no node_modules; the dashboard tests run in GitHub Actions on the push. Cloud: CI 47615373205 on a622360a6: unit tests 2800 passed, 1 failed - test/legal/dataFlows.test.ts 'package:expo-device' has no data-flow row; that came from the parent commit 070dd0796 (R-881, another chat), whose own CI 47615282298 also failed. Not this card's files; the invite and poster word tests passed.",
       "checks": {
         "iphone_build": "n/a: iPhone tag none"
       }
@@ -97,5 +97,13 @@
     }
   },
   "escapes": [],
-  "gate_log": []
+  "gate_log": [
+    {
+      "time": "2026-12-06",
+      "gate": "G4",
+      "A": 0,
+      "B": 0,
+      "C": 1
+    }
+  ]
 }
