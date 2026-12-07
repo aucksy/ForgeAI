@@ -13,6 +13,13 @@ appId: com.mettleup.app
     when:
       visible: "Joining as .*"
     commands:
+      # R-932 (owner partial 47729764071, 360 dp, text 1.3): sub-find leaves a row that sits high on the screen
+      # where it is, so the Change tap could land under the status bar. Centre the row first (scroll up).
+      - scrollUntilVisible:
+          element: "Joining as .*"
+          direction: UP
+          centerElement: true
+          timeout: 10000
       - tapOn: "^Change( name)?$"
 - runFlow:
     file: sub-find.yaml
