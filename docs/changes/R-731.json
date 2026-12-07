@@ -101,7 +101,7 @@
         "new_person": "n/a: no new screen or words",
         "paired": "Watch path checked without a paired watch (the cloud emulator has none): the watch has no workout clock of its own (own 4 h cap) and a watch set goes through the same store door, proven by the unit tests 'B4 (lock): a watch set done after the pause began still ends it at its own moment' and the r731 watch tick tests, green in CI 47552350055.",
         "iphone_flows": "46484165807 full workout + rest alert open/closed green",
-        "iphone_life_events": "Not provable on the simulator: it cannot move the wall clock an hour; the iPhone has no clock card (quiet text card), so the closed-app pause is Android only and the reopen check is unit-tested"
+        "iphone_life_events": "iPhone trial 47727850589 (only=ios-first-screens,ios-full-workout,ios-rest-alert, on 34bcb8177, success, 7 Dec 2026): during a rest the app is sent Home (ios-31-home-rest-over) and, in a second pass, closed (ios-33-closed-rest-over); read 7 Dec 2026: ios-33 shows the iPhone banner 'Rest is over / Next: Barbell Bench Press, set 4' on the home screen with the app closed. The full workout also passed at the largest text and on the small iPhone (step 'R-731 full workout', pictures r731-smallxl-ios-10..16, r731-bigxl-ios-10/11). An hour of idle wall clock cannot be simulated: that check stays on real_iphone."
       },
       "reopened": "5 Dec 2026: set back to not done; an owed check had no evidence (the commit gate found it while parking)."
     },

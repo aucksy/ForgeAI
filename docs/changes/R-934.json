@@ -116,7 +116,7 @@
         "words": "n/a: touches has no words (no line added or changed)",
         "design_match": "n/a: no board (a layout rule; the owner approved the plan, not a picture)",
         "code_review": "Fresh code review at high (card-evidence helper of 7f322364 (fresh reviewer: wrote none of this code)) of 24cbd55f9, 68ac56674, 28f7f2ef1, 3fc9fcbdf: screenBottom.ts rules, Screen.tsx context and hooks, _layout.tsx ButtonStrip provider (wrapper shape unchanged, only the value flips), BubbleRoom, the 5 pinned bars, Calendar, WelcomeScreen, BottomBarSpace removal. Checked every useScreenBottomInset / usePinnedBarEnd / useBubbleRoom caller: each is called in the page component above its own Screen, so it reads the navigator's value (not the scroll's 'held' value) and the bar is cleared once. A 0, B 0, C 1: the keyboard-open case adds the inset to the end room (accepted in G2, critic 6).",
-        "iphone_pictures": ""
+        "iphone_pictures": "iPhone trial 47727850589 (34bcb8177, holds 24cbd55f9), read 7 Dec 2026: ios-09-settings-end (big iPhone, Settings scrolled to its very end): the last row 'About / Version 0.81.0' ends well above the round Help button, which rests in its own strip above the home indicator line; nothing sits under the button. iPhone trial 47703748183 (d59fdfdcf) small iPhone (SE, no home indicator): ios-r917-small-15-gym-tab: the Gym tab's last card ends at the strip, the button rests in the strip above the tab bar, no extra empty band beyond the strip."
       }
     },
     "G6_proven": {
@@ -128,8 +128,8 @@
         "untested_neighbours": "Features on these pages with no test before this card, each given one real run: the member's own switch that turns the round button off, with the page end measured (rel-r934-01 + r934_end.py, both phones); the routine page's Start bar, which had no bottom room at all before (part A, both phones). Keyboard-open end room: the unit layout model in r934ScreenEnd only (no driven run; accepted in G2, critic 6).",
         "new_person": "n/a: touches has no links",
         "paired": "n/a: touches has no watch",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "iphone_flows": "iPhone trial 47727850589 (34bcb8177): ios-first-screens (with the new Settings end step), ios-full-workout, the R-731 largest-text and small-iPhone workout and ios-rest-alert all green. iPhone trial 47703748183 (d59fdfdcf): ios-r917-join green on four sizes.",
+        "iphone_life_events": "iPhone trial 47727850589: Settings left at its end, Home 10 s and back: ios-09-settings-end-after-home is the same page at the same place, last row still clear of the button and the home indicator (read 7 Dec 2026). Trial 47703748183: Home, edge swipe, lock and app kill on the join and verify pages on SE and Pro Max sizes, page ends unchanged."
       }
     },
     "G7_delivered": {

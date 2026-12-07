@@ -87,7 +87,7 @@
         "screen_facts": "By eye: every area search lists real exercises with their muscle tag; the custom exercise row stays last; the search box keeps the typed word; no empty list for back, peeth, legs or core; a plain name search (barbell bench press) still puts that exercise first.",
         "feel_review": "Same fresh-eyes-screens review as R-845/R-846 (3 Dec 2026). R-788 finds: the first screen for \"back\" shows Back Extension rows first and the reviewer wanted squats higher for \"legs\" (the panel picture shows Barbell Squat second, Deadlift first). Real feel issue, but the order was a G1 design choice: owner decision, recommended for a later card (rank by how common, B1). Chip row cut off and a faded button: older, written down.",
         "words": "No new words a member reads: the rows show existing exercise names and muscle tags.",
-        "iphone_pictures": "None owed: the iphone_runs switch is off; shared TypeScript only.",
+        "iphone_pictures": "iPhone trial 47727850589 (34bcb8177, holds e9433b1aa and its G2 commits): the workout flow ios-10..16 green on the big iPhone and r731-smallxl-* on the small iPhone. No iPhone flow types into exercise search, so the body-area search itself has no iPhone picture; it is shared TypeScript (exerciseSearch.ts) proven by the unit lane on both platforms' code.",
         "design_match": "No approved board: the picker layout did not change, only which rows match."
       }
     },
