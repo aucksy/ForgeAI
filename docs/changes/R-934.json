@@ -108,11 +108,29 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "Android G5 complete 7 Dec 2026 (card-evidence helper of 7f322364 (fresh reviewer: wrote none of this code)): 11 pictures from runs 47715064939, 47715043210, 47705489281, 47705509835, 47699805591 read by eye, r934_end.py OK on both phones, feel review 0 A / 2 B / 1 C, code review 0 A / 0 B / 1 C (checks). Only the iPhone pictures check is open (iPhone tag check).",
+      "checks": {
+        "pictures": "11 pictures read by eye 7 Dec 2026 by the card-evidence helper of 7f322364 (fresh reviewer: wrote none of this code) (from the fixed QA script; listed below, the read ones are rel-r934-01 x2, rel-r872-02 x2, rel-r872-03, r783-sees-sideways, h3-r910-l3-after-10-min, inv-04-switch, inv-f1-joined, inv-f2-not-on-roster, r705-side-picker). App code = release candidate 5b3b180e6 (fd5f8deb2 and c867bf1c6 differ only in qa files or the TF-030 lines already in 5b3b180e6). No round button (strip off, the case this card fixes): rel-r934-01-feedback-end (Help and feedback scrolled to its end) on the default phone (uatc 47715064939, artifact 16019450889) and his phone 360 dp text 1.3 (uatc 47715043210, artifact 16018733662); h3-r910-l3-before/after-10-min (session page, pinned Finish bar) on both phones (whole runs 47705489281 / 47705509835, shard 1-history-routines); inv-04-switch, inv-01-join-screen, inv-f2-not-on-roster (his phone, 47705509835 2-gym-backup; pages that lost BottomBarSpace). Strip on (button on, bar held below): rel-r872-01..04 (What my gym can see top and trainer switch, Gym tab, Workout tab) on both phones (uatc runs above). Short window: r705-side-picker (split window 252 x 360 dp, text 1.3, his phone; partial u705 47699805591, artifact 16009821933) plus u705-narrow.txt (list 126 dp, Finish workout 212 x 54 dp). Turned and Home-and-back: feel/r783-sees-* (uatc runs). No before set: the before state is the R-917 escape picture inv-04-switch of run 47626599069 (Switch under the bar).",
+        "screen_facts": "By eye (no Android screen-facts script for page ends), and by the machine line r934_end.py: 'R934 END OK: \"Show the feedback button on every screen\" ends at 2123 px, 214 px above the bottom bar (its top 2337 px)' (default) and 'ends at 1981 px, 347 px above the bottom bar (its top 2328 px)' (his phone). In rel-r934-01 the last card ends about 30 dp above the bar on both sizes; in rel-r872-02 the trainer switch (on) ends above the strip and the round button sits only in the strip; in h3-r910-l3 Finish workout ends above the bar with no extra band; Gym and Workout tabs: the strip sits on the tab bar, no double gap. No text twice, no unlabelled number, no box that changed size between the two phones beyond the text size.",
+        "feel_review": "Fresh reviewer (card-evidence helper of 7f322364 (fresh reviewer: wrote none of this code)), member between sets, one glance, on the 11 pictures: 0 A, 2 B, 1 C, fixed 0. B1 r705-side-picker (split window 252 x 360 dp at text 1.3): only the search box, the muscle chips and the top of the equipment chips show above Add; no exercise row is visible until the member scrolls; the U705 check measures the list box (126 dp), which here is mostly chips. Rare window (split screen, sideways, large text), the list scrolls, so B. B2 Gym tab with the strip: about 45 dp of the short page goes to the round button's strip above the tab bar (R-872's design, not this card). C1 What my gym can see at text 1.3: long approved captions (14 lines) push the trainer switch below the first screen.",
+        "words": "n/a: touches has no words (no line added or changed)",
+        "design_match": "n/a: no board (a layout rule; the owner approved the plan, not a picture)",
+        "code_review": "Fresh code review at high (card-evidence helper of 7f322364 (fresh reviewer: wrote none of this code)) of 24cbd55f9, 68ac56674, 28f7f2ef1, 3fc9fcbdf: screenBottom.ts rules, Screen.tsx context and hooks, _layout.tsx ButtonStrip provider (wrapper shape unchanged, only the value flips), BubbleRoom, the 5 pinned bars, Calendar, WelcomeScreen, BottomBarSpace removal. Checked every useScreenBottomInset / usePinnedBarEnd / useBubbleRoom caller: each is called in the page component above its own Screen, so it reads the navigator's value (not the scroll's 'held' value) and the bar is cleared once. A 0, B 0, C 1: the keyboard-open case adds the inset to the end room (accepted in G2, critic 6).",
+        "iphone_pictures": ""
+      }
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "7 Dec 2026 (card-evidence helper of 7f322364 (fresh reviewer: wrote none of this code)): life events, neighbours and most of regression driven in uatc 47715064939 / 47715043210, whole runs 47705489281 / 47705509835, u705 47699822004 / 47699805591, CI 47705280163. Open on Android: terms-changed (u630 runs 47729761006 / 47729764071) and plan/avoid (no flow): see regression_30d. iPhone flows and life events open too.",
+      "checks": {
+        "life_events": "Driven 7 Dec 2026 on the changed page frame, read by the card-evidence helper of 7f322364 (fresh reviewer: wrote none of this code): turned sideways and back plus Home and back on Your gym, What my gym can see and Monthly report (part R783, r783-life.txt 'OK ... open / sideways / upright / home-back' for all three, both phones, uatc runs 47715064939 and 47715043210; feel/r783-sees-sideways read: page whole, strip in place); left open 10 minutes on the session page with its pinned Finish bar (h3-r910-l3-before/after-10-min, both phones, 47705489281 / 47705509835: same layout before and after, bar clear); screen off 20 s and on, phone offline 15 s and app killed during a rest in part H on both phones (H1-H2 green, the session page behind the shade); split window and turned split window (U705 green on both phones, 47699822004 / 47699805591). Long-list drag: n/a (the frame has no draggable list).",
+        "regression_30d": "Driven once and green on 5b3b180e6 / fd5f8deb2 (same app code): Help and feedback to its end with the switch (uatr934, both phones); What my gym can see, Gym tab, Workout tab with the strip (uatr872, uatr551, both phones); join / check-in pages that lost BottomBarSpace (inv-a..e, inv-f1..f3 on his phone 47705509835 2-gym-backup, green); Welcome restore view (ubk, ubk_gym, default 47705489281 3-uat-a, green); session page Finish bar (parts H, H3 both phones), Create exercise (library/new, part C), routine page Start bar (routines/view, part A 'See exercises'), Calendar (parts D and R), all in shard 1-history-routines, green on both phones; add-exercise picker (U705 both phones). Unit: r934ScreenEnd, r705NarrowWindow, exerciseFormChoices in CI 47705280163 (5b3b180e6, success). GAP, not run since R-934: the terms-changed sheet's pinned buttons (part u630 sits after u781 in shard 6-uat-c, which stopped at uatr781a in both 5b3b180e6 runs; partial runs only=u630 started 7 Dec: 47729761006 default, 47729764071 his phone) and plan/avoid's pinned Save bar (no phone flow opens Exercises to avoid).",
+        "untested_neighbours": "Features on these pages with no test before this card, each given one real run: the member's own switch that turns the round button off, with the page end measured (rel-r934-01 + r934_end.py, both phones); the routine page's Start bar, which had no bottom room at all before (part A, both phones). Keyboard-open end room: the unit layout model in r934ScreenEnd only (no driven run; accepted in G2, critic 6).",
+        "new_person": "n/a: touches has no links",
+        "paired": "n/a: touches has no watch",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
     },
     "G7_delivered": {
       "done": false,
@@ -187,6 +205,16 @@
       "time": "2026-12-07",
       "gate": "G4",
       "note": "TF-030 proven: CI 47699797862; u705 default 47699822004, owner 47699805591 green"
+    },
+    {
+      "time": "2026-12-07",
+      "gate": "G5",
+      "note": "Android G5: 11 pictures, r934_end OK both phones, feel 0 A, code review 0 A 0 B"
+    },
+    {
+      "time": "2026-12-07",
+      "gate": "G6",
+      "note": "Android G6: life events, regression and neighbours driven in 47715064939/47715043210/47705489281/47705509835"
     }
   ]
 }

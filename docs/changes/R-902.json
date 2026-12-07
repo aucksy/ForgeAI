@@ -116,32 +116,33 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "",
+      "evidence": "7 Dec 2026 (card-evidence helper of 7f322364 (fresh reviewer: wrote none of this code)): commits 949a2a725, 331e6c77b, 84ca9b883, e2b09cc06, b860678ee, d980f88a8 touch only files in the file boundary (import/index.tsx, storeSample.ts, its test, ios-store-* flows, the composer). CI 47705280163 on 5b3b180e6 success: Unit tests (mobile) incl. storeSample.test.ts, the store_sample_guard.py step, test_r902_store_sample_guard.py. iPhone build: open (iphone_build).",
       "checks": {
         "iphone_build": ""
       }
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "Android part done 7 Dec 2026 (card-evidence helper of 7f322364 (fresh reviewer: wrote none of this code)): code review 0 findings; no Android screen or word changes (checks). The iPhone store pictures (iphone_pictures) are the open item.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
+        "pictures": "n/a on Android: R-902's only app change is a branch in the import screen that runs only when EXPO_PUBLIC_STORE_SAMPLE is '1', which no Android build sets (ci.yml step store_sample_guard.py fails any workflow, config or .env that names it). Android import screen unchanged, seen in the 5b3b180e6 whole runs: uatr729 opened Android's own file picker (uatr729-failed.png shows the picker's Downloads list; that part's red is a picker-text test fault, not R-902) and part I imported qa-hevy.csv through the picker on both phones (47705489281, 47705509835).",
+        "screen_facts": "n/a on Android: R-902's only app change is a branch in the import screen that runs only when EXPO_PUBLIC_STORE_SAMPLE is '1', which no Android build sets (ci.yml step store_sample_guard.py fails any workflow, config or .env that names it). No Android screen changed.",
+        "feel_review": "n/a on Android: R-902's only app change is a branch in the import screen that runs only when EXPO_PUBLIC_STORE_SAMPLE is '1', which no Android build sets (ci.yml step store_sample_guard.py fails any workflow, config or .env that names it). No Android screen changed.",
+        "words": "Store words: owner approved word for word ('Yes, approve both', 4 Dec 2026, approved_by). No app line changed.",
         "iphone_pictures": "",
-        "design_match": ""
+        "design_match": "n/a for Android: the approved board is the 8 iPhone App Store frames, matched by the iPhone store run (iphone_pictures).",
+        "code_review": "Fresh code review at high (card-evidence helper of 7f322364 (fresh reviewer: wrote none of this code)) of import/index.tsx onPick and storeSample.ts: with the flag off the code path is the old DocumentPicker one; with it on, a missing or unreadable sample falls back to the picker; the early return keeps the busy reset (finally). A 0, B 0, C 0."
       }
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
+      "evidence": "Android part proven 7 Dec 2026 (card-evidence helper of 7f322364 (fresh reviewer: wrote none of this code)) by driven runs 47705489281 / 47705509835 and CI 47705280163. The iPhone store run (iphone_flows, iphone_life_events) is the open item.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
+        "life_events": "n/a on Android: R-902's only app change is a branch in the import screen that runs only when EXPO_PUBLIC_STORE_SAMPLE is '1', which no Android build sets (ci.yml step store_sample_guard.py fails any workflow, config or .env that names it). No Android screen changed.",
+        "regression_30d": "n/a on Android: R-902's only app change is a branch in the import screen that runs only when EXPO_PUBLIC_STORE_SAMPLE is '1', which no Android build sets (ci.yml step store_sample_guard.py fails any workflow, config or .env that names it). Android import driven green on 5b3b180e6: part I (Hevy file through the picker) on both phones (47705489281, 47705509835 shard 1-history-routines), ud (Hevy replace) and ue (Hevy import opening by itself) on the default phone (47705489281 3-uat-a); storeSample.test.ts and the guard tests in CI 47705280163.",
+        "untested_neighbours": "n/a on Android: R-902's only app change is a branch in the import screen that runs only when EXPO_PUBLIC_STORE_SAMPLE is '1', which no Android build sets (ci.yml step store_sample_guard.py fails any workflow, config or .env that names it). The import screen's pick button, preview and import are driven (regression_30d).",
+        "new_person": "n/a: touches has no links",
+        "paired": "n/a: touches has no watch",
         "iphone_flows": "",
         "iphone_life_events": ""
       }
@@ -164,6 +165,11 @@
       "time": "2026-12-06",
       "gate": "R-931",
       "note": "dark mark removed (R-931): no switch line holds this card's code off; the release judges it in full"
+    },
+    {
+      "time": "2026-12-07",
+      "gate": "G4-G6",
+      "note": "Android parts filled (no Android behaviour change; import driven green on 5b3b180e6); iPhone checks open"
     }
   ],
   "plan_next": {

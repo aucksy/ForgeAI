@@ -132,13 +132,13 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
+      "evidence": "Android part proven 7 Dec 2026 (card-evidence helper of 7f322364 (fresh reviewer: wrote none of this code)): Android answers pinned by r899-plan snapshot tests (CI 47705280163) and the Android Plan page driven green in 47626599069 part u461. iPhone: iphone_flows green (47623196778); iphone_life_events is the open item, so G6 stays not done for the iPhone release.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
+        "life_events": "Android: R-899 changes nothing a member sees on Android (IPHONE_PAYMENTS_LIVE is never read there; dark_proof). Proven 7 Dec 2026 (card-evidence helper of 7f322364 (fresh reviewer: wrote none of this code)): the Android Plan page and locked pop-ups in the release-candidate whole run 47626599069 (4f082390e; no R-899 app commit after it: git log 4f082390e..HEAD -- apps/mobile/src/plan packages/theme is empty), part u461 green: rel-r461-05-reopened-no-popup (Plan page reopened after leaving the app), rel-r461-03-plan-top read: 'Your plan', Basic and MettleUp Plus lists, Play-era words, no Apple word. The Android screens are the ones members already have, so the life events of R-461 stand.",
+        "regression_30d": "Android: R-899 changes nothing a member sees on Android (IPHONE_PAYMENTS_LIVE is never read there; dark_proof). Unit: r899-plan.test.ts 'R-899 Android answers are unchanged (plain snapshot of today)' (every member kind, gate on and off, every place; locked pop-up still 'See your plan'; an extra iPhone-switch argument changes nothing), r899-words, r899-apple-buy, r899-server in CI 47705280163 (5b3b180e6, success). Driven: part u461 in 47626599069 (24 pictures rel-r461-02..20: free month, Plan page, charts locked 'See your plan' / 'Not now' (07 read), Settings row, gym grace / locked / Plus, PLUS pill, staff) green.",
+        "untested_neighbours": "Android: R-899 changes nothing a member sees on Android (IPHONE_PAYMENTS_LIVE is never read there; dark_proof). The Android pieces R-899 edited, each checked: locked pop-up and Plan page (u461 above, 'See your plan'); Join your gym card line (Android branch 'Get every MettleUp Plus feature through your gym membership.' seen in ue-07-your-gym-join-card-after-erase, default phone 47705489281 3-uat-a, green); playBilling storeKind 'play' (r899-plan snapshot, CI 47705280163); delete-account question: on Android onIphone() is false, so the body is ACCOUNT_WORDS.deleteBody, pinned word for word by eraseQuietRetry.test.ts (CI 47705280163); the question needs a signed-in account the cloud phone cannot make (2-minute check for him: Settings, Account, Delete account shows the 0.81 words, then Cancel).",
+        "new_person": "Android: R-899 changes nothing a member sees on Android (IPHONE_PAYMENTS_LIVE is never read there; dark_proof). Links on the Android Plan page (Terms, Privacy) unchanged; followed in u461 (47626599069).",
+        "paired": "n/a: touches has no watch",
         "iphone_flows": "Run 47623196778 (commit 50da832b0, trial ios-r899-plus, green): 10 of 10 pass. Big iPhone normal text: plus-monthly, plus-yearly, plus-lifetime, plus-restore (dark) and plus-monthly (light). Big iPhone largest text: plus-monthly, plus-restore. Small iPhone SE normal text: plus-monthly. Small iPhone largest text: plus-plan (twin; known_gaps: Apple's own sign-in box covers its Cancel at that size, so buy and restore are not run end to end there).",
         "iphone_life_events": "iPhone tag check or iphone-only and touches screen: the iPhone life events (QUESTIONS.md L14-L22) on the changed screen: run id"
       }
@@ -271,6 +271,11 @@
       "time": "2026-12-06",
       "gate": "R-931",
       "note": "switch_proof added: memberPlan.ts:46 IPHONE_PAYMENTS_LIVE = false (the release check reads that line in the release commit)"
+    },
+    {
+      "time": "2026-12-07",
+      "gate": "G6",
+      "note": "Android checks filled from CI 47705280163 and run 47626599069 (u461); iphone_life_events left open"
     }
   ],
   "known_gaps": [

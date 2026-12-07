@@ -86,10 +86,10 @@
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Fresh code review at high (7 Dec 2026, card-evidence helper of 7f322364 (fresh reviewer: wrote none of this code)): 0 A, 2 B, 3 C, none lets a card through; test_card_check.py 70 OK. Details in checks.code_review.",
       "checks": {
-        "code_review": "Open: a fresh code-review helper (high) that did not write it has not run yet."
+        "code_review": "Fresh code review at high, 7 Dec 2026, by the card-evidence helper of 7f322364 (fresh reviewer: wrote none of this code), of b299f0b7b, f37224a0d, 3ad4960a9 (card_check.py proof_shape_gaps, switch_proof_gaps, _tokens, whats_new_entries/_named, decide_dark, ship_prefixes, release_scope, release_code_ids; deploy_gate.py; ios_gate.py call). Self-tests run: test_card_check.py 70 OK (local, 1.8 s). A: 0 (no path found that lets an unfinished card through: every unreadable input - no base tag, no What's new, commits over the cap, no wrangler file - falls back to judging in full). B1: the switch 'readers' check counts any non-comment line that names the switch in a file the card changed, an import line included, so it proves the name is used, not that it guards the card's code (strict enough for the one real proof today, R-899 iPhone). B2: release_code_ids counts test and qa files under apps/mobile as shipped code, and a card named in passing in another card's commit subject is judged (R-911 via 1a78fd301 'R-918: ... the R-911 page'); both err on the strict side (judge more, never fewer). C1: whats_new_entries reads only { text: '...' } lines; a plain-string line would be dropped, but the WhatsNewLine type forbids it. C2: 'NAME: false' and 'NAME = false' are not treated as the same proof (strict). C3: deploy_gate tags before the upload (documented in its header). Fixed 0: none is a correctness bug."
       }
     },
     "G6_proven": {
@@ -126,6 +126,11 @@
       "time": "2026-12-06",
       "gate": "G4",
       "note": "CI 47647792867 red on 'Build-check scope guard (R-887)': it read doc paths inside the R-931 card fixtures as code; scripts/ci/fixtures/ skipped like the scripts' own .py files"
+    },
+    {
+      "time": "2026-12-07",
+      "gate": "G5",
+      "note": "code review high by a fresh reviewer: 0 A, 2 B (strict side), 3 C; G5 done"
     }
   ],
   "escapes": []
