@@ -14,11 +14,11 @@
 appId: com.mettleup.app
 ---
 - takeScreenshot: w-30-shade-after-warmup-rest
+# A second tap when the shade is still open (R-932, W4: "Rest is over" went by itself under the tap).
 - runFlow:
-    file: sub-see.yaml
+    file: sub-shade-open-workout.yaml
     env:
       FIND: 'Rest is over|Set \d+ of \d+.*|.*Bench Press.*|Workout in progress'
-- tapOn: 'Rest is over|Set \d+ of \d+.*|.*Bench Press.*|Workout in progress'
 - extendedWaitUntil:
     visible: "Log a set to finish|Finish workout"
     timeout: 30000

@@ -64,7 +64,11 @@
     "apps/mobile/qa/uat-rel-r782-i-results.yaml",
     "apps/mobile/qa/uat-rel-14-pass-member.yaml",
     "apps/mobile/qa/uat-rel-8-gym-plan.yaml",
-    "apps/mobile/qa/phase7-bigtext.yaml"
+    "apps/mobile/qa/phase7-bigtext.yaml",
+    "apps/mobile/qa/sub-shade-open-workout.yaml",
+    "apps/mobile/qa/real-workout-w3.yaml",
+    "apps/mobile/qa/real-workout-w4.yaml",
+    "apps/mobile/qa/phase1-b0.yaml"
   ],
   "gates": {
     "G0_family": {
@@ -158,6 +162,11 @@
       "time": "2026-12-07",
       "gate": "fix",
       "note": "CI 47728627508 on da62c495a red at 'Every phone flow is in the whole run (R-932)': R-908 added the iPhone flow ios-r908-terms.yaml without an allow-list line. Added it with the same reason as the other 37 ios-* flows. Every new ios-*.yaml will trip this the same way until whole_run_flows.py treats ios-* as iPhone flows by itself (named for the main chat)."
+    },
+    {
+      "time": "2026-12-07",
+      "gate": "fix",
+      "note": "W4, default whole run 47705489281 shard 4-workout (once; W parts have no whole retry; the earlier whole run 47667618700 never reached W: it stopped at U673): the shade was open over 'Rest is over' and the flow tapped it at (594, 839) at 10:28:25.9; at 10:28:26.2 the notification was replaced by the live card and the shade stayed open, so 'Finish workout' never came. 'Rest is over' goes by itself 60 s after it is posted while the app is open (RestCard.postOver setTimeoutAfter); the runner sleeps 40 s after the rest ends, opens the shade and starts Maestro, so W4's tap lands close to that 60 s mark: timing, flaky but likely to recur. WRONG_TEST (the app did what it was built to do). Fix: new sub-shade-open-workout.yaml taps the notification, and if the shade is still open ('Clear all') after 8 s, taps the notification now there once more. Same steps in real-workout-w3 and phase1-b0: both now use it. Logged under TF-034."
     }
   ],
   "waiting_reason": "Every gate before G7 is done with evidence; G7 = the main chat's next whole phone run (all parts green or labelled) and the release."

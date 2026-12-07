@@ -1,0 +1,33 @@
+# Sub-flow (called with runFlow; not a part of its own): the notification shade is open (adb) with the workout's
+# notification in it; tap it (FIND, a regex for "Rest is over" or the live card) and get back into the workout.
+#   - runFlow:
+#       file: sub-shade-open-workout.yaml
+#       env:
+#         FIND: 'Rest is over|Set \d+ of \d+.*|Workout in progress'
+# The caller then waits for the workout ("Log a set to finish|Finish workout").
+# Why the second tap (R-932, default whole run 47705489281 part W4; logged under TF-034): "Rest is over" goes by itself
+# 60 s after it is posted while the app is open (RestCard.postOver setTimeoutAfter), and the live card takes its place.
+# W4 reached the shade ~60 s after the superset rest ended, so the tap (594, 839) landed on "Rest is over" just as it
+# was taken away: the shade stayed open over the new live card and the wait for the workout failed. If the shade is
+# still open ("Clear all" shows) a few seconds after the tap, the notification now there is tapped once more.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ${FIND}
+- tapOn: ${FIND}
+- extendedWaitUntil:
+    visible: "Log a set to finish|Finish workout"
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      visible: "^Clear all$"
+    commands:
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: ${FIND}
+      - tapOn: ${FIND}
