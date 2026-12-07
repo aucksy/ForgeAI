@@ -141,3 +141,20 @@ appId: com.mettleup.app
     commands:
       - assertVisible: "Not on iPhone yet.*"
       - takeScreenshot: ios-08-settings-not-on-iphone
+# R-934 (7 Dec 2026): the very end of Settings, so the last row can be seen clear of the home indicator line with the
+# round Help button's strip under it; then Home 10 s and back on the same spot (the end stays put). Pictures only.
+- scrollUntilVisible:
+    element: "^__never__$"
+    timeout: 8000
+    optional: true
+- takeScreenshot: ios-09-settings-end
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 10000
+    optional: true
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-09-settings-end-after-home
