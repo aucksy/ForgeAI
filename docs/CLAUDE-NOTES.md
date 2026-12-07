@@ -7,7 +7,13 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## STATE 7 Dec 2026 ~05:15 IST main chat 7f322364 (OVERNIGHT; newest)
+## STATE 7 Dec 2026 ~07:20 IST main chat 7f322364 (OVERNIGHT; newest)
+- Whole runs on 5b3b180e6 both RED on stale flows (U781 TF-034, U729, U709c, U725, U782B, uat13 TF-033). All fixed by helper a807c9b6ec437ffa8 (1b7c268b7, 9fedb6c7b); partials 47729477566/47729504945 running. Next: ONE fresh whole run per profile on main via qa_dispatch (--whole-because if refused) once fixes are green.
+- Card proof: helper ad84fbb180a16c0e0 closed R-899, R-902, R-931, R-910 G5, R-934 G5 (04f7ead07). Helper ae3d774c58dbf2888 now on R-934 G6, R-910 neighbours, R-917 G5/G6 (A4/A5 have owner words: 5 Dec 18:35 decision + approved board), R-911 scope, R-872/881/891.
+- iPhone helper a2b0e3f32e0a9c787 fills iPhone keys on ~20 cards (ios_gate.py); ios-release.yml not started yet.
+- OWNER QUESTION open: R-893 (desk Sell membership) has 4 differences from the approved board (summary row names no reason; no rupee icon on staff card; no calendar hint; Dues chips still show age groups). Approve for 0.82.0 and fix next version, or fix now.
+
+## STATE 7 Dec 2026 ~05:15 IST main chat 7f322364 (OVERNIGHT)
 - Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
 - uat13 owner red (TF-033) fixed test-only in fd5f8deb2; fault row fixed in fa6cc8d96 (CI check was red on the row).
 - Running: whole default 47705489281 + whole owner 47705509835 (5b3b180e6; owner already red at uat13); partial uatc 47715064939 (default) + 47715043210 (owner) on fd5f8deb2. Watcher bulk3gkdj watches the whole runs.
