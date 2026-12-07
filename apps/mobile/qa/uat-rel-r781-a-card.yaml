@@ -1,6 +1,6 @@
 # R-781 G6 (one gate QR): the member has just joined QA Check-in Gym (checkin-f1.yaml, no check-in yet today) and the
 # gate's JOIN link /j/<CODE> was opened again. The Join page says "You're already in ..." and offers "Check in now":
-# opening it must NOT check in by itself. Then the screen's feedback button opens its sheet and closes again.
+# opening it must NOT check in by itself. The Join page shows no round help button (R-908).
 # SHOT names the picture (the same flow runs again after each life event: the card must still be there, unticked).
 appId: com.mettleup.app
 ---
@@ -23,28 +23,11 @@ appId: com.mettleup.app
     when:
       true: ${FEEDBACK == 'yes'}
     commands:
-      # in-view: the feedback bubble floats over the page, pinned
-      - extendedWaitUntil:
-          visible: '^Send feedback about this screen$'
-          timeout: 15000
-      - tapOn: '^Send feedback about this screen$'
-      # in-view: the feedback sheet opens with its box at the top
-      - extendedWaitUntil:
-          visible: '^Type here, or tap Speak$'
-          timeout: 15000
-      - takeScreenshot: rel-r781-a2-feedback-sheet
-      - back
-      - runFlow:
-          when:
-            visible: '^Type here, or tap Speak$'
-          commands:
-            - back
-      - extendedWaitUntil:
-          notVisible: '^Type here, or tap Speak$'
-          timeout: 10000
+      # R-908 (owner, 5 Dec 2026 ~15:15 IST, "Yes, hide it"): the Join page has NO round help button
+      # (it took the sharing switch's tap). Help stays in Settings > Help and feedback. TF-034.
+      - assertNotVisible: '^Send feedback about this screen$'
       - runFlow:
           file: sub-see.yaml
           env:
             FIND: '^Check in now$'
       - assertNotVisible: 'You''re checked in at .*'
-      - takeScreenshot: rel-r781-a3-feedback-closed
