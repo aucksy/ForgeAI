@@ -188,11 +188,15 @@ appId: com.mettleup.app
 - eraseText
 - inputText: "QA Member"
 - hideKeyboard
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^Next$"
-- tapOn: "^Next$"
+# Default run 47740051953 (U763): Next was already in view, the centring swipe started on the name box and
+# brought the keyboard back, and a text tap on "^Next$" hit the keyboard's own Next key (focus went to the
+# mobile box). So: no centring swipe here, and Next is found and tapped by its name, never its words.
+- scrollUntilVisible:
+    element:
+      id: "onboard-next"
+    timeout: 20000
+- tapOn:
+    id: "onboard-next"
 - extendedWaitUntil:
     visible: "Kilograms or pounds\\?"
     timeout: 15000
@@ -201,7 +205,8 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "^Next$"
-- tapOn: "^Next$"
+- tapOn:
+    id: "onboard-next"
 - extendedWaitUntil:
     visible: "Step 3 of 3"
     timeout: 15000
