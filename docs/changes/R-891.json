@@ -69,7 +69,7 @@
       "done": true,
       "evidence": "Commits: 1e231dd14 tests first (CI 47264412173: r891PhoneConnect 9 tests green with 8 it.fails = each really failed first; that run's only red was r709SlowKeys from R-884, fixed by its owner in e939050f3). c52cce715 build (CI 47265020281: unit tests green incl. r891 9/9; red only on tap lint -> d36caeb59). 6a5ec05ef code-review fixes. d36caeb59 tap lint fix (CI 47268031827: red on 3 old R-782 source pins in r782VerifyPrompt.test.ts that read the old find-gym text -> updated to the new helpers, same guarantees). 5e85b4f68 QA flow fix (stand-in answer set after the restart). Device QA u891 on 5e85b4f68: 47271478916 (default, 411 dp, font 1.0) success and 47271482738 (owner, 360 dp, font 1.3) success. CI 47271614365 on c26e8503f (R-782 pins updated): success, whole.",
       "checks": {
-        "iphone_build": "iPhone trial 47265050887 (only=ios-gate-qr, on c52cce715): success - the connect screen still never shows on iPhone after a welcome and the connect-gym link goes nowhere. Pictures not yet read."
+        "iphone_build": "iPhone build 47703748183 (ios.yml trial on d59fdfdcf, 6 Dec 2026): 'Build for the iPhone simulator' ran from scratch and passed, green run; d59fdfdcf holds every R-891 commit. Earlier iPhone trial 47265050887 (only=ios-gate-qr, on c52cce715) success: the connect screen never shows on iPhone after a welcome and the connect-gym link goes nowhere. Seen 7 Dec 2026 from the GitHub API."
       }
     },
     "G5_review": {

@@ -87,7 +87,7 @@
       "done": true,
       "evidence": "Built and pushed 5-6 Dec 2026. Slice 1 (fences in every prompt builder) and slice 2 (the coach asks with a \"Delete this?\" card; only the member's tap deletes) are in main. Fixes for red I caused: 45f097ffd (tap lint, CI 47555842191), 3aa7fd870 (silent-catch ratchet, CI 47556137840), 3e73069eb (card check, CI 47556644891), 3f2160890 (5 unit tests, CI 47556932209), bc2821b91 (Worker fence tests, CI 47560742639). G5 fixes: 2e834458e (white Delete words), bb5704a9a (flow), 8fc98dbed (3-line title), ecff3f808 (outcome-first result titles), 4969a12c5 (the chat stays on the card just tapped). CI green: 47562527391 on bc2821b91 (Panel Worker tests and every mobile unit test, including promptFence, toolResultText and deleteGuard) and 47568854393 on ecff3f808 (typecheck, unit tests, every lint and ratchet).",
       "checks": {
-        "iphone_build": "open: iPhone run owed (tag shared; the card is shared TypeScript with no Platform branch); needed before the iPhone release, not for Android"
+        "iphone_build": "iPhone build 47703748183 (ios.yml trial on d59fdfdcf, 6 Dec 2026): 'Build for the iPhone simulator' ran from scratch and passed, green run; d59fdfdcf holds both slices of this card (shared TypeScript, no Platform branch); after it main changed only Android QA flows and cards. Seen 7 Dec 2026 from the GitHub API."
       }
     },
     "G5_review": {

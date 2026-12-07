@@ -76,7 +76,7 @@
       "done": true,
       "evidence": "Built in e9433b1aa (exercise search understands body areas) after tests first b422c109c. CI 46930685856 on 7e3070a94 green (mobile typecheck, mobile unit tests in all three time zones). Speed bar change a2653f273: CI 47030503502 green. G5 fix 371eff23a: CI 47039687989 mobile unit tests 12/12 files pass in all three time zones. Latest main CI 47046709377 green. G2 build e22914fa3 (rebased; first written as 459ae26a5): CI 47570701773 green in full. B1 build 1472d0607 (CI 47584634979 red only from R-698's 2 stale test rows, fixed by them in b97fba023; every R-788 test passed). B1 home-area build 3e8ccac96: CI 47591398765 mobile unit tests green.",
       "checks": {
-        "iphone_build": "iPhone build run 47018153593 green on a main that holds e9433b1aa. The iphone_runs switch is off, so iPhone pictures are not owed. G2/B1 changes are shared TypeScript word lists and sort order only; iPhone build 47570721500 dispatched on 11f200725 (holds the G2 build) was cancelled by the runner (job simulator cancelled); not re-run, iphone_runs switch is off and the change has no iPhone-only code."
+        "iphone_build": "iPhone build 47703748183 (ios.yml trial on d59fdfdcf, 6 Dec 2026): 'Build for the iPhone simulator' ran from scratch and passed, green run. d59fdfdcf holds e9433b1aa and the G2/B1 commits; after it main changed only Android QA flows and cards. Earlier: 47018153593 green on a main holding e9433b1aa. Seen 7 Dec 2026 from the GitHub API."
       }
     },
     "G5_review": {

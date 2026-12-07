@@ -103,7 +103,7 @@
       "done": true,
       "evidence": "Built and pushed 6 Dec 2026: 05ee6360a-line phone flows (rebased as part of cd752e9c5's parent), build cd752e9c5, typecheck fix 17747fb04 (CI 47555652708 had caught a string day type in the new test), R-858 test 4ef1fb943 (a 1 % dip now reads About the same). CI 47557794532 on 4ef1fb943: every R-792 test green (r792FinishVerdict 31, t76CountingFinishReal 9, d05OneRuleGuard 5, r858OutboundBodyWeight); the run stays red only on six tests of R-795 and R-917 (promptFence, toolResultText, memberWords, noModuleColours, f304SteadyLine, r917Build). SLICE 3: built in 3874b435a (workoutCompare pickCause + explainTotal, coachNote uses explainTotal when the reason shows, deltaTag caps a named small row under the band). CI 47574469734 on 3874b435a: success (r792FinishVerdict incl. 9 slice-3 tests, t76CountingFinishReal, d05OneRuleGuard all green). iPhone: same shared TypeScript as the phone (tag shared), proven by the same CI tests.",
       "checks": {
-        "iphone_build": "n/a: iphone tag shared; the change is pure TypeScript logic with no native or layout code"
+        "iphone_build": "iPhone build 47703748183 (ios.yml trial on d59fdfdcf, 6 Dec 2026): 'Build for the iPhone simulator' ran from scratch and passed, green run. d59fdfdcf holds cd752e9c5 and 17747fb04; after it main changed only Android QA flows and cards. Seen 7 Dec 2026 from the GitHub API."
       }
     },
     "G5_review": {

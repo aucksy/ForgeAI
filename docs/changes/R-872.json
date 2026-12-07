@@ -12,7 +12,9 @@
     "tag": "check",
     "why": "Shared code that reads safe areas (the iPhone home bar is the bottom inset the strip adds) and the root navigator (app/_layout.tsx): iPhone pictures of the strip on the small and big iPhone are owed.",
     "parity": "",
-    "real_iphone": []
+    "real_iphone": [
+      "Pro Max and SE: the round Help button rests inside its strip above the home indicator line on a real iPhone, and dragging it up still works (the simulator shows the resting spot only)"
+    ]
   },
   "findings": [],
   "approved_by": "",
@@ -48,7 +50,7 @@
   ],
   "gates": {
     "G0_family": {
-      "done": false,
+      "done": true,
       "evidence": "Done 6 Dec 2026 (late: after the three 0.82.0 commits, see gate_log). Cause: the round Help button floats OVER the screen's content, resting in the bottom-right corner of a free band that ends 150 dp (tab screens) or 96 dp (other screens) above the phone's bottom. Content scrolls behind it, so at rest or mid-scroll any control at the right end of a row in that band sits under it. listEndRoom (R-704) only clears the LAST row once a list is scrolled to its end; a page that opens with a control in the band (What my gym can see) or a card that rests there (Gym tab) is covered. Search: grep FeedbackButtonHost (mounted once in app/_layout.tsx, so it shows on EVERY Stack and tab screen except HIDDEN_ON / HIDDEN_ON_SHEETS), grep BubbleRoom/useBubbleRoom (71 uses = every scrolling screen), and the pictures already on file. Siblings seen: Gym tab 'Is your gym not on MettleUp yet?' (46892192339 tour-22/24); What my gym can see card corner (47038609283 rel-r551-01) and trainer-share switch (47626599069 feel/r783-sees-home-back.png and rel-r551-01-gym-sees-caption.png, read 6 Dec); verify screen privacy line (47550851706, hidden by 6f4c6cb86); Gym tab membership card 'Verify with WhatsApp' at largest text (47558364462, per-screen clearance daf4f09c2); Workout tab routine folder '...' (R-704 escape 46401901623); Calendar Sunday column (hidden, 0.60.0); terms sheet switch and join sheet switch (hidden, R-908). Every screen that shows the button can have it, because every screen's content runs behind it; the per-screen fixes (hide, end room, one membership-card clearance) never removed the cause. iPhone twin: the same shared code; the iPhone safe-area bottom (home bar) is the inset the strip adds."
     },
     "G1_design": {
@@ -71,8 +73,12 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "CI 47650595220 on 5a5b4a9c3 (6 Dec 2026, read in the job log): scroll lint passes; backupCoverage passes; every R-872 test passes. The run is red only on two tests of another card's commits (r917FreshEyes.test.ts 'Restore from a backup ... BottomBarSpace' and checkIn.test.ts 'Wait a minute', from R-917 8683e1d9f/55d36512c), not files of this card. Automatic partial Device QA started on it: 47650645899 and 47650648131 (parts d, ubk, ugym). CI 47648613908 on 6c4a8c6b7 (tests first bf72cbcd8 + fix 25a78354a): every new and changed R-872 test passed (bubbleStrip, bubbleListRoom, r704-erase-later-fixes, r704PlatformSides); 2 faults of this change: backupCoverage.test.ts (the new meta key feedback_button_spot_v3 was not classified: test fault of the change, fixed by listing it as left out of backups, like v2) and flow_scroll_lint (two id checks of the round button had no '# in-view' reason: test fault, fixed). Rerun on the fix commit owed. Seen 6 Dec 2026, not marked done because G0 to G3 are open. The three commits are in the release candidate 4f082390e and in fa10a1ad7, whose full CI 47623511449 is green (the release CI 47626576960 inherits it). Release run 47626599069: parts that pass through sub-after-join's no-button check passed (R, BR, ue, uatf239a, uat7, uatr517a, uatr517b, uatf203, uatr630a); picture invite-a/verify-screen.png read: verify screen with no round button, privacy line whole. The Gym-tab membership card at largest text (u917) is outside the whole run, so the clearance change has no release picture."
+      "done": true,
+      "evidence": "CI 47650595220 on 5a5b4a9c3 (6 Dec 2026, read in the job log): scroll lint passes; backupCoverage passes; every R-872 test passes. The run is red only on two tests of another card's commits (r917FreshEyes.test.ts 'Restore from a backup ... BottomBarSpace' and checkIn.test.ts 'Wait a minute', from R-917 8683e1d9f/55d36512c), not files of this card. Automatic partial Device QA started on it: 47650645899 and 47650648131 (parts d, ubk, ugym). CI 47648613908 on 6c4a8c6b7 (tests first bf72cbcd8 + fix 25a78354a): every new and changed R-872 test passed (bubbleStrip, bubbleListRoom, r704-erase-later-fixes, r704PlatformSides); 2 faults of this change: backupCoverage.test.ts (the new meta key feedback_button_spot_v3 was not classified: test fault of the change, fixed by listing it as left out of backups, like v2) and flow_scroll_lint (two id checks of the round button had no '# in-view' reason: test fault, fixed). Rerun on the fix commit owed. Seen 6 Dec 2026, not marked done because G0 to G3 are open. The three commits are in the release candidate 4f082390e and in fa10a1ad7, whose full CI 47623511449 is green (the release CI 47626576960 inherits it). Release run 47626599069: parts that pass through sub-after-join's no-button check passed (R, BR, ue, uatf239a, uat7, uatr517a, uatr517b, uatf203, uatr630a); picture invite-a/verify-screen.png read: verify screen with no round button, privacy line whole. The Gym-tab membership card at largest text (u917) is outside the whole run, so the clearance change has no release picture.",
+      "checks": {
+        "ci_green": "CI 47727812156 green on 34bcb8177 (7 Dec 2026), which holds bf72cbcd8, 25a78354a, 5a5b4a9c3 and the R-917 test fixes that made 47650595220 red. Seen from the GitHub API.",
+        "iphone_build": "iPhone build 47703748183 (ios.yml trial on d59fdfdcf, 6 Dec 2026): 'Build for the iPhone simulator' ran from scratch and passed, green run; d59fdfdcf holds every R-872 commit. Seen 7 Dec 2026 from the GitHub API."
+      }
     },
     "G5_review": {
       "done": false,
@@ -103,6 +109,11 @@
       "when": "2026-12-06 IST",
       "gate": "G3/G4/G5",
       "note": "Tests first bf72cbcd8, fix 25a78354a (pushed together). Feel review of 19 before pictures: 14 overlaps, all one cause; A=14 (covered by the fix), C=3."
+    },
+    {
+      "when": "2026-12-07 IST",
+      "gate": "G0/G4",
+      "note": "Helper of 7f322364: G0 evidence was complete (late, recorded); marked done. G4: main CI 47727812156 green on 34bcb8177 holding every R-872 commit; iPhone build 47703748183 green. G5/G6 stay open (Android whole-run AFTER pictures and uatr872)."
     }
   ],
   "owner_decision": "Owner, 3 Dec 2026, choosing A for R-782 (\"Ship as Built\"): the overlap ships in 0.81.0 and is fixed in a later release.",
