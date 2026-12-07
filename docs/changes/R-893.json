@@ -184,8 +184,8 @@
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "Pictures CI 47350685358; feel agent a41475980a28247ce; open findings listed in checks; G5 not closed until the owner answers the board gaps.",
+      "done": true,
+      "evidence": "Pictures CI 47350685358; feel agent a41475980a28247ce; open findings listed in checks;  Board gaps (summary row names no reason; no rupee icon on the staff card; no calendar hint; Dues chips still show age groups) accepted for 0.82.0 and moved to the backlog by the owner, 7 Dec 2026 ~11:45 IST (owner_ok). Backlog row in docs/OWNER-INBOX.md.",
       "checks": {
         "pictures": "CI 47350685358 (rc-r893, same commits as main 1d4068d9b), artifact dashboard-uat-pictures: 20 pictures r893-01..17 incl. 01b/01c/12b; phone 390 + computer 1280, dark + light, 150 % text on the sell sheet and the due card. Before pictures: none (old code not rendered); the approved board stands in.",
         "screen_facts": "By eye, 20 pictures, 4 Dec 2026: sums right (1,500-300+500=1,700; 1,000 paid, 700 due; 1,800-300+500=2,000); reason not on either receipt; fixed: due-card number unspaced (+919829055555), calendar heading 'Remind me again on . October 2026' (commit 5877f21bd). Open: 'Plan price' shown twice (line + box label) on the sell sheet; at 150 % text the calendar's next-month arrow is cut at the card edge (12b).",
@@ -193,7 +193,8 @@
         "words": "member-words (Gemini gemini-4-argon) on every new line, commit d19a07281: sell-sheet hint rewritten, receipt 'Price before discount'; 'Plan price' and 'Pick a reason for the discount.' kept (board + tests).",
         "iphone_pictures": "n/a: tag redo",
         "design_match": "Board 1796362052-79f3 vs pictures, light + dark: matches = reason chips (4, same words), Due amount reminder section with In 3/7/15 days, staff card names + numbers + Remind me later + in-place calendar, privacy line EN+HI. Differs = not built: pay-by day on the member page ('Still due: Rs 2,000 by Fri, 11 Dec' + 'Change pay-by day'), on the receipt ('Pay the rest by'), Money > Dues PAY BY column and chips, Today 'Fees due today' box; not on screen: 'Only your gym sees the reason...' line; summary row lacks the reason name ('Discount . Festival offer'); card title 'due on Tue, 20 Oct' not 'due today'; no Rs icon on the card; calendar hint line missing. Not on board but built (owner answer): Change price lower = discount + reason, 'Your price' row for a higher own price. UPDATE 4 Dec 2026 (coordinator decisions; rc-r893 CI 47376075176, pictures r893-01b/05b/05c/08/18/19/20, g6-1..6): now built and matching the board = member page 'Still due: Rs 700 by Tue, 20 Oct' + 'Change pay-by day' sheet (day box, In 3/7/15 days, desk rule line); receipt 'Pay the rest by Tue, 20 Oct 2026'; Dues PAY BY column (computer) and 'Pay by:' line (phone); Today 'Fees due today: 1 member' + 'See who'; 'Only your gym sees the reason. It is not printed on the receipt.'; the Discount box shows the same Rs 300 as the summary; 'Paid upfront' hidden while money is due, with its reason line. Fixed from 05c: the quick chips wrap at the largest text. Still differs (small, listed for the owner): the summary row does not name the reason; no Rs icon on the card; no calendar hint line; Dues filter chips are still the age groups, not Due today / Late / Coming up."
-      }
+      },
+      "owner_ok": "Owner, main chat, 7 Dec 2026 ~11:45 IST: \"all these three issues actually the I finish show we can fix that for the next release and the other two we can just put in the backlog and you can share these with me next time I'll ask you for the next list of issues to fix\" (the 4 board gaps go to the backlog; 0.82.0 ships the screen as built)"
     },
     "G6_proven": {
       "done": true,
@@ -292,6 +293,11 @@
       "time": "2026-12-06",
       "gate": "R-931",
       "note": "dark mark removed (R-931): no switch holds this card's code off (the panel part is live since Worker 94fd54e8, the phone reminders ship in the app); the release judges it in full"
+    },
+    {
+      "time": "2026-12-07 ~11:50 IST",
+      "gate": "G5",
+      "note": "owner answered: board gaps to backlog, ship as built (owner_ok)"
     }
   ],
   "escapes": [],

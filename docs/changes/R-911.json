@@ -27,7 +27,7 @@
   ],
   "approved_by": "Owner, main chat, 5 Dec 2026 ~11:55 IST: \"Yes, build it\" for board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx, bottom row, version 1796445800-bffa. Then ~12:00 IST, gym code removed: \"I still don't understand the purpose of the gym code. On this screen at least.\" Owner choices approved 5 Dec 2026 ~13:05 IST: \"Yes, all 3\" to (1) keep \"Become a member\" on iPhone and computer, (2) stop trying the old ForgeAI app (straight to Google Play), (3) take the gym code out of the WhatsApp link preview too (preview says \"Join <gym> on MettleUp\"). Owner, main chat, 5 Dec 2026 ~13:30 IST: \"Yes, both\" to (1) the tap-to-reveal backup line on the gym link page (\"Gym not showing in the app?\" shows the code and the board steps with Copy) and (2) the privacy notice line about Google Play getting the gym's code.",
   "design_board": "https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx",
-  "status": "active",
+  "status": "skipped",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "",
@@ -184,11 +184,17 @@
       "B": 6,
       "C": 0,
       "note": "feel review on 29 pictures; 2 of the A are owner-approved removals; pages still not deployed (helper of the main chat)"
+    },
+    {
+      "time": "2026-12-07 ~11:50 IST",
+      "gate": "status",
+      "note": "owner: backlog; skipped for 0.82.0 (skipped_by)"
     }
   ],
   "escapes": [],
   "open": [
     "G5: fix or get the owner's yes on the 5 standing A findings (wrong link no button; server-down two equal buttons; check-in iPhone dead end; 'Check in with the MettleUp app' unexplained; code-help link no open state), then a fresh code-review of 5896a10df and 8edda3fea, then design_match: each AFTER picture next to board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx (light and dark).",
     "G6: life_events for a web page (rotate, back from WhatsApp, reload offline) and untested_neighbours (Become a member, check-in without app), then the owner's 2-minute real-install check after the deploy."
-  ]
+  ],
+  "skipped_by": "Owner, main chat, 7 Dec 2026 ~11:45 IST: \"all these three issues actually the I finish show we can fix that for the next release and the other two we can just put in the backlog and you can share these with me next time I'll ask you for the next list of issues to fix\" (R-911 goes to the backlog; out of 0.82.0. It ships no runtime app code: counted only through R-918 commit 1a78fd301 subject.)"
 }
