@@ -93,11 +93,18 @@ appId: com.mettleup.app
 # Negative first: "Heaviest weight" has no total, so no line.
 - assertNotVisible:
     id: "chart-range-total"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: 'Heaviest weight'
-- tapOn: "Heaviest weight"
+# The chart's own "Heaviest weight" button sits ABOVE the centred chart. Owner run 47740074623 (360 dp, text 1.3):
+# it was above the top, a text search found the lower "Heaviest weight" line instead, and its tap opened the
+# workout that set it (Machine Day). Scroll UP to the button by its name and tap that (TF-033 family).
+- scrollUntilVisible:
+    element:
+      id: "exercise-metric-chart-button"
+      text: "Heaviest weight"
+    direction: UP
+    centerElement: true
+    timeout: 15000
+- tapOn:
+    id: "exercise-metric-chart-button"
 # in-view: a sheet opens over the page; its own lines do not scroll with the page
 - extendedWaitUntil:
     visible: "Chart shows"

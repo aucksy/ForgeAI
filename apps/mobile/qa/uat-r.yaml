@@ -230,7 +230,9 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Set removed"
     timeout: 3000
-- takeScreenshot: ur-06-set-removed
+# Undo straight away: the note goes by itself 4 s after the set is removed (active.tsx dismissUndo). Owner run
+# 47740074623 took a picture here first (~1 s), and its Undo tap landed ~3.9 s after "Remove set", as the note went:
+# set 2 stayed removed and the check read the empty set 3. So no picture between the note and Undo.
 - tapOn:
     text: "^Undo$"
     waitToSettleTimeoutMs: 300

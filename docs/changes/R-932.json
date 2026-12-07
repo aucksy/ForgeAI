@@ -69,7 +69,9 @@
     "apps/mobile/qa/real-workout-w3.yaml",
     "apps/mobile/qa/real-workout-w4.yaml",
     "apps/mobile/qa/phase1-b0.yaml",
-    "apps/mobile/qa/sub-join-name-box.yaml"
+    "apps/mobile/qa/sub-join-name-box.yaml",
+    "apps/mobile/qa/uat-r.yaml",
+    "apps/mobile/qa/uat-rel-5-finish.yaml"
   ],
   "gates": {
     "G0_family": {
@@ -169,7 +171,8 @@
       "gate": "fix",
       "note": "W4, default whole run 47705489281 shard 4-workout (once; W parts have no whole retry; the earlier whole run 47667618700 never reached W: it stopped at U673): the shade was open over 'Rest is over' and the flow tapped it at (594, 839) at 10:28:25.9; at 10:28:26.2 the notification was replaced by the live card and the shade stayed open, so 'Finish workout' never came. 'Rest is over' goes by itself 60 s after it is posted while the app is open (RestCard.postOver setTimeoutAfter); the runner sleeps 40 s after the rest ends, opens the shade and starts Maestro, so W4's tap lands close to that 60 s mark: timing, flaky but likely to recur. WRONG_TEST (the app did what it was built to do). Fix: new sub-shade-open-workout.yaml taps the notification, and if the shade is still open ('Clear all') after 8 s, taps the notification now there once more. Same steps in real-workout-w3 and phase1-b0: both now use it. Logged under TF-034."
     },
-    "7 Dec 2026 ~09:45 IST: owner partial 47729764071 (u630) red: sub-join-name-box tapped 'Change' while the 'Joining as' row sat high on the 360 dp / 1.3 screen (sub-find centres only targets below the middle), so the name box never opened ('No visible element: Your name'; Change and Joining as were on screen). Family: TF-031/TF-033. Fix: centre the 'Joining as' row (scroll up, centerElement) before tapping Change, in the shared sub used by 10 flows. A0 B0 C0."
+    "7 Dec 2026 ~09:45 IST: owner partial 47729764071 (u630) red: sub-join-name-box tapped 'Change' while the 'Joining as' row sat high on the 360 dp / 1.3 screen (sub-find centres only targets below the middle), so the name box never opened ('No visible element: Your name'; Change and Joining as were on screen). Family: TF-031/TF-033. Fix: centre the 'Joining as' row (scroll up, centerElement) before tapping Change, in the shared sub used by 10 flows. A0 B0 C0.",
+    "7 Dec 2026 ~11:30 IST: whole runs on 3d346679f. Owner 47740074623 UR: 'Remove set' then a picture (~1 s) then Undo; the tap landed ~3.9 s after the removal as the 4 s Set removed note went by itself, so set 2 stayed removed and the check read the empty set 3 (flow-timing; the app did what it was built to do). Fix: Undo straight after the note, no picture between. Owner UAT5: after centring the chart, its 'Heaviest weight' button sat above the top on 360 dp / 1.3; the text search found the lower record line 'Heaviest weight' and its tap opened Machine Day (flow-scroll, TF-031/TF-033 family). Fix: scroll UP to exercise-metric-chart-button (id + words), centred, and tap it by id. A0 B0 C0."
   ],
   "waiting_reason": "Every gate before G7 is done with evidence; G7 = the main chat's next whole phone run (all parts green or labelled) and the release."
 }
