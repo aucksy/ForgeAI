@@ -17,6 +17,10 @@ from pathlib import Path
 FLAG = "EXPO_PUBLIC_STORE_SAMPLE"
 ALLOWED_WORKFLOW = "ios.yml"
 ALLOWED_STEP = "- name: Build for the iPhone simulator"
+# R-902 (7 Dec 2026): the store upload pins the switch OFF in its job env, so the release check can read the off line
+# (switch_proof) and nothing in the runner can turn it on. Only this exact line, only in ios-release.yml.
+RELEASE_WORKFLOW = "ios-release.yml"
+RELEASE_OFF_LINE = f"{FLAG}: ''"
 
 
 def allowed_step_lines(text: str) -> set[int]:
@@ -46,6 +50,8 @@ def problems(root: Path) -> list[str]:
         ok = allowed_step_lines(text) if p.name == ALLOWED_WORKFLOW else set()
         for i, line in enumerate(text.splitlines()):
             if FLAG not in line or line.lstrip().startswith("#"):
+                continue
+            if p.name == RELEASE_WORKFLOW and line.strip() == RELEASE_OFF_LINE:
                 continue
             if i not in ok:
                 found.append(f"{p.relative_to(root).as_posix()}:{i + 1}: {FLAG} outside the simulator test build step")

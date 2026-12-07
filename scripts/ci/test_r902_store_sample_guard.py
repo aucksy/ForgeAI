@@ -56,6 +56,16 @@ class StoreSampleGuard(unittest.TestCase):
         r = make_repo({".github/workflows/ios-release.yml": "env:\n  EXPO_PUBLIC_STORE_SAMPLE: '1'\n"})
         self.assertIn("ios-release.yml", G.problems(r)[0])
 
+    def test_the_release_workflow_may_pin_it_off(self):
+        r = make_repo({".github/workflows/ios-release.yml": "env:\n  EXPO_PUBLIC_STORE_SAMPLE: ''\n"})
+        self.assertEqual(G.problems(r), [])
+
+    def test_only_the_release_workflow_may_pin_it_off(self):
+        r = make_repo({".github/workflows/android-release.yml": "env:\n  EXPO_PUBLIC_STORE_SAMPLE: ''\n"})
+        self.assertEqual(len(G.problems(r)), 1)
+        r = make_repo({".github/workflows/ios-release.yml": "env:\n  EXPO_PUBLIC_STORE_SAMPLE: '0'\n"})
+        self.assertEqual(len(G.problems(r)), 1)
+
     def test_the_app_config_may_not(self):
         r = make_repo({"apps/mobile/app.json": '{"extra": {"EXPO_PUBLIC_STORE_SAMPLE": "1"}}', "apps/mobile/.env": ""})
         self.assertEqual(len(G.problems(r)), 1)

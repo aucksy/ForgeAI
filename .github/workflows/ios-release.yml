@@ -31,6 +31,8 @@ jobs:
       CI: 1
       EXPO_NO_TELEMETRY: 1
       TEAM_ID: 6LR22K4WZ9
+      # R-902: the App Store pictures' sample switch is pinned OFF for every store build (the release check reads this line).
+      EXPO_PUBLIC_STORE_SAMPLE: ''
       HAS_KEY: ${{ secrets.ASC_KEY_P8 != '' && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' }}
     steps:
       - name: Stop here until the Apple key exists

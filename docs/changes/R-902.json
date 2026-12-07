@@ -65,7 +65,7 @@
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
-  "dark": false,
+  "dark": true,
   "file_boundary": [
     "docs/changes/R-902.json",
     ".github/workflows/ios.yml",
@@ -170,6 +170,11 @@
       "time": "2026-12-07",
       "gate": "G4-G6",
       "note": "Android parts filled (no Android behaviour change; import driven green on 5b3b180e6); iPhone checks open"
+    },
+    {
+      "time": "2026-12-07",
+      "gate": "R-931",
+      "note": "switched off for the iPhone store build, proven: ios-release.yml's job env pins EXPO_PUBLIC_STORE_SAMPLE to '' (line 35; store_sample_guard.py allows only that exact off line there, tests added); import/index.tsx reads the flag and storeSampleOn('') is false, so the store app always opens the file picker. The 8 App Store pictures (iphone_pictures, iphone_flows) stay open: a listing task, not part of the binary."
     }
   ],
   "plan_next": {
@@ -181,5 +186,10 @@
       "3. Cheaper test of the import part alone: a new trial name ios-store-import that runs ONLY A1 + copy + A2 (no workout, no 48-minute wait, no C/D parts), with a takeScreenshot after every step of A2 and the app log saved. On the kept app it is about 15-20 minutes, not 75-100; only when it shows '49 workouts imported' and the routines followed does the full ios-store-shots run go again.",
       "4. Keep: macos-15 + Xcode 26 as the fallback when no macos-26 Mac is free (input mac); fail-soft parts; tapping by test ids; no centring on pinned buttons."
     ]
+  },
+  "switch_proof": {
+    "at": ".github/workflows/ios-release.yml:35",
+    "off": "EXPO_PUBLIC_STORE_SAMPLE: ''",
+    "platform": "ios"
   }
 }
