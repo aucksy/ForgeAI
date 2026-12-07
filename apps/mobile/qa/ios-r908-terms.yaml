@@ -10,6 +10,16 @@
 #  ios-7t-6 sideways, ios-7t-7 upright again.
 appId: com.mettleup.app
 ---
+# Trial 47728627735: the help sheet ios-r862-help.yaml leaves open stayed on top of the terms page, so every
+# picture showed the help sheet. Close the app and open it again first (the gym is kept).
+- stopApp
+- launchApp:
+    stopApp: false
+# in-view: the app opens on its tabs; the tab bar is always on screen.
+- extendedWaitUntil:
+    visible: "^Profile.*"
+    timeout: 60000
+    optional: true
 - openLink: "mettleup://terms-changed"
 - tapOn:
     text: "^Open$"
