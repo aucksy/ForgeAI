@@ -2284,6 +2284,19 @@ part_uat_gym() {  # $1 = the phone's today (YYYY-MM-DD)
     else
       rc=1
     fi
+    # R-910 G6 (7 Dec 2026): the three What my gym can see switches no flow switched (leaderboard name, gym mates,
+    # Busy machines). The gym's Busy machines go on first (the machines switch shows only then), the app is stopped
+    # so the page asks the gym afresh (it keeps the answer 30 minutes in memory); off again after, app restarted.
+    if python3 "$QA_DIR/uat_gym.py" machines U on 2>&1 | sed 's/^/[uat gym] /' | tee -a "$OUT/timeline.txt" | grep -q 'MACHINES OK'; then
+      adb shell am force-stop com.mettleup.app >/dev/null 2>&1 || true
+      uat_flow uatr910s uat-rel-r910-sees-switches.yaml || rc=1
+    else
+      log "PART UATR910S FAILED: the test gym's Busy machines could not be switched on (uat_gym.py machines)"; rc=1; status=1
+    fi
+    python3 "$QA_DIR/uat_gym.py" machines U off 2>&1 | sed 's/^/[uat gym] /' | tee -a "$OUT/timeline.txt"
+    adb shell am force-stop com.mettleup.app >/dev/null 2>&1 || true
+    adb shell am start -W -a android.intent.action.VIEW -d "forgeai://workout" com.mettleup.app >/dev/null 2>&1 || true
+    sleep 4
     # R-783 G6: the solid-card pages turned sideways and back, and sent to Home and back.
     part_r783_life || rc=1
     part_uat_r586 || rc=1
@@ -4327,6 +4340,16 @@ part_u917() {
   if qa_gym shop; then
     uat_flow uatr917a uat-rel-r917-a-welcome-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=found -e SHOT=rel-r917-a || rc=1
     uat_flow uatr917d uat-rel-r917-a-welcome-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=none -e SHOT=rel-r917-d || rc=1
+    # (c) G6 regression (7 Dec 2026): the verify screen's controls from the Gym tab card (empty number, back arrow,
+    # Verify later), still on scenario D's phone and made-up answer (pictures rel-r917-c-*).
+    uat_flow uatr917c uat-rel-r917-controls.yaml || rc=1
+    # (k) G5 design match (7 Dec 2026): scenario D again with the phone in dark mode (the app follows it), for the
+    # dark half of the prototype comparison (pictures rel-r917-dk-*). The phone's light mode is put back after.
+    adb shell cmd uimode night yes >/dev/null 2>&1 || true
+    sleep 2
+    uat_flow uatr917dk uat-rel-r917-a-welcome-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=none -e SHOT=rel-r917-dk || rc=1
+    adb shell cmd uimode night no >/dev/null 2>&1 || true
+    sleep 2
     inv_open "'mettleup://qa-plan?find=off'"
     # (l) life events (G6, 6 Dec 2026): the join screen and the verify screen turned sideways and back, Home and
     # back, the app killed on verify, Android Back on verify (uat-rel-r917-life.yaml, in stages; pictures

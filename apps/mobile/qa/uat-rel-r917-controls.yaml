@@ -1,0 +1,110 @@
+# R-917 G6 regression_30d (7 Dec 2026): every control on the set-up app's "Verify your gym membership" screen that no
+# flow pressed before. Run by part u917 right after uatr917d (scenario D): the phone is in the run's shop gym, not
+# verified (the made-up answer said "not on the list"), and the QA stand-in still answers "none" (no real WhatsApp).
+#  1. The Gym tab's membership card: "Verify with WhatsApp" opens the verify screen for the gym.
+#  2. NEGATIVE: the number box emptied, "Verify with WhatsApp" says "Type your 10-digit mobile number." and stays.
+#  3. The back arrow leaves, nothing changes: the Workout tab, and the Gym tab's card still offers the check.
+#  4. "Verify later" leaves the same way: the card still offers the check.
+# Pictures rel-r917-c-*. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- tapOn:
+    text: "^Gym$"
+    index: 0
+# A gym with a shop opens its tab on Shop; the membership card is under "My gym".
+- runFlow:
+    when:
+      visible: '^My gym$'
+    commands:
+      - tapOn: '^My gym$'
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "membership-verify"
+- tapOn:
+    id: membership-verify
+# ---------------------------------------------------------------- 1. the verify screen from the card
+# in-view: the title of the page just opened
+- extendedWaitUntil:
+    visible: "^Verify your gym membership$"
+    timeout: 20000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-number"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Verify later$"
+- takeScreenshot: rel-r917-c-1-verify-from-card
+# ---------------------------------------------------------------- 2. no number: the box says what to type
+- tapOn:
+    id: verify-membership-number
+- eraseText: 20
+- hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-go"
+- tapOn:
+    id: verify-membership-go
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Type your 10-digit mobile number\.$'
+# in-view: the same screen, still on its form (no answer card)
+- assertNotVisible: "^Not on .*list yet$"
+- takeScreenshot: rel-r917-c-2-no-number
+# ---------------------------------------------------------------- 3. the back arrow: nothing changes
+- tapOn: "Go back"
+- extendedWaitUntil:
+    notVisible: "^Verify your gym membership$"
+    timeout: 15000
+# in-view: the tab bar of the Workout tab the leave lands on
+- extendedWaitUntil:
+    visible: "^Workout$"
+    timeout: 15000
+- takeScreenshot: rel-r917-c-3-after-back
+- tapOn:
+    text: "^Gym$"
+    index: 0
+- runFlow:
+    when:
+      visible: '^My gym$'
+    commands:
+      - tapOn: '^My gym$'
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "membership-verify"
+# ---------------------------------------------------------------- 4. Verify later: the same
+- tapOn:
+    id: membership-verify
+# in-view: the title of the page just opened
+- extendedWaitUntil:
+    visible: "^Verify your gym membership$"
+    timeout: 20000
+# A fresh check each time: the "type your number" line of the last visit is gone.
+- assertNotVisible: '^Type your 10-digit mobile number\.$'
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-later"
+- tapOn:
+    id: verify-membership-later
+- extendedWaitUntil:
+    notVisible: "^Verify your gym membership$"
+    timeout: 15000
+- tapOn:
+    text: "^Gym$"
+    index: 0
+- runFlow:
+    when:
+      visible: '^My gym$'
+    commands:
+      - tapOn: '^My gym$'
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "membership-verify"
+- takeScreenshot: rel-r917-c-4-card-after-later

@@ -37,6 +37,7 @@ yes to a typed number), the way qa-journeys and qa-conditions make their own gym
                                own Member messages list holds exactly <n> messages, each a question sent to them by
                                name; with <reply text> they reply to the newest (owner_talk_reply). Signed out after.
                                Neither the code nor the session key is ever printed.
+  machines <slot> on|off       R-910: the gym's Busy machines switched on (one machine) or off, as the admin panel saves it.
   sign-out <slot>              end the owner session
 
 Security (WP6 rules, unchanged): the gym is made by this run; never FORGE1 / RAMS01; the owner session
@@ -279,6 +280,21 @@ def main(argv):
         except RuntimeError as e:
             ok, said = False, str(e)
         print(f"CHECK {'OK' if ok else 'FAILED'} {cmd}: {said}")
+        return 0 if ok else 1
+    if cmd == "machines":
+        # R-910 G6 (7 Dec 2026): the gym's Busy machines on or off (owner_save_machine_setup, 0049), as the admin
+        # panel's Busy machines page saves it: one machine ("QA Bench", 2 units, Barbell Bench Press). Only with it on
+        # does the member's What my gym can see show "Share which machines I use".
+        on = len(argv) > 2 and argv[2] == "on"
+        machines = [{"id": "qa_bench", "name": "QA Bench", "units": 2, "ex": ["barbell_bench_press"]}] if on else []
+        try:
+            got = xj.rpc("owner_save_machine_setup", {"p_key": xj.load(slot)["key"], "p_enabled": on,
+                                                      "p_machines": machines}) or {}
+        except RuntimeError as e:
+            print(f"MACHINES FAILED: {e}")
+            return 1
+        ok = bool(got.get("enabled")) == on
+        print(f"MACHINES {'OK' if ok else 'FAILED'}: Busy machines {'on' if got.get('enabled') else 'off'}")
         return 0 if ok else 1
     if cmd == "sign-out":
         return xj.main(["sign-out", slot])

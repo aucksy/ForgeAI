@@ -87,6 +87,7 @@
     "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WorkoutCard.kt",
     "apps/mobile/qa/run-conditions.sh",
     "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/uat_gym.py",
     "apps/mobile/qa/uat-rel-r551-gym-sees.yaml",
     "apps/mobile/qa/uat-rel-r638-a-drop.yaml",
     "apps/mobile/qa/uat-rel-r638-b-shade.yaml",

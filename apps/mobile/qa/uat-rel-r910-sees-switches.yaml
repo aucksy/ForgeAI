@@ -1,0 +1,166 @@
+# Part UAT, gym chain (after uatr934): R-910 G6 untested neighbours (7 Dec 2026). What my gym can see had three
+# switches no flow ever switched: "Show my name on my gym's leaderboard", "Let my gym mates see my workouts" and
+# (only while the gym has Busy machines on) "Share which machines I use". The runner switched the run's "QA UAT Gym"
+# Busy machines ON (uat_gym.py machines U on) and stopped the app, so the page asks the gym afresh.
+# The phone is Uma, a member of "QA UAT Gym".
+#  - HAPPY PATH: each switch is switched on and off by a tap, and the switch shows each new state.
+#  - The Busy-machines switch and its caption show because the gym has Busy machines on (picture rel-r910-n3).
+#  - NEGATIVE: the "needs your name" line shows only while gym mates is on and the name switch is off.
+# The flow first puts every switch off (whatever an earlier flow left), so the order below is the same each run, and
+# leaves them off (the app's starting values for these three). A switch's own state: checked: true on the Switch (the
+# row's title text is never "checked"), so ON = visible with checked: true, OFF = not visible with checked: true.
+appId: com.mettleup.app
+---
+- launchApp
+- tapOn:
+    text: "Wait"
+    optional: true
+- openLink: "forgeai://settings/gym-sees"
+# in-view: the page title, as the page opens at its top
+- extendedWaitUntil:
+    visible: "^What my gym can see$"
+    timeout: 30000
+# ------------------------------------------------------------ 0. every switch off to start
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Show my name on my gym's leaderboard$"
+- takeScreenshot: rel-r910-n0-as-found
+- runFlow:
+    when:
+      visible:
+        text: "^Show my name on my gym's leaderboard$"
+        checked: true
+    commands:
+      - tapOn:
+          text: "^Show my name on my gym's leaderboard$"
+          checked: true
+      - extendedWaitUntil:
+          notVisible:
+            text: "^Show my name on my gym's leaderboard$"
+            checked: true
+          timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Let my gym mates see my workouts$"
+- runFlow:
+    when:
+      visible:
+        text: "^Let my gym mates see my workouts$"
+        checked: true
+    commands:
+      - tapOn:
+          text: "^Let my gym mates see my workouts$"
+          checked: true
+      - extendedWaitUntil:
+          notVisible:
+            text: "^Let my gym mates see my workouts$"
+            checked: true
+          timeout: 10000
+# NEGATIVE: both off, no "needs your name" line.
+- assertNotVisible: "^Gym mates can open your workouts only while.*"
+- takeScreenshot: rel-r910-n1-both-off
+# ------------------------------------------------------------ 1. gym mates on, name off: the line
+- tapOn:
+    text: "^Let my gym mates see my workouts$"
+    index: 1  # the switch (index 0 is the row's title text)
+# in-view: the switch just tapped, on the row in view
+- extendedWaitUntil:
+    visible:
+      text: "^Let my gym mates see my workouts$"
+      checked: true
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Gym mates can open your workouts only while 'Show my name on my gym's leaderboard' is on\\.$"
+- takeScreenshot: rel-r910-n2-mates-on-name-off
+# ------------------------------------------------------------ 2. name on: the line goes
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Show my name on my gym's leaderboard$"
+- tapOn:
+    text: "^Show my name on my gym's leaderboard$"
+    index: 1  # the switch (index 0 is the row's title text)
+# in-view: the switch just tapped, on the row in view
+- extendedWaitUntil:
+    visible:
+      text: "^Show my name on my gym's leaderboard$"
+      checked: true
+    timeout: 10000
+- assertNotVisible: "^Gym mates can open your workouts only while.*"
+- takeScreenshot: rel-r910-n3-both-on
+# ------------------------------------------------------------ 3. name off again: the line is back; then mates off
+- tapOn:
+    text: "^Show my name on my gym's leaderboard$"
+    checked: true
+# in-view: the switch just tapped, on the row in view
+- extendedWaitUntil:
+    notVisible:
+      text: "^Show my name on my gym's leaderboard$"
+      checked: true
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Gym mates can open your workouts only while 'Show my name on my gym's leaderboard' is on\\.$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Let my gym mates see my workouts$"
+- tapOn:
+    text: "^Let my gym mates see my workouts$"
+    checked: true
+# in-view: the switch just tapped, on the row in view
+- extendedWaitUntil:
+    notVisible:
+      text: "^Let my gym mates see my workouts$"
+      checked: true
+    timeout: 10000
+- assertNotVisible: "^Gym mates can open your workouts only while.*"
+# ------------------------------------------------------------ 4. Busy machines: the switch, on and off
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Share which machines I use$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Off: the app sends nothing about the machines you use\\.$"
+- runFlow:
+    when:
+      visible:
+        text: "^Share which machines I use$"
+        checked: true
+    commands:
+      - tapOn:
+          text: "^Share which machines I use$"
+          checked: true
+      - extendedWaitUntil:
+          notVisible:
+            text: "^Share which machines I use$"
+            checked: true
+          timeout: 10000
+- takeScreenshot: rel-r910-n4-machines-off
+- tapOn:
+    text: "^Share which machines I use$"
+    index: 1  # the switch (index 0 is the row's title text)
+# in-view: the switch just tapped, on the row in view
+- extendedWaitUntil:
+    visible:
+      text: "^Share which machines I use$"
+      checked: true
+    timeout: 10000
+- takeScreenshot: rel-r910-n5-machines-on
+- tapOn:
+    text: "^Share which machines I use$"
+    checked: true
+# in-view: the switch just tapped, on the row in view
+- extendedWaitUntil:
+    notVisible:
+      text: "^Share which machines I use$"
+      checked: true
+    timeout: 10000
+- back
