@@ -62,6 +62,11 @@ appId: com.mettleup.app
 - assertNotVisible: "^Gym mates can open your workouts only while.*"
 - takeScreenshot: rel-r910-n1-both-off
 # ------------------------------------------------------------ 1. gym mates on, name off: the line
+# centred first: at his text size the row's title can sit off the top while its switch shows (run 47732640368)
+- scrollUntilVisible:
+    element: "^Let my gym mates see my workouts$"
+    centerElement: true
+    timeout: 20000
 - tapOn:
     text: "^Let my gym mates see my workouts$"
     index: 1  # the switch (index 0 is the row's title text)
@@ -81,6 +86,11 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Show my name on my gym's leaderboard$"
+# centred first: at his text size the row's title can sit off the top while its switch shows (run 47732640368)
+- scrollUntilVisible:
+    element: "^Show my name on my gym's leaderboard$"
+    centerElement: true
+    timeout: 20000
 - tapOn:
     text: "^Show my name on my gym's leaderboard$"
     index: 1  # the switch (index 0 is the row's title text)
@@ -144,6 +154,11 @@ appId: com.mettleup.app
             checked: true
           timeout: 10000
 - takeScreenshot: rel-r910-n4-machines-off
+# centred first: at his text size the row's title can sit off the top while its switch shows (run 47732640368)
+- scrollUntilVisible:
+    element: "^Share which machines I use$"
+    centerElement: true
+    timeout: 20000
 - tapOn:
     text: "^Share which machines I use$"
     index: 1  # the switch (index 0 is the row's title text)
