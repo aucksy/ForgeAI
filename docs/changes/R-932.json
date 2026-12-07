@@ -153,6 +153,11 @@
       "time": "2026-12-07",
       "gate": "fix",
       "note": "U782B, both profiles, failed twice (shard 3-uat-a, runs 47705489281 + 47705509835): uat-rel-r782-i-results step 4 tapped the Gym tab and scrolled for the membership card's verify button, but the run's gym sells things, so the tab opens on its Shop section (R-225, gymTab.ts) and the card lives under 'My gym'; the screen showed the product list. WRONG_TEST (app right; uat-rel-r878-d had the same fault, run 47123191486). Fix: tap 'My gym' when it shows (as uat-rel-r917-not-on-list does). Siblings guarded the same way: uat-rel-14-pass-member, uat-rel-8-gym-plan (membership card after the Gym tab), phase7-bigtext (looks for 'Check in' to leave a joined gym). brand-theme already handles Shop. Logged under TF-033/TF-034."
+    },
+    {
+      "time": "2026-12-07",
+      "gate": "fix",
+      "note": "CI 47728627508 on da62c495a red at 'Every phone flow is in the whole run (R-932)': R-908 added the iPhone flow ios-r908-terms.yaml without an allow-list line. Added it with the same reason as the other 37 ios-* flows. Every new ios-*.yaml will trip this the same way until whole_run_flows.py treats ios-* as iPhone flows by itself (named for the main chat)."
     }
   ],
   "waiting_reason": "Every gate before G7 is done with evidence; G7 = the main chat's next whole phone run (all parts green or labelled) and the release."
