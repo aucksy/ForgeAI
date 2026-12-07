@@ -20,7 +20,7 @@
   },
   "findings": [],
   "approved_by": "Owner, 4 Dec 2026, chat: \"Yes, build it\" (Claude Design board https://claude.ai/artifact/E2anxCCi6PSEDqVoHzd4Yo, version 1796356758-ca9f, artboards project/Main.dc.html dark and project/MainLight.dc.html light). His reason: a member the gym admin invites by a WhatsApp link may install the app away from the gym, so cannot scan the QR, and needs to connect by phone number.",
-  "status": "waiting",
+  "status": "active",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -118,6 +118,11 @@
       "time": "2026-12-06 IST",
       "gate": "G6 (life events written, test-fault gate)",
       "note": "helper of the main chat: uat-rel-r891-c-still.yaml + part u891 step c (not driven yet); standin-restart rule in scripts/ci/flow_fault_lint.py (fd602cbb0)"
+    },
+    {
+      "when": "2026-12-07 IST",
+      "gate": "G6 iPhone",
+      "note": "Made active again by a helper of 7f322364: iPhone life events added to qa/ios-gate-qr.yaml after ios-41 (Home and back, lock, app killed and reopened: still no Connect your gym screen and no phone-number button), for the iPhone release check."
     }
   ],
   "escapes": [],
