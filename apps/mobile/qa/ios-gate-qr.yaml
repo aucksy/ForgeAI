@@ -72,6 +72,49 @@ appId: com.mettleup.app
 - assertNotVisible: "^Connect your gym$"
 - assertNotVisible: "^Scan the QR code at your gym$"
 - takeScreenshot: ios-41-connect-link-goes-nowhere
+# R-891 / R-782 iPhone life events (7 Dec 2026): Home 10 s and back, lock and unlock, the app killed and opened again.
+# After each the iPhone still shows no "Connect your gym" screen and no "Connect with my phone number" button.
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 10000
+    optional: true
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible: "^Connect your gym$"
+- assertNotVisible: "^Connect with my phone number$"
+- takeScreenshot: ios-41b-after-home-no-connect
+- pressKey: Lock
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 10000
+    optional: true
+- pressKey: Home
+- swipe:
+    start: "50%, 95%"
+    end: "50%, 30%"
+    duration: 400
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible: "^Connect your gym$"
+- assertNotVisible: "^Connect with my phone number$"
+- takeScreenshot: ios-41c-after-lock-no-connect
+- stopApp
+- launchApp:
+    stopApp: false
+# in-view: the app opens on its tabs; the tab bar is always on screen.
+- extendedWaitUntil:
+    visible: "^Profile.*"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible: "^Connect your gym$"
+- assertNotVisible: "^Connect with my phone number$"
+- takeScreenshot: ios-41d-after-kill-no-connect
 # Join the test gym from its gate link: no verify pop-up after the join.
 - openLink: "forgeai://j/${CODE}"
 - tapOn:
