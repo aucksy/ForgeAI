@@ -7,7 +7,14 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## STATE 7 Dec 2026 ~19:10 IST main chat 7f322364 (newest)
+## STATE 7 Dec 2026 ~20:35 IST main chat 7f322364 (newest)
+- Chat compacts at 35% now (7 Dec 2026); after it, read these notes before saying we never discussed or he never approved something.
+- OWNER 7 Dec ~20:25 IST, verbatim: "Send latest version to Internal Track first / Let the current review remain as is". So: DO NOT remove the 0.81.0 changes in review (I started to; he stopped me; checked: review untouched). Put 0.82.0 on Play INTERNAL testing only, by hand in Play Console (API commits are refused while a review is open).
+- In progress: Play Console (Browser 1, simpleapps108) internal-testing draft release 26 (.../tracks/4701674448333062164/releases/26/prepare). AAB split in D:/Apps/_parts082/p00..p07.bin (9 MB parts of mettleup-v0.82.0.aab, sha256 d970d69bd9e367d3...; whole file in scratchpad play082/). Method: memory play-console-upload-tricks.md (8 temp file inputs cpart0..7, join in JS, check SHA, set on the page's .aab input, fire change). Then release name 0.82.0, notes in <en-US> tags from whatsNew 0.82.0, Save and publish. Then delete D:/Apps/_parts082. Watch (wear) AAB also downloaded (scratchpad play082/mettleup-v0.82.0-wear.aab) for wear internal if wanted.
+- iPhone: build 47823613982 is in TestFlight; App Store Connect tab LOGGED OUT (needs his sign-in, only he can) before attach + Add for Review. Listing fixed: version 0.82.0, phone +91, Mac off.
+- Open question to him: 18+ rating (keep, teen accounts #63 = my pick) vs lower.
+
+## STATE 7 Dec 2026 ~19:10 IST main chat 7f322364
 - Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
 - v0.82.0 TAGGED on 4e26f1f42 (preflight PASS; whole run 47772111548 + journeys 47772131652 green; What's new kept dated 6 Dec so the bump is version-line only).
 - Android release run 47823579759: build+publish OK, play-upload FAILED: Play says "You already have changes in review" (something sent earlier still in Google review). Next: Play Console (Browser 1 = simpleapps108; dev id 8165750959522333478) Publishing overview -> see what is in review; then re-run the play-upload job (or wait for that review).
