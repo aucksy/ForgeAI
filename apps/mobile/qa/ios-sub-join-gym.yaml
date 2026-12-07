@@ -4,6 +4,8 @@
 # the member is in no gym by the time the help flow runs, and "What my gym can see" sent the app to the Gym tab).
 # The 18+ box is read only by its words on iPhone (Maestro cannot read `checked` there): if the first Join tap did not
 # leave the page (box was already ticked, so the tap cleared it), the box is tapped again and Join pressed again.
+# The 18+ box (end of the page) and Join gym (pinned) are scrolled to WITHOUT centring (R-908, 7 Dec 2026): a pinned
+# button can never be centred, so the step timed out while Join gym was on screen (trial 47737810481; R-902 try 4).
 appId: com.mettleup.app
 ---
 - openLink: "forgeai://j/${CODE}"
@@ -21,12 +23,10 @@ appId: com.mettleup.app
 - hideKeyboard
 - scrollUntilVisible:
     element: "I'm 18 or older.*"
-    centerElement: true
     timeout: 15000
 - tapOn: "I'm 18 or older.*"
 - scrollUntilVisible:
     element: "^Join gym$"
-    centerElement: true
     timeout: 15000
 - tapOn: "^Join gym$"
 - extendedWaitUntil:
@@ -39,12 +39,10 @@ appId: com.mettleup.app
     commands:
       - scrollUntilVisible:
           element: "I'm 18 or older.*"
-          centerElement: true
           timeout: 15000
       - tapOn: "I'm 18 or older.*"
       - scrollUntilVisible:
           element: "^Join gym$"
-          centerElement: true
           timeout: 15000
       - tapOn: "^Join gym$"
 - extendedWaitUntil:
