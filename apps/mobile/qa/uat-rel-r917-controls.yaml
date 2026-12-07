@@ -56,6 +56,12 @@ appId: com.mettleup.app
 - assertNotVisible: "^Not on .*list yet$"
 - takeScreenshot: rel-r917-c-2-no-number
 # ---------------------------------------------------------------- 3. the back arrow: nothing changes
+# The 10-digit line sits low on the page; at the largest text the look above scrolled the back arrow off the
+# top (run 47732667472), so scroll back up to it first.
+- scrollUntilVisible:
+    element: "Go back"
+    direction: UP
+    timeout: 20000
 - tapOn: "Go back"
 - extendedWaitUntil:
     notVisible: "^Verify your gym membership$"
