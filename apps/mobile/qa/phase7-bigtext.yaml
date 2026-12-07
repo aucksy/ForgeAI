@@ -285,6 +285,16 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Gym$"
     index: 0
+# A joined gym with a shop opens its tab on Shop; "Check in" is under "My gym" (R-932, same as U782B).
+- extendedWaitUntil:
+    visible: "^Join your gym$|^Check in$|^My gym$"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: '^My gym$'
+    commands:
+      - tapOn: '^My gym$'
 - extendedWaitUntil:
     visible: "^Join your gym$|^Check in$"
     timeout: 30000

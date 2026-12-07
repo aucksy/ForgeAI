@@ -73,6 +73,17 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Gym$"
     index: 0
+# A gym with a shop opens its tab on Shop; the membership card is under "My gym" (R-932: whole run
+# 47705509835 / 47705489281 U782B searched the Shop list for the verify button; logged under TF-033/TF-034).
+- extendedWaitUntil:
+    visible: '^My gym$'
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: '^My gym$'
+    commands:
+      - tapOn: '^My gym$'
 - scrollUntilVisible:
     element:
       id: membership-verify

@@ -60,7 +60,11 @@
     "apps/mobile/qa/v0280-k.yaml",
     "apps/mobile/qa/v0290-l.yaml",
     "apps/mobile/qa/xc-4c-import-start.yaml",
-    "apps/mobile/qa/sub-picker-downloads.yaml"
+    "apps/mobile/qa/sub-picker-downloads.yaml",
+    "apps/mobile/qa/uat-rel-r782-i-results.yaml",
+    "apps/mobile/qa/uat-rel-14-pass-member.yaml",
+    "apps/mobile/qa/uat-rel-8-gym-plan.yaml",
+    "apps/mobile/qa/phase7-bigtext.yaml"
   ],
   "gates": {
     "G0_family": {
@@ -144,6 +148,11 @@
       "time": "2026-12-07",
       "gate": "fix",
       "note": "Whole runs 47705489281 (default) + 47705509835 (owner) on 5b3b180e6, three more reds, all WRONG_TEST (the app was right): (1) U729 both profiles: after the picker went to Downloads, the qa-r729 tile was the 5th file (a whole run puts every part's file in one Downloads, under a path line, type chips and a header), its name below the edge; the flow waited without scrolling. New sub-picker-downloads.yaml (drawer to Downloads, then scrollUntilVisible FILE); all 16 picker blocks in 13 flows call it. (2) U709c owner at text 2.0: the set row was centred to type, so the card header's More button sat above the top; scroll UP, centred, before the tap; sibling uat-rel-usel-tap-selects has the same steps and got the same fix. (3) U725 owner: the order reader moved ~640 px per read and stopped after 20 reads at Air Squat, so the 12th name was never read (A-D '11 exercises'; B's 'last is Dips' is the same miss); now ~1300 px per read, up to 36 reads. No sibling reader. Rows: both runs already sit in TF-033/TF-034 (a run may be in one row only), so these are added to those rows."
+    },
+    {
+      "time": "2026-12-07",
+      "gate": "fix",
+      "note": "U782B, both profiles, failed twice (shard 3-uat-a, runs 47705489281 + 47705509835): uat-rel-r782-i-results step 4 tapped the Gym tab and scrolled for the membership card's verify button, but the run's gym sells things, so the tab opens on its Shop section (R-225, gymTab.ts) and the card lives under 'My gym'; the screen showed the product list. WRONG_TEST (app right; uat-rel-r878-d had the same fault, run 47123191486). Fix: tap 'My gym' when it shows (as uat-rel-r917-not-on-list does). Siblings guarded the same way: uat-rel-14-pass-member, uat-rel-8-gym-plan (membership card after the Gym tab), phase7-bigtext (looks for 'Check in' to leave a joined gym). brand-theme already handles Shop. Logged under TF-033/TF-034."
     }
   ],
   "waiting_reason": "Every gate before G7 is done with evidence; G7 = the main chat's next whole phone run (all parts green or labelled) and the release."
