@@ -7,7 +7,13 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## STATE 7 Dec 2026 ~08:45 IST main chat 7f322364 (OVERNIGHT; newest)
+## STATE 7 Dec 2026 ~10:55 IST main chat 7f322364 (newest)
+- Chat compacts at 35%; after it, read these notes before saying we never discussed or he never approved something.
+- card_check --release AND ios_gate both down to 2: R-893 (owner: A ship+fix next / B fix now) and R-911 (owner must say "skip R-911 for 0.82.0" in his words; no app code, counted only via R-918 commit 1a78fd301 subject). Third owner Q: iPhone "Your first workout" vs demo "Previous total" (default backlog). Backlog: verify screen from Gym tab adds sign-in line, set-up path does not; R-872 reviewer conflict (I judged C = normal scroll clipping; Bs to backlog).
+- u630 join fix 0f866f77b proven green both profiles (47749718276, 47749744763). R-910 owner rerun 47748801554 running.
+- Fresh whole runs on 3d346679f: default 47740051953 (2-gym-backup red), owner 47740074623 (U728A, UR, UAT5 red; chart text missing at 1.3?). Helper a2e460aac81b80a4a diagnosing (app bug vs test). After fixes: T-13 partials on release commit, then release_preflight --dispatch, tag v0.82.0, Play submit, ios-release.yml, App Store submit.
+
+## STATE 7 Dec 2026 ~08:45 IST main chat 7f322364 (OVERNIGHT)
 - Fresh whole runs on 3d346679f: default 47740051953, owner 47740074623 (~3.5 h). Watcher running.
 - Test fixes (helper a807 done): U729, U709c, U725, U782B, W4 all wrong tests; W proven (47733099808/47733122985); 4-part proof 47729477566/47729504945 still running.
 - card_check --release: 6 left (R-891, R-893 owner Q, R-910, R-911, R-917, R-934). ios_gate: 8 left. Helpers: ae3d774c58dbf2888 (Android gaps), a1d3ad6c60d3158ad (iPhone).
