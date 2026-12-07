@@ -91,6 +91,47 @@ appId: com.mettleup.app
     timeout: 15000
     optional: true
 - takeScreenshot: ios-97-${TAG}-photos-no-camera
+# R-881 G6 life events on the no-camera line (7 Dec 2026): Home 10 s and back, lock and unlock, sideways and back. The
+# line and "Choose from gallery" must still be there and the app still open. Pictures only (every wait optional).
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 10000
+    optional: true
+- launchApp:
+    stopApp: false
+# in-view: the line sits where the page was left, nothing scrolled since
+- extendedWaitUntil:
+    visible: "Your phone does not have a working camera to take a photo\\..*"
+    timeout: 20000
+    optional: true
+- takeScreenshot: ios-97-${TAG}-life-after-home
+- pressKey: Lock
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 10000
+    optional: true
+- pressKey: Home
+- swipe:
+    start: "50%, 95%"
+    end: "50%, 30%"
+    duration: 400
+- launchApp:
+    stopApp: false
+# in-view: the line sits where the page was left, nothing scrolled since
+- extendedWaitUntil:
+    visible: "Your phone does not have a working camera to take a photo\\..*"
+    timeout: 20000
+    optional: true
+- takeScreenshot: ios-97-${TAG}-life-after-lock
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ios-97-${TAG}-life-sideways
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ios-97-${TAG}-life-upright
 # ---------------------------------------------------------------- the profile photo
 - openLink: "forgeai://edit-profile"
 - tapOn:
