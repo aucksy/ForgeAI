@@ -82,14 +82,14 @@
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Slice 1 proven by: iPhone trial 47615291487 (ios-r878-camera, O_R878 success): 'Take a photo' on Progress photos and the profile on the simulator shows the no-camera line / sheet, app still open; CI 47623511449 green with the three new tests; Android whole run 47626599069 green. OPEN for slice 1 (iPhone checks only, owed to the iPhone release): iPhone life events on the no-camera line and sheet (turn, Home and back, lock) are not driven; proof = an iPhone trial step after ios-r878-camera with those events, pictures read. Android: no Android change to drive (same call path, one log line). Slice 2 (gym journey) G6 is in later_slices[0].",
+      "done": true,
+      "evidence": "Slice 1 proven by: iPhone trial 47615291487 (ios-r878-camera, O_R878 success): 'Take a photo' on Progress photos and the profile on the simulator shows the no-camera line / sheet, app still open; CI 47623511449 green with the three new tests; Android whole run 47626599069 green. iPhone life events on the no-camera line (Home and back, lock and unlock, sideways and back, at big and largest text): trial 47727859187 on 34bcb8177, pictures read 7 Dec 2026 (see iphone_life_events). Android: no Android change to drive (same call path, one log line). Slice 2 (gym journey) G6 is in later_slices[0].",
       "checks": {
         "life_events": "Android side: behaviour unchanged (platform_sides), and R-878's own Android life events on the no-camera line stand (part u878). The iPhone life events are the iphone_life_events check below.",
         "regression_30d": "Every 'Take a photo' path on Android ran in the whole run 47626599069 (green): part upic drives Progress photos; the 4 service entries share the one check (test pins).",
         "untested_neighbours": "'Choose from gallery' after the no-camera line: shown and reachable in ios-97 / ios-98 (trial 47615291487); picking from the gallery itself is R-878's (unchanged).",
-        "iphone_flows": "Trial 47615291487 only=ios-r878-camera success (flows ios-r878-camera on the big iPhone, big and largest text).",
-        "iphone_life_events": "OPEN: turn, Home and back, lock on the no-camera line and sheet not driven on the iPhone; proof = an ios-r878-camera life-event step, pictures read."
+        "iphone_flows": "Trial 47727859187 only=ios-r878-camera success on 34bcb8177 (7 Dec 2026, flows ios-r878-camera and -b on the big iPhone, big and largest text); earlier 47615291487 on 070dd0796 success.",
+        "iphone_life_events": "iPhone trial 47727859187 (only=ios-r878-camera, on 34bcb8177, success, 7 Dec 2026): after 'Take a photo' on Progress photos showed the no-camera line, ios-r878-camera-b.yaml drove Home 10 s and back, lock and unlock, sideways and upright again, at big and at the largest text. Pictures read 7 Dec 2026: ios-97-big-photos-no-camera (the line 'Your phone does not have a working camera to take a photo. Tap \"Choose from gallery\"...' under Add a photo, Choose from gallery below), ios-97-big-life-after-lock (same page, same line, app open), ios-97-bigxl-life-sideways (the app stays upright, line whole at the largest text). The no-camera line and Choose from gallery stay after every event; nothing closes the app."
       },
       "notes": "4 Dec 2026: the App Store submit waits on EVERY item in iphone_carried_from_0_81_0 (R-862, R-866, R-878 iPhone checks carried from Android 0.81.0 under the owner's 3 Dec decision: \"Okay I will go with your pick\" and \"I do not want to delay releasing 81\"). Each item needs its fix or proof and a read iPhone run before this gate can be done."
     },
@@ -127,6 +127,11 @@
       "when": "2026-12-06 IST",
       "gate": "split",
       "note": "Card split honestly (helper of the main chat): slice 1 = camera fix (Standard, shipping), slice 2 = gym journey + OQ2 -> later_slices, waiting on the owner. G0-G5 of slice 1 written from the diff, CI/trial runs re-checked and ios-97-big / ios-98-bigxl read."
+    },
+    {
+      "when": "2026-12-07 IST",
+      "gate": "G6",
+      "note": "Helper of 7f322364: iPhone life events added to ios-r878-camera-b.yaml (9e63fc71f) and driven in trial 47727859187 (success); pictures read; slice 1 G6 done."
     }
   ],
   "owner_decision": "See approved_by. Open: OQ1 free month on iPhone; OQ2 ANSWERED YES 6 Dec 2026 (Plus on iPhone only through a gym; fall back by switch only if Apple refuses); OQ3 a demo gym for Apple's reviewer (live data); OQ4 gym push on iPhone as the next card. Website deploy (AASA, join page, APP_STORE_URL, 'coming soon' lines) needs his yes at deploy time; the iPhone join page needs a Claude Design board and his yes first.",
