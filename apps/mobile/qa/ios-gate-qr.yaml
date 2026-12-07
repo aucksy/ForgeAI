@@ -158,15 +158,31 @@ appId: com.mettleup.app
       - tapOn:
           text: "^Not now$"
           index: 0
-# On Android the pop-up comes within ~1 s of the join (sub-after-join.yaml waits 5 s); here 12 s, and it must not come.
+# R-917 (5 Dec 2026): the gym-first join asks the member to verify once with WhatsApp after joining, on iPhone
+# too (it links them to the gym's member list; it unlocks nothing paid, so R-782's Apple 3.1.1 point stands:
+# no paid-features line). Trial 47729535021 failed here on the old "it must not come" check. The verify step
+# is photographed and left with "Verify later".
 - extendedWaitUntil:
     visible: "^Verify your gym membership$"
-    timeout: 12000
+    timeout: 30000
     optional: true
-# in-view: a pop-up sheet would cover the page
-- assertNotVisible: "^Verify your gym membership$"
-- assertNotVisible: "^Verify with WhatsApp$"
-- takeScreenshot: ios-42-joined-no-verify-popup
+# in-view: the verify step opens at its top
+- assertNotVisible: ".*MettleUp Plus feature.*"
+- assertNotVisible: ".*paid features.*"
+- takeScreenshot: ios-42-joined-verify-step
+- runFlow:
+    when:
+      visible: "^Verify your gym membership$"
+    commands:
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "verify-membership-later"
+      - tapOn:
+          id: verify-membership-later
+- extendedWaitUntil:
+    notVisible: "^Verify your gym membership$"
+    timeout: 20000
 # R-781: the gate's Join link again, now in that gym: "Check in now" checks in.
 - openLink: "forgeai://j/${CODE}"
 - tapOn:
