@@ -210,7 +210,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStabi
     // The watch app changed since v0.81.0 (rest alerts and screens), so release_notes_check.py owes a watch line
     // ("On your watch, ..."); none is in his pick: raised to the main chat, not invented here.
     version: '0.82.0',
-    date: '7 Dec 2026',
+    date: '6 Dec 2026',
     stability: true,
     lines: [
       // R-917: gym first, WhatsApp check after joining.
