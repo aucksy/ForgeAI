@@ -20,7 +20,7 @@
   },
   "findings": [],
   "approved_by": "Owner, 4 Dec 2026, chat: \"Yes, build it\" (Claude Design board https://claude.ai/artifact/E2anxCCi6PSEDqVoHzd4Yo, version 1796356758-ca9f, artboards project/Main.dc.html dark and project/MainLight.dc.html light). His reason: a member the gym admin invites by a WhatsApp link may install the app away from the gym, so cannot scan the QR, and needs to connect by phone number.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -85,10 +85,10 @@
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Driven runs, pictures read by eye: Device QA 47271478916 + 47271482738 (both success, part u891 on 5e85b4f68). iPhone trial 47265050887 success. Release candidate: r891PhoneConnect.test.ts 9 tests green in CI 47623511449 (fa10a1ad7, inherited by CI 47626576960 on 4f082390e); the release phone run 47626599069 has no u891 part, so it does not drive this button. OPEN (6 Dec 2026): life_events for the new button are written (part u891 step c, flow uat-rel-r891-c-still.yaml, commit named in gate_log) but NOT driven yet; proof = a phone run with only=u891 on profile default and owner, every rel-r891-c*.png and feel/r891-connect-* picture read. The test fault of run 47265635214 now has its machine gate (test_fault_gate).",
+      "done": true,
+      "evidence": "Driven runs, pictures read by eye: Device QA 47271478916 + 47271482738 (part u891 on 5e85b4f68); life events driven 7 Dec 2026 in Device QA 47736416325 (default) + 47736436322 (owner), both success (life_events). iPhone trials 47265050887 and 47733218657 (iphone_flows, iphone_life_events). r891PhoneConnect.test.ts 9 tests green in CI 47623511449.",
       "checks": {
-        "life_events": "Written, not driven (6 Dec 2026): part u891 step c opens Connect your gym (rel-r891-c0-before), then r78_turn (feel r891-connect-sideways/-upright), r78_home, r78_sleep, r78_offline 10 min (feel r891-connect-offline-10min) and after each runs uat-rel-r891-c-still.yaml: the phone button and its hint are still there (rel-r891-c1..c4) and the button still opens Find my gym and Back returns (rel-r891-c*-find); then r78_kill and uat-rel-r782-c-reopened.yaml (rel-r891-c5: opens on the Workout tab, nothing stuck over it). Not in the whole run yet: u891 is in no shard (scripts/ci/qa_shards.py). Proof owed: only=u891 on both profiles, pictures read.",
+        "life_events": "Driven 7 Dec 2026, only=u891 on e8c55a422 (holds every R-891 commit): Device QA 47736416325 (profile default) and 47736436322 (profile owner: 360 dp, font 1.3, IST), both success, 34 pictures each. Part u891 step c: Connect your gym opened (rel-r891-c0), then turned sideways and back (c1), Home and back (c2), screen off and on (c3), offline 10 min (c4): after each the phone button and its hint are still there and the button opens Find my gym (c1..c4 and c*-find), then the app killed and opened again lands on the Workout tab with nothing stuck over it (c5). Read on the owner profile by the iPhone-release helper ios2 (wrote none of R-891): c1-after-turn (Connect with my phone number and 'Use the number you gave your gym.' whole), c4-after-offline-10min-find (Find my gym with its number box and Verify with WhatsApp), c5-reopened-after-kill (Workout tab, Up next: Push Day A).",
         "regression_30d": "Every control on Connect your gym driven: the new phone button (b1-c6), Type a gym code and the scan button are driven by u782/u782b (last green 47112518325); this run's flows re-saw 'Type a gym code', the QR hint and 'Continue without gym membership' on every look (a-*). Find my gym: Verify, Try again card, its leave button, back arrow, Join found gym all driven in u891.",
         "untested_neighbours": "Join after a found gym from connect, Back before joining (c3 keeps the found answer), the landing after the join (c4) and Back from it (c5/c6) all driven in u891.",
         "new_person": "The new path (connect -> phone number -> Find my gym -> Join -> Workout) followed to the end on a fresh install with the QA stand-in answer, both profiles. Not provable in the cloud: a real WhatsApp proof (needs a real phone and a real number on a gym list). Owner 2-minute check: on an Android phone with no gym, finish the welcome, tap 'Connect with my phone number', verify with WhatsApp using a number the gym has, tap Join, and see the Workout tab with Back leaving the app.",
@@ -125,6 +125,11 @@
       "when": "2026-12-07 IST",
       "gate": "G6 iPhone",
       "note": "Made active again by a helper of 7f322364: iPhone life events added to qa/ios-gate-qr.yaml after ios-41 (Home and back, lock, app killed and reopened: still no Connect your gym screen and no phone-number button), for the iPhone release check."
+    },
+    {
+      "time": "2026-12-07",
+      "gate": "G6",
+      "note": "life events driven (only=u891 on both profiles, 47736416325, 47736436322) and iPhone keys from trial 47733218657; G6 done; back to waiting"
     }
   ],
   "escapes": [],
