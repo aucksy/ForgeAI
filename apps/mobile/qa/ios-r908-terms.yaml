@@ -1,0 +1,65 @@
+# iPhone R-908 (7 Dec 2026): the "We've updated our terms" sheet (app/terms-changed.tsx, shared code) on the iPhone
+# simulator, for a member in a gym (ios-r862-help.yaml joined "QA Help Gym" first). Run from the end of
+# ios-r862-life-turn.yaml, so it needs no step of its own in ios.yml. Pictures only (the evidence is reading them);
+# every wait and tap is optional so one missing screen keeps the others. Continue is never tapped: nothing is saved.
+#  ios-7t-1 the top: one title, one line, Optional features with their switches;
+#  ios-7t-2 a feature's Learn more open;
+#  ios-7t-3 the end of the sheet: the agree box and Continue (dimmed), clear of the home indicator line;
+#  ios-7t-4 the agree box ticked (Continue lit);
+#  ios-7t-5 after Home 10 s and back: the sheet is still open, the tick kept;
+#  ios-7t-6 sideways, ios-7t-7 upright again.
+appId: com.mettleup.app
+---
+- openLink: "mettleup://terms-changed"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the sheet opens at its top, where its title is
+- extendedWaitUntil:
+    visible: "^We've updated our terms$"
+    timeout: 30000
+    optional: true
+- takeScreenshot: ios-7t-1-terms-top
+- tapOn:
+    id: "terms-feature-trainers-more"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-7t-2-terms-feature-more
+- tapOn:
+    id: "terms-feature-trainers-more"
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "terms-changed-agree-more"
+    timeout: 15000
+    optional: true
+- scrollUntilVisible:
+    element: "^__never__$"
+    timeout: 5000
+    optional: true
+- takeScreenshot: ios-7t-3-terms-end
+- tapOn:
+    id: "terms-changed-agree-box"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-7t-4-terms-ticked
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 10000
+    optional: true
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-7t-5-terms-after-home
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ios-7t-6-terms-sideways
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ios-7t-7-terms-upright
