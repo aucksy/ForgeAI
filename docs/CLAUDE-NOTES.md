@@ -7,7 +7,12 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## STATE 7 Dec 2026 ~10:55 IST main chat 7f322364 (newest)
+## STATE 7 Dec 2026 ~12:00 IST main chat 7f322364 (newest)
+- Owner 7 Dec ~11:45 IST: iPhone finish-screen "Your first workout" vs demo "Previous total" = fix NEXT release; R-893 board gaps + R-911 = backlog (rows in OWNER-INBOX; show him all three when he next asks for the list of issues to fix). R-893 G5 owner_ok, R-911 skipped (a97a2cacf).
+- card_check --release: 0 problems. ios_gate: 0 problems. iPhone build waits for the 0.82.0 bump commit (same version on both apps), then ios-release.yml, attach build in App Store Connect (Browser 2), Add for Review.
+- Blocker left: fresh whole runs 47740051953 / 47740074623 reds (U728A, UR, UAT5 owner; 2-gym-backup default). Helper a2e460aac81b80a4a diagnosing. Then T-13 partials, release_preflight --dispatch, tag.
+
+## STATE 7 Dec 2026 ~10:55 IST main chat 7f322364
 - Chat compacts at 35%; after it, read these notes before saying we never discussed or he never approved something.
 - card_check --release AND ios_gate both down to 2: R-893 (owner: A ship+fix next / B fix now) and R-911 (owner must say "skip R-911 for 0.82.0" in his words; no app code, counted only via R-918 commit 1a78fd301 subject). Third owner Q: iPhone "Your first workout" vs demo "Previous total" (default backlog). Backlog: verify screen from Gym tab adds sign-in line, set-up path does not; R-872 reviewer conflict (I judged C = normal scroll clipping; Bs to backlog).
 - u630 join fix 0f866f77b proven green both profiles (47749718276, 47749744763). R-910 owner rerun 47748801554 running.
