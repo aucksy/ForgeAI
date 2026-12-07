@@ -69,8 +69,18 @@ appId: com.mettleup.app
 - back
 - back
 # Incline Dumbbell Press has its clip too.
+# A fresh Exercises page for each search, never eraseText: the tap on the box puts the cursor where the finger
+# lands, and on the owner phone (text 1.3) that was mid-word, so eraseText left "bell press" after it and the
+# search read "dumbbell front raisebell press" (owner run 47740074623, PART CLIP twice).
+- back
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Exercises"
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
 - tapOn: "Search exercises"
-- eraseText
 - inputText: " incline dumbbell press"
 - hideKeyboard
 - tapOn:
@@ -82,8 +92,15 @@ appId: com.mettleup.app
 - takeScreenshot: clip-${REDUCED}-05-incline
 - back
 # An exercise with no clip looks as before: no clip frame on its page.
+- back
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Exercises"
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
 - tapOn: "Search exercises"
-- eraseText
 - inputText: " dumbbell front raise"
 - hideKeyboard
 - tapOn:
