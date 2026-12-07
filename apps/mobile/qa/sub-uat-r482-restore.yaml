@@ -65,16 +65,11 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '(?i).*(recent|downloads|files|qa-r482).*'
+# Downloads holds every part's file in a whole run: scroll to it (R-932, run 47705489281 U729)
 - runFlow:
-    when:
-      notVisible: "${FILE}"
-    commands:
-      - tapOn:
-          text: "Show roots"
-          optional: true
-      - tapOn:
-          text: "Downloads"
-          optional: true
+    file: sub-picker-downloads.yaml
+    env:
+      FILE: "${FILE}"
 - extendedWaitUntil:
     visible: "${FILE}"
     timeout: 15000

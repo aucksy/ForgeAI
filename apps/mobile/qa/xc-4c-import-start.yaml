@@ -34,16 +34,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: '(?i).*(recent|downloads|files|qa-hevy).*'
     timeout: 20000
+# Downloads holds every part's file in a whole run: scroll to it (R-932, run 47705489281 U729)
 - runFlow:
-    when:
-      notVisible: "qa-hevy-xc.*"
-    commands:
-      - tapOn:
-          text: "Show roots"
-          optional: true
-      - tapOn:
-          text: "Downloads"
-          optional: true
+    file: sub-picker-downloads.yaml
+    env:
+      FILE: "qa-hevy-xc.*"
 - tapOn: "qa-hevy-xc.*"
 - extendedWaitUntil:
     visible: "^Date range$"

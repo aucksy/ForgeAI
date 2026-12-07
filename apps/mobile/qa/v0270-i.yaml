@@ -68,16 +68,11 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '(?i).*(recent|downloads|files|qa-strong).*'
+# Downloads holds every part's file in a whole run: scroll to it (R-932, run 47705489281 U729)
 - runFlow:
-    when:
-      notVisible: "qa-strong.*"
-    commands:
-      - tapOn:
-          text: "Show roots"
-          optional: true
-      - tapOn:
-          text: "Downloads"
-          optional: true
+    file: sub-picker-downloads.yaml
+    env:
+      FILE: "qa-strong.*"
 - tapOn: "qa-strong.*"
 - extendedWaitUntil:
     visible: "This file does not say its units.*"
@@ -182,16 +177,11 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '(?i).*(recent|downloads|files|qa-strong).*'
+# Downloads holds every part's file in a whole run: scroll to it (R-932, run 47705489281 U729)
 - runFlow:
-    when:
-      notVisible: "qa-strong.*"
-    commands:
-      - tapOn:
-          text: "Show roots"
-          optional: true
-      - tapOn:
-          text: "Downloads"
-          optional: true
+    file: sub-picker-downloads.yaml
+    env:
+      FILE: "qa-strong.*"
 - tapOn: "qa-strong.*"
 - extendedWaitUntil:
     visible: "All 2 workouts are already here"

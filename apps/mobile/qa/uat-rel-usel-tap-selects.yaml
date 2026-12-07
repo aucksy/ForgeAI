@@ -160,6 +160,13 @@ appId: com.mettleup.app
     env:
       FIELD: "Barbell Bench Press set 1 weight, .*"
       VALUE: " 60"
+# The set row was centred to type, so at big text the card's header (its More button) sits above the screen's top;
+# a tap never scrolls (R-932, owner run 47705509835 U709; logged under TF-033). Scroll UP to it, centred (sub-find only centres what is below the middle).
+- scrollUntilVisible:
+    element: "More for Barbell Bench Press.*"
+    direction: UP
+    centerElement: true
+    timeout: 20000
 - tapOn:
     text: "More for Barbell Bench Press.*"
     index: 0

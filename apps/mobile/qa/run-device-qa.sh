@@ -3094,19 +3094,22 @@ part_u725() {
   }
   # 25 flings: from the bottom of 12 whole cards (after B) 10 were not enough to reach the top (run 46456857770).
   u725_top() { for k in $(seq 1 25); do adb shell input swipe 90 $(( h * 30 / 100 )) 90 $(( h * 80 / 100 )) 150 >/dev/null 2>&1; done; sleep 1.5; }
-  # The whole order: from the top, read, scroll down a third of a screen (slowly, from the left edge: the set
+  # The whole order: from the top, read, scroll down about half a screen (slowly, from the left edge: the set
   # boxes swallow a drag that starts on them), read again, until the bottom (a swipe moved nothing: the top and
-  # bottom name rows sit at the same places).
+  # bottom name rows sit at the same places). R-932 (owner run 47705509835 U725; logged under TF-033): at 360 dp / text 1.3 the 12 full cards are ~6
+  # screens tall; a third of a screen per read (~640 px moved) and 20 reads ended at Air Squat, so the 12th
+  # name was never read and A-D all said "11 exercises read". The list's window is ~2000 px, so a ~1300 px move
+  # still overlaps by more than a name row, and up to 36 reads reach the end.
   u725_order() {  # $1 = tag -> prints "name|name|..."
     local trees="" t prev="" cur
     u725_top
-    for k in $(seq 0 19); do
+    for k in $(seq 0 35); do
       t=$(u725_tree "$1-read$k")
       trees="$trees $t"
       cur="$(python3 "$QA_DIR/r725_drag.py" first "$t") / $(python3 "$QA_DIR/r725_drag.py" last "$t")"
       [ "$cur" = "$prev" ] && break
       prev=$cur
-      adb shell input swipe 90 $(( h * 70 / 100 )) 90 $(( h * 40 / 100 )) 700 >/dev/null 2>&1
+      adb shell input swipe 90 $(( h * 80 / 100 )) 90 $(( h * 25 / 100 )) 1400 >/dev/null 2>&1
       sleep 1
     done
     # shellcheck disable=SC2086

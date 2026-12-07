@@ -44,7 +44,23 @@
     "docs/qa/test-faults.jsonl",
     "apps/mobile/qa/uat-rel-13-help-questions.yaml",
     "apps/mobile/qa/sub-find.yaml",
-    "apps/mobile/qa/uat-rel-r781-a-card.yaml"
+    "apps/mobile/qa/uat-rel-r781-a-card.yaml",
+    "apps/mobile/qa/real-workout-w1.yaml",
+    "apps/mobile/qa/store-a.yaml",
+    "apps/mobile/qa/sub-uat-r482-restore.yaml",
+    "apps/mobile/qa/sub-uat-r729-import.yaml",
+    "apps/mobile/qa/uat-bk.yaml",
+    "apps/mobile/qa/uat-d-hevy-replace.yaml",
+    "apps/mobile/qa/uat-rel-1-seed.yaml",
+    "apps/mobile/qa/uat-rel-r709-plates.yaml",
+    "apps/mobile/qa/uat-rel-usel-tap-selects.yaml",
+    "apps/mobile/qa/v0260-g.yaml",
+    "apps/mobile/qa/v0270-i.yaml",
+    "apps/mobile/qa/v0280-j.yaml",
+    "apps/mobile/qa/v0280-k.yaml",
+    "apps/mobile/qa/v0290-l.yaml",
+    "apps/mobile/qa/xc-4c-import-start.yaml",
+    "apps/mobile/qa/sub-picker-downloads.yaml"
   ],
   "gates": {
     "G0_family": {
@@ -123,7 +139,12 @@
       "gate": "fix",
       "note": "TF-033: owner whole run 47705509835 stopped at uat13 (help questions): after 'Your questions' was centred, the message box sat under the status bar; sub-find's downward look left it there, the tap hit the status bar, typing went nowhere and hideKeyboard pressed Back to Settings. The flow scrolls UP to the box, centred, and checks the typed words before hideKeyboard; sub-find's header now states the limit (2nd time after TF-031 u673c)."
     },
-    "7 Dec 2026 ~06:15 IST: whole runs 47705489281 + 47705509835 (5b3b180e6) part U781 red twice on both profiles: uat-rel-r781-a-card waits for the round help button on the Join page, which R-908 (owner 'Yes, hide it', 5 Dec ~15:15 IST) hid on /j. WRONG_TEST, TF-034. Fix: the flow now asserts the button is NOT there (guards R-908). Siblings: grep of every flow that taps 'Send feedback about this screen' on join or terms pages = only this one. A0 B0 C0."
+    "7 Dec 2026 ~06:15 IST: whole runs 47705489281 + 47705509835 (5b3b180e6) part U781 red twice on both profiles: uat-rel-r781-a-card waits for the round help button on the Join page, which R-908 (owner 'Yes, hide it', 5 Dec ~15:15 IST) hid on /j. WRONG_TEST, TF-034. Fix: the flow now asserts the button is NOT there (guards R-908). Siblings: grep of every flow that taps 'Send feedback about this screen' on join or terms pages = only this one. A0 B0 C0.",
+    {
+      "time": "2026-12-07",
+      "gate": "fix",
+      "note": "Whole runs 47705489281 (default) + 47705509835 (owner) on 5b3b180e6, three more reds, all WRONG_TEST (the app was right): (1) U729 both profiles: after the picker went to Downloads, the qa-r729 tile was the 5th file (a whole run puts every part's file in one Downloads, under a path line, type chips and a header), its name below the edge; the flow waited without scrolling. New sub-picker-downloads.yaml (drawer to Downloads, then scrollUntilVisible FILE); all 16 picker blocks in 13 flows call it. (2) U709c owner at text 2.0: the set row was centred to type, so the card header's More button sat above the top; scroll UP, centred, before the tap; sibling uat-rel-usel-tap-selects has the same steps and got the same fix. (3) U725 owner: the order reader moved ~640 px per read and stopped after 20 reads at Air Squat, so the 12th name was never read (A-D '11 exercises'; B's 'last is Dips' is the same miss); now ~1300 px per read, up to 36 reads. No sibling reader. Rows: both runs already sit in TF-033/TF-034 (a run may be in one row only), so these are added to those rows."
+    }
   ],
   "waiting_reason": "Every gate before G7 is done with evidence; G7 = the main chat's next whole phone run (all parts green or labelled) and the release."
 }

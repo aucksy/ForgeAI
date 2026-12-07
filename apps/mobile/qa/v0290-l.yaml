@@ -48,16 +48,11 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '(?i).*(recent|downloads|files|qa-jaipur).*'
+# Downloads holds every part's file in a whole run: scroll to it (R-932, run 47705489281 U729)
 - runFlow:
-    when:
-      notVisible: "qa-jaipur.*"
-    commands:
-      - tapOn:
-          text: "Show roots"
-          optional: true
-      - tapOn:
-          text: "Downloads"
-          optional: true
+    file: sub-picker-downloads.yaml
+    env:
+      FILE: "qa-jaipur.*"
 - tapOn: "qa-jaipur.*"
 - extendedWaitUntil:
     visible: "^Date range$"

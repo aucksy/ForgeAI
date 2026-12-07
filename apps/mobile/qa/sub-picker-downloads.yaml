@@ -1,0 +1,26 @@
+# Sub-flow (called with runFlow; not a part of its own): in Android's file picker (already open), go to Downloads
+# and bring the file whose name matches FILE (a regex, e.g. "qa-hevy.*") onto the screen. The caller taps it.
+#   - runFlow:
+#       file: sub-picker-downloads.yaml
+#       env:
+#         FILE: "qa-hevy.*"
+# Why (R-932, run 47705489281 U729; logged under TF-034): a whole run pushes every part's file into one Downloads folder (qa-shared, qa-strong,
+# qa-hevy, qa-jaipur, qa-r729, ...). The Downloads page shows a path line, a row of type chips and a header above
+# the files, so by the fifth file the name sits under the screen's edge, and a wait or tap never scrolls (trap 7).
+# Run 47705489281 (U729): the qa-r729 tile was the fifth, its name below the edge, and the wait failed.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow:
+    when:
+      notVisible: ${FILE}
+    commands:
+      - tapOn:
+          text: "Show roots"
+          optional: true
+      - tapOn:
+          text: "Downloads"
+          optional: true
+- scrollUntilVisible:
+    element: ${FILE}
+    timeout: 20000
