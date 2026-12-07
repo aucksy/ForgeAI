@@ -26,7 +26,7 @@
   ],
   "approved_by": "Owner, 5 Dec 2026 ~09:15 IST: \"Prepare this for next release\" right after the minimal board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx (his ask ~09:00: \"Show me the most minimalistic version of this ... One title ... 2 simple checkboxes with minimal sentences, and then they can expand to learn a bit more\"). Board version 1796443248-f677 (3 feature switches + Gemini-checked words) approved by name, 5 Dec 2026 ~10:15 IST: \"Yes to both\" (answer to: yes or no to the board's 3 feature switches and new words). Corrected words (subtitle, trainer Learn more, the 3 bullets for 4 Dec, the \"If you go back...\" line) approved 5 Dec 2026 ~10:40 IST: \"Yes, approve\". Privacy notice wording fix (2 untrue lines, English and Hindi; no date or version bump) approved 5 Dec 2026 ~10:45 IST: \"Yes, fix them\". Owner, main chat, 5 Dec 2026 ~15:15 IST: \"Yes, hide it\" (option A): hide the round help button on the \"We've updated our terms\" screen and the \"Join your gym\" screen; Help stays in Settings > Help and feedback. | Owner 5 Dec 2026 ~19:30 IST: \"Yes\" to the true line: \"Until you agree, the optional features above are paused. Your gym still sees your name, check-ins, payments and leaderboard numbers.\" (replaces the untrue \"until\" line).",
   "design_board": "https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx",
-  "status": "active",
+  "status": "waiting",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "dark": false,
   "file_boundary": [
@@ -113,7 +113,8 @@
         "screen_facts": "By eye (no script yet): fresh-eyes reviewer found Learn more x3 and no open/closed arrow (B, noted); Continue below the fold at font 2.0 fixed by pinning (47498658518).",
         "feel_review": "fresh-eyes-screens on 32 pictures, 5 Dec: 15 findings; A items (hidden switch consent, save failure, below-fold Continue) fixed in ebacbb6b6, 7628705f0, fb9022cca; join-screen differences belong to the onboarding card.",
         "words": "Untrue until-you-agree line replaced with the owner-approved true line (owner Yes, 5 Dec ~19:30 IST); retry uses the existing app line Could not save. Please try again.",
-        "design_match": "Design-match helper 5 Dec vs Main/AllOpen boards; layout now matches (plain page, small caps, divider, pinned Continue, run 47498658518); kept differences: back arrow (only way out on iPhone) and true words, listed in gate_log."
+        "design_match": "Design-match helper 5 Dec vs Main/AllOpen boards; layout now matches (plain page, small caps, divider, pinned Continue, run 47498658518); kept differences: back arrow (only way out on iPhone) and true words, listed in gate_log.",
+        "iphone_pictures": "iPhone trial 47740647439 (only=ios-r862-help on f839caa17, iPhone 17 Pro Max, iOS 26.5, normal text, dark), success; 7 pictures ios-7t-1..7 read 7 Dec 2026 by the iPhone-release helper ios2 (wrote none of R-908): one title 'We've updated our terms' and one line; Optional features with 'Get coaching from your trainers' (the test gym has only that feature) and its switch; Learn more opens the plain explanation and turns into Show less (7t-2); the 18+ box with Terms and Privacy notice links and its own Learn more; Continue dimmed until the box is ticked, lit after (7t-3, 7t-4), resting above the home indicator line; no round help button. Home 10 s and back (7t-5) and turned sideways and back (7t-6, 7t-7): the sheet stays open, upright, the tick kept. Findings A 0, B 0, C 1 (a large empty band between the agree box and Continue on the tall iPhone; Continue is pinned, nothing hidden). Earlier try 47737810481 failed on a test fault (join sub-flow centring a pinned button), fixed in f839caa17. Small iPhone: not in this trial (the trial runs one simulator)."
       }
     },
     "G6_proven": {
@@ -189,6 +190,11 @@
       "when": "2026-12-07 IST",
       "gate": "G5/G6 iPhone",
       "note": "Made active again by a helper of 7f322364 to add iPhone pictures of the sheet (qa/ios-r908-terms.yaml, run from the end of ios-r862-life-turn.yaml): the iPhone release check needs iPhone build and picture run ids on this shared-tag card."
+    },
+    {
+      "time": "2026-12-07",
+      "gate": "G5",
+      "note": "iPhone pictures from trial 47740647439 read (ios-7t-1..7); back to waiting"
     }
   ],
   "escapes": [],
