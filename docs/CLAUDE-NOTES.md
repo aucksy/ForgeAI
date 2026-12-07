@@ -7,7 +7,14 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## STATE 7 Dec 2026 ~12:00 IST main chat 7f322364 (newest)
+## STATE 7 Dec 2026 ~12:40 IST main chat 7f322364 (newest)
+- Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
+- Owner 7 Dec: very frustrated by months of wrong-test reds ("do whatever you think is best"). He asked for a list of my test-approach mistakes; sent (12 points). Promised after 0.82.0: (1) new/changed test passes alone before joining the release run; (2) nightly whole run with no fail-fast; (3) wrong-test reds held aside, never block release; (4) fix shared steps (sub-find centring) once for the family.
+- Release blocker: fresh whole runs on 3d346679f: default 47740051953 (red shards 2-gym-backup, 6-uat-c), owner 47740074623 (U728A, UR, UAT5). Helper a2e460aac81b80a4a diagnosing app bug vs test. Watcher shell bri00ae59.
+- Then: T-13 partials on release commit, release_preflight --dispatch, tag v0.82.0 (notes numbered, line 6 "Stability improvements."), Play submit (simpleapps108 window), ios-release.yml on bump commit, App Store Connect attach + Add for Review.
+- Weekly usage 93% (stop line 95%).
+
+## STATE 7 Dec 2026 ~12:00 IST main chat 7f322364
 - Owner 7 Dec ~11:45 IST: iPhone finish-screen "Your first workout" vs demo "Previous total" = fix NEXT release; R-893 board gaps + R-911 = backlog (rows in OWNER-INBOX; show him all three when he next asks for the list of issues to fix). R-893 G5 owner_ok, R-911 skipped (a97a2cacf).
 - card_check --release: 0 problems. ios_gate: 0 problems. iPhone build waits for the 0.82.0 bump commit (same version on both apps), then ios-release.yml, attach build in App Store Connect (Browser 2), Add for Review.
 - Blocker left: fresh whole runs 47740051953 / 47740074623 reds (U728A, UR, UAT5 owner; 2-gym-backup default). Helper a2e460aac81b80a4a diagnosing. Then T-13 partials, release_preflight --dispatch, tag.
