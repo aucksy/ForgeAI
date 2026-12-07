@@ -7,7 +7,15 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## STATE 7 Dec 2026 ~12:40 IST main chat 7f322364 (newest)
+## STATE 7 Dec 2026 ~19:10 IST main chat 7f322364 (newest)
+- Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
+- v0.82.0 TAGGED on 4e26f1f42 (preflight PASS; whole run 47772111548 + journeys 47772131652 green; What's new kept dated 6 Dec so the bump is version-line only).
+- Android release run 47823579759: build+publish OK, play-upload FAILED: Play says "You already have changes in review" (something sent earlier still in Google review). Next: Play Console (Browser 1 = simpleapps108; dev id 8165750959522333478) Publishing overview -> see what is in review; then re-run the play-upload job (or wait for that review).
+- iPhone ios-release run 47823613982 SUCCESS (uploaded to TestFlight). Next: ASC app 6836681097 -> version 0.82.0 (I changed 1.0 -> 0.82.0, phone +91, Mac availability OFF) -> attach build -> Add for Review -> Submit. Listing checked: notes match first screen, 8 screenshots, privacy published, 18+.
+- Owner 7 Dec decisions: two rare app bugs + Charts big-text scroll bug = backlog (Charts first next release). OPEN question to him: keep 18+ (DPDP; teen accounts #63) vs lower. After release: build real iPhone file-picker import test; test plan (industry: small release smoke set, full suite nightly, quarantine, pass-alone-first) as a written plan for his approval.
+- Weekly usage 94%.
+
+## STATE 7 Dec 2026 ~12:40 IST main chat 7f322364
 - Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
 - Owner 7 Dec: very frustrated by months of wrong-test reds ("do whatever you think is best"). He asked for a list of my test-approach mistakes; sent (12 points). Promised after 0.82.0: (1) new/changed test passes alone before joining the release run; (2) nightly whole run with no fail-fast; (3) wrong-test reds held aside, never block release; (4) fix shared steps (sub-find centring) once for the family.
 - Release blocker: fresh whole runs on 3d346679f: default 47740051953 (red shards 2-gym-backup, 6-uat-c), owner 47740074623 (U728A, UR, UAT5). Helper a2e460aac81b80a4a diagnosing app bug vs test. Watcher shell bri00ae59.
