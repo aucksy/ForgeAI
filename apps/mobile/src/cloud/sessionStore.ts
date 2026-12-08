@@ -61,13 +61,19 @@ export function makeSessionStore(b: { secure: SecureBackend; legacy: LegacyBacke
     return parts.join('');
   };
 
+  // Every failure is logged (never silent); the caller goes on, signed out at worst.
+  const logged = (what: string) => (e: unknown): null => {
+    console.warn(`[account] ${what}`, e);
+    return null;
+  };
+
   const dropVersion = async (k: string, ix: { ver: string; count: number } | null): Promise<void> => {
     if (!ix) return;
-    for (let i = 0; i < ix.count; i++) await b.secure.del(pieceKey(k, ix.ver, i)).catch(() => undefined);
+    for (let i = 0; i < ix.count; i++) await b.secure.del(pieceKey(k, ix.ver, i)).catch(logged('could not delete an old sign-in piece'));
   };
 
   const writeSecure = async (k: string, value: string): Promise<void> => {
-    const old = parseIndex(await b.secure.get(indexKey(k)).catch(() => null));
+    const old = parseIndex(await b.secure.get(indexKey(k)).catch(logged('could not read the old sign-in index')));
     const ver = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     const count = Math.max(1, Math.ceil(value.length / SESSION_PIECE_CHARS));
     for (let i = 0; i < count; i++) await b.secure.set(pieceKey(k, ver, i), value.slice(i * SESSION_PIECE_CHARS, (i + 1) * SESSION_PIECE_CHARS));
@@ -88,7 +94,7 @@ export function makeSessionStore(b: { secure: SecureBackend; legacy: LegacyBacke
       if (v === null) {
         // A key in the old place is never used: it may be an old one a device backup brought back (the 5 Dec bug).
         // It is deleted, so no later backup carries it; the member signs in once (R-942 G2: no move-over).
-        const old = await b.legacy.get(k).catch(() => null);
+        const old = await b.legacy.get(k).catch(logged('could not read the old-place sign-in'));
         if (old !== null) {
           await b.legacy.del(k).catch((e: unknown) => console.warn('[account] could not delete the old sign-in', e));
           console.log('[account] an old-place sign-in was deleted; sign in again once');
@@ -107,10 +113,10 @@ export function makeSessionStore(b: { secure: SecureBackend; legacy: LegacyBacke
     },
     async removeItem(k) {
       memory.set(k, null);
-      const ix = parseIndex(await b.secure.get(indexKey(k)).catch(() => null));
-      await b.secure.del(indexKey(k)).catch(() => undefined);
+      const ix = parseIndex(await b.secure.get(indexKey(k)).catch(logged('could not read the sign-in index')));
+      await b.secure.del(indexKey(k)).catch(logged('could not delete the sign-in index'));
       await dropVersion(k, ix);
-      await b.legacy.del(k).catch(() => undefined);
+      await b.legacy.del(k).catch(logged('could not delete the old-place sign-in'));
     },
   };
 }

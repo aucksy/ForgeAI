@@ -132,7 +132,7 @@ export const DYNAMIC_KEYS: Readonly<Record<string, string>> = {
   'meta:lib/layoutHints.ts': 'one-off layout hints',
   'meta:onboarding/db/importSafety.ts': 'demo flags (DEMO_META_KEYS)',
   'storage:app/_layout.tsx': 'R-782: the gym code read once from Play (install referrer); a one-time flag, never backed up',
-  'secure:cloud/sessionStore.ts': 'R-942: the server sign-in key, kept in pieces in this device's secure store; never backed up',
+  'secure:cloud/sessionStore.ts': 'R-942: the server sign-in key, kept in pieces in the phone secure store; never backed up',
   'storage:cloud/sessionStore.ts': 'R-942: an old sign-in key in AsyncStorage, only read to delete it',
   'storage:onboarding/eraseDevice.ts': 'Erase all data removing every key',
   'storage:shop/gymActions.ts': 'gym offer bookkeeping (shop/offer.ts)',
