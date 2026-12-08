@@ -18,7 +18,10 @@
     "docs/legal/privacy.body.html",
     "docs/legal/privacy-hi.body.html",
     "apps/dashboard/public/privacy.html",
-    "deploy/panel/helpArticles.js"
+    "deploy/panel/helpArticles.js",
+    "apps/mobile/src/backup/backupCoverage.ts",
+    "apps/mobile/src/shop/joinTerms.ts",
+    "apps/mobile/test/shop/termsReask.test.ts"
   ],
   "gates": {
     "G0_family": {
