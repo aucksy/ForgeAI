@@ -2,6 +2,9 @@
 
 Older entries moved out of docs/CLAUDE-NOTES.md by scripts/trim_notes.py. Newest on top.
 
+## R-910b. Phone rest notification: only −15 s, +15 s, Skip; no Complete set anywhere on the phone — 5 Dec 2026
+He said (chat): "during the rest, it should just show the minus 15, plus 15 and skip button ... I would rather want to remove this button [Complete set] altogether. It should rather just say rest time is over and tapping it would let the user get inside the app after unlocking the phone." Reason: members rarely match the suggested numbers. Also "Yes to new line" for the trainer-sharing line on What my gym can see. Done by a helper of the main chat: Kotlin rest card / Rest is over / live card, QA flows, tests; watch unchanged. Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
+
 ## R-899. iPhone payments: design differences kept — 5 Dec 2026
 He said 'Yes, keep them' to keeping the 5 shared-look differences (grey outline buttons, gradient price buttons, green ticks, feedback bubble, round back button) on the iPhone Plan page for now. Recorded on R-899 G5 design_match; the both-phones fix is a finding on R-906.
 

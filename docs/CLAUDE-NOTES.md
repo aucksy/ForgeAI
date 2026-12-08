@@ -274,6 +274,3 @@ Owner words in force: 5 Dec ~23:15 "go with your picks.. and take any other deci
 - No server change for A-D: verify hands the proof to member_claim_phone, which has no plan rule. Optional 0133 (recycled numbers) waits for his yes; never applied live.
 - Open owner questions and privacy lines awaiting his yes: design note section 14/15. Never ship privacy text without his yes.
 - Serious find, not fixed: workout/exercise/food photos are lost on reinstall (no backup rule).
-
-## R-910b. Phone rest notification: only −15 s, +15 s, Skip; no Complete set anywhere on the phone — 5 Dec 2026
-He said (chat): "during the rest, it should just show the minus 15, plus 15 and skip button ... I would rather want to remove this button [Complete set] altogether. It should rather just say rest time is over and tapping it would let the user get inside the app after unlocking the phone." Reason: members rarely match the suggested numbers. Also "Yes to new line" for the trainer-sharing line on What my gym can see. Done by a helper of the main chat: Kotlin rest card / Rest is over / live card, QA flows, tests; watch unchanged. Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
