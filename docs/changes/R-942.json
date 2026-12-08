@@ -60,8 +60,11 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Commits d76f50064, 75a62d733, 4fd59a542, 894484703 on main. CI run 48056223136 (commit 894484703) green: typecheck, silent-catch ratchet (290 = baseline; sessionStore failures now logged), promise ratchet, unit tests in UTC, Asia/Kolkata and America/New_York. First runs 48044603224 and 48050918304 failed on guard tests (terms date, backup key list, a quote mark); fixed, not re-run.",
+      "checks": {
+        "iphone_build": "none: switch iphone_runs is off; the iPhone tag stays 'check' and the real-iPhone reinstall item stays open"
+      }
     },
     "G5_review": {
       "done": false,
