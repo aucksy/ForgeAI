@@ -69,7 +69,10 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "Pictures: qa-device only=ubk, run 48068927186 (normal text, passed, 6 pictures) and run 48075382513 (owner profile, big text, 360 dp, passed after the test fix 841171ff2; first try 48068957590 found the saved line only after scrolling = test fault). Open: the signed-in status line ('not saved yet', 'Last saved') cannot be photographed in the cloud (no test account; I may not make one); unit tests cover its words; his 2-minute phone check covers the screen. feel_review and words wait for the usage reset (9 Dec 16:30 IST): no new helpers at 95%.",
+      "checks": {
+        "pictures": "runs 48068927186 + 48075382513, 12 pictures"
+      }
     },
     "G6_proven": {
       "done": false,
