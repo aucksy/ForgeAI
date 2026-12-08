@@ -931,7 +931,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'Back up and restore your workouts',
     text:
       'Your MettleUp account is your backup. Open Profile, tap Settings, then "Backup and restore", and tap "Continue with Google". ' +
-      'Your workouts, routines and body weight are then saved by themselves. On a new phone, sign in with the same Google account and tap "Bring back my workouts". ' +
+      'Your workouts, routines and body weight are then saved by themselves. On a new phone, sign in with the same account and your workouts come back by themselves. ' +
       '"Download my data" makes one file with everything, a copy for your own records. ' +
       '"Restore from a backup" brings back a file you saved: tap "Choose backup file", then "Replace everything on this phone" or "Add to what\'s here". ' +
       'Used Google Drive backup in an older version? Tap "Bring back a Google Drive backup", then "Find my Drive backup".',
