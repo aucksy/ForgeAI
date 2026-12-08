@@ -218,7 +218,8 @@ appId: com.mettleup.app
     timeout: 60000
 - takeScreenshot: bk-05-share-sheet
 - back
-- extendedWaitUntil:
-    visible: '^Saved mettleup-backup-.*\.zip .*'
+# R-942: at big text the saved line sits below the button; scroll to it first.
+- scrollUntilVisible:
+    element: '^Saved mettleup-backup-.*\.zip .*'
     timeout: 30000
 - takeScreenshot: bk-06-saved
