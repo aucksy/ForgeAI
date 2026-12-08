@@ -88,6 +88,10 @@ Chat compacts at 35% now; after it, read these notes before saying we never disc
 - Next: when R-934 and part D are green and main CI green -> ONE whole phone run via scripts/ci/qa_dispatch.py (api 34, default, now includes all ~231 flows, ~3 h/part) -> release_preflight -> lead a269a5b bumps on 4f08-child? NO: new run is on main tip, so bump on main tip, tag v0.82.0 quoting "Release android and complete IPhone work" (6 Dec ~08:20 IST) -> then swap in push-lock hook, land land/r929-fixes + trial 2.
 - Owner choices still open: R-915 red Remove/Archive stacking; R-911 gym-code removals; R-881 OQ2.
 
+## R-938. PREVIOUS shows 26 Dec 2024 though he did the exercise 1 Dec 2026 — 8 Dec 2026
+His words (2 pictures): "I did lat pulldown on Dec 1st..as attached in second screenshot / But today I added the exercise in another routine and it shows last exercise from 2024 / Not sure we have already have this in backlog". Pictures: Machine Lat Pulldown card "Previous: 26 Dec 2024", previous 105x12, 105x9, 105x8; Profile shows Tue 1 Dec 2026 Morning workout with 2 sets Machine Lat Pulldown.
+Done: backlog F350 (Planned). Not a duplicate; nearest is F285 (latest-anywhere fill for exercises new to a routine; built, not released). Cause not proven yet; app version on his phone unknown (0.82.0 internal?). Not built.
+
 ## R-937. Target line wraps to 2 lines — 8 Dec 2026
 His words (picture from the gym, Dumbbell Curl): "To the backlog...this line that shows previous and next wraps to second line....i dont like it". Line: "Previous total: 980 kg · Today's target: 1,000 kg".
 Done: backlog row F349 (Planned, Member app). My view to him: shorter words ("Last 980 kg · Target 1,000 kg") + shrink before wrap. Not built.
