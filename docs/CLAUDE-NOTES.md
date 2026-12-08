@@ -7,7 +7,14 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## STATE 7 Dec 2026 ~20:35 IST main chat 7f322364 (newest)
+## STATE 8 Dec 2026 ~13:35 IST main chat 7f322364 (newest)
+- Chat compacts at 35%; after it, read these notes before saying we never discussed or he never approved something.
+- Release 0.82.0: Android on Play INTERNAL (7 Dec 20:34). iPhone 0.82.0 submitted to Apple 7 Dec 20:40, Waiting for Review (auto-release). Play 0.81.0 review (submission 45, sent 4 Dec 17:38 IST) still in review: includes the FIRST ever Wear OS production release (watch production history empty) = likely why slow; no policy issue, no Google message. Owner: "Yes, we can wait" -> if still in review on 11 Dec 17:38 IST, fill Google Play support form myself.
+- Scheduled task mettleup-082-play-production (every 2 h) sends 0.82.0 to production/open/alpha/Wear when review ends, then disables itself. Run 11:57 IST ok (still in review). Run local_c5b98a11-b0b6-40e2-9e70-9e719d7921db waits for his Chrome tool approval; I turned Remote Control on for it so he can approve from phone.
+- His gym reports today, all in backlog + tracker published (live version 1796716954-b05e): F348 terms screen pushed away by other-gym pop-up (R-936); F349 target line wraps (R-937); F350 PREVIOUS shows 26 Dec 2024 over 1 Dec 2026 (R-938); F351 idea: ask ChatGPT/Claude/Gemini about own workouts, levels copy/CSV/MCP (R-939); F352 X to close coach tips, (i) brings back (R-940); F353 watch start journey, drawing in Claude Design first, later (R-941). He agreed Pull-Up target 17 vs assisted tip is fine (no row).
+- Open: 18+ rating choice (my pick keep 18+, teen accounts next). Nothing built today; no helpers running.
+
+## STATE 7 Dec 2026 ~20:35 IST main chat 7f322364
 - Chat compacts at 35% now (7 Dec 2026); after it, read these notes before saying we never discussed or he never approved something.
 - OWNER 7 Dec ~20:25 IST, verbatim: "Send latest version to Internal Track first / Let the current review remain as is". So: DO NOT remove the 0.81.0 changes in review (I started to; he stopped me; checked: review untouched). Put 0.82.0 on Play INTERNAL testing only, by hand in Play Console (API commits are refused while a review is open).
 - DONE 7 Dec 20:40 IST: iPhone 0.82.0 build 1 attached, SUBMITTED to Apple: "Waiting for Review" (auto-release after approval). Owner signed in to ASC himself. Owner 20:40: "Dont worry about weekly limit... complete the process".
