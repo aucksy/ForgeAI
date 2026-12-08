@@ -101,6 +101,9 @@ Chat compacts at 35% now; after it, read these notes before saying we never disc
 - Next: when R-934 and part D are green and main CI green -> ONE whole phone run via scripts/ci/qa_dispatch.py (api 34, default, now includes all ~231 flows, ~3 h/part) -> release_preflight -> lead a269a5b bumps on 4f08-child? NO: new run is on main tip, so bump on main tip, tag v0.82.0 quoting "Release android and complete IPhone work" (6 Dec ~08:20 IST) -> then swap in push-lock hook, land land/r929-fixes + trial 2.
 - Owner choices still open: R-915 red Remove/Archive stacking; R-911 gym-code removals; R-881 OQ2.
 
+## R-942. Backup stops silently when the sign-in is lost — 8 Dec 2026
+His words: "So none of the workout data is backed up anywhere? If user moves to new phone or clears app data then its gone forever? Didn't we decide to backup this data on supabase?" His screenshot of Settings > Backup and restore: "Backed up with your phone number ending in 67. Sign in again to keep saving your workouts on MettleUp." = NEEDS_SIGN_IN_KEY set (a copy got failure signed-out from the server). Server: m-94 session last refreshed 5 Dec 17:16 IST; newest item 3 Dec. Auth audit log is empty (not kept). Lead: session.ts gym link uses signInWithPassword on the SAME Supabase client as the member account, so a gym link/re-link or its sign-out can replace or end the member sign-in; also refresh-token failure. Started before 0.82.0, so not a 0.82.0 blocker. Backlog F354. He must sign in again himself (WhatsApp proof).
+
 ## R-941. Refine the watch onboarding journey — 8 Dec 2026
 His words: "Add to backlog that we'll need to refine the watch app onboarding journey from the point you detect there is a watch connected till the point we get them started. I would want to see the complete journey drawn out, but later. Add to backlog."
 Done: backlog F353 (Planned; step 1 = journey drawing in Claude Design for his yes, later). Builds on F67. Grill questions go with the drawing.
