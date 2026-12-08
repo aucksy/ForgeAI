@@ -15,6 +15,7 @@ import { create } from 'zustand';
 
 import { AccountError, ACCOUNT_WORDS, copyFailureWords } from '@/cloud/accountWords';
 import { getStoredAccount, MERGE_PENDING_KEY, type StoredAccount } from '@/cloud/accountMeta';
+import { wakeWaitingCopies } from '@/cloud/copyLocal';
 import type { ServerItem } from '@/cloud/copyPlan';
 import {
   bringBackCopy,
@@ -268,6 +269,8 @@ export const useAccount = create<AccountState>()((set, get) => ({
       if (r.ok) {
         ok = true;
         await setMeta(MERGE_PENDING_KEY, '');
+        // R-942: everything waiting goes now (it may have waited hours after a sign-in came back).
+        await wakeWaitingCopies().catch((e: unknown) => console.warn('[account] could not wake the waiting changes', e));
         await refreshScreens();
       }
       set({ note });

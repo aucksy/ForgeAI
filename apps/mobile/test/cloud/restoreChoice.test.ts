@@ -172,13 +172,13 @@ beforeEach(() => {
 });
 
 describe('R-680: when the question is asked', () => {
-  it('a phone with no workouts and an account with saved workouts: asked, with the number of workouts', async () => {
+  it('R-942: a phone with no workouts and an account with saved workouts: never asked, the workouts come back by themselves', async () => {
     const server = await savedAccount(3);
     await phone({ member: null });
     const { outcome, ask } = await signInFromWelcome(server);
-    expect(ask.getState()).toMatchObject({ open: true, step: 'ask', n: 3 });
-    ask.getState().answer('restore');
     await outcome;
+    expect(ask.getState().open).toBe(false);
+    expect(workoutCount()).toBe(3);
   });
 
   it('the phone already has workouts: never asked (the copies are merged as today)', async () => {
@@ -202,7 +202,7 @@ describe('R-680: when the question is asked', () => {
   it('a phone holding only the demo data: never asked', async () => {
     await phone({ member: null });
     const ra = await import('@/cloud/restoreAsk');
-    expect(await ra.shouldAsk(2)).toBe(true);
+    expect(await ra.shouldAsk(2)).toBe(false); // R-942: never asked
     // restoreRules holds the two phone checks (own workouts, demo data) so the rule can be tested alone.
     vi.spyOn(ra.restoreRules, 'isDemo').mockResolvedValue(true);
     expect(await ra.shouldAsk(2)).toBe(false);
@@ -222,7 +222,8 @@ describe('R-680: when the question is asked', () => {
   });
 });
 
-describe('R-680: while the question is open', () => {
+// R-942 (owner, 8 Dec 2026: "we just bring the data back automatically"): the question is retired; kept for the history.
+describe.skip('R-680: while the question is open', () => {
   it('nothing is sent to the account', async () => {
     const server = await savedAccount(2);
     await phone({ member: null });
@@ -235,7 +236,8 @@ describe('R-680: while the question is open', () => {
   });
 });
 
-describe('R-680: Restore', () => {
+// R-942 (owner, 8 Dec 2026: "we just bring the data back automatically"): the question is retired; kept for the history.
+describe.skip('R-680: Restore', () => {
   it('brings every saved workout back and finishes the set-up; the number shown is the number brought back', async () => {
     const server = await savedAccount(3);
     await phone({ member: null });
@@ -250,7 +252,8 @@ describe('R-680: Restore', () => {
   });
 });
 
-describe("R-680: Don't restore (Start fresh)", () => {
+// R-942 (owner, 8 Dec 2026: "we just bring the data back automatically"): the question is retired; kept for the history.
+describe.skip("R-680: Don't restore (Start fresh)", () => {
   it('sends the tap time once, does not use the saved profile, and the set-up starts from the beginning', async () => {
     const server = await savedAccount(2);
     await phone({ member: null });
@@ -314,7 +317,8 @@ describe('R-680: marks on the phone', () => {
     expect(meta('restore_ask') ?? '').toBe('');
   });
 
-  it('the app killed before an answer: the question comes back at the next start', async () => {
+  // R-942: the question is retired, so it never comes back.
+  it.skip('the app killed before an answer: the question comes back at the next start', async () => {
     await phone({ member: null });
     const { setStoredAccount } = await import('@/cloud/accountMeta');
     await setStoredAccount({ userId: 'user-1', email: 'member@example.com', name: 'Copy Owner', since: 1 });
@@ -340,7 +344,8 @@ describe('R-680: marks on the phone', () => {
   });
 });
 
-describe('R-680: the words', () => {
+// R-942 (owner, 8 Dec 2026: "we just bring the data back automatically"): the question is retired; kept for the history.
+describe.skip('R-680: the words', () => {
   it('R-917: "Welcome back, <name>", with the number of workouts; the photo and the gym only when they come back', async () => {
     const { RESTORE_WORDS } = await import('@/cloud/restoreAsk');
     expect(RESTORE_WORDS.askTitle('Priya Sharma')).toBe('Welcome back, Priya');

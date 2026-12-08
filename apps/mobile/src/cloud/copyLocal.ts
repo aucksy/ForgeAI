@@ -254,6 +254,29 @@ export async function wakeOfflineCopies(db: Pick<Tx, 'runAsync'> = getDb()): Pro
   await db.runAsync('UPDATE cloud_copy_queue SET next_try_at = 0 WHERE last_error = ?', ['offline']);
 }
 
+/**
+ * R-942: a sign-in came back (or "Bring back my workouts" worked). Every waiting change is due now, whatever it
+ * failed for (on 8 Dec 2026 two changes that failed while signed out waited up to 6 hours after he signed in again).
+ * Items the server refused keep their wait.
+ */
+export async function wakeWaitingCopies(db: Pick<Tx, 'runAsync'> = getDb()): Promise<void> {
+  await db.runAsync('UPDATE cloud_copy_queue SET next_try_at = 0 WHERE last_error IS NULL OR last_error <> ?', ['refused']);
+}
+
+/** R-942: why the oldest waiting change waits, in three kinds; null = nothing waits or not tried yet. */
+export async function waitingReason(db: Tx = getDb()): Promise<'offline' | 'signed-out' | 'server' | 'refused' | null> {
+  // A refused item never decides the line while others wait (it is retried only every 6 hours; G2 finding 8).
+  const r = await db.getFirstAsync<{ last_error: string | null }>(
+    'SELECT last_error FROM cloud_copy_queue WHERE last_error IS NULL OR last_error <> ? ORDER BY edited_at LIMIT 1',
+    ['refused'],
+  );
+  if (!r) return (await queueSize(db)) > 0 ? 'refused' : null;
+  const e = r.last_error;
+  if (e === null) return null;
+  if (e === 'offline' || e === 'signed-out') return e;
+  return 'server';
+}
+
 /** Not sent: one more try, and when (copyPlan.nextTryAt). */
 export async function markFailed(db: Tx, ops: readonly QueuedRow[], why: string, at: (attempts: number) => number): Promise<void> {
   for (const o of ops) {

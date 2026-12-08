@@ -1,0 +1,87 @@
+{
+  "id": "R-942",
+  "title": "The backup never stops silently: waiting changes send after a sign-in, the status tells the true reason, the sign-in key stays out of device backups, and data comes back by itself after a sign-in",
+  "lane": "full",
+  "family": "the cloud copy's state is not woken or not told the truth after the sign-in changes (restore, reinstall, re-sign-in)",
+  "findings": [],
+  "approved_by": "8 Dec 2026: 'Can you research the standard industry practice on this and then suggest most robust approach that considers all possible scenarios' then 'Okay build it'",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/cloud/",
+    "apps/mobile/src/store/accountStore.ts",
+    "apps/mobile/src/components/settings/AccountCard.tsx",
+    "apps/mobile/test/cloud/",
+    "docs/designs/R-942.md",
+    "docs/changes/R-942.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-942.md section Family: 5 siblings; searched markFailed|wakeOfflineCopies|next_try_at, copyStatusLine callers, storage: AsyncStorage, openRestoreAsk|shouldAsk; iPhone twins: (1) restored key: iPhone iCloud backup also carries AsyncStorage, so the same bug exists there; fixed by the Keychain this-device-only store; (2) queue wake: shared code, same on iPhone; (3) status words: shared; (4) restore question: shared; (5) last saved: shared."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-942.md",
+      "checks": {
+        "moment": "Settings check, one glance; first minute after a reinstall",
+        "picture": "his screenshots 8 Dec 15:38 and 15:48 (Backup and restore)",
+        "leader": "table in the note (Hevy)"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic 12 findings and goldfish-promises 8 findings, 8 Dec 2026 ~17:05 IST. FIXED in the build: no move-over (an old AsyncStorage key is deleted, never used); start check sets NEEDS_SIGN_IN when an account has no key; versioned pieces with one index switch; Keychain AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY; memory cache; refused rows excluded from the reason with their own words; app-start wake. Before release, needs his yes: privacy notice sec 6/7 (EN+HI+website) and the help article describe the retired question; dropping Start fresh; recycled phone number risk (slice 2 name check). Accepted risk: a broken Keystore shows Sign in again at each start (logged).",
+      "gate_log": [
+        {
+          "time": "2026-12-08T17:10+05:30",
+          "A": 9,
+          "B": 5,
+          "C": 6
+        }
+      ]
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/cloud/r942BackupNeverSilent.test.ts: 16 tests (wake, true reason, refused only, last saved, pieces, fresh start read, half write, no move-over, failed write, unreadable store, wiring, never asked). restoreChoice and accountWords tests updated; question tests retired with his 8 Dec words.",
+      "checks": {
+        "examples": "none: no numbers are worked out in this change",
+        "item_kinds": "none: no watch data",
+        "platform_sides": "sessionStore: the iPhone Keychain option is asserted by source; Android SecureStore is excluded by the backup rules (existing backup-rules test)"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "framework": 3,
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "shared code that touches sign-in and secure storage (Keychain on iPhone)",
+    "parity": "",
+    "real_iphone": [
+      "reinstall: sign in, delete the app, reinstall, open: signed out cleanly, no error, workouts come back after signing in (2 minutes)"
+    ]
+  }
+}

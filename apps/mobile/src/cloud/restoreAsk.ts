@@ -189,10 +189,11 @@ async function askFacts(name: string | null): Promise<Omit<RestoreFacts, 'n'>> {
 
 /** Ask only when the account holds saved workouts and this phone is still empty (see the file note). */
 export async function shouldAsk(n: number): Promise<boolean> {
-  if (n <= 0) return false;
-  if (await restoreRules.isDemo()) return false;
-  if ((await restoreRules.ownWorkouts()) > 0) return false;
-  return !(await restoreRules.hasProfile());
+  // R-942 (owner, 8 Dec 2026: "Once the phone number is connected or the email is connected, we just bring the data
+  // back automatically"): never asked; the saved copy merges in by itself after every sign-in. The old rule (ask on an
+  // empty phone: n > 0, no demo data, no own workouts, no profile) is kept in restoreRules for the history only.
+  void n;
+  return false;
 }
 
 /**

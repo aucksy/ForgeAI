@@ -58,6 +58,8 @@ import {
   readLocalItems,
   readState,
   wakeOfflineCopies,
+  waitingReason,
+  wakeWaitingCopies,
   writeScan,
   type ApplyResult,
   type QueuedRow,
@@ -480,6 +482,23 @@ export function watchCloudCopy(): void {
   const offs: (() => void)[] = [onWriteDone(onSaved)];
   void (async () => {
     if (stopped) return;
+    // R-942: at start the sign-in decides. None while an account is stored (a restored or new phone, or a key that
+    // could not be read) = "Sign in again" at once, not after a failed copy. A live one = waiting changes go now.
+    try {
+      if (await getStoredAccount()) {
+        const { hasLiveSignIn } = await import('./account');
+        if (await hasLiveSignIn()) {
+          await ownWrite(() => wakeWaitingCopies());
+          copySoon('app start', 2000);
+        } else {
+          await setMeta(NEEDS_SIGN_IN_KEY, '1');
+          console.warn('[cloud copy] an account is stored but this phone holds no sign-in; asking to sign in again');
+        }
+      }
+    } catch (e) {
+      console.warn('[cloud copy] the start check failed', e);
+    }
+    if (stopped) return;
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'background') void copyNow('leaving the app', { force: true });
       else if (s === 'active') copySoon('back in the app', 1000);
@@ -547,6 +566,8 @@ export interface CopyStatus {
   lastAt: number | null;
   needsSignIn: boolean;
   full: boolean;
+  /** R-942: why the oldest waiting change waits (null = not tried yet). */
+  reason: 'offline' | 'signed-out' | 'server' | 'refused' | null;
 }
 
 export async function copyStatus(): Promise<CopyStatus> {
@@ -557,5 +578,6 @@ export async function copyStatus(): Promise<CopyStatus> {
     lastAt: Number.isFinite(last) && last > 0 ? last : null,
     needsSignIn: (await getMeta(NEEDS_SIGN_IN_KEY)) === '1',
     full: (await getMeta(COPY_FULL_KEY)) === '1',
+    reason: await waitingReason(),
   };
 }

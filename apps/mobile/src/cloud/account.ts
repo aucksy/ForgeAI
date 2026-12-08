@@ -25,7 +25,7 @@ import { LAST_USER_KEY, MERGE_PENDING_KEY, NEEDS_SIGN_IN_KEY, ownerDecision, set
 import { ACCOUNT_WORDS, AccountError, copyFailureWords } from './accountWords';
 import { getSupabase } from './client';
 import { isAccountBuild, isCloudConfigured } from './config';
-import { clearCopyTables } from './copyLocal';
+import { clearCopyTables, wakeWaitingCopies } from './copyLocal';
 import { forgetDriveConfigure } from './drive';
 import { onIphone } from '@/lib/onIphone';
 
@@ -147,6 +147,8 @@ async function adoptSignIn(account: StoredAccount, otherPersonWords: string): Pr
   await setMeta(LAST_USER_KEY, account.userId);
   await setStoredAccount(account);
   await setMeta(NEEDS_SIGN_IN_KEY, '');
+  // R-942: changes that failed while signed out are due now, not after their wait (up to 6 hours).
+  await wakeWaitingCopies().catch((e: unknown) => console.warn('[account] could not wake the waiting changes', e));
   return account;
 }
 

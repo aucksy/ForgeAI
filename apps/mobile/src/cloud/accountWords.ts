@@ -21,6 +21,10 @@ export const ACCOUNT_WORDS = {
   allCopied: (when: string): string => `Your workouts are saved to your MettleUp account automatically. Last saved: ${when}.`,
   notCopiedYet: 'Your workouts will be saved on MettleUp in a moment.',
   waiting: (n: number): string => `${n} ${n === 1 ? 'change is' : 'changes are'} waiting for the internet. They are saved by themselves when you are online.`,
+  // R-942: changes wait for another reason than the internet (the server, a sign-in that just came back).
+  notSavedYet: (n: number): string => `${n} ${n === 1 ? 'change is' : 'changes are'} not saved yet. MettleUp tries again by itself.`,
+  // R-942: the server keeps refusing these; a person has to look.
+  refusedWaiting: (n: number): string => `${n} ${n === 1 ? 'change' : 'changes'} could not be saved. Please tell us in Settings, Help and feedback.`,
   needsSignIn: 'Sign in again to keep saving your workouts on MettleUp.',
   full: 'Your space on MettleUp is full, so new workouts stay on this phone only. Please tell us in Settings → "Help and feedback".',
   bringBack: 'Bring back my workouts',
@@ -62,13 +66,18 @@ export function deleteAccountBody(appleSubscription: boolean): string {
 
 /** The line under "Signed in as…": what is waiting, or when the workouts were last saved. PURE. */
 export function copyStatusLine(
-  s: { waiting: number; lastAt: number | null; needsSignIn: boolean; full: boolean } | null,
+  s: { waiting: number; lastAt: number | null; needsSignIn: boolean; full: boolean; reason?: 'offline' | 'signed-out' | 'server' | 'refused' | null } | null,
   when: (ms: number) => string,
 ): string {
   if (!s) return ACCOUNT_WORDS.notCopiedYet;
   if (s.needsSignIn) return ACCOUNT_WORDS.needsSignIn;
   if (s.full) return ACCOUNT_WORDS.full;
-  if (s.waiting > 0) return ACCOUNT_WORDS.waiting(s.waiting);
+  if (s.waiting > 0) {
+    // R-942: the internet is named only when the internet was the reason; the last save is said too.
+    const line =
+      s.reason === 'offline' ? ACCOUNT_WORDS.waiting(s.waiting) : s.reason === 'refused' ? ACCOUNT_WORDS.refusedWaiting(s.waiting) : ACCOUNT_WORDS.notSavedYet(s.waiting);
+    return s.lastAt ? `${line} Last saved: ${when(s.lastAt)}.` : line;
+  }
   return s.lastAt ? ACCOUNT_WORDS.allCopied(when(s.lastAt)) : ACCOUNT_WORDS.notCopiedYet;
 }
 

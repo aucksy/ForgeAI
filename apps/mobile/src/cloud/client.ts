@@ -1,17 +1,17 @@
 import 'react-native-url-polyfill/auto';
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState } from 'react-native';
 
 import { routedFetch, sessionKey } from '@/cloud/address';
+import { sessionStorage } from '@/cloud/sessionStore';
 import { SUPABASE_KEY, SUPABASE_PROXY_URLS, SUPABASE_URL, isCloudConfigured } from '@/cloud/config';
 
 /**
  * Lazily-constructed Supabase client. Nothing here runs until the app is linked
  * to a gym (see cloud/session.isCloudLinked) — the offline demo with no account
  * never calls getSupabase(), so it constructs no client and makes zero network
- * calls. Beta stores the session in AsyncStorage (scale path: encrypted SecureStore).
+ * calls. The session lives in this device's secure store, never in a device backup (R-942, sessionStore.ts).
  */
 let client: SupabaseClient | null = null;
 let appStateWired = false;
@@ -26,7 +26,8 @@ export function getSupabase(): SupabaseClient {
     const url = SUPABASE_PROXY_URLS[0] ?? SUPABASE_URL;
     client = createClient(url, SUPABASE_KEY, {
       auth: {
-        storage: AsyncStorage,
+        // R-942: the sign-in key never travels in a device backup (sessionStore.ts).
+        storage: sessionStorage,
         autoRefreshToken: true,
         persistSession: true,
         detectSessionInUrl: false,
