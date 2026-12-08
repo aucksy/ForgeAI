@@ -7,7 +7,13 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## STATE 8 Dec 2026 ~13:35 IST main chat 7f322364 (newest)
+## STATE 8 Dec 2026 ~14:15 IST main chat 7f322364 (newest) — POSSIBLE BACKUP BUG
+- Chat compacts at 35% now (8 Dec 2026); after it, read these notes before saying we never discussed or he never approved something.
+- He asked: "So none of the workout data is backed up anywhere? ... Didn't we decide to backup this data on supabase?" I first WRONGLY told him data is only on the phone; CORRECT: F237/0032 member_items server copy is LIVE since 0.80.0 (copySync.ts: sends right after a finished workout). Must correct this to him.
+- Supabase read (his personal Chrome = "Browser 1" deviceId 6026c851-..., SQL editor): account m-94.. (phone-number sign-in) has 529 workouts on server, newest saved 3 Dec 13:24 IST; Google account pahu.. 525 workouts, newest 24 Nov. TODAY's Pull 2 workout (finished ~13:33 IST 8 Dec, first gym day on 0.82.0 internal) is NOT on the server. m-94 auth session last used 5 Dec 17:16 IST: phone has not talked to the server since the 0.82.0 update. Suspects: 0.82.0 (R-917 gym-first / forgetGymFirst / NEEDS_SIGN_IN_KEY), or the R-680 restore question (RESTORE_ASK_KEY) blocking the copy. NEXT: ask him what Settings > Backup and restore shows; read copySync restoreMarks + R-917 sign-in changes; treat as top data problem (R-808 family) and a 0.82.0 production blocker (check before the scheduled task promotes 0.82.0!).
+- He also asked to verify today's finish numbers (4,855 vs previous 2,170 Pull 2 14 Nov): difference math right; jump mostly from Machine Lat Pulldown added today (~3,000 kg). Offered backlog row "compare same exercises only" (no answer yet).
+
+## STATE 8 Dec 2026 ~13:35 IST main chat 7f322364
 - Chat compacts at 35%; after it, read these notes before saying we never discussed or he never approved something.
 - Release 0.82.0: Android on Play INTERNAL (7 Dec 20:34). iPhone 0.82.0 submitted to Apple 7 Dec 20:40, Waiting for Review (auto-release). Play 0.81.0 review (submission 45, sent 4 Dec 17:38 IST) still in review: includes the FIRST ever Wear OS production release (watch production history empty) = likely why slow; no policy issue, no Google message. Owner: "Yes, we can wait" -> if still in review on 11 Dec 17:38 IST, fill Google Play support form myself.
 - Scheduled task mettleup-082-play-production (every 2 h) sends 0.82.0 to production/open/alpha/Wear when review ends, then disables itself. Run 11:57 IST ok (still in review). Run local_c5b98a11-b0b6-40e2-9e70-9e719d7921db waits for his Chrome tool approval; I turned Remote Control on for it so he can approve from phone.
