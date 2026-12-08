@@ -88,6 +88,10 @@ Chat compacts at 35% now; after it, read these notes before saying we never disc
 - Next: when R-934 and part D are green and main CI green -> ONE whole phone run via scripts/ci/qa_dispatch.py (api 34, default, now includes all ~231 flows, ~3 h/part) -> release_preflight -> lead a269a5b bumps on 4f08-child? NO: new run is on main tip, so bump on main tip, tag v0.82.0 quoting "Release android and complete IPhone work" (6 Dec ~08:20 IST) -> then swap in push-lock hook, land land/r929-fixes + trial 2.
 - Owner choices still open: R-915 red Remove/Archive stacking; R-911 gym-code removals; R-881 OQ2.
 
+## R-937. Target line wraps to 2 lines — 8 Dec 2026
+His words (picture from the gym, Dumbbell Curl): "To the backlog...this line that shows previous and next wraps to second line....i dont like it". Line: "Previous total: 980 kg · Today's target: 1,000 kg".
+Done: backlog row F349 (Planned, Member app). My view to him: shorter words ("Last 980 kg · Target 1,000 kg") + shrink before wrap. Not built.
+
 ## R-936. Terms screen pushed away by the other-gym pop-up — 8 Dec 2026
 His words (at the gym, after updating): "it briefly showed me the new terms and conditions screen, but then immediately showed me another screen asking me if I want to join this another gym ... I'm also connected to the test gym Crispy Curves ... the first one was completely lost. I did not see it again." Then: after relaunch the terms screen showed, and the other-gym pop-up did not come back because he tapped "Stay with Ram Fitness".
 Done: backlog row F348 (Planned, Gym <-> member links). Family: T140 full-screen pop-ups decide on their own. Not built yet; needs a card + grill before code.
