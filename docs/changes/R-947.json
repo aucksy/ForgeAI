@@ -29,7 +29,7 @@
     "FN-L8-phone-tracker-engine-01",
     "FN-L8-phone-tracker-services-1-01"
   ],
-  "approved_by": "",
+  "approved_by": "Owner, 9 Dec 2026 (chat 6380e5e8, docs/CLAUDE-NOTES.md): \"start working on next set of issues that needs fixing\" with D-14 in the R-924 order (R-947 is D-14), then \"no.. go ahead and keep working..\". Live database applies and user-facing words still wait for his own yes.",
   "status": "active",
   "session_id": "6380e5e8-4433-4375-a8f1-5d4187626fb5",
   "also_sessions": [],
@@ -48,7 +48,8 @@
     "apps/dashboard/test/",
     "supabase/migrations/",
     "scripts/ci/",
-    "PROGRESS.md"
+    "PROGRESS.md",
+    "supabase/tests/"
   ],
   "gates": {
     "G0_family": {
@@ -70,11 +71,11 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "Slice 1 (9 Dec 2026), run locally one file at a time. apps/dashboard/test/crm/r947DeviceFull.test.ts: FAILS BEFORE 7 of 12 (offline copy: a full browser left NO copy because save cleared first, and an aborted write hung for ever; quota spellings; outbox drops the copy and keeps the payment; desk receipt gaps x3) PASSES AFTER 12 of 12. apps/mobile/test/tracker/clipCacheCap.test.ts: FAILS BEFORE 6 of 6 (no cap, no last-opened times) PASSES AFTER 6 of 6. Regression, same session: apps/dashboard/test/crm/offlineDesk.test.ts 16/16, apps/mobile/test/tracker/exerciseClips.test.ts 15/15.",
+      "evidence": "Slice 1 (9 Dec 2026), run locally one file at a time. apps/dashboard/test/crm/r947DeviceFull.test.ts: FAILS BEFORE 7 of 12 (offline copy: a full browser left NO copy because save cleared first, and an aborted write hung for ever; quota spellings; outbox drops the copy and keeps the payment; desk receipt gaps x3) PASSES AFTER 12 of 12. apps/mobile/test/tracker/clipCacheCap.test.ts: FAILS BEFORE 6 of 6 (no cap, no last-opened times) PASSES AFTER 6 of 6. Regression, same session: apps/dashboard/test/crm/offlineDesk.test.ts 16/16, apps/mobile/test/tracker/exerciseClips.test.ts 15/15. Slice 1c (9 Dec 2026): apps/mobile/test/tracker/clipIphoneAndRoutine.test.ts FAILS BEFORE 5 of 5 (clipDirFor/routineClipKeys missing; old clipCache.ts restored for the run) PASSES AFTER 5 of 5. apps/mobile/test/lib/deviceBudget.test.ts FAILS BEFORE (no deviceBudget module) PASSES AFTER 5 of 5 (300 MB free warn, once a day; Android backup ok / photos-out past 22 MB / too-big past 25 MB). apps/dashboard/test/crm/r947StorageBudget.test.ts FAILS BEFORE (no storageBudget module) PASSES AFTER 4 of 4 (free disk = quota minus usage, warn under 200 MB; browser-only gym warns at 4,000,000 characters). supabase/tests/0141_copy_row_128k.sql: a 100,000- and a 131,072-character item are saved, 131,073 is TOO_BIG, the table check refuses it too; supabase/tests/0032_member_cloud.sql '8 too big' moved to 131,073. No local Postgres on this laptop: fail-before is by the old 32,768 limit in 0032 ('100k saved' would answer TOO_BIG); pass is read from the ci.yml database job.",
       "checks": {
         "examples": "Number table in r947DeviceFull.test.ts 'desk gaps' block: D1-0001,0002 (3 days old) + D1-0005 (2 days) -> missing D1-0003, D1-0004; a later number under 24 h old -> no gap yet; complete series, another desk, another year, a normal receipt -> none; D3-0002 alone -> D3-0001; branch B2 prefix read. Clip cap table in clipCacheCap.test.ts: 3 x 80 MB under a 200 MB cap -> oldest-opened goes; never-opened counts oldest; today's routine and a protected file never go. No member-facing number shown yet (screens wait for his design yes).",
         "item_kinds": "n/a: touches has no watch",
-        "platform_sides": "No Platform.OS / .ios / .android branch in this slice (clipCache.ts and clipFs.ts use expo-file-system/legacy on both); iPhone proof is the ios.yml run in G4. iCloud backup exclusion of clips (an iPhone-only branch) is NOT in slice 1."
+        "platform_sides": "clipDirFor tested on both sides: ios -> caches folder (out of iCloud backup), android -> documents folder, ios with no caches folder -> documents (clipIphoneAndRoutine.test.ts). No other Platform branch in this slice."
       }
     },
     "G4_build": {
@@ -131,6 +132,10 @@
     {
       "date": "2026-12-09",
       "note": "G4 slice 1 pushed (4ce5e5c7c, 0094ce84a); ci.yml 48293246151, ios.yml 48293267125 started."
+    },
+    {
+      "date": "2026-12-09",
+      "note": "ci.yml 48293246151 card check refused R-947: approved_by empty (filled from the owner brief, same as R-944). Slice 1c: iPhone clips in caches, routine clips kept, phone + browser free-space readings, Android backup fit, 0141 row limit 128 KB (not applied live)."
     }
   ],
   "escapes": [],
