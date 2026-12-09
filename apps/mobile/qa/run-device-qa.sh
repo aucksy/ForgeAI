@@ -2706,9 +2706,13 @@ part_u791() {
   sleep 12
   adb shell am start -W -a android.intent.action.VIEW -d "mettleup://workout" "$PKG" >/dev/null 2>&1 || true
   sleep 6; feel_shot r791-life-reopened
+  # Killed and reopened, the app opens on the Workout tab with "Workout in progress" and "Resume workout" (the
+  # workout is kept; flow c taps Resume and checks the curl Target again), so "reopened" accepts that card too.
   for s in sideways upright home-back reopened; do
     if grep -q "Dumbbell Curl" "$(feel_tree "r791-life-$s")" 2>/dev/null; then
       echo "OK $s: the open workout's curl card is on screen" >> "$OUT/r791-life.txt"
+    elif [ "$s" = reopened ] && grep -q "Resume workout" "$(feel_tree "r791-life-$s")" 2>/dev/null; then
+      echo "OK $s: the workout is kept (Workout in progress, Resume workout)" >> "$OUT/r791-life.txt"
     else
       echo "FAIL $s: the curl card is not on screen" >> "$OUT/r791-life.txt"; rc=1
     fi
