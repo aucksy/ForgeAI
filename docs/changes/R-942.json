@@ -91,7 +91,13 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "Tests that failed before and pass now; 3 driven phone runs; life events 6 of 6. Open: the real-iPhone check.",
+      "checks": {
+        "life_events": "u942 life part (6df4e10bc), run 48238011750: sideways and back, Home and back, screen off and on, app closed and opened: the card stayed on screen 6 of 6 (r942-life.txt, 6 pictures). The app stays upright when turned (letterboxed, unchanged)",
+        "tests": "test/cloud/r942BackupStoppedCard.test.ts and r942BackupNeverSilent.test.ts: failed before (no card, no words), pass in CI 48229654791",
+        "driven": "u942 normal + big text, runs 48229675700 and 48229699272: card, Not now, Sign in again, 'Sign in again' screen all passed",
+        "real_iphone": "open: reinstall signs out cleanly and workouts come back after sign-in; nobody on the team has an iPhone"
+      }
     },
     "G7_delivered": {
       "done": false,
