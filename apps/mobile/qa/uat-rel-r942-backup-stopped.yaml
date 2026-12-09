@@ -15,14 +15,16 @@ appId: com.mettleup.app
 - assertVisible: "^Sign in again$"
 - assertVisible: "^Not now$"
 - takeScreenshot: rel-r942-01-card
-- tapOn: "^Not now$"
+- tapOn:
+    id: "backup-stopped-not-now"
 - assertNotVisible: "^Your workouts are not being backed up$"
 - takeScreenshot: rel-r942-02-not-now
 - openLink: "mettleup://qa-backup?lost=1"
 - extendedWaitUntil:
     visible: "^Your workouts are not being backed up$"
     timeout: 30000
-- tapOn: "^Sign in again$"
+- tapOn:
+    id: "backup-stopped-sign-in"
 - extendedWaitUntil:
     visible: "Backup and restore"
     timeout: 30000
