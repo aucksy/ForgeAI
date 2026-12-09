@@ -159,8 +159,10 @@ function Stat({ label, value, unit, spoken }: { label: string; value: string; un
 function MonthHeading({ ym, count }: { ym: string; count: number }) {
   const h = feedMonthHeading(ym, count);
   return (
-    <View accessible accessibilityRole="header" accessibilityLabel={h.label} style={{ paddingTop: space.lg, paddingBottom: space.xs }}>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
+    // h2, one step above each workout's own title (h3): fresh-eyes review of R-954 found the month and "Push 1"
+    // the same size, so the month read as one more title. More room above than below ties it to the workouts under it.
+    <View accessible accessibilityRole="header" accessibilityLabel={h.label} style={{ paddingTop: space.xxl, paddingBottom: space.xs }}>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: type.heading, fontSize: type.size.h2, color: color.ink }}>
         {h.title}
       </Text>
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted, marginTop: 2 }}>
