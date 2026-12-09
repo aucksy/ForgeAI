@@ -92,7 +92,7 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "Slice 1 built (9 Dec 2026): supabase 0139 + test, D1 0020 + deploy/panel/once.js + worker.js nightly clean-up, apps/dashboard/src/lib/onceId.ts, Member messages reply with p_once. Card not complete: slice 1b writes and the mobile copy remain.",
+      "evidence": "Slice 1 built (9 Dec 2026): supabase 0139 + test, D1 0020 + deploy/panel/once.js + worker.js nightly clean-up, apps/dashboard/src/lib/onceId.ts, Member messages reply with p_once. Card not complete: slice 1b writes and the mobile copy remain. Commits: 6826cac6f (D1 store), 5b6be5407 (gym-server store, helper, member reply; mis-titled R-808).",
       "checks": {
         "iphone_build": ""
       }
@@ -136,9 +136,17 @@
     {
       "date": "2026-12-09",
       "note": "G2 done (critic + promises; slice revised). G3 tests written and seen failing; slice 1 store + helpers + member-reply write built. A=0 new, B=0, C=0 in build."
+    },
+    {
+      "date": "2026-12-09",
+      "note": "Slice 1b (supabase 0139 + test, onceId helper + vectors, Member messages reply with p_once, data-flows row) landed on main inside 5b6be5407, whose subject says R-808: a concurrent commit in the shared worktree took the staged R-946 files. Claimed here; no rewrite of main."
     }
   ],
   "escapes": [],
   "owner_answers": null,
-  "waiting_for": ""
+  "waiting_for": "",
+  "commits": [
+    "6826cac6f",
+    "5b6be5407"
+  ]
 }
