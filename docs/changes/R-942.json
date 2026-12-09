@@ -98,7 +98,10 @@
         "life_events": "u942 life part (6df4e10bc), run 48238011750: sideways and back, Home and back, screen off and on, app closed and opened: the card stayed on screen 6 of 6 (r942-life.txt, 6 pictures). The app stays upright when turned (letterboxed, unchanged)",
         "tests": "test/cloud/r942BackupStoppedCard.test.ts and r942BackupNeverSilent.test.ts: failed before (no card, no words), pass in CI 48229654791",
         "driven": "u942 normal + big text, runs 48229675700 and 48229699272: card, Not now, Sign in again, 'Sign in again' screen all passed",
-        "real_iphone": "open: reinstall signs out cleanly and workouts come back after sign-in; nobody on the team has an iPhone"
+        "real_iphone": "open: reinstall signs out cleanly and workouts come back after sign-in; nobody on the team has an iPhone",
+        "regression_30d": "qa-device run 48245609901 (only=uatc,ubk, owner profile, main 4e340a635): 34 of 34 parts passed. Home (Workout tab) controls driven: Coming from Hevy or Strong import, Start empty workout, routines, Find a plan, the full real workout chain (uat1-uat15, r336 offline). Backup and restore: restore from the welcome (ubk), Download my data -> Save the backup file (share sheet, zip checked), backup settings (uat11). Nothing that worked stopped working.",
+        "untested_neighbours": "Same run 48245609901: every switched-on feature on both changed screens ran once with real data: import (Hevy file), empty workout, routine making, gym card (uatgt), share picture (uatf146), restore + save backup (ubk, 3 workouts, routines in order, 1 photo). No feature on Home or Backup and restore is left without a run.",
+        "new_person": "The change makes no link, QR or share: 'Sign in again' is an in-app button. As a new person on a clean install the card never shows (u942 step 1 assertNotVisible after a fresh install; iPhone ios-r942 step 1 the same). The real sign-in at the end needs a real account: named in real_iphone and in the release check."
       }
     },
     "G7_delivered": {
