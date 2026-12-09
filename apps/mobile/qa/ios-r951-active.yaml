@@ -9,6 +9,7 @@ appId: com.mettleup.app
 ---
 - launchApp:
     clearState: true
+# in-view: the first screen of a fresh install
 - extendedWaitUntil:
     visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
     timeout: 120000
@@ -28,6 +29,7 @@ appId: com.mettleup.app
     visible: "(?i)load demo"
     timeout: 60000
 - tapOn: "(?i)^load demo$"
+# in-view: the Workout tab just opened at its top, where this button sits
 - extendedWaitUntil:
     visible: "Start empty workout"
     timeout: 90000

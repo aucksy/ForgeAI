@@ -64,7 +64,8 @@
   "scripts/ci/test-name-exempt.txt",
   "apps/mobile/qa/ios-r951-active.yaml",
   ".github/workflows/ios.yml",
-  "scripts/ci/whole-run-allowlist.json"
+  "scripts/ci/whole-run-allowlist.json",
+  "scripts/ci/test_r874_test_guards.py"
  ],
  "gates": {
   "G0_family": {
