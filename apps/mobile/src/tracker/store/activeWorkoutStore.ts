@@ -3276,10 +3276,10 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
         scoped.map(async (h) => {
           // R-951 (F350): also when this routine's last time is over 8 weeks before this workout's day and a newer
           // one exists anywhere (`preferAnywhere`, the same rule as a live workout).
-          const own = previousExcludingSession(h.history, session.id)[0]?.dateISO;
+          const own = h.history.find((x) => x.sessionId !== session.id && previousExcludingSession([x], session.id).length > 0)?.dateISO;
           if (scopeOfEx(h.exerciseId)?.kind == null || !scopeIsStale(own, session.dateISO)) return h;
           const any = await getBoundedExerciseHistory(h.exerciseId, 1, { before, skipEasy: true }).catch(() => h.history);
-          if (!preferAnywhere(own, previousExcludingSession(any, session.id)[0]?.dateISO, session.dateISO)) return h;
+          if (!preferAnywhere(own, any.find((x) => x.sessionId !== session.id && x.sets.length > 0)?.dateISO, session.dateISO)) return h;
           fellBack.add(h.exerciseId);
           return { ...h, history: any };
         }),

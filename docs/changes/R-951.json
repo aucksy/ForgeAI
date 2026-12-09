@@ -51,7 +51,11 @@
   "apps/mobile/qa/uat-rel-r454-c-dip-first.yaml",
   "apps/mobile/qa/uat-rel-r576-b-normal-and-step.yaml",
   "apps/mobile/qa/uat-rel-r576-c-break.yaml",
-  "apps/mobile/qa/uat-rel-r673-every-target-met.yaml"
+  "apps/mobile/qa/uat-rel-r673-every-target-met.yaml",
+  "apps/mobile/test/tracker/historyScope.test.ts",
+  "apps/mobile/test/tracker/r732BoxNews.test.ts",
+  "apps/mobile/test/db/historyScopeReal.test.ts",
+  "apps/mobile/qa/uat-rel-r727-previous.yaml"
  ],
  "gates": {
   "G0_family": {

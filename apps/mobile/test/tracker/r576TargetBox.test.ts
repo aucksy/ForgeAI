@@ -323,7 +323,7 @@ describe('R-576: reps only, lb, warm-ups and drop sets', () => {
     const p = beatPlan(t, lastOf(h))!;
     const lb = (kg: number) => `${Math.round(kg / 0.45359237).toLocaleString('en-US')} lb`;
     const g = kgProgress(p, [0, 1, 2].map((): KgRow => ({ weightKg: null, reps: null, done: false, isWarmup: false })));
-    expect(liveBox(p, g, lb).head).toBe(`Previous total: 3,969${String.fromCharCode(160)}lb · Today's target: 4,365${String.fromCharCode(160)}lb`);
+    expect(liveBox(p, g, lb).head).toBe(`Previous 3,969${String.fromCharCode(160)}lb · Target 4,365${String.fromCharCode(160)}lb`);
   });
   it('warm-ups never count and a drop set is never planned (it counts when done)', () => {
     const h = sess('2026-11-08', [[20, 10, null, 'warmup'], [40, 10], [40, 10], [40, 10], [25, 12, null, 'drop']]);
