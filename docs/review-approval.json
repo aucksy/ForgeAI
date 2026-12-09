@@ -231,6 +231,14 @@
     {
      "date": "9 Dec 2026",
      "text": "On very large text both lines shrink a little before they would be cut, so \"September 2026\" stays whole."
+    },
+    {
+     "date": "9 Dec 2026",
+     "text": "One change from the board: the month name is one size bigger than the board drew, with more space above it. A fresh look at the pictures found the month and each workout's name (\"Push 1\") the same size, so the month looked like one more workout. Now it reads as the heading over that month's workouts."
+    },
+    {
+     "date": "9 Dec 2026",
+     "text": "Checked on Android at normal and at double text size, and on iPhone in dark mode. Turning the phone and going Home and back are checked in the same test."
     }
    ],
    "serious": [],

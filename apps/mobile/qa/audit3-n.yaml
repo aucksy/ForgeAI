@@ -42,6 +42,31 @@ appId: com.mettleup.app
 # PG-22: Latin digits, the phone's grouping (en-US: Western), never the Indian "1,02,450".
 - assertNotVisible: '(?s).*\d,\d\d,\d\d\d.*'
 - takeScreenshot: 191-profile-feed-month-line
+# R-954 life events (Light lane): turn the phone and back, then Home and back into the app (not closed). The
+# month heading is still there each time, and Profile did not jump back to the top or restart.
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 2000
+    optional: true
+- takeScreenshot: 191b-profile-month-heading-turned
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible: '[A-Z][a-z]+( 20\d\d)? · [\d,]+ workouts?'
+    timeout: 15000
+- takeScreenshot: 191c-profile-month-heading-turned-back
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 3000
+    optional: true
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: '[A-Z][a-z]+( 20\d\d)? · [\d,]+ workouts?'
+    timeout: 20000
+- assertNotVisible: "Start empty workout"
+- takeScreenshot: 191d-profile-month-heading-after-home
 # ---------------------------------------------------------------- the top of Calendar
 - runFlow:
     file: sub-profile-tile.yaml
