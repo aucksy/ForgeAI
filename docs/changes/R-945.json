@@ -37,7 +37,6 @@
     "docs/designs/R-945.md",
     "supabase/migrations/0137_not_done_jobs.sql",
     "supabase/tests/0137_not_done_jobs.sql",
-    "deploy/web/migrations/",
     "deploy/hq/billing.js",
     "deploy/hq/billing.test.mjs",
     "deploy/hq/payFeed.js",
@@ -48,7 +47,10 @@
     "apps/hq/public/app.js",
     "apps/hq/test/logic.test.mjs",
     "scripts/ci/",
-    "PROGRESS.md"
+    "PROGRESS.md",
+    "deploy/panel/migrations/",
+    "deploy/hq/api.js",
+    "supabase/migrations/0064_billing_checks.sql"
   ],
   "gates": {
     "G0_family": {
@@ -65,8 +67,8 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "9 Dec 2026: goldfish-critic (16) + goldfish-promises (14) on docs/designs/R-945.md. Slice revised in the note G2 section: billing 7-day check with final states, pay feed per-item marks and test-mode filter, waiting messages first, to-do alerts moved out (notice says 30 days; owner word question W4), honest total labels, join list any-paid-wins with an index, upgrade order."
     },
     "G3_tests_first": {
       "done": false,
@@ -123,5 +125,5 @@
   ],
   "escapes": [],
   "owner_answers": null,
-  "waiting_for": "G2 done (critic 16, promises 14): design must be reworked before G3; owner word question on alert keep days."
+  "waiting_for": ""
 }
