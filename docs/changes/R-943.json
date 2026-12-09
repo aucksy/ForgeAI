@@ -34,14 +34,49 @@
     ".github/workflows/ios.yml"
   ],
   "gates": {
-    "G0_family": {"done": true, "evidence": "Read every failure in run 48081111780's artifact: maestro logs (tap at 326,84 and 375,103 after 'Swiping UP from center'; smallxl landed at 155 and passed), the gallery device-simulator.log (terminate_with_reason, 0x2182BAD2, no MettleUp crash report in the artifact), the light-1 mp4 (3 frames at 0, 1.48, 16.96 s). Siblings: set 1 needs no scroll; other iPhone flows tap after sub-find but only this flow's sub-find target sits near the bottom over a pinned rest bar."},
-    "G1_design": {"done": true, "evidence": "No screen change. Fix plan in this card: (1) set 2: scroll without centring, then require the tick to sit below the top bar's 'kg lifted' line, nudging down when it does not; (2) gallery: a crash = a new MettleUp crash report, an app iOS ended in the background is a warning; (3) filming: wait for the recorder to report it started before the clock starts."},
-    "G2_goldfish": {"done": true, "evidence": "Standard lane, test-only change: no goldfish owed."},
-    "G3_tests_first": {"done": true, "evidence": "The failing run 48081111780 is the before; the trial of the touched flows is the after."},
-    "G4_build": {"done": false, "evidence": ""},
-    "G5_review": {"done": false, "evidence": ""},
-    "G6_proven": {"done": false, "evidence": "", "checks": {"iphone_build": "", "iphone_flows": "", "iphone_pictures": "", "iphone_life_events": "n/a: test-only change"}},
-    "G7_delivered": {"done": false, "evidence": ""}
+    "G0_family": {
+      "done": true,
+      "evidence": "Read every failure in run 48081111780's artifact: maestro logs (tap at 326,84 and 375,103 after 'Swiping UP from center'; smallxl landed at 155 and passed), the gallery device-simulator.log (terminate_with_reason, 0x2182BAD2, no MettleUp crash report in the artifact), the light-1 mp4 (3 frames at 0, 1.48, 16.96 s). Siblings: set 1 needs no scroll; other iPhone flows tap after sub-find but only this flow's sub-find target sits near the bottom over a pinned rest bar."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No screen change. Fix plan in this card: (1) set 2: scroll without centring, then require the tick to sit below the top bar's 'kg lifted' line, nudging down when it does not; (2) gallery: a crash = a new MettleUp crash report, an app iOS ended in the background is a warning; (3) filming: wait for the recorder to report it started before the clock starts."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Standard lane, test-only change: no goldfish owed."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "The failing run 48081111780 is the before; the trial of the touched flows is the after.",
+      "checks": {
+        "examples": "none: no numbers are worked out in this change",
+        "item_kinds": "none: no watch data",
+        "platform_sides": "not owed: no Platform.OS / Platform.select / .ios. / .android. branch is touched (test-only change: ios.yml and the iPhone Maestro flow ios-full-workout.yaml, no app code)"
+      }
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Commit 670c2c219 on main (test files only: ios-full-workout.yaml set 2 step, ios.yml gallery crash check and launch-film recorder wait). Local: flow_scroll_lint and flow_fault_lint 0 new findings; both YAML files parse. iPhone trial 48246499600 started (ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-first-screens)."
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "",
+        "iphone_flows": "",
+        "iphone_pictures": "",
+        "iphone_life_events": "n/a: test-only change"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
   },
   "escapes": []
 }
