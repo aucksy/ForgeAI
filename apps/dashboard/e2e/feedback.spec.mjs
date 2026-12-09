@@ -7,7 +7,9 @@ import { open, openApp, startDemo } from './support.mjs';
 test('J30 Help and feedback: written, sent, thanked; offline keeps the message', async ({ page }) => {
   const sent = [];
   let up = false;
+  const tries = [];
   await page.route('**/api/help', async (route) => {
+    tries.push(route.request().postDataJSON());
     if (!up) return route.abort('internetdisconnected');
     sent.push(route.request().postDataJSON());
     return route.fulfill({ status: 201, contentType: 'application/json', body: '{"ok":true}' });
@@ -21,7 +23,8 @@ test('J30 Help and feedback: written, sent, thanked; offline keeps the message',
   await box.fill('Receipt print button is hard to find');
 
   await send.tap();
-  await expect(page.getByRole('status').filter({ hasText: "Couldn't send" })).toBeVisible();
+  // R-946: no answer came back, so it may have been saved: the owner-approved words (9 Dec 2026); sending again is safe.
+  await expect(page.getByRole('status').filter({ hasText: 'We could not confirm this was sent. Try again.' })).toBeVisible();
   await expect(box).toHaveValue('Receipt print button is hard to find');
 
   up = true;
@@ -30,4 +33,7 @@ test('J30 Help and feedback: written, sent, thanked; offline keeps the message',
   await expect(box).toHaveValue('');
   expect(sent).toHaveLength(1);
   expect(sent[0]).toMatchObject({ source: 'admin', text: 'Receipt print button is hard to find' });
+  // R-946: the second try carried the first try's once id, so the help box saves the question once.
+  expect(sent[0].once).toMatch(/^[A-Za-z0-9]{16}-[0-9a-f]{8}$/);
+  expect(tries[0].once).toBe(sent[0].once);
 });
