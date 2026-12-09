@@ -567,7 +567,7 @@ jobs:
     needs: [scope, inherit]
     if: ${{ !cancelled() && ((github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/land/'))) || github.event_name == 'workflow_dispatch') && (needs.scope.outputs.level != 'light' || (needs.inherit.result == 'success' && needs.inherit.outputs.ok != 'true')) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -575,8 +575,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      # 9 Dec 2026: Razorpay answered 429 'Too many requests' after a day of many pushes (run 48271201403), and the
+      # check failed though our code was right. Only that answer earns a wait and a fresh try (up to 2 more, 2 then 4
+      # minutes apart); any other failure fails at once.
       - name: Razorpay test mode, real API
         env:
           RAZORPAY_TEST_KEY_ID: ${{ secrets.RAZORPAY_TEST_KEY_ID }}
           RAZORPAY_TEST_KEY_SECRET: ${{ secrets.RAZORPAY_TEST_KEY_SECRET }}
-        run: node deploy/panel/razorpayTestMode.check.mjs
+        run: |
+          for wait in 0 120 240; do
+            [ "$wait" = 0 ] || { echo "Razorpay said too many requests: trying again in $wait s"; sleep "$wait"; }
+            set +e; node deploy/panel/razorpayTestMode.check.mjs 2>&1 | tee rzp.log; rc=${PIPESTATUS[0]}; set -e
+            [ "$rc" = 0 ] && exit 0
+            grep -q "status: 429" rzp.log || exit "$rc"
+          done
+          exit 1
