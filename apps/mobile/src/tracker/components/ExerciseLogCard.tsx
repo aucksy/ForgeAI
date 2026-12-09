@@ -78,6 +78,7 @@ import {
   lineGreen,
   liveBox,
   spokenBox,
+  BOX_TITLE,
   liveBoxShows,
   liveWhy,
   repLiveLine,
@@ -796,6 +797,13 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
               never "42.5 kg each · aim f…". 13 Oct 2026 (owner: the pill sat low and the ⓘ high):
               ◎, the words, the pill and ⓘ share ONE vertical centre with even 8 dp gaps; when the
               words wrap, the others centre on the whole block. */}
+          {/* R-951 (feel review): the live box says once that its numbers are every set added up, in the quiet style
+              of the SET / PREVIOUS heads; the spoken label opens with the same words (spokenBox). */}
+          {kgLine?.box != null && !headIsNote ? (
+            <Text accessibilityElementsHidden importantForAccessibility="no" style={colHead()}>
+              {BOX_TITLE.toUpperCase()}
+            </Text>
+          ) : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <Icon name={kgLine?.beaten ? 'check' : 'target'} size={14} color={kgLine?.beaten ? color.goodText : color.accentBright} />
             <Text

@@ -802,12 +802,21 @@ export function liveBox(p: KgPlan, g: KgProgress, total: TotalFmt): LiveBox {
 }
 
 /**
- * R-951 (family fix): the live box's words as a screen reader says them after "Target 60 kg · 10, 9, 7": the box's
- * "Target 1,000 kg" is the total, so it is spoken "Total target 1,000 kg" (never "Target" twice for two things).
- * Anything that is not the live box is spoken as written. PURE.
+ * R-951 (feel review, 10 Dec 2026): the live box's small heading. "Previous 900 kg · Target 990 kg" did not say the
+ * numbers are every set added up (nobody curls 900 kg); the heading says it once, above the one-line head, so the
+ * head stays short enough for one line at the largest text.
+ */
+export const BOX_TITLE = 'Total of all sets';
+
+/**
+ * R-951 (family fix): the live box's words as a screen reader says them after "Target 60 kg · 10, 9, 7": the box
+ * opens with its heading and its "Target" is lower-case ("Total of all sets: Previous 980 kg · target 1,000 kg"),
+ * so "Target" is never said twice for two different things. Anything that is not the live box is spoken as written.
+ * PURE.
  */
 export function spokenBox(text: string, isBox: boolean): string {
-  return isBox ? text.replace(new RegExp(`(^|· )${TARGET_WORD} `), `$1Total ${TARGET_WORD.toLowerCase()} `) : text;
+  if (!isBox) return text;
+  return `${BOX_TITLE}: ${text.replace(new RegExp(`(^|· )${TARGET_WORD} `), `$1${TARGET_WORD.toLowerCase()} `)}`;
 }
 
 /** R-516: a working set is still open, so the card shows the live box (`liveBox`), else the finished line. PURE. */

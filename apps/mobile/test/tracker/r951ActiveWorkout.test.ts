@@ -13,7 +13,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { preferAnywhere, scopeIsStale, STALE_SCOPE_DAYS, PREVIOUS_FROM_CHOICES } from '@/tracker/db/historyScope';
-import { kgProgress, liveBox, spokenBox, type KgPlan, type KgRow } from '@/tracker/lib/kgTarget';
+import { BOX_TITLE, kgProgress, liveBox, spokenBox, type KgPlan, type KgRow } from '@/tracker/lib/kgTarget';
 import { currentExerciseKey, liveCardContent } from '@/tracker/services/liveCard';
 import type { DraftExercise, DraftSet } from '@/tracker/store/activeWorkoutStore';
 
@@ -124,14 +124,19 @@ describe('F230: the exercise you are doing now', () => {
 });
 
 describe('R-951 family fix: the spoken box and the box name an iPhone test can read', () => {
-  it('a screen reader hears "Total target", never "Target" twice', () => {
-    expect(spokenBox(kg('Previous 980 kg · Target 1,000 kg'), true)).toBe(kg('Previous 980 kg · Total target 1,000 kg'));
-    expect(spokenBox(kg('Target 880 kg'), true)).toBe(kg('Total target 880 kg'));
+  it('a screen reader hears the box heading first and "target" once, never "Target" twice', () => {
+    expect(spokenBox(kg('Previous 980 kg · Target 1,000 kg'), true)).toBe(kg('Total of all sets: Previous 980 kg · target 1,000 kg'));
+    expect(spokenBox(kg('Target 880 kg'), true)).toBe(kg('Total of all sets: target 880 kg'));
     expect(spokenBox('Previous total beaten! +40 kg', false)).toBe('Previous total beaten! +40 kg');
   });
   it('the card speaks the box through spokenBox and names the box per exercise (target-box-<name>)', () => {
     const card = read('src/tracker/components/ExerciseLogCard.tsx');
     expect(card).toMatch(/spokenBox\(kgLine\.text\.split\(GREEN_LINE_BREAK\)\.join\('\. '\), kgLine\.box != null\)/);
     expect(card).toContain('testID={`target-box-${exercise.name}`}');
+  });
+  it('the box says its numbers are every set added up (feel review, 10 Dec 2026)', () => {
+    expect(BOX_TITLE).toBe('Total of all sets');
+    const card = read('src/tracker/components/ExerciseLogCard.tsx');
+    expect(card).toMatch(/kgLine\?\.box != null && !headIsNote \? \(\s*<Text[^>]*>\s*\{BOX_TITLE\.toUpperCase\(\)\}/);
   });
 });
