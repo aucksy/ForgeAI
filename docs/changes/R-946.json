@@ -62,7 +62,8 @@
     "PROGRESS.md",
     "docs/legal/data-flows.json",
     "apps/dashboard/test/",
-    "apps/dashboard/public/gym-page/page.js"
+    "apps/dashboard/public/gym-page/page.js",
+    "apps/dashboard/test/crm/assistant/planExecute.test.ts"
   ],
   "gates": {
     "G0_family": {
@@ -141,6 +142,10 @@
     {
       "date": "2026-12-09",
       "note": "Slice 1b (supabase 0139 + test, onceId helper + vectors, Member messages reply with p_once, data-flows row) landed on main inside 5b6be5407, whose subject says R-808: a concurrent commit in the shared worktree took the staged R-946 files. Claimed here; no rewrite of main."
+    },
+    {
+      "date": "2026-12-09",
+      "note": "planExecute.test.ts expectation changed on purpose: the assistant message send (assistant/execute.ts) now carries a once-only id; listed by name in file_boundary for the wrong-test guard."
     }
   ],
   "escapes": [],
