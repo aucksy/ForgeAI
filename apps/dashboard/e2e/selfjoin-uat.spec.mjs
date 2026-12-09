@@ -102,7 +102,8 @@ const SIZES = { phone: { width: 390, height: 844 }, computer: { width: 1280, hei
 
 /** Step 1 done: name, number, the WhatsApp check (waiting, then verified), gender. */
 async function aboutYou(page, { name = 'Ravi Kumar', phone = '90000 77001' } = {}) {
-  await page.locator('#name').fill(name);
+  await page.locator('#first').fill(name.split(' ')[0]);
+  await page.locator('#last').fill(name.split(' ').slice(1).join(' '));
   await page.locator('#phone').fill(phone);
   await page.locator('#verify').click();
   await expect(page.locator('#wa')).toBeVisible();
@@ -141,7 +142,9 @@ for (const [size, scheme, lang] of [
     const tag = `${size}-${scheme}-${lang}`;
     await shot(page, `selfjoin-page-1-about-you-${tag}`);
 
-    await page.locator('#name').fill('Ravi Kumar');
+    await page.locator('#first').fill('Ravi');
+
+    await page.locator('#last').fill('Kumar');
     await page.locator('#phone').fill('90000 77001');
     await page.locator('#verify').click();
     await expect(page.locator('#wa')).toBeVisible();
@@ -167,6 +170,8 @@ for (const [size, scheme, lang] of [
     await noSideways(page);
     await shot(page, `selfjoin-page-4-plan-${tag}`);
     await page.locator('#next2').click();
+    // R-950: the photo step (recommended, never required) comes before "Agree and send".
+    await page.locator('#photo-skip').click();
 
     // Step 3: what they send, the two unticked boxes, pay at the desk only (this gym takes no online payments:
     // R-528's "Pay now" is in joinpay-uat.spec.mjs).
@@ -203,8 +208,10 @@ test('R-513 page, phone: the WhatsApp check not done, a message from the wrong n
   await page.goto('https://app.mettleup.fit/m/QA0002');
   // Next with no check: refused here, nothing sent.
   await page.locator('#next1').click();
-  await expect(page.locator('#name-err')).toHaveText('Type your full name.');
-  await page.locator('#name').fill('Ravi Kumar');
+  await expect(page.locator('#first-err')).toHaveText('Type your first name.');
+  await expect(page.locator('#last-err')).toHaveText('Type your last name.');
+  await page.locator('#first').fill('Ravi');
+  await page.locator('#last').fill('Kumar');
   await page.locator('#phone').fill('90000 77001');
   await page.locator('#next1').click();
   await expect(page.locator('#phone-err')).toHaveText('Check your number with WhatsApp first.');
@@ -225,6 +232,8 @@ test('R-513 page, phone: the WhatsApp check not done, a message from the wrong n
   await expect(page.locator('#total')).toHaveText('₹4,000');
   await expect(page.locator('#total-parts')).toHaveText('');
   await page.locator('#next2').click();
+  // R-950: the photo step (recommended, never required) comes before "Agree and send".
+  await page.locator('#photo-skip').click();
   // Under 18: the first box stays unticked; the page says to join at the desk with a parent. Nothing sent.
   await expect(page.locator('#step3')).toContainText('If you are under 18, please join at the gym desk with a parent or guardian.');
   await page.locator('#health').check();
@@ -250,10 +259,13 @@ test('R-513 page, phone: a reload half-way keeps the steps done; an open enquiry
   await expect(page.locator('#total')).toHaveText('₹2,000');
   await shot(page, 'selfjoin-page-uat-reload-halfway-phone');
   await page.locator('#back2').click();
-  await expect(page.locator('#name')).toHaveValue('Ravi Kumar');
+  await expect(page.locator('#first')).toHaveValue('Ravi');
+  await expect(page.locator('#last')).toHaveValue('Kumar');
   await expect(page.locator('#checked')).toBeVisible();
   await page.locator('#next1').click();
   await page.locator('#next2').click();
+  // R-950: the photo step (recommended, never required) comes before "Agree and send".
+  await page.locator('#photo-skip').click();
   await page.locator('#adult').check();
   await page.locator('#health').check();
   await page.locator('#send').click();
@@ -273,6 +285,8 @@ test('R-513 page, phone: already a member here, renew instead', async ({ page })
   await page.locator('#next1').click();
   await page.locator('input[name=plan][value=plan-month]').check();
   await page.locator('#next2').click();
+  // R-950: the photo step (recommended, never required) comes before "Agree and send".
+  await page.locator('#photo-skip').click();
   await page.locator('#adult').check();
   await page.locator('#health').check();
   await page.locator('#send').click();

@@ -123,7 +123,8 @@ async function startCheck(page, { checks, hindi = false } = {}) {
     await page.locator('#lang').click();
     await expect(page.locator('#lang')).toHaveText('English');
   }
-  await page.locator('#name').fill('Ravi Kumar');
+  await page.locator('#first').fill('Ravi');
+  await page.locator('#last').fill('Kumar');
   await page.locator('#phone').fill('90000 65801');
   await page.locator('#verify').click();
   await expect(page.locator('#wa')).toBeVisible();

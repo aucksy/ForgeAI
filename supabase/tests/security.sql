@@ -102,6 +102,8 @@ declare
     'self_join_preview','self_join_send',
     -- 0147 R-950: not on the list (each checks the member key and a signed 'member' proof first; relink: the key only, it links only her own proven number), and the join page's one-use ticket (48 random hex, only its hash kept, 15 minutes).
     'member_not_on_list','member_relink','member_join_ticket','self_join_ticket',
+    -- 0148 R-950: the join photo for the admin app's Enquiries (checks the owner or staff key first; answers only that gym's own enquiry's photo, or nothing).
+    'owner_join_photo',
     -- 0081: pay online on the join page (which gym a code is: the panel Worker's HMAC signature with 0061's secret only).
     'self_join_pay_gym',
     -- 0078: AI questions on the gym's credits (take: the Worker's HMAC signature over the key, then the member, owner or staff key; give back: a question id only the Worker holds, once, within 10 minutes; the counts: the OWNER key only).

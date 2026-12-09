@@ -92,6 +92,7 @@ import { useLandOnFound } from '../landOn';
 import { foundExactly, isExactly } from '../../logic/alertInbox';
 import { newRequestId } from '../../data/local';
 import { DayField } from '../DayField';
+import { JoinPhoto } from '../JoinPhoto';
 
 function filterLabel(f: EnquiryFilter): string {
   switch (f) {
@@ -557,7 +558,9 @@ function EnquiryRow({
       }}
     >
       <div style={{ display: 'flex', gap: space.md, alignItems: 'flex-start', justifyContent: 'space-between', minWidth: 0 }}>
-        <div style={{ minWidth: 0 }}>
+        {/* R-950: the face photo added when joining online, round, beside the name (0148). */}
+        {selfJoinOf(e) && <JoinPhoto enquiryId={e.id} />}
+        <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ fontFamily: font.body, fontSize: 15, fontWeight: 700, color: color.ink, overflowWrap: 'anywhere' }}>
             {e.name}
           </div>

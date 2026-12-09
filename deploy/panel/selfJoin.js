@@ -12,6 +12,12 @@
 //
 // Nothing about the person is kept here (only a salted, daily one-way hash of the network address).
 //
+// R-950 slice 3 (supabase 0148, NOT live until the owner's yes): the form may carry "photo", one small square JPEG of the
+// person's face made on their phone (base64, at most PHOTO_MAX characters). It is passed on ONLY with the once-only id,
+// to 0148's self_join_send(..., p_once, p_photo), which keeps it only when the request is kept. A photo that is not a
+// small JPEG is dropped here (never a refusal: the photo is never required). A gym server without 0148 answers "no such
+// function" and ran nothing: the request is sent again without the photo. The photo is never logged.
+//
 // The answer is a code the page turns into English or Hindi words:
 //   201 {ok: true, gymName, planName, startsOn, totalP, linked, pay?, payWhy?}
 //       R-528: with "pay": "online" in the form, once the request is kept its payment is made (joinPay.js attachJoinPay):
@@ -28,6 +34,9 @@ import { attachJoinPay } from './joinPay.js';
 import { onceOf, rpcOnce, stillSaving } from './once.js';
 
 export const PER_DAY = 10;
+/** R-950: the photo's base64 length limit (about 60 KB of JPEG; the page makes about 20 KB), and the rest's limit. */
+export const PHOTO_MAX = 80000;
+const BODY_MAX = 3000;
 const GENDERS = ['male', 'female', 'other'];
 const PROOF = /^v1\.join\.[6-9]\d{9}\.\d{10}\.[0-9a-f]{32}\.[0-9a-f]{64}$/;
 
@@ -49,6 +58,13 @@ export function checkSelfJoin(body) {
   const gender = GENDERS.includes(body.gender) ? body.gender : null;
   const lang = body.lang === 'hi' ? 'hi' : 'en';
   return { value: { code, name, proof, plan, start, gender, lang } };
+}
+
+/** R-950: the form's photo when it is a small JPEG in base64 (it starts "/9j/"), else null (dropped, never refused). PURE. */
+export function photoOf(body) {
+  const p = body && typeof body === 'object' ? body.photo : null;
+  if (typeof p !== 'string') return null;
+  return p.length >= 100 && p.length <= PHOTO_MAX && /^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(p) ? p : null;
 }
 
 /** The gym server's answer as the page's code; anything unknown is TRY_AGAIN. PURE. */
@@ -124,9 +140,11 @@ async function overLimit(env, request, now) {
  */
 export async function handleSelfJoin(request, env, rpc, now = new Date(), deps = {}) {
   if (request.method !== 'POST') return refused(405, 'BAD_REQUEST', 'not a POST');
-  if (Number(request.headers.get('Content-Length') || 0) > 3000) return refused(413, 'BAD_REQUEST', 'body over 3000 bytes');
+  // R-950: room for the photo; everything else still has to fit in BODY_MAX (checked once it is read).
+  const most = BODY_MAX + PHOTO_MAX + 200;
+  if (Number(request.headers.get('Content-Length') || 0) > most) return refused(413, 'BAD_REQUEST', `body over ${most} bytes`);
   const raw = await request.text();
-  if (raw.length > 3000) return refused(413, 'BAD_REQUEST', 'body over 3000 bytes');
+  if (raw.length > most) return refused(413, 'BAD_REQUEST', `body over ${most} bytes`);
   let body;
   try {
     body = JSON.parse(raw);
@@ -134,6 +152,8 @@ export async function handleSelfJoin(request, env, rpc, now = new Date(), deps =
     // R-555: a fixed reason only: the parser's message can quote part of the body (a name, a number).
     return refused(400, 'BAD_REQUEST', 'not JSON');
   }
+  const photoLen = body && typeof body === 'object' && typeof body.photo === 'string' ? body.photo.length : 0;
+  if (raw.length - photoLen > BODY_MAX) return refused(413, 'BAD_REQUEST', `body over ${BODY_MAX} bytes without the photo`);
   const checked = checkSelfJoin(body);
   if (checked.bot) {
     console.warn('[self-join] dropped: the hidden "website" box was filled (a bot, or a browser autofill)');
@@ -144,8 +164,7 @@ export async function handleSelfJoin(request, env, rpc, now = new Date(), deps =
   const v = checked.value;
   let r;
   try {
-    // R-946: the page's once-only id (supabase 0140): a resend after a lost answer gets the first answer back.
-    r = await rpcOnce(rpc, 'self_join_send', {
+    const args = {
       p_code: v.code,
       p_name: v.name,
       p_proof: v.proof,
@@ -156,7 +175,20 @@ export async function handleSelfJoin(request, env, rpc, now = new Date(), deps =
       p_health: true,
       p_lang: v.lang,
       p_website: null,
-    }, onceOf(body));
+    };
+    const once = onceOf(body);
+    const photo = photoOf(body);
+    if (body.photo != null && !photo) console.warn('[self-join] the photo was not a small JPEG: dropped, the request goes on');
+    // R-950 (supabase 0148): the photo goes only with the once-only id, in the same call as the request.
+    if (photo && once) {
+      r = await rpc('self_join_send', { ...args, p_once: once, p_photo: photo });
+      if (r && (r.status === 404 || (r.data && r.data.code === 'PGRST202'))) {
+        console.warn('[self-join] the gym server has no self_join_send with p_photo yet (apply supabase 0148): sent without the photo');
+        r = null;
+      }
+    }
+    // R-946: the page's once-only id (supabase 0140): a resend after a lost answer gets the first answer back.
+    if (!r) r = await rpcOnce(rpc, 'self_join_send', args, once);
   } catch (e) {
     console.error('[self-join] the gym server could not be reached', e);
     return answer(503, { error: 'TRY_AGAIN' });

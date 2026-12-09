@@ -97,7 +97,8 @@ async function startCheck(page) {
   await servePage(page, net);
   await page.goto('https://app.mettleup.fit/m/QA0002');
   await expect(page.locator('#title')).toHaveText('Shakti Gym');
-  await page.locator('#name').fill('Ravi Kumar');
+  await page.locator('#first').fill('Ravi');
+  await page.locator('#last').fill('Kumar');
   await page.locator('#phone').fill('90000 65801');
   await page.locator('#verify').click();
   await expect(page.locator('#wa')).toBeVisible();

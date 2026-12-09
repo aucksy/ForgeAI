@@ -316,7 +316,8 @@ async function servePage(page, gym, { sends = [TRIAL_SENT], payInfo = { online: 
 
 /** Step 1 done: name, number, the WhatsApp check, gender. */
 async function aboutYou(page) {
-  await page.locator('#name').fill('Ravi Kumar');
+  await page.locator('#first').fill('Ravi');
+  await page.locator('#last').fill('Kumar');
   await page.locator('#phone').fill('90000 88001');
   await page.locator('#verify').click();
   await expect(page.locator('#checked')).toBeVisible({ timeout: 15_000 });
@@ -364,6 +365,8 @@ for (const [size, scheme, lang] of [
     await page.locator('#start').fill('2026-11-14');
     await page.locator('#start').dispatchEvent('change');
     await page.locator('#next2').click();
+    // R-950: the photo step (recommended, never required) comes before "Agree and send".
+    await page.locator('#photo-skip').click();
 
     // Step 3: no "How you pay" (even though this gym takes UPI online), the trial's days, nothing to pay.
     await expect(page.locator('#step3')).toBeVisible();
@@ -406,6 +409,8 @@ test('F210 page, phone: this number already had a trial here; it picks a plan in
   await aboutYou(page);
   await page.locator('input[name=plan][value=_trial]').check();
   await page.locator('#next2').click();
+  // R-950: the photo step (recommended, never required) comes before "Agree and send".
+  await page.locator('#photo-skip').click();
   await page.locator('#adult').check();
   await page.locator('#health').check();
   await page.locator('#send').click();
@@ -422,7 +427,11 @@ test('F210 page, phone: this number already had a trial here; it picks a plan in
   await expect(page.locator('#total')).toHaveText('₹2,000');
   await expect(page.locator('#start-label')).toHaveText('Start date');
   await page.locator('#next2').click();
-  await expect(page.locator('#pay-opts')).toBeVisible();
+  // R-950: the photo step (recommended, never required) comes before "Agree and send".
+  await page.locator('#photo-skip').click();
+  // R-950 (owner point 4): this gym takes no payments on the page, so there is no choice, only the line.
+  await expect(page.locator('#pay-opts')).toBeHidden();
+  await expect(page.locator('#pay-note')).toHaveText('You pay when you come to the gym. Nothing is paid on this page.');
   await expect(page.locator('#send')).toHaveText('Send to the gym');
   await page.locator('#send').click();
   await expect(page.locator('#done-plan')).toHaveText('Your plan: Monthly, starting 14 Nov 2026.');
@@ -459,6 +468,8 @@ test('F210 page, phone: the owner switched trials off while the page was open', 
   await aboutYou(page);
   await page.locator('input[name=plan][value=_trial]').check();
   await page.locator('#next2').click();
+  // R-950: the photo step (recommended, never required) comes before "Agree and send".
+  await page.locator('#photo-skip').click();
   await page.locator('#adult').check();
   await page.locator('#health').check();
   await page.locator('#send').click();

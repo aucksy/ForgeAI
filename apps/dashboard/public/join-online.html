@@ -28,6 +28,16 @@
   older server, or switched off) = no trial on this page.
   English or Hindi: the same switch and saved choice as the member site (mettleup.site.lang). A reload in the middle
   keeps the steps done so far (sessionStorage, this tab only). Light or dark follows the phone.
+  R-950 (owner approved the prototype 9 Dec 2026 ~23:35 IST; supabase 0147 + 0148, NOT live until his yes):
+  - From the MettleUp app ("Become a member"): the address carries #t=<one-use ticket>. The page removes it from the
+    address at once and swaps it (self_join_ticket, anon key) for a fresh 'join' proof of the number the app already
+    checked, the first and last name, and "18 or older" given in the app. The number then shows "Number verified",
+    locked (no second WhatsApp check), and step 3 asks no 18+ tick. A ticket that does not work: the usual page.
+  - First name + Last name, both required, sent as one name "First Last" (R-696's choice).
+  - How you pay follows the gym's setup: a payment company = "Pay now (UPI or card)" or "Pay at the desk"; a UPI ID
+    only = "Pay now by UPI" or "Pay at the desk"; neither = no choice, one line.
+  - A photo step (recommended, never required) between the plan and "Agree and send": a small square JPEG made here
+    (about 320 x 320) goes with the request (selfJoin.js -> 0148), seen only by the gym, deleted 30 days after sending.
 -->
 <style>
   :root { --bg:#F6F7F9; --surface:#FFFFFF; --field:#FFFFFF; --ink:#12141B; --ink2:#454B59; --muted:#5C6373; --accent:#C2410C; --on-accent:#FFFFFF; --line:#D5D9E1; --bad:#B3261E; --good:#1B7F3B; --soft:#EEF0F4; }
@@ -115,6 +125,15 @@
   .test { color:var(--bad); font-size:14px; font-weight:700; line-height:1.4; margin:8px 0 10px; }
   .paid { color:var(--good) !important; font-weight:700; }
   .trap { position:absolute; left:-10000px; width:1px; height:1px; overflow:hidden; }
+  .names { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; }
+  @media (max-width:340px) { .names { grid-template-columns:1fr; } }
+  .badge { display:inline-block; font-size:13px; font-weight:800; color:var(--accent); border:1px solid var(--accent); border-radius:999px; padding:2px 10px; margin-bottom:8px; }
+  .face { display:flex; justify-content:center; margin:8px 0 12px; }
+  .face img { width:128px; height:128px; border-radius:50%; object-fit:cover; border:1px solid var(--line); }
+  .gapb { height:10px; }
+  .thumb { width:48px; height:48px; border-radius:50%; object-fit:cover; display:block; }
+  .center { text-align:center; }
+  input[readonly] { color:var(--ink2); background:var(--soft); }
   .hide { display:none !important; }
   @media (min-width:720px) { main { padding-top:40px; } }
 </style>
@@ -132,10 +151,17 @@
     <!-- Step 1: about you -->
     <section class="card" id="step1">
       <h2 tabindex="-1"><span class="kicker" data-t="step1of3">Step 1 of 3</span><span data-t="aboutYou">About you</span></h2>
-      <div class="field">
-        <label for="name" data-t="fullName">Full name</label>
-        <input id="name" type="text" autocomplete="name" maxlength="80">
-        <p class="err hide" id="name-err" role="alert"></p>
+      <div class="names">
+        <div class="field">
+          <label for="first" data-t="firstName">First name</label>
+          <input id="first" type="text" autocomplete="given-name" maxlength="40" data-ph="firstPh" placeholder="e.g. Rahul">
+          <p class="err hide" id="first-err" role="alert"></p>
+        </div>
+        <div class="field">
+          <label for="last" data-t="lastName">Last name</label>
+          <input id="last" type="text" autocomplete="family-name" maxlength="40" data-ph="lastPh" placeholder="e.g. Sharma">
+          <p class="err hide" id="last-err" role="alert"></p>
+        </div>
       </div>
       <div class="field">
         <label for="phone" data-t="mobile">Mobile number</label>
@@ -194,6 +220,29 @@
       </div>
     </section>
 
+    <!-- R-950: the photo (recommended, never required), between the plan and "Agree and send". -->
+    <section class="card hide" id="step-photo">
+      <h2 tabindex="-1"><span class="badge" data-t="photoBadge">Recommended</span><span style="display:block" data-t="photoTitle">Add a photo of your face</span></h2>
+      <p class="help" style="margin:0 0 12px" data-t="photoWhy">It helps the front desk recognise you.</p>
+      <div class="face hide" id="photo-face"><img id="photo-img" alt=""></div>
+      <input class="hide" id="photo-cam" type="file" accept="image/*" capture="user" tabindex="-1" aria-hidden="true">
+      <input class="hide" id="photo-file" type="file" accept="image/*" tabindex="-1" aria-hidden="true">
+      <div id="photo-pickers">
+        <button class="btn" type="button" id="photo-take" data-t="photoTake">Take a photo</button>
+        <div class="gapb"></div>
+        <button class="btn ghost" type="button" id="photo-pick" data-t="photoPick">Choose from gallery</button>
+      </div>
+      <p class="center hide" id="photo-remove-box"><button class="link" type="button" id="photo-remove" data-t="photoRemove">Remove this photo</button></p>
+      <p class="err hide" id="photo-err" role="alert"></p>
+      <div class="row">
+        <button class="btn ghost" type="button" id="back-photo" data-t="back">Back</button>
+        <button class="btn hide" type="button" id="photo-next" data-t="next">Next</button>
+        <button class="link" type="button" id="photo-skip" data-t="photoSkip">Skip</button>
+      </div>
+      <p class="note" id="photo-only"></p>
+      <p class="note" style="margin-top:4px" data-t="photoDeleted">If you do not join, it is deleted in 30 days.</p>
+    </section>
+
     <!-- Step 3: agree and send -->
     <section class="card hide" id="step3">
       <h2 tabindex="-1"><span class="kicker" data-t="step3of3">Step 3 of 3</span><span data-t="agreeSend">Agree and send</span></h2>
@@ -207,9 +256,16 @@
         <p class="help" id="pay-note">You pay when you come to the gym. Nothing is paid on this page.</p>
         <p class="help test hide" id="pay-test" data-t="testNote">Test mode: this gym is trying out online payments. No real money moves.</p>
       </fieldset>
-      <label class="tick"><input type="checkbox" id="adult"><span data-t="consentAdult">I am 18 or older and agree to the gym's terms and privacy notice.</span></label>
-      <p class="help" style="margin:-4px 0 12px" data-t="under18">If you are under 18, please join at the gym desk with a parent or guardian.</p>
+      <div id="adult-box">
+        <label class="tick"><input type="checkbox" id="adult"><span data-t="consentAdult">I am 18 or older and agree to the gym's terms and privacy notice.</span></label>
+        <p class="help" style="margin:-4px 0 12px" data-t="under18">If you are under 18, please join at the gym desk with a parent or guardian.</p>
+      </div>
+      <!-- R-950: 18 or older was given in the MettleUp app; never asked twice (owner point 5). -->
+      <p class="checked hide" id="adult-app" style="margin:0 0 10px"><span class="ok" data-t="appAdult">✓ 18 or older: confirmed in the MettleUp app</span></p>
       <label class="tick"><input type="checkbox" id="health"><span data-t="consentHealth">I have no medical condition that stops me exercising, or I will tell the trainer.</span></label>
+      <!-- R-950 D1: the gym's own rules, one line for everyone; the privacy line stays next to it. -->
+      <p class="note" id="rules" style="margin:4px 0 0"></p>
+      <p class="note" style="margin:4px 0 0"><span id="privacy"></span> <a href="/privacy" target="_blank" rel="noopener" data-t="privacyLink">How MettleUp keeps your details safe</a></p>
       <!-- A bot fills every box; a person never sees this one. -->
       <div class="trap" aria-hidden="true"><label for="website">Website</label><input id="website" type="text" tabindex="-1" autocomplete="off"></div>
       <p class="err hide" id="send-err" role="alert"></p>
@@ -217,7 +273,6 @@
         <button class="btn ghost" type="button" id="back3" data-t="back">Back</button>
         <button class="btn" type="submit" id="send">Send to the gym</button>
       </div>
-      <p class="note"><span id="privacy"></span> <a href="/privacy" target="_blank" rel="noopener" data-t="privacyLink">How MettleUp keeps your details safe</a></p>
     </section>
   </form>
 
@@ -269,6 +324,15 @@
   var API = 'https://hdxzqbdiokjklnypfisq.supabase.co/rest/v1/rpc/self_join_preview';
   var m = /^\/m\/([A-Za-z0-9]{6})\/?$/.exec(location.pathname);
   var code = m ? m[1].toUpperCase() : null;
+  // R-950 B5: the app's one-use ticket after #. Taken off the address at once (never kept in history, never shared).
+  var TICKET_API = 'https://hdxzqbdiokjklnypfisq.supabase.co/rest/v1/rpc/self_join_ticket';
+  var ticket = (function () {
+    var h = String(location.hash || '');
+    if (!/^#t=/.test(h)) return '';
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* quiet: an old browser keeps the address; the ticket works once only */ }
+    var t1 = /^#t=([0-9a-fA-F]{48})$/.exec(h);
+    return t1 ? t1[1].toLowerCase() : '';
+  })();
   // R-563 (one link): opened from the gym's web page (its "Become a member" adds ?page=<page address>). Only a name the
   // page rules allow (gymPage.js slugOk), and only ever back to join.mettleup.fit.
   var pageSlug = (function () {
@@ -289,6 +353,15 @@
       step1of3: 'Step 1 of 3', step2of3: 'Step 2 of 3', step3of3: 'Step 3 of 3',
       aboutYou: 'About you', yourPlan: 'Your plan', agreeSend: 'Agree and send',
       fullName: 'Full name', mobile: 'Mobile number',
+      // R-950 (owner-approved prototype words, 9 Dec 2026).
+      firstName: 'First name', lastName: 'Last name', firstPh: 'e.g. Rahul', lastPh: 'e.g. Sharma',
+      BAD_FIRST: 'Type your first name.', BAD_LAST: 'Type your last name.',
+      appAdult: '✓ 18 or older: confirmed in the MettleUp app',
+      rules: 'By sending, you agree to {gym}’s rules.',
+      photoBadge: 'Recommended', photoTitle: 'Add a photo of your face', photoWhy: 'It helps the front desk recognise you.',
+      photoTake: 'Take a photo', photoPick: 'Choose from gallery', photoSkip: 'Skip', photoRemove: 'Remove this photo',
+      photoOnly: 'Only {gym} sees your photo.', photoDeleted: 'If you do not join, it is deleted in 30 days.',
+      photoBad: 'We could not read this photo. Try another one, or tap "Skip".', sPhoto: 'Photo',
       verifyWhy: 'We check that this number is yours. You send one WhatsApp message to MettleUp. It is free.',
       verify: 'Verify with WhatsApp',
       waHow: 'Tap the button below. WhatsApp opens with the message ready. Tap Send, then come back to this page.',
@@ -302,7 +375,7 @@
       waSlowTitle: 'We have not got your message yet',
       waSlowBody: 'In WhatsApp, make sure the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.',
       waSlowBodyComputer: 'On your phone, make sure the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.',
-      checkedLine: 'Number checked: {phone}', change: 'Change number',
+      checkedLine: '✓ Number verified: {phone}', change: 'Change number',
       wrong_number: 'That message came from a different WhatsApp number. Send it from the WhatsApp on {phone}.',
       no_code: 'We got your message, but the code was missing. Tap "Open WhatsApp again" and send the message without changes.',
       expired: 'Time ran out. Tap "Verify with WhatsApp" again.',
@@ -328,6 +401,7 @@
       under18: 'If you are under 18, please join at the gym desk with a parent or guardian.',
       NO_ADULT: 'To join online, you must be 18 or older. If you are under 18, please join at the gym desk with a parent or guardian.',
       NO_HEALTH: 'Tick the second box to send. If you have a health problem, please talk to the gym first.',
+      NO_HEALTH_ONE: 'Tick the box above to send. If you have a health problem, please talk to the gym first.',
       privacy: 'Only {gym} sees your details.', privacyLink: 'How MettleUp keeps your details safe',
       send: 'Send to the gym',
       doneTitle: 'Sent to {gym}', donePlan: 'Your plan: {plan}, starting {date}.',
@@ -386,6 +460,14 @@
       step1of3: 'स्टेप 1 / 3', step2of3: 'स्टेप 2 / 3', step3of3: 'स्टेप 3 / 3',
       aboutYou: 'आपके बारे में', yourPlan: 'आपका प्लान', agreeSend: 'सहमति दें और भेजें',
       fullName: 'पूरा नाम', mobile: 'मोबाइल नंबर',
+      firstName: 'पहला नाम', lastName: 'सरनेम', firstPh: 'जैसे राहुल', lastPh: 'जैसे शर्मा',
+      BAD_FIRST: 'अपना पहला नाम लिखें।', BAD_LAST: 'अपना सरनेम लिखें।',
+      appAdult: '✓ उम्र 18 साल या उससे ज़्यादा: MettleUp ऐप में बता चुके हैं',
+      rules: 'भेजकर आप {gym} के नियम मानते हैं।',
+      photoBadge: 'सुझाव', photoTitle: 'अपने चेहरे की फ़ोटो जोड़ें', photoWhy: 'इससे जिम के काउंटर पर आपको पहचानना आसान होता है।',
+      photoTake: 'फ़ोटो खींचें', photoPick: 'गैलरी से चुनें', photoSkip: 'छोड़ें', photoRemove: 'यह फ़ोटो हटाएँ',
+      photoOnly: 'आपकी फ़ोटो सिर्फ़ {gym} देखेगा।', photoDeleted: 'अगर आप जॉइन नहीं करते, तो 30 दिन में यह फ़ोटो मिटा दी जाती है।',
+      photoBad: 'यह फ़ोटो खुल नहीं पाई। कोई दूसरी फ़ोटो चुनें, या "छोड़ें" दबाएँ।', sPhoto: 'फ़ोटो',
       verifyWhy: 'हम जाँचते हैं कि यह नंबर आपका ही है। आप MettleUp को एक WhatsApp मैसेज भेजेंगे। इसका कोई पैसा नहीं लगता।',
       verify: 'WhatsApp से वेरिफ़ाई करें',
       waHow: 'नीचे बटन दबाएँ। WhatsApp में मैसेज तैयार मिलेगा। Send दबाएँ, फिर इस पेज पर वापस आएँ।',
@@ -399,7 +481,7 @@
       waSlowTitle: 'आपका मैसेज अभी तक नहीं मिला',
       waSlowBody: 'WhatsApp में देखें कि MettleUp को मैसेज गया या नहीं। अगर नहीं गया, तो “WhatsApp फिर से खोलें” दबाएँ और Send दबाएँ।',
       waSlowBodyComputer: 'अपने फ़ोन के WhatsApp में देखें कि MettleUp को मैसेज गया या नहीं। अगर नहीं गया, तो कोड फिर से स्कैन करें और Send दबाएँ।',
-      checkedLine: 'नंबर वेरिफ़ाई हो गया: {phone}', change: 'नंबर बदलें',
+      checkedLine: '✓ नंबर वेरिफ़ाई हो गया: {phone}', change: 'नंबर बदलें',
       wrong_number: 'यह मैसेज किसी दूसरे WhatsApp नंबर से आया। इसे {phone} वाले WhatsApp से भेजें।',
       no_code: 'आपका मैसेज मिला, पर उसमें कोड नहीं था। "WhatsApp फिर से खोलें" दबाएँ और मैसेज बिना बदले भेजें।',
       expired: 'समय खत्म हो गया। "WhatsApp से वेरिफ़ाई करें" फिर से दबाएँ।',
@@ -425,6 +507,7 @@
       under18: 'अगर आपकी उम्र 18 साल से कम है, तो कृपया माता-पिता या अभिभावक के साथ जिम के काउंटर पर जॉइन करें।',
       NO_ADULT: 'ऑनलाइन जॉइन करने के लिए उम्र 18 साल या उससे ज़्यादा होनी चाहिए। 18 से कम है, तो माता-पिता या अभिभावक के साथ जिम के काउंटर पर जॉइन करें।',
       NO_HEALTH: 'भेजने के लिए दूसरा बॉक्स टिक करें। अगर तबीयत की कोई परेशानी है, तो पहले जिम से बात करें।',
+      NO_HEALTH_ONE: 'भेजने के लिए ऊपर वाला बॉक्स टिक करें। अगर तबीयत की कोई परेशानी है, तो पहले जिम से बात करें।',
       privacy: 'आपकी जानकारी सिर्फ़ {gym} देखेगा।', privacyLink: 'MettleUp आपकी जानकारी कैसे सुरक्षित रखता है',
       send: 'जिम को भेजें',
       doneTitle: '{gym} को भेज दिया', donePlan: 'आपका प्लान: {plan}, {date} से।',
@@ -571,15 +654,17 @@
   // ---------------------------------------------------------------- state (kept for a reload in the middle)
   var gym = null;
   var KEEP = 'mettleup.join.' + (code || '');
-  var S = { step: 1, name: '', phone: '', gender: '', plan: '', start: '', wa: null, waState: '', proof: '', proofPhone: '', proofExp: 0, done: null, pay: '', payTapped: false, trialUsed: false, onceAct: '' };
+  var S = { step: 1, name: '', first: '', last: '', fromApp: false, appAdult: false, photo: '', phone: '', gender: '', plan: '', start: '', wa: null, waState: '', proof: '', proofPhone: '', proofExp: 0, done: null, pay: '', payTapped: false, trialUsed: false, onceAct: '' };
   // R-528: can this gym be paid on this page? null = no (or not known yet): everything says "at the desk", as before.
   var offer = null;
   try { var kept = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); if (kept && typeof kept === 'object') for (var k in S) if (k in kept) S[k] = kept[k]; } catch (e) { /* quiet: nothing kept, start fresh */ }
+  // A page kept from before the two name boxes: its one name, split at the first space.
+  if (S.name && !S.first && !S.last) { var sp = S.name.indexOf(' '); S.first = sp > 0 ? S.name.slice(0, sp) : S.name; S.last = sp > 0 ? S.name.slice(sp + 1) : ''; }
   function save() { try { sessionStorage.setItem(KEEP, JSON.stringify(S)); } catch (e) { /* quiet: private window, a reload starts again */ } }
 
   function say(id, key, vars) { var el = $(id); el.textContent = t(key, vars); el.dataset.key = key; el.dataset.vars = JSON.stringify(vars || {}); show(id, true); }
   function unsay(id) { show(id, false); delete $(id).dataset.key; }
-  function clearErrors() { ['name-err', 'phone-err', 'plan-err', 'start-err', 'send-err'].forEach(unsay); }
+  function clearErrors() { ['first-err', 'last-err', 'phone-err', 'plan-err', 'start-err', 'send-err', 'photo-err'].forEach(unsay); }
 
   // ---------------------------------------------------------------- drawing
   function hexOk(h) { return typeof h === 'string' && /^#[0-9A-Fa-f]{6}$/.test(h); }
@@ -590,6 +675,8 @@
     return (L + 0.05) / 0.05 > 1.05 / (L + 0.05) ? '#111111' : '#FFFFFF';
   }
   function proofOk() { return !!S.proof && S.proofPhone === digitsOf($('phone').value) && S.proofExp > Date.now() + 30000; }
+  // R-950: the number came verified from the MettleUp app: shown locked, no WhatsApp step, no "Change number".
+  function locked() { return !!S.fromApp && proofOk(); }
   function selectedPlan() {
     var list = (gym && gym.plans) || [];
     for (var i = 0; i < list.length; i++) if (list[i].id === S.plan) return list[i];
@@ -613,6 +700,7 @@
     $('lang').textContent = lang === 'hi' ? 'English' : 'हिंदी';
     $('lang').lang = lang === 'hi' ? 'en' : 'hi';
     all('[data-t]').forEach(function (n) { n.textContent = t(n.getAttribute('data-t')); });
+    all('[data-ph]').forEach(function (n) { n.placeholder = t(n.getAttribute('data-ph')); });
     // Errors already on screen follow the language too.
     all('.err').forEach(function (n) { if (n.dataset.key) n.textContent = t(n.dataset.key, JSON.parse(n.dataset.vars || '{}')); });
     show('back', !!(gym && pageSlug));
@@ -623,13 +711,23 @@
     if (gym) {
       document.title = t('pageTitle', { gym: gym.gymName });
       $('privacy').textContent = t('privacy', { gym: gym.gymName });
+      $('rules').textContent = t('rules', { gym: gym.gymName });
+      $('photo-only').textContent = t('photoOnly', { gym: gym.gymName });
       $('closed-title').textContent = t('closedTitle', { gym: gym.gymName });
     }
     drawVerify();
     drawPlans();
     drawPayWords();
     drawSummary();
+    drawConsent();
+    drawPhoto();
     drawDone();
+  }
+
+  // R-950: 18 or older given in the app is not asked again (owner point 5); everyone else ticks it here.
+  function drawConsent() {
+    show('adult-box', !S.appAdult);
+    show('adult-app', !!S.appAdult);
   }
 
   // ---------------------------------------------------------------- R-528: paying online
@@ -645,9 +743,10 @@
     $('pay-note').textContent = online ? t('payNoteOnline', { gym: gymName }) : t('payNote');
     show('pay-test', online && !!offer.testMode);
     $('send').textContent = t(online ? 'sendPay' : 'send');
-    // F210: a free trial has nothing to pay, so there is no "How you pay" choice, only a note.
-    show('pay-legend', !onTrial());
-    show('pay-opts', !onTrial());
+    // F210: a free trial has nothing to pay, so there is no "How you pay" choice, only a note. R-950 (owner point 4):
+    // a gym that takes no payments on this page shows no choice either (never a lone "Pay at the desk"), only the line.
+    show('pay-legend', !onTrial() && !!offer);
+    show('pay-opts', !onTrial() && !!offer);
     if (onTrial()) {
       $('pay-note').textContent = t('trialPayNote');
       $('send').textContent = t('sendTrial');
@@ -720,6 +819,8 @@
     show('checked', ok);
     show('verify-box', !ok);
     if (ok) $('checked-line').textContent = t('checkedLine', { phone: phoneWords(d) });
+    $('phone').readOnly = locked();
+    show('change', !locked());
     var waiting = !ok && S.wa && S.wa.expiresAt > Date.now() && (S.waState === 'waiting' || S.waState === 'wrong_number' || S.waState === 'no_code');
     show('wa', !!waiting);
     show('verify', true);
@@ -853,6 +954,14 @@
       var dd = document.createElement('dd'); dd.textContent = r[1];
       dl.appendChild(dt); dl.appendChild(dd);
     });
+    // R-950: the photo they added, small and round.
+    if (S.photo) {
+      var pt = document.createElement('dt'); pt.textContent = t('sPhoto');
+      var pd = document.createElement('dd');
+      var pi = document.createElement('img'); pi.className = 'thumb'; pi.alt = ''; pi.id = 'summary-photo'; pi.src = 'data:image/jpeg;base64,' + S.photo;
+      pd.appendChild(pi);
+      dl.appendChild(pt); dl.appendChild(pd);
+    }
   }
 
   function drawDone() {
@@ -881,7 +990,7 @@
     $('done-pay').textContent = t(line, { total: total, gym: gymName });
     $('done-pay').classList.toggle('paid', good);
     show('paybox', box);
-    show('done-close', !box);
+    show('done-close', true);
     if (!box) return;
     var upi = p.how === 'upi';
     show('paybox-test', !!p.testMode);
@@ -895,11 +1004,16 @@
     if (p.failed) say('pay-err', 'payFailed'); else unsay('pay-err');
   }
 
+  // Steps 1, 2, 'P' (R-950: the photo, between the plan and agreeing; its bar stays on step 2) and 3.
+  function stepId(n) { return n === 'P' ? 'step-photo' : 'step' + n; }
   function goStep(n, focus) {
     S.step = n; save();
-    [1, 2, 3].forEach(function (i) { show('step' + i, i === n); $('bar' + i).classList.toggle('on', i <= n); });
-    if (n === 3) drawSummary();
-    if (focus !== false) { var h = $('step' + n).querySelector('h2'); if (h) h.focus(); window.scrollTo(0, 0); }
+    var bar = n === 'P' ? 2 : n;
+    show('step-photo', n === 'P');
+    [1, 2, 3].forEach(function (i) { show('step' + i, i === n); $('bar' + i).classList.toggle('on', i <= bar); });
+    if (n === 3) { drawSummary(); drawConsent(); }
+    if (n === 'P') drawPhoto();
+    if (focus !== false) { var h = $(stepId(n)).querySelector('h2'); if (h) h.focus(); window.scrollTo(0, 0); }
   }
 
   function only(id) {
@@ -930,7 +1044,8 @@
     if (!S.start || (gym.today && S.start < gym.today) || (gym.lastDay && S.start > gym.lastDay)) S.start = gym.today || '';
     $('start').value = S.start;
     if (S.plan && !picked()) S.plan = '';
-    $('name').value = S.name;
+    $('first').value = S.first;
+    $('last').value = S.last;
     $('phone').value = S.phone;
     all('input[name=gender]').forEach(function (i) { i.checked = i.value === S.gender; });
     if (S.done) {
@@ -941,9 +1056,9 @@
     }
     only('form');
     drawWords();
-    var step = S.step;
-    if (step >= 2 && !proofOk()) step = 1;
-    if (step === 3 && !picked()) step = 2;
+    var step = S.step === 'P' || S.step === 2 || S.step === 3 ? S.step : 1;
+    if (step !== 1 && !proofOk()) step = 1;
+    if ((step === 'P' || step === 3) && !picked()) step = 2;
     goStep(step, false);
     if (!proofOk() && S.wa && S.wa.expiresAt > Date.now()) {
       // R-658 G6 (life event): a phone browser often reloads the page while the person is in WhatsApp. A check
@@ -954,7 +1069,8 @@
   }
 
   // ---------------------------------------------------------------- step 1: name, number, WhatsApp check
-  $('name').addEventListener('input', function () { S.name = $('name').value; save(); });
+  $('first').addEventListener('input', function () { S.first = $('first').value; save(); });
+  $('last').addEventListener('input', function () { S.last = $('last').value; save(); });
   keepMobile($('phone')); // R-580: first, so the lines below read the cleaned number
   $('phone').addEventListener('input', function () {
     S.phone = $('phone').value; save();
@@ -1060,15 +1176,19 @@
       .then(function () { btn.disabled = false; });
   });
 
-  function nameOk() { var n = $('name').value.replace(/\s+/g, ' ').trim(); return n.length >= 2 && /[^\s\d.,'-]/.test(n); }
+  // R-950: both boxes required (owner point 2); sent as one name "First Last" (R-696's choice: one stored value).
+  function tidy(v) { return String(v || '').replace(/\s+/g, ' ').trim(); }
+  function partOk(id) { var n = tidy($(id).value); return n.length >= 1 && /[^\s\d.,'-]/.test(n); }
   $('next1').addEventListener('click', function () {
     clearErrors();
     var bad = false;
-    if (!nameOk()) { say('name-err', 'BAD_NAME'); bad = true; }
+    if (!partOk('first')) { say('first-err', 'BAD_FIRST'); bad = true; }
+    if (!partOk('last')) { say('last-err', 'BAD_LAST'); bad = true; }
     if (!/^[6-9]\d{9}$/.test(digitsOf($('phone').value))) { say('phone-err', 'BAD_PHONE'); bad = true; }
     else if (!proofOk()) { say('phone-err', 'NEED_CHECK'); bad = true; }
-    if (bad) { (!nameOk() ? $('name') : $('phone')).focus(); return; }
-    S.name = $('name').value.replace(/\s+/g, ' ').trim(); save();
+    if (bad) { (!partOk('first') ? $('first') : !partOk('last') ? $('last') : $('phone')).focus(); return; }
+    S.first = tidy($('first').value); S.last = tidy($('last').value);
+    S.name = (S.first + ' ' + S.last).slice(0, 80); save();
     goStep(2);
   });
 
@@ -1082,11 +1202,57 @@
     S.start = $('start').value;
     if (!S.start || S.start < gym.today || S.start > gym.lastDay) { say('start-err', 'BAD_DATE', { last: dayWords(gym.lastDay) }); bad = true; }
     save();
-    if (!bad) goStep(3);
+    if (!bad) goStep('P');
   });
 
+  // ---------------------------------------------------------------- R-950: the photo (recommended, never required)
+  // Made here: the middle square of the picture, 320 x 320, JPEG, well under 60 KB. Only that goes to the gym.
+  var PHOTO_PX = 320;
+  function drawPhoto() {
+    var has = !!S.photo;
+    show('photo-face', has);
+    if (has) $('photo-img').src = 'data:image/jpeg;base64,' + S.photo; else $('photo-img').removeAttribute('src');
+    show('photo-pickers', !has);
+    show('photo-remove-box', has);
+    show('photo-next', has);
+    show('photo-skip', !has);
+  }
+  function usePhoto(file) {
+    unsay('photo-err');
+    if (!file) return;
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    var fail = function (why) { URL.revokeObjectURL(url); console.warn('[join] the photo could not be used:', why); say('photo-err', 'photoBad'); };
+    img.onload = function () {
+      try {
+        var w = img.naturalWidth, h = img.naturalHeight, side = Math.min(w, h);
+        if (!side) { fail('no size'); return; }
+        var c = document.createElement('canvas'); c.width = PHOTO_PX; c.height = PHOTO_PX;
+        var x = c.getContext('2d');
+        x.fillStyle = '#ffffff'; x.fillRect(0, 0, PHOTO_PX, PHOTO_PX);
+        x.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, PHOTO_PX, PHOTO_PX);
+        var data = '', qs = [0.82, 0.7, 0.55, 0.4];
+        for (var i = 0; i < qs.length; i++) { data = (c.toDataURL('image/jpeg', qs[i]).split(',')[1] || ''); if (data.length <= 60000) break; }
+        if (!/^\/9j\//.test(data) || data.length > 60000) { fail('not a small JPEG'); return; }
+        URL.revokeObjectURL(url);
+        S.photo = data; save(); drawPhoto(); drawSummary();
+      } catch (e) { fail(e && e.message); }
+    };
+    img.onerror = function () { fail('not a picture'); };
+    img.src = url;
+  }
+  ['photo-cam', 'photo-file'].forEach(function (id) {
+    $(id).addEventListener('change', function () { var f = $(id).files && $(id).files[0]; usePhoto(f); $(id).value = ''; });
+  });
+  $('photo-take').addEventListener('click', function () { $('photo-cam').click(); });
+  $('photo-pick').addEventListener('click', function () { $('photo-file').click(); });
+  $('photo-remove').addEventListener('click', function () { S.photo = ''; save(); unsay('photo-err'); drawPhoto(); drawSummary(); $('photo-take').focus(); });
+  $('photo-skip').addEventListener('click', function () { clearErrors(); S.photo = ''; save(); goStep(3); });
+  $('photo-next').addEventListener('click', function () { clearErrors(); goStep(3); });
+  $('back-photo').addEventListener('click', function () { clearErrors(); goStep(2); });
+
   // ---------------------------------------------------------------- step 3: agree and send
-  $('back3').addEventListener('click', function () { clearErrors(); goStep(2); });
+  $('back3').addEventListener('click', function () { clearErrors(); goStep('P'); });
   $('adult').addEventListener('change', function () { if ($('adult').checked) unsay('send-err'); });
   $('health').addEventListener('change', function () { if ($('health').checked) unsay('send-err'); });
 
@@ -1100,8 +1266,9 @@
   $('form').addEventListener('submit', function (ev) {
     ev.preventDefault();
     clearErrors();
-    if (!$('adult').checked) { say('send-err', 'NO_ADULT'); $('adult').focus(); return; }
-    if (!$('health').checked) { say('send-err', 'NO_HEALTH'); $('health').focus(); return; }
+    if (!S.appAdult && !$('adult').checked) { say('send-err', 'NO_ADULT'); $('adult').focus(); return; }
+    // R-950: from the app there is one box only, so never "the second box".
+    if (!$('health').checked) { say('send-err', S.appAdult ? 'NO_HEALTH_ONE' : 'NO_HEALTH'); $('health').focus(); return; }
     if (!proofOk()) { S.proof = ''; save(); goStep(1); drawVerify(); say('phone-err', 'PROOF_AGAIN'); return; }
     var btn = $('send');
     btn.disabled = true;
@@ -1110,7 +1277,7 @@
     fetch('/api/self-join', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: code, name: S.name, proof: S.proof, gender: S.gender || null, plan: S.plan, start: S.start, adult: true, health: true, lang: lang, pay: payChoice(), website: $('website').value, once: onceIdOf(S.onceAct, JSON.stringify([code, S.name, S.gender || null, S.plan, S.start])) })
+      body: JSON.stringify({ code: code, name: S.name, proof: S.proof, gender: S.gender || null, plan: S.plan, start: S.start, adult: true, health: true, lang: lang, pay: payChoice(), website: $('website').value, once: onceIdOf(S.onceAct, JSON.stringify([code, S.name, S.gender || null, S.plan, S.start])), photo: S.photo || undefined })
     })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j }; }); })
       .then(function (a) {
@@ -1120,7 +1287,7 @@
           S.done = { gymName: b.gymName || gym.gymName, planName: b.planName || (p && p.name) || '', startsOn: b.startsOn || S.start, totalP: b.totalP != null ? b.totalP : p ? p.totalP : 0, online: payChoice() === 'online', pay: b.pay && b.pay.id ? b.pay : null, payDesk: false };
           // F210: the gym server's own days and last day for a free trial.
           if (onTrial()) S.done.trial = b.trial && b.trial.endsOn ? { days: b.trial.days, endsOn: b.trial.endsOn } : { days: trialDays(), endsOn: trialEnd() };
-          S.proof = ''; S.wa = null; S.payTapped = false; S.onceAct = ''; save();
+          S.proof = ''; S.wa = null; S.payTapped = false; S.onceAct = ''; S.photo = ''; save();
           if (payOpen()) startPayPolling();
           only('done'); drawDone(); $('done').focus(); window.scrollTo(0, 0);
           return;
@@ -1130,7 +1297,7 @@
         if (e === 'CLOSED') { only('closed'); return; }
         if (e === 'NO_GYM') { $('title').textContent = t('noneTitle'); only('none'); return; }
         if (e === 'BAD_PROOF') { S.proof = ''; save(); goStep(1); drawVerify(); say('phone-err', 'PROOF_AGAIN'); return; }
-        if (e === 'BAD_NAME') { goStep(1); say('name-err', 'BAD_NAME'); return; }
+        if (e === 'BAD_NAME') { goStep(1); say('first-err', 'BAD_FIRST'); return; }
         if (e === 'BAD_PLAN') { reloadPlans().then(function () { goStep(2); say('plan-err', 'PLAN_CHANGED'); }); return; }
         if (e === 'BAD_DATE') { goStep(2); say('start-err', 'BAD_DATE', { last: dayWords(gym.lastDay) }); return; }
         if (e === 'NO_CONSENT') { say('send-err', 'NO_ADULT'); return; }
@@ -1145,7 +1312,7 @@
 
   // "Already a member" with someone else's number: back to step 1 with the number cleared.
   $('other-number').addEventListener('click', function () {
-    S.phone = ''; S.proof = ''; S.proofPhone = ''; S.wa = null; S.waState = ''; save();
+    S.phone = ''; S.proof = ''; S.proofPhone = ''; S.wa = null; S.waState = ''; S.fromApp = false; save();
     $('phone').value = '';
     only('form'); goStep(1); drawVerify(); $('phone').focus();
   });
@@ -1157,13 +1324,42 @@
     if (!gym) $('title').textContent = t('noneTitle');
   });
 
+  // R-950 B5: the app's ticket, swapped once for the verified number, the name and "18 or older". Anything else (an
+  // old or used ticket, no internet, a server without 0147): the usual page, with the WhatsApp check.
+  var started = false;
+  function swapTicket() {
+    if (!ticket || !code) return Promise.resolve();
+    var ask = fetch(TICKET_API, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code, p_ticket: ticket }), cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then(function (a) {
+        if (!a || a.ok !== true || !/^[6-9]\d{9}$/.test(String(a.phone || '')) || typeof a.proof !== 'string') {
+          console.warn('[join] the app link did not work (' + (a && a.error ? a.error : 'no answer') + '): the WhatsApp check is used');
+          return;
+        }
+        // A new request from the app: start it fresh in this tab.
+        S.done = null; S.step = 1; S.onceAct = ''; S.trialUsed = false; S.wa = null; S.waState = ''; S.payTapped = false;
+        S.phone = a.phone; S.proof = a.proof; S.proofPhone = a.phone; S.proofExp = Number(a.expiresAt) || Date.now() + 15 * 60000;
+        S.fromApp = true; S.appAdult = a.adult === true;
+        if (typeof a.firstName === 'string' && a.firstName.trim()) S.first = a.firstName.trim().slice(0, 40);
+        if (typeof a.lastName === 'string' && a.lastName.trim()) S.last = a.lastName.trim().slice(0, 40);
+        save();
+        if (started && gym) render(gym);
+      })
+      .catch(function (e) { console.warn('[join] the app link could not be checked; the WhatsApp check is used', e && e.message); });
+    // Never more than 8 seconds of an empty page.
+    return Promise.race([ask, new Promise(function (res) { setTimeout(res, 8000); })]);
+  }
+
   drawWords();
   if (!code) { render(null); return; }
-  if (window.__GYM__ !== undefined) { render(window.__GYM__); return; }
-  fetch(API, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) })
-    .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-    .then(function (g) { render(g); })
-    .catch(function () { $('title').textContent = t('offlineTitle'); only('offline'); });
+  swapTicket().then(function () {
+    started = true;
+    if (window.__GYM__ !== undefined) { render(window.__GYM__); return; }
+    fetch(API, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) })
+      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then(function (g) { render(g); })
+      .catch(function () { $('title').textContent = t('offlineTitle'); only('offline'); });
+  });
 })();
 </script>
 </body>

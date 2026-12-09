@@ -119,7 +119,8 @@ async function servePage(page, { info = null, pay = null, payWhy = '' } = {}) {
 async function toStep3(page) {
   await page.goto('https://app.mettleup.fit/m/QA0002');
   await expect(page.locator('#title')).toHaveText('Shakti Gym');
-  await page.locator('#name').fill('Ravi Kumar');
+  await page.locator('#first').fill('Ravi');
+  await page.locator('#last').fill('Kumar');
   await page.locator('#phone').fill('90000 77001');
   await page.locator('#verify').click();
   await expect(page.locator('#checked')).toBeVisible({ timeout: 15_000 });
@@ -127,6 +128,8 @@ async function toStep3(page) {
   await page.locator('input[name=plan][value=plan-month]').check();
   await page.locator('#start').fill('2026-11-20');
   await page.locator('#next2').click();
+  // R-950: the photo step (recommended, never required) comes before "Agree and send".
+  await page.locator('#photo-skip').click();
   await expect(page.locator('#step3')).toBeVisible();
   await page.locator('#adult').check();
   await page.locator('#health').check();
@@ -160,7 +163,8 @@ test.describe('the person pays on the join page', () => {
     await expect(page.locator('#pay-open')).toHaveText('Pay ₹2,000 now');
     await expect(page.locator('#pay-open')).toHaveAttribute('href', 'https://rzp.io/i/mettleupjointest');
     await expect(page.locator('#pay-said')).toBeHidden();
-    await expect(page.locator('#done-close')).toBeHidden();
+    // R-950: "You can close this page now." always shows on the end screen.
+    await expect(page.locator('#done-close')).toBeVisible();
     await noSideways(page);
     await shot(page, 'joinpay-page-2-test-mode-payment-step-phone');
 

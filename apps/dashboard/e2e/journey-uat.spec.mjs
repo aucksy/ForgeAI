@@ -293,7 +293,8 @@ for (const [size, scheme, lang] of [
     await page.goto('https://join.mettleup.fit/m/QA0002');
     await expect(page.locator('#title')).toHaveText('Shakti Gym', { timeout: 15_000 });
     if (lang === 'hi') await page.locator('#lang').click();
-    await page.locator('#name').fill('Ravi Kumar');
+    await page.locator('#first').fill('Ravi');
+    await page.locator('#last').fill('Kumar');
     await page.locator('#phone').fill('90000 77001');
     await page.locator('#verify').click();
     await expect(page.locator('#wa')).toBeVisible();

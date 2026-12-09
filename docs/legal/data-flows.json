@@ -873,6 +873,28 @@
      }
     },
     {
+     "id": "join-photo",
+     "what": "Join online (R-950): a photo of the person's face they chose to add on the gym's join page (a small square picture made on their phone)",
+     "from": "website (join-online page)",
+     "to": "gym server (join_photos)",
+     "platform": "web",
+     "who_sees": "that gym's staff, with the request in Enquiries; it has no web address",
+     "why": "the front desk recognises the person when they come in",
+     "keep_for": "30 days after it was sent, whether or not the person joins",
+     "how_deleted": "the nightly keep-rules job (0136 keep_rules row); with the gym",
+     "switch": "the person adds a photo (recommended, never required) and sends the request",
+     "live_or_test": "not deployed",
+     "under18": "not_collected",
+     "notice_section_en": "none",
+     "notice_section_hi": "none",
+     "source_link": "supabase/migrations/0148_r950_join_photo.sql",
+     "code": {
+      "tables": [
+       "supabase:public.join_photos"
+      ]
+     }
+    },
+    {
       "id": "join-online",
       "what": "The website's join and trial form: name and mobile number sent to the gym; numbers that already started a gym's free trial",
       "from": "website (join-online page) and admin app sign-up",

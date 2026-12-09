@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { PER_DAY, checkSelfJoin, handleSelfJoin, hookOrigin, serverAnswer } from './selfJoin.js';
+import { PER_DAY, PHOTO_MAX, checkSelfJoin, handleSelfJoin, hookOrigin, photoOf, serverAnswer } from './selfJoin.js';
 import { sqliteD1 } from './sqliteD1.mjs';
 
 const env = (WEB) => ({ WEB, FEEDBACK_SALT: 'salt' });
@@ -252,4 +252,52 @@ test('F210: a free trial is never paid online, even when the form says "pay": "o
   assert.equal(body.payWhy, undefined);
   // Only the request itself: no gym lookup for a payment (self_join_pay_gym) and no payment.
   assert.deepEqual(calls.map((c) => c.fn), ['self_join_send']);
+}));
+
+// ---------------------------------------------------------------- R-950 slice 3: the join photo (supabase 0148)
+const PIC = '/9j/' + 'QUJD'.repeat(5000);
+const ONCE = 'abcdefghij012345-0a1b2c3d';
+
+test('R-950: a small JPEG is the photo; anything else is dropped (never a refusal)', () => {
+  assert.equal(photoOf({ photo: PIC }), PIC);
+  assert.equal(photoOf({ photo: 'iVBORw0KGgo' + 'A'.repeat(200) }), null);
+  assert.equal(photoOf({ photo: '/9j/' + 'A'.repeat(PHOTO_MAX) }), null);
+  assert.equal(photoOf({ photo: '/9j/short' }), null);
+  assert.equal(photoOf({ photo: '/9j/' + 'A'.repeat(200) + '<script>' }), null);
+  assert.equal(photoOf({}), null);
+  assert.equal(photoOf(null), null);
+  // The checked form never carries the photo itself (it goes on only as p_photo).
+  assert.equal('photo' in checkSelfJoin({ ...good, photo: PIC }).value, false);
+});
+
+test('R-950: the photo goes with the once-only id in the same call as the request', quiet(async () => {
+  const { calls, rpc } = fakeRpc({ status: 200, data: { ...OK.data, enquiryId: 'join-1', photo: true } });
+  const r = await handleSelfJoin(post({ ...good, photo: PIC, once: ONCE }, '7.7.7.1'), env(sqliteD1()), rpc);
+  assert.equal(r.status, 201);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].args.p_photo, PIC);
+  assert.equal(calls[0].args.p_once, ONCE);
+  // The answer to the page never echoes the photo.
+  assert.equal(JSON.stringify(await r.json()).includes('/9j/'), false);
+}));
+
+test('R-950: a gym server without 0148 gets the request again without the photo; a bad photo is not sent', quiet(async () => {
+  const { calls, rpc } = fakeRpc((fn, args) => (args.p_photo ? { status: 404, data: { code: 'PGRST202' } } : OK));
+  const r = await handleSelfJoin(post({ ...good, photo: PIC, once: ONCE }, '7.7.7.2'), env(sqliteD1()), rpc);
+  assert.equal(r.status, 201);
+  assert.equal(calls.length, 2);
+  assert.equal('p_photo' in calls[1].args, false);
+  assert.equal(calls[1].args.p_once, ONCE);
+  const bad = fakeRpc();
+  const r2 = await handleSelfJoin(post({ ...good, photo: 'not a jpeg', once: ONCE }, '7.7.7.3'), env(sqliteD1()), bad.rpc);
+  assert.equal(r2.status, 201);
+  assert.equal(bad.calls.length, 1);
+  assert.equal('p_photo' in bad.calls[0].args, false);
+}));
+
+test('R-950: room for the photo, but the rest of the form still has its 3000 limit', quiet(async () => {
+  const { calls, rpc } = fakeRpc();
+  assert.equal((await handleSelfJoin(post({ ...good, photo: PIC, name: 'x'.repeat(4000) }, '7.7.7.4'), env(sqliteD1()), rpc)).status, 413);
+  assert.equal((await handleSelfJoin(post({ ...good, photo: '/9j/' + 'A'.repeat(PHOTO_MAX + 4000) }, '7.7.7.5'), env(sqliteD1()), rpc)).status, 413);
+  assert.equal(calls.length, 0);
 }));
