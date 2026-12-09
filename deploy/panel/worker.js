@@ -69,6 +69,7 @@ import { handleBillingCheckout } from './billing.js';
 import { handleWebKey } from './webKey.js';
 import { deleteOldPhoneCodes, handlePhoneCode } from './phoneCode.js';
 import { deleteOldInbound } from './phoneInbound.js';
+import { deleteOldOnceKeys } from './once.js';
 import { handleWhatsAppHook } from './whatsappHook.js';
 import { handleProxy, isProxyPath, pushAfter } from './proxy.js';
 import { APP_HOST, APP_ORIGIN, handleMove, linksAnswer, routeFor } from './hosts.js';
@@ -221,6 +222,13 @@ export default {
       deleteOldFriendAsks(env.WEB).then(
         (n) => console.log('[friend] clean-up: deleted', n, 'address counts older than 2 days'),
         (e) => console.warn('[friend] clean-up skipped (D1 migration 0010 applied?)', e),
+      ),
+    );
+    // R-946: once-only write ids are kept 2 days (once.js).
+    ctx.waitUntil(
+      deleteOldOnceKeys(env.WEB).then(
+        (n) => console.log('[once] clean-up: deleted', n, 'ids older than 2 days'),
+        (e) => console.warn('[once] clean-up skipped (D1 migration 0020 applied?)', e),
       ),
     );
   },

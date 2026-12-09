@@ -36,8 +36,8 @@
     "FN-B-run-web-pages-a-03",
     "FN-B-run-web-pages-a-04"
   ],
-  "approved_by": "",
-  "status": "waiting",
+  "approved_by": "Owner, 9 Dec 2026 (chat 6380e5e8, docs/CLAUDE-NOTES.md R-944): \"start working on next set of issues that needs fixing\" with D-09 in the R-924 order, then \"no.. go ahead and keep working..\". Live database applies and user-facing words still wait for his own yes.",
+  "status": "active",
   "session_id": "6380e5e8-4433-4375-a8f1-5d4187626fb5",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -59,7 +59,9 @@
     "apps/mobile/src/tracker/components/WorkoutRoutines.tsx",
     "apps/mobile/test/",
     "scripts/ci/",
-    "PROGRESS.md"
+    "PROGRESS.md",
+    "docs/legal/data-flows.json",
+    "apps/dashboard/test/"
   ],
   "gates": {
     "G0_family": {
@@ -76,21 +78,21 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "9 Dec 2026: goldfish-critic + goldfish-promises reviewed docs/designs/R-946.md; slice revised in its 'Revised slice after G2' section."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Slice 1 (9 Dec 2026). (1) deploy/panel/once.test.mjs (7 tests, real SQLite D1): FAILS BEFORE (node --test --test-concurrency=1: module once.js missing, 0 pass) PASSES AFTER (7 pass, 0 fail). (2) dashboard id helper apps/dashboard/test/lib/onceId.test.ts + shared vectors scripts/ci/once_id_vectors.json (6 cases): vitest cannot start on this laptop (no esbuild binary), so the same checks ran in a one-file node stand-in: FAILS BEFORE (onceId.ts not found) PASSES AFTER (PASS 6 vectors); the vitest file itself runs in ci.yml. (3) supabase/tests/0139_once_keys.sql (16 checks: same id twice = 1 reply; small answer; new id; other actor; refusal stores nothing; bad id; old 3-arg call; STILL_SAVING and take-over; locked down; keep 2 days; gym delete): no Postgres on this laptop; before 0139 it fails at its first call (function owner_talk_reply(text, uuid, text, text) does not exist); PASS AFTER is read from ci.yml db_checks. (4) apps/dashboard/test/crm/memberMessages.test.ts 'R-946' block (4 tests: p_once sent; again reads as sent; old server gets one resend without id; a lost answer is thrown, not retried): before the build replyTalk dropped the 4th argument so test 1 and 3 fail; proven in ci.yml.",
       "checks": {
-        "examples": "",
+        "examples": "Example table (saves counted, supabase/tests/0139_once_keys.sql): same id x2 -> 1 reply; new id -> +1; desk with same id -> +1; refused then same id -> +1; no id (old app) x2 -> +2; D1 once.test.mjs: same id x2 -> fn runs 1; 5 different scope/gym/actor/key -> 5. A count of saves, not a coach number: no numbers-coach review owed.",
         "item_kinds": "n/a: touches has no watch",
-        "platform_sides": ""
+        "platform_sides": "n/a: slice 1 changes no phone-app file and no Platform branch"
       }
     },
     "G4_build": {
       "done": false,
-      "evidence": "",
+      "evidence": "Slice 1 built (9 Dec 2026): supabase 0139 + test, D1 0020 + deploy/panel/once.js + worker.js nightly clean-up, apps/dashboard/src/lib/onceId.ts, Member messages reply with p_once. Card not complete: slice 1b writes and the mobile copy remain.",
       "checks": {
         "iphone_build": ""
       }
@@ -130,9 +132,13 @@
     {
       "date": "2026-12-09",
       "note": "Card opened; G0 + G1 done. Waits for G2 after the usage reset."
+    },
+    {
+      "date": "2026-12-09",
+      "note": "G2 done (critic + promises; slice revised). G3 tests written and seen failing; slice 1 store + helpers + member-reply write built. A=0 new, B=0, C=0 in build."
     }
   ],
   "escapes": [],
   "owner_answers": null,
-  "waiting_for": "G2 critic done (18 findings): design rework before G3 (in-progress marker, content hash, no stored refusals, existing ids)."
+  "waiting_for": ""
 }
