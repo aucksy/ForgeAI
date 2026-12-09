@@ -70,10 +70,10 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": "Trials 48246499600 (all four named flows green, rest alert pictures read) and 48265290928 (see findings). The last fix (In use wait) is unproven on an iPhone: the 2-run limit for this task is used; the next nightly iPhone run proves it.",
+      "evidence": "Trials 48246499600, 48265290928 and 48276758300 (commit df2737427, after the In use wait and the size-failure fix): ios-first-screens, ios-full-workout, R-731 full workout at the largest text and on a small iPhone, ios-save-to-gallery and ios-rest-alert all green. Open: the launch-film recorder wait runs only in the whole nightly iPhone run; tonight's nightly run proves it.",
       "checks": {
-        "iphone_build": "48246499600 and 48265290928 built and installed",
-        "iphone_flows": "48246499600: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert ok; 48265290928: ios-full-workout main + smallxl ok, bigxl timing fault fixed after, small = driver start timeout",
+        "iphone_build": "48246499600, 48265290928 and 48276758300 built or installed",
+        "iphone_flows": "48276758300: ios-first-screens, ios-full-workout (all sizes via the R-731 step), ios-save-to-gallery, ios-rest-alert all success; Trial flows passed (R-874) success",
         "iphone_pictures": "ios-30..34 read: banner on Home and closed, none with the app open, notifications-off line shown",
         "iphone_life_events": "n/a: test-only change"
       }
