@@ -1,0 +1,137 @@
+{
+ "id": "R-951",
+ "framework": 3,
+ "title": "Active workout: PREVIOUS uses your latest time when this routine's own record is over 8 weeks old (F350); the Previous/Target line stays on one line (F349); the exercise you are doing now stands out (F230)",
+ "lane": "full",
+ "family": "F350: 'fall back to last time anywhere only when the scope is EMPTY' (age never checked) in 3 store reads + coachTargets otherAt. F349: the live box head is long words that wrap. F230: no 'current exercise' mark on the phone, although the watch and notification already know it (liveFrom + restTarget).",
+ "touches": [
+  "screen",
+  "numbers",
+  "words",
+  "watch",
+  "workout_flow"
+ ],
+ "iphone": {
+  "machine_tag": "",
+  "tag": "check",
+  "why": "Shared phone code (ExerciseLogCard.tsx, kgTarget.ts, activeWorkoutStore.ts, coachTargets.ts, historyScope.ts, liveCard.ts). Raised to check: the one-line fit depends on text size and font shrinking, which behaves differently on iPhone (minimumFontScale is iPhone-only).",
+  "parity": "",
+  "real_iphone": [
+   "none: no sound, buzz, notification, background or store path changes; text fitting is proven on the iPhone simulator at normal and largest text"
+  ]
+ },
+ "findings": [
+  "F350 (owner, 8 Dec 2026, R-938): Machine Lat Pulldown showed PREVIOUS 26 Dec 2024 (3 x 105 kg) though he did it Tue 1 Dec 2026. Diagnosis docs/designs/F227-F350-diagnosis.md (commit 187cc2e62).",
+  "F349 (owner, 8 Dec 2026, R-937): 'Previous total: 980 kg · Today's target: 1,000 kg' wraps onto two lines on his Pixel at large display size.",
+  "F230 (owner, 18 Nov 2026): logged sets under the wrong exercise because nothing showed the current one."
+ ],
+ "approved_by": "Backlog rows F350, F349, F230 are Planned (owner rule R-81: Planned = good to go). F230 row: 'Design check before building'; designs published as a Claude Design artifact for his morning review, nothing ships before it. F230 'ask before switching' part is NOT in this card (left for his brainstorm, as the row says).",
+ "status": "active",
+ "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+ "also_sessions": [],
+ "project_path": "d:/apps/_wt_data",
+ "dark": false,
+ "file_boundary": [
+  "docs/changes/R-951.json",
+  "docs/designs/R-951.md",
+  "apps/mobile/src/tracker/db/historyScope.ts",
+  "apps/mobile/src/tracker/store/activeWorkoutStore.ts",
+  "apps/mobile/src/tracker/services/coachTargets.ts",
+  "apps/mobile/src/tracker/services/liveCard.ts",
+  "apps/mobile/src/tracker/lib/kgTarget.ts",
+  "apps/mobile/src/tracker/components/ExerciseLogCard.tsx",
+  "apps/mobile/test/tracker/r951*.test.ts",
+  "apps/mobile/test/tracker/r516LiveBox.test.ts",
+  "apps/mobile/test/tracker/r576TargetBox.test.ts",
+  "apps/mobile/test/tracker/r660Box.test.ts",
+  "apps/mobile/test/lib/memberWords.test.ts",
+  "apps/mobile/qa/uat-rel-3-goals.yaml",
+  "apps/mobile/qa/uat-rel-4-workout.yaml",
+  "apps/mobile/qa/uat-rel-r454-b-incline-lateral.yaml",
+  "apps/mobile/qa/uat-rel-r454-c-dip-first.yaml",
+  "apps/mobile/qa/uat-rel-r576-b-normal-and-step.yaml",
+  "apps/mobile/qa/uat-rel-r576-c-break.yaml",
+  "apps/mobile/qa/uat-rel-r673-every-target-met.yaml"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "F350 family from docs/designs/F227-F350-diagnosis.md (187cc2e62), searched by grep of 'readFallback|fellBack|empty =|otherAt' in activeWorkoutStore.ts and coachTargets.ts: 4 places (prefetchCardFacts, buildDraftExercise, edit-past previousExcludingSession block, coachTargets otherAt); watch/notification/Today follow from them; records/charts unscoped. F349: liveBox head (kgTarget.ts) is the only 'Previous total: · Today's target:' line (git grep). F230: currentExerciseKey reuses liveFrom+restTarget (liveCard.ts) so phone, watch and notification share one rule. Guard: r951ActiveWorkout.test.ts asserts every place calls preferAnywhere. iPhone twin of each sibling: the 4 PREVIOUS/Target places are shared TypeScript (same SQLite reads on iPhone, no Platform branch); the one-line head uses adjustsFontSizeToFit on both, whose iPhone twin is minimumFontScale 0.6 (Android has no floor and shrinks to fit); the highlight is plain View styling, identical on iPhone. The iPhone watch is not built (watch = Wear OS), so the shared current-exercise rule reaches only the iPhone live card text."
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "docs/designs/R-951.md; Claude Design board https://claude.ai/artifact/YXNm1Ycxz5HXJzvbYCEnXf (for his morning review)",
+   "checks": {
+    "moment": "Member between sets, 60-90 s, sweaty hands, one glance at the card (R-951.md Moment)",
+    "picture": "https://claude.ai/artifact/YXNm1Ycxz5HXJzvbYCEnXf (before/after card, his phone, edge rules)",
+    "leader": "R-951.md Leader table: Hevy has no current-exercise highlight and no total target; Previous per routine is a setting. Differences are his own backlog asks F230/F349/F350."
+   }
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "goldfish-critic 12 findings (A6 B4 C2), goldfish-promises 9 (A3 B4 C2); every A fixed in plan + build, B/C written down: R-951.md section \"G2 findings\"."
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "apps/mobile/test/tracker/r951ActiveWorkout.test.ts written before the code (21 cases: his F350 case, 8-week edge, past-workout day, guard that all 4 places call preferAnywhere, setting words; F349 head words kg/reps/no-previous + length <= 34 + one-line card; F230 current-exercise rule incl. superset, matches notification, hidden cases). Existing r516/r576/r660/memberWords tests and 7 UAT flows moved to the new words.",
+   "checks": {
+    "examples": "docs/designs/R-951-examples.md (12 histories x settings); numbers-coach: wrong 0 of 12; its 3 extra histories: future workout is excluded by the existing before-filter, warm-up-only sessions are not history entries, rep-range jump written down (R-951.md).",
+    "item_kinds": "Watch reads the same store (liveCard.ts); no new field sent to the watch. The highlight ignores warm-up-only rows (test \"only warm-ups left on A\"); drop/failure rows are working sets in restTarget, unchanged.",
+    "platform_sides": "No Platform.OS branch added; minimumFontScale is an iPhone-only prop (Android ignores it), proven by iPhone pictures in G5."
+   }
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": "Build in this commit; CI run id to be added.",
+   "checks": {
+    "iphone_build": ""
+   }
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "pictures": "",
+    "screen_facts": "",
+    "feel_review": "",
+    "words": "",
+    "iphone_pictures": "",
+    "design_match": ""
+   }
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "life_events": "",
+    "regression_30d": "",
+    "untested_neighbours": "",
+    "new_person": "",
+    "paired": "",
+    "iphone_flows": "",
+    "iphone_life_events": ""
+   }
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "gate_log": [
+  {
+   "time": "2026-12-09 22:10 IST",
+   "gate": "G2",
+   "A": 9,
+   "B": 8,
+   "C": 4
+  },
+  {
+   "time": "2026-12-09 22:20 IST",
+   "gate": "G3",
+   "A": 0,
+   "B": 0,
+   "C": 1
+  }
+ ],
+ "escapes": []
+}

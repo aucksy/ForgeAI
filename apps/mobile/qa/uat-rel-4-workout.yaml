@@ -37,7 +37,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Previous total: 1,440.kg · Today's target: 1,560.kg$"
+      FIND: "^Previous 1,440.kg · Target 1,560.kg$"
 - assertNotVisible: "^Next set: .*"
 # Owner, 12 Nov 2026: past the plan the line reads "<done> kg done · Previous: <kg> · +<kg>"; green (every set
 # done, R-498) "Previous total beaten! ..." / "... matched". None of them with two sets to go.

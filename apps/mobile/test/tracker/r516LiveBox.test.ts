@@ -39,7 +39,7 @@ describe('R-516: his Dumbbell Curl box, 840 kg previous, 880 kg target', () => {
 
   it('start: "Previous total: 840 kg · Today\'s target: 880 kg", "0 kg done · 880 kg to go", empty bar', () => {
     const b = box([open(20, 18), open(20, 14), open(20, 12)]);
-    expect(b.head).toBe(kg("Previous total: 840 kg · Today's target: 880 kg"));
+    expect(b.head).toBe(kg("Previous 840 kg · Target 880 kg"));
     expect(b.done).toBe(kg('0 kg done · 880 kg to go'));
     expect(b.share).toBe(0);
     expect(b.over).toBe(false);
@@ -49,7 +49,7 @@ describe('R-516: his Dumbbell Curl box, 840 kg previous, 880 kg target', () => {
     const b = box([done(20, 18), done(20, 18), open(20, 12)]);
     expect(b.done).toBe(kg('720 kg done · 160 kg to go'));
     expect(b.share).toBeCloseTo(720 / 880, 5);
-    expect(b.head).toBe(kg("Previous total: 840 kg · Today's target: 880 kg"));
+    expect(b.head).toBe(kg("Previous 840 kg · Target 880 kg"));
   });
 
   it('over the target with a set still open: "+60 kg over target", bar full', () => {
@@ -91,7 +91,7 @@ describe('R-516: the other cases', () => {
     const rp = repPlan({ action: 'hold', targetWeightKg: 0, targetSets: 3, repGoal: 16, setGoals: [16, 15, 9], topSetOnly: false, logType: 'reps', bodyweightOnly: false }, [16, 15, 8].map((reps) => ({ weightKg: 0, reps })))!;
     const row = (reps: number | null, hint: number): KgRow => (reps != null ? { weightKg: null, reps, done: true, isWarmup: false } : { weightKg: null, reps: null, done: false, isWarmup: false, hintReps: hint });
     const start = liveBox(rp, kgProgress(rp, [row(null, 16), row(null, 15), row(null, 9)]), total);
-    expect(start.head).toBe("Previous reps: 39 · Today's target: 40");
+    expect(start.head).toBe(`Previous 39${NB}reps · Target 40${NB}reps`);
     expect(start.done).toBe(`0${NB}reps done · 40 to go`);
     expect(liveBox(rp, kgProgress(rp, [row(17, 16), row(null, 15), row(null, 9)]), total).done).toBe(`17${NB}reps done · 23 to go`);
     const over = liveBox(rp, kgProgress(rp, [row(20, 16), row(22, 15), row(null, 9)]), total);
@@ -103,13 +103,13 @@ describe('R-516: the other cases', () => {
     const step = { action: 'increase' as const, targetWeightKg: 32.5, targetSets: 3, repGoal: 10, setGoals: [10, 10, 9], topSetOnly: false, logType: 'weight_reps' as const, bodyweightOnly: false };
     const p = kgPlan(step, [13, 12, 10].map((reps) => ({ weightKg: 30, reps })))!;
     const b = liveBox(p, kgProgress(p, [open(32.5, 10), open(32.5, 10), open(32.5, 9)]), total);
-    expect(b.head).toBe(kg("Previous total: 1,050 kg · Today's target: 943 kg"));
+    expect(b.head).toBe(kg("Previous 1,050 kg · Target 943 kg"));
     expect(b.done).toBe(kg('0 kg done · 943 kg to go'));
   });
 
   it('no previous workout: only the target on line 1', () => {
     const p = kgPlan({ ...t, last: null }, [])!;
     const b = liveBox(p, kgProgress(p, [open(20, 18), open(20, 14), open(20, 12)]), total);
-    expect(b.head).toBe(kg("Today's target: 880 kg"));
+    expect(b.head).toBe(kg("Target 880 kg"));
   });
 });

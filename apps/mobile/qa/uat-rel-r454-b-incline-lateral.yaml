@@ -36,7 +36,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Previous total: 1,720.kg · Today's target: 1,800.kg$"
+      FIND: "^Previous 1,720.kg · Target 1,800.kg$"
 # R-886: "in view" failed once (uat-rel-4-workout, run 47260726836: the page had moved on); the
 # helper looks again only when the line is out of view.
 - runFlow:
@@ -47,7 +47,7 @@ appId: com.mettleup.app
 - assertNotVisible: ".*1,760.kg.*"
 - assertNotVisible: "^Next set: .*"
 - takeScreenshot: rel-r454-b-incline-before
-- tapOn: "^Previous total: 1,720.kg · Today's target: 1,800.kg$"
+- tapOn: "^Previous 1,720.kg · Target 1,800.kg$"
 - assertNotVisible: "^Suggested: .*"
 - takeScreenshot: rel-r454-c-incline-why
 - runFlow:
@@ -143,7 +143,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Previous total: 1,420.kg · Today's target: [0-9,]+.kg$"
+      FIND: "^Previous 1,420.kg · Target [0-9,]+.kg$"
 # R-886: "in view" failed once (uat-rel-4-workout, run 47260726836: the page had moved on); the
 # helper looks again only when the line is out of view.
 - runFlow:

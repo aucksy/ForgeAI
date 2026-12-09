@@ -103,7 +103,7 @@ describe('R-660 2.2 / 2.3: "Previous total"', () => {
     const last: KgSet[] = [{ weightKg: 60, reps: 10 }, { weightKg: 60, reps: 10 }, { weightKg: 60, reps: 9 }];
     const p = kgPlan(t, last)!;
     const box = liveBox(p, kgProgress(p, [open(), open(), open()]), total);
-    expect(sp(box.head).startsWith('Previous total:')).toBe(true);
+    expect(sp(box.head).startsWith('Previous ')).toBe(true);
     expect(box.head).not.toMatch(/volume/i);
     const g = kgProgress(p, p.sets.map((s) => ticked(s.weightKg, s.reps + 1)));
     expect(sp(kgLiveLine(p, g, total, weight))).toMatch(/^Previous total beaten!/);

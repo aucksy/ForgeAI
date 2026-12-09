@@ -23,8 +23,8 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "^Back after 7 weeks, so an easier start[.]$"
-- assertNotVisible: "^Previous total: 360.kg.*"
-- assertNotVisible: ".*Today's target.*"
+- assertNotVisible: "^Previous 360.kg.*"
+- assertNotVisible: "^Previous [0-9,]+.kg · Target [0-9,]+.kg$"
 - assertNotVisible:
     id: "target-why-.*-Hip Thrust Machine"
 - assertNotVisible:

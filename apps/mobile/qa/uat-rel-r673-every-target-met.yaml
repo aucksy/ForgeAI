@@ -26,7 +26,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Previous total: 360.kg · Today's target: 380.kg$"
+      FIND: "^Previous 360.kg · Target 380.kg$"
 - runFlow:
     file: sub-uat-r454-hint.yaml
     env:
@@ -57,7 +57,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Previous total: 1,420.kg · Today's target: 1,215.kg$"
+      FIND: "^Previous 1,420.kg · Target 1,215.kg$"
 - runFlow:
     file: sub-uat-r454-hint.yaml
     env:

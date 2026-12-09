@@ -133,6 +133,19 @@ export function liveFrom(exercises: readonly DraftExercise[]): string | null {
 }
 
 /**
+ * R-951 (F230, owner 18 Nov 2026: he logged sets under the wrong exercise because nothing showed the current one):
+ * the exercise the member is doing now, for the card's highlight. The SAME rule as the live notification and the
+ * watch (`liveFrom` + `restTarget`): no tick yet = the first exercise with a working set left; it moves on by itself
+ * once every set of it is done; a tick on another exercise moves it there (a superset: the partner). null when there
+ * is nothing to point at: fewer than two exercises, or every working set done. PURE.
+ */
+export function currentExerciseKey(exercises: readonly DraftExercise[]): string | null {
+  if (exercises.length < 2) return null;
+  const from = liveFrom(exercises);
+  return (from ? restTarget(exercises, from)?.exKey : null) ?? null;
+}
+
+/**
  * "Set 3 of 5" / "Warm-up 1 of 2" for a row of `ex`; a drop row adds " · drop" (R-638 8a, owner
  * yes 29 Nov 2026: the watch and the notification name the drop set; drops still count in the "of"). The
  * watch reads the number and count with an unanchored "Set N of M", so the tail is safe there. PURE.

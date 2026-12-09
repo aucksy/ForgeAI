@@ -52,7 +52,7 @@ import {
   getPriorBestsMany,
   setExerciseRestSec,
 } from '@/tracker/db/exercisePrefs';
-import { historyScopeOrAll, readByScope, routineIdByName, scopeFor, type HistoryScope } from '@/tracker/db/historyScope';
+import { historyScopeOrAll, preferAnywhere, readByScope, routineIdByName, scopeFor, scopeIsStale, type HistoryScope } from '@/tracker/db/historyScope';
 import { getWorkoutSourceNames } from '@/tracker/db/workoutSourceNames';
 import { bestSetOf } from '@/tracker/lib/previousSource';
 import { useRestTimer } from '@/tracker/store/restTimerStore';
@@ -1072,7 +1072,10 @@ async function prefetchCardFacts(
     const hist = new Map([...h1, ...h12]);
     // R-727 (F285): nothing in this routine yet = last time anywhere (a back-off card looks as far back as its own
     // read). R-136: a body-weight move already read every workout (no scope), so it is never in this list.
-    const empty = ids.filter((id) => (hist.get(id) ?? []).length === 0 && scopeOf(id)?.kind != null);
+    // R-951 (F350, owner 8 Dec 2026): ... or when this routine's last time is over 8 weeks old and a newer one exists
+    // anywhere (`preferAnywhere`; his 26 Dec 2024 routine record beat his 1 Dec 2026 workout). Only stale cards read again.
+    const refISO = before?.dateISO ?? todayISO();
+    const empty = ids.filter((id) => scopeOf(id)?.kind != null && scopeIsStale(hist.get(id)?.[0]?.dateISO, refISO));
     const fellBack = new Set<string>();
     if (empty.length > 0) {
       const [f1, f12] = await Promise.all([
@@ -1080,7 +1083,7 @@ async function prefetchCardFacts(
         readFallback(empty.filter((id) => deep.has(id)), CARD_LOOKBACK, before),
       ]);
       for (const [id, h] of [...f1, ...f12]) {
-        if (h.length === 0) continue;
+        if (!preferAnywhere(hist.get(id)?.[0]?.dateISO, h[0]?.dateISO, refISO)) continue;
         hist.set(id, h);
         fellBack.add(id);
       }
@@ -1157,9 +1160,14 @@ async function buildDraftExercise(
   // R-727 (F285): nothing in this routine yet = last time anywhere (`readFallback`; `facts` already did it).
   let hist = scopedHist;
   let fellBack = facts ? facts.fellBack.has(ex.id) : false;
-  if (!facts && hist.length === 0 && scope?.kind) {
-    hist = (await readFallback([ex.id], card > 0 ? CARD_LOOKBACK : 1, opts.before ?? null)).get(ex.id) ?? [];
-    fellBack = hist.length > 0;
+  // R-951 (F350): or this routine's last time is over 8 weeks old and a newer one exists anywhere (`preferAnywhere`).
+  const refISO = opts.before?.dateISO ?? todayISO();
+  if (!facts && scope?.kind && scopeIsStale(hist[0]?.dateISO, refISO)) {
+    const any = (await readFallback([ex.id], card > 0 ? CARD_LOOKBACK : 1, opts.before ?? null)).get(ex.id) ?? [];
+    if (preferAnywhere(hist[0]?.dateISO, any[0]?.dateISO, refISO)) {
+      hist = any;
+      fellBack = true;
+    }
   }
   const logType: LogType = info?.logType ?? 'weight_reps';
   // TG-03: last time read in today's counting (a set with no counting of its own was logged
@@ -3266,9 +3274,13 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       const fellBack = new Set<string>();
       const histories = await Promise.all(
         scoped.map(async (h) => {
-          if (previousExcludingSession(h.history, session.id).length > 0 || scopeOfEx(h.exerciseId)?.kind == null) return h;
+          // R-951 (F350): also when this routine's last time is over 8 weeks before this workout's day and a newer
+          // one exists anywhere (`preferAnywhere`, the same rule as a live workout).
+          const own = previousExcludingSession(h.history, session.id)[0]?.dateISO;
+          if (scopeOfEx(h.exerciseId)?.kind == null || !scopeIsStale(own, session.dateISO)) return h;
           const any = await getBoundedExerciseHistory(h.exerciseId, 1, { before, skipEasy: true }).catch(() => h.history);
-          if (previousExcludingSession(any, session.id).length > 0) fellBack.add(h.exerciseId);
+          if (!preferAnywhere(own, previousExcludingSession(any, session.id)[0]?.dateISO, session.dateISO)) return h;
+          fellBack.add(h.exerciseId);
           return { ...h, history: any };
         }),
       );

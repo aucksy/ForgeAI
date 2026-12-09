@@ -30,7 +30,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Previous total: 360.kg · Today's target: 380.kg$"
+      FIND: "^Previous 360.kg · Target 380.kg$"
 # R-886: "in view" failed once (uat-rel-4-workout, run 47260726836: the page had moved on); the
 # helper looks again only when the line is out of view.
 - runFlow:
@@ -83,7 +83,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Previous total: 1,420.kg · Today's target: 1,215.kg$"
+      FIND: "^Previous 1,420.kg · Target 1,215.kg$"
 - runFlow:
     file: sub-find.yaml
     env:
@@ -101,8 +101,8 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Previous total: 1,420.kg · Today's target: 1,215.kg$"
-- tapOn: "^Previous total: 1,420.kg · Today's target: 1,215.kg$"
+      FIND: "^Previous 1,420.kg · Target 1,215.kg$"
+- tapOn: "^Previous 1,420.kg · Target 1,215.kg$"
 # Nothing waits behind the box: the tap opens nothing, the note stays, still no "i".
 # R-886 (neighbour-in-view gate; same cause as run 47260726836): the box can move after the tap, so the helper looks.
 - runFlow:

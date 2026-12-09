@@ -54,7 +54,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Previous reps: 39 · Today's target: 40$"
+      FIND: "^Previous 39.reps · Target 40.reps$"
 - assertNotVisible: "^Next set: .*"
 - assertNotVisible: "(?i).*keep the same weight.*"
 - assertNotVisible: "(?i).*was very hard.*"

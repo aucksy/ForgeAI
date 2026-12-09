@@ -150,7 +150,7 @@ describe('one word per idea — the guard', () => {
     // Every exception is a real string in its file (a stale one is removed, never left to cover something else).
     for (const e of OWNER_EXCEPTIONS) expect(texts.some((t) => t.file === e.file && t.text === e.text), `${e.file}: ${e.text}`).toBe(true);
     expect(OWNER_EXCEPTIONS).toEqual([]);
-    for (const s of ['Previous total beaten!', 'Previous total matched', 'Previous total:']) expect(texts.some((t) => t.file === 'src/tracker/lib/kgTarget.ts' && t.text === s), s).toBe(true);
+    for (const s of ['Previous total beaten!', 'Previous total matched', 'Previous']) expect(texts.some((t) => t.file === 'src/tracker/lib/kgTarget.ts' && t.text === s), s).toBe(true);
     expect(excepted({ file: 'src/tracker/lib/kgTarget.ts', line: 1, text: 'Total volume' }, 'volume')).toBe(false);
     expect(excepted({ file: 'src/app/today.tsx', line: 1, text: 'Previous total beaten!' }, 'volume')).toBe(false);
     expect(excepted({ file: 'src/tracker/lib/kgTarget.ts', line: 1, text: 'Previous total beaten!' }, 'session')).toBe(false);

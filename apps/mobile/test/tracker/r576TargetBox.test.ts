@@ -119,7 +119,7 @@ describe('R-576: his Hip Thrust Machine after 29 days (15 Nov 2026)', () => {
     expect(p.total).toBe(380);
     expect(p.why).toBeUndefined();
     const g = kgProgress(p, p.sets.map((): KgRow => ({ weightKg: null, reps: null, done: false, isWarmup: false })));
-    expect(liveBox(p, g, total).head).toBe(`Previous total: 360${String.fromCharCode(160)}kg · Today's target: 380${String.fromCharCode(160)}kg`);
+    expect(liveBox(p, g, total).head).toBe(`Previous 360${String.fromCharCode(160)}kg · Target 380${String.fromCharCode(160)}kg`);
     expect(whyIcon(p.why ?? [], null)).toBe('plain');
   });
   it('the rows hint exactly the box: 10 x 11, 10 x 12, 15 x 10', () => {
@@ -305,7 +305,7 @@ describe('R-576: reps only, lb, warm-ups and drop sets', () => {
     t.setGoals.forEach((g, i) => expect(g).toBeGreaterThanOrEqual(lastOf(h)[i].reps));
     expect(p.why).toBeUndefined();
     const g = kgProgress(p, [0, 1, 2].map((): KgRow => ({ weightKg: null, reps: null, done: false, isWarmup: false })));
-    expect(liveBox(p, g, total).head).toBe(`Previous reps: 39 · Today's target: ${p.total}`);
+    expect(liveBox(p, g, total).head).toBe(`Previous 39${String.fromCharCode(160)}reps · Target ${p.total}${String.fromCharCode(160)}reps`);
   });
   it('reps only, near the rep cap: still more reps than last time', () => {
     const h = sess('2026-11-08', [[0, 15], [0, 15], [0, 14]]);

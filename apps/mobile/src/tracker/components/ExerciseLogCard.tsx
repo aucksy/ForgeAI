@@ -47,6 +47,7 @@ import { restButtonLook, restSavedLine, supersetRestOf } from '../lib/restButton
 import { alternativesFor, type Alternative } from '../plans/builder';
 import { swapContextFor } from '../services/plansService';
 import { earlierCards, liveRecordFlags } from '../services/liveRecords';
+import { currentExerciseKey } from '../services/liveCard';
 import { DROP_NEXT_LINE, dropNextLine, effectiveRestSec, fmtRest } from '../services/restRules';
 import { computeWarmups, warmupBarFor } from '../services/warmupMath';
 import { moveKind, supersetChoices } from '../services/workoutOrder';
@@ -154,6 +155,10 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     const me = s.exercises.find((e) => e.key === exercise.key);
     return me ? me.sets.filter((x) => dropNextLine(s.exercises, me.key, x.key, correcting) != null).map((x) => x.key).join('|') : '';
   });
+  // R-951 (F230, owner 18 Nov 2026): the exercise the member is doing now stands out (an accent edge and a light tint),
+  // by the same rule as the watch and the notification (`currentExerciseKey`). Never while correcting the past.
+  // A boolean, so a card redraws only when it gains or loses the mark.
+  const isCurrent = useActiveWorkout((s) => s.editingSessionId == null && !s.pastLog && currentExerciseKey(s.exercises) === exercise.key);
   const setSupersetGroup = useActiveWorkout((s) => s.setSupersetGroup);
   const setExerciseNote = useActiveWorkout((s) => s.setExerciseNote);
   const pickRestSec = useActiveWorkout((s) => s.pickRestSec);
@@ -432,6 +437,8 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   const boxNotes = plainHead?.head != null ? plainHead.notes : boxed.notes;
   // A note on top reads as a note (ink, never cut), as it did under the plan line.
   const headIsNote = plainHead?.head != null && plainHead.note;
+  // R-951 (F349): the live box's head is drawn on one line (see the Text below); never a note on top.
+  const oneLineHead = kgLine?.box != null && !headIsNote;
   // The "i" stands out until its reasons are opened; a new reason (a set came up short) stands out again.
   const iconState = boxed.state;
   const openWhy = useCallback(() => {
@@ -566,13 +573,16 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     <View
       onLayout={onCardLayout}
       style={{
-        backgroundColor: color.surface,
+        // R-951 (F230): the current card: a 2 dp accent edge and the soft accent tint. The padding takes back the
+        // extra border so nothing inside moves; a superset keeps its 3 dp left bar.
+        backgroundColor: isCurrent ? color.accentSoft : color.surface,
         borderRadius: 20,
-        borderWidth: 1,
-        borderColor: color.border,
-        borderLeftWidth: group != null ? 3 : 1,
-        borderLeftColor: group != null ? color.accent : color.border,
-        padding: space.lg,
+        borderWidth: isCurrent ? 2 : 1,
+        borderColor: isCurrent ? color.accent : color.border,
+        borderLeftWidth: group != null ? 3 : isCurrent ? 2 : 1,
+        borderLeftColor: group != null || isCurrent ? color.accent : color.border,
+        padding: isCurrent ? space.lg - 1 : space.lg,
+        paddingLeft: space.lg + (group != null ? 3 : 1) - (group != null ? 3 : isCurrent ? 2 : 1),
         gap: space.sm,
       }}
     >
@@ -595,7 +605,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           <Pressable
             onPress={openExercisePage}
             accessibilityRole="link"
-            accessibilityLabel={`${exercise.name}. Open its history and how-to`}
+            accessibilityLabel={`${exercise.name}${isCurrent ? ', doing now' : ''}. Open its history and how-to`}
             style={{ alignSelf: 'flex-start', maxWidth: '100%', minHeight: 48, minWidth: 48, justifyContent: 'center' }}
             testID="exercise-log-card-open-its-history-and-how-to"
           >
@@ -792,7 +802,11 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
                 color: kgLine?.beaten ? color.goodText : headIsNote ? color.ink : color.accentBright,
               }}
               // R-516: line 1 may wrap at 360 dp and a large text size; never cut. R-732: nor a note on top.
-              numberOfLines={kgLine?.box || headIsNote ? undefined : greenHead != null ? 5 : 3}
+              // R-951 (F349, owner 8 Dec 2026): the live box's "Previous 980 kg · Target 1,000 kg" stays on ONE line:
+              // short words, and at the largest text it shrinks a little instead of wrapping (a note never does).
+              numberOfLines={oneLineHead ? 1 : kgLine?.box || headIsNote ? undefined : greenHead != null ? 5 : 3}
+              adjustsFontSizeToFit={oneLineHead}
+              minimumFontScale={oneLineHead ? 0.6 : undefined}
               // UAT u454: the phone test reads the line's words by this id (a text search missed the
               // green line on the owner-sized phone although it was on screen). R-498: the green line's two
               // lines are spans of this one text, so the id still reads both, joined by a line break.

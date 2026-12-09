@@ -754,9 +754,11 @@ export function repLiveLine(p: KgPlan, g: KgProgress): string {
 
 // R-516 (owner, 14 Nov 2026, "build it"): the live box's first line; R-660: "Previous total:" (was "Previous set
 // volume:", 2.2 / 2.3).
-const PREVIOUS_VOLUME = 'Previous total:';
-const PREVIOUS_REPS = 'Previous reps:';
-const TODAYS_TARGET = "Today's target:";
+// R-951 (F349, owner 8 Dec 2026: "this line ... wraps to second line ... i dont like it"): short words so the line
+// fits one line on his phone at his text size (was "Previous total: 980 kg · Today's target: 1,000 kg", 50 characters;
+// now "Previous 980 kg · Target 1,000 kg", 34). Reps say their unit: "Previous 39 reps · Target 40 reps".
+const PREVIOUS_WORD = 'Previous';
+const TARGET_WORD = 'Target';
 
 /** R-516: the live box while a working set is still open (`liveBox`). */
 export interface LiveBox {
@@ -781,8 +783,8 @@ export function liveBox(p: KgPlan, g: KgProgress, total: TotalFmt): LiveBox {
   const target = p.total;
   const noise = reps ? 0 : g.noise ?? 0;
   const head = [
-    ...(p.last != null ? [`${reps ? PREVIOUS_REPS : PREVIOUS_VOLUME} ${reps ? `${Math.round(p.last)}` : total(p.last)}`] : []),
-    `${TODAYS_TARGET} ${reps ? `${Math.round(target)}` : total(target)}`,
+    ...(p.last != null ? [`${PREVIOUS_WORD} ${fmt(p.last)}`] : []),
+    `${TARGET_WORD} ${fmt(target)}`,
   ].join(' · ');
   const diff = g.done - target;
   // R-673 (7b): done + to go add up to the target as shown. Within the kg/lb switch allowance (T76) the

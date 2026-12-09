@@ -288,7 +288,7 @@ export const PREVIOUS_FROM_CHOICES: readonly { value: PreviousFrom; label: strin
     // sentence is too. Separate heavy and light days: "Same routine".
     line: 'Previous, Target and notes come from the previous time you did the exercise, in any folder. Applies from your next workout.',
   },
-  { value: 'routine', label: 'Same routine', line: 'Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, Previous and Target come from your latest other workout. Applies from your next workout.' },
+  { value: 'routine', label: 'Same routine', line: 'Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, or when you have not done it in this routine for 8 weeks, Previous and Target come from your latest other workout. Applies from your next workout.' },
   // R-61 (owner, 22 Oct 2026: "It shouldn't be even folder"): "Same folder" is retired; a saved one
   // reads as Any workout (`shownPreviousFrom`). Its scope stays for the Target's folder check.
 ];
@@ -301,3 +301,39 @@ export const BODY_WEIGHT_SWITCH = {
   title: 'Always use all workouts for body-weight moves',
   caption: 'Push-ups, pull-ups and other moves with no weight show your previous numbers from any workout, even one started without a routine',
 } as const;
+
+/**
+ * R-951 (F350, owner 8 Dec 2026): how old this routine's own last time may be before a newer workout anywhere takes
+ * over PREVIOUS and the Target (8 weeks). His Machine Lat Pulldown showed 26 Dec 2024 though he did it on 1 Dec 2026.
+ */
+export const STALE_SCOPE_DAYS = 56;
+
+/** The day `days` before `iso` (both YYYY-MM-DD). PURE. */
+function daysBefore(iso: string, days: number): string {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d - days)).toISOString().slice(0, 10);
+}
+
+/**
+ * R-951 (F350): this routine's (or folder's) newest workout with the exercise is missing or over 8 weeks before
+ * `refISO` (today, or the past workout's own day), so a read from anywhere may be newer. PURE.
+ */
+export function scopeIsStale(scopedNewestISO: string | null | undefined, refISO: string): boolean {
+  return !scopedNewestISO || scopedNewestISO.slice(0, 10) < daysBefore(refISO, STALE_SCOPE_DAYS);
+}
+
+/**
+ * R-951 (F350): PREVIOUS (and the Target) come from the newest workout anywhere instead of this routine's own when the
+ * routine has none (R-727) or its newest is over 8 weeks old AND the one anywhere is newer. A recent routine record
+ * always wins; an older or the same workout anywhere never replaces it. Every place that picks PREVIOUS or the Target
+ * under a scope calls this, so they always pick the same workout. PURE.
+ */
+export function preferAnywhere(
+  scopedNewestISO: string | null | undefined,
+  anywhereNewestISO: string | null | undefined,
+  refISO: string,
+): boolean {
+  if (!anywhereNewestISO) return false;
+  if (!scopedNewestISO) return true;
+  return scopeIsStale(scopedNewestISO, refISO) && anywhereNewestISO.slice(0, 10) > scopedNewestISO.slice(0, 10);
+}
