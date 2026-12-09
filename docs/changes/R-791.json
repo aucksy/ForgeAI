@@ -49,7 +49,17 @@
     "apps/mobile/test/tracker/plans/programTemplates.test.ts",
     "docs/designs/R-791.md",
     "docs/changes/R-791.json",
-    "apps/mobile/test/db/r791RoutineRangesReal.test.ts"
+    "apps/mobile/test/db/r791RoutineRangesReal.test.ts",
+    "apps/mobile/qa/uat-rel-r791-a-history.yaml",
+    "apps/mobile/qa/uat-rel-r791-b-target.yaml",
+    "apps/mobile/qa/uat-rel-r791-c-after-life.yaml",
+    "apps/mobile/qa/sub-uat-r791-routine.yaml",
+    "apps/mobile/qa/sub-uat-r791-after-routine.yaml",
+    "apps/mobile/qa/sub-uat-r791-after-target.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "scripts/ci/qa_shards.py",
+    ".github/workflows/qa-device.yml",
+    "docs/review-approval.json"
   ],
   "gates": {
     "G0_family": {

@@ -1,0 +1,35 @@
+# Part UAT, R-791 flow b: 3 days after flow a (the part moved the phone clock), the routine from flow a started.
+#   Dumbbell Curl (12 x 12, 12, 12, every set at the top of 8-12): a heavier weight and the box's reason
+#     "The weight is heavier, so the target total is lower." (sub-uat-r791-after-target.yaml; before: 12 x 13).
+#   Lateral Raise (8 x 12, 11, 10, range 10-15 kept): same weight, one more rep each, no reason line.
+# The workout stays OPEN for the part's life events (turned sideways, Home and back, app killed); flow c checks the
+# Target again and discards it. Pictures rel-r791-b*.png.
+appId: com.mettleup.app
+---
+- runFlow: sub-uat-r791-routine.yaml
+- scrollUntilVisible:
+    element: "^Start routine$"
+    centerElement: true
+    timeout: 15000
+- tapOn: "^Start routine$"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "More for Dumbbell Curl"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Previous [0-9,]+.kg · Target [0-9,]+.kg$"
+- takeScreenshot: rel-r791-b-curl-target
+- runFlow: sub-uat-r791-after-target.yaml
+- takeScreenshot: rel-r791-b2-curl-reason
+# ---------------------------------------------------------------- Lateral Raise: 10-15 kept, a normal day
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Lateral Raise set 1 reps"
+- assertNotVisible:
+    id: "target-reason-Lateral Raise"
+- takeScreenshot: rel-r791-b3-raise-target

@@ -1,0 +1,122 @@
+# Part UAT, R-791 flow a (OWNER-INBOX F254, his list 27 Nov 2026: "high ranges like 15 are often wrong" for
+# isolation exercises). From a fresh install with the demo (goal Build muscle; the part runs gate-demo.yaml first):
+#   Dumbbell Curl 12 kg x 12, 12, 12 (biceps: range 8-12 now, was 10-15),
+#   Lateral Raise 8 kg x 12, 11, 10 (side shoulders: keeps 10-15).
+# Saved as a routine from the Profile feed and opened: the routine screen shows "8–12 reps" on the curl and
+# "10–15 reps" on the raise (checked in sub-uat-r791-after-routine.yaml). Pictures rel-r791-a*.png.
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- runFlow: sub-workout-fresh.yaml
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Start empty workout'
+- tapOn: "Start empty workout"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- runFlow: sub-start-blank.yaml
+- extendedWaitUntil:
+    visible: "Add exercise"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Add exercise'
+# Dumbbell Curl 12 x 12, 12, 12
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "dumbbell curl"
+      EX: "Dumbbell Curl"
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: "Dumbbell Curl"
+      N: "1"
+      KG: "12"
+      REPS: "12"
+- runFlow:
+    file: sub-uat-r454-row.yaml
+    env:
+      EX: "Dumbbell Curl"
+      PREV: "1"
+      N: "2"
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: "Dumbbell Curl"
+      N: "2"
+      KG: "12"
+      REPS: "12"
+- runFlow:
+    file: sub-uat-r454-row.yaml
+    env:
+      EX: "Dumbbell Curl"
+      PREV: "2"
+      N: "3"
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: "Dumbbell Curl"
+      N: "3"
+      KG: "12"
+      REPS: "12"
+# Lateral Raise 8 x 12, 11, 10
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "lateral raise"
+      EX: "Lateral Raise"
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: "Lateral Raise"
+      N: "1"
+      KG: "8"
+      REPS: "12"
+- runFlow:
+    file: sub-uat-r454-row.yaml
+    env:
+      EX: "Lateral Raise"
+      PREV: "1"
+      N: "2"
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: "Lateral Raise"
+      N: "2"
+      KG: "8"
+      REPS: "11"
+- runFlow:
+    file: sub-uat-r454-row.yaml
+    env:
+      EX: "Lateral Raise"
+      PREV: "2"
+      N: "3"
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: "Lateral Raise"
+      N: "3"
+      KG: "8"
+      REPS: "10"
+- takeScreenshot: rel-r791-a-last-time
+- runFlow: sub-uat-r439-finish.yaml
+# ---------------------------------------------------------------- saved as a routine, opened
+- runFlow: sub-uat-r791-routine.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Dumbbell Curl"
+- takeScreenshot: rel-r791-a2-routine-curl
+- runFlow: sub-uat-r791-after-routine.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: ".*10–15 reps.*"
+- takeScreenshot: rel-r791-a3-routine-raise

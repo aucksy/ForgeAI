@@ -1,0 +1,57 @@
+# Sub-flow (called with runFlow; not a part of its own): R-791 UAT. The newest workout of the Profile feed
+# (flow a's "last time") saved as a routine and opened on its routine screen. (As R-576's, for the curl.)
+appId: com.mettleup.app
+---
+- tapOn: "^Profile$"
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Edit profile'
+- scrollUntilVisible:
+    element: "More for .*"
+    centerElement: true
+    timeout: 30000
+- tapOn:
+    text: "More for .*"
+    index: 0
+# in-view: the workout menu sheet opens over the feed.
+- extendedWaitUntil:
+    visible: "Save as routine"
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Save as routine'
+- tapOn: "Save as routine"
+# in-view: the folder picker sheet opens over the feed.
+- extendedWaitUntil:
+    visible: "Your plan only changes if you pick it."
+    timeout: 10000
+- tapOn:
+    text: "^My routines.*"
+    index: 0
+# in-view: the confirm dialog opens over the feed.
+- extendedWaitUntil:
+    visible: "Saved as a routine"
+    timeout: 15000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Open routine$'
+- tapOn: "^Open routine$"
+- extendedWaitUntil:
+    visible: "Edit routine"
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Dumbbell Curl'
+- scrollUntilVisible:
+    element: "^Start routine$"
+    centerElement: true
+    timeout: 20000

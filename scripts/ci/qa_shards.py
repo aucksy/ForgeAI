@@ -58,7 +58,7 @@ UAT_SPLIT = {
     # proven alone with `only`), so it may run in any shard, after that shard's own parts.
     # R-932 (6 Dec 2026): the 23 u-parts that were never in the chain (R-673 .. R-917; run 47626599069 left them
     # out) added longest-first to the least-loaded shard; shard 1 takes u-parts after its A..R chain too.
-    "1-history-routines": "u750 u731 u729",                         # 122 + u701 8 + clip 10 + 40 = ~180 min
+    "1-history-routines": "u750 u731 u729 u791",                    # 122 + u701 8 + clip 10 + 49 = ~189 min
     "2-gym-backup": "u709 ulook u194 u355 u452 u632 upic u788 u727 u721 u917",  # 57 + 72 + gate 20 + 39 = ~188
     "3-uat-a": "u638 u637 u366 u456 u239 u198 u401 u484 u702 u792 u782b u698 u76",  # 66 + 65 + 51 = ~182
     "4-workout": "uatc u358 u438 usel u517 u690 u404 u673 u795 u862m",  # W 16 + uatc 72 + 41 + 54 = ~183
@@ -95,7 +95,7 @@ PART_MINUTES = {
     "u673": 41.0, "u750": 23.2, "u702": 19.1, "u782": 17.8, "u788": 16.5, "u792": 11.4, "u731": 10.8,
     "u763": 10.2, "u878": 9.9, "u917": 8.7, "u727": 8.5, "u775": 6.9, "u698": 6.6, "u891": 20.4, "u862": 4.0,
     "u862m": 5.0, "u795": 8.0, "u701": 8.0, "u76": 4.0, "u858": 12.0, "u721": 5.0, "u729": 6.0, "u781": 25.0,
-    "u782b": 10.0, "dnd": 6.0, "longrest": 10.0, "anim": 4.0, "clip": 10.0,
+    "u782b": 10.0, "u791": 9.0, "dnd": 6.0, "longrest": 10.0, "anim": 4.0, "clip": 10.0,
 }
 SHARD_BASE = {"1-history-routines": 122.0, "2-gym-backup": 57.0, "3-uat-a": 66.0, "4-workout": 16.0,
               "5-uat-b": 0.0, "6-uat-c": 0.0}

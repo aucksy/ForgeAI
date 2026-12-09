@@ -1,0 +1,26 @@
+# Part UAT, R-791 flow c: after the life events (turned sideways and back, Home and back, the app killed and
+# opened again) the open workout's curl Target still reads the new range's answer, then it is discarded (never a
+# previous workout for a later part). Pictures rel-r791-c*.png.
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible: "More for Dumbbell Curl"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "More for Dumbbell Curl|Resume workout|Continue workout"
+- tapOn:
+    text: "Resume workout|Continue workout"
+    optional: true
+- extendedWaitUntil:
+    visible: "More for Dumbbell Curl"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Previous [0-9,]+.kg · Target [0-9,]+.kg$"
+- runFlow: sub-uat-r791-after-target.yaml
+- takeScreenshot: rel-r791-c-after-life
+- runFlow: sub-uat-r576-discard.yaml

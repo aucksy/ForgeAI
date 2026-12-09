@@ -1,0 +1,9 @@
+# Sub-flow (called with runFlow; not a part of its own): R-791 UAT, what the NEW ranges show on the routine
+# screen (the curl at 8–12, never 10–15 by itself). Kept apart so the same flows photograph the app BEFORE the
+# change too (the before run swaps this file for an empty one).
+appId: com.mettleup.app
+---
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: ".*8–12 reps.*"

@@ -295,7 +295,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 utour feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u791 utour feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2352,6 +2352,7 @@ part_uat() {
   part_u704
   part_u709
   part_u942
+  part_u791
   part_u438
   part_u444
   part_u439
@@ -2672,6 +2673,58 @@ part_u456() {
 # the light welcome after a Dark choice, and "Try again" working are photographed; then a restart. The phone is set
 # to light for the flow and put back after. The '[ForgeErr] erase step "progress-photos" failed' line it makes is
 # expected here only. Starts afresh itself (demo). Also runs alone with only=u632. Pictures rel-r632-*.png.
+# R-791 (OWNER-INBOX F254, his list 27 Nov 2026: "high ranges like 15 are often wrong" for isolation exercises).
+# From a fresh install with the demo: flow a logs Dumbbell Curl 12 x 12, 12, 12 and Lateral Raise 8 x 12, 11, 10,
+# saves them as a routine and photographs its screen (curl 8–12, raise 10–15). The phone clock moves 3 days on;
+# flow b starts the routine: the curl moves up a weight with its reason, the raise adds a rep. Life events with the
+# workout open (turned sideways and back, Home and back, the app killed and opened again), each photographed and
+# checked for the curl card; flow c checks the curl Target again and discards. Also runs alone with only=u791.
+# Pictures rel-r791-*.png and qa-out/feel/r791-life-*.png; checks in r791-life.txt.
+part_u791() {
+  local rc=0 now rot s
+  mkdir -p "$OUT/feel"
+  gate_flow u791_seed gate-demo.yaml || { status=1; return 1; }
+  uat_flow uatr791a uat-rel-r791-a-history.yaml || { status=1; return 1; }
+  now=$(adb shell date +%s | tr -d '')
+  adb shell settings put global auto_time 0 >/dev/null 2>&1 || true
+  adb shell "su 0 date @$((now + 3 * 86400))" >/dev/null 2>&1 || true
+  log "UAT R791 b: phone clock moved to $(adb shell date '+%F %T %z' | tr -d '') (3 days on)"
+  u576_plan 2
+  uat_flow uatr791b uat-rel-r791-b-target.yaml || rc=1
+  : > "$OUT/r791-life.txt"
+  rot=$(adb shell settings get system accelerometer_rotation 2>/dev/null | tr -d '')
+  adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+  adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
+  adb shell settings put system user_rotation 1; sleep 5; feel_shot r791-life-sideways
+  adb shell settings put system user_rotation 0; adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
+  sleep 5; feel_shot r791-life-upright
+  adb shell input keyevent 3 >/dev/null 2>&1; sleep 5
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+  sleep 6; feel_shot r791-life-home-back
+  adb shell am force-stop "$PKG" >/dev/null 2>&1; sleep 2
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+  sleep 12
+  adb shell am start -W -a android.intent.action.VIEW -d "mettleup://workout" "$PKG" >/dev/null 2>&1 || true
+  sleep 6; feel_shot r791-life-reopened
+  for s in sideways upright home-back reopened; do
+    if grep -q "Dumbbell Curl" "$(feel_tree "r791-life-$s")" 2>/dev/null; then
+      echo "OK $s: the open workout's curl card is on screen" >> "$OUT/r791-life.txt"
+    else
+      echo "FAIL $s: the curl card is not on screen" >> "$OUT/r791-life.txt"; rc=1
+    fi
+  done
+  adb shell settings put system user_rotation 0 >/dev/null 2>&1 || true
+  adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
+  uat_flow uatr791c uat-rel-r791-c-after-life.yaml || rc=1
+  now=$(adb shell date +%s | tr -d '')
+  adb shell "su 0 date @$((now - 3 * 86400))" >/dev/null 2>&1 || true
+  adb shell settings put global auto_time 1 >/dev/null 2>&1 || true
+  u576_plan 1
+  sed 's/^/[r791] /' "$OUT/r791-life.txt" | tee -a "$OUT/timeline.txt"
+  [ $rc = 0 ] || { log "PART U791 FAILED (flows uatr791b/c or a life event, r791-life.txt)"; status=1; }
+  return $rc
+}
+
 # R-942 (owner, 9 Dec 2026): the Home card "Your workouts are not being backed up", its Not now and Sign in
 # again, on a lost sign-in made by the 'backupStopped' stand-in. Starts afresh itself (demo). Also runs alone
 # with only=u942. Pictures rel-r942-*.png.
@@ -5383,6 +5436,7 @@ qa_runs u632 && ! qa_runs uat && { upart u632 part_u632; }
 qa_runs u704 && ! qa_runs uat && { upart u704 part_u704; }
 qa_runs u709 && ! qa_runs uat && { upart u709 part_u709; }
 qa_runs u942 && ! qa_runs uat && { upart u942 part_u942; }
+qa_runs u791 && ! qa_runs uat && { upart u791 part_u791; }
 qa_runs u438 && ! qa_runs uat && { upart u438 part_u438; }
 qa_runs u444 && ! qa_runs uat && { upart u444 part_u444; }
 qa_runs u439 && ! qa_runs uat && { upart u439 part_u439; }

@@ -1,0 +1,10 @@
+# Sub-flow (called with runFlow; not a part of its own): R-791 UAT, what the NEW range does to the curl's
+# Target: 12 kg x 12, 12, 12 reached the top of 8-12, so it moves up a weight and the box says why. Under the old
+# 10-15 it asked for 12 kg x 13, 13, 13 with no reason. Kept apart for the BEFORE run (swapped for an empty file).
+appId: com.mettleup.app
+---
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^The weight is heavier, so the target total is lower[.]$"
+- assertNotVisible: ".*12.kg × 13.*"
