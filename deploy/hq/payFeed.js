@@ -17,8 +17,15 @@
 
 import { rpc } from './db.js';
 
-/** How far back a run looks. A run that fails is caught up by the next ones within this window. */
+/** How far back a run looks before D1 0019 (no marks yet). A run that fails is caught up within this window. */
 export const FEED_WINDOW_MS = 15 * 60 * 1000;
+/**
+ * R-945 part 2: with D1 0019 each request carries its own mark (fee_fed_at, paid_fed_at), so the feed looks back
+ * 7 days at unmarked rows only: an outage of hours or days is caught up, and nothing is handed twice.
+ */
+export const MARKED_WINDOW_MS = 7 * 86400000;
+/** A fee note older than this is not sent to the member (the desk may have settled it); it is marked 'late'. */
+export const LATE_NOTE_MS = 86400000;
 const MAX_ITEMS = 100;
 /** Ids handed already by this copy of the Worker (saves a call; the server's tag is the real guard). */
 const handed = new Map();
@@ -32,6 +39,33 @@ export function resetPayFeed() {
   handedPaid.clear();
   warnedNotReady = false;
   warnedPaidNotReady = false;
+}
+
+/** Is this D1 error "0019 is not applied yet" (no mark column)? */
+function noMarks(e) {
+  return /no such column/i.test(e instanceof Error ? e.message : String(e));
+}
+
+/** Writes one mark on these requests, 90 at a time (D1 allows 100 values per query). Never throws. */
+async function mark(db, column, ids, value) {
+  for (let i = 0; i < ids.length; i += 90) {
+    const part = ids.slice(i, i + 90);
+    try {
+      await db.prepare(`UPDATE pay_requests SET ${column} = ? WHERE id IN (${part.map(() => '?').join(', ')})`).bind(value, ...part).run();
+    } catch (e) {
+      console.error('[pay-feed] could not mark', column, e instanceof Error ? e.message : 'error');
+    }
+  }
+}
+
+/** Reads with the marks (0019), else the old 15-minute window. -> {rows, marked} */
+async function readFeed(db, marked, old) {
+  try {
+    return { rows: (await marked()).results || [], marked: true };
+  } catch (e) {
+    if (!noMarks(e)) throw e;
+    return { rows: (await old()).results || [], marked: false };
+  }
 }
 
 /** The items for hq_fee_request_notes from D1 rows. PURE. */
@@ -54,26 +88,47 @@ export function feeItems(rows) {
 export async function feedFeeRequests(env, { fetchImpl = fetch, now = Date.now() } = {}) {
   if (!env || !env.WEB || !env.SUPABASE_URL || !env.SUPABASE_HQ_KEY) return { skipped: 'off' };
   let rows;
+  let marked;
   try {
-    const since = new Date(now - FEED_WINDOW_MS).toISOString();
-    const res = await env.WEB.prepare(
-      `SELECT id, gym_id, member_id, label FROM pay_requests
-        WHERE kind = 'fee' AND status = 'open' AND member_id <> '' AND created_at >= ?
-        ORDER BY created_at LIMIT ${MAX_ITEMS}`,
-    )
-      .bind(since)
-      .all();
-    rows = (res && res.results) || [];
+    ({ rows, marked } = await readFeed(
+      env.WEB,
+      () =>
+        env.WEB.prepare(
+          `SELECT id, gym_id, member_id, label, created_at FROM pay_requests
+            WHERE kind = 'fee' AND status = 'open' AND member_id <> '' AND fee_fed_at = '' AND created_at >= ?
+            ORDER BY created_at LIMIT ${MAX_ITEMS}`,
+        )
+          .bind(new Date(now - MARKED_WINDOW_MS).toISOString())
+          .all(),
+      () =>
+        env.WEB.prepare(
+          `SELECT id, gym_id, member_id, label FROM pay_requests
+            WHERE kind = 'fee' AND status = 'open' AND member_id <> '' AND created_at >= ?
+            ORDER BY created_at LIMIT ${MAX_ITEMS}`,
+        )
+          .bind(new Date(now - FEED_WINDOW_MS).toISOString())
+          .all(),
+    ));
   } catch (e) {
     console.warn('[pay-feed] could not read the fee requests', e instanceof Error ? e.message : 'error');
     return { skipped: 'd1' };
   }
   for (const [id, at] of handed) if (at < now - FEED_WINDOW_MS) handed.delete(id);
-  const items = feeItems(rows).filter((it) => !handed.has(it.id));
+  const readable = feeItems(rows);
+  let items = readable.filter((it) => !handed.has(it.id));
+  if (marked) {
+    const good = new Set(readable.map((it) => it.id));
+    const lateBefore = new Date(now - LATE_NOTE_MS).toISOString();
+    const late = new Set(rows.filter((r) => good.has(r.id) && !handed.has(r.id) && String(r.created_at) < lateBefore).map((r) => r.id));
+    await mark(env.WEB, 'fee_fed_at', rows.map((r) => String(r.id)).filter((id) => !good.has(id)), 'skipped');
+    await mark(env.WEB, 'fee_fed_at', [...late], 'late');
+    items = items.filter((it) => !late.has(it.id));
+  }
   if (!items.length) return { fees: 0, notes: 0 };
   try {
     const r = await rpc(env, 'hq_fee_request_notes', { p_items: items }, { fetchImpl });
     for (const it of items) handed.set(it.id, now);
+    if (marked) await mark(env.WEB, 'fee_fed_at', items.map((it) => it.id), new Date(now).toISOString());
     const notes = Number(r && r.notes) || 0;
     console.log('[pay-feed] fee requests handed', items.length, 'notes', notes);
     return { fees: items.length, notes };
@@ -117,26 +172,33 @@ export function paidItems(rows) {
 export async function feedPaidOnline(env, { fetchImpl = fetch, now = Date.now() } = {}) {
   if (!env || !env.WEB || !env.SUPABASE_URL || !env.SUPABASE_HQ_KEY) return { skipped: 'off' };
   let rows;
+  let marked;
+  const paidSql = (extra) =>
+    `SELECT id, gym_id, kind, member_id, app_member, label FROM pay_requests
+      WHERE status = 'paid' AND provider <> '' AND mode = 'live' ${extra} AND paid_at >= ?
+      ORDER BY paid_at LIMIT ${MAX_ITEMS}`;
   try {
-    const since = new Date(now - FEED_WINDOW_MS).toISOString();
-    const res = await env.WEB.prepare(
-      `SELECT id, gym_id, kind, member_id, app_member, label FROM pay_requests
-        WHERE status = 'paid' AND provider <> '' AND mode = 'live' AND paid_at >= ?
-        ORDER BY paid_at LIMIT ${MAX_ITEMS}`,
-    )
-      .bind(since)
-      .all();
-    rows = (res && res.results) || [];
+    ({ rows, marked } = await readFeed(
+      env.WEB,
+      () => env.WEB.prepare(paidSql("AND paid_fed_at = ''")).bind(new Date(now - MARKED_WINDOW_MS).toISOString()).all(),
+      () => env.WEB.prepare(paidSql('')).bind(new Date(now - FEED_WINDOW_MS).toISOString()).all(),
+    ));
   } catch (e) {
     console.warn('[pay-feed] could not read the online payments', e instanceof Error ? e.message : 'error');
     return { skipped: 'd1' };
   }
   for (const [id, at] of handedPaid) if (at < now - FEED_WINDOW_MS) handedPaid.delete(id);
-  const items = paidItems(rows).filter((it) => !handedPaid.has(it.id));
+  const readablePaid = paidItems(rows);
+  const items = readablePaid.filter((it) => !handedPaid.has(it.id));
+  if (marked) {
+    const good = new Set(readablePaid.map((it) => it.id));
+    await mark(env.WEB, 'paid_fed_at', rows.map((r) => String(r.id)).filter((id) => !good.has(id)), 'skipped');
+  }
   if (!items.length) return { paid: 0, alerts: 0 };
   try {
     const r = await rpc(env, 'hq_paid_alerts', { p_items: items }, { fetchImpl });
     for (const it of items) handedPaid.set(it.id, now);
+    if (marked) await mark(env.WEB, 'paid_fed_at', items.map((it) => it.id), new Date(now).toISOString());
     const alerts = Number(r && r.alerts) || 0;
     console.log('[pay-feed] online payments handed', items.length, 'alerts', alerts);
     return { paid: items.length, alerts };

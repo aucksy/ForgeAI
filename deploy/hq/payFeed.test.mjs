@@ -39,7 +39,7 @@ test('only open fee requests of the last minutes go, with the list id and the la
   addRequest(db, { id: 'pr_aaaaaaaa01' });
   addRequest(db, { id: 'pr_aaaaaaaa02', status: 'paid' });
   addRequest(db, { id: 'pr_aaaaaaaa03', kind: 'shop', member: '' });
-  addRequest(db, { id: 'pr_aaaaaaaa04', at: NOW - FEED_WINDOW_MS - 60_000 });
+  addRequest(db, { id: 'pr_aaaaaaaa04', at: NOW - 8 * 86400000 });
   const { fetchImpl, calls } = server();
   const env = { WEB: db, SUPABASE_URL: 'https://db.test', SUPABASE_HQ_KEY: 'hq-key' };
   assert.deepEqual(await feedFeeRequests(env, { fetchImpl, now: NOW }), { fees: 1, notes: 1 });
@@ -118,7 +118,7 @@ test('online payments of the last minutes become gym alerts; the desk taps and o
   addPaid(db, { id: 'pr_ffffffff01' });
   addPaid(db, { id: 'pr_ffffffff02', kind: 'shop', member: '', app: APP, label: 'Order 12' });
   addPaid(db, { id: 'pr_ffffffff03', provider: '' });
-  addPaid(db, { id: 'pr_ffffffff04', at: NOW - FEED_WINDOW_MS - 60_000 });
+  addPaid(db, { id: 'pr_ffffffff04', at: NOW - 8 * 86400000 });
   // R-945 G2: a test-card payment is no money; the desk must never hand over goods for it (pay.js isRealMoney).
   addPaid(db, { id: 'pr_ffffffff06', mode: 'test' });
   addRequest(db, { id: 'pr_ffffffff05' });
@@ -168,4 +168,26 @@ test('the feeds take their server calls off the pop-ups budget', () => {
   assert.equal(feedCalls({ paid: 1, alerts: 1 }), 1);
   assert.equal(feedCalls({ skipped: 'error' }), 1);
   assert.equal(feedCalls({ skipped: 'not-ready' }), 1);
+});
+
+test('R-945: after a 3-hour outage the waiting requests and payments still go, once; a day-old request is not sent', async () => {
+  const db = sqliteD1();
+  addRequest(db, { id: 'pr_hhhhhhhh01', at: NOW - 3 * 3600000 });
+  addRequest(db, { id: 'pr_hhhhhhhh02', at: NOW - 2 * 86400000 });
+  addRequest(db, { id: 'pr_hhhhhhhh03', member: 'x'.repeat(80) });
+  addPaid(db, { id: 'pr_hhhhhhhh04', at: NOW - 3 * 3600000 });
+  const env = { WEB: db, SUPABASE_URL: 'https://db.test', SUPABASE_HQ_KEY: 'hq-key' };
+  const fees = server();
+  assert.deepEqual(await feedFeeRequests(env, { fetchImpl: fees.fetchImpl, now: NOW }), { fees: 1, notes: 1 });
+  assert.deepEqual(fees.calls.map((c) => c.map((x) => x.id)), [['pr_hhhhhhhh01']], 'a 2-day-old note may already be settled at the desk');
+  const paid = server(() => ({ ok: true, alerts: 1 }), 'hq_paid_alerts');
+  assert.deepEqual(await feedPaidOnline(env, { fetchImpl: paid.fetchImpl, now: NOW }), { paid: 1, alerts: 1 });
+  // Each one carries its own mark in D1: handed, late, or a row the feed cannot read. None blocks the queue.
+  const marks = Object.fromEntries(db.sqlite.prepare("SELECT id, fee_fed_at, paid_fed_at FROM pay_requests WHERE id LIKE 'pr_hhhh%'").all()
+    .map((r) => [r.id, [r.fee_fed_at !== '' ? r.fee_fed_at.slice(0, 4) : '', r.paid_fed_at !== '' ? r.paid_fed_at.slice(0, 4) : '']]));
+  assert.deepEqual(marks, { pr_hhhhhhhh01: ['2026', ''], pr_hhhhhhhh02: ['late', ''], pr_hhhhhhhh03: ['skip', ''], pr_hhhhhhhh04: ['', '2026'] });
+  // A new copy of the Worker (nothing in memory) hands nothing again.
+  resetPayFeed();
+  assert.deepEqual(await feedFeeRequests(env, { fetchImpl: fees.fetchImpl, now: NOW + 60_000 }), { fees: 0, notes: 0 });
+  assert.deepEqual(await feedPaidOnline(env, { fetchImpl: paid.fetchImpl, now: NOW + 60_000 }), { paid: 0, alerts: 0 });
 });
