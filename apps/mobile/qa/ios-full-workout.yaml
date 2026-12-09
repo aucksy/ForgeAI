@@ -84,12 +84,32 @@ appId: com.mettleup.app
     text: "Skip rest"
     waitToSettleTimeoutMs: 300
 # ---------------------------------------------------------------- 3. set 2 ticked
+# R-943 (nightly run 48081111780, small and big iPhone): sub-find's centring swipe overshot on the iPhone and left
+# set 2's tick at y=62..81, under the top bar, where it still counts as "visible"; the tap hit the round Help button
+# and opened Help and feedback, so "Skip rest" never came. Scroll here WITHOUT centring (the tick is normally in view
+# already once the rest bar is gone), then require the tick to sit below the top bar's "This workout so far" line,
+# nudging the page down a little when it does not, and tap only that tick.
+- scrollUntilVisible:
+    element: 'Mark .* set 2 complete'
+    centerElement: false
+    timeout: 15000
 - runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: 'Mark .* set 2 complete'
+    when:
+      notVisible:
+        text: 'Mark .* set 2 complete'
+        below: 'This workout so far: .*'
+    commands:
+      - swipe:
+          start: "50%, 40%"
+          end: "50%, 62%"
+          duration: 800
+# in-view: set 2's tick, below the top bar.
+- assertVisible:
+    text: 'Mark .* set 2 complete'
+    below: 'This workout so far: .*'
 - tapOn:
     text: 'Mark .* set 2 complete'
+    below: 'This workout so far: .*'
     index: 0
     waitToSettleTimeoutMs: 300
 - runFlow: sub-popup-gone.yaml

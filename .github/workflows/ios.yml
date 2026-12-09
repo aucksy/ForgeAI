@@ -386,6 +386,15 @@ jobs:
             rm -f "$RUNNER_TEMP/$look.mp4"
             xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$RUNNER_TEMP/$look.mp4" > "$RUNNER_TEMP/rec-$look.log" 2>&1 &
             rec=$!
+            # R-943 (run 48081111780): the job's first recording (light-1) only started ~8 s after this line, so the
+            # launch was never filmed (3 frames, the first already the welcome screen) and the step failed. Start the
+            # clock only once simctl says it is recording (up to 30 s; without that line, go on as before).
+            for i in $(seq 1 60); do
+              grep -qi "recording started" "$RUNNER_TEMP/rec-$look.log" 2>/dev/null && break
+              sleep 0.5
+            done
+            grep -qi "recording started" "$RUNNER_TEMP/rec-$look.log" 2>/dev/null \
+              && echo "$look: recorder ready after ~$(( i / 2 )) s" || echo "::warning::$look: simctl never said 'Recording started'"
             t0=$(python3 -c 'import time; print(time.time())')
             sleep 1.5
             tl=$(python3 -c "import time; print(int((time.time() - $t0) * 1000))")
@@ -662,6 +671,7 @@ jobs:
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
           xcrun simctl addmedia "$UDID" "$GITHUB_WORKSPACE/apps/mobile/qa/fixtures/sample-progress-1.png"
+          touch "$RUNNER_TEMP/gallery-start"
           maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-save-to-gallery.yaml" \
             --test-output-dir "$OUT/maestro-gallery" --debug-output "$OUT/maestro-gallery" 2>&1 | tee "$OUT/maestro-gallery.log"
           rc=${PIPESTATUS[0]}
@@ -669,11 +679,19 @@ jobs:
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-gallery" \( -name 'ios-2*.png' -o -name 'ios-19*.png' \) \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           ls -la "$OUT/shots"
+          # R-943 (run 48081111780): the flow ends in the iPhone's Photos app, with MettleUp in the background. iOS may
+          # end a backgrounded app (that run: RunningBoard 0x2182BAD2, UIKit's own CABackingStoreCollect background
+          # task outlived its 30 s), which is not a crash and left no crash report, yet "not running" set CRASHED=1 and
+          # skipped every later step (the rest alert pictures ios-30..34). A crash is a MettleUp crash report written
+          # during this step; an app iOS ended in the background is a warning only.
+          crashes=$(find "$HOME/Library/Logs/DiagnosticReports" -name 'MettleUp*' -newer "$RUNNER_TEMP/gallery-start" 2>/dev/null | head -5)
           if xcrun simctl spawn "$UDID" launchctl list | grep -q "com.mettleup.app"; then
             echo "MettleUp is still running after Save to phone gallery."
-          else
-            echo "::error::MettleUp is not running after Save to phone gallery (crash?). See crash reports in the artifact."
+          elif [ -n "$crashes" ]; then
+            echo "::error::MettleUp crashed during Save to phone gallery: $crashes (crash reports in the artifact)."
             echo "CRASHED=1" >> "$GITHUB_ENV"
+          else
+            echo "::warning::MettleUp is not running after Save to phone gallery, but there is no crash report: iOS ended it in the background while Photos was in front (not counted as a crash)."
           fi
           exit $rc
 

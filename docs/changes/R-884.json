@@ -21,7 +21,8 @@
     "Shard minutes (14-18 green whole runs, Nov 2026): 1-history-routines 115 (the A..R chain floor), 2-gym-backup 62, 3-uat-a 70, 4-workout 86, 5-uat-b 101, 6-uat-c 173. Part minutes from run 45789912199 and the single-part runs of the parts added since: u725 alone is 62 min; with them shard 5 is about 233 min and shard 6 about 204."
   ],
   "approved_by": "Owner, 4 Dec 2026 (chat, relayed by the main session): 'I just don't want time wasted in incorrect test cases ... whatever works to save time.' Standard lane: no further yes needed.",
-  "status": "active",
+  "status": "waiting",
+  "waiting_reason": "Parked 9 Dec 2026 under the 15-card cap (owner 'Yes', 4 Dec 2026) to open R-943: gates G0-G6 done; only G7 is left (delivery and tracker Live), which waits for the release that carries it. Release checks still read this card.",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "",
