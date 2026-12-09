@@ -718,7 +718,7 @@
       "live_or_test": "not deployed",
       "under18": "delete",
       "notice_section_en": "keep",
-      "notice_section_hi": "keep",
+      "notice_section_hi": "hi-keep",
       "source_link": "supabase/migrations/0139_once_keys.sql",
       "code": { "tables": ["supabase:public.once_keys", "panel:once_keys"] }
     },
@@ -736,7 +736,7 @@
       "live_or_test": "not deployed",
       "under18": "delete",
       "notice_section_en": "keep",
-      "notice_section_hi": "keep",
+      "notice_section_hi": "hi-keep",
       "source_link": "supabase/migrations/0143_one_person_one_backup.sql",
       "code": { "tables": ["supabase:public.phone_backups", "supabase:public.phone_name_tries"] }
     },
