@@ -39,7 +39,7 @@ export interface RenewChoice {
   /** "3 months", "1 year" (built from the plan's length; empty when it can't be read). */
   length: string;
   /** R-950 (0149): the plan's price in paise; null from an older server or a plan with no price. */
-  priceP: number | null;
+  priceP?: number | null;
 }
 
 export type PlanRequestsAnswer =
