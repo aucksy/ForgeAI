@@ -18,7 +18,9 @@
     "Nightly iPhone run 48081111780 (8 Dec 2026, commit 841171ff2): full workout (small, bigxl) tapped set 2's tick at y=62/81 after a centring swipe overshot; the tap hit the round Help button in the top bar and opened Help and feedback, so Skip rest never showed.",
     "Same run: 'MettleUp is not running after Save to phone gallery (crash?)': no crash report; the simulator log shows iOS (RunningBoard, code 0x2182BAD2) ended the backgrounded app ~40 s after Photos came to front, because UIKit's own CABackingStoreCollect background task outlived the 30 s allowance. The flow itself passed.",
     "Same run: rest alert pictures ios-30..34 missing only because the gallery check set CRASHED=1, which skips the rest alert step.",
-    "Same run: light-1 'no plain full-screen frame': the first screen recording of the job started ~8 s late (video 18 s of the 26.5 s filmed, 3 frames, the first already the welcome screen), so the launch was never filmed."
+    "Same run: light-1 'no plain full-screen frame': the first screen recording of the job started ~8 s late (video 18 s of the 26.5 s filmed, 3 frames, the first already the welcome screen), so the launch was never filmed.",
+    "Trial 48246499600 (670c2c219): every named flow passed (first screens, full workout, gallery, all 4 rest alert parts, pictures ios-30..34 present); set 2 passed on all three sizes; the gallery check warned (iOS ended MettleUp in the background again, no crash report) and later steps ran. Small iPhone at the largest text failed the last step (today's card on Profile not found: 15 s downward look too short) -> d07446428.",
+    "Trial 48265290928 (d07446428, ios-full-workout only): main and small-largest-text passed (history step fixed). Big iPhone: a 'New record' pop-up held In use back past the 2 s look (the set-popup id is not in the iPhone screen tree), In use opened as 'Skip rest' was tapped, so the rest went on -> longer In use wait after each tick. Small iPhone: Maestro's iPhone driver did not start in time (cloud tool fault, no app step ran)."
   ],
   "approved_by": "Main chat brief, 9 Dec 2026: find and fix the causes of nightly iPhone run 48081111780 so a whole iPhone run passes again",
   "status": "active",
@@ -57,7 +59,10 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "Commit 670c2c219 on main (test files only: ios-full-workout.yaml set 2 step, ios.yml gallery crash check and launch-film recorder wait). Local: flow_scroll_lint and flow_fault_lint 0 new findings; both YAML files parse. iPhone trial 48246499600 started (ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-first-screens)."
+      "evidence": "Commit 670c2c219 on main (test files only: ios-full-workout.yaml set 2 step, ios.yml gallery crash check and launch-film recorder wait). Local: flow_scroll_lint and flow_fault_lint 0 new findings; both YAML files parse. iPhone trial 48246499600 started (ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-first-screens).",
+      "checks": {
+        "iphone_build": "iPhone simulator builds in trials 48246499600 (670c2c219) and 48265290928 (d07446428): Build for the iPhone simulator = success"
+      }
     },
     "G5_review": {
       "done": false,
@@ -65,11 +70,11 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
+      "evidence": "Trials 48246499600 (all four named flows green, rest alert pictures read) and 48265290928 (see findings). The last fix (In use wait) is unproven on an iPhone: the 2-run limit for this task is used; the next nightly iPhone run proves it.",
       "checks": {
-        "iphone_build": "",
-        "iphone_flows": "",
-        "iphone_pictures": "",
+        "iphone_build": "48246499600 and 48265290928 built and installed",
+        "iphone_flows": "48246499600: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert ok; 48265290928: ios-full-workout main + smallxl ok, bigxl timing fault fixed after, small = driver start timeout",
+        "iphone_pictures": "ios-30..34 read: banner on Home and closed, none with the app open, notifications-off line shown",
         "iphone_life_events": "n/a: test-only change"
       }
     },

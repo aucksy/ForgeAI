@@ -73,6 +73,14 @@ appId: com.mettleup.app
     index: 0
     waitToSettleTimeoutMs: 300
 - runFlow: sub-popup-gone.yaml
+# R-943 (trial 48265290928, big iPhone): on the iPhone the set pop-up's id "set-popup" is not in the screen tree, so
+# sub-popup-gone returns at once; a "New record" pop-up (6.2 s) then held In use back (R-357) past the closer's 2 s
+# look, and In use opened just as "Skip rest" was tapped: the tap landed on In use and the rest went on. In use opens
+# by itself after every set here (bench, sets left), so give it the pop-up's full time to come up before closing it.
+- extendedWaitUntil:
+    visible: '.*[Ii]n use\. .*Back in .*'
+    timeout: 10000
+    optional: true
 - runFlow:
     file: sub-ios-inuse-close.yaml
 - extendedWaitUntil:
@@ -113,6 +121,14 @@ appId: com.mettleup.app
     index: 0
     waitToSettleTimeoutMs: 300
 - runFlow: sub-popup-gone.yaml
+# R-943 (trial 48265290928, big iPhone): on the iPhone the set pop-up's id "set-popup" is not in the screen tree, so
+# sub-popup-gone returns at once; a "New record" pop-up (6.2 s) then held In use back (R-357) past the closer's 2 s
+# look, and In use opened just as "Skip rest" was tapped: the tap landed on In use and the rest went on. In use opens
+# by itself after every set here (bench, sets left), so give it the pop-up's full time to come up before closing it.
+- extendedWaitUntil:
+    visible: '.*[Ii]n use\. .*Back in .*'
+    timeout: 10000
+    optional: true
 - runFlow:
     file: sub-ios-inuse-close.yaml
 - extendedWaitUntil:
