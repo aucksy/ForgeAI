@@ -7,6 +7,34 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## Resume: data fixes (R-844, R-808, R-944, R-946, R-947) — 9 Dec
+Written 9 Dec 2026 ~23:30 IST by chat 6380e5e8 on handover (owner wants a new chat he opens by hand). Worktree D:\Apps\_wt_data. No helper is running. Nothing uncommitted from this chat. Nothing is live (no migration applied, no deploy, no release).
+
+**Cards (status, next gate owed):**
+- R-844 nightly backup (full): active, owes G4 live part. Built and green (68cec882c). Bucket mettleup-backups made in the 2nd Cloudflare account with lifecycle 6 days + bucket lock 6 days. Waits on his "yes, backup live".
+- R-944 keep-for limits match the notice (full): active, owes G5 (pictures, screen_facts, feel_review, words). Privacy W1-W3 words (his yes 9 Dec) in 1702194c5; terms tick version 2026-12-09 in 1cfef1e42 + 5d0730372 (8 Dec never released, members tick once).
+- R-945 jobs pick up every item not done (standard): active, owes G4 leftovers of part 1 (HQ count of links >7 days, test-mode refusal in hq_billing_paid) which wait for the live billing build. Part 2 pay feed marks 4fa98f991 (D1 0019).
+- R-946 retry or double tap never saves twice (full): active, G4 nearly done; next is reading ci for a66db0abc / 16f7c43d1, then G5-G7. Done: D1 0020 once store, Supabase 0139 once_keys, 0142 message-to-gym id, 0144 once ids deleted with member + under-18, phone message-to-gym + New routine double tap (1b55044d4), import Try again (982eefeeb), help questions once (adbc40c29, privacy row EN+HI, date unchanged), assistant send fix (ed9441a7f), join journeys (49c13edc9), "Still saving" words (efc123feb), admin Help once id (0bbc2f56d), test fix (a66db0abc). iPhone join-step stop was an old R-932 step, made optional (94f5809cf); help trial passed 48315526614. Left: Hindi line for "Still saving" on the Hindi join page (needs his words); gym-page second question -> its own card.
+- R-947 full browser or phone warns early (full): active, owes G4 iphone_build + screens. d641b6c2f, 4ce5e5c7c, 0094ce84a, 0141. Screens wait for design approval (boards f-h).
+- R-808 one person one backup (full, card session 939ae594): active, owes G4 app side. Server built: 0143 (462d812df, 72 checks pass), Edge Function + 0145 "a gym added you" (081336a8e, 20 checks), data-flows row (5ec2c13dd, 2de3018fa: under18 not_collected). Exact first-name match built. Screens wait for design approval. Live needs his yes: apply 0143 + 0145 and deploy the phone-account Edge Function together.
+- R-861 AI sees no personal data, R-829 pass visits, R-850 help on a shared computer: waiting, G2 done (critic + promises folded into each note, 9 Dec); next G3 after his answers. Notes: docs/designs/R-861.md, R-829.md, R-850.md.
+
+**CI on main:** run 48315468034 (2de3018fa) fully green. The member-message send break from R-946 is FIXED (ed9441a7f, assistant journeys green in 48307559331). Still to read: ci for a66db0abc / 16f7c43d1.
+
+**Card cap:** raised 15 -> 25 by him 9 Dec ~20:30 IST ("yes, go ahead"); hook change_360.py default 25; note weekly-sunday-release.md.
+
+**His answers this session:** W1-W4 privacy words yes; R-808 Q1 yes, Q2 (b), Q5 yes, Q7 new enquiry; Q3 (90+ days, different name) = yes "we should have that checked" (built as exact match after cleaning; one-letter tolerance offered, not chosen); R-946 4 words taken as approved; R2 subscription done; card cap 25 yes.
+
+**Waiting on him, in order:**
+1. Top experience fixes to build: list sent (F227 already fixed in 0.82.0 -> tracker Next release, 748c3e620). Open: 1 F350 PREVIOUS picks 2024 (cause in docs/designs/F227-F350-diagnosis.md), 2 F348 terms screen pushed by join pop-up, 3 F230 highlight current exercise, 4 F244/F243/F224 watch screen + heart rate, 5 F245/F246 watch warm-ups, 6 F226 watch RPE on warm-ups, 7 F349 target line wraps, 8 F352 X on coach tips, 9 F324/F291 new gym QR + old messages. My pick 1-5.
+2. Design pictures R-808 a-e + R-947 f-h: https://claude.ai/artifact/TGHNPP44RweWNztEtFAwsv (all lines listed in the helper report; approve or change).
+3. "yes, R-808 live" (0143, 0145, Edge Function deploy).
+4. "yes, backup live" (create R2 API token for bucket mettleup-backups Object Read & Write; HQ secrets BACKUP_R2_KEY_ID/BACKUP_R2_SECRET, vars BACKUP_R2_ACCOUNT=23aee6561a2da11d3bbf001c402059cd, BACKUP_R2_BUCKET=mettleup-backups; apply live 0135-0145 and D1 0018-0020; deploy HQ).
+5. R-861 four questions: 1 birthday names (A app fills names), 2 import example rows (A allowlist), 3 words batch (notice EN+HI, data agreement incl. Groq/Claude uses, home tag, import line, page-chat line), 4 join page memory (A forget on send, keep payment state). My picks A, A, yes, A.
+6. R-829 and R-850 word batches (listed at the end of each note).
+
+**Next, in order, once answered:** build picked experience fixes; R-808 app side + screens; R-947 screens; R-861 G3+build; R-829; R-850; then A-08, D-09, D-14, D-20 (R-924 order).
+
 ## STATE 9 Dec 2026 ~16:00 IST chat 6380e5e8 (worktree D:/Apps/_wt_data)
 - Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
 - He said 9 Dec (live in chat): "no.. go ahead and keep working.." (do not wait for the reset; keep building).
