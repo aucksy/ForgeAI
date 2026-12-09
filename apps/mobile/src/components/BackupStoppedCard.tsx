@@ -45,7 +45,10 @@ export function BackupStoppedCard({ hidden = false, onWant, onDone }: NoticeSlot
     hideBackupStopped().catch((e: unknown) => console.warn('[backup] could not save Not now on the backup card', e));
   };
   return (
-    <Card style={{ gap: space.md, backgroundColor: tint(color.warning, 0.1), borderColor: tint(color.warning, 0.35) }}>
+    // A solid card with the warm tint drawn inside it: a see-through card background lets the Android shadow
+    // show through as a grey frame (R-942 G5 picture, 9 Dec).
+    <Card style={{ padding: 0, overflow: 'hidden', borderColor: tint(color.warning, 0.35) }}>
+      <View style={{ gap: space.md, padding: space.lg, backgroundColor: tint(color.warning, 0.1) }}>
       <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }} accessible accessibilityRole="alert">
         <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={color.warning} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ marginTop: 2 }}>
           <Path d="M17.5 19a4.5 4.5 0 0 0 0-9h-1.3A7 7 0 1 0 4 15.3" />
@@ -62,6 +65,7 @@ export function BackupStoppedCard({ hidden = false, onWant, onDone }: NoticeSlot
         <Pressable onPress={notNow} accessibilityRole="button" style={{ minHeight: 48, minWidth: 48, justifyContent: 'center', paddingHorizontal: space.sm }} testID="backup-stopped-not-now">
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.inkSecondary }}>{BACKUP_STOPPED_WORDS.notNow}</Text>
         </Pressable>
+      </View>
       </View>
     </Card>
   );
