@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import * as XLSX from 'xlsx';
 
 import { matchBranchName } from '../../src/crm/branches/context';
+import { DuplicatePhoneError } from '../../src/crm/data/adapter';
 import { emptySnapshot, LocalCrmData, memoryStore } from '../../src/crm/data/local';
 import { findIdColumns } from '../../src/crm/logic/aiImport';
 import { branchesToOpen, branchNamesInFile, guessBranchColumn, rowsPerBranch } from '../../src/crm/logic/importBranches';
@@ -304,6 +305,56 @@ describe('saving never stops halfway', () => {
     const merged = mergeSaveResults(first, again);
     expect(merged.branches[0]).toMatchObject({ added: 5, stopped: null });
     expect(merged.skipped).toEqual([]);
+  });
+
+  it('R-946: "Try again" after a save that landed late counts those members as added and still sends their plans', async () => {
+    // The first save reached the server but its answer was lost: the rows wait. On "Try again" the same members are
+    // already there, made by THIS import, so they are not "Already a member" and their plans and payments still go.
+    const server = new Map<string, Member>();
+    let answerLost = true;
+    const terms: string[] = [];
+    const vai = fakeSaver({
+      createMembers: async (drafts) => {
+        for (const d of drafts) {
+          const there = server.get(d.phone);
+          if (there) throw new DuplicatePhoneError(there);
+        }
+        const made = drafts.map((d) => makeMember({ phone: d.phone, importId: d.importId ?? null }));
+        for (const m of made) server.set(m.phone, m);
+        if (answerLost) throw new Error('No internet.');
+        return made;
+      },
+      importTerms: async (items) => {
+        terms.push(...items.map((i) => i.phone));
+        return { plans: items.length, memberships: items.length, payments: 0, skipped: 0 };
+      },
+    });
+    const term = { plan: 'Monthly' } as unknown as ImportRow['term'];
+    const rows = rowsFor(2, 'g-vai').map((r) => ({ ...r, term }));
+    const input = { dupMode: 'skip' as const, role: 'owner' as const, importId: 'import-late', currentGymId: 'g-vai', saverFor: async () => vai };
+    const first = await saveImport({ ...input, rows });
+    expect(rowsToRetry(first)).toHaveLength(2);
+    expect(terms).toEqual([]);
+    answerLost = false;
+    const again = await saveImport({ ...input, rows: rowsToRetry(first) });
+    const merged = mergeSaveResults(first, again);
+    expect(merged.branches[0]).toMatchObject({ added: 2 });
+    expect(merged.skipped).toEqual([]);
+    expect(terms).toEqual(rows.map((r) => r.draft!.phone));
+    expect(server.size).toBe(2);
+  });
+
+  it('R-946: a member an EARLIER import (or the desk) made is still "Already a member" on Try again', async () => {
+    const other = makeMember({ phone: '+919876503000', importId: 'import-older' });
+    const vai = fakeSaver({
+      createMembers: async (drafts) => {
+        if (drafts.some((d) => d.phone === other.phone)) throw new DuplicatePhoneError(other);
+        return drafts.map((d) => makeMember({ phone: d.phone }));
+      },
+    });
+    const out = await saveImport({ rows: rowsFor(1, 'g-vai'), dupMode: 'skip', role: 'owner', importId: 'import-new', currentGymId: 'g-vai', saverFor: async () => vai });
+    expect(out.branches[0]).toMatchObject({ added: 0 });
+    expect(out.skipped.map((s) => [s.reason, s.waiting])).toEqual([['Already a member.', false]]);
   });
 
   it('a whole gym of two branches, saved for real, with "Undo this import" in each branch', async () => {

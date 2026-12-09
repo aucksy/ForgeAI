@@ -1697,6 +1697,11 @@ export async function saveInBatches(
    * only the failed batch's unsaved rows wait. `stopped` is the first failure's words.
    */
   keepGoing = false,
+  /**
+   * R-946: this import's id. A "duplicate" that THIS import made (an earlier try whose answer was lost, then
+   * "Try again") is the same member, saved: it counts as added, so its plans and payments still go.
+   */
+  ownImportId?: string,
 ): Promise<BatchSaveOutcome> {
   const work = rows.filter((r) => r.draft !== null);
   const added: ImportRow[] = [];
@@ -1718,7 +1723,8 @@ export async function saveInBatches(
             if (r.draft?.phone === e.existing.phone) at = i;
           });
           if (at >= 0) {
-            duplicates.push(batch[at]!);
+            if (ownImportId && e.existing.importId === ownImportId) added.push(batch[at]!);
+            else duplicates.push(batch[at]!);
             batch = batch.filter((_, i) => i !== at);
             continue;
           }

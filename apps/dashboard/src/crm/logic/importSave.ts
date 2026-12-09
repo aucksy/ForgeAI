@@ -136,6 +136,7 @@ export async function saveImport(input: SaveImportInput): Promise<ImportSaveResu
       (n) => input.onProgress?.(Math.min(done + n, total), total),
       input.batchSize ?? IMPORT_BATCH_SIZE,
       true,
+      importId,
     );
     done += adds.length;
     input.onProgress?.(Math.min(done, total), total);
