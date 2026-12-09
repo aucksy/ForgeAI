@@ -647,6 +647,815 @@
    "imgs": [],
    "html": "<p><b>What happened:</b> the release build stopped at its safety gate. The gate wants full phone tests on the release itself. I ran them. One test failed on the phone set up like yours (bigger text): it waited for the line \"Paused at ...: no sets for an hour\", but that line was above the top of the screen. The app was right: the screen showed \"Paused\" at the top. A second run failed when a download broke before any test started.</p><p><b>What I did:</b> I fixed the test (card R-883): it now waits for the \"Paused\" label at the top, then scrolls up to the line and checks it. The check is as strict as before. Only a test file changed. Nothing in the app changed.</p><p><b>My decision:</b> the version 0.81.0 label (the tag) moves from commit d292f9669 to the new commit with the test fix. Nothing was sent to Play from the old tag. Your approvals of 2 Dec and 3 Dec stay quoted in the tag.</p><p><b>Now:</b> the 3 full phone test runs run again on the fixed commit (about 1 to 2 hours). When they pass, I move the tag, the build runs, and it goes to the Play test track only. Production still waits for your checks and your yes on item 60.</p>",
    "archived": "4 Dec 2026, a decision, not a problem; folded into card 65 (phone tests)"
+  },
+  {
+   "num": 21,
+   "title": "Workout screen, phone turned sideways (R-705)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "imgs": [],
+   "html": "<p>A phone test turned the phone sideways during a workout. It found 3 real bugs. Upright phones do not change.</p>\n<div class=\"scroll\"><table>\n<tr><th>#</th><th>What went wrong</th><th>My decision</th></tr>\n<tr><td>a</td><td>The rest countdown had no room between the buttons. With large text it went missing.</td><td>When the bar is too narrow, the countdown gets its own line above \"−15\", \"+15\" and \"Skip\".</td></tr>\n<tr><td>b</td><td>After the phone turned, words stayed small or were cut (\"PREVIO\").</td><td>Fix it. The words resize each time the screen changes shape.</td></tr>\n<tr><td>c</td><td>With large text, the top bar, rest bar and Finish button filled the short screen. No sets showed.</td><td>On a short screen, the clock and total move up with the list. The set you were on stays in view.</td></tr>\n<tr><td>d</td><td>Found at 11:05. With large text, the \"+ Add exercise\" button broke onto 2 lines.</td><td>When the long label does not fit on one line, the button shows \"+ Exercise\". Screen readers still hear \"Add exercise\".</td></tr>\n</table></div>\n<p class=\"view\"><b>My view:</b> a and c keep the sets visible, which matters most. b is a plain bug fix. d keeps the button on one line, and its meaning stays clear.</p>\n<p class=\"note\">Proof: both phone tests passed at 10:43 (runs 46358125912, large text, and 46358128641, normal text). New tests for d are running.</p>\n<p class=\"note\">12:10: d passed at normal text: \"+ Exercise\" now fits on 1 line. At large text the test failed, but the screen was fine. After the turn, the list showed the top of the exercise, so the test could not see the set boxes. The test now scrolls like a member does, and it checks the boxes as strictly as before. A new run is going.<br><b>Trade-off I accept:</b> after the phone turns, the list can show the top of the exercise instead of the set you were on. One short scroll brings it back. Keeping your exact set in view would need new code for a very rare moment.<br>12:20: the picture review found 2 more screens broken at large text with the phone turned: the exercise picker and the Finish sheet. Both are being fixed. <b>My choice:</b> the Finish sheet keeps the labelled \"Keep going\" button, and the sheet scrolls so the button stays on screen. A button with words is clearer than an X. This matches item 22c (\"Not now\" stays, the X goes).</p>\n<p class=\"note\"><b>30 Nov, 18:25: done and proven.</b> Both phone tests passed (large text: run 46383391884; normal text: run 46383396588), and all checks passed. Sideways and at large text, nothing squashes now. The exercise picker fits. The \"Keep going\" button stays whole on the Finish sheet. The add button shows \"+ Add\" when the long label does not fit (a screen reader still hears \"Add exercise\"). This also closes item 19 a, c and g: the total wraps, \"WORKOUT DURATION\" hides once the total line shows, and the total line shows after your first ticked set. Not released. An iPhone and iPad check is still to come.</p>",
+   "ui": true,
+   "before": "With the phone turned sideways during a workout, the rest countdown vanished, words were cut (\"PREVIO\"), and at large text no sets showed.",
+   "problem": "A member who turns the phone could not see or log their sets.",
+   "fix": "The countdown gets its own line, words resize when the screen turns, the top area scrolls with the list, and the add button shortens to \"+ Add\". Proven. In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 22,
+   "title": "Free exercise limit and body weight: follow-ups (R-702, R-701)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "imgs": [],
+   "html": "<p>A fresh reviewer looked at the pictures for item 18a and the body-weight question. Nothing harmful came from those fixes. They found these smaller things. The exercise limit is still switched off, so no member sees a-d yet.</p>\n<div class=\"scroll\"><table>\n<tr><th>#</th><th>What is seen</th><th>My decision</th></tr>\n<tr><td>a</td><td>The line above Name says \"7 own exercises\". The pop-up says \"7 exercises of your own\". Two wordings for one thing.</td><td>Use the pop-up's words in both places: \"You have 7 exercises of your own. Free members can have 7.\"</td></tr>\n<tr><td>b</td><td>On your phone size with large text, the limit pop-up's heading is cut. The reason for the pop-up is lost.</td><td>Let the heading wrap so it shows in full.</td></tr>\n<tr><td>c</td><td>The limit pop-up has an X and a \"Not now\" button. Both do the same thing.</td><td>Remove the X. Keep \"Not now\".</td></tr>\n<tr><td>d</td><td>\"See MettleUp Plus\" on the limit pop-up does not open the Plus screen.</td><td>Fix it, so the button opens the Plus screen. Prices and words on that screen do not change.</td></tr>\n<tr><td>e</td><td>Body weight: a member changes one weigh-in from 160 to 80 kg. The app asks once \"Is this right?\".</td><td>Keep it. The app cannot know which number is the typo. One tap on \"Keep it\" costs less than a wrong chart.</td></tr>\n</table></div>\n<p class=\"view\"><b>My view:</b> a-c make the pop-up shorter and clearer. d is a plain bug. e is a safe choice.</p>\n<p class=\"note\">Proof so far: the body-weight fixes passed on the phone (run 46354704676). Today, kept 765 kg fixed to 76.5 with no question.</p>",
+   "ui": true,
+   "before": "The free exercise limit said the same thing in two ways. Its heading was cut at large text. It had an X and \"Not now\" that did the same. \"See MettleUp Plus\" did not open the Plus screen.",
+   "problem": "The pop-up was confusing, and one button did not work.",
+   "fix": "One wording, a heading that wraps, only \"Not now\", and a working \"See MettleUp Plus\". A big body-weight change still asks \"Is this right?\" once. The limit is still switched off. In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 23,
+   "title": "iPhone app: not ready for the App Store, and no way to join a gym on iPhone (R-715, R-716, R-881)",
+   "status": "Being built · iPhone goes to the App Store as 0.81.1, about 10-12 Dec",
+   "reviewed": false,
+   "imgs": [],
+   "html": "<p>A check read the iPhone app on 30 Nov. iPhone work stopped on 5 Nov, so that Android came first. The last iPhone build was on 12 Nov, and it worked. Since then, many changes went in. Nobody knows if the iPhone app still builds today. Apple's review takes about 1-2 weeks and can reject once. So the app must go to Apple by about 8-10 Dec.</p>\n<div class=\"scroll\"><table>\n<tr><th>#</th><th>What is seen</th><th>My decision</th></tr>\n<tr><td>a</td><td>The iPhone build runs only when someone starts it.</td><td>Run it once a day by itself. If it breaks, we see it the same day.</td></tr>\n<tr><td>b</td><td>The Google button shows on iPhone, but it only says \"not on iPhone yet\". Apple rejects buttons that do nothing. If Google sign-in works, Apple also demands \"Sign in with Apple\".</td><td>Hide the Google button on iPhone for the first version. Members sign in with their phone number.</td></tr>\n<tr><td>c</td><td>The MettleUp Plus screen says \"You pay through Google Play\". That is wrong on an iPhone. Online payment is off on Android too.</td><td>Hide MettleUp Plus on iPhone for the first version. A Plus that the gym pays for still works.</td></tr>\n<tr><td>d</td><td>On iPhone, the rest timer makes no sound when rest ends.</td><td>Add a sound and a buzz when rest ends, while the app is open. Alerts with the app closed come in a later version.</td></tr>\n<tr><td>e</td><td>On iPhone, a swipe from the screen edge can leave a live workout. The \"Are you sure?\" question is skipped.</td><td>Block that swipe on the live workout. The member leaves with the app's own button only.</td></tr>\n<tr><td>f</td><td>Nobody here owns an iPhone. If the app crashes on a member's iPhone, we never hear about it.</td><td>Send iPhone crash reports to us, the same way as Android.</td></tr>\n<tr><td>g</td><td>The live workout, routines and history were never opened on an iPhone in a test.</td><td>Extend the iPhone test to one full workout: start, log sets, rest, finish, history.</td></tr>\n</table></div>\n<p class=\"view\"><b>My view:</b> this is the shortest safe path to Apple. Every item removes a known reason for Apple to say no. The Android fixes keep going at the same time.</p>\n<p class=\"note\"><b>Built, 30 Nov 13:40:</b> a to g are built. The iPhone test passed 3 times on an iPhone simulator, with one full workout. Some things need a real iPhone: the buzz, the sound and a locked phone. Those 9 checks are on your tracker, item 103.</p>\n<p class=\"note\">The words iPhone shows when it asks for the camera and photos, the privacy answers and the store text: Claude writes them, Gemini checks them, Claude checks the facts (your rule, 30 Nov). The final words are logged here. Apple Watch, Apple Health, widgets and reminders come in a later version.</p><p>These are decisions Claude already took. You do not need to do anything. Tell Claude only if one looks wrong.</p>\n<div class=\"scroll\"><table>\n<tr><th>#</th><th>What is seen</th><th>My decision</th></tr>\n<tr><td>a</td><td>On iPhone there is no Google sign-in.</td><td>First version: phone number only. A proven phone number finds the member's gym by itself. Apple and Google sign-in give no phone number, and Apple can hide the real email. If we add Google, Apple demands \"Sign in with Apple\" too. Both come later, when we sell to people without a gym or sell Plus to one person. After an Apple or Google sign-in, the app asks for the phone number once, so one person never gets two accounts. (Your decision, 30 Nov. Tracker item: \"Sign in with Apple and Google on iPhone\".)</td></tr>\n<tr><td>b</td><td>On iPhone, a member cannot buy MettleUp Plus.</td><td>Nobody can buy Plus today, on Android or iPhone: the Plus switch is off. On iPhone, Apple allows only its own purchase system for this, and our buy button uses Google Play. A Plus that the gym or staff gives still works on iPhone. Apple purchase is on the tracker for later.</td></tr>\n<tr><td>c</td><td>The rest-end sound and buzz work only while the app is open.</td><td><b>Changed 30 Nov (you said no):</b> this was wrong. Now being built: at rest end, iPhone plays the sound and buzzes also when the app is closed or the phone is locked, like Android (card R-720).</td></tr>\n<tr><td>d</td><td>On the live workout, a swipe from the screen edge does nothing.</td><td>Correct. The member leaves with the app's own button and sees \"Are you sure?\". The same block comes to the import and home screens next.</td></tr>\n<tr><td>e</td><td>A gym can lock extras after a member's plan ends. Android honours this. iPhone did not.</td><td>iPhone now honours it too, the same as Android. This is not a new money rule. It only copies Android.</td></tr>\n<tr><td>f</td><td>The saved Apple upload key was missing its first and last lines. Uploads to Apple would fail.</td><td>The upload job now adds those lines by itself. You do not need to save the key again.</td></tr>\n<tr><td>g</td><td>Apple's reviewer must sign in to test the app. Today sign-in needs a WhatsApp code.</td><td>Make a review sign-in that does not need WhatsApp, before the app goes to Apple.</td></tr>\n<tr><td>h</td><td>The camera question said \"snap a meal\". Meals and the AI coach are off.</td><td>New words: \"MettleUp uses your camera when you scan your gym's QR poster to join or check in. You can also use the camera to take a photo or video in the app, such as a progress photo, a profile photo, or a video of your own exercise.\"</td></tr>\n<tr><td>i</td><td>The photos question talked about meal pictures.</td><td>New words: \"MettleUp opens your photos only when you choose a photo or video to add to the app, such as a progress photo, your profile photo, or a video of your own exercise.\"</td></tr>\n<tr><td>j</td><td>Two microphone texts fought. One said \"talk to your AI coach\".</td><td>One text for both: \"MettleUp uses your microphone only while you record a voice message after you tap \"Speak\" in \"Help and feedback\", or the sound of a video of your own exercise.\"</td></tr>\n<tr><td>k</td><td>The voice-typing question said \"log workouts and meals by voice\".</td><td>New words: \"MettleUp uses speech recognition to turn your voice into text only when you tap a microphone button in a text box.\"</td></tr>\n</table></div>\n<p class=\"view\"><b>My view:</b> each choice keeps the first iPhone version small and safe for Apple's review. Gemini checked the words in h to k. Claude kept most of Gemini's wording and checked each fact against the app. Nothing is taken away from Android.</p>",
+   "ui": true,
+   "before": "iPhone work stopped on 5 Nov. Nobody knew if the iPhone app still built. When it was rebuilt for Apple, every screen that leads to a gym membership was hidden on iPhone: the poster QR, the invite link, Connect your gym, Find my gym and the WhatsApp verify.",
+   "problem": "Apple's review takes 1 to 2 weeks and can reject once. An iPhone member who cannot join their gym gets half an app.",
+   "fix": "Done: a daily iPhone build, no Google sign-in and no Plus buying on iPhone, the rest-over sound also with the phone locked, no edge swipe out of a live workout, crash reports, Apple's privacy basics. The iPhone test passed 3 times. Being built: the full gym journey on iPhone. The iPhone app goes to the App Store as 0.81.1 for both phones, about 10-12 Dec. Android 0.81.0 does not wait for it.",
+   "decisions": [
+    {
+     "date": "30 Nov",
+     "text": "I decided the 11 questions from the iPhone build: phone-number sign-in only, no Plus buying on iPhone yet, the rest sound also with the phone locked, and new camera, photo, microphone and voice permission words."
+    },
+    {
+     "date": "3 Dec, your pick",
+     "text": "Android 0.81.0 goes out now. The iPhone goes to the App Store only with the gym journey, as 0.81.1. Cost: the iPhone launch moves to about 10-12 Dec."
+    },
+    {
+     "date": "3 Dec, your pick",
+     "text": "On iPhone every feature is open at launch, plus the full gym journey. Locking extras behind a gym membership comes later, with buying Plus through Apple. No money is lost: nobody can buy Plus yet."
+    },
+    {
+     "date": "3 Dec, your pick",
+     "text": "One demo gym on the live server, only for Apple's reviewer, with no real member data. I make it in your browser before the submit."
+    },
+    {
+     "date": "3 Dec, your pick",
+     "text": "Build all 10 things Android has and the iPhone lacks: gym pushes and reminders, workout reminders, the help-reply alert, sending while the app is closed, the under-18 delete, the update prompt, icon shortcuts, Apple Health with sleep, widgets, and Ring through Do Not Disturb. About 2-3 weeks after the gym journey. Ring through Do Not Disturb needs Apple's permission first; I ask Apple."
+    },
+    {
+     "date": "3 Dec",
+     "text": "The free month works on iPhone the same as on Android."
+    },
+    {
+     "date": "3 Dec",
+     "text": "On iPhone a member can still pay their real gym fee in the app. The pay box never mentions Plus, because that could look like buying app features outside Apple."
+    },
+    {
+     "date": "3 Dec",
+     "text": "'Messages from my gym' is not offered on iPhone until gym pushes work there. It comes back by itself."
+    },
+    {
+     "date": "3 Dec",
+     "text": "The emergency server switch for the iPhone only locks or unlocks extras. The gym journey stays open in both positions, so members can always join their gym."
+    },
+    {
+     "date": "3 Dec",
+     "text": "Android's Sunday release never waits for iPhone items. Only the App Store submit checks them."
+    },
+    {
+     "date": "4 Dec",
+     "text": "Three iPhone checks from 0.81.0 moved to 0.81.1, so they no longer hold Android: the help page Send button (card 68), the pictures of a new iPhone user joining by invite link (a test fault), and the camera crash (card 64). The iPhone app does not go to the App Store until each is fixed and proven."
+    }
+   ],
+   "serious": [
+    "The pictures of a brand-new iPhone user joining by invite link were never made (a test fault). They are made before the App Store submit."
+   ],
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 25,
+   "title": "Watch: the locked screen for Basic members (R-730)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "<p><b>What you see:</b> a Basic member past the free month starts a workout. The watch shows a lock, \"MettleUp Plus\", and three lines: \"The watch app is part of Plus.\" / \"It is free if your gym uses MettleUp.\" / \"Keep logging on your phone.\"</p><p><b>What changed:</b> the locked watch is now quiet. It reads no heart rate, does not keep the screen on, shows no \"Workout started\" or \"Workout saved\", and does not open by itself. All words fit on a small watch, also at the largest text size.</p><p><b>Proven:</b> the cloud watch check passed (run 46472630209). <b>Not proven yet:</b> a real paired watch. After release: as a Basic member past the free month, start a workout and check the watch shows all three lines and goes to sleep normally.</p>",
+   "before": "A Basic member past the free month starts a workout. The locked watch still read heart rate, kept the screen on, said \"Workout started\" and opened by itself.",
+   "problem": "The watch looked like it worked, then did nothing, and it used battery.",
+   "fix": "The locked watch is quiet. It shows a lock, \"MettleUp Plus\" and three short lines, and does nothing else. In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 26,
+   "title": "The Help button no longer covers the Undo bar (R-704)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "<p><b>What you see:</b> when an Undo bar shows at the bottom, the round Help button hides, so it never covers \"Undo\". 49 screens now leave room at the bottom so the button covers nothing.</p><p><b>Proven:</b> a family test guards all screens; passed on Android and on iPhone.</p><p><b>Small gap left:</b> on iPhone, the button still sits over the arrow of the \"Charts\" row.</p>",
+   "before": "The round Help button sat over the Undo bar at the bottom of the screen, and over other things on 49 screens.",
+   "problem": "Members could not tap \"Undo\".",
+   "fix": "The Help button hides while an Undo bar shows. The 49 screens leave room at the bottom. In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 27,
+   "title": "Profile screen: four small fixes, and body-map taps work again (R-728)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "<p><b>What changed:</b> four small Profile problems are fixed (D-79, D-80, D-77, C-54). Also, on Android, tapping a muscle on the body map works again.</p><p><b>My decision:</b> the shoulder keeps its current colour, like Hevy. \"Ready today\" stays switched off for members (R-372).</p><p><b>Proven:</b> main checks green; 3 phone runs passed.</p>",
+   "before": "Four small Profile problems (D-79, D-80, D-77, C-54). On Android, tapping a muscle on the body map did nothing.",
+   "problem": "The Profile looked unfinished, and the body map seemed broken.",
+   "fix": "All four fixed, and body-map taps work again. The shoulder keeps its colour. In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 28,
+   "title": "Finish screen: the sleep and protein card after a lighter workout (R-726)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "<p><b>What you see:</b> after a workout that is clearly lighter than the last time (10% or more less weight, same routine, past 14 days, never in an easy week), a small card shows under \"Lighter than previous\". It says: \"Short sleep or too little protein over a few days can make a workout feel harder. Look after both.\"</p><p>On Android, with \"Sleep and workouts\" on, a second line shows last night's sleep, for example \"Last night you slept 5 h 10 min. Aim for 7 hours or more tonight.\" If no sleep has reached Health Connect, or sharing is off, a grey line says so. On iPhone only the first line shows. The old \"palm-sized\" protein tips are gone.</p><p><b>Proven:</b> 6,702 unit tests; 3 phone flows (switch off and on, app killed, access removed) with 17 pictures; iPhone build green.</p><p><b>Needs your yes before release:</b> the privacy notice, privacy web page, help article and Play health form still say \"tells you if you slept under 6 hours\".</p>",
+   "before": "After a clearly lighter workout, the finish screen gave a general \"palm-sized\" protein tip.",
+   "problem": "The tip did not explain why the workout felt harder and did not use the member's own sleep.",
+   "fix": "A small card: short sleep or too little protein can make a workout feel harder. On Android with \"Sleep and workouts\" on, a second line gives last night's sleep. In the 0.81.0 build. Not with members yet. The privacy words still need your yes.",
+   "needs_yes": "The privacy notice, the privacy web page, a help article and the Play health form still say the app \"tells you if you slept under 6 hours\". Say yes and I change them to match this card's words.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 29,
+   "title": "Routines: a new exercise starts with your last numbers (R-727)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "<p>When you add an exercise to a routine, it no longer starts blank. It uses your last numbers from any workout, and shows where they came from, for example \"Previous: 25 Nov\".</p><p class=\"note\">Needs a 2-minute phone and watch check: the watch must show the same \"Previous\" numbers.</p>",
+   "before": "An exercise added to a routine started blank.",
+   "problem": "The member had to remember and type their last numbers again.",
+   "fix": "It starts with your last numbers from any workout and says where they came from, for example \"Previous: 25 Nov\". In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 30,
+   "title": "Basic plan: limit of 7 own exercises counts every way to add one (R-729)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "<p>Every way to add your own exercise now counts toward the Basic limit of 7. The limit is still switched off, so members do not see it yet.</p>",
+   "before": "On the Basic plan, only some ways to add your own exercise counted toward the limit of 7.",
+   "problem": "A member could pass 7 by adding exercises another way.",
+   "fix": "Every way to add your own exercise now counts. The limit is still switched off, so members see nothing yet. In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 32,
+   "title": "A forgotten workout pauses itself after an hour (R-731)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "<p>If you leave a workout open and do no sets for an hour, it pauses itself, even when the app is closed. The Android notification says \"Paused\" and the timer stops. When you open the app, you see the pause and a \"Count it\" button to add the time back. The workout saves with its real length.</p><p class=\"note\">Follow-ups (not blockers): the paused notification gives no reason, its time has no label, the line is cut short, and it has no Resume or Finish button. On iPhone the pause is checked by unit tests only.</p>",
+   "before": "A workout left open with no sets kept running for hours, even with the app closed.",
+   "problem": "The saved workout showed a wrong, very long time, and that spoiled the member's history.",
+   "fix": "After an hour with no sets, the workout pauses itself. The notification says \"Paused\". In the app, a \"Count it\" button adds the time back. In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 33,
+   "title": "Background sends are kept and tried again (rest-notification Done, leave note, gym and team replies, Health removals, cloud copy)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "<p><b>What changed (R-764, D-46).</b> Work the phone sends on its own is no longer lost after one failure. It is kept and tried again.</p><ul><li>Tap Done on the rest notification too late: the set row now says \"This set wasn't saved from the notification. Tick it here.\" Before, it failed silently.</li><li>A gym leave note that could not be sent still shows after the app restarts (iPhone too).</li><li>Members still get a pop-up when their gym replies, even if the push message was lost.</li><li>Replies from the MettleUp team are checked about every 15 minutes, even with the app closed.</li><li>Health Connect removals, help ratings and records rebuilds are kept and tried again after a failure (records rebuilds on iPhone too).</li><li>Cloud copy and gym data are tried again as soon as the internet comes back (iPhone too).</li></ul><p class=\"note\">Proven: cloud type check and all unit tests green (run 46510449052). Not proven yet: the iPhone build, screen pictures, the fresh-eyes review and a real-phone test (app closed, lost push, offline then online). Left for later cards: a late tap logged on the watch, the reply marker after leaving a gym, and the privacy-notice words about ratings (those need your words).</p>",
+   "before": "Work the phone sends on its own was lost after one failure: a late Done on the rest notification, a gym leave note, gym and team replies, Health Connect removals, help ratings, the cloud copy.",
+   "problem": "Members lost sets, notes and replies, and nothing told them.",
+   "fix": "Each of these is kept and tried again. A late Done on the notification says \"This set wasn't saved from the notification. Tick it here.\" Team replies are checked about every 15 minutes. The cloud copy tries again when the internet comes back. In the 0.81.0 build. Not with members yet.",
+   "serious": [
+    "1 Dec: the first version of this fix closed the iPhone app right after it started. An iPhone test run caught it before any release. Fixed the same day, and a guard test now stops that kind of mistake."
+   ],
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 34,
+   "title": "Gym reminders and cards use only fresh gym data (no wrong \"plan ends\" reminder after a desk renewal)",
+   "status": "You commented · Claude replied · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": false,
+   "imgs": [],
+   "html": "<p><b>What was wrong:</b> a member renewed at the front desk, but the phone kept the old plan dates. It still sent \"your plan ends soon\" reminders, up to 60 days ahead. The plan-ends, offer and \"how busy is the gym\" cards could show a copy that was days old.</p><p><b>What a member sees now:</b></p><ul><li>Reminders are set only for mornings within 48 hours of the phone's last read of the gym. The phone reads the gym again every 6 hours.</li><li>The plan-ends and offer cards hide a copy older than 48 hours.</li><li>The busy card hides a reading older than 30 minutes and asks the gym again.</li></ul><p><b>Proof:</b> a cloud phone run (46514019560) passed. It showed the plan-ends card on a fresh copy, hid it offline after 49 hours, and set no old reminder after a desk renewal.</p><p class=\"view\"><b>My view:</b> offline for 2 days, the plan-ends card just disappears with no \"last checked\" note. I accept this for now. The full fix is server push messages later.</p><p class=\"note\">Card R-763 (D-24). iPhone: shared code, iPhone run still to come. No screen layout changed, so no pictures.</p>",
+   "before": "A member renewed at the front desk, but the phone kept the old plan dates. It kept sending \"your plan ends soon\" reminders, up to 60 days ahead. Plan-ends, offer and \"how busy\" cards could be days old.",
+   "problem": "Members got wrong reminders and old information after they had already paid.",
+   "fix": "Reminders are set only within 48 hours of the phone's last read of the gym. The phone reads the gym every 6 hours. Old plan-ends and offer cards (over 48 hours) and old busy readings (over 30 minutes) are hidden. In the 0.81.0 build. Not with members yet.",
+   "reply": {
+    "at": "4 Dec",
+    "text": "Every case where the quiet message cannot reach the phone, and what happens:\n1. Internet off: Android keeps the message and delivers it when the internet is back, for up to 4 weeks. iPhone keeps only the newest one.\n2. Phone off: the same as internet off.\n3. App removed and installed again: the old message address stops working, and the server deletes it. On sign-in the app reads the gym again.\n4. App force-stopped (Android) or swiped away (iPhone): the phone drops quiet messages until the member opens the app.\n5. Battery saver, or iPhone 'Background App Refresh' off: the message can come late or not at all.\n6. Two phones: the server sends to every phone of that member.\n7. Our server fails to send: it tries again and writes the failure to the log.\n\nBuilt now (in the 0.81.0 build), and it covers every case above: a plan-ends reminder is set only for the next 48 hours, never 60 days ahead; the phone reads the gym every 6 hours; plan and offer cards older than 48 hours are hidden. Worst case today: one wrong reminder inside 48 hours, for a member who never opens the app.\n\nNot built yet: the quiet message itself, and a fresh read of the gym every time the app opens. Both are planned as one item after 0.81.0. The quiet message changes the live server, so it waits for your yes."
+   },
+   "needs_yes": "Say yes to the quiet message plus the fresh read on every app open, built after 0.81.0. Or say no, and the 48-hour limit above stays the only protection.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 36,
+   "title": "iPhone: when notifications are off, the rest timer tells you and offers \"Turn on\"",
+   "status": "You took back your approval · Claude replied",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "<p><b>What you see.</b> Under the running rest bar, one line: \"Notifications are off. You won't hear when rest is over once you leave MettleUp or lock your phone. Turn on\". \"Turn on\" is orange and opens the setting.</p><p><b>Why.</b> Before, an iPhone member with notifications off got no rest sound after locking the phone, and nothing said why.</p><p class=\"note\">Proof: iPhone run 46500608711, \"Rest alert passed (R-720)\", all 4 parts green. The feel review is still owed. Card R-720.</p>",
+   "before": "On iPhone, a member with notifications off got no rest-over sound after locking the phone. Nothing said why.",
+   "problem": "The member misses the end of rest and thinks the app is broken.",
+   "fix": "Under the running rest bar: \"Notifications are off. You won't hear when rest is over once you leave MettleUp or lock your phone. Turn on\". \"Turn on\" opens the setting. Built. iPhone members get it with 0.81.1 on the App Store, about 10-12 Dec.",
+   "reply": {
+    "at": "4 Dec",
+    "text": "You took back your approval on 1 Dec at 08:32 and left no comment. I keep the card open. If something about it is wrong, write one line and I change it. Pictures come with the iPhone 0.81.1 test run."
+   },
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 38,
+   "title": "Live workout: the suggestion box says each thing once (R-732)",
+   "status": "You commented · Claude replied · first version in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "<p>The suggestion box during a workout now says each thing only once. It shows only when it adds something new. The reason comes first.</p><p class=\"note\">Proof: CI 46477296847; phone tests 46477317678 and 46500262178. Commit cedc9f024.</p>",
+   "before": "During a workout, the suggestion box repeated the same thing in more than one place, and showed even when it had nothing new to say.",
+   "problem": "Too much to read between sets. The reason for a change was hard to find.",
+   "fix": "The box says each thing once, shows only when it adds something new, and gives the reason first. In the 0.81.0 build. Not with members yet.",
+   "reply": {
+    "text": "Agreed. I will merge your two points into this item: (1) the box stops naming the next exercise's suggestion; text shows only when there is something new to explain. (2) When every set's suggestion changes, only the eye symbol at the top changes its look. No note shows at first. Tap the eye to read \"We updated your suggestions because ...\". When only one set changes, only that set's eye shows, not the top one. Not built yet. I start after the usage reset and bring you pictures before you approve.\n\n4 Dec: still not built. It is next after 0.81.0. I bring the pictures before you approve.",
+    "at": "1 Dec"
+   },
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 39,
+   "title": "Charts on the free plan: one 3-month limit everywhere (R-769)",
+   "status": "You commented · Claude replied · first version in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "<ul><li>On the free plan, every chart opens on the last 3 months at most, even if you last left it on 12 months.</li><li>Tapping 12 months or All time shows the \"part of MettleUp Plus\" note once. Your chart stays as it was.</li><li>If your gym plan ends while your Profile chart is open, the chart goes back to 3 months and still shows your workouts. Before, it said \"No workouts yet\".</li><li>On an exercise's chart, the number shown always matches a point on the chart.</li></ul><p>Prices and what Plus or Basic includes are unchanged.</p><p class=\"note\">Open points (later cards): on Basic, Strength score, body Measures and Year in review still show more than 3 months; the Statistics comparison still shows months 3 to 6; no line says the plan has ended; the pop-up title is cut off at large text; 12 months and All time show no lock mark. Proof: CI 46518456465 and 46525100414; phone tests 46525119248. Commits 68c6e39c4, fc58f7c0b.</p>",
+   "before": "On the free plan, some charts opened on 12 months or All time. Others stopped at 3 months. When a gym plan ended while the Profile chart was open, it said \"No workouts yet\".",
+   "problem": "The 3-month limit felt random. \"No workouts yet\" made members think their history was gone.",
+   "fix": "Every chart on the free plan opens on 3 months at most. 12 months and All time show the \"part of MettleUp Plus\" note. After a plan ends, the chart goes back to 3 months and still shows the workouts. In the 0.81.0 build. Not with members yet.",
+   "reply": {
+    "text": "Agreed. On the free plan, tapping 12 months or All time shows an \"Upgrade\" button, like other apps. Upgrade gives two ways: \"Connect your gym membership\" (all features free if your gym uses MettleUp) or \"Get MettleUp Plus\" (pay). Online payment is still off, so the pay way shows the Plus screen as today. 12 months and All time also get a small lock mark. Not built yet. I start after the usage reset and bring you pictures before you approve.\n\n4 Dec: still not built. It is next after 0.81.0. I bring the pictures before you approve.",
+    "at": "1 Dec"
+   },
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 60,
+   "title": "Server changes 0094, 0101, 0106-0125 and the new admin panel are live (4 Dec)",
+   "status": "Done · live on the server and the admin panel since 4 Dec",
+   "reviewed": false,
+   "ui": false,
+   "imgs": [],
+   "html": "<p><b>Done 4 Dec 2026, about 09:40-10:00 IST.</b> Your yes: 4 Dec, chat, \"Yes, all of it\" (0106-0125 and the new admin panel), then \"Yes\" (0094 website chat, 0101 under-18 delete, then 0123).</p><div class=\"scroll\"><table><tr><th>Change</th><th>Live?</th><th>Note</th></tr><tr><td>0106 new member messages</td><td>Yes</td><td></td></tr><tr><td>0110 terms tick on the server</td><td>Yes</td><td></td></tr><tr><td>0111 door punches kept 13 months</td><td>Yes</td><td>0 door punches existed, nothing deleted</td></tr><tr><td>0112 under-18 delete removes everything shared</td><td>Yes</td><td></td></tr><tr><td>0120 test gyms known by a mark</td><td>Yes</td><td>The night clean-up no longer deletes a gym because of its name</td></tr><tr><td>0121 a typed number is not the person</td><td>Yes</td><td>0 members lost their list person</td></tr><tr><td>0122 change number</td><td>Yes</td><td></td></tr><tr><td>0123 prove the number again</td><td>Yes</td><td>First try failed because 0094 was missing (nothing kept); worked after 0094</td></tr><tr><td>0124 Plus purchases on the server</td><td>Yes</td><td></td></tr><tr><td>0125 saved copy kept 7 days</td><td>Yes</td><td>Hourly clean-up job switched on</td></tr><tr><td>0094 website chat (older change, found missing)</td><td>Yes</td><td></td></tr><tr><td>0101 under-18 account delete (older change, found missing)</td><td>Yes</td><td>0112 run again in the same step so the full gym delete stays</td></tr><tr><td>Admin panel database 0017 (one open payment request per shop order)</td><td>Yes</td><td>0 duplicate requests, nothing closed</td></tr><tr><td>Admin panel and website</td><td>Yes</td><td>Version 34795a6b; payments stay in test mode</td></tr><tr><td>0091, 0092, 0097</td><td>No</td><td>Wait for your separate yes</td></tr></table></div><p><b>Checked like a user on Crispy Curves:</b> Today page, members list, the add-member form (refuses to save without a mobile number), visits and check-in, invite link and QR poster, and the website home page all open with no errors.</p>",
+   "before": "The live server was missing the changes the Android 0.81.0 app and the new admin panel use, and the admin panel was last updated on 27 Nov.",
+   "problem": "Without them an under-18 member's delete never finished, \"Start fresh\" silently stopped online backup, \"Delete my account\" broke its 7-day promise, and the panel's \"Change number\" failed.",
+   "fix": "Done 4 Dec 2026 (your yes, 4 Dec, chat: \"Yes, all of it\", then \"Yes\" for 0094, 0101 and 0123). Live on the server, in this order: 0106, 0110, 0111, 0112, 0120, 0121, 0122, 0124, 0125, 0094, 0101, 0123. Admin panel database change 0017 is live, and the admin panel and website were updated (version 34795a6b). Still not live, waiting for a separate yes: 0091 (challenge check-ins), 0092 (member join day), 0097 (database read log).",
+   "serious": [
+    "Found 4 Dec, about 04:30: the live server stops at change 0105. Change 0101 is recorded as live, but its gym part of the under-18 delete is missing on the server. 0110 and 0112 put it back.",
+    "The recycled phone number gap (card 73) is fixed only inside these changes."
+   ],
+   "needs_yes": "",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 62,
+   "title": "Gym membership linking fails quietly, and the member is not told why (R-812)",
+   "status": "Waits for your yes on the design board",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "When a member joins their gym in the app, the app tries once to link them to their row on the gym's list. If that fails (no internet, app closed, slow join), it only writes a log line. Nothing tries again, and the member is not told.",
+   "problem": "The member pays the gym, but the app does not know it. They get no gym features, and the desk cannot see why.",
+   "fix": "Planned, not built: the app keeps the link job and tries again until it works. When a link cannot happen by itself, the member sees a card that says why and what to do. The design board is ready. No build before your yes on it. The build starts after 0.81.0.",
+   "links": [
+    {
+     "href": "https://claude.ai/artifact/HkH6sDBv7o6mZskT99qCcb",
+     "text": "Verify gym membership: 12 phone screens, dark and light"
+    }
+   ],
+   "decisions": [
+    {
+     "date": "3 Dec",
+     "text": "The design boards for this card and for card 63 come first. No build before your yes. Cost: those builds start a day later."
+    },
+    {
+     "date": "3 Dec",
+     "text": "In the board: every failure card has the title 'Membership not linked yet'; the 'scan the QR' line shows on every failure card; only one waiting message, 'We have not got your message yet', after 20 seconds; the largest-text versions come with the build's pictures."
+    },
+    {
+     "date": "3 Dec, your pick",
+     "text": "The failure message names only this gym's list, never another gym's. Saying another gym has the number would show who trains where. The privacy notice gets the corrected line, and members are not asked to tick their OK again for one line."
+    },
+    {
+     "date": "3 Dec, your pick (A on both)",
+     "text": "The server checks two more cases. A membership already linked to another phone says: \"This membership is also linked to another phone. If that is not you, please tell the front desk.\" A server fault says \"Try again\", never \"not on the list\". This changes the live server, so I ask your yes again when I put it live."
+    },
+    {
+     "date": "3 Dec, your pick (A)",
+     "text": "The admin Members list shows \"In the app, number not linked yet\" for a person who joined in the app but is not matched to their row. Built after 0.81.0; it goes live on the admin panel with your yes. See card 88."
+    }
+   ],
+   "needs_yes": "Tap Approve on this card to say yes to the 'Verify gym membership' board (Approve here means the board, not a release). Or comment on any of its 4 choices and I redraw it.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 63,
+   "title": "Receipts and WhatsApp money messages can disagree with each other (R-859)",
+   "status": "Waits for your yes on the design board",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "Each receipt, WhatsApp message and money hint works out its own amounts, dates and plan names.",
+   "problem": "A member can get a receipt and a WhatsApp message with different amounts due or different end dates. That looks like the gym made a mistake with their money.",
+   "fix": "Planned, not built: every receipt, message and hint reads one money summary of the member. The design board is ready (3 screens). No build before your yes. The build starts after the fix that gives every plan one state (running, ending, renewed, ended or owed).",
+   "links": [
+    {
+     "href": "https://claude.ai/artifact/5inUQkp6Err2BoeTzCqzVP",
+     "text": "Plans and payments: 3 screens, light and dark"
+    }
+   ],
+   "decisions": [
+    {
+     "date": "3 Dec",
+     "text": "The design boards for this card and for card 62 come first. No build before your yes. Cost: those builds start a day later."
+    },
+    {
+     "date": "3 Dec",
+     "text": "In the board: (1) a payment on one plan cannot be more than what is due on it, so no money is left that nobody can explain; (2) the saving is shown against the Monthly plan, because members compare with Monthly; (3) the member's Renew list has no pay button and says you pay at the desk, because online payment is off."
+    }
+   ],
+   "needs_yes": "Tap Approve on this card to say yes to the 'Plans and payments' board (Approve here means the board, not a release). Or comment on any of its 3 choices and I redraw it.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 64,
+   "title": "A phone camera that cannot start closed the app (R-878)",
+   "status": "Android: in the 0.81.0 build · iPhone: waits for 0.81.1",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "On a phone whose camera fails to start, opening 'Scan the QR code at your gym' closed the app. The photo screens said 'try again' even when the phone has no camera.",
+   "problem": "A member at the gym gate could not join or check in, and the app looked broken. The tests found it on 3 Dec, just before the 0.81.0 label.",
+   "fix": "Android: the scanners and photo screens check the camera first. If it cannot start, they say so calmly and the reason goes to the log. The check-in scanner says to check in at the front desk. The join scanner says to go back and type the gym's code. Phone tests passed on every scanner and photo screen. In the 0.81.0 build. Not with members yet. iPhone: comes with 0.81.1, about 10-12 Dec.",
+   "decisions": [
+    {
+     "date": "3 Dec",
+     "text": "Different words for the two scanners. Check-in works only with the camera, so it sends the member to the front desk. Joining also works with a code, so it says to type the gym's code. A code at check-in would send the member nowhere."
+    }
+   ],
+   "serious": [
+    "iPhone: with no working camera, 'Take a photo' on Progress photos and on the profile photo closes the app. Found twice, on 3 and 4 Dec. Every real iPhone has a camera, so today only the test iPhone hits it. Fixed before the App Store submit (0.81.1).",
+    "iPhone: the scanner shows a black box instead of the 'camera not working' card. Fixed in 0.81.1."
+   ],
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 65,
+   "title": "Phone tests failed because the test was wrong, not the app (R-874, R-883, R-885)",
+   "status": "Done · members see no change",
+   "reviewed": false,
+   "ui": false,
+   "imgs": [],
+   "html": "",
+   "before": "In the 0.81.0 release the phone tests failed about 24 times. About 3 were real app bugs. About 12 were wrong tests: a test looked for a button by its words, or waited for a line that was off the screen. About 9 were faults of the cloud test machines.",
+   "problem": "Every wrong test cost a 1 to 2 hour rerun and hid the real bugs. The release waited longer than it needed.",
+   "fix": "Done: buttons carry hidden test names, so tests no longer find them by their words, and a check refuses a new button without one. The test that waited for an off-screen line now waits for the 'Paused' label first. Done today: a test-only fix can finish a red round with a short run, a changed phone test runs the day it changes, and a version change starts the release tests by itself. More test-system work is under way today. Members see no change.",
+   "decisions": [
+    {
+     "date": "1 Dec",
+     "text": "A server test used a gym plan that ended on 30 Nov, so it failed every day from 1 Dec. It now picks dates around today."
+    },
+    {
+     "date": "3 Dec",
+     "text": "Test-only fixes are not app changes, so they get no 'What's new' line."
+    },
+    {
+     "date": "4 Dec, 07:30",
+     "text": "The 0.81.0 label moved from the first commit to one newer commit that only fixes a phone test. Nothing in the app changed, and nothing went to Play from the old label. Your approvals of 2 and 3 Dec stay with the label."
+    }
+   ],
+   "serious": [
+    "An iPhone test run could reach no screen at all and still look passed, because one step was set to carry on after an error. Found 3 Dec and fixed: the iPhone test helper now gets enough time to start."
+   ],
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 66,
+   "title": "iPhone and Android can quietly drift apart (R-882)",
+   "status": "Being built",
+   "reviewed": false,
+   "ui": false,
+   "imgs": [],
+   "html": "",
+   "before": "Some iPhone screens were hidden in ways our cloud check could not see. One money decision quietly hid four gym-journey screens on iPhone.",
+   "problem": "You decided both phones must give the same journeys. Without a check, a difference slips in and nobody asks you.",
+   "fix": "Being built after the 0.81.0 label: a cloud check compares every member and gym journey on both phones. A new difference without your yes by name fails the build. Old known gaps sit on a dated list that warns, each with a close date. The Android release does not change.",
+   "decisions": [
+    {
+     "date": "3 Dec",
+     "text": "New gaps fail the build from day one; old gaps only warn. A warn-only check gets ignored, and failing on the old gaps too would turn every build red for weeks. To undo, say \"warn only\"."
+    }
+   ],
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 67,
+   "title": "The shared workout picture could give away body weight (R-858)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "On pull-ups and dips the app adds body weight to the kg lifted. The share picture's '+N kg more than previous' line used that total.",
+   "problem": "Anyone who saw the picture could work the number back to the member's body weight. That is private.",
+   "fix": "The line now counts only bar kg or reps. Two more picture lines with the same fault are fixed too. The leaderboard kg comes in a later card. In the 0.81.0 build. Not with members yet.",
+   "serious": [
+    "iPhone: a shared workout picture comes out 3 times too big, squeezed into a corner (found 3 Dec). Fixed before the App Store submit."
+   ],
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 68,
+   "title": "Gym mates could read each other's bio with no report button, and help messages went to an AI without a notice (R-862)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "A member's bio showed to other gym members, with no Report or Block. A help message a member typed went to an outside AI, and nothing said so where they typed it.",
+   "problem": "Apple rejects apps that show other people's text without Report and Block. Members did not know who reads their help message.",
+   "fix": "Gym mates no longer see each other's bio. Both help boxes say that Claude (Anthropic, USA) writes the quick answer. Bios come back when Report and Block are built (a later card). In the 0.81.0 build. Not with members yet.",
+   "serious": [
+    "iPhone: on the help page in Settings, with the keyboard up, the Send button hides under the keyboard. Fixed in 0.81.1. The round help button's box is fine."
+   ],
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 69,
+   "title": "WhatsApp verify screens said 'check', and the invite message did not say the app is free (R-866)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "The WhatsApp number step said 'check' on some screens and 'verify' on others. The gym's invite message did not say that the app is free or what it does.",
+   "problem": "Mixed words make members unsure if it is the same step. An invite that does not say 'free' gets fewer joins.",
+   "fix": "'Verify' on every WhatsApp verify screen: phone, admin panel, join page, Hinglish and help. The invite message says the app is free and what it does. In the 0.81.0 build. Not with members yet.",
+   "decisions": [
+    {
+     "date": "3 Dec, your pick",
+     "text": "Keep the gym shop out of the invite message, to match the 2 Dec poster."
+    }
+   ],
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 70,
+   "title": "From the gym poster QR to a working app, members had to repeat themselves (R-782)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "A member who scanned the gym poster QR and installed from Play lost the gym code on the way. The app threw away their verified phone number and asked their name again.",
+   "problem": "Extra steps at the gym gate lose members before their first workout.",
+   "fix": "The poster shows the benefits, Play keeps the gym code, the app asks name and phone once, then shows Connect your gym and verifies the membership with WhatsApp. In the 0.81.0 build. Not with members yet. iPhone: comes with 0.81.1, about 10-12 Dec.",
+   "decisions": [
+    {
+     "date": "3 Dec, your pick",
+     "text": "Ship the Connect your gym screen as built (all 10 design differences)."
+    }
+   ],
+   "serious": [
+    "The phone tests for this card found that a camera that cannot start closed the app. That became card 64 and is fixed on Android."
+   ],
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 71,
+   "title": "A member at the gate who scanned the join QR hit a dead end (R-781)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "A member already in the gym who scanned the join QR got \"You're already in\" and nothing else.",
+   "problem": "They came to check in. They had to find a second QR.",
+   "fix": "They now get \"Check in now\". One tap checks them in. In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 72,
+   "title": "Back from WhatsApp, the verify screen looked like nothing happened (R-658)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "After the member sent the WhatsApp message and came back, the screen still showed the big 'Open WhatsApp' button and the 'before you send' words.",
+   "problem": "Members thought it had not worked, and sent the message again or gave up.",
+   "fix": "The screen says \"Checking...\" at once and the big button goes away. Only after 20 seconds with no message does it say so and offer 'Open WhatsApp' again. In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 73,
+   "title": "A member with a proven phone number was not linked when the first name did not match (R-648)",
+   "status": "New for you · live on the server since 29 Nov",
+   "reviewed": false,
+   "ui": false,
+   "imgs": [],
+   "html": "",
+   "before": "The server linked a member to the gym's list only when the first name they typed matched the list.",
+   "problem": "A spelling difference (for example 'Mohd' and 'Mohammed') kept a real member away from their gym.",
+   "fix": "A proven phone number alone finds and links the member. Live on the server since 29 Nov, for every app version.",
+   "decisions": [
+    {
+     "date": "29 Nov, your words",
+     "text": "\"It has to be just the phone number.\""
+    }
+   ],
+   "serious": [
+    "Gap found 29 Nov: a recycled number. When a number passes to a new person who has not signed in yet, the old holder's account is still the newest for that number, so the number alone can show the new holder's gym. The fix (your A on 29 Nov) is built, but it sits in the server changes that are not live yet (card 60).",
+    "29 Nov: three older server tests still expected the first-name match and turned the cloud check red. Fixed the same day."
+   ],
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 74,
+   "title": "Family members who share one phone number were mixed up at the gym (R-649)",
+   "status": "New for you · live on the server since 29 Nov",
+   "reviewed": false,
+   "ui": false,
+   "imgs": [],
+   "html": "",
+   "before": "When two people on the gym's list share a phone number (for example a parent and child), the server always picked the oldest one for check-in, plans, payments and reminders.",
+   "problem": "The wrong person got the check-in, the reminder or the payment.",
+   "fix": "Each app member is matched to one person on the gym's list and stays matched. Live on the server since 29 Nov, for every app version.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 75,
+   "title": "Plus and its limits were written for 'buy Plus', not 'Plus comes from your gym' (R-721)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "Every place that talks about plans was written for \"everything is free\" or \"buy Plus\". Each way to make a routine counted the limit its own way.",
+   "problem": "When the plan switch goes on, members would read wrong words, and some could pass the routine limit.",
+   "fix": "Plus comes only through a gym membership: no buying, no prices. Basic gets a 4-routine limit that every way to make a routine respects. The Gym tab gets a \"Connect your gym membership\" button, a Plus label at the top, and a Plan page in Settings. The plan switch is still off, so members do not see the limits yet. In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 76,
+   "title": "Watch updates arrived silently (R-723)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "The watch never said what was new after an update. The phone's watch pop-up kept saying 'Check your watch' after the watch had already updated.",
+   "problem": "Members did not notice new watch features, and the phone asked them to do something already done.",
+   "fix": "After an update the watch shows a one-time 'New on your watch' card (up to 2 lines; one tap closes it). The phone says 'Your watch is updated' once it sees the new version. A release now stops if the watch changed and no 'What's new' line says so. In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 77,
+   "title": "A swapped exercise started blank, even when the old one had numbers (R-750)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "When a member swapped an exercise for one they had never logged, the new card started empty.",
+   "problem": "They had to guess a starting weight in the middle of the workout.",
+   "fix": "A switch in the swap sheet (on by default) shows the old exercise's numbers on the new card. For close variations it fills lighter starting numbers (70%, rounded down) on the phone and the watch. Past workouts never change. In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 78,
+   "title": "Timers stopped when the app was not on screen (R-775)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "The plank countdown, the watch's end-of-rest buzz and quiet app installs ran only while the app was open and in front.",
+   "problem": "A member who locked the phone during a plank heard nothing at zero. The watch buzzed late.",
+   "fix": "The plank countdown rings at zero with the phone locked, the watch buzzes on time at the end of rest, a downloaded update installs while the app is away, and the admin panel makes online receipts on any page. In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 79,
+   "title": "Weights typed on the phone did not reach the watch (R-689)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "Once the member touched a set's numbers on the watch, the watch never took the phone's later numbers for that set.",
+   "problem": "The watch showed old numbers, and Done on the watch saved the old numbers.",
+   "fix": "A change typed on the phone always shows on the watch, even after the watch's numbers were touched. In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 80,
+   "title": "The KG and REPS boxes shrank after the phone turned (R-690)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "After the phone turned sideways, or came back from a sideways app, the number boxes in a live workout got squeezed.",
+   "problem": "Members could not read or type their weight and reps.",
+   "fix": "The boxes take their size from the card itself, so they keep their size after any turn. In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 81,
+   "title": "Exercise search did not understand 'back', 'legs' or 'core' (R-788)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "Search found an exercise only by its muscle's own name (Lats, Quads, Abs).",
+   "problem": "A new member who typed 'back' or 'legs' found nothing and gave up.",
+   "fix": "Search understands body areas in English and Hindi: 'back' finds Lat Pulldown, 'legs' finds squats, 'core' finds planks. The same in the gym panel's trainer exercise picker. In your 0.81.0 'What's new'. In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 82,
+   "title": "The shop's 'Place order' button could spin for ever or make two orders (R-784)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "Two fast taps on 'Place order' could make two orders. An error left the button spinning for good.",
+   "problem": "Members paid twice, or thought the shop was broken.",
+   "fix": "One tap makes one order. A failed order says so, and the button works again. In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 83,
+   "title": "The after-workout food tip changed every workout (R-787)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "The finish screen took turns between food tips (eggs, paneer, dal, curd, chicken or fish).",
+   "problem": "A changing food list reads like advice for this member, which it is not, and some tips did not suit vegetarians.",
+   "fix": "One steady line that never changes, and a test stops a food list from coming back. In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 84,
+   "title": "On some phones the gym icon question never showed (R-780)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "On Realme, Oppo, Vivo and Xiaomi phones, Android said it asked to add the gym icon to the home screen, but the phone showed no question.",
+   "problem": "The member waited for a question that never came, and got no icon.",
+   "fix": "When the phone blocks the question, the app says so and opens the phone's settings. In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 85,
+   "title": "Gym settings cards had a dark box inside them on Android (R-783)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "On Android, Gym settings, 'What my gym sees' and the report cards showed a darker box inside each card.",
+   "problem": "It looked like a drawing fault.",
+   "fix": "The cards are solid white. In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 86,
+   "title": "Booking a trainer from a past week offered days that cannot be booked (R-845)",
+   "status": "New for you · admin panel, waits for its update",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "In the admin panel, booking a trainer from a week that is over (or too far ahead) offered that week's days.",
+   "problem": "The desk picked a day, then the booking failed.",
+   "fix": "The booking sheet offers only days that can really be booked (today to 31 days ahead). Built. It goes live with the next admin panel update, which waits for your yes on the server changes (card 60).",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 87,
+   "title": "The quick-buttons list did not show the chosen order (R-846)",
+   "status": "New for you · admin panel, waits for its update",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "In the admin panel's quick-buttons sheet, the arrows changed the order, but the list always showed the same fixed order.",
+   "problem": "The owner thought the arrows did nothing.",
+   "fix": "The sheet lists the chosen buttons first, in the order Today shows them, so the arrows visibly move rows. Built. It goes live with the next admin panel update, which waits for your yes on the server changes (card 60).",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 88,
+   "title": "The admin Members list did not show people who joined only in the app (R-779)",
+   "status": "New for you · admin panel, waits for its update",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "Two member lists never met: the gym's own list, and people who joined in the app.",
+   "problem": "The desk could not see who joined in the app, so it thought they never joined.",
+   "fix": "All members shows people who joined only in the app with an 'Only in the app' tag, and every row says if the person is in the app. Built. It goes live with the next admin panel update, which waits for your yes on the server changes (card 60).",
+   "decisions": [
+    {
+     "date": "3 Dec, your pick (A)",
+     "text": "The next step shows \"In the app, number not linked yet\" for a person who joined in the app but is not matched to their row. It ships in the admin panel on its own, sooner than the phone release (your words: high priority). See card 62."
+    }
+   ],
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 89,
+   "title": "The admin Dues tab did not say how many members are late, or what '70 days' means (R-692, R-693)",
+   "status": "New for you · admin panel, waits for its update",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "The Money badge and the Dues tab worked out 'members late to pay' in different places. On a phone, a Dues row showed a bare '70 days'.",
+   "problem": "The two numbers could disagree, and '70 days' did not say what it counts.",
+   "fix": "The Dues tab shows how many members are late, the same number as the Money badge. A phone row reads 'due for 70 days'. Built. It goes live with the next admin panel update, which waits for your yes on the server changes (card 60).",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 90,
+   "title": "Today's member news came back after a quick trip to another page (R-670, R-635)",
+   "status": "New for you · admin panel, waits for its update",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "On the admin panel, news on Today (a payment, a new member) came back when the owner opened another page and came straight back fast.",
+   "problem": "The owner saw the same news again and thought it was new.",
+   "fix": "Every page change is counted, however fast, so shown news stays gone. Built. It goes live with the next admin panel update, which waits for your yes on the server changes (card 60).",
+   "serious": [
+    "Part of this fix went out before it had a change card, and its fresh review has not run yet. The card stays open until it does."
+   ],
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 91,
+   "title": "Erase, delete, backup and restore each kept their own list of where a member's data lives (R-632)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": true,
+   "imgs": [],
+   "html": "",
+   "before": "Each of erase, delete, backup and restore listed the places that hold a member's data by hand.",
+   "problem": "One list could miss a place, so an erase could leave data behind, or a restore could miss it.",
+   "fix": "All four use one list of where a member's data lives. In the 0.81.0 build. Not with members yet.",
+   "serious": [
+    "Not covered yet (later cards): a background job can write data again just after an erase; HQ keeps an erased phone's message address until its next send fails.",
+    "The words 'Deletes everything on this phone' are not quite true: the free-month start day and waiting messages stay. The wording change needs your yes (legal words)."
+   ],
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
+  },
+  {
+   "num": 92,
+   "title": "Privacy words were typed by hand, not taken from where data really goes (R-631)",
+   "status": "New for you · in the 0.81.0 build",
+   "reviewed": false,
+   "ui": false,
+   "imgs": [],
+   "html": "",
+   "before": "The privacy words were typed by hand, separately from what the app really sends and to whom.",
+   "problem": "The words could promise something the app does not do, or miss something it does.",
+   "fix": "The privacy words are built from one list of where data really goes, and a test checks them. The rest of this work moves to the next release. In the 0.81.0 build. Not with members yet.",
+   "archived": "Cleared at the start of the night of 9 Dec 2026 (owner's hard rule: the tab holds only tonight's decisions)."
   }
  ]
 }
