@@ -56,7 +56,8 @@
     "supabase/migrations/0131_one_member_per_person.sql",
     "supabase/migrations/0146_possible_duplicate.sql",
     "supabase/tests/0131_one_member_per_person.sql",
-    "supabase/tests/0146_possible_duplicate.sql"
+    "supabase/tests/0146_possible_duplicate.sql",
+    "supabase/tests/security.sql"
   ],
   "gates": {
     "G0_family": {

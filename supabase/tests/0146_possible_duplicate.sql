@@ -31,7 +31,7 @@ declare
   ko text := 't146-owner-key'; kd text := 't146-desk-session'; ko2 text := 't146-other-owner';
   a_old uuid; a_new uuid; b_old uuid; b_new uuid; c_old uuid; c_new uuid; d_old uuid; d_new uuid;
   e_old uuid; e_new uuid; f_old uuid; h_old uuid; h_new uuid; p_old uuid; p_new uuid; q_old uuid; q_new uuid;
-  t3_a uuid; t3_b uuid; t3_c uuid; old_hash text;
+  t3_a uuid; t3_b uuid; t3_c uuid; old_hash bytea;
   fails text := ''; checks int := 0; n int; x text;
 begin
   if to_regprocedure('public.owner_app_member_twin(text,uuid,uuid,text)') is null then

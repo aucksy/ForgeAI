@@ -32,6 +32,11 @@ create table if not exists public.gym_member_not_twins (
 create index if not exists gym_member_not_twins_newer on public.gym_member_not_twins(newer_id);
 alter table public.gym_member_not_twins enable row level security;
 revoke all on table public.gym_member_not_twins from public, anon, authenticated;
+-- How long it is kept (0136): it goes with either gym_members row (on delete cascade), like the other linked tables.
+insert into public.keep_rules(table_name, kind, age_column, keep_days, run_fn, notice_line)
+  values ('gym_member_not_twins', 'linked', null, null, null, null)
+on conflict (table_name) do update set kind = excluded.kind, age_column = excluded.age_column,
+  keep_days = excluded.keep_days, run_fn = excluded.run_fn;
 
 -- The panel's nameKey (apps/dashboard/src/crm/shop/logic.ts): trim, squeeze spaces, lower case. Nothing else.
 create or replace function public._twin_name_key(p_name text) returns text
