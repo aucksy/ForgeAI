@@ -191,6 +191,13 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Edit profile"
     timeout: 15000
+# R-943 (trial 48246499600, small iPhone at the largest text): Profile is long there (the "Back up your workouts"
+# card sits on top), and sub-find's 15 s downward look ran out halfway (at "Body"), then looked UP and failed.
+# Look down for up to 60 s first; sub-find then only checks it.
+- scrollUntilVisible:
+    element: '.*${output.today}.*'
+    timeout: 60000
+    optional: true
 - runFlow:
     file: sub-find.yaml
     env:
