@@ -1,0 +1,135 @@
+# iPhone only (R-953, F356, 9 Dec 2026): which part of "Save to phone gallery" makes iOS end MettleUp in the
+# background. This flow uses ONLY the iPhone's photo picker (no share menu): fresh install -> demo data -> Profile ->
+# Body -> "Add a progress photo" -> "Choose from gallery" -> pick -> the photos page. Then the iPhone's Photos app is
+# in front for 60 s (as in ios-save-to-gallery.yaml, where iOS ended the app ~35 s in) and MettleUp is opened again:
+# it must come back on the same photos page, not restart. Run by ios.yml as trial "ios-f356" (the workflow also prints
+# the simulator log's CABackingStoreCollect lines, the background task that outlived its 30 s in runs 48081111780
+# and 48246499600).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
+      photos: unset
+# in-view: the first screen just opened; its own words sit at the top.
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 120000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Get stronger every week|Start fresh|Welcome to MettleUp|Load demo data instead"
+    timeout: 60000
+    optional: true
+- runFlow: sub-other-ways.yaml
+- scrollUntilVisible:
+    element: "Load demo data instead"
+    timeout: 30000
+- tapOn: "Load demo data instead"
+- extendedWaitUntil:
+    visible: "(?i)load demo"
+    timeout: 60000
+- tapOn: "(?i)^load demo$"
+# in-view: the Workout tab just opened at its top, where this button sits.
+- extendedWaitUntil:
+    visible: "Start empty workout"
+    timeout: 90000
+# in-view: the tab bar never scrolls.
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 30000
+- tapOn:
+    text: "^Profile$"
+    index: 0
+# in-view: the Profile header holds this label on a fresh tab.
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 20000
+- swipe:
+    start: "50%, 72%"
+    end: "50%, 32%"
+    duration: 600
+- scrollUntilVisible:
+    element:
+      id: "progress-row-Body"
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "progress-row-Body"
+# in-view: the Body page keeps its photos strip at the top.
+- extendedWaitUntil:
+    visible: "Add a progress photo|See all progress photos"
+    timeout: 20000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Add a progress photo'
+- tapOn:
+    text: "Add a progress photo"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Add a photo'
+- tapOn: "Add a photo"
+# in-view: the add sheet just opened; its two rows are all it holds.
+- extendedWaitUntil:
+    visible: "Choose from gallery"
+    timeout: 10000
+- tapOn: "Choose from gallery"
+# in-view: the iPhone's own picker covers the whole screen.
+- extendedWaitUntil:
+    visible: '(?i)^photos$|^collections$|^albums$|^cancel$|photo, .*'
+    timeout: 20000
+- tapOn:
+    text: '(?i)^photo, .*'
+    index: 0
+    optional: true
+- runFlow:
+    when:
+      visible: '(?i)^collections$|^albums$'
+    commands:
+      - tapOn:
+          point: "17%,30%"
+# in-view: either the day pop-up or the photos page just opened at its top, where the new photo sits.
+- extendedWaitUntil:
+    visible: 'When was this photo taken\?|Progress photo, .*'
+    timeout: 30000
+- runFlow:
+    when:
+      visible: 'When was this photo taken\?'
+    commands:
+      - tapOn: "Previous month"
+      - tapOn: '\d{4}-\d{2}-01'
+      - extendedWaitUntil:
+          notVisible: 'When was this photo taken\?'
+          timeout: 10000
+# in-view: the photos page, at its top, holds the new photo and its buttons.
+- extendedWaitUntil:
+    visible: 'Progress photo, .*'
+    timeout: 20000
+- takeScreenshot: ios-f356-pick-1-photos-page
+# ---------------------------------------------------------------- Photos in front for 60 s, then back
+- launchApp:
+    appId: com.apple.mobileslideshow
+    stopApp: false
+# in-view: MettleUp's photos page is gone from the screen once Photos is in front.
+- extendedWaitUntil:
+    notVisible: 'Progress photo, .*'
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 60000
+    optional: true
+- takeScreenshot: ios-f356-pick-2-photos-app-60s
+- launchApp:
+    appId: com.mettleup.app
+    stopApp: false
+# in-view: the photos page is back where it was left, at its top. A restarted app opens on the Workout tab instead.
+- extendedWaitUntil:
+    visible: 'Progress photo, .*'
+    timeout: 30000
+- takeScreenshot: ios-f356-pick-3-back-same-page
+- assertNotVisible: "Start empty workout"
