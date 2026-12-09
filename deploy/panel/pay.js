@@ -1266,7 +1266,7 @@ async function joinList(env, db, b, f, now) {
     const cache = runCache();
     if (unpaid.length) await preloadConns(db, cache, unpaid);
     for (const r of unpaid) {
-      if (!roomFor(f, db, ASK_MOST, CHECK_D1 + 2)) break;
+      if (!roomFor(f, db, ASK_MOST, CHECK_D1 + 4)) break;
       await checkWithCompany(env, db, r, { f, now, cache, reread: false });
     }
   }
@@ -1288,7 +1288,35 @@ async function joinList(env, db, b, f, now) {
   } catch {
     rows = ((await db.prepare("SELECT * FROM pay_requests WHERE gym_id = ? AND kind = 'join' AND created_at >= ? ORDER BY created_at DESC LIMIT 100").bind(who.gymId, since).all()).results || []).map((r) => ({ ...r, said_at: '' }));
   }
+  rows = rows.concat(await olderPaidJoins(db, who.gymId, rows));
   return ok({ joins: rows.map((r) => ({ ...requestView(r), said: Boolean(r.provider === '' && r.said_at) })) });
+}
+
+/**
+ * R-945 part 6: "any paid attempt wins" for the people on the 45-day list. A person who paid online, then opened the
+ * join page again, has a newer unpaid request in the list while the paid one may be older than 45 days (or past the
+ * newest 100). Their paid join requests of any age come along. Real money only: a test-mode payment is never brought
+ * back as paid. Up to 90 people per query (D1 allows 100 values per query).
+ */
+async function olderPaidJoins(db, gymId, rows) {
+  const have = new Set(rows.map((r) => r.id));
+  const refs = [...new Set(rows.filter((r) => r.status !== 'paid' && r.ref).map((r) => r.ref))];
+  const out = [];
+  for (let i = 0; i < refs.length; i += 90) {
+    const part = refs.slice(i, i + 90);
+    const found =
+      (
+        await db
+          .prepare(
+            `SELECT * FROM pay_requests WHERE gym_id = ? AND kind = 'join' AND status = 'paid' AND mode = 'live'
+              AND ref IN (${part.map(() => '?').join(', ')}) ORDER BY created_at DESC`,
+          )
+          .bind(gymId, ...part)
+          .all()
+      ).results || [];
+    for (const r of found) if (!have.has(r.id)) { have.add(r.id); out.push({ ...r, said_at: '' }); }
+  }
+  return out;
 }
 
 /** A member's own requests: what the gym asked them to pay, and their shop orders' payments. */

@@ -371,3 +371,29 @@ test('JOIN_PAY live but payments in test mode: never a test company link for the
   await connectRazorpay(live);
   assert.deepEqual((await jp(live, gs, net(), '/api/self-join/pay-info', { code: 'QA0002' })).body, { online: true, how: 'link', testMode: false });
 }));
+
+test('R-945: a person who paid online more than 45 days ago still shows paid on Today; a test-mode payment never does', quiet(async () => {
+  const e = env();
+  const n = net();
+  const add = (id, ref, created, extra = {}) => {
+    const row = { id, gym_id: 'gym-1', kind: 'join', ref, amount_p: 200000, label: 'Monthly', provider: '', mode: '', link_id: '', status: 'open', created_at: created, ...extra };
+    const cols = Object.keys(row);
+    return e.WEB.prepare(`INSERT INTO pay_requests (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`).bind(...Object.values(row)).run();
+  };
+  const PAID_LIVE = { provider: 'razorpay', link_id: 'plink_old', status: 'paid', payment_id: 'pay_OLD1', paid_p: 200000, paid_at: '2026-09-01T07:00:00Z' };
+  // Asha paid online on 1 Sep (74 days before the desk looks), then opened the join page again on 10 Nov.
+  await add('pr_asha_old', 'join-asha', '2026-09-01T06:00:00Z', { ...PAID_LIVE, mode: 'live' });
+  await add('pr_asha_new', 'join-asha', '2026-11-10T06:00:00Z');
+  // Bilal paid on 1 Sep in TEST mode (no real money), then came back on 10 Nov.
+  await add('pr_bilal_old', 'join-bilal', '2026-09-01T06:00:00Z', { ...PAID_LIVE, link_id: 'plink_test', payment_id: 'pay_TEST1', mode: 'test' });
+  await add('pr_bilal_new', 'join-bilal', '2026-11-10T06:00:00Z');
+  // Chitra paid on 1 Sep and never came back: she is not on the 45-day list at all (unchanged).
+  await add('pr_chitra_old', 'join-chitra', '2026-09-01T06:00:00Z', { ...PAID_LIVE, link_id: 'plink_c', payment_id: 'pay_C1', mode: 'live' });
+
+  const list = (await desk(e, n, '/api/pay/joins', { key: DESK_KEY })).body.joins;
+  const asha = list.filter((j) => j.ref === 'join-asha').map((j) => j.status).sort();
+  assert.deepEqual(asha, ['open', 'paid'], 'any paid attempt wins: the old paid one comes with the list');
+  const bilal = list.filter((j) => j.ref === 'join-bilal').map((j) => j.status);
+  assert.deepEqual(bilal, ['open'], 'an old test-mode payment is never brought back as paid');
+  assert.equal(list.filter((j) => j.ref === 'join-chitra').length, 0, 'nobody new joins the list');
+}));
