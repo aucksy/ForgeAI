@@ -5,8 +5,9 @@
 appId: com.mettleup.app
 ---
 - runFlow: xc-sub-reopened.yaml
+# The app reopens where it was: scrolled down to the band pull (the curl's top is above; run 48401015095).
 - extendedWaitUntil:
-    visible: "More for Barbell Curl"
+    visible: "More for R727 Band Pull"
     timeout: 30000
 - runFlow:
     file: sub-find.yaml
