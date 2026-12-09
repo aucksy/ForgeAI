@@ -139,8 +139,11 @@ describe('R-580: the 10-digit rule', () => {
 
   it('the Settings phone and the emergency contact use the landline-safe rule, never the mobile rule', () => {
     const settings = read('apps/dashboard/src/crm/ui/screens/Settings.tsx');
-    expect(settings).toContain('setPhone(mobileOrAsTyped(v))');
-    expect(settings).not.toMatch(/mobileInput\(|anyCountryMobileInput\(/);
+    // R-950: the Phone box moved into GymPhoneFields (Settings and the Set up your gym phone step share it).
+    expect(settings).toContain('<GymPhoneFields');
+    const fields = read('apps/dashboard/src/crm/ui/GymPhoneFields.tsx');
+    expect(fields).toContain('phone: mobileOrAsTyped(v)');
+    for (const src of [settings, fields]) expect(src).not.toMatch(/mobileInput\(|anyCountryMobileInput\(/);
     const form = read('apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx');
     expect(form).toContain("set('emergencyPhone')(mobileOrAsTyped(v))");
   });

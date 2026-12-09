@@ -63,7 +63,7 @@ export function GymPhoneStepScreen() {
           switchLabel={t('This number is on WhatsApp (recommended)')}
         />
         <div style={{ marginTop: space.lg }}>
-          <Button onClick={save} disabled={saving}>
+          <Button onClick={save} disabled={saving} data-testid="gym-phone-save">
             {saving ? t('Saving…') : t('Save')}
           </Button>
         </div>

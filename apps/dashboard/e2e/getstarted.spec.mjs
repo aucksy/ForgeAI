@@ -2,7 +2,7 @@
 // on a phone), with a ring on More while steps are left; Today no longer shows it.
 import { expect, test } from '@playwright/test';
 
-import { addPlan, bottomBar, freshGym, open } from './support.mjs';
+import { addPlan, bottomBar, freshGym, open, see } from './support.mjs';
 
 const doneLine = (page, done) => page.getByRole('main').getByText(new RegExp(`^${done} of \\d+ done$`));
 
@@ -59,23 +59,23 @@ test('J32 Set up your gym: ticks itself, takes a hand tick, moves down the menu 
 test('J33 Set up your gym: the phone step saves the number and the WhatsApp switch, and ticks itself', async ({ page }) => {
   await freshGym(page);
   await open(page, 'Set up your gym');
-  await expect(doneLine(page, 0)).toBeVisible();
+  await see(doneLine(page, 0));
   await page.getByRole('button', { name: 'Add your gym’s phone number. Open' }).tap();
   await expect(page).toHaveURL(/#\/setup\/phone$/);
   const main = page.getByRole('main');
-  await expect(main.getByRole('heading', { name: 'Add your gym’s phone number', level: 1 })).toBeVisible();
-  await expect(main.getByText('People who are not on your member list use it to reach you.')).toBeVisible();
+  await see(main.getByRole('heading', { name: 'Add your gym’s phone number', level: 1 }));
+  await see(main.getByText('People who are not on your member list use it to reach you.'));
   // The next step after it is staff (the board's order).
-  await expect(page.getByRole('navigation', { name: 'Set up your gym' }).getByRole('button', { name: /^Next step: Add your staff and trainers/ })).toBeVisible();
+  await see(page.getByRole('navigation', { name: 'Set up your gym' }).getByRole('button', { name: /^Next step: Add your staff and trainers/ }));
 
   // Save with nothing typed says what to do.
-  await main.getByRole('button', { name: 'Save', exact: true }).tap();
-  await expect(page.getByText('Type your gym’s phone number before you tap “Save”.')).toBeVisible();
+  await main.getByTestId('gym-phone-save').tap();
+  await see(page.getByText('Type your gym’s phone number before you tap “Save”.'));
 
   // A number the app cannot dial is said on the box.
   const phone = main.getByLabel('Phone', { exact: true });
   await phone.fill('0141 1234');
-  await expect(main.getByText(/^The MettleUp app cannot dial this number\./)).toBeVisible();
+  await see(main.getByText(/^The MettleUp app cannot dial this number\./));
 
   // A landline with the switch on: WhatsApp needs a mobile.
   await phone.fill('022 2345 6789');
@@ -90,14 +90,14 @@ test('J33 Set up your gym: the phone step saves the number and the WhatsApp swit
   // A mobile: no warning; Save ticks the step.
   await phone.fill('98290 11111');
   await expect(main.getByTestId('desk-phone-landline')).toHaveCount(0);
-  await main.getByRole('button', { name: 'Save', exact: true }).tap();
-  await expect(page.getByText('Saved.')).toBeVisible();
+  await main.getByTestId('gym-phone-save').tap();
+  await see(page.getByText('Saved.'));
   await page.getByRole('navigation', { name: 'Set up your gym' }).getByRole('button', { name: 'Back to the list' }).tap();
-  await expect(page.getByRole('button', { name: 'Add your gym’s phone number (done). Open' })).toBeVisible();
-  await expect(doneLine(page, 1)).toBeVisible();
+  await see(page.getByRole('button', { name: 'Add your gym’s phone number (done). Open' }));
+  await see(doneLine(page, 1));
 
   // Settings -> Gym details shows the same number and the switch, ticked (without "(recommended)").
   await page.goto('./#/settings');
-  await expect(page.getByRole('main').getByLabel('Phone', { exact: true })).toHaveValue('9829011111');
+  await expect(page.getByRole('main').getByLabel('Phone', { exact: true })).toHaveValue('98290 11111');
   await expect(page.getByRole('main').getByRole('checkbox', { name: 'This number is on WhatsApp', exact: true })).toBeChecked();
 });

@@ -36,8 +36,10 @@ export const ALL_HELP_ARTICLES = [
       'Tap a step to open the page where you do it. Some steps tick themselves; for the others, tap "Mark done". ' +
       'While steps are left, it sits right under Today in the menu with a small green ring that fills as you finish (on a phone, the ring is on More). ' +
       'The step for joining online holds your join link, poster and how people pay. ' +
+      'The step "Add your gym’s phone number" saves your gym’s phone number. Tick "This number is on WhatsApp" if people can message that number on WhatsApp. ' +
       'To move it down the menu, tap "Move this page to the bottom of the menu". When every step is done, it moves to "Your gym" at the bottom.',
-    screens: ['apps/dashboard/src/crm/ui/screens/SetupGym.tsx', 'apps/dashboard/src/crm/ui/screens/OnlineJourney.tsx'],
+    // R-950: the phone step (/setup/phone).
+    screens: ['apps/dashboard/src/crm/ui/screens/SetupGym.tsx', 'apps/dashboard/src/crm/ui/screens/OnlineJourney.tsx', 'apps/dashboard/src/crm/ui/screens/GymPhoneStep.tsx'],
   },
   {
     id: 'needs-you-alerts',
