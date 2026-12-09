@@ -61,9 +61,26 @@ export function getTalkList(key: string): Promise<TalkList | 'missing'> {
   });
 }
 
-/** Send a reply. Throws NOT_FOUND / THREAD_FULL / INVALID / SUSPENDED as they came. */
-export async function replyTalk(key: string, threadId: string, text: string): Promise<TalkThread> {
-  const t = talkThreadAnswerFrom(await call<unknown>('owner_talk_reply', { p_key: key, p_thread: threadId, p_text: text }));
+/**
+ * Send a reply. Throws NOT_FOUND / THREAD_FULL / INVALID / SUSPENDED / STILL_SAVING as they came.
+ * R-946: `once` is the once-only id (lib/onceId.ts) the screen keeps for every retry of the same reply, so a retry
+ * after a lost answer saves nothing twice (supabase 0139). A server without 0139 answers "no such function" for the
+ * 4-argument call, which ran nothing: the reply is then sent once more without the id, as before.
+ */
+export async function replyTalk(key: string, threadId: string, text: string, once?: string): Promise<TalkThread> {
+  const args = { p_key: key, p_thread: threadId, p_text: text };
+  let answer: unknown;
+  if (once) {
+    try {
+      answer = await call<unknown>('owner_talk_reply', { ...args, p_once: once });
+    } catch (e) {
+      if (!isNoSuchFunction(e)) throw e;
+      answer = await call<unknown>('owner_talk_reply', args);
+    }
+  } else {
+    answer = await call<unknown>('owner_talk_reply', args);
+  }
+  const t = talkThreadAnswerFrom(answer);
   if (!t) throw new Error('unreadable answer');
   noteTalkThread(key, t);
   return t;

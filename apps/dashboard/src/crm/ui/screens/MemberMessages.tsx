@@ -40,6 +40,7 @@ import { useCrm } from '../../store';
 import { Button, Card, ChipToggle, EmptyState, ErrorBanner, PageHeader, Pill, Row, SectionTitle, TextField, color, font, space } from '../kit';
 import { refreshMemberMessageCount, useMemberMessageCount } from '../MemberMessageParts';
 import { navigate } from '../router';
+import { onceAction } from '../../../lib/onceId';
 
 type Load = { state: 'loading' } | { state: 'missing' } | { state: 'error'; message: string } | { state: 'ready'; data: TalkList };
 /**
@@ -224,6 +225,8 @@ function ThreadCard({
 }) {
   const [reply, setReply] = useState('');
   const [busy, setBusy] = useState<'reply' | 'done' | null>(null);
+  // R-946: one once-only id per reply, kept for every retry of the same words (a lost answer never saves twice).
+  const [once] = useState(onceAction);
   const full = t.messages.length >= TALK_THREAD_MAX;
   const status = talkStatusLine(t, today);
   const mine = note && note.id === t.id ? note : null;
@@ -240,7 +243,8 @@ function ThreadCard({
     setBusy('reply');
     setNote(null);
     try {
-      onChanged(await api.replyTalk(apiKey, t.id, text));
+      onChanged(await api.replyTalk(apiKey, t.id, text, once.id(JSON.stringify([t.id, text]))));
+      once.finished();
       setReply('');
       setNote({ id: t.id, ok: true, words: W.sent });
     } catch (e) {

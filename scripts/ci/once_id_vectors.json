@@ -1,0 +1,35 @@
+{
+  "_about": "R-946: the once-only id every app copy of onceId must make. id = action + \"-\" + FNV-1a 32-bit of the UTF-8 content, 8 lower-case hex. Each app test reads this file.",
+  "cases": [
+    {
+      "action": "a1b2c3d4e5f6a7b8",
+      "content": "",
+      "id": "a1b2c3d4e5f6a7b8-811c9dc5"
+    },
+    {
+      "action": "a1b2c3d4e5f6a7b8",
+      "content": "hello",
+      "id": "a1b2c3d4e5f6a7b8-4f9f2cab"
+    },
+    {
+      "action": "a1b2c3d4e5f6a7b8",
+      "content": "[\"thread-1\",\"We open at 7 am.\"]",
+      "id": "a1b2c3d4e5f6a7b8-f4f8ff87"
+    },
+    {
+      "action": "a1b2c3d4e5f6a7b8",
+      "content": "[\"thread-1\",\"We open at 8 am.\"]",
+      "id": "a1b2c3d4e5f6a7b8-a0d57492"
+    },
+    {
+      "action": "Zz09Zz09Zz09Zz09",
+      "content": "नमस्ते, 7 बजे",
+      "id": "Zz09Zz09Zz09Zz09-cccfda32"
+    },
+    {
+      "action": "Zz09Zz09Zz09Zz09",
+      "content": "emoji 💪 ok",
+      "id": "Zz09Zz09Zz09Zz09-ba5c8c18"
+    }
+  ]
+}

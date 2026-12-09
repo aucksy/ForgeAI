@@ -246,3 +246,28 @@ describe('R-586: who the member sent it to (0096)', () => {
     expect(W.staffNote).toBe('Messages a member sent only to the owner or to a trainer are not shown here. Complaints show here only when the member picked "Gym admin".');
   });
 });
+
+describe('R-946: a reply retried after a lost answer is sent with the same once-only id (supabase 0139)', () => {
+  it('sends the id as p_once', async () => {
+    callMock.mockResolvedValueOnce({ ok: true, thread: row({ waiting: false }) });
+    await api.replyTalk('k', 't1', 'Yes', 'act0001abcd-0a1b2c3d');
+    expect(callMock).toHaveBeenLastCalledWith('owner_talk_reply', { p_key: 'k', p_thread: 't1', p_text: 'Yes', p_once: 'act0001abcd-0a1b2c3d' });
+  });
+  it('a retry answered "again" by the server reads as a normal sent reply', async () => {
+    callMock.mockResolvedValueOnce({ ok: true, again: true, thread: row({ waiting: false }) });
+    expect((await api.replyTalk('k', 't1', 'Yes', 'act0001abcd-0a1b2c3d')).waiting).toBe(false);
+  });
+  it('a server without 0139 ("no such function" for 4 arguments) gets the reply once more without the id; the page stays', async () => {
+    callMock.mockRejectedValueOnce({ code: 'PGRST202', message: 'Could not find the function public.owner_talk_reply(p_key, p_once, p_text, p_thread)' });
+    callMock.mockResolvedValueOnce({ ok: true, thread: row({ waiting: false }) });
+    await api.replyTalk('k', 't1', 'Yes', 'act0001abcd-0a1b2c3d');
+    expect(callMock).toHaveBeenCalledTimes(2);
+    expect(callMock).toHaveBeenLastCalledWith('owner_talk_reply', { p_key: 'k', p_thread: 't1', p_text: 'Yes' });
+    expect(api.memberMessagesMissing()).toBe(false);
+  });
+  it('any other failure (a lost answer) is thrown, never retried here: the screen keeps the id for Send again', async () => {
+    callMock.mockRejectedValueOnce(new Error('timed out'));
+    await expect(api.replyTalk('k', 't1', 'Yes', 'act0001abcd-0a1b2c3d')).rejects.toThrow('timed out');
+    expect(callMock).toHaveBeenCalledTimes(1);
+  });
+});
