@@ -8,11 +8,14 @@
 appId: com.mettleup.app
 ---
 - runFlow: sub-uat-r791-routine.yaml
+# By hidden name: the edit page and the view page each have their own Start routine button.
 - scrollUntilVisible:
-    element: "^Start routine$"
+    element:
+      id: "routines-start-routine|view-start-routine"
     centerElement: true
     timeout: 15000
-- tapOn: "^Start routine$"
+- tapOn:
+    id: "routines-start-routine|view-start-routine"
 - tapOn:
     text: "(?i)^allow$"
     optional: true

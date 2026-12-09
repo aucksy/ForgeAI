@@ -12,11 +12,11 @@ appId: com.mettleup.app
     env:
       FIND: 'Edit profile'
 - scrollUntilVisible:
-    element: "More for .*"
+    element: "More for (?!this routine).*"
     centerElement: true
     timeout: 30000
 - tapOn:
-    text: "More for .*"
+    text: "More for (?!this routine).*"
     index: 0
 # in-view: the workout menu sheet opens over the feed.
 - extendedWaitUntil:

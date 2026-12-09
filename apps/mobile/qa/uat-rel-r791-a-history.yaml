@@ -2,8 +2,8 @@
 # isolation exercises). From a fresh install with the demo (goal Build muscle; the part runs gate-demo.yaml first):
 #   Dumbbell Curl 12 kg x 12, 12, 12 (biceps: range 8-12 now, was 10-15),
 #   Lateral Raise 8 kg x 12, 11, 10 (side shoulders: keeps 10-15).
-# Saved as a routine from the Profile feed and opened: the routine screen shows "8–12 reps" on the curl and
-# "10–15 reps" on the raise (checked in sub-uat-r791-after-routine.yaml). Pictures rel-r791-a*.png.
+# Saved as a routine from the Profile feed and opened: the routine screen's Rep min / Rep max boxes read 8 and 12
+# on the curl and 10 and 15 on the raise (checked in sub-uat-r791-after-routine.yaml). Pictures rel-r791-a*.png.
 appId: com.mettleup.app
 ---
 - extendedWaitUntil:
@@ -118,5 +118,12 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: ".*10–15 reps.*"
+      FIND: "Note for Lateral Raise"
+# The raise keeps 10 to 15 before and after the change (boxes, not text: see sub-uat-r791-after-routine.yaml).
+- assertVisible:
+    text: "10"
+    below: "Swap Lateral Raise"
+- assertVisible:
+    text: "15"
+    below: "Swap Lateral Raise"
 - takeScreenshot: rel-r791-a3-routine-raise

@@ -1,9 +1,12 @@
 # Sub-flow (called with runFlow; not a part of its own): R-791 UAT, what the NEW ranges show on the routine
-# screen (the curl at 8–12, never 10–15 by itself). Kept apart so the same flows photograph the app BEFORE the
+# screen (the curl's Rep min / Rep max boxes read 8 and 12, never 10 and 15). Kept apart so the same flows photograph the app BEFORE the
 # change too (the before run swaps this file for an empty one).
 appId: com.mettleup.app
 ---
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: ".*8–12 reps.*"
+# The routine editor shows a range as two number boxes (REP MIN, REP MAX), not as "8–12 reps" text.
+- assertVisible:
+    text: "8"
+    below: "Swap Dumbbell Curl"
+- assertVisible:
+    text: "12"
+    below: "Swap Dumbbell Curl"
