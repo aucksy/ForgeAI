@@ -1,0 +1,70 @@
+{
+ "id": "R-950",
+ "framework": 3,
+ "title": "'Not on the gym's list' offers Become a member / Renew your plan and Contact the front desk (WhatsApp, else a call), and the gym setup asks for the gym's WhatsApp number",
+ "lane": "full",
+ "family": "gym-first verify outcomes end in a dead end with no person or plan to go to",
+ "touches": [
+  "screen",
+  "words",
+  "links"
+ ],
+ "iphone": {
+  "machine_tag": "",
+  "tag": "shared",
+  "why": "One shared screen (apps/mobile/src/shop/VerifyMembership.tsx) on Android and iPhone."
+ },
+ "findings": [
+  "Owner ask 9 Dec 2026: not-found on QR/link join offers Try another number / Continue only.",
+  "R-917 NEW ISSUE: join-online refuses a number already on the list (0077 MEMBER), so a lapsed member cannot renew online."
+ ],
+ "approved_by": "Owner, 9 Dec 2026 ~21:50 IST: 'become a member is a good button, let's go with that ... please plan it, take it through the 360 review'",
+ "status": "active",
+ "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+ "dark": false,
+ "file_boundary": [
+  "apps/mobile/src/shop/VerifyMembership.tsx",
+  "apps/mobile/src/onboarding/gymFirstApi.ts",
+  "apps/dashboard/src/crm/logic/getStarted.ts",
+  "apps/dashboard/src/crm/ui/screens/Settings.tsx",
+  "apps/dashboard/public/join-online.html",
+  "supabase/migrations (new)",
+  "deploy/panel (gym-first lookup)"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "docs/designs/R-950.md sections 1-2: VerifyMembership.tsx outcomes; 0077 self_join (Enquiries 'Joined online' + Make member), 0081 pay, 0088 trial; gym.phone in Settings.tsx:238; gym_pages.show_phone/whatsapp (0080:71-72); getStarted.ts steps lack the phone."
+  },
+  "G1_design": {
+   "done": false,
+   "evidence": ""
+  },
+  "G2_goldfish": {
+   "done": false,
+   "evidence": ""
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": ""
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "project_path": "d:/apps/_wt_data"
+}
