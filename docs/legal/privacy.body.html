@@ -1,5 +1,5 @@
 <h1>MettleUp privacy notice</h1>
-<p class="muted">Last updated: 8 Dec 2026. What changed is at the end.</p>
+<p class="muted">Last updated: 9 Dec 2026. What changed is at the end.</p>
 
 <h2>In short</h2>
 <ul class="sum">
@@ -175,7 +175,7 @@
 <thead><tr><th>Company</th><th>What it does for us</th><th>What it gets</th><th>Where</th></tr></thead>
 <tbody>
 <tr><td>Supabase</td><td>Our main database</td><td>Everything we keep on our server</td><td>Mumbai, India</td></tr>
-<tr><td>Cloudflare</td><td>Runs our websites and web server, and passes the apps' requests to the database. Keeps our small web database: feedback, help questions, crash reports, website forms and phone checks. Keeps a backup copy of our database each night, for 7 days, in its storage.</td><td>What passes through, and what it keeps</td><td>Many countries, including India. The nightly copy is kept in many countries</td></tr>
+<tr><td>Cloudflare</td><td>Runs our websites and web server, and passes the apps' requests to the database. Keeps our small web database: feedback, help questions and our replies, crash reports, website forms and demo requests, phone checks, how much each gym uses the AI helpers, gyms' online payment requests, and each gym's payment company keys, kept sealed. Keeps a backup copy of our database each night, for 7 days, in its storage.</td><td>What passes through, and what it keeps</td><td>Many countries, including India. The nightly copy is kept in many countries</td></tr>
 <tr><td>Google</td><td>Sign-in with Google (Android only). Firebase carries pop-ups to Android phones. Google Play delivers the app, and checks MettleUp Plus purchases made on Android for us. When you open a gym's link without the app, Google Play gets that gym's code, so the app can open your gym after you install it. Gemini helps with a gym's member-list import, and helps our team word replies to help questions. Google Drive is used only to bring back an old Drive backup, on Android.</td><td>Your Google email; the pop-up text; the member-list sample with personal details hidden; our reply, which can quote your message; the purchase code of a MettleUp Plus purchase</td><td>Many countries, including the USA</td></tr>
 <tr><td>Apple</td><td>Checks MettleUp Plus purchases made on iPhone for us</td><td>The purchase code of a MettleUp Plus purchase</td><td>Many countries, including the USA</td></tr>
 <tr><td>Anthropic (Claude)</td><td>Writes answers to help questions. Second choice for the member-list import. Understands AI Assistant requests, rewrites message drafts and writes workout plans from the gym's exercise list.</td><td>The help message; the member-list sample with personal details hidden; the owner's request with mobile numbers and emails hidden; the gym's plan, batch and trainer first names; for a workout plan, the goal, level, days and the owner's short notes, and the gym's exercise names</td><td>USA</td></tr>
@@ -266,7 +266,7 @@
 <p><strong>If your data leaks:</strong> if it involves a gym's records, we tell that gym within 24 hours. The gym then tells its members and the Data Protection Board, as the law asks of it. If it involves your MettleUp account, we tell you ourselves without delay, by email if you signed in with Google: what happened, what it means for you and what you can do. An account made with your phone number holds no email address we can write to. So we put the notice on mettleup.fit, and if you are in a gym, we ask your gym to tell you on your number. We report it to the Data Protection Board as the law requires.</p>
 
 <h2 id="where">11. Where your data is kept</h2>
-<p>Our main database is in Mumbai, India. Each night a backup copy of it goes to Cloudflare's storage, which keeps it in many countries, for 7 days. Our small web database (feedback, help questions, crash reports, website forms and phone checks) is with Cloudflare too. Some of the companies in section 5 work outside India, mostly in the USA. They get only what the table in section 5 says. Section 12 explains how this data is protected for people in the EU, the EEA and the UK.</p>
+<p>Our main database is in Mumbai, India. Each night a backup copy of it goes to Cloudflare's storage, which keeps it in many countries, for 7 days. Once a month we test that the backup restores, on our own private test database in Mumbai. A machine compares counts only; no person reads the records, and the copy is deleted within the hour. Our small web database (feedback, help questions, crash reports, website forms, demo requests, phone checks, AI use counts and gyms' online payment requests) is with Cloudflare too. Some of the companies in section 5 work outside India, mostly in the USA. They get only what the table in section 5 says. Section 12 explains how this data is protected for people in the EU, the EEA and the UK.</p>
 
 <h2 id="eu">12. If you live in the EU, EEA or UK</h2>
 <p>This section is for people in the European Union, the European Economic Area (EEA) and the United Kingdom. The laws that apply there are the GDPR and the UK GDPR. The rest of this notice applies to you too.</p>
@@ -329,7 +329,12 @@
 
 <h2 id="changes">13. Changes to this notice</h2>
 <p>Before a change that affects you, we tell you in the app. The date at the top shows the latest version.</p>
-<p>Last updated: 8 Dec 2026. What changed on 8 December 2026:</p>
+<p>Last updated: 9 Dec 2026. What changed on 9 December 2026:</p>
+<ul>
+<li>Section 11: once a month we test that our nightly backup can be brought back, on our own private test database in Mumbai. A machine compares counts only, and the copy is deleted within the hour.</li>
+<li>Section 5: the Cloudflare row now lists everything our small web database keeps, including gyms' online payment requests and their sealed payment company keys.</li>
+</ul>
+<p>What changed on 8 December 2026:</p>
 <ul>
 <li>Section 7: when you sign in on a new phone or after a reinstall, your saved workouts now come back by themselves. The app no longer asks "Bring back my workouts" or "Not now", and "Delete and start fresh" is gone. To remove your saved data, use "Delete my account" (sections 6 and 7).</li>
 <li>Section 3: your MettleUp sign-in is no longer in your phone's own backup (Android or iCloud), so you sign in again after a restore.</li>

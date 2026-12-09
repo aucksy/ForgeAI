@@ -12,7 +12,7 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 </style></head><body><main>
 <nav><a href="/privacy.html">Privacy notice</a> · <a href="/terms.html">Terms</a> · <a href="/data-agreement.html">Data agreement</a> · <a href="/refund.html">Refunds</a> · <a href="/delivery.html">Shipping and delivery</a> · <a href="/contact.html">Contact</a> · <a href="/about.html">About</a> · <a href="/delete-account.html">Delete your account</a></nav>
 <h1>MettleUp privacy notice</h1>
-<p class="muted">Last updated: 8 Dec 2026. What changed is at the end.</p>
+<p class="muted">Last updated: 9 Dec 2026. What changed is at the end.</p>
 
 <h2>In short</h2>
 <ul class="sum">
@@ -188,7 +188,7 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <thead><tr><th>Company</th><th>What it does for us</th><th>What it gets</th><th>Where</th></tr></thead>
 <tbody>
 <tr><td>Supabase</td><td>Our main database</td><td>Everything we keep on our server</td><td>Mumbai, India</td></tr>
-<tr><td>Cloudflare</td><td>Runs our websites and web server, and passes the apps' requests to the database. Keeps our small web database: feedback, help questions, crash reports, website forms and phone checks. Keeps a backup copy of our database each night, for 7 days, in its storage.</td><td>What passes through, and what it keeps</td><td>Many countries, including India. The nightly copy is kept in many countries</td></tr>
+<tr><td>Cloudflare</td><td>Runs our websites and web server, and passes the apps' requests to the database. Keeps our small web database: feedback, help questions and our replies, crash reports, website forms and demo requests, phone checks, how much each gym uses the AI helpers, gyms' online payment requests, and each gym's payment company keys, kept sealed. Keeps a backup copy of our database each night, for 7 days, in its storage.</td><td>What passes through, and what it keeps</td><td>Many countries, including India. The nightly copy is kept in many countries</td></tr>
 <tr><td>Google</td><td>Sign-in with Google (Android only). Firebase carries pop-ups to Android phones. Google Play delivers the app, and checks MettleUp Plus purchases made on Android for us. When you open a gym's link without the app, Google Play gets that gym's code, so the app can open your gym after you install it. Gemini helps with a gym's member-list import, and helps our team word replies to help questions. Google Drive is used only to bring back an old Drive backup, on Android.</td><td>Your Google email; the pop-up text; the member-list sample with personal details hidden; our reply, which can quote your message; the purchase code of a MettleUp Plus purchase</td><td>Many countries, including the USA</td></tr>
 <tr><td>Apple</td><td>Checks MettleUp Plus purchases made on iPhone for us</td><td>The purchase code of a MettleUp Plus purchase</td><td>Many countries, including the USA</td></tr>
 <tr><td>Anthropic (Claude)</td><td>Writes answers to help questions. Second choice for the member-list import. Understands AI Assistant requests, rewrites message drafts and writes workout plans from the gym's exercise list.</td><td>The help message; the member-list sample with personal details hidden; the owner's request with mobile numbers and emails hidden; the gym's plan, batch and trainer first names; for a workout plan, the goal, level, days and the owner's short notes, and the gym's exercise names</td><td>USA</td></tr>
@@ -279,7 +279,7 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <p><strong>If your data leaks:</strong> if it involves a gym's records, we tell that gym within 24 hours. The gym then tells its members and the Data Protection Board, as the law asks of it. If it involves your MettleUp account, we tell you ourselves without delay, by email if you signed in with Google: what happened, what it means for you and what you can do. An account made with your phone number holds no email address we can write to. So we put the notice on mettleup.fit, and if you are in a gym, we ask your gym to tell you on your number. We report it to the Data Protection Board as the law requires.</p>
 
 <h2 id="where">11. Where your data is kept</h2>
-<p>Our main database is in Mumbai, India. Each night a backup copy of it goes to Cloudflare's storage, which keeps it in many countries, for 7 days. Our small web database (feedback, help questions, crash reports, website forms and phone checks) is with Cloudflare too. Some of the companies in section 5 work outside India, mostly in the USA. They get only what the table in section 5 says. Section 12 explains how this data is protected for people in the EU, the EEA and the UK.</p>
+<p>Our main database is in Mumbai, India. Each night a backup copy of it goes to Cloudflare's storage, which keeps it in many countries, for 7 days. Once a month we test that the backup restores, on our own private test database in Mumbai. A machine compares counts only; no person reads the records, and the copy is deleted within the hour. Our small web database (feedback, help questions, crash reports, website forms, demo requests, phone checks, AI use counts and gyms' online payment requests) is with Cloudflare too. Some of the companies in section 5 work outside India, mostly in the USA. They get only what the table in section 5 says. Section 12 explains how this data is protected for people in the EU, the EEA and the UK.</p>
 
 <h2 id="eu">12. If you live in the EU, EEA or UK</h2>
 <p>This section is for people in the European Union, the European Economic Area (EEA) and the United Kingdom. The laws that apply there are the GDPR and the UK GDPR. The rest of this notice applies to you too.</p>
@@ -342,7 +342,12 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 
 <h2 id="changes">13. Changes to this notice</h2>
 <p>Before a change that affects you, we tell you in the app. The date at the top shows the latest version.</p>
-<p>Last updated: 8 Dec 2026. What changed on 8 December 2026:</p>
+<p>Last updated: 9 Dec 2026. What changed on 9 December 2026:</p>
+<ul>
+<li>Section 11: once a month we test that our nightly backup can be brought back, on our own private test database in Mumbai. A machine compares counts only, and the copy is deleted within the hour.</li>
+<li>Section 5: the Cloudflare row now lists everything our small web database keeps, including gyms' online payment requests and their sealed payment company keys.</li>
+</ul>
+<p>What changed on 8 December 2026:</p>
 <ul>
 <li>Section 7: when you sign in on a new phone or after a reinstall, your saved workouts now come back by themselves. The app no longer asks "Bring back my workouts" or "Not now", and "Delete and start fresh" is gone. To remove your saved data, use "Delete my account" (sections 6 and 7).</li>
 <li>Section 3: your MettleUp sign-in is no longer in your phone's own backup (Android or iCloud), so you sign in again after a restore.</li>
@@ -393,7 +398,7 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 
 <hr>
 <section lang="hi"><h1>MettleUp गोपनीयता सूचना (हिंदी)</h1>
-<p class="muted">यह ऊपर दी गई अंग्रेज़ी सूचना का हिंदी रूप है। दोनों में फर्क हो तो अंग्रेज़ी वाला मान्य है। आखिरी बदलाव: 8 दिसंबर 2026। क्या बदला, यह आख़िर में लिखा है।</p>
+<p class="muted">यह ऊपर दी गई अंग्रेज़ी सूचना का हिंदी रूप है। दोनों में फर्क हो तो अंग्रेज़ी वाला मान्य है। आखिरी बदलाव: 9 दिसंबर 2026। क्या बदला, यह आख़िर में लिखा है।</p>
 
 <h2>संक्षेप में</h2>
 <ul class="sum">
@@ -569,7 +574,7 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <thead><tr><th>कंपनी</th><th>हमारे लिए क्या करती है</th><th>उसे क्या मिलता है</th><th>कहाँ</th></tr></thead>
 <tbody>
 <tr><td>Supabase</td><td>हमारा मुख्य डेटाबेस</td><td>जो कुछ हम अपने सर्वर पर रखते हैं</td><td>मुंबई, भारत</td></tr>
-<tr><td>Cloudflare</td><td>हमारी वेबसाइटें और वेब सर्वर चलाता है, और ऐप की रिक्वेस्ट डेटाबेस तक पहुँचाता है। हमारा छोटा वेब डेटाबेस रखता है: फीडबैक, मदद के सवाल, क्रैश रिपोर्ट, वेबसाइट के फ़ॉर्म और फोन की जाँच। हर रात हमारे डेटाबेस की एक बैकअप कॉपी 7 दिन के लिए अपने स्टोरेज में रखता है।</td><td>जो उससे होकर गुज़रता है, और जो वह रखता है</td><td>कई देश, भारत समेत। हर रात की कॉपी कई देशों में रखी जाती है</td></tr>
+<tr><td>Cloudflare</td><td>हमारी वेबसाइटें और वेब सर्वर चलाता है, और ऐप की रिक्वेस्ट डेटाबेस तक पहुँचाता है। हमारा छोटा वेब डेटाबेस रखता है: फीडबैक, मदद के सवाल और हमारे जवाब, क्रैश रिपोर्ट, वेबसाइट के फ़ॉर्म और डेमो की रिक्वेस्ट, फोन की जाँच, हर जिम AI मदद कितनी इस्तेमाल करता है, जिमों की ऑनलाइन पेमेंट रिक्वेस्ट, और हर जिम की पेमेंट कंपनी की चाबियाँ, सील करके। हर रात हमारे डेटाबेस की एक बैकअप कॉपी 7 दिन के लिए अपने स्टोरेज में रखता है।</td><td>जो उससे होकर गुज़रता है, और जो वह रखता है</td><td>कई देश, भारत समेत। हर रात की कॉपी कई देशों में रखी जाती है</td></tr>
 <tr><td>Google</td><td>Google से साइन इन (सिर्फ़ Android पर)। Firebase पॉप-अप Android फोन तक पहुँचाता है। Google Play ऐप पहुँचाता है, और Android पर की गई MettleUp Plus की ख़रीद हमारे लिए जाँचता है। जब आप बिना ऐप के किसी जिम का लिंक खोलते हैं, तो Google Play को उस जिम का कोड मिलता है, ताकि इंस्टॉल करने के बाद ऐप आपका जिम खोल सके। Gemini जिम की मेंबर-सूची इम्पोर्ट में मदद करता है, और मदद के सवालों के हमारे जवाब के शब्द ठीक करने में हमारी टीम की मदद करता है। Google Drive सिर्फ़ Android पर, पुराना Drive बैकअप वापस लाने के लिए इस्तेमाल होता है।</td><td>आपका Google ईमेल; पॉप-अप का टेक्स्ट; मेंबर-सूची का नमूना, निजी जानकारी छिपाकर; हमारा जवाब, जिसमें आपका संदेश हो सकता है; MettleUp Plus की ख़रीद का कोड</td><td>कई देश, अमेरिका (USA) समेत</td></tr>
 <tr><td>Apple</td><td>iPhone पर की गई MettleUp Plus की ख़रीद हमारे लिए जाँचता है</td><td>MettleUp Plus की ख़रीद का कोड</td><td>कई देश, अमेरिका (USA) समेत</td></tr>
 <tr><td>Anthropic (Claude)</td><td>मदद के सवालों के जवाब लिखता है। मेंबर-सूची इम्पोर्ट के लिए दूसरा विकल्प। AI Assistant की रिक्वेस्ट समझता है, संदेशों के ड्राफ़्ट दोबारा लिखता है, और जिम की एक्सरसाइज़ की सूची से वर्कआउट प्लान लिखता है।</td><td>मदद का संदेश; मेंबर-सूची का नमूना, निजी जानकारी छिपाकर; मालिक की रिक्वेस्ट, मोबाइल नंबर और ईमेल छिपाकर; जिम के प्लान, बैच और ट्रेनरों के पहले नाम; वर्कआउट प्लान के लिए लक्ष्य, लेवल, दिन और मालिक के छोटे नोट, और जिम की एक्सरसाइज़ के नाम</td><td>अमेरिका</td></tr>
@@ -660,14 +665,19 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <p><strong>अगर आपका डेटा लीक हो जाए:</strong> अगर इसमें किसी जिम के रिकॉर्ड शामिल हों, तो हम उस जिम को 24 घंटे के अंदर बताते हैं। फिर जिम अपने मेंबरों को और डेटा संरक्षण बोर्ड को बताता है, जैसा कानून उससे कहता है। अगर इसमें आपका MettleUp खाता शामिल हो, तो हम बिना देर किए ख़ुद आपको बताते हैं, अगर आपने Google से साइन इन किया है तो ईमेल से: क्या हुआ, आपके लिए इसका क्या मतलब है, और आप क्या कर सकते हैं। फोन नंबर से बने खाते में कोई ईमेल पता नहीं होता जिस पर हम लिख सकें। इसलिए हम सूचना mettleup.fit पर लगाते हैं, और अगर आप किसी जिम में हैं, तो अपने जिम से कहते हैं कि वह आपको आपके नंबर पर बताए। कानून के अनुसार हम इसकी रिपोर्ट डेटा संरक्षण बोर्ड को करते हैं।</p>
 
 <h2 id="hi-where">11. आपका डेटा कहाँ रखा जाता है</h2>
-<p>हमारा मुख्य डेटाबेस मुंबई, भारत में है। हर रात उसकी एक बैकअप कॉपी Cloudflare के स्टोरेज में जाती है, जो उसे कई देशों में, 7 दिन तक रखता है। हमारा छोटा वेब डेटाबेस (फीडबैक, मदद के सवाल, क्रैश रिपोर्ट, वेबसाइट के फ़ॉर्म और फोन की जाँच) भी Cloudflare के पास है। सेक्शन 5 की कुछ कंपनियाँ भारत के बाहर काम करती हैं, ज़्यादातर अमेरिका (USA) में। उन्हें सिर्फ़ वही मिलता है जो सेक्शन 5 की टेबल में लिखा है।</p>
+<p>हमारा मुख्य डेटाबेस मुंबई, भारत में है। हर रात उसकी एक बैकअप कॉपी Cloudflare के स्टोरेज में जाती है, जो उसे कई देशों में, 7 दिन तक रखता है। महीने में एक बार हम जाँचते हैं कि बैकअप वापस लाया जा सकता है, मुंबई में हमारे अपने निजी टेस्ट डेटाबेस पर। एक मशीन सिर्फ़ गिनती मिलाती है; कोई व्यक्ति रिकॉर्ड नहीं पढ़ता, और कॉपी एक घंटे के अंदर मिटा दी जाती है। हमारा छोटा वेब डेटाबेस (फीडबैक, मदद के सवाल, क्रैश रिपोर्ट, वेबसाइट के फ़ॉर्म, डेमो की रिक्वेस्ट, फोन की जाँच, AI इस्तेमाल की गिनती और जिमों की ऑनलाइन पेमेंट रिक्वेस्ट) भी Cloudflare के पास है। सेक्शन 5 की कुछ कंपनियाँ भारत के बाहर काम करती हैं, ज़्यादातर अमेरिका (USA) में। उन्हें सिर्फ़ वही मिलता है जो सेक्शन 5 की टेबल में लिखा है।</p>
 
 <h2 id="hi-eu">12. अगर आप EU, EEA या UK में रहते हैं</h2>
 <p>यह सेक्शन सिर्फ़ अंग्रेज़ी में है। ऊपर अंग्रेज़ी सूचना का सेक्शन 12 देखें। MettleUp को EU और UK के ऐप स्टोर से हटाया जा रहा है। यह सेक्शन उन लोगों के लिए रहता है जो इसे पहले से इस्तेमाल करते हैं।</p>
 
 <h2 id="hi-changes">13. इस सूचना में बदलाव</h2>
 <p>आप पर असर डालने वाले किसी बदलाव से पहले हम आपको ऐप में बताते हैं। ऊपर लिखी तारीख़ सबसे नया वर्ज़न दिखाती है।</p>
-<p>आखिरी बदलाव: 8 दिसंबर 2026। 8 दिसंबर 2026 को क्या बदला:</p>
+<p>आखिरी बदलाव: 9 दिसंबर 2026। 9 दिसंबर 2026 को क्या बदला:</p>
+<ul>
+<li>सेक्शन 11: महीने में एक बार हम जाँचते हैं कि हर रात का बैकअप वापस लाया जा सकता है, मुंबई में हमारे अपने निजी टेस्ट डेटाबेस पर। एक मशीन सिर्फ़ गिनती मिलाती है, और कॉपी एक घंटे के अंदर मिटा दी जाती है।</li>
+<li>सेक्शन 5: Cloudflare वाली लाइन में अब वह सब लिखा है जो हमारा छोटा वेब डेटाबेस रखता है, जिसमें जिमों की ऑनलाइन पेमेंट रिक्वेस्ट और उनकी सील की हुई पेमेंट कंपनी की चाबियाँ भी हैं।</li>
+</ul>
+<p>8 दिसंबर 2026 को क्या बदला:</p>
 <ul>
 <li>सेक्शन 7: नए फोन पर या ऐप दोबारा इंस्टॉल करने के बाद साइन इन करने पर, आपके सेव किए गए वर्कआउट अब अपने आप वापस आ जाते हैं। ऐप अब "Bring back my workouts" या "Not now" नहीं पूछता, और "Delete and start fresh" हटा दिया गया है। अपना सेव किया गया डेटा हटाने के लिए "Delete my account" इस्तेमाल करें (सेक्शन 6 और 7)।</li>
 <li>सेक्शन 3: आपका MettleUp साइन-इन अब आपके फोन के अपने बैकअप (Android या iCloud) में नहीं होता, इसलिए बैकअप से वापस लाने के बाद आप फिर से साइन इन करते हैं।</li>
