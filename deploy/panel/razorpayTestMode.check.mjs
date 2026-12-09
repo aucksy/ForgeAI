@@ -48,10 +48,22 @@ async function codeOf(fn) {
   }
 }
 /** Razorpay's own word for a link's status, read straight from its API (what Razorpay answered, for the report). */
+// 9 Dec 2026 (ci 48277319512): a 429 here read as status "" and failed the check as a wrong answer. A 429 now waits
+// and asks again (3 tries, 20 s apart); if Razorpay still says too many requests, the check stops with "status: 429"
+// so the CI step's own wait-and-retry takes over. Any other answer is reported as before.
 async function rawStatus(linkId) {
-  const r = await fetch(`https://api.razorpay.com/v1/payment_links/${encodeURIComponent(linkId)}`, {
-    headers: { Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}` },
-  });
+  let r;
+  for (let i = 0; i < 3; i++) {
+    if (i) await new Promise((ok) => setTimeout(ok, 20000));
+    r = await fetch(`https://api.razorpay.com/v1/payment_links/${encodeURIComponent(linkId)}`, {
+      headers: { Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}` },
+    });
+    if (r.status !== 429) break;
+  }
+  if (r.status === 429) {
+    console.log('Razorpay is limiting requests on the raw status read (status: 429)');
+    process.exit(1);
+  }
   const j = await r.json().catch(() => ({}));
   return { http: r.status, status: String(j.status || ''), amountPaid: Number(j.amount_paid || 0), payments: Array.isArray(j.payments) ? j.payments.length : 0 };
 }
