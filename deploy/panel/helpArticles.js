@@ -1063,6 +1063,7 @@ export const NO_HELP_SCREENS = {
   'apps/mobile/src/app/qa-sleep.tsx': 'Redirect: a test-build link for the sleep line pictures (R-344); goes straight back.',
   'apps/mobile/src/app/qa-look.tsx': 'Redirect: a test-build link for the gym colour pictures on the light and dark looks; goes straight back.',
   'apps/mobile/src/app/qa-dots.tsx': 'Redirect: a test-build link for the new-feature dot pictures (F198); goes straight back.',
+  'apps/mobile/src/app/qa-backup.tsx': 'Redirect: a test-build link that marks the sign-in as lost for the Home backup card pictures (R-942); goes straight back.',
   'apps/mobile/src/app/qa-plan.tsx': 'Redirect: a test-build link that switches MettleUp Plus on for one phone test (R-461); goes straight back.',
   'apps/mobile/src/app/qa-gymadded.tsx': 'Redirect: a test-build link that gives "A gym added you" a made-up answer for one phone test (F239); goes straight back.',
   'apps/mobile/src/app/qa-signin.tsx': 'Redirect: a test-build link that switches "Continue with your phone number" on for one phone test (F203); goes straight back.',

@@ -8,11 +8,15 @@ appId: com.mettleup.app
 - runFlow: gate-demo.yaml
 - assertNotVisible: "^Your workouts are not being backed up$"
 - openLink: "mettleup://qa-backup?lost=1"
+# in-view: the card is the first thing on Home, above the fold even at big text
 - extendedWaitUntil:
     visible: "^Your workouts are not being backed up$"
     timeout: 30000
+# in-view: the card body sits right under its title at the top of Home
 - assertVisible: "^MettleUp lost your sign-in\\. Sign in again to keep saving your workouts to your account\\. They are safe on this phone\\.$"
+# in-view: the button row is part of the same top card
 - assertVisible: "^Sign in again$"
+# in-view: the button row is part of the same top card
 - assertVisible: "^Not now$"
 - takeScreenshot: rel-r942-01-card
 - tapOn:
@@ -20,11 +24,13 @@ appId: com.mettleup.app
 - assertNotVisible: "^Your workouts are not being backed up$"
 - takeScreenshot: rel-r942-02-not-now
 - openLink: "mettleup://qa-backup?lost=1"
+# in-view: the card is the first thing on Home, above the fold even at big text
 - extendedWaitUntil:
     visible: "^Your workouts are not being backed up$"
     timeout: 30000
 - tapOn:
     id: "backup-stopped-sign-in"
+# in-view: the screen title sits at the top of Settings, Backup and restore
 - extendedWaitUntil:
     visible: "Backup and restore"
     timeout: 30000
