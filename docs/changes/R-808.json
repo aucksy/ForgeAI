@@ -28,13 +28,15 @@
     "FN-B-run-panel-logic-2-a-01",
     "FN-B-alerts-server-panel-worker-b-02"
   ],
-  "approved_by": "",
+  "approved_by": "Owner, 9 Dec 2026 (chat 6380e5e8, docs/CLAUDE-NOTES.md): answered Q1 yes, Q2 (b), Q5 yes, Q7 new enquiry, Q3 yes (\"We should have that checked\"); live applies and words wait for his yes.",
   "status": "waiting",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "dark": false,
   "file_boundary": [
     "supabase/migrations/0126_one_person_one_backup.sql (new; number picked at build) and supabase/tests/0126_*.sql (new)",
+    "supabase/migrations/<next free number>_one_person_one_backup.sql and supabase/tests/<same number>_one_person_one_backup.sql (slice 1 server; 0143 was next on 9 Dec)",
+    "supabase/tests/security.sql (auth_only_ok list only: phone_account_link)",
     "supabase/functions/phone-account/index.ts",
     "apps/mobile/src/cloud/phoneAccount.ts",
     "apps/mobile/src/cloud/account.ts (R-680 also edits: agree order)",
@@ -62,7 +64,7 @@
         "leader": "n/a: does not touch workout_flow"
       }
     },
-    "G2_goldfish": {"done": false, "evidence": ""},
+    "G2_goldfish": {"done": true, "evidence": "9 Dec 2026: goldfish-critic (14 findings) + goldfish-promises (12) on docs/designs/R-808.md; fixes in its 'G2 critic' and 'G2 promises' sections; the typo-tolerance question is re-asked."},
     "G3_tests_first": {"done": false, "evidence": ""},
     "G4_build": {"done": false, "evidence": ""},
     "G5_review": {"done": false, "evidence": ""},
@@ -74,5 +76,5 @@
     {"time": "2026-12-02", "gate": "G1", "A": 0, "B": 0, "C": 0}
   ],
   "escapes": [],
-  "waiting_for": "Full lane, S2, every slice needs a live server change: stopped before code. Owner answers: Q1 link Google and phone number into one backup and ask 'Saved your workouts with Google before?' on Android (my view: yes); Q2 iPhone route for Google-only backups (my view: ask Android Google members once to add their number, support as fallback; no Google on iPhone); Q3 ask the old first name instead of silently making a new empty account, 3 tries a day (my view: yes); Q4 no 'another person' refusal between a member's own accounts (my view: yes); Q5 old phone's app member leaves on re-link (my view: yes); Q6 same-number enquiry shown as a hint with Join, never joined by itself (my view: yes, respects R-653); Q7 new enquiry when a closed one gets a new chat (my view: yes); Q8 bell gets the alert record id from the server (my view: yes); Q9 HQ leads joined by number, feedback by gym id (my view: yes); Q10 order slice 1, then 2 after R-653 is live, then 3 (my view: yes); Q11 replace the family guard 'match by normalised mobile' with 'stable id; proven number joins; typed number only a hint; name only a tie-break' (my view: yes). privacy.html line 68 changes with Q1/Q3. Then G2 goldfish, then G3 tests first. cloud/account.ts shared with R-680."
+  "waiting_for": "9 Dec 2026: owner answered Q1, Q2 (b), Q3, Q5, Q7; G2 done; Q4, Q6, Q8-Q11 are Claude's calls (design note). Slice 1 server is ready to build (plan: docs/designs/R-808.md 'Slice 1 server plan (9 Dec 2026)'), but the card cannot turn active: the No Gaps in-progress cap (owner, 4 Dec 2026: at most 15 active) refused it with 20 active cards in this repo. It turns active when the main chat finishes or parks cards. The one-wrong-letter question is re-asked; exact match after cleaning is built either way."
 }
