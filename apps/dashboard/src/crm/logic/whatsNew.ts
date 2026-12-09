@@ -844,6 +844,20 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-950 (9 Dec 2026): the Set up your gym step "Add your gym's phone number" and "This number is on WhatsApp".
+    // Moves to the top of ADMIN_NEWS (id = the deploy day) at the admin panel deploy that goes out once 0147 is live
+    // AND the member app with "Contact the front desk" is in production: before that, nobody can reach the desk from
+    // the app, so the line would promise what is not live. Words: member-words + Gemini, 9 Dec 2026.
+    id: 'pending-front-desk-phone',
+    lines: [
+      {
+        text: '“Set up your gym” has a new step, “Add your gym’s phone number”. People who are not on your member list, or whose plan has ended, can now call you or message you on WhatsApp from the MettleUp app.',
+        go: { label: 'Open Set up your gym', path: '/setup' },
+        feature: true,
+      },
+    ],
+  },
+  {
     // R-657 (F291), 29 Nov 2026: moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0106 is live.
     id: 'pending-new-member-messages',
     lines: [

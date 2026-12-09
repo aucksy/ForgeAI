@@ -68,8 +68,9 @@ test('J-DEMO the demo link opens the made-up gym, never the signed-in one, and l
   // R-526: the steps are on Set up your gym (More on a phone), no longer on Today.
   await open(page, 'Set up your gym');
   // R-540: the sample gym has its staff and timings, so it starts at 5 of 7; the poster is one a visitor can tick.
+  // R-950: plus its phone number (a mobile), so the new phone step is done too: 6 of 8, then 7 of 8.
   await page.getByRole('button', { name: 'Mark “Print the check-in poster” as done' }).tap();
-  await expect(page.getByText('6 of 7 done')).toBeVisible();
+  await expect(page.getByText('7 of 8 done')).toBeVisible();
 
   // Used like the real app: members are there, a member can be added.
   await addMember(page, { name: 'Demo Visitor', phone: '98290 11111' });

@@ -57,6 +57,9 @@ import {
   pageChatOf,
 } from '../../logic/pageChat';
 import { formatINR } from '../../logic/money';
+import { ENQUIRY_PAY_WORDS, enquiryPayLine, joinPayFor } from '../../logic/joinPay';
+import { joinPays, type JoinPay } from '../../pay/payApi';
+import { useDeskPay } from '../../pay/useDeskPay';
 import type { CrmSnapshot } from '../../data/adapter';
 import { DIAL_CODES, findDuplicatePhone, formatPhone, normalizePhone, phoneDigits } from '../../logic/members';
 import { whatsAppHref } from '../../shop/invite';
@@ -137,6 +140,26 @@ export function EnquiriesScreen({
   const sources = useMemo(() => joinedBySource(enquiries), [enquiries]);
   // F208: while the web page's AI helper is on, the chats that need the owner come first.
   const pageAi = usePageAiOn();
+  // R-950 piece D: how each open "Joined online" request is paid, read as Today's card reads it (once per visit; only
+  // while the gym takes payments and a request that could be paid online is open).
+  const { state: deskPay, key: payKey } = useDeskPay();
+  const payOn = deskPay?.on === true && Boolean(payKey);
+  const joinWaiting = useMemo(() => enquiries.some((e) => e.status === 'open' && Boolean(selfJoinOf(e)) && !selfJoinOf(e)?.trial), [enquiries]);
+  const [joinPayList, setJoinPayList] = useState<JoinPay[]>([]);
+  useEffect(() => {
+    if (!payOn || !payKey || !joinWaiting) return;
+    let live = true;
+    joinPays(payKey).then(
+      (p) => {
+        if (live) setJoinPayList(p);
+      },
+      // An older server or no internet: the rows say "Pays at the desk", as before.
+      (e) => console.warn('[join-pay] Enquiries: payments on the join page not read', e instanceof Error ? e.message : e),
+    );
+    return () => {
+      live = false;
+    };
+  }, [payOn, payKey, joinWaiting]);
   const rows = useMemo(() => {
     const list = filterEnquiries(enquiries, filter, today).filter((e) => matchesEnquiry(e, query));
     return pageAi ? chatsNeedingOwnerFirst(list) : list;
@@ -328,6 +351,7 @@ export function EnquiriesScreen({
               canReward={canReward}
               onReward={() => setThanking({ enquiryId: e.id, memberId: null })}
               onChatDone={() => void chatDone(e)}
+              joinPayList={joinPayList}
             />
           ))}
         </Card>
@@ -439,7 +463,8 @@ function selfJoinLine(e: Enquiry): string | null {
     const days = j.trial.days === 1 ? '1 day' : `${j.trial.days} days`;
     return `Free trial online: ${days}, ${formatDay(j.startsOn)} to ${formatDay(j.trial.endsOn)}. Nothing paid.`;
   }
-  return `Asked to join online: ${j.planName}, from ${formatDay(j.startsOn)}, ${formatINR(j.totalP)}. ${j.paid ? 'Paid.' : 'Not paid yet.'}`;
+  // R-950 piece D: the money and how it is paid are on the line under this one (enquiryPayLine).
+  return `Asked to join online: ${j.planName}, from ${formatDay(j.startsOn)}.`;
 }
 
 function EmptyEnquiries({ filter, total, action }: { filter: EnquiryFilter; total: number; action: ReactNode }) {
@@ -482,6 +507,7 @@ function EnquiryRow({
   canReward,
   onReward,
   onChatDone,
+  joinPayList,
 }: {
   enquiry: Enquiry;
   first: boolean;
@@ -498,6 +524,8 @@ function EnquiryRow({
   canReward: boolean;
   onReward: () => void;
   onChatDone: () => void;
+  /** R-950 piece D: the join page's payments (Today's card reads the same list). */
+  joinPayList: readonly JoinPay[];
 }) {
   const bucket = enquiryBucket(e, today);
   const referral = referralOf(e);
@@ -560,6 +588,20 @@ function EnquiryRow({
               {selfJoinLine(e)}
             </div>
           )}
+          {(() => {
+            // R-950 piece D: how this request is paid, while it is open (not for a free trial: "Nothing paid").
+            const j = selfJoinOf(e);
+            if (!j || j.trial || !open) return null;
+            const pay = enquiryPayLine(j, joinPayFor(e.id, joinPayList));
+            return (
+              <div
+                data-testid="enquiry-join-pay"
+                style={{ fontFamily: font.body, fontSize: 13, fontWeight: 600, color: pay.kind === 'paid' ? color.goodText : color.warning, marginTop: 2, overflowWrap: 'anywhere' }}
+              >
+                {t(ENQUIRY_PAY_WORDS[pay.kind], { total: formatINR(pay.amountP) })}
+              </div>
+            );
+          })()}
           {pageAsk && (
             <div style={{ marginTop: 4, minWidth: 0 }}>
               <div style={{ fontFamily: font.body, fontSize: 13, fontWeight: 600, color: color.accentBright }}>Asked on your web page</div>

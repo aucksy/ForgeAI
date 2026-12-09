@@ -481,7 +481,9 @@ test.describe('the gym side', () => {
     });
     const row = page.getByRole('main').locator('div').filter({ has: page.getByText('Ravi Kumar', { exact: true }) }).filter({ has: page.getByRole('button', { name: 'Make Ravi Kumar a member' }) }).last();
     await expect(row).toContainText('Referred by Asha Verma', { timeout: 15_000 });
-    await expect(row).toContainText('Asked to join online: Monthly, from 20 Oct 2026, ₹2,000. Not paid yet.');
+    await expect(row).toContainText('Asked to join online: Monthly, from 20 Oct 2026.');
+    // R-950 piece D: how it is paid, on its own line (nothing paid online here).
+    await expect(row.getByTestId('enquiry-join-pay')).toHaveText('Pays at the desk ₹2,000');
     await shot(page, 'computer-selfjoin-panel-2-enquiry-row-light');
 
     await page.evaluate(() => {

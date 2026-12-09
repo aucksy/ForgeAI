@@ -84,6 +84,11 @@ describe('the line under each setting', () => {
     expect(HINGLISH[SETTING_LINES.phoneNoPage]).not.toMatch(/web page/i);
     expect(HINGLISH[SETTING_LINES.addressNoPage]).not.toMatch(/web page/i);
     expect(SETTING_LINES.phoneNoPage).toContain('receipts');
+    // R-950: the number now also reaches people from the member app (DRAFT privacy words: the owner's yes before
+    // release); the WhatsApp switch beside it is the owner's own, not the web page's.
+    for (const line of [SETTING_LINES.phone, SETTING_LINES.phoneNoPage]) expect(line).toContain('reach you from the MettleUp app');
+    expect(SETTING_LINES.phoneWhatsApp).toContain('WhatsApp from the MettleUp app');
+    expect(SETTING_LINES.phoneWhatsApp).not.toMatch(/web page/i);
     expect(SETTING_LINES.addressNoPage).toContain('receipts');
     // Settings picks the line from the same GYM_PAGES switch the web page parts follow.
     const settings = readFileSync(join(ROOT, 'ui/screens/Settings.tsx'), 'utf8');

@@ -267,7 +267,34 @@ describe('CloudCrmData', () => {
     const again = emptyRows();
     applyRecords(again, rowsToRecords(rows));
     applyRecords(again, rowsToRecords(again));
-    expect(rowsToRecords(again)[0].d).toEqual({ laterKey: 7, name: 'G', phone: null, address: null, gstin: null, receiptPrefix: null, upiId: null, friendRewardDays: null, joinTrialDays: null });
+    expect(rowsToRecords(again)[0].d).toEqual({ laterKey: 7, name: 'G', phone: null, address: null, gstin: null, receiptPrefix: null, upiId: null, friendRewardDays: null, joinTrialDays: null, phoneWhatsApp: null });
+  });
+
+  it('R-950: "This number is on WhatsApp" is saved on the gym record (0147 reads phoneWhatsApp); never set = no key', async () => {
+    const server = new FakeServer();
+    server.version = 1;
+    server.rows.set('gym:gym', { r: { k: 'gym', id: 'gym', d: { name: 'Iron Temple', phone: null, address: null, gstin: null } }, v: 1 });
+    const desk = new CloudCrmData('k', server);
+    // The phone alone: the switch stays unset (the server then follows the web page's WhatsApp switch).
+    await desk.updateGym({ phone: '9876543210' });
+    const d0 = server.rows.get('gym:gym')!.r.d as Record<string, unknown>;
+    expect(d0.phone).toBe('9876543210');
+    expect('phoneWhatsApp' in d0).toBe(false);
+    // Ticked: true, with the phone, in the same record.
+    await desk.updateGym({ phone: '9876543210', phoneWhatsApp: true });
+    expect((server.rows.get('gym:gym')!.r.d as Record<string, unknown>).phoneWhatsApp).toBe(true);
+    // Unticked: false is kept (it overrides the web page's switch), never dropped.
+    await desk.updateGym({ phoneWhatsApp: false });
+    const d2 = server.rows.get('gym:gym')!.r.d as Record<string, unknown>;
+    expect(d2.phoneWhatsApp).toBe(false);
+    expect(d2.phone).toBe('9876543210');
+    // Read back: the screens see the owner's choice; anything but true or false reads as unset.
+    const rows = emptyRows();
+    applyRecords(rows, [{ k: 'gym', id: 'gym', d: { name: 'G', phone: '022 2345 6789', phoneWhatsApp: false } }]);
+    expect(rows.gym?.phoneWhatsApp).toBe(false);
+    applyRecords(rows, [{ k: 'gym', id: 'gym', d: { name: 'G', phone: null, phoneWhatsApp: 'yes' } }]);
+    expect(rows.gym?.phoneWhatsApp).toBeNull();
+    expect(rows.gym?.kept).toBeUndefined();
   });
 
   it('a dead key says so, in words', async () => {

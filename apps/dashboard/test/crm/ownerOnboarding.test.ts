@@ -33,8 +33,12 @@ describe('1. Today on a brand-new gym', () => {
 });
 
 describe('2. Next step from a Get started screen', () => {
-  const steps = (ticked: StepKey[] = [], plans = false, members = false) =>
-    getStartedSteps({ plans: plans ? [{ active: true } as never] : [], members: members ? [{ archived: false, appUserId: null } as never] : [] }, new Set(ticked));
+  // R-950: `phone`: the gym's saved phone number (the phone step ticks itself from it).
+  const steps = (ticked: StepKey[] = [], plans = false, members = false, phone: string | null = null) =>
+    getStartedSteps(
+      { plans: plans ? [{ active: true } as never] : [], members: members ? [{ archived: false, appUserId: null } as never] : [], gym: { phone } },
+      new Set(ticked),
+    );
 
   it('finds the step a screen belongs to, pages under it too', () => {
     const s = steps();
@@ -62,7 +66,9 @@ describe('2. Next step from a Get started screen', () => {
   });
 
   it('nothing next when every other step is done', () => {
-    expect(nextStepAfter(steps(['brand', 'staff', 'timings', 'poster'], true, true), 'app')).toBeNull();
+    expect(nextStepAfter(steps(['brand', 'staff', 'timings', 'poster'], true, true, '9876543210'), 'app')).toBeNull();
+    // R-950: without the gym's phone, the phone step is still to do.
+    expect(nextStepAfter(steps(['brand', 'staff', 'timings', 'poster'], true, true), 'app')?.key).toBe('phone');
   });
 });
 

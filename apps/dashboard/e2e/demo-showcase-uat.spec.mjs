@@ -135,7 +135,8 @@ test.describe('the sales demo, as the owner', () => {
     expect(active, 'Today shows its active members').toBeTruthy();
     await walk(page, 'computer', { phone: false });
     expect(await mark(), 'Set up your gym says the same after every screen').toBe(markOnToday);
-    expect(markOnToday).toBe('5/7');
+    // R-950: the sample gym's phone number ticks the new phone step.
+    expect(markOnToday).toBe('6/8');
     await go(page, '/growth');
     await expect(main.getByText(/so far:/).first()).toBeVisible({ timeout: 15_000 });
     const growthText = (await main.textContent()) ?? '';

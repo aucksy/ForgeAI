@@ -122,10 +122,10 @@ export interface CrmCloudApi {
 }
 
 /** The gym's own details that live in a record (name, join code and created date are the server's). */
-type GymDetails = Pick<GymRecord, 'name' | 'phone' | 'address' | 'gstin' | 'receiptPrefix' | 'upiId' | 'friendRewardDays' | 'joinTrialDays'>;
+type GymDetails = Pick<GymRecord, 'name' | 'phone' | 'address' | 'gstin' | 'receiptPrefix' | 'upiId' | 'friendRewardDays' | 'joinTrialDays' | 'phoneWhatsApp'>;
 
 /** The keys of the gym record this version reads; every other stored key is kept as it is (`GymRow.kept`). */
-const GYM_KEYS: ReadonlySet<string> = new Set(['name', 'phone', 'address', 'gstin', 'receiptPrefix', 'upiId', 'friendRewardDays', 'joinTrialDays']);
+const GYM_KEYS: ReadonlySet<string> = new Set(['name', 'phone', 'address', 'gstin', 'receiptPrefix', 'upiId', 'friendRewardDays', 'joinTrialDays', 'phoneWhatsApp']);
 
 /**
  * The gym record as pulled. Fresh-eyes review (15 Nov 2026): saving gym details writes the whole record, so a
@@ -196,6 +196,8 @@ export function applyRecords(rows: Rows, records: readonly CrmRecord[]): boolean
           friendRewardDays: typeof d.friendRewardDays === 'number' && Number.isInteger(d.friendRewardDays) && d.friendRewardDays > 0 ? d.friendRewardDays : null,
           // F210: the free trial on the join link (supabase 0088 reads the same key): 1, 3 or 7 days, else off.
           joinTrialDays: d.joinTrialDays === 1 || d.joinTrialDays === 3 || d.joinTrialDays === 7 ? d.joinTrialDays : null,
+          // R-950: "This number is on WhatsApp" (supabase 0147 reads the same key): true or false once set, else unset.
+          phoneWhatsApp: typeof d.phoneWhatsApp === 'boolean' ? d.phoneWhatsApp : null,
         };
       }
       continue;
@@ -227,6 +229,7 @@ export function buildSnapshot(rows: Rows, gym: CloudGymRow): CrmSnapshot {
       upiId: rows.gym?.upiId ?? null,
       friendRewardDays: rows.gym?.friendRewardDays ?? null,
       joinTrialDays: rows.gym?.joinTrialDays ?? null,
+      phoneWhatsApp: rows.gym?.phoneWhatsApp ?? null,
       createdAt: gym.createdAt,
     },
     members: byTime(list<Member>(rows.member), (m) => m.createdAt ?? 0).map(normalizeMember),
@@ -251,6 +254,8 @@ function gymDetails(g: GymRecord): GymDetails {
   if (g.friendRewardDays) out.friendRewardDays = g.friendRewardDays;
   // F210: only once the owner switches a free trial on; switching it off removes the key.
   if (g.joinTrialDays) out.joinTrialDays = g.joinTrialDays;
+  // R-950: only once the owner ticks or unticks "This number is on WhatsApp"; false is kept (it overrides the page's).
+  if (typeof g.phoneWhatsApp === 'boolean') out.phoneWhatsApp = g.phoneWhatsApp;
   return out;
 }
 

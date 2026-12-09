@@ -16,11 +16,12 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { mobileOrAsTyped } from '@forgeai/theme';
 
 import { useAuth, useCan } from '../../auth/AuthProvider';
 import { SignInCard } from '../../auth/GoOnlineCard';
 import { InstallCard } from '../InstallCard';
+import { GymPhoneFields, useGymPhoneDraft } from '../GymPhoneFields';
+import { gymPhonePatch } from '../../logic/deskPhone';
 import { ThemeToggle } from '../ThemeToggle';
 import { t } from '../../lang/lang';
 import { JoinCodeCard } from '../../shop/JoinCode';
@@ -107,7 +108,8 @@ export function SettingsScreen({ section }: { section?: string }) {
   const pagesOpen = usePagesOpen();
 
   const [name, setName] = useState(gym.name);
-  const [phone, setPhone] = useState(gym.phone ?? '');
+  // R-950: the phone box and its "This number is on WhatsApp" switch (the switch is saved only once touched).
+  const [phoneDraft, setPhoneDraft] = useGymPhoneDraft(gym);
   const [address, setAddress] = useState(gym.address ?? '');
   const [gstin, setGstin] = useState(gym.gstin ?? '');
   // Launch audit 3 Nov 2026: the gym's UPI ID, for the pay link in fee and renewal messages.
@@ -121,7 +123,7 @@ export function SettingsScreen({ section }: { section?: string }) {
     const f = gymDetailsForm(gym);
     setFormFor(formKey);
     setName(f.name);
-    setPhone(f.phone);
+    setPhoneDraft({ phone: f.phone, whatsApp: false, touched: false });
     setAddress(f.address);
     setGstin(f.gstin);
     setUpiId(f.upiId);
@@ -156,13 +158,14 @@ export function SettingsScreen({ section }: { section?: string }) {
     try {
       await updateGym({
         name: name.trim(),
-        phone: phone.trim() || null,
+        ...gymPhonePatch(phoneDraft),
         address: address.trim() || null,
         gstin: gstin.trim().toUpperCase() || null,
         upiId: cleanUpiId(upiId),
       });
       // The app shows members the gym's name, so a rename goes to the cloud too.
       await renameCloudGym(name.trim());
+      setPhoneDraft({ ...phoneDraft, touched: false });
       flash('Saved.');
     } catch (e) {
       // Without this, a failed write (storage full) just stopped the spinner and
@@ -235,7 +238,12 @@ export function SettingsScreen({ section }: { section?: string }) {
           hint={t(multi ? SETTING_LINES.branchName : SETTING_LINES.gymName)}
         />
         <Grid min={220}>
-          <TextField label="Phone" value={phone} onChange={(v) => setPhone(mobileOrAsTyped(v))} inputMode="tel" hint={t(pagesOpen ? SETTING_LINES.phone : SETTING_LINES.phoneNoPage)} />
+          <GymPhoneFields
+            draft={phoneDraft}
+            onChange={setPhoneDraft}
+            hint={t(pagesOpen ? SETTING_LINES.phone : SETTING_LINES.phoneNoPage)}
+            switchLabel={t('This number is on WhatsApp')}
+          />
           <TextField
             label="GSTIN (optional)"
             value={gstin}

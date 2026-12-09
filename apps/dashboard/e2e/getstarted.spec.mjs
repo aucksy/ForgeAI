@@ -52,3 +52,52 @@ test('J32 Set up your gym: ticks itself, takes a hand tick, moves down the menu 
   await expect(page).toHaveURL(/#\/setup$/);
   await expect(page.getByRole('heading', { name: 'Set up your gym', level: 1 })).toBeVisible();
 });
+
+// R-950 (owner's yes, 9 Dec 2026): "Add your gym’s phone number", after the logo and before staff, on its own screen
+// (/setup/phone): the phone box says when the member app cannot dial a number, the WhatsApp switch warns on a
+// landline, and Save ticks the step once the number can be dialled. The same number shows in Settings -> Gym details.
+test('J33 Set up your gym: the phone step saves the number and the WhatsApp switch, and ticks itself', async ({ page }) => {
+  await freshGym(page);
+  await open(page, 'Set up your gym');
+  await expect(doneLine(page, 0)).toBeVisible();
+  await page.getByRole('button', { name: 'Add your gym’s phone number. Open' }).tap();
+  await expect(page).toHaveURL(/#\/setup\/phone$/);
+  const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { name: 'Add your gym’s phone number', level: 1 })).toBeVisible();
+  await expect(main.getByText('People who are not on your member list use it to reach you.')).toBeVisible();
+  // The next step after it is staff (the board's order).
+  await expect(page.getByRole('navigation', { name: 'Set up your gym' }).getByRole('button', { name: /^Next step: Add your staff and trainers/ })).toBeVisible();
+
+  // Save with nothing typed says what to do.
+  await main.getByRole('button', { name: 'Save', exact: true }).tap();
+  await expect(page.getByText('Type your gym’s phone number before you tap “Save”.')).toBeVisible();
+
+  // A number the app cannot dial is said on the box.
+  const phone = main.getByLabel('Phone', { exact: true });
+  await phone.fill('0141 1234');
+  await expect(main.getByText(/^The MettleUp app cannot dial this number\./)).toBeVisible();
+
+  // A landline with the switch on: WhatsApp needs a mobile.
+  await phone.fill('022 2345 6789');
+  await expect(main.getByText(/^The MettleUp app cannot dial this number\./)).toHaveCount(0);
+  const wa = main.getByRole('checkbox', { name: 'This number is on WhatsApp (recommended)' });
+  await expect(wa).not.toBeChecked();
+  await wa.check();
+  await expect(main.getByTestId('desk-phone-landline')).toHaveText(
+    'WhatsApp only works with a mobile number. Because this is a landline, people get a Call button in the MettleUp app instead of WhatsApp.',
+  );
+
+  // A mobile: no warning; Save ticks the step.
+  await phone.fill('98290 11111');
+  await expect(main.getByTestId('desk-phone-landline')).toHaveCount(0);
+  await main.getByRole('button', { name: 'Save', exact: true }).tap();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  await page.getByRole('navigation', { name: 'Set up your gym' }).getByRole('button', { name: 'Back to the list' }).tap();
+  await expect(page.getByRole('button', { name: 'Add your gym’s phone number (done). Open' })).toBeVisible();
+  await expect(doneLine(page, 1)).toBeVisible();
+
+  // Settings -> Gym details shows the same number and the switch, ticked (without "(recommended)").
+  await page.goto('./#/settings');
+  await expect(page.getByRole('main').getByLabel('Phone', { exact: true })).toHaveValue('9829011111');
+  await expect(page.getByRole('main').getByRole('checkbox', { name: 'This number is on WhatsApp', exact: true })).toBeChecked();
+});

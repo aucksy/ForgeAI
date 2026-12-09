@@ -1,15 +1,15 @@
 /** Launch I5: the five first steps tick themselves from the records where they can. */
 import { describe, expect, it } from 'vitest';
 
-import { getStartedSteps, isAlsoPath, onlineDone, stepForPath, stepsLine } from '../../src/crm/logic/getStarted';
+import { PHONE_PATH, getStartedSteps, isAlsoPath, nextStepAfter, onlineDone, stepForPath, stepsLine } from '../../src/crm/logic/getStarted';
 
 const m = (archived = false, appUserId: string | null = null) => ({ archived, appUserId }) as never;
 
 describe('Get started (I5)', () => {
   it('an empty gym: nothing done, in the order an owner needs', () => {
     const steps = getStartedSteps({ plans: [], members: [] }, new Set());
-    expect(steps.map((s) => s.key)).toEqual(['plans', 'members', 'brand', 'staff', 'timings', 'poster', 'app']);
-    expect(stepsLine(steps)).toBe('0 of 7 done');
+    expect(steps.map((s) => s.key)).toEqual(['plans', 'members', 'brand', 'phone', 'staff', 'timings', 'poster', 'app']);
+    expect(stepsLine(steps)).toBe('0 of 8 done');
   });
 
   it('plans, members and the app tick from the records; staff and poster only when ticked', () => {
@@ -24,7 +24,7 @@ describe('Get started (I5)', () => {
 
   it('a stopped plan or an archived member does not count', () => {
     const steps = getStartedSteps({ plans: [{ active: false } as never], members: [m(true, 'u1')] }, new Set());
-    expect(stepsLine(steps)).toBe('0 of 7 done');
+    expect(stepsLine(steps)).toBe('0 of 8 done');
   });
 
   it('UAT 1 Nov 2026: members opens Members, the poster step opens the CHECK-IN poster, not the join poster', () => {
@@ -44,8 +44,8 @@ describe('Get started (I5)', () => {
     expect(getStartedSteps(none, new Set()).some((s) => s.key === 'online')).toBe(false);
     const base = { pagePart: true, published: false, takenDown: false, pageNotNow: false, linkShared: false };
     const steps = getStartedSteps(none, new Set(), base);
-    expect(steps.map((s) => s.key)).toEqual(['plans', 'members', 'brand', 'staff', 'timings', 'online', 'poster', 'app']);
-    expect(stepsLine(steps)).toBe('0 of 8 done');
+    expect(steps.map((s) => s.key)).toEqual(['plans', 'members', 'brand', 'phone', 'staff', 'timings', 'online', 'poster', 'app']);
+    expect(stepsLine(steps)).toBe('0 of 9 done');
     const step = steps.find((s) => s.key === 'online')!;
     expect(step).toMatchObject({ title: 'Let people find and join your gym online', path: '/setup/online', manual: false, done: false });
     expect(step.hint).toMatch(/^[A-Z].*\.$/);
@@ -94,5 +94,70 @@ describe('Get started (I5)', () => {
     expect(steps.find((s) => s.key === 'timings')).toMatchObject({ done: false, manual: false, path: '/settings/timings', title: 'Set your gym timings' });
     expect(getStartedSteps({ plans: [], members: [] }, new Set(['timings'])).find((s) => s.key === 'timings')!.done).toBe(true);
     for (const s of steps) expect(s.hint).not.toMatch(/web page/);
+  });
+
+  describe('R-950: "Add your gym’s phone number"', () => {
+    const online = { pagePart: true, published: false, takenDown: false, pageNotNow: false, linkShared: false };
+    const withPhone = (phone: string | null) => getStartedSteps({ plans: [], members: [], gym: { phone } }, new Set(), online);
+
+    it('sits after the logo and before staff, with the approved words, on its own screen, ticking itself', () => {
+      const steps = withPhone(null);
+      const at = steps.findIndex((s) => s.key === 'phone');
+      expect(steps[at - 1]!.key).toBe('brand');
+      expect(steps[at + 1]!.key).toBe('staff');
+      expect(steps[at]).toMatchObject({
+        title: 'Add your gym’s phone number',
+        hint: 'People who are not on your member list use it to reach you.',
+        path: '/setup/phone',
+        manual: false,
+        done: false,
+      });
+      // It cannot be ticked by hand: a tick in the browser's list changes nothing.
+      expect(getStartedSteps({ plans: [], members: [] }, new Set(['phone'])).find((s) => s.key === 'phone')!.done).toBe(false);
+    });
+
+    it('is done once a number the member app can dial is saved; a number the server would not hand out is not', () => {
+      const done = (phone: string | null) => withPhone(phone).find((s) => s.key === 'phone')!.done;
+      expect(done('9876543210')).toBe(true);
+      expect(done('+91 98765 43210')).toBe(true);
+      expect(done('022 2345 6789')).toBe(true);
+      expect(done(null)).toBe(false);
+      expect(done('')).toBe(false);
+      expect(done('0141 1234')).toBe(false);
+      expect(done('12345')).toBe(false);
+    });
+
+    // G2 (9 Dec 2026), the setup-step path clash: two steps must never lead to the same screen, and no step's screen
+    // may sit under another's (stepForPath matches a path or anything under it), or "Next step" and "Back to" point
+    // at the wrong step. A phone step on /settings would have taken the journey's /settings and every /settings/<page>.
+    it('every step has its own key and its own screen; none is another step\'s screen or under it', () => {
+      for (const steps of [withPhone(null), getStartedSteps({ plans: [], members: [] }, new Set())]) {
+        const keys = steps.map((s) => s.key);
+        expect(new Set(keys).size).toBe(keys.length);
+        for (const a of steps) {
+          for (const b of steps) {
+            if (a === b) continue;
+            expect(a.path, `${a.key} vs ${b.key}`).not.toBe(b.path);
+            expect(a.path.startsWith(`${b.path}/`), `${a.key} under ${b.key}`).toBe(false);
+            expect(b.alsoPaths ?? [], `${a.key} is ${b.key}'s other screen`).not.toContain(a.path);
+          }
+          // Each step's own screen finds that step, and no other.
+          expect(stepForPath(steps, a.path)?.key).toBe(a.key);
+        }
+      }
+    });
+
+    it('the journey keeps Settings as its other screen; the Settings pages keep their own steps', () => {
+      const steps = withPhone(null);
+      expect(PHONE_PATH).toBe('/setup/phone');
+      expect(stepForPath(steps, '/setup/phone')?.key).toBe('phone');
+      expect(stepForPath(steps, '/settings')?.key).toBe('online');
+      expect(stepForPath(steps, '/settings/people')?.key).toBe('staff');
+      expect(stepForPath(steps, '/settings/timings')?.key).toBe('timings');
+      expect(stepForPath(steps, '/setup/online')?.key).toBe('online');
+      // From the logo, the next step is the phone; from the phone, staff.
+      expect(nextStepAfter(steps, 'brand')?.key).toBe('phone');
+      expect(nextStepAfter(steps, 'phone')?.key).toBe('staff');
+    });
   });
 });

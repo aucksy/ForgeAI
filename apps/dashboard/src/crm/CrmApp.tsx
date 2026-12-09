@@ -74,6 +74,7 @@ import { Welcome } from './ui/Welcome';
 import { NextStepBar, useGetStarted } from './ui/GetStartedCard';
 import { SetupGymScreen } from './ui/screens/SetupGym';
 import { OnlineJourneyScreen } from './ui/screens/OnlineJourney';
+import { GymPhoneStepScreen } from './ui/screens/GymPhoneStep';
 import { NewGymReady } from './ui/NewGymReady';
 import { t, useLang } from './lang/lang';
 import { WhatsNewScreen } from './ui/WhatsNew';
@@ -471,7 +472,8 @@ function Screen({ segments, role }: { segments: string[]; role: Role }) {
     case 'setup':
       // R-526 (owner, 14 Nov 2026): Set up your gym, the first steps, out of Today (owner only, permissions.ts).
       // R-571: `/setup/online` is its step "Let people find and join your gym online" (web page, one link, paying).
-      return id === 'online' ? <OnlineJourneyScreen /> : <SetupGymScreen />;
+      // R-950: `/setup/phone` is its step "Add your gym's phone number" (the box, the WhatsApp switch, Save).
+      return id === 'online' ? <OnlineJourneyScreen /> : id === 'phone' ? <GymPhoneStepScreen /> : <SetupGymScreen />;
     case 'get-started':
       // R-526: an old or typed "get-started" address lands on the same page.
       return <Redirect to="/setup" />;

@@ -10,8 +10,9 @@
  * Check-in QR poster (it opened the JOIN poster, which is step 6's). Hints are whole sentences.
  */
 import type { CrmSnapshot } from '../data/adapter';
+import { deskPhone } from './deskPhone';
 
-export type StepKey = 'plans' | 'members' | 'brand' | 'staff' | 'timings' | 'online' | 'poster' | 'app';
+export type StepKey = 'plans' | 'members' | 'brand' | 'phone' | 'staff' | 'timings' | 'online' | 'poster' | 'app';
 
 export interface Step {
   key: StepKey;
@@ -79,8 +80,22 @@ function onlineStep(o: OnlineState | null): Step[] {
   ];
 }
 
+/**
+ * R-950 (owner's yes, 9 Dec 2026 ~23:35 IST; board order: after the logo, before staff): "Add your gym's phone number".
+ * People who are not on the gym's list (or whose plan ended) reach the front desk from the member app with it, by
+ * WhatsApp when the owner ticks "This number is on WhatsApp". Its own screen, /setup/phone (the number box, the switch
+ * and Save, ui/screens/GymPhoneStep.tsx). G2 (9 Dec 2026), the path clash: the number also lives in Settings -> Gym
+ * details, but /settings is already "Let people ... online"'s other screen (alsoPaths, for the UPI ID), and a step
+ * whose path is /settings would also claim every /settings/<page> (Staff, Gym timings, Invite) by prefix. So the step
+ * has a path no other step owns or starts with. Done when a number the app can dial is saved (logic/deskPhone.ts, the
+ * gym server's rule): a saved number the server would not hand out reaches nobody.
+ */
+export const PHONE_PATH = '/setup/phone';
+export const PHONE_TITLE = 'Add your gym’s phone number';
+export const PHONE_HINT = 'People who are not on your member list use it to reach you.';
+
 export function getStartedSteps(
-  s: Pick<CrmSnapshot, 'plans' | 'members'>,
+  s: Pick<CrmSnapshot, 'plans' | 'members'> & { gym?: { phone?: string | null } },
   ticked: ReadonlySet<StepKey>,
   online: OnlineState | null = null,
 ): Step[] {
@@ -94,6 +109,7 @@ export function getStartedSteps(
     { key: 'members', title: 'Bring in your members', hint: 'Add them one by one, or bring in an Excel list, like one saved from your old gym software.', path: '/members', done: active.length > 0, manual: false },
     // R-190 (owner, 30 Oct 2026): before the app link, so members first see the gym's own look.
     { key: 'brand', title: 'Add your logo and colours', hint: 'Members see your logo and colours in their app.', path: '/settings/branding', done: ticked.has('brand'), manual: true },
+    { key: 'phone', title: PHONE_TITLE, hint: PHONE_HINT, path: PHONE_PATH, done: deskPhone(s.gym?.phone).kind === 'dialable', manual: false },
     { key: 'staff', title: 'Add your staff and trainers', hint: 'They sign in with their own mobile number and a code. A trainer sees only their own members.', path: '/settings/people', done: ticked.has('staff'), manual: true },
     // R-525 (owner, 14 Nov 2026): the gym page needs plans AND timings, so timings sit just before it. Ticks itself when
     // the Gym timings screen reads or saves the gym's real timings (it cannot be ticked by hand).

@@ -282,6 +282,9 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Send members the app link': 'Members ko app ka link bhejo',
   'This ticks itself when your first member joins in the app.': 'Pehla member app mein judte hi yeh khud tick ho jayega.',
   // R-525: gym timings step; the "web page" hints show only once the gym web page is live.
+  // R-950: the gym's phone number step (after the logo, before staff).
+  'Add your gym’s phone number': 'Apne gym ka phone number daalo',
+  'People who are not on your member list use it to reach you.': 'Jo log aapki member list mein nahi hain, woh isse aap tak pahunchte hain.',
   'Set your gym timings': 'Gym ki timings set karo',
   'Members see when you are open in their app.': 'Members ko unki app mein dikhta hai ki gym kab khula hai.',
   'Members see when you are open in their app, and your web page shows it too.':
@@ -1619,16 +1622,34 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Yeh naam aapke members ki MettleUp app mein aur aapki receipts par dikhta hai.',
   'Members of this branch see this name in their MettleUp app and on its receipts.':
     'Is branch ke members ko yeh naam unki MettleUp app mein aur is branch ki receipts par dikhta hai.',
-  'This number is printed on your receipts, and your web page can show it with a Call button.':
-    'Yeh number aapki receipts par chhapta hai, aur aapka web page ise Call button ke saath dikha sakta hai.',
+  // R-950 (DRAFT privacy words, the owner's yes before release): the number also reaches people from the member app.
+  'This number is printed on your receipts, can show on your web page, and lets people who are not active members reach you from the MettleUp app.':
+    'Yeh number aapki receipts par chhapta hai, aapke web page par dikh sakta hai, aur jo log abhi active member nahi hain, woh MettleUp app se aap tak pahunch sakte hain.',
   'If your gym is registered for GST, this number shows on your receipts.':
     'Agar aapka gym GST mein registered hai, toh yeh number aapki receipts par dikhta hai.',
   'If this branch is registered for GST, this number shows on its receipts.':
     'Agar yeh branch GST mein registered hai, toh yeh number iski receipts par dikhta hai.',
   'This address shows on your receipts and on your web page.':
     'Yeh address aapki receipts aur aapke web page par dikhta hai.',
-  'This number is printed on your receipts.':
-    'Yeh number aapki receipts par chhapta hai.',
+  'This number is printed on your receipts, and it lets people who are not on your member list or whose plan has ended reach you from the MettleUp app.':
+    'Yeh number aapki receipts par chhapta hai, aur jo log aapki member list mein nahi hain ya jinka plan khatam ho gaya hai, woh MettleUp app se aap tak pahunch sakte hain.',
+  // R-950: the gym phone's own WhatsApp switch, the number check (logic/deskPhone.ts) and the setup step's Save.
+  'Tick this box to let people message your gym on WhatsApp from the MettleUp app instead of calling.':
+    'Is box par tick karein taaki log call ki jagah MettleUp app se aapke gym ko WhatsApp par message kar sakein.',
+  'This number is on WhatsApp': 'Yeh number WhatsApp par hai',
+  'This number is on WhatsApp (recommended)': 'Yeh number WhatsApp par hai (recommended)',
+  Phone: 'Phone',
+  Save: 'Save karo',
+  'Could not save your gym details.': 'Aapke gym ki details save nahi hui.',
+  'Type your gym’s phone number before you tap “Save”.': '“Save” dabane se pehle apne gym ka phone number likho.',
+  'The MettleUp app cannot dial this number. Type a 10-digit mobile number, or an 11-digit landline with its 0 and STD code, like 022 2345 6789.':
+    'MettleUp app is number par call nahi kar sakti. 10-digit mobile number likho, ya 0 aur STD code ke saath 11-digit landline, jaise 022 2345 6789.',
+  'WhatsApp only works with a mobile number. Because this is a landline, people get a Call button in the MettleUp app instead of WhatsApp.':
+    'WhatsApp sirf mobile number par chalta hai. Yeh landline hai, isliye logon ko MettleUp app mein WhatsApp ki jagah Call button milega.',
+  // R-950 piece D: how a "Joined online" request is paid, on its Enquiries row.
+  'Pays at the desk {total}': 'Desk par {total} denge',
+  'Paid online {total}': '{total} online pay kiya',
+  'Says they paid {total} by UPI (check the bank)': 'Kehte hain {total} UPI se pay kiya (bank check karo)',
   'This address shows on your receipts.':
     'Yeh address aapki receipts par dikhta hai.',
   'Fee reminders, renewal messages and receipts show this UPI ID with a link that opens the member’s UPI app with the amount already filled in.':

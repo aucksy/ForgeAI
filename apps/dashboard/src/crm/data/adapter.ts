@@ -66,6 +66,13 @@ export interface GymRecord {
    * (supabase 0088 _self_join_trial_days).
    */
   joinTrialDays?: number | null;
+  /**
+   * R-950: the owner's "This number is on WhatsApp" for the gym's phone (Settings -> Gym details, and the Set up your
+   * gym step). Kept on the gym's details record; the gym server reads the same key (supabase 0147 _desk_contact:
+   * data->>'phoneWhatsApp'). Absent or null = never set: the server then uses the web page's WhatsApp switch. Once the
+   * owner ticks or unticks it, true or false. Not the web page's "Show my phone number" switch.
+   */
+  phoneWhatsApp?: boolean | null;
   createdAt: number;
 }
 

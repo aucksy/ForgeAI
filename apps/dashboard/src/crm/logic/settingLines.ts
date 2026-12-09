@@ -14,10 +14,14 @@ export const SETTING_LINES = {
   gymName: 'This name shows in your members’ MettleUp app and on your receipts.',
   branchName: 'Members of this branch see this name in their MettleUp app and on its receipts.',
   // receiptDoc gymPhone; the web page's Call button reads the same number (gympage preview pagePhone).
-  phone: 'This number is printed on your receipts, and your web page can show it with a Call button.',
+  // R-950 (DRAFT, privacy words: the owner's yes before release): the member app's "Contact the front desk" reaches it
+  // for people not on the gym's list or whose plan ended (supabase 0147 _desk_contact). Words: member-words + Gemini.
+  phone: 'This number is printed on your receipts, can show on your web page, and lets people who are not active members reach you from the MettleUp app.',
   // Fresh-eyes review (15 Nov 2026): while gym web pages are off (pagesOpen.ts, GYM_PAGES) there is no web page to
   // name, so Settings shows these two in place of phone and address.
-  phoneNoPage: 'This number is printed on your receipts.',
+  phoneNoPage: 'This number is printed on your receipts, and it lets people who are not on your member list or whose plan has ended reach you from the MettleUp app.',
+  // R-950: the owner's own switch beside the Phone box (gym details phoneWhatsApp; 0147: WhatsApp only for a mobile).
+  phoneWhatsApp: 'Tick this box to let people message your gym on WhatsApp from the MettleUp app instead of calling.',
   addressNoPage: 'This address shows on your receipts.',
   // receiptDoc: the GSTIN prints only when GST applies to it (gstAppliesTo).
   gstin: 'If your gym is registered for GST, this number shows on your receipts.',

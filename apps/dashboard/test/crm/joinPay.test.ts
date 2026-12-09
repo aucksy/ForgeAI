@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { approveQuestion, approveSale, canApprove, isRealMoney, joinLeftover, joinPaidDay, joinPayFor, openJoinPays, paidWhileClosing } from '../../src/crm/logic/joinPay';
+import { ENQUIRY_PAY_WORDS, approveQuestion, approveSale, canApprove, enquiryPayLine, isRealMoney, joinLeftover, joinPaidDay, joinPayFor, openJoinPays, paidWhileClosing } from '../../src/crm/logic/joinPay';
 import { approveWords, payLine } from '../../src/crm/ui/JoinedOnlineCard';
 import type { JoinPay } from '../../src/crm/pay/payApi';
 import type { EnquirySelfJoin, Plan } from '../../src/crm/types';
@@ -218,5 +218,36 @@ describe('the public page', () => {
   });
   it('a payment is never confirmed by the page itself: paid only from the server’s answer', () => {
     expect(page).not.toMatch(/status\s*=\s*'paid'/);
+  });
+});
+
+describe('R-950 piece D: how a "Joined online" request is paid, on its Enquiries row', () => {
+  const line = (pays: JoinPay[], join: EnquirySelfJoin = JOIN) => enquiryPayLine(join, joinPayFor(EID, pays));
+
+  it('nothing paid yet (or no payments read): "Pays at the desk", with the total', () => {
+    expect(line([])).toEqual({ kind: 'desk', amountP: 200000 });
+    expect(line([pay({ failed: true })])).toEqual({ kind: 'desk', amountP: 200000 });
+    expect(line([pay({ status: 'expired' })])).toEqual({ kind: 'desk', amountP: 200000 });
+  });
+
+  it('paid online, real money: "Paid online" with what was really paid; a test-mode payment brought no money', () => {
+    expect(line([pay({ status: 'paid', testMode: false, paidP: 200000 })])).toEqual({ kind: 'paid', amountP: 200000 });
+    expect(line([pay({ status: 'paid', testMode: false, paidP: 150000 })])).toEqual({ kind: 'paid', amountP: 150000 });
+    expect(line([pay({ status: 'paid', testMode: true, paidP: 200000 })])).toEqual({ kind: 'desk', amountP: 200000 });
+    // The request itself says it was paid (an older path): paid, the total.
+    expect(line([], { ...JOIN, paid: true })).toEqual({ kind: 'paid', amountP: 200000 });
+  });
+
+  it('a plain UPI payment the person says they made: "Says they paid ... (check the bank)"', () => {
+    expect(line([pay({ provider: null, said: true })])).toEqual({ kind: 'said', amountP: 200000 });
+  });
+
+  it('the approved words, gender-neutral, with the money filled in', () => {
+    expect(ENQUIRY_PAY_WORDS).toEqual({
+      desk: 'Pays at the desk {total}',
+      paid: 'Paid online {total}',
+      said: 'Says they paid {total} by UPI (check the bank)',
+    });
+    expect(Object.values(ENQUIRY_PAY_WORDS).join(' ')).not.toMatch(/\b(she|he|her|him)\b/i);
   });
 });

@@ -149,3 +149,23 @@ export function approveSale(o: {
     requestId: `pay-${o.pay.id}`,
   };
 }
+
+/**
+ * R-950 piece D (owner's yes on the prototype, 9 Dec 2026): the Enquiries row of a "Joined online" request says how
+ * it is paid, as Today's card knows it (joinPayFor): paid online (real money), a plain UPI payment the person says
+ * they made (nobody confirmed it: check the bank), or nothing in yet (they pay at the desk; an online try that failed,
+ * was left half way, or was made in test mode brings no money either). Approved words, gender-neutral ("they").
+ * `{total}`: the money ("₹2,000"); paid online shows what was really paid. PURE.
+ */
+export const ENQUIRY_PAY_WORDS = {
+  desk: 'Pays at the desk {total}',
+  paid: 'Paid online {total}',
+  said: 'Says they paid {total} by UPI (check the bank)',
+} as const;
+
+export function enquiryPayLine(join: Pick<EnquirySelfJoin, 'paid' | 'totalP'>, s: JoinPayState): { kind: keyof typeof ENQUIRY_PAY_WORDS; amountP: number } {
+  if (join.paid) return { kind: 'paid', amountP: join.totalP };
+  if (s.kind === 'paid' && isRealMoney(s.pay)) return { kind: 'paid', amountP: s.pay.paidP || s.pay.amountP };
+  if (s.kind === 'said') return { kind: 'said', amountP: join.totalP };
+  return { kind: 'desk', amountP: join.totalP };
+}

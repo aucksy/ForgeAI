@@ -203,7 +203,8 @@ test.describe('R561 on a computer', () => {
     // 5. A line under each setting: Gym details.
     await expect(main.getByText('This name shows in your members’ MettleUp app and on your receipts.')).toBeVisible();
     // Fresh-eyes review (15 Nov 2026): gym web pages are off here (no GYM_PAGES answer), so no line names a web page.
-    await expect(main.getByText('This number is printed on your receipts.', { exact: true })).toBeVisible();
+    // R-950: the number also reaches people from the member app (no web page named while pages are off).
+    await expect(main.getByText('This number is printed on your receipts, and it lets people who are not on your member list or whose plan has ended reach you from the MettleUp app.', { exact: true })).toBeVisible();
     await expect(main.getByText('This address shows on your receipts.', { exact: true })).toBeVisible();
     await expect(main.getByText(/can show it with a Call button|and on your web page/)).toHaveCount(0);
     await setTheme(page, 'light');

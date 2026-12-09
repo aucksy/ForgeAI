@@ -22,6 +22,9 @@ import { STATE_LABEL } from '../../src/crm/logic/membership';
 import { START_PROMISE } from '../../src/crm/logic/trial';
 import { CHECK_RAN_OUT, NO_PIN_HINT, OTHER_WAYS, PIN_HINT, REMOVED_WORDS, SIGNED_OUT_WORDS } from '../../src/crm/auth/signin';
 import { TERMS_LINE } from '../../src/crm/auth/TermsGate';
+import { DESK_PHONE_WORDS } from '../../src/crm/logic/deskPhone';
+import { ENQUIRY_PAY_WORDS } from '../../src/crm/logic/joinPay';
+import { PHONE_EMPTY } from '../../src/crm/ui/screens/GymPhoneStep';
 
 const ROOT = fileURLToPath(new URL('../../src/crm', import.meta.url));
 const DICT = join('lang', 'hinglish.ts');
@@ -154,6 +157,10 @@ describe('the translated screens are complete', () => {
       'You are signed out of this device.',
       SIGNED_OUT_WORDS,
       REMOVED_WORDS,
+      // R-950: the Phone box's number check, the phone step's empty Save, and Enquiries' pay line.
+      ...Object.values(DESK_PHONE_WORDS),
+      PHONE_EMPTY,
+      ...Object.values(ENQUIRY_PAY_WORDS),
     ];
     expect(dynamic.filter((k) => !(k in HINGLISH))).toEqual([]);
   });
