@@ -19,7 +19,7 @@
 import { DragGrip } from './DragGrip';
 import { DragList } from './DragList';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState, type MutableRefObject } from 'react';
+import { useCallback, useRef, useState, type MutableRefObject } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -243,6 +243,8 @@ export function WorkoutRoutines({
   onChanged: () => void;
 }) {
   const router = useRouter();
+  // R-946: one New routine per tap (see onNewRoutine).
+  const newRoutineBusy = useRef(false);
   const { fontScale } = useWindowDimensions();
   const stack = fontScale >= STACK_AT_FONT_SCALE;
   const startFromPlanDay = useActiveWorkout((s) => s.startFromPlanDay);
@@ -299,6 +301,8 @@ export function WorkoutRoutines({
   const gymLink = useGymShop((st) => st.link);
   useFocusEffect(
     useCallback(() => {
+      // R-946: back on this screen, New routine may be tapped again.
+      newRoutineBusy.current = false;
       let alive = true;
       void syncGymPlans(gymLink).then((did) => {
         if (alive && did) changed();
@@ -332,6 +336,11 @@ export function WorkoutRoutines({
   const onNewRoutine = async (folderId: string | null): Promise<void> => {
     // R-721 (owner, 30 Nov 2026): Basic keeps up to 4 routines of the member's own (gym routines never count);
     // the store refuses past that and the pop-up says why. MettleUp Plus has no limit.
+    // R-946: a double tap made two "New routine"s. The guard holds while the first is made and, once the editor
+    // opens, until this screen is back in front (the focus effect above lets go).
+    // (Not runGuarded: it logs every refusal as a failure, and the Basic limit is an expected answer.)
+    if (newRoutineBusy.current) return;
+    newRoutineBusy.current = true;
     try {
       // RP-08: no folder given → "My routines" (not followed), never the plan by itself.
       const id = await createRoutine({ name: 'New routine', dayType: 'full', folderId });
@@ -339,6 +348,7 @@ export function WorkoutRoutines({
       if (folderId) setOpen(folderId, true);
       router.push(`/routines/${id}`);
     } catch (e) {
+      newRoutineBusy.current = false;
       if (showIfRoutineLimit(e, openPlan)) return;
       void tell('Could not create routine', 'Please try again.');
     }

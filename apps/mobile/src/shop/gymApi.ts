@@ -8,6 +8,7 @@
  * unit tests alias those packages to throwing stubs.
  */
 import { getSupabase } from '@/cloud/client';
+import { OnceBook, onceHash } from '@/lib/onceId';
 
 import { classifyRpcError, gymNowFromMe, linkFromJoin, orderFromRow, ordersFromRows, previewFromRow, productsFromRows, type GymError, type GymNow, type GymPreview } from './gym';
 import { autoAnswerFromRow, type AutoRemindersAnswer } from './autoReminders';
@@ -654,6 +655,9 @@ export async function apiTalkUnread(key: string): Promise<AskCall<number>> {
   return n != null ? { ok: true, data: n } : { ok: false, error: { kind: 'other' } };
 }
 
+/** R-946: once ids for new threads, kept until each message goes through. */
+const talkOnce = new OnceBook();
+
 /** The member's last 20 threads, newest first (member_talk_list; it marks the gym's replies read). */
 export async function apiTalkList(key: string): Promise<AskCall<TalkThread[]>> {
   const r = await call('member_talk_list', { p_key: key }, READ_MS);
@@ -664,8 +668,11 @@ export async function apiTalkList(key: string): Promise<AskCall<TalkThread[]>> {
 
 /** Start a thread: a question, feedback (may be without the name) or a complaint. */
 export async function apiTalkSend(key: string, kind: TalkKind, anonymous: boolean, text: string): Promise<AskCall<TalkThread>> {
-  const r = await call('member_talk_send', { p_key: key, p_kind: kind, p_anonymous: anonymous, p_text: text }, WRITE_MS);
+  // R-946: a retry of the same words after a lost answer (or a second tap) carries the same id, so it saves once (0142).
+  const content = JSON.stringify([onceHash(key), 'send', kind, anonymous, text]);
+  const r = await callWithNewer('member_talk_send', { p_key: key, p_kind: kind, p_anonymous: anonymous, p_text: text }, { p_once: talkOnce.id(content) }, WRITE_MS);
   if (!r.ok) return askFail(r);
+  talkOnce.done(content);
   const t = talkSentFrom(r.data);
   return t ? { ok: true, data: t } : { ok: false, error: { kind: 'other' } };
 }
@@ -683,8 +690,11 @@ export async function apiTalkChoices(key: string): Promise<AskCall<TalkChoices>>
 
 /** R-586 (0096): start a thread to who the member picked ('trainer' needs the trainer's staff id). */
 export async function apiTalkSendTo(key: string, kind: TalkKind, anonymous: boolean, text: string, to: TalkTo, staffId: string | null): Promise<AskCall<TalkThread>> {
-  const r = await call('member_talk_send_to', { p_key: key, p_kind: kind, p_anonymous: anonymous, p_text: text, p_to: to, p_staff: staffId }, WRITE_MS);
+  // R-946: same once id for the same message until it goes through (0142).
+  const content = JSON.stringify([onceHash(key), 'sendTo', kind, anonymous, text, to, staffId]);
+  const r = await callWithNewer('member_talk_send_to', { p_key: key, p_kind: kind, p_anonymous: anonymous, p_text: text, p_to: to, p_staff: staffId }, { p_once: talkOnce.id(content) }, WRITE_MS);
   if (!r.ok) return askFail(r);
+  talkOnce.done(content);
   const t = talkSentFrom(r.data);
   return t ? { ok: true, data: t } : { ok: false, error: { kind: 'other' } };
 }

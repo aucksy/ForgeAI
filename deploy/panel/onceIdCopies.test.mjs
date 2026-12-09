@@ -12,7 +12,7 @@ const { cases } = JSON.parse(read('scripts/ci/once_id_vectors.json'));
 const START = '// R-946 once id >>>';
 const END = '// <<< R-946 once id';
 const PAGES = ['apps/dashboard/public/join-online.html', 'apps/dashboard/public/gym-page/page.js'];
-const APPS = ['apps/dashboard/src/lib/onceId.ts'];
+const APPS = ['apps/dashboard/src/lib/onceId.ts', 'apps/mobile/src/lib/onceId.ts'];
 
 function pageCopy(file) {
   const s = read(file);
@@ -36,4 +36,14 @@ for (const f of APPS) test(`${f}: the app copy matches every shared vector`, asy
 test('each page sends its once-only id with the form', () => {
   assert.match(read('apps/dashboard/public/join-online.html'), /once: onceIdOf\(S\.onceAct, /);
   assert.match(read('apps/dashboard/public/gym-page/page.js'), /once: onceIdOf\(askAct, /);
+});
+
+test('the phone copy: a book keeps one id per content until it is done', async () => {
+  const { OnceBook } = await import(repo('apps/mobile/src/lib/onceId.ts').href);
+  const book = new OnceBook();
+  const a = book.id('["question",false,"Open on Sunday?"]');
+  assert.equal(book.id('["question",false,"Open on Sunday?"]'), a);
+  assert.notEqual(book.id('["question",false,"Open on Monday?"]'), a);
+  book.done('["question",false,"Open on Sunday?"]');
+  assert.notEqual(book.id('["question",false,"Open on Sunday?"]'), a);
 });
