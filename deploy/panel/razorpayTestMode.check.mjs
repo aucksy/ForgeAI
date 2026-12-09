@@ -32,6 +32,19 @@ if (!keyId.startsWith('rzp_test_')) {
   process.exit(1);
 }
 
+// 9 Dec 2026 (review of R-943): a 429 can hit any call (key check, link, cancel), not only the raw status read, and
+// those print BAD_KEYS or REFUSED with no status. Every call goes through this fetch: it counts 429 answers and gives
+// up on a call after 15 s. If any check failed while Razorpay said too many requests, the run ends with exit code 75
+// (and never mid-run, so the link is still cancelled); the CI step waits and runs the check again only for 75.
+const RATE_LIMITED_EXIT = 75;
+let saw429 = 0;
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url, opts = {}) => {
+  const r = await realFetch(url, { ...opts, signal: opts.signal || AbortSignal.timeout(15000) });
+  if (r.status === 429) saw429 += 1;
+  return r;
+};
+
 let failures = 0;
 const said = [];
 function expect(ok, what) {
@@ -49,8 +62,8 @@ async function codeOf(fn) {
 }
 /** Razorpay's own word for a link's status, read straight from its API (what Razorpay answered, for the report). */
 // 9 Dec 2026 (ci 48277319512): a 429 here read as status "" and failed the check as a wrong answer. A 429 now waits
-// and asks again (3 tries, 20 s apart); if Razorpay still says too many requests, the check stops with "status: 429"
-// so the CI step's own wait-and-retry takes over. Any other answer is reported as before.
+// and asks again (3 tries, 20 s apart). If Razorpay still says too many requests, the run goes on (the link still gets
+// cancelled) and ends with RATE_LIMITED_EXIT, so the CI step's own wait-and-retry takes over.
 async function rawStatus(linkId) {
   let r;
   for (let i = 0; i < 3; i++) {
@@ -60,10 +73,7 @@ async function rawStatus(linkId) {
     });
     if (r.status !== 429) break;
   }
-  if (r.status === 429) {
-    console.log('Razorpay is limiting requests on the raw status read (status: 429)');
-    process.exit(1);
-  }
+  if (r.status === 429) console.log('Razorpay is limiting requests on the raw status read (status: 429)');
   const j = await r.json().catch(() => ({}));
   return { http: r.status, status: String(j.status || ''), amountPaid: Number(j.amount_paid || 0), payments: Array.isArray(j.payments) ? j.payments.length : 0 };
 }
@@ -163,4 +173,8 @@ if (link) {
 console.log('\nWhat Razorpay answered:');
 for (const s of said) console.log(`  - ${s}`);
 console.log(failures ? `\n${failures} check(s) FAILED` : '\nAll checks passed.');
+if (failures && saw429) {
+  console.log(`Razorpay said too many requests ${saw429} time(s) (status: 429): the failures may be the limit, not our code.`);
+  process.exit(RATE_LIMITED_EXIT);
+}
 process.exit(failures ? 1 : 0);

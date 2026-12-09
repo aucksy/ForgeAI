@@ -587,6 +587,7 @@ jobs:
             [ "$wait" = 0 ] || { echo "Razorpay said too many requests: trying again in $wait s"; sleep "$wait"; }
             set +e; node deploy/panel/razorpayTestMode.check.mjs 2>&1 | tee rzp.log; rc=${PIPESTATUS[0]}; set -e
             [ "$rc" = 0 ] && exit 0
-            grep -q "status: 429" rzp.log || exit "$rc"
+            # The check ends with 75 only when a check failed while Razorpay said too many requests (any call).
+            [ "$rc" = 75 ] || exit "$rc"
           done
           exit 1

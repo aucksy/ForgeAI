@@ -685,8 +685,17 @@ jobs:
           # task outlived its 30 s), which is not a crash and left no crash report, yet "not running" set CRASHED=1 and
           # skipped every later step (the rest alert pictures ios-30..34). A crash is a MettleUp crash report written
           # during this step; an app iOS ended in the background is a warning only.
-          crashes=$(find "$HOME/Library/Logs/DiagnosticReports" -name 'MettleUp*' -newer "$RUNNER_TEMP/gallery-start" 2>/dev/null | head -5)
-          if xcrun simctl spawn "$UDID" launchctl list | grep -q "com.mettleup.app"; then
+          # Review of R-943: macOS writes a crash report a few seconds after the crash, so when the app is not running,
+          # look for a report for up to 15 s before calling it a background end.
+          crashes=""
+          running=0
+          xcrun simctl spawn "$UDID" launchctl list | grep -q "com.mettleup.app" && running=1
+          for i in 0 1 2 3 4 5; do
+            crashes=$(find "$HOME/Library/Logs/DiagnosticReports" -name 'MettleUp*' -newer "$RUNNER_TEMP/gallery-start" 2>/dev/null | head -5)
+            [ "$running" = 1 ] || [ -n "$crashes" ] && break
+            sleep 3
+          done
+          if [ "$running" = 1 ] && [ -z "$crashes" ]; then
             echo "MettleUp is still running after Save to phone gallery."
           elif [ -n "$crashes" ]; then
             echo "::error::MettleUp crashed during Save to phone gallery: $crashes (crash reports in the artifact)."

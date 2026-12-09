@@ -65,8 +65,8 @@
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh code-review helper (did not write it) on 670c2c219, d07446428, 8a04849b5, df2737427, 7020c888f, b273dc65d: 4 findings, all fixed in the next commit: (1) a 429 at the key check, link or cancel printed no status, so CI never retried: every fetch now counts 429s and the check exits 75, and CI retries only on 75; (2) a crash report written seconds after the flow ended could read as a background end: the gallery step now looks for a report for up to 15 s; (3) rawStatus exited before the link was cancelled: it now goes on so the link is cancelled; (4) fetch had no timeout: 15 s per call. Sound: set 2 anchor, In use wait, the R-731 outcome read, the recorder wait, the history look-down. No screen change, so no pictures or feel review owed."
     },
     "G6_proven": {
       "done": false,
