@@ -1,52 +1,50 @@
 {
   "id": "R-952",
   "framework": 3,
-  "title": "Profile: each month in the workout list gets a clear heading (\"December 2026\", \"3 workouts\" under it) instead of a small grey line (F355)",
-  "lane": "light",
-  "family": "The Profile feed's month row is styled as a small grey caption over a divider line, so it does not read as a heading; Calendar already draws its month headings properly",
+  "title": "Sets that fade (20 kg x 18, 13, 11) should still move up a weight when the first sets pass the range top",
+  "lane": "full",
+  "family": "The add-weight rule in tracker/engine/progression.ts needs EVERY set at the range top; a fading pattern whose first sets pass the top never moves up",
   "touches": [
-    "screen",
+    "numbers",
     "words"
   ],
   "iphone": {
     "machine_tag": "shared",
     "tag": "shared",
-    "why": "Shared React Native screen code (profile.tsx, feedCard.ts); no platform branch, font or safe-area change.",
+    "why": "Shared TypeScript in the phone app (tracker engine / Target box words); no platform branch.",
     "parity": "n/a",
     "real_iphone": [
-      "none: a text style change on a shared screen"
+      "none: shared logic and words"
     ]
   },
   "findings": [
-    "Owner, 8 Dec 2026 (R-943, backlog F355): \"why is this line there? ... what is the meaning of this line here?\" about \"December · 3 workouts\" on Profile.",
-    "Cause: apps/mobile/src/app/(tabs)/profile.tsx renders the feed month row as one 13 px semibold inkSecondary line over a bottom border, text from feedCard.ts feedMonthLine (\"December · 3 workouts\", year dropped in the current year). Calendar (calendar.tsx MonthBlock) draws months as a 17 px heading-font title with the year (months.ts monthTitle) and the count on a muted line below (calendarView.ts workoutsLine), one screen-reader header.",
-    "WAITING reason (9 Dec 2026): the No Gaps in-progress cap (25 active cards) refused this card as active, so no code edit could start. Build plan below is ready; set status active once a slot frees."
+    "Numbers coach at R-791 G3 (9 Dec 2026): H1, the owner's Dumbbell Curl 20 kg x 18, 13, 11, holds 20 kg (old: 18, 14, 12; new range 8-12: 18, 13, 12). A coach would move him up: set 1 is far past 12 and set 2 is above it.",
+    "Out of scope for R-791 (range table only, D3 (a)); same family = the every-set-at-top rule, so the fix is one rule change with an example table, not a patch for curls.",
+    "WAITING: needs a G1 design (which fading patterns move up, and by how much) and the numbers-coach table before any code."
   ],
-  "approved_by": "Light lane; backlog row F355 is Planned. Owner reviews the design board before anything ships.",
+  "approved_by": "Not started. Filed by R-791 (9 Dec 2026 night, owner asleep, decided by me under his hard rule for tonight); build only after his yes on the target.",
   "status": "waiting",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "project_path": "d:/apps/_wt_data",
   "dark": false,
-  "design": "https://claude.ai/artifact/JXqaW473xcRZVqPpSuesas",
   "file_boundary": [
     "docs/changes/R-952.json",
-    "apps/mobile/src/app/(tabs)/profile.tsx",
-    "apps/mobile/src/tracker/services/feedCard.ts",
-    "apps/mobile/test/tracker/historyChart.test.ts"
+    "apps/mobile/src/tracker/engine/progression.ts",
+    "apps/mobile/test/tracker/progression.test.ts"
   ],
   "gates": {
     "G0_family": {
-      "done": true,
-      "evidence": "Searched apps/mobile/src for month rows: 'month' in profile.tsx, feedMonthLine callers (profile.tsx only, plus historyChart.test.ts), MonthBlock in calendar.tsx, monthTitle/workoutsLine users. Siblings: (1) Profile feed month row = the problem; (2) Calendar month headings = already the target style; (3) HistoryChartCard / ReportsCard subtitles are captions under a number, not list headings (different cause). Fix: one pure feedMonthHeading(ym, count) -> { title: monthTitle(ym), count: workoutsLine(count), label } reused from Calendar, so both lists name months the same way; guard = unit test that the title always carries the year and the count sits on its own line."
+      "done": false,
+      "evidence": ""
     },
     "G1_design": {
-      "done": true,
-      "evidence": "Claude Design board https://claude.ai/artifact/JXqaW473xcRZVqPpSuesas (after dark, after light, before). Plan: month row = View accessible accessibilityRole header, label 'December 2026 · 3 workouts'; title Text type.heading, type.size.h3, color.ink, numberOfLines 1 + adjustsFontSizeToFit minimumFontScale 0.8; count Text type.bodyMedium, type.size.sub, color.inkMuted, marginTop 2; paddingTop space.lg, paddingBottom space.xs; no bottom border. feedMonthLine is replaced by feedMonthHeading and its test updated.",
+      "done": false,
+      "evidence": "",
       "checks": {
-        "moment": "Member on Profile scrolling back through past workouts; a few seconds per glance; the heading tells them which month they are in.",
-        "picture": "https://claude.ai/artifact/JXqaW473xcRZVqPpSuesas",
-        "leader": "n/a: no workout_flow in touches"
+        "moment": "",
+        "picture": "",
+        "leader": ""
       }
     },
     "G2_goldfish": {
@@ -57,9 +55,9 @@
       "done": false,
       "evidence": "",
       "checks": {
-        "examples": "none: no numbers worked out",
-        "item_kinds": "none: no watch data",
-        "platform_sides": "not owed: tag shared, no Platform branch"
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
       }
     },
     "G4_build": {
@@ -88,10 +86,10 @@
         "life_events": "",
         "regression_30d": "",
         "untested_neighbours": "",
-        "new_person": "n/a: no links",
-        "paired": "n/a: no watch",
-        "iphone_flows": "n/a: tag shared",
-        "iphone_life_events": "n/a: tag shared"
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
       }
     },
     "G7_delivered": {
