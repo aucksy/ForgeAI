@@ -137,7 +137,7 @@
    "ui": true,
    "before": "During a workout, PREVIOUS could show old numbers, the target took two lines, and the current exercise could be the wrong one.",
    "problem": "Reported by you from a real workout.",
-   "fix": "PREVIOUS and the Target use your latest time when this routine's own record is over 8 weeks old (your Lat Pulldown would show 1 Dec 2026, not 26 Dec 2024). The box line now reads \"Previous 980 kg · Target 1,000 kg\" on one line, shrinking a little at the largest text instead of wrapping. The exercise you are on gets an orange edge and a light orange tint. A follow-up fixed a red main (type checks and 6 tests).",
+   "fix": "PREVIOUS and the Target use your latest time when this routine's own record is over 8 weeks old (your Lat Pulldown would show 1 Dec 2026, not 26 Dec 2024). The box now has a small heading \"TOTAL OF ALL SETS\" and one line under it, \"Previous 980 kg · Target 1,000 kg\", which stays on one line, shrinking a little at the largest text. The exercise you are on gets an orange edge and a light orange tint, and it moves to the next exercise after the last set.",
    "decisions": [
     {
      "date": "9 Dec 2026",
@@ -158,13 +158,29 @@
     {
      "date": "9 Dec 2026",
      "text": "I left out the \"ask before logging on another exercise\" pop-up; your backlog row says to brainstorm it with you first."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I decided to add a small heading \"TOTAL OF ALL SETS\" above the box line. A fresh-eyes review of the real pictures said \"Previous 900 kg\" reads like a 900 kg curl. Putting \"total\" inside the line would push it onto two lines at the largest text, so it goes above the line instead, in the same quiet style as the SET / PREVIOUS column names."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I decided what a screen reader says for the box: \"Total of all sets: Previous 900 kg, target 990 kg\". Before this it said \"Target\" twice for two different numbers (the weight per set and the total)."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I decided the box has its own hidden test name, so the iPhone tests can find it. The words inside the box are hidden from those tests."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I left these as they are and put them on the backlog, because they are older behaviour and not part of this change: the target total can be lower than last time when the weight goes up (it says why under it), and the grey suggested numbers in the set boxes look like typed ones."
     }
    ],
    "serious": [
-    "Its first push broke main for other changes; fixed tonight in a follow-up (land branch land/r951-fix-red-main).",
-    "No phone pictures yet: the real-app pictures at your phone size and largest text, and the iPhone pictures, are still owed before release."
+    "Its first push broke main for other changes; fixed the same night through the landing route.",
+    "The \"Total of all sets\" heading was added after the design board was made, so the board does not show it; the real pictures below do."
    ],
-   "needs_yes": "Look at the design board: the orange edge on the current exercise, and the shorter one-line Previous / Target words.",
+   "needs_yes": "Look at the real pictures: the orange edge on the exercise you are doing, the one-line box with its \"TOTAL OF ALL SETS\" heading, and Previous showing your newest workout.",
    "num": 96,
    "status": "Decided by me, 9 Dec 2026 night (approve or comment)",
    "reviewed": false,
@@ -173,6 +189,10 @@
     {
      "href": "https://claude.ai/artifact/YXNm1Ycxz5HXJzvbYCEnXf",
      "text": "Design board: today and after, with how the orange edge moves"
+    },
+    {
+     "href": "https://claude.ai/artifact/4xxbymmhe6KnksP5K69RTe",
+     "text": "Real app pictures: your phone size, largest text and iPhone (all phone tests passed)"
     }
    ],
    "html": ""
