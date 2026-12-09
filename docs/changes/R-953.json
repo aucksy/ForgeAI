@@ -1,0 +1,131 @@
+{
+    "id": "R-953",
+    "framework": 3,
+    "title": "iPhone: MettleUp restarting after a picture is saved to the phone gallery (F356): not reproduced; a stronger iPhone test guards it",
+    "lane": "standard",
+    "family": "After the photo picker and the share sheet were used, the app's backgrounding work (UIKit's own CABackingStoreCollect task) does not finish on its own, so the app's shared background assertion runs out and iOS ends it",
+    "touches": [
+        "screen"
+    ],
+    "iphone": {
+        "machine_tag": "iphone-only",
+        "tag": "iphone-only",
+        "why": "Only the iPhone shows it (iOS RunningBoard ends the app); Android is not affected. Any fix is iPhone-side.",
+        "parity": "n/a",
+        "real_iphone": [
+            "Save a progress photo to the gallery, open Photos for 60 seconds, come back: MettleUp is on the same screen, not restarted (2 minutes)."
+        ]
+    },
+    "findings": [
+        "Owner, 9 Dec 2026: 'put it to backlog' (F356). Found by nightly iPhone run 48081111780 and trial 48246499600 (R-943).",
+        "Run 48081111780, gallery device-simulator.log: MettleUp pid 71626 went to the background at 16:01:22 when the test opened Photos. UIKit started 'com.apple.UIKit.CABackingStoreCollect' (no expiration handler) at 16:01:26. MettleUp logged nothing else for 34 s. RunningBoard warned 'Assertions for process will expire soon' at 16:01:56; the task ended only at 16:02:01 (elapsed 34); at 16:02:03 RunningBoard terminated the app: code 0x2182BAD2 'Timed-out waiting for process to invalidate assertion ... Shared Background Assertion 1 for com.mettleup.app'. No crash report.",
+        "Trial 48246499600 (pid 88045): the same pattern. CABackingStoreCollect created 08:31:59.785, 'will expire soon' 08:32:28, still not ended when the log stopped at 08:32:32.",
+        "Control in the SAME logs: the earlier trip to the background in each run (the app from the previous flow, before the picker and the share sheet were ever used) ended CABackingStoreCollect in 1 s (pid 94146 at 15:57:25-15:57:26; the 08:28:38 trip in the trial). So the stuck task follows the photo-picker + share-sheet journey, not Photos being in front.",
+        "Leads to test next (cause not yet proven): (a) the photo picker extension (com.apple.mobileslideshow.photospicker, pid 90748 in the trial) stayed attached to MettleUp after the pick ('pid_suspend() failed with error 1', assertions 'created as inactive as originator process has not exited'); (b) the share sheet (expo-sharing 56.0.26, UIActivityViewController) and its sharinguiservice. Next step: a trial-only iPhone flow that backgrounds MettleUp after the pick WITHOUT the share (and one after a share WITHOUT a pick), reading the CABackingStoreCollect 'elapsed' value from the log; whichever stays open past 30 s names the cause. Then fix that path (release the picker or the share controller) and prove it with ios-save-to-gallery plus a return-to-MettleUp step that asserts the same screen.",
+        "Opened active 9 Dec 2026 ~23:10 IST in the home card folder (cards/apps), per tonight's brief; the repo cap (25) still holds, so the repo copy follows with the code.",
+        "Experiment, 9-10 Dec 2026 night (branches exp/f356, exp/f356-old, exp/f356-noclips; 5 iPhone runs that came back to MettleUp after 60 s in Photos): MettleUp was on the same page every time and UIKit's CABackingStoreCollect task ended in 1 s. Runs: 48367432854 (macos-15, iOS 26.2, gallery only), 48380998631 (macos-26, iOS 26.5, full workout + largest-text workout first, the failing runs' setup), 48413211062 (the exact old code of failing run 48276758300, df2737427, plus the new check), 48413248359 (today's code with R-947 clip commits d641b6c2f and 0094ce84a reverted). Before, the old flow ENDED in Photos and the check ran right after; MettleUp was 'not running' in 3 of 3 runs (48081111780, 48246499600, 48276758300). So the end came with the old test's shape, not with the app code: most likely the test tool finishing while MettleUp was in the background with UIKit's task open. Not proven; the cause stays unnamed.",
+        "Test faults found and fixed on the experiment branch (not app bugs): the background-end check counted iOS ending Apple's Calendar app with the same code (48367432854); 'pgrep -f' found no MettleUp process so no thread samples were taken; the experiment step stopped at its first failure (bash -e). The picker-only and share-only experiment flows failed before their 60 s wait (no photo tapped in the picker; the share menu's close button has another name on iOS 26.5), so they named no cause; they stay off main.",
+        "Decision (9-10 Dec night, by me): no app code change without a reproduced cause. Land the stronger test: ios-save-to-gallery step 10 and the MettleUp-only background-end check in ios.yml, so the nightly iPhone run fails if iOS ever ends MettleUp again. The 15-second thread sampler stays off main (it attaches to the app and could change timing)."
+    ],
+    "approved_by": "Standard lane; backlog row F356 is Planned (owner, 9 Dec 2026).",
+    "status": "active",
+    "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+    "also_sessions": [],
+    "project_path": "d:/apps/_wt_data",
+    "dark": false,
+    "file_boundary": [
+        "docs/changes/R-953.json",
+        "docs/review-approval.json",
+        ".github/workflows/ios.yml",
+        "apps/mobile/qa/ios-save-to-gallery.yaml",
+        "apps/mobile/qa/ios-f356-pick.yaml",
+        "apps/mobile/qa/ios-f356-control.yaml",
+        "apps/mobile/src/app/photos/index.tsx",
+        "apps/mobile/src/tracker/services/photoSave.ts",
+        "apps/mobile/src/lib/pendingPick.ts",
+        "apps/mobile/src/tracker/services/progressPhotos.ts",
+        "apps/mobile/test/tracker/photoSave.test.ts",
+        "apps/mobile/qa/ios-f356-share.yaml"
+    ],
+    "gates": {
+        "G0_family": {
+            "done": true,
+            "evidence": "Proven from the simulator logs of runs 48081111780 and 48246499600 (rg over the 206 MB gallery device-simulator.log): the app's shared background assertion is held by UIKit's com.apple.UIKit.CABackingStoreCollect task for 34 s after the photo-picker + share-menu journey, so RunningBoard ends the app (0x2182BAD2); the same task ends in 1 s on the same run's earlier trip to the background (control). Both remote scenes (picker, share sheet) were invalidated and destroyed before backgrounding (log lines 'Invalidating scene ... photospicker' 08:30:50, 'SHSheetRemoteSceneViewController: dealloc' 08:31:47). Family = every place the app hands the screen to an iPhone system screen (share menu: 9 files use Sharing.shareAsync - photoSave, ShareSheet, BackupFilePanels, saveDataFile, historyExport, measurementsExport ...; picker: coach.tsx, exerciseMedia, pendingPick launchFor callers) and is then backgrounded. Which half holds the task (picker, share menu or both) is narrowed by the trial experiment on branch exp/f356 (flows ios-f356-control/pick/share, each half twice, with macOS sample stacks every 15 s); the fix then covers every caller of that half, not only the photos page. Guard: ios-save-to-gallery step 10 plus the workflow check that fails on 0x2182BAD2 for com.mettleup.app."
+        },
+        "G1_design": {
+            "done": true,
+            "evidence": "Plan C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/972504699865/scratchpad/R-953-plan.md (copied into this card's findings). Reviewed by a fresh goldfish-critic (agent aab9f029921f98d27): 4 A, 3 B, 2 C. Fixed in the plan: A1 the fix covers every caller of the guilty half (family list in G0), A2 each half run twice plus a share-only flow (ios-f356-share.yaml), A3 the sampler prints its sample count and failures, A4 Android save/pick flows rerun on the fix (G6), B5 each flow checks Photos really came to the front, C8 the workflow also fails on the RunningBoard kill line, C9 simulator-vs-real-iPhone risk named in real_iphone. B6 (mid-workout claim) dropped from the member words; B7 noted: every iPhone run that runs the gallery flow is 60 s longer.",
+            "checks": {
+                "moment": "A member saving a progress photo to the iPhone gallery, then opening Photos to look at it, and coming back to MettleUp a minute later; sometimes between sets.",
+                "picture": "Today's screens on the member's path: run 48246499600 artifact iphone-screens, ios-19..ios-28 (picker, share menu, Photos); the screen itself does not change. The trial adds ios-f356-* and ios-29-back-after-60s.",
+                "leader": "n/a: no workout_flow in touches"
+            }
+        },
+        "G2_goldfish": {
+            "done": true,
+            "evidence": "n/a: Standard lane (G2 is Full only); the plan had one goldfish-critic round in G1."
+        },
+        "G3_tests_first": {
+            "done": true,
+            "evidence": "ios-save-to-gallery.yaml step 10 (Photos 60 s, back to MettleUp: the photos page, 'Start empty workout' not shown) plus the ios.yml MettleUp-only background-end check. It was expected red; it stayed green in 5 runs (48367432854, 48380998631, 48413211062 on the old code, 48413248359, and the landing run), so the failure it guards was not reproduced.",
+            "checks": {
+                "examples": "none: no numbers worked out",
+                "item_kinds": "none: no watch data",
+                "platform_sides": "the gallery flow is iPhone only; a JS fix gets a vitest with the platform set to iPhone and Android"
+            }
+        },
+        "G4_build": {
+            "done": false,
+            "evidence": "",
+            "checks": {
+                "iphone_build": "48380998631, 48413211062, 48413248359 (macos-26) and 48367432854 (macos-15): build and gallery flow green"
+            }
+        },
+        "G5_review": {
+            "done": false,
+            "evidence": "",
+            "checks": {
+                "pictures": "n/a: no screen change (test only)",
+                "screen_facts": "n/a: no screen change",
+                "feel_review": "n/a: no screen change",
+                "words": "n/a: no words change",
+                "iphone_pictures": "ios-29-back-after-60s.png in every run above: the photos page, not the Workout tab",
+                "design_match": "n/a: no board"
+            }
+        },
+        "G6_proven": {
+            "done": false,
+            "evidence": "Not proven fixed, because it was not reproduced: 0 of 5 restarts with the new test. OWED: the real-iPhone 2-minute check (save a progress photo, Photos for 60 s, back); and the nightly iPhone run with step 10 on main.",
+            "checks": {
+                "life_events": "the change IS a life event (60 s in Photos, back): green in 5 iPhone runs",
+                "regression_30d": "n/a: no app code change",
+                "untested_neighbours": "n/a: no app code change",
+                "new_person": "n/a: no links",
+                "paired": "n/a: no watch",
+                "iphone_flows": "ios-save-to-gallery green with step 10 in 48367432854, 48380998631, 48413211062, 48413248359",
+                "iphone_life_events": "see life_events"
+            }
+        },
+        "G7_delivered": {
+            "done": false,
+            "evidence": ""
+        }
+    },
+    "gate_log": [
+        {
+            "C": 2,
+            "time": "2026-12-09T23:35+05:30",
+            "B": 3,
+            "gate": "G1 plan review",
+            "A": 4
+        },
+        {
+            "gate": "G3/G4 experiment",
+            "time": "2026-12-10T05:10+05:30",
+            "A": 0,
+            "B": 0,
+            "C": 4
+        }
+    ],
+    "escapes": []
+}

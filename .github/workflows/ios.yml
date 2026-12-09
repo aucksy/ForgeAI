@@ -705,6 +705,15 @@ jobs:
           else
             echo "::warning::MettleUp is not running after Save to phone gallery, but there is no crash report: iOS ended it in the background while Photos was in front (not counted as a crash)."
           fi
+          # R-953 (F356): step 10 of the flow checks the screen after 60 s in Photos; this checks the cause in the
+          # simulator log: iOS must not have ended MettleUp in the background (RunningBoard 0x2182BAD2, a background
+          # task that outlived its 30 s). Only MettleUp's own lines count: run 48367432854 had iOS end Apple's
+          # Calendar app with the same code.
+          find "$OUT/maestro-gallery" -name device-simulator.log -exec grep -hE "MettleUp\[[0-9]+\]: \(UIKitCore\) \[com.apple.UIKit:BackgroundTask\] (Created background task|Ending task with)|Timed-out waiting for process \[app<com\.mettleup\.app|app<com\.mettleup\.app[^]]*>:[0-9]+\] Terminating" {} \; 2>/dev/null | cut -c12-300 | tail -30 || true
+          if find "$OUT/maestro-gallery" -name device-simulator.log -exec grep -lE "app<com\.mettleup\.app[^]]*>:[0-9]+\]? ?(to invalidate assertion|Terminating with context)|Timed-out waiting for process \[app<com\.mettleup\.app" {} \; 2>/dev/null | grep -q .; then
+            echo "::error::iOS ended MettleUp in the background during Save to phone gallery (RunningBoard 0x2182BAD2, F356)."
+            rc=1
+          fi
           exit $rc
 
       # R-720 (owner, 30 Nov 2026: "The app need to make the sound even when it's not in foreground"):

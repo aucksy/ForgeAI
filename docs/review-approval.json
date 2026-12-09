@@ -230,6 +230,35 @@
     }
    ],
    "html": ""
+  },
+  {
+   "title": "iPhone: MettleUp restarting after you save a picture to the phone gallery (R-953, F356)",
+   "ui": false,
+   "before": "The nightly iPhone test saves a progress photo to the iPhone's gallery and then opens Photos. Three times (8 and 9 Dec), MettleUp was no longer running at the end, so coming back would have started the app from the beginning.",
+   "problem": "If this happens on a real iPhone, a member who saves a photo, looks at it in Photos and comes back loses their place in MettleUp.",
+   "fix": "I could not make it happen again. I changed the test to do what a member does: wait 60 seconds in Photos, then come back to MettleUp. In 5 runs on two iPhone versions, MettleUp was on the same page every time, even on the old code from the failing runs. No app change. The stronger test now runs every night and fails if iOS ever closes MettleUp in the background again.",
+   "decisions": [
+    {
+     "date": "9 Dec 2026",
+     "text": "I did not change the app. Without seeing the problem happen again, any change would be a guess and could break saving or sharing photos."
+    },
+    {
+     "date": "9 Dec 2026",
+     "text": "Most likely, the old test caused it: it stopped while MettleUp was in the background. This is not proven, so the card stays open until the nightly test and a check on a real iPhone agree."
+    },
+    {
+     "date": "9 Dec 2026",
+     "text": "I kept the extra tools I used to look for the cause off the main code. They attach to the app every 15 seconds and could change what they measure."
+    }
+   ],
+   "serious": [],
+   "needs_yes": "",
+   "num": 98,
+   "status": "Decided by me, 9 Dec 2026 night (approve or comment)",
+   "reviewed": false,
+   "imgs": [],
+   "links": [],
+   "html": ""
   }
  ],
  "order_html": "<p>Claude ranked all 368 open problems by how often members meet them, on 30 Nov at 10:43. Phone first, then watch, then the rest. Rare problems come last.</p><p><b>Being fixed now (met every workout):</b></p><ol><li>The rest time button must look like a button.</li><li>Show the \"i\" only where it explains something.</li><li>Shorter text behind the \"i\".</li><li>Completed sets do not repeat the same line.</li><li>The \"i\" shows that it is open.</li></ol><p><b>Next:</b> drag an exercise and the list scrolls; a new exercise in a routine shows your last numbers; the suggestion box says each thing once; one clear line on the finish screen after a weak day; the same number gets the same answer on every screen.</p><p class=\"note\">iPhone: 264 fixes come free from shared code, 28 must be rebuilt, 76 need a check on the iPhone.</p>",
