@@ -29,7 +29,7 @@ import { getTodaysWorkout } from '@/services/coach';
 import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
 import { getExerciseIdsByCatalogKey, getTrackerExercisesByIds, type TrackerExercise } from '@/tracker/db/exerciseInfo';
 import { getRoutineAnywhere } from '@/tracker/db/folderRepo';
-import { bodyWeightAnyWorkout, historyScopeOrAll, lastWorkoutNames, scopeFor, scopeKey, type HistoryScope } from '@/tracker/db/historyScope';
+import { bodyWeightAnyWorkout, historyScopeOrAll, lastWorkoutNames, preferAnywhere, scopeFor, scopeIsStale, scopeKey, type HistoryScope } from '@/tracker/db/historyScope';
 import { getProgressionHistoryMany, getWeightLadders, type LadderWeight } from '@/tracker/db/progressionHistory';
 import { convertCounting, getsTarget, repsPerSide, weightIsEach, type LoadMode } from '@/tracker/engine/logTypes';
 import {
@@ -237,11 +237,16 @@ async function targetsFor(
   // cable plans the reps and asks for the weight). R-727 (30 Nov 2026): PREVIOUS and the box now fall back to
   // that same last time too (the workout store's `readFallback`). A saved "Same folder" loads as "Any workout".
   const other = new Map<number, { sessions: ProgSession[]; routine: string | null }>();
+  // R-951 (F350, owner 8 Dec 2026): this routine's last time is over 8 weeks old and a newer one exists anywhere: the
+  // Target is planned from that newer one, as PREVIOUS is (`preferAnywhere`, the workout store's same rule). Unlike a
+  // lift new to the routine (R-660 D) it keeps its weights and kg to beat: the lift was done here, just long ago.
+  const fresher = new Map<number, ProgSession[]>();
+  const newestCounted = (h: readonly ProgSession[]): string | undefined => h.find(counts)?.dateISO;
   const otherAt =
     scope?.kind === 'routine'
       ? items.flatMap((it, i) => {
           const own = scopeFor(scope, infos.get(ids[i]) ?? (ids[i] === it.pe.exerciseId ? it.pe.exercise : null), allForBodyWeight);
-          return own && !histories[i].some(counts) ? [i] : [];
+          return own && scopeIsStale(newestCounted(histories[i]), today) ? [i] : [];
         })
       : [];
   if (otherAt.length > 0) {
@@ -250,7 +255,11 @@ async function targetsFor(
       lastWorkoutNames(otherAt.map((i) => ids[i])).catch(() => new Map<string, string | null>()),
     ]);
     otherAt.forEach((i, k) => {
-      if ((wide[k] ?? []).some(counts)) other.set(i, { sessions: wide[k], routine: names.get(ids[i]) ?? null });
+      const w = wide[k] ?? [];
+      const ownNewest = newestCounted(histories[i]);
+      if (!preferAnywhere(ownNewest, newestCounted(w), today)) return;
+      if (ownNewest == null) other.set(i, { sessions: w, routine: names.get(ids[i]) ?? null });
+      else fresher.set(i, w);
     });
   }
   const targets = items.map((it, i): ProgressionTarget => {
@@ -274,7 +283,7 @@ async function targetsFor(
     const mode: LoadMode = it.loadMode ?? dbMode;
     const ladder = ladders ? ladderIn(ladders.get(id), dbMode, mode) : undefined;
     const elsewhere = other.get(i);
-    const history = (elsewhere ? elsewhere.sessions : histories[i])
+    const history = (elsewhere ? elsewhere.sessions : fresher.get(i) ?? histories[i])
       .filter(counts)
       .slice(0, HISTORY_SESSIONS)
       .map((h) => ({
