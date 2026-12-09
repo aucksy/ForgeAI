@@ -72,7 +72,7 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "Part 1a (pay feed, test-mode payments): deploy/hq/payFeed.test.mjs adds a test-mode paid request. FAILS BEFORE: 9 Dec 2026 local run 10 tests, 9 pass, 1 fail (the test-card payment became a gym alert). PASSES AFTER the fix: 10/10. Part 5 (System page totals): apps/hq/test/logic.test.mjs webTotalWords test FAILS BEFORE (no such export), PASSES AFTER (31/31). Parts 1b-4 and 6 (billing 7-day check, per-item handed marks, waiting messages first, join any-paid) get their tests first in the next commits; this card stays active until all are in.",
+      "evidence": "Part 1a (pay feed, test-mode payments): deploy/hq/payFeed.test.mjs adds a test-mode paid request. FAILS BEFORE: 9 Dec 2026 local run 10 tests, 9 pass, 1 fail (the test-card payment became a gym alert). PASSES AFTER the fix: 10/10. Part 5 (System page totals): apps/hq/test/logic.test.mjs webTotalWords test FAILS BEFORE (no such export), PASSES AFTER (31/31). Parts 1b-4 and 6 (billing 7-day check, per-item handed marks, waiting messages first, join any-paid) get their tests first in the next commits; this card stays active until all are in. Part 3 (waiting member messages): supabase/tests/0137_talk_waiting.sql, a question unanswered for 120 days must be in the list, on top, and in the count; an answered one of the same age must not. FAILS BEFORE (0087 list and 0069 count use 90 days for every thread, so check 1list returns only the 10-day thread); PASSES AFTER 0137 in the ci.yml database job (run id in G4).",
       "checks": {
         "examples": "docs/designs/R-945.md problem table (six findings, each with the window today) + the revised slice.",
         "item_kinds": "n/a: touches has no watch",

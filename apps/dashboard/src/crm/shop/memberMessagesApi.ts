@@ -50,7 +50,7 @@ export function getTalkCount(key: string): Promise<number | 'missing'> {
   });
 }
 
-/** Every conversation this key may read (last 90 days). Opening the list tells members "Seen by your gym". */
+/** Every conversation this key may read (last 90 days; one still waiting for the gym up to 180 days, R-945). Opening the list tells members "Seen by your gym". */
 export function getTalkList(key: string): Promise<TalkList | 'missing'> {
   return guarded(async () => {
     const r = talkListFrom(await call<unknown>('owner_talk_list', { p_key: key }));
