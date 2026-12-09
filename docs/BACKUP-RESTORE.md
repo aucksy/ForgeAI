@@ -21,9 +21,19 @@ Logos can be uploaded again; desk photos and report files would be lost if the w
 them needs a second step (Storage list + download per file), which the free plan's 50 calls per run cannot do in one
 night for a big gym. Left out on purpose for now; revisit when Supabase Pro (which keeps its own daily backups) is decided.
 
-**Limits:** a copy over about 100 MB would not fit in the Worker's memory (one gym is far below that). The read runs
-inside one database statement; if the database's statement time limit for the HQ key ever stops it, the night fails
-and the alarm says so.
+**Limits (R-844, 9 Dec 2026):** the copy is written to the store part by part as it arrives (20 MB at a time), so
+the Worker's memory never holds the whole copy. What is left: the database builds the copy as ONE value (Postgres
+refuses one over 255 MB; we treat 200 MB as the ceiling), the store's room for 7 nights (KV 1 GB; R2 10 GB free), and
+the HQ key's statement time limit. `deploy/hq/backupWatch.js` compares last night's size and read time with all three
+and puts ONE line on HQ's "Needs you" at 60% and at 80% of the tightest, long before a night fails.
+
+**One moment (0135):** every table and the sign-in accounts are read from one moment of the database, so a payment
+and its receipt are both in a copy or both out. Bytea columns (member desk photos, key fingerprints) are packed as
+base64, about a third smaller than before; the restore turns them back.
+
+**The web database (R-844):** the panel's Cloudflare D1 database `forgeai-web` (online payments, payment links, sealed
+payment-company keys, leads, help questions, AI limits) is copied the same night into `web/<day>.json`, beside the gym
+copy. Before 9 Dec 2026 it was in no copy at all.
 
 ## Switching it on (owner's yes; about 10 minutes, all free)
 1. **Make the store.** From `deploy/hq` (never `apps/dashboard`): `npx wrangler kv namespace create forgeai-backups`.
@@ -34,7 +44,44 @@ and the alarm says so.
 3. **Deploy HQ.** From `deploy/hq`: `npx wrangler deploy`. Note: this also deploys any other HQ change waiting on `main`.
 4. The next morning: `https://hq.mettleup.fit/backup/status` shows `"fresh":true,"lastRunOk":true`.
 
-## Restore drill on staging (do once after switching on, then once mid-pilot)
+## Second account (R-844; owner's pick 1B, 2 Dec 2026)
+The copies move out of the account they protect, into R2 in a second free Cloudflare account
+("Simpleapps108@gmail.com's Account", made 2 Dec 2026). Free: 10 GB stored, 1 million writes a month. Until all four
+values below are set, HQ keeps writing to KV exactly as before.
+1. **Owner only:** in the second account, R2 Object Storage -> "Add R2 subscription to my account" ($0; it accepts
+   Cloudflare's terms, so it is his click).
+2. Claude: create bucket `mettleup-backups` (location: Asia-Pacific). Add a bucket lock rule "keep 6 days" (no change and
+   no delete for 6 days, even with a valid key) and a lifecycle rule "delete objects after 6 days". The Worker never
+   deletes (G2, 9 Dec 2026): a takeover of the main account cannot wipe the copies, and the lifecycle rule keeps the
+   privacy notice's 7 days (it removes expired objects within about a day). HQ warns ("keeping-long") when a day older
+   than 8 nights is still stored. A rerun on the same night is refused by the lock: that night already has a copy.
+   Note: Cloudflare may ask for a payment card to switch R2 on, even on the free plan; use above 10 GB would be billed.
+3. Claude: R2 -> Manage API tokens -> Create token: "Object Read & Write", ONLY bucket `mettleup-backups`, no expiry
+   date beyond a year. Save its Access Key ID and Secret as HQ secrets from `deploy/hq`:
+   `npx wrangler secret put BACKUP_R2_KEY_ID` and `npx wrangler secret put BACKUP_R2_SECRET`.
+4. Claude: set vars `BACKUP_R2_ACCOUNT` (the second account's id) and `BACKUP_R2_BUCKET` in `deploy/hq/wrangler.jsonc`,
+   apply `supabase/migrations/0135_backup_one_moment.sql` (owner's yes: live database), deploy HQ (owner's yes).
+5. The next morning: `/backup/status` is fresh, and the KV `status` says `"store":"r2"`. KV copies expire within 7 days.
+
+## Restore drill (owner's pick 2B: Claude runs it monthly on staging, then wipes it)
+HQ's "Needs you" says "The monthly restore check is N days late" once the last drill is over 35 days old, and "has
+never been restored for real" until the first one. After each drill: add a row to the table below AND set the date
+HQ reads: from `deploy/hq`,
+`npx wrangler kv key put --binding BACKUP --remote drill/last '{"at":"<ISO time>","ok":true}'` (`"ok":false` if it failed).
+
+| Date | Copy day | Tables | Rows | Sign-in accounts | Web tables / rows | Gym totals match | Result | Minutes |
+|---|---|---|---|---|---|---|---|---|
+| (none yet) | | | | | | | | |
+
+### Web database part of the drill
+1. With R2 on: `node scripts/backup/restore.mjs --r2 <day> <private folder>` (the four BACKUP_R2_* values in the
+   environment) downloads the parts and `web.json`. With KV: `npx wrangler kv key get --binding BACKUP --remote "web/<day>.json" > web.json`.
+2. `node scripts/backup/restore.mjs --web web.json -o web.sql` prints each table's rows: write them down.
+3. Make a throwaway D1 database (`npx wrangler d1 create mu-drill-<day>`), apply `deploy/panel/migrations` to it, then
+   `npx wrangler d1 execute mu-drill-<day> --remote --file web.sql`. Compare the counts, then delete the database
+   (`npx wrangler d1 delete mu-drill-<day>`) and the files.
+
+## Gym database part of the drill (staging)
 Uses the staging project "mettleup-staging" (made 29 Oct 2026, launch plan A2). It must have **every migration
 applied (0052 too) and no gym data**: if it has test rows, restore into a fresh free project instead, or the restore
 stops at the first table that has rows (on purpose).
@@ -60,3 +107,17 @@ Same steps, into a NEW Supabase project with every migration applied (never over
 a non-empty database on purpose). Then point the apps at the new project (app config, Worker `SUPABASE_URL` vars and
 keys). Email-and-password accounts need "Forgot password"; Google sign-ins work as before. Everything after the copy's
 time is lost: at most one day.
+
+
+## Rules for the monthly restore check (G2, 9 Dec 2026)
+
+- Machine only. The drill prints counts per table and pass or fail, never a row. No person reads member data.
+- Before loading: switch off every sender on staging (`select cron.unschedule(jobid) from cron.job;`, no push, email or
+  WhatsApp keys on staging). After the check: wipe staging and delete the downloaded files in the same run, success or
+  failure.
+- Staging is mettleup-staging in Mumbai. Never restore into a project outside Mumbai.
+- After a full restore: re-run the panel's "paid, not recorded" retry and compare paid web payment requests against the
+  gym's receipts by receipt number before reopening.
+- Payment-company keys in the web copy are sealed. The unseal key lives only as a Worker secret in the main account and
+  cannot be read back: a follow-up card makes a safe second copy of it (until then a full loss of the main account means
+  every gym reconnects its payment company).

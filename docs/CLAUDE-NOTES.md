@@ -7,6 +7,39 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## STATE 9 Dec 2026 ~16:00 IST chat 6380e5e8 (worktree D:/Apps/_wt_data)
+- Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
+- He said 9 Dec (live in chat): "no.. go ahead and keep working.." (do not wait for the reset; keep building).
+- Next after R-944 slice 1: open cards for D-20 (fixed windows drop items, 6 findings), D-09 (no once-only request id,
+  16 findings), D-14 (device storage no budget, 9 findings) from docs/system-map/FAMILIES.json.
+
+## R-944. Data-fix list, next set (R-844 build, R-808 questions, A-08 card) — 9 Dec 2026
+- 9 Dec ~16:00 IST: cards opened, G0+G1 done, all waiting for G2: R-945 (D-20, docs/designs/R-945.md), R-946 (D-09, docs/designs/R-946.md), R-947 (D-14, docs/designs/R-947.md). Usage 98% until reset 16:30 IST. AFTER RESET: G2 on R-844 + R-944 first (4 helpers), then R-945/946/947 (max 6 at once, effort medium).
+- He said (9 Dec 2026): "start working on next set of issues that needs fixing". Order (R-924): R-808, R-861, R-844,
+  R-829, R-850, then A-08, D-09, D-14, D-20. Chat 6380e5e8 (worktree D:/Apps/_wt_data). Weekly usage 97-98% until the
+  16:30 IST reset: no helpers before it.
+- R-844 (nightly backup): built behind a switch (copies stay in KV until the R2 key is set). Second Cloudflare account
+  checked live: "Simpleapps108@gmail.com's Account" (id 23aee6561a2da11d3bbf001c402059cd, made 2 Dec), R2 NOT switched
+  on: needs HIS click "Add R2 subscription to my account" (accepts Cloudflare's terms). Live 0135 + HQ deploy need his yes.
+- R-808: 5 questions asked in chat (Q1, Q2, Q3, Q5, Q7 of the design note); Q4, Q6, Q8-Q11 are mine (words, his 29 Nov
+  "typed number is never proof" rule, technical): taken as the design note's "My view".
+- A-08 = this R-944 card (data kept longer than the privacy notice says): G0 started. 86 server tables; only 24 have any
+  timed delete. Re-measured at HEAD: QA gyms are now purged nightly (0120 hq_purge_qa_gyms), AI tasks after 400 days
+  (0071 hq_ai_purge_old), door punches (0111): those findings are partly fixed; the rest still stand.
+- RESUME (9 Dec ~16:00 IST): R-844 code + tests are written in D:/Apps/_wt_data (NOT committed: the commit gate needs G2+G3
+  in the card). Local tests pass: deploy/hq backup, backupWatch, r2s3; scripts/backup restore; apps/hq logic. New tests
+  fail on origin/main code (missing exports) = G3 proof. NEXT after the 16:30 reset: goldfish-critic + goldfish-promises
+  on docs/designs/R-844.md (medium effort), fix findings, write G2+G3 evidence, commit, push, read ci.yml for the commit.
+- R-944 (A-08) card + design note WRITTEN (not committed): docs/changes/R-944.json (G0+G1 done, status waiting),
+  docs/designs/R-944.md. Next for it: G2 goldfish round, then G3 tests, then build slice 1. His Q1 (removed staff,
+  "Former staff" after 30 days) is for slice 2 only.
+- R-944 slice 1 DRAFTED too (not committed): supabase/migrations/0136_keep_rules.sql (keep_rules table with a row for
+  all 113 public tables, keep_rules_run, pg_cron 'mettleup-keep-rules' 21:45 UTC) + supabase/tests/0136_keep_rules.sql
+  (guard: every table has a rule; 62-day edge; audit row). Trial-number hashing moved to slice 2. Needs G2 then G3.
+- Background: PowerShell timer b35hl2vqi (ends ~16:32 IST, only a wait). Nothing else runs.
+- AFTER RESET, in order: (1) G2 on R-844 + R-944 (goldfish-critic + goldfish-promises each = 4 helpers, effort medium,
+  give only the note path); (2) fix findings; (3) card evidence G2/G3; (4) commit both, push to main, read ci.yml run.
+
 ## STATE 8 Dec 2026 ~14:15 IST main chat 7f322364 (newest) — POSSIBLE BACKUP BUG
 - Chat compacts at 35% now (8 Dec 2026); after it, read these notes before saying we never discussed or he never approved something.
 - He asked: "So none of the workout data is backed up anywhere? ... Didn't we decide to backup this data on supabase?" I first WRONGLY told him data is only on the phone; CORRECT: F237/0032 member_items server copy is LIVE since 0.80.0 (copySync.ts: sends right after a finished workout). Must correct this to him.

@@ -5,6 +5,7 @@ import { test } from 'node:test';
 
 import {
   webPageWords,
+  backupLine,
   actionWords,
   ago,
   assistMonthWords,
@@ -451,4 +452,34 @@ test('R-563 the Web page card: on by default, off, before 0090, and the line whi
   assert.equal(before.button, null);
   assert.equal(actionWords('gym_page_off'), 'Switched a gym’s web page off');
   assert.equal(actionWords('gym_page_on'), 'Switched a gym’s web page on');
+});
+
+// R-844 (9 Dec 2026): the nightly backup's one line on Needs you (deploy/hq/backupWatch.js judges; these are the words).
+test('backup line: one plain line per case, nothing when all is well, counted once, alerts once', () => {
+  assert.equal(backupLine(null), null);
+  assert.equal(backupLine({ kind: 'something-new' }), null);
+  assert.deepEqual(backupLine({ kind: 'full', level: 60, pct: 63, limit: 'room' }), { key: 'backup', n: 1, tone: 'warn', href: '#system',
+    words: 'Nightly backup is 60% full. Nothing is lost yet. Ask Claude to plan more room before it reaches 80%.' });
+  assert.equal(backupLine({ kind: 'full', level: 80, limit: 'time' }).words, 'The nightly backup now takes 80% of its time limit. A night’s copy will soon fail. Ask Claude for the next step now.');
+  assert.equal(backupLine({ kind: 'night-failed', failed: ['web'], day: '2026-12-09' }).words,
+    'Last night’s backup failed (9 Dec 2026): the website copy (online payments, leads, help questions) was not saved. Ask Claude now.');
+  assert.equal(backupLine({ kind: 'night-failed', failed: ['gym', 'web'] }).words, 'Last night’s backup failed: the copy was not saved. Ask Claude now.');
+  assert.equal(backupLine({ kind: 'keeping-long', since: '2026-12-01' }).tone, 'bad');
+  assert.equal(backupLine({ kind: 'full', level: 80 }).words, 'Nightly backup is 80% full. A night’s copy will soon fail. Ask Claude for the next step now.');
+  assert.equal(backupLine({ kind: 'drill-late', daysLate: 5, lastDay: '2026-11-01' }).words,
+    'The monthly restore check is 5 days late. Last proven: 1 Nov 2026. Ask Claude to run it.');
+  assert.match(backupLine({ kind: 'drill-late', daysLate: 1, lastDay: '2026-11-01' }).words, /is 1 day late/);
+  assert.equal(backupLine({ kind: 'drill-never' }).words, 'The nightly backup has never been restored for real. Ask Claude to run the restore check.');
+  assert.equal(backupLine({ kind: 'drill-failed', day: '2026-12-09' }).words,
+    'The last restore check failed on 9 Dec 2026. The backup may not bring the data back. Ask Claude now.');
+  // No sizes, store names or member data in any line.
+  for (const a of [{ kind: 'full', level: 80 }, { kind: 'full', level: 60 }, { kind: 'drill-never' }]) {
+    assert.doesNotMatch(backupLine(a).words, /\b(R2|KV|MB|GB|bytes)\b/);
+  }
+  const d = { backupAlert: { kind: 'drill-never' } };
+  assert.deepEqual(needsLines(d).map((l) => l.key), ['backup']);
+  assert.equal(needsTotal(d), 1);
+  assert.equal(needsTotal({}), 0);
+  assert.deepEqual(needsRose({}, d).map((l) => l.key), ['backup']);
+  assert.deepEqual(needsRose(d, d), [], 'the same line does not ring twice');
 });

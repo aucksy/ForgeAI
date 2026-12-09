@@ -28,15 +28,14 @@
     "FN-A5-server-database-2-3-01"
   ],
   "approved_by": "Owner 2026-12-02: \"yes, all your picks - I will create the cloudfare account tomorrow\"",
-  "status": "waiting",
-  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
+  "status": "active",
+  "session_id": "6380e5e8-4433-4375-a8f1-5d4187626fb5",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
   "dark": false,
   "file_boundary": [
     "docs/changes/R-844.json",
     "docs/designs/R-844.md",
-    "supabase/migrations/0126_backup_one_moment.sql",
     "supabase/tests/0052_hq_backup.sql",
     "deploy/hq/backup.js",
     "deploy/hq/backup.test.mjs",
@@ -50,7 +49,16 @@
     "scripts/backup/restore.test.mjs",
     "scripts/backup/ci_drill.sh",
     "docs/BACKUP-RESTORE.md",
-    "PROGRESS.md"
+    "PROGRESS.md",
+    "supabase/migrations/0135_backup_one_moment.sql",
+    "supabase/tests/0135_backup_one_moment.sql",
+    "deploy/hq/r2s3.js",
+    "deploy/hq/r2s3.test.mjs",
+    "apps/hq/public/logic.js",
+    "apps/hq/public/app.js",
+    "apps/hq/test/logic.test.mjs",
+    "docs/legal/data-flows.json",
+    "docs/CLAUDE-NOTES.md"
   ],
   "gates": {
     "G0_family": {
@@ -67,14 +75,14 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "9 Dec 2026: goldfish-critic (16 findings) + goldfish-promises (13) on docs/designs/R-844.md. Fixed: no Worker deletes (bucket lock + lifecycle 6 days, HQ keeping-long line), failed-night HQ line naming the copy, web copy one D1 batch read first, read time excludes uploads, failed web keeps size, India drill day, meta label, comment, HQ words, data-flows.json, restore guide rules. Accepted with reasons and follow-ups in docs/designs/R-844.md section 16. Owner word questions W1-W3 (privacy wording) asked in chat; the drill stays off until W1."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Tests written before the code was trusted: deploy/hq/r2s3.test.mjs (AWS published SigV4 vectors), backupWatch.test.mjs (18-row example table), backup.test.mjs (R2 on, R2 refuses part 2, 7-night drop, web/gym independence, R2 off = KV), scripts/backup/restore.test.mjs (base64 unpack, web restore), apps/hq/test/logic.test.mjs (backup line), supabase/tests/0135_backup_one_moment.sql. FAILS BEFORE: on origin/main the new tests fail (missing exports keyDay, oldestKept, streamParts, backupLine; no r2s3.js/backupWatch.js). PASSES AFTER: 9 Dec 2026 local run of the 5 node files = 68 tests, 68 pass, 0 fail. SQL tests run in CI.",
       "checks": {
-        "examples": "",
+        "examples": "deploy/hq/backupWatch.test.mjs example table: 18 rows of status + drill state -> expected HQ line (failed drill, 80%, late, never, 60%, none).",
         "item_kinds": "n/a: touches has no watch",
         "platform_sides": "n/a: iPhone tag none"
       }
@@ -136,6 +144,14 @@
     {
       "date": "2026-12-03",
       "note": "Status active -> waiting: work moved to the release after 0.81.0 by the owner. No gate marked done. Back to active when the next release work starts. Owner 3 Dec 2026: \"anything that you had completed already until that point will go into the release. Anything that you're starting after that for the app will go into the next release.\""
+    },
+    {
+      "date": "2026-12-09",
+      "note": "Status waiting -> active. Owner 9 Dec 2026: \"start working on next set of issues that needs fixing\"; the 0.81.0 hold is past. Second Cloudflare account checked live 9 Dec: 'Simpleapps108@gmail.com's Account' (id 23aee6561a2da11d3bbf001c402059cd, made 2 Dec 2026), no Workers, R2 NOT switched on (needs the owner to press 'Add R2 subscription', which accepts Cloudflare's terms). Code is built now; the live switch waits for that step."
+    },
+    {
+      "date": "2026-12-09",
+      "note": "G2 done; findings fixed or accepted (design section 16). 71 local tests pass."
     }
   ],
   "escapes": [],
@@ -147,5 +163,5 @@
       "Q3": "A: no Supabase Pro now; revisit at the 60% line or 10 paying gyms."
     }
   },
-  "waiting_for": "Next release after 0.81.0 (owner, 3 Dec 2026). Approved picks stay in owner_answers."
+  "waiting_for": ""
 }

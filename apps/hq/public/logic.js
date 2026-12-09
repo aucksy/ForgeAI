@@ -721,7 +721,8 @@ export function needsLines(d) {
   ];
   const out = lines.filter(([, n]) => Number(n) > 0).map(([key, n, words, href]) => ({ key, n: Number(n), words: words(Number(n)), href }));
   const u = usageLine(d && d.usageAlert);
-  return [...out, ...(u ? [u] : []), ...readLogLines(d && d.readLog).filter((l) => l.n > 0)];
+  const b = backupLine(d && d.backupAlert);
+  return [...out, ...(u ? [u] : []), ...(b ? [b] : []), ...readLogLines(d && d.readLog).filter((l) => l.n > 0)];
 }
 
 // R-601: the direct-read record (deploy/hq/readLogAlert.js). Supabase keeps its logs about a day, so a failure
@@ -788,6 +789,38 @@ export function usageLine(a) {
   };
 }
 
+// R-844: the nightly backup's own line (deploy/hq/backupWatch.js). At most one; nothing while all is well.
+/** "1 Nov 2026" for a YYYY-MM-DD day. PURE. */
+function longDay(d) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))
+    ? new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+    : 'an unknown day';
+}
+
+/** The backup line for Needs you, from /api/needs backupAlert, or null. { key, n, tone, words, href }. PURE. */
+export function backupLine(a) {
+  if (!a || typeof a !== 'object') return null;
+  const line = (tone, words) => ({ key: 'backup', n: 1, tone, words, href: '#system' });
+  if (a.kind === 'night-failed') {
+    const what = a.failed && a.failed.length === 1
+      ? (a.failed[0] === 'web' ? 'the website copy (online payments, leads, help questions)' : 'the gym copy (members, payments, workouts)')
+      : 'the copy';
+    return line('bad', `Last night’s backup failed${a.day ? ` (${longDay(a.day)})` : ''}: ${what} was not saved. Ask Claude now.`);
+  }
+  if (a.kind === 'drill-failed') return line('bad', `The last restore check failed on ${longDay(a.day)}. The backup may not bring the data back. Ask Claude now.`);
+  if (a.kind === 'keeping-long') return line('bad', 'Old backup copies are not being deleted. They may be kept longer than the 7 days the privacy notice promises. Ask Claude now.');
+  if (a.kind === 'full' && a.limit === 'time' && Number(a.level) >= 80) return line('bad', 'The nightly backup now takes 80% of its time limit. A night’s copy will soon fail. Ask Claude for the next step now.');
+  if (a.kind === 'full' && Number(a.level) >= 80) return line('bad', 'Nightly backup is 80% full. A night’s copy will soon fail. Ask Claude for the next step now.');
+  if (a.kind === 'drill-late') {
+    const n = Math.max(1, Number(a.daysLate) || 1);
+    return line('warn', `The monthly restore check is ${n} ${n === 1 ? 'day' : 'days'} late. Last proven: ${longDay(a.lastDay)}. Ask Claude to run it.`);
+  }
+  if (a.kind === 'drill-never') return line('warn', 'The nightly backup has never been restored for real. Ask Claude to run the restore check.');
+  if (a.kind === 'full' && a.limit === 'time' && Number(a.level) >= 60) return line('warn', 'The nightly backup now takes 60% of its time limit. Nothing is lost yet. Ask Claude to plan more room before it reaches 80%.');
+  if (a.kind === 'full' && Number(a.level) >= 60) return line('warn', 'Nightly backup is 60% full. Nothing is lost yet. Ask Claude to plan more room before it reaches 80%.');
+  return null;
+}
+
 /**
  * The red number on the menu: only what needs the owner to DO something (reply, call, check, confirm).
  * New feedback to read is listed on Needs you but not counted (fresh eyes, 8 Nov 2026: 51 messages to read
@@ -795,7 +828,7 @@ export function usageLine(a) {
  */
 export function needsTotal(d) {
   if (!d) return 0;
-  return [d.helpNeedsReply, d.leadsNew, d.gymsNew, d.paymentsWaiting, d.paymentsToCheck, usageLine(d.usageAlert) ? 1 : 0,
+  return [d.helpNeedsReply, d.leadsNew, d.gymsNew, d.paymentsWaiting, d.paymentsToCheck, usageLine(d.usageAlert) ? 1 : 0, backupLine(d.backupAlert) ? 1 : 0,
     readLogLines(d.readLog).filter((l) => l.n > 0).length].reduce((a, n) => a + (Number(n) || 0), 0);
 }
 
@@ -809,7 +842,7 @@ export function titleWithCount(base, n) {
 /** Which counts went UP since the last look (for the sound and the pop-up). First look: none. PURE. */
 export function needsRose(before, now) {
   if (!before || !now) return [];
-  const was = (key) => (['usage', 'readlog', 'readlog-key'].includes(key) ? (needsLines(before).some((l) => l.key === key) ? 1 : 0)
+  const was = (key) => (['usage', 'backup', 'readlog', 'readlog-key'].includes(key) ? (needsLines(before).some((l) => l.key === key) ? 1 : 0)
     : Number(before[{ help: 'helpNeedsReply', leads: 'leadsNew', gyms: 'gymsNew', feedback: 'feedbackNew', payments: 'paymentsWaiting', checks: 'paymentsToCheck' }[key]]) || 0);
   return needsLines(now).filter((l) => l.n > was(l.key));
 }

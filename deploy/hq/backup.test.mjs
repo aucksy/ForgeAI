@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { FRESH_HOURS, KEEP_SECONDS, backupStatus, indiaDay, readParts, runBackup } from './backup.js';
+import { FRESH_HOURS, KEEP_SECONDS, backupStatus, indiaDay, keyDay, oldestKept, oldestStoredDay, readParts, runBackup, streamParts } from './backup.js';
 import worker from './worker.js';
 
 const HQ_KEY = 'sb_secret_test_hq_key_never_shown';
@@ -161,4 +161,193 @@ test('the Cron Trigger at 03:00 runs the backup first, then the clean-up', async
   assert.deepEqual(order, ['hq_backup_snapshot', 'hq_nightly_cleanup', 'hq_purge_qa_gyms', 'hq_ai_purge_old', 'hq_door_punch_purge']); // then old AI requests (R-477), then old door punches (R-631 D7)
   assert.equal(indiaDay(new Date('2026-11-03T18:29:00Z')), '2026-11-03');
   assert.equal(indiaDay(new Date('2026-11-03T18:31:00Z')), '2026-11-04');
+});
+
+// ---------------------------------------------------------------- R-844 (9 Dec 2026)
+const R2_ENV = { BACKUP_R2_ACCOUNT: 'acc2', BACKUP_R2_BUCKET: 'mettleup-backups', BACKUP_R2_KEY_ID: 'KID', BACKUP_R2_SECRET: 'SEC' };
+
+/** The gym server AND the second account's R2, in memory. `failPutAt`: the n-th R2 PUT (0-based) is refused. */
+function fakeWorld(snapBody, { r2 = new Map(), failPutAt = -1, chunk = 5, log = [], time = { now: 0 }, putMs = 0, dbMs = 0 } = {}) {
+  let puts = 0;
+  const db = fakeDb(snapBody, { chunk });
+  const fetchImpl = async (url, init) => {
+    if (url.includes('/rpc/')) {
+      log.push('db');
+      time.now += dbMs;
+      return db(url, init);
+    }
+    const u = new URL(url);
+    const key = decodeURIComponent(u.pathname.split('/').slice(2).join('/'));
+    if (init.method === 'PUT') {
+      if (puts++ === failPutAt) return new Response('<Error><Code>InternalError</Code></Error>', { status: 500 });
+      const body = typeof init.body === 'string' ? new TextEncoder().encode(init.body) : new Uint8Array(init.body);
+      r2.set(key, body);
+      time.now += putMs;
+      log.push(`put ${key}`);
+      return new Response('', { status: 200 });
+    }
+    if (init.method === 'DELETE') {
+      r2.delete(key);
+      log.push(`del ${key}`);
+      return new Response(null, { status: 204 });
+    }
+    if (init.method === 'GET' && u.searchParams.get('list-type') === '2') {
+      const pre = u.searchParams.get('prefix');
+      const keys = [...r2.keys()].filter((k) => k.startsWith(pre));
+      return new Response(`<ListBucketResult><IsTruncated>false</IsTruncated>${keys.map((k) => `<Contents><Key>${k}</Key></Contents>`).join('')}</ListBucketResult>`);
+    }
+    return new Response('', { status: 404 });
+  };
+  return { fetchImpl, r2, log };
+}
+
+/** A D1 database in memory: { table: rows }. `fail`: every read throws. */
+function fakeD1(tables, { fail = false } = {}) {
+  const db = {
+    batches: 0,
+    prepare(sql) {
+      return {
+        sql,
+        async all() {
+          if (fail) throw new Error('D1 down');
+          if (/sqlite_master/.test(sql)) return { results: Object.keys(tables).map((name) => ({ name })) };
+          const name = /FROM "([^"]+)"/.exec(sql)[1];
+          return { results: tables[name] };
+        },
+      };
+    },
+    async batch(list) {
+      if (fail) throw new Error('D1 down');
+      db.batches++;
+      return Promise.all(list.map((q) => q.all()));
+    },
+  };
+  return db;
+}
+
+test('streamParts hands each part over as soon as it fills, before the rest of the answer arrives', async () => {
+  const seen = [];
+  let sent = 0;
+  const body = new TextEncoder().encode(`{"x":"${'b'.repeat(60)}"}`);
+  const stream = new ReadableStream({
+    pull(c) {
+      if (sent >= body.length) return c.close();
+      c.enqueue(body.slice(sent, sent + 10));
+      sent += 10;
+    },
+  });
+  const out = await streamParts(stream, 25, async (bytes, i) => {
+    seen.push({ i, len: bytes.length, sentWhenPut: sent });
+  });
+  assert.equal(out.total, body.length);
+  assert.equal(out.last, '}');
+  assert.deepEqual(seen.map((s) => s.len), [25, 25, body.length - 50]);
+  assert.ok(seen[0].sentWhenPut < body.length, 'part 0 was stored before the answer finished');
+});
+
+test('R2 on: the copy goes to the second account part by part, meta last, web copy beside it; KV keeps only the status', async () => {
+  const snap = JSON.stringify({ format: 'mettleup-backup-1', counts: { gyms: 1 }, tables: { gyms: [{ name: 'Iron ₹ Temple', pad: 'z'.repeat(80) }] } });
+  // The database takes 450 ms; each upload 300 ms. Read time = 450: uploads are not the database's time (G2).
+  const time = { now: 1000 };
+  const world = fakeWorld(snap, { time, putMs: 300, dbMs: 450 });
+  const kv = fakeKv();
+  const web = fakeD1({ billing_payments: [{ id: 'p1', amount: 999 }], leads: [{ id: 1 }, { id: 2 }] });
+  const out = await quiet(() => runBackup(env({ BACKUP: kv, WEB: web, ...R2_ENV }), { fetchImpl: world.fetchImpl, now: NIGHT, partBytes: 40, clock: () => time.now }));
+  assert.equal(out.ok, true);
+  assert.equal(out.store, 'r2');
+  const snapKeys = world.log.filter((l) => l.startsWith('put snap/'));
+  assert.equal(snapKeys.at(-1), 'put snap/2026-11-04/meta', 'meta written last');
+  assert.ok(snapKeys.length >= 4, 'several parts');
+  const parts = [...world.r2.keys()].filter((k) => k.includes('/part/')).sort((a, b) => Number(a.split('/').pop()) - Number(b.split('/').pop()));
+  const joined = new TextDecoder().decode(new Uint8Array(parts.flatMap((k) => [...world.r2.get(k)])));
+  assert.equal(joined, snap);
+  const webCopy = JSON.parse(new TextDecoder().decode(world.r2.get('web/2026-11-04.json')));
+  assert.equal(webCopy.format, 'mettleup-web-1');
+  assert.deepEqual(webCopy.counts, { billing_payments: 1, leads: 2 });
+  assert.deepEqual([...kv.data.keys()], ['status'], 'no copy left in KV');
+  const status = JSON.parse(kv.data.get('status'));
+  assert.equal(status.store, 'r2');
+  assert.equal(status.readMs, 450);
+  assert.deepEqual(status.web, { ok: true, bytes: world.r2.get('web/2026-11-04.json').length, tables: 2, rows: 3 });
+  assert.equal(status.oldestDay, '2026-11-04');
+  assert.ok(!JSON.stringify(status).includes('SEC') && !JSON.stringify(status).includes('Iron'), 'no secret, no gym data in status');
+});
+
+test('R2 refuses part 2: no meta, the night fails, the last good copy is still named', async () => {
+  const snap = JSON.stringify({ format: 'mettleup-backup-1', counts: {}, tables: { t: ['x'.repeat(200)] } });
+  const kv = fakeKv();
+  kv.data.set('status', JSON.stringify({ ok: true, lastGoodAt: '2026-11-03T21:30:00.000Z', lastGoodDay: '2026-11-04', bytes: 10 }));
+  const world = fakeWorld(snap, { failPutAt: 2 });
+  const out = await quiet(() => runBackup(env({ BACKUP: kv, ...R2_ENV }), { fetchImpl: world.fetchImpl, now: new Date(NIGHT.getTime() + 86400000), partBytes: 40 }));
+  assert.equal(out.ok, false);
+  assert.match(out.error, /not stored.*R2 answered 500/);
+  assert.equal(world.r2.has('snap/2026-11-05/meta'), false);
+  const s = JSON.parse(kv.data.get('status'));
+  assert.equal(s.ok, false);
+  assert.equal(s.lastGoodDay, '2026-11-04');
+});
+
+test('R2: the Worker never deletes (the bucket lock and lifecycle do); it records the oldest stored day for HQ', async () => {
+  const r2 = new Map();
+  const old = ['snap/2026-10-28/meta', 'snap/2026-10-28/part/0', 'web/2026-10-20.json', 'snap/2026-11-01/meta'];
+  for (const k of old) r2.set(k, new Uint8Array([1]));
+  r2.set('notes/readme', new Uint8Array([1])); // not ours: never read as a day
+  const world = fakeWorld('{"format":"mettleup-backup-1","tables":{}}', { r2 });
+  const kv = fakeKv();
+  await quiet(() => runBackup(env({ BACKUP: kv, ...R2_ENV }), { fetchImpl: world.fetchImpl, now: NIGHT }));
+  for (const k of old) assert.ok(r2.has(k), `kept ${k}: deleting is the second account's job`);
+  assert.equal(world.log.filter((l) => l.startsWith('del ')).length, 0, 'no delete call at all');
+  assert.equal(JSON.parse(kv.data.get('status')).oldestDay, '2026-10-20');
+  assert.equal(await oldestStoredDay({ kind: 'kv' }), null);
+  assert.equal(oldestKept(NIGHT), '2026-10-29');
+  assert.equal(keyDay('web/2026-10-28.json'), '2026-10-28');
+  assert.equal(keyDay('status'), null);
+});
+
+test('the web copy is read in ONE batch (one moment), and before the gym copy', async () => {
+  const kv = fakeKv();
+  const order = [];
+  const web = fakeD1({ pay_requests: [{ id: 'r1' }], leads: [{ id: 1 }] });
+  const batch = web.batch;
+  web.batch = async (l) => { order.push('web'); return batch(l); };
+  const db = fakeDb('{"format":"mettleup-backup-1","tables":{}}');
+  const fetchImpl = async (...a) => { order.push('gym'); return db(...a); };
+  const out = await quiet(() => runBackup(env({ BACKUP: kv, WEB: web }), { fetchImpl, now: NIGHT }));
+  assert.equal(out.ok, true);
+  assert.equal(web.batches, 1);
+  assert.deepEqual(order.slice(0, 2), ['web', 'gym']);
+});
+
+test('a failed night names the failed copy and keeps last night web size', async () => {
+  const kv = fakeKv();
+  kv.data.set('status', JSON.stringify({ ok: true, web: { ok: true, bytes: 5000 } }));
+  await quiet(() => runBackup(env({ BACKUP: kv, WEB: fakeD1({}, { fail: true }) }), { fetchImpl: fakeDb('{"format":"mettleup-backup-1","tables":{}}'), now: NIGHT }));
+  const s = JSON.parse(kv.data.get('status'));
+  assert.deepEqual(s.failed, ['web']);
+  assert.equal(s.web.bytes, 5000);
+});
+
+test('the web copy is taken when the gym copy fails, and the gym copy when the web copy fails; both say so', async () => {
+  const kv = fakeKv();
+  const web = fakeD1({ leads: [{ id: 1 }] });
+  const a = await quiet(() => runBackup(env({ BACKUP: kv, WEB: web }), { fetchImpl: fakeDb('oops', { status: 500 }), now: NIGHT }));
+  assert.equal(a.ok, false);
+  assert.equal(a.web.ok, true);
+  assert.ok(kv.data.has('web/2026-11-04.json'), 'web copy stored in KV while R2 is off');
+  assert.equal(kv.opts.get('web/2026-11-04.json').expirationTtl, KEEP_SECONDS);
+  const kv2 = fakeKv();
+  const b = await quiet(() => runBackup(env({ BACKUP: kv2, WEB: fakeD1({}, { fail: true }) }), { fetchImpl: fakeDb('{"format":"mettleup-backup-1","tables":{}}'), now: NIGHT }));
+  assert.equal(b.ok, false);
+  assert.match(b.error, /web database copy failed/);
+  assert.ok(kv2.data.has('snap/2026-11-04/meta'), 'the gym copy is whole');
+  assert.equal(JSON.parse(kv2.data.get('status')).lastGoodDay, null, 'a night is good only when both copies are');
+});
+
+test('R2 off (any of the four values missing): KV exactly as before, nothing sent to R2', async () => {
+  const world = fakeWorld('{"format":"mettleup-backup-1","tables":{}}');
+  const kv = fakeKv();
+  const out = await quiet(() => runBackup(env({ BACKUP: kv, ...R2_ENV, BACKUP_R2_SECRET: '' }), { fetchImpl: world.fetchImpl, now: NIGHT }));
+  assert.equal(out.store, 'kv');
+  assert.equal(world.r2.size, 0);
+  assert.ok(kv.data.has('snap/2026-11-04/meta'));
 });

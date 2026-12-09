@@ -44,6 +44,8 @@ SQL
 echo "$FINGERPRINT" | q -At > "$WORK/before.txt"
 q -At -c 'select public.hq_backup_snapshot()' > "$WORK/copy.json"
 echo "copy: $(wc -c < "$WORK/copy.json") bytes; tables with rows: $(grep -c '|[1-9]' "$WORK/before.txt")"
+# R-844 (0135): bytea columns (the demo shops' key fingerprints) travel as base64 and must come back as the same bytes.
+grep -q '"b64": {"[a-z0-9_]*": \["' "$WORK/copy.json" || { echo "FAIL: no bytea column was packed as base64 (0135)"; exit 1; }
 
 # Wipe: every public table and every sign-in account (triggers and foreign keys paused for this session).
 q <<'SQL'

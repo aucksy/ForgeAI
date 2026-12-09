@@ -120,6 +120,12 @@ dated 16 Nov, 6 lines, 493 of 500 Play characters, R-597); the release commit on
   R-593 Today (handled alerts leave Today and show "Done" in the bell; AI card fits every phone; "Not seen for 10+
   days" no longer counts a member who joined today; idea rows name members and have "See who"), and ADMIN_NEWS_PENDING
   'pending-today-handled' moved into ADMIN_NEWS. The live panel is d2928aaa (R-589).
+- R-844 NIGHTLY BACKUP (9 Dec 2026, card docs/changes/R-844.json): code built, NOT LIVE. 0135_backup_one_moment.sql
+  (one-moment read, bytea as base64; needs "yes 0135"), deploy/hq backup.js (parts written as they arrive, web database
+  copy, R2 in the SECOND Cloudflare account via r2s3.js, old days deleted), backupWatch.js (one HQ "Needs you" line:
+  60% / 80% full, restore check late or never run or failed), restore.mjs (--r2, --web, format 2). Live order: his
+  click "Add R2 subscription" in the second account -> Claude makes the bucket + token + secrets -> his yes for 0135
+  and an HQ deploy. First real restore drill (staging) right after; row in docs/BACKUP-RESTORE.md.
 - R-595 DIRECT-READ RECORD: 0097 NOT LIVE (needs "yes 0097") plus a scoped Supabase logs token as HQ secret
   SUPABASE_LOGS_TOKEN, then an HQ deploy (notes R-595).
 - SWITCHED OFF, waiting for his word (no phone release needed): gym web pages (switch GYM_PAGES; editor R-529, admin

@@ -1,0 +1,138 @@
+{
+  "id": "R-946",
+  "framework": 3,
+  "title": "A retry after a lost answer, or a double tap, never saves twice or shows a false error",
+  "lane": "full",
+  "family": "D-09: writes carry no once-only request id and taps are not guarded, so a retry or double tap saves twice or is misread",
+  "touches": [
+    "numbers",
+    "words",
+    "screen"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "shared",
+    "why": "Shared mobile code (lib/feedback.ts, shop/gymApi.ts, WorkoutRoutines.tsx); ios.yml runs the unit tests.",
+    "parity": "same behaviour",
+    "real_iphone": [
+      "ios.yml unit tests for onceId and useBusy"
+    ]
+  },
+  "findings": [
+    "FN-B-run-hq-app-a-01",
+    "FN-B-run-panel-assistant-a-01",
+    "FN-B-run-panel-logic-1-a-01",
+    "FN-B-run-panel-pay-machines-a-06",
+    "FN-B-run-panel-screens-1-a-03",
+    "FN-B-run-panel-screens-1-a-04",
+    "FN-B-run-panel-screens-2-a-03",
+    "FN-B-run-panel-shop-a-01",
+    "FN-B-run-phone-components-2-a-01",
+    "FN-B-run-phone-lib-core-a-01",
+    "FN-B-run-phone-shop-1-a-01",
+    "FN-B-run-phone-tracker-components-2-a-01",
+    "FN-B-run-server-database-2-a-02",
+    "FN-B-run-server-panel-worker-a-03",
+    "FN-B-run-web-pages-a-03",
+    "FN-B-run-web-pages-a-04"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "6380e5e8-4433-4375-a8f1-5d4187626fb5",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-946.json",
+    "docs/designs/R-946.md",
+    "supabase/migrations/",
+    "supabase/tests/",
+    "deploy/web/migrations/",
+    "deploy/panel/",
+    "deploy/hq/",
+    "packages/shared/",
+    "apps/dashboard/src/",
+    "apps/dashboard/public/join-online.html",
+    "apps/hq/public/",
+    "apps/mobile/src/lib/feedback.ts",
+    "apps/mobile/src/shop/gymApi.ts",
+    "apps/mobile/src/tracker/components/WorkoutRoutines.tsx",
+    "apps/mobile/test/",
+    "scripts/ci/",
+    "PROGRESS.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "CAUSE: no once-only request id on writes and no tap lock. 16 findings listed in docs/designs/R-946.md (from FAMILIES.json D-09, 9 Dec 2026). GUARD: onceId client helper + once_keys store (Supabase and D1) + useBusy tap guard + CI test that replays each write after a dropped answer + grep guard on new write paths. IPHONE TWIN: the mobile writes (lib/feedback.ts help questions, shop/gymApi.ts messages to the gym, WorkoutRoutines.tsx New routine) are shared React Native code; the iPhone build runs the same code, so each Android sibling has the same iPhone behaviour (same double save on a lost answer, same double tap). Proven on iPhone by ios.yml unit tests."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-946.md: target, first slice (S2+S3 writes), tests, risks; no owner questions.",
+      "checks": {
+        "moment": "Desk on a slow gym Wi-Fi tapping Send or Save again; member on mobile data.",
+        "picture": "One error line changes (\"We could not confirm this was sent. Try again.\"); picture at G5.",
+        "leader": "n/a: touches has no workout_flow."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "n/a: touches has no watch",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: touches has no links",
+        "paired": "n/a: touches has no watch",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "owner_questions": [],
+  "gate_log": [
+    {
+      "date": "2026-12-09",
+      "note": "Card opened; G0 + G1 done. Waits for G2 after the usage reset."
+    }
+  ],
+  "escapes": [],
+  "owner_answers": null,
+  "waiting_for": "G2 critic done (18 findings): design rework before G3 (in-progress marker, content hash, no stored refusals, existing ids)."
+}

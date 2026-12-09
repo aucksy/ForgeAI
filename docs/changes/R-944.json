@@ -1,0 +1,129 @@
+{
+  "id": "R-944",
+  "framework": 3,
+  "title": "Every keep-for limit the privacy notice promises is kept by one nightly job, even for quiet gyms and members who stopped opening the app",
+  "lane": "full",
+  "family": "A-08: keep-for limits promised in the notice are left to chance: some deletes only run when someone opens a screen and some tables have no clean-up at all, because no nightly job owns every stated limit",
+  "touches": [
+    "numbers",
+    "words",
+    "screen"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Server only: supabase migration, deploy/hq/web.js, privacy notice. No apps/mobile change.",
+    "parity": "",
+    "real_iphone": [
+      "none: no phone-app change"
+    ]
+  },
+  "findings": [
+    "FN-A3-help-02",
+    "FN-L4-hq-app-04",
+    "FN-L4-panel-assistant-02",
+    "FN-L4-panel-auth-data-05",
+    "FN-L4-panel-brand-shell-01",
+    "FN-L4-panel-pay-machines-01",
+    "FN-L4-panel-shop-02",
+    "FN-L4-server-ci-workflows-01",
+    "FN-L4-server-database-1-02",
+    "FN-L4-server-database-1-04",
+    "FN-L4-server-database-2-01",
+    "FN-L4-server-database-2-02",
+    "FN-L4-server-database-3-03"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "6380e5e8-4433-4375-a8f1-5d4187626fb5",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-944.json",
+    "docs/designs/R-944.md",
+    "supabase/migrations/0136_keep_rules.sql",
+    "supabase/tests/0136_keep_rules.sql",
+    "scripts/ci/keep_rules_notice.test.mjs",
+    "apps/dashboard/public/privacy.html",
+    "deploy/hq/web.js",
+    "deploy/hq/hq.test.mjs",
+    "PROGRESS.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "CAUSE: no nightly job owns the notice's keep-for limits. Measured at origin/main 31f6da01b (9 Dec 2026): 113 public tables; nightly jobs cover only gym_access_log, gym_creator_ips, hq_grants, hq_delete_requests, hq_audit (0028), QA gyms (0120), gym_ai_tasks (0071), door punches (0111), copy trash (0125 pg_cron). Every other timed delete runs inside an on-demand function (list in docs/designs/R-944.md). No delete at all: trial_phones, removed gym_staff + gym_sessions, HQ won leads. HOW SEARCHED: every create table / delete from in supabase/migrations parsed (last definition of each function), every privacy.html line with a time limit listed, nightly RPCs read from deploy/hq/worker.js and the backup.test.mjs order check, git grep cron.schedule. Partly fixed since the audit: FN-L4-server-ci-workflows-01 (0120 purges QA gyms nightly), FN-L4-panel-assistant-02 (0071 nightly for gym_ai_tasks; gym_ai_questions still on demand), FN-L4-panel-pay-machines-01 (0111 punches; members/strangers still on demand). GUARD: keep_rules table + one pg_cron nightly job + CI test that every public table has a rule and every notice limit has a rule."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-944.md: target (keep_rules, keep_rules_run via pg_cron 03:15 IST after the backup, CI guard, trial numbers as a code), first slice, owner Q1, tests, risks.",
+      "checks": {
+        "moment": "Gym owner reading old records in the admin app (only Q1 changes what he sees); members see nothing.",
+        "picture": "No screen change in slice 1. Q1 'Former staff' label: picture owed at G5 if he says yes.",
+        "leader": "n/a: touches has no workout_flow."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "n/a: touches has no watch",
+        "platform_sides": "n/a: iPhone tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "n/a: iPhone tag none",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: touches has no links",
+        "paired": "n/a: touches has no watch",
+        "iphone_flows": "n/a: iPhone tag none",
+        "iphone_life_events": "n/a: iPhone tag none"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "owner_questions": [
+    "1. A removed staff member: 30 days after removal, delete their mobile number and devices, and show 'Former staff' instead of their name in old records? My view: yes, 30 days."
+  ],
+  "gate_log": [
+    {
+      "date": "2026-12-09",
+      "note": "Card opened from fix queue A-08 (owner order R-924). G0 measured at origin/main 31f6da01b; G1 design docs/designs/R-944.md. Waiting: owner Q1 (slice 2 only); slice 1 needs G2 then G3."
+    }
+  ],
+  "escapes": [],
+  "owner_answers": null,
+  "waiting_for": "G2 done (critic 13, promises 13): slice 1 draft must be reworked before G3 (per-rule savepoints + loud failure, column checks, nightly for on-demand deletes, guard in CI, privacy words are his)."
+}

@@ -31,7 +31,7 @@ begin
 
   -- 1. The shape.
   checks := checks + 1;
-  if snap->>'format' is distinct from 'mettleup-backup-1' then fails := fails || ' 1:format'; end if;
+  if snap->>'format' is distinct from 'mettleup-backup-2' then fails := fails || ' 1:format'; end if; -- 0135 (R-844)
 
   -- 2. EVERY ordinary table in public is in the copy, with all its rows, and the count says so.
   for t in select c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace

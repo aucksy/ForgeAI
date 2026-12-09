@@ -1,0 +1,127 @@
+{
+  "id": "R-947",
+  "framework": 3,
+  "title": "A full browser or phone warns early and never drops waiting payments, workouts or the offline copy silently",
+  "lane": "full",
+  "family": "D-14: browser and phone stores have no size budget or early warning, so a full device silently drops data",
+  "touches": [
+    "numbers",
+    "words",
+    "screen"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "Phone storage, backup and clip cache differ on iPhone (iCloud, no Android 25 MB backup limit).",
+    "parity": "budget helper and clip cap same; Android backup part Android-only",
+    "real_iphone": [
+      "ios.yml: deviceBudget + clipCache tests"
+    ]
+  },
+  "findings": [
+    "FN-L7-panel-auth-data-03",
+    "FN-L8-panel-auth-data-02",
+    "FN-L8-panel-auth-data-03",
+    "FN-L8-panel-auth-data-04",
+    "FN-L8-phone-cloud-backup-ai-02",
+    "FN-L8-phone-cloud-backup-ai-03",
+    "FN-L8-phone-components-1-01",
+    "FN-L8-phone-tracker-engine-01",
+    "FN-L8-phone-tracker-services-1-01"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "6380e5e8-4433-4375-a8f1-5d4187626fb5",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-947.json",
+    "docs/designs/R-947.md",
+    "apps/dashboard/src/crm/data/",
+    "apps/mobile/src/cloud/",
+    "apps/mobile/src/components/SaveProblemBanner.tsx",
+    "apps/mobile/src/tracker/clips/clipCache.ts",
+    "apps/mobile/src/tracker/services/photoBackupPlan.ts",
+    "apps/mobile/src/lib/",
+    "apps/mobile/test/",
+    "apps/dashboard/test/",
+    "supabase/migrations/",
+    "scripts/ci/",
+    "PROGRESS.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "CAUSE: no size budget or early warning on any device store. 9 findings listed in docs/designs/R-947.md (from FAMILIES.json D-14, 9 Dec 2026). GUARD: one budget helper per platform, no silent drop of queued records, capped caches, CI quota-fill test. IPHONE TWIN: long workout left out of the saved copy (copyPlan.ts) = same on iPhone (shared code); save-problem banner = same; clip cache with no cap = same (shared clipCache.ts); Android 25 MB backup limit = Android only (iPhone uses iCloud backup with no such app cap); device free-space reading differs (expo-file-system on both, iOS reports purgeable space differently). Dashboard findings are browser-only (Safari on iPhone evicts site data after 7 days unvisited)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-947.md: target, first slice (both S2 + browser helper + clip cap), screens wait for Claude Design + his yes, tests, risks.",
+      "checks": {
+        "moment": "Desk at a busy gym on an old shared PC; member with a nearly full phone after a long workout.",
+        "picture": "Two warning banners + one Settings line: Claude Design picture owed before build of the words.",
+        "leader": "Hevy: no storage warning; Google Photos warns before backup stops."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "n/a: touches has no watch",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: touches has no links",
+        "paired": "n/a: touches has no watch",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "owner_questions": [],
+  "gate_log": [
+    {
+      "date": "2026-12-09",
+      "note": "Card opened; G0 + G1 done. Waits for G2 after the usage reset."
+    }
+  ],
+  "escapes": [],
+  "owner_answers": null,
+  "waiting_for": "G2 critic done (19 findings): design rework before G3 (eviction and manual clear, server gap check on offline receipts, 5 MB store)."
+}

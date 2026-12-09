@@ -1,0 +1,127 @@
+{
+  "id": "R-945",
+  "framework": 3,
+  "title": "Jobs pick up every item not done yet, not only recent ones, so no payment, note, message or to-do is dropped after an outage or a slow week",
+  "lane": "standard",
+  "family": "D-20: jobs choose their work by an age window instead of a not-done state, so work older than the window is silently dropped",
+  "touches": [
+    "numbers",
+    "words",
+    "screen"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Server, panel worker and HQ only. No apps/mobile change.",
+    "parity": "",
+    "real_iphone": [
+      "none: no phone-app change"
+    ]
+  },
+  "findings": [
+    "FN-B-run-server-hq-gate-workers-a-02",
+    "FN-B-run-server-hq-gate-workers-b-02",
+    "FN-B-truth-panel-shop-b-02",
+    "FN-B-truth-server-database-3-b-01",
+    "FN-B-truth-server-hq-gate-workers-b-03",
+    "FN-B-truth-server-panel-worker-b-02"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "6380e5e8-4433-4375-a8f1-5d4187626fb5",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-945.json",
+    "docs/designs/R-945.md",
+    "supabase/migrations/0137_not_done_jobs.sql",
+    "supabase/tests/0137_not_done_jobs.sql",
+    "deploy/web/migrations/",
+    "deploy/hq/billing.js",
+    "deploy/hq/billing.test.mjs",
+    "deploy/hq/payFeed.js",
+    "deploy/hq/payFeed.test.mjs",
+    "deploy/panel/pay.js",
+    "deploy/panel/pay.test.mjs",
+    "deploy/hq/web.js",
+    "apps/hq/public/app.js",
+    "apps/hq/test/logic.test.mjs",
+    "scripts/ci/",
+    "PROGRESS.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "CAUSE: six jobs pick work by age (48 h billing check, 15 min pay feed, 90-day message list, 30-day alert bell + delete, 45-day Today join list) and one total shrinks after a yearly delete. HOW SEARCHED: every interval / Date.now() - window in supabase/migrations, deploy/hq, deploy/panel (9 Dec 2026); other windows are display-only or keep-for deletes owned by R-944. GUARD: each job reads a done-state column, a cap that drops work writes hq_audit, CI test runs each job after a simulated long outage. Details: docs/designs/R-945.md."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-945.md: target, slice of six, tests, risks; no owner questions.",
+      "checks": {
+        "moment": "Gym desk opening Today and Member messages; owner opening the bell; MettleUp team on the System page.",
+        "picture": "Only words change on the System page total label; picture at G5.",
+        "leader": "n/a: touches has no workout_flow."
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "n/a: touches has no watch",
+        "platform_sides": "n/a: iPhone tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "n/a: iPhone tag none",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: touches has no links",
+        "paired": "n/a: touches has no watch",
+        "iphone_flows": "n/a: iPhone tag none",
+        "iphone_life_events": "n/a: iPhone tag none"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "owner_questions": [],
+  "gate_log": [
+    {
+      "date": "2026-12-09",
+      "note": "Card opened; G0 + G1 done. Waits for G2 after the usage reset."
+    }
+  ],
+  "escapes": [],
+  "owner_answers": null,
+  "waiting_for": "G2 done (critic 16, promises 14): design must be reworked before G3; owner word question on alert keep days."
+}

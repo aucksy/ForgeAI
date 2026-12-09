@@ -1,0 +1,79 @@
+// node --test deploy/hq  (CI: ci.yml "HQ Worker tests"). R-844: the backup's own watch (backupWatch.js).
+// The example table below is the G3 numbers table: copy size, read time and drill age against each limit.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { ANSWER_BYTES, DRILL_KEY, backupAlert, judgeBackup, limitsUsed } from './backupWatch.js';
+
+const NOW = new Date('2026-12-10T05:00:00Z');
+const MB = 1024 * 1024;
+const daysAgo = (d) => new Date(NOW.getTime() - d * 86_400_000).toISOString();
+const fresh = { at: daysAgo(3), ok: true };
+
+// [what, status, drill, expected kind or null, expected level]
+const TABLE = [
+  ['today: 19 MB in KV, fresh drill', { store: 'kv', bytes: 19 * MB, readMs: 900, web: { bytes: 200_000 } }, fresh, null],
+  ['19 MB in R2, fresh drill', { store: 'r2', bytes: 19 * MB, readMs: 900 }, fresh, null],
+  ['KV room 60%: 90 MB x 7 of 1 GB', { store: 'kv', bytes: 90 * MB, readMs: 900 }, fresh, 'full', 60, 'room'],
+  ['KV room 80%: 120 MB x 7', { store: 'kv', bytes: 120 * MB, readMs: 900 }, fresh, 'full', 80, 'room'],
+  ['same 120 MB in R2: room is fine, one answer 60%', { store: 'r2', bytes: 120 * MB, readMs: 900 }, fresh, 'full', 60, 'answer'],
+  ['R2, one answer 80% (160 MB)', { store: 'r2', bytes: 160 * MB, readMs: 900 }, fresh, 'full', 80, 'answer'],
+  ['read time 5 s of 8 s = 63%', { store: 'r2', bytes: 19 * MB, readMs: 5000 }, fresh, 'full', 60, 'time'],
+  ['read time 7 s of 8 s = 88%', { store: 'r2', bytes: 19 * MB, readMs: 7000 }, fresh, 'full', 80, 'time'],
+  ['drill never ran', { store: 'r2', bytes: 19 * MB }, null, 'drill-never'],
+  ['drill 35 days ago: not late yet', { store: 'r2', bytes: 19 * MB }, { at: daysAgo(35), ok: true }, null],
+  ['drill 36 days ago: late', { store: 'r2', bytes: 19 * MB }, { at: daysAgo(36), ok: true }, 'drill-late'],
+  ['drill failed beats 80%', { store: 'kv', bytes: 120 * MB }, { at: daysAgo(2), ok: false }, 'drill-failed'],
+  ['80% beats a late drill', { store: 'kv', bytes: 120 * MB }, { at: daysAgo(50), ok: true }, 'full', 80, 'room'],
+  ['a late drill beats 60%', { store: 'kv', bytes: 90 * MB }, { at: daysAgo(50), ok: true }, 'drill-late'],
+  ['no status yet (just deployed), fresh drill', null, fresh, null],
+];
+
+for (const [what, status, drill, kind, level, limit] of TABLE) {
+  test(`backup line: ${what}`, () => {
+    const got = judgeBackup(status, drill, NOW);
+    if (kind === null) return assert.equal(got, null);
+    assert.equal(got.kind, kind);
+    if (level) assert.equal(got.level, level);
+    if (limit) assert.equal(got.limit, limit);
+  });
+}
+
+test('a late drill says how many days late and when the last one passed', () => {
+  assert.deepEqual(judgeBackup({}, { at: daysAgo(36), ok: true }, NOW), { kind: 'drill-late', daysLate: 6, lastDay: daysAgo(36).slice(0, 10) });
+  assert.deepEqual(judgeBackup({}, { at: '2026-12-09T10:00:00Z', ok: false }, NOW), { kind: 'drill-failed', day: '2026-12-09' });
+});
+
+test('the web copy counts toward the room; the statement limit can be set; bad numbers read as zero', () => {
+  assert.equal(limitsUsed({ store: 'kv', bytes: 50 * MB, web: { bytes: 50 * MB } }).used.room, 73);
+  assert.equal(limitsUsed({ bytes: ANSWER_BYTES }).used.answer, 100);
+  assert.equal(limitsUsed({ readMs: 3000 }, { stmtMs: 60000 }).used.time, 5);
+  assert.deepEqual(limitsUsed({ bytes: 'x', readMs: -5 }).used, { room: 0, answer: 0, time: 0 });
+});
+
+test('backupAlert reads status and drill from KV; no KV or a broken read = no line, never a throw', async () => {
+  const data = new Map([['status', { store: 'kv', bytes: 120 * MB }], [DRILL_KEY, fresh]]);
+  const kv = { get: async (k) => data.get(k) ?? null };
+  assert.equal((await backupAlert({ BACKUP: kv }, NOW)).level, 80);
+  data.set('status', { store: 'r2', bytes: MB, readMs: 2000 });
+  assert.equal(await backupAlert({ BACKUP: kv, BACKUP_STMT_LIMIT_MS: '60000' }, NOW), null);
+  assert.equal((await backupAlert({ BACKUP: kv, BACKUP_STMT_LIMIT_MS: '2500' }, NOW)).level, 80);
+  assert.equal(await backupAlert({}, NOW), null);
+  const was = console.error;
+  console.error = () => {};
+  try {
+    assert.equal(await backupAlert({ BACKUP: { get: async () => { throw new Error('down'); } } }, NOW), null);
+  } finally {
+    console.error = was;
+  }
+});
+
+test('G2: a failed night comes first and names the copy; R2 days older than 8 nights warn; drill day is the India day', () => {
+  assert.deepEqual(judgeBackup({ ok: false, at: '2026-12-08T21:35:00Z', failed: ['web'] }, null, NOW), { kind: 'night-failed', failed: ['web'], day: '2026-12-09' });
+  assert.deepEqual(judgeBackup({ ok: false, at: 'x' }, { at: daysAgo(1), ok: false }, NOW), { kind: 'night-failed', failed: [], day: null });
+  const old = new Date(NOW.getTime() - 9 * 86400000).toISOString().slice(0, 10);
+  assert.deepEqual(judgeBackup({ store: 'r2', oldestDay: old }, fresh, NOW), { kind: 'keeping-long', since: old });
+  assert.equal(judgeBackup({ store: 'kv', oldestDay: old }, fresh, NOW), null, 'KV copies expire by themselves');
+  assert.equal(judgeBackup({ store: 'r2', oldestDay: daysAgo(6).slice(0, 10) }, fresh, NOW), null);
+  assert.deepEqual(judgeBackup({}, { at: '2026-12-08T20:00:00Z', ok: false }, NOW), { kind: 'drill-failed', day: '2026-12-09' }, '01:30 IST is the 9th in India');
+});

@@ -18,9 +18,13 @@
 // Full drill: docs/BACKUP-RESTORE.md. CI proves the round trip on every push: scripts/backup/ci_drill.sh.
 import { randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const FORMAT = 'mettleup-backup-1';
+export const FORMAT = 'mettleup-backup-2';
+// R-844: 0135 made copies 'mettleup-backup-2' (bytea columns as base64, listed in "b64"); older copies stay readable.
+export const FORMATS = ['mettleup-backup-1', 'mettleup-backup-2'];
+export const WEB_FORMAT = 'mettleup-web-1';
 
 /** Join the parts' bytes and check it is one MettleUp copy. -> { text, snap } or throws with plain words. */
 export function readCopy(buffers) {
@@ -31,7 +35,7 @@ export function readCopy(buffers) {
   } catch {
     throw new Error('This is not a whole backup copy (it does not read as JSON). Are all parts there, in order?');
   }
-  if (snap?.format !== FORMAT) throw new Error(`Not a MettleUp backup copy (format is ${JSON.stringify(snap?.format)}).`);
+  if (!FORMATS.includes(snap?.format)) throw new Error(`Not a MettleUp backup copy (format is ${JSON.stringify(snap?.format)}).`);
   if (!snap.tables || typeof snap.tables !== 'object' || !snap.counts) throw new Error('The copy has no tables.');
   for (const [t, rows] of Object.entries(snap.tables)) {
     if (!Array.isArray(rows) || rows.length !== snap.counts[t]) throw new Error(`Table ${t}: ${rows?.length} rows but the copy says ${snap.counts[t]}.`);
@@ -95,6 +99,20 @@ begin
   return n;
 end $$;
 
+-- R-844: bytea columns came as base64 (copy format 2, listed in "b64"): back to the bytes' own text form.
+create or replace function pg_temp.mu_unpack(p_rows jsonb, p_cols jsonb) returns jsonb
+  language plpgsql as $$
+declare c text; out jsonb := p_rows;
+begin
+  if p_cols is null or p_rows is null then return p_rows; end if;
+  for c in select jsonb_array_elements_text(p_cols) loop
+    select coalesce(jsonb_agg(case when jsonb_typeof(r->c) = 'string'
+        then jsonb_set(r, array[c], to_jsonb('\\x' || encode(decode(r->>c, 'base64'), 'hex'))) else r end), '[]'::jsonb)
+      into out from jsonb_array_elements(out) r;
+  end loop;
+  return out;
+end $$;
+
 do $$
 declare
   s jsonb;
@@ -105,7 +123,7 @@ declare
   col text;
 begin
   select j into s from mu_copy;
-  if s->>'format' is distinct from '${FORMAT}' then raise exception 'RESTORE: not a MettleUp backup copy'; end if;
+  if s->>'format' not in (${FORMATS.map((f) => `'${f}'`).join(', ')}) then raise exception 'RESTORE: not a MettleUp backup copy'; end if;
 
   -- 1. Sign-in accounts. Password hashes and one-time tokens were never copied: blank them the way the
   --    sign-in service expects (an empty text, not null), so the account loads; email-and-password accounts
@@ -123,7 +141,7 @@ begin
 
   -- 2. Every public table in the copy, each count checked against the copy's own count.
   for t in select k from jsonb_object_keys(s->'tables') k order by k loop
-    n := pg_temp.mu_put('public', t, s->'tables'->t);
+    n := pg_temp.mu_put('public', t, pg_temp.mu_unpack(s->'tables'->t, s->'b64'->t));
     total := total + n;
     if n <> (s->'counts'->>t)::int then bad := bad || format(' %s: %s of %s', t, n, s->'counts'->>t); end if;
   end loop;
@@ -137,7 +155,110 @@ commit;
 `;
 }
 
-function main(argv) {
+// ---------------------------------------------------------------- R-844: the web database (Cloudflare D1)
+/** Read one web-database copy (web/<day>.json). -> snap, or throws with plain words. */
+export function readWeb(buffer) {
+  let snap;
+  try {
+    snap = JSON.parse(Buffer.from(buffer).toString('utf8'));
+  } catch {
+    throw new Error('This is not a whole web-database copy (it does not read as JSON).');
+  }
+  if (snap?.format !== WEB_FORMAT) throw new Error(`Not a MettleUp web-database copy (format is ${JSON.stringify(snap?.format)}).`);
+  for (const [t, rows] of Object.entries(snap.tables || {})) {
+    if (!Array.isArray(rows) || rows.length !== snap.counts?.[t]) throw new Error(`Web table ${t}: ${rows?.length} rows but the copy says ${snap.counts?.[t]}.`);
+  }
+  return snap;
+}
+
+/** One SQLite value. PURE. */
+export function sqliteValue(v) {
+  if (v === null || v === undefined) return 'NULL';
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : 'NULL';
+  if (typeof v === 'boolean') return v ? '1' : '0';
+  const text = typeof v === 'string' ? v : JSON.stringify(v);
+  return `'${text.replace(/'/g, "''")}'`;
+}
+
+/**
+ * The SQL that puts a web-database copy back into an EMPTY D1 database that already has every panel migration
+ * (deploy/panel/migrations) applied: `npx wrangler d1 execute <throwaway> --remote --file web.sql`. The table of
+ * applied migrations (d1_migrations) is not restored: the target has its own. PURE.
+ */
+export function webRestoreSql(snap) {
+  const out = ['-- MettleUp web-database restore (scripts/backup/restore.mjs --web). Into an EMPTY D1 database with every',
+    '-- panel migration applied. D1 runs the file as one batch: an error keeps nothing.'];
+  for (const [t, rows] of Object.entries(snap.tables)) {
+    if (t === 'd1_migrations') continue;
+    for (const r of rows) {
+      const cols = Object.keys(r);
+      out.push(`INSERT INTO "${t.replace(/"/g, '""')}" (${cols.map((c) => `"${c.replace(/"/g, '""')}"`).join(', ')}) VALUES (${cols.map((c) => sqliteValue(r[c])).join(', ')});`);
+    }
+  }
+  return `${out.join('\n')}\n`;
+}
+
+/** One line per web table, for the drill record. PURE. */
+export function webSummary(snap) {
+  const rows = Object.values(snap.counts).reduce((a, b) => a + Number(b), 0);
+  return [`Web copy taken ${snap.takenAt}: ${Object.keys(snap.tables).length} tables, ${rows} rows.`,
+    ...Object.entries(snap.counts).filter(([, n]) => n > 0).map(([t, n]) => `  ${t}: ${n}`)].join('\n');
+}
+
+/**
+ * Download one day from the second account's R2 (keys BACKUP_R2_ACCOUNT, BACKUP_R2_BUCKET, BACKUP_R2_KEY_ID,
+ * BACKUP_R2_SECRET in the environment, never on the command line) into `dir`. -> the file names written.
+ */
+export async function downloadDay(day, dir, env = process.env, fetchImpl = fetch) {
+  const { r2Config, r2Store } = await import('../../deploy/hq/r2s3.js');
+  const cfg = r2Config(env);
+  if (!cfg) throw new Error('Set BACKUP_R2_ACCOUNT, BACKUP_R2_BUCKET, BACKUP_R2_KEY_ID and BACKUP_R2_SECRET first.');
+  const store = r2Store(cfg, { fetchImpl });
+  const metaBytes = await store.get(`snap/${day}/meta`);
+  if (!metaBytes) throw new Error(`No whole copy for ${day} (no meta: the night failed or the day is gone).`);
+  const meta = JSON.parse(Buffer.from(metaBytes).toString('utf8'));
+  const files = [];
+  for (let i = 0; i < meta.parts; i++) {
+    const b = await store.get(`snap/${day}/part/${i}`);
+    if (!b) throw new Error(`Part ${i} of ${day} is missing.`);
+    const f = join(dir, `part-${i}.json`);
+    writeFileSync(f, b, { mode: 0o600 });
+    files.push(f);
+  }
+  const web = await store.get(`web/${day}.json`);
+  if (web) {
+    const f = join(dir, 'web.json');
+    writeFileSync(f, web, { mode: 0o600 });
+    files.push(f);
+  }
+  return files;
+}
+
+async function main(argv) {
+  if (argv[0] === '--r2') {
+    const [, day, dir] = argv;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day || '') || !dir) {
+      console.error('Use: node scripts/backup/restore.mjs --r2 <YYYY-MM-DD> <private folder>');
+      process.exitCode = 2;
+      return;
+    }
+    const files = await downloadDay(day, dir);
+    console.log(`Downloaded ${files.length} files into ${dir}. They hold member data: delete them after the drill.`);
+    return;
+  }
+  if (argv[0] === '--web') {
+    const o = argv.indexOf('-o');
+    if (!argv[1] || o < 0 || !argv[o + 1]) {
+      console.error('Use: node scripts/backup/restore.mjs --web web.json -o web.sql');
+      process.exitCode = 2;
+      return;
+    }
+    const snap = readWeb(readFileSync(argv[1]));
+    writeFileSync(argv[o + 1], webRestoreSql(snap));
+    console.log(webSummary(snap));
+    console.log(`Wrote ${argv[o + 1]}. Next: npx wrangler d1 execute <THROWAWAY database> --remote --file ${argv[o + 1]}`);
+    return;
+  }
   const out = argv.indexOf('-o');
   const file = out >= 0 ? argv[out + 1] : null;
   const parts = argv.filter((a, i) => a !== '-o' && i !== out + 1);
@@ -153,10 +274,8 @@ function main(argv) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  try {
-    main(process.argv.slice(2));
-  } catch (e) {
+  main(process.argv.slice(2)).catch((e) => {
     console.error(e instanceof Error ? e.message : e);
     process.exitCode = 1;
-  }
+  });
 }
