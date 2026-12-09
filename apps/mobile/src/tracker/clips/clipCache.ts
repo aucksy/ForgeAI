@@ -45,24 +45,6 @@ export const RETRY_AFTER_MS = 5 * 60 * 1000;
 /** R-947: the most the clip folder may hold (about 350 clips of ~560 KB). */
 export const CLIP_CAP_BYTES = 200 * 1024 * 1024;
 
-/**
- * R-947: where the clips live. Android: the app's documents folder (Android does not throw it away
- * when space runs low). iPhone: the caches folder, because iPhone backs up the documents folder to
- * iCloud and clips are not the member's data (they download again); iPhone may empty the caches
- * folder when the phone is full, and a clip then simply downloads again. PURE.
- */
-export function clipDirFor(os: string, documentDir: string | null | undefined, cacheDir: string | null | undefined): string {
-  const base = os === 'ios' ? (cacheDir ?? documentDir) : documentDir;
-  return `${base ?? ''}exercise-clips/`;
-}
-
-/** R-947: the exercises of the workout in progress, whose clips the cap never removes. PURE. */
-export function routineClipKeys(exercises: readonly { catalogKey?: string | null }[] | null | undefined): string[] {
-  const out = new Set<string>();
-  for (const e of exercises ?? []) if (e && typeof e.catalogKey === 'string' && e.catalogKey) out.add(e.catalogKey);
-  return [...out];
-}
-
 /** R-947: last-opened time of each clip file, kept beside the clips. */
 export const OPENED_FILE = '_opened.json';
 

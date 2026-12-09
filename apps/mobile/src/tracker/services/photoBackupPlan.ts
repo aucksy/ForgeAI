@@ -13,23 +13,6 @@ export const PHOTO_BUDGET_MAX = 15 * MB;
 /** Database + photos stay under this (Android's limit is 25 MB). */
 export const BACKUP_SAFE_TOTAL = 22 * MB;
 
-/** Android's own backup: above this, it backs up NOTHING for the app (the workouts included). */
-export const ANDROID_BACKUP_LIMIT = 25 * MB;
-
-/**
- * R-947 (family D-14, G2 critic 8): where the app stands against Android's backup, decided by the
- * database (the workouts), not by the photos. `otherBytes` = the other backed-up files (the Profile
- * photo's copy). 'photos-out': past 22 MB the photos leave the backup first and the workouts stay;
- * 'too-big': past 25 MB Android backs up nothing, so the member must hear the true next step (words
- * wait for the owner's yes). PURE.
- */
-export function androidBackupFit(databaseBytes: number, otherBytes = 0): 'ok' | 'photos-out' | 'too-big' {
-  const total = Math.max(0, databaseBytes) + Math.max(0, otherBytes);
-  if (total > ANDROID_BACKUP_LIMIT) return 'too-big';
-  if (total > BACKUP_SAFE_TOTAL) return 'photos-out';
-  return 'ok';
-}
-
 /** Bytes the photos may take, given how big the database is now. */
 export function photoBudgetBytes(databaseBytes: number): number {
   const left = BACKUP_SAFE_TOTAL - Math.max(0, databaseBytes);

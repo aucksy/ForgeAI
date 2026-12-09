@@ -140,7 +140,7 @@ begin
     jsonb_build_array(jsonb_build_object('k', 'w', 'i', 'a', 'e', now_ms)))), 'INVALID');
   fails := fails || pg_temp.t32_is('8 bad time', pg_temp.t32_as('authenticated', ma, format('select public.member_copy_put(%L)::text',
     jsonb_build_array(jsonb_build_object('k', 'w', 'i', 'a', 'd', '[]', 'e', 'soon')))), 'INVALID');
-  big := repeat('9', 131073);  -- R-947 (0141): the limit is 131,072 characters
+  big := repeat('9', 32769);
   fails := fails || pg_temp.t32_is('8 too big', pg_temp.t32_as('authenticated', ma, format('select public.member_copy_put(%L)::text',
     jsonb_build_array(jsonb_build_object('k', 'w', 'i', 'big', 'd', big, 'e', now_ms)))), 'TOO_BIG');
   select jsonb_agg(jsonb_build_object('k', 'b', 'i', 'many-' || g, 'd', '[1]', 'e', now_ms))::text into many from generate_series(1, 201) g;

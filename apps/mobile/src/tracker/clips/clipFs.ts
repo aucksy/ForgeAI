@@ -3,14 +3,11 @@
  * Device-only: the tests use an in-memory stand-in instead.
  */
 import * as FileSystem from 'expo-file-system/legacy';
-import { Platform } from 'react-native';
 
-import { useActiveWorkout } from '../store/activeWorkoutStore';
-import { clipDirFor, createClipCache, routineClipKeys, type ClipCache, type ClipFs } from './clipCache';
+import { createClipCache, type ClipCache, type ClipFs } from './clipCache';
 
 const phoneFs: ClipFs = {
-  // R-947: on iPhone the caches folder, so clips never go into the member's iCloud backup.
-  dir: clipDirFor(Platform.OS, FileSystem.documentDirectory, FileSystem.cacheDirectory),
+  dir: `${FileSystem.documentDirectory ?? ''}exercise-clips/`,
   async exists(path) {
     const info = await FileSystem.getInfoAsync(path);
     return info.exists && !info.isDirectory && (info.size ?? 0) > 0;
@@ -48,10 +45,7 @@ let shared: ClipCache | null = null;
 /** The one clip cache of the app (one download per file, however many screens ask). */
 export function clipCache(): ClipCache {
   if (!shared) {
-    shared = createClipCache(phoneFs, (message, error) => console.warn(`[ForgeErr] ${message}`, error ?? ''), undefined, {
-      // R-947: the clips of the workout in progress are never removed by the 200 MB cap.
-      keepKeys: () => routineClipKeys(useActiveWorkout.getState().exercises),
-    });
+    shared = createClipCache(phoneFs, (message, error) => console.warn(`[ForgeErr] ${message}`, error ?? ''));
   }
   return shared;
 }
