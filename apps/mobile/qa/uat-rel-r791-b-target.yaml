@@ -1,4 +1,5 @@
-# Part UAT, R-791 flow b: 3 days after flow a (the part moved the phone clock), the routine from flow a started.
+# Part UAT, R-791 flow b: 3 days after flow a (the part moved the phone clock). The newest workout is saved as a
+# routine again (a second copy, as R-576's flow c does; the Target reads history, not the copy) and started.
 #   Dumbbell Curl (12 x 12, 12, 12, every set at the top of 8-12): a heavier weight and the box's reason
 #     "The weight is heavier, so the target total is lower." (sub-uat-r791-after-target.yaml; before: 12 x 13).
 #   Lateral Raise (8 x 12, 11, 10, range 10-15 kept): same weight, one more rep each, no reason line.

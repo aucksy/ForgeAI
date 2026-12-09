@@ -378,9 +378,15 @@ export async function swapRoutineExerciseKeepingSets(peId: string, expectExercis
     if (!row || row.exercise_id !== expectExerciseId) return null;
     const list = parsePlanSets(row.sets_json);
     const fresh = list ? list.map((s) => ({ type: s.type })) : null;
+    // R-791: the new exercise already in this routine lends its range (one routine, one range per exercise).
+    const same = await db.getFirstAsync<{ rep_range_min: number; rep_range_max: number }>(
+      'SELECT rep_range_min, rep_range_max FROM plan_exercises WHERE plan_day_id = (SELECT plan_day_id FROM plan_exercises WHERE id = ?) AND exercise_id = ? AND id <> ? ORDER BY ex_order ASC LIMIT 1',
+      [peId, exerciseId, peId],
+    );
+    const range = same ? { repRangeMin: same.rep_range_min, repRangeMax: same.rep_range_max } : def;
     await db.runAsync(
       'UPDATE plan_exercises SET exercise_id = ?, rep_range_min = ?, rep_range_max = ?, sets_json = ?, rest_sec = NULL, note = NULL WHERE id = ?',
-      [exerciseId, def.repRangeMin, def.repRangeMax, planSetsJson(fresh), peId],
+      [exerciseId, range.repRangeMin, range.repRangeMax, planSetsJson(fresh), peId],
     );
     return {
       id: row.id,
@@ -440,10 +446,17 @@ export async function syncRoutineToWorkout(dayId: string, items: RoutineSyncItem
   const defaults = await defaultRangesFor(items.map((it) => it.exerciseId));
   await serialize(() =>
     db.withTransactionAsync(async () => {
-      const existing = await db.getAllAsync<{ id: string; exercise_id: string; target_sets: number; sets_json: string | null }>(
-        'SELECT id, exercise_id, target_sets, sets_json FROM plan_exercises WHERE plan_day_id = ? ORDER BY ex_order ASC',
-        [dayId],
-      );
+      const existing = await db.getAllAsync<{
+        id: string;
+        exercise_id: string;
+        target_sets: number;
+        sets_json: string | null;
+        rep_range_min: number;
+        rep_range_max: number;
+      }>('SELECT id, exercise_id, target_sets, sets_json, rep_range_min, rep_range_max FROM plan_exercises WHERE plan_day_id = ? ORDER BY ex_order ASC', [dayId]);
+      // R-791: an exercise added again takes the range this routine already has for it (one range per exercise).
+      const rangeHad = new Map<string, { repRangeMin: number; repRangeMax: number }>();
+      for (const r of existing) if (!rangeHad.has(r.exercise_id)) rangeHad.set(r.exercise_id, { repRangeMin: r.rep_range_min, repRangeMax: r.rep_range_max });
       // Rows matched by OCCURRENCE per lift, so a routine that has the same exercise
       // twice on purpose (Bench, then Bench back-off) keeps both rows: the workout's
       // 1st Bench updates the routine's 1st Bench row, the 2nd the 2nd.
@@ -486,8 +499,8 @@ export async function syncRoutineToWorkout(dayId: string, items: RoutineSyncItem
               it.exerciseId,
               order,
               Math.max(1, Math.min(MAX_ROUTINE_SETS, count)),
-              defaults.get(it.exerciseId)?.repRangeMin ?? 8,
-              defaults.get(it.exerciseId)?.repRangeMax ?? 12,
+              rangeHad.get(it.exerciseId)?.repRangeMin ?? defaults.get(it.exerciseId)?.repRangeMin ?? 8,
+              rangeHad.get(it.exerciseId)?.repRangeMax ?? defaults.get(it.exerciseId)?.repRangeMax ?? 12,
               planSetsJson(list),
             ],
           );

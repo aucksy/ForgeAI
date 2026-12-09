@@ -142,7 +142,7 @@ describe('R-791: one-joint moves split by their first muscle', () => {
 
   it('the "Muscle" setting\'s words name what the member will see, with no leftover "small isolation" promise', () => {
     const muscle = REP_RANGE_CHOICES.find((c) => c.value === 'muscle')!;
-    expect(muscle.detail).toBe('6–10 on big lifts, 8–12 on the rest, 10–15 on shoulder raises, calves, abs and forearms');
+    expect(muscle.detail).toBe('6–10 reps on big lifts like squats, 8–12 on most, 10–15 on small moves like shoulder raises and calves');
     expect(muscle.detail).not.toMatch(/isolation/i);
   });
 });

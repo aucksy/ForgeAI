@@ -53,4 +53,27 @@ describe('R-791: routine rows get the new one-joint ranges', () => {
     const third = await r.addExerciseToRoutine(day, idOf('Dumbbell Curl'), { repRangeMin: 5, repRangeMax: 6 });
     expect(rangeOf(third)).toEqual({ rep_range_min: 5, rep_range_max: 6 });
   });
+  it('"Update routine" adding the same exercise again, and a swap to one already there, copy its range too', async () => {
+    const r = await import('@/tracker/db/routineRepo');
+    const day = await r.createRoutine({ name: 'Arms', dayType: 'pull', folderId: null });
+    const curlId = idOf('Dumbbell Curl');
+    const raiseId = idOf('Lateral Raise');
+    const first = await r.addExerciseToRoutine(day, curlId);
+    await r.updateRoutineExercise(first, { repRangeMin: 10, repRangeMax: 15 });
+    await r.syncRoutineToWorkout(day, [
+      { exerciseId: curlId, workingSets: 3 },
+      { exerciseId: curlId, workingSets: 2 },
+    ]);
+    const rows = db.all<{ rep_range_min: number; rep_range_max: number }>(
+      'SELECT rep_range_min, rep_range_max FROM plan_exercises WHERE plan_day_id = ? AND exercise_id = ? ORDER BY ex_order',
+      [day, curlId],
+    );
+    expect(rows).toEqual([
+      { rep_range_min: 10, rep_range_max: 15 },
+      { rep_range_min: 10, rep_range_max: 15 },
+    ]);
+    const raise = await r.addExerciseToRoutine(day, raiseId);
+    expect(await r.swapRoutineExerciseKeepingSets(raise, raiseId, curlId)).not.toBeNull();
+    expect(rangeOf(raise)).toEqual({ rep_range_min: 10, rep_range_max: 15 });
+  });
 });
