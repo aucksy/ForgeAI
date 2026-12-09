@@ -14,6 +14,9 @@ Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept her
   16 findings), D-14 (device storage no budget, 9 findings) from docs/system-map/FAMILIES.json.
 
 ## R-944. Data-fix list, next set (R-844 build, R-808 questions, A-08 card) — 9 Dec 2026
+- 9 Dec ~19:15 IST (R-946 helper): iPhone trial 48300780656 (help) red at the join step was NOT R-946/R-808: R-932's
+  join sub-flow (7 Dec) scrolls UP to centre "Joining as" before Change; on the tall iPhone the page fits one screen,
+  so it can never centre. Fixed: that scroll is optional (sub-join-name-box.yaml + test in test_flow_tools.py).
 - HE SAID (9 Dec 2026 ~20:30 IST): "I do want to fix as many issues as possible before the next release, but I want to be able to pick a good balance between serious data and privacy issues and important user-facing or user experience issues. So yes, go ahead, and if you can give me a list of top 10 user experience issues ... then I can pick those." DONE: card cap 15 -> 25 (hook change_360.py default + note weekly-sunday-release.md); R-808 helper resumed to build slice 1. Sent him a top-10 UX list from his own tracker reports (F227, F350, F348, F230, F244+F243/F224, F245+F246, F226, F349, F352, F324+F291); waiting for his picks.
 - 9 Dec ~20:00 IST: R-808 helper could NOT build: active-card cap 15 (his 4 Dec rule) refused, 20 active (14 of them chat 7f322364). Card + note have the full slice 1 server plan (5cd5aebe1, 2b367006c; next migration 0143). G2 done and folded for R-861 (4 owner Qs sent in chat), R-829 (critic+promises), R-850 (promises; critic running).
 - 9 Dec ~19:30 IST (away): 6 helpers at cap: R-946, R-808, design pictures, R-861 G2 critic + promises, R-829 G2 critic. Next when a slot frees: R-829 promises, then R-850 G2 (its owner questions Q1-Q5 are already in the note, section 4). Guard cron 122da938 still set.

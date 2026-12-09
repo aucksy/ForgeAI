@@ -69,7 +69,9 @@
     "docs/legal/privacy-hi.body.html",
     "apps/dashboard/public/privacy.html",
     "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
-    "apps/dashboard/e2e/jointrial-uat.spec.mjs"
+    "apps/dashboard/e2e/jointrial-uat.spec.mjs",
+    "apps/mobile/qa/sub-join-name-box.yaml",
+    "scripts/ci/test_flow_tools.py"
   ],
   "gates": {
     "G0_family": {
@@ -100,7 +102,7 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "Slice 1 built (9 Dec 2026): supabase 0139 + test, D1 0020 + deploy/panel/once.js + worker.js nightly clean-up, apps/dashboard/src/lib/onceId.ts, Member messages reply with p_once. Card not complete: slice 1b writes and the mobile copy remain. Commits: 6826cac6f (D1 store), 5b6be5407 (gym-server store, helper, member reply; mis-titled R-808). Slice 1c: supabase 0140 (5 twins + _once_drop), panel rpcOnce/onceOf in selfJoin.js and gymPageServe.js, page copies in join-online.html and gym-page/page.js, dashboard callOnce for new product, Add 10, Messages/assistant send. Slice 1d phone: apps/mobile/src/lib/onceId.ts (own copy + OnceBook), gymApi apiTalkSend/apiTalkSendTo send p_once via callWithNewer (0142 twins), WorkoutRoutines New routine guarded until the screen is back in front. Left: help questions (feedback.ts + panel help.js), member import Try again, once_keys in member/under-18 delete paths. Member delete: supabase 0144 (trigger on gym_members delete + gym_member_under18_delete removes once_keys of that member); data-flows row once-only-write-ids under18 = delete. Member import: saveInBatches takes the import id; a duplicate this same import made (late save) counts as added, so importSave still sends its plans and payments. The import id is the natural once id (Try again reuses it). Help questions: deploy/panel help.js + feedback.js wrap the save in withOnce (scope 'help', actor = install id; the AI box is paid, so a store outage answers 503 'Try again in a minute.' and the phone's backup box saves it); the stored answer is ids and flags only, the 'again' answer reads the first answer back from the feedback row. Phone feedback.ts keeps one once id and reply secret per question until it goes through. Owner-approved words used (9 Dec ~18:30 IST, docs/CLAUDE-NOTES.md). Privacy notice section 6 row + change-list line (EN and HI), date unchanged; public/privacy.html rebuilt by scripts/legal_pages.py; keep_rules notice_line set in 0144. sendMessage: the once call sends every argument; its no-such-function resend is the old call unchanged.",
+      "evidence": "Slice 1 built (9 Dec 2026): supabase 0139 + test, D1 0020 + deploy/panel/once.js + worker.js nightly clean-up, apps/dashboard/src/lib/onceId.ts, Member messages reply with p_once. Card not complete: slice 1b writes and the mobile copy remain. Commits: 6826cac6f (D1 store), 5b6be5407 (gym-server store, helper, member reply; mis-titled R-808). Slice 1c: supabase 0140 (5 twins + _once_drop), panel rpcOnce/onceOf in selfJoin.js and gymPageServe.js, page copies in join-online.html and gym-page/page.js, dashboard callOnce for new product, Add 10, Messages/assistant send. Slice 1d phone: apps/mobile/src/lib/onceId.ts (own copy + OnceBook), gymApi apiTalkSend/apiTalkSendTo send p_once via callWithNewer (0142 twins), WorkoutRoutines New routine guarded until the screen is back in front. Left: help questions (feedback.ts + panel help.js), member import Try again, once_keys in member/under-18 delete paths. Member delete: supabase 0144 (trigger on gym_members delete + gym_member_under18_delete removes once_keys of that member); data-flows row once-only-write-ids under18 = delete. Member import: saveInBatches takes the import id; a duplicate this same import made (late save) counts as added, so importSave still sends its plans and payments. The import id is the natural once id (Try again reuses it). Help questions: deploy/panel help.js + feedback.js wrap the save in withOnce (scope 'help', actor = install id; the AI box is paid, so a store outage answers 503 'Try again in a minute.' and the phone's backup box saves it); the stored answer is ids and flags only, the 'again' answer reads the first answer back from the feedback row. Phone feedback.ts keeps one once id and reply secret per question until it goes through. Owner-approved words used (9 Dec ~18:30 IST, docs/CLAUDE-NOTES.md). Privacy notice section 6 row + change-list line (EN and HI), date unchanged; public/privacy.html rebuilt by scripts/legal_pages.py; keep_rules notice_line set in 0144. sendMessage: the once call sends every argument; its no-such-function resend is the old call unchanged. iPhone trial 48300780656 (ios-r862-help, at adbc40c29) stopped at the join step, NOT from R-946 or R-808: the join page showed 'Joining as Asha' fully in view (screen tree), but the shared join sub-flow (sub-join-name-box.yaml, R-932 commit 0f866f77b, 7 Dec) scrolls UP to centre that row before tapping Change; on the tall iPhone 17 Pro Max the page fits on one screen, nothing scrolls, so it can never centre and the step failed after 10 s. Last pass of this flow was 47740647439 at f839caa17, before R-932. Fix: that scroll is optional (Android still centres). Test: scripts/ci/test_flow_tools.py R946JoinNameCentre fails before (None is not True) and passes after.",
       "checks": {
         "iphone_build": ""
       }
@@ -152,6 +154,10 @@
     {
       "date": "2026-12-09",
       "note": "planExecute.test.ts expectation changed on purpose: the assistant message send (assistant/execute.ts) now carries a once-only id; listed by name in file_boundary for the wrong-test guard."
+    },
+    {
+      "date": "2026-12-09",
+      "note": "iPhone trial 48300780656 red at the join step: cause R-932's centring scroll on a page that fits the iPhone screen (test flow, not app code). Fixed in sub-join-name-box.yaml (optional scroll); file_boundary adds it and its test."
     }
   ],
   "escapes": [],

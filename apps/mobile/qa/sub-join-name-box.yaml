@@ -15,11 +15,14 @@ appId: com.mettleup.app
     commands:
       # R-932 (owner partial 47729764071, 360 dp, text 1.3): sub-find leaves a row that sits high on the screen
       # where it is, so the Change tap could land under the status bar. Centre the row first (scroll up).
+      # R-946 (iPhone run 48300780656): on a tall iPhone the join page fits on one screen, so nothing can
+      # scroll and the row can never be centred; the scroll is optional and the Change tap follows anyway.
       - scrollUntilVisible:
           element: "Joining as .*"
           direction: UP
           centerElement: true
           timeout: 10000
+          optional: true
       - tapOn: "^Change( name)?$"
 - runFlow:
     file: sub-find.yaml

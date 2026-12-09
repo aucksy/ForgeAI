@@ -195,5 +195,23 @@ class R883TemplateLines(unittest.TestCase):
         self.assertEqual(L.templates_in("const k = `${a}-${b}`; const u = `x=${y}`;"), set())
 
 
+@unittest.skipUnless(HAS_YAML, "pyyaml is not installed")
+class R946JoinNameCentre(unittest.TestCase):
+    """iPhone run 48300780656: the join page fits on one tall iPhone screen, so the centring scroll UP to
+    'Joining as' can never centre the row and failed the whole join. It must be optional (Android still centres)."""
+
+    def test_centring_scroll_is_optional(self):
+        flow = L.QA / "sub-join-name-box.yaml"
+        docs = list(L.yaml.safe_load_all(flow.read_text(encoding="utf-8")))
+        found = []
+        for step in docs[-1]:
+            for c in (step.get("runFlow") or {}).get("commands") or []:
+                s = c.get("scrollUntilVisible") if isinstance(c, dict) else None
+                if s and s.get("direction") == "UP" and s.get("centerElement"):
+                    found.append(s)
+        self.assertEqual(len(found), 1)
+        self.assertIs(found[0].get("optional"), True)
+
+
 if __name__ == "__main__":
     unittest.main()
