@@ -53,7 +53,7 @@
    "ui": true,
    "before": "Build muscle gave every one-joint move 10-15 reps, so a curl needed three sets of 15 before the app said 'go heavier'.",
    "problem": "Coaches use about 8-12 for curls, triceps, flys, leg extension and leg curls. 15 was too high.",
-   "fix": "Bigger one-joint moves now get 8-12 (108 moves). Shoulder raises, lat moves, calves, abs, forearms stay 10-15. Big lifts and the Strength goal do not change. Example: curl 12 kg x 12, 12, 12 now says 'Move up to 14 kg'.",
+   "fix": "Bigger one-joint moves now get 8-12 (108 moves). Shoulder raises, lat moves, calves, abs, forearms stay 10-15. Big lifts and the Strength goal do not change. Example on a phone: curl 12 kg x 12, 12, 12 now moves up to 12.5 kg x 10 (before: 12 kg x 13 again).",
    "decisions": [
     {
      "date": "9 Dec 2026",
@@ -66,17 +66,39 @@
     {
      "date": "9 Dec 2026",
      "text": "I decided: sets that fade (18, 13, 11) are a separate card, R-952, not changed tonight."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I decided the Muscle setting's words after a code review and a Gemini check: \"6–10 reps on big lifts like squats, 8–12 on most, 10–15 on small moves like shoulder raises and calves\"."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I decided: when you add an exercise that is already in the routine, or swap to one, or Update routine adds a second copy, it takes the range that exercise already has there, so one exercise never shows two ranges."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I checked it on a real phone, old app beside new, at normal and at your text size (pictures linked). Killed and reopened mid-workout, the workout waits behind Resume workout and the Target is unchanged."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I did not change the Target box tonight. Both picture reviewers said moving up reads like going backwards (\"Previous 432 kg · Target 375 kg\", and a reason line about maths, not progress). It is older than this change, so it is a new card, R-955, for you to decide."
     }
    ],
    "serious": [
-    "Waiting to land: main was red from another change (R-951). Lands once main is green."
+    "The Target box can read like 'do less' when you move up a weight (orange \"Target 375 kg\" under \"Previous 432 kg\"). This change makes that moment more common for curls and similar moves. Proposed fix: card R-955.",
+    "The iPhone full-workout test passed on 2 of 3 sizes; the third failed because the test robot did not start (not the app). A rerun is started once this is on main."
    ],
    "needs_yes": "",
    "num": 94,
    "status": "Decided by me, 9 Dec 2026 night (approve or comment)",
    "reviewed": false,
    "imgs": [],
-   "links": [],
+   "links": [
+    {
+     "href": "https://claude.ai/artifact/UoZSDewQJz17ygUHaUqU6G",
+     "text": "Before and after on a phone: routine, Target box, reopen"
+    }
+   ],
    "html": ""
   },
   {

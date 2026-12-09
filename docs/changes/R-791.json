@@ -59,7 +59,9 @@
     "apps/mobile/qa/run-device-qa.sh",
     "scripts/ci/qa_shards.py",
     ".github/workflows/qa-device.yml",
-    "docs/review-approval.json"
+    "docs/review-approval.json",
+    "docs/changes/R-952.json",
+    "docs/changes/R-955.json"
   ],
   "gates": {
     "G0_family": {
@@ -89,35 +91,35 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Commits (rebased by the land robot onto main): rep table 7429808ba, phone part u791 c89234382, review fixes 03ae03fba (same exercise keeps one range on Update routine and swaps; Muscle words), flow fixes 5e7e7da30, reopen check 41fe5dec5. CI green: 48385109083 (6a9016ef7) and 48391379924 (5e7e7da30, rebased); the land robot reruns CI on its last rebase before main moves.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "iPhone trial 48372883817 (ios-full-workout, 265c52892): the simulator build passed; full workout passed on the big and small XL sizes; the small size failed only because the iPhone test driver did not start in time (maestro-r731-small.log: IOSDriverTimeoutException), not an app fault. A rerun on 6a9016ef7 (48389367291) was cancelled by the land robot's rebase; one more trial is started on main after landing."
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Before/after page https://claude.ai/artifact/UoZSDewQJz17ygUHaUqU6G (old app 48385210827 on scratch branch qa/r791-before, new app 48385248713; owner size 48385285003, font 1.3, fits). Feel review (fresh-eyes-screens 19 findings) and screen-critic (16): none caused by R-791; the top one (moving up reads like 'Target lower', reason line explains maths) is the earlier Target box and its words, made more common by this change: card R-955 (waiting). Critic #6 'Add exercise lost' = a scroll position, not a layout change; #13 'no notice' = by design D2 (saved rows keep theirs; only new rows get 8-12).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
+        "pictures": "https://claude.ai/artifact/UoZSDewQJz17ygUHaUqU6G (routine screen curl 10-15 -> 8-12, raise 10-15 both; curl Target 12 kg x 13 again -> 12.5 kg x 10 with its reason; raise 8 x 13, 12, 11 both; reopened; after life events)",
+        "screen_facts": "none: no layout change; the pictures are the check (u791 asserts Rep min/max boxes and the Target line)",
+        "feel_review": "fresh-eyes-screens + screen-critic on the 6 pairs, 9 Dec night; result in evidence; follow-up R-955",
         "design_match": "n/a: no board",
-        "words": "",
-        "iphone_pictures": ""
+        "words": "Settings > Rep range > Muscle: '6–10 reps on big lifts like squats, 8–12 on most, 10–15 on small moves like shoulder raises and calves' (code review C4 + Gemini clarity check); no other member words changed",
+        "iphone_pictures": "n/a: tag shared; iPhone full workout run in G4"
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Phone part u791 (Android, default and owner size): flows a, b, c passed on both the old and the new app; life events sideways, upright, Home and back: curl card kept; killed and reopened: workout kept behind 'Resume workout', flow c resumes and the curl Target is unchanged (12.5 kg x 10). The check first wanted the card itself; fixed in 41fe5dec5.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
+        "life_events": "r791-life.txt in 48385248713 / 48385285003: sideways OK, upright OK, home-back OK, reopened = Resume workout card (picture after-reopened.jpg on https://claude.ai/artifact/UoZSDewQJz17ygUHaUqU6G); after life events the Target is unchanged",
+        "regression_30d": "Full CI green (all vitest incl. progression/targetSettings/r791 tests, typecheck, lints); 13 new engine tests + real-SQLite routine tests; Hevy/Strong-style compounds, Strength and Higher reps unchanged (locked in r791IsolationRanges.test.ts)",
+        "untested_neighbours": "Not pictured: app update in the middle of a workout; Settings > Rep range sheet (words checked in tests, not photographed); custom exercises named in other languages (C3: name rule is English words)",
         "new_person": "n/a: no links",
-        "paired": "",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "paired": "n/a: no watch change (the watch shows the same Target)",
+        "iphone_flows": "ios-full-workout passed on 2 of 3 iPhone sizes, third = driver start timeout (G4); rerun on main after landing",
+        "iphone_life_events": "n/a: tag shared"
       }
     },
     "G7_delivered": {
@@ -153,6 +155,13 @@
       "A": 1,
       "B": 1,
       "C": 1
+    },
+    {
+      "time": "2026-12-10 02:30 IST",
+      "gate": "G5",
+      "A": 0,
+      "B": 1,
+      "C": 2
     }
   ],
   "escapes": [],

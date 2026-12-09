@@ -1,0 +1,104 @@
+{
+  "id": "R-955",
+  "framework": 3,
+  "title": "Moving up a weight reads like going backwards: \"Previous 432 kg · Target 375 kg\" and a reason line that explains maths, not progress",
+  "lane": "full",
+  "family": "The Target box leads with total kilos and its reason line (tracker/lib/kgTarget.ts) explains why the total is lower, never what was earned; every move-up shows a lower orange Target",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "Shared TypeScript in the phone app (tracker engine / Target box words); no platform branch.",
+    "parity": "n/a",
+    "real_iphone": [
+      "none: shared logic and words"
+    ]
+  },
+  "findings": [
+    "R-791 G5 feel review (9 Dec 2026, both fresh reviewers, pictures https://claude.ai/artifact/UoZSDewQJz17ygUHaUqU6G): after curl 12 kg x 12, 12, 12 the box says \"Previous 432 kg · Target 375 kg\" and \"The weight is heavier, so the target total is lower.\" A tired member reads it as 'do less today'; neither line names the new weight or what earned it.",
+    "Reviewers' suggestion: lead with what was earned and the new weight, e.g. \"You hit 12 on every set. Now 12.5 kg: aim for 10.\" Also raised: the rep range is not shown during the workout; 'Target 375 kg' and '375 kg to go' repeat; the PREVIOUS column has no units.",
+    "Not caused by R-791 (the box and words came earlier); R-791 makes the moment far more common for one-joint moves (they now move up at 12, not 15).",
+    "Also noted, not part of this card: the next dumbbell after 12 kg is 12.5 kg (the rack ladder rule in progression.ts); many racks go 12 -> 14.",
+    "WAITING: words + small design change; needs member-words, a Claude Design board and the owner's yes before code."
+  ],
+  "approved_by": "Not started. Filed by R-791 (9 Dec 2026 night, owner asleep, decided by me under his hard rule for tonight); build only after his yes on the target.",
+  "status": "waiting",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+  "also_sessions": [],
+  "project_path": "d:/apps/_wt_data",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-955.json",
+    "apps/mobile/src/tracker/lib/kgTarget.ts",
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "moment": "",
+        "picture": "",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [],
+  "escapes": []
+}
