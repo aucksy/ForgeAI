@@ -389,7 +389,8 @@ for (const [size, scheme, lang] of [
     );
     await expect(page.locator('#paybox')).toBeHidden();
     // The plan is "_trial", paid at the desk (nothing); never a price, a fee or a total.
-    expect(sent).toEqual([{ code: 'QA0002', name: 'Ravi Kumar', proof: PROOF, gender: 'male', plan: '_trial', start: '2026-11-14', adult: true, health: true, lang, pay: 'desk', website: '' }]);
+    expect(sent).toEqual([{ code: 'QA0002', name: 'Ravi Kumar', proof: PROOF, gender: 'male', plan: '_trial', start: '2026-11-14', adult: true, health: true, lang, pay: 'desk', website: '', once: expect.stringMatching(/^[A-Za-z0-9]{16}-[0-9a-f]{8}$/) }]);
+    // R-946: the once-only id (the same one on a Try again) is the only extra; it carries no personal data.
     await noSideways(page);
     await shot(page, `jointrial-page-3-sent-${tag}`);
     // A reload after sending still says it.

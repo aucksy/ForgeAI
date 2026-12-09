@@ -189,7 +189,8 @@ for (const [size, scheme, lang] of [
     await expect(page.locator('#done-pay')).toContainText('₹2,000');
     await expect(page.locator('#form')).toBeHidden();
     // Only the checked values go: never a price, a fee or a total (the gym server reads those itself).
-    expect(sent).toEqual([{ code: 'QA0002', name: 'Ravi Kumar', proof: PROOF, gender: 'male', plan: 'plan-month', start: '2026-11-20', adult: true, health: true, lang, pay: 'desk', website: '' }]);
+    expect(sent).toEqual([{ code: 'QA0002', name: 'Ravi Kumar', proof: PROOF, gender: 'male', plan: 'plan-month', start: '2026-11-20', adult: true, health: true, lang, pay: 'desk', website: '', once: expect.stringMatching(/^[A-Za-z0-9]{16}-[0-9a-f]{8}$/) }]);
+    // R-946: the once-only id (the same one on a Try again) is the only extra; it carries no personal data.
     await noSideways(page);
     await shot(page, `selfjoin-page-6-sent-${tag}`);
     expect(errors).toEqual([]);
