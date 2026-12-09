@@ -48,6 +48,15 @@ appId: com.mettleup.app
     visible: "^Date range$"
     timeout: 30000
     optional: true
+# Over the demo the import asks for the member's name first (the demo's name goes with the demo; run 48373978798
+# stopped here). The box is found by its hint.
+- scrollUntilVisible:
+    element: "First and last name"
+    centerElement: true
+    timeout: 15000
+- tapOn: "First and last name"
+- inputText: "Test Member"
+- hideKeyboard
 - runFlow:
     file: sub-find.yaml
     env:
