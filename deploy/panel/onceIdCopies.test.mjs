@@ -47,3 +47,11 @@ test('the phone copy: a book keeps one id per content until it is done', async (
   book.done('["question",false,"Open on Sunday?"]');
   assert.notEqual(book.id('["question",false,"Open on Sunday?"]'), a);
 });
+
+// R-946 (owner approved the Hindi words 9 Dec 2026, chat 70b71f32): the Hindi join page shows its own "Still saving"
+// line, not the English fallback.
+test('the Hindi join page has its own Still saving line', () => {
+  const page = read('apps/dashboard/public/join-online.html');
+  const hi = page.slice(page.indexOf('    hi: {'));
+  assert.match(hi, /STILL_SAVING: 'अभी सेव हो रहा है। थोड़ा रुकें, फिर दोबारा भेजने से पहले चेक करें।'/);
+});
