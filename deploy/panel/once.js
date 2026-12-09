@@ -105,6 +105,17 @@ export function onceOf(body) {
 }
 
 /**
+ * The gym server refused because the first try of this once-only id is still running (supabase 0139 raises
+ * STILL_SAVING for under 60 s). The page then shows the owner-approved "Still saving" line, never its general error. PURE.
+ */
+export function stillSaving(r) {
+  if (!r || !(r.status >= 400)) return false;
+  const d = r.data;
+  const text = d && typeof d === 'object' ? [d.message, d.details, d.hint].filter((x) => typeof x === 'string').join(' ') : String(d ?? '');
+  return /\bSTILL_SAVING\b/.test(text);
+}
+
+/**
  * A gym-server call that carries the page's once-only id as p_once (supabase 0139/0140 twins). A gym server without
  * the twin answers "no such function" (404 / PGRST202) and ran nothing: the call is sent once more without the id.
  */

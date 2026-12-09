@@ -25,7 +25,7 @@
 
 import { APP_ORIGIN, GYM_PAGE_HOST } from './hosts.js';
 import { attachJoinPay } from './joinPay.js';
-import { onceOf, rpcOnce } from './once.js';
+import { onceOf, rpcOnce, stillSaving } from './once.js';
 
 export const PER_DAY = 10;
 const GENDERS = ['male', 'female', 'other'];
@@ -165,6 +165,11 @@ export async function handleSelfJoin(request, env, rpc, now = new Date(), deps =
   if (r.status === 404 || (r.data && r.data.code === 'PGRST202')) {
     console.error('[self-join] the gym server has no self_join_send yet (apply supabase migration 0077)');
     return answer(503, { error: 'NOT_READY' });
+  }
+  // R-946: the first try of this same join is still running: the page says "Still saving", not its general error.
+  if (stillSaving(r)) {
+    console.warn('[self-join] the first try of this join is still saving');
+    return answer(409, { error: 'STILL_SAVING' });
   }
   if (r.status >= 400) {
     console.error('[self-join] the gym server refused', r.status, r.data && r.data.message);

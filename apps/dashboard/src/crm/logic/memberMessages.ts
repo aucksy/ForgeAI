@@ -18,6 +18,7 @@
  * A message from an older app has no recipient and follows the rule above; a server without 0096 sends none.
  */
 
+import { isStillSaving, ONCE_STILL_SAVING_WORDS } from '../../lib/onceId';
 import { whenText } from './askQuestions';
 import type { DateISO } from './dates';
 
@@ -311,5 +312,7 @@ export function talkErrorWords(e: unknown): string | null {
   if (/\bTHREAD_FULL\b/.test(t)) return MEMBER_MESSAGE_WORDS.full;
   if (/\bINVALID\b/.test(t)) return `Please type a reply (up to ${TALK_REPLY_MAX} letters).`;
   if (/\bSUSPENDED\b/.test(t)) return 'Your gym is paused, so replies cannot be sent now.';
+  // R-946: the first try of this same reply is still running.
+  if (isStillSaving(e)) return ONCE_STILL_SAVING_WORDS;
   return null;
 }

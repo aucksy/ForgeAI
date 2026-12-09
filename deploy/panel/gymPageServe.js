@@ -17,7 +17,7 @@
 
 import { PAGE_ORIGIN, pageFrom, renderGymPage, slugOk } from './gymPage.js';
 import { handleChat, handleChatContact } from './pageChat.js';
-import { onceOf, rpcOnce } from './once.js';
+import { onceOf, rpcOnce, stillSaving } from './once.js';
 import { pageAiOn } from './switches.js';
 import { indianMobile } from '../../packages/theme/src/indianMobile.ts';
 
@@ -223,6 +223,11 @@ async function handleForm(request, env, rpc, now, { tag, check, perDay, fn, args
   if (r.status === 404 || (r.data && r.data.code === 'PGRST202')) {
     console.error(`[gym-page] ${tag}: the gym server has no ${fn} yet (apply the gym page migration)`);
     return answer(503, { error: 'NOT_READY' });
+  }
+  // R-946: the first try of this same question is still running: the page says "Still saving", not its general error.
+  if (stillSaving(r)) {
+    console.warn(`[gym-page] ${tag}: the first try is still saving`);
+    return answer(409, { error: 'STILL_SAVING' });
   }
   if (r.status >= 400) {
     console.error(`[gym-page] ${tag}: the gym server refused`, r.status, r.data && r.data.message);

@@ -9,6 +9,21 @@
  * Every app keeps its own small copy of this file; all copies must match scripts/ci/once_id_vectors.json.
  */
 
+/**
+ * R-946: the gym server's answer when the first try of this same once-only id is still running (supabase 0139
+ * STILL_SAVING). Owner-approved words, 9 Dec 2026 (docs/CLAUDE-NOTES.md R-944). Every screen shows these, never its
+ * general error: the save may still land.
+ */
+export const ONCE_STILL_SAVING_WORDS = 'Still saving. Wait a moment, then check before sending again.';
+
+/** The error is the gym server's STILL_SAVING (a try of the same once-only id is still running). PURE. */
+export function isStillSaving(err: unknown): boolean {
+  if (!err) return false;
+  const o = typeof err === 'object' ? (err as { message?: unknown; details?: unknown; hint?: unknown }) : null;
+  const text = err instanceof Error ? err.message : o ? [o.message, o.details, o.hint].filter((x) => typeof x === 'string').join(' ') : String(err);
+  return /\bSTILL_SAVING\b/.test(text);
+}
+
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 
 /** FNV-1a 32-bit over the UTF-8 bytes of `content`, as 8 lower-case hex digits. PURE. */

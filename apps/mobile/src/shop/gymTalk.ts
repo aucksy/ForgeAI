@@ -14,6 +14,8 @@
  * Question hint's "For workout help, pick "A trainer" above." is gymMessages.questionHint).
  */
 
+import { ONCE_STILL_SAVING_WORDS } from '../lib/onceId';
+
 /** Longest message (the server's limit). */
 export const TALK_MAX = 1000;
 /** Lines in one thread (the server's limit). */
@@ -264,6 +266,8 @@ export function talkErrorWords(message: string | undefined): string {
   if (m === 'NOT_FOUND') return TALK_WORDS.errGone;
   if (m === 'SUSPENDED') return TALK_WORDS.errPaused;
   if (m === 'NOT_TRAINER') return TALK_WORDS.errNotTrainer;
+  // R-946 (0142): the first try of this same message (same once id) is still saving on the gym server.
+  if (/\bSTILL_SAVING\b/.test(m)) return ONCE_STILL_SAVING_WORDS;
   return TALK_WORDS.failedOffline;
 }
 

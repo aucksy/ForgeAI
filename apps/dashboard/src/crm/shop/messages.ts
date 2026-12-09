@@ -11,6 +11,7 @@
 
 import { addDays, dateISOFromEpoch, formatDay, IST_OFFSET_MS } from '../logic/dates';
 import { letterCount } from '../logic/messageWords';
+import { isStillSaving, ONCE_STILL_SAVING_WORDS } from '../../lib/onceId';
 import { errorWords } from './logic';
 
 export type MessageKind = 'announcement' | 'closed' | 'timing' | 'offer' | 'event' | 'reminder';
@@ -300,6 +301,8 @@ export function messageErrorWords(err: unknown): string {
   if (/\bEMPTY\b/.test(text)) return 'Write a title.';
   if (/\bNO_ONE\b/.test(text)) return 'Nobody in this group has the MettleUp app. Send it on WhatsApp instead.';
   if (/\bBAD_TIME\b/.test(text)) return 'Pick a time within the next 30 days.';
+  // R-946: the first try of this same send is still running: the approved line alone (it already says to check).
+  if (isStillSaving(err)) return ONCE_STILL_SAVING_WORDS;
   // A send that timed out may still have gone: say so, so the owner looks before sending again.
   return `${errorWords(err)} Check the Sent list below before sending it again.`;
 }

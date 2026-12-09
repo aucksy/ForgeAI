@@ -85,3 +85,10 @@ test('"Ask the gym" passes the page id to gym_page_ask_send', quiet(async () => 
   assert.equal((await handleAsk(post('/api/gym-page/ask', { ...ask, once: ID }), env(), old.rpc)).status, 201);
   assert.equal(old.calls.length, 2);
 }));
+
+test('"Ask the gym": a busy once id answers 409 STILL_SAVING, not the general TRY_AGAIN (R-946)', quiet(async () => {
+  const { rpc } = fakeRpc({ status: 400, data: { code: 'P0001', message: 'STILL_SAVING' } });
+  const r = await handleAsk(post('/api/gym-page/ask', { ...ask, once: ID }), env(), rpc);
+  assert.equal(r.status, 409);
+  assert.deepEqual(await r.json(), { error: 'STILL_SAVING' });
+}));

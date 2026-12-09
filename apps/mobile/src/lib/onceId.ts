@@ -31,6 +31,12 @@ function utf8(s: string): number[] {
   return out;
 }
 
+/**
+ * R-946: what a screen shows when the gym server says the first try of this same once-only id is still running
+ * (STILL_SAVING). Owner-approved words, 9 Dec 2026 (docs/CLAUDE-NOTES.md R-944); never the general error.
+ */
+export const ONCE_STILL_SAVING_WORDS = 'Still saving. Wait a moment, then check before sending again.';
+
 /** FNV-1a 32-bit over the UTF-8 bytes of `content`, as 8 lower-case hex digits. PURE. */
 export function onceHash(content: string): string {
   let h = 0x811c9dc5;

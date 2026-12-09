@@ -159,6 +159,8 @@ const WORDS = {
   LIMIT: 'Too many questions were sent from here today. Please call or visit the gym.',
   NOT_READY: 'This page cannot take questions yet. Please call or visit the gym.',
   CLOSED: 'This gym is not taking questions here right now. Please visit the gym.',
+  // R-946 (owner-approved 9 Dec 2026): the first try of this same question is still running.
+  STILL_SAVING: 'Still saving. Wait a moment, then check before sending again.',
 };
 const sayFail = (err) => WORDS[err] || 'Could not send. Please try again in a minute.';
 

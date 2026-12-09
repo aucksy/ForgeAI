@@ -106,6 +106,8 @@ describe('what the member reads', () => {
     expect(talkErrorWords('NOT_FOUND')).toBe(TALK_WORDS.errGone);
     expect(talkErrorWords('SUSPENDED')).toBe(TALK_WORDS.errPaused);
     expect(talkErrorWords(undefined)).toBe(TALK_WORDS.failedOffline);
+    // R-946 (0142): the first try of the same message is still saving: the owner-approved line, not the general error.
+    expect(talkErrorWords('STILL_SAVING')).toBe('Still saving. Wait a moment, then check before sending again.');
   });
   it('only feedback may go without the name', () => {
     expect(canSendAnonymous('feedback')).toBe(true);

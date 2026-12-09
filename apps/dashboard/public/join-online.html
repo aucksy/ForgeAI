@@ -343,6 +343,8 @@
       TOO_MANY: 'Too many sign-ups were sent today. Please try again tomorrow, or join at the gym desk.',
       NOT_READY: 'Online sign-up is not ready yet. Please join at the gym desk.',
       TRY_AGAIN: 'Could not send. Check your internet and try again.',
+      // R-946 (owner-approved 9 Dec 2026; English only, the Hindi page falls back to it): the first try is still running.
+      STILL_SAVING: 'Still saving. Wait a moment, then check before sending again.',
       PROOF_AGAIN: 'Please check your number with WhatsApp again.',
       PLAN_CHANGED: 'The gym changed its plans. Please pick a plan again.',
       pageTitle: 'Become a member of {gym}',
@@ -1134,7 +1136,7 @@
         // F210: one free trial per number per gym; or the owner switched trials off a moment ago.
         if (e === 'TRIAL_USED') { S.plan = ''; S.trialUsed = true; save(); drawPlans(); drawPayWords(); goStep(2); say('plan-err', 'TRIAL_USED'); return; }
         if (e === 'TRIAL_OFF') { reloadPlans().then(function () { if (gym) gym.trial = null; S.plan = ''; save(); drawPlans(); drawPayWords(); goStep(2); say('plan-err', 'TRIAL_OFF'); }); return; }
-        say('send-err', e === 'TOO_MANY' || e === 'NOT_READY' ? e : 'TRY_AGAIN');
+        say('send-err', e === 'TOO_MANY' || e === 'NOT_READY' || e === 'STILL_SAVING' ? e : 'TRY_AGAIN');
       })
       .catch(function () { say('send-err', 'TRY_AGAIN'); })
       .then(function () { btn.disabled = false; });
