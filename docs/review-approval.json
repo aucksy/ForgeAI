@@ -115,22 +115,44 @@
    "ui": true,
    "before": "During a workout, PREVIOUS could show old numbers, the target took two lines, and the current exercise could be the wrong one.",
    "problem": "Reported by you from a real workout.",
-   "fix": "PREVIOUS shows fresh numbers (the target follows PREVIOUS when the routine's record is over 8 weeks old), the target is one line, the current exercise is right. A follow-up fixed a red main (type checks and 6 tests).",
+   "fix": "PREVIOUS and the Target use your latest time when this routine's own record is over 8 weeks old (your Lat Pulldown would show 1 Dec 2026, not 26 Dec 2024). The box line now reads \"Previous 980 kg · Target 1,000 kg\" on one line, shrinking a little at the largest text instead of wrapping. The exercise you are on gets an orange edge and a light orange tint. A follow-up fixed a red main (type checks and 6 tests).",
    "decisions": [
     {
      "date": "9 Dec 2026",
-     "text": "I decided: a routine record older than 8 weeks gives way to your latest real sets."
+     "text": "I decided: a routine record older than 8 weeks gives way to your latest workout anywhere; a newer routine record (under 8 weeks) still wins. The Target follows the same workout and keeps its weights (no \"New in this routine\", no \"pick the weight\" on machines)."
+    },
+    {
+     "date": "9 Dec 2026",
+     "text": "I decided the words: \"Previous 980 kg · Target 1,000 kg\" (reps: \"Previous 39 reps · Target 40 reps\"). I kept \"Previous\" over your suggested \"Last\" because the PREVIOUS column and \"Previous total beaten!\" use it."
+    },
+    {
+     "date": "9 Dec 2026",
+     "text": "I decided the \"Same routine\" setting line adds: \"or when you have not done it in this routine for 8 weeks\"."
+    },
+    {
+     "date": "9 Dec 2026",
+     "text": "I decided the current exercise uses the same rule as the watch and the notification: the next set not done yet; it moves on by itself when the exercise is done, and follows you if you tick a set on another exercise. Hidden with one exercise, when all sets are done, and while editing a past workout."
+    },
+    {
+     "date": "9 Dec 2026",
+     "text": "I left out the \"ask before logging on another exercise\" pop-up; your backlog row says to brainstorm it with you first."
     }
    ],
    "serious": [
-    "Its first push broke main for other changes; fixed tonight in a follow-up commit."
+    "Its first push broke main for other changes; fixed tonight in a follow-up (land branch land/r951-fix-red-main).",
+    "No phone pictures yet: the real-app pictures at your phone size and largest text, and the iPhone pictures, are still owed before release."
    ],
-   "needs_yes": "",
+   "needs_yes": "Look at the design board: the orange edge on the current exercise, and the shorter one-line Previous / Target words.",
    "num": 96,
    "status": "Decided by me, 9 Dec 2026 night (approve or comment)",
    "reviewed": false,
    "imgs": [],
-   "links": [],
+   "links": [
+    {
+     "href": "https://claude.ai/artifact/YXNm1Ycxz5HXJzvbYCEnXf",
+     "text": "Design board: today and after, with how the orange edge moves"
+    }
+   ],
    "html": ""
   }
  ],
