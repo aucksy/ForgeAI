@@ -676,7 +676,7 @@ jobs:
           # R-953 (F356): what MettleUp's threads are doing, every 15 s (a 3 s sample each, macOS `sample` on the
           # simulator's process), so the main thread's stack is on file while a background task stays open.
           mkdir -p "$OUT/f356-samples"
-          ( while true; do p=$(pgrep -f 'MettleUp.app/MettleUp' | head -1); [ -n "$p" ] && sample "$p" 3 -file "$OUT/f356-samples/gallery-$(date -u +%H%M%S).txt" >/dev/null 2>&1; sleep 12; done ) &
+          ( while true; do p=$(pgrep -x MettleUp | head -1); if [ -n "$p" ]; then sudo sample "$p" 3 -file "$OUT/f356-samples/gallery-$(date -u +%H%M%S).txt" >/dev/null 2>&1 || echo "sample of pid $p failed"; else echo "no MettleUp process to sample"; fi; sleep 12; done ) &
           SAMPLER=$!
           maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-save-to-gallery.yaml" \
             --test-output-dir "$OUT/maestro-gallery" --debug-output "$OUT/maestro-gallery" 2>&1 | tee "$OUT/maestro-gallery.log"
@@ -711,9 +711,10 @@ jobs:
             echo "::warning::MettleUp is not running after Save to phone gallery, but there is no crash report: iOS ended it in the background while Photos was in front (not counted as a crash)."
           fi
           # R-953 (F356): the background tasks the app held while Photos was in front, and whether iOS ended it.
-          find "$OUT/maestro-gallery" -name device-simulator.log -exec grep -hE "MettleUp\[[0-9]+\]: \(UIKitCore\) \[com.apple.UIKit:BackgroundTask\] (Created background task|Ending task with)|will expire soon|Timed-out waiting|0x2182BAD2" {} \; 2>/dev/null | grep -vE "asset_manager|CFNOTIFICATIONCENTER" | cut -c12-300 | tail -40 || true
+          find "$OUT/maestro-gallery" -name device-simulator.log -exec grep -hE "MettleUp\[[0-9]+\]: \(UIKitCore\) \[com.apple.UIKit:BackgroundTask\] (Created background task|Ending task with)|app<com\.mettleup\.app" {} \; 2>/dev/null | grep -vE "asset_manager|CFNOTIFICATIONCENTER" | cut -c12-300 | tail -40 || true
           # Step 10 of the flow checks the screen; this checks the cause: iOS must not have ended MettleUp in the background.
-          if find "$OUT/maestro-gallery" -name device-simulator.log -exec grep -lE "Timed-out waiting for process to invalidate assertion.*com.mettleup.app|0x2182BAD2" {} \; 2>/dev/null | grep -q .; then
+          # Only MettleUp's own lines count (run 48367432854: iOS ended Apple's Calendar app with the same code).
+          if find "$OUT/maestro-gallery" -name device-simulator.log -exec grep -lE "app<com\.mettleup\.app[^]]*>:[0-9]+\]? ?(to invalidate assertion|Terminating with context)|Timed-out waiting for process \[app<com\.mettleup\.app" {} \; 2>/dev/null | grep -q .; then
             echo "::error::iOS ended MettleUp in the background during Save to phone gallery (RunningBoard 0x2182BAD2, F356)."
             rc=1
           fi
@@ -729,6 +730,8 @@ jobs:
         timeout-minutes: 50
         working-directory: ${{ env.OUT }}/shots
         run: |
+          # Every run goes on after a failure (run 48367432854 stopped at the first one and printed nothing).
+          set +e
           export MAESTRO_CLI_NO_ANALYTICS=1
           xcrun simctl addmedia "$UDID" "$GITHUB_WORKSPACE/apps/mobile/qa/fixtures/sample-progress-1.png"
           bad=0
@@ -736,7 +739,7 @@ jobs:
           # Each half twice (review of the plan: a timing fault needs more than one run to name a cause).
           for run in control pick-1 share-1 pick-2 share-2; do
             f=${run%-*}
-            ( while true; do p=$(pgrep -f 'MettleUp.app/MettleUp' | head -1); if [ -n "$p" ]; then sample "$p" 3 -file "$OUT/f356-samples/$run-$(date -u +%H%M%S).txt" >/dev/null 2>&1 || echo "sample of pid $p failed"; fi; sleep 12; done ) &
+            ( while true; do p=$(pgrep -x MettleUp | head -1); if [ -n "$p" ]; then sudo sample "$p" 3 -file "$OUT/f356-samples/$run-$(date -u +%H%M%S).txt" >/dev/null 2>&1 || echo "sample of pid $p failed"; fi; sleep 12; done ) &
             SAMPLER=$!
             maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-f356-$f.yaml" \
               --test-output-dir "$OUT/maestro-f356-$run" --debug-output "$OUT/maestro-f356-$run" > "$OUT/maestro-f356-$run.log" 2>&1
@@ -745,7 +748,7 @@ jobs:
             if [ $rc -eq 0 ]; then echo "ok      ios-f356 $run"; else echo "::error::ios-f356 $run failed, see maestro-f356-$run.log"; bad=1; fi
             echo "samples taken for $run: $(ls "$OUT/f356-samples" | grep -c "^$run-")"
             tail -15 "$OUT/maestro-f356-$run.log"
-            find "$OUT/maestro-f356-$run" -name device-simulator.log -exec grep -hE "MettleUp\[[0-9]+\]: \(UIKitCore\) \[com.apple.UIKit:BackgroundTask\] (Created background task|Ending task with)|will expire soon|Timed-out waiting|0x2182BAD2" {} \; 2>/dev/null | grep -vE "asset_manager|CFNOTIFICATIONCENTER" | cut -c12-300 | tail -40 || true
+            find "$OUT/maestro-f356-$run" -name device-simulator.log -exec grep -hE "MettleUp\[[0-9]+\]: \(UIKitCore\) \[com.apple.UIKit:BackgroundTask\] (Created background task|Ending task with)|app<com\.mettleup\.app" {} \; 2>/dev/null | grep -vE "asset_manager|CFNOTIFICATIONCENTER" | cut -c12-300 | tail -40 || true
           done
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-f356-* -name 'ios-f356-*.png' -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           exit $bad
