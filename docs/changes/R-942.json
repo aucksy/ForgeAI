@@ -71,7 +71,10 @@
       "done": false,
       "evidence": "Pictures: qa-device only=ubk, run 48068927186 (normal text, passed, 6 pictures) and run 48075382513 (owner profile, big text, 360 dp, passed after the test fix 841171ff2; first try 48068957590 found the saved line only after scrolling = test fault). Open: the signed-in status line ('not saved yet', 'Last saved') cannot be photographed in the cloud (no test account; I may not make one); unit tests cover its words; his 2-minute phone check covers the screen. feel_review and words wait for the usage reset (9 Dec 16:30 IST): no new helpers at 95%.",
       "checks": {
-        "pictures": "runs 48068927186 + 48075382513, 12 pictures"
+        "pictures": "runs 48068927186 + 48075382513, 12 pictures",
+        "feel_review": "fresh-eyes-screens (9 Dec, medium): 15 findings. A on R-942's own lines: 3 (no 'safe on this phone', 'Last saved' style, 'changes' wording); fixed 4fd7a1c9f: both not-saved lines now say they are safe on this phone (test added). Plural already right. 'Save now' button and naming sets/workouts: B, noted. 11 findings are on older screens this change did not touch (welcome, restore summary, saved line): C, named to him as backlog.",
+        "words": "the 3 status lines reviewed by the fresh reader above; Home card words on the Claude Design board https://claude.ai/artifact/2m9Rd7TTM1BBzsrk97MEBq wait for his yes",
+        "screen_facts": "by eye on the 12 pictures: no doubled text from this change; big text keeps every line (saved line needs a scroll, test fixed)"
       }
     },
     "G6_proven": {
