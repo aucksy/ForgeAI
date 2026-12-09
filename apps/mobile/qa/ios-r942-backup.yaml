@@ -49,6 +49,13 @@ appId: com.mettleup.app
     visible: "^Your workouts are not being backed up(, .*)?$"
     timeout: 30000
 - takeScreenshot: ios-r942-02-after-home-${TAG}
+# On the small iPhone at the largest text the card fills the screen and Not now sits just below the edge (run
+# 48253546964): a member scrolls to it, so the test does too.
+- scrollUntilVisible:
+    element:
+      id: "backup-stopped-not-now"
+    centerElement: true
+    timeout: 15000
 - tapOn:
     id: "backup-stopped-not-now"
 - assertNotVisible: "^Your workouts are not being backed up(, .*)?$"
