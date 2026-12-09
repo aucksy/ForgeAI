@@ -361,7 +361,15 @@ describe('R-631 9h: every flow has an under-18 rule, matching R-630’s delete',
       'supabase/migrations/0125_copy_start_fresh.sql',
     ]
       .map((f) => readRepoFile(f).replace(/--[^\n]*/g, ''))
-      .join('\n');
+      .join('\n')
+      // 0144 (R-946): the member's once-only save ids go with the under-18 delete. Only its once_keys lines count
+      // here: 0144 repeats 0112's whole function, and 0112's extra tables are not part of this list.
+      + '\n'
+      + readRepoFile('supabase/migrations/0144_once_member_delete.sql')
+        .replace(/--[^\n]*/g, '')
+        .split('\n')
+        .filter((l) => l.includes('once_keys'))
+        .join('\n');
     const deleted = new Set([...sql.matchAll(/delete\s+from\s+public\.([a-z_]+)/gi)].map((m) => `supabase:public.${m[1]!.toLowerCase()}`));
     expect(deleted.size).toBeGreaterThan(3);
     const wrong: string[] = [];
