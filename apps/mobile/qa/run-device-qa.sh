@@ -295,7 +295,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 utour feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 utour feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2351,6 +2351,7 @@ part_uat() {
   part_u632
   part_u704
   part_u709
+  part_u942
   part_u438
   part_u444
   part_u439
@@ -2671,6 +2672,16 @@ part_u456() {
 # the light welcome after a Dark choice, and "Try again" working are photographed; then a restart. The phone is set
 # to light for the flow and put back after. The '[ForgeErr] erase step "progress-photos" failed' line it makes is
 # expected here only. Starts afresh itself (demo). Also runs alone with only=u632. Pictures rel-r632-*.png.
+# R-942 (owner, 9 Dec 2026): the Home card "Your workouts are not being backed up", its Not now and Sign in
+# again, on a lost sign-in made by the 'backupStopped' stand-in. Starts afresh itself (demo). Also runs alone
+# with only=u942. Pictures rel-r942-*.png.
+part_u942() {
+  local rc=0
+  mkdir -p "$OUT/feel"
+  uat_flow uatr942 uat-rel-r942-backup-stopped.yaml && feel_shot r942-backup-screen || rc=1
+  return $rc
+}
+
 part_u632() {
   local rc=0 was
   printf '%s\t%s\n' UATR632 'QA stand-in: .* failed on purpose|erase step "progress-photos" failed|pop-up address not dropped' >> "$OUT/expected-errors.txt"
@@ -5326,6 +5337,7 @@ qa_runs u634 && ! qa_runs uat && { upart u634 part_u634; }
 qa_runs u632 && ! qa_runs uat && { upart u632 part_u632; }
 qa_runs u704 && ! qa_runs uat && { upart u704 part_u704; }
 qa_runs u709 && ! qa_runs uat && { upart u709 part_u709; }
+qa_runs u942 && ! qa_runs uat && { upart u942 part_u942; }
 qa_runs u438 && ! qa_runs uat && { upart u438 part_u438; }
 qa_runs u444 && ! qa_runs uat && { upart u444 part_u444; }
 qa_runs u439 && ! qa_runs uat && { upart u439 part_u439; }

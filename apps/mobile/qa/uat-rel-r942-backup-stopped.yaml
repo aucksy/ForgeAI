@@ -1,0 +1,30 @@
+# Part U942 (also alone: only=u942). R-942 (owner, 9 Dec 2026: "Yes, build it"): the Home card
+# "Your workouts are not being backed up". The QA build's 'backupStopped' stand-in marks the sign-in as lost
+# (mettleup://qa-backup?lost=1, app/qa-backup.tsx): the cloud phone has no account of its own.
+# From a fresh install with the demo: no card first; then the card with its words, Not now hides it, the link
+# again brings it back, and Sign in again opens Settings, Backup and restore. Ends with the sign-in cleared.
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+- assertNotVisible: "^Your workouts are not being backed up$"
+- openLink: "mettleup://qa-backup?lost=1"
+- extendedWaitUntil:
+    visible: "^Your workouts are not being backed up$"
+    timeout: 30000
+- assertVisible: "^MettleUp lost your sign-in\\. Sign in again to keep saving your workouts to your account\\. They are safe on this phone\\.$"
+- assertVisible: "^Sign in again$"
+- assertVisible: "^Not now$"
+- takeScreenshot: rel-r942-01-card
+- tapOn: "^Not now$"
+- assertNotVisible: "^Your workouts are not being backed up$"
+- takeScreenshot: rel-r942-02-not-now
+- openLink: "mettleup://qa-backup?lost=1"
+- extendedWaitUntil:
+    visible: "^Your workouts are not being backed up$"
+    timeout: 30000
+- tapOn: "^Sign in again$"
+- extendedWaitUntil:
+    visible: "Backup and restore"
+    timeout: 30000
+- takeScreenshot: rel-r942-03-backup-screen
+- openLink: "mettleup://qa-backup?lost=0"
