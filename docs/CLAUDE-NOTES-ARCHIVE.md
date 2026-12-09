@@ -2,6 +2,36 @@
 
 Older entries moved out of docs/CLAUDE-NOTES.md by scripts/trim_notes.py. Newest on top.
 
+## 6 Dec 2026 ~13:30 IST RESUME (0.82.0 release helper, worktree D:/Apps/_wt_rel082)
+- Owner approval for the tag: "Release android and complete IPhone work" (6 Dec ~08:20 IST). The main chat's go is needed again on the FINAL commit; no bump or tag before that.
+- Done: 3228a80ec watch line not owed for 0.82.0 (R-922). 2a15c419a erase/leave forgets the gym-first join (R-917, run 47600289002 part ue). 860f07470 R-792: "Every target met." only for real targets reached; finish card compares with the box's previous workout (same day counts); r344 flows step down 30..2.5 kg.
+- Running on 860f07470: whole phone run 47616316001 (default + uat), journeys (dispatched), CI 47616302036. The CI log's [R792-TABLE] lines = the G3 examples table, to go into docs/uat/r792-headline-examples.md, then a numbers-coach review; each wrong answer becomes a test.
+- Next: read the results, send the main chat the run ids + table path, and wait for its fresh go. Then PROGRESS block (scratchpad progress_block.md), app.json 0.82.0, tag v0.82.0, watch the release, and send the final report (APK link, Play result, notes block).
+
+## R-923. RELEASE YES — 6 Dec 2026 ~08:20 IST (Sunday)
+His words in chat: "Release android and complete IPhone work".
+- Android: this is the release approval (one approval = one version, the next after 0.81.0). Covers main as reviewed on the morning page + his answers R-922 (What's new 1,3,5,10,16 + Stability; R-792 removals). Release commit waits for the What's new draft and the R-792 removal to land, then a whole phone run on that commit (phone_gate), then bump + tag.
+- iPhone: "complete IPhone work" + his 5 Dec ~23:55 words "we will submit the Apple app when this new onboarding journey is working directly" = finish iPhone 0.81.1 (R-917 gym join on iPhone proven by cloud iPhone runs) and submit to the App Store once it works.
+- 6 Dec ~09:30 IST, his answer "backlog": HQ (system-owner panel) update goes to the feature backlog as F339 (Planned; the nightly door-entry delete job needs a dry run with a row count before HQ goes live).
+
+## R-922. Morning review answers — 6 Dec 2026 ~08:10 IST
+His words (pasted from the review page): "Morning review answers (6 Dec): 1. Release Android: no answer 2. What's new lines: 1, 3, 5, 10, 16 + Stability improvements 3. Finish-screen removals: Remove both 4. Designs: Approve both 5. Server steps: Yes, do all three 6. Fix now: none (all to backlog)"
+- Release: NO yes. Do not bump or tag. Keep the waiting list.
+- What's new for the next version: 1 join quicker, 3 profile photo back, 5 Welcome back restores workouts, 10 rest notification -15/+15/Skip, 16 suggestions without a routine, + Stability improvements.
+- R-792 Q2 and Q3: remove both lines (approved by name).
+- R-919 paused-notification board and R-795 Delete-card board: approved.
+- Server steps approved: admin-panel deploy (R-921; ADMIN_NEWS first), Workers deploy (R-795), migration 0133 (recycled numbers) in his browser.
+- F1-F8 from the review page: all to the feature backlog (his confirm).
+
+## 6 Dec 2026 ~07:40 IST RESUME (main chat 7f322364, owner asleep, delegation in force)
+Owner words in force: 5 Dec ~18:15 "release the Android app as soon as possible with all of this"; ~23:15 "go with your picks.. and take any other decisions yourself"; 6 Dec ~00:10 "I will review stuff in morning to approve for release". iPhone 0.81.1 submit ON HOLD. NO release yes yet: never bump/tag before his quoted yes.
+- MORNING REVIEW PAGE (private): https://claude.ai/artifact/C8By6kNWZnUJvDJitCX7ry (slug 5a157d8d-ab6d-4f79-9e92-3c8a17e8b62a). Six questions: release yes, pick 5 What's new lines (18 listed, my 5 ticked: 1,3,5,10,16), finish-screen removals (R-792 Q2/Q3), designs (R-919 board, R-795 board), server steps (panel deploy R-921, Workers R-795, migration 0133), fix-now F1-F7. He pastes answers into chat.
+- Proven tonight: R-917 gym join (life events green 47591454831/47591456602/47591458730, card b12119d70); R-698 (b97fba023 fixed 2 stale tests that turned main red; phone 47584479271/47584492372 green); R-788 'back' (47586923381/47586925458 green) + 'legs' fix 3e8ccac96 (runs 47591400919/47591404156, helper a7260d4ef7c555bdd reports once); R-921 G0-G6; R-795 done to G7.
+- Release check started early on b12119d70: journeys 47594742108 GREEN; whole phone run default+uat 47594739854 running. After his What's new pick, whatsNew.ts changes = app code, so the whole run repeats on the release commit (phone_gate.py rule).
+- 2d39cd1f0: the phone-test runner switches off Android's sideways 'See and do more' tip once per run (it ate swipes; 6 turn helpers lacked it).
+- After his yes: release (quote his message+time first), INVITE_GYM_FIRST true, panel deploy (R-921 G7, ADMIN_NEWS first), Workers deploy (R-795), migration 0133 in his browser.
+- Usage 77% weekly; guard cron 44dd7fab 09:47. Background CI waits: scratchpad wait_runs.ps1 (key via Git Bash; the PS pipe to git fails).
+
 ## 6 Dec 2026 ~05:40 IST RESUME (main chat 7f322364, owner asleep, delegation in force)
 Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
 Owner words in force: 5 Dec ~23:15 "go with your picks.. and take any other decisions yourself"; ~23:40 "Take best decisions yourself"; 6 Dec ~00:10 "I do not want you to wait for my decisions overnight... I will review stuff in morning to approve for release". iPhone 0.81.1 submit ON HOLD until the new gym join works end to end.
