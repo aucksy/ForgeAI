@@ -17,6 +17,7 @@
 
 import { PAGE_ORIGIN, pageFrom, renderGymPage, slugOk } from './gymPage.js';
 import { handleChat, handleChatContact } from './pageChat.js';
+import { onceOf, rpcOnce } from './once.js';
 import { pageAiOn } from './switches.js';
 import { indianMobile } from '../../packages/theme/src/indianMobile.ts';
 
@@ -193,7 +194,7 @@ export async function overLimit(env, request, now, prefix, perDay) {
 }
 
 /** One form: read, check, limit, send. */
-async function handleForm(request, env, rpc, now, { tag, check, perDay, fn, args }) {
+async function handleForm(request, env, rpc, now, { tag, check, perDay, fn, args, once = false }) {
   if (request.method !== 'POST') return refused(tag, 405, 'BAD_REQUEST', 'not a POST');
   if (Number(request.headers.get('Content-Length') || 0) > 2000) return refused(tag, 413, 'BAD_REQUEST', 'body over 2000 bytes');
   const raw = await request.text();
@@ -213,7 +214,8 @@ async function handleForm(request, env, rpc, now, { tag, check, perDay, fn, args
   if (await overLimit(env, request, now, `gp${tag}`, perDay)) return refused(tag, 429, 'LIMIT', `${perDay} a day from one address reached`);
   let r;
   try {
-    r = await rpc(fn, args(checked.value));
+    // R-946: "Ask the gym" carries the page's once-only id, so a resend after a lost answer saves and alerts once.
+    r = await rpcOnce(rpc, fn, args(checked.value), once ? onceOf(body) : null);
   } catch (e) {
     console.error(`[gym-page] ${tag}: the gym server could not be reached`, e);
     return answer(503, { error: 'TRY_AGAIN' });
@@ -238,6 +240,7 @@ export function handleAsk(request, env, rpc, now = new Date()) {
     perDay: ASK_PER_DAY,
     fn: 'gym_page_ask_send',
     args: (v) => ({ p_slug: v.slug, p_name: v.name, p_phone: v.phone, p_question: v.question, p_consent: true }),
+    once: true,
   });
 }
 

@@ -500,6 +500,21 @@
     if (p.durationUnit === 'day') return n === 1 ? t('days1') : t('daysN', { n: n });
     return n === 1 ? t('months1') : t('monthsN', { n: n });
   }
+  // R-946 once id >>> (a plain-JS copy of apps/dashboard/src/lib/onceId.ts; deploy/panel/onceIdCopies.test.mjs runs every
+  // copy on scripts/ci/once_id_vectors.json. Change one, change them all.)
+  function onceHash(s) {
+    var h = 0x811c9dc5, b = new TextEncoder().encode(String(s));
+    for (var i = 0; i < b.length; i++) { h ^= b[i]; h = Math.imul(h, 0x01000193) >>> 0; }
+    return ('0000000' + h.toString(16)).slice(-8);
+  }
+  function onceIdOf(action, content) { return action + '-' + onceHash(content); }
+  function newOnceAction() {
+    var A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', b = new Uint8Array(16), s = '';
+    crypto.getRandomValues(b);
+    for (var i = 0; i < b.length; i++) s += A.charAt(b[i] % A.length);
+    return s;
+  }
+  // <<< R-946 once id
   // R-580 mobile rule >>> (a plain-JS twin of packages/theme/src/indianMobile.ts; every copy is the same text, and
   // apps/dashboard/test/crm/mobileNumber.test.ts runs each one on the shared cases. Change one, change them all.)
   var MOBILE_ZEROS = [0x0660, 0x06f0, 0x0966, 0x09e6, 0x0a66, 0x0ae6, 0x0b66, 0x0be6, 0x0c66, 0x0ce6, 0x0d66, 0xff10];
@@ -553,7 +568,7 @@
   // ---------------------------------------------------------------- state (kept for a reload in the middle)
   var gym = null;
   var KEEP = 'mettleup.join.' + (code || '');
-  var S = { step: 1, name: '', phone: '', gender: '', plan: '', start: '', wa: null, waState: '', proof: '', proofPhone: '', proofExp: 0, done: null, pay: '', payTapped: false, trialUsed: false };
+  var S = { step: 1, name: '', phone: '', gender: '', plan: '', start: '', wa: null, waState: '', proof: '', proofPhone: '', proofExp: 0, done: null, pay: '', payTapped: false, trialUsed: false, onceAct: '' };
   // R-528: can this gym be paid on this page? null = no (or not known yet): everything says "at the desk", as before.
   var offer = null;
   try { var kept = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); if (kept && typeof kept === 'object') for (var k in S) if (k in kept) S[k] = kept[k]; } catch (e) { /* quiet: nothing kept, start fresh */ }
@@ -1087,10 +1102,12 @@
     if (!proofOk()) { S.proof = ''; save(); goStep(1); drawVerify(); say('phone-err', 'PROOF_AGAIN'); return; }
     var btn = $('send');
     btn.disabled = true;
+    // R-946: one once-only id per join, kept (with the form) for every resend, so a lost answer never joins twice.
+    if (!S.onceAct) { S.onceAct = newOnceAction(); save(); }
     fetch('/api/self-join', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: code, name: S.name, proof: S.proof, gender: S.gender || null, plan: S.plan, start: S.start, adult: true, health: true, lang: lang, pay: payChoice(), website: $('website').value })
+      body: JSON.stringify({ code: code, name: S.name, proof: S.proof, gender: S.gender || null, plan: S.plan, start: S.start, adult: true, health: true, lang: lang, pay: payChoice(), website: $('website').value, once: onceIdOf(S.onceAct, JSON.stringify([code, S.name, S.gender || null, S.plan, S.start])) })
     })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j }; }); })
       .then(function (a) {
@@ -1100,7 +1117,7 @@
           S.done = { gymName: b.gymName || gym.gymName, planName: b.planName || (p && p.name) || '', startsOn: b.startsOn || S.start, totalP: b.totalP != null ? b.totalP : p ? p.totalP : 0, online: payChoice() === 'online', pay: b.pay && b.pay.id ? b.pay : null, payDesk: false };
           // F210: the gym server's own days and last day for a free trial.
           if (onTrial()) S.done.trial = b.trial && b.trial.endsOn ? { days: b.trial.days, endsOn: b.trial.endsOn } : { days: trialDays(), endsOn: trialEnd() };
-          S.proof = ''; S.wa = null; S.payTapped = false; save();
+          S.proof = ''; S.wa = null; S.payTapped = false; S.onceAct = ''; save();
           if (payOpen()) startPayPolling();
           only('done'); drawDone(); $('done').focus(); window.scrollTo(0, 0);
           return;

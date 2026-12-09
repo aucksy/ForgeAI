@@ -215,7 +215,10 @@ describe('doing a confirmed task', () => {
     const r = await executeTask({ id: 't-msg', drafts: [dr] }, d, deps);
     expect(r.ok).toBe(true);
     expect(calls).toEqual(['owner_ai_spend', 'sendMessage', 'queueWhatsApp']);
-    expect(deps.sendMessage).toHaveBeenCalledWith(deps.key, { kind: 'reminder', title: 'Your plan ends soon', body: 'Renew this week and keep your streak going.' }, { to: ['app_preeti'], sendAt: null });
+    expect(deps.sendMessage).toHaveBeenCalledWith(deps.key, { kind: 'reminder', title: 'Your plan ends soon', body: 'Renew this week and keep your streak going.' }, { to: ['app_preeti'], sendAt: null, once: expect.stringMatching(/^ai[0-9a-f]{16}-[0-9a-f]{8}$/) });
+    // R-946: the once-only id is made from the draft's requestId and content: a retry of the same draft sends the same id.
+    const firstOnce = (deps.sendMessage as unknown as { mock: { calls: unknown[][] } }).mock.calls[0][2] as { once: string };
+    expect(firstOnce.once).toMatch(/^[A-Za-z0-9_-]{8,80}$/);
     expect((deps.queueWhatsApp as ReturnType<typeof vi.fn>).mock.calls[0][0].map((v: { member: { id: string } }) => v.member.id)).toEqual(['m_pooja']);
   });
 

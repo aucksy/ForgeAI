@@ -21,6 +21,7 @@ import {
   useIsCompact,
 } from '../ui/kit';
 import * as api from './api';
+import { onceAction } from '../../lib/onceId';
 import {
   ART_KINDS,
   CATEGORIES,
@@ -62,6 +63,8 @@ export function ProductSheet({
   const [errors, setErrors] = useState<DraftErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // R-946: one once-only id per save, kept for every retry of the same details (a lost answer never adds it twice).
+  const [once] = useState(onceAction);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [uploading, setUploading] = useState(false);
   const closeConfirm = useCallback(() => setConfirmDelete(false), []);
@@ -85,7 +88,8 @@ export function ProductSheet({
     let saved: Product | null = null;
     await gate.run(async () => {
       try {
-        saved = await api.saveProduct(cloud.ownerKey, v.payload);
+        saved = await api.saveProduct(cloud.ownerKey, v.payload, once.id(JSON.stringify(v.payload)));
+        once.finished();
       } catch (e) {
         failure = { e };
       }

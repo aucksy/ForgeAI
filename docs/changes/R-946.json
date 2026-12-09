@@ -61,7 +61,8 @@
     "scripts/ci/",
     "PROGRESS.md",
     "docs/legal/data-flows.json",
-    "apps/dashboard/test/"
+    "apps/dashboard/test/",
+    "apps/dashboard/public/gym-page/page.js"
   ],
   "gates": {
     "G0_family": {
@@ -83,7 +84,7 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "Slice 1 (9 Dec 2026). (1) deploy/panel/once.test.mjs (7 tests, real SQLite D1): FAILS BEFORE (node --test --test-concurrency=1: module once.js missing, 0 pass) PASSES AFTER (7 pass, 0 fail). (2) dashboard id helper apps/dashboard/test/lib/onceId.test.ts + shared vectors scripts/ci/once_id_vectors.json (6 cases): vitest cannot start on this laptop (no esbuild binary), so the same checks ran in a one-file node stand-in: FAILS BEFORE (onceId.ts not found) PASSES AFTER (PASS 6 vectors); the vitest file itself runs in ci.yml. (3) supabase/tests/0139_once_keys.sql (16 checks: same id twice = 1 reply; small answer; new id; other actor; refusal stores nothing; bad id; old 3-arg call; STILL_SAVING and take-over; locked down; keep 2 days; gym delete): no Postgres on this laptop; before 0139 it fails at its first call (function owner_talk_reply(text, uuid, text, text) does not exist); PASS AFTER is read from ci.yml db_checks. (4) apps/dashboard/test/crm/memberMessages.test.ts 'R-946' block (4 tests: p_once sent; again reads as sent; old server gets one resend without id; a lost answer is thrown, not retried): before the build replyTalk dropped the 4th argument so test 1 and 3 fail; proven in ci.yml.",
+      "evidence": "Slice 1 (9 Dec 2026). (1) deploy/panel/once.test.mjs (7 tests, real SQLite D1): FAILS BEFORE (node --test --test-concurrency=1: module once.js missing, 0 pass) PASSES AFTER (7 pass, 0 fail). (2) dashboard id helper apps/dashboard/test/lib/onceId.test.ts + shared vectors scripts/ci/once_id_vectors.json (6 cases): vitest cannot start on this laptop (no esbuild binary), so the same checks ran in a one-file node stand-in: FAILS BEFORE (onceId.ts not found) PASSES AFTER (PASS 6 vectors); the vitest file itself runs in ci.yml. (3) supabase/tests/0139_once_keys.sql (16 checks: same id twice = 1 reply; small answer; new id; other actor; refusal stores nothing; bad id; old 3-arg call; STILL_SAVING and take-over; locked down; keep 2 days; gym delete): no Postgres on this laptop; before 0139 it fails at its first call (function owner_talk_reply(text, uuid, text, text) does not exist); PASS AFTER is read from ci.yml db_checks. (4) apps/dashboard/test/crm/memberMessages.test.ts 'R-946' block (4 tests: p_once sent; again reads as sent; old server gets one resend without id; a lost answer is thrown, not retried): before the build replyTalk dropped the 4th argument so test 1 and 3 fail; proven in ci.yml. Slice 1c (9 Dec 2026): (5) supabase/tests/0140_once_writes.sql (21 checks: new product, Add 10, message, Ask the gym, Join online each twice with one id = one save and the first answer; refusal not stored; old callers unchanged; locked down): before 0140 the 5/6/7/11-argument calls do not exist; PASS AFTER read from ci.yml db_checks. (6) deploy/panel/onceForms.test.mjs (4 tests): FAILS BEFORE (run against a HEAD copy of deploy/panel: once.js does not export onceOf) PASSES AFTER (3 Join/rpcOnce tests pass locally; the Ask test imports gymPageServe, which needs @anthropic-ai/sdk not installed on this laptop, so it is read in ci.yml). (7) deploy/panel/onceIdCopies.test.mjs: FAILS BEFORE (4 of 5: no page blocks, no form id) PASSES AFTER for the admin app, Join page and gym page copies (4 pass); the phone copy test fails until the phone slice. (8) apps/dashboard/test/crm/shopOnce.test.ts (3 tests) and planExecute.test.ts (assistant message carries an id from its requestId): vitest cannot start here; before the build the 4th/5th arguments were dropped; proven in ci.yml.",
       "checks": {
         "examples": "Example table (saves counted, supabase/tests/0139_once_keys.sql): same id x2 -> 1 reply; new id -> +1; desk with same id -> +1; refused then same id -> +1; no id (old app) x2 -> +2; D1 once.test.mjs: same id x2 -> fn runs 1; 5 different scope/gym/actor/key -> 5. A count of saves, not a coach number: no numbers-coach review owed.",
         "item_kinds": "n/a: touches has no watch",
@@ -92,7 +93,7 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "Slice 1 built (9 Dec 2026): supabase 0139 + test, D1 0020 + deploy/panel/once.js + worker.js nightly clean-up, apps/dashboard/src/lib/onceId.ts, Member messages reply with p_once. Card not complete: slice 1b writes and the mobile copy remain. Commits: 6826cac6f (D1 store), 5b6be5407 (gym-server store, helper, member reply; mis-titled R-808).",
+      "evidence": "Slice 1 built (9 Dec 2026): supabase 0139 + test, D1 0020 + deploy/panel/once.js + worker.js nightly clean-up, apps/dashboard/src/lib/onceId.ts, Member messages reply with p_once. Card not complete: slice 1b writes and the mobile copy remain. Commits: 6826cac6f (D1 store), 5b6be5407 (gym-server store, helper, member reply; mis-titled R-808). Slice 1c: supabase 0140 (5 twins + _once_drop), panel rpcOnce/onceOf in selfJoin.js and gymPageServe.js, page copies in join-online.html and gym-page/page.js, dashboard callOnce for new product, Add 10, Messages/assistant send.",
       "checks": {
         "iphone_build": ""
       }

@@ -54,6 +54,22 @@ if (dock && sign && 'IntersectionObserver' in window) {
   }
 }
 
+// R-946 once id >>> (a plain-JS copy of apps/dashboard/src/lib/onceId.ts; deploy/panel/onceIdCopies.test.mjs runs every
+// copy on scripts/ci/once_id_vectors.json. Change one, change them all.)
+function onceHash(s) {
+  var h = 0x811c9dc5, b = new TextEncoder().encode(String(s));
+  for (var i = 0; i < b.length; i++) { h ^= b[i]; h = Math.imul(h, 0x01000193) >>> 0; }
+  return ('0000000' + h.toString(16)).slice(-8);
+}
+function onceIdOf(action, content) { return action + '-' + onceHash(content); }
+function newOnceAction() {
+  var A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', b = new Uint8Array(16), s = '';
+  crypto.getRandomValues(b);
+  for (var i = 0; i < b.length; i++) s += A.charAt(b[i] % A.length);
+  return s;
+}
+// <<< R-946 once id
+
 // R-580 mobile rule >>> (a plain-JS twin of packages/theme/src/indianMobile.ts; every copy is the same text, and
 // apps/dashboard/test/crm/mobileNumber.test.ts runs each one on the shared cases. Change one, change them all.)
 var MOBILE_ZEROS = [0x0660, 0x06f0, 0x0966, 0x09e6, 0x0a66, 0x0ae6, 0x0b66, 0x0be6, 0x0c66, 0x0ce6, 0x0d66, 0xff10];
@@ -152,6 +168,8 @@ function say(el, text, ok) {
 }
 
 const form = $('ask-form');
+// R-946: one once-only id per question, kept for every resend of the same words (saved and alerted once).
+let askAct = newOnceAction();
 if (form) {
   if (form.phone) keepMobile(form.phone);
   form.addEventListener('submit', async (ev) => {
@@ -169,9 +187,10 @@ if (form) {
     btn.disabled = true;
     msg.textContent = 'Sending…';
     msg.className = 'msg';
-    const r = await post('/api/gym-page/ask', { slug: data.slug, name, phone, question, consent: true, website: String(f.get('website') || '') });
+    const r = await post('/api/gym-page/ask', { slug: data.slug, name, phone, question, consent: true, website: String(f.get('website') || ''), once: onceIdOf(askAct, JSON.stringify([data.slug, name, phone, question])) });
     btn.disabled = false;
     if (r.ok) {
+      askAct = newOnceAction();
       form.reset();
       // Owner (15 Nov 2026): the visitor has no app; the gym calls or sends a WhatsApp message to this number.
       say(msg, `Your question is sent to ${data.gymName || 'the gym'}. The gym will call you or send you a WhatsApp message on ${phone.slice(0, 2)}XXXXXX${phone.slice(8)}.`, true);

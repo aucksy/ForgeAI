@@ -14,6 +14,7 @@ import { validateMember } from '../logic/members';
 import { dietPayload, type DietPayload } from '../logic/dietPlans';
 import type { MessageDraft, SentMessage } from '../shop/messages';
 import { messageErrorWords, sendAtFromLocal } from '../shop/messages';
+import { onceHash, onceIdOf } from '../../lib/onceId';
 import type { EnquiryDraft, ExpenseDraft, MemberDraft, MemberView, WorkoutPlanDraft } from '../types';
 import type { RecordPaymentInput, SellMembershipInput } from '../data/adapter';
 import { line, type Line } from './catalogue';
@@ -35,7 +36,7 @@ export interface ExecuteDeps {
   /** shop/api `call`: a Supabase RPC (15 s timeout). */
   rpc: <T>(fn: string, args: Record<string, unknown>) => Promise<T>;
   /** shop/api `sendMessage`. */
-  sendMessage: (key: string, d: MessageDraft, opts: { to?: readonly string[] | null; sendAt?: string | null }) => Promise<SentMessage>;
+  sendMessage: (key: string, d: MessageDraft, opts: { to?: readonly string[] | null; sendAt?: string | null; once?: string | null }) => Promise<SentMessage>;
   /** shop/bodyApi `saveDiet`. */
   saveDiet: (key: string, plan: DietPayload) => Promise<{ id: string }>;
   /** Hands the members without the app to the WhatsApp send queue (Messages page), with the words to send. */
@@ -217,7 +218,10 @@ async function runStep(dr: Draft, d: PlanData, deps: ExecuteDeps): Promise<StepR
       let inApp = 0;
       if (reach.everyone || (reach.appIds?.length ?? 0) > 0) {
         const id = await once(`${dr.requestId}:send`, async () => {
-          const m = await deps.sendMessage(deps.key, draft, { to: reach.appIds, sendAt });
+          // R-946: the once-only id comes from the draft's requestId, so a retry after a lost answer sends ONE message
+          // (supabase 0140), even when the page lost its own done list.
+          const once = onceIdOf(`ai${onceHash(dr.requestId)}${onceHash(`${dr.requestId}:send`)}`, JSON.stringify([draft, reach.appIds ?? null, sendAt]));
+          const m = await deps.sendMessage(deps.key, draft, { to: reach.appIds, sendAt, once });
           return `${m.id}|${m.recipients}`;
         });
         inApp = Number(id.split('|')[1] ?? 0) || 0;

@@ -1,0 +1,39 @@
+// node --test deploy/panel. R-946: every copy of the once-only id helper makes the same ids for the same action and
+// content (scripts/ci/once_id_vectors.json): the admin app's lib/onceId.ts, the phone app's lib/onceId.ts, and the plain
+// script blocks in the Join online page and the gym page ("// R-946 once id >>>" ... "// <<< R-946 once id").
+// And each page sends its id with the form.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+const repo = (f) => new URL(`../../${f}`, import.meta.url);
+const read = (f) => readFileSync(repo(f), 'utf8').replace(/\r\n/g, '\n');
+const { cases } = JSON.parse(read('scripts/ci/once_id_vectors.json'));
+const START = '// R-946 once id >>>';
+const END = '// <<< R-946 once id';
+const PAGES = ['apps/dashboard/public/join-online.html', 'apps/dashboard/public/gym-page/page.js'];
+const APPS = ['apps/dashboard/src/lib/onceId.ts'];
+
+function pageCopy(file) {
+  const s = read(file);
+  const a = s.indexOf(START);
+  const b = s.indexOf(END);
+  assert.ok(a >= 0 && b > a, `${file}: the R-946 once id block is missing`);
+  return new Function(`${s.slice(a, b)}\nreturn { onceIdOf: onceIdOf, newOnceAction: newOnceAction };`)();
+}
+
+function check(name, h) {
+  assert.ok(cases.length > 4);
+  for (const c of cases) assert.equal(h.onceIdOf(c.action, c.content), c.id, `${name}: ${JSON.stringify(c.content)}`);
+  const a = h.newOnceAction();
+  assert.match(a, /^[A-Za-z0-9]{16}$/, name);
+  assert.notEqual(h.newOnceAction(), a, name);
+}
+
+for (const f of PAGES) test(`${f}: the page copy matches every shared vector`, () => check(f, pageCopy(f)));
+for (const f of APPS) test(`${f}: the app copy matches every shared vector`, async () => check(f, await import(repo(f).href)));
+
+test('each page sends its once-only id with the form', () => {
+  assert.match(read('apps/dashboard/public/join-online.html'), /once: onceIdOf\(S\.onceAct, /);
+  assert.match(read('apps/dashboard/public/gym-page/page.js'), /once: onceIdOf\(askAct, /);
+});

@@ -95,3 +95,25 @@ export async function deleteOldOnceKeys(db, now = Date.now()) {
   const r = await db.prepare('DELETE FROM once_keys WHERE at < ?').bind(new Date(now - ONCE_KEEP_MS).toISOString()).run();
   return (r.meta && r.meta.changes) || 0;
 }
+
+/** The once-only id a page sent with a form (`body.once`), or null when there is none or it is malformed. PURE. */
+export function onceOf(body) {
+  const v = body && typeof body === 'object' ? body.once : null;
+  if (typeof v !== 'string') return null;
+  const k = v.trim();
+  return KEY_RE.test(k) ? k : null;
+}
+
+/**
+ * A gym-server call that carries the page's once-only id as p_once (supabase 0139/0140 twins). A gym server without
+ * the twin answers "no such function" (404 / PGRST202) and ran nothing: the call is sent once more without the id.
+ */
+export async function rpcOnce(rpc, fn, args, once) {
+  if (!once) return rpc(fn, args);
+  const r = await rpc(fn, { ...args, p_once: once });
+  if (r && (r.status === 404 || (r.data && r.data.code === 'PGRST202'))) {
+    console.warn(`[once] the gym server has no ${fn} with p_once yet (apply supabase 0140): sent without the id`);
+    return rpc(fn, args);
+  }
+  return r;
+}

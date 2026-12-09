@@ -25,6 +25,7 @@
 
 import { APP_ORIGIN, GYM_PAGE_HOST } from './hosts.js';
 import { attachJoinPay } from './joinPay.js';
+import { onceOf, rpcOnce } from './once.js';
 
 export const PER_DAY = 10;
 const GENDERS = ['male', 'female', 'other'];
@@ -143,7 +144,8 @@ export async function handleSelfJoin(request, env, rpc, now = new Date(), deps =
   const v = checked.value;
   let r;
   try {
-    r = await rpc('self_join_send', {
+    // R-946: the page's once-only id (supabase 0140): a resend after a lost answer gets the first answer back.
+    r = await rpcOnce(rpc, 'self_join_send', {
       p_code: v.code,
       p_name: v.name,
       p_proof: v.proof,
@@ -154,7 +156,7 @@ export async function handleSelfJoin(request, env, rpc, now = new Date(), deps =
       p_health: true,
       p_lang: v.lang,
       p_website: null,
-    });
+    }, onceOf(body));
   } catch (e) {
     console.error('[self-join] the gym server could not be reached', e);
     return answer(503, { error: 'TRY_AGAIN' });

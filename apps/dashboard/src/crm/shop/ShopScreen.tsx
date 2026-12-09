@@ -31,6 +31,7 @@ import {
 } from '../ui/kit';
 import { navigate } from '../ui/router';
 import * as api from './api';
+import { onceAction, type OnceAction } from '../../lib/onceId';
 import { JoinCodeCard } from './JoinCode';
 import {
   ACTION_LABEL,
@@ -399,6 +400,9 @@ function ProductsSection() {
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Product | 'new' | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // R-946: "Add 10" keeps one once-only id per product until it goes through, so a retry after a lost answer adds 10
+  // once; the next tap after a success is a new action.
+  const restockOnce = useRef(new Map<string, OnceAction>()).current;
   const [photoBusyId, setPhotoBusyId] = useState<string | null>(null);
 
   const key = cloud?.ownerKey ?? null;
@@ -441,7 +445,14 @@ function ProductsSection() {
         // whole product back — a member's order in between is never undone.
         const saved =
           kind === 'restock'
-            ? await api.addStock(key, p.productId, optionId, 10)
+            ? await (async () => {
+                const k = `${p.productId}|${optionId ?? ''}`;
+                const act = restockOnce.get(k) ?? onceAction();
+                restockOnce.set(k, act);
+                const r = await api.addStock(key, p.productId, optionId, 10, act.id(JSON.stringify([p.productId, optionId, 10])));
+                act.finished();
+                return r;
+              })()
             : await api.setProductActive(key, p.productId, !p.active);
         setProducts((prev) => prev?.map((x) => (x.productId === saved.productId ? saved : x)) ?? prev);
         const choice = optionId ? saved.options.find((o) => o.id === optionId)?.label : null;

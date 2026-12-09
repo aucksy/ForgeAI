@@ -22,6 +22,7 @@ import {
 } from './logic';
 
 import { sentFromRow, sentFromRows, type MessageDraft, type SentMessage } from './messages';
+import { isNoSuchFunction } from '../logic/workoutOffer';
 import { reminderPayload, remindersFromAnswer, type ReminderSettings, type RemindersAnswer } from '../logic/autoReminders';
 import {
   giveFromAnswer,
@@ -53,6 +54,21 @@ export async function call<T>(fn: string, args: Record<string, unknown>): Promis
     return res.data as T;
   } finally {
     window.clearTimeout(timer);
+  }
+}
+
+/**
+ * R-946: a write that carries the screen's once-only id (lib/onceId.ts) as p_once, so a retry after a lost answer
+ * saves nothing twice (supabase 0139/0140). A server without that twin answers "no such function", which ran nothing:
+ * the call is then sent once more without the id, as before. No id = the plain call.
+ */
+export async function callOnce<T>(fn: string, args: Record<string, unknown>, once?: string | null): Promise<T> {
+  if (!once) return call<T>(fn, args);
+  try {
+    return await call<T>(fn, { ...args, p_once: once });
+  } catch (e) {
+    if (!isNoSuchFunction(e)) throw e;
+    return call<T>(fn, args);
   }
 }
 
@@ -114,8 +130,8 @@ export async function listProducts(key: string): Promise<Product[]> {
   return (rows ?? []).map(productFromRow);
 }
 
-export async function saveProduct(key: string, p: SavePayload): Promise<Product> {
-  const r = await call<Row>('owner_save_product', { p_key: key, p });
+export async function saveProduct(key: string, p: SavePayload, once?: string | null): Promise<Product> {
+  const r = await callOnce<Row>('owner_save_product', { p_key: key, p }, once);
   return productFromRow(r);
 }
 
@@ -187,12 +203,15 @@ export async function removeTestMember(key: string, target: RemoveTarget): Promi
 export async function sendMessage(
   key: string,
   d: MessageDraft,
-  opts: { to?: readonly string[] | null; sendAt?: string | null } = {},
+  opts: { to?: readonly string[] | null; sendAt?: string | null; once?: string | null } = {},
 ): Promise<SentMessage> {
   const args: Record<string, unknown> = { p_key: key, p_kind: d.kind, p_title: d.title.trim(), p_body: d.body.trim() };
   if (opts.to) args.p_to = [...opts.to];
   if (opts.sendAt) args.p_send_at = opts.sendAt;
-  const r = await call<Row>('owner_send_message', args);
+  // R-946: the once-only twin (0140) has no defaults, so it is sent every argument.
+  const r = opts.once
+    ? await callOnce<Row>('owner_send_message', { p_to: null, p_send_at: null, ...args }, opts.once)
+    : await call<Row>('owner_send_message', args);
   const m = sentFromRow(r);
   if (!m) throw new Error('UNKNOWN');
   return m;
@@ -264,13 +283,13 @@ export async function addStock(
   productId: string,
   optionId: string | null,
   delta: number,
+  once?: string | null,
 ): Promise<Product> {
-  const r = await call<Row>('owner_add_stock', {
-    p_key: key,
-    p_product: productId,
-    p_option: optionId,
-    p_delta: delta,
-  });
+  const r = await callOnce<Row>(
+    'owner_add_stock',
+    { p_key: key, p_product: productId, p_option: optionId, p_delta: delta },
+    once,
+  );
   return productFromRow(r);
 }
 
