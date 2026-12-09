@@ -139,6 +139,11 @@ export interface AppMember {
   lastSeen: number;
   orders: number;
   spentP: Paise;
+  /**
+   * R-914 (0146): the newer app entries the owner said are NOT this one ("Keep both"). Undefined = a server without
+   * 0146: the "Possible duplicate" tag then never shows (its buttons would call a function that is not there).
+   */
+  notTwinOf?: readonly string[];
 }
 
 // ---------------------------------------------------------------- rows from the cloud

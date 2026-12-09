@@ -1,7 +1,7 @@
 {
   "id": "R-914",
   "framework": 3,
-  "title": "Reinstalling the member app no longer makes a second member in the admin panel: the same person joins up by themselves, and an unproven same-name pair gets a 'Possible duplicate' tag with a remove button",
+  "title": "Reinstalling the member app: the older of two same-name app entries shows 'Possible duplicate' with Remove older one / Keep both (slice 1); automatic join-up when proven (slice 2, after Q1)",
   "lane": "full",
   "family": "One app install = one gym_members row: member_join (0020) inserts a new row for every join and reuses a row only for the same p_join_id within 1 day, so a reinstall, a new phone or 'Clear data' makes a second live row for the same person; every list or count that reads gym_members with left_at null then shows or counts that person twice.",
   "touches": [
@@ -22,35 +22,41 @@
     "Owner, 5 Dec 2026: reinstalling the member app makes a second member in the admin panel's Members list and its 'Joined in the app' tab.",
     "Live (read by the main chat in Supabase, 5 Dec 2026): gym Crispy Curves has 2 live gym_members rows with one name, joined 1 Dec 04:07 UTC (last_seen 04:33) and 1 Dec 04:36 UTC (last_seen 5 Dec); both left_at null; neither has phone or checkin_phone. The old install went quiet 3 minutes before the new one joined.",
     "Cause: supabase/migrations/0020_gym_side_retries.sql member_join (still the latest definition) reuses a row only for the same p_join_id within 1 day, else inserts; owner_app_members (0121) lists every row with left_at null.",
-    "ON HOLD (owner, 5 Dec 2026 ~16:50 IST): \"put a hold on this duplicate listed member ... It's not urgent. We can fix this later.\" Board and 4 picks NOT approved yet; nothing built."
+    "ON HOLD (owner, 5 Dec 2026 ~16:50 IST): \"put a hold on this duplicate listed member ... It's not urgent. We can fix this later.\" Board and 4 picks NOT approved yet; nothing built.",
+    "9 Dec 2026: owner says start it (main chat brief to helper 70b71f32). Board and Q1-Q4 not answered yet: built on my recommended picks (Q1 A, Q2 3 days, Q3 keep, Q4 accept); his morning release review is the approval (rule: while he is away, build from the board). The migration is NOT applied: applying it needs his yes, and Q1's privacy line ships with it."
   ],
   "approved_by": "Owner, main chat, 5 Dec 2026 ~15:50 IST: \"Yes, both\" (1: automatic merge when proven the same person, keeping the first join date; 2: a desk flag when there is no proof, with a way to remove the old row).",
-  "status": "waiting",
-  "waiting_reason": "Opened 5 Dec 2026 while 15 cards were active (owner cap). Plan, design note and board are written; G2 and the build start when a slot frees and the owner approves the board (Claude Design rule) and answers the questions in docs/designs/R-914.md section 6 (HIM).",
-  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
-  "also_sessions": [],
-  "project_path": "",
+  "status": "active",
+  "waiting_reason": "",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+  "also_sessions": [
+    "7f322364-2657-4ca7-84db-a8cb31e9b165"
+  ],
+  "project_path": "d:/apps/_wt_data",
   "dark": false,
   "file_boundary": [
-    "supabase/migrations/0131_one_member_per_person.sql",
-    "supabase/tests/0131_one_member_per_person.sql",
-    "apps/dashboard/src/crm/shop/AppMembers.tsx",
-    "apps/dashboard/src/crm/shop/logic.ts",
-    "apps/dashboard/src/crm/shop/api.ts",
-    "apps/dashboard/src/crm/ui/screens/Members.tsx",
+    "apps/dashboard/src/crm/demo/demoServer.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
     "apps/dashboard/src/crm/logic/audience.ts",
     "apps/dashboard/src/crm/logic/whatsNew.ts",
-    "apps/dashboard/src/crm/lang/hinglish.ts",
-    "apps/dashboard/src/crm/demo/demoServer.ts",
-    "apps/dashboard/test/crm/sameNameTwice.test.ts",
+    "apps/dashboard/src/crm/shop/AppMembers.tsx",
+    "apps/dashboard/src/crm/shop/TwinNote.tsx",
+    "apps/dashboard/src/crm/shop/api.ts",
+    "apps/dashboard/src/crm/shop/logic.ts",
+    "apps/dashboard/src/crm/ui/screens/Members.tsx",
     "apps/dashboard/test/crm/appMembersTwin.test.tsx",
+    "apps/dashboard/test/crm/sameNameTwice.test.ts",
     "apps/hq/public/logic.js",
-    "docs/legal/privacy.body.html",
-    "docs/legal/privacy-hi.body.html",
-    "docs/legal/data-flows.json",
     "docs/changes/R-914.json",
+    "docs/designs/R-914-board.dc.html",
     "docs/designs/R-914.md",
-    "docs/designs/R-914-board.dc.html"
+    "docs/legal/data-flows.json",
+    "docs/legal/privacy-hi.body.html",
+    "docs/legal/privacy.body.html",
+    "supabase/migrations/0131_one_member_per_person.sql",
+    "supabase/migrations/0146_possible_duplicate.sql",
+    "supabase/tests/0131_one_member_per_person.sql",
+    "supabase/tests/0146_possible_duplicate.sql"
   ],
   "gates": {
     "G0_family": {
@@ -67,15 +73,15 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Round 1, 9 Dec 2026: goldfish-critic (15 findings: 9 A, 1 B, 5 C) and goldfish-promises (11: 7 A, 4 B). Folded into docs/designs/R-914.md section 'G2 round 1 (9 Dec 2026) and what slice 1 builds': remove = the member leaving (no merge, nothing moves; fixes the privacy/terms A findings), the server runs the whole pair rule for the exact pair, owner only (_owner_only_gym), no change to member_join / member_claim_phone / phone_account_claim (0103-0145 text swaps kept), no new sign-in mark (Q1 moves to slice 2 with a keyed hash and clears), Keep both saved per pair, tag hidden on a server without 0146, every refusal worded. Written down for slice 2: critic 3, 9, 10, 12, 15. One round only (a second round is owed only while money, privacy or data-loss paths remain); slice 1 removes the money/privacy/data-loss paths round 1 found (no merge, no new kept data); each fix is proven by its test (supabase/tests/0146, apps/dashboard/test/crm/sameNameTwice.test.ts)."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "supabase/tests/0146_possible_duplicate.sql (31 checks: owner only, remove = leave, refusals NOT_QUIET / DIFFERENT x3 / NOT_A_REPEAT x3 / NOT_FOUND / GONE / INVALID x2, keep both per pair, three with one name; passes with 0 checks until 0146 exists) and apps/dashboard/test/crm/sameNameTwice.test.ts (10 cases, one per Sees / Must NOT see line plus the exact words; it.fails until the build).",
       "checks": {
-        "examples": "",
-        "item_kinds": "",
+        "examples": "n/a: no numbers worked out (touches has no numbers); the SQL test lists each pair kind and the answer.",
+        "item_kinds": "n/a: no watch.",
         "platform_sides": "n/a: iPhone tag none (no phone-app files)."
       }
     },
@@ -132,6 +138,22 @@
       "B": 0,
       "C": 0,
       "note": "note + board written; owner questions in section 6"
+    },
+    {
+      "at": "2026-12-09",
+      "gate": "G2",
+      "A": 16,
+      "B": 5,
+      "C": 5,
+      "note": "2 reviewers; A fixed by narrowing slice 1 (remove = leave, owner only, no merge, no new mark); C written down for slice 2"
+    },
+    {
+      "at": "2026-12-09",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "SQL test 0146 + vitest sameNameTwice, expected to fail until the build"
     }
   ],
   "escapes": [],
