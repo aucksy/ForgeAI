@@ -1,0 +1,61 @@
+{
+ "id": "R-949",
+ "framework": 3,
+ "title": "Tracker and fix queue never list a fix as open when its card's code is already in a release",
+ "lane": "light",
+ "family": "status follows card state, not release tags: a shipped card left 'waiting' keeps its F rows Planned and its queue items open",
+ "touches": [
+  "none"
+ ],
+ "iphone": {
+  "machine_tag": "",
+  "tag": "none",
+  "why": "Tracker tooling only (scripts/); no phone app code."
+ },
+ "findings": [],
+ "approved_by": "Owner, 9 Dec 2026 ~21:30 IST: 'Please make it a hard rule to keep the tracker updated ... You can't keep giving me the older issues.'",
+ "status": "active",
+ "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+ "dark": false,
+ "file_boundary": [
+  "scripts/owner_inbox_page.py",
+  "scripts/audit/fix_queue.py",
+  "scripts/shipped_by_card.py",
+  "scripts/test_shipped_by_card.py"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "9 Dec: F224 F226 F243 F244 F245 F246 F291 F306 F325 sat Planned and in the fix queue while cards R-636 R-657 R-674 R-689 R-788 R-917 were in v0.81.0/v0.82.0. mark_shipped only reads commits that name the F id; these commits name the R id. fix_queue counts any 'waiting' card as open."
+  },
+  "G1_design": {
+   "done": false,
+   "evidence": ""
+  },
+  "G2_goldfish": {
+   "done": false,
+   "evidence": ""
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": ""
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}

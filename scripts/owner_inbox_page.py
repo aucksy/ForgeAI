@@ -2414,6 +2414,16 @@ def main(argv):
         text, added = ensure_fids(f.read())
     text, tadded = ensure_tids(text)
     text, shipped = mark_shipped(text)
+    # R-949 (owner, 9 Dec 2026: "You can't keep giving me the older issues"): no page while a row still reads
+    # Planned / Waiting for you and a card whose findings name it is already in a release tag.
+    import shipped_by_card
+    stale = shipped_by_card.find(shipped_by_card.open_backlog_rows(text))
+    if stale:
+        for rid, card, tag in stale:
+            print("R-949 BUILT? %s is still open, but card %s is in %s." % (rid, card, tag))
+        print("R-949: page NOT built. Move each row (Next release / Live), or add the pair with the reason it stays "
+              "open to docs/system-map/shipped-checked.json, then build again.")
+        return 3
     if added or tadded or shipped:
         with open(md_path, "w", encoding="utf-8") as f:
             f.write(text)

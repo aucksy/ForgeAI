@@ -1,0 +1,3 @@
+{
+ "F242 R-695": "checked 9 Dec 2026: R-695 was skipped; the watch screen-log switch is still in feedback.tsx and FeedbackButton.tsx, so F242 stays open"
+}
