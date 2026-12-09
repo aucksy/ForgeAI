@@ -43,7 +43,9 @@ jobs:
     runs-on: ${{ inputs.mac || 'macos-26' }}
     # 200, not 120 (3 Dec 2026, R-874): with the R-858, R-862 and R-866 flows added the whole run passed 120 minutes
     # and run 47100274954 was cut off at the R-866 step. Each step keeps its own limit; this is only the job's ceiling.
-    timeout-minutes: 200
+    # 330, not 200 (10 Dec 2026, R-943): with R-899, R-917 and R-942 added, nightly 48387485482 passed 200 minutes
+    # inside the R-899 step (steps 1-37 alone took about 200). GitHub allows 360 on its own Macs.
+    timeout-minutes: 330
     env:
       CI: 1
       EXPO_NO_TELEMETRY: 1

@@ -33,7 +33,8 @@
     "docs/changes/R-872.json",
     "docs/changes/R-884.json",
     "apps/mobile/qa/ios-full-workout.yaml",
-    ".github/workflows/ios.yml"
+    ".github/workflows/ios.yml",
+    "apps/mobile/qa/ios-gate-qr.yaml"
   ],
   "gates": {
     "G0_family": {
@@ -70,7 +71,7 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": "Trials 48246499600, 48265290928 and 48276758300 (commit df2737427, after the In use wait and the size-failure fix): ios-first-screens, ios-full-workout, R-731 full workout at the largest text and on a small iPhone, ios-save-to-gallery and ios-rest-alert all green. Open: the launch-film recorder wait runs only in the whole nightly iPhone run; tonight's nightly run proves it.",
+      "evidence": "Trials 48246499600, 48265290928 and 48276758300 (commit df2737427, after the In use wait and the size-failure fix): ios-first-screens, ios-full-workout, R-731 full workout at the largest text and on a small iPhone, ios-save-to-gallery and ios-rest-alert all green. Open: the launch-film recorder wait runs only in the whole nightly iPhone run; tonight's nightly run proves it. 10 Dec 2026: nightly 48387485482 (a2bb4f083, the first that got a Mac after 3 no-Mac tries: 48352333017, 48356189307, 48359779381) passed the launch-film recorder wait (Install, open and photograph = success, 10 min) and every flow up to R-878. Two new faults, same family (the nightly run no longer finishes): ios-gate-qr timed out centring the pinned Join gym button (same cause as R-908 in ios-sub-join-gym; centring removed), and the job passed its 200-minute ceiling inside the R-899 step (raised to 330). Open: one whole run green.",
       "checks": {
         "iphone_build": "48246499600, 48265290928 and 48276758300 built or installed",
         "iphone_flows": "48276758300: ios-first-screens, ios-full-workout (all sizes via the R-731 step), ios-save-to-gallery, ios-rest-alert all success; Trial flows passed (R-874) success",
@@ -83,5 +84,13 @@
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [
+    {
+      "date": "2026-12-10",
+      "seen": "nightly 48387485482: ios-gate-qr could not centre the pinned Join gym button; job cut at 200 min",
+      "gate": "G0_family",
+      "check": "the R-908 family search covered ios-sub-join-gym but not the inline copy in ios-gate-qr; the job ceiling was not re-summed when R-899, R-917 and R-942 flows were added",
+      "fed": "ios-gate-qr now has no centring on Join gym; ceiling 330 with the step sum written next to it"
+    }
+  ]
 }

@@ -139,9 +139,10 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 15000
 - tapOn: "I'm 18 or older.*"
+# R-943 (10 Dec 2026): no centring. Join gym is pinned to the bottom and can never be centred, so the
+# step timed out with the button on screen (nightly 48387485482); same fix as ios-sub-join-gym (R-908).
 - scrollUntilVisible:
     element: "^Join gym$"
-    centerElement: true
     timeout: 15000
 - tapOn: "^Join gym$"
 - extendedWaitUntil:
