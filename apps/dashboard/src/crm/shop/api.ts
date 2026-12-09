@@ -208,10 +208,18 @@ export async function sendMessage(
   const args: Record<string, unknown> = { p_key: key, p_kind: d.kind, p_title: d.title.trim(), p_body: d.body.trim() };
   if (opts.to) args.p_to = [...opts.to];
   if (opts.sendAt) args.p_send_at = opts.sendAt;
-  // R-946: the once-only twin (0140) has no defaults, so it is sent every argument.
-  const r = opts.once
-    ? await callOnce<Row>('owner_send_message', { p_to: null, p_send_at: null, ...args }, opts.once)
-    : await call<Row>('owner_send_message', args);
+  // R-946: the once-only twin (0140) has no defaults, so it is sent every argument. A server without 0140 gets the
+  // call exactly as before (no p_once, and no empty p_to / p_send_at: a server before 0025 has neither argument).
+  let r: Row;
+  if (!opts.once) r = await call<Row>('owner_send_message', args);
+  else {
+    try {
+      r = await call<Row>('owner_send_message', { p_to: null, p_send_at: null, ...args, p_once: opts.once });
+    } catch (e) {
+      if (!isNoSuchFunction(e)) throw e;
+      r = await call<Row>('owner_send_message', args);
+    }
+  }
   const m = sentFromRow(r);
   if (!m) throw new Error('UNKNOWN');
   return m;

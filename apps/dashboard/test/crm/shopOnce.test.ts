@@ -50,4 +50,16 @@ describe('R-946: once-only ids on the shop and Messages writes', () => {
     await sendMessage('k', { kind: 'announcement', title: 'Hi', body: 'B' });
     expect(rpc).toHaveBeenLastCalledWith('owner_send_message', { p_key: 'k', p_kind: 'announcement', p_title: 'Hi', p_body: 'B' });
   });
+  it('a server without 0140 gets the message call exactly as before: no p_once and no empty p_to / p_send_at', async () => {
+    // e2e assistant-uat (run 48300056080): a server before 0025 refuses any p_to / p_send_at, so the old resend that
+    // kept them null failed a second time and the owner saw "Something went wrong".
+    const row = { id: 'm1', kind: 'announcement', title: 'Hi', body: 'B', createdAt: '2026-12-09T10:00:00Z', recipients: 1 };
+    rpc.mockResolvedValueOnce(noSuchFn).mockResolvedValueOnce({ data: row, error: null });
+    const m = await sendMessage('k', { kind: 'announcement', title: 'Hi', body: 'B' }, { once: ID });
+    expect(m).toMatchObject({ id: 'm1' });
+    expect(rpc).toHaveBeenLastCalledWith('owner_send_message', { p_key: 'k', p_kind: 'announcement', p_title: 'Hi', p_body: 'B' });
+    rpc.mockResolvedValueOnce(noSuchFn).mockResolvedValueOnce({ data: row, error: null });
+    await sendMessage('k', { kind: 'announcement', title: 'Hi', body: 'B' }, { once: ID, to: ['a1'], sendAt: '2026-12-10T04:30:00Z' });
+    expect(rpc).toHaveBeenLastCalledWith('owner_send_message', { p_key: 'k', p_kind: 'announcement', p_title: 'Hi', p_body: 'B', p_to: ['a1'], p_send_at: '2026-12-10T04:30:00Z' });
+  });
 });
