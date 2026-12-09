@@ -2,6 +2,22 @@
 
 Older entries moved out of docs/CLAUDE-NOTES.md by scripts/trim_notes.py. Newest on top.
 
+## 6 Dec 2026 ~14:10 IST main chat: join screen redesign in Claude Design
+- His ask: the join screen (Plus card + Additional benefits) can look better; use Claude Design + a design-principles skill (impeccable used: critique + craft floor).
+- Canvas https://claude.ai/artifact/6Zbu6QLj7Qc8EdMXGBv5ju (slug 2d0b002d-774b-448b-9a1b-359fc6d6b710): A 'Member pass' (name + phone inside a gym pass card, Plus strip at its foot, locked PLUS chip) and B 'Quiet list' (Plus line in the subtitle, grouped Name/Phone rows, benefits group). Both use app tokens (bg #07080C, surface #10131C, ember #FF8B4A->#F0570F, Sora + Manrope). Both interactive (Review benefits, main switch). My pick: A. Waiting for his pick; nothing built in the app.
+- Also: main red from R-881 (expo-device has no data-flow row); iPhone helper ad414ef5e292750fc told to add it. Blocks 0.82.0 CI.
+
+## 6 Dec 2026 ~13:45 IST main chat: prototype v2.4 (Additional benefits)
+- His ask (6 Dec): rename 'Optional features' to 'Additional benefits'; one main switch for all 3; closed by default with 'Review benefits' that opens the 3 switches AND the small print (stay-in-gym + leaderboard line).
+- Built: live version 1796538113-770e. Closed line names all 3 (my privacy call: nobody turns on what they cannot see); shows '2 of 3 on' or 'Off. Switch them on anytime in Settings.'. Main switch on/off sets all 3. Tested in Chrome: open, one off -> 2 of 3, main off -> all off, small print inside. Waiting for his design yes.
+
+## 6 Dec 2026 ~13:35 IST main chat: prototype v2.3 (merged join + verify)
+- His yes (6 Dec): Plus free only after the check finds an active plan; headline 'Unlock MettleUp Plus free'; number not on the list = stays joined, Gym tab offers try another number / verify later; Gym-tab path uses the same screen. He wants it clean and minimal.
+- Prototype https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan live version 1796537677-51f7 (v2.3.1: sample number 98xxxxxx12 now passes the check; error line shown under the phone field). Tested in Chrome: scenario A join+verify -> WhatsApp -> Gym in 8 steps; 'Join now, verify later' -> Gym tab with toast; Profile -> What your gym sees shows the same 3 names.
+- Open: Gym-tab card still says 'Verify your membership' (not the Plus line); text lives in the older part of the page. Settings switch names + merged screen = NEXT release, build only after his design yes.
+- Android lead a269a5b3be9ac4797 resumed by SendMessage to read runs on 860f07470 and report; no tag before my fresh go.
+- Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
+
 ## 6 Dec 2026 ~13:30 IST RESUME (0.82.0 release helper, worktree D:/Apps/_wt_rel082)
 - Owner approval for the tag: "Release android and complete IPhone work" (6 Dec ~08:20 IST). The main chat's go is needed again on the FINAL commit; no bump or tag before that.
 - Done: 3228a80ec watch line not owed for 0.82.0 (R-922). 2a15c419a erase/leave forgets the gym-first join (R-917, run 47600289002 part ue). 860f07470 R-792: "Every target met." only for real targets reached; finish card compares with the box's previous workout (same day counts); r344 flows step down 30..2.5 kg.

@@ -233,6 +233,16 @@ On the page: the "Claude's tasks" tab. Status: Done / Doing / To do / Blocked (w
 
 | Task | Status | Details |
 |---|---|---|
+| T165 R-808 One person, one backup: a member is never split into two records and never loses workouts | Blocked | Data fix 1 of your list (6 Dec). Server part built and tested (0143, 0145, phone-account Edge Function). Waits for you: (1) the design pictures (you review them tomorrow), (2) your "yes, R-808 live" to switch the server part on. |
+| T166 R-844 Nightly backup: a full copy every night, kept in a second Cloudflare account, proven by a real restore every month | Doing | Data fix 3. Your yes 9 Dec. Done: the backup key in the backup-only Cloudflare account; the database change (0135) is live, so tonight's copy reads every table from one moment. Left: your one paste of the two key values into "Add a key", then the HQ update, which waits for the review steps of 6 change cards. |
+| T167 R-861 The AI never sees members' personal data (names, health notes, ID numbers) | Blocked | Data fix 2. On hold (your words, 9 Dec): you want to see how AI import can match an old gym software's columns if it never sees the rows. I explain the use cases first. |
+| T168 R-829 Editing a pass member never moves or wipes their old pass visits | To do | Data fix 4. Plan reviewed. Words approved by you on 9 Dec (I decide them, Gemini checks). Next: tests, then build. |
+| T169 R-850 On a shared computer, one person's help questions never show to the next person | To do | Data fix 5. Plan reviewed. Words approved by you on 9 Dec. Next: tests, then build. |
+| T170 R-944 Data is deleted when the privacy notice says (A-08) | Doing | Data fix 6. Built; your privacy words are in. Next: review with screen pictures, then switch on. |
+| T171 R-946 A retry or a double tap never saves twice (D-09) | Doing | Built and green. Your Hindi "Still saving" line added 9 Dec. Next: fresh code review and screen pictures. |
+| T172 R-947 A full phone or browser warns early, instead of losing data (D-14) | Doing | Built. Screens wait for the design pictures (you review them tomorrow). |
+| T173 R-945 Items missed during an outage are picked up later (D-20) | Doing | Built. The last part waits for the live online-payment set-up. |
+| T174 R-948 A second question to a gym from the same phone number is kept, not written over the first | To do | Split from R-946 on 9 Dec. After the items above. |
 | T150 iPhone gym journey (R-881): poster QR, invite link, connect your gym, Find my gym, WhatsApp check | Doing | 7 Dec 2026: the gym journey is in iPhone 0.82.0, sent to Apple for review at 20:40 IST (Waiting for Review; goes live by itself after approval). Stays Doing until Apple approves. |
 | T151 Same on both phones: a cloud check (R-882) | Doing | Your words, 3 Dec: both apps share every feature where possible; anything that cannot be the same is called out to you. The audit found 22 journeys that differ; 10 had no decision and you said build all of them (T152-T154). A new difference without your yes fails the build; old known gaps sit on a dated list that warns. |
 | T152 iPhone gaps, batch 1: gym notices and pushes with gym reminders, workout reminders, the help-reply alert, sending while the app is closed | To do | Your yes, 3 Dec ("build all of them"). After T150. Needed before the iPhone matches Android. |
