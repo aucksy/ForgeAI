@@ -20,15 +20,16 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Profile$"
     timeout: 60000
+# iPhone reads the card title and body as one line ("<title>, <body>"), so the title check allows a tail.
 # in-view: the card is the first thing on Home, above the fold even at the largest text
-- assertNotVisible: "^Your workouts are not being backed up$"
+- assertNotVisible: "^Your workouts are not being backed up(, .*)?$"
 - openLink: "mettleup://qa-backup?lost=1"
 - tapOn:
     text: "^Open$"
     optional: true
 # in-view: the card is the first thing on Home
 - extendedWaitUntil:
-    visible: "^Your workouts are not being backed up$"
+    visible: "^Your workouts are not being backed up(, .*)?$"
     timeout: 30000
 # in-view: the card body and buttons sit right under its title
 - assertVisible: "^Sign in again$"
@@ -45,12 +46,12 @@ appId: com.mettleup.app
     stopApp: false
 # in-view: the card is the first thing on Home
 - extendedWaitUntil:
-    visible: "^Your workouts are not being backed up$"
+    visible: "^Your workouts are not being backed up(, .*)?$"
     timeout: 30000
 - takeScreenshot: ios-r942-02-after-home-${TAG}
 - tapOn:
     id: "backup-stopped-not-now"
-- assertNotVisible: "^Your workouts are not being backed up$"
+- assertNotVisible: "^Your workouts are not being backed up(, .*)?$"
 - takeScreenshot: ios-r942-03-not-now-${TAG}
 - openLink: "mettleup://qa-backup?lost=1"
 - tapOn:
@@ -58,7 +59,7 @@ appId: com.mettleup.app
     optional: true
 # in-view: the card is the first thing on Home
 - extendedWaitUntil:
-    visible: "^Your workouts are not being backed up$"
+    visible: "^Your workouts are not being backed up(, .*)?$"
     timeout: 30000
 - tapOn:
     id: "backup-stopped-sign-in"
@@ -67,11 +68,11 @@ appId: com.mettleup.app
     visible: "Backup and restore"
     timeout: 30000
 # in-view: the account card's title sits at the top of the screen
-- assertVisible: "^Sign in again$"
+- assertVisible: "^Sign in again(, .*)?$"
 # in-view: the first line under the title
-- assertVisible: "^Use the same phone number or Google account you used before[.] Your saved workouts are still on your account, and the workouts on this phone stay safe[.]$"
-- assertNotVisible: "^Keep your workouts on MettleUp$"
-- assertNotVisible: "Signed in"
+- assertVisible: "^(Sign in again, )?Use the same phone number or Google account you used before[.] Your saved workouts are still on your account, and the workouts on this phone stay safe[.]$"
+- assertNotVisible: "^Keep your workouts on MettleUp(, .*)?$"
+- assertNotVisible: ".*Signed in.*"
 - takeScreenshot: ios-r942-04-sign-in-again-${TAG}
 - openLink: "mettleup://qa-backup?lost=0"
 - tapOn:
