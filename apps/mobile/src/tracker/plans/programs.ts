@@ -19,7 +19,7 @@
 import type { DayType, Goal, UserProfile } from '@/types/models';
 
 import { catalogEntry } from '../catalog/exerciseCatalog';
-import { defaultRepRange } from '../engine/repRanges';
+import { defaultRepRange, rangeInputOf } from '../engine/repRanges';
 
 export type ProgramEquipment = 'gym' | 'dumbbells' | 'home';
 export type ProgramLevel = UserProfile['experience'];
@@ -436,7 +436,7 @@ export function programRoutines(p: Program): { name: string; dayType: DayType; e
       if (!e) return [];
       const range = x.reps
         ? { repRangeMin: x.reps[0], repRangeMax: x.reps[1] }
-        : defaultRepRange({ name: e.name, equipment: e.equipment, isCompound: e.compound }, p.style, p.level);
+        : defaultRepRange(rangeInputOf(e), p.style, p.level);
       const hasReps = e.type === 'weight_reps' || e.type === 'reps' || e.type === 'weighted' || e.type === 'assisted';
       return [{ key: e.key, name: e.name, sets: x.sets, repMin: range.repRangeMin, repMax: range.repRangeMax, hasReps }];
     }),

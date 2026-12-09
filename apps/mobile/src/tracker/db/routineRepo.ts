@@ -241,7 +241,15 @@ export async function addExerciseToRoutine(
 ): Promise<string> {
   const db = getDb();
   const id = uuid();
-  const def = (await defaultRangesFor([exerciseId])).get(exerciseId) ?? { repRangeMin: 8, repRangeMax: 12 };
+  // R-791: the same exercise already in this routine lends its range, so one routine never shows two ranges
+  // for one exercise (a row saved before the range table changed keeps agreeing with the new one).
+  const same = await db.getFirstAsync<{ rep_range_min: number; rep_range_max: number }>(
+    'SELECT rep_range_min, rep_range_max FROM plan_exercises WHERE plan_day_id = ? AND exercise_id = ? ORDER BY ex_order ASC LIMIT 1',
+    [dayId, exerciseId],
+  );
+  const def = same
+    ? { repRangeMin: same.rep_range_min, repRangeMax: same.rep_range_max }
+    : ((await defaultRangesFor([exerciseId])).get(exerciseId) ?? { repRangeMin: 8, repRangeMax: 12 });
   // Only one end given (e.g. the coach says "max 6"): the default fills the other end
   // without crossing it, so the range stays valid.
   const repMin = opts?.repRangeMin ?? Math.min(def.repRangeMin, opts?.repRangeMax ?? def.repRangeMin);

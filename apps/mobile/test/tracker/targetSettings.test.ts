@@ -414,7 +414,8 @@ describe('Rep range', () => {
     expect(choiceRepRange(curl, 'strength')).toEqual({ repRangeMin: 6, repRangeMax: 10 });
     expect(choiceRepRange(bench, 'muscle')).toEqual({ repRangeMin: 6, repRangeMax: 10 });
     expect(choiceRepRange(press, 'muscle')).toEqual({ repRangeMin: 8, repRangeMax: 12 });
-    expect(choiceRepRange(curl, 'muscle')).toEqual({ repRangeMin: 10, repRangeMax: 15 });
+    expect(choiceRepRange(curl, 'muscle')).toEqual({ repRangeMin: 8, repRangeMax: 12 }); // R-791 (F254)
+    expect(choiceRepRange(dumbbell({ name: 'Lateral Raise', muscleGroup: 'shoulders' }), 'muscle')).toEqual({ repRangeMin: 10, repRangeMax: 15 });
     for (const e of [bench, press, curl]) expect(choiceRepRange(e, 'higher')).toEqual({ repRangeMin: 12, repRangeMax: 20 });
     expect(choiceRepRange(bench, 'goal')).toBeNull();
   });
@@ -426,7 +427,7 @@ describe('Rep range', () => {
     // A row with a range of its own (a program's 5–8) follows the choice too.
     expect(rangeForRow({ repRangeMin: 5, repRangeMax: 8 }, bench, 'strength')).toEqual({ repRangeMin: 3, repRangeMax: 6 });
     expect(rangeForRow({ repRangeMin: 8, repRangeMax: 12 }, curl, 'higher')).toEqual({ repRangeMin: 12, repRangeMax: 20 });
-    expect(rangeForRow({ repRangeMin: 4, repRangeMax: 6 }, curl, 'muscle')).toEqual({ repRangeMin: 10, repRangeMax: 15 });
+    expect(rangeForRow({ repRangeMin: 4, repRangeMax: 6 }, curl, 'muscle')).toEqual({ repRangeMin: 8, repRangeMax: 12 }); // R-791
   });
 
   it('a Higher-reps range changes the Target the same way any range does', () => {

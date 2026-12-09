@@ -13,7 +13,7 @@
  * it fits the time; then sets go on (up to 4, a beginner 3) while it still fits.
  */
 import type { CatalogEntry } from '../catalog/types';
-import { defaultRepRange } from '../engine/repRanges';
+import { defaultRepRange, rangeInputOf } from '../engine/repRanges';
 import { BODY_PART_LABEL, type BodyPart } from '../engine/readiness';
 import type { LogType } from '../engine/logTypes';
 import type { Goal } from '@/types/models';
@@ -159,7 +159,7 @@ export function buildQuickWorkout(input: QuickInput): QuickWorkout {
 
   const cap = input.level === 'beginner' ? 3 : 4;
   const toQuick = ({ entry, slot }: { entry: CatalogEntry; slot: SlotId }): QuickExercise => {
-    const r = defaultRepRange({ name: entry.name, equipment: entry.equipment, isCompound: entry.compound }, input.goal, input.level);
+    const r = defaultRepRange(rangeInputOf(entry), input.goal, input.level);
     return {
       key: entry.key,
       name: entry.name,

@@ -19,13 +19,17 @@
   },
   "findings": [
     "F254 / O-11 (owner, 27 Nov 2026): rep suggestions for isolation exercises: high ranges like 15 are often wrong.",
-    "R-698 example 4d (Lateral Raise 8 x 20, 18, 16): two coaches disagreed about the isolation range; parked to this card."
+    "R-698 example 4d (Lateral Raise 8 x 20, 18, 16): two coaches disagreed about the isolation range; parked to this card.",
+    "9 Dec 2026: card taken over by session 70b71f32 (helper for F254 / T122). One card, never two: no new R-number opened.",
+    "G3 numbers coach (9 Dec): 1 of 15 wrong (H1, owner's fading curl holds 20 kg: the separate rule, card R-952); lats one-joint moves should keep 10-15 (applied); 3 extra histories X1-X3 added (+X4 lat). H12 'odd' = a custom Hack Squat saved as one joint, by design (C2)."
   ],
-  "approved_by": "",
-  "status": "waiting",
-  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
-  "also_sessions": [],
-  "project_path": "D:/Apps/_wt_rv",
+  "approved_by": "Owner, 9 Dec 2026 ~22:10 IST (docs/CLAUDE-NOTES.md line 13): 'Start fixes now: F350, F349, F230, F254, ...'. D1-D5 never answered; decided under OWNER-INBOX #18 (decide what I can) and the 6 Dec rule (no real members: no old-data questions): D1 (a), D2 (a), D3 (a, separate card, not built here), D4 (a), D5 (b, no What's new line: no member is on the 'Muscle' setting yet). He can overrule at the release review.",
+  "status": "active",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+  "also_sessions": [
+    "939ae594-17ee-4dc6-9ba6-f9f5273f9acf"
+  ],
+  "project_path": "d:/apps/_wt_data",
   "dark": false,
   "file_boundary": [
     "apps/mobile/src/tracker/engine/repRanges.ts",
@@ -44,7 +48,8 @@
     "apps/mobile/test/tracker/progression.test.ts",
     "apps/mobile/test/tracker/plans/programTemplates.test.ts",
     "docs/designs/R-791.md",
-    "docs/changes/R-791.json"
+    "docs/changes/R-791.json",
+    "apps/mobile/test/db/r791RoutineRangesReal.test.ts"
   ],
   "gates": {
     "G0_family": {
@@ -65,12 +70,12 @@
       "evidence": "3 goldfish (newcomer, critic, promises) 2 Dec 2026; 17 findings; note fixed: one shared group rule from first muscle (name rule agrees with library on 206/206 moves), full muscle->range table with real counts (111 to 8-12, 95 keep 10-15, 12 timed), exact member/AI/watch words, 6 new must-NOT-see lines, real checks, 3 existing tests + programTemplates.json + targetChoices + 4 range readers in the boundary, test renamed r791IsolationRanges, jargon explained, Hevy marked unverified, owner questions D1-D5."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Tests first: apps/mobile/test/tracker/r791IsolationRanges.test.ts (library sweep of every one-joint move via the database row AND the library entry under Build muscle, Lose fat, General and the Muscle setting; name-rule guard; compounds, Strength, Higher reps unchanged; custom exercises; one range for routine screen/Target/AI coach; Muscle words; 19 example histories on the real Target code with locked answers) and apps/mobile/test/db/r791RoutineRangesReal.test.ts (real SQLite: curl 8-12, lateral raise 10-15, same exercise twice copies the routine's range). Existing tests changed on purpose: progression.test.ts (curl 8-12, lateral 10-15, kind smallHigh), targetSettings.test.ts (Muscle curl 8-12). Run 9 Dec on this laptop as ONE file through an esbuild bundle (no node_modules in the worktree): before the code change it failed to import rangeInputOf and the Muscle line; after, all 13 pass. Full suite runs in cloud CI (G4).",
       "checks": {
-        "examples": "",
-        "item_kinds": "n/a: phone and watch read the same Target",
-        "platform_sides": "n/a: no platform branch"
+        "examples": "Table in docs/designs/R-791.md 'Decisions and G3 result': 19 histories (E1-E2 first time, H1-H13, coach extras X1-X4), Build muscle (= Lose fat, General, Muscle setting: same ranges), old vs new range and the real Target line + words; compared with = the previous workout of that exercise. Fresh numbers-coach (9 Dec): 1 wrong (H1 -> card R-952), lats moved to 10-15, extra histories added and locked.",
+        "item_kinds": "n/a: phone and watch read the same Target; ranges only, no item kind changes",
+        "platform_sides": "n/a: tag shared, no platform branch"
       }
     },
     "G4_build": {
@@ -131,8 +136,15 @@
       "A": 8,
       "B": 8,
       "C": 1
+    },
+    {
+      "time": "2026-12-09",
+      "gate": "G3",
+      "A": 1,
+      "B": 1,
+      "C": 1
     }
   ],
   "escapes": [],
-  "waiting_for": "Owner answers, asked 2 Dec 2026: D1 the two ranges (view: 8-12 on chest/arms/thighs/lats/shrugs, 10-15 kept on shoulder raises, back moves, forearms, abs, glutes, hip machines, calves; confirm glutes 10-15, inner thigh 10-15, shrugs 8-12); D2 rewrite existing routines? (view: no, saved rows keep their range; his own curls stay 10-15 until he picks 'Muscle'); D3 separate card for fading sets (view: yes); D4 new 'Muscle' setting words (view: '... 10-15 on shoulder raises, calves, abs and forearms'); D5 tell 'Muscle'-setting members in What's new (view: yes, words for his yes)."
+  "waiting_for": ""
 }

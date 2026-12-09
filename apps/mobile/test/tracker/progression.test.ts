@@ -331,21 +331,25 @@ describe('building blocks', () => {
 });
 
 describe('default rep ranges', () => {
-  const bench = { name: 'Bench Press', equipment: 'barbell' as const, isCompound: true };
-  const legPress = { name: 'Leg Press', equipment: 'machine' as const, isCompound: true };
-  const pulldown = { name: 'Lat Pulldown', equipment: 'cable' as const, isCompound: true };
-  const curl = { name: 'Dumbbell Curl', equipment: 'dumbbell' as const, isCompound: false };
+  const bench = { name: 'Bench Press', equipment: 'barbell' as const, isCompound: true, muscleGroup: 'chest' as const };
+  const legPress = { name: 'Leg Press', equipment: 'machine' as const, isCompound: true, muscleGroup: 'quads' as const };
+  const pulldown = { name: 'Lat Pulldown', equipment: 'cable' as const, isCompound: true, muscleGroup: 'back' as const };
+  const curl = { name: 'Dumbbell Curl', equipment: 'dumbbell' as const, isCompound: false, muscleGroup: 'biceps' as const };
+  const lateral = { name: 'Lateral Raise', equipment: 'dumbbell' as const, isCompound: false, muscleGroup: 'shoulders' as const };
 
   it('sorts exercises into big, mid and small', () => {
     expect(exerciseKind(bench)).toBe('big');
     expect(exerciseKind(legPress)).toBe('big');
     expect(exerciseKind(pulldown)).toBe('mid');
     expect(exerciseKind(curl)).toBe('small');
+    expect(exerciseKind(lateral)).toBe('smallHigh'); // R-791
   });
 
   it('follows the research table', () => {
     expect(defaultRepRange(bench, 'muscle', 'intermediate')).toEqual({ repRangeMin: 6, repRangeMax: 10 });
-    expect(defaultRepRange(curl, 'fat_loss', 'beginner')).toEqual({ repRangeMin: 10, repRangeMax: 15 });
+    // R-791 (F254): a curl is 8-12 now; a lateral raise keeps 10-15.
+    expect(defaultRepRange(curl, 'fat_loss', 'beginner')).toEqual({ repRangeMin: 8, repRangeMax: 12 });
+    expect(defaultRepRange(lateral, 'fat_loss', 'beginner')).toEqual({ repRangeMin: 10, repRangeMax: 15 });
     expect(defaultRepRange(bench, 'strength', 'advanced')).toEqual({ repRangeMin: 3, repRangeMax: 6 });
     expect(defaultRepRange(bench, 'strength', 'beginner')).toEqual({ repRangeMin: 5, repRangeMax: 8 });
     expect(defaultRepRange(pulldown, 'general', 'beginner')).toEqual({ repRangeMin: 8, repRangeMax: 12 });

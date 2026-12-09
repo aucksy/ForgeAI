@@ -20,7 +20,7 @@
 import { CATALOG, catalogEntry } from '../catalog/exerciseCatalog';
 import { MUSCLE_LABEL, setShares, type Muscle } from '../catalog/muscles';
 import type { CatalogEntry } from '../catalog/types';
-import { defaultRepRange } from '../engine/repRanges';
+import { defaultRepRange, rangeInputOf } from '../engine/repRanges';
 import type { DayType, Goal, UserProfile } from '@/types/models';
 
 import { fits, type FitContext, type PlanEquipment } from './fit';
@@ -364,7 +364,7 @@ export function buildPlan(input: BuilderInput): BuiltPlan {
       if (!got) continue;
       used.add(got.entry.key);
       const ranges = defaultRepRange(
-        { name: got.entry.name, equipment: got.entry.equipment, isCompound: got.entry.compound },
+        rangeInputOf(got.entry),
         input.goal,
         input.level,
       );
@@ -431,7 +431,7 @@ export function swapInPlan(plan: BuiltPlan, input: BuilderInput, routineIndex: n
   const e = catalogEntry(key);
   const old = plan.routines[routineIndex]?.exercises[exerciseIndex];
   if (!e || !old) return plan;
-  const ranges = defaultRepRange({ name: e.name, equipment: e.equipment, isCompound: e.compound }, input.goal, input.level);
+  const ranges = defaultRepRange(rangeInputOf(e), input.goal, input.level);
   const ctx: FitContext = { equipment: input.equipment, sore: input.sore, avoid: input.avoid };
   const swapped: BuiltExercise = {
     key: e.key,

@@ -5,14 +5,49 @@
  * (already in the catalogue), so the member answers no new question. Only used for NEW
  * routine rows: a range the member or a trainer set is never overwritten.
  * Evidence: `Resources/Progressive-Overload-Research-v3.docx` §3.
+ *
+ * R-791 (OWNER-INBOX F254, his list 27 Nov 2026: "high ranges like 15 are often wrong" for isolation
+ * moves): one-joint moves split by their FIRST muscle. Bigger muscles (chest, biceps, triceps, quads,
+ * hamstrings, traps) take 8-12 like most programs, so a curl moves up after 3 x 12, not 3 x 15.
+ * Shoulder raises, lats (straight-arm pulldown, pullovers: hard to load without swinging), upper and lower back, forearms, abs, obliques, glutes, both hip machines and calves keep
+ * 10-15: one weight step there is a big share of the load (+2 kg on an 8 kg lateral raise is +25%) or the
+ * muscle is usually trained for higher reps. Design: docs/designs/R-791.md.
  */
+import type { CatalogEntry } from '@/tracker/catalog/types';
+import { COARSE_OF, finerFromCoarse, type Muscle } from '@/tracker/catalog/muscles';
 import type { Exercise, Goal, UserProfile } from '@/types/models';
 
-export type ExerciseKind = 'big' | 'mid' | 'small';
+/** Big = compound barbell lifts and the leg press; Mid = other compounds; Small = single-joint, bigger muscle;
+ * SmallHigh = single-joint on a muscle trained with higher reps (R-791). */
+export type ExerciseKind = 'big' | 'mid' | 'small' | 'smallHigh';
 
-/** Big = compound barbell lifts and the leg press; Mid = other compounds; Small = single-joint. */
-export function exerciseKind(ex: Pick<Exercise, 'name' | 'equipment' | 'isCompound'>): ExerciseKind {
-  if (!ex.isCompound) return 'small';
+/** What every caller already has: a database exercise row, or a library entry through `rangeInputOf`. */
+export type RangeInput = Pick<Exercise, 'name' | 'equipment' | 'isCompound' | 'muscleGroup'>;
+
+/** R-791: one-joint moves on these first muscles keep 10-15 (Build muscle, Lose fat, General, "Muscle"). */
+const HIGH_REP_MUSCLES: ReadonlySet<Muscle> = new Set<Muscle>([
+  'front_delts',
+  'side_delts',
+  'rear_delts',
+  'lats',
+  'upper_back',
+  'lower_back',
+  'forearms',
+  'abs',
+  'obliques',
+  'glutes',
+  'abductors',
+  'adductors',
+  'calves',
+]);
+
+/** A library entry as the range rule reads it: its stored group is its first muscle's (as the database saves it). */
+export function rangeInputOf(e: Pick<CatalogEntry, 'name' | 'equipment' | 'compound' | 'primary'>): RangeInput {
+  return { name: e.name, equipment: e.equipment, isCompound: e.compound, muscleGroup: COARSE_OF[e.primary[0]] ?? 'core' };
+}
+
+export function exerciseKind(ex: RangeInput): ExerciseKind {
+  if (!ex.isCompound) return HIGH_REP_MUSCLES.has(finerFromCoarse(ex.name, ex.muscleGroup)) ? 'smallHigh' : 'small';
   if (ex.equipment === 'barbell' || /leg press/i.test(ex.name)) return 'big';
   return 'mid';
 }
@@ -20,13 +55,13 @@ export function exerciseKind(ex: Pick<Exercise, 'name' | 'equipment' | 'isCompou
 type Range = { repRangeMin: number; repRangeMax: number };
 const r = (repRangeMin: number, repRangeMax: number): Range => ({ repRangeMin, repRangeMax });
 
-const MUSCLE: Record<ExerciseKind, Range> = { big: r(6, 10), mid: r(8, 12), small: r(10, 15) };
-const STRENGTH: Record<ExerciseKind, Range> = { big: r(3, 6), mid: r(6, 10), small: r(8, 12) };
-const STRENGTH_BEGINNER: Record<ExerciseKind, Range> = { big: r(5, 8), mid: r(6, 10), small: r(8, 12) };
-const GENERAL: Record<ExerciseKind, Range> = { big: r(8, 12), mid: r(8, 12), small: r(10, 15) };
+const MUSCLE: Record<ExerciseKind, Range> = { big: r(6, 10), mid: r(8, 12), small: r(8, 12), smallHigh: r(10, 15) };
+const STRENGTH: Record<ExerciseKind, Range> = { big: r(3, 6), mid: r(6, 10), small: r(8, 12), smallHigh: r(8, 12) };
+const STRENGTH_BEGINNER: Record<ExerciseKind, Range> = { big: r(5, 8), mid: r(6, 10), small: r(8, 12), smallHigh: r(8, 12) };
+const GENERAL: Record<ExerciseKind, Range> = { big: r(8, 12), mid: r(8, 12), small: r(8, 12), smallHigh: r(10, 15) };
 
 export function defaultRepRange(
-  ex: Pick<Exercise, 'name' | 'equipment' | 'isCompound'>,
+  ex: RangeInput,
   goal: Goal | null | undefined,
   experience: UserProfile['experience'] | null | undefined,
 ): Range {
@@ -59,14 +94,14 @@ export function isRepRangeChoice(v: unknown): v is RepRangeChoice {
 }
 
 /** Strength: 3–6 on the big compound lifts, 6–10 on everything else. */
-const CHOICE_STRENGTH: Record<ExerciseKind, Range> = { big: r(3, 6), mid: r(6, 10), small: r(6, 10) };
-/** Muscle: 6–10 big lifts, 8–12 other compounds, 10–15 small isolation moves. */
+const CHOICE_STRENGTH: Record<ExerciseKind, Range> = { big: r(3, 6), mid: r(6, 10), small: r(6, 10), smallHigh: r(6, 10) };
+/** Muscle: 6–10 big lifts, 8–12 other compounds and bigger-muscle one-joint moves, 10–15 on the rest (R-791). */
 const CHOICE_MUSCLE: Record<ExerciseKind, Range> = MUSCLE;
 /** Higher reps: 12–20 on everything. */
-const CHOICE_HIGHER: Record<ExerciseKind, Range> = { big: r(12, 20), mid: r(12, 20), small: r(12, 20) };
+const CHOICE_HIGHER: Record<ExerciseKind, Range> = { big: r(12, 20), mid: r(12, 20), small: r(12, 20), smallHigh: r(12, 20) };
 
 /** The range a choice gives this exercise; null for "goal" (the routine row's own). PURE. */
-export function choiceRepRange(ex: Pick<Exercise, 'name' | 'equipment' | 'isCompound'>, choice: RepRangeChoice): Range | null {
+export function choiceRepRange(ex: RangeInput, choice: RepRangeChoice): Range | null {
   const kind = exerciseKind(ex);
   switch (choice) {
     case 'strength':
@@ -85,7 +120,7 @@ export function choiceRepRange(ex: Pick<Exercise, 'name' | 'equipment' | 'isComp
  * it (review fix, Oct 2026). "Match my goal": the row's own range. Strength / Muscle / Higher
  * reps: the chosen range, on every row. PURE.
  */
-export function rangeForRow(row: Range, ex: Pick<Exercise, 'name' | 'equipment' | 'isCompound'>, choice: RepRangeChoice): Range {
+export function rangeForRow(row: Range, ex: RangeInput, choice: RepRangeChoice): Range {
   const chosen = choiceRepRange(ex, choice);
   return chosen ? { repRangeMin: chosen.repRangeMin, repRangeMax: chosen.repRangeMax } : { repRangeMin: row.repRangeMin, repRangeMax: row.repRangeMax };
 }

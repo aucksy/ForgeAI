@@ -35,7 +35,7 @@ export const WEIGHT_JUMP_HELP = "How much to add when you reach the top of your 
 export const REP_RANGE_CHOICES: readonly PrefChoice<RepRangeChoice>[] = [
   { value: 'goal', label: 'Match my goal', detail: 'Each exercise keeps the range in its routine', recommended: true },
   { value: 'strength', label: 'Strength', detail: '3–6 reps on big compound lifts, 6–10 on the rest' },
-  { value: 'muscle', label: 'Muscle', detail: '6–10 on big lifts, 8–12 on the rest, 10–15 on small isolation moves' },
+  { value: 'muscle', label: 'Muscle', detail: '6–10 on big lifts, 8–12 on the rest, 10–15 on shoulder raises, calves, abs and forearms' },
   { value: 'higher', label: 'Higher reps', detail: '12–20 reps on every exercise' },
 ];
 

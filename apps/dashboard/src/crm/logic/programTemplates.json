@@ -72,8 +72,8 @@
           {
             "key": "lying_leg_curl",
             "sets": 2,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           },
           {
             "key": "dumbbell_shoulder_press",
@@ -196,14 +196,14 @@
           {
             "key": "triceps_pushdown",
             "sets": 3,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           },
           {
             "key": "cable_overhead_triceps_extension",
             "sets": 2,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           }
         ]
       },
@@ -238,14 +238,14 @@
           {
             "key": "dumbbell_curl",
             "sets": 3,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           },
           {
             "key": "hammer_curl",
             "sets": 2,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           }
         ]
       },
@@ -274,8 +274,8 @@
           {
             "key": "lying_leg_curl",
             "sets": 3,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           },
           {
             "key": "standing_calf_raise",
@@ -336,14 +336,14 @@
           {
             "key": "triceps_pushdown",
             "sets": 2,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           },
           {
             "key": "dumbbell_curl",
             "sets": 2,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           }
         ]
       },
@@ -372,8 +372,8 @@
           {
             "key": "lying_leg_curl",
             "sets": 3,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           },
           {
             "key": "standing_calf_raise",
@@ -420,8 +420,8 @@
           {
             "key": "cable_fly",
             "sets": 2,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           },
           {
             "key": "face_pull",
@@ -432,8 +432,8 @@
           {
             "key": "hammer_curl",
             "sets": 2,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           }
         ]
       },
@@ -462,8 +462,8 @@
           {
             "key": "seated_leg_curl",
             "sets": 3,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           },
           {
             "key": "seated_calf_raise",
@@ -518,14 +518,14 @@
           {
             "key": "triceps_pushdown",
             "sets": 3,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           },
           {
             "key": "cable_overhead_triceps_extension",
             "sets": 3,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           }
         ]
       },
@@ -560,14 +560,14 @@
           {
             "key": "ez_bar_curl",
             "sets": 3,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           },
           {
             "key": "hammer_curl",
             "sets": 3,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           }
         ]
       },
@@ -596,14 +596,14 @@
           {
             "key": "leg_extension",
             "sets": 3,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           },
           {
             "key": "lying_leg_curl",
             "sets": 3,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           },
           {
             "key": "standing_calf_raise",
@@ -644,14 +644,14 @@
           {
             "key": "pec_deck_fly",
             "sets": 3,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           },
           {
             "key": "rope_triceps_pushdown",
             "sets": 3,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           }
         ]
       },
@@ -686,14 +686,14 @@
           {
             "key": "incline_dumbbell_curl",
             "sets": 3,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           },
           {
             "key": "barbell_shrug",
             "sets": 3,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           }
         ]
       },
@@ -722,8 +722,8 @@
           {
             "key": "seated_leg_curl",
             "sets": 3,
-            "repMin": 10,
-            "repMax": 15
+            "repMin": 8,
+            "repMax": 12
           },
           {
             "key": "seated_calf_raise",
