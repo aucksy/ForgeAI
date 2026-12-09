@@ -149,6 +149,8 @@ appId: com.mettleup.app
     file: sub-uat-tick.yaml
     env:
       WHO: "Barbell Curl set 1"
+# In use opens by itself after a barbell set (R-304); it gets out of the way (run 48391120041 stopped on it).
+- runFlow: sub-inuse-close.yaml
 - tapOn:
     text: "Keep [0-9].*"
     optional: true
@@ -161,6 +163,7 @@ appId: com.mettleup.app
     file: sub-uat-tick.yaml
     env:
       WHO: "Barbell Curl set 2"
+- runFlow: sub-inuse-close.yaml
 - tapOn:
     text: "Keep [0-9].*"
     optional: true
@@ -168,6 +171,7 @@ appId: com.mettleup.app
     file: sub-uat-tick.yaml
     env:
       WHO: "Barbell Curl set 3"
+- runFlow: sub-inuse-close.yaml
 - tapOn:
     text: "Keep [0-9].*"
     optional: true
