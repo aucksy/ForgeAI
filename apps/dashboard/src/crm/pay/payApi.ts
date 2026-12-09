@@ -57,8 +57,11 @@ export type DeskPay =
 
 export interface PayRequest {
   id: string;
-  /** 'join' (R-528): paid on the join page; `ref` is the request's enquiry id, there is no member yet. */
-  kind: 'fee' | 'shop' | 'join';
+  /**
+   * 'join' (R-528): paid on the join page; `ref` is the request's enquiry id, there is no member yet.
+   * 'renew' (R-950): paid from the member app's "Renew my plan"; `ref` is the plan request's id, `memberId` the member.
+   */
+  kind: 'fee' | 'shop' | 'join' | 'renew';
   memberId: string | null;
   ref: string;
   amountP: Paise;
@@ -251,6 +254,17 @@ export interface JoinPay extends PayRequest {
 export async function joinPays(key: string): Promise<JoinPay[]> {
   const r = await payCall<{ joins?: JoinPay[] }>('joins', { key });
   return Array.isArray(r.joins) ? r.joins : [];
+}
+
+/** R-950: a payment for a renewal asked in the member app; `said` = a plain UPI payment they say they made. */
+export interface RenewPay extends PayRequest {
+  said: boolean;
+}
+
+/** R-950: the renewal payments of the last 45 days, for "Requests from the app" (also for requests taken back). */
+export async function renewPays(key: string): Promise<RenewPay[]> {
+  const r = await payCall<{ renews?: RenewPay[] }>('renews', { key });
+  return Array.isArray(r.renews) ? r.renews : [];
 }
 
 /** "+91 98290 12345" -> "9829012345"; anything else -> null. PURE. */

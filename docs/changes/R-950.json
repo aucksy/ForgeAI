@@ -40,7 +40,10 @@
   "apps/dashboard/**",
   "deploy/panel/**",
   "docs/legal/**",
-  "docs/launch/PRIVACY-NOTICE*.md"
+  "docs/launch/PRIVACY-NOTICE*.md",
+  "supabase/migrations/0149_renew_plan_price.sql",
+  "supabase/tests/0149_renew_plan_price.sql",
+  "scripts/ci/test-name-exempt.txt"
  ],
  "gates": {
   "G0_family": {

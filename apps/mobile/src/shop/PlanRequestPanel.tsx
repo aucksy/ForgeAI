@@ -3,10 +3,13 @@
  * calendar, the plan list, "Request sent. The desk will confirm." and the desk's answer. Read on every
  * visit to the card. Hidden until the server has 0044 (`missing`), on an answer it can't read, and
  * when the member's identity has a problem (the card already explains that). Words: planRequest.ts.
+ * R-950: when the gym can take money online (the panel Worker's renew-info), the renew sheet shows prices and "How you
+ * pay"; "Send and pay" SENDS the request first, then opens the payment (the company's page or the UPI app). A waiting
+ * renewal then says "Paid ₹X online" or "You paid ₹X by UPI", or offers to pay again (renewPay.ts).
  */
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useCallback, useEffect, useState, type ComponentProps } from 'react';
+import { AppState, Linking, Pressable, Text, View } from 'react-native';
 
 import { GhostButton, Icon, PrimaryButton, Sheet, SheetRow } from '@/components/ui';
 import { fromISO, monthTitle } from '@/lib/date';
@@ -15,6 +18,8 @@ import { color, radius, space, type } from '@/theme/tokens';
 import { monthGrid } from '@/tracker/lib/calendar';
 
 import { apiAskPlanChange, apiCancelPlanRequest, apiPlanRequests, apiSawPlanRequests } from './gymApi';
+import { PAY_WORDS, upiLink } from './memberPay';
+import { apiPayRenew, apiRenewCancel, apiRenewInfo, apiRenewSaid } from './memberPayApi';
 import {
   decidedIds,
   lastStartDay,
@@ -22,16 +27,38 @@ import {
   planRequestButtons,
   PLAN_REQUEST_WORDS as W,
   refusedWords,
+  renewPayButton,
+  renewPlanValue,
+  renewSheetOnline,
+  renewSheetWords,
   renewWords,
   requestLine,
   requestWhat,
   tapPauseDay,
   type PlanRequestsAnswer,
 } from './planRequest';
+import { renewPayFor, renewPayNext, withRenewPay, type RenewInfo, type RenewPay } from './renewPay';
 import { takeRenewRequest, useRenewRequest } from './renewRequest';
 import type { GymLink } from './types';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+/** GhostButton and SheetRow (frozen files) take no test name, so the name sits on a wrapper (as VerifyMembership.tsx). */
+function NamedGhost({ testID, ...rest }: ComponentProps<typeof GhostButton> & { testID: string }) {
+  return (
+    <View testID={testID}>
+      <GhostButton {...rest} />
+    </View>
+  );
+}
+
+function NamedRow({ testID, ...rest }: ComponentProps<typeof SheetRow> & { testID: string }) {
+  return (
+    <View testID={testID}>
+      <SheetRow {...rest} />
+    </View>
+  );
+}
 
 export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { link: GymLink; hasCurrentPlan: boolean; noPlanYet?: boolean }) {
   const renew = renewWords(noPlanYet);
@@ -43,10 +70,15 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [cursor, setCursor] = useState<{ y: number; m: number } | null>(null);
+  // R-950: pay online (null = an older server, no internet, or nothing online: the sheet is as before).
+  const [renewInfo, setRenewInfo] = useState<RenewInfo | null>(null);
+  const [payNow, setPayNow] = useState(true);
+  const [payProblem, setPayProblem] = useState<{ id: string; text: string } | null>(null);
 
   const load = useCallback(async (isLive: () => boolean) => {
-    const r = await apiPlanRequests(link.memberKey);
+    const [r, info] = await Promise.all([apiPlanRequests(link.memberKey), apiRenewInfo(link.memberKey)]);
     if (!isLive()) return;
+    setRenewInfo(info);
     if (r.ok) {
       setAnswer(r.data);
       return;
@@ -66,6 +98,19 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
       };
     }, [load]),
   );
+
+  // R-950: back from the payment page or the UPI app: ask again, so "Paid" shows without a refresh.
+  const openPays = (renewInfo?.pays ?? []).some((p) => p.status === 'open');
+  useEffect(() => {
+    if (!openPays) return;
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active') return;
+      void apiRenewInfo(link.memberKey).then((info) => {
+        if (info) setRenewInfo(info);
+      });
+    });
+    return () => sub.remove();
+  }, [openPays, link.memberKey]);
 
   // R-505: "Renew my plan" under a locked "Ask a trainer" opens this card's own plan list (once, when it can).
   const renewAsked = useRenewRequest((s) => s.at);
@@ -98,13 +143,46 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
 
   const openRenew = (): void => {
     setPlanId(null);
+    setPayNow(true);
     setProblem(null);
     setOpen('renew');
+  };
+
+  // R-950: open the payment (the company's page, or the UPI app with the amount filled in).
+  const openPay = async (requestId: string, p: RenewPay): Promise<void> => {
+    const url = p.url ?? (p.upiId ? upiLink({ upiId: p.upiId, payee: p.payee, amountP: p.amountP, note: `Renew ${p.label}` }) : null);
+    if (!url) return setPayProblem({ id: requestId, text: W.payNotStarted });
+    try {
+      await Linking.openURL(url);
+    } catch (e) {
+      console.warn('[pay] renewal: could not open', url.startsWith('upi:') ? 'a UPI app' : 'the payment page', e instanceof Error ? e.message : e);
+      setPayProblem({ id: requestId, text: url.startsWith('upi:') ? PAY_WORDS.noUpiApp : PAY_WORDS.linkProblem });
+    }
+  };
+
+  // R-950: the request is already SENT; this only starts (or restarts) its payment. A failure leaves it as sent.
+  const startPay = async (requestId: string): Promise<void> => {
+    setPayProblem(null);
+    const r = await apiPayRenew(link.memberKey, requestId);
+    if ('why' in r) {
+      console.warn('[pay] renewal payment not started', r.why);
+      setPayProblem({ id: requestId, text: W.payNotStarted });
+      return;
+    }
+    setRenewInfo((i) => (i ? { ...i, pays: withRenewPay(i.pays, r.pay) } : i));
+    if (r.pay.status === 'open') await openPay(requestId, r.pay);
+  };
+
+  const saidPaid = async (requestId: string, p: RenewPay): Promise<void> => {
+    const fresh = await apiRenewSaid(link.memberKey, p.id);
+    if (!fresh) return setPayProblem({ id: requestId, text: W.failed });
+    setRenewInfo((i) => (i ? { ...i, pays: withRenewPay(i.pays, fresh) } : i));
   };
 
   const send = async (): Promise<void> => {
     if (sending) return;
     let ask: Parameters<typeof apiAskPlanChange>[1];
+    let paying = false;
     if (open === 'pause') {
       const p = pauseProblem(from, to, today);
       if (p || !from || !to) {
@@ -115,6 +193,7 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
     } else {
       if (!planId) return;
       ask = { kind: 'renew', planId };
+      paying = renewSheetWords(renewSheetOnline(renewInfo, answer.plans), renewInfo?.how ?? null, answer.plans.find((p) => p.id === planId) ?? null, payNow).paying;
     }
     setSending(true);
     setProblem(null);
@@ -123,6 +202,8 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
     if (r.ok) {
       close();
       setAnswer((a) => (a && a.ok ? { ...a, requests: [r.data, ...a.requests.filter((q) => q.id !== r.data.id)] } : a));
+      // R-950: sent first; now the payment. A payment that does not start leaves the request sent, for the desk.
+      if (paying) await startPay(r.data.id);
       return;
     }
     if ('refused' in r) {
@@ -139,6 +220,8 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
   };
 
   const takeBack = async (id: string): Promise<void> => {
+    // R-950: an open payment for it is closed first (a paid one stays: the desk sees that money).
+    if (answer && answer.ok && answer.requests.some((q) => q.id === id && q.kind === 'renew') && renewInfo) await apiRenewCancel(link.memberKey, id);
     const r = await apiCancelPlanRequest(link.memberKey, id);
     if (!r.ok) {
       if ('error' in r && r.error.kind !== 'offline' && r.error.kind !== 'timeout') console.warn('[ForgeErr] plan request: take back', r.error);
@@ -160,6 +243,10 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
   const pending = answer.requests.filter((r) => r.status === 'pending');
   const decided = answer.requests.filter((r) => r.status !== 'pending');
   const plan = answer.plans.find((p) => p.id === planId) ?? null;
+  const sheetOnline = renewSheetOnline(renewInfo, answer.plans);
+  const renewSay = renewSheetWords(sheetOnline, renewInfo?.how ?? null, plan, payNow);
+  const pays = renewInfo?.pays ?? [];
+  const priceOf = (id: string | null | undefined): number | null => answer.plans.find((p) => p.id === id)?.priceP ?? null;
 
   const cells = cursor ? monthGrid(cursor.y, cursor.m) : [];
   const lastStart = lastStartDay(today);
@@ -180,14 +267,29 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
         </Text>
       ))}
       {decided.length > 0 ? <GhostButton label={W.gotIt} onPress={() => void gotIt()} /> : null}
-      {pending.map((r) => (
+      {pending.map((r) => {
+        const pay = r.kind === 'renew' ? renewPayFor(r.id, pays) : null;
+        const next = r.kind === 'renew' ? renewPayNext(pay, renewInfo, priceOf(r.planId)) : ({ kind: 'none' } as const);
+        return (
         <View key={r.id} style={{ gap: space.xs }}>
-          <Text style={small}>{requestLine(r, today)}</Text>
+          <Text style={small}>{requestLine(r, today, pay)}</Text>
+          {next.kind === 'link' && pay ? <NamedGhost testID="plan-request-panel-pay-online" label={renewPayButton('link', pay.amountP)} onPress={() => void openPay(r.id, pay)} /> : null}
+          {next.kind === 'upi' ? (
+            <>
+              <NamedGhost testID="plan-request-panel-pay-upi" label={renewPayButton('upi', next.pay.amountP)} onPress={() => void openPay(r.id, next.pay)} />
+              <NamedGhost testID="plan-request-panel-i-paid" label={W.iPaid} onPress={() => void saidPaid(r.id, next.pay)} />
+            </>
+          ) : null}
+          {next.kind === 'start' && renewInfo?.how ? (
+            <NamedGhost testID="plan-request-panel-pay-start" label={renewPayButton(renewInfo.how, priceOf(r.planId) ?? 0)} onPress={() => void startPay(r.id)} />
+          ) : null}
+          {payProblem?.id === r.id ? <Text style={{ ...small, color: color.criticalText }}>{payProblem.text}</Text> : null}
           <Pressable accessibilityRole="button" onPress={() => void takeBack(r.id)} hitSlop={8} testID="plan-request-panel-take-back">
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkMuted }}>{W.takeBack}</Text>
           </Pressable>
         </View>
-      ))}
+        );
+      })}
       {buttons.pause ? <GhostButton label={W.pauseButton} onPress={openPause} /> : null}
       {buttons.renew ? <GhostButton label={renew.button} onPress={openRenew} /> : null}
 
@@ -267,14 +369,22 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
       <Sheet
         visible={open === 'renew'}
         title={renew.title}
-        subtitle={W.renewHelp}
+        subtitle={renewSay.help}
         onClose={close}
-        footer={answer.plans.length > 0 ? <PrimaryButton label={W.send} onPress={() => void send()} loading={sending} disabled={!plan} testID="plan-request-panel-send-2" /> : undefined}
+        footer={answer.plans.length > 0 ? <PrimaryButton label={renewSay.button} onPress={() => void send()} loading={sending} disabled={!plan} testID="plan-request-panel-send-2" /> : undefined}
       >
         {answer.plans.length === 0 ? <Text style={small}>{W.noPlans}</Text> : null}
         {answer.plans.map((p) => (
-          <SheetRow key={p.id} label={p.name} value={p.length || undefined} selected={p.id === planId} onPress={() => setPlanId(p.id)} />
+          <NamedRow key={p.id} testID={`plan-request-panel-plan-${p.id}`} label={p.name} value={renewPlanValue(p, sheetOnline)} selected={p.id === planId} onPress={() => setPlanId(p.id)} />
         ))}
+        {renewSay.payNowLabel ? (
+          <View style={{ gap: space.xs, marginTop: space.sm }}>
+            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkMuted, letterSpacing: 0.6, textTransform: 'uppercase' }}>{W.howYouPay}</Text>
+            <NamedRow testID="plan-request-panel-pay-now" label={renewSay.payNowLabel} selected={payNow} onPress={() => setPayNow(true)} />
+            <NamedRow testID="plan-request-panel-pay-at-desk" label={W.payAtDesk} selected={!payNow} onPress={() => setPayNow(false)} />
+            <Text style={small}>{W.noJoiningFee}</Text>
+          </View>
+        ) : null}
         {problem ? <Text style={{ ...small, color: color.criticalText }}>{problem}</Text> : null}
       </Sheet>
     </View>

@@ -43,6 +43,17 @@ export function stuckWhy(
   return null;
 }
 
+/**
+ * R-950: a paid renewal (kind 'renew', ref = the plan request) as the fee of the plan Approve sold for it (ref = that
+ * membership, found by the sale's requestId = the plan request's id), or null while there is no such plan (not approved
+ * yet, taken back, declined). Every other request as it is. PURE.
+ */
+export function renewAsFee(r: PayRequest, memberships: readonly { id: string; memberId: string; requestId?: string | null }[]): PayRequest | null {
+  if (r.kind !== 'renew') return r;
+  const sold = memberships.find((m) => m.requestId === r.ref && m.memberId === r.memberId);
+  return sold && r.memberId ? { ...r, ref: sold.id } : null;
+}
+
 /** The receipt's date: the day it was paid (India time), never later than today. PURE. */
 export function paidDay(paidAt: string | null, today: string): string {
   const ms = paidAt ? Date.parse(paidAt) : NaN;
@@ -78,9 +89,10 @@ export async function sweepPaid(
 ): Promise<{ r: PayRequest; why: StuckWhy }[]> {
   const left: { r: PayRequest; why: StuckWhy }[] = [];
   const waiting = new Set(waitingOnlineJoins(ctx.snap.enquiries).map((j) => j.enquiry.id));
-  for (const r of paid) {
+  for (const paidReq of paid) {
     // Payment sweep (R-542): a join payment nobody approved must not sit unseen: the gym holds that money.
-    if (r.kind === 'join') {
+    if (paidReq.kind === 'join') {
+      const r = paidReq;
       const leftover = joinLeftover(r, waiting, ctx.snap.payments);
       if (leftover.kind === 'stuck') left.push({ r, why: leftover.why });
       else if (leftover.kind === 'saved') {
@@ -89,7 +101,11 @@ export async function sweepPaid(
       }
       continue;
     }
-    if (r.kind !== 'fee' || !r.memberId) continue;
+    // R-950: a renewal paid in the member app becomes the receipt of the plan Approve sold for it (that sale carries the
+    // plan request's id). Not approved yet, or taken back: nothing here ("Requests from the app" shows it).
+    const r = renewAsFee(paidReq, ctx.snap.memberships);
+    if (!r || r.kind === 'join' || r.kind === 'shop' || !r.memberId) continue;
+    const memberId = r.memberId;
     const why = stuckWhy(r, ctx.snap.memberships, ctx.unpaid);
     if (why) {
       left.push({ r, why });
@@ -108,7 +124,7 @@ export async function sweepPaid(
     const { token } = await api.claim(key, r.id);
     if (!token) continue; // another desk is making it
     const payment = await ctx.save({
-      memberId: r.memberId,
+      memberId,
       membershipId: r.ref,
       amountP: r.paidP || r.amountP,
       method: receiptMethod(r),

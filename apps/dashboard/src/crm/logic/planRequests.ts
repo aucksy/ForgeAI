@@ -231,6 +231,7 @@ export const PLAN_REQUEST_DESK_WORDS = {
   approve: 'Approve', // member-words
   decline: 'Decline', // member-words
   working: 'Saving…', // member-words
+  done: 'Done', // member-words (R-950: money for a renewal taken back is sorted)
   none: 'No requests right now.', // member-words
   renewNote: 'The member pays at the desk. Approving adds the fee to what they owe.', // member-words
   notAPause: 'This is not a pause request.', // member-words

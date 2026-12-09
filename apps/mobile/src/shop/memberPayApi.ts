@@ -7,6 +7,7 @@
 import { fetchWithTimeout } from '@/lib/fetchTimeout';
 
 import { PAY_URL, mineFromJson, requestFromJson, type MemberPayRequest, type MinePayAnswer } from './memberPay';
+import { renewInfoFromJson, renewPayFromJson, renewStartFromJson, type RenewInfo, type RenewPay } from './renewPay';
 
 async function post(path: string, body: Record<string, unknown>): Promise<unknown> {
   try {
@@ -39,4 +40,33 @@ export async function apiPayCheck(memberKey: string, id: string): Promise<Member
 export async function apiPayShop(memberKey: string, orderId: string): Promise<MemberPayRequest | null> {
   const json = (await post('shop', { memberKey, orderId })) as { request?: unknown; on?: unknown } | null;
   return json ? requestFromJson(json.request) : null;
+}
+
+// ------------------------------------------------------------------ R-950: "Renew my plan" with "Pay now"
+
+/** What the renew sheet may offer (pay now or at the desk) and this member's renewal payments. Null = as before. */
+export async function apiRenewInfo(memberKey: string): Promise<RenewInfo | null> {
+  return renewInfoFromJson(await post('renew-info', { memberKey }));
+}
+
+/** Start paying for a renewal request just sent: the amount is the plan's price on the gym server, never sent from here. */
+export async function apiPayRenew(memberKey: string, requestId: string): Promise<{ pay: RenewPay } | { why: string }> {
+  return renewStartFromJson(await post('renew', { memberKey, requestId }));
+}
+
+/** Back from the payment page or the UPI app: ask again. */
+export async function apiRenewCheck(memberKey: string, id: string): Promise<RenewPay | null> {
+  const json = (await post('renew-check', { memberKey, id })) as { pay?: unknown } | null;
+  return json ? renewPayFromJson(json.pay) : null;
+}
+
+/** "I have paid" for a plain UPI payment: the desk checks it. */
+export async function apiRenewSaid(memberKey: string, id: string): Promise<RenewPay | null> {
+  const json = (await post('renew-said', { memberKey, id })) as { pay?: unknown } | null;
+  return json ? renewPayFromJson(json.pay) : null;
+}
+
+/** Taking a renewal request back: its open payment is closed first (a paid one stays for the desk). Best effort. */
+export async function apiRenewCancel(memberKey: string, requestId: string): Promise<void> {
+  await post('renew-cancel', { memberKey, requestId });
 }

@@ -54,8 +54,8 @@ describe('reading the server', () => {
     if (!a?.ok) return;
     expect(a.day).toBe(TODAY);
     expect(a.plans).toEqual([
-      { id: 'pl-gold', name: 'Gold 3 months', length: '3 months' },
-      { id: 'pl-year', name: 'Yearly', length: '1 year' },
+      { id: 'pl-gold', name: 'Gold 3 months', length: '3 months', priceP: null },
+      { id: 'pl-year', name: 'Yearly', length: '1 year', priceP: null },
     ]);
     expect(a.requests.map((r) => r.id)).toEqual(['a', 'b']);
     expect(a.requests[1]).toMatchObject({ kind: 'renew', from: null, endsOn: '2027-04-23' });

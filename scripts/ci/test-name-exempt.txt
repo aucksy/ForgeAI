@@ -432,3 +432,13 @@ gym-first-finding  # R-917 (5 Dec 2026): the spinner while the gym's details loa
 gym-first-try-again  # R-917 (5 Dec 2026): shows only when the gym's details fail to load (no internet or a server error) on the welcome's join screen; the QA run has the live server up. Same retry as the gym's join screen
 welcome-finding  # R-917 (5 Dec 2026): the welcome's spinner while Play's install link is read on a Play install; a sideloaded QA build has no Play referrer, so it never shows there
 join-photo  # R-950 (10 Dec 2026): the join photo beside the name in Enquiries shows only when the gym server has 0148 and a photo for that request; the admin journeys' demo server has no photos. joinPhotoSrc is checked in apps/dashboard/test/crm/joinPhoto.test.ts
+
+# R-950 renew pay (10 Dec 2026)
+plan-request-panel-pay-online  # R-950 renew pay (10 Dec 2026): named ahead of the phone flow; the choices behind it are unit-tested in test/shop/renewPay.test.ts
+plan-request-panel-pay-upi  # R-950 renew pay (10 Dec 2026): named ahead of the phone flow; the choices behind it are unit-tested in test/shop/renewPay.test.ts
+plan-request-panel-i-paid  # R-950 renew pay (10 Dec 2026): named ahead of the phone flow; the choices behind it are unit-tested in test/shop/renewPay.test.ts
+plan-request-panel-pay-start  # R-950 renew pay (10 Dec 2026): named ahead of the phone flow; the choices behind it are unit-tested in test/shop/renewPay.test.ts
+plan-request-panel-plan-*  # R-950 renew pay (10 Dec 2026): named ahead of the phone flow; the choices behind it are unit-tested in test/shop/renewPay.test.ts
+plan-request-panel-pay-now  # R-950 renew pay (10 Dec 2026): named ahead of the phone flow; the choices behind it are unit-tested in test/shop/renewPay.test.ts
+plan-request-panel-pay-at-desk  # R-950 renew pay (10 Dec 2026): named ahead of the phone flow; the choices behind it are unit-tested in test/shop/renewPay.test.ts
+plan-requests-renew-pay-done  # R-950 renew pay (10 Dec 2026): shows only for money paid on a renewal request taken back; the list behind it is unit-tested in apps/dashboard/test/crm/renewPay.test.ts

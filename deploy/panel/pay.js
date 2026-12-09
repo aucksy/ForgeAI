@@ -21,8 +21,10 @@
 import { answer } from './feedback.js';
 import { hasMasterKey, hmac256, lastFour, randomId, sameText, seal, toHex, unseal } from './payCrypto.js';
 import { OFFERED, PROVIDERS, PROVIDER_ORDER, PayError, requestIdOf } from './payProviders.js';
-import { saveSwitches, switchesOf, switchesReady } from './paySwitches.js';
+import { markSaid, saidAt, saveSwitches, switchesOf, switchesReady } from './paySwitches.js';
 import { removeTestPayments } from './removeTestMember.js';
+import { renewCharge, renewOffer, renewView, requestIdOf as planRequestIdOf } from './renewPay.js';
+import { joinPayOpen } from './switches.js';
 
 const SUPABASE = 'https://hdxzqbdiokjklnypfisq.supabase.co';
 // The public, read-only app key (the same one in the panel and the app).
@@ -788,6 +790,19 @@ export async function handlePay(request, env, url, deps = {}) {
         return await setSwitches(env, db, b, f, now);
       case '/api/pay/joins':
         return await joinList(env, db, b, f, now);
+      // R-950: "Renew my plan" with "Pay now" (renewPay.js).
+      case '/api/pay/renew-info':
+        return await renewInfo(env, db, b, f, now);
+      case '/api/pay/renew':
+        return await renewStart(env, db, b, f, now, url.origin);
+      case '/api/pay/renew-check':
+        return await renewCheck(env, db, b, f, now);
+      case '/api/pay/renew-said':
+        return await renewSaid(env, db, b, f, now);
+      case '/api/pay/renew-cancel':
+        return await renewCancel(env, db, b, f, now);
+      case '/api/pay/renews':
+        return await renewList(env, db, b, f, now);
       // R-915 G2 A5: after "Remove test member" (test gyms only), that person's payment rows here go too.
       case '/api/pay/remove-test-member':
         return await removeTestPayments(env, db, b, f, { url: env.SUPABASE_URL || SUPABASE, anon: ANON });
@@ -1517,6 +1532,217 @@ async function shopRequest(env, db, b, f, now, origin, sleep) {
     if (conns[0]) await letGoOfLink(db, row.id);
   }
   return ok({ request: memberView(await requestOf(db, row.id)) });
+}
+
+// ------------------------------------------------------------------------------------ renewals (R-950)
+
+/**
+ * R-950: what the member's "Renew my plan" sheet may offer, from what the gym has (renewPay.js renewOffer). A company
+ * link only in LIVE mode (R-555: a member is never offered a test-mode payment); else the gym's UPI ID. 3-4 D1 queries.
+ */
+async function renewWays(env, db, gymId) {
+  const ready = await switchesReady(db);
+  const app = (await switchesOf(db, gymId)).app;
+  const conns = joinPayOpen(env) && payMode(env) === 'live' ? await linkConnections(env, db, gymId) : [];
+  const gym = await db.prepare('SELECT upi, payee FROM pay_gyms WHERE gym_id = ?').bind(gymId).first();
+  const upi = gym ? cleanUpi(gym.upi) : '';
+  return { offer: renewOffer({ open: joinPayOpen(env), ready, app, conn: conns[0] || null, upi }), conn: conns[0] || null, upi, payee: gym ? str(gym.payee) : '' };
+}
+
+/** A member's renewal payments of the last 30 days, each with its "I have paid" (pay_said). 1 D1 query. */
+async function renewRowsOf(db, gymId, memberId, now) {
+  const since = nowIso(now - 30 * 86400000);
+  try {
+    return (
+      (
+        await db
+          .prepare(
+            `SELECT r.*, s.at AS said_at FROM pay_requests r LEFT JOIN pay_said s ON s.request_id = r.id
+              WHERE r.gym_id = ? AND r.kind = 'renew' AND r.app_member = ? AND r.created_at >= ? ORDER BY r.created_at DESC LIMIT 10`,
+          )
+          .bind(gymId, memberId || '-', since)
+          .all()
+      ).results || []
+    );
+  } catch {
+    return ((await db.prepare("SELECT * FROM pay_requests WHERE gym_id = ? AND kind = 'renew' AND app_member = ? AND created_at >= ? ORDER BY created_at DESC LIMIT 10").bind(gymId, memberId || '-', since).all()).results || []).map((r) => ({ ...r, said_at: '' }));
+  }
+}
+
+const renewOut = (row) => renewView(row, row.said_at || '', PROVIDERS[row.provider] ? PROVIDERS[row.provider].name : null);
+
+/**
+ * POST /api/pay/renew-info {memberKey} -> {on, online, how, pays}. The sheet's offer and this member's renewal payments.
+ * An open company link of theirs is asked about first (at most 2, each at most every 5 s), so "Paid" shows on return.
+ */
+async function renewInfo(env, db, b, f, now) {
+  const who = await memberWho(env, b.memberKey, f);
+  const ways = await renewWays(env, db, who.gymId);
+  let rows = await renewRowsOf(db, who.gymId, who.memberId, now);
+  const asking = rows.filter((r) => r.status === 'open' && r.provider && r.link_id).slice(0, 2);
+  if (asking.length && hasMasterKey(env)) {
+    for (const r of asking) await checkWithCompany(env, db, r, { f, now });
+    rows = await renewRowsOf(db, who.gymId, who.memberId, now);
+  }
+  return ok({ on: true, online: ways.offer.online, how: ways.offer.online ? ways.offer.how : null, pays: rows.map(renewOut) });
+}
+
+/**
+ * POST /api/pay/renew {memberKey, requestId} -> {pay} | {why}. The member's renewal request was SENT (0044); now its
+ * payment: the plan's price as the gym server says (member_plan_requests, 0149), never a number from the app.
+ * Sent twice = the same payment; never two open payments for one request (an older one at another price is asked once
+ * and closed, unless the member said they paid it by UPI). A link that cannot be made with no UPI ID to fall back on
+ * closes the payment: the request stays "not paid" for the desk.
+ */
+async function renewStart(env, db, b, f, now, origin) {
+  const who = await memberWho(env, b.memberKey, f);
+  const ways = await renewWays(env, db, who.gymId);
+  if (!ways.offer.online) return ok({ why: ways.offer.why });
+  const requestId = planRequestIdOf(b.requestId);
+  if (!requestId || !who.rosterId) return ok({ why: 'NOT_FOUND' });
+  const charge = renewCharge(await rpc(env, 'member_plan_requests', { p_key: b.memberKey }, f), requestId);
+  if (charge.why) return ok({ why: charge.why });
+
+  const paid = await db
+    .prepare("SELECT * FROM pay_requests WHERE gym_id = ? AND kind = 'renew' AND ref = ? AND status = 'paid' ORDER BY created_at DESC LIMIT 1")
+    .bind(who.gymId, requestId)
+    .first();
+  if (paid) return ok({ pay: renewOut({ ...paid, said_at: '' }) });
+  const cache = runCache();
+  const older =
+    (
+      await db
+        .prepare("SELECT * FROM pay_requests WHERE gym_id = ? AND kind = 'renew' AND ref = ? AND amount_p <> ? AND status = 'open' ORDER BY created_at DESC LIMIT 5")
+        .bind(who.gymId, requestId, charge.amountP)
+        .all()
+    ).results || [];
+  const settled = await settleOpen(env, db, older, { f, now, cache, keep: { calls: ASK_MOST + 2, queries: 12 }, skip: async (r) => Boolean(await saidAt(db, r.id)) });
+  if (settled.paid.length) return ok({ pay: renewOut({ ...settled.paid[0], said_at: '' }) });
+  let row = await db
+    .prepare("SELECT * FROM pay_requests WHERE gym_id = ? AND kind = 'renew' AND ref = ? AND amount_p = ? AND status = 'open' ORDER BY created_at DESC LIMIT 1")
+    .bind(who.gymId, requestId, charge.amountP)
+    .first();
+  if (row && row.provider && row.mode && row.mode !== payMode(env)) {
+    const paidOld = await retireOtherMode(env, db, row, payMode(env), f, now, cache);
+    if (paidOld) return ok({ pay: renewOut({ ...paidOld, said_at: '' }) });
+    row = null;
+  }
+  if (!row) {
+    const id = newRequestId();
+    await db
+      .prepare(
+        `INSERT INTO pay_requests (id, gym_id, kind, member_id, app_member, ref, amount_p, label, note, upi, payee, created_at)
+         VALUES (?, ?, 'renew', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(id, who.gymId, who.rosterId, who.memberId, requestId, charge.amountP, charge.label, `Renew ${charge.label}`.slice(0, 60), ways.upi, ways.payee.slice(0, 60), nowIso(now))
+      .run();
+    row = await requestOf(db, id);
+    if (!row) return no(500, 'FAILED');
+  }
+  // A plain UPI payment the member says they made stays as it is (the desk checks it); else the company link.
+  if (ways.conn && !row.link_url && !(await saidAt(db, row.id))) {
+    try {
+      await makeLink(env, db, row, ways.conn, { name: who.name, phone: '' }, f, origin);
+    } catch (e) {
+      if (e instanceof PayError && e.code === 'BAD_KEYS') await turnOff(db, who.gymId, ways.conn.provider, 'bad_keys', now);
+      console.warn('[pay] renewal link not made', ways.conn.provider, e instanceof PayError ? e.code : 'error');
+      if (!ways.upi) {
+        await db.prepare("UPDATE pay_requests SET status = 'cancelled' WHERE id = ? AND status = 'open'").bind(row.id).run();
+        return ok({ why: 'LINK_FAILED' });
+      }
+    }
+    row = (await requestOf(db, row.id)) || row;
+  }
+  console.log('[pay] renewal payment started', row.provider || 'upi');
+  return ok({ pay: renewOut({ ...row, said_at: await saidAt(db, row.id) }) });
+}
+
+/** The member's own renewal payment by id, or null. */
+async function renewRowOf(env, db, b, f) {
+  const who = await memberWho(env, b.memberKey, f);
+  const row = await requestOf(db, str(b.id));
+  return row && row.kind === 'renew' && row.gym_id === who.gymId && row.app_member === who.memberId ? row : null;
+}
+
+/** POST /api/pay/renew-check {memberKey, id} -> {pay}: back from the payment page, ask the company (every 5 s at most). */
+async function renewCheck(env, db, b, f, now) {
+  const row = await renewRowOf(env, db, b, f);
+  if (!row) return no(404, 'NOT_FOUND');
+  let fresh = await checkWithCompany(env, db, row, { f, now });
+  if (fresh.status === 'expired' && fresh.provider === 'phonepe' && hasMasterKey(env)) fresh = await remake(env, db, fresh, f, now);
+  return ok({ pay: renewOut({ ...fresh, said_at: await saidAt(db, fresh.id) }) });
+}
+
+/** POST /api/pay/renew-said {memberKey, id} -> {pay}: "I have paid", only for a plain UPI payment (a company confirms its own). */
+async function renewSaid(env, db, b, f, now) {
+  const row = await renewRowOf(env, db, b, f);
+  if (!row) return no(404, 'NOT_FOUND');
+  if (row.provider === '' && row.status === 'open' && (await switchesReady(db))) await markSaid(db, row.id, now);
+  return ok({ pay: renewOut({ ...row, said_at: await saidAt(db, row.id) }) });
+}
+
+/**
+ * POST /api/pay/renew-cancel {memberKey, requestId} -> {pays}: the member takes the request back. Each OPEN payment for
+ * it is asked once more (a payment just made is kept) and closed, its link at the company too, so nobody pays for a
+ * request that is gone. A paid one, and one they said they paid by UPI, stay: the desk sees that money.
+ */
+async function renewCancel(env, db, b, f, now) {
+  const who = await memberWho(env, b.memberKey, f);
+  const requestId = planRequestIdOf(b.requestId);
+  if (!requestId) return no(400, 'BAD_REQUEST');
+  const open =
+    (
+      await db
+        .prepare("SELECT * FROM pay_requests WHERE gym_id = ? AND kind = 'renew' AND ref = ? AND app_member = ? AND status = 'open' ORDER BY created_at DESC LIMIT 5")
+        .bind(who.gymId, requestId, who.memberId || '-')
+        .all()
+    ).results || [];
+  await settleOpen(env, db, open, { f, now, skip: async (r) => Boolean(await saidAt(db, r.id)) });
+  return ok({ pays: (await renewRowsOf(db, who.gymId, who.memberId, now)).filter((r) => r.ref === requestId).map(renewOut) });
+}
+
+/**
+ * POST /api/pay/renews {key} -> {renews}: the gym's renewal payments of the last 45 days, for the admin app's
+ * "Requests from the app" (paid online, "I have paid" by UPI, or not paid), also for requests the member took back.
+ * Open company links are asked first (at most TODAY_CHECKS), as Today's "Joined online" does.
+ */
+async function renewList(env, db, b, f, now) {
+  const who = await deskWho(env, b.key, f);
+  if (hasMasterKey(env)) {
+    const unpaid =
+      (
+        await db
+          .prepare(
+            `SELECT * FROM pay_requests WHERE gym_id = ? AND kind = 'renew' AND provider <> '' AND link_id <> '' AND status = 'open'
+               AND checked_at <> ? AND ${IN_WINDOW()} ORDER BY created_at DESC LIMIT ?`,
+          )
+          .bind(who.gymId, CHECK_DONE, ...windowArgs(now), TODAY_CHECKS)
+          .all()
+      ).results || [];
+    const cache = runCache();
+    if (unpaid.length) await preloadConns(db, cache, unpaid);
+    for (const r of unpaid) {
+      if (!roomFor(f, db, ASK_MOST, CHECK_D1 + 4)) break;
+      await checkWithCompany(env, db, r, { f, now, cache, reread: false });
+    }
+  }
+  const since = nowIso(now - 45 * 86400000);
+  let rows;
+  try {
+    rows =
+      (
+        await db
+          .prepare(
+            `SELECT r.*, s.at AS said_at FROM pay_requests r LEFT JOIN pay_said s ON s.request_id = r.id
+              WHERE r.gym_id = ? AND r.kind = 'renew' AND r.created_at >= ? ORDER BY r.created_at DESC LIMIT 100`,
+          )
+          .bind(who.gymId, since)
+          .all()
+      ).results || [];
+  } catch {
+    rows = ((await db.prepare("SELECT * FROM pay_requests WHERE gym_id = ? AND kind = 'renew' AND created_at >= ? ORDER BY created_at DESC LIMIT 100").bind(who.gymId, since).all()).results || []).map((r) => ({ ...r, said_at: '' }));
+  }
+  return ok({ renews: rows.map((r) => ({ ...requestView(r), said: Boolean(r.provider === '' && r.said_at) })) });
 }
 
 // ------------------------------------------------------------------------------------ webhooks
