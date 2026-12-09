@@ -2679,6 +2679,51 @@ part_u942() {
   local rc=0
   mkdir -p "$OUT/feel"
   uat_flow uatr942 uat-rel-r942-backup-stopped.yaml && feel_shot r942-backup-screen || rc=1
+  part_u942_life || rc=1
+  return $rc
+}
+
+# R-942 G6 life events (9 Dec 2026) on the Home card "Your workouts are not being backed up": the sign-in marked
+# lost again, then the Workout tab turned sideways and back, sent Home and brought back, the screen off and on, and
+# the app closed fully and opened again. The card must still be on screen after each one (its title in the screen
+# tree). Pictures qa-out/feel/r942-life-<event>.png; checks in r942-life.txt. Ends with the sign-in cleared.
+part_u942_life() {
+  local rc=0 rot s want="Your workouts are not being backed up"
+  : > "$OUT/r942-life.txt"
+  rot=$(adb shell settings get system accelerometer_rotation 2>/dev/null | tr -d '')
+  adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+  adb shell am start -W -a android.intent.action.VIEW -d "mettleup://qa-backup?lost=1" com.mettleup.app >/dev/null 2>&1 || true
+  sleep 4
+  adb shell am start -W -a android.intent.action.VIEW -d "mettleup://workout" com.mettleup.app >/dev/null 2>&1 || true
+  sleep 6; feel_shot r942-life-open
+  adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
+  adb shell settings put system user_rotation 1; sleep 5; feel_shot r942-life-sideways
+  adb shell settings put system user_rotation 0; adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
+  sleep 5; feel_shot r942-life-upright
+  adb shell input keyevent 3 >/dev/null 2>&1; sleep 5
+  adb shell monkey -p com.mettleup.app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+  sleep 6; feel_shot r942-life-home-back
+  adb shell input keyevent 26 >/dev/null 2>&1; sleep 4
+  adb shell input keyevent 224 >/dev/null 2>&1; sleep 1
+  adb shell wm dismiss-keyguard >/dev/null 2>&1 || adb shell input keyevent 82 >/dev/null 2>&1 || true
+  sleep 5; feel_shot r942-life-screen-on
+  adb shell am force-stop com.mettleup.app >/dev/null 2>&1; sleep 2
+  adb shell monkey -p com.mettleup.app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+  sleep 12; feel_shot r942-life-reopened
+  for s in open sideways upright home-back screen-on reopened; do
+    if grep -q "$want" "$(feel_tree "r942-life-$s")" 2>/dev/null; then
+      echo "OK $s: the backup card is on screen" >> "$OUT/r942-life.txt"
+    else
+      echo "FAIL $s: the backup card is not on screen" >> "$OUT/r942-life.txt"; rc=1
+    fi
+  done
+  adb shell settings put system user_rotation 0 >/dev/null 2>&1 || true
+  adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
+  adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
+  adb shell am start -W -a android.intent.action.VIEW -d "mettleup://qa-backup?lost=0" com.mettleup.app >/dev/null 2>&1 || true
+  sleep 4
+  sed 's/^/[r942] /' "$OUT/r942-life.txt" | tee -a "$OUT/timeline.txt"
+  [ $rc = 0 ] || { log "PART U942 FAILED: the backup card did not stay through a life event (r942-life.txt)"; status=1; }
   return $rc
 }
 
