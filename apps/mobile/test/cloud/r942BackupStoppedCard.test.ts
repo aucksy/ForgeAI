@@ -7,6 +7,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { ACCOUNT_WORDS } from '@/cloud/accountWords';
 import { BACKUP_STOPPED_HIDE_DAYS, BACKUP_STOPPED_WORDS, backupStoppedDue, parseBackupStoppedHidden } from '@/cloud/backupStopped';
 import { META_LEFT_OUT } from '@/backup/backupCoverage';
 import { NOTICE_ORDER, pickNotice } from '@/lib/workoutNotices';
@@ -62,5 +63,21 @@ describe('its place on Home', () => {
 
   it('its Not now date stays on this phone (named in the backup list)', () => {
     expect(META_LEFT_OUT.backup_stopped_hidden_until).toMatch(/Not now/);
+  });
+});
+
+describe('Settings, Backup and restore after the sign-in was lost (owner yes, 9 Dec 2026)', () => {
+  it('the words are the board frame SignInAgain, word for word', () => {
+    expect(ACCOUNT_WORDS.signInAgainTitle).toBe('Sign in again');
+    expect(ACCOUNT_WORDS.signInAgainBody).toBe(
+      'Use the same phone number or Google account you used before. Your saved workouts are still on your account, and the workouts on this phone stay safe.',
+    );
+  });
+
+  it('a stored account with a lost sign-in says Sign in again, never "Signed in as" or the first-time title', () => {
+    const card = src('src/components/settings/AccountCard.tsx');
+    expect(card).toContain('const lost = account != null && status?.needsSignIn === true;');
+    expect(card).toContain('{lost ? ACCOUNT_WORDS.signInAgainTitle : ACCOUNT_WORDS.cardTitle}');
+    expect(card).toMatch(/\{lost \? \(\s*<Text style=\{body\(\)\}>\{ACCOUNT_WORDS\.signInAgainBody\}<\/Text>\s*\) : \(/);
   });
 });

@@ -2,7 +2,8 @@
 # "Your workouts are not being backed up". The QA build's 'backupStopped' stand-in marks the sign-in as lost
 # (mettleup://qa-backup?lost=1, app/qa-backup.tsx): the cloud phone has no account of its own.
 # From a fresh install with the demo: no card first; then the card with its words, Not now hides it, the link
-# again brings it back, and Sign in again opens Settings, Backup and restore. Ends with the sign-in cleared.
+# again brings it back, and Sign in again opens Settings, Backup and restore, which says Sign in again (the
+# link also stores a stand-in account, as a real member has). Ends with the sign-in and the stand-in cleared.
 appId: com.mettleup.app
 ---
 - runFlow: gate-demo.yaml
@@ -34,5 +35,12 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Backup and restore"
     timeout: 30000
+# R-942 (owner yes, 9 Dec): a lost sign-in says Sign in again, never the first-time title or "Signed in as".
+# in-view: the account card's title and first line sit at the top of the screen
+- assertVisible: "^Sign in again$"
+# in-view: the first line under the title
+- assertVisible: "^Use the same phone number or Google account you used before[.] Your saved workouts are still on your account, and the workouts on this phone stay safe[.]$"
+- assertNotVisible: "^Keep your workouts on MettleUp$"
+- assertNotVisible: "Signed in"
 - takeScreenshot: rel-r942-03-backup-screen
 - openLink: "mettleup://qa-backup?lost=0"

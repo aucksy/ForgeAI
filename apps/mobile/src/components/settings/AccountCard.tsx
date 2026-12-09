@@ -101,19 +101,28 @@ export function AccountCard() {
     />
   ) : null;
 
+  // R-942: the account is still stored but this phone lost its sign-in. Say "Sign in again", never "Signed in as".
+  const lost = account != null && status?.needsSignIn === true;
+
   return (
     <Card>
       <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
-        {ACCOUNT_WORDS.cardTitle}
+        {lost ? ACCOUNT_WORDS.signInAgainTitle : ACCOUNT_WORDS.cardTitle}
       </Text>
       {account ? (
         <View style={{ gap: space.sm, marginTop: space.xs }}>
-          <Text style={{ ...body(), color: color.ink }}>
-            {account.phoneEnd ? PHONE_ACCOUNT_WORDS.signedIn(account.phoneEnd) : ACCOUNT_WORDS.signedInAs(account.email)}
-          </Text>
-          <Text accessibilityLiveRegion="polite" style={body()}>
-            {copyStatusLine(status, (ms) => `${tinyDateWithYear(toISO(new Date(ms)))}, ${clockTime(ms)}`)}
-          </Text>
+          {lost ? (
+            <Text style={body()}>{ACCOUNT_WORDS.signInAgainBody}</Text>
+          ) : (
+            <>
+              <Text style={{ ...body(), color: color.ink }}>
+                {account.phoneEnd ? PHONE_ACCOUNT_WORDS.signedIn(account.phoneEnd) : ACCOUNT_WORDS.signedInAs(account.email)}
+              </Text>
+              <Text accessibilityLiveRegion="polite" style={body()}>
+                {copyStatusLine(status, (ms) => `${tinyDateWithYear(toISO(new Date(ms)))}, ${clockTime(ms)}`)}
+              </Text>
+            </>
+          )}
           <Text style={{ ...body(), fontSize: type.size.caption, color: color.inkMuted }}>{ACCOUNT_WORDS.privacy}</Text>
           {status?.needsSignIn ? (
             account.phoneEnd && phoneOn ? (

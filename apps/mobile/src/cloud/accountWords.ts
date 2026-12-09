@@ -26,6 +26,10 @@ export const ACCOUNT_WORDS = {
   // R-942: the server keeps refusing these; a person has to look.
   refusedWaiting: (n: number): string => `${n} ${n === 1 ? 'change' : 'changes'} could not be saved to your account. ${n === 1 ? 'It is' : 'They are'} safe on this phone. Please tell us in Settings, Help and feedback.`,
   needsSignIn: 'Sign in again to keep saving your workouts on MettleUp.',
+  // R-942 (owner's yes, 9 Dec 2026, board frame SignInAgain): Settings, Backup and restore after the sign-in was lost.
+  signInAgainTitle: 'Sign in again',
+  signInAgainBody:
+    'Use the same phone number or Google account you used before. Your saved workouts are still on your account, and the workouts on this phone stay safe.',
   full: 'Your space on MettleUp is full, so new workouts stay on this phone only. Please tell us in Settings → "Help and feedback".',
   bringBack: 'Bring back my workouts',
   broughtBack: (workouts: number): string =>
