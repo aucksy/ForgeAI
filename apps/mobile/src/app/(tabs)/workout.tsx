@@ -25,6 +25,7 @@ import { PlanLabel, usePlanLabelShown } from '@/components/brand/PlanLabel';
 import { UpdateLine } from '@/components/UpdateLine';
 import { WhatsNewCard } from '@/components/WhatsNewCard';
 import { BackupMovedCard } from '@/components/BackupMovedCard';
+import { BackupStoppedCard } from '@/components/BackupStoppedCard';
 import { SafekeepNudgeCard } from '@/components/SafekeepNudgeCard';
 import { PlanEndsCard } from '@/shop/PlanEndsCard';
 import { GymAddedYouCard } from '@/shop/GymAddedYouCard';
@@ -422,6 +423,8 @@ export default function WorkoutScreen() {
               </Card>
             </Pressable>
           ) : null}
+          {/* R-942: the account sign-in was lost, so the backup stopped: Sign in again, or Not now for 3 days. */}
+          <BackupStoppedCard hidden={notice !== 'backupStopped'} onWant={want('backupStopped')} onDone={noticeClosed} />
           {/* R-587 review: straight into the gym: what the app picked for the member, and where to change it. */}
           <StraightInNoteCard hidden={notice !== 'setupGuess'} onWant={want('setupGuess')} onDone={noticeClosed} />
           {/* Once per new version: what changed, in plain words (lib/whatsNew.ts). */}

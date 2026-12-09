@@ -1,0 +1,66 @@
+/**
+ * R-942 (owner, 9 Dec 2026: "Yes, build it"): the Home card "Your workouts are not being backed up".
+ * Board: https://claude.ai/artifact/2m9Rd7TTM1BBzsrk97MEBq
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { BACKUP_STOPPED_HIDE_DAYS, BACKUP_STOPPED_WORDS, backupStoppedDue, parseBackupStoppedHidden } from '@/cloud/backupStopped';
+import { META_LEFT_OUT } from '@/backup/backupCoverage';
+import { NOTICE_ORDER, pickNotice } from '@/lib/workoutNotices';
+
+const DAY = 24 * 60 * 60 * 1000;
+const src = (p: string) => readFileSync(join(__dirname, '..', '..', p), 'utf8');
+
+describe('when the backup-stopped card shows', () => {
+  it('shows only when the sign-in was lost', () => {
+    expect(backupStoppedDue({ needsSignIn: true, hiddenUntil: null, now: 1 })).toBe(true);
+    expect(backupStoppedDue({ needsSignIn: false, hiddenUntil: null, now: 1 })).toBe(false);
+  });
+
+  it('Not now hides it for 3 days, then it comes back while the sign-in is still lost', () => {
+    expect(BACKUP_STOPPED_HIDE_DAYS).toBe(3);
+    const now = 1_000 * DAY;
+    const until = now + 3 * DAY;
+    expect(backupStoppedDue({ needsSignIn: true, hiddenUntil: until, now: now + 2 * DAY })).toBe(false);
+    expect(backupStoppedDue({ needsSignIn: true, hiddenUntil: until, now: until })).toBe(true);
+  });
+
+  it('a broken hide date never hides it', () => {
+    expect(parseBackupStoppedHidden('')).toBeNull();
+    expect(parseBackupStoppedHidden('abc')).toBeNull();
+    expect(parseBackupStoppedHidden(null)).toBeNull();
+    expect(parseBackupStoppedHidden('-5')).toBeNull();
+    expect(parseBackupStoppedHidden('86400000')).toBe(86_400_000);
+  });
+});
+
+describe('the words are the approved board, word for word', () => {
+  it('title, body and both buttons', () => {
+    expect(BACKUP_STOPPED_WORDS).toEqual({
+      title: 'Your workouts are not being backed up',
+      body: 'MettleUp lost your sign-in. Sign in again to keep saving your workouts to your account. They are safe on this phone.',
+      signIn: 'Sign in again',
+      notNow: 'Not now',
+    });
+  });
+});
+
+describe('its place on Home', () => {
+  it('comes first after a tapped link, and never waits a day behind another closed notice', () => {
+    expect(NOTICE_ORDER.indexOf('backupStopped')).toBe(1);
+    expect(pickNotice({ backupStopped: true, whatsNew: true, safekeep: true }, null, '2026-12-09')).toBe('backupStopped');
+    expect(pickNotice({ backupStopped: true }, '2026-12-09', '2026-12-09')).toBe('backupStopped');
+  });
+
+  it('the Workout tab draws it, and Sign in again opens Settings, Backup and restore', () => {
+    expect(src('src/app/(tabs)/workout.tsx')).toMatch(/<BackupStoppedCard hidden=\{notice !== 'backupStopped'\}/);
+    expect(src('src/components/BackupStoppedCard.tsx')).toContain("router.push('/settings/backup' as Href)");
+  });
+
+  it('its Not now date stays on this phone (named in the backup list)', () => {
+    expect(META_LEFT_OUT.backup_stopped_hidden_until).toMatch(/Not now/);
+  });
+});
