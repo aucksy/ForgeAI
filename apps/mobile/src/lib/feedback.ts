@@ -11,6 +11,7 @@ import { Platform } from 'react-native';
 import { getMeta, setMeta } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
 import { fetchWithTimeout } from '@/lib/fetchTimeout';
+import { OnceBook } from '@/lib/onceId';
 import { useHelpHistory } from '@/lib/helpHistoryStore';
 import { keepOutbox } from '@/lib/outbox';
 import { uuid } from '@/lib/uuid';
@@ -48,6 +49,8 @@ export const FEEDBACK_WORDS = {
     'When you send, Claude, an AI from Anthropic (USA), may read your message and which screen you are on, to write a quick answer. We never send it your name or phone number.',
   empty: 'Write something first.',
   offline: "Couldn't send. Check your internet and try again. Your message is still here.",
+  /** R-946 (owner-approved 9 Dec 2026): no answer came back, so it may have been saved; sending again is safe (once id). */
+  notConfirmed: 'We could not confirm this was sent. Try again.',
 } as const;
 
 /** The help box's answer: `id` is the saved message (for "Did this solve it?"), `ai` false = the plain thanks. */
@@ -200,6 +203,10 @@ export async function sendHelpRating(data: unknown, post: typeof fetchWithTimeou
   return postRating(d.id, d.helped, post);
 }
 
+/** R-946: once ids and reply secrets of questions not sent yet, by what they say (cleared when one goes through). */
+const helpOnce = new OnceBook();
+const helpKeys = new Map<string, string>();
+
 /** A fresh secret for one question (R-319 item 10): only this phone can read its answer and reply. '' when none. */
 function newHelpKey(): string {
   try {
@@ -227,13 +234,22 @@ export async function sendFeedback(
 ): Promise<FeedbackResult> {
   const clean = text.trim();
   if (!clean) return { ok: false, words: FEEDBACK_WORDS.empty };
+  // R-946: the same question sent again before it went through (a lost answer, a second tap) keeps its once id AND
+  // its reply secret, so the help box saves it once and the answer stays readable on this phone.
+  const content = JSON.stringify([clean.slice(0, FEEDBACK_MAX), extra.app ?? '', extra.gym ?? '', extra.screen ?? '']);
+  const once = helpOnce.id(content);
   // R-319 item 10: kept on this phone in "Your questions" at once, waiting for its answer.
-  const key = newHelpKey();
+  const key = helpKeys.get(content) ?? newHelpKey();
+  if (key) helpKeys.set(content, key);
   const history = useHelpHistory.getState();
   // R-452: kept with the question, so the phone's own pop-up never repeats the one HQ sends for the first reply.
   const pushTo = key ? await pushAddress() : '';
   if (key) await history.add(key, clean.slice(0, FEEDBACK_MAX), pushTo !== '');
-  const result = await sendToBoxes(clean, extra, key, pushTo);
+  const result = await sendToBoxes(clean, extra, key, pushTo, once);
+  if (result.ok) {
+    helpOnce.done(content);
+    helpKeys.delete(content);
+  }
   if (key) {
     await history.settle(
       key,
@@ -261,6 +277,7 @@ async function sendToBoxes(
   extra: { app?: string; gym?: string; screen?: string; input?: 'voice' | 'typed'; memberKey?: string },
   replyKey: string,
   pushTo: string,
+  once: string,
 ): Promise<FeedbackResult & { covered?: boolean }> {
   const body = {
     source: 'member',
@@ -280,6 +297,8 @@ async function sendToBoxes(
     // F209 (owner 14 Nov 2026): the member's gym key, so the gym's AI credits pay for the AI answer (20 questions =
     // 1 credit). The help box sends it only to the gym server, never to the AI and never saved. No gym: not sent.
     ...(extra.memberKey ? { memberKey: extra.memberKey } : {}),
+    // R-946: the once-only id: the help box and the backup box save this question once (older boxes ignore it).
+    once,
   };
   try {
     // The help box waits for Claude's answer (up to 15 s on the server), so it gets longer (sendToHelp).
@@ -295,6 +314,7 @@ async function sendToBoxes(
     return { ...feedbackAnswer(res.status, answer), covered };
   } catch (e) {
     console.warn('[feedback] could not send', e);
-    return { ok: false, words: FEEDBACK_WORDS.offline };
+    // R-946: no box answered; the question may have been saved. Sending again carries the same once id.
+    return { ok: false, words: FEEDBACK_WORDS.notConfirmed };
   }
 }

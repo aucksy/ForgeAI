@@ -717,8 +717,8 @@
       "switch": "every save that sends an id",
       "live_or_test": "not deployed",
       "under18": "delete",
-      "notice_section_en": "none",
-      "notice_section_hi": "none",
+      "notice_section_en": "keep",
+      "notice_section_hi": "keep",
       "source_link": "supabase/migrations/0139_once_keys.sql",
       "code": { "tables": ["supabase:public.once_keys", "panel:once_keys"] }
     },

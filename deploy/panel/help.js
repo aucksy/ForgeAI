@@ -29,7 +29,8 @@ import Anthropic from '@anthropic-ai/sdk';
 
 import { UNTRUSTED_RULE, fenceInline, ownWords, stripMarkers } from '../../packages/theme/src/untrustedText.ts';
 
-import { answer, takeMessage } from './feedback.js';
+import { HELP_ONCE_SCOPE, ONCE_STILL_SAVING, answer, onceAnswer, onceFields, takeMessage } from './feedback.js';
+import { withOnce } from './once.js';
 import { HELP_ARTICLES, helpArticlesFor } from './helpArticles.js';
 import { pagesAnswer, whyLine } from './helpPages.js';
 import { giveBack, keyOf, takeQuestion } from './questionCredits.js';
@@ -260,8 +261,28 @@ async function creditsFor(request, v, extra, env, now, opts) {
   return { state: 'skip', why: 'no key' };
 }
 
-/** POST /api/help -> 201 { ok: true, id, answer, covered } | the same refusals as /api/feedback. */
+/** R-946: the words for a question whose first try is still being answered (owner-approved, 9 Dec 2026). */
+export const HELP_STILL_SAVING = ONCE_STILL_SAVING;
+
+/**
+ * POST /api/help -> 201 { ok: true, id, answer, covered } | the same refusals as /api/feedback.
+ * R-946: with a once-only id, a retry (lost answer, or the backup box) saves nothing new and asks no AI: it gets the
+ * first question's answer ('again'). The AI is paid: when the once store cannot be reached the help box refuses
+ * (503 "Try again in a minute."), and the phone's backup address saves the question without an AI answer.
+ */
 export async function handleHelp(request, env, now = new Date(), opts = {}) {
+  const o = await onceFields(request);
+  if (!o.once || !env.WEB) return answerHelp(request, env, now, opts);
+  const r = await withOnce(env.WEB, { scope: HELP_ONCE_SCOPE, gym: '', actor: o.sender, key: o.once, paid: true }, async () => {
+    const res = await answerHelp(request, env, now, opts);
+    if (res.status !== 201) return { done: false, value: res };
+    const j = await res.clone().json();
+    return { done: true, answer: { id: j.id ?? null, ai: j.ai === true, covered: j.covered === true }, value: res };
+  });
+  return onceAnswer(env, r, NO_ANSWER);
+}
+
+async function answerHelp(request, env, now, opts) {
   const extra = request.method === 'POST' ? await extras(request) : { key: '', pushTo: '', memberKey: '' };
   const taken = await takeMessage(request, env, now);
   if (taken.refused) return taken.refused;

@@ -46,3 +46,6 @@ begin
 end $$;
 revoke all on function public.gym_member_under18_delete(text) from public;
 grant execute on function public.gym_member_under18_delete(text) to anon, authenticated;
+
+-- The privacy notice's line for once_keys (section 6, owner-approved 9 Dec 2026), filling 0139's empty notice_line.
+update public.keep_rules set notice_line = $n$one-time save codes: 2 days$n$ where table_name = 'once_keys';

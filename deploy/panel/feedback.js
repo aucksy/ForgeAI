@@ -9,6 +9,8 @@
 // R-149 (28 Oct 2026): optional `input` ('voice' | 'typed') from the member app's floating button
 // (migrations/0005_feedback_input.sql). Older apps never send it and keep working; it reads ''.
 
+import { onceOf, withOnce } from './once.js';
+
 export const MAX_TEXT = 2000;
 export const PER_DAY = 20; // messages one network address, or one install, may send in 24 hours
 export const ALL_PER_DAY = 1000; // all messages together in 24 hours (keeps the free database's limits safe)
@@ -66,10 +68,66 @@ export function answer(status, body) {
   });
 }
 
-/** POST /api/feedback -> 201 { ok: true } | 400/405/413/429/503 { error }. */
+// R-946: a question or message sent again with the same once-only id (the phone lost the answer, or tried the backup
+// address) is saved once. The help box and this box share the scope 'help', so either one's save answers the other.
+// Owner-approved words (9 Dec 2026, docs/CLAUDE-NOTES.md R-944/R-946).
+export const ONCE_STILL_SAVING = 'Still saving. Wait a moment, then check before sending again.';
+export const ONCE_TRY_LATER = 'Try again in a minute.';
+export const HELP_ONCE_SCOPE = 'help';
+
+/** The once-only id and who sent it (the install id), from the raw body; once '' = none or malformed. */
+export async function onceFields(request) {
+  if (request.method !== 'POST') return { once: '', sender: '' };
+  try {
+    const body = JSON.parse((await request.clone().text()).slice(0, 20_000));
+    const sender = typeof body?.sender === 'string' ? body.sender.trim().slice(0, 80) : '';
+    return { once: onceOf(body) ?? '', sender: sender || 'anon' };
+  } catch {
+    return { once: '', sender: '' }; // quiet: takeMessage answers a bad body itself
+  }
+}
+
+/**
+ * The answer to a withOnce result. 'again': the first try's question, with its saved answer (read back from the
+ * feedback row; the once store keeps ids and flags only). `fallback` = the words when it has no answer.
+ */
+export async function onceAnswer(env, r, fallback = '') {
+  if (r.kind === 'new') return r.value;
+  if (r.kind === 'busy') return answer(409, { error: ONCE_STILL_SAVING });
+  if (r.kind === 'down') return answer(503, { error: ONCE_TRY_LATER });
+  if (r.kind === 'invalid') return answer(400, { error: 'Send a JSON object.' });
+  const id = Number(r.answer?.id) || null;
+  let text = '';
+  if (id) {
+    try {
+      const row = await env.WEB.prepare('SELECT answer FROM feedback WHERE id = ?').bind(id).first();
+      text = typeof row?.answer === 'string' ? row.answer : '';
+    } catch (e) {
+      console.warn('[feedback] first answer not read back', e instanceof Error ? e.message : e);
+    }
+  }
+  const words = text || fallback;
+  return answer(201, {
+    ok: true,
+    id,
+    ...(words ? { answer: words, covered: r.answer?.covered === true, ai: !!text && r.answer?.ai === true } : {}),
+    again: true,
+  });
+}
+
+/** POST /api/feedback -> 201 { ok: true } | 400/405/409/413/429/503 { error }. */
 export async function handleFeedback(request, env, now = new Date()) {
-  const taken = await takeMessage(request, env, now);
-  return taken.refused ?? answer(201, { ok: true });
+  const o = await onceFields(request);
+  if (!o.once || !env.WEB) {
+    const taken = await takeMessage(request, env, now);
+    return taken.refused ?? answer(201, { ok: true });
+  }
+  const r = await withOnce(env.WEB, { scope: HELP_ONCE_SCOPE, gym: '', actor: o.sender, key: o.once }, async () => {
+    const taken = await takeMessage(request, env, now);
+    if (taken.refused) return { done: false, value: taken.refused };
+    return { done: true, answer: { id: taken.id, ai: false, covered: false }, value: answer(201, { ok: true }) };
+  });
+  return onceAnswer(env, r);
 }
 
 /**
