@@ -59,7 +59,8 @@ appId: com.mettleup.app
       id: "target-box-.*"
     centerElement: true
     timeout: 20000
-- assertVisible: '.*Total target [0-9,]+.(kg|lb|reps).*'
+# The box is read by its spoken label, which opens with its heading (R-951 feel review).
+- assertVisible: '.*Total of all sets: (Previous [0-9,]+.(kg|lb|reps) . )?target [0-9,]+.(kg|lb|reps).*'
 - takeScreenshot: ios-r951-01-box-and-doing-now-${TAG}
 # ---------------------------------------------------------------- life event: Home and back
 - pressKey: Home
