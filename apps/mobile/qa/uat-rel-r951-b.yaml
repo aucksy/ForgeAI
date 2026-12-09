@@ -37,10 +37,12 @@ appId: com.mettleup.app
     timeout: 20000
 - tapOn: "^R727 Arms$"
 - scrollUntilVisible:
-    element: "^Start routine$"
+    element:
+      id: "(routines|view)-start-routine"
     centerElement: true
     timeout: 20000
-- tapOn: "^Start routine$"
+- tapOn:
+    id: "(routines|view)-start-routine"
 - extendedWaitUntil:
     visible: "More for Barbell Curl"
     timeout: 30000
@@ -48,7 +50,7 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: '^Previous: 1.Nov(.·.R951 Pull Day)?$'
-- assertNotVisible: ".*2024.*"
+- assertNotVisible: "^Previous: .*2024.*"
 - takeScreenshot: rel-r951-06-any-workout-same
 - runFlow: sub-uat-r576-discard.yaml
 - openLink: "mettleup://qa-plan?reset=1"

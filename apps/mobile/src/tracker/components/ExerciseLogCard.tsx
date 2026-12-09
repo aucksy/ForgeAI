@@ -776,7 +776,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           accessibilityState={boxed.showI ? { expanded: showWhy } : undefined}
           // R-951 (family fix): the live box's "Target 1,000 kg" is the TOTAL; spoken after "Target 60 kg · 10, 9, 7" it
           // said "Target" twice for two different things, so a screen reader hears "Total target 1,000 kg".
-          accessibilityLabel={`Target ${line}.${kgLine ? ` ${spokenBox(kgLine.text, kgLine.box != null).split(GREEN_LINE_BREAK).join('. ')}.` : ''}${boxed.notes.map((n) => ` ${n}`).join('')}${showWhy ? boxed.more.map((n) => ` ${n}`).join('') : ''}${boxed.showI ? ' Tap for why.' : ''}`}
+          accessibilityLabel={`Target ${line}.${kgLine ? ` ${spokenBox(kgLine.text.split(GREEN_LINE_BREAK).join('. '), kgLine.box != null)}.` : ''}${boxed.notes.map((n) => ` ${n}`).join('')}${showWhy ? boxed.more.map((n) => ` ${n}`).join('') : ''}${boxed.showI ? ' Tap for why.' : ''}`}
           style={{
             gap: 4,
             borderRadius: radius.sm,

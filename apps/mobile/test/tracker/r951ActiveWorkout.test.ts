@@ -131,7 +131,7 @@ describe('R-951 family fix: the spoken box and the box name an iPhone test can r
   });
   it('the card speaks the box through spokenBox and names the box per exercise (target-box-<name>)', () => {
     const card = read('src/tracker/components/ExerciseLogCard.tsx');
-    expect(card).toMatch(/spokenBox\(kgLine\.text, kgLine\.box != null\)/);
+    expect(card).toMatch(/spokenBox\(kgLine\.text\.split\(GREEN_LINE_BREAK\)\.join\('\. '\), kgLine\.box != null\)/);
     expect(card).toContain('testID={`target-box-${exercise.name}`}');
   });
 });

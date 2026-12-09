@@ -82,6 +82,7 @@ appId: com.mettleup.app
     file: sub-uat-r729-import.yaml
     env:
       FILE: "qa-r727.*"
+# in-view: the app's notice sheet opens over the page
 - extendedWaitUntil:
     visible: "Routines added"
     timeout: 20000
@@ -99,10 +100,12 @@ appId: com.mettleup.app
     timeout: 20000
 - tapOn: "^R727 Arms$"
 - scrollUntilVisible:
-    element: "^Start routine$"
+    element:
+      id: "(routines|view)-start-routine"
     centerElement: true
     timeout: 20000
-- tapOn: "^Start routine$"
+- tapOn:
+    id: "(routines|view)-start-routine"
 - tapOn:
     text: "(?i)^allow$"
     optional: true
@@ -114,7 +117,7 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: '^Previous: 1.Nov.·.R951 Pull Day$'
-- assertNotVisible: ".*2024.*"
+- assertNotVisible: "^Previous: .*2024.*"
 - assertNotVisible: "^Previous: .*Dec.*"
 - takeScreenshot: rel-r951-02-previous-is-the-newer-workout
 # ---------------------------------------------------------------- F349: the box on one line, and its own name

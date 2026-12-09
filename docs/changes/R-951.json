@@ -63,7 +63,8 @@
   "scripts/ci/qa_shards.py",
   "scripts/ci/test-name-exempt.txt",
   "apps/mobile/qa/ios-r951-active.yaml",
-  ".github/workflows/ios.yml"
+  ".github/workflows/ios.yml",
+  "scripts/ci/whole-run-allowlist.json"
  ],
  "gates": {
   "G0_family": {
