@@ -8,6 +8,7 @@
  * pages instead (`credits` says why). Other senders (a delete request) send no key and are never counted.
  */
 
+import { newOnceAction, onceIdOf } from '../../lib/onceId';
 import {
   addQuestion,
   keysToAsk,
@@ -37,6 +38,8 @@ export const FEEDBACK_WORDS = {
   getCredits: 'Open AI Assistant',
   empty: 'Write something first.',
   offline: "Couldn't send. Check your internet and try again. Your message is still here.",
+  /** R-946 (owner-approved 9 Dec 2026): no answer came back, so it may have been saved; sending again is safe (once id). */
+  notConfirmed: 'We could not confirm this was sent. Try again.',
 } as const;
 
 /**
@@ -117,6 +120,9 @@ export function saveHistory(items: readonly HelpQuestion[], store: Store = brows
   }
 }
 
+/** R-946: once-only action ids and reply secrets of questions not sent yet, by what they say (cleared on success). */
+const helpOpen = new Map<string, { action: string; replyKey: string }>();
+
 /** A fresh secret for one question: only this browser can read its answer and reply. '' when none. */
 function newHelpKey(): string {
   try {
@@ -175,10 +181,17 @@ export async function sendFeedback(
 ): Promise<FeedbackResult> {
   const clean = text.trim();
   if (!clean) return { ok: false, words: FEEDBACK_WORDS.empty };
+  // R-946: the same question sent again before it went through (a lost answer, a second tap) keeps its once id AND
+  // its reply secret, so the help box saves it once (and asks the AI once) and the answer stays readable here.
+  const content = JSON.stringify([clean.slice(0, FEEDBACK_MAX), screen]);
+  const open = helpOpen.get(content) ?? { action: newOnceAction(), replyKey: newHelpKey() };
+  helpOpen.set(content, open);
+  const once = onceIdOf(open.action, content);
   // R-319 item 10: kept in "Your questions" at once, waiting for its answer.
-  const replyKey = newHelpKey();
+  const replyKey = open.replyKey;
   if (replyKey) saveHistory(addQuestion(readHistory(store), replyKey, clean.slice(0, FEEDBACK_MAX), Date.now()), store);
-  const result = await sendToBox(clean, screen, fetcher, replyKey, store, forgeKey);
+  const result = await sendToBox(clean, screen, fetcher, replyKey, store, forgeKey, once);
+  if (result.ok) helpOpen.delete(content);
   if (replyKey) {
     saveHistory(
       settleQuestion(
@@ -200,6 +213,7 @@ async function sendToBox(
   replyKey: string,
   store: Store,
   forgeKey = '',
+  once = '',
 ): Promise<FeedbackResult & { covered?: boolean }> {
   const body = {
     source: 'admin',
@@ -210,6 +224,8 @@ async function sendToBox(
     sender: senderId(store),
     // R-319 item 10: this question's secret (only its hash is kept); an older box ignores it.
     ...(replyKey ? { replyKey } : {}),
+    // R-946: the once-only id: the help box and the plain box save this question once (older boxes ignore it).
+    ...(once ? { once } : {}),
   };
   try {
     // T22: the help box saves the message and answers it; until the server has it (404), the plain box.
@@ -227,6 +243,7 @@ async function sendToBox(
     return { ...feedbackAnswer(res.status, answer), covered };
   } catch (e) {
     console.warn('[feedback] could not send', e);
-    return { ok: false, words: FEEDBACK_WORDS.offline };
+    // R-946: no answer came back; the question may have been saved. Sending again carries the same once id.
+    return { ok: false, words: FEEDBACK_WORDS.notConfirmed };
   }
 }

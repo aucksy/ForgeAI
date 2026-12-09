@@ -23,7 +23,7 @@ describe('Send feedback (admin app)', () => {
     expect(await sendFeedback('  Receipt print is slow  ', 'more/feedback', f.fn)).toEqual({ ok: true });
     expect(f.calls[0].url).toBe('/api/help');
     expect(f.calls[0].body).toMatchObject({ source: 'admin', text: 'Receipt print is slow', screen: 'more/feedback' });
-    expect(Object.keys(f.calls[0].body).sort()).toEqual(['app', 'device', 'replyKey', 'screen', 'sender', 'source', 'text']);
+    expect(Object.keys(f.calls[0].body).sort()).toEqual(['app', 'device', 'once', 'replyKey', 'screen', 'sender', 'source', 'text']);
     expect(String(f.calls[0].body.replyKey)).toMatch(/^[A-Za-z0-9-]{20,80}$/);
   });
 
@@ -65,7 +65,37 @@ describe('Send feedback (admin app)', () => {
     const down = (async () => {
       throw new TypeError('Failed to fetch');
     }) as unknown as typeof fetch;
-    expect(await sendFeedback('hi', 'x', down)).toEqual({ ok: false, words: FEEDBACK_WORDS.offline });
+    // R-946: no answer came back, so it may have been saved: the approved words (sending again is safe).
+    expect(await sendFeedback('hi', 'x', down)).toEqual({ ok: false, words: FEEDBACK_WORDS.notConfirmed });
+  });
+
+  it('R-946: a retry after a lost answer keeps the once id and the reply secret; after success a new id', async () => {
+    const store = memStore();
+    const seen: Record<string, unknown>[] = [];
+    let lose = true;
+    const f = (async (_url: string, init: RequestInit) => {
+      seen.push(JSON.parse(String(init.body)));
+      if (lose) throw new TypeError('Failed to fetch');
+      return new Response(JSON.stringify({ ok: true, id: 4, answer: 'Open Members.', ai: true }), { status: 201 });
+    }) as unknown as typeof fetch;
+    expect(await sendFeedback('how to add a member, R-946', 'more/feedback', f, store)).toEqual({ ok: false, words: 'We could not confirm this was sent. Try again.' });
+    lose = false;
+    expect((await sendFeedback('how to add a member, R-946', 'more/feedback', f, store)).ok).toBe(true);
+    expect(String(seen[0].once)).toMatch(/^[A-Za-z0-9]{16}-[0-9a-f]{8}$/);
+    expect(seen[1].once).toBe(seen[0].once);
+    expect(seen[1].replyKey).toBe(seen[0].replyKey);
+    expect(readHistory(store)).toHaveLength(1);
+    await sendFeedback('how to add a member, R-946', 'more/feedback', f, store);
+    expect(seen[2].once).not.toBe(seen[0].once);
+    expect(seen[2].replyKey).not.toBe(seen[0].replyKey);
+    // Other words are another question: another id.
+    await sendFeedback('another question, R-946', 'more/feedback', f, store);
+    expect(String(seen[3].once).slice(0, 16)).not.toBe(String(seen[2].once).slice(0, 16));
+  });
+
+  it('R-946: the help box says the first try is still saving: its approved words are shown', async () => {
+    const words = 'Still saving. Wait a moment, then check before sending again.';
+    expect(await sendFeedback('still saving, R-946', 'x', fakeFetch(409, { error: words }).fn)).toEqual({ ok: false, words });
   });
 
   it('R-319: every question is kept in "Your questions" with its answer; a failed send is not', async () => {
