@@ -61,7 +61,9 @@
   "apps/mobile/qa/fixtures/qa-r951.csv",
   "apps/mobile/qa/run-device-qa.sh",
   "scripts/ci/qa_shards.py",
-  "scripts/ci/test-name-exempt.txt"
+  "scripts/ci/test-name-exempt.txt",
+  "apps/mobile/qa/ios-r951-active.yaml",
+  ".github/workflows/ios.yml"
  ],
  "gates": {
   "G0_family": {

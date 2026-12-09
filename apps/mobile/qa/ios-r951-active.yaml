@@ -1,0 +1,75 @@
+# iPhone only (R-951 G5/G6, 9 Dec 2026): the active workout on the iPhone simulator, run by ios.yml (trial
+# only=ios-r951) on a big and a small iPhone, each at normal and the largest text (TAG big, bigxl, small, smallxl).
+# Fresh install -> demo data -> today's routine "Start" -> the first exercise is the one "doing now" (F230, its
+# name read "<name>, doing now") and its live box has its own name target-box-<exercise> (F349: the words inside
+# sit in an accessible box, so the iPhone test reads the box by its name) -> Home and back: still the same.
+# The one-line fit (F349) shrinks the font on iPhone only (minimumFontScale), so these pictures are its proof.
+# F350's rule is shared code, proven on Android (part u951) and by the unit tests.
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 120000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Get stronger every week|Start fresh|Welcome to MettleUp|Load demo data instead"
+    timeout: 60000
+    optional: true
+- runFlow: sub-other-ways.yaml
+- scrollUntilVisible:
+    element: "Load demo data instead"
+    timeout: 30000
+- tapOn: "Load demo data instead"
+- extendedWaitUntil:
+    visible: "(?i)load demo"
+    timeout: 60000
+- tapOn: "(?i)^load demo$"
+- extendedWaitUntil:
+    visible: "Start empty workout"
+    timeout: 90000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start$"
+- tapOn: "^Start$"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- runFlow:
+    when:
+      visible: "^Done$"
+    commands:
+      - tapOn: "^Done$"
+- extendedWaitUntil:
+    visible: "Log a set to finish|Finish workout"
+    timeout: 30000
+# ---------------------------------------------------------------- F230: the first exercise is the one you are doing
+- extendedWaitUntil:
+    visible: '.*, doing now\. Open its history and how-to$'
+    timeout: 20000
+# ---------------------------------------------------------------- F349: the live box, by its own name
+- scrollUntilVisible:
+    element:
+      id: "target-box-.*"
+    centerElement: true
+    timeout: 20000
+- assertVisible: '.*Total target [0-9,]+.(kg|lb|reps).*'
+- takeScreenshot: ios-r951-01-box-and-doing-now-${TAG}
+# ---------------------------------------------------------------- life event: Home and back
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 10000
+    optional: true
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: '.*, doing now\. Open its history and how-to$'
+    timeout: 30000
+- assertVisible:
+    id: "target-box-.*"
+- takeScreenshot: ios-r951-02-after-home-${TAG}
