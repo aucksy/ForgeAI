@@ -2690,7 +2690,7 @@ part_u942() {
 part_u942_life() {
   local rc=0 rot s want="Your workouts are not being backed up"
   : > "$OUT/r942-life.txt"
-  rot=$(adb shell settings get system accelerometer_rotation 2>/dev/null | tr -d '')
+  rot=$(adb shell settings get system accelerometer_rotation 2>/dev/null | tr -d '\r')
   adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
   adb shell am start -W -a android.intent.action.VIEW -d "mettleup://qa-backup?lost=1" com.mettleup.app >/dev/null 2>&1 || true
   sleep 4
@@ -3764,7 +3764,7 @@ part_u517() {
   mkdir -p "$XJ_STATE_DIR"
   chmod 700 "$XJ_STATE_DIR" 2>/dev/null || true
   gate_flow u517_seed gate-demo.yaml || { status=1; return 1; }
-  setup=$(python3 "$QA_DIR/uat_gym.py" setup L "$(adb shell date +%Y-%m-%d | tr -d '')" 30 "Lata Logo" 9876500517 2>&1)
+  setup=$(python3 "$QA_DIR/uat_gym.py" setup L "$(adb shell date +%Y-%m-%d | tr -d '\r')" 30 "Lata Logo" 9876500517 2>&1)
   echo "$setup" | grep '^::add-mask::' || true
   echo "$setup" | grep -vE '^(CODE=|ENDS=|::add-mask::)' | sed 's/^/[u517 gym] /' | tee -a "$OUT/timeline.txt"
   code=$(echo "$setup" | sed -n 's/^CODE=//p' | tail -1)
@@ -3778,12 +3778,12 @@ part_u517() {
     echo "$out" | sed 's/^/[u517 logo] /' | tee -a "$OUT/timeline.txt"
     if echo "$out" | grep -q '^LOGO='; then
       uat_flow uatr517b uat-rel-r517-b-logo.yaml -e "GYM=QA UAT Gym" || rc=1
-      font=$(adb shell settings get system font_scale | tr -d '')
+      font=$(adb shell settings get system font_scale | tr -d '\r')
       adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
-      log "UAT R517 c: font scale $(adb shell settings get system font_scale | tr -d '') (was ${font:-1.0})"
+      log "UAT R517 c: font scale $(adb shell settings get system font_scale | tr -d '\r') (was ${font:-1.0})"
       uat_flow uatr517c uat-rel-r517-c-big-text.yaml -e "GYM=QA UAT Gym" || rc=1
       adb shell settings put system font_scale "${font:-1.0}" >/dev/null 2>&1 || true
-      log "UAT R517: font scale back to $(adb shell settings get system font_scale | tr -d '')"
+      log "UAT R517: font scale back to $(adb shell settings get system font_scale | tr -d '\r')"
     else
       log "PART U517 FAILED: the test gym's logo could not be set (uat_logo.py logo L)"
       rc=1
@@ -4113,7 +4113,7 @@ part_u750() {
     rc=1
   fi
   adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
-  log "UAT R750: font scale $(adb shell settings get system font_scale | tr -d '') for the largest-text pass"
+  log "UAT R750: font scale $(adb shell settings get system font_scale | tr -d '\r') for the largest-text pass"
   uat_flow uatr750b uat-rel-r750-big-text.yaml || rc=1
   adb shell settings put system font_scale "${BASE_FONT:-1.0}" >/dev/null 2>&1 || true
   # The big-text flow leaves its workout open: thrown away at normal text, where "Discard workout" is in reach.
