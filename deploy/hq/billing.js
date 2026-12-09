@@ -239,7 +239,10 @@ export const BILLING_PROVIDERS = {
  */
 export function readRazorpayLink(body) {
   const b = body || {};
-  if (str(b.status).toLowerCase() !== 'paid') return { paid: false };
+  const st = str(b.status).toLowerCase();
+  // R-945: the company's final "no" (the link ran out or was cancelled) is kept, so the link is not asked about again.
+  if (st === 'expired' || st === 'cancelled') return { paid: false, gone: true };
+  if (st !== 'paid') return { paid: false };
   const pays = Array.isArray(b.payments) ? b.payments : [];
   const pay = pays.find((p) => str(p && p.status).toLowerCase() === 'captured');
   if (!pay || !str(pay.payment_id)) return { paid: false };
@@ -254,7 +257,9 @@ export function readRazorpayLink(body) {
  */
 export function readCashfreeLink(link, orders, payments) {
   const l = link || {};
-  if (str(l.link_status).toUpperCase() !== 'PAID') return { paid: false };
+  const st = str(l.link_status).toUpperCase();
+  if (st === 'EXPIRED' || st === 'CANCELLED') return { paid: false, gone: true };
+  if (st !== 'PAID') return { paid: false };
   const order = (Array.isArray(orders) ? orders : []).find((o) => str(o && o.order_status).toUpperCase() === 'PAID');
   if (!order) return { paid: false };
   const pay = (Array.isArray(payments) ? payments : []).find((p) => str(p && p.payment_status).toUpperCase() === 'SUCCESS');
@@ -435,18 +440,20 @@ export function reconcileLimit(env, provider) {
 
 /**
  * The nightly check for webhooks that never came (0064). Asks the payment company about every link opened in
- * the last 48 hours that is still open in the database; a paid one goes through hq_billing_paid, the same one
+ * the last 7 days (R-945; was 48 hours) that is still open in the database, the least recently asked first (0138); a paid one goes through hq_billing_paid, the same one
  * path the webhook takes (it checks the amount again, applies once, and keeps a wrong amount for HQ's
  * "Payments to check"). Off unless online buying is set up (billingSettings): with keys missing it asks
  * nobody and changes nothing. Never throws.
- * -> {asked, paid, applied, duplicate, kept, unpaid, failed} | {skipped} | {error}
+ * Each answered link is marked asked (hq_billing_link_seen, 0138); one the company says expired or cancelled is
+ * stored as expired, so it is never asked about again. Before 0138 the marking fails quietly.
+ * -> {asked, paid, applied, duplicate, kept, unpaid, gone, failed} | {skipped} | {error}
  */
 export async function runBillingReconcile(env, { fetchImpl = fetch, call = rpc } = {}) {
   const s = billingSettings(env);
   if (!s.on) return { skipped: 'not set up' };
   let rows;
   try {
-    rows = await call(env, 'hq_billing_open_links', { p_provider: s.provider, p_hours: 48 }, { fetchImpl });
+    rows = await call(env, 'hq_billing_open_links', { p_provider: s.provider, p_hours: 168 }, { fetchImpl });
   } catch (e) {
     const code = e instanceof DbError ? e.code : 'UNKNOWN';
     if (code === 'NOT_READY') return { skipped: 'migration 0064 not applied' };
@@ -454,7 +461,18 @@ export async function runBillingReconcile(env, { fetchImpl = fetch, call = rpc }
     return { error: code };
   }
   const list = (Array.isArray(rows) ? rows : []).filter((r) => r && str(r.linkId)).slice(0, reconcileLimit(env, s.provider));
-  const out = { asked: 0, paid: 0, applied: 0, duplicate: 0, kept: 0, unpaid: 0, failed: 0 };
+  const out = { asked: 0, paid: 0, applied: 0, duplicate: 0, kept: 0, unpaid: 0, gone: 0, failed: 0 };
+  let canMark = true;
+  const seen = async (linkId, gone) => {
+    if (!canMark) return;
+    try {
+      await call(env, 'hq_billing_link_seen', { p_provider: s.provider, p_link_id: linkId, p_gone: gone }, { fetchImpl });
+    } catch (e) {
+      const code = e instanceof DbError ? e.code : 'UNKNOWN';
+      if (code === 'NOT_READY') canMark = false;
+      else console.error('[billing-reconcile] link not marked', code);
+    }
+  };
   for (const row of list) {
     out.asked += 1;
     let got;
@@ -468,7 +486,9 @@ export async function runBillingReconcile(env, { fetchImpl = fetch, call = rpc }
       continue;
     }
     if (!got.paid) {
-      out.unpaid += 1;
+      if (got.gone) out.gone += 1;
+      else out.unpaid += 1;
+      await seen(str(row.linkId), Boolean(got.gone));
       continue;
     }
     out.paid += 1;

@@ -370,7 +370,7 @@ test('reconciliation applies a paid link the webhook missed, through hq_billing_
     calls.push({ fn, args });
     if (fn === 'hq_billing_open_links') {
       assert.equal(args.p_provider, 'razorpay');
-      assert.equal(args.p_hours, 48);
+      assert.equal(args.p_hours, 168, 'R-945: links up to 7 days old (the company kills them after a day)');
       return [
         { checkoutId: 'c1', linkId: 'plink_MISSED', amountPaise: 149900, currency: 'INR' },
         { checkoutId: 'c2', linkId: 'plink_UNPAID', amountPaise: 99900, currency: 'INR' },
@@ -386,6 +386,7 @@ test('reconciliation applies a paid link the webhook missed, through hq_billing_
       applied.add(args.p_link_id);
       return { applied: true, receiptNo: 'MU-2026-0007' };
     }
+    if (fn === 'hq_billing_link_seen') return { ok: true };
     throw new Error(`unexpected ${fn}`);
   };
   const paid = (id, amount) => ({ status: 'paid', amount_paid: amount, currency: 'INR', payments: [{ payment_id: id, amount, status: 'captured' }] });
@@ -397,7 +398,7 @@ test('reconciliation applies a paid link the webhook missed, through hq_billing_
     plink_DOWN: 503,
   });
   const out = await runBillingReconcile(ENV_RZP, { fetchImpl: rzp.f, call });
-  assert.deepEqual(out, { asked: 5, paid: 3, applied: 1, duplicate: 1, kept: 1, unpaid: 1, failed: 1 });
+  assert.deepEqual(out, { asked: 5, paid: 3, applied: 1, duplicate: 1, kept: 1, unpaid: 1, gone: 0, failed: 1 });
   const paidCalls = calls.filter((c) => c.fn === 'hq_billing_paid');
   assert.deepEqual(paidCalls.map((c) => c.args.p_link_id), ['plink_MISSED', 'plink_DUP', 'plink_WRONG']);
   assert.deepEqual(paidCalls[0].args, { p_provider: 'razorpay', p_link_id: 'plink_MISSED', p_payment_id: 'pay_MISSED1', p_amount_paise: 149900, p_currency: 'INR' });
@@ -444,4 +445,35 @@ test('reconciliation with Cashfree: link, then order, then payment; the same pay
   assert.equal(got.length, 3);
   assert.ok(got.every((u) => u.startsWith('https://sandbox.cashfree.com/pg/')));
   assert.deepEqual(args[0], { p_provider: 'cashfree', p_link_id: 'mu_cf_link_1', p_payment_id: '9990001', p_amount_paise: 149900, p_currency: 'INR' });
+});
+
+test('R-945: a link the company says expired is stored as final; every answered link is marked checked; old Worker safe', async () => {
+  const calls = [];
+  const call = async (_env, fn, args) => {
+    calls.push({ fn, args });
+    if (fn === 'hq_billing_open_links') return [
+      { checkoutId: 'c1', linkId: 'plink_DEAD' },
+      { checkoutId: 'c2', linkId: 'plink_WAIT' },
+      { checkoutId: 'c3', linkId: 'plink_DOWN' },
+    ];
+    if (fn === 'hq_billing_link_seen') return { ok: true };
+    throw new Error(`unexpected ${fn}`);
+  };
+  const rzp = fakeRazorpay({ plink_DEAD: { status: 'expired', payments: [] }, plink_WAIT: { status: 'created', payments: [] }, plink_DOWN: 503 });
+  const out = await runBillingReconcile(ENV_RZP, { fetchImpl: rzp.f, call });
+  assert.deepEqual(out, { asked: 3, paid: 0, applied: 0, duplicate: 0, kept: 0, unpaid: 1, gone: 1, failed: 1 });
+  const seen = calls.filter((c) => c.fn === 'hq_billing_link_seen').map((c) => [c.args.p_link_id, c.args.p_gone]);
+  assert.deepEqual(seen, [['plink_DEAD', true], ['plink_WAIT', false]], 'a link the company could not answer is not marked');
+  // Before 0138 is on the database, marking fails quietly and the night goes on.
+  const old = await runBillingReconcile(ENV_RZP, {
+    fetchImpl: rzp.f,
+    call: async (_e, fn) => {
+      if (fn === 'hq_billing_link_seen') throw new DbError('NOT_READY');
+      return call(_e, fn, {});
+    },
+  });
+  assert.equal(old.gone, 1);
+  assert.equal(readRazorpayLink({ status: 'cancelled' }).gone, true);
+  assert.equal(readCashfreeLink({ link_status: 'EXPIRED' }, [], []).gone, true);
+  assert.equal(readRazorpayLink({ status: 'created' }).gone, undefined);
 });
