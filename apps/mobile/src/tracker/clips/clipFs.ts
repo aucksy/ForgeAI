@@ -27,17 +27,6 @@ const phoneFs: ClipFs = {
     if (!info.exists) return [];
     return FileSystem.readDirectoryAsync(dir);
   },
-  // R-947: sizes and the last-opened list, so the folder keeps under its 200 MB cap (clipCache.ts).
-  async size(path) {
-    const info = await FileSystem.getInfoAsync(path);
-    return info.exists && !info.isDirectory ? (info.size ?? 0) : 0;
-  },
-  async readText(path) {
-    const info = await FileSystem.getInfoAsync(path);
-    if (!info.exists) return null;
-    return FileSystem.readAsStringAsync(path);
-  },
-  writeText: (path, text) => FileSystem.writeAsStringAsync(path, text),
 };
 
 let shared: ClipCache | null = null;
