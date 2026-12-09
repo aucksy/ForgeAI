@@ -34,7 +34,7 @@
     "FN-L4-server-database-3-03"
   ],
   "approved_by": "",
-  "status": "waiting",
+  "status": "active",
   "session_id": "6380e5e8-4433-4375-a8f1-5d4187626fb5",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -44,11 +44,10 @@
     "docs/designs/R-944.md",
     "supabase/migrations/0136_keep_rules.sql",
     "supabase/tests/0136_keep_rules.sql",
-    "scripts/ci/keep_rules_notice.test.mjs",
-    "apps/dashboard/public/privacy.html",
-    "deploy/hq/web.js",
     "deploy/hq/hq.test.mjs",
-    "PROGRESS.md"
+    "PROGRESS.md",
+    "deploy/hq/worker.js",
+    "docs/legal/data-flows.json"
   ],
   "gates": {
     "G0_family": {
@@ -65,21 +64,21 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "9 Dec 2026: goldfish-critic (13) + goldfish-promises (13) on docs/designs/R-944.md. Slice 1 changed: per-rule sub-blocks with named failures, missing column = failure, nightly age rules for misuse counters and tickets, called by HQ only after a good backup (no pg_cron), hq_ prefix, lock and statement limits, notice-text check dropped, no notice edits (his words). Q1 withdrawn as written (receipt promise). Rest recorded for slice 2 in the design note G2 section."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Tests first: supabase/tests/0136_keep_rules.sql (guard: every public table has a rule and every age column is a real date column; no database timer; 62-day leaderboard edge; quiet gym wrong sign-in deleted at 2 days, kept at 1 hour; one broken rule named while the other rules still run; gym never deleted; audit row; apps cannot call it) and deploy/hq/hq.test.mjs Cron Trigger test (runs last; held back on a night the backup failed; its failure never fails the clean-up). FAILS BEFORE: on origin/main there is no keep_rules table or hq_keep_rules_run and nightly() never calls it, so both fail. PASSES AFTER: hq.test Cron Trigger test passes locally 9 Dec 2026 (1/1); the SQL test runs in CI (scripts/ci/db_checks.sh).",
       "checks": {
-        "examples": "",
+        "examples": "docs/designs/R-944.md slice-1 rule table + the G2 section list of new age rules (table, column, days) = the examples; the SQL test proves one row each side of the 62-day and 1-day limits.",
         "item_kinds": "n/a: touches has no watch",
         "platform_sides": "n/a: iPhone tag none"
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "supabase/migrations/0136_keep_rules.sql (keep_rules rows for all public tables, hq_keep_rules_run with per-rule sub-blocks) + deploy/hq/worker.js nightly() calls it after a good backup. NOT APPLIED LIVE: waits for his yes.",
       "checks": {
         "iphone_build": "n/a: iPhone tag none"
       }
@@ -114,16 +113,18 @@
       "evidence": ""
     }
   },
-  "owner_questions": [
-    "1. A removed staff member: 30 days after removal, delete their mobile number and devices, and show 'Former staff' instead of their name in old records? My view: yes, 30 days."
-  ],
+  "owner_questions": [],
   "gate_log": [
     {
       "date": "2026-12-09",
       "note": "Card opened from fix queue A-08 (owner order R-924). G0 measured at origin/main 31f6da01b; G1 design docs/designs/R-944.md. Waiting: owner Q1 (slice 2 only); slice 1 needs G2 then G3."
+    },
+    {
+      "date": "2026-12-09",
+      "note": "G2 done; 0136 reworked; HQ nightly calls it after a good backup."
     }
   ],
   "escapes": [],
   "owner_answers": null,
-  "waiting_for": "G2 done (critic 13, promises 13): slice 1 draft must be reworked before G3 (per-rule savepoints + loud failure, column checks, nightly for on-demand deletes, guard in CI, privacy words are his)."
+  "waiting_for": ""
 }

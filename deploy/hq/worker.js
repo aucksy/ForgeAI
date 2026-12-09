@@ -181,7 +181,7 @@ export async function handle(request, env, deps = {}) {
 }
 
 /** The nightly clean-up: Cloudflare's database first, then the gym server (which logs both). */
-export async function nightly(env, { fetchImpl = fetch, now = new Date() } = {}) {
+export async function nightly(env, { fetchImpl = fetch, now = new Date(), backupOk = null } = {}) {
   let web = {};
   if (env.WEB) {
     try {
@@ -225,6 +225,22 @@ export async function nightly(env, { fetchImpl = fetch, now = new Date() } = {})
       console.error('[hq-cron] old door punch purge failed', e instanceof Error ? e.message : 'error');
       out.doorOld = { error: 'failed' };
     }
+    // R-944 (A-08, supabase 0136): every keep-for limit of the privacy notice, for every table, in one call. ONLY after
+    // a good backup (backupOk false = tonight has no copy, so nothing is deleted). Its own try: a failure here (or
+    // 0136 not applied yet) never fails the clean-up above. A rule that failed is named in the log.
+    if (backupOk === false) {
+      console.error('[hq-cron] keep-for clean-up skipped: the backup failed tonight');
+      out.keepRules = { skipped: 'backup failed' };
+    } else {
+      try {
+        out.keepRules = await rpc(env, 'hq_keep_rules_run', {}, { fetchImpl });
+        if (out.keepRules && out.keepRules.ok === false) console.error('[hq-cron] keep-for rules failed', JSON.stringify(out.keepRules.errors));
+        else console.log('[hq-cron] keep-for clean-up done', JSON.stringify(out.keepRules && out.keepRules.deleted));
+      } catch (e) {
+        console.error('[hq-cron] keep-for clean-up failed', e instanceof Error ? e.message : 'error');
+        out.keepRules = { error: 'failed' };
+      }
+    }
     return out;
   } catch (e) {
     console.error('[hq-cron] gym server clean-up failed', e instanceof Error ? e.message : 'error');
@@ -264,7 +280,7 @@ export default {
     // Then billing (billing.js; off until set up, never throws): due downgrades and plan-end reminders.
     const job = cronJob(event.cron);
     // Last, on Mondays only (usage.js, R-519; never throws): the weekly Cloudflare free-limit check.
-    if (job === 'nightly') ctx.waitUntil(runBackup(env).then(() => nightly(env)).finally(() => runBillingDaily(env)).finally(() => runUsageWeekly(env)));
+    if (job === 'nightly') ctx.waitUntil(runBackup(env).then((b) => nightly(env, { backupOk: Boolean(b && b.ok) })).finally(() => runBillingDaily(env)).finally(() => runUsageWeekly(env)));
     // The payment company's paid links that no webhook brought (billing.js; off until set up, never throws).
     else if (job === 'billing') ctx.waitUntil(runBillingReconcile(env));
     else ctx.waitUntil(everyMinute(env));

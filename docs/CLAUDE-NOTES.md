@@ -14,6 +14,7 @@ Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept her
   16 findings), D-14 (device storage no budget, 9 findings) from docs/system-map/FAMILIES.json.
 
 ## R-944. Data-fix list, next set (R-844 build, R-808 questions, A-08 card) — 9 Dec 2026
+- 9 Dec ~17:15 IST: HE SAID "I told you to keep going... By the time you will consume 100%, it will already be past 4:30pm" -> rule saved (usage-guard note: reset within 60 min = keep working). R-844 G2 done + fixed, COMMITTED 68cec882c (pushed); ci.yml watcher running (background b8kzddi3a). R-944 slice 1 reworked after G2 (per-rule sub-blocks, nightly age rules for misuse counters, HQ calls hq_keep_rules_run only after a good backup, no pg_cron), committing next. R-945/946/947 G2 done: each design must be rewritten before tests (findings appended to each design note). Owner word questions for R-844: W1-W3 (design section 16).
 - 9 Dec ~16:00 IST: cards opened, G0+G1 done, all waiting for G2: R-945 (D-20, docs/designs/R-945.md), R-946 (D-09, docs/designs/R-946.md), R-947 (D-14, docs/designs/R-947.md). Usage 98% until reset 16:30 IST. AFTER RESET: G2 on R-844 + R-944 first (4 helpers), then R-945/946/947 (max 6 at once, effort medium).
 - He said (9 Dec 2026): "start working on next set of issues that needs fixing". Order (R-924): R-808, R-861, R-844,
   R-829, R-850, then A-08, D-09, D-14, D-20. Chat 6380e5e8 (worktree D:/Apps/_wt_data). Weekly usage 97-98% until the

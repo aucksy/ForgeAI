@@ -695,6 +695,16 @@ test('the Cron Trigger: Cloudflare clean-up first, then the gym server, which wr
   const kept3 = await quiet(() => nightly(env(), { fetchImpl: doorDown.fetchImpl }));
   assert.equal(kept3.ok, true);
   assert.deepEqual(kept3.doorOld, { error: 'failed' });
+  // R-944 (0136): the keep-for rules run last, only after a good backup; a failed rule is reported, never thrown.
+  assert.equal(net.rpcCalls('hq_keep_rules_run').length, 1);
+  const noCopy = fakeNet({ db: { hq_nightly_cleanup: { ok: true } } });
+  const skipped = await quiet(() => nightly(env(), { fetchImpl: noCopy.fetchImpl, backupOk: false }));
+  assert.deepEqual(skipped.keepRules, { skipped: 'backup failed' });
+  assert.equal(noCopy.rpcCalls('hq_keep_rules_run').length, 0, 'nothing deleted on a night with no copy');
+  const keepDown = fakeNet({ db: { hq_nightly_cleanup: { ok: true } }, dbFail: { hq_keep_rules_run: 'boom' } });
+  const kept4 = await quiet(() => nightly(env(), { fetchImpl: keepDown.fetchImpl, backupOk: true }));
+  assert.equal(kept4.ok, true);
+  assert.deepEqual(kept4.keepRules, { error: 'failed' });
   const down = fakeNet({ dbFail: { hq_nightly_cleanup: 'boom' } });
   await assert.rejects(quiet(() => nightly(env(), { fetchImpl: down.fetchImpl })));
   assert.equal(indiaDay(new Date('2026-10-23T18:31:00Z')), '2026-10-24');
