@@ -125,7 +125,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^Previous: 1.Nov.·.R951 Pull Day$'
+      FIND: '^Previous: 1.Nov.·.R951.Pull.Day$'
 - assertNotVisible: "^Previous: .*2024.*"
 - assertNotVisible: "^Previous: .*Dec.*"
 - takeScreenshot: rel-r951-02-previous-is-the-newer-workout

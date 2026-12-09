@@ -16,7 +16,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^Previous: 1.Nov.·.R951 Pull Day$'
+      FIND: '^Previous: 1.Nov.·.R951.Pull.Day$'
 - runFlow: sub-uat-r576-discard.yaml
 # ---------------------------------------------------------------- regression: Any workout
 - runFlow:
@@ -49,7 +49,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^Previous: 1.Nov(.·.R951 Pull Day)?$'
+      FIND: '^Previous: 1.Nov(.·.R951.Pull.Day)?$'
 - assertNotVisible: "^Previous: .*2024.*"
 - takeScreenshot: rel-r951-06-any-workout-same
 - runFlow: sub-uat-r576-discard.yaml
