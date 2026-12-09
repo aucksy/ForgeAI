@@ -12,6 +12,8 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
+import { see } from './support.mjs';
+
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
 
@@ -91,9 +93,9 @@ async function aboutYou(page) {
   await page.locator('#last').fill('Kumar');
   await page.locator('#phone').fill('90000 77001');
   await page.locator('#verify').click();
-  await expect(page.locator('#checked')).toBeVisible({ timeout: 15_000 });
+  await see(page.locator('#checked'), { timeout: 15_000 });
   await page.locator('#next1').click();
-  await expect(page.locator('#step2')).toBeVisible();
+  await see(page.locator('#step2'));
 }
 
 test.describe('R-950 join page, phone', () => {
@@ -124,7 +126,7 @@ test.describe('R-950 join page, phone', () => {
     await page.locator('#next2').click();
 
     // The photo step: recommended, never required.
-    await expect(page.locator('#step-photo')).toBeVisible();
+    await see(page.locator('#step-photo'));
     await expect(page.locator('#step-photo')).toContainText('Recommended');
     await expect(page.locator('#step-photo h2')).toContainText('Add a photo of your face');
     await expect(page.locator('#step-photo')).toContainText('It helps the front desk recognise you.');
@@ -134,10 +136,10 @@ test.describe('R-950 join page, phone', () => {
     await page.locator('#photo-skip').click();
 
     // Step 3: no 18+ tick, the app's line instead; the health tick and the rules line stay.
-    await expect(page.locator('#step3')).toBeVisible();
+    await see(page.locator('#step3'));
     await expect(page.locator('#adult')).toBeHidden();
     await expect(page.locator('#adult-app')).toHaveText('✓ 18 or older: confirmed in the MettleUp app');
-    await expect(page.locator('#health')).toBeVisible();
+    await see(page.locator('#health'));
     await expect(page.locator('#rules')).toHaveText('By sending, you agree to Shakti Gym’s rules.');
     await expect(page.locator('#privacy')).toHaveText('Only Shakti Gym sees your details.');
     await expect(page.locator('#summary')).toContainText('Rahul Sharma');
@@ -168,7 +170,7 @@ test.describe('R-950 join page, phone', () => {
     await expect(page.locator('#title')).toHaveText('Shakti Gym');
     expect(new URL(page.url()).hash).toBe('');
     await expect(page.locator('#first')).toHaveValue('');
-    await expect(page.locator('#verify-box')).toBeVisible();
+    await see(page.locator('#verify-box'));
     await expect(page.locator('.err:visible')).toHaveCount(0);
     // Both name boxes are required, each with its own line.
     await page.locator('#next1').click();
@@ -179,7 +181,7 @@ test.describe('R-950 join page, phone', () => {
     await page.locator('input[name=plan][value=plan-month]').check();
     await page.locator('#next2').click();
     await page.locator('#photo-skip').click();
-    await expect(page.locator('#adult')).toBeVisible();
+    await see(page.locator('#adult'));
     await expect(page.locator('#adult-app')).toBeHidden();
     await expect(page.locator('#rules')).toHaveText('By sending, you agree to Shakti Gym’s rules.');
     await page.locator('#health').check();
@@ -187,7 +189,7 @@ test.describe('R-950 join page, phone', () => {
     await expect(page.locator('#send-err')).toContainText('18 or older');
     await page.locator('#adult').check();
     await page.locator('#send').click();
-    await expect(page.locator('#done')).toBeVisible();
+    await see(page.locator('#done'));
     expect(sent[0]).toMatchObject({ name: 'Ravi Kumar', proof: WA_PROOF, adult: true });
     await shot(page, 'r950-join-5-bad-ticket-sent-phone');
   });
@@ -204,9 +206,9 @@ test.describe('R-950 join page, phone', () => {
       await page.locator('input[name=plan][value=plan-month]').check();
       await page.locator('#next2').click();
       await page.locator('#photo-skip').click();
-      await expect(page.locator('#step3')).toBeVisible();
+      await see(page.locator('#step3'));
       if (words) {
-        await expect(page.locator('#pay-opts')).toBeVisible();
+        await see(page.locator('#pay-opts'));
         await expect(page.locator('#pay-online-words')).toHaveText(words[0]);
         await expect(page.locator('#pay-opts')).toContainText(words[1]);
         await expect(page.locator('#send')).toHaveText('Send and pay');
@@ -235,9 +237,9 @@ test.describe('R-950 join page, phone', () => {
     // A picture that is not a picture: said plainly, Skip still there.
     await page.locator('#photo-file').setInputFiles({ name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
     await expect(page.locator('#photo-err')).toHaveText('We could not read this photo. Try another one, or tap "Skip".');
-    await expect(page.locator('#photo-skip')).toBeVisible();
+    await see(page.locator('#photo-skip'));
     await page.locator('#photo-file').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PNG });
-    await expect(page.locator('#photo-face')).toBeVisible();
+    await see(page.locator('#photo-face'));
     await expect(page.locator('#photo-err')).toBeHidden();
     await expect(page.locator('#photo-skip')).toBeHidden();
     await expect(page.locator('#photo-remove')).toHaveText('Remove this photo');
@@ -245,15 +247,15 @@ test.describe('R-950 join page, phone', () => {
     // Remove, add again.
     await page.locator('#photo-remove').click();
     await expect(page.locator('#photo-face')).toBeHidden();
-    await expect(page.locator('#photo-take')).toBeVisible();
+    await see(page.locator('#photo-take'));
     await page.locator('#photo-file').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PNG });
     await page.locator('#photo-next').click();
-    await expect(page.locator('#step3')).toBeVisible();
+    await see(page.locator('#step3'));
     await expect(page.locator('#summary')).toContainText('Photo');
-    await expect(page.locator('#summary-photo')).toBeVisible();
+    await see(page.locator('#summary-photo'));
     // Back from step 3 is the photo step, still holding the photo.
     await page.locator('#back3').click();
-    await expect(page.locator('#photo-face')).toBeVisible();
+    await see(page.locator('#photo-face'));
     await page.locator('#lang').click();
     await expect(page.locator('#step-photo h2')).toContainText('अपने चेहरे की फ़ोटो जोड़ें');
     await expect(page.locator('#photo-only')).toHaveText('आपकी फ़ोटो सिर्फ़ Shakti Gym देखेगा।');
@@ -264,7 +266,7 @@ test.describe('R-950 join page, phone', () => {
     await page.locator('#lang').click();
     await page.locator('#health').check();
     await page.locator('#send').click();
-    await expect(page.locator('#done')).toBeVisible();
+    await see(page.locator('#done'));
     // Only a small JPEG goes (the Worker refuses anything else); the address never carried it.
     expect(sent[0].photo).toMatch(/^\/9j\/[A-Za-z0-9+/]+={0,2}$/);
     expect(sent[0].photo.length).toBeLessThan(60000);

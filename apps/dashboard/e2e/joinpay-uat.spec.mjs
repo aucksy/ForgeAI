@@ -18,7 +18,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, TODAY, addPlan, expectFitsPhone, openApp, startOnlineGym } from './support.mjs';
+import { NOW, TODAY, addPlan, expectFitsPhone, openApp, see, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -164,7 +164,7 @@ test.describe('the person pays on the join page', () => {
     await expect(page.locator('#pay-open')).toHaveAttribute('href', 'https://rzp.io/i/mettleupjointest');
     await expect(page.locator('#pay-said')).toBeHidden();
     // R-950: "You can close this page now." always shows on the end screen.
-    await expect(page.locator('#done-close')).toBeVisible();
+    await see(page.locator('#done-close'));
     await noSideways(page);
     await shot(page, 'joinpay-page-2-test-mode-payment-step-phone');
 
