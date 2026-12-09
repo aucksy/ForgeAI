@@ -29,7 +29,12 @@
     "apps/mobile/src/app/(tabs)/workout.tsx",
     "apps/mobile/src/lib/workoutNotices.ts",
     "apps/mobile/test/lib/releaseA.test.ts",
-    "apps/mobile/test/cloud/r942BackupStoppedCard.test.ts"
+    "apps/mobile/test/cloud/r942BackupStoppedCard.test.ts",
+    "apps/mobile/src/app/qa-backup.tsx",
+    "apps/mobile/qa/uat-rel-r942-backup-stopped.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    ".github/workflows/qa-device.yml",
+    "scripts/ci/qa_shards.py"
   ],
   "gates": {
     "G0_family": {
