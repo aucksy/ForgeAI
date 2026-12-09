@@ -10,7 +10,7 @@
   ],
   "not_flows": {
     "hosts": [
-      { "host": "wa.me", "in": ["apps/dashboard/src/crm/ui/screens/WebPage.tsx", "deploy/panel/gymPage.js", "apps/dashboard/public/member-site"], "kind": "link", "why": "A share or contact button: it opens the person's own WhatsApp with a gym's page link or a gym's number. Nothing about a member is in it." },
+      { "host": "wa.me", "in": ["apps/dashboard/src/crm/ui/screens/WebPage.tsx", "deploy/panel/gymPage.js", "apps/dashboard/public/member-site", "apps/mobile/src/onboarding"], "kind": "link", "why": "A share or contact button: it opens the person's own WhatsApp with a gym's page link or a gym's number. In the member app, Contact the front desk (R-950) also fills in a message with the person's own name and number; they choose whether to send it, it goes from their WhatsApp to the gym's, and MettleUp never receives it." },
       { "host": "play.google.com", "in": ["apps/mobile/src/lib/updateStore.ts", "deploy/panel/appLink.js", "deploy/panel/worker.js", "apps/dashboard/public/get-app.html", "apps/dashboard/public/join.html", "apps/dashboard/public/checkin.html"], "kind": "link", "why": "The app's Play Store page, opened when the person taps it (worker.js only allows Play as a caller of one public file). From a gym's link or check-in page it carries that gym's public code in the install referrer, so the app opens the gym after install (R-782/R-911; privacy notice section 6, Google row). Play itself is the rows google-play-delivery and google-play-billing." },
       { "host": "reportaproblem.apple.com", "in": ["apps/dashboard/public/refund.html", "apps/dashboard/public/terms.html", "docs/legal/refund.body.html", "docs/legal/terms.body.html"], "kind": "link", "why": "R-899: the refund and terms pages tell an iPhone buyer where to ask Apple for a refund. It is a link the person opens; nothing is sent from MettleUp." },
       { "host": "github.com", "in": ["apps/mobile/src/lib/credits.ts"], "kind": "credit", "why": "Licence and source links on the credits screen." },
@@ -847,6 +847,30 @@
       "notice_section_hi": "hi-collect/B, hi-collect/F",
       "source_link": "deploy/panel/friend.js",
       "code": { "tables": ["supabase:public.gym_friend_invites", "supabase:public.gym_friend_referrals", "panel:friend_asks"] }
+    },
+    {
+     "id": "front-desk",
+     "what": "'Not on the gym's list' (R-950): the member's proven number waits until the gym adds them; a coded count of how often the gym's number was shown; a one-use 'Become a member' code with the number and name for the join page",
+     "from": "member app",
+     "to": "gym server (member_pending_phones; member_desk_reveals; join_tickets)",
+     "platform": "Android, iPhone",
+     "who_sees": "nobody at first; the gym sees the number only once its own list has it and the member is linked",
+     "why": "link the member without a second WhatsApp check; stop misuse of the gym's number; carry the proven number to the join page without putting it in a web address",
+     "keep_for": "waiting number: 30 days; the coded count: 2 days; the join code: 1 day (it works for 15 minutes, once)",
+     "how_deleted": "the nightly keep-rules job (0136 keep_rules rows); the waiting number also goes when the member is linked",
+     "switch": "the member checks the number and is not on the list (adults only)",
+     "live_or_test": "not deployed",
+     "under18": "not_collected",
+     "notice_section_en": "collect/B, keep",
+     "notice_section_hi": "hi-collect/B, hi-keep",
+     "source_link": "supabase/migrations/0147_r950_front_desk.sql",
+     "code": {
+      "tables": [
+       "supabase:public.member_pending_phones",
+       "supabase:public.member_desk_reveals",
+       "supabase:public.join_tickets"
+      ]
+     }
     },
     {
       "id": "join-online",

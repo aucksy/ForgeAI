@@ -100,6 +100,8 @@ declare
     'owner_send_test_alert','owner_test_alert','panel_test_alert_shown',
     -- 0077: Join online (the public page: a gym code for the preview; the request also needs a one-use signed 'join' proof, and writes only into that gym's enquiries).
     'self_join_preview','self_join_send',
+    -- 0147 R-950: not on the list (each checks the member key and a signed 'member' proof first; relink: the key only, it links only her own proven number), and the join page's one-use ticket (48 random hex, only its hash kept, 15 minutes).
+    'member_not_on_list','member_relink','member_join_ticket','self_join_ticket',
     -- 0081: pay online on the join page (which gym a code is: the panel Worker's HMAC signature with 0061's secret only).
     'self_join_pay_gym',
     -- 0078: AI questions on the gym's credits (take: the Worker's HMAC signature over the key, then the member, owner or staff key; give back: a question id only the Worker holds, once, within 10 minutes; the counts: the OWNER key only).

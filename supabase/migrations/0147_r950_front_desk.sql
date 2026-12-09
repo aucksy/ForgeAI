@@ -35,7 +35,7 @@
 --       of the same number (0061's format and secret), 19 minutes.
 -- NEW, inside:
 --   member_desk_reveals (SHA-256 of the number, the proof's nonce, gym, time; 2 days), member_pending_phones (30 days),
---   join_tickets (15 minutes, kept 1 day): RLS on, no grants. Cleared every hour by pg_cron (job 'mettleup-r950-purge').
+--   join_tickets (15 minutes, kept 1 day): RLS on, no grants. Cleared by the nightly keep-rules job (0136 keep_rules).
 --   member_membership: NOT_ON_ROSTER + joinWaiting {planName, startsOn} while an open "Joined online" enquiry with her
 --     number waits (30 days); the answer + the desk when no plan runs today ("Your plan has ended": Contact the desk).
 --   D2 trigger: the desk sells the FIRST plan (starting no earlier than 7 days ago) to a list member; every app member at
@@ -43,13 +43,11 @@
 --     linked and gets one pop-up "Welcome! You are a member now. Your <plan> plan starts on <day>." (0054's sender, only
 --     while "Messages from my gym" is on).
 --   member_push_notes kind 'joined' (the check rebuilt from what it is now).
--- Undo: select cron.unschedule('mettleup-r950-purge'); drop trigger crm_records_r950_joined on public.crm_records; drop
+-- Undo: delete the 3 keep_rules rows; drop trigger crm_records_r950_joined on public.crm_records; drop
 --   the functions above and _r950_*; drop the 3 tables; re-run 0055 then 0103's member_membership swaps; put the kind
 --   check back without 'joined'.
 
 set lock_timeout = '3s';
-
-create extension if not exists pg_cron;
 
 -- ------------------------------------------------------------------ tables (RLS on, no grants)
 create table if not exists public.member_desk_reveals (
@@ -374,22 +372,18 @@ drop trigger if exists crm_records_r950_joined on public.crm_records;
 create trigger crm_records_r950_joined after insert on public.crm_records
   for each row when (new.kind = 'membership') execute function public._r950_joined();
 
--- ------------------------------------------------------------------ hourly clean-up
-create or replace function public._r950_purge() returns void
-  language sql volatile security definer set search_path = public as $$
-  delete from public.member_desk_reveals where at < now() - interval '2 days';
-  delete from public.join_tickets where created_at < now() - interval '1 day';
-  delete from public.member_pending_phones where at < now() - interval '30 days';
-$$;
-revoke all on function public._r950_purge() from public, anon, authenticated;
-
-do $$
-begin
-  perform cron.unschedule(jobid) from cron.job where jobname = 'mettleup-r950-purge';
-  perform cron.schedule('mettleup-r950-purge', '25 * * * *', 'select public._r950_purge()');
-end $$;
+-- ------------------------------------------------------------------ how long each new table keeps rows (0136)
+-- The nightly keep-rules job (HQ, after a good backup) deletes past these limits. The notice lines are DRAFTS for the
+-- owner's yes (privacy notice change in the same release).
+insert into public.keep_rules(table_name, kind, age_column, keep_days, run_fn, notice_line) values
+  ('member_desk_reveals', 'age', 'at', 2, null, $n$Contact the front desk: a coded record of how often a gym's number was shown for your number, to stop misuse 2 days$n$),
+  ('member_pending_phones', 'age', 'at', 30, null, $n$Not on your gym's list: the number you proved, until your gym adds you 30 days$n$),
+  ('join_tickets', 'age', 'created_at', 1, null, $n$Become a member: a one-use code with your number and name for the join page 1 day$n$)
+on conflict (table_name) do update set kind = excluded.kind, age_column = excluded.age_column,
+  keep_days = excluded.keep_days, run_fn = excluded.run_fn, notice_line = excluded.notice_line;
 
 -- ------------------------------------------------------------------ grants
+revoke all on function public._desk_phone(text) from public, anon, authenticated;
 revoke all on function public.member_not_on_list(text, text, boolean) from public;
 revoke all on function public.member_relink(text) from public;
 revoke all on function public.member_join_ticket(text, text, boolean, text, text) from public;

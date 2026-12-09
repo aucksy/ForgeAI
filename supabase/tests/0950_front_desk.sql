@@ -140,9 +140,11 @@ begin
   r := public.member_not_on_list('t950-k6', pg_temp.t950_proof('9000950006', rpad(md5('a6'), 32, '0')), true);
   checks := checks + 1; fails := fails || pg_temp.t950_is('27before', public.member_relink('t950-k6')->>'linked', 'false');
   update public.crm_records set data = data || jsonb_build_object('phone', '9000950006') where gym_id = g and id = 't950-asha';
+  -- (two statements: a stable read in the same statement would not see the relink's write)
+  r := public.member_relink('t950-k6');
+  x := public.member_membership('t950-k6');
   checks := checks + 1; fails := fails || pg_temp.t950_is('28relink',
-    (public.member_relink('t950-k6')->>'linked') || '/' || coalesce(public.member_membership('t950-k6')->>'memberName', public.member_membership('t950-k6')->>'error'),
-    'true/Asha');
+    (r->>'linked') || '/' || coalesce(x->>'memberName', x->>'error'), 'true/Asha');
 
   -- 29: a claimable number is not "not on the list".
   checks := checks + 1; fails := fails || pg_temp.t950_is('29claimable',
