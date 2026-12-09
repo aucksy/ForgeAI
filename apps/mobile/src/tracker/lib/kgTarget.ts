@@ -801,6 +801,15 @@ export function liveBox(p: KgPlan, g: KgProgress, total: TotalFmt): LiveBox {
   return { head: keepUnitsTogether(head), done: keepUnitsTogether(done), share, over };
 }
 
+/**
+ * R-951 (family fix): the live box's words as a screen reader says them after "Target 60 kg · 10, 9, 7": the box's
+ * "Target 1,000 kg" is the total, so it is spoken "Total target 1,000 kg" (never "Target" twice for two things).
+ * Anything that is not the live box is spoken as written. PURE.
+ */
+export function spokenBox(text: string, isBox: boolean): string {
+  return isBox ? text.replace(new RegExp(`(^|· )${TARGET_WORD} `), `$1Total ${TARGET_WORD.toLowerCase()} `) : text;
+}
+
 /** R-516: a working set is still open, so the card shows the live box (`liveBox`), else the finished line. PURE. */
 export function liveBoxShows(g: KgProgress): boolean {
   return (g.open ?? g.next.length) > 0;

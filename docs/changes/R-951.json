@@ -55,7 +55,13 @@
   "apps/mobile/test/tracker/historyScope.test.ts",
   "apps/mobile/test/tracker/r732BoxNews.test.ts",
   "apps/mobile/test/db/historyScopeReal.test.ts",
-  "apps/mobile/qa/uat-rel-r727-previous.yaml"
+  "apps/mobile/qa/uat-rel-r727-previous.yaml",
+  "apps/mobile/qa/uat-rel-r951.yaml",
+  "apps/mobile/qa/uat-rel-r951-b.yaml",
+  "apps/mobile/qa/fixtures/qa-r951.csv",
+  "apps/mobile/qa/run-device-qa.sh",
+  "scripts/ci/qa_shards.py",
+  "scripts/ci/test-name-exempt.txt"
  ],
  "gates": {
   "G0_family": {
@@ -86,7 +92,7 @@
   },
   "G4_build": {
    "done": false,
-   "evidence": "Commits 6e7ecb8c0 (store, card, words, tests, flows) and b6fe3500c (coachTargets). CI run id: added after push.",
+   "evidence": "Commits 6e7ecb8c0 (store, card, words, tests, flows) and b6fe3500c (coachTargets) went straight to main and turned it red (run 48350514777: 2 typecheck errors, 6 tests, tap lint, one flow); fixed on land/r951-fix-red-main as a2bb4f083, CI green run 48362090226. Family fix after the lint (9 Dec night): the live box has its own name target-box-<exercise> (the words inside an accessible box are hidden from an iPhone test) and a screen reader hears \"Total target\" so \"Target\" is never said twice; UAT part u951 (uat-rel-r951 + -b, qa-r951.csv).",
    "checks": {
     "iphone_build": ""
    }

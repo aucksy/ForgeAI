@@ -77,6 +77,7 @@ import {
   kgTickKey,
   lineGreen,
   liveBox,
+  spokenBox,
   liveBoxShows,
   liveWhy,
   repLiveLine,
@@ -773,7 +774,9 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           onPress={boxed.showI ? () => (showWhy ? setShowWhy(false) : openWhy()) : undefined}
           accessibilityRole={boxed.showI ? 'button' : 'text'}
           accessibilityState={boxed.showI ? { expanded: showWhy } : undefined}
-          accessibilityLabel={`Target ${line}.${kgLine ? ` ${kgLine.text.split(GREEN_LINE_BREAK).join('. ')}.` : ''}${boxed.notes.map((n) => ` ${n}`).join('')}${showWhy ? boxed.more.map((n) => ` ${n}`).join('') : ''}${boxed.showI ? ' Tap for why.' : ''}`}
+          // R-951 (family fix): the live box's "Target 1,000 kg" is the TOTAL; spoken after "Target 60 kg · 10, 9, 7" it
+          // said "Target" twice for two different things, so a screen reader hears "Total target 1,000 kg".
+          accessibilityLabel={`Target ${line}.${kgLine ? ` ${spokenBox(kgLine.text, kgLine.box != null).split(GREEN_LINE_BREAK).join('. ')}.` : ''}${boxed.notes.map((n) => ` ${n}`).join('')}${showWhy ? boxed.more.map((n) => ` ${n}`).join('') : ''}${boxed.showI ? ' Tap for why.' : ''}`}
           style={{
             gap: 4,
             borderRadius: radius.sm,
@@ -785,7 +788,9 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             paddingHorizontal: space.md,
             paddingVertical: 8,
           }}
-          testID="exercise-log-card-target-kg-line"
+          // R-951 (family fix, lint R-874): the box's own name, per exercise. The words inside (`target-line-*`) sit in
+          // this accessible box, so an iPhone test cannot see them; it reads the box by this name (its spoken label).
+          testID={`target-box-${exercise.name}`}
         >
           {/* TG-10: the whole Target, wrapping onto a second or third line at large text —
               never "42.5 kg each · aim f…". 13 Oct 2026 (owner: the pill sat low and the ⓘ high):

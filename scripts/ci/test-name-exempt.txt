@@ -42,7 +42,6 @@ exercise-log-card-explain-locked  # R-874 batch 1 (4 Dec 2026, workout screens):
 exercise-log-card-more-for  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
 exercise-log-card-open-its-history-and-how-to  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
 exercise-log-card-set-sheet  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
-exercise-log-card-target-kg-line  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
 exercise-metric-chart-button  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
 exercise-picker-list-clear-the-search  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
 exercise-picker-list-create  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it

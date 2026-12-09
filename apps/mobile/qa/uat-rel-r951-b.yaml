@@ -1,0 +1,55 @@
+# Part UAT, R-951, flow b of two (flow a: uat-rel-r951.yaml). Part u951 turned the phone sideways and back, put the
+# screen off and on, and killed the app in the background between the two. Here: the workout comes back with the
+# band pull still the one you are doing now and the curl's Previous line unchanged; then the regression (Any workout:
+# the same 1 Nov line, the newest workout anywhere) and clean up (the workout discarded, Any workout, a new free month).
+appId: com.mettleup.app
+---
+- runFlow: xc-sub-reopened.yaml
+- extendedWaitUntil:
+    visible: "More for Barbell Curl"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^R727 Band Pull, doing now\. Open its history and how-to$'
+- takeScreenshot: rel-r951-l2-after-turn-screen-off-killed
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Previous: 1.Nov.·.R951 Pull Day$'
+- runFlow: sub-uat-r576-discard.yaml
+# ---------------------------------------------------------------- regression: Any workout
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Previous numbers"
+- scrollUntilVisible:
+    element: "^Any workout$"
+    timeout: 30000
+- tapOn: "^Any workout$"
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- scrollUntilVisible:
+    element: "^R727 Arms$"
+    centerElement: true
+    timeout: 20000
+- tapOn: "^R727 Arms$"
+- scrollUntilVisible:
+    element: "^Start routine$"
+    centerElement: true
+    timeout: 20000
+- tapOn: "^Start routine$"
+- extendedWaitUntil:
+    visible: "More for Barbell Curl"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Previous: 1.Nov(.·.R951 Pull Day)?$'
+- assertNotVisible: ".*2024.*"
+- takeScreenshot: rel-r951-06-any-workout-same
+- runFlow: sub-uat-r576-discard.yaml
+- openLink: "mettleup://qa-plan?reset=1"
+- runFlow: sub-back-to-tabs.yaml

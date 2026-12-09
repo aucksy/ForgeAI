@@ -13,7 +13,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { preferAnywhere, scopeIsStale, STALE_SCOPE_DAYS, PREVIOUS_FROM_CHOICES } from '@/tracker/db/historyScope';
-import { kgProgress, liveBox, type KgPlan, type KgRow } from '@/tracker/lib/kgTarget';
+import { kgProgress, liveBox, spokenBox, type KgPlan, type KgRow } from '@/tracker/lib/kgTarget';
 import { currentExerciseKey, liveCardContent } from '@/tracker/services/liveCard';
 import type { DraftExercise, DraftSet } from '@/tracker/store/activeWorkoutStore';
 
@@ -120,5 +120,18 @@ describe('F230: the exercise you are doing now', () => {
   it('only warm-ups left on A does not hold the mark there', () => {
     const w = [ex('A', [set('w', { isWarmup: true }), set('a1', { done: true, doneAt: 1 })]), ex('B', [set('b1')])];
     expect(currentExerciseKey(w)).toBe('B');
+  });
+});
+
+describe('R-951 family fix: the spoken box and the box name an iPhone test can read', () => {
+  it('a screen reader hears "Total target", never "Target" twice', () => {
+    expect(spokenBox(kg('Previous 980 kg · Target 1,000 kg'), true)).toBe(kg('Previous 980 kg · Total target 1,000 kg'));
+    expect(spokenBox(kg('Target 880 kg'), true)).toBe(kg('Total target 880 kg'));
+    expect(spokenBox('Previous total beaten! +40 kg', false)).toBe('Previous total beaten! +40 kg');
+  });
+  it('the card speaks the box through spokenBox and names the box per exercise (target-box-<name>)', () => {
+    const card = read('src/tracker/components/ExerciseLogCard.tsx');
+    expect(card).toMatch(/spokenBox\(kgLine\.text, kgLine\.box != null\)/);
+    expect(card).toContain('testID={`target-box-${exercise.name}`}');
   });
 });

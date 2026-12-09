@@ -1,0 +1,168 @@
+# Part UAT, R-951 (9 Dec 2026), the active workout screen:
+#  F350: with "Same routine", PREVIOUS used to read a routine's very old workout (26 Dec 2024) when a newer one
+#        existed elsewhere (1 Dec 2026). Now, when the routine's own record is over 8 weeks old and a newer workout
+#        has the exercise, Previous and Target come from the newer one, and the line says where.
+#  F349: the live box reads "Previous 900 kg · Target 945 kg" on ONE line (it wrapped as "Previous total: ...
+#        Today's target: ..."); a screen reader hears "Total target" so "Target" is never said twice.
+#  F230: the exercise you are doing now has an orange edge, and its name is read as "<name>, doing now"; after
+#        its last set the next exercise takes it.
+# Fixture qa/fixtures/qa-r951.csv (Hevy, pushed to Downloads by part u951): "R727 Arms" on 26 Dec 2024 (curl 40 kg
+# x 12, 9, 8, the routine's own, stale record) and "R951 Pull Day" on 1 Nov 2026 (curl 30 kg x 10, 10, 10, newer).
+# The import replaces the demo, so these two are the curl's whole history. Then the routine file qa-r727.forgeai.json
+# ("R727 Arms": Barbell Curl + R727 Band Pull).
+# Types (R-364): setting change (Same routine), happy path (Previous = 1 Nov Pull Day, one-line box, the curl is
+# "doing now"), negative (no 2024 date anywhere; the band pull is not "doing now" until the curl is done), edge (the
+# move to the next exercise after the last set), regression (Any workout gives the same 1 Nov line), clean up.
+# Life events in part u951 between flow a (this) and flow b (uat-rel-r951-b.yaml). Pictures rel-r951-*.png.
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+- openLink: "mettleup://qa-plan?day=5"
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- the history: an old routine record, a newer one elsewhere
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Bring in from Hevy or Strong"
+- extendedWaitUntil:
+    visible:
+      id: "import-from-hevy"
+    timeout: 15000
+- tapOn:
+    id: "import-from-hevy"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Choose Hevy file'
+- tapOn: "Choose Hevy file"
+- extendedWaitUntil:
+    visible: '(?i).*(recent|downloads|files|qa-r951).*'
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-picker-downloads.yaml
+    env:
+      FILE: "qa-r951\\.csv"
+- tapOn: "qa-r951\\.csv"
+- extendedWaitUntil:
+    visible: "^Date range$"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^(Import 2 workouts|Add 2 new workouts|Replace with 2 workouts)$'
+- tapOn: '^(Import 2 workouts|Add 2 new workouts|Replace with 2 workouts)$'
+- tapOn:
+    text: "^Replace$"
+    optional: true
+- extendedWaitUntil:
+    visible: "^2 workouts imported$"
+    timeout: 120000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^2 workouts imported$'
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- the setting: Same routine
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Previous numbers"
+- scrollUntilVisible:
+    element: "^Same routine$"
+    timeout: 30000
+- tapOn: "^Same routine$"
+- scrollUntilVisible:
+    element: ".*when you have not done it in this routine for 8 weeks.*"
+    timeout: 30000
+- takeScreenshot: rel-r951-01-same-routine-setting
+- runFlow:
+    file: sub-uat-r729-import.yaml
+    env:
+      FILE: "qa-r727.*"
+- extendedWaitUntil:
+    visible: "Routines added"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Close$'
+- tapOn: "^Close$"
+- extendedWaitUntil:
+    notVisible: "Routines added"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "^R727 Arms$"
+    centerElement: true
+    timeout: 20000
+- tapOn: "^R727 Arms$"
+- scrollUntilVisible:
+    element: "^Start routine$"
+    centerElement: true
+    timeout: 20000
+- tapOn: "^Start routine$"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "More for Barbell Curl"
+    timeout: 30000
+# ---------------------------------------------------------------- F350: Previous is 1 Nov 2026, never 26 Dec 2024
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Previous: 1.Nov.·.R951 Pull Day$'
+- assertNotVisible: ".*2024.*"
+- assertNotVisible: "^Previous: .*Dec.*"
+- takeScreenshot: rel-r951-02-previous-is-the-newer-workout
+# ---------------------------------------------------------------- F349: the box on one line, and its own name
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Previous 900.kg · Target [0-9,]+.kg$'
+- assertVisible:
+    id: "target-box-Barbell Curl"
+- assertNotVisible: ".*Previous total.*"
+- takeScreenshot: rel-r951-03-box-one-line
+# ---------------------------------------------------------------- F230: the curl is the one you are doing now
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Barbell Curl, doing now\. Open its history and how-to$'
+- assertNotVisible: '^R727 Band Pull, doing now\..*'
+- takeScreenshot: rel-r951-04-curl-doing-now
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Barbell Curl set 1"
+- tapOn:
+    text: "Keep [0-9].*"
+    optional: true
+# Edge: one set done, the curl is still the one you are doing.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Barbell Curl, doing now\. Open its history and how-to$'
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Barbell Curl set 2"
+- tapOn:
+    text: "Keep [0-9].*"
+    optional: true
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Barbell Curl set 3"
+- tapOn:
+    text: "Keep [0-9].*"
+    optional: true
+# The curl is done: the band pull takes the orange edge.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^R727 Band Pull, doing now\. Open its history and how-to$'
+- assertNotVisible: '^Barbell Curl, doing now\..*'
+- takeScreenshot: rel-r951-05-next-exercise-doing-now
