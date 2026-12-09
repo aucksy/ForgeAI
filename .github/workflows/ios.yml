@@ -20,7 +20,7 @@ on:
     # whole run, unchanged. A trial never stands in for a whole run (its name says "iPhone trial").
     inputs:
       only:
-        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone, both text sizes), ios-r942 (R-942 backup card and Sign in again, small and big iPhone, both text sizes), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min). Empty = the whole run."
+        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone, both text sizes), ios-r942 (R-942 backup card and Sign in again, small and big iPhone, both text sizes), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-f356 (R-953: photo picker only, and a control, each with Photos in front 60 s), ios-store-shots (R-902 App Store pictures, about 75 min). Empty = the whole run."
         required: false
         default: ''
       store_wait_min:
@@ -61,7 +61,7 @@ jobs:
       - name: Trial names (R-874)
         if: env.TRIAL == '1'
         run: |
-          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r899-plus ios-store-shots"
+          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r899-plus ios-f356 ios-store-shots"
           only=$(printf '%s' "$ONLY_RAW" | tr -d ' ')
           bad=0
           [ -n "$only" ] || bad=1
@@ -673,9 +673,16 @@ jobs:
           export MAESTRO_CLI_NO_ANALYTICS=1
           xcrun simctl addmedia "$UDID" "$GITHUB_WORKSPACE/apps/mobile/qa/fixtures/sample-progress-1.png"
           touch "$RUNNER_TEMP/gallery-start"
+          # R-953 (F356): what MettleUp's threads are doing, every 15 s (a 3 s sample each, macOS `sample` on the
+          # simulator's process), so the main thread's stack is on file while a background task stays open.
+          mkdir -p "$OUT/f356-samples"
+          ( while true; do p=$(pgrep -f 'MettleUp.app/MettleUp' | head -1); [ -n "$p" ] && sample "$p" 3 -file "$OUT/f356-samples/gallery-$(date -u +%H%M%S).txt" >/dev/null 2>&1; sleep 12; done ) &
+          SAMPLER=$!
           maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-save-to-gallery.yaml" \
             --test-output-dir "$OUT/maestro-gallery" --debug-output "$OUT/maestro-gallery" 2>&1 | tee "$OUT/maestro-gallery.log"
           rc=${PIPESTATUS[0]}
+          kill $SAMPLER 2>/dev/null || true
+          echo "samples taken: $(ls "$OUT/f356-samples" | grep -c "^gallery-")"
           . "$RUNNER_TEMP/save_tree.sh"; save_tree ios-save-to-gallery $rc
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-gallery" \( -name 'ios-2*.png' -o -name 'ios-19*.png' \) \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
@@ -703,7 +710,45 @@ jobs:
           else
             echo "::warning::MettleUp is not running after Save to phone gallery, but there is no crash report: iOS ended it in the background while Photos was in front (not counted as a crash)."
           fi
+          # R-953 (F356): the background tasks the app held while Photos was in front, and whether iOS ended it.
+          find "$OUT/maestro-gallery" -name device-simulator.log -exec grep -hE "MettleUp\[[0-9]+\]: \(UIKitCore\) \[com.apple.UIKit:BackgroundTask\] (Created background task|Ending task with)|will expire soon|Timed-out waiting|0x2182BAD2" {} \; 2>/dev/null | grep -vE "asset_manager|CFNOTIFICATIONCENTER" | cut -c12-300 | tail -40 || true
+          # Step 10 of the flow checks the screen; this checks the cause: iOS must not have ended MettleUp in the background.
+          if find "$OUT/maestro-gallery" -name device-simulator.log -exec grep -lE "Timed-out waiting for process to invalidate assertion.*com.mettleup.app|0x2182BAD2" {} \; 2>/dev/null | grep -q .; then
+            echo "::error::iOS ended MettleUp in the background during Save to phone gallery (RunningBoard 0x2182BAD2, F356)."
+            rc=1
+          fi
           exit $rc
+
+      # R-953 (F356, trial only): which part of the gallery save leaves a background task open past 30 s. The control
+      # (Body page, no picker, no share menu) and the photo picker alone, each followed by Photos in front for 60 s and
+      # MettleUp opened again on the same page. The simulator log's background-task lines are printed for each.
+      - name: F356 picker and control (Maestro, R-953 trial)
+        id: f356
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && env.TRIAL == '1' && contains(env.ONLY, ',ios-f356,')
+        continue-on-error: true
+        timeout-minutes: 50
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          xcrun simctl addmedia "$UDID" "$GITHUB_WORKSPACE/apps/mobile/qa/fixtures/sample-progress-1.png"
+          bad=0
+          mkdir -p "$OUT/f356-samples"
+          # Each half twice (review of the plan: a timing fault needs more than one run to name a cause).
+          for run in control pick-1 share-1 pick-2 share-2; do
+            f=${run%-*}
+            ( while true; do p=$(pgrep -f 'MettleUp.app/MettleUp' | head -1); if [ -n "$p" ]; then sample "$p" 3 -file "$OUT/f356-samples/$run-$(date -u +%H%M%S).txt" >/dev/null 2>&1 || echo "sample of pid $p failed"; fi; sleep 12; done ) &
+            SAMPLER=$!
+            maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-f356-$f.yaml" \
+              --test-output-dir "$OUT/maestro-f356-$run" --debug-output "$OUT/maestro-f356-$run" > "$OUT/maestro-f356-$run.log" 2>&1
+            rc=$?
+            kill $SAMPLER 2>/dev/null || true
+            if [ $rc -eq 0 ]; then echo "ok      ios-f356 $run"; else echo "::error::ios-f356 $run failed, see maestro-f356-$run.log"; bad=1; fi
+            echo "samples taken for $run: $(ls "$OUT/f356-samples" | grep -c "^$run-")"
+            tail -15 "$OUT/maestro-f356-$run.log"
+            find "$OUT/maestro-f356-$run" -name device-simulator.log -exec grep -hE "MettleUp\[[0-9]+\]: \(UIKitCore\) \[com.apple.UIKit:BackgroundTask\] (Created background task|Ending task with)|will expire soon|Timed-out waiting|0x2182BAD2" {} \; 2>/dev/null | grep -vE "asset_manager|CFNOTIFICATIONCENTER" | cut -c12-300 | tail -40 || true
+          done
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-f356-* -name 'ios-f356-*.png' -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          exit $bad
 
       # R-720 (owner, 30 Nov 2026: "The app need to make the sound even when it's not in foreground"):
       # "Rest is over" with MettleUp in the background (Home), open (no banner: the app's own sound is the
@@ -1434,13 +1479,14 @@ jobs:
           O_R917: ${{ steps.r917.outcome }}
           O_R942: ${{ steps.r942.outcome }}
           O_R899: ${{ steps.r899_plus.outcome }}
+          O_F356: ${{ steps.f356.outcome }}
           O_STORE: ${{ steps.store_shots.outcome }}
         run: |
           bad=0
           for pair in "ios-first-screens:$O_FIRST" "ios-full-workout:$O_WORKOUT" "ios-save-to-gallery:$O_GALLERY" \
                       "ios-rest-alert:$O_REST" "ios-gate-qr:$O_GATE" "ios-share-r858:$O_SHARE" \
                       "ios-r783-cards:$O_R783" "ios-r862-help:$O_R862" "ios-r878-camera:$O_R878" "ios-r866:$O_R866" \
-                      "ios-r917:$O_R917" "ios-r942:$O_R942" \
+                      "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-f356:$O_F356" \
                       "ios-r899-plus:$O_R899" "ios-store-shots:$O_STORE"; do
             n=${pair%%:*}; o=${pair#*:}
             [ "$n" = ios-full-workout ] && [ "$o" = success ] && [ "$O_R731" != success ] && o="sizes run: ${O_R731:-did not run}"

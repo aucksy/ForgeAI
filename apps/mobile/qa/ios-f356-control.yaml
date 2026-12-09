@@ -1,0 +1,82 @@
+# iPhone only (R-953, F356, 9 Dec 2026): the control for ios-f356-pick.yaml. The same path to the Body page, but no
+# photo picker and no share menu; then the iPhone's Photos app is in front for 60 s and MettleUp is opened again: it
+# must come back on the same Body page. Run by ios.yml as trial "ios-f356".
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
+      photos: unset
+# in-view: the first screen just opened; its own words sit at the top.
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 120000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Get stronger every week|Start fresh|Welcome to MettleUp|Load demo data instead"
+    timeout: 60000
+    optional: true
+- runFlow: sub-other-ways.yaml
+- scrollUntilVisible:
+    element: "Load demo data instead"
+    timeout: 30000
+- tapOn: "Load demo data instead"
+- extendedWaitUntil:
+    visible: "(?i)load demo"
+    timeout: 60000
+- tapOn: "(?i)^load demo$"
+# in-view: the Workout tab just opened at its top, where this button sits.
+- extendedWaitUntil:
+    visible: "Start empty workout"
+    timeout: 90000
+# in-view: the tab bar never scrolls.
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 30000
+- tapOn:
+    text: "^Profile$"
+    index: 0
+# in-view: the Profile header holds this label on a fresh tab.
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 20000
+- swipe:
+    start: "50%, 72%"
+    end: "50%, 32%"
+    duration: 600
+- scrollUntilVisible:
+    element:
+      id: "progress-row-Body"
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "progress-row-Body"
+# in-view: the Body page keeps its photos strip at the top.
+- extendedWaitUntil:
+    visible: "Add a progress photo|See all progress photos"
+    timeout: 20000
+- takeScreenshot: ios-f356-control-1-body-page
+- launchApp:
+    appId: com.apple.mobileslideshow
+    stopApp: false
+# in-view: MettleUp's Body page is gone from the screen once Photos is in front.
+- extendedWaitUntil:
+    notVisible: "Add a progress photo|See all progress photos"
+    timeout: 20000
+- takeScreenshot: ios-f356-control-1b-photos-app
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 60000
+    optional: true
+- launchApp:
+    appId: com.mettleup.app
+    stopApp: false
+# in-view: the Body page's photos strip sits at its top, where it was left.
+- extendedWaitUntil:
+    visible: "Add a progress photo|See all progress photos"
+    timeout: 30000
+- takeScreenshot: ios-f356-control-2-back-same-page
+- assertNotVisible: "Start empty workout"

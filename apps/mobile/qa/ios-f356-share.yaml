@@ -1,0 +1,95 @@
+# iPhone only (R-953, F356, 9 Dec 2026): the share menu WITHOUT the photo picker, the other half of
+# ios-save-to-gallery.yaml. Fresh install -> demo data -> Profile -> "Share this month as a picture" -> the app's
+# share sheet -> "Share picture" -> the iPhone's share menu -> close it (nothing is sent). Then the iPhone's Photos app
+# is in front for 60 s and MettleUp is opened again: it must come back with the app's share sheet still open, not
+# restart. Run by ios.yml as trial "ios-f356".
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
+      photos: unset
+# in-view: the first screen just opened; its own words sit at the top.
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 120000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Get stronger every week|Start fresh|Welcome to MettleUp|Load demo data instead"
+    timeout: 60000
+    optional: true
+- runFlow: sub-other-ways.yaml
+- scrollUntilVisible:
+    element: "Load demo data instead"
+    timeout: 30000
+- tapOn: "Load demo data instead"
+- extendedWaitUntil:
+    visible: "(?i)load demo"
+    timeout: 60000
+- tapOn: "(?i)^load demo$"
+# in-view: the Workout tab just opened at its top, where this button sits.
+- extendedWaitUntil:
+    visible: "Start empty workout"
+    timeout: 90000
+# in-view: the tab bar never scrolls.
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 30000
+- tapOn:
+    text: "^Profile$"
+    index: 0
+# in-view: the Profile header holds its buttons on a fresh tab.
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 20000
+- tapOn: "Share this month as a picture"
+# in-view: the app's share sheet is a pop-up; its line sits under its title.
+- extendedWaitUntil:
+    visible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Share picture$'
+- tapOn:
+    text: '^Share picture$'
+    waitToSettleTimeoutMs: 300
+# in-view: the iPhone's share menu is a pop-up over the app.
+- extendedWaitUntil:
+    visible: '(?i).*(save image|save to files|copy|messages|airdrop).*'
+    timeout: 45000
+- takeScreenshot: ios-f356-share-1-share-menu
+# Close the menu without sending (its close button; the app's sheet stays behind it).
+- tapOn:
+    text: '(?i)^close$'
+    optional: true
+# in-view: the app's sheet is back in front; its line sits under its title.
+- extendedWaitUntil:
+    visible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 15000
+- takeScreenshot: ios-f356-share-2-sheet-again
+# ---------------------------------------------------------------- Photos in front for 60 s, then back
+- launchApp:
+    appId: com.apple.mobileslideshow
+    stopApp: false
+# in-view: MettleUp's sheet is gone from the screen once Photos is in front.
+- extendedWaitUntil:
+    notVisible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 20000
+- takeScreenshot: ios-f356-share-3-photos-app
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 60000
+    optional: true
+- launchApp:
+    appId: com.mettleup.app
+    stopApp: false
+# in-view: the app's sheet is where it was left. A restarted app opens on the Workout tab instead.
+- extendedWaitUntil:
+    visible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 30000
+- takeScreenshot: ios-f356-share-4-back-same-sheet
+- assertNotVisible: "Start empty workout"

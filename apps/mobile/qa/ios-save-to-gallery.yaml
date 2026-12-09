@@ -313,3 +313,21 @@ appId: com.mettleup.app
     text: '.*\d+ (Photos|Photo|Items|Item)$'
 - takeScreenshot: ios-28-iphone-photos-after
 - assertTrue: "${parseInt(String(maestro.copiedText).split(', ').pop()) == output.before + 1}"
+# ---------------------------------------------------------------- 10. back to MettleUp: the same page (F356)
+# R-953 (F356): runs 48081111780 and 48246499600 showed iOS ending MettleUp in the background about 35 s after Photos
+# came to the front (RunningBoard 0x2182BAD2: a background task outlived its 30 s), so coming back started the app from
+# the beginning. Keep Photos in front for 60 s, then open MettleUp again: it must be on the photos page it was left
+# on, not the Workout tab of a fresh start.
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 60000
+    optional: true
+- launchApp:
+    appId: com.mettleup.app
+    stopApp: false
+# in-view: the photos page is back where it was left, at its top.
+- extendedWaitUntil:
+    visible: "Compare two photos|Add a photo"
+    timeout: 30000
+- takeScreenshot: ios-29-back-after-60s
+- assertNotVisible: "Start empty workout"
