@@ -111,6 +111,18 @@ appId: com.mettleup.app
       - assertVisible:
           id: "progress-row-Charts"
       - takeScreenshot: ios-04-progress-tab
+# R-954 (F355): the first month heading of the workout list ("December 2026", "3 workouts" under it), read by its
+# screen-reader label. A picture only; optional, so the Settings steps below always run.
+- scrollUntilVisible:
+    element: '[A-Z][a-z]+ 20\d\d · [\d,]+ workouts?'
+    centerElement: true
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible: '[A-Z][a-z]+ 20\d\d · [\d,]+ workouts?'
+    commands:
+      - takeScreenshot: ios-06b-profile-month-heading
 # Settings: the gear sits in the Profile header (never scrolls away); "Light or dark" and
 # "Rest timer and sounds" are Settings rows and nowhere else.
 - tapOn:
