@@ -34,7 +34,9 @@
     "apps/mobile/qa/uat-rel-r942-backup-stopped.yaml",
     "apps/mobile/qa/run-device-qa.sh",
     ".github/workflows/qa-device.yml",
-    "scripts/ci/qa_shards.py"
+    "scripts/ci/qa_shards.py",
+    ".github/workflows/ios.yml",
+    "apps/mobile/qa/ios-r942-backup.yaml"
   ],
   "gates": {
     "G0_family": {
