@@ -293,7 +293,7 @@ appId: com.mettleup.app
 # The UP swipe starts mid-screen; at 360 dp / font 1.3 that can be ON the chart, which reads the touch as
 # picking a week ("Kg lifted in 18-24 Jan", run 42126016591). Then "Show 3-month total" brings it back.
 - scrollUntilVisible:
-    element: '(Kg|Lb) lifted in the last 3 months · .*'
+    element: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     direction: UP
     timeout: 15000
     optional: true
@@ -307,10 +307,10 @@ appId: com.mettleup.app
             FIND: 'Show 3-month total'
       - tapOn: "Show 3-month total"
 - scrollUntilVisible:
-    element: '(Kg|Lb) lifted in the last 3 months · .*'
+    element: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     direction: UP
     timeout: 15000
-- assertNotVisible: '(Kg|Lb) lifted in the last 3 months · 0 .*'
+- assertNotVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · 0 .*'
 - takeScreenshot: w-07-chart-3-months
 - tapOn: "Range: Last 3 months. Change"
 - extendedWaitUntil:

@@ -16,8 +16,8 @@ import { todayISO } from '@/lib/date';
 import { getTrackerExercisesByIds } from '../db/exerciseInfo';
 import { getProfileExtras, type ProfileExtras } from '../db/profileExtras';
 import { getWorkoutPhotoUris } from '../db/workoutPhotoRepo';
+import { recordsByWorkout, recordsTotal } from '../engine/headline';
 import { chartBars, chartSpan, type ChartBar, type ChartRange } from '../engine/historyChart';
-import { liftRecordsTotal, recordsPerWorkout } from './feedCard';
 import { getWeekStreak } from './history';
 import { getFirstWorkoutDate, getHistoryPage, type HistoryCursor, type HistoryItem } from './historyFeed';
 import { getRecordEvents } from './recordsService';
@@ -38,7 +38,8 @@ export async function getProfileHeader(): Promise<ProfileHeader> {
     getWeekStreak(),
     getRecordEvents(),
   ]);
-  return { name: profile.name, ...extras, workouts: Number(total?.n ?? 0), weeksInARow: streak.weeks, records: liftRecordsTotal(events) };
+  // D-05 slice 2 (R-792): the same records total as Charts and the Records page (was lifts added per workout).
+  return { name: profile.name, ...extras, workouts: Number(total?.n ?? 0), weeksInARow: streak.weeks, records: recordsTotal(events) };
 }
 
 /** The bars of one range (every metric at once, so a chip change reads nothing). */
@@ -72,7 +73,7 @@ export interface FeedPage {
 /** One page of the feed: 30 workouts after `after` (or the newest), with records and pictures. */
 export async function getFeedPage(after: HistoryCursor | null = null, limit?: number): Promise<FeedPage> {
   const [page, events] = await Promise.all([getHistoryPage({ after, limit }), getRecordEvents().catch(() => [])]);
-  const counts = recordsPerWorkout(events);
+  const counts = recordsByWorkout(events); // D-05 slice 2: records, so the cards add up to the header
   const ids = [...new Set(page.items.flatMap((i) => i.exercises.map((g) => g.exercise.id)))];
   const infos = await getTrackerExercisesByIds(ids).catch(() => new Map());
   const thumbs = new Map<string, FeedThumb>();

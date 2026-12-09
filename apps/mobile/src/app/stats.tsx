@@ -26,7 +26,7 @@ import { fmtVol, fmtW, liftedWords } from '@/lib/units';
 import { useLoad } from '@/lib/useLoad';
 import { useUnits } from '@/lib/useUnits';
 import { chart, color, radius, space, type } from '@/theme/tokens';
-import { liftsBeatingBest } from '@/tracker/engine/headline';
+import { liftsBeatingBest, recordsTotal } from '@/tracker/engine/headline';
 import { RECORD_LABEL } from '@/tracker/engine/records';
 import { SegmentedControl } from '@/tracker/components/SegmentedControl';
 import { changeText, durationText } from '@/tracker/engine/reports';
@@ -276,7 +276,8 @@ export default function StatisticsScreen() {
         {/* 5. Records */}
         <StatHeading
           title="Records"
-          sub={d.events.length > 0 ? `${fmtInt(d.events.length)} in all` : undefined}
+          // D-05 slice 2 (R-792): the one records total, as Profile and the Records page.
+          sub={d.events.length > 0 ? `${fmtInt(recordsTotal(d.events))} in all` : undefined}
           action={d.events.length > 0 ? { label: 'See all', spoken: 'See all records', onPress: () => router.push('/records') } : undefined}
         />
         {recent.length === 0 ? (

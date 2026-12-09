@@ -133,13 +133,6 @@ export function recordsPerWorkout(events: readonly { sessionId: string; exercise
   return out;
 }
 
-/** C2-10: the Profile header's "Records" — lifts that beat their best, added over every workout. PURE. */
-export function liftRecordsTotal(events: readonly { sessionId: string; exerciseId?: string }[]): number {
-  let total = 0;
-  for (const n of recordsPerWorkout(events).values()) total += n;
-  return total;
-}
-
 /** The feed's rows: a month line before each month's first workout. PURE. */
 export type FeedRow<T> = { kind: 'month'; key: string; ym: string; count: number } | { kind: 'workout'; key: string; item: T };
 

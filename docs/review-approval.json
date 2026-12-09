@@ -246,6 +246,57 @@
     }
    ],
    "html": ""
+  },
+  {
+   "title": "Records and 'last 3 months' now show one number each (D-05, R-792)",
+   "ui": true,
+   "before": "Profile said 'Records 40', the Records page said '87 records' and Charts said '87 in all'. A workout card's 'Records 2' counted lifts, not records. Profile's chart said 'Kg lifted in the last 3 months' but counted 91 to 97 days, while Statistics' 'Last 3 months' counts 91.",
+   "problem": "The same word showed different numbers on screens one tap apart, so a member could not tell which was right.",
+   "fix": "Every number called 'Records' now counts records, one per row of your Records list: Profile, Charts, the Records page, each workout card and each workout page (so the cards add up to Profile). Sentences such as '2 lifts beat their best' still count lifts. Profile's chart line now names its start day: 'Kg lifted since 13 Jul · 27 workouts'.",
+   "decisions": [
+    {
+     "date": "9 Dec 2026",
+     "text": "Records: I picked 'every Records number counts records' (Profile 40 becomes 87 in the audit example). Reason: the member can count them on the Records page, and the cards add up to Profile. This reverses the 16 Oct rule that the header and cards count lifts."
+    },
+    {
+     "date": "9 Dec 2026",
+     "text": "'Last 3 months': I kept your whole-week bars and changed the words to 'since <Monday>', not the bars or Statistics."
+    },
+    {
+     "date": "9 Dec 2026",
+     "text": "Statistics sets headline vs bars: I built it, then took it out after the coach check (each muscle should keep its own credit). Next card: the headline will say what it counts."
+    },
+    {
+     "date": "9 Dec 2026",
+     "text": "R-792 open question (a), small moves like an 8 kg lateral raise: the box should ask for 1 more rep or the next dumbbell, never +5 kg. Belongs to the box cards (R-791/R-951), written there as a test, not built tonight."
+    },
+    {
+     "date": "9 Dec 2026",
+     "text": "R-792 open question (b), pull-ups or assisted moves: a workout with no weight should speak reps ('3 more reps than previous'), never '+0 kg'. Built in a later slice."
+    },
+    {
+     "date": "9 Dec 2026",
+     "text": "R-792 open question (c), more sets than planned but each weaker: the kg total stays true, and the card never cheers it (only beaten targets count, since 6 Dec)."
+    },
+    {
+     "date": "9 Dec 2026",
+     "text": "R-792 label question (share pictures): with body-weight moves the picture says 'KG ON THE BAR' (your body weight stays off pictures); without them it stays 'KG LIFTED', the same as the app. Next kg slice."
+    },
+    {
+     "date": "9 Dec 2026",
+     "text": "Coach-only numbers (coach 'this week', days streak, coach best 1-rep max, demo records) wait until the coach is switched back on."
+    }
+   ],
+   "serious": [
+    "Owed before release: phone pictures before/after of Profile, the Records page, Charts and a workout card, plus a fresh-eyes review; the next iPhone run."
+   ],
+   "needs_yes": "",
+   "num": 99,
+   "status": "Decided by me, 9 Dec 2026 night (approve or comment)",
+   "reviewed": false,
+   "imgs": [],
+   "links": [],
+   "html": ""
   }
  ],
  "order_html": "<p>Claude ranked all 368 open problems by how often members meet them, on 30 Nov at 10:43. Phone first, then watch, then the rest. Rare problems come last.</p><p><b>Being fixed now (met every workout):</b></p><ol><li>The rest time button must look like a button.</li><li>Show the \"i\" only where it explains something.</li><li>Shorter text behind the \"i\".</li><li>Completed sets do not repeat the same line.</li><li>The \"i\" shows that it is open.</li></ol><p><b>Next:</b> drag an exercise and the list scrolls; a new exercise in a routine shows your last numbers; the suggestion box says each thing once; one clear line on the finish screen after a weak day; the same number gets the same answer on every screen.</p><p class=\"note\">iPhone: 264 fixes come free from shared code, 28 must be rebuilt, 76 need a check on the iPhone.</p>",

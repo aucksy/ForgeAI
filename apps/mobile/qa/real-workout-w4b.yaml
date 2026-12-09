@@ -43,7 +43,7 @@ appId: com.mettleup.app
 # down (if it was passed). Still on the left edge: a drag from the middle would pick a week on the chart.
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 30%
@@ -53,7 +53,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 30%
@@ -63,7 +63,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 30%
@@ -73,7 +73,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 30%
@@ -83,7 +83,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 30%
@@ -93,7 +93,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 30%
@@ -103,7 +103,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 60%
@@ -113,7 +113,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 60%
@@ -123,7 +123,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 60%
@@ -133,7 +133,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 60%
@@ -143,7 +143,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 60%
@@ -153,7 +153,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 60%
@@ -163,7 +163,7 @@ appId: com.mettleup.app
           timeout: 2000
 # in-view: the slow edge swipes above stop once it is in view; a scroll from the middle would pick a week.
 - extendedWaitUntil:
-    visible: '(Kg|Lb) lifted in the last 3 months · .*'
+    visible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     timeout: 5000
 - takeScreenshot: w-44-chart-after-workout
 # Tap a bar (each is a button "<period>: <number>"): the big number shows that bar.
@@ -204,7 +204,7 @@ appId: com.mettleup.app
 # down (if it was passed). Still on the left edge: a drag from the middle would pick a week on the chart.
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 30%
@@ -214,7 +214,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 30%
@@ -224,7 +224,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 30%
@@ -234,7 +234,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 30%
@@ -244,7 +244,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 30%
@@ -254,7 +254,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 30%
@@ -264,7 +264,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 60%
@@ -274,7 +274,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 60%
@@ -284,7 +284,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 60%
@@ -294,7 +294,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 60%
@@ -304,7 +304,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 60%
@@ -314,7 +314,7 @@ appId: com.mettleup.app
           timeout: 2000
 - runFlow:
     when:
-      notVisible: '(Kg|Lb) lifted in the last 3 months · .*'
+      notVisible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     commands:
       - swipe:
           start: 6%, 60%
@@ -324,7 +324,7 @@ appId: com.mettleup.app
           timeout: 2000
 # in-view: the slow edge swipes above stop once it is in view; a scroll from the middle would pick a week.
 - extendedWaitUntil:
-    visible: '(Kg|Lb) lifted in the last 3 months · .*'
+    visible: '(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*'
     timeout: 5000
 # ---------------------------------------------------------------- the workout's page: Rename
 - scrollUntilVisible:

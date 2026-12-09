@@ -308,7 +308,7 @@ appId: com.mettleup.app
       FIND: 'Show 3-month total'
 - tapOn: "Show 3-month total"
 - scrollUntilVisible:
-    element: "(Kg|Lb) lifted in the last 3 months · .*"
+    element: "(Kg|Lb) lifted since [0-9]+ [A-Z][a-z]+( [0-9]{4})? · .*"
     direction: UP
     timeout: 15000
 # The ranges: Last 3 months · Last 12 months · All time (the "Show" sheet).

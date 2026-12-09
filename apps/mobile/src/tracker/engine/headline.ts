@@ -28,6 +28,24 @@ export function liftsBeatingBest(events: readonly { exerciseId: string; dateISO:
   return ids.size;
 }
 
+/**
+ * D-05 slice 2 (R-792, 9 Dec 2026): THE records count. A number labelled "Records" counts records, one per
+ * row of the member's Records list: Profile's header, the Charts card ("87 in all"), the Records page
+ * ("87 records"), each workout card and each workout's page. So the workout cards add up to the header, and
+ * the header is the number of rows the member finds. A sentence about lifts still counts lifts
+ * (`liftsBeatingBest`, D10: "4 lifts beat their best this week"). PURE.
+ */
+export function recordsTotal(events: readonly unknown[]): number {
+  return events.length;
+}
+
+/** The same count for each workout (sessionId -> records), from ONE read of every record. PURE. */
+export function recordsByWorkout(events: readonly { sessionId: string }[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const e of events) out.set(e.sessionId, (out.get(e.sessionId) ?? 0) + 1);
+  return out;
+}
+
 /** "4 lifts beat their best this week" / "1 lift beat its best this month". */
 export function liftsUpText(n: number, when?: string): string {
   const base = n === 1 ? '1 lift beat its best' : `${n} lifts beat their best`;

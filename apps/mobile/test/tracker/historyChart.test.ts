@@ -234,7 +234,8 @@ describe('the big number is the range’s total (owner, 12 Oct 2026: "All time" 
     const t = rangeTotals(bars);
     // R-132: sets ride along (these sessions were read before sets were counted: 0).
     expect(t).toEqual({ workouts: 2, volumeKg: 21681, durationSec: 5400, reps: 100, sets: 0 });
-    expect(chartTotalCaptionText(bars, 'weeks', 'volume', 'metric')).toBe('Kg lifted in the last 3 months · 2 workouts');
+    // D-05 slice 3 (R-792): whole weeks, so the line names the Monday it counts from.
+    expect(chartTotalCaptionText(bars, 'weeks', 'volume', 'metric', MONDAY)).toBe('Kg lifted since 13 Jul · 2 workouts');
   });
 
   it('All time counts from the first workout’s month and says so', () => {
@@ -323,10 +324,10 @@ describe('R-500 (owner, 14 Nov 2026): "Last 3 months" means the exercise charts�
     expect(bars[10]).toMatchObject({ start: '2026-09-21', workouts: 1, volumeKg: 4000 });
     expect(bars[13]).toMatchObject({ workouts: 1, volumeKg: 5000 });
     expect(chartCardBody(bars, 2)).toBe('bars');
-    expect(chartTotalCaptionText(bars, 'weeks', 'volume', 'metric')).toBe('Kg lifted in the last 3 months · 2 workouts');
-    expect(chartTotalCaptionText(bars, 'weeks', 'duration', 'metric')).toBe('Time trained in the last 3 months · 2 workouts');
-    expect(chartTotalCaptionText(bars, 'weeks', 'reps', 'imperial')).toBe('Reps in the last 3 months · 2 workouts');
-    expect(chartTotalCaptionText(bars, 'weeks', 'volume', 'imperial')).toBe('Lb lifted in the last 3 months · 2 workouts');
+    expect(chartTotalCaptionText(bars, 'weeks', 'volume', 'metric', TODAY_)).toBe('Kg lifted since 13 Jul · 2 workouts');
+    expect(chartTotalCaptionText(bars, 'weeks', 'duration', 'metric', TODAY_)).toBe('Time trained since 13 Jul · 2 workouts');
+    expect(chartTotalCaptionText(bars, 'weeks', 'reps', 'imperial', TODAY_)).toBe('Reps since 13 Jul · 2 workouts');
+    expect(chartTotalCaptionText(bars, 'weeks', 'volume', 'imperial', TODAY_)).toBe('Lb lifted since 13 Jul · 2 workouts');
     // A tapped week still reads as its week; the way back names the range.
     expect(chartCaptionText(bars[10], 'volume', 'metric', TODAY_)).toBe('Kg lifted in 21–27 Sep · 1 workout');
     expect(chartBackText('weeks')).toBe('Show 3-month total');

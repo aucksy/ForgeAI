@@ -2,7 +2,7 @@
  * Redesign R2 — the Profile's history chart, laid out like Hevy's (PLAN §3 item 4):
  *
  *   41,230 kg                                Last 3 months ⌄
- *   Kg lifted in the last 3 months · 27 workouts
+ *   Kg lifted since 13 Jul · 27 workouts
  *   200k kg ┤ ╱╲__╱ …
  *   [Duration] [Kg lifted] [Reps]
  *
@@ -195,7 +195,7 @@ export function HistoryChartCard({
         {!empty ? (
           // One line always (it shrinks before it wraps), so a tap never moves the bars.
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }}>
-            {bar ? chartCaptionText(bar, metric, units, today) : chartTotalCaptionText(list, range, metric, units)}
+            {bar ? chartCaptionText(bar, metric, units, today) : chartTotalCaptionText(list, range, metric, units, today)}
           </Text>
         ) : null}
         {/* One fixed-height line: the hint before a tap; after it, the way back and the way to

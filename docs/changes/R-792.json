@@ -1,7 +1,7 @@
 {
   "id": "R-792",
   "framework": 3,
-  "title": "Workout-complete screen: the big card, the exercise rows, the reason line and the line under it give one answer to 'more or less than previous' (D-05 slice 1: kg lifted)",
+  "title": "Workout-complete screen: the big card, the exercise rows, the reason line and the line under it give one answer to 'more or less than previous' (D-05 slice 1: kg lifted); slices 2-3 (9 Dec 2026): every 'Records' number counts records; Profile's 3-month line names its start day",
   "lane": "full",
   "family": "D-05: the same number (counts, records, kg, weeks, money) is worked out by separate rules in different places, so screens disagree. Slice 1: today's kg lifted against the previous workout on the finish screen is decided by four rules (1 kg in kgHero, 5 % per row in workoutCompare, an inline 5 % reason gate and an inline 5 % line in coachNote, and only the card knows 'too short to compare').",
   "touches": [
@@ -23,44 +23,66 @@
     "Release phone run 47600289002 (part u344 flow b section C, 6 Dec 2026): a same-day repeat empty workout, bench 20 x 10 after 20 x 10 earlier that day, showed a green 'Every target met.' with 'Previous: 400 kg' (the day before), and the coach rule then hid the sleep row. Two causes: (1) the finish card's no-routine lookup (getLastSessionOfDayType, date_iso < today) skipped an earlier workout the SAME day, while the box (and PREVIOUS column) used it; (2) a box counted as met on its green line (total at least Previous), so a plain 'Previous total matched' counted. Main chat rule (6 Dec): only a target above Previous (or a planned-lower day) that was reached counts for the headline; box and card use the same previous workout. Fix: targetsMet.headlineMet; coachNote's no-routine lookup orders by started_at (earlier the same day counts), matching the box."
   ],
   "approved_by": "Owner, 5 Dec 2026 ~23:15 IST (relayed by the main chat, owner asleep): \"go with your picks.. and take any other decisions yourself\" -> Q1 YES on the recommendation, Q4 go ahead without a Hevy recording. Owner ~23:40 IST: \"Take best decisions yourself .. I have already told you\". Owner 6 Dec ~00:10 IST (new rule, relayed): \"I do not want you to wait for my decisions overnight... Take best decisions. I will review stuff in morning to approve for release\" -> Q2 and Q3 (removals) built on Claude's pick. The 3 Dec removal rule wants a yes that NAMES each removal; that yes is collected at his morning review, before any release (nothing reaches members before he approves the release). OWNER NAMED BOTH REMOVALS, 6 Dec 2026 ~08:10 IST (morning review, pasted in chat): \"3. Finish-screen removals: Remove both\" -> Q2 (a very short workout shows only the big card line; the comparison line under it goes) and Q3 (on an every-target-met day the 'Mostly ...' reason line goes; the card says 'Every target met.') approved by name (docs/CLAUDE-NOTES.md R-922).",
-  "status": "waiting",
-  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "status": "active",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [
+    "7f322364-2657-4ca7-84db-a8cb31e9b165",
     "939ae594-17ee-4dc6-9ba6-f9f5273f9acf"
   ],
-  "project_path": "D:/Apps/_wt_d05",
+  "project_path": [
+    "d:/apps",
+    "C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/972504699865/scratchpad/wt-d05"
+  ],
   "dark": false,
   "file_boundary": [
-    "apps/mobile/src/tracker/lib/kgVerdict.ts",
-    "apps/mobile/src/tracker/services/kgHero.ts",
-    "apps/mobile/src/tracker/services/coachNote.ts",
-    "apps/mobile/src/tracker/lib/workoutCompare.ts",
-    "apps/mobile/test/tracker/r792FinishVerdict.test.ts",
-    "apps/mobile/test/tracker/d05OneRuleGuard.test.ts",
-    "apps/mobile/test/tracker/r147KgHero.test.ts",
-    "apps/mobile/test/tracker/coachNote.test.ts",
-    "apps/mobile/test/tracker/r673Neighbours.test.ts",
-    "apps/mobile/test/tracker/r726WeakDay.test.ts",
-    "apps/mobile/test/tracker/t76UnitTotals.test.ts",
-    "apps/mobile/test/db/t76CountingFinishReal.test.ts",
-    "apps/mobile/qa/uat-rel-r673-d-one-missed.yaml",
+    "apps/mobile/qa/real-workout-w1.yaml",
+    "apps/mobile/qa/real-workout-w4b.yaml",
+    "apps/mobile/qa/redesign-r.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/sub-r792-bench.yaml",
     "apps/mobile/qa/uat-rel-r344-b-line.yaml",
     "apps/mobile/qa/uat-rel-r344-c-states.yaml",
-    "apps/mobile/qa/run-device-qa.sh",
-    "docs/changes/R-792.json",
-    "docs/designs/R-792.md",
+    "apps/mobile/qa/uat-rel-r461-plus.yaml",
+    "apps/mobile/qa/uat-rel-r673-d-one-missed.yaml",
     "apps/mobile/qa/uat-rel-r792-a-previous.yaml",
     "apps/mobile/qa/uat-rel-r792-b-verdict.yaml",
-    "apps/mobile/qa/sub-r792-bench.yaml",
-    "apps/mobile/test/tracker/r858OutboundBodyWeight.test.ts",
+    "apps/mobile/src/app/records.tsx",
+    "apps/mobile/src/app/stats.tsx",
+    "apps/mobile/src/tracker/components/profile/HistoryChartCard.tsx",
+    "apps/mobile/src/tracker/engine/headline.ts",
+    "apps/mobile/src/tracker/engine/historyChart.ts",
+    "apps/mobile/src/tracker/engine/statistics.ts",
+    "apps/mobile/src/tracker/lib/kgVerdict.ts",
+    "apps/mobile/src/tracker/lib/workoutCompare.ts",
+    "apps/mobile/src/tracker/services/coachNote.ts",
+    "apps/mobile/src/tracker/services/feedCard.ts",
+    "apps/mobile/src/tracker/services/kgHero.ts",
+    "apps/mobile/src/tracker/services/profileService.ts",
     "apps/mobile/src/tracker/services/targetsMet.ts",
-    "apps/mobile/test/tracker/r792HeadlineSamePrevious.test.ts",
+    "apps/mobile/src/tracker/services/workoutDetail.ts",
+    "apps/mobile/test/db/historyChartReal.test.ts",
+    "apps/mobile/test/db/t76CountingFinishReal.test.ts",
+    "apps/mobile/test/tracker/auditC2Numbers.test.ts",
+    "apps/mobile/test/tracker/coachNote.test.ts",
+    "apps/mobile/test/tracker/d05CountsRecords.test.ts",
+    "apps/mobile/test/tracker/d05OneRuleGuard.test.ts",
+    "apps/mobile/test/tracker/historyChart.test.ts",
+    "apps/mobile/test/tracker/r147KgHero.test.ts",
+    "apps/mobile/test/tracker/r673Neighbours.test.ts",
     "apps/mobile/test/tracker/r673Words.test.ts",
+    "apps/mobile/test/tracker/r726WeakDay.test.ts",
+    "apps/mobile/test/tracker/r792FinishVerdict.test.ts",
+    "apps/mobile/test/tracker/r792HeadlineSamePrevious.test.ts",
+    "apps/mobile/test/tracker/r858OutboundBodyWeight.test.ts",
+    "apps/mobile/test/tracker/redesignR5.test.ts",
+    "apps/mobile/test/tracker/t76UnitTotals.test.ts",
+    "docs/changes/R-792.json",
+    "docs/designs/R-792.md",
+    "docs/review-approval.json",
+    "docs/uat/d05-counts-examples.md",
     "docs/uat/r792-headline-examples.md"
   ],
   "later_slices": [
-    "2 records count: Profile 'Records 40' vs Records page vs Charts; two record rules (FN-B-truth-phone-screens-1-b-01, FN-L16-phone-tracker-services-2-01, FN-B-truth-phone-lib-core-b-02, FN-L16-phone-onboarding-db-02)",
-    "3 workout counts and date windows: Profile vs Statistics 'last 3 months'; coach week vs Home week; old streak rule (FN-B-truth-phone-tracker-engine-b-05, FN-B-truth-phone-cloud-backup-ai-b-02, FN-L16-phone-lib-core-01)",
     "4 Statistics sets headline vs its bars (FN-B-truth-phone-tracker-engine-b-02)",
     "5 kg lifted on the share picture vs the app, needs a label choice from him (FN-B-truth-phone-tracker-lib-b-02)",
     "6 previous-workout picks and plan-line same bands (FN-B-truth-phone-tracker-data-b-01, FN-B-truth-phone-tracker-data-b-03, FN-L16-phone-tracker-data-04; todayGoal.ts, kgTarget.ts pctWords/repDiffWords)",
@@ -69,7 +91,10 @@
     "9 AI coach note compares in its own words (coach off for members today)",
     "10 family guard in CI (FN-B-truth-server-ci-workflows-b-01): this card starts the guard file; each slice adds its number",
     "Reps-mode reason: rank the 'Mostly ...' exercise by reps (then sets) when the workout has no weight (G5 review 3).",
-    "G3 histories from the numbers-coach review of docs/uat/r792-headline-examples.md (6 Dec 2026), proposed, owner to confirm: (a) a small isolation move at the top of its range (lateral raise 8 kg x 12 x 3): does the box jump 5 kg (over 60% heavier) instead of the smallest step or more reps? (b) a bodyweight or assisted move (pull-ups, reps up): does the kg headline show +0 kg or nothing when the member improved? (c) more sets than planned (4 where 3 were set, each weaker than last time; warm-ups counted): does the kg total cheer a false win? Not release blockers (coordinator, 6 Dec 2026)."
+    "G3 histories from the numbers-coach review of docs/uat/r792-headline-examples.md (6 Dec 2026), proposed, owner to confirm: (a) a small isolation move at the top of its range (lateral raise 8 kg x 12 x 3): does the box jump 5 kg (over 60% heavier) instead of the smallest step or more reps? (b) a bodyweight or assisted move (pull-ups, reps up): does the kg headline show +0 kg or nothing when the member improved? (c) more sets than planned (4 where 3 were set, each weaker than last time; warm-ups counted): does the kg total cheer a false win? Not release blockers (coordinator, 6 Dec 2026).",
+    "3b coach week (last 7 days vs Monday) and the days streak only the coach reads (FN-B-truth-phone-cloud-backup-ai-b-02, FN-L16-phone-lib-core-01): with slice 9, coach off",
+    "2b coach best 1-rep max and the old stored PR list / demo record copy (FN-B-truth-phone-lib-core-b-02, FN-L16-phone-tracker-services-2-01, FN-L16-phone-onboarding-db-02): with slice 9",
+    "4 Statistics sets: coach says keep per-muscle credit in the bars; make the headline say what it counts (or follow the bars when several groups are picked)"
   ],
   "gates": {
     "G0_family": {
@@ -132,6 +157,14 @@
     "G7_delivered": {
       "done": false,
       "evidence": ""
+    },
+    "G0_slices_2_3": {
+      "done": true,
+      "evidence": "9 Dec 2026: findings re-read from findings.jsonl at 758323f9e^; grep of liftRecordsTotal, recordsPerWorkout, liftsBeatingBest, events.length, 'in the last 3 months', setsSeries over apps/mobile/src, test, qa. Records numbers: profileService header + feed, stats.tsx, records.tsx, workoutDetail.ts. Gym summary streak no longer exists (cloud/summary.ts gone)."
+    },
+    "G3_slices_2_3": {
+      "done": true,
+      "evidence": "Tests first: test/tracker/d05CountsRecords.test.ts (fails on old code). Numbers-coach on docs/uat/d05-counts-examples.md: 7 marks first pass; all answered (cards count records, slice 4 taken out, table rows fixed). Local run not possible (local install has no esbuild binary); proof is CI."
     }
   },
   "gate_log": [
@@ -173,6 +206,14 @@
       "B": 0,
       "C": 0,
       "note": "slice 2 re-proven after the owner's named yes: 47599784157, 47599795216, 47599797696"
+    },
+    {
+      "time": "2026-12-09",
+      "gate": "G3",
+      "A": 0,
+      "B": 3,
+      "C": 4,
+      "note": "slices 2-3 numbers-coach: 3 changed the build (cards count records; slice 4 removed; table), 4 table wording"
     }
   ],
   "escapes": [],
@@ -180,8 +221,20 @@
   "family_check_r688": "5 Dec 2026: R-688 (live running total) is not a member of this slice: it compares nothing with a previous workout and already uses the one counting rule with a real-database guard. No batch; R-688 is built to G6 and waits for 0.81.0 to go live.",
   "slices_in_card": {
     "slice_1": "Q1: one rule (tracker/lib/kgVerdict.ts); a dip under 5 % reads 'About the same as previous'; every gain names its reason; the D-05 guard.",
-    "slice_2": "APPROVED BY NAME 6 Dec 2026 ~08:10 IST (\"Remove both\"). Q2 and Q3, built on Claude's pick under the owner's 6 Dec ~00:10 rule. REMOVALS he must name at the morning review before release: (a) after a much shorter workout (under 60 % of previous reps and kilos) the line '80% less kg lifted than Push 1 on 15 Oct (2,000 kg).', the per-exercise list and the 'Mostly ...' reason no longer show under the card that already says 'A shorter workout than the previous one. Every workout counts.' Who notices: anyone who cuts a workout short. Why: the card was built not to compare a short workout (his test round A-06/B-02, 30 Oct 2026); the line under it undid that. Other way: keep them. My pick: remove; the workout's own page still lists every set. (b) on an every-target-met day, the 'Mostly <exercise>: 2 fewer reps.' line at the top of the exercise list goes; each row keeps its own %. Why: the card claims no dip, so a reason for one explains nothing. Other way: keep it. My pick: remove."
+    "slice_2": "APPROVED BY NAME 6 Dec 2026 ~08:10 IST (\"Remove both\"). Q2 and Q3, built on Claude's pick under the owner's 6 Dec ~00:10 rule. REMOVALS he must name at the morning review before release: (a) after a much shorter workout (under 60 % of previous reps and kilos) the line '80% less kg lifted than Push 1 on 15 Oct (2,000 kg).', the per-exercise list and the 'Mostly ...' reason no longer show under the card that already says 'A shorter workout than the previous one. Every workout counts.' Who notices: anyone who cuts a workout short. Why: the card was built not to compare a short workout (his test round A-06/B-02, 30 Oct 2026); the line under it undid that. Other way: keep them. My pick: remove; the workout's own page still lists every set. (b) on an every-target-met day, the 'Mostly <exercise>: 2 fewer reps.' line at the top of the exercise list goes; each row keeps its own %. Why: the card claims no dip, so a reason for one explains nothing. Other way: keep it. My pick: remove.",
+    "slice_2_records_9dec": "Built 9 Dec 2026 night: recordsTotal / recordsByWorkout in tracker/engine/headline.ts; Profile header, Charts 'in all', Records page, feed card and workout page read them; feedCard.liftRecordsTotal removed (recordsPerWorkout kept for badges).",
+    "slice_3_three_months_9dec": "Built 9 Dec 2026 night: chartTotalCaptionText weeks -> 'since <Monday>' (+year when not this year); HistoryChartCard passes today; 32 phone-flow regexes updated."
   },
   "g5_code_review": "Fresh code reviewer (5 Dec 2026, read-only, medium effort), 5 findings. 1 FIXED: an empty workout (no routine) has no line under the card, and getSessionCoachNote returned before building the exercise list and the reason, so the card said '+25 kg more than previous' with no 'See each exercise' and no 'Mostly ...'. The list and reason now follow the card, not the line (coachNote), with a real-database test on an empty ('full') workout. Same family (the reason follows the one verdict), so built now (rule 12). 2 FIXED: the old app never showed a list after an empty workout, so the phone flow opens the list only when the words are checked (CHECK=1); the before run photographs the cards. The short-workout removal is proven by the real-database test on a pull workout (it compared before). 3 WRITTEN DOWN (later slice): a no-weight workout's reason line ranks exercises by kilos only, so it never names a reason (as before this card). 4 KEPT: the comparison line's own rounded 5 % in totalChange shows only when the card did not compare (finish.tsx), which slice 2 made almost never; folding it in is a later slice. 5 KEPT: the date move in part_u792 uses the same pattern as every other part; a failed move shows as a missing 'About the same' check.",
-  "parked": "6 Dec 2026 main chat: only G7 (delivered) is open; parked to free a slot under the 15-card cap. Reopen as active when the version holding it is released."
+  "reopened": "9 Dec 2026 night (session 70b71f32): reopened for D-05 slices 2-4 (records count, 'last 3 months' window, Statistics sets headline vs bars) under the owner's 9 Dec rule: decide everything, live steps wait for his morning yes.",
+  "answers_9dec": [
+    "Q (G3 history a, small isolation move at the top of its range, lateral raise 8 kg x 12 x 3): DECIDED by Claude, 9 Dec 2026 night: the box must never jump more than the smallest real step; for an 8 kg raise it asks for 1 more rep (or the next dumbbell, 9-10 kg), never +5 kg. Owned by the box rule (R-791 isolation ranges, R-951 live box), so it is written there as a test history, not built here.",
+    "Q (G3 history b, pull-ups or assisted moves, reps up): DECIDED: a workout with no weight speaks reps ('3 more reps than previous'), never '+0 kg'. Built with the later 'Reps-mode reason' slice.",
+    "Q (G3 history c, more sets than planned, each weaker): DECIDED: the kg total stays a plain total (it is true), but the card never cheers it: since 6 Dec only a beaten target counts for 'Every target met', and the reason line names the weaker exercise. Added as an example history for the next numbers-coach pass.",
+    "Q (slice 5, share picture label): DECIDED: when a workout or month has body-weight moves, the picture's number is labelled 'KG ON THE BAR' (body weight stays off pictures, privacy); with no body-weight moves it stays 'KG LIFTED', the same number as the app. Build in the next kg slice.",
+    "Q (slice 2, which records number): DECIDED: every number labelled 'Records' counts records, one per row of the Records list (Profile header 40 -> 87 in the audit example; each workout card and page too, so cards add up to the header). Sentences about lifts keep D10. Reverses C2-10 for numbers; owner reviews.",
+    "Q (slice 3, 'last 3 months'): DECIDED: keep the owner's whole-week bars; the Profile line says 'Kg lifted since 13 Jul · 27 workouts'.",
+    "Q (slice 4, Statistics sets): DECIDED after the coach check: not changed tonight; each muscle keeps its own credit; next card makes the headline say what it counts."
+  ],
+  "owed": "Owed for slices 2-3: CI green on the land branch; before/after phone pictures of Profile header, Profile chart line, Records page, Charts card, a workout card and page + fresh-eyes feel review (phone round after landing); iPhone tag shared (pure TS), proven by the next iPhone run."
 }

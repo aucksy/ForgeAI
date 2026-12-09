@@ -17,7 +17,7 @@
  *    or "Show … total", goes back to the total. It used to show the latest bar, so "All time"
  *    read as this month and "Last 12 weeks" read 0 on a Monday (owner, 12 Oct 2026).
  */
-import { addDays, threeMonthsFrom, twelveMonthsFrom, weekStartISO } from '@/lib/date';
+import { addDays, threeMonthsFrom, tinyDateWithYear, todayISO, twelveMonthsFrom, weekStartISO } from '@/lib/date';
 import { fmtCompact, fmtInt, fmtTotalTime, trimNum } from '@/lib/format';
 import { fmtVol, kgToShown, weightUnitOf, type UnitSystem } from '@/lib/units';
 
@@ -309,11 +309,21 @@ export function chartRangeWords(range: ChartRange, bars: readonly ChartBar[]): s
 }
 
 /**
- * The line under the range's total: "Kg lifted in the last 3 months · 27 workouts", "Kg lifted
- * since Jan 2023 · 509 workouts". PURE.
+ * The line under the range's total: "Kg lifted since 13 Jul · 27 workouts" (Last 3 months), "Kg lifted
+ * in the last 12 months · 98 workouts", "Kg lifted since Jan 2023 · 509 workouts". PURE.
+ *
+ * D-05 slice 3 (R-792, 9 Dec 2026): "Last 3 months" is drawn in whole Monday weeks (owner rule, R-500), so
+ * it covers 91 to 97 days, while Statistics' "Last 3 months" is exactly 91. The line names the Monday it
+ * counts from (with its year when that is not this year), so the two screens never put the same words
+ * on different days.
  */
-export function chartTotalCaptionText(bars: readonly ChartBar[], range: ChartRange, metric: ChartMetric, units: UnitSystem): string {
-  const when = range === 'all' ? `since ${chartRangeWords(range, bars)}` : `in ${chartRangeWords(range, bars)}`;
+export function chartTotalCaptionText(bars: readonly ChartBar[], range: ChartRange, metric: ChartMetric, units: UnitSystem, today: string = todayISO()): string {
+  const when =
+    range === 'all'
+      ? `since ${chartRangeWords(range, bars)}`
+      : range === 'weeks' && bars.length > 0
+        ? `since ${tinyDateWithYear(bars[0].start, today)}`
+        : `in ${chartRangeWords(range, bars)}`;
   return `${what(metric, units)} ${when} · ${workoutsText(rangeTotals(bars).workouts)}`;
 }
 

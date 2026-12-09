@@ -18,12 +18,13 @@ vi.mock('@/lib/date', async (orig) => {
 });
 
 import { twelveMonthsFrom } from '@/lib/date';
+import { recordsTotal } from '@/tracker/engine/headline';
 import { chartBars, chartPeriodText, chartSpan, rangeTotals } from '@/tracker/engine/historyChart';
 import { exerciseRecords, type RecordSession } from '@/tracker/engine/records';
 import { bucketLabel, periodPair, rangeFrom, sessionLifts, setsOnceBetween, type StatSession } from '@/tracker/engine/statistics';
 import { changeSinceText } from '@/tracker/lib/measuresView';
 import { CHART_RANGES, metricSeries, metricValueText, rangeStart } from '@/tracker/services/exerciseChart';
-import { liftRecordsTotal, recordsPerWorkout } from '@/tracker/services/feedCard';
+import { recordsPerWorkout } from '@/tracker/services/feedCard';
 import { getWeekStreak } from '@/tracker/services/history';
 import { liveRecordHits } from '@/tracker/services/liveRecords';
 import { recordValueText } from '@/tracker/services/recordText';
@@ -153,15 +154,16 @@ describe('C2-9: week labels are day first', () => {
   });
 });
 
-describe('C2-10: "Records" counts lifts, as the finish screen does', () => {
-  it('one heavy set that set 5 kinds of record is 1; two lifts are 2', () => {
+describe('C2-10: lifts that beat their best per workout (the badges); every "Records" number counts records (D-05 slice 2)', () => {
+  it('one heavy set that set 5 kinds of record is 1 lift; the Records total is 7', () => {
     const ev = [
       ...['weight', 'e1rm', 'rep_record', 'best_set', 'best_session'].map(() => ({ sessionId: 's1', exerciseId: 'bench' })),
       { sessionId: 's1', exerciseId: 'row' },
       { sessionId: 's2', exerciseId: 'bench' },
     ];
     expect(recordsPerWorkout(ev).get('s1')).toBe(2);
-    expect(liftRecordsTotal(ev)).toBe(3);
-    expect(read('src/tracker/services/profileService.ts')).toMatch(/records: liftRecordsTotal\(events\)/);
+    // D-05 slice 2 (R-792, 9 Dec 2026): the Profile header is every record listed, as Charts and the Records page.
+    expect(recordsTotal(ev)).toBe(7);
+    expect(read('src/tracker/services/profileService.ts')).toMatch(/records: recordsTotal\(events\)/);
   });
 });

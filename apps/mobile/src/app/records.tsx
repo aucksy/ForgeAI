@@ -14,7 +14,7 @@ import { goBack } from '@/lib/goBack';
 import { tinyDateWithYear } from '@/lib/date';
 import { useUnits } from '@/lib/useUnits';
 import { color, radius, space, type } from '@/theme/tokens';
-import { liftsBeatingBest, liftsUpText } from '@/tracker/engine/headline';
+import { liftsBeatingBest, liftsUpText, recordsTotal } from '@/tracker/engine/headline';
 import { filterRecords } from '@/tracker/engine/progressTop';
 import { RECORD_LABEL } from '@/tracker/engine/records';
 import { recordDetailText, recordValueText, withMonthHeadings } from '@/tracker/services/recordText';
@@ -35,6 +35,8 @@ export default function RecordsScreen() {
   const label = typeof params.label === 'string' && params.label.length > 0 ? params.label : null;
   const rows = all ? filterRecords(all, from, to) : null;
   const span = scoped ? (label ? ` in ${label}` : '') : '';
+  // D-05 slice 2 (R-792): the one records total, so Profile's "Records" and Charts' "in all" match this page.
+  const shown = rows ? recordsTotal(rows) : 0;
 
   return (
     <Screen
@@ -42,7 +44,7 @@ export default function RecordsScreen() {
       // D10: the total counts LIFTS; every record each one set is listed below.
       subtitle={
         rows && rows.length > 0
-          ? `${liftsUpText(liftsBeatingBest(rows))}${span} · ${rows.length} ${rows.length === 1 ? 'record' : 'records'}, newest first`
+          ? `${liftsUpText(liftsBeatingBest(rows))}${span} · ${shown} ${shown === 1 ? 'record' : 'records'}, newest first`
           : undefined
       }
       scroll={false}
@@ -70,7 +72,7 @@ export default function RecordsScreen() {
           ListFooterComponent={
             scoped && all && all.length > rows.length ? (
               <View style={{ marginTop: space.lg }}>
-                <GhostButton label={`See all ${all.length} records`} onPress={() => router.setParams({ from: '', to: '', label: '' })} />
+                <GhostButton label={`See all ${recordsTotal(all)} records`} onPress={() => router.setParams({ from: '', to: '', label: '' })} />
               </View>
             ) : null
           }

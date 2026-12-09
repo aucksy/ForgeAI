@@ -27,6 +27,7 @@ import type { TrackedSetEntry } from '../db/exerciseHistory';
 import type { SetMeta } from '../db/trackerSets';
 import type { TrackerExercise } from '../db/exerciseInfo';
 import { machineText } from '../engine/cardioMachine';
+import { recordsTotal } from '../engine/headline';
 import { fmtSetCompact, fmtTotalDistance, typedWeight } from '../engine/logTypes';
 import type { RecordKind, RecordSet } from '../engine/records';
 import { durationText } from './finishCheck';
@@ -63,10 +64,10 @@ export function detailStats(
   else if (reps > 0) out.push({ label: 'Reps', value: fmtInt(reps) });
   else if (distance > 0) out.push({ label: 'Distance', value: fmtTotalDistance(distance) });
   out.push({ label: 'Sets', value: fmtInt(data.workingSetCount) });
-  // Fresh-eyes review (5 Nov 2026): "Records 15" here against "Records 11" on Profile. Both now count
-  // LIFTS that beat a best (one lift with three kinds of record is 1), as Profile and the feed card do
-  // (feedCard.recordsPerWorkout); each kind still shows on its set below.
-  const records = new Set((data.records ?? []).map((r, i) => r?.exerciseId ?? `#${i}`)).size;
+  // Fresh-eyes review (5 Nov 2026): "Records 15" here against "Records 11" on Profile. D-05 slice 2 (R-792,
+  // 9 Dec 2026): every "Records" number counts records (`recordsTotal`), here, on the feed card, Profile,
+  // Charts and the Records page, so this workout's number is its rows in the Records list.
+  const records = recordsTotal(data.records ?? []);
   if (records > 0) out.push({ label: 'Records', value: fmtInt(records) });
   return out;
 }
