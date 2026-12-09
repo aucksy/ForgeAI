@@ -82,7 +82,7 @@
   },
   "G4_build": {
    "done": false,
-   "evidence": "Build in this commit; CI run id to be added.",
+   "evidence": "Commits 6e7ecb8c0 (store, card, words, tests, flows) and b6fe3500c (coachTargets). CI run id: added after push.",
    "checks": {
     "iphone_build": ""
    }
