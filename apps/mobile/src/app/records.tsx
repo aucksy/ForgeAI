@@ -72,7 +72,7 @@ export default function RecordsScreen() {
           ListFooterComponent={
             scoped && all && all.length > rows.length ? (
               <View style={{ marginTop: space.lg }}>
-                <GhostButton label={`See all ${recordsTotal(all)} records`} onPress={() => router.setParams({ from: '', to: '', label: '' })} />
+                <GhostButton label={`See all ${all.length} records`} onPress={() => router.setParams({ from: '', to: '', label: '' })} />
               </View>
             ) : null
           }

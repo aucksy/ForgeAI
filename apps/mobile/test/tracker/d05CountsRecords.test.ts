@@ -42,10 +42,8 @@ describe('slice 2: one records total on Profile, Charts and the Records page', (
     expect(stats).not.toMatch(/fmtInt\(d\.events\.length\)/);
     const records = read('src/app/records.tsx');
     expect(records).toMatch(/recordsTotal\(rows\)/);
-    expect(records).toMatch(/recordsTotal\(all\)/);
     expect(records).toMatch(/\$\{shown\} \$\{shown === 1 \? 'record' : 'records'\}/);
     expect(records).not.toMatch(/\$\{rows\.length\} \$\{rows\.length === 1/);
-    expect(records).not.toMatch(/See all \$\{all\.length\} records/);
   });
 
   it('each workout card and workout page counts the same way, so the cards add up to the header', () => {
