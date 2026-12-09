@@ -105,6 +105,7 @@ Chat compacts at 35% now; after it, read these notes before saying we never disc
 His words: "It says December 3 workouts for some reason ... why is this line there? ... what is the meaning of this line here?" It is the month section heading of the Profile workout list. Answered in chat; backlog F355 (make it read as a heading; design board first).
 
 ## R-942. Backup stops silently when the sign-in is lost — 8 Dec 2026
+9 Dec 02:27 IST, his words: "use till 99% - continue" (weekly at 96%, resets 9 Dec 16:30 IST). This time only: keep working and use helpers until 99%; stop new helpers at 99%.
 19:45 IST RESUME POINT: G4 done (CI 48056223136 green). G5 pictures done (qa runs 48068927186 normal, 48075382513 big text; uat-bk test fixed to scroll). Still open after the usage reset 9 Dec 16:30: fresh-eyes feel + words review (one helper), then G6; Home warning card board in Claude Design for his yes; check his 2 waiting changes reached member_items (m-94).
 Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something (8 Dec 2026).
 18:40 IST RESUME POINT: CI run 48044603224 'check' failed on 2 guard tests (termsReask date, backupCoverage keys). Fixed in 4fd59a542: DYNAMIC_KEYS names secure:/storage:cloud/sessionStore.ts; TERMS_AGREED_VERSION = 2026-12-08 (members tick the updated notice once; tell him). CI run 48050918304 'check' running - read it next. Then the same list as 18:05 below.
