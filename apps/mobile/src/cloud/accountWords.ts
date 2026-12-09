@@ -30,6 +30,9 @@ export const ACCOUNT_WORDS = {
   signInAgainTitle: 'Sign in again',
   signInAgainBody:
     'Use the same phone number or Google account you used before. Your saved workouts are still on your account, and the workouts on this phone stay safe.',
+  // R-942 iPhone pictures (run 48253546964): no Google sign-in where it cannot run (iPhone), so name only the number.
+  signInAgainBodyPhoneOnly:
+    'Use the same phone number you used before. Your saved workouts are still on your account, and the workouts on this phone stay safe.',
   full: 'Your space on MettleUp is full, so new workouts stay on this phone only. Please tell us in Settings → "Help and feedback".',
   bringBack: 'Bring back my workouts',
   broughtBack: (workouts: number): string =>

@@ -78,6 +78,13 @@ describe('Settings, Backup and restore after the sign-in was lost (owner yes, 9 
     const card = src('src/components/settings/AccountCard.tsx');
     expect(card).toContain('const lost = account != null && status?.needsSignIn === true;');
     expect(card).toContain('{lost ? ACCOUNT_WORDS.signInAgainTitle : ACCOUNT_WORDS.cardTitle}');
-    expect(card).toMatch(/\{lost \? \(\s*<Text style=\{body\(\)\}>\{ACCOUNT_WORDS\.signInAgainBody\}<\/Text>\s*\) : \(/);
+    expect(card).toMatch(/\{lost \? \(\s*<Text style=\{body\(\)\}>\s*\{googleSignInHere\(\) \? ACCOUNT_WORDS\.signInAgainBody : ACCOUNT_WORDS\.signInAgainBodyPhoneOnly\}\s*<\/Text>\s*\) : \(/);
+  });
+
+  it('where Google sign-in cannot run (iPhone) the words name only the phone number', () => {
+    expect(ACCOUNT_WORDS.signInAgainBodyPhoneOnly).toBe(
+      'Use the same phone number you used before. Your saved workouts are still on your account, and the workouts on this phone stay safe.',
+    );
+    expect(ACCOUNT_WORDS.signInAgainBodyPhoneOnly).not.toMatch(/Google/);
   });
 });

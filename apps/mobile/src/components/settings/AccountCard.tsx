@@ -112,7 +112,9 @@ export function AccountCard() {
       {account ? (
         <View style={{ gap: space.sm, marginTop: space.xs }}>
           {lost ? (
-            <Text style={body()}>{ACCOUNT_WORDS.signInAgainBody}</Text>
+            <Text style={body()}>
+              {googleSignInHere() ? ACCOUNT_WORDS.signInAgainBody : ACCOUNT_WORDS.signInAgainBodyPhoneOnly}
+            </Text>
           ) : (
             <>
               <Text style={{ ...body(), color: color.ink }}>

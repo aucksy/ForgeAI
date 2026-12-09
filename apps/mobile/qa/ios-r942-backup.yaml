@@ -77,9 +77,11 @@ appId: com.mettleup.app
 # in-view: the account card's title sits at the top of the screen
 - assertVisible: "^Sign in again(, .*)?$"
 # in-view: the first line under the title
-- assertVisible: "^(Sign in again, )?Use the same phone number or Google account you used before[.] Your saved workouts are still on your account, and the workouts on this phone stay safe[.]$"
+- assertVisible: "^(Sign in again, )?Use the same phone number you used before[.] Your saved workouts are still on your account, and the workouts on this phone stay safe[.]$"
 - assertNotVisible: "^Keep your workouts on MettleUp(, .*)?$"
 - assertNotVisible: ".*Signed in.*"
+# No Google sign-in on iPhone (R-715), so the words name only the number.
+- assertNotVisible: ".*Google account you used.*"
 - takeScreenshot: ios-r942-04-sign-in-again-${TAG}
 - openLink: "mettleup://qa-backup?lost=0"
 - tapOn:
