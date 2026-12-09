@@ -30,7 +30,7 @@
     "FN-L8-phone-tracker-services-1-01"
   ],
   "approved_by": "",
-  "status": "waiting",
+  "status": "active",
   "session_id": "6380e5e8-4433-4375-a8f1-5d4187626fb5",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -65,16 +65,16 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "9 Dec 2026: goldfish-critic + goldfish-promises reviewed docs/designs/R-947.md; slice revised in its 'Revised slice after G2' section."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Slice 1 (9 Dec 2026), run locally one file at a time. apps/dashboard/test/crm/r947DeviceFull.test.ts: FAILS BEFORE 7 of 12 (offline copy: a full browser left NO copy because save cleared first, and an aborted write hung for ever; quota spellings; outbox drops the copy and keeps the payment; desk receipt gaps x3) PASSES AFTER 12 of 12. apps/mobile/test/tracker/clipCacheCap.test.ts: FAILS BEFORE 6 of 6 (no cap, no last-opened times) PASSES AFTER 6 of 6. Regression, same session: apps/dashboard/test/crm/offlineDesk.test.ts 16/16, apps/mobile/test/tracker/exerciseClips.test.ts 15/15.",
       "checks": {
-        "examples": "",
+        "examples": "Number table in r947DeviceFull.test.ts 'desk gaps' block: D1-0001,0002 (3 days old) + D1-0005 (2 days) -> missing D1-0003, D1-0004; a later number under 24 h old -> no gap yet; complete series, another desk, another year, a normal receipt -> none; D3-0002 alone -> D3-0001; branch B2 prefix read. Clip cap table in clipCacheCap.test.ts: 3 x 80 MB under a 200 MB cap -> oldest-opened goes; never-opened counts oldest; today's routine and a protected file never go. No member-facing number shown yet (screens wait for his design yes).",
         "item_kinds": "n/a: touches has no watch",
-        "platform_sides": ""
+        "platform_sides": "No Platform.OS / .ios / .android branch in this slice (clipCache.ts and clipFs.ts use expo-file-system/legacy on both); iPhone proof is the ios.yml run in G4. iCloud backup exclusion of clips (an iPhone-only branch) is NOT in slice 1."
       }
     },
     "G4_build": {
@@ -119,9 +119,17 @@
     {
       "date": "2026-12-09",
       "note": "Card opened; G0 + G1 done. Waits for G2 after the usage reset."
+    },
+    {
+      "date": "2026-12-09",
+      "note": "G2 done (critic 19 + promises findings folded into the Revised slice). Status active: G3/G4 first build slice."
+    },
+    {
+      "date": "2026-12-09",
+      "note": "G3 slice 1: 2 new test files fail before, pass after (dashboard 12, mobile 6). A=0 B=0 C=0 new."
     }
   ],
   "escapes": [],
   "owner_answers": null,
-  "waiting_for": "G2 critic done (19 findings): design rework before G3 (eviction and manual clear, server gap check on offline receipts, 5 MB store)."
+  "waiting_for": ""
 }

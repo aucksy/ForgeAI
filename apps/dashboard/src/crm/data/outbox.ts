@@ -205,6 +205,44 @@ export function browserOutbox(): OutboxStore | undefined {
   };
 }
 
+// ---------------------------------------------------------------- a full browser (R-947)
+
+/** Is this failure "the browser is full" (every browser's spelling)? PURE. */
+export function isQuotaError(e: unknown): boolean {
+  if (!e || typeof e !== 'object') return false;
+  const { name, message, code } = e as { name?: unknown; message?: unknown; code?: unknown };
+  if (name === 'QuotaExceededError' || name === 'NS_ERROR_DOM_QUOTA_REACHED' || code === 22 || code === 1014) return true;
+  return typeof message === 'string' && /quota|NS_ERROR_DOM_QUOTA_REACHED/i.test(message);
+}
+
+/**
+ * R-947 (owner promise: a payment is never refused offline): the waiting list on a FULL browser.
+ * When a change does not fit, `makeRoom` drops something that can be had again (the offline copy
+ * of the gym, downloaded again on the next start online) and the change is tried once more. The
+ * waiting items are the last data on the device: nothing here ever removes one. A second failure
+ * is thrown as it is, so the desk is told the payment was not kept (never a silent drop).
+ */
+export function roomyOutbox(store: OutboxStore, makeRoom: () => Promise<void>): OutboxStore {
+  return {
+    load: (gymId) => store.load(gymId),
+    async update(gymId, change) {
+      try {
+        return await store.update(gymId, change);
+      } catch (e) {
+        if (!isQuotaError(e)) throw e;
+        console.warn('[offline desk] this device is full: the offline copy of the gym is removed to keep the waiting list', e);
+        try {
+          await makeRoom();
+        } catch (roomErr) {
+          console.warn('[offline desk] the offline copy could not be removed', roomErr);
+          throw e;
+        }
+        return store.update(gymId, change);
+      }
+    },
+  };
+}
+
 // ---------------------------------------------------------------- the desk's receipt series number
 
 /**

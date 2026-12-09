@@ -122,11 +122,17 @@ function tx<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<
           db.close();
           reject(t.error ?? new Error('offline copy not saved'));
         };
+        // R-947: a full browser aborts the write at commit (QuotaExceededError) and fires only
+        // `abort`: without this the save never settled and nobody knew the copy was not kept.
+        t.onabort = () => {
+          db.close();
+          reject(t.error ?? new Error('offline copy not saved'));
+        };
       }),
   );
 }
 
-/** The browser's own store (IndexedDB). One gym per device: a save replaces any older copy. */
+/** The browser's own store (IndexedDB). One gym per device: a save replaces any older copy (new first, R-947). */
 export function browserSavedCopy(): SavedCopyStore | undefined {
   if (typeof indexedDB === 'undefined') return undefined;
   return {
@@ -134,8 +140,18 @@ export function browserSavedCopy(): SavedCopyStore | undefined {
       return usableCopy(await tx('readonly', (s) => s.get(id)));
     },
     async save(id, copy) {
-      await tx('readwrite', (s) => s.clear());
-      await tx('readwrite', (s) => s.put(copy, id));
+      // R-947: ONE transaction that writes the new copy first and only then removes any other gym's.
+      // It used to clear first and write after, in two steps: a full browser then kept NO copy at
+      // all, and the desk could not open the gym offline. Now a write that does not fit changes
+      // nothing (the transaction aborts as a whole) and yesterday's copy stays.
+      await tx('readwrite', (s) => {
+        const put = s.put(copy, id);
+        const keys = s.getAllKeys();
+        keys.onsuccess = () => {
+          for (const k of keys.result) if (k !== id) s.delete(k);
+        };
+        return put;
+      });
     },
     async clear() {
       await tx('readwrite', (s) => s.clear());

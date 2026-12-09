@@ -62,6 +62,7 @@ import {
   nextDeskNo,
   overlay,
   replayRecords,
+  roomyOutbox,
   unconfirmedReceiptIds,
   waitingList,
   waitingSummary,
@@ -541,6 +542,10 @@ export class CloudCrmData implements CrmData {
   ) {
     this.now = opts.now ?? (() => Date.now());
     this.wait = opts.wait ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+    // R-947: on a full browser the offline copy of the gym gives way (it is downloaded again), never
+    // a waiting payment: a payment taken offline is never refused for want of space (outbox.ts).
+    const saved = opts.saved;
+    if (opts.outbox && saved) this.opts = { ...opts, outbox: roomyOutbox(opts.outbox, () => saved.clear()) };
   }
 
   /** One thing at a time: reads and writes never overlap. */
