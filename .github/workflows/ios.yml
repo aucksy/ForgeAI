@@ -20,7 +20,7 @@ on:
     # whole run, unchanged. A trial never stands in for a whole run (its name says "iPhone trial").
     inputs:
       only:
-        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone, both text sizes), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min). Empty = the whole run."
+        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone, both text sizes), ios-r942 (R-942 backup card and Sign in again, small and big iPhone, both text sizes), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min). Empty = the whole run."
         required: false
         default: ''
       store_wait_min:
@@ -61,7 +61,7 @@ jobs:
       - name: Trial names (R-874)
         if: env.TRIAL == '1'
         run: |
-          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r899-plus ios-store-shots"
+          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r899-plus ios-store-shots"
           only=$(printf '%s' "$ONLY_RAW" | tr -d ' ')
           bad=0
           [ -n "$only" ] || bad=1
@@ -136,6 +136,21 @@ jobs:
       - name: Exercise pictures (RepDB, fetched at build time)
         if: env.APP_CACHED != '1'
         uses: ./.github/actions/exercise-pictures
+
+      # R-942 (9 Dec 2026): test-only links for the iPhone test build, as qa-device.yml does for Android.
+      # 'backupStopped' lets mettleup://qa-backup mark the sign-in as lost (app/qa-backup.tsx); it does nothing
+      # unless that link is opened. This build is never shipped (ios-release.yml builds the store app).
+      - name: Test-only links (QA stand-ins)
+        if: env.APP_CACHED != '1'
+        run: |
+          python3 - <<'PY'
+          import json
+          f = 'apps/mobile/app.json'
+          j = json.load(open(f, encoding='utf-8'))
+          j['expo'].setdefault('extra', {})['qaStandIns'] = ['backupStopped']
+          open(f, 'w', encoding='utf-8').write(json.dumps(j, indent=2, ensure_ascii=False) + chr(10))
+          print('qaStandIns', j['expo']['extra']['qaStandIns'])
+          PY
 
       - name: Make the iPhone project (expo prebuild, CI only)
         if: env.APP_CACHED != '1'
@@ -1171,6 +1186,61 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b || true
           exit $bad
 
+      # R-942 G5/G6 (9 Dec 2026): the Home card "Your workouts are not being backed up", Home and back with it on
+      # screen (L15), Not now, and Sign in again opening the "Sign in again" Backup screen. ios-r942-backup.yaml on
+      # this big iPhone and a small one, each at normal and the largest text. Trials only. No server call.
+      - name: R-942 backup card on the small and big iPhone (Maestro)
+        id: r942
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && env.TRIAL == '1' && contains(env.ONLY, ',ios-r942,')
+        continue-on-error: true
+        timeout-minutes: 80
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          rt=$(xcrun simctl list runtimes -j | python3 -c "
+          import json, sys
+          rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
+          rs.sort(key=lambda r: [int(x) for x in r['version'].split('.')])
+          print(rs[-1]['identifier'] if rs else '')")
+          SMALL=""
+          for t in "iPhone SE (3rd generation)" "iPhone 16e" "iPhone 13 mini" "iPhone SE (2nd generation)"; do
+            SMALL=$(xcrun simctl create "R942 small" "$t" "$rt" 2>/dev/null) && { echo "small iPhone: $t ($rt)"; break; }
+            SMALL=""
+          done
+          [ -n "$SMALL" ] || { echo "::error::no small iPhone simulator could be made"; exit 1; }
+          bad=0
+          set +e
+          run_r942() {  # $1 device, $2 tag: a fresh install each time, so every size starts on the welcome
+            xcrun simctl uninstall "$1" com.mettleup.app 2>/dev/null
+            xcrun simctl install "$1" "$APP"
+            maestro --device "$1" test -e TAG="$2" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r942-backup.yaml"               --test-output-dir "$OUT/maestro-r942-$2" --debug-output "$OUT/maestro-r942-$2" > "$OUT/maestro-r942-$2.log" 2>&1
+            if [ $? -eq 0 ]; then echo "ok      ios-r942-backup ($2)"; else echo "::error::ios-r942-backup ($2) failed, see maestro-r942-$2.log"; bad=1; fi
+            tail -25 "$OUT/maestro-r942-$2.log"
+          }
+          xcrun simctl ui "$UDID" content_size large || true
+          run_r942 "$UDID" big
+          xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large || true
+          run_r942 "$UDID" bigxl
+          xcrun simctl ui "$UDID" content_size large || true
+          pkill -f "maestro-driver-ios" 2>/dev/null || true
+          xcrun simctl terminate "$UDID" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
+          xcrun simctl shutdown "$UDID" 2>/dev/null || true
+          xcrun simctl boot "$SMALL"
+          xcrun simctl bootstatus "$SMALL" -b
+          xcrun simctl ui "$SMALL" appearance light || true
+          xcrun simctl ui "$SMALL" content_size large || true
+          xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+          run_r942 "$SMALL" small
+          xcrun simctl ui "$SMALL" content_size accessibility-extra-extra-extra-large || true
+          run_r942 "$SMALL" smallxl
+          set -e
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-r942-* -name 'ios-r942-*.png'             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          ls -la "$OUT/shots" | grep "ios-r942" || true
+          xcrun simctl shutdown "$SMALL" || true
+          xcrun simctl boot "$UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$UDID" -b || true
+          exit $bad
+
       # R-866 G5/G6 (3 Dec 2026): the gym invite on a SMALL iPhone, normal text size. A second simulator of its own (the
       # smallest iPhone this runner has: SE, 16e or mini) gets the same app. ios-r866-new-person.yaml: a clean install
       # opened by a fresh online test gym's invite link, the welcome, then "Join QA Invite Gym" and the join.
@@ -1331,6 +1401,7 @@ jobs:
           O_R878: ${{ steps.r878_camera.outcome }}
           O_R866: ${{ steps.r866.outcome }}
           O_R917: ${{ steps.r917.outcome }}
+          O_R942: ${{ steps.r942.outcome }}
           O_R899: ${{ steps.r899_plus.outcome }}
           O_STORE: ${{ steps.store_shots.outcome }}
         run: |
@@ -1338,7 +1409,7 @@ jobs:
           for pair in "ios-first-screens:$O_FIRST" "ios-full-workout:$O_WORKOUT" "ios-save-to-gallery:$O_GALLERY" \
                       "ios-rest-alert:$O_REST" "ios-gate-qr:$O_GATE" "ios-share-r858:$O_SHARE" \
                       "ios-r783-cards:$O_R783" "ios-r862-help:$O_R862" "ios-r878-camera:$O_R878" "ios-r866:$O_R866" \
-                      "ios-r917:$O_R917" \
+                      "ios-r917:$O_R917" "ios-r942:$O_R942" \
                       "ios-r899-plus:$O_R899" "ios-store-shots:$O_STORE"; do
             n=${pair%%:*}; o=${pair#*:}
             case "${ONLY:-}" in

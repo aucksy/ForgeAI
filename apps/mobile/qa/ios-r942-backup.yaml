@@ -1,0 +1,79 @@
+# iPhone twin of u942 (R-942, 9 Dec 2026): the Home card "Your workouts are not being backed up" and the
+# "Sign in again" Backup screen, on the iPhone simulator. Run by .github/workflows/ios.yml (trial ios-r942) on the
+# small and big iPhone, each at normal and the largest text (TAG = small, smallxl, big, bigxl). The test build's
+# 'backupStopped' stand-in makes mettleup://qa-backup?lost=1 mark the sign-in as lost and store a stand-in account
+# (app/qa-backup.tsx), as a real member has after the 5 Dec bug. Life events (L15): Home and back with the card on
+# screen; the card must still be there. Ends with the sign-in and the stand-in cleared (lost=0).
+appId: com.mettleup.app
+---
+- launchApp
+# in-view: the first screen of a fresh install, or the tab bar (always on screen)
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week|^Profile$"
+    timeout: 120000
+- runFlow:
+    when:
+      visible: "^Skip$|Get stronger every week"
+    commands:
+      - runFlow: ios-sub-welcome.yaml
+# in-view: the tab bar is always on screen
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+# in-view: the card is the first thing on Home, above the fold even at the largest text
+- assertNotVisible: "^Your workouts are not being backed up$"
+- openLink: "mettleup://qa-backup?lost=1"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the card is the first thing on Home
+- extendedWaitUntil:
+    visible: "^Your workouts are not being backed up$"
+    timeout: 30000
+# in-view: the card body and buttons sit right under its title
+- assertVisible: "^Sign in again$"
+# in-view: the button row is part of the same top card
+- assertVisible: "^Not now$"
+- takeScreenshot: ios-r942-01-card-${TAG}
+# L15: Home for 10 s and back; the card must still be there.
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 10000
+    optional: true
+- launchApp:
+    stopApp: false
+# in-view: the card is the first thing on Home
+- extendedWaitUntil:
+    visible: "^Your workouts are not being backed up$"
+    timeout: 30000
+- takeScreenshot: ios-r942-02-after-home-${TAG}
+- tapOn:
+    id: "backup-stopped-not-now"
+- assertNotVisible: "^Your workouts are not being backed up$"
+- takeScreenshot: ios-r942-03-not-now-${TAG}
+- openLink: "mettleup://qa-backup?lost=1"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the card is the first thing on Home
+- extendedWaitUntil:
+    visible: "^Your workouts are not being backed up$"
+    timeout: 30000
+- tapOn:
+    id: "backup-stopped-sign-in"
+# in-view: the screen title sits at the top of Settings, Backup and restore
+- extendedWaitUntil:
+    visible: "Backup and restore"
+    timeout: 30000
+# in-view: the account card's title sits at the top of the screen
+- assertVisible: "^Sign in again$"
+# in-view: the first line under the title
+- assertVisible: "^Use the same phone number or Google account you used before[.] Your saved workouts are still on your account, and the workouts on this phone stay safe[.]$"
+- assertNotVisible: "^Keep your workouts on MettleUp$"
+- assertNotVisible: "Signed in"
+- takeScreenshot: ios-r942-04-sign-in-again-${TAG}
+- openLink: "mettleup://qa-backup?lost=0"
+- tapOn:
+    text: "^Open$"
+    optional: true
