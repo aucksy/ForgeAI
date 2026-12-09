@@ -31,8 +31,8 @@ appId: com.mettleup.app
     env:
       FIND: 'Edit profile'
 # ---------------------------------------------------------------- the Profile feed (History's list)
-# HI-01: an endless list under month lines that carry their own count ("October · 9 workouts";
-# "March 2024 · 3 workouts" for another year).
+# HI-01: an endless list under month headings that carry their own count ("October 2026" with "9 workouts"
+# under it; R-954: the heading's screen-reader label "October 2026 · 9 workouts" is what this finds).
 - scrollUntilVisible:
     element: '[A-Z][a-z]+( 20\d\d)? · [\d,]+ workouts?'
     centerElement: true

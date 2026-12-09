@@ -12,7 +12,7 @@
  *     "Your progress": Charts, Exercises, Records, Body and the Reports rows, as the Progress tab had
  *     them. A member who had the Progress tab sees "Progress is now on your Profile" once, above the chart;
  *  6. Calendar;
- *  7. the Workouts feed, newest first, 30 at a time, a thin month line between months.
+ *  7. the Workouts feed, newest first, 30 at a time, a month heading ("December 2026", "3 workouts") between months.
  *
  * Audit Phase 8 (years of data): coming back with nothing saved since (and the same day) reads
  * nothing; the chart keeps each range it read until the data changes.
@@ -56,7 +56,7 @@ import { DEFAULT_METRIC, type ChartBar, type ChartRange } from '@/tracker/engine
 import { monthOf } from '@/tracker/lib/months';
 import { reportRows } from '@/tracker/lib/progressTab';
 import { todayModeFor, type TodayGoal } from '@/tracker/lib/todayGoal';
-import { feedMonthLine, feedRows, type FeedRow } from '@/tracker/services/feedCard';
+import { feedMonthHeading, feedRows, type FeedRow } from '@/tracker/services/feedCard';
 import { getMonthCounts, historyStamp, type HistoryCursor } from '@/tracker/services/historyFeed';
 import {
   getFeedPage,
@@ -145,6 +145,26 @@ function Stat({ label, value, unit, spoken }: { label: string; value: string; un
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontFamily: type.monoBold, fontSize: type.size.h3, color: color.ink }}>
         {value}
         {unit ? <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted }}>{` ${unit}`}</Text> : null}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * R-954 (F355, owner 8 Dec 2026: "why is this line there? ... what is the meaning of this line here?"): each month of
+ * the workout list gets a real heading, the way Calendar heads its months: "December 2026" in the heading font, then
+ * "3 workouts" on its own muted line, no rule under it. One heading for a screen reader. Both lines stay on one line
+ * at the largest text (they shrink a little first).
+ */
+function MonthHeading({ ym, count }: { ym: string; count: number }) {
+  const h = feedMonthHeading(ym, count);
+  return (
+    <View accessible accessibilityRole="header" accessibilityLabel={h.label} style={{ paddingTop: space.lg, paddingBottom: space.xs }}>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
+        {h.title}
+      </Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted, marginTop: 2 }}>
+        {h.count}
       </Text>
     </View>
   );
@@ -547,8 +567,8 @@ export default function ProfileScreen() {
       {/* F58: the badge shelf (opens /badges). */}
       <BadgeShelfRow />
 
-      {/* 12 Oct 2026: no "Workouts" heading over the feed — the first month line ("October ·
-          12 workouts") already heads it, and the two stacked with a gap. */}
+      {/* 12 Oct 2026: no "Workouts" heading over the feed — the first month heading ("October 2026",
+          "12 workouts" under it, R-954) already heads it, and the two stacked with a gap. */}
       {feedStatus === 'loading' && items.length === 0 ? (
         <View style={{ gap: space.md }}>
           {[0, 1].map((i) => (
@@ -568,11 +588,7 @@ export default function ProfileScreen() {
   const renderRow = useCallback(
     ({ item }: { item: Row }) =>
       item.kind === 'month' ? (
-        <View style={{ paddingTop: space.lg, paddingBottom: space.xs, borderBottomWidth: 1, borderBottomColor: color.border }}>
-          <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkSecondary }}>
-            {feedMonthLine(item.ym, item.count, todayISO())}
-          </Text>
-        </View>
+        <MonthHeading ym={item.ym} count={item.count} />
       ) : (
         <FeedCard
           feed={item.item.feed}

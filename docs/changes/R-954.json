@@ -1,0 +1,118 @@
+{
+    "id":  "R-954",
+    "framework":  3,
+    "title":  "Profile: each month in the workout list gets a clear heading (\"December 2026\", \"3 workouts\" under it) instead of a small grey line (F355)",
+    "lane":  "light",
+    "family":  "The Profile feed\u0027s month row is styled as a small grey caption over a divider line, so it does not read as a heading; Calendar already draws its month headings properly",
+    "touches":  [
+                    "screen",
+                    "words"
+                ],
+    "iphone":  {
+                   "machine_tag":  "shared",
+                   "tag":  "shared",
+                   "why":  "Shared React Native screen code (profile.tsx, feedCard.ts); no platform branch, font or safe-area change.",
+                   "parity":  "n/a",
+                   "real_iphone":  [
+                                       "none: a text style change on a shared screen"
+                                   ]
+               },
+    "findings":  [
+                     "Owner, 8 Dec 2026 (R-943, backlog F355): \"why is this line there? ... what is the meaning of this line here?\" about \"December · 3 workouts\" on Profile.",
+                     "Cause: apps/mobile/src/app/(tabs)/profile.tsx renders the feed month row as one 13 px semibold inkSecondary line over a bottom border, text from feedCard.ts feedMonthLine (\"December · 3 workouts\", year dropped in the current year). Calendar (calendar.tsx MonthBlock) draws months as a 17 px heading-font title with the year (months.ts monthTitle) and the count on a muted line below (calendarView.ts workoutsLine), one screen-reader header.",
+                     "Number note: an earlier draft of this card was R-952, but R-952 is also claimed by the R-791 helper (its every-set rule card), and that draft file rode along on origin/land/r791-isolation-ranges by mistake. This card is R-954; R-952 stays theirs."
+                 ],
+    "approved_by":  "Light lane; backlog row F355 is Planned. Design board https://claude.ai/artifact/JXqaW473xcRZVqPpSuesas (one After option, dark and light) picked by me under the owner\u0027s 9 Dec night rule (decide everything yourself); he approves or comments on the Release approval card num 97 before release.",
+    "status":  "active",
+    "session_id":  "70b71f32-174b-404f-975e-ef9fcc603b66",
+    "also_sessions":  [
+
+                      ],
+    "project_path":  "d:/apps/_wt_data",
+    "dark":  false,
+    "design":  "https://claude.ai/artifact/JXqaW473xcRZVqPpSuesas",
+    "file_boundary":  [
+                          "docs/changes/R-954.json",
+                          "docs/review-approval.json",
+                          "apps/mobile/src/app/(tabs)/profile.tsx",
+                          "apps/mobile/src/tracker/services/feedCard.ts",
+                          "apps/mobile/test/tracker/historyChart.test.ts",
+                          "apps/mobile/qa/audit3-n.yaml"
+                      ],
+    "gates":  {
+                  "G0_family":  {
+                                    "done":  true,
+                                    "evidence":  "Searched apps/mobile/src for month rows: \u0027month\u0027 in profile.tsx, feedMonthLine callers (profile.tsx only, plus historyChart.test.ts), MonthBlock in calendar.tsx, monthTitle/workoutsLine users; qa flows matching the line (audit3-n.yaml HI-01 regex \u0027[A-Z][a-z]+( 20\\d\\d)? · [\\d,]+ workouts?\u0027). Siblings: (1) Profile feed month row = the problem; (2) Calendar month headings = already the target style; (3) HistoryChartCard / ReportsCard subtitles are captions under a number, not list headings (different cause). Fix: one pure feedMonthHeading(ym, count) -\u003e { title: monthTitle(ym), count: workoutsLine(count), label } reused from Calendar, so both lists name months the same way; guard = unit test that the title always carries the year and the count sits on its own line."
+                                },
+                  "G1_design":  {
+                                    "done":  true,
+                                    "evidence":  "Claude Design board https://claude.ai/artifact/JXqaW473xcRZVqPpSuesas (after dark, after light, before). Plan: month row = View accessible accessibilityRole header, label \u0027December 2026 · 3 workouts\u0027 (same as Calendar\u0027s MonthBlock, so audit3-n\u0027s regex still finds it); title Text type.heading, type.size.h3, color.ink, numberOfLines 1 + adjustsFontSizeToFit minimumFontScale 0.8; count Text type.bodyMedium, type.size.sub, color.inkMuted, marginTop 2; paddingTop space.lg, paddingBottom space.xs; no bottom border. feedMonthLine is replaced by feedMonthHeading and its test updated. Plan C:/Users/AAKASH~1/AppData/Local/Temp/claude/s/972504699865/scratchpad/R-954-plan.md reviewed by a fresh goldfish-critic (agent ab2dac6a876211f64): 2 A, 4 B, 3 C. Fixed: A1 test import and old expectations replaced; A2 both lines shrink to 70 % before cutting (minimumFontScale 0.7) and a largest-text picture is owed in G5; B3 stale comments in feedCard.ts, profile.tsx (2) and audit3-n.yaml rewritten; B4 count keeps its thousands comma (countWord + fmtInt, tested 1,234); B5 count line numberOfLines 1. B6 (month break without the rule) checked in the G5 pictures. C7 stale count after a delete, C8 screen reader reads the middle dot (Calendar does the same), C9 shared regex: written down, not this card.",
+                                    "checks":  {
+                                                   "moment":  "Member on Profile scrolling back through past workouts; a few seconds per glance; the heading tells them which month they are in.",
+                                                   "picture":  "https://claude.ai/artifact/JXqaW473xcRZVqPpSuesas",
+                                                   "leader":  "n/a: no workout_flow in touches"
+                                               }
+                                },
+                  "G2_goldfish":  {
+                                      "done":  false,
+                                      "evidence":  ""
+                                  },
+                  "G3_tests_first":  {
+                                         "done":  false,
+                                         "evidence":  "",
+                                         "checks":  {
+                                                        "examples":  "none: no numbers worked out",
+                                                        "item_kinds":  "none: no watch data",
+                                                        "platform_sides":  "not owed: tag shared, no Platform branch"
+                                                    }
+                                     },
+                  "G4_build":  {
+                                   "done":  false,
+                                   "evidence":  "",
+                                   "checks":  {
+                                                  "iphone_build":  ""
+                                              }
+                               },
+                  "G5_review":  {
+                                    "done":  false,
+                                    "evidence":  "",
+                                    "checks":  {
+                                                   "pictures":  "",
+                                                   "screen_facts":  "",
+                                                   "feel_review":  "",
+                                                   "words":  "",
+                                                   "iphone_pictures":  "",
+                                                   "design_match":  ""
+                                               }
+                                },
+                  "G6_proven":  {
+                                    "done":  false,
+                                    "evidence":  "",
+                                    "checks":  {
+                                                   "life_events":  "",
+                                                   "regression_30d":  "",
+                                                   "untested_neighbours":  "",
+                                                   "new_person":  "n/a: no links",
+                                                   "paired":  "n/a: no watch",
+                                                   "iphone_flows":  "n/a: tag shared",
+                                                   "iphone_life_events":  "n/a: tag shared"
+                                               }
+                                },
+                  "G7_delivered":  {
+                                       "done":  false,
+                                       "evidence":  ""
+                                   }
+              },
+    "gate_log":  [
+                     {
+                         "C":  3,
+                         "time":  "2026-12-09T23:35+05:30",
+                         "B":  4,
+                         "gate":  "G1 plan review",
+                         "A":  2
+                     }
+                 ],
+    "escapes":  [
+
+                ]
+}

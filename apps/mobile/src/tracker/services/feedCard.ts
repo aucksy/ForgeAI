@@ -17,13 +17,14 @@
  *    any;
  *  - exercise rows in the workout's own order, working sets only, the first 3, then
  *    "See N more exercises";
- *  - a thin month line between months: "October · 12 workouts" (with the year when it isn't
- *    this year).
+ *  - a month heading between months (R-954): "October 2026" with "12 workouts" on its own line
+ *    under it, as Calendar names its months.
  */
 import { fmtInt } from '@/lib/format';
 import { kgToShown, type UnitSystem } from '@/lib/units';
 import { countWord } from '@/lib/words';
 import { fmtTotalDistance } from '@/tracker/engine/logTypes';
+import { monthTitle } from '@/tracker/lib/months';
 
 import { durationText } from './finishCheck';
 import { sessionTitle } from './finishSummary';
@@ -57,7 +58,6 @@ export interface FeedCardFacts {
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /**
  * "Saturday, 10 Oct 2026" — Hevy's full feed date, written day-first like every other date in the
@@ -70,11 +70,23 @@ export function feedDate(iso: string): string {
   return `${DAYS[dow]}, ${d} ${MON[m - 1]} ${y}`;
 }
 
-/** "October · 12 workouts" ("October 2025 · …" when not this year). PURE. */
-export function feedMonthLine(ym: string, count: number, today: string): string {
-  const [y, m] = ym.split('-').map(Number);
-  const name = ym.slice(0, 4) === today.slice(0, 4) ? MONTHS[m - 1] : `${MONTHS[m - 1]} ${y}`;
-  return `${name} · ${countWord(count, 'workout', fmtInt)}`;
+export interface FeedMonthHeading {
+  /** "October 2026": always with the year, as Calendar's month headings (monthTitle). */
+  title: string;
+  /** "12 workouts", on its own line under the title. */
+  count: string;
+  /** One screen-reader heading: "October 2026 · 12 workouts" (Calendar's MonthBlock reads the same way). */
+  label: string;
+}
+
+/**
+ * The heading over each month of the Profile feed (R-954, F355: the old one-line grey "October · 12 workouts" over a
+ * thin rule read like a stray note). PURE.
+ */
+export function feedMonthHeading(ym: string, count: number): FeedMonthHeading {
+  const title = monthTitle(ym);
+  const n = countWord(count, 'workout', fmtInt);
+  return { title, count: n, label: `${title} · ${n}` };
 }
 
 type CardItem = Pick<HistoryItem, 'title' | 'dayType' | 'dateISO' | 'startedAt' | 'endedAt' | 'exercises' | 'totalVolumeKg' | 'distanceM'>;

@@ -32,7 +32,7 @@ import {
   type ChartSession,
 } from '@/tracker/engine/historyChart';
 import { rangeStart } from '@/tracker/services/exerciseChart';
-import { feedCardFacts, feedDate, feedMonthLine, feedRows, recordsPerWorkout } from '@/tracker/services/feedCard';
+import { feedCardFacts, feedDate, feedMonthHeading, feedRows, recordsPerWorkout } from '@/tracker/services/feedCard';
 import { cleanBio, cleanLink, linkLabel } from '@/tracker/db/profileExtras';
 
 const TODAY = '2026-10-11'; // a Sunday
@@ -181,10 +181,15 @@ describe('a feed card (Hevy’s)', () => {
     expect(feedCardFacts(item() as never, 0, 'imperial').stats[1]).toEqual({ label: 'Lb lifted', value: '7,961' });
   });
 
-  it('records per workout come from one list; month lines between months', () => {
+  it('records per workout come from one list; month headings between months', () => {
     expect(recordsPerWorkout([{ sessionId: 'a' }, { sessionId: 'a' }, { sessionId: 'b' }])).toEqual(new Map([['a', 2], ['b', 1]]));
-    expect(feedMonthLine('2026-10', 12, TODAY)).toBe('October · 12 workouts');
-    expect(feedMonthLine('2025-12', 1, TODAY)).toBe('December 2025 · 1 workout');
+    // R-954 (F355, owner 8 Dec 2026: "why is this line there?"): a real heading, as Calendar's months. The year is
+    // always there, also this year, and the count sits on its own line under it.
+    expect(feedMonthHeading('2026-10', 12)).toEqual({ title: 'October 2026', count: '12 workouts', label: 'October 2026 · 12 workouts' });
+    expect(feedMonthHeading('2025-12', 1)).toEqual({ title: 'December 2025', count: '1 workout', label: 'December 2025 · 1 workout' });
+    expect(feedMonthHeading('2026-12', 1234).count).toBe('1,234 workouts');
+    // QA flow audit3-n.yaml finds the Profile month row by its screen-reader label with this pattern.
+    expect(/^[A-Z][a-z]+( 20\d\d)? · [\d,]+ workouts?$/.test(feedMonthHeading('2026-09', 3).label)).toBe(true);
     const rows = feedRows([{ id: 'x', dateISO: '2026-10-02' }, { id: 'y', dateISO: '2026-10-01' }, { id: 'z', dateISO: '2026-09-30' }], { '2026-10': 5 });
     expect(rows.map((r) => (r.kind === 'month' ? `${r.ym}:${r.count}` : r.key))).toEqual(['2026-10:5', 'x', 'y', '2026-09:1', 'z']);
     expect(feedDate('2026-02-01')).toBe('Sunday, 1 Feb 2026');
