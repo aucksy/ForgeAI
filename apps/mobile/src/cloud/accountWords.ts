@@ -22,9 +22,9 @@ export const ACCOUNT_WORDS = {
   notCopiedYet: 'Your workouts will be saved on MettleUp in a moment.',
   waiting: (n: number): string => `${n} ${n === 1 ? 'change is' : 'changes are'} waiting for the internet. They are saved by themselves when you are online.`,
   // R-942: changes wait for another reason than the internet (the server, a sign-in that just came back).
-  notSavedYet: (n: number): string => `${n} ${n === 1 ? 'change is' : 'changes are'} not saved yet. MettleUp tries again by itself.`,
+  notSavedYet: (n: number): string => `${n} ${n === 1 ? 'change is' : 'changes are'} not saved to your account yet. ${n === 1 ? 'It is' : 'They are'} safe on this phone, and MettleUp tries again by itself.`,
   // R-942: the server keeps refusing these; a person has to look.
-  refusedWaiting: (n: number): string => `${n} ${n === 1 ? 'change' : 'changes'} could not be saved. Please tell us in Settings, Help and feedback.`,
+  refusedWaiting: (n: number): string => `${n} ${n === 1 ? 'change' : 'changes'} could not be saved to your account. ${n === 1 ? 'It is' : 'They are'} safe on this phone. Please tell us in Settings, Help and feedback.`,
   needsSignIn: 'Sign in again to keep saving your workouts on MettleUp.',
   full: 'Your space on MettleUp is full, so new workouts stay on this phone only. Please tell us in Settings → "Help and feedback".',
   bringBack: 'Bring back my workouts',

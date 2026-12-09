@@ -180,3 +180,12 @@ describe('4. after a sign-in the saved copy comes back by itself', () => {
     for (const n of [0, 1, 2, 500]) expect(await ra.shouldAsk(n)).toBe(false);
   });
 });
+
+describe('R-942 G5 (fresh-eyes 9 Dec): a waiting line never leaves the member wondering if the workout is lost', () => {
+  it('both not-saved lines say the changes are safe on this phone, singular and plural', () => {
+    expect(ACCOUNT_WORDS.notSavedYet(1)).toBe('1 change is not saved to your account yet. It is safe on this phone, and MettleUp tries again by itself.');
+    expect(ACCOUNT_WORDS.notSavedYet(2)).toContain('They are safe on this phone');
+    expect(ACCOUNT_WORDS.refusedWaiting(1)).toBe('1 change could not be saved to your account. It is safe on this phone. Please tell us in Settings, Help and feedback.');
+    expect(ACCOUNT_WORDS.refusedWaiting(3)).toContain('3 changes could not be saved to your account. They are safe');
+  });
+});
