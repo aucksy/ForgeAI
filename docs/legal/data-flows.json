@@ -86,6 +86,7 @@
       { "package": "kt:kotlinx.", "why": "The language itself." }
     ],
     "stores": [
+      { "key": "supabase:public.keep_rules", "why": "R-944 (0136): one row per server table saying how long it is kept (table name, date column, days, the notice line). No person." },
       { "key": "supabase:public.qa_gym_key", "why": "R-653 (0120): one row, the fingerprint of the cloud test runs' own secret, so only they can mark a gym as a test gym. No person." },
       { "key": "supabase:public.shop_products", "why": "A gym's shop items (name, price, picture). No person." },
       { "key": "supabase:public.gym_groups", "why": "The name of a group of gym branches. No person." },

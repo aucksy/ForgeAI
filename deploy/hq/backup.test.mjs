@@ -158,7 +158,7 @@ test('the Cron Trigger at 03:00 runs the backup first, then the clean-up', async
   } finally {
     globalThis.fetch = realFetch;
   }
-  assert.deepEqual(order, ['hq_backup_snapshot', 'hq_nightly_cleanup', 'hq_purge_qa_gyms', 'hq_ai_purge_old', 'hq_door_punch_purge']); // then old AI requests (R-477), then old door punches (R-631 D7)
+  assert.deepEqual(order, ['hq_backup_snapshot', 'hq_nightly_cleanup', 'hq_purge_qa_gyms', 'hq_ai_purge_old', 'hq_door_punch_purge', 'hq_keep_rules_run']); // then old AI requests (R-477), then old door punches (R-631 D7)
   assert.equal(indiaDay(new Date('2026-11-03T18:29:00Z')), '2026-11-03');
   assert.equal(indiaDay(new Date('2026-11-03T18:31:00Z')), '2026-11-04');
 });
