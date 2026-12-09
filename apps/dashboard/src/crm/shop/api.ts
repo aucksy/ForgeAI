@@ -154,6 +154,14 @@ export async function listAppMembers(key: string): Promise<AppMember[]> {
   return (rows ?? []).map(appMemberFromRow);
 }
 
+/**
+ * R-914 (0146): the owner removes the older of a "Possible duplicate" pair (it leaves the gym; nothing moves), or keeps
+ * both. Refusals come back as the server's word (OWNER_ONLY, NOT_QUIET, DIFFERENT, NOT_FOUND, GONE, NOT_A_REPEAT).
+ */
+export async function appMemberTwin(key: string, olderId: string, newerId: string, action: 'remove' | 'keep'): Promise<void> {
+  await call<unknown>('owner_app_member_twin', { p_key: key, p_older: olderId, p_newer: newerId, p_action: action });
+}
+
 // ---------------------------------------------------------------- "Remove test member" (0132, R-915)
 
 /**

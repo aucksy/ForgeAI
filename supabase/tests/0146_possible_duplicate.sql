@@ -116,7 +116,7 @@ begin
      and checkin_phone is null and key_hash <> old_hash;
   checks := checks + 1; fails := fails || pg_temp.t146_is('2left', n::text, '1');
   checks := checks + 1; fails := fails || pg_temp.t146_is('2newer', (select (left_at is null)::text from public.gym_members where member_id = a_new), 'true');
-  select count(*) into n from public.owner_app_members(ko) x where lower(btrim(x.name)) like 'ravi%';
+  select count(*) into n from public.owner_app_members(ko) am where lower(btrim(am.name)) like 'ravi%';
   checks := checks + 1; fails := fails || pg_temp.t146_is('2once', n::text, '1');
   -- the old install's key no longer opens anything
   checks := checks + 1; fails := fails || pg_temp.t146_is('2key', (select count(*)::text from public.gym_members where key_hash = public._hash_key('t146-a-old')), '0');
@@ -142,9 +142,9 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t146_is('4desk', pg_temp.t146_try(kd, h_old, h_new, 'keep'), 'OWNER_ONLY');
   checks := checks + 1; fails := fails || pg_temp.t146_is('4keep', pg_temp.t146_try(ko, h_old, h_new, 'keep'), 'ok');
   checks := checks + 1; fails := fails || pg_temp.t146_is('4twice', pg_temp.t146_try(ko, h_old, h_new, 'keep'), 'ok');
-  select array_to_string(x.not_twin_of, ',') into x from public.owner_app_members(ko) x where x.member_id = h_old;
+  select array_to_string(am.not_twin_of, ',') into x from public.owner_app_members(ko) am where am.member_id = h_old;
   checks := checks + 1; fails := fails || pg_temp.t146_is('4shown', x, h_new::text);
-  select array_to_string(x.not_twin_of, ',') into x from public.owner_app_members(ko) x where x.member_id = h_new;
+  select array_to_string(am.not_twin_of, ',') into x from public.owner_app_members(ko) am where am.member_id = h_new;
   checks := checks + 1; fails := fails || pg_temp.t146_is('4newerempty', x, '');
   checks := checks + 1; fails := fails || pg_temp.t146_is('4bothlive',
     (select count(*)::text from public.gym_members where member_id in (h_old, h_new) and left_at is null), '2');

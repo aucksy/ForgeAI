@@ -419,6 +419,7 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
     last_seen: ist(at(day(i % 9), 20)),
     orders: orders.filter((o) => o.member_name === m.fullName && o.status === 'collected').length,
     spent_p: orders.filter((o) => o.member_name === m.fullName && o.status === 'collected').reduce((s, o) => s + (o.total_p as number), 0),
+    not_twin_of: [], // R-914 (0146): the pretend gym has no member twice
   });
   const weekSchedule = (monday: DateISO): Row => {
     const ahead: Record<string, number> = {};
@@ -521,6 +522,10 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
       // Messages & offers
       case 'owner_app_members':
         return app.map(appMemberRow);
+      // R-914: nobody is in the pretend gym twice, so there is never a pair to remove or keep.
+      case 'owner_app_member_twin':
+        ownerOnly();
+        throw refusal('NOT_A_REPEAT');
       case 'owner_messages':
         return sent;
       case 'owner_send_message': {

@@ -17,7 +17,8 @@ import { useLandOnFound } from '../ui/landOn';
 import { radius } from '../../theme';
 import * as api from './api';
 import { JoinCodeCard } from './JoinCode';
-import { splitAppMembers, timeAgo, type AppMember } from './logic';
+import { sameNameTwice, splitAppMembers, timeAgo, type AppMember } from './logic';
+import { TwinNote } from './TwinNote';
 import { openAppOnly } from '../ui/screens/Members';
 import { usePoll, useShop } from './ShopProvider';
 import { RemoveTestMemberButton, useRemovedCount } from '../ui/RemoveTestMember';
@@ -27,7 +28,7 @@ import { RemoveTestMemberButton, useRemovedCount } from '../ui/RemoveTestMember'
  * while loading or when the shop cloud is off. Used by this tab and by "All members" (the "App" column and the
  * "Only in the app" rows).
  */
-export function useAppMembers(): { members: AppMember[] | null; error: string | null } {
+export function useAppMembers(): { members: AppMember[] | null; error: string | null; reload: () => Promise<void> } {
   const { cloud, handleError } = useShop();
   const [members, setMembers] = useState<AppMember[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -49,15 +50,21 @@ export function useAppMembers(): { members: AppMember[] | null; error: string | 
   useEffect(() => {
     if (removed > 0) void load();
   }, [removed, load]);
-  return { members: key ? members : null, error };
+  return { members: key ? members : null, error, reload: load };
 }
 
 export function AppMembersSection({ find }: { find?: string } = {}) {
   const { cloud, now } = useShop();
   const { snapshot } = useCrm();
-  const { members, error } = useAppMembers();
+  const { members, error, reload } = useAppMembers();
   // R-916 (G2 A1): the SAME split as "All members", so a person the desk added from here shows as on the list here too.
   const split = useMemo(() => splitAppMembers(members, snapshot.members), [members, snapshot.members]);
+  // R-914: the older of two same-name entries (a reinstall) shows "Possible duplicate" under its card.
+  const twins = useMemo(
+    () => sameNameTwice(members, now, { rosterOf: split.rosterOf, roster: snapshot.members }),
+    [members, now, split.rosterOf, snapshot.members],
+  );
+  const [twinLine, setTwinLine] = useState<string | null>(null);
 
   // R-687 G5 (feel review 30 Nov 2026): a "joined in the app" bell card opens this list at that person. There is no
   // search box here, so the card is scrolled fully into view and ringed until the owner scrolls, taps or types.
@@ -77,6 +84,15 @@ export function AppMembersSection({ find }: { find?: string } = {}) {
       </p>
 
       {error && <ErrorBanner>{error}</ErrorBanner>}
+      {twinLine && (
+        <div
+          role="status"
+          data-testid="twin-done"
+          style={{ marginBottom: space.md, fontFamily: font.body, fontSize: 14, color: color.ink }}
+        >
+          {twinLine}
+        </div>
+      )}
 
       {members === null && !error ? (
         <Card>
@@ -95,6 +111,7 @@ export function AppMembersSection({ find }: { find?: string } = {}) {
             // R-85: a tap opens the member's own page, or the add form when they are not in the list yet.
             // R-916: no confirmed number = the add form with their name; the desk types the number they give.
             const rosterId = split.rosterOf.get(m.memberId) ?? null;
+            const twin = twins.get(m.memberId);
             return (
             <div key={m.memberId} style={{ display: 'grid', gap: space.xs }}>
             <button
@@ -147,6 +164,17 @@ export function AppMembersSection({ find }: { find?: string } = {}) {
               )}
             </Card>
             </button>
+            {twin && (
+              <TwinNote
+                older={m}
+                newer={twin}
+                ownerKey={cloud.ownerKey}
+                onDone={(line) => {
+                  setTwinLine(line);
+                  void reload();
+                }}
+              />
+            )}
             {/* R-915: someone not on the list has no member page, so the owner's test gym offers it here, under the card. */}
             {!rosterId && (
               <RemoveTestMemberButton

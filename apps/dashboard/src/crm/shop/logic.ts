@@ -217,6 +217,8 @@ export function appMemberFromRow(r: Row): AppMember {
     lastSeen: time(r.last_seen),
     orders: num(r.orders),
     spentP: num(r.spent_p),
+    // R-914: only a server with 0146 sends the column (a list, maybe empty); an older one leaves it out.
+    ...(Array.isArray(r.not_twin_of) ? { notTwinOf: (r.not_twin_of as unknown[]).map((x) => str(x)).filter(Boolean) } : {}),
   };
 }
 
@@ -933,4 +935,103 @@ export class MutationGate {
       this.end();
     }
   }
+}
+
+// ---------------------------------------------------------------- R-914: "Possible duplicate"
+
+const TWIN_DAY = 86_400_000;
+
+/**
+ * R-914 slice 1 (owner, 5 Dec 2026 "Yes, both"; docs/designs/R-914.md "G2 round 1 and slice 1"): a member who got the
+ * app again and joined a second time shows twice. With no proof they are one person, the OLDER entry is a possible
+ * duplicate of the NEWEST later entry with the same written name (nameKey) when ALL hold:
+ * - the older one went quiet no later than 1 day after the newer one joined, and has not opened the app for 3 days;
+ * - they are not proven different: two shown numbers that differ, two different list people (the server's match or
+ *   the panel's split), a list person's "Not the same person" mark for the other entry, or the owner's "Keep both";
+ * - the server has 0146 (every entry carries notTwinOf); else nothing is tagged.
+ * The same rule runs on the server (0146 owner_app_member_twin), so the buttons never offer what it refuses.
+ * Returns older member id -> the newer entry. PURE.
+ */
+export function sameNameTwice(
+  members: readonly AppMember[] | null,
+  now: number,
+  opts: { rosterOf?: ReadonlyMap<string, string>; roster?: readonly RosterForApp[] } = {},
+): Map<string, AppMember> {
+  const out = new Map<string, AppMember>();
+  const list = members ?? [];
+  if (list.length < 2 || list.some((m) => m.notTwinOf === undefined)) return out;
+  const personOf = (m: AppMember): string | null => opts.rosterOf?.get(m.memberId) ?? m.rosterId ?? null;
+  const notSame = (a: AppMember, b: AppMember): boolean =>
+    (opts.roster ?? []).some(
+      (r) =>
+        (r.id === personOf(a) || r.appMemberId === a.memberId) && (r.notSameAppMembers ?? []).includes(b.memberId),
+    );
+  const digits = (p: string | null): string => (p ?? '').replace(/\D/g, '').slice(-10);
+  const different = (a: AppMember, b: AppMember): boolean => {
+    const pa = digits(a.phone);
+    const pb = digits(b.phone);
+    if (pa && pb && pa !== pb) return true;
+    const ra = personOf(a);
+    const rb = personOf(b);
+    if (ra && rb && ra !== rb) return true;
+    return notSame(a, b) || notSame(b, a) || (a.notTwinOf ?? []).includes(b.memberId);
+  };
+  const byName = new Map<string, AppMember[]>();
+  for (const m of list) {
+    const k = nameKey(m.name);
+    if (!k) continue;
+    byName.set(k, [...(byName.get(k) ?? []), m]);
+  }
+  for (const group of byName.values()) {
+    if (group.length < 2) continue;
+    const newestFirst = [...group].sort((a, b) => b.joinedAt - a.joinedAt);
+    for (const older of group) {
+      const newer = newestFirst.find((n) => n.joinedAt > older.joinedAt && !different(older, n));
+      if (!newer) continue;
+      if (older.lastSeen > newer.joinedAt + TWIN_DAY) continue;
+      if (now - older.lastSeen < 3 * TWIN_DAY) continue;
+      out.set(older.memberId, newer);
+    }
+  }
+  return out;
+}
+
+/** "1 Dec": the day in India. PURE. */
+function twinDay(ms: number): string {
+  return new Date(ms).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' });
+}
+
+/** R-914: every line the tag, its buttons and its pop-up show (design note, "Slice 1 words"). PURE. */
+export function twinWords(older: AppMember, newer: AppMember) {
+  const name = older.name.trim().replace(/\s+/g, ' ') || newer.name.trim().replace(/\s+/g, ' ');
+  const joinedOld = twinDay(older.joinedAt);
+  const seenOld = twinDay(older.lastSeen);
+  const joinedNew = twinDay(newer.joinedAt);
+  return {
+    tag: 'Possible duplicate',
+    line: `${name} joined again on ${joinedNew}, maybe after getting the app again. This older one has not opened the app since ${seenOld}. If they are the same person, you can remove this older one.`,
+    ownerOnly: 'Only the gym owner can remove it.',
+    remove: 'Remove older one',
+    keep: 'Keep both',
+    title: `Remove the older ${name}?`,
+    body1: `This removes the ${name} who joined on ${joinedOld} and has not opened the app since ${seenOld}. The newer ${name}, who joined on ${joinedNew}, stays on your list.`,
+    body2: 'Only do this if both are the same person. You cannot undo it. If you remove the wrong person, they need to join again with your gym code.',
+    cancel: 'Cancel',
+    removing: 'Removing…',
+    done: `We removed the older one. ${name} now shows once.`,
+    kept: 'We kept both, and we will not ask you about these two again.',
+    notQuiet: `We could not remove this older ${name}, because they opened the app in the last 3 days. If they are two different people with the same name, tap "Keep both".`,
+    different: 'We kept both, because their mobile numbers or list entries are different, so they are two people.',
+    changed: 'This member already left or changed. The list is up to date now.',
+    offline: 'You are offline. Connect to the internet and try again.',
+  };
+}
+
+/** R-914: the words for a refusal from owner_app_member_twin. PURE. */
+export function twinErrorWords(code: string, w: ReturnType<typeof twinWords>): string {
+  if (code.includes('NOT_QUIET')) return w.notQuiet;
+  if (code.includes('DIFFERENT')) return w.different;
+  if (code.includes('OWNER_ONLY')) return w.ownerOnly;
+  if (/NOT_FOUND|GONE|NOT_A_REPEAT/.test(code)) return w.changed;
+  return w.offline;
 }
