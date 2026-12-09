@@ -539,6 +539,7 @@ jobs:
       # largest text. Runs with the whole run and the ios-full-workout trial. Pictures shots/r731-<size>-ios-1*.png.
       # Its own result shows in the step; it never stops later steps or the whole run's gates.
       - name: R-731 full workout at the largest text and on a small iPhone (Maestro)
+        id: r731
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-full-workout,'))
         continue-on-error: true
         timeout-minutes: 60
@@ -1410,6 +1411,9 @@ jobs:
         env:
           O_FIRST: ${{ steps.first_screens.outcome }}
           O_WORKOUT: ${{ steps.full_workout.outcome }}
+          # R-943 (9 Dec 2026): a trial of the full workout counts the other sizes too; run 48246499600 showed green
+          # while the small iPhone at the largest text failed.
+          O_R731: ${{ steps.r731.outcome }}
           O_GALLERY: ${{ steps.gallery.outcome }}
           O_REST: ${{ steps.rest_alert_flows.outcome }}
           O_GATE: ${{ steps.gate_qr.outcome }}
@@ -1430,6 +1434,7 @@ jobs:
                       "ios-r917:$O_R917" "ios-r942:$O_R942" \
                       "ios-r899-plus:$O_R899" "ios-store-shots:$O_STORE"; do
             n=${pair%%:*}; o=${pair#*:}
+            [ "$n" = ios-full-workout ] && [ "$o" = success ] && [ "$O_R731" != success ] && o="sizes run: ${O_R731:-did not run}"
             case "${ONLY:-}" in
               *",$n,"*) if [ "$o" = success ]; then echo "ok      $n"; else echo "::error::$n: ${o:-did not run} (its log, and trees/ in the artifact)"; bad=1; fi ;;
             esac
