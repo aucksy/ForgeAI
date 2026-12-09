@@ -1,0 +1,45 @@
+{
+  "id": "R-948",
+  "framework": 3,
+  "title": "A second question to the gym from the same number is kept, not written over the first, and a resend alerts the staff once",
+  "lane": "standard",
+  "family": "Gym page questions are stored one per phone number, so a new question replaces the old one and a resend raises a second staff alert",
+  "touches": [
+    "numbers",
+    "screen"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "The gym page is a public web page (apps/dashboard/public/gym-page) and the gym server; no phone app code."
+  },
+  "findings": [
+    "FN-B-run-web-pages-a-04"
+  ],
+  "approved_by": "Split out of R-946 (D-09) on 9 Dec 2026, a different cause (docs/designs/R-946.md 'Left'). Order: after R-946 in the R-924 data list; owner asked 9 Dec 2026 (chat 70b71f32) to give it its own card.",
+  "status": "waiting",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/Codebase",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-948.json",
+    "docs/designs/R-948.md"
+  ],
+  "gates": {
+    "G0_family": {"done": false, "evidence": "Start: audit finding FN-B-run-web-pages-a-04 (docs/system-map/AUDIT-REPORT.md: 'A second question to the gym from the same number replaces the first one, and a resend alerts the staff twice', Medium, small fix). Evidence lines: supabase/migrations/0080_gym_page.sql 378-402, 0094_page_chat.sql 107-117, apps/dashboard/public/gym-page/page.js 110-123 and 176-177. R-946 already makes one tap or retry save once (once id on Ask the gym); this card is about two DIFFERENT questions from one number."},
+    "G1_design": {"done": false, "evidence": ""},
+    "G2_goldfish": {"done": false, "evidence": ""},
+    "G3_tests_first": {"done": false, "evidence": ""},
+    "G4_build": {"done": false, "evidence": ""},
+    "G5_review": {"done": false, "evidence": ""},
+    "G6_proven": {"done": false, "evidence": ""},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "owner_questions": [],
+  "gate_log": [
+    {"date": "2026-12-09", "note": "Card opened from R-946's left-over list. Waiting: builds after the data list items ahead of it."}
+  ],
+  "escapes": [],
+  "commits": []
+}

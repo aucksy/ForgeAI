@@ -9,6 +9,7 @@ Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept her
 
 ## Resume: data fixes (R-844, R-808, R-944, R-946, R-947) — 9 Dec
 Written 9 Dec 2026 ~23:30 IST by chat 6380e5e8 on handover (owner wants a new chat he opens by hand). Worktree D:\Apps\_wt_data. No helper is running. Nothing uncommitted from this chat. Nothing is live (no migration applied, no deploy, no release).
+**Taken over 9 Dec 2026 by chat 70b71f32** (all nine cards carry its session_id, b31674e62). R-946's "gym page second question replaces the first" is now its own card R-948 (standard, waiting). Asked him for the Hindi "Still saving" line, proposed: "अभी सेव हो रहा है। थोड़ा रुकें, फिर दोबारा भेजने से पहले चेक करें।" R-946 G5 code review + pictures need a fresh helper: start after 00:30 IST (busy-hours rule) and after ci for a66db0abc / 16f7c43d1 (48325001873 / 48327580440) finishes.
 
 **Cards (status, next gate owed):**
 - R-844 nightly backup (full): active, owes G4 live part. Built and green (68cec882c). Bucket mettleup-backups made in the 2nd Cloudflare account with lifecycle 6 days + bucket lock 6 days. Waits on his "yes, backup live".
