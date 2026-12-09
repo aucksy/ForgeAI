@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 import {
   webPageWords,
-  backupLine,
+  backupLine, webTotalWords,
   actionWords,
   ago,
   assistMonthWords,
@@ -482,4 +482,12 @@ test('backup line: one plain line per case, nothing when all is well, counted on
   assert.equal(needsTotal({}), 0);
   assert.deepEqual(needsRose({}, d).map((l) => l.key), ['backup']);
   assert.deepEqual(needsRose(d, d), [], 'the same line does not ring twice');
+});
+
+// R-945 (D-20, 9 Dec 2026): the System page totals say what they count, so a smaller number overnight has a reason.
+test('web totals: feedback is the last 12 months; leads keep won ones, others 12 months', () => {
+  assert.deepEqual(webTotalWords({ feedback: { new: 2, all: 40 }, leads: { new: 1, all: 9 } }), {
+    feedback: ['2 new', '40 in the last 12 months'],
+    leads: ['1 new', '9 in all (won leads are kept; others 12 months)'],
+  });
 });

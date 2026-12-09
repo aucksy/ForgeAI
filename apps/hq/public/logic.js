@@ -962,3 +962,17 @@ export function webPageWords(webPage, pagesLive, gymName = 'this gym') {
     : 'The owner has not made the page yet.';
   return { global, state, page, button: on ? 'Switch the web page off' : 'Switch the web page on' };
 }
+
+/**
+ * R-945 (D-20, 9 Dec 2026): the System page's feedback and lead totals, worded with what they count. The nightly
+ * clean-up deletes feedback after 12 months and leads after 12 months unless won (web.js nightlyWeb), so a total that
+ * drops overnight now carries its reason. -> { feedback: [value, note], leads: [value, note] } PURE.
+ */
+export function webTotalWords(web) {
+  const f = (web && web.feedback) || {};
+  const l = (web && web.leads) || {};
+  return {
+    feedback: [`${Number(f.new) || 0} new`, `${Number(f.all) || 0} in the last 12 months`],
+    leads: [`${Number(l.new) || 0} new`, `${Number(l.all) || 0} in all (won leads are kept; others 12 months)`],
+  };
+}

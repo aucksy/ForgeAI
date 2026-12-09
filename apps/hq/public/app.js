@@ -60,6 +60,7 @@ import {
   titleWithCount,
   trialPicks,
   webPageWords,
+  webTotalWords,
   when,
   cleanMobile,
   keepMobile,
@@ -716,8 +717,8 @@ async function systemPage() {
       stat('Members in the app', `${s.membersApp}`),
       stat('Devices signed in', `${s.liveDevices}`),
       d.web ? stat('AI reads this month', `${d.web.aiThisMonth.calls}`, `about ${rupeesExact(d.web.aiThisMonth.rupees)}, ${d.web.aiThisMonth.failed} failed`) : null,
-      d.web ? stat('Feedback', `${d.web.feedback.new} new`, `${d.web.feedback.all} in all`) : null,
-      d.web ? stat('Leads', `${d.web.leads.new} new`, `${d.web.leads.all} in all`) : null),
+      d.web ? stat('Feedback', ...webTotalWords(d.web).feedback) : null,
+      d.web ? stat('Leads', ...webTotalWords(d.web).leads) : null),
     d.web ? null : note('Feedback, leads and AI use could not be read right now.', 'warn'),
     h('div', { class: 'card' }, h('h2', {}, 'Member app downloads'),
       d.releases === null
