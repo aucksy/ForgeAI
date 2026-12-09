@@ -79,9 +79,9 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "",
+      "evidence": "Slice 1 pushed to main: 4ce5e5c7c (browser: offline copy + waiting list + desk gaps), 0094ce84a (phone: clip cap). Cloud runs started on 0094ce84a: ci.yml 48293246151; ios.yml 48293267125 (trial: ios-first-screens, ios-full-workout). Results not read yet.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "ios.yml 48293267125 on 0094ce84a (result not read yet)"
       }
     },
     "G5_review": {
@@ -127,6 +127,10 @@
     {
       "date": "2026-12-09",
       "note": "G3 slice 1: 2 new test files fail before, pass after (dashboard 12, mobile 6). A=0 B=0 C=0 new."
+    },
+    {
+      "date": "2026-12-09",
+      "note": "G4 slice 1 pushed (4ce5e5c7c, 0094ce84a); ci.yml 48293246151, ios.yml 48293267125 started."
     }
   ],
   "escapes": [],
