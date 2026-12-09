@@ -12,6 +12,8 @@
 // R-506 (same day): what members paid ONLINE (the payment company said paid: status 'paid' with a provider) goes
 // the same way to the gym's alerts (supabase 0075 hq_paid_alerts, tag 'paid:<id>'): "Asha paid online for
 // Monthly plan. See it on Money." on the admin app. The desk's own "Paid" taps (no provider) are not news to the gym.
+// R-945 (G2, 9 Dec 2026): only LIVE payments. A test-card payment is no money, and "paid online" would make the desk
+// hand over the plan or the goods for it (pay.js isRealMoney).
 
 import { rpc } from './db.js';
 
@@ -119,7 +121,7 @@ export async function feedPaidOnline(env, { fetchImpl = fetch, now = Date.now() 
     const since = new Date(now - FEED_WINDOW_MS).toISOString();
     const res = await env.WEB.prepare(
       `SELECT id, gym_id, kind, member_id, app_member, label FROM pay_requests
-        WHERE status = 'paid' AND provider <> '' AND paid_at >= ?
+        WHERE status = 'paid' AND provider <> '' AND mode = 'live' AND paid_at >= ?
         ORDER BY paid_at LIMIT ${MAX_ITEMS}`,
     )
       .bind(since)

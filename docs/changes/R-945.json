@@ -27,7 +27,7 @@
     "FN-B-truth-server-panel-worker-b-02"
   ],
   "approved_by": "",
-  "status": "waiting",
+  "status": "active",
   "session_id": "6380e5e8-4433-4375-a8f1-5d4187626fb5",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
@@ -71,10 +71,10 @@
       "evidence": "9 Dec 2026: goldfish-critic (16) + goldfish-promises (14) on docs/designs/R-945.md. Slice revised in the note G2 section: billing 7-day check with final states, pay feed per-item marks and test-mode filter, waiting messages first, to-do alerts moved out (notice says 30 days; owner word question W4), honest total labels, join list any-paid-wins with an index, upgrade order."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Part 1a (pay feed, test-mode payments): deploy/hq/payFeed.test.mjs adds a test-mode paid request. FAILS BEFORE: 9 Dec 2026 local run 10 tests, 9 pass, 1 fail (the test-card payment became a gym alert). PASSES AFTER the fix: 10/10. Parts 1b-6 (billing 7-day check, per-item handed marks, waiting messages first, total labels, join any-paid) get their tests first in the next commits; this card stays active until all are in.",
       "checks": {
-        "examples": "",
+        "examples": "docs/designs/R-945.md problem table (six findings, each with the window today) + the revised slice.",
         "item_kinds": "n/a: touches has no watch",
         "platform_sides": "n/a: iPhone tag none"
       }

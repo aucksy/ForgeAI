@@ -104,13 +104,13 @@ test('the every-minute run feeds the fee requests, then still sends the phone po
 // R-506 (0075): what members paid online becomes a gym alert.
 const APP = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 
-function addPaid(db, { id, kind = 'fee', member = 'r-asha', app = '', provider = 'razorpay', label = 'Monthly plan', at = NOW - 60_000 }) {
+function addPaid(db, { id, kind = 'fee', member = 'r-asha', app = '', provider = 'razorpay', label = 'Monthly plan', at = NOW - 60_000, mode = 'live' }) {
   db.sqlite
     .prepare(
-      `INSERT INTO pay_requests (id, gym_id, kind, member_id, app_member, amount_p, label, status, provider, paid_p, paid_at, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'paid', ?, ?, ?, ?)`,
+      `INSERT INTO pay_requests (id, gym_id, kind, member_id, app_member, amount_p, label, status, provider, paid_p, paid_at, created_at, mode)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'paid', ?, ?, ?, ?, ?)`,
     )
-    .run(id, GYM, kind, member, app, 150000, label, provider, 150000, new Date(at).toISOString(), new Date(at - 600_000).toISOString());
+    .run(id, GYM, kind, member, app, 150000, label, provider, 150000, new Date(at).toISOString(), new Date(at - 600_000).toISOString(), mode);
 }
 
 test('online payments of the last minutes become gym alerts; the desk taps and old ones do not; never the amount', async () => {
@@ -119,6 +119,8 @@ test('online payments of the last minutes become gym alerts; the desk taps and o
   addPaid(db, { id: 'pr_ffffffff02', kind: 'shop', member: '', app: APP, label: 'Order 12' });
   addPaid(db, { id: 'pr_ffffffff03', provider: '' });
   addPaid(db, { id: 'pr_ffffffff04', at: NOW - FEED_WINDOW_MS - 60_000 });
+  // R-945 G2: a test-card payment is no money; the desk must never hand over goods for it (pay.js isRealMoney).
+  addPaid(db, { id: 'pr_ffffffff06', mode: 'test' });
   addRequest(db, { id: 'pr_ffffffff05' });
   const { fetchImpl, calls } = server(() => ({ ok: true, alerts: 2 }), 'hq_paid_alerts');
   const env = { WEB: db, SUPABASE_URL: 'https://db.test', SUPABASE_HQ_KEY: 'hq-key' };
