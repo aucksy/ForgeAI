@@ -14,6 +14,8 @@ import {
   sell,
   sheet,
   tile,
+  formNext,
+  toCheck,
 } from './support.mjs';
 
 /** One enquiry row: name, number, follow-up line, buttons. */
@@ -70,8 +72,12 @@ test('J6 enquiry -> member; another marked not interested, then reopened', async
   await open(page, 'Enquiries');
   await page.getByRole('button', { name: 'Make Deepak Meena a member' }).tap();
   const add = sheet(page, 'Add member');
-  await expect(add.getByLabel('Full name')).toHaveValue('Deepak Meena');
+  // R-978 redesign: the steps open filled in (Number, then Name).
   await expect(add.getByLabel('Mobile number')).toHaveValue(/98290\s?44444/);
+  await formNext(add);
+  await expect(add.getByLabel('Full name')).toHaveValue('Deepak Meena');
+  await formNext(add);
+  await toCheck(add);
   await add.getByRole('button', { name: 'Add member' }).tap();
   await expect(page.getByRole('heading', { name: 'Deepak Meena', exact: true })).toBeVisible();
   await expect(page.getByRole('main')).toContainText('No membership yet.');
@@ -125,9 +131,13 @@ test('J6b enquiry from an archived member\'s number brings the member back', asy
   // R-978: another name on that number: the one member form asks "Is this the same person?" (Farhan Ali is archived).
   await page.getByRole('button', { name: 'Make Farhan A a member' }).tap();
   const back = sheet(page, 'Add member');
-  await back.getByTestId('member-form-save').tap();
+  // R-978 redesign: the number is checked on the Number step, before anything else.
+  await formNext(back);
   await expect(back.getByTestId('r978-same-number')).toContainText('belongs to Farhan Ali, who is archived, so they are hidden from the list.');
   await back.getByTestId('r978-same-yes').tap();
+  await formNext(back);
+  await formNext(back);
+  await toCheck(back);
   await back.getByTestId('member-form-save').tap();
   await expect(page.getByRole('heading', { name: 'Farhan Ali', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Archive member' })).toBeVisible();

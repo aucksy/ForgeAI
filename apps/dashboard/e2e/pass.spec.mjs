@@ -13,7 +13,17 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { addMember, expectFitsPhone, gymWithMonthlyPlan, open, openMember, sheet, tile } from './support.mjs';
+import {
+  addMember,
+  expectFitsPhone,
+  gymWithMonthlyPlan,
+  open,
+  openMember,
+  sheet,
+  tile,
+  personSteps,
+  formNext,
+} from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -66,15 +76,16 @@ for (const size of ['phone', 'computer']) {
       // 2. Asha comes with FITPASS.
       await page.getByRole('button', { name: '+ Add member' }).first().tap();
       const add = sheet(page, 'Add member');
-      await add.getByLabel('Full name').fill(ASHA.name);
-      await add.getByLabel('Mobile number').fill(ASHA.phone);
+      // R-978 redesign: the pass is on the Plan step (a pass takes the place of a plan).
+      await personSteps(add, { name: ASHA.name, phone: ASHA.phone });
       // Ticked with no company: it asks for one.
       await add.getByRole('checkbox', { name: 'Comes with a pass (FITPASS, cultpass and others)' }).check();
-      await add.getByRole('button', { name: 'Add member' }).tap();
+      await formNext(add);
       await expect(add.getByText('Pick or type the pass company.')).toBeVisible();
       await add.getByRole('group', { name: 'Pass company' }).getByRole('button', { name: 'FITPASS', exact: true }).tap();
       await expectFitsPhone(page, 'in Add member with a pass');
       await shot(page, `${size}-pass-1-add-member`, false);
+      await formNext(add);
       await add.getByRole('button', { name: 'Add member' }).tap();
       await expect(add).toBeHidden();
       await expect(page.getByRole('heading', { name: ASHA.name, exact: true })).toBeVisible();

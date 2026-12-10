@@ -3,7 +3,16 @@
 // a gym MettleUp paused (0027: looking works, saving says why it cannot). Pretend server: support.mjs.
 import { expect, test } from '@playwright/test';
 
-import { expectFitsPhone, open, openApp, sheet, startOnlineGym, openSettings } from './support.mjs';
+import {
+  expectFitsPhone,
+  open,
+  openApp,
+  sheet,
+  startOnlineGym,
+  openSettings,
+  personSteps,
+  toCheck,
+} from './support.mjs';
 
 const PAUSED = 'MettleUp has paused this gym, so nothing can be changed or saved.';
 
@@ -47,8 +56,8 @@ test('J51b a gym MettleUp paused: records still open, a save says why it cannot'
   await open(page, 'Members');
   await page.getByRole('button', { name: '+ Add member' }).first().tap();
   const s = sheet(page, 'Add member');
-  await s.getByLabel('Full name').fill('Kiran Das');
-  await s.getByLabel('Mobile number').fill('98290 60001');
+  await personSteps(s, { name: 'Kiran Das', phone: '98290 60001' });
+  await toCheck(s);
   await s.getByRole('button', { name: 'Add member' }).tap();
   await expect(page.getByText(PAUSED).first()).toBeVisible();
   // Nothing of the gym's was saved (the device's receipt-series claim, made while the gym was on, is not a member).

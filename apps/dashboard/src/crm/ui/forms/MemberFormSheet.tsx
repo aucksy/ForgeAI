@@ -25,6 +25,7 @@ import {
   DIAL_CODES,
   memberToForm,
   formatPhone,
+  normalizePhone,
   validateMember,
   type MemberField,
   type MemberFieldError,
@@ -32,7 +33,7 @@ import {
 } from '../../logic/members';
 import { batchKey, BATCH_MAX, listBatches, resolveBatch, type BatchCount } from '../../logic/batches';
 import { DuplicatePhoneError } from '../../data/adapter';
-import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space } from '../kit';
+import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space, useIsCompact } from '../kit';
 import { useBranches } from '../../branches/context';
 import { useAuth, useCan } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
@@ -48,6 +49,9 @@ import { errorWords, sameNameOnList } from '../../shop/logic';
 import { t } from '../../lang/lang';
 import { isPassMember, normalizePassCompany, passCompanyChoices, passCompanyKey, passCompanyOf, passFields, PASS_COMPANY_MAX } from '../../logic/passMembers';
 import { DayField } from '../DayField';
+import { formatDay } from '../../logic/dates';
+import { methodLabel } from '../../logic/payments';
+import { CheckRow, JourneyBill, StepHead, StepNav, STEP_KEYS, STEP_LABEL, stepAfter, stepBefore, stepOfField, type StepItem, type StepKey } from './MemberSteps';
 
 /** The photo row on "Add member" (F107). */
 export const FORM_PHOTO_WORDS = {
@@ -191,6 +195,16 @@ export function MemberFormSheet({
   // plan now, or a gym with no plans yet).
   const withSale = !editing && !locked && !noPlan && !pass && sale.plans.length > 0;
 
+  // R-978 redesign: which step of the new-person form is open (hooks stay above the camera's early return).
+  const compact = useIsCompact();
+  const [step, setStep] = useState<StepKey>('number');
+  const [reached, setReached] = useState(0);
+  // Save found a problem in the plan or the payment: open that step.
+  useEffect(() => {
+    if (!sale.problem) return;
+    setStep((s) => (s === 'check' ? (sale.problem!.field === 'plan' || sale.problem!.field === 'startsOn' ? 'plan' : 'payment') : s));
+  }, [sale.problem]);
+
   const save = async () => {
     // "morning 6-8" typed as new joins the gym's existing "Morning 6-8", never a second chip.
     const typed = { ...form, batch: resolveBatch(form.batch, batches.map((b) => b.name)) ?? '' };
@@ -200,6 +214,11 @@ export function MemberFormSheet({
     if (!result.ok || passMissing) {
       // UAT A-28 (30 Oct 2026): mark every wrong box at once and bring the first into view.
       if (!result.ok) setFieldErrors((result.all ?? [{ field: result.field, message: result.message }]).map((e) => ({ ...e, message: t(e.message) })));
+      if (!editing) {
+        const at = !result.ok ? stepOfField(result.field) : 'plan';
+        setStep(at);
+        if (at === 'check') setMoreOpen(true);
+      }
       requestAnimationFrame(() => {
         const first = document.querySelector<HTMLElement>('[aria-invalid="true"]');
         first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -218,6 +237,7 @@ export function MemberFormSheet({
       // never a quiet un-archive.
       if (hit.kind === 'same' && hit.member.archived) {
         setArchivedClash(hit.member);
+        setStep('number');
         return;
       }
       // R-978 parity (row 13): the same name asks too ("This number is already on your list"). Yes links the member,
@@ -229,6 +249,7 @@ export function MemberFormSheet({
         } else {
           setFieldErrors([{ field: 'phone', message: t(ONE_FORM_WORDS.ownNumber) }]);
         }
+        setStep('number');
         return;
       }
     }
@@ -304,8 +325,10 @@ export function MemberFormSheet({
         // R-978: the person stays saved; the button sells to them on the next press (never a second member).
         console.warn('[ForgeErr] one member form: the member saved but the plan did not', e.reason);
         setSavedMember(e.member);
+        setStep('plan');
         setFormError(t(ONE_FORM_WORDS.planNotSaved, { name: e.member.fullName }) + (e.message ? ` ${e.message}` : ''));
       } else if (e instanceof DuplicatePhoneError) {
+        setStep('number');
         if (e.existing.archived) {
           // Otherwise this is an unresolvable dead end: the clashing member is
           // archived, so they are not in the roster, not in any filter and not
@@ -370,6 +393,58 @@ export function MemberFormSheet({
     );
   }
 
+  // R-978 redesign (11 Dec 2026): a new person is added in steps. Number -> Name -> Plan -> Payment -> Check and save,
+  // the same for every way in. Payment is skipped when nothing is sold here (no plan now, a pass, a plan paid online).
+  const go = (k: StepKey) => {
+    setStep(k);
+    setReached((r) => Math.max(r, STEP_KEYS.indexOf(k)));
+    requestAnimationFrame(() => document.querySelector('[data-testid^="r978-step-body-"]')?.scrollIntoView({ block: 'start' }));
+  };
+  const nextStep = (k: StepKey): StepKey => stepAfter(k, withSale);
+  const prevStep = (k: StepKey): StepKey | null => stepBefore(k, withSale);
+  /** The wrong boxes of this step only (the rest are checked when their step is done, and again on save). */
+  const stepErrors = (fields: readonly MemberField[]): MemberFieldError[] => {
+    const typed = { ...form, batch: resolveBatch(form.batch, batches.map((b) => b.name)) ?? '' };
+    const r = validateMember(typed, today);
+    if (r.ok) return [];
+    return (r.all ?? [{ field: r.field, message: r.message }]).filter((x) => fields.includes(x.field)).map((x) => ({ ...x, message: t(x.message) }));
+  };
+  const nextFrom = (k: StepKey) => {
+    if (k === 'number') {
+      const errs = stepErrors(['phone']);
+      if (errs.length) {
+        setFieldErrors(errs);
+        return;
+      }
+      // R-978: the number is checked against the list here, before anything else is typed (the same ask as on save).
+      if (!savedMember && !linked) {
+        const hit = numberOnList(snapshot.members, normalizePhone(form.dialCode, form.phone)?.e164 ?? '', form.fullName);
+        if (hit.kind === 'same' && hit.member.archived) {
+          setArchivedClash(hit.member);
+          return;
+        }
+        if (hit.kind !== 'none') {
+          if (!ask || ask.member.id !== hit.member.id) setAsk({ member: hit.member, answer: 'open' });
+          else if (ask.answer === 'no') setFieldErrors([{ field: 'phone', message: t(ONE_FORM_WORDS.ownNumber) }]);
+          return;
+        }
+      }
+    }
+    if (k === 'name') {
+      const errs = stepErrors(['fullName', 'joinedOn']);
+      if (errs.length) {
+        setFieldErrors(errs);
+        return;
+      }
+    }
+    if (k === 'plan' && pass && !normalizePassCompany(passCompany)) {
+      setPassError(t('Pick or type the pass company.'));
+      return;
+    }
+    if (k === 'payment' && withSale && !sale.check()) return;
+    go(nextStep(k));
+  };
+
   // R-978: the main button says what happens (approve or add, and money left due).
   const main = mainButton({
     mode,
@@ -383,222 +458,79 @@ export function MemberFormSheet({
   });
   const checkedNumber = Boolean(oneForm?.phoneChecked && initial?.phone && form.phone && initial.phone.endsWith(form.phone.replace(/\D/g, '')));
 
-  return (
-    <Sheet
-      title={editing ? t('Edit member') : t(formTitle(mode))}
-      onClose={close}
-      wide
-      footer={
-        addedNoPhoto ? (
-          <Button onClick={close}>{FORM_PHOTO_WORDS.done}</Button>
-        ) : (
-          <>
-            {!editing && oneForm?.footerLeft ? (
-              <>
-                {oneForm.footerLeft}
-                <span style={{ flex: 1 }} />
-              </>
-            ) : null}
-            <Button variant="ghost" onClick={onClose}>
-              {editing ? t('Cancel') : t(oneForm?.closeWords ?? 'Cancel')}
-            </Button>
-            <Button onClick={save} disabled={saving} needsInternet={Boolean(locked)} data-testid="member-form-save">
-              {saving
-                ? t('Saving…')
-                : editing
-                  ? t('Save changes')
-                  : sale.warned && withSale
-                    ? t('Yes, save')
-                    : mainWords}
-            </Button>
-          </>
-        )
-      }
-    >
-      {formError && <ErrorBanner>{formError}</ErrorBanner>}
-      {!editing && withSale && sale.problem && sale.problem.field === 'plan' && <ErrorBanner>{sale.problem.message}</ErrorBanner>}
-      {!editing && withSale && sale.warned && <ErrorBanner>{sale.warned}</ErrorBanner>}
-      {!editing && oneForm?.intro ? (
-        <p style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary, overflowWrap: 'anywhere' }}>{oneForm.intro}</p>
-      ) : null}
-      {!editing && <h3 style={partTitle}>{t(ONE_FORM_WORDS.person)}</h3>}
-
-
-      {archivedClash && (
-        <ErrorBanner>
-          <div style={{ marginBottom: space.sm }}>
-            <strong>{archivedClash.fullName}</strong>
-            {' already has this number. They are archived, so they are hidden from the list.'}
-          </div>
-          <Row gap={space.sm}>
-            <Button onClick={restoreArchived} disabled={saving}>
-              Bring them back
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => {
-                onClose();
-                navigate(`/members/${archivedClash.id}`);
-              }}
-            >
-              Open their page
-            </Button>
-          </Row>
-        </ErrorBanner>
-      )}
-
-      {sameName && (
-        <div
-          role="note"
-          style={{ border: `1px solid ${color.border}`, background: color.surfaceSunken, borderRadius: 14, padding: `${space.md}px ${space.lg}px`, marginBottom: space.md, fontFamily: font.body, fontSize: 14, color: color.ink, display: 'grid', gap: space.xs }}
+  const archivedBanner = archivedClash && (
+    <ErrorBanner>
+      <div style={{ marginBottom: space.sm }}>
+        <strong>{archivedClash.fullName}</strong>
+        {' already has this number. They are archived, so they are hidden from the list.'}
+      </div>
+      <Row gap={space.sm}>
+        <Button onClick={restoreArchived} disabled={saving}>
+          Bring them back
+        </Button>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            onClose();
+            navigate(`/members/${archivedClash.id}`);
+          }}
         >
-          <strong>{t('Someone named {name} is already on your list.', { name: sameName.fullName ?? '' })}</strong>
-          <span style={{ color: color.inkSecondary }}>
-            {t('Their number on your list is {phone}. If this is the same person, open their page instead of adding them again.', { phone: formatPhone(sameName.phone) })}
-          </span>
-          <Row gap={space.sm}>
-            <Button
-              data-testid="r916-form-open-page"
-              variant="ghost"
-              onClick={() => {
-                onClose();
-                navigate(`/members/${sameName.id}`);
-              }}
-            >
-              {t('Open their page')}
-            </Button>
-            <Button data-testid="r916-form-add-new" variant="ghost" onClick={() => setSameNameOk(true)}>
-              {t('Add as a new person')}
-            </Button>
-          </Row>
-        </div>
-      )}
-
-      <TextField
-        label={t('Full name')}
-        value={form.fullName}
-        onChange={set('fullName')}
-        error={errorFor('fullName')}
-        autoFocus={!editing}
-        placeholder="Riya Sharma"
-      />
-
-      {/* R-916 G5 feel review: one note at a time; the same-name question comes first. */}
-      {fromApp && !sameName && (
-        <div role="note" style={{ border: `1px solid ${color.border}`, background: color.accentSoft, borderRadius: 14, padding: `${space.md}px ${space.lg}px`, marginBottom: space.md, fontFamily: font.body, fontSize: 14, lineHeight: '21px', color: color.ink }}>
-          {t('{name} joined in the MettleUp app but has not confirmed their mobile number. Ask them for their number and type it here. When you save, they show as one person in your member list.', { name: fromApp.fullName ?? '' })}
-        </div>
-      )}
-
-      <Row gap={space.sm} align="flex-start">
-        <div style={{ width: 110 }}>
-          <SelectField label={t('Code')} value={form.dialCode} onChange={set('dialCode')} options={dialOptions} />
-        </div>
-        <div style={{ flex: 1, minWidth: 180 }}>
-          <TextField
-            label={t('Mobile number')}
-            value={form.phone}
-            onChange={(v) => set('phone')(dialMobileInput(form.dialCode, form.phone, v))}
-            error={errorFor('phone')}
-            inputMode="tel"
-            placeholder="98765 43210"
-            hint={checkedNumber ? t(ONE_FORM_WORDS.checked) : t('Used to find them, and to send them WhatsApp messages.')}
-          />
-        </div>
+          Open their page
+        </Button>
       </Row>
+    </ErrorBanner>
+  );
 
-      {ask && (
-        <SameNumberAsk
-          member={ask.member}
-          answer={ask.answer}
-          onSame={() => {
-            setLinked(ask.member);
-            setAsk(null);
-          }}
-          onOther={() => {
-            setAsk({ ...ask, answer: 'no' });
-            requestAnimationFrame(() => document.querySelector<HTMLElement>('input[inputmode="tel"]')?.focus());
-          }}
+  const nameField = (
+    <TextField
+      label={t('Full name')}
+      value={form.fullName}
+      onChange={set('fullName')}
+      error={errorFor('fullName')}
+      autoFocus={!editing}
+      placeholder="Riya Sharma"
+    />
+  );
+
+  const numberFields = (
+    <Row gap={space.sm} align="flex-start">
+      <div style={{ width: 110 }}>
+        <SelectField label={t('Code')} value={form.dialCode} onChange={set('dialCode')} options={dialOptions} />
+      </div>
+      <div style={{ flex: 1, minWidth: 180 }}>
+        <TextField
+          label={t('Mobile number')}
+          value={form.phone}
+          onChange={(v) => set('phone')(dialMobileInput(form.dialCode, form.phone, v))}
+          error={errorFor('phone')}
+          inputMode="tel"
+          placeholder="98765 43210"
+          autoFocus={!editing}
+          hint={checkedNumber ? t(ONE_FORM_WORDS.checked) : t('Used to find them, and to send them WhatsApp messages.')}
         />
-      )}
-      {linked && !savedMember && (
-        <div role="note" data-testid="r978-linked" style={{ ...noteBox, background: color.accentSoft }}>
-          {t(ONE_FORM_WORDS.linked, { name: linked.fullName })}
-        </div>
-      )}
+      </div>
+    </Row>
+  );
 
-      {!editing && (
-        <DayField
-          label={t('Joining date')}
-          value={form.joinedOn}
-          onChange={set('joinedOn')}
-          error={errorFor('joinedOn')}
-        />
-      )}
+  const passField = (
+    <PassField
+      on={pass}
+      onToggle={(v) => {
+        setPass(v);
+        setPassError(null);
+      }}
+      company={passCompany}
+      onCompany={(v) => {
+        setPassCompany(v);
+        setPassError(null);
+      }}
+      choices={passChoices}
+      error={passError}
+    />
+  );
 
-      {editing && (
-        <BatchField
-          value={form.batch}
-          onChange={set('batch')}
-          batches={batches}
-          error={errorFor('batch')}
-        />
-      )}
-
-      {/* R-978 parity (row 9): "Comes with a pass" on every way in, requests too. */}
-      <PassField
-        on={pass}
-        onToggle={(v) => {
-          setPass(v);
-          setPassError(null);
-        }}
-        company={passCompany}
-        onCompany={(v) => {
-          setPassCompany(v);
-          setPassError(null);
-        }}
-        choices={passChoices}
-        error={passError}
-      />
-
-      {!editing && locked ? locked.summary : null}
-      {!editing && !locked && !pass ? (
-        sale.plans.length === 0 ? (
-          <div style={{ marginTop: space.md, ...hintLine }}>{t(noPlansWords(sale.role))}</div>
-        ) : noPlan ? (
-          <div style={{ ...noteBox, marginTop: space.lg }}>
-            <span>{t(ONE_FORM_WORDS.noPlanLine)}</span>
-            <div>
-              <Button variant="ghost" onClick={() => setNoPlan(false)} data-testid="r978-pick-plan">
-                {t(ONE_FORM_WORDS.pickPlan)}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <>
-            <SalePlanFields sale={sale} />
-            <div style={{ marginTop: space.sm }}>
-              <Button variant="quiet" onClick={() => setNoPlan(true)} data-testid="r978-no-plan">
-                {t(ONE_FORM_WORDS.noPlan)}
-              </Button>
-            </div>
-            <SalePaymentFields sale={sale} memberId={savedMember?.id ?? linked?.id} memberName={form.fullName} phone={null} appUser={appUser} />
-          </>
-        )
-      ) : null}
-
-      {!editing && (
-        <button type="button" data-testid="r978-more-details" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)} style={moreButton}>
-          <span style={{ flex: 1 }}>
-            <strong style={{ display: 'block', fontSize: 15 }}>{t(ONE_FORM_WORDS.more)}</strong>
-            <small style={{ display: 'block', fontSize: 12, color: color.inkSecondary }}>{t(ONE_FORM_WORDS.moreHint)}</small>
-          </span>
-          <span aria-hidden="true">{moreOpen ? '−' : '+'}</span>
-        </button>
-      )}
-
-      {(editing || moreOpen) && (
-      <>
+  const moreFields = (
+    <>
       {/* R-978 ask B: the photo is a rarely used box too (prototype J2: under More details). */}
       {!editing && photoKey && !addedNoPhoto && (
         <div style={{ marginBottom: space.md }}>
@@ -627,23 +559,9 @@ export function MemberFormSheet({
           <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 5 }}>{FORM_PHOTO_WORDS.hint}</div>
         </div>
       )}
-      {!editing && (
-        <BatchField
-          value={form.batch}
-          onChange={set('batch')}
-          batches={batches}
-          error={errorFor('batch')}
-        />
-      )}
+      <BatchField value={form.batch} onChange={set('batch')} batches={batches} error={errorFor('batch')} />
       <Grid min={220}>
-        {editing && (
-        <DayField
-          label={t('Joining date')}
-          value={form.joinedOn}
-          onChange={set('joinedOn')}
-          error={errorFor('joinedOn')}
-        />
-        )}
+        {editing && <DayField label={t('Joining date')} value={form.joinedOn} onChange={set('joinedOn')} error={errorFor('joinedOn')} />}
         <SelectField
           label={t('Gender (optional)')}
           value={form.gender}
@@ -656,32 +574,13 @@ export function MemberFormSheet({
           ]}
         />
       </Grid>
-
       <Grid min={220}>
-        <DayField
-          label={t('Date of birth (optional)')}
-          value={form.dateOfBirth}
-          onChange={set('dateOfBirth')}
-          error={errorFor('dateOfBirth')}
-        />
-        <TextField
-          label={t('Email (optional)')}
-          value={form.email}
-          onChange={set('email')}
-          type="email"
-          inputMode="email"
-          error={errorFor('email')}
-        />
+        <DayField label={t('Date of birth (optional)')} value={form.dateOfBirth} onChange={set('dateOfBirth')} error={errorFor('dateOfBirth')} />
+        <TextField label={t('Email (optional)')} value={form.email} onChange={set('email')} type="email" inputMode="email" error={errorFor('email')} />
       </Grid>
-
       <TextField label={t('Address (optional)')} value={form.address} onChange={set('address')} />
-
       <Grid min={220}>
-        <TextField
-          label={t('Emergency contact (optional)')}
-          value={form.emergencyName}
-          onChange={set('emergencyName')}
-        />
+        <TextField label={t('Emergency contact (optional)')} value={form.emergencyName} onChange={set('emergencyName')} />
         <TextField
           label={t('Emergency number (optional)')}
           value={form.emergencyPhone}
@@ -690,7 +589,6 @@ export function MemberFormSheet({
           error={errorFor('emergencyPhone')}
         />
       </Grid>
-
       <TextField
         label={t('Notes (optional)')}
         value={form.notes}
@@ -698,25 +596,269 @@ export function MemberFormSheet({
         multiline
         placeholder={t('Injuries, preferences, who referred them…')}
       />
-
       {canSetBranches && (
         <CheckField checked={allBranches} onChange={setAllBranches} hint="Any branch’s front desk can then check them in with their mobile number. With the MettleUp app, they can also scan the QR poster at any branch.">
           Can train at every branch
         </CheckField>
       )}
-      </>
-      )}
+    </>
+  );
 
-      {editing?.archived && (
-        <p style={{ margin: `${space.lg}px 0 0`, fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>
-          This member is archived. Saving here won’t change that. To bring them back, tap “Restore member” on their page.
-        </p>
-      )}
+  // ------------------------------------------------------------------ editing: one page, as before
+  if (editing) {
+    return (
+      <Sheet
+        title={t('Edit member')}
+        onClose={close}
+        wide
+        footer={
+          <>
+            <Button variant="ghost" onClick={onClose}>
+              {t('Cancel')}
+            </Button>
+            <Button onClick={save} disabled={saving} data-testid="member-form-save">
+              {saving ? t('Saving…') : t('Save changes')}
+            </Button>
+          </>
+        }
+      >
+        {formError && <ErrorBanner>{formError}</ErrorBanner>}
+        {archivedBanner}
+        {nameField}
+        {numberFields}
+        {passField}
+        {moreFields}
+        {editing.archived && (
+          <p style={{ margin: `${space.lg}px 0 0`, fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>
+            This member is archived. Saving here won’t change that. To bring them back, tap “Restore member” on their page.
+          </p>
+        )}
+      </Sheet>
+    );
+  }
+
+  // ------------------------------------------------------------------ a new person: the steps (R-978 redesign)
+  const phoneShown = (() => {
+    const p = normalizePhone(form.dialCode, form.phone);
+    return p ? formatPhone(p.e164) : form.phone.trim() ? `${form.dialCode} ${form.phone.trim()}` : '';
+  })();
+  const planLine = locked
+    ? t('Plan and payment as they paid online')
+    : pass
+      ? t('Comes with a pass: {company}', { company: normalizePassCompany(passCompany) ?? '—' })
+      : withSale && sale.plan
+        ? t('{plan}, from {day}', { plan: sale.plan.name, day: formatDay(sale.startsOn) })
+        : t(ONE_FORM_WORDS.noPlan);
+  const paidP = withSale ? (sale.collectP ?? 0) : 0;
+  const payLine = !withSale
+    ? null
+    : paidP > 0
+      ? t('{amount} by {method}', { amount: formatINR(paidP), method: methodLabel(sale.method) }) +
+        (sale.balanceP !== null && sale.balanceP > 0 ? `, ${t('{due} still due', { due: formatINR(sale.balanceP) })}` : '')
+      : t('Nothing paid now');
+  const items: StepItem[] = [
+    { key: 'number', summary: phoneShown || null },
+    { key: 'name', summary: form.fullName.trim() || null },
+    { key: 'plan', summary: planLine },
+    { key: 'payment', summary: payLine, skipped: !withSale },
+    { key: 'check', summary: null },
+  ];
+  const shown = items.filter((it) => !it.skipped);
+  const stepNo = shown.findIndex((it) => it.key === step) + 1;
+  const prev = prevStep(step);
+  const next = step === 'check' ? null : nextStep(step);
+  const total = withSale && sale.totalP !== null ? formatINR(sale.totalP) : '';
+  const bill = (
+    <JourneyBill
+      name={form.fullName}
+      phone={phoneShown}
+      sale={sale}
+      withSale={withSale}
+      note={locked ? t('Paid online. The plan and the amount are as they paid.') : pass || noPlan ? t('No plan now, so nothing to pay.') : null}
+    />
+  );
+
+  return (
+    <Sheet
+      title={t(formTitle(mode))}
+      onClose={close}
+      wide
+      steps
+      footer={
+        addedNoPhoto ? (
+          <Button onClick={close}>{FORM_PHOTO_WORDS.done}</Button>
+        ) : (
+          <>
+            {oneForm?.footerLeft ? (
+              <>
+                {oneForm.footerLeft}
+                <span style={{ flex: 1 }} />
+              </>
+            ) : null}
+            {prev ? (
+              <Button variant="ghost" onClick={() => go(prev)} data-testid="r978-back">
+                {t('Back')}
+              </Button>
+            ) : (
+              <Button variant="ghost" onClick={onClose}>
+                {t(oneForm?.closeWords ?? 'Cancel')}
+              </Button>
+            )}
+            {next ? (
+              <Button onClick={() => nextFrom(step)} data-testid="r978-next">
+                {t('Next: {step}', { step: t(STEP_LABEL[next]) })}
+              </Button>
+            ) : (
+              <Button onClick={save} disabled={saving} needsInternet={Boolean(locked)} data-testid="member-form-save">
+                {saving ? t('Saving…') : sale.warned && withSale ? t('Yes, save') : mainWords}
+              </Button>
+            )}
+          </>
+        )
+      }
+    >
+      <div style={{ display: 'grid', gap: space.lg, gridTemplateColumns: compact ? 'minmax(0, 1fr)' : '190px minmax(0, 1fr) 240px', alignItems: 'start' }}>
+        <StepNav items={items} current={step} reached={reached} compact={compact} onPick={go} />
+        <div data-testid={`r978-step-body-${step}`} style={{ minWidth: 0 }}>
+          {formError && <ErrorBanner>{formError}</ErrorBanner>}
+          {withSale && sale.problem && sale.problem.field === 'plan' && <ErrorBanner>{sale.problem.message}</ErrorBanner>}
+          {withSale && sale.warned && <ErrorBanner>{sale.warned}</ErrorBanner>}
+
+          {step === 'number' && (
+            <>
+              {oneForm?.intro ? (
+                <p style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary, overflowWrap: 'anywhere' }}>{oneForm.intro}</p>
+              ) : null}
+              <StepHead n={stepNo} total={shown.length} title={t('What is their mobile number?')} line={t('We use it to find them, and to send WhatsApp messages.')} />
+              {/* R-916 G5 feel review: one note at a time; the same-name question comes first. */}
+              {sameName && (
+                <div role="note" style={{ ...noteBox, marginTop: 0, marginBottom: space.md }}>
+                  <strong>{t('Someone named {name} is already on your list.', { name: sameName.fullName ?? '' })}</strong>
+                  <span style={{ color: color.inkSecondary }}>
+                    {t('Their number on your list is {phone}. If this is the same person, open their page instead of adding them again.', { phone: formatPhone(sameName.phone) })}
+                  </span>
+                  <Row gap={space.sm}>
+                    <Button
+                      data-testid="r916-form-open-page"
+                      variant="ghost"
+                      onClick={() => {
+                        onClose();
+                        navigate(`/members/${sameName.id}`);
+                      }}
+                    >
+                      {t('Open their page')}
+                    </Button>
+                    <Button data-testid="r916-form-add-new" variant="ghost" onClick={() => setSameNameOk(true)}>
+                      {t('Add as a new person')}
+                    </Button>
+                  </Row>
+                </div>
+              )}
+              {fromApp && !sameName && (
+                <div role="note" style={{ ...noteBox, marginTop: 0, marginBottom: space.md, background: color.accentSoft }}>
+                  {t('{name} joined in the MettleUp app but has not confirmed their mobile number. Ask them for their number and type it here. When you save, they show as one person in your member list.', { name: fromApp.fullName ?? '' })}
+                </div>
+              )}
+              {numberFields}
+              {archivedBanner}
+              {ask && (
+                <SameNumberAsk
+                  member={ask.member}
+                  answer={ask.answer}
+                  onSame={() => {
+                    setLinked(ask.member);
+                    setAsk(null);
+                  }}
+                  onOther={() => {
+                    setAsk({ ...ask, answer: 'no' });
+                    requestAnimationFrame(() => document.querySelector<HTMLElement>('input[inputmode="tel"]')?.focus());
+                  }}
+                />
+              )}
+              {linked && !savedMember && (
+                <div role="note" data-testid="r978-linked" style={{ ...noteBox, background: color.accentSoft }}>
+                  {t(ONE_FORM_WORDS.linked, { name: linked.fullName })}
+                </div>
+              )}
+            </>
+          )}
+
+          {step === 'name' && (
+            <>
+              <StepHead n={stepNo} total={shown.length} title={t('What is their name?')} line={t('As it should show on the list and the receipt.')} />
+              {nameField}
+              <DayField label={t('Joining date')} value={form.joinedOn} onChange={set('joinedOn')} error={errorFor('joinedOn')} />
+            </>
+          )}
+
+          {step === 'plan' && (
+            <>
+              <StepHead n={stepNo} total={shown.length} title={t('Which plan do they want?')} line={locked ? null : t('Tap one.')} />
+              {locked ? (
+                locked.summary
+              ) : pass ? null : sale.plans.length === 0 ? (
+                <div style={{ marginTop: space.md, ...hintLine }}>{t(noPlansWords(sale.role))}</div>
+              ) : noPlan ? (
+                <div style={{ ...noteBox, marginTop: 0 }}>
+                  <span>{t(ONE_FORM_WORDS.noPlanLine)}</span>
+                  <div>
+                    <Button variant="ghost" onClick={() => setNoPlan(false)} data-testid="r978-pick-plan">
+                      {t(ONE_FORM_WORDS.pickPlan)}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <SalePlanFields sale={sale} tiles />
+                  <div style={{ marginTop: space.sm }}>
+                    <Button variant="quiet" onClick={() => setNoPlan(true)} data-testid="r978-no-plan">
+                      {t(ONE_FORM_WORDS.noPlan)}
+                    </Button>
+                  </div>
+                </>
+              )}
+              {/* R-978 parity (row 9): "Comes with a pass" on every way in, requests too: a pass takes the place of a plan. */}
+              {!locked && passField}
+            </>
+          )}
+
+          {step === 'payment' && withSale && (
+            <>
+              <StepHead n={stepNo} total={shown.length} title={t('How much did they pay now?')} line={null} />
+              <p style={{ margin: `-${space.sm}px 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+                {t('Total to pay is')} <strong data-testid="sale-total" style={{ color: color.ink }}>{total}</strong>
+              </p>
+              {compact && <div style={{ marginBottom: space.md }}>{bill}</div>}
+              <SalePaymentFields sale={sale} memberId={savedMember?.id ?? linked?.id} memberName={form.fullName} phone={null} appUser={appUser} stepped />
+            </>
+          )}
+
+          {step === 'check' && (
+            <>
+              <StepHead n={stepNo} total={shown.length} title={t('Check and save')} line={t('Tap Change to fix anything.')} />
+              <div style={{ border: `1px solid ${color.border}`, borderRadius: 14, overflow: 'hidden' }}>
+                <CheckRow testId="r978-check-number" label={t('Number')} value={phoneShown || '—'} onChange={() => go('number')} />
+                <CheckRow testId="r978-check-name" label={t('Name')} value={form.fullName.trim() || '—'} onChange={() => go('name')} />
+                <CheckRow testId="r978-check-plan" label={t('Plan')} value={planLine} onChange={() => go('plan')} />
+                {withSale && payLine ? <CheckRow testId="r978-check-payment" label={t('Payment')} value={payLine} onChange={() => go('payment')} /> : null}
+              </div>
+              <button type="button" data-testid="r978-more-details" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)} style={moreButton}>
+                <span style={{ flex: 1 }}>
+                  <strong style={{ display: 'block', fontSize: 15 }}>{t('More details (optional)')}</strong>
+                  <small style={{ display: 'block', fontSize: 12, color: color.inkSecondary }}>{t(ONE_FORM_WORDS.moreHint)}</small>
+                </span>
+                <span aria-hidden="true">{moreOpen ? '−' : '+'}</span>
+              </button>
+              {moreOpen && <div style={{ marginTop: space.md }}>{moreFields}</div>}
+            </>
+          )}
+        </div>
+        {!compact && bill}
+      </div>
     </Sheet>
   );
 }
 
-const partTitle: React.CSSProperties = { margin: `${space.lg}px 0 0`, fontFamily: font.body, fontSize: 16, fontWeight: 700, color: color.ink };
 const hintLine: React.CSSProperties = { fontFamily: font.body, fontSize: 13, color: color.inkSecondary, overflowWrap: 'anywhere' };
 const noteBox: React.CSSProperties = { border: `1px solid ${color.border}`, background: color.surfaceSunken, borderRadius: 14, padding: `${space.md}px ${space.lg}px`, marginTop: space.md, fontFamily: font.body, fontSize: 14, lineHeight: '21px', color: color.ink, display: 'grid', gap: space.sm, overflowWrap: 'anywhere' };
 const moreButton: React.CSSProperties = { width: '100%', display: 'flex', alignItems: 'center', gap: space.md, marginTop: space.lg, padding: `${space.md}px ${space.lg}px`, minHeight: 56, borderRadius: 14, background: color.surfaceSunken, border: `1px dashed ${color.border}`, color: color.ink, fontFamily: font.body, textAlign: 'left', cursor: 'pointer' };

@@ -21,7 +21,18 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { addMember, addPlan, noPlanNow, open, openApp, see, sell, sheet, startOnlineGym } from './support.mjs';
+import {
+  addMember,
+  addPlan,
+  noPlanNow,
+  open,
+  openApp,
+  see,
+  sell,
+  sheet,
+  startOnlineGym,
+  formNext,
+} from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -79,14 +90,16 @@ for (const theme of ['light', 'dark']) {
     await expect.poll(() => page.evaluate(() => window.location.hash)).toContain('/members/new');
     const form = sheet(page, 'Add member');
     await see(form);
-    await expect(form.getByLabel('Full name')).toHaveValue('Seeta Pahuja');
     await expect(form.getByLabel('Mobile number')).toHaveValue('');
     await see(form.getByText(/^Seeta Pahuja joined in the MettleUp app but has not confirmed their mobile number\./));
     await shot('form');
 
     // 3. Save with the number she gives: her page, the note and the pill.
     await form.getByLabel('Mobile number').fill('98290 55210');
-    // R-978: the one member form; this journey sells the plan from her page (step 4).
+    // R-978 redesign: the Name step keeps her name; this journey sells the plan from her page (step 4).
+    await formNext(form);
+    await expect(form.getByLabel('Full name')).toHaveValue('Seeta Pahuja');
+    await formNext(form);
     await noPlanNow(form);
     await form.getByRole('button', { name: 'Add member' }).tap();
     await expect(form).toBeHidden();
@@ -198,7 +211,7 @@ test.describe('on a computer', () => {
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${DIR}/r916-computer-members.png`, fullPage: true });
     await main.getByRole('button', { name: 'Seeta Pahuja: Not on your list yet. Tap to add them.' }).click();
-    await see(sheet(page, 'Add member').getByLabel('Full name'));
-    await expect(sheet(page, 'Add member').getByLabel('Full name')).toHaveValue('Seeta Pahuja');
+    await see(sheet(page, 'Add member').getByLabel('Mobile number'));
+    await expect(sheet(page, 'Add member').getByTestId('r978-step-name')).toContainText('Seeta Pahuja');
   });
 });

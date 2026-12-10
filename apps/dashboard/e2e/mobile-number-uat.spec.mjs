@@ -10,7 +10,14 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { freshGym, open, openApp, sheet } from './support.mjs';
+import {
+  freshGym,
+  open,
+  openApp,
+  sheet,
+  formNext,
+  toCheck,
+} from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -61,10 +68,14 @@ test('R-580 admin app: Add member, the keyboard suggestion becomes 9876543210 an
   await page.getByRole('button', { name: '+ Add member' }).first().tap();
   const s = sheet(page, 'Add member');
   await expect(s).toBeVisible();
-  await s.getByLabel('Full name').fill('Riya Sharma');
+  // R-978 redesign: the Number step first, then the Name step.
   const box = s.getByLabel('Mobile number');
   await everyWayIn(box);
   await shot(page, 'r580-2-add-member-mobile');
+  await formNext(s);
+  await s.getByLabel('Full name').fill('Riya Sharma');
+  await formNext(s);
+  await toCheck(s);
   await s.getByRole('button', { name: 'Add member' }).tap();
   await expect(s).toBeHidden();
   await expect(page.getByRole('heading', { name: 'Riya Sharma', exact: true })).toBeVisible();

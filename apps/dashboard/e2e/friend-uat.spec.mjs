@@ -13,7 +13,22 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, TODAY, addMember, addPlan, expectFitsPhone, open, openApp, openMember, noPlanNow, openSettings, sell, sheet, startOnlineGym } from './support.mjs';
+import {
+  NOW,
+  TODAY,
+  addMember,
+  addPlan,
+  expectFitsPhone,
+  open,
+  openApp,
+  openMember,
+  noPlanNow,
+  openSettings,
+  sell,
+  sheet,
+  startOnlineGym,
+  formNext,
+} from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -133,8 +148,11 @@ for (const size of ['phone', 'computer']) {
       // 4. Ravi joins: the thank-you opens.
       await row.getByRole('button', { name: 'Make Ravi Kumar a member' }).tap();
       const add = sheet(page, 'Add member');
+      // R-978 redesign: the steps open filled in; this journey adds Ravi with no plan (sold later from his page).
+      await expect(add.getByLabel('Mobile number')).toBeVisible();
+      await formNext(add);
       await expect(add.getByLabel('Full name')).toHaveValue('Ravi Kumar');
-      // R-978: the one member form; this journey adds Ravi with no plan (sold later from his page).
+      await formNext(add);
       await noPlanNow(add);
       await add.getByRole('button', { name: 'Add member', exact: true }).tap();
       const thank = sheet(page, 'Thank Asha Verma');

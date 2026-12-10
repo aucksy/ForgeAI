@@ -938,12 +938,15 @@ export function Sheet({
   children,
   footer,
   wide,
+  steps,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
   wide?: boolean;
+  /** R-978: a step-by-step form with a step list and a live bill beside it (the widest sheet). */
+  steps?: boolean;
 }) {
   const compact = useIsCompact();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -1017,7 +1020,7 @@ export function Sheet({
           border: `1px solid ${color.border}`,
           borderRadius: compact ? 0 : radius.lg,
           width: '100%',
-          maxWidth: compact ? undefined : wide ? 720 : 520,
+          maxWidth: compact ? undefined : steps ? 1080 : wide ? 720 : 520,
           maxHeight: compact ? '100%' : '90vh',
           minHeight: 0,
           display: 'flex',

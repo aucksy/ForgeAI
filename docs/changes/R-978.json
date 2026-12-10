@@ -82,7 +82,13 @@
     "apps/dashboard/e2e/gst.spec.mjs",
     "apps/dashboard/e2e/money.spec.mjs",
     "apps/dashboard/e2e/receipt.spec.mjs",
-    "apps/dashboard/e2e/staff.spec.mjs"
+    "apps/dashboard/e2e/staff.spec.mjs",
+    "apps/dashboard/e2e/forgeaccess.spec.mjs",
+    "apps/dashboard/e2e/mobile-number-uat.spec.mjs",
+    "apps/dashboard/e2e/pass.spec.mjs",
+    "apps/dashboard/e2e/storage.spec.mjs",
+    "apps/dashboard/src/crm/ui/kit.tsx",
+    "apps/dashboard/src/crm/ui/forms/MemberSteps.tsx"
   ],
   "gates": {
     "G0_family": {

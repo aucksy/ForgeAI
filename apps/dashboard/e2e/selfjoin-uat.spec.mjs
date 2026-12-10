@@ -13,7 +13,19 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, TODAY, addMember, addPlan, expectFitsPhone, openApp, sell, sheet, startOnlineGym } from './support.mjs';
+import {
+  NOW,
+  TODAY,
+  addMember,
+  addPlan,
+  expectFitsPhone,
+  openApp,
+  sell,
+  sheet,
+  startOnlineGym,
+  formNext,
+  toCheck,
+} from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -389,6 +401,7 @@ function personSendsTheForm(server, { id, name, phone, gender = 'female', prior 
 // is saved with the whole amount still to pay, and the main button says so.
 async function approveRequest(page, due = '₹2,000') {
   const s = sheet(page, 'Membership request');
+  await toCheck(s);
   await s.getByRole('button', { name: `Approve, ${due} still due` }).tap();
   await expect(s).toBeHidden({ timeout: 15_000 });
 }
@@ -427,12 +440,17 @@ test.describe('the gym side', () => {
     await card.getByRole('button', { name: 'Make Neha Singh a member' }).tap({ timeout: 15_000 });
     const add = sheet(page, 'Membership request');
     await expect(add).toContainText('Neha asked to become a member. They have not paid yet.');
-    await expect(add.getByLabel('Full name')).toHaveValue('Neha Singh');
+    // R-978 redesign: the same steps, filled in from the request.
     await expect(add.getByLabel('Mobile number')).toHaveValue(/90000\s?77005/);
-    await expect(add.getByLabel('Plan', { exact: true })).toHaveValue(planIdOf(server, 'Monthly'));
+    await formNext(add);
+    await expect(add.getByLabel('Full name')).toHaveValue('Neha Singh');
+    await formNext(add);
+    await expect(add.getByRole('radio', { name: 'Monthly' })).toHaveAttribute('aria-checked', 'true');
     await expect(add.getByLabel('Starts on')).toHaveValue('2026-10-20');
+    await formNext(add);
     await expect(add.getByLabel('Received now')).toHaveValue('');
     await expect(add.getByTestId('sale-total')).toContainText('₹2,000');
+    await toCheck(add);
     await add.getByTestId('r978-more-details').tap();
     await expect(add.getByLabel('Gender (optional)')).toHaveValue('female');
     await expectFitsPhone(page, 'in the one member form from Joined online');
@@ -506,7 +524,7 @@ test.describe('the gym side', () => {
     });
     await card.getByRole('button', { name: 'Make Ravi Kumar a member' }).click({ timeout: 15_000 });
     const add = sheet(page, 'Membership request');
-    await expect(add.getByLabel('Full name')).toHaveValue('Ravi Kumar');
+    await expect(add.getByTestId('r978-step-name')).toContainText('Ravi Kumar');
     await approveRequest(page);
     const thank = sheet(page, 'Thank Asha Verma');
     await expect(thank).toBeVisible({ timeout: 15_000 });
