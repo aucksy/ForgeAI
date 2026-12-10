@@ -99,8 +99,9 @@ test('J24b owner sets a lower price: it counts as a discount and needs a reason'
   const s = sheet(page, 'Sell membership');
   await s.getByRole('button', { name: 'Change price' }).tap();
   await s.getByLabel('Plan price').fill('1200');
-  await expect(s).toContainText('Discount- ₹300');
-  await expect(s).toContainText('Total to pay₹1,700');
+  // R-978: the Payment part shows the gap in the Discount box and the total under "Total to pay".
+  await expect(s.getByTestId('discount-from-price')).toHaveText('₹300');
+  await expect(s.getByTestId('sale-total')).toContainText('₹1,700');
   await s.getByRole('button', { name: 'Confirm' }).tap();
   await expect(s.getByRole('alert')).toHaveText('Pick a reason for the discount.');
   // R-893 G5: the Discount box shows the same gap as the summary, read-only.

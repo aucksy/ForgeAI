@@ -878,7 +878,6 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Approve makes them a member, with their plan and receipt.': 'Approve karne par yeh member ban jaate hain, plan aur receipt ke saath.',
   Approve: 'Approve',
   'Approve {name}': '{name} ko approve karo',
-  'Approving…': 'Approve ho raha hai…',
   'The plan they picked is no longer sold. Tap Make member and pick a plan.': 'Inka chuna hua plan ab nahi bikta. Member banao dabao aur plan chuno.',
   'Someone else at the desk is approving this person now. Wait a minute and look again.':
     'Desk par koi aur abhi inhe approve kar raha hai. Ek minute ruko aur phir dekho.',
@@ -1893,4 +1892,9 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Goes to {upi}. Saved with this payment for the desk.': '{upi} par jayega. Desk ke liye is payment ke saath save hota hai.',
   'Nothing was saved.': 'Kuch save nahi hua.',
   'Checking…': 'Check ho raha hai…',
+  'Yes, save': 'Haan, save karein',
+  'Could not save that.': 'Yeh save nahi ho saka.',
+  'Plan price': 'Plan ki keemat',
+  'Discount (optional)': 'Discount (optional)',
+  'Still due': 'Abhi baaki',
 };

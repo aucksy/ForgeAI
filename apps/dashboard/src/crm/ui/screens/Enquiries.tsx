@@ -746,7 +746,7 @@ function EnquiryRow({
             {/* R-978: a request from the app or the web page is declined (reason and note for the team, a kind line for
                 them); "Not interested" stays for enquiries the desk typed. */}
             {request ? (
-              <Button wrap variant="ghost" tone="danger" needsInternet onClick={onDecline} ariaLabel={t('Decline {name}’s request', { name: e.name })}>
+              <Button wrap variant="ghost" tone="danger" needsInternet onClick={onDecline} data-testid="r978-row-decline" ariaLabel={t('Decline {name}’s request', { name: e.name })}>
                 {t(DECLINE_WORDS.button)}
               </Button>
             ) : (
@@ -1172,6 +1172,7 @@ function ConvertFlow({
             </Button>
             <Button
               disabled={busy}
+              data-testid="enquiry-mark-joined"
               onClick={async () => {
                 setBusy(true);
                 await link(existing);

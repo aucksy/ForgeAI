@@ -116,9 +116,12 @@ export function MemberFormSheet({
   const [noPlan, setNoPlan] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const sale = useSale({ memberId: linked?.id ?? savedMember?.id ?? null, initialPlanId: oneForm?.planId, initialStartsOn: oneForm?.startsOn, prefillFull: mode === 'add' });
+  // Money can be taken here only when the gym sells plans: only then is an offline receipt series claimed (review
+  // SHOULD 5: opening a form that takes no money claims none).
+  const sells = !editing && sale.plans.length > 0;
   useEffect(() => {
-    if (!editing) prepareOffline();
-  }, [editing, prepareOffline]);
+    if (sells) prepareOffline();
+  }, [sells, prepareOffline]);
   // The batches this gym already uses, most used first: the usual pick is one tap.
   const batches = useMemo(() => listBatches(memberViews.map((v) => v.member)), [memberViews]);
   const [form, setForm] = useState<MemberFormDraft>(() => {
@@ -392,7 +395,7 @@ export function MemberFormSheet({
             <Button variant="ghost" onClick={onClose}>
               {editing ? t('Cancel') : t(oneForm?.closeWords ?? 'Cancel')}
             </Button>
-            <Button onClick={save} disabled={saving} needsInternet={Boolean(locked)}>
+            <Button onClick={save} disabled={saving} needsInternet={Boolean(locked)} data-testid="member-form-save">
               {saving
                 ? t('Saving…')
                 : editing
@@ -588,7 +591,7 @@ export function MemberFormSheet({
           <div style={{ ...noteBox, marginTop: space.lg }}>
             <span>{t(ONE_FORM_WORDS.noPlanLine)}</span>
             <div>
-              <Button variant="ghost" onClick={() => setNoPlan(false)}>
+              <Button variant="ghost" onClick={() => setNoPlan(false)} data-testid="r978-pick-plan">
                 {t(ONE_FORM_WORDS.pickPlan)}
               </Button>
             </div>
@@ -597,7 +600,7 @@ export function MemberFormSheet({
           <>
             <SalePlanFields sale={sale} />
             <div style={{ marginTop: space.sm }}>
-              <Button variant="quiet" onClick={() => setNoPlan(true)}>
+              <Button variant="quiet" onClick={() => setNoPlan(true)} data-testid="r978-no-plan">
                 {t(ONE_FORM_WORDS.noPlan)}
               </Button>
             </div>
@@ -607,7 +610,7 @@ export function MemberFormSheet({
       ) : null}
 
       {!editing && (
-        <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)} style={moreButton}>
+        <button type="button" data-testid="r978-more-details" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)} style={moreButton}>
           <span style={{ flex: 1 }}>
             <strong style={{ display: 'block', fontSize: 15 }}>{t(ONE_FORM_WORDS.more)}</strong>
             <small style={{ display: 'block', fontSize: 12, color: color.inkSecondary }}>{t(ONE_FORM_WORDS.moreHint)}</small>

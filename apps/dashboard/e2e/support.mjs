@@ -1426,7 +1426,7 @@ export async function addMember(page, { name, phone }) {
 
 /** R-978: in the one member form, add the person with no plan (a no-op when the gym has no plans). */
 export async function noPlanNow(s) {
-  const none = s.getByRole('button', { name: 'No plan now', exact: true });
+  const none = s.getByTestId('r978-no-plan');
   if (await none.isVisible().catch(() => false)) await none.tap();
 }
 
@@ -1441,7 +1441,7 @@ export async function sell(page, { received, price, title = 'Sell membership', b
   await expectFitsPhone(page, `in ${title}`);
   if (price !== undefined) await s.getByLabel('Plan price').fill(price);
   if (received !== undefined) await s.getByLabel('Received now').fill(received);
-  await s.getByRole('button', { name: 'Confirm' }).tap();
+  await s.getByTestId('sell-confirm').tap();
   await expect(s).toBeHidden();
   const t = page.getByText(/^Membership saved\./);
   await expect(t).toBeVisible();

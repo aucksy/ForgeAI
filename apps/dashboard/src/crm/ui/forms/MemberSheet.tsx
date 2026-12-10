@@ -50,9 +50,9 @@ export async function closeJoinPays(key: string | null, enquiry: Pick<Enquiry, '
 }
 
 /** Decline, on the left of the request's footer, away from Approve. */
-export function DeclineButton({ onClick }: { onClick: () => void }) {
+export function DeclineButton({ onClick, 'data-testid': testId = 'r978-decline' }: { onClick: () => void; 'data-testid'?: string }) {
   return (
-    <Button variant="ghost" tone="danger" needsInternet onClick={onClick} data-testid="r978-decline">
+    <Button variant="ghost" tone="danger" needsInternet onClick={onClick} data-testid={testId}>
       {t(DECLINE_WORDS.button)}
     </Button>
   );
@@ -96,7 +96,7 @@ export function DeclineFlow({
         onClose={onDone}
         footer={
           <>
-            <Button variant="ghost" onClick={onDone}>
+            <Button variant="ghost" onClick={onDone} data-testid="r978-decline-done">
               {t(DECLINE_WORDS.close)}
             </Button>
             <a
@@ -143,7 +143,7 @@ export function DeclineFlow({
       onClose={onKeep}
       footer={
         <>
-          <Button variant="ghost" onClick={onKeep}>
+          <Button variant="ghost" onClick={onKeep} data-testid="r978-decline-keep">
             {t(DECLINE_WORDS.keep)}
           </Button>
           <Button tone="danger" needsInternet disabled={busy || (money !== null && !gaveBack)} onClick={decline} data-testid="r978-decline-confirm">
@@ -307,7 +307,7 @@ export function RequestSheet({
         startsOn: sellStartFor(join, today),
         phoneChecked: join?.phoneChecked === true,
         locked,
-        footerLeft: <DeclineButton onClick={() => setDeclining(true)} />,
+        footerLeft: <DeclineButton onClick={() => setDeclining(true)} data-testid="r978-decline" />,
         closeWords: 'Not now',
       }}
       onClose={onClose}

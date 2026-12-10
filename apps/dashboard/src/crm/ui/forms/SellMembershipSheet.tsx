@@ -269,7 +269,7 @@ export function SalePlanFields({ sale }: { sale: Sale }) {
   const { plan, startsOn, endsOn, defaults, today } = sale;
   const errorFor = (field: SaleProblem['field']) => (sale.problem?.field === field ? sale.problem.message : null);
   return (
-    <section aria-label={t(SALE_WORDS.plan)}>
+    <section>
       <h3 style={partTitle}>{t(SALE_WORDS.plan)}</h3>
       <SelectField
         label="Plan"
@@ -341,7 +341,7 @@ export function SalePaymentFields({
   const errorFor = (field: SaleProblem['field']) => (sale.problem?.field === field ? sale.problem.message : null);
   const feeP = joiningP ?? defaults?.joiningFeeP ?? 0;
   return (
-    <section aria-label={t(SALE_WORDS.payment)}>
+    <section>
       <h3 style={partTitle}>{t(SALE_WORDS.payment)}</h3>
       <Grid min={180}>
         <div style={{ marginTop: space.md }}>
@@ -640,7 +640,7 @@ export function SellMembershipSheet({
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={submit} disabled={saving}>
+          <Button onClick={submit} disabled={saving} data-testid="sell-confirm">
             {saving ? 'Saving…' : sale.warned ? 'Yes, save' : 'Confirm'}
           </Button>
         </>
