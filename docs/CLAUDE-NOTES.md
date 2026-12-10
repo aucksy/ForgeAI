@@ -384,3 +384,10 @@ His words in chat: "I'll tell you when to fix these data issues but keep them as
 - Waiting on HIM: 3 prototype decisions (my picks: phone check required to join a gym = yes; UPI ID on member receipt = no, desk only; tell member the decline reason = no, kind standard message). Prototype v2: https://claude.ai/artifact/PAd5tJdW2WAWs6CgtFzekt. No build before his yes naming it.
 - Helpers running: deploy (ab556eaaf3c173cec, waiting on its own background work: R-950 desk fixes to land, then approved panel + join page + payment server deploy, R-944 count-first, R-914 0151 + privacy line in one step, NOT HQ); 0.83 (a8f4818caa55911d9: UAT, his top-5 What's new pick, then internal track only); gates R-967/R-972/R-974 (ac0f87fadf2cc4eb9); gates R-951/R-961/R-954 (af37a6bcdc22c457d).
 - After deploy: check a preview link asks for the Cloudflare login.
+
+## 10 Dec 2026 night: he approved admin prototype v2 decisions
+His words: "Yes, all 3" (reply to my 3 picks, prototype v2 https://claude.ai/artifact/PAd5tJdW2WAWs6CgtFzekt).
+1. Joining a gym from the app needs a checked phone number ("Verify later" only for non-gym browsing). Scenario P (same name, no number) goes away.
+2. Member receipt does NOT show the UPI ID; the desk receipt shows payment method + which UPI ID received it.
+3. Declined member is NOT told the reason; they get a kind standard message. Desk still types a free-text reason (kept for the desk).
+Build of admin onboarding v2 may start. Member-app parts stay OUT of 0.83 (feature freeze); they go to the next version.
