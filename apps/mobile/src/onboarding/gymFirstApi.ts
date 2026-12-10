@@ -301,7 +301,7 @@ async function startChecked(mobile: string, mine: number): Promise<void> {
   if (stand) {
     useGymFirst.setState({ qa: true });
     // R-966: the made-up answer stands in for the WhatsApp proof, so the device run proves Profile's number too.
-    await keepProvenPhone(n.mobile, s.attempt, deviceProvenDeps());
+    await keepProvenPhone(mobile, useGymFirst.getState().attempt, deviceProvenDeps());
     if (stand.gyms.length > 0) {
       noteQaFound();
       await onFound();
