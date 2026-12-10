@@ -597,11 +597,11 @@ export function MemberFormSheet({
               />
             ) : null}
             <Row gap={space.sm}>
-              <Button variant="ghost" onClick={() => setCamera(true)} disabled={saving}>
+              <Button variant="ghost" onClick={() => setCamera(true)} disabled={saving} data-testid="member-form-photo">
                 {photo ? FORM_PHOTO_WORDS.change : FORM_PHOTO_WORDS.take}
               </Button>
               {photo && (
-                <Button variant="quiet" onClick={() => setPhoto(null)} disabled={saving}>
+                <Button variant="quiet" onClick={() => setPhoto(null)} disabled={saving} data-testid="member-form-photo-remove">
                   {FORM_PHOTO_WORDS.remove}
                 </Button>
               )}

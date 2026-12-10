@@ -445,3 +445,5 @@ membership-desk  # R-950 app (10 Dec 2026): shows only on a plan-ended card with
 enquiry-mark-joined  # R-978 (10 Dec 2026): Enquiries "Mark joined and open" for a desk-typed enquiry whose number is already a member with the same name; named ahead of the spec that drives it (r978OneForm covers numberOnList same)
 
 enquiry-bring-back  # R-978 (10 Dec 2026): Enquiries "Already a member (archived)" bring-back, now only for a desk-typed enquiry whose number is an archived member with the SAME name; another name goes to the one form (desk J6b)
+member-form-photo  # R-978 ask B (10 Dec 2026): the add-member photo buttons moved under More details; the photo needs the desk camera, which no e2e drives
+member-form-photo-remove  # R-978 ask B (10 Dec 2026): the add-member photo buttons moved under More details; the photo needs the desk camera, which no e2e drives
