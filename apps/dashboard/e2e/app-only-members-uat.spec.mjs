@@ -79,7 +79,7 @@ test('R-779 on a phone: app-only people at the top, the App line, tap to add, nu
   // 3. Tap Neha: the add form (R-978 redesign: Number first, then Name), her name already filled in.
   await neha.tap();
   await expect.poll(() => page.evaluate(() => window.location.hash)).toContain('/members/new');
-  const box = page.getByLabel('Mobile number');
+  const box = page.getByLabel('Mobile number', { exact: true });
   await see(box);
   if ((await box.inputValue()) === '') await box.fill('90000 99171');
   await page.getByTestId('r978-next').tap();
@@ -94,9 +94,9 @@ test('R-779 on a phone: app-only people at the top, the App line, tap to add, nu
   await expect(vikram).toBeVisible();
   await vikram.tap();
   await expect.poll(() => page.evaluate(() => window.location.hash)).toContain('/members/new');
-  await expect(page.getByLabel('Mobile number')).toHaveValue('');
+  await expect(page.getByLabel('Mobile number', { exact: true })).toHaveValue('');
   await expect(page.getByText(/^Vikram Rao joined in the MettleUp app but has not confirmed their mobile number\./)).toHaveCount(1);
-  await page.getByLabel('Mobile number').fill('90000 99172');
+  await page.getByLabel('Mobile number', { exact: true }).fill('90000 99172');
   await page.getByTestId('r978-next').tap();
   await expect
     .poll(() => page.evaluate(() => [...document.querySelectorAll('input')].some((i) => i.value === 'Vikram Rao')))
