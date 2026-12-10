@@ -1,0 +1,102 @@
+{
+ "id": "R-960",
+ "framework": 3,
+ "title": "Release approval cards keep every comment he writes and every reply, as one conversation (was: a new comment replaced the old one)",
+ "lane": "standard",
+ "family": "One slot per card: approvals[n] = {comment, ok, at} replaced on every save (rvTap) and on absorb (old.update(page)); items[].reply is one object. Same cause: draft clearing, jump-button colour, card tag.",
+ "touches": [
+  "screen",
+  "words"
+ ],
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "Only scripts/owner_inbox_page.py (his private tracker web page) and docs data; no phone-app file.",
+  "parity": "n/a",
+  "real_iphone": [
+   "none: not the phone app"
+  ]
+ },
+ "findings": [
+  "Owner, 10 Dec 2026: card 96 shows one of his comments though he wrote two (08:48 in git 60d5abed2, 09:35 on the live page); he wants the whole conversation with Claude's replies after his comments."
+ ],
+ "approved_by": "Owner's chat request, 10 Dec 2026 (verbatim in docs/designs/R-960.md): 'I want to be able to see all my comments and maybe a whole conversation section'.",
+ "status": "active",
+ "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+ "also_sessions": [],
+ "project_path": "d:/apps/_wt_data",
+ "dark": false,
+ "file_boundary": [
+  "docs/changes/R-960.json",
+  "docs/designs/R-960.md",
+  "scripts/owner_inbox_page.py",
+  "scripts/test_owner_inbox_review.py",
+  "docs/review-approval.json"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "One-slot cause in scripts/owner_inbox_page.py, found by grep of approvals|reply|rvsaid|rvreply: rvTap replaced DATA.approvals[n]; absorb_review did old.update(page); items[].reply one object; siblings: draft clearing (.comment), jump-button colour (.comment), card tag. No other page stores his card comments (grep review-approval in scripts/). Added sibling from coordinator (10 Dec): a card where Claude asked him something unanswered was hidden once approved (card 95) - rvPending now keeps it open."
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "Plan docs/designs/R-960.md; fresh goldfish-critic (agent a9e424a9548effc0a) 12 findings; taken: draft restored on a refused save, new list never mutated in place, exact iso on new entries, legacy comment sorts first, absorb prints only new comments, jump-button help words, legacy skip only for derived entries, replies migrated off the single field. Not taken (out of scope, noted): archive carrying threads, hiding a line, publish race (main chat absorbs+publishes once).",
+   "checks": {
+    "moment": "Owner at his desk reading a Release approval card before tapping Approve; needs every comment and reply in order.",
+    "picture": "Rendered cards 95 and 96 from the real data with the page's own reviewCard (node) and the page CSS, headless Chrome 460 px: scratchpad r958-card.png. 95: You 08:43, Claude 09:20, Claude 12:45, tag 'You commented · Claude replied'. 96: You 08:48, Claude 09:20, You 09:35, tag 'You commented · Claude is answering'; box 'Add a comment'. Same .rvsaid/.rvreply look as before.",
+    "leader": "Comment threads in GitHub / Linear issues: oldest first, author + time on each, new comment appends."
+   }
+  },
+  "G2_goldfish": {
+   "done": false,
+   "evidence": ""
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "scripts/test_owner_inbox_review.py class Conversation (5 tests) + updated ReviewTab words; 26 tests OK locally (python scripts/test_owner_inbox_review.py, 2.6 s). Plus test_real_inbox_still_builds (a first draft named the helper thread_of and shadowed the inbox's own thread_of; renamed review_thread). 27 OK.",
+   "checks": {
+    "examples": "Real docs/review-approval.json card 96: you 08:48, Claude 09:20, you 09:35 in order; times 12:05 am, 12:01 pm, 24h, narrow-space PM, iso; absorb: old page third comment, approve re-stamp, shorter page thread, union of new comment; old single reply + replies list not doubled; node runs the page's rvThread and matches Python on every card; card 95 approved but question unanswered stays open.",
+    "item_kinds": "his comment, Claude reply (old single and list), approve-only tap (no thread entry), take-back.",
+    "platform_sides": "iPhone tag none: no phone-app file changed."
+   }
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": "Script + data change on branch land/r958-threads (see commit).",
+   "checks": {
+    "iphone_build": ""
+   }
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "pictures": "",
+    "screen_facts": "",
+    "feel_review": "",
+    "words": "",
+    "iphone_pictures": "",
+    "design_match": ""
+   }
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "life_events": "",
+    "regression_30d": "",
+    "untested_neighbours": "",
+    "new_person": "",
+    "paired": "",
+    "iphone_flows": "",
+    "iphone_life_events": ""
+   }
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "gate_log": [],
+ "escapes": []
+}
