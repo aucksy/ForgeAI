@@ -1,0 +1,99 @@
+{
+  "id": "R-966",
+  "framework": 3,
+  "title": "A fresh install opens the normal welcome unless the gym link was tapped just before it; pulling down on the Gym tab re-checks the plan; the number proven on WhatsApp fills Profile",
+  "lane": "full",
+  "family": "fresh install and gym join: stale Play gym code, Gym tab never re-checks, proven number not kept in Profile",
+  "touches": [
+    "screen",
+    "links",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "Shared code (shop, onboarding, app/_layout) plus Android-only native (forge-phone InstallReferrer.kt). The referrer path is Android only (Platform.OS guard); pull-to-refresh, AppState foreground re-read and the profile fill run on iPhone too.",
+    "parity": "Install referrer: not on iPhone (no Play install referrer); the QR/link path is the iPhone way.",
+    "real_iphone": []
+  },
+  "findings": [
+    "F358 owner 10 Dec 2026 v0.82.0: fresh install opened straight on Join Crispy Curves / Gym code 3A9DE2.",
+    "F359 owner 10 Dec 2026: after the desk added her and sold a plan, the Gym tab kept Verify with WhatsApp, also after pull-to-refresh.",
+    "F360 owner 10 Dec 2026: Profile mobile number empty though proven on WhatsApp.",
+    "F361 owner 10 Dec 2026: no Google sign-in (consequence of F358)."
+  ],
+  "approved_by": "Owner, 10 Dec 2026 afternoon (chat 70b71f32): 'So let's just fix and test everything that we've already done including the new ones.' (0.83.0 plan; these are the new onboarding bugs, F358-F361)",
+  "status": "active",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-966.json",
+    "docs/designs/R-966.md",
+    "apps/mobile/src/shop/**",
+    "apps/mobile/src/onboarding/**",
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/src/tracker/phone/native.ts",
+    "apps/mobile/src/backup/backupCoverage.ts",
+    "apps/mobile/modules/forge-phone/android/**",
+    "apps/mobile/test/**",
+    "apps/mobile/qa/**",
+    "scripts/ci/test-name-exempt.txt",
+    "docs/ios/PARITY.yaml",
+    "apps/mobile/src/components/settings/ProfileCard.tsx"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched every caller of installReferrer/installReferrerDetails/keepGymCodeFromPlay (grep -rn referrer src modules), every WhatsApp proof site (grep checkStatus( : gymFirstApi, WelcomePhone, find-gym, PhoneBackup) and every membership read (MembershipCard readMembership, PlanEndsCard). Siblings: (1) Play code on a set-up phone (_layout readPlayReferrer status ready -> switch screen): same rule fixes it; (2) invite links/QR: a real tap, unchanged; (3) proof sites: gym verify fixed; WelcomePhone + Find my gym promise not to keep the number (findGym.ts privacy line) -> left on purpose; PhoneBackup: number already the account's -> left (C); (4) membership reads: only MembershipCard on the Gym tab. iPhone twin: no Play referrer on iPhone (Platform.OS guard; parity line); pull, foreground re-read and profile fill are shared code. Guard for the family: referrerFresh is the one trust rule every Play read passes; tests r966ReferrerFresh, r966MembershipRecheck, r966ProvenPhone."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-966.md (target journey, causes, fix, siblings, tests).",
+      "checks": {
+        "moment": "A new member at the desk or at home opening the app the first time, unhurried; later a one-glance check on the Gym tab, pulling down to see if the desk's plan arrived.",
+        "picture": "No new screen: changed are which first screen shows (welcome instead of Join <gym>), the Gym tab card after a pull (verify -> plan), Profile's Mobile number box (empty -> her number). Device run pictures in G5.",
+        "leader": "n/a: gym join by Play referrer and gym membership are MettleUp-only (Hevy has neither)."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic a9347e6a7070e78e8: 7 A, 5 B, 3 C. goldfish-promises ad583bb1308c53e39: 0 A (server copy and export never hold the number: copyLocal.ts; under-18 server copy stops early), 2 B, 6 C. Folded: A1 newest-read-only counter; A2 tap-to-install window 7 days not 24 h; A3 log the four Play times (unknown tap time stays untrusted: the welcome's QR is the fallback, accepted risk named in the report); A5 7-day open check uses the phone's own install time and clock, server pair only for the gap; A6 'removed by me' flag (Profile Remove) blocks the fill; A7/promises C2 fill only on the first try, never after 'Try another number'; B1 apply on every switch to ready (same run); B2 QA found path calls the same keep; B3 QA referrer link read inside the Play read; C3 come-back re-read at most once a minute; promises C1 key listed in backupCoverage with a 24 h age check; promises C4 test that a store build ignores the QA link. Not done: A4 (phones already holding a 0.82.0 waiting code: owner rule 'no real members yet, no move-over paths'; clear data clears it), B4 spinner/C2 server rows (different cause, C), B5 number format kept as typed 10 digits (a differing typed number stays on purpose)."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Written before the build: apps/mobile/test/shop/r966ReferrerFresh.test.ts (14 cases: fresh, 3-day Wi-Fi wait, stale F358, no tap time, clear data 10 days, server pair, slack, F324 reinstall, read-only native, QA link only in QA build), apps/mobile/test/shop/r966MembershipRecheck.test.ts (come-back, shade, throttle, newest read, pull wiring), apps/mobile/test/onboarding/r966ProvenPhone.test.ts (empty filled, typed kept, welcome waits, 24 h drop, try-another skipped, removed skipped, real SQL fill). Red on the tests-first commit's CI (run id in G4). Local vitest impossible (no Windows esbuild in any node_modules); CI is the runner.",
+      "checks": {
+        "examples": "n/a: no number worked out (touches has no numbers)",
+        "item_kinds": "n/a: no watch data",
+        "platform_sides": "keepGymCodeFromPlay: platform ios never reads Play (r782KeepReferrer 'iPhone: never reads Play' kept); MembershipCard/provenPhone have no Platform branch."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-12-10",
+      "gate": "G2",
+      "A": 7,
+      "B": 7,
+      "C": 9
+    }
+  ],
+  "escapes": [],
+  "also_sessions": []
+}
