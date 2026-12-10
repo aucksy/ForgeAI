@@ -10,7 +10,7 @@ import { extname } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-import { fixClock } from './support.mjs';
+import { fixClock, see } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -62,7 +62,7 @@ for (const scheme of ['light', 'dark']) {
     await serve(page, WEB);
     await fixClock(page, NOW);
     await page.goto(`${HQ}/#system`);
-    await expect(page.getByRole('heading', { name: 'System', exact: true })).toBeVisible();
+    await see(page.getByRole('heading', { name: 'System', exact: true }));
     await expect(stat(page, 'Feedback')).toContainText('2 new');
     await expect(stat(page, 'Feedback').locator('.stat-hint')).toHaveText('40 in the last 12 months');
     await expect(stat(page, 'Leads')).toContainText('1 new');
