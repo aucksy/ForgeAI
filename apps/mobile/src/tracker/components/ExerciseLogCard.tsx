@@ -78,7 +78,6 @@ import {
   lineGreen,
   liveBox,
   spokenBox,
-  BOX_TITLE,
   liveBoxShows,
   liveWhy,
   repLiveLine,
@@ -89,6 +88,7 @@ import {
   type LiveBox,
   type Why,
 } from '../lib/kgTarget';
+import { TotalHead } from './TotalHead';
 import { WhyIcon } from './WhyIcon';
 import { afterTick, CardWidthContext, SetRow, useRowLayout } from './SetRow';
 import { DragGrip } from './DragGrip';
@@ -777,7 +777,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           accessibilityState={boxed.showI ? { expanded: showWhy } : undefined}
           // R-951 (family fix): the live box's "Target 1,000 kg" is the TOTAL; spoken after "Target 60 kg · 10, 9, 7" it
           // said "Target" twice for two different things, so a screen reader hears "Total target 1,000 kg".
-          accessibilityLabel={`Target ${line}.${kgLine ? ` ${spokenBox(kgLine.text.split(GREEN_LINE_BREAK).join('. '), kgLine.box != null)}.` : ''}${boxed.notes.map((n) => ` ${n}`).join('')}${showWhy ? boxed.more.map((n) => ` ${n}`).join('') : ''}${boxed.showI ? ' Tap for why.' : ''}`}
+          accessibilityLabel={`Target ${line}.${kgLine ? ` ${spokenBox(kgLine.text.split(GREEN_LINE_BREAK).join('. '), true)}.` : ''}${boxed.notes.map((n) => ` ${n}`).join('')}${showWhy ? boxed.more.map((n) => ` ${n}`).join('') : ''}${boxed.showI ? ' Tap for why.' : ''}`}
           style={{
             gap: 4,
             borderRadius: radius.sm,
@@ -797,13 +797,11 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
               never "42.5 kg each · aim f…". 13 Oct 2026 (owner: the pill sat low and the ⓘ high):
               ◎, the words, the pill and ⓘ share ONE vertical centre with even 8 dp gaps; when the
               words wrap, the others centre on the whole block. */}
-          {/* R-951 (feel review): the live box says once that its numbers are every set added up, in the quiet style
-              of the SET / PREVIOUS heads; the spoken label opens with the same words (spokenBox). */}
-          {kgLine?.box != null && !headIsNote ? (
-            <Text accessibilityElementsHidden importantForAccessibility="no" style={colHead()}>
-              {BOX_TITLE.toUpperCase()}
-            </Text>
-          ) : null}
+          {/* R-951 (feel review): the box says once that its numbers are every set added up, in the quiet style
+              of the SET / PREVIOUS heads; the spoken label opens with the same words (spokenBox). R-957 (owner, 10 Dec
+              2026: "applied everywhere"): in every state of the box, also after the last set ("Done: 850 of 990 kg",
+              "Previous total beaten!"), never only while a set is open. A kg or reps line never has a note on top. */}
+          {kgLine != null ? <TotalHead /> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <Icon name={kgLine?.beaten ? 'check' : 'target'} size={14} color={kgLine?.beaten ? color.goodText : color.accentBright} />
             <Text

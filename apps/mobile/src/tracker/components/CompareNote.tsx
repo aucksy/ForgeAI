@@ -13,6 +13,7 @@ import { Card, Icon } from '@/components/ui';
 import { color, space, type } from '@/theme/tokens';
 
 import { deltaTag, spokenTag, type ExerciseDelta } from '../lib/workoutCompare';
+import { TotalHead } from './TotalHead';
 
 // Up is green; down stays grey, never red (R-75: less on one exercise is not a failure).
 const tagColor = (d: ExerciseDelta): string => (d.kind === 'up' ? color.goodText : d.kind === 'down' ? color.inkSecondary : color.inkMuted);
@@ -98,6 +99,8 @@ export function CompareNote({
           {cause ? (
             <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>{cause}</Text>
           ) : null}
+          {/* R-957: each exercise's +40 kg is its sets added up against the previous time, under the same heading as the box. */}
+          <TotalHead />
           {rows.map((d) => (
             <DeltaRow key={`${d.kind}-${d.exerciseId}`} d={d} />
           ))}

@@ -33,11 +33,26 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Start empty workout"
     timeout: 90000
+# R-957 (10 Dec 2026, "applied everywhere"): today's routine opens through See exercises, whose "<n> kg to beat"
+# sits under the same "TOTAL OF ALL SETS" heading as the box; its row is spoken with those words. Its Start starts
+# the same routine as the Workout tab's Start. The picture is taken before the check (a before run on the old app).
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Start$"
-- tapOn: "^Start$"
+      FIND: "^See exercises$"
+- tapOn: "^See exercises$"
+- extendedWaitUntil:
+    visible: '.*pre-filled with your previous numbers\..*'
+    timeout: 30000
+- takeScreenshot: ios-r951-00-r957-see-exercises-${TAG}
+- assertVisible: '.*Total of all sets: [0-9,]+.(kg|lb|reps) to beat.*'
+- scrollUntilVisible:
+    element:
+      id: "today-start"
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "today-start"
 - tapOn:
     text: "(?i)^allow$"
     optional: true

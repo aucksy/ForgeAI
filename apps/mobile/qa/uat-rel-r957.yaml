@@ -1,0 +1,232 @@
+# Part UAT, R-957 (10 Dec 2026; owner on item 96: "it's applied everywhere then, right? Wherever it is used."):
+# every number that is an exercise's sets added up carries the heading "TOTAL OF ALL SETS" (R-951's words), not
+# only the live box:
+#  1. See exercises (the list before a routine starts): "990 kg to beat" sits under the heading; the row is spoken
+#     "<name>. Target .... Total of all sets: <n> kg to beat ...".
+#  2. The workout card's box after the LAST set ("Done ...", "Previous total beaten!"): the heading stays, and the box
+#     is spoken "Target .... Total of all sets: ...".
+#  3. The finish screen's "See each exercise" list (+40 kg per exercise): under the same heading.
+# Part 1 runs on the demo (part u957 seeds it); parts 2 and 3 import qa-r951.csv and the R727 routine file (as part
+# u951): Barbell Curl, previous 30 kg x 10, 10, 10 = 900 kg, three sets.
+# Every picture is taken BEFORE the checks of its step, so the same flow photographs the old screens too (the
+# "before" run marks the R-957 checks optional; this file is the "after" one).
+# Types (R-364): happy path (each place shows the heading), edge (every set ticked: the finished box keeps it;
+# an exercise left out on the finish list), regression (the live box keeps R-951's heading and one line).
+# Pictures rel-r957-*.png.
+appId: com.mettleup.app
+---
+# ---------------------------------------------------------------- 1. See exercises (demo data, app on the Workout tab)
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^See exercises$"
+- tapOn: "^See exercises$"
+- extendedWaitUntil:
+    visible: '.*pre-filled with your previous numbers\..*'
+    timeout: 20000
+- takeScreenshot: rel-r957-01-see-exercises
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: ".*Total of all sets: [0-9,]+.(kg|lb|reps) to beat.*"
+- tapOn:
+    id: "exercise-kg-row-reason"
+    index: 0
+- takeScreenshot: rel-r957-02-see-exercises-row-open
+- scrollUntilVisible:
+    element:
+      id: "today-start"
+    centerElement: true
+    timeout: 20000
+- takeScreenshot: rel-r957-03-see-exercises-bottom
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- 2. the box after the last set (R727 Arms, Barbell Curl)
+- runFlow: sub-back-to-tabs.yaml
+- openLink: "mettleup://qa-plan?day=5"
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- the history: an old routine record, a newer one elsewhere
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Bring in from Hevy or Strong"
+- extendedWaitUntil:
+    visible:
+      id: "import-from-hevy"
+    timeout: 15000
+- tapOn:
+    id: "import-from-hevy"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Choose Hevy file'
+- tapOn: "Choose Hevy file"
+- extendedWaitUntil:
+    visible: '(?i).*(recent|downloads|files|qa-r951).*'
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-picker-downloads.yaml
+    env:
+      FILE: "qa-r951\\.csv"
+- tapOn: "qa-r951\\.csv"
+- extendedWaitUntil:
+    visible: "^Date range$"
+    timeout: 30000
+    optional: true
+# Over the demo the import asks for the member's name first (the demo's name goes with the demo; run 48373978798
+# stopped here). The box is found by its hint.
+- scrollUntilVisible:
+    element: "First and last name"
+    centerElement: true
+    timeout: 15000
+- tapOn: "First and last name"
+- inputText: "Test Member"
+- hideKeyboard
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^(Import 2 workouts|Add 2 new workouts|Replace with 2 workouts)$'
+- tapOn: '^(Import 2 workouts|Add 2 new workouts|Replace with 2 workouts)$'
+- tapOn:
+    text: "^Replace$"
+    optional: true
+- extendedWaitUntil:
+    visible: "^2 workouts imported$"
+    timeout: 120000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^2 workouts imported$'
+- runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-uat-r729-import.yaml
+    env:
+      FILE: "qa-r727.*"
+# in-view: the app's notice sheet opens over the page
+- extendedWaitUntil:
+    visible: "Routines added"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Close$'
+- tapOn: "^Close$"
+- extendedWaitUntil:
+    notVisible: "Routines added"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "^R727 Arms$"
+    centerElement: true
+    timeout: 20000
+- tapOn: "^R727 Arms$"
+- scrollUntilVisible:
+    element:
+      id: "(routines|view)-start-routine"
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "(routines|view)-start-routine"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "More for Barbell Curl"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "target-box-Barbell Curl"
+    centerElement: true
+    timeout: 20000
+# Regression: the live box keeps R-951's heading words.
+- assertVisible: '^Target .*\. Total of all sets: Previous 900.kg · target [0-9,]+.kg\..*'
+- takeScreenshot: rel-r957-04-live-box
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Barbell Curl set 1"
+- runFlow: sub-inuse-close.yaml
+- tapOn:
+    text: "Keep [0-9].*"
+    optional: true
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Barbell Curl set 2"
+- runFlow: sub-inuse-close.yaml
+- tapOn:
+    text: "Keep [0-9].*"
+    optional: true
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Barbell Curl set 3"
+- runFlow: sub-inuse-close.yaml
+- tapOn:
+    text: "Keep [0-9].*"
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "target-box-Barbell Curl"
+    direction: UP
+    centerElement: true
+    timeout: 20000
+- takeScreenshot: rel-r957-05-finished-box
+# Every set ticked: the box no longer shows the live line, and is still spoken under its heading.
+- assertVisible: '^Target .*\. Total of all sets: (Previous total (beaten|matched)|Done|[0-9,]+.kg done).*'
+# ---------------------------------------------------------------- 3. the finish screen's exercise list
+- scrollUntilVisible:
+    element: "Finish workout"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: "Finish workout"
+    index: 0
+# in-view: the finish sheet opens over the workout; it does not scroll
+- extendedWaitUntil:
+    visible: 'Finish workout\?'
+    timeout: 10000
+- tapOn:
+    text: "Leave them out"
+    optional: true
+- tapOn:
+    text: "Finish workout"
+    above:
+      text: "Keep going"
+- extendedWaitUntil:
+    visible: "Update routine|Workout complete"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: "Update routine"
+    commands:
+      - tapOn:
+          text: "Keep original"
+          below:
+            text: "Update routine"
+- extendedWaitUntil:
+    visible: "Workout complete"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '.*See each exercise.*'
+- tapOn: '.*See each exercise.*'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Barbell Curl: .*'
+- takeScreenshot: rel-r957-06-finish-each-exercise
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Done$"
+- tapOn: "^Done$"
+- openLink: "mettleup://qa-plan?reset=1"
+- runFlow: sub-back-to-tabs.yaml

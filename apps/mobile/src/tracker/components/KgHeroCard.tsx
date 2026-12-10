@@ -15,6 +15,7 @@ import { color, space, type } from '@/theme/tokens';
 import type { ExerciseDelta } from '../lib/workoutCompare';
 import type { KgHero } from '../services/kgHero';
 import { DeltaRow } from './CompareNote';
+import { TotalHead } from './TotalHead';
 
 export function KgHeroCard({
   hero,
@@ -87,6 +88,8 @@ export function KgHeroCard({
               {cause ? (
                 <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>{cause}</Text>
               ) : null}
+              {/* R-957: each exercise's +40 kg is its sets added up against the previous time, under the same heading as the box. */}
+              <TotalHead />
               {rows.map((d) => (
                 <DeltaRow key={`${d.kind}-${d.exerciseId}`} d={d} />
               ))}

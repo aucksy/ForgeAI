@@ -14,8 +14,9 @@ import { color, space, type } from '@/theme/tokens';
 import type { UnitSystem } from '@/types/models';
 
 import { targetLine } from '../engine/progression';
-import { beatPlan, kgSetLines, kgToBeatLine, repSetLines, repsToBeatLine, targetWhy, whyText } from '../lib/kgTarget';
+import { BOX_TITLE, beatPlan, kgSetLines, kgToBeatLine, repSetLines, repsToBeatLine, targetWhy, whyText } from '../lib/kgTarget';
 import type { KgTarget } from '../services/coachTargets';
+import { TotalHead } from './TotalHead';
 
 export function ExerciseKgRow({ target: t, index, units }: { target: KgTarget; index: number; units: UnitSystem }) {
   const [open, setOpen] = useState(false);
@@ -40,7 +41,14 @@ export function ExerciseKgRow({ target: t, index, units }: { target: KgTarget; i
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: color.ink }}>{t.exerciseName}</Text>
         <Text style={{ fontFamily: type.mono, fontSize: type.size.sub, color: color.inkSecondary }}>{line}</Text>
-        {toBeat ? <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accentBright }}>{toBeat}</Text> : null}
+        {/* R-957 (owner, 10 Dec 2026: "applied everywhere"): "990 kg to beat" is every set added up, so it sits under
+            the same "TOTAL OF ALL SETS" heading as the workout card's box, a little apart from the per-set Target line. */}
+        {toBeat ? (
+          <>
+            <TotalHead marginTop={space.xs} />
+            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accentBright }}>{toBeat}</Text>
+          </>
+        ) : null}
         {reason ? <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary }}>{reason}</Text> : null}
         {sets ? (
           <View style={{ gap: 2, marginTop: space.xs }}>
@@ -73,7 +81,7 @@ export function ExerciseKgRow({ target: t, index, units }: { target: KgTarget; i
       onPress={() => setOpen((v) => !v)}
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
-      accessibilityLabel={`${t.exerciseName}. ${line}. ${toBeat}.${reason ? ` ${reason}` : ''}`}
+      accessibilityLabel={`${t.exerciseName}. ${line}. ${BOX_TITLE}: ${toBeat}.${reason ? ` ${reason}` : ''}`}
       accessibilityHint={
         plan.reps
           ? open
