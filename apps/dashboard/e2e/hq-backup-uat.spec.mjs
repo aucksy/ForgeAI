@@ -13,7 +13,7 @@ import { extname } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-import { fixClock } from './support.mjs';
+import { fixClock, see } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -81,7 +81,7 @@ for (const scheme of ['light', 'dark']) {
       await serve(page, { ...NONE, backupAlert: alert });
       await fixClock(page, NOW);
       await page.goto(`${HQ}/#needs`);
-      await expect(page.getByRole('heading', { name: 'Needs you' })).toBeVisible();
+      await see(page.getByRole('heading', { name: 'Needs you' }));
       if (!alert) {
         await expect(page.locator('#main')).toContainText('All clear');
         await expect(page.locator('.needs-line.backup')).toHaveCount(0);
@@ -127,7 +127,7 @@ test('R-844 privacy notice and delete-account page: the backup lines, English an
     ['12-privacy-restore-check-hi', 'महीने में एक बार हम जाँच'],
   ]) {
     const at = page.getByText(text, { exact: false }).first();
-    await expect(at).toBeVisible();
+    await see(at);
     await at.scrollIntoViewIfNeeded();
     await page.waitForTimeout(200);
     await page.screenshot({ path: `${DIR}/hq-backup-${name}.png` });
@@ -136,7 +136,7 @@ test('R-844 privacy notice and delete-account page: the backup lines, English an
   expect(width, 'nothing wider than the phone').toBeLessThanOrEqual(390);
   await page.goto('/delete-account.html');
   const line = page.getByText('the last backup copy of your data is gone within 14 days after you delete your account', { exact: false }).first();
-  await expect(line).toBeVisible();
+  await see(line);
   await line.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${DIR}/hq-backup-13-delete-account-14-days.png` });
 });
