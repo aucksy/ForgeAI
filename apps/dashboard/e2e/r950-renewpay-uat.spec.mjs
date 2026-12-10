@@ -112,8 +112,8 @@ async function payServer(page, renews) {
   return state;
 }
 
-// The card is the box right around its heading (CI 48473132254: ".last()" of the outer boxes caught only the title).
-const card = (page) => page.getByRole('main').getByRole('heading', { name: 'Requests from the app', exact: true }).locator('xpath=..');
+// The card is the box around the title row (kit SectionTitle wraps the h2 in its own row; CI 48473132254, 48478375744).
+const card = (page) => page.getByRole('main').getByRole('heading', { name: 'Requests from the app', exact: true }).locator('xpath=../..');
 
 test.describe('R-950 renewal paid in the member app, the gym side', () => {
   test.beforeEach(async ({ page }) => {
