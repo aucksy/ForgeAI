@@ -54,10 +54,10 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Trial run 48488698776 (only=ios-gate-qr,ios-r942) on 443a08294: build 34 min (06:37-07:10), then checks (gym) 07:10:59-07:29:23 and checks (join) 07:11:00-07:47:18 ran side by side, screens merge passed. All green; 71 min end to end.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "run 48488698776: build job success (iPhone simulator build, app handed to the check groups)"
       }
     },
     "G5_review": {
@@ -66,7 +66,7 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
+      "evidence": "Trial 48488698776 proves two groups run in parallel and the merge works. Still owed: one whole nightly run with all 5 groups green.",
       "checks": {
         "iphone_flows": ""
       }
