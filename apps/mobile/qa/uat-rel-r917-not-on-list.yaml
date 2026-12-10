@@ -43,6 +43,44 @@ appId: com.mettleup.app
     env:
       FIND: "verify-membership-desk"
 - takeScreenshot: ${SHOT}-4-not-on-list
+# R-950 G6 (10 Dec 2026): the two ways out of this card, followed as a new person, and back (life event: back from
+# the browser and from the phone's own app). "Become a member" opens the gym's join page in the browser (a QA build
+# has no checked number, so it is the plain page a visitor sees); Back comes back to this same card. "Call the front
+# desk" opens the stand-in desk's link outside the app; Back, the same card again.
+- tapOn:
+    id: verify-membership-become
+# in-view: the browser covers the whole app
+- extendedWaitUntil:
+    notVisible: '^Your number is not on the list$'
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ${SHOT}-950a-join-page
+- pressKey: back
+# in-view: back from the browser, the card is where it was left, its title at the top
+- extendedWaitUntil:
+    visible: '^Your number is not on the list$'
+    timeout: 20000
+- takeScreenshot: ${SHOT}-950b-back-from-join
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-desk"
+- tapOn:
+    id: verify-membership-desk
+# in-view: the desk's link opens outside the app, over the whole screen
+- extendedWaitUntil:
+    notVisible: '^Your number is not on the list$'
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: ${SHOT}-950c-desk-link
+- pressKey: back
+# in-view: back from the desk's link, the card is where it was left, its title at the top
+- extendedWaitUntil:
+    visible: '^Your number is not on the list$'
+    timeout: 20000
+- takeScreenshot: ${SHOT}-950d-back-from-desk
 # Change: the form again, saying why.
 - runFlow:
     file: sub-see-id.yaml
