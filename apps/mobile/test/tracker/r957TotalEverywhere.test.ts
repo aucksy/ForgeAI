@@ -33,7 +33,7 @@ const TOTAL_CALLS = /\b(kgToBeatLine|repsToBeatLine|liveBox|kgLiveLine|repLiveLi
 const PURE = new Set(['src/tracker/lib/kgTarget.ts', 'src/tracker/lib/workoutCompare.ts']);
 
 describe('R-957: "Total of all sets" wherever an exercise total is shown', () => {
-  it('TotalHead draws BOX_TITLE on one line, hidden from screen readers unless spoken (the row's label says it)', () => {
+  it('TotalHead draws BOX_TITLE on one line, hidden from screen readers unless spoken (the spoken label says it)', () => {
     const head = read('src/tracker/components/TotalHead.tsx');
     expect(head).toContain('BOX_TITLE.toUpperCase()');
     expect(head).toContain('numberOfLines={1}');
