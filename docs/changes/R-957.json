@@ -136,6 +136,12 @@
    "flow": "uat-rel-r957.yaml",
    "fault": "test",
    "why": "The finish card showed 'Your number to beat next time' (no earlier workout of this routine to compare), so 'See each exercise' was not there; the flow now photographs the list only when it shows."
+  },
+  {
+   "run": "48471775321",
+   "flow": "ios-r951-active.yaml",
+   "fault": "test",
+   "why": "At the largest iPhone text the Start button sits at the very bottom of the page, so a scroll that asked to centre it ran out of time with the button in plain view; the scroll no longer centres it."
   }
  ]
 }
