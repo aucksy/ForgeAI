@@ -130,6 +130,12 @@
    "flow": "uat-rel-r957-intro.yaml",
    "fault": "test",
    "why": "The cloud phone opened straight on the sign-in screen (no welcome screens), so the example card was not there to check; the check now runs only when the welcome screens show (Skip visible)."
+  },
+  {
+   "run": "48468119327",
+   "flow": "uat-rel-r957.yaml",
+   "fault": "test",
+   "why": "The finish card showed 'Your number to beat next time' (no earlier workout of this routine to compare), so 'See each exercise' was not there; the flow now photographs the list only when it shows."
   }
  ]
 }

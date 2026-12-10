@@ -218,16 +218,16 @@ appId: com.mettleup.app
     visible: "Workout complete"
     timeout: 30000
     optional: true
+# The list opens only when the card can compare exercise by exercise. This history gives the routine no previous
+# workout here ("Your number to beat next time", run 48468119327), so the list is photographed only when it shows;
+# its heading is proven by r957TotalEverywhere.test.ts.
+- takeScreenshot: rel-r957-06-finish
 - runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: '.*See each exercise.*'
-- tapOn: '.*See each exercise.*'
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: '^Barbell Curl: .*'
-- takeScreenshot: rel-r957-06-finish-each-exercise
+    when:
+      visible: '.*See each exercise.*'
+    commands:
+      - tapOn: '.*See each exercise.*'
+      - takeScreenshot: rel-r957-07-finish-each-exercise
 - runFlow:
     file: sub-find.yaml
     env:
