@@ -371,6 +371,8 @@ test.describe('R-950 renewal paid in the member app, the gym side', () => {
     await expect.poll(() => pay.recorded.filter((r) => r.id === 'pr_renewgone200000001').length, { timeout: 15_000 }).toBe(1);
     await expect(c).not.toContainText('Neha Kapoor paid ₹1,500 online to renew', { timeout: 15_000 });
     expect(nehaPaid()).toHaveLength(1);
+    // Her approved renewal is paid by that money: never "Collect the fee at the desk" any more.
+    await expect(c).toContainText(/Renewed by Ramesh Sharma: .+\. This plan is fully paid, so there is nothing to collect\./, { timeout: 15_000 });
 
     // Arav: Approve. The sweep cannot make a receipt (₹2,000 is more than the ₹1,500 due): "Paid online, receipt not
     // made" offers Save ₹1,500 and says ₹500 is extra; Save twice = one receipt, and the line goes.

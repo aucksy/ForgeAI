@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { renewDoneNote } from '../../src/crm/logic/renewPay';
 import { saveOptions, savedReceipt, onlineReceipt, settleOnline, type SettleApi } from '../../src/crm/pay/saveOnline';
 import { sweepPaid, type SweepApi } from '../../src/crm/pay/PaidOnline';
 import type { PayRequest } from '../../src/crm/pay/payApi';
@@ -151,5 +152,13 @@ describe('the receipts sweep after a lost reply', () => {
     expect(left).toEqual([]);
     expect(saved).toEqual([]);
     expect(recorded).toEqual([`${r.id} R-9`]);
+  });
+});
+
+describe('the approved renewal line once its plan is paid another way', () => {
+  it('never says "Collect the fee at the desk" for a plan already fully paid (money taken back saved to it, or paid at the desk)', () => {
+    expect(renewDoneNote({ kind: 'none' }, { unpaidP: 0, receiptSaved: false })).toBe('This plan is fully paid, so there is nothing to collect.');
+    expect(renewDoneNote({ kind: 'none' }, { unpaidP: 150000, receiptSaved: false }), 'still due: the desk line, as before').toBeNull();
+    expect(renewDoneNote({ kind: 'none' }, null)).toBeNull();
   });
 });

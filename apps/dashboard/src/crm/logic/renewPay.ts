@@ -142,6 +142,9 @@ export function renewDoneNote(s: RenewPayState, sold: SoldPlan | null = null): s
     const base = 'Check your bank or UPI app. If the money is there, tap Save payment.'; // member-words
     return left > 0 ? `${base} ${formatINR(left)} more is still due after it.` : base; // member-words
   }
+  // B1 family (10 Dec 2026): no money online for this request, but the plan is already paid (money taken back saved to
+  // it, or paid at the desk): never "Collect the fee at the desk".
+  if (sold && sold.unpaidP === 0) return 'This plan is fully paid, so there is nothing to collect.'; // member-words
   return null;
 }
 
