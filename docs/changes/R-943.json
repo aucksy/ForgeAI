@@ -12,7 +12,9 @@
     "tag": "check",
     "why": "Only the iPhone test flow and the iPhone workflow change; no app file changes. The proof is an iPhone trial of the touched flows.",
     "parity": "n/a",
-    "real_iphone": []
+    "real_iphone": [
+      "none: test files only (iPhone test flows and the iPhone workflow); nothing reaches a member's iPhone"
+    ]
   },
   "findings": [
     "Nightly iPhone run 48081111780 (8 Dec 2026, commit 841171ff2): full workout (small, bigxl) tapped set 2's tick at y=62/81 after a centring swipe overshot; the tap hit the round Help button in the top bar and opened Help and feedback, so Skip rest never showed.",
@@ -34,12 +36,13 @@
     "docs/changes/R-884.json",
     "apps/mobile/qa/ios-full-workout.yaml",
     ".github/workflows/ios.yml",
-    "apps/mobile/qa/ios-gate-qr.yaml"
+    "apps/mobile/qa/ios-gate-qr.yaml",
+    "apps/mobile/qa/ios-r917-join.yaml"
   ],
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "Read every failure in run 48081111780's artifact: maestro logs (tap at 326,84 and 375,103 after 'Swiping UP from center'; smallxl landed at 155 and passed), the gallery device-simulator.log (terminate_with_reason, 0x2182BAD2, no MettleUp crash report in the artifact), the light-1 mp4 (3 frames at 0, 1.48, 16.96 s). Siblings: set 1 needs no scroll; other iPhone flows tap after sub-find but only this flow's sub-find target sits near the bottom over a pinned rest bar."
+      "evidence": "Read every failure in run 48081111780's artifact: maestro logs (tap at 326,84 and 375,103 after 'Swiping UP from center'; smallxl landed at 155 and passed), the gallery device-simulator.log (terminate_with_reason, 0x2182BAD2, no MettleUp crash report in the artifact), the light-1 mp4 (3 frames at 0, 1.48, 16.96 s). Siblings: set 1 needs no scroll; other iPhone flows tap after sub-find but only this flow's sub-find target sits near the bottom over a pinned rest bar. 11 Dec 2026 (iPhone gate helper), same family (iOS ending a backgrounded MettleUp): trial 48558148184 (52efa1c05) ios-r917-join failed only on smallxl. Read its device-simulator.log: Safari ('WhatsApp') opened with the code, so the check started; MettleUp sat in the background holding UIKit's own CABackingStoreCollect task (no app code), and at the flow's return (launchApp, same pid 78492) runningboard ended it: 'Terminating with context code:0x2182BAD2 Timed-out waiting for process to invalidate assertion' (15:46:24), no crash report; the simulator was starved (about 4,000 log lines a second, the trustd flood) and launchApp itself took 21 s. The flow never opened the app again, so the home screen stayed. Test fault, not an app bug: R-972 saves the check before WhatsApp opens and resumeJoined/resumeCheck bring the waiting card back on a fresh start. Fix: ios-r917-join.yaml opens MettleUp once more when the card is not showing (picture 12b) and still requires the same check's card (60 s), which now also proves the saved check survives iOS ending the app."
     },
     "G1_design": {
       "done": true,

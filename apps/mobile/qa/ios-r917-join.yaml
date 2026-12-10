@@ -233,6 +233,24 @@ appId: com.mettleup.app
     visible:
       id: "verify-membership-waiting"
     timeout: 20000
+    optional: true
+# R-943 (trial 48558148184, smallxl): iOS may end MettleUp while Safari ("WhatsApp") is in front. There it ended the
+# app at the return (code 0x2182BAD2, a background time-out, no crash report) and the iPhone home screen stayed.
+# A member then taps MettleUp again: the check was saved before WhatsApp opened (R-972), so the fresh start must
+# show the same check's card. Opened once more only when MettleUp is not showing that card; the card is still owed.
+- runFlow:
+    when:
+      notVisible:
+        id: "verify-membership-waiting"
+    commands:
+      - takeScreenshot: ios-r917-${TAG}-12b-app-ended
+      - launchApp:
+          stopApp: false
+# in-view: the check's card replaces the number form in the same box
+- extendedWaitUntil:
+    visible:
+      id: "verify-membership-waiting"
+    timeout: 60000
 - takeScreenshot: ios-r917-${TAG}-13-check-waiting
 # ================================================================ 6. Verify later -> the app -> the Gym tab
 - runFlow:
