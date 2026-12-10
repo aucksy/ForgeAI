@@ -144,11 +144,14 @@
     {
      "date": "10 Dec 2026",
      "text": "I did not change the Target box tonight. Both picture reviewers said moving up reads like going backwards (\"Previous 432 kg · Target 375 kg\", and a reason line about maths, not progress). It is older than this change, so it is a new card, R-955, for you to decide."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "iPhone test robot start-up wait made longer, so runs stop failing before the app opens"
     }
    ],
    "serious": [
-    "The Target box can read like 'do less' when you move up a weight (orange \"Target 375 kg\" under \"Previous 432 kg\"). This change makes that moment more common for curls and similar moves. Proposed fix: card R-955.",
-    "The iPhone full-workout test passed on 2 of 3 sizes; the third failed because the test robot did not start (not the app). A rerun is started once this is on main."
+    "The Target box can read like 'do less' when you move up a weight (orange \"Target 375 kg\" under \"Previous 432 kg\"). This change makes that moment more common for curls and similar moves. Proposed fix: card R-955."
    ],
    "needs_yes": "",
    "num": 94,
