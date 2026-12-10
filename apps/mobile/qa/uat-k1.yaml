@@ -67,7 +67,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '${output.firstRe}\. Open its history and how-to'
+      FIND: '${output.firstRe}(, doing now)?\. Open its history and how-to'
 - takeScreenshot: uk-02-started-by-the-widget
 - runFlow:
     file: sub-type.yaml

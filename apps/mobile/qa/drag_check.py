@@ -24,6 +24,9 @@ def find(path, name):
 
 
 SUFFIX = ". Open its history and how-to"
+# R-951 (F230): the card you are doing now reads "<name>, doing now. Open ..."; the name leaves that part out
+# (run 48418001634: J3 compared "Lateral Raise, doing now" with "Lateral Raise").
+CURRENT = ", doing now"
 
 
 def nodes(path):
@@ -71,7 +74,8 @@ def exercises(path, visible=False):
             box = tuple(int(v) for v in m.groups())
             if visible and box[3] - box[1] < MIN_VISIBLE:
                 continue
-            out.append((d[: -len(SUFFIX)], box))
+            name = d[: -len(SUFFIX)]
+            out.append((name[: -len(CURRENT)] if name.endswith(CURRENT) else name, box))
     return sorted(out, key=lambda t: t[1][1])
 
 

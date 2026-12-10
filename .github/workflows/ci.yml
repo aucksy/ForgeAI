@@ -187,6 +187,7 @@ jobs:
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_stale_flow_words.py'
           python3 scripts/ci/stale_flow_words.py
+          python3 -m unittest discover -s scripts/ci -p 'test_r951_doing_now_labels.py'
 
       # R-896 (0.81.0: u731 looked 180 s for a card an inexact alarm pauses, which Android may run 30 min late):
       # every inexact alarm the app sets is listed with its window, and every phone-test look at what it drives

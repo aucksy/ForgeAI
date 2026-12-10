@@ -133,7 +133,7 @@ appId: com.mettleup.app
     below:
       text: "A workout is already open"
 - extendedWaitUntil:
-    visible: '${output.exRe}\. Open its history and how-to'
+    visible: '${output.exRe}(, doing now)?\. Open its history and how-to'
     timeout: 20000
 - assertNotVisible: "Editing a saved workout"
 - runFlow:

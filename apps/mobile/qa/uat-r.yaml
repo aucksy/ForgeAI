@@ -109,7 +109,7 @@ appId: com.mettleup.app
     below:
       text: "A workout is already open"
 - extendedWaitUntil:
-    visible: "${output.exRe}\\. Open its history and how-to"
+    visible: "${output.exRe}(, doing now)?\\. Open its history and how-to"
     timeout: 20000
 - runFlow:
     file: sub-find.yaml
@@ -148,7 +148,7 @@ appId: com.mettleup.app
     element: '.*\. Open its history and how-to'
     direction: UP
     timeout: 10000
-- assertNotVisible: "${output.exRe}\\. Open its history and how-to"
+- assertNotVisible: "${output.exRe}(, doing now)?\\. Open its history and how-to"
 - assertNotVisible: '.* complete\. Tap to undo'
 - takeScreenshot: ur-04-discarded-started-new
 # The live screen's own "Discard workout" link sits below six exercise cards (a scroll did not reach

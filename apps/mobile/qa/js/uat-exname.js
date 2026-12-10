@@ -4,6 +4,7 @@
 var t = String(maestro.copiedText || '');
 var i = t.indexOf('. Open its history and how-to');
 if (i <= 0) throw new Error('uat-exname: not an exercise card label: "' + t + '"');
-output.ex = t.substring(0, i);
+// R-951 (F230): the card you are doing now reads "<name>, doing now. Open ..."; the name leaves that part out.
+output.ex = t.substring(0, i).replace(/, doing now$/, '');
 output.exRe = output.ex.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 console.log('uat-exname: ' + output.ex);

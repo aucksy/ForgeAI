@@ -65,7 +65,14 @@
   "apps/mobile/qa/ios-r951-active.yaml",
   ".github/workflows/ios.yml",
   "scripts/ci/whole-run-allowlist.json",
-  "scripts/ci/test_r874_test_guards.py"
+  "scripts/ci/test_r874_test_guards.py",
+  "apps/mobile/qa/drag_check.py",
+  "apps/mobile/qa/js/uat-exname.js",
+  "apps/mobile/qa/uat-k1.yaml",
+  "apps/mobile/qa/uat-r.yaml",
+  "apps/mobile/qa/uat-v.yaml",
+  "scripts/ci/test_r951_doing_now_labels.py",
+  ".github/workflows/ci.yml"
  ],
  "gates": {
   "G0_family": {
@@ -147,5 +154,17 @@
    "C": 1
   }
  ],
- "escapes": []
+ "escapes": [],
+ "run_faults": [
+  {
+   "run": "48418001634",
+   "fault": "test",
+   "what": "part n J3 drag compared exercise names that carried the new ', doing now' words (drag_check.py); uat-exname.js and 3 flows took or looked up names the same way"
+  }
+ ],
+ "test_fault_gate": {
+  "family_fix": "Every phone test that takes an exercise name from its card label or looks a named card up leaves out or allows ', doing now': drag_check.py (J3), js/uat-exname.js (uat-a1, f2, f3, f4, k2, r, v), uat-k1.yaml, uat-r.yaml (2 places), uat-v.yaml.",
+  "gate_file": "scripts/ci/test_r951_doing_now_labels.py",
+  "gate_proof": "test_r951_doing_now_labels.py: 3 of 4 tests fail on the old drag_check.py, uat-exname.js and flows (run before the fix, 10 Dec 2026), all 4 pass after; ci.yml runs it in the TF-031 step and release-apk.yml with every scripts/ci self-test."
+ }
 }
