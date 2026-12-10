@@ -6,7 +6,11 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const seen = vi.hoisted(() => ({ savedWhenWhatsAppOpened: [] as boolean[], status: { state: 'waiting' } as { state: string; proof?: string } }));
+const seen = vi.hoisted(() => ({
+  savedWhenWhatsAppOpened: [] as boolean[],
+  status: { state: 'waiting' } as { state: string; proof?: string },
+  store: null as Map<string, string> | null,
+}));
 
 vi.mock('@react-native-async-storage/async-storage', async () => (await import('./eraseFakes')).fakeNative);
 vi.mock('expo-notifications', async () => (await import('./eraseFakes')).fakeNative);
@@ -40,9 +44,10 @@ vi.mock('react-native', () => {
   const fixed: Record<string, unknown> = {
     AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
     Linking: {
-      openURL: async () => {
-        const { mem } = await import('./eraseFakes');
-        seen.savedWhenWhatsAppOpened.push(mem.has('forgeai-gym-first-check'));
+      // Synchronous: openWhatsApp does not wait for openURL, so the record must be taken at the call itself.
+      openURL: (_url: string) => {
+        seen.savedWhenWhatsAppOpened.push(seen.store?.has('forgeai-gym-first-check') ?? false);
+        return Promise.resolve();
       },
       canOpenURL: async () => true,
     },
@@ -92,6 +97,7 @@ function appClosed(): void {
 
 beforeEach(() => {
   resetFakes();
+  seen.store = mem;
   forgetGymFirst();
   seen.savedWhenWhatsAppOpened.length = 0;
   seen.status = { state: 'waiting' };
@@ -130,6 +136,8 @@ describe('a check running when the phone closed the app', () => {
     noteJoined(JOINED);
     setVerifyNumber('98765 43210');
     await startVerify();
+    const s = useGymFirst.getState();
+    expect({ step: s.step, error: s.error, joined: s.joined?.code ?? null }).toEqual({ step: 'waiting', error: null, joined: 'B4DFD5' });
   }
 
   it('is saved on the phone BEFORE WhatsApp opens', async () => {
@@ -152,6 +160,8 @@ describe('a check running when the phone closed the app', () => {
     openVerify('QA Test Gym', 'Asha', 'B4DFD5');
     setVerifyNumber('98765 43210');
     await startVerify();
+    const s0 = useGymFirst.getState();
+    expect({ step: s0.step, error: s0.error, host: s0.host }).toEqual({ step: 'waiting', error: null, host: 'app' });
     appClosed();
     expect(await appCheckWaiting('B4DFD5')).toBe(true);
     expect(await appCheckWaiting('C0FFEE')).toBe(false);
