@@ -84,24 +84,24 @@
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review 10 Dec 2026 by helper wt-gate-b (did not write it) of 5a27e54c1 + bef5ebd84 (deploy/hq/worker.js nightly(), hq.test.mjs, backup.test.mjs, supabase 0136 + its test, data-flows.json). A findings: 0. Checked and right: hq_keep_rules_run runs ONLY when runBackup returned ok:true (worker.js scheduled: backupOk = Boolean(b && b.ok); runBackup's ok needs the gym copy, the web copy and the status record written, confirmed by the R-844 review the same day); its own try, so a failure or a missing function never fails the clean-up before it; called last; every rule in its own sub-block, a missing or non-date column is a named failure; only age and gym_fn rules delete; apps cannot call it (service_role only). B1 (not fixed, written for slice 2): set_config('statement_timeout') inside the function does not shorten the call already running, and a query cancel is not caught by 'when others', so a night that hits the server's time limit rolls back every rule and its audit row; the next night tries again (deletes late, nothing lost). B2: on a night with no WEB binding the backup counts as good (web.ok null), so the job runs; WEB is bound live. Screen and words: slice 1 changes no screen and no word anyone reads (its files are server only; the privacy edits were left to the owner and shipped under R-844 W1-W3, 1702194c5); the app-side commits 1cfef1e42 and 5d0730372 change only the terms-tick version string to the 9 Dec notice date (termsReask.test), so members see the EXISTING re-ask tick once, no new screen.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
+        "pictures": "n/a: slice 1 changes no screen (files: deploy/hq/worker.js, deploy/hq tests, supabase 0136 + test, docs/legal/data-flows.json; app side only the terms version string, the existing re-ask screen unchanged)",
+        "screen_facts": "n/a: no picture, no screen changed",
+        "feel_review": "n/a: no screen changed in slice 1",
+        "words": "n/a: no user-facing words; only HQ log lines ('[hq-cron] keep-for clean-up ...') that no member or gym reads",
         "iphone_pictures": "n/a: iPhone tag none",
         "design_match": "n/a: no board"
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Failed before, passes now (ci.yml run 48471339973 on 5c26d63a8): database job supabase/tests/0136_keep_rules.sql RESULT PASS (160 checks: every public table has a rule, every age column is a real date column, 62-day leaderboard edge, wrong sign-in deleted at 2 days and kept at 1 hour, one broken rule named while the others run, gyms never deleted, audit row, apps cannot call it); before 0136 there is no keep_rules or hq_keep_rules_run, so it fails. Check job 'HQ Worker and page tests' 230 pass 0 fail, including hq.test 'the Cron Trigger: Cloudflare clean-up first, then the gym server' (keep rules called once after a good backup, NOT called on a night with no copy, a failed rule reported and never thrown) and backup.test 'the Cron Trigger at 03:00 runs the backup first, then the clean-up' (order ends with hq_keep_rules_run). Live database: 0136 applied 10 Dec ~10:05 IST with his yes (docs/CLAUDE-NOTES.md: 115 rules, deletes nothing until the HQ Worker calls it). The size of the first run is a read-only count ready for the main chat (docs/designs/R-944-first-run-count.sql); its real run history is G7 after the HQ deploy.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
+        "life_events": "n/a: no screen; a server job at 03:00 India time. Its 'interruptions' are proven by the tests above: backup failed (skipped), function missing or failing (reported, clean-up unaffected), one broken rule (others run).",
+        "regression_30d": "n/a: no screen. The nightly order test (backup.test) and the Cron Trigger test (hq.test) prove every earlier nightly step still runs in the same order (run 48471339973).",
+        "untested_neighbours": "The nightly neighbours (hq_nightly_cleanup, hq_purge_qa_gyms, hq_ai_purge_old, hq_door_punch_purge, billing daily, usage weekly) are each in the Cron Trigger and order tests (run 48471339973); the D1 web clean-up nightlyWeb has its own hq.test case.",
         "new_person": "n/a: touches has no links",
         "paired": "n/a: touches has no watch",
         "iphone_flows": "n/a: iPhone tag none",
