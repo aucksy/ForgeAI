@@ -57,10 +57,10 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Commit c0201d6b9 (rebased by the land robot). CI green: 48440137055, 48446057505 (rebased). Local check of the stand-in against a fake maestro: ok, app fail (no retry, fails), driver fail then ok (1 retry, passes), driver fail twice (fails), fail after a COMPLETED step (no retry), hierarchy untouched.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "iPhone trial 48455951487 on 89f5f1d7b (scratch copy qa/r956-proof, deleted after): build passed"
       }
     },
     "G5_review": {
@@ -76,15 +76,15 @@
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "iPhone trial 48455951487: full workout passed on all three sizes (bigxl, small, smallxl); no retry was needed in this run, so a real app failure path is unchanged.",
       "checks": {
         "life_events": "n/a",
-        "regression_30d": "",
-        "untested_neighbours": "",
+        "regression_30d": "CI green; the iPhone full workout still runs end to end on 3 sizes",
+        "untested_neighbours": "The retry itself has not yet fired on a real Mac runner (it fires only when the driver does not start); it prints a ::warning:: line naming R-956 when it does",
         "new_person": "n/a",
         "paired": "n/a",
-        "iphone_flows": "",
+        "iphone_flows": "ios-full-workout: bigxl ok, small ok, smallxl ok (48455951487)",
         "iphone_life_events": "n/a"
       }
     },
