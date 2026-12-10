@@ -37,8 +37,10 @@ describe('R-630 3d: the tick version is the notice date', () => {
     // R-942 (owner, 8 Dec 2026): the 8 Dec privacy lines; members tick once.
     // R-944 (owner, 9 Dec 2026: "yes to all for privacy notice changes"): the 9 Dec keep-for lines; 8 Dec was
     // never released, so members tick once.
-    expect(TERMS_AGREED_VERSION).toBe('2026-12-09');
-    expect(repo('docs/legal/privacy-hi.body.html')).toContain('आखिरी बदलाव: 9 दिसंबर 2026।');
+    // R-950 (owner, 10 Dec 2026: "Yes I approve all 4 live changes", item 4 the privacy lines): the 10 Dec join photo
+    // and not-on-the-list lines; 9 Dec was never released, so members tick once.
+    expect(TERMS_AGREED_VERSION).toBe('2026-12-10');
+    expect(repo('docs/legal/privacy-hi.body.html')).toContain('आखिरी बदलाव: 10 दिसंबर 2026।');
   });
 
   it('a tick for the old version no longer counts', () => {

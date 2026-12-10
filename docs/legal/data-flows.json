@@ -1,6 +1,6 @@
 {
   "_about": "R-631 slice A: the one list of where personal data really goes and is kept. One row per flow; the columns are design note R-631 section 7. The test apps/dashboard/test/legal/dataFlows.test.ts reads the code and fails when an outside address, library, table, storage binding or Android backup rule is not on this list (or on data-flows-allow.json), and when a row points at code that is gone. 'code' says where each row is in the code; it is for the test, not for the notice. 'unknown: ...' means the fact could not be read from the code. This repo is public: no real names, numbers or e-mails here.",
-  "updated": "2026-11-29",
+  "updated": "2026-12-10",
   "columns": ["what", "from", "to", "platform", "who_sees", "why", "keep_for", "how_deleted", "switch", "live_or_test", "under18", "notice_section_en", "notice_section_hi", "source_link"],
   "own_hosts": [
     { "host": "mettleup.fit", "why": "MettleUp's own websites and Workers (app., gyms., hq., join.); they run on Cloudflare: see rows cloudflare-workers and cloudflare-d1." },
@@ -861,8 +861,8 @@
      "switch": "the member checks the number and is not on the list (adults only)",
      "live_or_test": "not deployed",
      "under18": "not_collected",
-     "notice_section_en": "collect/B, keep",
-     "notice_section_hi": "hi-collect/B, hi-keep",
+     "notice_section_en": "charge, keep",
+     "notice_section_hi": "hi-charge, hi-keep",
      "source_link": "supabase/migrations/0147_r950_front_desk.sql",
      "code": {
       "tables": [
@@ -883,10 +883,10 @@
      "keep_for": "30 days after it was sent, whether or not the person joins",
      "how_deleted": "the nightly keep-rules job (0136 keep_rules row); with the gym",
      "switch": "the person adds a photo (recommended, never required) and sends the request",
-     "live_or_test": "not deployed",
+     "live_or_test": "live",
      "under18": "not_collected",
-     "notice_section_en": "none",
-     "notice_section_hi": "none",
+     "notice_section_en": "charge, keep",
+     "notice_section_hi": "hi-charge, hi-keep",
      "source_link": "supabase/migrations/0148_r950_join_photo.sql",
      "code": {
       "tables": [
