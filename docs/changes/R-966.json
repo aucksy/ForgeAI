@@ -61,7 +61,7 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "Written before the build: apps/mobile/test/shop/r966ReferrerFresh.test.ts (14 cases: fresh, 3-day Wi-Fi wait, stale F358, no tap time, clear data 10 days, server pair, slack, F324 reinstall, read-only native, QA link only in QA build), apps/mobile/test/shop/r966MembershipRecheck.test.ts (come-back, shade, throttle, newest read, pull wiring), apps/mobile/test/onboarding/r966ProvenPhone.test.ts (empty filled, typed kept, welcome waits, 24 h drop, try-another skipped, removed skipped, real SQL fill). Red on the tests-first commit's CI (run id in G4). Local vitest impossible (no Windows esbuild in any node_modules); CI is the runner.",
+      "evidence": "Written before the build: apps/mobile/test/shop/r966ReferrerFresh.test.ts (14 cases: fresh, 3-day Wi-Fi wait, stale F358, no tap time, clear data 10 days, server pair, slack, F324 reinstall, read-only native, QA link only in QA build), apps/mobile/test/shop/r966MembershipRecheck.test.ts (come-back, shade, throttle, newest read, pull wiring), apps/mobile/test/onboarding/r966ProvenPhone.test.ts (empty filled, typed kept, welcome waits, 24 h drop, try-another skipped, removed skipped, real SQL fill). Red on the tests-first commit: ci.yml 48478169385 (r966ReferrerFresh: referrerFresh is not a function; r966MembershipRecheck/r966ProvenPhone: module not found). Local vitest impossible (no Windows esbuild in any node_modules); CI is the runner.",
       "checks": {
         "examples": "n/a: no number worked out (touches has no numbers)",
         "item_kinds": "n/a: no watch data",
@@ -70,15 +70,34 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": ""
+      "evidence": "Commits on land/r966-fresh-install (rebased on main 10 Dec): 42337885f tests first, b9caeb3b3 build, 8150c0044 + 3de36fc6f G5 fixes, a5dc645c4 CI fixes. ci.yml 48479450557 (b9caeb3b3 pre-rebase): typecheck green; R-966 misses fixed (silent catch, backup coverage dynamic key). ci.yml on a5dc645c4 pending. BLOCKER not this card: r917CheckSurvivesKill.test.ts (a97dd8716, R-917 addendum) red on main since its commit; also red on 48478169385 which has no src change.",
+      "checks": {
+        "iphone_build": "ios.yml 48479545245 (only=ios-r917, a2b3d9c64): pending"
+      }
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "Code review (fresh helper a936243954b6380b9): 4 findings; fixed 3 (card blinked off on pull/offline, proven number into the demo profile, 6 CR bytes lost in run-device-qa.sh), 1 open risk (Play tap time on a real poster install; needs one internal-track install, log line [referrer]).",
+      "checks": {
+        "pictures": "qa-device 48484242460 (default) artifact qa-out: rel-r917-r966-stale-1-welcome (normal welcome, no join), rel-r917-r966-fresh-1-join / -2-join-bottom (Join QA Test Gym, 18+ box empty, Not your gym? Other ways to start), rel-r917-r966-c-1-profile-number (Mobile number 9876500002, Remove). Read by eye: all as intended.",
+        "screen_facts": "by eye: no repeated text, every number labelled (Gym code, Mobile number).",
+        "feel_review": "pending",
+        "words": "n/a: no new words",
+        "design_match": "n/a: no board (no screen changed; R-917 approved screens)",
+        "iphone_pictures": "pending (ios.yml 48479545245)"
+      }
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "qa-device 48484242460 (default, f930e0442): uatr966c (Profile number filled), uatr966a (stale Play code -> welcome), uatr966b (fresh code -> join) PASSED on both tries; the part failed on uatr917d (R-950 dialer Back, fixed on main by 5d89e3976, not this card). qa-device 48479530117 (owner, a2b3d9c64): uatr966c passed; uatr966a showed the welcome but the flow looked for 'Use without an account' (test fault, fixed f930e0442). Owner re-run 48484262231 pending.",
+      "checks": {
+        "new_person": "QA stand-in only: the cloud cannot do a real Play install. 2-minute check for him: install 0.83.0 from the gym poster link on internal testing (expects the join screen) and on a phone that opened a gym link weeks ago (expects the welcome).",
+        "life_events": "pending",
+        "regression_30d": "pending",
+        "untested_neighbours": "pending",
+        "iphone_flows": "pending",
+        "iphone_life_events": "pending"
+      }
     },
     "G7_delivered": {
       "done": false,
