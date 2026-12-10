@@ -119,5 +119,13 @@
    "C": 0
   }
  ],
- "escapes": []
+ "escapes": [],
+ "run_faults": [
+  {
+   "run": "48468168717",
+   "flow": "uat-rel-r957-intro.yaml",
+   "fault": "test",
+   "why": "The cloud phone opened straight on the sign-in screen (no welcome screens), so the example card was not there to check; the check now runs only when the welcome screens show (Skip visible)."
+  }
+ ]
 }
