@@ -64,12 +64,19 @@ interface GymFirstState {
   /** R-950: "Become a member" is getting its ticket; or why it could not open the join page. */
   becoming: boolean;
   becomeError: string | null;
+  /**
+   * R-972: the phone refused to save the running check, so WhatsApp was NOT opened by itself and the waiting card
+   * says to keep MettleUp open (GYM_FIRST_WORDS.saveFailed). Its own field, not `error`: `error` turns off R-658's
+   * "Checking your number…" step after the member comes back.
+   */
+  saveFailed: boolean;
 }
 
-const START: Pick<GymFirstState, 'step' | 'start' | 'error' | 'noAnswer' | 'qa' | 'proof' | 'notOnList' | 'becoming' | 'becomeError'> = {
+const START: Pick<GymFirstState, 'step' | 'start' | 'error' | 'noAnswer' | 'qa' | 'proof' | 'notOnList' | 'becoming' | 'becomeError' | 'saveFailed'> = {
   step: 'form',
   start: null,
   error: null,
+  saveFailed: false,
   noAnswer: false,
   qa: false,
   proof: null,
@@ -102,13 +109,29 @@ export const GYM_FIRST_KEY = 'forgeai-gym-first';
 /** R-917 addendum: the running WhatsApp check (gymFirst.SavedCheck), so a closed app comes back to the waiting card. */
 export const GYM_CHECK_KEY = 'forgeai-gym-first-check';
 
-async function saveCheck(c: { code: string; host: VerifyHost; start: CheckStart; mobile: string; attempt: number } | null): Promise<void> {
+/** True when the phone kept the write (or the delete); false when it refused (R-972: the caller tells the member). */
+async function saveCheck(c: { code: string; host: VerifyHost; start: CheckStart; mobile: string; attempt: number } | null): Promise<boolean> {
   try {
     if (c) await AsyncStorage.setItem(GYM_CHECK_KEY, JSON.stringify(c));
     else await AsyncStorage.removeItem(GYM_CHECK_KEY);
+    return true;
   } catch (e) {
     console.warn('[gym-first] could not save the running check', e);
+    return false;
   }
+}
+
+/**
+ * R-972: one "Verify with WhatsApp" at a time. The screen's busy flag is React state, so two taps in one frame both
+ * got here and started two checks (two WhatsApp opens, two polls). `verifyRun` goes up whenever the verify screen is
+ * reset (Start again, Try another number, Verify later, a new gym, Erase, Leave gym): a check that answers after
+ * that is dropped, so it never opens WhatsApp or polls for a gym the member already left.
+ */
+let verifying = false;
+let verifyRun = 0;
+function dropStartingCheck(): void {
+  verifyRun += 1;
+  verifying = false;
 }
 
 /**
@@ -159,6 +182,7 @@ async function saveJoined(j: JoinedGym | null): Promise<void> {
 /** After "Join gym" on the welcome: the verify screen is next, also after a killed app. */
 export function noteJoined(j: JoinedGym): void {
   stopPoll();
+  dropStartingCheck();
   useGymFirst.setState({ joined: j, host: 'welcome', ...START, number: '', triedNumber: '', attempt: 1 });
   void saveJoined(j);
 }
@@ -188,6 +212,7 @@ export async function resumeJoined(): Promise<JoinedGym | null> {
 /** The welcome is done (straight in, or after the setup questions): nothing waits any more. */
 export function clearJoined(): void {
   stopPoll();
+  dropStartingCheck();
   useGymFirst.setState({ joined: null, ...START });
   void saveJoined(null);
   void saveCheck(null);
@@ -200,6 +225,7 @@ export function clearJoined(): void {
  */
 export function forgetGymFirst(): void {
   stopPoll();
+  dropStartingCheck();
   useGymFirst.setState(useGymFirst.getInitialState(), true);
   void saveJoined(null);
   void saveCheck(null);
@@ -211,6 +237,7 @@ export function openVerify(gymName: string, firstName: string, code: string): vo
   // The screen drawn afresh (gym colours, a return from WhatsApp): the running check goes on.
   if (s.host === 'app' && s.joined?.code === code && s.step !== 'found' && s.step !== 'form') return;
   stopPoll();
+  dropStartingCheck();
   useGymFirst.setState({ joined: { code, gymName, firstName }, host: 'app', ...START, number: '', triedNumber: '', attempt: 1 });
   void resumeCheck('app', code);
 }
@@ -221,8 +248,9 @@ export function setVerifyNumber(t: string): void {
   useGymFirst.setState({ number: t, error: null });
 }
 
-/** "Verify with WhatsApp". */
+/** "Verify with WhatsApp". One at a time (R-972): a second tap while the first is starting does nothing. */
 export async function startVerify(): Promise<void> {
+  if (verifying) return;
   const s = useGymFirst.getState();
   if (s.step !== 'form') return;
   const n = verifyNumber(s.number);
@@ -230,7 +258,17 @@ export async function startVerify(): Promise<void> {
     useGymFirst.setState({ error: n.error });
     return;
   }
-  useGymFirst.setState({ error: null, triedNumber: n.mobile });
+  verifying = true;
+  const mine = verifyRun;
+  try {
+    await startChecked(n.mobile, mine);
+  } finally {
+    if (mine === verifyRun) verifying = false;
+  }
+}
+
+async function startChecked(mobile: string, mine: number): Promise<void> {
+  useGymFirst.setState({ error: null, saveFailed: false, triedNumber: mobile });
   // QA builds only (mettleup://qa-plan?find=found|none): the made-up answer, at once, no server (said on screen).
   const stand = qaFindAnswer();
   if (stand) {
@@ -242,7 +280,9 @@ export async function startVerify(): Promise<void> {
     else useGymFirst.setState({ step: 'notOnList', notOnList: QA_NOT_ON_LIST });
     return;
   }
-  const r = await startCheck(n.mobile);
+  const r = await startCheck(mobile);
+  // R-972: the screen was reset while the server answered (Start again, Verify later, Erase, Leave gym): drop it.
+  if (mine !== verifyRun) return;
   if (!r.ok) {
     useGymFirst.setState({ error: checkProblemWords(r.problem) });
     return;
@@ -250,9 +290,19 @@ export async function startVerify(): Promise<void> {
   useGymFirst.setState({ step: 'waiting', start: r.start, noAnswer: false });
   const now = useGymFirst.getState();
   // G2 A1: saved BEFORE WhatsApp opens: the phone may close the app the moment WhatsApp is in front.
-  if (now.joined) await saveCheck({ code: now.joined.code, host: now.host, start: r.start, mobile: n.mobile, attempt: now.attempt });
-  openWhatsApp(r.start);
+  const saved = now.joined ? await saveCheck({ code: now.joined.code, host: now.host, start: r.start, mobile, attempt: now.attempt }) : true;
+  if (mine !== verifyRun) {
+    void saveCheck(null);
+    return;
+  }
   startPoll(r.start.id);
+  // R-972: the phone refused the save, so a closed app would lose this check: WhatsApp is not opened by itself; the
+  // waiting card says to keep MettleUp open and to tap Open WhatsApp (the poll runs, so staying in the app works).
+  if (!saved) {
+    useGymFirst.setState({ saveFailed: true });
+    return;
+  }
+  openWhatsApp(r.start);
 }
 
 export function openWhatsApp(start: CheckStart): void {
@@ -262,6 +312,7 @@ export function openWhatsApp(start: CheckStart): void {
 /** "Start again" / "Try again": a fresh check (a used proof is never sent again, G2 A1). */
 export function restartVerify(): void {
   stopPoll();
+  dropStartingCheck();
   useGymFirst.setState({ ...START });
   void saveCheck(null);
 }
@@ -269,6 +320,7 @@ export function restartVerify(): void {
 /** "Try another number": back to the verify card with the "Try the other number" line. */
 export function tryAnotherNumber(): void {
   stopPoll();
+  dropStartingCheck();
   useGymFirst.setState({ ...START, number: '', attempt: 2 });
   void saveCheck(null);
 }

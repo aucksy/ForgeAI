@@ -59,6 +59,8 @@ export function VerifyMembership({ gymName, onLater }: { gymName: string; onLate
   const notOnList = useGymFirst((s) => s.notOnList);
   const becoming = useGymFirst((s) => s.becoming);
   const becomeError = useGymFirst((s) => s.becomeError);
+  // R-972: shown only on the send look; after the member comes back, R-658's "Checking your number…" step still runs.
+  const saveFailed = useGymFirst((s) => s.saveFailed);
   const configured = useAccount((s) => s.configured);
   const signedIn = useAccount((s) => s.account != null);
   const [under18, setUnder18] = useState(false);
@@ -140,7 +142,7 @@ export function VerifyMembership({ gymName, onLater }: { gymName: string; onLate
           start={start}
           title={FIND_GYM.waitingTitle}
           body={GYM_FIRST_WORDS.verifyWaitingBody}
-          error={error}
+          error={error ?? (saveFailed && phase === 'send' ? GYM_FIRST_WORDS.saveFailed : null)}
           noAnswer={noAnswer}
           openLabel={FIND_GYM.openWhatsApp}
           startAgainLabel={FIND_GYM.startAgain}

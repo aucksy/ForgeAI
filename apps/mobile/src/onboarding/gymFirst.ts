@@ -75,6 +75,8 @@ export const GYM_FIRST_WORDS = {
   verifyWaitingBody: 'After you send the WhatsApp message, come back here. We check your number as soon as the message arrives.',
   opening: (gym: string) => `Opening ${gym}…`,
   verifyError: 'We could not check your number. Please try again.',
+  // R-972: the phone refused to save the running check, so WhatsApp did not open by itself.
+  saveFailed: 'Your phone could not save this step. Keep MettleUp open, then tap Open WhatsApp and send the message.',
   // Owner's yes, 19:10 IST ("ship exactly as drafted"; design note section 14, Gemini-checked 5 Dec).
   privacyLink: "This one message links you to your gym's member list, so your plan shows in the app.",
   privacySignIn: 'It also signs you in to your MettleUp account with this number, so your workouts are backed up and come back on a new phone.',

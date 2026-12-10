@@ -1,0 +1,103 @@
+{
+ "id": "R-972",
+ "framework": 3,
+ "title": "R-917 verify with WhatsApp: a failed save on the phone is told (WhatsApp not opened silently); a fast double tap starts one check",
+ "lane": "standard",
+ "family": "startVerify in gymFirstApi.ts: every step between the tap and WhatsApp opening (number check, startCheck, saveCheck, openWhatsApp) and every caller (Verify button, keyboard Go).",
+ "touches": [
+  "screen",
+  "words"
+ ],
+ "iphone": {
+  "machine_tag": "shared",
+  "tag": "shared",
+  "why": "Shared TypeScript store code; same on Android and iPhone.",
+  "parity": "same code both phones",
+  "real_iphone": [
+   "iPhone CI flows run the shared verify path"
+  ]
+ },
+ "findings": [
+  "Goldfish critic for R-967 (a15f394ea73e7fe44): saveCheck swallows a refused write and WhatsApp still opens, so a closed app loses the check with no word; the screen's busy flag is React state, so two taps in one frame both call startVerify and start two checks."
+ ],
+ "approved_by": "Main chat (coordinator) 10 Dec 2026: fix both R-917 user gaps now for 0.83 (Aakash rule: issues in the journey being fixed get fixed).",
+ "status": "active",
+ "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+ "also_sessions": [],
+ "project_path": "d:/apps/_wt_data",
+ "dark": false,
+ "file_boundary": [
+  "docs/changes/R-972.json",
+  "docs/designs/R-972.md",
+  "apps/mobile/src/onboarding/gymFirstApi.ts",
+  "apps/mobile/src/onboarding/gymFirst.ts",
+  "apps/mobile/src/shop/VerifyMembership.tsx",
+  "apps/mobile/test/onboarding/r972VerifyGaps.test.ts"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "Read startVerify end to end: verifyNumber -> startCheck (server) -> setState waiting -> saveCheck (try/catch, console.warn only, returns void) -> openWhatsApp -> startPoll. Callers: VerifyMembership.tsx go() for the button and the keyboard Go; its busy guard is useState, so a second tap in the same frame passes. Sibling flows checked: findGym (Find my gym) and WelcomePhone use their own checks and are not in this journey; restartVerify/tryAnotherNumber reset state and must also release the in-flight guard."
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "docs/designs/R-972.md; fresh goldfish-critic a963069a958a12d4f. Taken: (1 high) the warning gets its own field saveFailed, shown only on the send look, so R-658's 'Checking your number' step is not turned off by it; (2) Gap 2 proof is unit tests (the QA build answers before any real check), the phone run is a regression run of the verify flows; (3) a check that answers after Start again / Verify later / Erase / Leave gym is dropped (verifyRun token), and a reset also frees the button at once; (6) tests for server failure and no-internet releasing the button. Not taken: (4) a refused delete on Start again - same refusing phone, low, logged; (5) the same busy-flag pattern on Find my gym, welcome phone sign-in and Settings phone backup - other journeys, named to the main chat for backlog.",
+   "checks": {
+    "moment": "A member who just joined a gym taps Verify with WhatsApp (welcome or set-up app).",
+    "picture": "Waiting card: one InlineError line above Open WhatsApp, only when the phone refused the save; no other screen change.",
+    "leader": "WhatsApp-check flows in banking apps keep one request per tap (button disabled while starting) and say when a step could not be kept."
+   }
+  },
+  "G2_goldfish": {
+   "done": false,
+   "evidence": ""
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "apps/mobile/test/onboarding/r972VerifyGaps.test.ts 9 tests + r917CheckSurvivesKill.test.ts 15 tests: 24/24 pass locally (one run, one fork).",
+   "checks": {
+    "examples": "refused save (no WhatsApp, warning, error empty), save works (regression), Start again clears warning, double tap = 1 check, new tap after Start again, wrong number and no internet do not lock, Leave gym mid-start drops the check, Start again mid-start frees the button.",
+    "item_kinds": "welcome host; app host shares startVerify.",
+    "platform_sides": "shared TypeScript: same on Android and iPhone."
+   }
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "iphone_build": ""
+   }
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "pictures": "",
+    "screen_facts": "",
+    "feel_review": "",
+    "words": "",
+    "iphone_pictures": "",
+    "design_match": ""
+   }
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "life_events": "",
+    "regression_30d": "",
+    "untested_neighbours": "",
+    "new_person": "",
+    "paired": "",
+    "iphone_flows": "",
+    "iphone_life_events": ""
+   }
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "gate_log": [],
+ "escapes": []
+}
