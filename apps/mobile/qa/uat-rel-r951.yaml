@@ -84,7 +84,7 @@ appId: com.mettleup.app
     timeout: 30000
 - tapOn: "^Same routine$"
 - scrollUntilVisible:
-    element: ".*in this routine\. The first time in a routine, Previous and Target come from your latest other workout\..*"
+    element: ".*in this routine[.] The first time in a routine, Previous and Target come from your latest other workout[.].*"
     timeout: 30000
 - assertNotVisible: ".*for 8 weeks.*"
 - takeScreenshot: rel-r951-01-same-routine-setting
@@ -158,6 +158,7 @@ appId: com.mettleup.app
 - tapOn:
     text: "(?i)^allow$"
     optional: true
+# in-view: the workout screen has just opened at its top, where the first card sits
 - extendedWaitUntil:
     visible: "More for Barbell Curl"
     timeout: 30000
