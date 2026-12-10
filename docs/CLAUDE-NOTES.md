@@ -31,6 +31,11 @@ Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept her
 - Prototype helper a5588 is doing the audit + research + v2 on the same link; it reports decisions only he can make. Build nothing before his yes on v2.
 - Cloudflare Access is ON for panel+HQ preview links (account members = him only); deploy helper checks a preview link asks for login after the deploy.
 
+## 11 Dec 2026 03:15 IST: first nightly run checked (hq_audit, read only)
+- 03:00 IST all OK. Backup 2548: 17858 rows, 120 tables, 10 sign-ins. nightly_cleanup 2549: accessLog 82, web leads/aiUsage/feedback 0 (R-631 due 0 = 0). keep-rules 2551 (R-944): errors [], deleted crm_push_log 358, member_find_tries 3, gym_checkin_misses 20, member_checkin_tries 503 = 884 (883 expected at 22:20 + 1 aged in since). Nothing to fix. Goes on tracker card 100.
+- Member form redesign built on wip/r978-slice1: green run 48643380842 (b2fb4d657); renewal steps pushed 4f7815305, CI pending. Not landed, not deployed.
+- R-914 still waits: helper ab556 stuck on a permission prompt only he can answer (likely the 0151 database write).
+
 ## STATE 10 Dec 2026 ~23:50 IST (chat 70b71f32), NIGHT MODE update
 - Redesign https://claude.ai/artifact/QYEyDKkuCn2yVWExTL9DPc: main chat clicked through it in his Chrome (C part payment to Check; F app request on phone). PASSED: same 5 steps, Pay the rest by 3/7/15 (7 default), Still due, Decline far left. 'App reminds them too' shows for app members only (row 26). Known small leftovers: +500 joining fee repeats on plan cards, a date wraps, no waiting-requests count on phone. Waits for his morning yes.
 - R-914 did NOT go live by 23:55 (deploy helper ab556eaaf3c173cec stopped: its CI check broke). Resent at ~23:45 under his 'Yes I approve the privacy sentence': apply 0151 + panel deploy as one step, verify privacy page, rollback panel to 22dfe6a6 on failure. Result pending from ab556.
