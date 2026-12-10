@@ -13,7 +13,13 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { addMember, open, openApp, startOnlineGym } from './support.mjs';
+import {
+  addMember,
+  open,
+  openApp,
+  startOnlineGym,
+  see,
+} from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -70,9 +76,13 @@ test('R-779 on a phone: app-only people at the top, the App line, tap to add, nu
   await expect(main.getByText('Not in the app', { exact: true }).first()).toBeVisible();
   await shot(page, 'r779-phone-members-all');
 
-  // 3. Tap Neha: the add form, her name already filled in.
+  // 3. Tap Neha: the add form (R-978 redesign: Number first, then Name), her name already filled in.
   await neha.tap();
   await expect.poll(() => page.evaluate(() => window.location.hash)).toContain('/members/new');
+  const box = page.getByLabel('Mobile number');
+  await see(box);
+  if ((await box.inputValue()) === '') await box.fill('90000 99171');
+  await page.getByTestId('r978-next').tap();
   await expect
     .poll(() => page.evaluate(() => [...document.querySelectorAll('input')].some((i) => i.value === 'Neha Sharma')))
     .toBe(true);
@@ -84,6 +94,10 @@ test('R-779 on a phone: app-only people at the top, the App line, tap to add, nu
   await expect(vikram).toBeVisible();
   await vikram.tap();
   await expect.poll(() => page.evaluate(() => window.location.hash)).toContain('/members/new');
+  await expect(page.getByLabel('Mobile number')).toHaveValue('');
+  await expect(page.getByText(/^Vikram Rao joined in the MettleUp app but has not confirmed their mobile number\./)).toHaveCount(1);
+  await page.getByLabel('Mobile number').fill('90000 99172');
+  await page.getByTestId('r978-next').tap();
   await expect
     .poll(() => page.evaluate(() => [...document.querySelectorAll('input')].some((i) => i.value === 'Vikram Rao')))
     .toBe(true);

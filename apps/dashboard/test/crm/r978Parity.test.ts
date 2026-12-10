@@ -195,7 +195,7 @@ describe('rows 25-26, 30: the Due amount reminder (R-893) and the bell', () => {
   it('row 26: "the app reminds them too" is passed for app users (Add to list, a linked app member, a request)', () => {
     const form = SRC('ui/forms/MemberFormSheet.tsx');
     expect(form).toContain("const appUser = Boolean(fromApp || linked?.appUserId || savedMember?.appUserId || mode === 'request');");
-    expect(form).toContain('appUser={appUser} />');
+    expect(form).toContain('appUser={appUser} stepped />');
   });
 });
 
