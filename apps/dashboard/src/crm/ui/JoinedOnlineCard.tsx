@@ -25,7 +25,7 @@ import { formatDay, formatDayShort } from '../logic/dates';
 import { approveQuestion, approveSale, canApprove, isRealMoney, joinPayFor, openJoinPays, paidWhileClosing, type JoinPayState } from '../logic/joinPay';
 import { emptyMemberForm, findDuplicatePhone, formatPhone, splitE164, validateMember } from '../logic/members';
 import { formatINR } from '../logic/money';
-import { trialState, waitingOnlineJoins, type OnlineJoin } from '../logic/selfJoin';
+import { selfJoinOf, trialState, waitingOnlineJoins, type OnlineJoin } from '../logic/selfJoin';
 import { startVisiblePoll } from '../logic/visiblePoll';
 import { cancelRequest, checkBeforeApprove, claimReceipt, joinPays, markRecorded, type JoinPay } from '../pay/payApi';
 import { useDeskPay } from '../pay/useDeskPay';
@@ -33,7 +33,9 @@ import { useCrm } from '../store';
 import type { Enquiry, EnquirySelfJoin, Member } from '../types';
 import { Button, Card, ErrorBanner, Row, SectionTitle, color, font, space } from './kit';
 import { navigate } from './router';
+import { closeJoinPays, PaidSummary, RequestSheet } from './forms/MemberSheet';
 import { MakeMemberFlow } from './screens/Enquiries';
+import { DECLINE_WORDS, moneyToGiveBack } from '../logic/decline';
 
 const EVERY_MS = 2 * 60_000;
 
@@ -83,6 +85,8 @@ export function JoinedOnlineCard() {
   const rows = useMemo(() => waitingOnlineJoins(snapshot.enquiries), [snapshot.enquiries]);
   // Kept while the flow runs: the row itself goes away as soon as the member is saved.
   const [making, setMaking] = useState<Enquiry | null>(null);
+  // R-978: a paid request opens the one member form with Plan and Payment locked (Approve keeps the money path).
+  const [approving, setApproving] = useState<{ row: OnlineJoin; s: JoinPayState } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pays, setPays] = useState<JoinPay[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
@@ -111,21 +115,22 @@ export function JoinedOnlineCard() {
   // R-561: the top bar's Refresh reads the join payments again too.
   usePanelRefresh(load, payOn && rows.length > 0);
 
-  const approve = async ({ enquiry, join }: OnlineJoin, s: JoinPayState) => {
-    if (!key || !canApprove(s)) return;
+  /**
+   * R-978: Approve in the one member form (the person may be edited; Plan and Payment are locked). Errors go back to
+   * the form, which shows them. `linked`: the member the desk said is the same person.
+   */
+  const approve = async ({ enquiry, join }: OnlineJoin, s: JoinPayState, person: JoinPerson, linked: Member | null): Promise<Member> => {
+    if (!key || !canApprove(s)) throw new Error(t('Could not approve. Check your internet and try again.'));
     // Payment sweep (R-542): a UPI payment nobody confirmed, or a payment that is not the plan's amount, is asked first.
     const ask = approveQuestion(s);
-    if (ask && !window.confirm(approveWords(ask, enquiry.name))) return;
-    setBusy(enquiry.id);
+    if (ask && !window.confirm(approveWords(ask, enquiry.name))) throw new Error(t('Nothing was saved.'));
     setError(null);
     try {
-      const member = await approveJoin(crm, key, takerOf(session), enquiry, s.pay, join);
-      navigate(`/members/${member.id}`);
+      return await approveJoin(crm, key, takerOf(session), enquiry, s.pay, join, person, linked);
     } catch (e) {
       console.warn('[join-pay] approve failed', e instanceof Error ? e.message : e);
-      setError(approveProblem(e));
+      throw new Error(approveProblem(e));
     } finally {
-      setBusy(null);
       void load();
     }
   };
@@ -155,7 +160,9 @@ export function JoinedOnlineCard() {
     setMaking(enquiry);
   };
 
-  if (rows.length === 0 && !making && !error) return null;
+  if (rows.length === 0 && !making && !approving && !error) return null;
+  const ap = approving && canApprove(approving.s) ? { row: approving.row, s: approving.s } : null;
+  const makingJoin = making ? selfJoinOf(making) : null;
 
   return (
     <>
@@ -202,10 +209,13 @@ export function JoinedOnlineCard() {
                     <Button
                       needsInternet
                       disabled={busy !== null}
-                      onClick={() => void approve(row, s)}
+                      onClick={() => {
+                        setError(null);
+                        setApproving({ row, s });
+                      }}
                       ariaLabel={t('Approve {name}', { name: enquiry.name })}
                     >
-                      {busy === enquiry.id ? t('Approving…') : t('Approve')}
+                      {t('Approve')}
                     </Button>
                   ) : (
                     <Button
@@ -214,7 +224,7 @@ export function JoinedOnlineCard() {
                       onClick={() => void makeMember(enquiry)}
                       ariaLabel={t('Make {name} a member', { name: enquiry.name })}
                     >
-                      {t('Make member')}
+                      {busy === enquiry.id ? t('Checking…') : t('Make member')}
                     </Button>
                   )}
                 </Row>
@@ -223,10 +233,31 @@ export function JoinedOnlineCard() {
           </div>
         </Card>
       ) : null}
+      {ap ? (
+        <RequestSheet
+          enquiry={ap.row.enquiry}
+          money={moneyToGiveBack(ap.row.join, ap.s)}
+          beforeDecline={() => closeJoinPays(key, ap.row.enquiry, pays)}
+          locked={{
+            summary: <PaidSummary join={ap.row.join} pay={ap.s.pay} />,
+            approve: (person, linked) => approve(ap.row, ap.s, person, linked),
+          }}
+          onClose={() => {
+            setApproving(null);
+            void load();
+          }}
+          onSaved={(member) => navigate(`/members/${member.id}`)}
+        />
+      ) : null}
       {making ? (
         <MakeMemberFlow
           enquiry={making}
-          onClose={() => setMaking(null)}
+          money={makingJoin ? moneyToGiveBack(makingJoin, { kind: 'desk' }) : null}
+          beforeDecline={() => closeJoinPays(key, making, pays)}
+          onClose={() => {
+            setMaking(null);
+            void load();
+          }}
           onError={(m) => {
             setError(m);
             setMaking(null);
@@ -237,8 +268,11 @@ export function JoinedOnlineCard() {
   );
 }
 
+/** R-978: the person as the desk checked them in the one member form. */
+type JoinPerson = { fullName: string; phone: string; gender: Member['gender'] | null; joinedOn: string };
+
 class ApproveError extends Error {
-  constructor(readonly code: 'PLAN_GONE' | 'TAKEN' | 'BAD_DETAILS' | 'REFUNDED') {
+  constructor(readonly code: 'PLAN_GONE' | 'TAKEN' | 'BAD_DETAILS' | 'REFUNDED' | 'DECLINED' | 'DONE') {
     super(code);
     this.name = 'ApproveError';
   }
@@ -249,13 +283,16 @@ function approveProblem(e: unknown): string {
   if (e instanceof ApproveError && e.code === 'TAKEN') return t('Someone else at the desk is approving this person now. Wait a minute and look again.');
   if (e instanceof ApproveError && e.code === 'BAD_DETAILS') return t('Their name or number could not be saved. Tap Make member to check them.');
   if (e instanceof ApproveError && e.code === 'REFUNDED') return t('This online payment was refunded, so nothing was saved. Ask them how they will pay.');
+  if (e instanceof ApproveError && e.code === 'DECLINED') return t(DECLINE_WORDS.declinedElsewhere);
+  if (e instanceof ApproveError && e.code === 'DONE') return t(DECLINE_WORDS.already);
   return t('Could not approve. Check your internet and try again.');
 }
 
 /**
- * One tap: the member (or the one already on the list with this number), their plan and the receipt for what was
- * paid, then the request marked joined. One desk at a time (claimReceipt is a 5-minute hold), and the receipt is
- * saved once however often this runs (approveSale's requestId).
+ * Approve: the member (or the one the desk said is the same person), their plan and the receipt for what was paid,
+ * then the request marked joined. One desk at a time (claimReceipt is a 5-minute hold), and the receipt is saved once
+ * however often this runs (approveSale's requestId). R-978: the request is read again first (another desk may have
+ * declined or approved it), and a number already on the list is never attached silently: the one member form asked.
  */
 async function approveJoin(
   crm: ReturnType<typeof useCrm>,
@@ -264,8 +301,12 @@ async function approveJoin(
   enquiry: Enquiry,
   pay: JoinPay,
   join: EnquirySelfJoin,
+  person: JoinPerson,
+  linked: Member | null,
 ): Promise<Member> {
   const { snapshot, today, createMember, setMemberArchived, sellMembership, updateEnquiry } = crm;
+  const fresh = (snapshot.enquiries ?? []).find((x) => x.id === enquiry.id);
+  if (fresh && fresh.status !== 'open') throw new ApproveError(fresh.declined ? 'DECLINED' : 'DONE');
   const draftSale = approveSale({ memberId: '-', join, pay, plans: snapshot.plans, today, taker });
   if (!draftSale) throw new ApproveError('PLAN_GONE');
   // Review round 2 (R-542): the company is asked once more right now. Refunded since (or reversed): nothing is saved
@@ -278,21 +319,22 @@ async function approveJoin(
     if (fresh?.refunded) throw new ApproveError('REFUNDED');
   }
   const { token, request } = await claimReceipt(key, pay.id);
-  let member = findDuplicatePhone(snapshot.members, enquiry.phone);
-  if (!token && request.recorded && member) {
+  const earlier = linked ?? findDuplicatePhone(snapshot.members, person.phone);
+  if (!token && request.recorded && earlier) {
     // An earlier Approve made the member and the receipt but stopped before the request was marked joined.
-    await updateEnquiry(enquiry.id, { status: 'joined', memberId: member.id });
-    return member;
+    await updateEnquiry(enquiry.id, { status: 'joined', memberId: earlier.id });
+    return earlier;
   }
   if (!token) throw new ApproveError('TAKEN');
+  let member: Member | null = linked;
 
   if (member?.archived) {
     await setMemberArchived(member.id, false);
     member = { ...member, archived: false };
   }
   if (!member) {
-    const { dialCode, national } = splitE164(enquiry.phone);
-    const form = { ...emptyMemberForm(today), fullName: enquiry.name, dialCode, phone: national, gender: join.gender ?? '' };
+    const { dialCode, national } = splitE164(person.phone);
+    const form = { ...emptyMemberForm(today), fullName: person.fullName, dialCode, phone: national, gender: person.gender ?? join.gender ?? '', joinedOn: person.joinedOn || today };
     const checked = validateMember(form, today);
     if (!checked.ok) throw new ApproveError('BAD_DETAILS');
     member = await createMember({ ...checked.value, archived: false, photoUri: null });

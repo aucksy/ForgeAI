@@ -195,6 +195,10 @@ describe('B1 + B4: said paid by UPI is saved once; "nothing to collect" checks t
     const input = saidReceipt({ pay: said, memberId: 'm1', membershipId: 'ms-new', today: '2026-12-10', taker: { id: 's1', name: 'Ravi' } });
     expect(input).toMatchObject({ memberId: 'm1', membershipId: 'ms-new', amountP: 450000, method: 'upi', paidOn: '2026-12-10', collectedBy: 's1', collectedByName: 'Ravi', requestId: `pay-${said.id}` });
     expect(saidReceipt({ pay: said, memberId: 'm1', membershipId: 'ms-new', today: '2026-12-11', taker: { id: null, name: null } }).requestId, 'same payment, same id').toBe(input.requestId);
+    // R-978 (decision 2): the printed reference never carries the UPI ID; it is kept in upiTo for the desk only.
+    expect(input.reference).toBe('UPI');
+    expect(input.reference).not.toMatch(/@/);
+    expect(input.upiTo ?? null).toBe(said.upiId ?? null);
   });
 
   it('B1: said more than the plan costs now: no one-tap save (it would be refused); save what is due, give the extra back', () => {

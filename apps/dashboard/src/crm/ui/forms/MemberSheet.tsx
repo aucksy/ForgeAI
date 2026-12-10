@@ -1,0 +1,330 @@
+/**
+ * R-978 (admin onboarding v2, slice 1; the owner approved prototype v2 on 10 Dec 2026: "Yes, all 3"): a membership
+ * request sent from the MettleUp app or the gym's "Become a member" page opens the ONE member form
+ * (MemberFormSheet with `oneForm`), titled "Membership request", with Decline on the left of the footer, away from
+ * Approve.
+ *  - Not paid (pays at the desk): Person, Plan and Payment as on Add member; the request's plan and start day picked.
+ *  - Paid online: Plan and Payment are locked text (`PaidSummary`); Approve keeps the server's money path.
+ *  - Decline always asks first (`DeclineFlow`): a reason and a note that only the team sees, a tick that money paid
+ *    was given back, then "Tell them on WhatsApp" with the one kind standard line (never the reason or the note).
+ */
+
+import { useState } from 'react';
+
+import { useAuth } from '../../auth/AuthProvider';
+import { takerOf } from '../../auth/permissions';
+import { t } from '../../lang/lang';
+import { formatDay } from '../../logic/dates';
+import { DECLINE_REASONS, DECLINE_WORDS, declineMessage, declinePatch, firstName, isAlreadyDone } from '../../logic/decline';
+import { isRealMoney, openJoinPays, paidWhileClosing } from '../../logic/joinPay';
+import { formatINR } from '../../logic/money';
+import { methodLabel } from '../../logic/payments';
+import { ONE_FORM_WORDS } from '../../logic/oneForm';
+import { memberPrefill, selfJoinOf, sellPlanFor, sellStartFor } from '../../logic/selfJoin';
+import { cancelRequest, type JoinPay } from '../../pay/payApi';
+import { whatsAppHref } from '../../shop/invite';
+import { useCrm } from '../../store';
+import type { Enquiry, EnquirySelfJoin, Member } from '../../types';
+import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Row, Sheet, TextField, color, font, space } from '../kit';
+import { MemberFormSheet, type OneFormOptions } from './MemberFormSheet';
+
+/** The locked payment part's words (prototype v2 A1; "Paid online", G2 round 1). */
+export const PAID_WORDS = {
+  paidOnline: 'Paid online', // member-words
+  alreadyPaid: 'Already paid online', // member-words
+  received: 'Received now', // member-words
+  paidBy: 'Paid by', // member-words
+  check: 'Check that {amount} shows in your bank or UPI app, then approve.', // member-words
+  saidCheck: 'They say they paid {amount} by UPI. Check that it shows in your bank or UPI app, then approve.', // member-words
+} as const;
+
+/**
+ * Before a Decline, the request's open online payment link is closed (as Make member does), so nobody pays after
+ * being declined. One paid a moment ago stops the decline: the desk checks it first.
+ */
+export async function closeJoinPays(key: string | null, enquiry: Pick<Enquiry, 'id' | 'name'>, pays: readonly JoinPay[]): Promise<void> {
+  const open = key ? openJoinPays(enquiry.id, pays) : [];
+  if (!key || open.length === 0) return;
+  const closed = await Promise.all(open.map((p) => cancelRequest(key, p.id)));
+  if (paidWhileClosing(closed)) throw new Error(t(DECLINE_WORDS.paidJustNow, { name: firstName(enquiry.name) }));
+}
+
+/** Decline, on the left of the request's footer, away from Approve. */
+export function DeclineButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button variant="ghost" tone="danger" needsInternet onClick={onClick} data-testid="r978-decline">
+      {t(DECLINE_WORDS.button)}
+    </Button>
+  );
+}
+
+/**
+ * The decline check (prototype v2 F1 / X-Decline). Needs the internet. The reason and the note are saved on the
+ * request for the team only; the store refuses when another desk approved or declined it meanwhile (onlyIfOpen).
+ */
+export function DeclineFlow({
+  enquiry,
+  money,
+  beforeDecline,
+  onKeep,
+  onDone,
+}: {
+  enquiry: Enquiry;
+  /** Money already paid for this request, which Decline does NOT give back (logic/decline.ts moneyToGiveBack). */
+  money: { amountP: number } | null;
+  /** Closes the request's open online payment link first (throws when it was just paid). */
+  beforeDecline?: () => Promise<void>;
+  onKeep: () => void;
+  onDone: () => void;
+}) {
+  const { snapshot, updateEnquiry } = useCrm();
+  const taker = takerOf(useAuth().session);
+  const [reason, setReason] = useState('');
+  const [note, setNote] = useState('');
+  const [gaveBack, setGaveBack] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const name = firstName(enquiry.name);
+  const message = declineMessage(snapshot.gym.name, selfJoinOf(enquiry)?.lang === 'hi' ? 'hi' : 'en');
+  const amount = money ? formatINR(money.amountP) : '';
+
+  if (done) {
+    return (
+      <Sheet
+        title={t(DECLINE_WORDS.pill)}
+        onClose={onDone}
+        footer={
+          <>
+            <Button variant="ghost" onClick={onDone}>
+              {t(DECLINE_WORDS.close)}
+            </Button>
+            <a
+              href={whatsAppHref(message, enquiry.phone)}
+              target="_blank"
+              rel="noreferrer"
+              data-testid="r978-decline-whatsapp"
+              onClick={onDone}
+              style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 20px', borderRadius: 999, border: `1px solid ${color.borderStrong}`, color: color.ink, fontFamily: font.body, fontWeight: 700, fontSize: 14, textDecoration: 'none' }}
+            >
+              {t(DECLINE_WORDS.whatsApp)}
+            </a>
+          </>
+        }
+      >
+        <p role="status" style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.ink, overflowWrap: 'anywhere' }}>
+          {t(DECLINE_WORDS.done, { name })}
+        </p>
+        <blockquote data-testid="r978-decline-message" style={quote}>
+          {message}
+        </blockquote>
+      </Sheet>
+    );
+  }
+
+  const decline = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      if (beforeDecline) await beforeDecline();
+      await updateEnquiry(enquiry.id, declinePatch({ reason, note, at: Date.now(), byName: taker.name }));
+      setDone(true);
+    } catch (e) {
+      console.warn('[ForgeErr] decline request', e);
+      setError(isAlreadyDone(e) ? t(DECLINE_WORDS.already) : e instanceof Error ? e.message : t('Could not save that.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Sheet
+      title={t(DECLINE_WORDS.title, { name })}
+      onClose={onKeep}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onKeep}>
+            {t(DECLINE_WORDS.keep)}
+          </Button>
+          <Button tone="danger" needsInternet disabled={busy || (money !== null && !gaveBack)} onClick={decline} data-testid="r978-decline-confirm">
+            {busy ? t('Saving…') : t(DECLINE_WORDS.decline)}
+          </Button>
+        </>
+      }
+    >
+      {error && <ErrorBanner>{error}</ErrorBanner>}
+      <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary, overflowWrap: 'anywhere' }}>{t(DECLINE_WORDS.body, { name })}</p>
+      <blockquote data-testid="r978-decline-message" style={quote}>
+        {message}
+      </blockquote>
+      {money && (
+        <div role="alert" style={{ marginTop: space.md, padding: `${space.md}px ${space.lg}px`, borderRadius: 14, border: `1px solid ${color.warning}`, fontFamily: font.body, fontSize: 14, color: color.ink }}>
+          <div style={{ overflowWrap: 'anywhere' }}>{t(DECLINE_WORDS.money, { name, amount })}</div>
+          <CheckField checked={gaveBack} onChange={setGaveBack}>
+            {t(DECLINE_WORDS.tick, { amount })}
+          </CheckField>
+        </div>
+      )}
+      <div style={{ marginTop: space.md }}>
+        <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginBottom: 5 }}>{t(DECLINE_WORDS.reason)}</div>
+        <ChipToggle
+          label={t(DECLINE_WORDS.reason)}
+          wrap
+          value={reason}
+          onChange={(v) => setReason(v === reason ? '' : v)}
+          options={DECLINE_REASONS.map((r) => ({ value: r, label: t(r) }))}
+        />
+      </div>
+      <TextField label={t(DECLINE_WORDS.note)} value={note} onChange={setNote} multiline placeholder={t(DECLINE_WORDS.notePlaceholder)} />
+    </Sheet>
+  );
+}
+
+/** Paid online: Plan and Payment as locked text (the plan and price they paid; only the person can be edited). */
+export function PaidSummary({ join, pay }: { join: EnquirySelfJoin; pay: JoinPay }) {
+  const paidP = pay.status === 'paid' ? pay.paidP || pay.amountP : join.totalP;
+  const dueP = Math.max(0, join.totalP - (isRealMoney(pay) ? paidP : 0));
+  const label: React.CSSProperties = { fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginBottom: 5 };
+  const value: React.CSSProperties = { minHeight: 44, display: 'flex', alignItems: 'center', fontFamily: font.mono, fontSize: 15, color: color.ink };
+  const title: React.CSSProperties = { margin: `${space.lg}px 0 0`, fontFamily: font.body, fontSize: 16, fontWeight: 700, color: color.ink };
+  return (
+    <div data-testid="r978-paid-summary">
+      <section aria-label={t('Plan')}>
+        <h3 style={title}>{t('Plan')}</h3>
+        <Grid min={180}>
+          <div style={{ marginTop: space.md }}>
+            <div style={label}>{t('Plan')}</div>
+            <div style={value}>{`${join.planName} — ${formatINR(join.priceP)}`}</div>
+          </div>
+          <div style={{ marginTop: space.md }}>
+            <div style={label}>{t('Starts on')}</div>
+            <div style={value}>{formatDay(join.startsOn)}</div>
+          </div>
+        </Grid>
+      </section>
+      <section aria-label={t('Payment')}>
+        <h3 style={title}>{t('Payment')}</h3>
+        <Grid min={180}>
+          <div style={{ marginTop: space.md }}>
+            <div style={label}>{t('Plan price')}</div>
+            <div style={value}>{formatINR(join.priceP)}</div>
+            <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>
+              {join.joiningFeeP > 0 ? t('+ {fee} joining fee', { fee: formatINR(join.joiningFeeP) }) : t('No joining fee')}
+            </div>
+          </div>
+          <div style={{ marginTop: space.md }}>
+            <div style={label}>{t('Discount (optional)')}</div>
+            <div style={value}>{formatINR(0)}</div>
+            <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>{t(PAID_WORDS.alreadyPaid)}</div>
+          </div>
+          <div style={{ marginTop: space.md }}>
+            <div style={label}>{t('Total to pay')}</div>
+            <div style={{ ...value, fontSize: 22, fontWeight: 700 }}>{formatINR(join.totalP)}</div>
+          </div>
+        </Grid>
+        <Grid min={180}>
+          <div style={{ marginTop: space.md }}>
+            <div style={label}>{t(PAID_WORDS.received)}</div>
+            <div style={value}>{isRealMoney(pay) ? formatINR(paidP) : formatINR(0)}</div>
+          </div>
+          <div style={{ marginTop: space.md }}>
+            <div style={label}>{t(PAID_WORDS.paidBy)}</div>
+            <div style={{ ...value, fontFamily: font.body }}>{`${methodLabel(pay.method ?? 'upi')}, ${t(PAID_WORDS.paidOnline).toLowerCase()}`}</div>
+          </div>
+        </Grid>
+        <p style={{ margin: `${space.md}px 0 0`, fontFamily: font.body, fontSize: 13, color: color.ink, overflowWrap: 'anywhere' }}>
+          {t(pay.status === 'paid' ? PAID_WORDS.check : PAID_WORDS.saidCheck, { amount: formatINR(paidP) })}
+        </p>
+        <Row>
+          {dueP > 0 ? (
+            <>
+              <span style={{ fontFamily: font.body, fontSize: 13, color: color.warning, fontWeight: 700, flex: 1 }}>{t('Still due')}</span>
+              <span style={{ fontFamily: font.mono, fontSize: 16, fontWeight: 700, color: color.warning }}>{formatINR(dueP)}</span>
+            </>
+          ) : (
+            <>
+              <span style={{ fontFamily: font.body, fontSize: 13, color: color.goodText, fontWeight: 700, flex: 1 }}>{t('Paid in full')}</span>
+              <span style={{ fontFamily: font.mono, fontSize: 14, fontWeight: 700, color: color.goodText }}>{t('Nothing due')}</span>
+            </>
+          )}
+        </Row>
+      </section>
+    </div>
+  );
+}
+
+/**
+ * A membership request (app or web page) in the one member form, with Decline. `locked`: paid online (Approve
+ * keeps the server's money path). Not paid: the person, the plan they picked and the payment are saved together.
+ */
+export function RequestSheet({
+  enquiry,
+  money,
+  beforeDecline,
+  locked,
+  onClose,
+  onSaved,
+  onDeclined,
+}: {
+  enquiry: Enquiry;
+  money: { amountP: number } | null;
+  beforeDecline?: () => Promise<void>;
+  locked?: OneFormOptions['locked'];
+  onClose: () => void;
+  onSaved: (member: Member) => void;
+  onDeclined?: () => void;
+}) {
+  const { snapshot, today } = useCrm();
+  const [declining, setDeclining] = useState(false);
+  const join = selfJoinOf(enquiry);
+  const name = firstName(enquiry.name);
+  if (declining) {
+    return (
+      <DeclineFlow
+        enquiry={enquiry}
+        money={money}
+        beforeDecline={beforeDecline}
+        onKeep={() => setDeclining(false)}
+        onDone={() => {
+          onDeclined?.();
+          onClose();
+        }}
+      />
+    );
+  }
+  const intro = locked
+    ? t(ONE_FORM_WORDS.requestPaid, { name })
+    : join?.paid
+      ? t(ONE_FORM_WORDS.requestIntro, { name })
+      : t(ONE_FORM_WORDS.requestNotPaid, { name });
+  return (
+    <MemberFormSheet
+      initial={memberPrefill(enquiry)}
+      oneForm={{
+        mode: 'request',
+        intro,
+        planId: sellPlanFor(join, snapshot.plans),
+        startsOn: sellStartFor(join, today),
+        phoneChecked: join?.phoneChecked === true,
+        locked,
+        footerLeft: <DeclineButton onClick={() => setDeclining(true)} />,
+        closeWords: 'Not now',
+      }}
+      onClose={onClose}
+      onSaved={onSaved}
+    />
+  );
+}
+
+const quote: React.CSSProperties = {
+  margin: `${space.md}px 0 0`,
+  padding: `${space.md}px ${space.lg}px`,
+  borderRadius: 14,
+  border: `1px solid ${color.border}`,
+  background: color.surfaceSunken,
+  fontFamily: font.body,
+  fontSize: 14,
+  lineHeight: '21px',
+  color: color.ink,
+  overflowWrap: 'anywhere',
+};

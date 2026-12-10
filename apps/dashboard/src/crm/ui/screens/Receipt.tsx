@@ -24,6 +24,8 @@ import { Button, Card, EmptyState, PageHeader, color, font, space } from '../kit
 import { useOffline } from '../offlineContext';
 import { navigate } from '../router';
 import { receiptBackTo } from '../../logic/receiptDoc';
+import { WENT_TO_WORDS } from '../../logic/oneForm';
+import { t } from '../../lang/lang';
 
 // Every ink reads at 4.5:1 or better on the white paper (test/crm/receiptContrast.test.ts).
 // The old faint grey (3.9:1) failed axe on 16 Oct 2026; its text now uses inkSoft.
@@ -59,6 +61,9 @@ export function ReceiptScreen({ paymentId }: { paymentId: string }) {
       today,
     });
   }, [snapshot, paymentId, today]);
+
+  // R-978: the UPI ID this payment went to, for the desk only (screen part, never printed, never on WhatsApp).
+  const upiTo = snapshot.payments.find((p) => p.id === paymentId)?.upiTo ?? null;
 
   const waHref = useMemo(() => {
     const payment = snapshot.payments.find((p) => p.id === paymentId);
@@ -112,6 +117,13 @@ export function ReceiptScreen({ paymentId }: { paymentId: string }) {
         {unconfirmed && (
           <p role="note" style={{ margin: `0 0 ${space.lg}px`, fontFamily: font.body, fontSize: 14, color: color.warning }}>
             Not confirmed yet: the internet dropped while this was saved. Its receipt number is sure once it is sent, so print it after that.
+          </p>
+        )}
+        {upiTo && (
+          <p data-testid="r978-went-to" style={{ margin: `0 0 ${space.lg}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary, overflowWrap: 'anywhere' }}>
+            {`${t(WENT_TO_WORDS.label)} `}
+            <span style={{ fontFamily: font.mono, color: color.ink }}>{upiTo}</span>
+            {` · ${t(WENT_TO_WORDS.private)}`}
           </p>
         )}
       </div>

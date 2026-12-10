@@ -16,6 +16,7 @@ import { unpaidForMembership } from '../logic/membership';
 import type { DateISO, Membership, Payment } from '../types';
 import type { claimReceipt, markRecorded, PayRequest } from './payApi';
 import { onlineReference, receiptMethod } from './payWords';
+import { upiToFor } from '../logic/oneForm';
 
 /** The receipt already made with this payment's own id (not voided), or null. PURE. */
 export function savedReceipt<P extends Pick<Payment, 'requestId' | 'voided' | 'receiptNo'>>(r: Pick<PayRequest, 'id'>, payments: readonly P[]): P | null {
@@ -60,7 +61,11 @@ export function saveOptions(
     });
 }
 
-/** The receipt one tap makes: the payment's own once-only id, the company's payment id (or the UPI ID). PURE. */
+/**
+ * The receipt one tap makes: the payment's own once-only id and the company's payment id. R-978 (owner, 10 Dec 2026,
+ * decision 2): a plain UPI payment's reference is "UPI" (it is printed on the member's receipt); the UPI ID it went to
+ * is kept in `upiTo`, for the desk only. A payment company's money gets no upiTo. PURE.
+ */
 export function onlineReceipt(
   r: PayRequest,
   opt: { membershipId: string; saveP: number },
@@ -68,14 +73,17 @@ export function onlineReceipt(
   today: DateISO,
   taker: { id: string | null; name: string | null },
 ): RecordPaymentInput {
-  const reference = onlineReference(r) || (r.upiId ? `UPI to ${r.upiId}` : '');
+  const method = receiptMethod(r);
+  const reference = onlineReference(r) || (method === 'upi' ? 'UPI' : '');
+  const upiTo = upiToFor({ method, provider: r.provider ?? null, payUpiId: r.upiId ?? null });
   return {
     memberId,
     membershipId: opt.membershipId,
     amountP: opt.saveP,
-    method: receiptMethod(r),
+    method,
     paidOn: today,
     reference: reference.slice(0, 60) || null,
+    ...(upiTo ? { upiTo } : {}),
     note: r.status === 'paid' ? 'Paid online' : 'Paid by UPI, checked at the desk',
     collectedBy: taker.id,
     collectedByName: taker.name,

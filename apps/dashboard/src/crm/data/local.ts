@@ -41,6 +41,7 @@ import type {
   Visit,
   Enquiry,
   EnquiryDraft,
+  EnquiryPatch,
   Expense,
   ExpenseDraft,
   WorkoutPlan,
@@ -512,6 +513,8 @@ export class LocalCrmData implements CrmData {
           collectedBy: input.soldBy,
           collectedByName: input.soldByName ?? null,
           ...(input.requestId ? { requestId: input.requestId } : {}),
+          // R-978: only UPI money keeps which UPI ID it went to.
+          ...(input.upiTo && input.method === 'upi' ? { upiTo: input.upiTo } : {}),
           ...this.offlineMark(),
           createdAt: ts,
           // Snapshot: registering for GST later must not rewrite this receipt.
@@ -837,6 +840,7 @@ export class LocalCrmData implements CrmData {
         collectedBy: input.collectedBy,
         collectedByName: input.collectedByName ?? null,
         ...(input.requestId ? { requestId: input.requestId } : {}),
+        ...(input.upiTo && input.method === 'upi' ? { upiTo: input.upiTo } : {}),
         ...this.offlineMark(),
         createdAt: this.now(),
         gstinAtSale: db.gym.gstin,
@@ -924,12 +928,18 @@ export class LocalCrmData implements CrmData {
     });
   }
 
-  async updateEnquiry(id: string, patch: Partial<EnquiryDraft & Pick<Enquiry, 'status' | 'memberId' | 'lostReason' | 'referral' | 'pageChat'>>): Promise<Enquiry> {
+  async updateEnquiry(id: string, patch: EnquiryPatch): Promise<Enquiry> {
     return this.update((db) => {
       const enquiry = db.enquiries.find((e) => e.id === id);
       if (!enquiry) throw new NotFoundError('That enquiry');
       if (patch.followUpOn) requireDay(patch.followUpOn, 'The follow-up date');
-      Object.assign(enquiry, patch, { updatedAt: this.now() });
+      // R-978 G2: Approve or Decline on a request another desk already handled is refused (the cloud adapter re-runs
+      // this on fresh data after a STALE, so the check also holds across two computers). Never stored.
+      const { onlyIfOpen, ...rest } = patch;
+      if (onlyIfOpen && enquiry.status !== 'open') {
+        throw new Error('ALREADY_DONE: Another desk already approved or declined this request.');
+      }
+      Object.assign(enquiry, rest, { updatedAt: this.now() });
       return { ...enquiry };
     });
   }

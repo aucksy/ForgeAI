@@ -20,6 +20,7 @@ import type { JoinPay } from '../pay/payApi';
 import type { DateISO, EnquirySelfJoin, PaymentMethod, Plan } from '../types';
 import { dateISOFromEpoch } from './dates';
 import { sellPlanFor, sellStartFor } from './selfJoin';
+import { upiToFor } from './oneForm';
 
 export type JoinPayState =
   | { kind: 'paid'; pay: JoinPay }
@@ -132,6 +133,9 @@ export function approveSale(o: {
   // Payment sweep (R-542): a TEST-mode payment is never money. Anyone can "pay" a test link with a test card, so
   // Approve makes the member and the plan with nothing collected (the whole fee stays due, to pay at the desk).
   const real = isRealMoney(o.pay);
+  // R-978 (decision 2): money through a payment company never gets a UPI ID; a plain UPI payment they say they made
+  // keeps the UPI ID its payment request carried (desk only, never printed).
+  const upiTo = real ? upiToFor({ method, provider: o.pay.provider ?? null, payUpiId: o.pay.upiId ?? null }) : null;
   return {
     memberId: o.memberId,
     planId,
@@ -147,6 +151,7 @@ export function approveSale(o: {
     soldByName: o.taker.name,
     // The same payment can never make two receipts (the store's C7-1 rule), however many times Approve is tapped.
     requestId: `pay-${o.pay.id}`,
+    ...(upiTo ? { upiTo } : {}),
   };
 }
 

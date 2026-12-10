@@ -43,7 +43,7 @@ import {
 import { alreadyRewarded, friendReward, invitedAgainOf, invitedAgainWords, referralOf, type FriendReward } from '../../logic/referrals';
 import { NUMBER_NOT_CHECKED_WORDS, numberNotChecked, numberNotCheckedWords } from '../../logic/numberNotChecked';
 import { t } from '../../lang/lang';
-import { memberPrefill, selfJoinOf, sellPlanFor, sellStartFor } from '../../logic/selfJoin';
+import { memberPrefill, selfJoinOf } from '../../logic/selfJoin';
 import { PAGE_ASK_PREFIX, pageAskOf } from '../../gympage/logic';
 import { usePageAiOn, usePagesOpen } from '../../gympage/pagesOpen';
 import {
@@ -65,7 +65,9 @@ import { DIAL_CODES, findDuplicatePhone, formatPhone, normalizePhone, phoneDigit
 import { whatsAppHref } from '../../shop/invite';
 import type { Enquiry, Member } from '../../types';
 import { MemberFormSheet } from '../forms/MemberFormSheet';
-import { SellMembershipSheet } from '../forms/SellMembershipSheet';
+import { closeJoinPays, DeclineFlow, RequestSheet } from '../forms/MemberSheet';
+import { DECLINE_WORDS, declinedOf, moneyToGiveBack, reopenPatch } from '../../logic/decline';
+import { numberOnList } from '../../logic/oneForm';
 import {
   Button,
   Card,
@@ -133,6 +135,8 @@ export function EnquiriesScreen({
   const [adding, setAdding] = useState(Boolean(startAdding));
   const [rescheduling, setRescheduling] = useState<Enquiry | null>(null);
   const [converting, setConverting] = useState<Enquiry | null>(null);
+  // R-978: Decline on a request (app or web page), with its reason, note and the money tick.
+  const [declining, setDeclining] = useState<Enquiry | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [undo, setUndo] = useState<Enquiry | null>(null);
 
@@ -215,11 +219,18 @@ export function EnquiriesScreen({
       setUndo(e);
     });
 
+  // R-978: Reopen also clears a decline (the request is open again, with nothing of the decline left on it).
   const reopen = (e: Enquiry) =>
     run(async () => {
-      await updateEnquiry(e.id, { status: 'open', lostReason: null });
+      await updateEnquiry(e.id, reopenPatch());
       setUndo(null);
     });
+
+  /** R-978: the money already paid for this request, which Decline does not give back. */
+  const moneyOf = (e: Enquiry) => {
+    const j = selfJoinOf(e);
+    return j ? moneyToGiveBack(j, joinPayFor(e.id, joinPayList)) : null;
+  };
 
   /** F208: the owner answered the visitor; the chat stays, it leaves the top until the visitor needs them again. */
   const chatDone = (e: Enquiry) =>
@@ -346,6 +357,7 @@ export function EnquiriesScreen({
               onConvert={() => setConverting(e)}
               onReschedule={() => setRescheduling(e)}
               onLost={() => void markLost(e)}
+              onDecline={() => setDeclining(e)}
               onReopen={() => void reopen(e)}
               onLostReason={(v) => void setLostReason(e, v)}
               reward={friendReward(e, snapshot, today)}
@@ -367,10 +379,21 @@ export function EnquiriesScreen({
 
       {adding && <AddEnquirySheet onClose={() => setAdding(false)} />}
       {rescheduling && <FollowUpSheet enquiry={rescheduling} onClose={() => setRescheduling(null)} />}
+      {declining && (
+        <DeclineFlow
+          enquiry={declining}
+          money={moneyOf(declining)}
+          beforeDecline={() => closeJoinPays(payKey, declining, joinPayList)}
+          onKeep={() => setDeclining(null)}
+          onDone={() => setDeclining(null)}
+        />
+      )}
       {converting && (
         <ConvertFlow
           enquiry={converting}
           members={snapshot.members}
+          money={moneyOf(converting)}
+          beforeDecline={() => closeJoinPays(payKey, converting, joinPayList)}
           onClose={() => setConverting(null)}
           onError={setError}
           onJoined={(member) => joined(converting, member)}
@@ -415,7 +438,19 @@ async function giveFriendReward(
  * filled-in Add member form, then Sell membership on the plan they picked (nothing collected: they pay at the
  * desk), the F147 thank-you when a member invited them, then the new member's page.
  */
-export function MakeMemberFlow({ enquiry, onClose, onError }: { enquiry: Enquiry; onClose: () => void; onError: (message: string) => void }) {
+export function MakeMemberFlow({
+  enquiry,
+  money,
+  beforeDecline,
+  onClose,
+  onError,
+}: {
+  enquiry: Enquiry;
+  money?: { amountP: number } | null;
+  beforeDecline?: () => Promise<void>;
+  onClose: () => void;
+  onError: (message: string) => void;
+}) {
   const { snapshot, today, updateEnquiry, extendMembership } = useCrm();
   const canReward = useCan()('freeze');
   const [thankFor, setThankFor] = useState<string | null>(null);
@@ -440,6 +475,8 @@ export function MakeMemberFlow({ enquiry, onClose, onError }: { enquiry: Enquiry
     <ConvertFlow
       enquiry={enquiry}
       members={snapshot.members}
+      money={money}
+      beforeDecline={beforeDecline}
       onClose={() => {
         if (!thanking.current) onClose();
       }}
@@ -502,6 +539,7 @@ function EnquiryRow({
   onConvert,
   onReschedule,
   onLost,
+  onDecline,
   onReopen,
   onLostReason,
   reward,
@@ -519,6 +557,8 @@ function EnquiryRow({
   onConvert: () => void;
   onReschedule: () => void;
   onLost: () => void;
+  /** R-978: Decline, for a "Become a member" request (app or web page) in place of "Not interested". */
+  onDecline: () => void;
   onReopen: () => void;
   onLostReason: (value: string) => void;
   reward: FriendReward;
@@ -543,6 +583,8 @@ function EnquiryRow({
   const needsOwner = chatNeedsOwner(chat);
   const numberless = noNumber(e);
   const open = e.status === 'open';
+  const request = selfJoinOf(e) !== null;
+  const declined = declinedOf(e);
   const followTone =
     bucket === 'overdue' ? color.criticalText : bucket === 'today' ? color.warning : color.inkSecondary;
 
@@ -667,7 +709,7 @@ function EnquiryRow({
             </div>
           )}
         </div>
-        <StatusPill bucket={bucket} />
+        <StatusPill bucket={bucket} declined={declined !== null} />
       </div>
 
       <div style={actionsGrid}>
@@ -701,10 +743,18 @@ function EnquiryRow({
             <Button wrap variant="ghost" needsInternet onClick={onReschedule} ariaLabel={`Change follow-up date for ${e.name}`}>
               Follow-up date
             </Button>
-            {/* UAT 5 Nov 2026: an outlined button like its neighbours, not bare red words. */}
-            <Button wrap variant="ghost" tone="danger" needsInternet onClick={onLost} ariaLabel={`${e.name} is not interested`}>
-              Not interested
-            </Button>
+            {/* R-978: a request from the app or the web page is declined (reason and note for the team, a kind line for
+                them); "Not interested" stays for enquiries the desk typed. */}
+            {request ? (
+              <Button wrap variant="ghost" tone="danger" needsInternet onClick={onDecline} ariaLabel={t('Decline {name}’s request', { name: e.name })}>
+                {t(DECLINE_WORDS.button)}
+              </Button>
+            ) : (
+              /* UAT 5 Nov 2026: an outlined button like its neighbours, not bare red words. */
+              <Button wrap variant="ghost" tone="danger" needsInternet onClick={onLost} ariaLabel={`${e.name} is not interested`}>
+                Not interested
+              </Button>
+            )}
           </>
         )}
         {e.status === 'joined' && e.memberId && (
@@ -732,7 +782,16 @@ function EnquiryRow({
       )}
 
       {/* Launch audit 3 Nov 2026: why they did not join (optional), so the owner sees a pattern. */}
-      {e.status === 'lost' && (
+      {/* R-978: a declined request shows the team's reason and note (never shown to the person). */}
+      {e.status === 'lost' && declined && (
+        <div data-testid="r978-declined-line" style={{ marginTop: -space.sm, fontFamily: font.body, fontSize: 13, color: color.inkSecondary, overflowWrap: 'anywhere' }}>
+          <div style={{ fontWeight: 600, color: color.ink }}>
+            {declined.reason ? t('Declined: {reason}', { reason: t(declined.reason) }) : t(DECLINE_WORDS.pill)}
+          </div>
+          {declined.note ? <div style={{ whiteSpace: 'pre-line' }}>{declined.note}</div> : null}
+        </div>
+      )}
+      {e.status === 'lost' && !declined && (
         <div style={{ marginTop: -space.md }}>
           <SelectField
             label={`Why did ${e.name} not join? (optional)`}
@@ -759,7 +818,7 @@ function rewardNote(r: Exclude<FriendReward, { kind: 'none' } | { kind: 'ready' 
   }
 }
 
-function StatusPill({ bucket }: { bucket: ReturnType<typeof enquiryBucket> }) {
+function StatusPill({ bucket, declined }: { bucket: ReturnType<typeof enquiryBucket>; declined?: boolean }) {
   switch (bucket) {
     case 'overdue':
       return <Pill tone="critical">Overdue</Pill>;
@@ -768,7 +827,7 @@ function StatusPill({ bucket }: { bucket: ReturnType<typeof enquiryBucket> }) {
     case 'joined':
       return <Pill tone="good">Joined</Pill>;
     case 'lost':
-      return <Pill tone="muted">Not interested</Pill>;
+      return <Pill tone="muted">{declined ? t(DECLINE_WORDS.pill) : 'Not interested'}</Pill>;
     default:
       return null;
   }
@@ -1011,77 +1070,57 @@ function FollowUpSheet({ enquiry, onClose }: { enquiry: Enquiry; onClose: () => 
 // ---------------------------------------------------------------- make them a member
 
 /**
- * "Member banao": the usual Add member form with the name and number filled in. When the member is
- * saved, the enquiry closes as joined (linked to them) and their page opens. If the number is
- * already on the roster, the form would refuse it — so offer to link that member instead.
+ * "Add as member" (and Today's "Make member"). R-978 (admin onboarding v2): the ONE member form, with the person,
+ * the plan and the payment on one sheet (no Sell membership step after it). A "Become a member" request opens it as a
+ * request (with Decline); a desk-typed enquiry opens it as Add member. When the member is saved, the enquiry closes as
+ * joined (linked to them). The number already on the list under the SAME name, on a desk-typed enquiry: the short
+ * "Already a member" sheet links them (another name: the one form asks "Is this the same person?").
  */
 function ConvertFlow({
   enquiry,
   members,
+  money,
+  beforeDecline,
   onClose,
   onError,
   onJoined,
 }: {
   enquiry: Enquiry;
   members: readonly Member[];
+  /** R-978: money already paid for this request, which Decline does not give back. */
+  money?: { amountP: number } | null;
+  /** R-978: closes the join page's open payment before Decline (Today's card). */
+  beforeDecline?: () => Promise<void>;
   onClose: () => void;
   onError: (message: string) => void;
   /** Opens the member's page, or first the F147 thank-you for a friend a member invited. */
   onJoined: (member: Member) => void;
 }) {
-  const { snapshot, today, memberViews, updateEnquiry, setMemberArchived } = useCrm();
-  // Frozen when the flow opens: bringing an archived member back must not swap this sheet for the
-  // "Already a member" one half-way through.
-  const [existing] = useState(() => findDuplicatePhone(members, enquiry.phone));
+  const { updateEnquiry, setMemberArchived } = useCrm();
+  const request = selfJoinOf(enquiry) !== null;
+  // Frozen when the flow opens: bringing an archived member back must not swap this sheet half-way through.
+  const [existing] = useState(() => {
+    if (request) return null;
+    const hit = numberOnList(members, enquiry.phone, enquiry.name);
+    return hit.kind === 'same' ? hit.member : null;
+  });
   const [busy, setBusy] = useState(false);
   const [restoreError, setRestoreError] = useState<string | null>(null);
-  // R-513: a "Become a member" request goes on to Sell membership, opened on the plan and day they picked.
-  const [sellPlan] = useState(() => sellPlanFor(selfJoinOf(enquiry), snapshot.plans));
-  // F210: after a free trial Sell membership opens too, with no plan picked for them (the desk picks it).
-  const [sellNext] = useState(() => Boolean(sellPlan) || (Boolean(selfJoinOf(enquiry)?.trial) && snapshot.plans.some((p) => p.active)));
-  const [selling, setSelling] = useState<Member | null>(null);
   const added = useRef(false);
 
-  /** 'selling': the flow stays open for Sell membership; 'done': the caller closes it. */
-  const link = async (member: Member): Promise<'selling' | 'done'> => {
+  const link = async (member: Member): Promise<void> => {
     try {
       await updateEnquiry(enquiry.id, { status: 'joined', memberId: member.id });
-      if (sellNext) {
-        setSelling(member);
-        return 'selling';
-      }
       onJoined(member);
     } catch (e) {
-      onError(
-        e instanceof Error
-          ? e.message
-          : 'The member was saved, but the enquiry was not closed.',
-      );
-      if (added.current) onClose();
+      onError(e instanceof Error ? e.message : 'The member was saved, but the enquiry was not closed.');
     }
-    return 'done';
+    onClose();
   };
 
-  if (selling) {
-    // The new member's view arrives with the next draw after saving.
-    const view = memberViews.find((v) => v.member.id === selling.id);
-    if (!view) return null;
-    return (
-      <SellMembershipSheet
-        view={view}
-        initialPlanId={sellPlan}
-        initialStartsOn={sellStartFor(selfJoinOf(enquiry), today)}
-        onClose={() => {
-          onJoined(selling);
-          onClose();
-        }}
-      />
-    );
-  }
-
   if (existing?.archived) {
-    // The number belongs to someone who was archived: the Add form would refuse it, and the
-    // owner cannot see them in the roster. Bring them back and link the enquiry in one tap.
+    // The number belongs to someone who was archived: the owner cannot see them in the roster. Bring them back and
+    // link the enquiry in one tap.
     return (
       <Sheet
         title="Already a member (archived)"
@@ -1104,9 +1143,8 @@ function ConvertFlow({
                   setBusy(false);
                   return;
                 }
-                const next = await link({ ...existing, archived: false });
+                await link({ ...existing, archived: false });
                 setBusy(false);
-                if (next === 'done') onClose();
               }}
             >
               Bring back and mark joined
@@ -1136,9 +1174,8 @@ function ConvertFlow({
               disabled={busy}
               onClick={async () => {
                 setBusy(true);
-                const next = await link(existing);
+                await link(existing);
                 setBusy(false);
-                if (next === 'done') onClose();
               }}
             >
               Mark joined and open
@@ -1153,19 +1190,19 @@ function ConvertFlow({
     );
   }
 
-  return (
-    <MemberFormSheet
-      initial={memberPrefill(enquiry)}
-      onClose={() => {
-        // Saved with a plan to sell next: the flow stays open (link above opens Sell membership).
-        if (!added.current || !sellNext) onClose();
-      }}
-      onSaved={(member) => {
-        added.current = true;
-        void link(member);
-      }}
-    />
-  );
+  const closeUnlessSaved = () => {
+    // Saved: link() closes the flow once the enquiry is marked joined.
+    if (!added.current) onClose();
+  };
+  const saved = (member: Member) => {
+    added.current = true;
+    void link(member);
+  };
+
+  if (request) {
+    return <RequestSheet enquiry={enquiry} money={money ?? null} beforeDecline={beforeDecline} onClose={closeUnlessSaved} onSaved={saved} />;
+  }
+  return <MemberFormSheet initial={memberPrefill(enquiry)} oneForm={{ mode: 'enquiry' }} onClose={closeUnlessSaved} onSaved={saved} />;
 }
 
 // ---------------------------------------------------------------- F147: thank the member who brought them

@@ -29,6 +29,7 @@ import type { PayRequest } from '../../pay/payApi';
 import { justPaidOnline, onlineReference, receiptMethod, upiReceiptNote } from '../../pay/payWords';
 import { useBeforeDeskMoney } from '../../pay/useDeskPay';
 import { DayField } from '../DayField';
+import { upiToFor } from '../../logic/oneForm';
 
 export function CollectPaymentSheet({
   view,
@@ -89,6 +90,11 @@ export function CollectPaymentSheet({
       method: receiptMethod(r),
       paidOn: today,
       reference: onlineReference(r) || null,
+      // R-978: the UPI ID a plain UPI payment went to (never for money through the payment company).
+      ...(() => {
+        const upiTo = upiToFor({ method: receiptMethod(r), provider: r.provider ?? null, payUpiId: r.upiId ?? null });
+        return upiTo ? { upiTo } : {};
+      })(),
       note: r.testMode ? 'Paid online (test mode)' : 'Paid online',
       collectedBy: taker.id,
       collectedByName: taker.name,
@@ -138,6 +144,11 @@ export function CollectPaymentSheet({
         method,
         paidOn,
         reference: reference.trim() || null,
+        // R-978: a desk UPI payment keeps the gym's UPI ID it went to (shown to the desk only).
+        ...(() => {
+          const upiTo = upiToFor({ method, gymUpiId: snapshot.gym.upiId ?? null });
+          return upiTo ? { upiTo } : {};
+        })(),
         note: null,
         collectedBy: taker.id,
         collectedByName: taker.name,

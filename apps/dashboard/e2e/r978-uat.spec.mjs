@@ -1,0 +1,219 @@
+/**
+ * R-978 UAT (admin onboarding v2, slice 1; owner approved prototype v2 on 10 Dec 2026: "Yes, all 3"). Driven like the
+ * desk on a phone (390) and a computer, with pictures in e2e/.results/uat/r978-*.png:
+ *  1. Members > + Add member: ONE form, Person then Plan then Payment ("Total to pay", "Received now" filled with the
+ *     total, "Goes to <UPI ID>" under UPI); the main button says what happens; "No plan now" adds the person only.
+ *     The receipt keeps the UPI ID for the desk only: "Went to" on the member's payment row and on the receipt screen,
+ *     never on the printed part.
+ *  2. A request from the join page in Enquiries: "Decline" (not "Not interested"), a reason and a note only the team
+ *     sees, the money tick for a paid request, the kind line on WhatsApp; Lost shows "Declined"; Reopen clears it.
+ *  3. The same number under another name: "Is this the same person?"; "Different person" asks for their own number.
+ * Negative: no Decline on a desk-typed enquiry; the decline line never carries the reason or the note.
+ */
+import { mkdirSync } from 'node:fs';
+
+import { expect, test } from '@playwright/test';
+
+import { NOW, TODAY, addMember, addPlan, expectFitsPhone, noPlanNow, open, openApp, sheet, startOnlineGym } from './support.mjs';
+
+const DIR = 'e2e/.results/uat';
+mkdirSync(DIR, { recursive: true });
+
+async function shot(page, name, fullPage = true) {
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${DIR}/${name}.png`, fullPage });
+}
+
+function planIdOf(server, name) {
+  const r = [...server.records.values()].find((x) => x.k === 'plan' && !x.x && x.d.name === name);
+  if (!r) throw new Error(`no plan ${name}`);
+  return r.id;
+}
+
+/** What 0077 self_join_send writes. `paid`: paid in the member app (the desk must give it back before a decline). */
+function personSendsTheForm(server, { id, name, phone, paid = false }) {
+  server.version += 1;
+  const block = {
+    v: 1, name, gender: 'female', planId: planIdOf(server, 'Monthly'), planName: 'Monthly', durationUnit: 'month', durationCount: 1,
+    priceP: 150000, joiningFeeP: 50000, totalP: 200000, startsOn: '2026-10-20', pay: 'desk', paid,
+    phoneChecked: true, lang: 'en', consents: { adultAt: NOW.getTime(), healthAt: NOW.getTime(), wording: '2026-11-14' }, at: NOW.getTime(),
+  };
+  const d = {
+    id, gymId: server.gym.gymId, name, phone, interest: 'Joined online: Monthly, starts 20 Oct. Pays at the desk.', followUpOn: TODAY,
+    status: 'open', memberId: null, source: null, selfJoin: block, createdAt: NOW.getTime(), updatedAt: NOW.getTime(),
+  };
+  server.records.set(`enquiry:${id}`, { k: 'enquiry', id, x: false, ver: server.version, d });
+}
+
+const go = (page, path) =>
+  page.evaluate((p) => {
+    window.location.hash = p;
+  }, path);
+
+async function setGymUpi(page, upi) {
+  await go(page, '/settings');
+  await expect(page.getByLabel('Gym UPI ID (optional)')).toBeVisible({ timeout: 15_000 });
+  await page.getByLabel('Gym UPI ID (optional)').fill(upi);
+  await page.getByRole('button', { name: 'Save details' }).tap();
+  await expect(page.getByText('Saved.')).toBeVisible();
+}
+
+for (const size of ['phone', 'computer']) {
+  test.describe(`R-978 on a ${size}`, () => {
+    test.use({ viewport: size === 'phone' ? { width: 390, height: 844 } : { width: 1280, height: 900 } });
+    const tap = (l) => (size === 'phone' ? l.tap() : l.click());
+
+    test(`${size}: Add member is one form (person, plan, payment); the UPI ID is kept for the desk only`, async ({ page }) => {
+      const server = await openApp(page);
+      await startOnlineGym(page);
+      await addPlan(page, { name: 'Monthly', price: '1500', joining: '500', months: '1' });
+      await setGymUpi(page, 'shaktigym@okhdfc');
+
+      await open(page, 'Members');
+      await tap(page.getByRole('button', { name: '+ Add member' }).first());
+      const add = sheet(page, 'Add member');
+      await expect(add).toBeVisible();
+      await expect(add.getByRole('heading', { name: 'Person' })).toBeVisible();
+      await add.getByLabel('Full name').fill('Riya Sharma');
+      await add.getByLabel('Mobile number').fill('98290 41122');
+      await expect(add.getByLabel('Plan', { exact: true })).toHaveValue(planIdOf(server, 'Monthly'));
+      await expect(add.getByTestId('sale-total')).toContainText('₹2,000');
+      await expect(add.getByLabel('Received now')).toHaveValue('2000');
+      await add.getByLabel('Paid by').selectOption('upi');
+      await expect(add.getByTestId('sale-goes-to')).toContainText('Goes to shaktigym@okhdfc.');
+      await expectFitsPhone(page, 'in the one member form');
+      await shot(page, `r978-${size}-1-add-member-one-form`, false);
+      // Negative: "More details" is closed; the optional boxes are not in the way.
+      await expect(add.getByLabel('Gender (optional)')).toHaveCount(0);
+      await tap(add.getByRole('button', { name: 'Add member and take ₹2,000' }));
+      await expect(add).toBeHidden({ timeout: 15_000 });
+      await expect(page.getByRole('heading', { name: 'Riya Sharma', exact: true })).toBeVisible({ timeout: 15_000 });
+
+      const payment = [...server.records.values()].find((r) => r.k === 'payment' && !r.x)?.d;
+      expect(payment?.amountP).toBe(200000);
+      expect(payment?.method).toBe('upi');
+      expect(payment?.upiTo).toBe('shaktigym@okhdfc');
+      const row = page.getByTestId('r978-went-to-row');
+      await expect(row).toContainText('Went to shaktigym@okhdfc');
+      await row.scrollIntoViewIfNeeded();
+      await shot(page, `r978-${size}-2-member-page-went-to`);
+
+      await go(page, `/receipts/${payment.id}`);
+      await expect(page.getByTestId('r978-went-to')).toContainText('Went to shaktigym@okhdfc · Not shown to the member', { timeout: 15_000 });
+      // Must NOT see: the printed part never carries the UPI ID the money went to.
+      await expect(page.locator('.print-sheet')).not.toContainText('shaktigym@okhdfc');
+      await shot(page, `r978-${size}-3-receipt-went-to`);
+
+      // "No plan now": the person only, and the main button says just "Add member".
+      await open(page, 'Members');
+      await tap(page.getByRole('button', { name: '+ Add member' }).first());
+      const next = sheet(page, 'Add member');
+      await next.getByLabel('Full name').fill('Kabir Rao');
+      await next.getByLabel('Mobile number').fill('98290 41133');
+      await tap(next.getByRole('button', { name: 'No plan now', exact: true }));
+      await expect(next).toContainText('They join with no plan. You can sell one later from their page.');
+      await expect(next.getByTestId('sale-total')).toHaveCount(0);
+      await tap(next.getByRole('button', { name: 'Add member', exact: true }));
+      await expect(page.getByRole('heading', { name: 'Kabir Rao', exact: true })).toBeVisible({ timeout: 15_000 });
+      expect([...server.records.values()].filter((r) => r.k === 'membership' && !r.x)).toHaveLength(1);
+    });
+
+    test(`${size}: Decline a paid join request (reason and note for the team, the kind line for them), then Reopen`, async ({ page }) => {
+      const server = await openApp(page);
+      await startOnlineGym(page);
+      await addPlan(page, { name: 'Monthly', price: '1500', joining: '500', months: '1' });
+      const eid = 'join-7a1b2c3d4e5f60718293a4b5c6d7e8f9';
+      personSendsTheForm(server, { id: eid, name: 'Neha Singh', phone: '+919000077021', paid: true });
+      await page.reload();
+      await go(page, '/enquiries');
+      const main = page.getByRole('main');
+      await expect(main).toContainText('Neha Singh', { timeout: 15_000 });
+      // A request from the join page has Decline, never "Not interested".
+      await expect(main.getByRole('button', { name: 'Neha Singh is not interested' })).toHaveCount(0);
+      await tap(main.getByRole('button', { name: 'Decline Neha Singh’s request' }));
+
+      const dec = sheet(page, 'Decline Neha’s request?');
+      await expect(dec).toBeVisible();
+      await expect(dec.getByTestId('r978-decline-message')).toHaveText('Shakti Gym could not accept your request. Talk to the front desk if this is a mistake.');
+      await expect(dec).toContainText('Neha has paid ₹2,000. Declining does not give the money back. Give it back from your payment app first.');
+      await tap(dec.getByRole('button', { name: 'Not a real request' }));
+      await dec.getByLabel('Note (only your team sees this)').fill('Number belongs to a staff member');
+      // The money tick comes first.
+      await expect(dec.getByTestId('r978-decline-confirm')).toBeDisabled();
+      await tap(dec.getByRole('checkbox', { name: 'I gave ₹2,000 back to the member' }));
+      await expectFitsPhone(page, 'in Decline');
+      await shot(page, `r978-${size}-4-decline-sheet`, false);
+      await tap(dec.getByTestId('r978-decline-confirm'));
+
+      const done = sheet(page, 'Declined');
+      await expect(done).toContainText('Declined. Your reason and note stay with your team. Tell Neha with the kind message on WhatsApp.', { timeout: 15_000 });
+      const wa = done.getByTestId('r978-decline-whatsapp');
+      const href = await wa.getAttribute('href');
+      expect(href).toContain('wa.me/919000077021');
+      const sent = decodeURIComponent(href.split('text=')[1] ?? '');
+      expect(sent).toBe('Shakti Gym could not accept your request. Talk to the front desk if this is a mistake.');
+      // Must NOT see: the reason and the note never go to the person.
+      expect(sent).not.toContain('real request');
+      expect(sent).not.toContain('staff member');
+      await shot(page, `r978-${size}-5-declined-whatsapp`, false);
+      await tap(done.getByRole('button', { name: 'Done' }));
+
+      await expect.poll(() => server.records.get(`enquiry:${eid}`)?.d?.status, { timeout: 15_000 }).toBe('lost');
+      const saved = server.records.get(`enquiry:${eid}`)?.d;
+      expect(saved.declined).toMatchObject({ reason: 'Not a real request', note: 'Number belongs to a staff member' });
+      expect(saved).not.toHaveProperty('onlyIfOpen');
+
+      await go(page, '/enquiries/lost');
+      const line = main.getByTestId('r978-declined-line');
+      await expect(line).toContainText('Declined: Not a real request', { timeout: 15_000 });
+      await expect(line).toContainText('Number belongs to a staff member');
+      await expect(main.getByText('Declined', { exact: true })).toBeVisible();
+      await shot(page, `r978-${size}-6-lost-declined-row`);
+
+      await tap(main.getByRole('button', { name: 'Reopen Neha Singh' }));
+      await expect.poll(() => server.records.get(`enquiry:${eid}`)?.d?.status, { timeout: 15_000 }).toBe('open');
+      expect(server.records.get(`enquiry:${eid}`)?.d?.declined ?? null).toBeNull();
+    });
+
+    test(`${size}: the same number under another name asks "Is this the same person?" first`, async ({ page }) => {
+      const server = await openApp(page);
+      await startOnlineGym(page);
+      await addPlan(page, { name: 'Monthly', price: '1500', joining: '500', months: '1' });
+      await addMember(page, { name: 'Rahul Sharma', phone: '98290 41155' });
+
+      await open(page, 'Members');
+      await tap(page.getByRole('button', { name: '+ Add member' }).first());
+      const add = sheet(page, 'Add member');
+      await add.getByLabel('Full name').fill('Neha Sharma');
+      await add.getByLabel('Mobile number').fill('98290 41155');
+      await noPlanNow(add);
+      await tap(add.getByRole('button', { name: 'Add member', exact: true }));
+      const ask = add.getByTestId('r978-same-number');
+      await expect(ask).toContainText('This number is already on your list');
+      await expect(ask).toContainText('belongs to Rahul Sharma. Families often share one phone.');
+      await expect(ask).toContainText('Is this the same person?');
+      await expectFitsPhone(page, 'in Same person?');
+      await shot(page, `r978-${size}-7-same-number-ask`, false);
+      await tap(ask.getByRole('button', { name: 'Different person' }));
+      await expect(ask).toContainText('Ask them for their own mobile number and type it here. Two members cannot share one number yet.');
+      // Nothing was saved: still one member, never attached silently.
+      expect([...server.records.values()].filter((r) => r.k === 'member' && !r.x)).toHaveLength(1);
+    });
+  });
+}
+
+test('R-978 negative: an enquiry the desk typed keeps "Not interested" and has no Decline', async ({ page }) => {
+  await openApp(page);
+  await startOnlineGym(page);
+  await go(page, '/enquiries');
+  await page.getByRole('button', { name: '+ Add enquiry' }).first().click();
+  const s = sheet(page, 'Add enquiry');
+  await s.getByLabel(/^Name/).fill('Aman Gupta');
+  await s.getByLabel(/^Mobile number/).fill('98111 00001');
+  await s.getByRole('button', { name: 'Save enquiry' }).click();
+  await expect(s).toBeHidden({ timeout: 15_000 });
+  await go(page, '/enquiries/all');
+  const main = page.getByRole('main');
+  await expect(main.getByRole('button', { name: 'Aman Gupta is not interested' })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('button', { name: /^Decline Aman Gupta/ })).toHaveCount(0);
+});

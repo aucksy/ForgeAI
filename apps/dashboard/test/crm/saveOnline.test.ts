@@ -90,7 +90,7 @@ describe('the receipt one tap makes', () => {
     expect(input).toMatchObject({ memberId: 'm1', membershipId: 'ms-new', amountP: 150000, method: 'card', reference: 'Razorpay pay_FAM1', requestId: `pay-${r.id}`, collectedBy: 's1', collectedByName: 'Ravi' });
     expect(input.paidOn).toBe('2026-12-10');
     const said = req({ status: 'open', provider: null, providerName: null, paymentId: null, method: null, upiId: 'gym@okhdfc' });
-    expect(onlineReceipt(said, { membershipId: 'ms-1', saveP: 150000 }, 'm1', '2026-12-10', { id: null, name: null })).toMatchObject({ method: 'upi', reference: 'UPI to gym@okhdfc', requestId: `pay-${said.id}` });
+    expect(onlineReceipt(said, { membershipId: 'ms-1', saveP: 150000 }, 'm1', '2026-12-10', { id: null, name: null })).toMatchObject({ method: 'upi', reference: 'UPI', upiTo: 'gym@okhdfc', requestId: `pay-${said.id}` });
   });
 });
 

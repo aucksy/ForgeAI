@@ -102,6 +102,7 @@ import { photoServerWords } from '../../logic/memberPhoto';
 import { errorWords } from '../../shop/logic';
 import { monthOfDay, passCompanyOf, passCompanyOfVisit } from '../../logic/passMembers';
 import { t } from '../../lang/lang';
+import { WENT_TO_WORDS } from '../../logic/oneForm';
 
 /** R-579: the member page's button that sends the smart app link on WhatsApp (help articles name it). */
 export const SHARE_APP_LINK = 'Share app link'; // member-words
@@ -1456,6 +1457,8 @@ function PaymentRow({ payment, onVoid }: { payment: Payment; onVoid?: () => void
             >
               {formatDay(payment.paidOn)} · {methodLabel(payment.method)}
               {payment.reference ? ` · ${payment.reference}` : ''}
+              {/* R-978: the UPI ID this payment went to (desk only; never printed or sent). */}
+              {payment.upiTo ? <span data-testid="r978-went-to-row">{` · ${t(WENT_TO_WORDS.label)} ${payment.upiTo}`}</span> : null}
             </span>
           </span>
         </Link>

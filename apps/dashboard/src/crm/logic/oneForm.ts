@@ -1,0 +1,99 @@
+/**
+ * R-978 (admin onboarding v2, slice 1; the owner approved prototype v2 on 10 Dec 2026: "Yes, all 3"): the ONE member
+ * form. Every place a new person is added opens it: Today's "Joined online" (a request from the app or the "Become a
+ * member" page), Enquiries -> Add as member, Members -> + Add member, and "Add to list" for an app member. Person,
+ * Plan, Payment, then More details. The Plan and Payment part is the same component as Sell membership.
+ *
+ * PURE rules the screen (ui/forms/MemberSheet.tsx) reads: its title, the main button's words, which UPI ID a payment
+ * went to, and what to ask when the number is already on the list.
+ */
+
+import type { Member, PaymentMethod } from '../types';
+import { validUpiId } from './upiPay';
+
+/** request = sent from the app or the web page (Decline shows); enquiry = typed at the desk; add = Members. */
+export type FormMode = 'request' | 'enquiry' | 'add';
+
+/** The form's title: a request says so; every other way in is "Add member" (the same form). PURE. */
+export function formTitle(mode: FormMode): string {
+  if (mode === 'request') return 'Membership request'; // member-words
+  return 'Add member'; // member-words
+}
+
+/**
+ * The main button. It says what happens: approve or add, and money left due ("Approve, ₹2,000 still due"). `dueP`:
+ * money left to pay after what is received now (null or 0 = paid in full, or no plan sold); `takeP`: money received
+ * now. `{due}` and `{amount}` are filled by the screen with formatINR. PURE.
+ */
+export function mainButton(o: { mode: FormMode; noPlan: boolean; dueP: number | null; takeP?: number | null }): { words: string; due: boolean } {
+  const due = !o.noPlan && o.dueP !== null && o.dueP > 0;
+  const take = !o.noPlan && !due && (o.takeP ?? 0) > 0;
+  if (o.mode === 'request') return due ? { words: 'Approve, {due} still due', due } : { words: 'Approve and make member', due }; // member-words
+  if (due) return { words: 'Add member, {due} still due', due }; // member-words
+  return take ? { words: 'Add member and take {amount}', due } : { words: 'Add member', due }; // member-words
+}
+
+/** R-978: the one form's own words (prototype v2: J2, K1, SP1). */
+export const ONE_FORM_WORDS = {
+  person: 'Person', // member-words
+  more: 'More details', // member-words
+  moreHint: 'Date of birth, email, address, emergency contact, batch, photo, notes', // member-words
+  noPlan: 'No plan now', // member-words
+  noPlanLine: 'They join with no plan. You can sell one later from their page.', // member-words
+  pickPlan: 'Pick a plan', // member-words
+  checked: 'Checked on WhatsApp.', // member-words
+  onList: 'This number is already on your list', // member-words
+  belongs: '{phone} belongs to {name}. Families often share one phone.', // member-words
+  belongsArchived: '{phone} belongs to {name}, who is archived, so they are hidden from the list. Families often share one phone.', // member-words
+  samePerson: 'Is this the same person?', // member-words
+  yesSame: 'Same person, link to {name}', // member-words
+  noOther: 'Different person', // member-words
+  ownNumber: 'Ask them for their own mobile number and type it here. Two members cannot share one number yet.', // member-words
+  linked: 'The plan goes on {name}’s page. No second member is made, and their name is not changed.', // member-words
+  planNotSaved: '{name} is saved, but the plan was not. Check the plan and press the button again.', // member-words
+  requestIntro: '{name} asked to become a member.', // member-words
+  requestPaid: '{name} asked to become a member and paid online.', // member-words
+  requestNotPaid: '{name} asked to become a member. They have not paid yet.', // member-words
+} as const;
+
+/**
+ * Which UPI ID the money went to (his decision 2, 10 Dec 2026: the desk sees it, the member's receipt does not).
+ *  - Not UPI, or paid through a payment company (card, net banking, its own UPI): none.
+ *  - Paid against a payment request that carried a UPI ID (the join page, a renewal): that ID, even when the gym
+ *    changed its UPI ID since.
+ *  - Paid at the desk by UPI: the gym's UPI ID shown on the form at that moment.
+ * No valid ID anywhere: none (nothing is shown). PURE.
+ */
+export function upiToFor(o: {
+  method: PaymentMethod | null | undefined;
+  provider?: string | null;
+  payUpiId?: string | null;
+  gymUpiId?: string | null;
+}): string | null {
+  if (o.method !== 'upi') return null;
+  if (o.provider) return null;
+  return validUpiId(o.payUpiId) ?? validUpiId(o.gymUpiId) ?? null;
+}
+
+/** "Went to" on the desk's screens. Never on the printout, the WhatsApp receipt or the app. */
+export const WENT_TO_WORDS = {
+  label: 'Went to', // member-words
+  private: 'Not shown to the member', // member-words
+} as const;
+
+const nameKey = (s: string | null | undefined): string => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+/**
+ * A request or a new person whose mobile number is already on the list (G2 round 1: today's Approve silently put the
+ * plan on that member even when the names differ). same = the same written name: the form links them (no second
+ * member). other = another name: the desk is asked "Is this the same person?". PURE.
+ */
+export function numberOnList(
+  members: readonly Member[],
+  phoneE164: string,
+  name: string,
+): { kind: 'none' } | { kind: 'same' | 'other'; member: Member } {
+  const m = phoneE164 ? members.find((x) => x.phone === phoneE164) : undefined;
+  if (!m) return { kind: 'none' };
+  return { kind: nameKey(m.fullName) === nameKey(name) ? 'same' : 'other', member: m };
+}
