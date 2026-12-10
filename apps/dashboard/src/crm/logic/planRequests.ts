@@ -215,11 +215,13 @@ export function sortRequests(rows: readonly PlanRequestRow[]): PlanRequestRow[] 
 }
 
 /** "Approved by Ravi" / "Declined by Owner". PURE. */
-export function decidedLine(r: PlanRequestRow): string {
+export function decidedLine(r: PlanRequestRow, money?: string | null): string {
   const who = r.decidedBy ? ` by ${r.decidedBy}` : '';
   if (r.status === 'approved') {
     if (r.kind === 'freeze' && r.endsOn) return `Paused${who}. Plan now ends ${formatDay(r.endsOn)}.`; // member-words
-    if (r.kind === 'renew' && r.startsOn && r.endsOn) return `Renewed${who}: ${formatDay(r.startsOn)} - ${formatDay(r.endsOn)}. Collect the fee at the desk.`; // member-words
+    // R-950 (G6 UAT, 10 Dec 2026): a renewal paid online, or said paid by UPI, must never also say "Collect the fee at
+    // the desk" (the desk would ask the member to pay twice). `money` = renewPay.ts renewDoneNote, or the desk line.
+    if (r.kind === 'renew' && r.startsOn && r.endsOn) return `Renewed${who}: ${formatDay(r.startsOn)} - ${formatDay(r.endsOn)}. ${money || 'Collect the fee at the desk.'}`; // member-words
     return `Approved${who}.`; // member-words
   }
   if (r.status === 'declined') return `Declined${who}.`; // member-words

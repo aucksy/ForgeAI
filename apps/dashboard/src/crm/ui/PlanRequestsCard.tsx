@@ -24,7 +24,7 @@ import {
   sortRequests,
   type PlanRequestRow,
 } from '../logic/planRequests';
-import { renewApproveNote, renewPayFor, renewPayLine, takenBackLine, takenBackPays } from '../logic/renewPay';
+import { renewApproveNote, renewDoneNote, renewPayFor, renewPayLine, takenBackLine, takenBackPays } from '../logic/renewPay';
 import { startVisiblePoll } from '../logic/visiblePoll';
 import { sweepSoon } from '../pay/paidOnlineJob';
 import { claimReceipt, markRecorded, renewPays, type RenewPay } from '../pay/payApi';
@@ -157,7 +157,7 @@ export function PlanRequestsCard() {
                   <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary }}>{approveNote ?? W.renewNote}</div>
                 ) : null}
                 {r.status !== 'pending' ? (
-                  <div style={{ fontFamily: font.body, fontSize: 12, color: r.status === 'approved' ? color.goodText : color.inkSecondary }}>{decidedLine(r)}</div>
+                  <div style={{ fontFamily: font.body, fontSize: 12, color: r.status === 'approved' ? color.goodText : color.inkSecondary }}>{decidedLine(r, renewDoneNote(money))}</div>
                 ) : null}
               </div>
               {r.status === 'pending' ? (

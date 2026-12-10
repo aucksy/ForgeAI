@@ -4,7 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { renewApproveNote, renewPayFor, renewPayLine, takenBackLine, takenBackPays } from '../../src/crm/logic/renewPay';
+import { decidedLine, type PlanRequestRow } from '../../src/crm/logic/planRequests';
+import { renewApproveNote, renewDoneNote, renewPayFor, renewPayLine, takenBackLine, takenBackPays } from '../../src/crm/logic/renewPay';
 import { renewAsFee, sweepPaid, type SweepApi } from '../../src/crm/pay/PaidOnline';
 import type { PayRequest, RenewPay } from '../../src/crm/pay/payApi';
 
@@ -118,5 +119,25 @@ describe('the receipts sweep', () => {
     expect(await sweepPaid('k1', [paid], ctx(memberships) as never, api)).toEqual([]);
     expect(saved).toEqual([{ membershipId: 'ms-new', requestId: `pay-${paid.id}`, amountP: 450000 }]);
     expect(recorded).toEqual([paid.id]);
+  });
+});
+
+describe('the line under an approved renewal (R-950 G6: never "collect" money already paid)', () => {
+  const row: PlanRequestRow = {
+    id: RID, kind: 'renew', from: null, to: null, planId: 'p1', planName: 'Gold 3 months', status: 'approved',
+    createdAt: 0, decidedAt: 1, rosterId: 'm1', memberName: 'Meera Iyer', decidedBy: 'Ramesh', membershipId: 'ms-new',
+    startsOn: '2026-12-10', endsOn: '2027-03-09',
+  };
+  it('paid online: nothing to collect; said paid by UPI (also after Approve): check the bank, then save it', () => {
+    const paid = renewPayFor(RID, [pay({ status: 'paid', paidP: 450000 })]);
+    expect(decidedLine(row, renewDoneNote(paid))).toMatch(/^Renewed by Ramesh: .+\. Paid online, so there is nothing to collect\.$/);
+    const said = renewPayFor(RID, [pay({ provider: null, providerName: null, url: null, upiId: 'gym@okhdfc', said: true })]);
+    expect(decidedLine(row, renewDoneNote(said))).toMatch(/\. Check your bank or UPI app, then save the payment on their member page\.$/);
+  });
+  it('test-mode money, a payment that failed or was never finished, or none: collect it at the desk, as before', () => {
+    for (const pays of [[pay({ status: 'paid', paidP: 450000, testMode: true })], [pay({ failed: true })], [pay()], []]) {
+      expect(renewDoneNote(renewPayFor(RID, pays))).toBeNull();
+      expect(decidedLine(row, renewDoneNote(renewPayFor(RID, pays)))).toMatch(/Collect the fee at the desk\.$/);
+    }
   });
 });

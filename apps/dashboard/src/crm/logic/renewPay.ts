@@ -61,6 +61,17 @@ export function renewApproveNote(s: RenewPayState): string | null {
 }
 
 /**
+ * R-950 (G6 UAT, 10 Dec 2026): what the line under an APPROVED renewal says in place of "Collect the fee at the desk",
+ * or null (keep it: nothing paid, or test-mode money). Paid online: the receipts sweep saves it, nothing to collect.
+ * Said paid by UPI (before or after Approve): nobody confirmed it, so the desk checks the bank and saves it. PURE.
+ */
+export function renewDoneNote(s: RenewPayState): string | null {
+  if (s.kind === 'paid' && isRealMoney(s.pay)) return 'Paid online, so there is nothing to collect.'; // member-words
+  if (s.kind === 'said') return 'Check your bank or UPI app, then save the payment on their member page.'; // member-words
+  return null;
+}
+
+/**
  * Money that came in for a renewal request that is no longer waiting or set up: the member took it back, or the desk
  * declined it. `known` = the requests the card lists (pending or answered). A paid one or one said paid by UPI must be
  * seen: give it back, or sell the plan and save the payment. PURE.
