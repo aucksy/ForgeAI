@@ -12,6 +12,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { BEAT_CARD } from '@/onboarding/introSlides';
 import { BOX_TITLE, spokenBox } from '@/tracker/lib/kgTarget';
 
 const root = path.join(__dirname, '../..');
@@ -65,6 +66,10 @@ describe('R-957: "Total of all sets" wherever an exercise total is shown', () =>
   it('the finish screen opens its exercise list under the heading', () => {
     expect(read('src/tracker/components/KgHeroCard.tsx')).toContain('<TotalHead');
     expect(read('src/tracker/components/CompareNote.tsx')).toContain('<TotalHead');
+  });
+
+  it('the example card on the first welcome screen uses the same words', () => {
+    expect(BEAT_CARD.totalLabel).toBe(BOX_TITLE);
   });
 
   it('a finished line is spoken with the heading first', () => {

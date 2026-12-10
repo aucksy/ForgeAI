@@ -2687,14 +2687,17 @@ part_u791() {
   mkdir -p "$OUT/feel"
   gate_flow u791_seed gate-demo.yaml || { status=1; return 1; }
   uat_flow uatr791a uat-rel-r791-a-history.yaml || { status=1; return 1; }
-  now=$(adb shell date +%s | tr -d '')
+  now=$(adb shell date +%s | tr -d '
+')
   adb shell settings put global auto_time 0 >/dev/null 2>&1 || true
   adb shell "su 0 date @$((now + 3 * 86400))" >/dev/null 2>&1 || true
-  log "UAT R791 b: phone clock moved to $(adb shell date '+%F %T %z' | tr -d '') (3 days on)"
+  log "UAT R791 b: phone clock moved to $(adb shell date '+%F %T %z' | tr -d '
+') (3 days on)"
   u576_plan 2
   uat_flow uatr791b uat-rel-r791-b-target.yaml || rc=1
   : > "$OUT/r791-life.txt"
-  rot=$(adb shell settings get system accelerometer_rotation 2>/dev/null | tr -d '')
+  rot=$(adb shell settings get system accelerometer_rotation 2>/dev/null | tr -d '
+')
   adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
   adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
   adb shell settings put system user_rotation 1; sleep 5; feel_shot r791-life-sideways
@@ -2722,7 +2725,8 @@ part_u791() {
   adb shell settings put system user_rotation 0 >/dev/null 2>&1 || true
   adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
   uat_flow uatr791c uat-rel-r791-c-after-life.yaml || rc=1
-  now=$(adb shell date +%s | tr -d '')
+  now=$(adb shell date +%s | tr -d '
+')
   adb shell "su 0 date @$((now - 3 * 86400))" >/dev/null 2>&1 || true
   adb shell settings put global auto_time 1 >/dev/null 2>&1 || true
   u576_plan 1
@@ -4159,10 +4163,11 @@ part_u951() {
   return $rc
 }
 # Part UAT, R-957 (10 Dec 2026, owner on item 96: "applied everywhere"): the heading "TOTAL OF ALL SETS" on every
-# exercise total: See exercises (demo), the workout card's box after the last set and the finish screen's exercise
+# exercise total: the first welcome screen's example card (uat-rel-r957-intro.yaml), See exercises (demo), the workout card's box after the last set and the finish screen's exercise
 # list (qa-r951.csv + the R727 routine file, as part u951). Pictures rel-r957-*.png. Runs alone with only=u957.
 part_u957() {
   local rc=0
+  uat_flow uatr957i uat-rel-r957-intro.yaml || rc=1
   gate_flow u957_seed gate-demo.yaml || { status=1; return 1; }
   adb shell rm -f /sdcard/Download/qa-r727.forgeai.json /sdcard/Download/qa-r951.csv >/dev/null 2>&1 || true
   push_fixture "$QA_DIR/fixtures/qa-r727.forgeai.json" /sdcard/Download/qa-r727.forgeai.json
@@ -4870,7 +4875,8 @@ part_u731() {
   # R-731 G5 (coordinator, 5 Dec 2026): a real lock screen, so the picture shows what the member sees at a glance.
   # 1111 is a throwaway PIN on this cloud emulator only; cleared again below and at the end.
   adb shell locksettings set-pin 1111 > "$OUT/u731-lock.txt" 2>&1 || true
-  log "UAT R731: lock screen PIN set on the test emulator: $(tr -d '' < "$OUT/u731-lock.txt" | head -1)"
+  log "UAT R731: lock screen PIN set on the test emulator: $(tr -d '
+' < "$OUT/u731-lock.txt" | head -1)"
   adb shell input keyevent KEYCODE_SLEEP
   sleep 2
   adb shell dumpsys deviceidle force-idle > "$OUT/u731-doze.txt" 2>&1 || true
@@ -4913,7 +4919,8 @@ part_u731() {
     adb shell input keyevent KEYCODE_WAKEUP
     sleep 3
     feel_shot r731-lock-paused
-    log "UAT R731: lock screen showing for the picture: $(adb shell dumpsys window 2>/dev/null | tr -d '' | grep -m1 -oE 'mShowingLockscreen=[a-z]+|isKeyguardShowing=[a-z]+|mDreamingLockscreen=[a-z]+')"
+    log "UAT R731: lock screen showing for the picture: $(adb shell dumpsys window 2>/dev/null | tr -d '
+' | grep -m1 -oE 'mShowingLockscreen=[a-z]+|isKeyguardShowing=[a-z]+|mDreamingLockscreen=[a-z]+')"
     adb shell locksettings clear --old 1111 >/dev/null 2>&1 || true
     adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
     sleep 2

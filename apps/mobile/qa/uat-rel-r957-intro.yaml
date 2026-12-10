@@ -1,0 +1,21 @@
+# Part UAT, R-957 (10 Dec 2026), first of two flows: the first welcome screen's example card on a fresh install. Its
+# total row reads "Total of all sets 1,500 kg -> 1,620 kg" (was "Total lifted"), the same words as the workout card's
+# box heading. The picture comes before the check (a "before" run photographs the old words). Then part u957 seeds
+# the demo and runs uat-rel-r957.yaml. Pictures rel-r957-*.png.
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: a fresh install opens on the first welcome screen's top; nothing has scrolled yet.
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week"
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-r957-00-welcome-example
+- assertVisible: '.*Total of all sets 1,500 kg.*'

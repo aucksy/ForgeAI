@@ -1,7 +1,7 @@
 {
  "id": "R-957",
  "framework": 3,
- "title": "Every per-exercise total says \"Total of all sets\": the box keeps its heading after the last set, the See exercises list and the finish screen's exercise list get it too",
+ "title": "Every per-exercise total says \"Total of all sets\": the box keeps its heading after the last set; See exercises, the finish screen's exercise list and the welcome example card get it too",
  "lane": "standard",
  "family": "R-951 put the heading only on the live box (while a set is open). Every other place that shows an exercise's added-up kilos or reps (the same box once every set is ticked, the 'kg to beat' line before a workout, the finish screen's per-exercise +/- list) shows the bare number, which reads like one set.",
  "touches": [
@@ -39,12 +39,14 @@
   "apps/mobile/qa/uat-rel-r957.yaml",
   "apps/mobile/qa/ios-r951-active.yaml",
   "apps/mobile/qa/run-device-qa.sh",
-  "scripts/ci/qa_shards.py"
+  "scripts/ci/qa_shards.py",
+  "apps/mobile/src/onboarding/introSlides.ts",
+  "apps/mobile/qa/uat-rel-r957-intro.yaml"
  ],
  "gates": {
   "G0_family": {
    "done": true,
-   "evidence": "Searched origin/main (git grep) for kgToBeatLine, repsToBeatLine, liveBox, kgLiveLine, repLiveLine, deltaTag, 'to beat', 'Previous', 'total', 'lifted' across apps/mobile/src, the Wear OS app (android/wear) and the home-screen widget (Widgets.kt, phone/widgets.ts). Places that show a kg or reps figure: (1) live box while a set is open: R-951 heading, kept; (2) the SAME box after the last tick ('Done: 850 of 990 kg', 'Previous total beaten! / Done 940 kg · Previous 900 kg'): heading vanished, FIX; (3) See exercises list (today.tsx ExerciseKgRow) '990 kg to beat · +10% on previous' under the per-set Target line: FIX; (4) finish screen 'See each exercise' rows '+40 kg' per exercise (KgHeroCard + CompareNote DeltaRow): reads as a heavier weight, FIX; (5) intro slide 3 'Total lifted 1,500 kg -> 1,620 kg' under 3 set rows: already says Total, no change; (6) In use screen: per set ('Previous 60 kg x 8', R-346), no change; (7) watch: per set ('Previous workout 60 kg x 8'), no change; (8) widget: per set, no change; (9) finish hero big number, Progress/Profile Today card, live running total: the whole workout, labelled 'Kg lifted' / 'to lift today', no change; (10) exercise page chart 'Kg lifted per workout' and record 'Best workout': labelled per workout, no change. Cause removed: one heading component (TotalHead, BOX_TITLE) drawn by every component that shows a per-exercise total. Guard: r957TotalEverywhere.test.ts fails when a file under src/ calls kgToBeatLine, repsToBeatLine, liveBox, kgLiveLine, repLiveLine or deltaTag without rendering TotalHead. iPhone twin: the same shared components on iPhone; no watch on iPhone."
+   "evidence": "Searched origin/main (git grep) for kgToBeatLine, repsToBeatLine, liveBox, kgLiveLine, repLiveLine, deltaTag, 'to beat', 'Previous', 'total', 'lifted' across apps/mobile/src, the Wear OS app (android/wear) and the home-screen widget (Widgets.kt, phone/widgets.ts). Places that show a kg or reps figure: (1) live box while a set is open: R-951 heading, kept; (2) the SAME box after the last tick ('Done: 850 of 990 kg', 'Previous total beaten! / Done 940 kg · Previous 900 kg'): heading vanished, FIX; (3) See exercises list (today.tsx ExerciseKgRow) '990 kg to beat · +10% on previous' under the per-set Target line: FIX; (4) finish screen 'See each exercise' rows '+40 kg' per exercise (KgHeroCard + CompareNote DeltaRow): reads as a heavier weight, FIX; (5) first welcome screen's example card 'Total lifted 1,500 kg -> 1,620 kg' under 3 set rows: says Total already, but the 10 Dec reply on item 96 promised him the same words there, so FIX (totalLabel = BOX_TITLE; the row already wraps its numbers under the label at his size, the label itself stays one line); (6) In use screen: per set ('Previous 60 kg x 8', R-346), no change; (7) watch: per set ('Previous workout 60 kg x 8'), no change; (8) widget: per set, no change; (9) finish hero big number, Progress/Profile Today card, live running total: the whole workout, labelled 'Kg lifted' / 'to lift today', no change; (10) exercise page chart 'Kg lifted per workout' and record 'Best workout': labelled per workout, no change. Cause removed: one heading component (TotalHead, BOX_TITLE) drawn by every component that shows a per-exercise total. Guard: r957TotalEverywhere.test.ts fails when a file under src/ calls kgToBeatLine, repsToBeatLine, liveBox, kgLiveLine, repLiveLine or deltaTag without rendering TotalHead. iPhone twin: the same shared components on iPhone; no watch on iPhone."
   },
   "G1_design": {
    "done": true,

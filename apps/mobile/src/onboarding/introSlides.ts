@@ -15,6 +15,7 @@
  * Seen = the meta key `INTRO_KEY` is 'done' (Skip and Get started both store it). "Erase all data" clears it on
  * purpose: an erased phone is a fresh start and sees the screens again (qa/uat-e.yaml expects that).
  */
+import { BOX_TITLE } from '@/tracker/lib/kgTarget';
 import type { InstallResult, WatchState } from '@/tracker/services/watchInstall';
 
 export const INTRO_KEY = 'intro_seen';
@@ -97,7 +98,8 @@ export const BEAT_CARD = {
     { set: 2, previous: '60 kg × 8', target: '60 kg × 9', plus: '+1' },
     { set: 3, previous: '60 kg × 7', target: '60 kg × 8', plus: '+1' },
   ],
-  totalLabel: 'Total lifted',
+  // R-957 (owner, 10 Dec 2026, "applied everywhere"): the same words as the workout card's box heading.
+  totalLabel: BOX_TITLE,
   totalBefore: '1,500 kg',
   totalTarget: '1,620 kg',
   caption: 'A little more, week after week',
