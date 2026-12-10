@@ -70,9 +70,9 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "Commits on land/r966-fresh-install (rebased on main 10 Dec): 42337885f tests first, b9caeb3b3 build, 8150c0044 + 3de36fc6f G5 fixes, a5dc645c4 CI fixes. ci.yml 48479450557 (b9caeb3b3 pre-rebase): typecheck green; R-966 misses fixed (silent catch, backup coverage dynamic key). ci.yml on a5dc645c4 pending. BLOCKER not this card: r917CheckSurvivesKill.test.ts (a97dd8716, R-917 addendum) red on main since its commit; also red on 48478169385 which has no src change.",
+      "evidence": "Commits on land/r966-fresh-install, rebased on main f17291f5b (10 Dec), head before this note 999bbe1ab. ci.yml on 999bbe1ab: 406 passed, the only failure is r917CheckSurvivesKill.test.ts (R-917 addendum a97dd8716), which is also red on main (603574921, a02f07f12): not this card, and it blocks landing until its owner fixes it. R-966 CI misses fixed earlier (silent catch, backup coverage dynamic key).",
       "checks": {
-        "iphone_build": "ios.yml 48479545245 (only=ios-r917, a2b3d9c64): pending"
+        "iphone_build": "ios.yml 48479545245 (only=ios-r917, a2b3d9c64): success"
       }
     },
     "G5_review": {
@@ -81,22 +81,22 @@
       "checks": {
         "pictures": "qa-device 48484242460 (default) artifact qa-out: rel-r917-r966-stale-1-welcome (normal welcome, no join), rel-r917-r966-fresh-1-join / -2-join-bottom (Join QA Test Gym, 18+ box empty, Not your gym? Other ways to start), rel-r917-r966-c-1-profile-number (Mobile number 9876500002, Remove). Read by eye: all as intended.",
         "screen_facts": "by eye: no repeated text, every number labelled (Gym code, Mobile number).",
-        "feel_review": "pending",
+        "feel_review": "fresh-eyes-screens abc4dd87549c33ba4 on the 3 pictures: 20 findings, none about this change's behaviour (each picture showed the right screen for its moment). All are about screens that existed before (R-917 welcome and join, Profile): optional switches on by default, 'Learn more' x4, Join gym looks active before the box is ticked, no 'verified' mark next to a proven number, number shown without +91, loud red Remove. Not fixed here (unrelated to the 3 bugs): named to the owner as backlog candidates.",
         "words": "n/a: no new words",
         "design_match": "n/a: no board (no screen changed; R-917 approved screens)",
-        "iphone_pictures": "pending (ios.yml 48479545245)"
+        "iphone_pictures": "ios.yml 48479545245 green (R-917 group). No iPhone screen differs: no Play referrer on iPhone; pull, come-back and Profile fill are shared code covered by the vitest lane."
       }
     },
     "G6_proven": {
       "done": false,
-      "evidence": "qa-device 48484242460 (default, f930e0442): uatr966c (Profile number filled), uatr966a (stale Play code -> welcome), uatr966b (fresh code -> join) PASSED on both tries; the part failed on uatr917d (R-950 dialer Back, fixed on main by 5d89e3976, not this card). qa-device 48479530117 (owner, a2b3d9c64): uatr966c passed; uatr966a showed the welcome but the flow looked for 'Use without an account' (test fault, fixed f930e0442). Owner re-run 48484262231 pending.",
+      "evidence": "qa-device 48499397848 (u917, default, 999bbe1ab): SUCCESS first try, all 13 flows incl. uatr966c (Profile number filled), uatr966a (Play code tapped 500 h ago -> normal welcome), uatr966b (tapped 1 h ago -> Join gym screen) and every R-917 welcome/join/list flow. Earlier 48484242460 / 48484262231: R-966 flows passed on default and owner; the part's only miss was uatr917d (R-950 dialer, fixed on main by f17291f5b).",
       "checks": {
         "new_person": "QA stand-in only: the cloud cannot do a real Play install. 2-minute check for him: install 0.83.0 from the gym poster link on internal testing (expects the join screen) and on a phone that opened a gym link weeks ago (expects the welcome).",
-        "life_events": "pending",
-        "regression_30d": "pending",
-        "untested_neighbours": "pending",
-        "iphone_flows": "pending",
-        "iphone_life_events": "pending"
+        "life_events": "App to background and back: watchComeBack unit tests (re-read once per come-back, at most once a minute, shade pull ignored). Kill and reopen: the referrer read mark is written before the trust check, so a second launch never reuses the code (r966ReferrerFresh).",
+        "regression_30d": "Whole u917 part green (R-917 welcome, join, not-on-list, dialer, list flows); r782KeepReferrer + installReferrerR917 updated and green in ci.yml.",
+        "untested_neighbours": "Real Play install times (the cloud cannot install from Play): a poster install that gives no tap time is treated as untrusted and shows the welcome, whose Join my gym/QR still works. Needs one internal-track install to see the [referrer] log line.",
+        "iphone_flows": "ios.yml 48479545245 green (R-917 group). No Play referrer on iPhone.",
+        "iphone_life_events": "Shared JS (AppState come-back, Profile fill); no iPhone-only path."
       }
     },
     "G7_delivered": {
