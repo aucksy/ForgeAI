@@ -44,16 +44,17 @@ export function TwinNote({
       // R-914 UAT: supabase-js hands back a plain object, not an Error; String() of it read as "offline".
       const code = errorText(e);
       console.warn('[possible-duplicate] refused', code);
-      setBusy(null);
       // The server's final no (they opened the app again, two different people, or the pair changed): the pop-up
       // closes, the reason shows at the top and the list reads again, so no stale date or live button stays
       // (R-914 feel review A). Offline or unknown: the pop-up stays with the words, to try again.
       if (/NOT_QUIET|DIFFERENT|NOT_FOUND|GONE|NOT_A_REPEAT/.test(code)) {
+        setBusy(null);
         setOpen(false);
         onDone(twinErrorWords(code, w));
         return;
       }
       setError(twinErrorWords(code, w));
+      setBusy(null);
       return;
     }
     setBusy(null);
