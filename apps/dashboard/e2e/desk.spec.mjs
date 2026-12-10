@@ -122,10 +122,13 @@ test('J6b enquiry from an archived member\'s number brings the member back', asy
   await s.getByLabel('Follow-up date').fill('2026-10-17');
   await s.getByRole('button', { name: 'Save enquiry' }).tap();
 
+  // R-978: another name on that number: the one member form asks "Is this the same person?" (Farhan Ali is archived).
   await page.getByRole('button', { name: 'Make Farhan A a member' }).tap();
-  const back = sheet(page, 'Already a member (archived)');
-  await expect(back).toContainText('Farhan Ali already has');
-  await back.getByRole('button', { name: 'Bring back and mark joined' }).tap();
+  const back = sheet(page, 'Add member');
+  await back.getByTestId('member-form-save').tap();
+  await expect(back.getByTestId('r978-same-number')).toContainText('belongs to Farhan Ali, who is archived, so they are hidden from the list.');
+  await back.getByTestId('r978-same-yes').tap();
+  await back.getByTestId('member-form-save').tap();
   await expect(page.getByRole('heading', { name: 'Farhan Ali', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Archive member' })).toBeVisible();
   await open(page, 'Members');

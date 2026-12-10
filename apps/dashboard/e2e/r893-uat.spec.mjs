@@ -89,8 +89,8 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   const s = sheet(page, 'Sell membership');
   await s.getByRole('button', { name: 'Change price' }).tap();
   await s.getByLabel('Plan price').fill('1200');
-  await expect(s).toContainText('Discount- ₹300');
-  await expect(s.getByTestId('discount-from-price')).toHaveText('₹300'); // the same gap as the summary
+  await expect(s.getByTestId('discount-from-price')).toHaveText('₹300'); // R-978: the gap, in the Payment part
+  await expect(s.getByTestId('sale-total')).toContainText('₹1,700');
   await shot(page, '01-phone-sell-lower-price');
   // Rs 1,000 now of Rs 1,700: "Paid upfront" is not offered while money is still due.
   await s.getByLabel('Received now').fill('1000');

@@ -442,3 +442,4 @@ plan-request-panel-pay-now  # R-950 renew pay (10 Dec 2026): named ahead of the 
 plan-request-panel-pay-at-desk  # R-950 renew pay (10 Dec 2026): named ahead of the phone flow; the choices behind it are unit-tested in test/shop/renewPay.test.ts
 plan-requests-renew-pay-done  # R-950 renew pay (10 Dec 2026): shows only for money paid on a renewal request taken back; the list behind it is unit-tested in apps/dashboard/test/crm/renewPay.test.ts
 membership-desk  # R-950 app (10 Dec 2026): shows only on a plan-ended card with the gym's number, which needs a live server answer (0147) no QA stand-in gives; its rules are unit-tested in test/shop/r950FrontDesk.test.ts
+enquiry-mark-joined  # R-978 (10 Dec 2026): Enquiries "Mark joined and open" for a desk-typed enquiry whose number is already a member with the same name; named ahead of the spec that drives it (r978OneForm covers numberOnList same)

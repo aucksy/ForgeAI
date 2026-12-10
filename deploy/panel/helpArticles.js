@@ -70,11 +70,10 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Open the admin app (app.mettleup.fit). ' +
       '1. Tap Members, then "+ Add member". ' +
-      '2. Type the full name and mobile number. Only these two are needed. Batch, date of birth, email and notes are under "More details". ' +
-      '3. Pick the plan. Under Payment, add a discount if you give one, check "Total to pay", then type what they gave in "Received now" and how they paid. Tap "No plan now" to add them without a plan. ' +
-      '4. Tap the button at the bottom ("Add member and take ₹…", or "Add member"). The member\'s page opens. ' +
-      'If the number is already on your list under another name, the form asks "Is this the same person?" before saving. ' +
-      'The mobile number is used to find the member and to send them WhatsApp messages. ' +
+      '2. Type the full name and mobile number. Everything else is under "More details". ' +
+      '3. Pick the plan, check "Total to pay" and type what they gave in "Received now". "No plan now" adds them without a plan. ' +
+      '4. Tap the button at the bottom. The member\'s page opens. ' +
+      'A number already on your list under another name asks "Is this the same person?" first. ' +
       'To find someone, type in "Search name or mobile number", or tap "Filter members" and pick Active, Expiring, Expired or "Has dues".',
     screens: ['apps/dashboard/src/crm/ui/screens/Members.tsx'],
   },

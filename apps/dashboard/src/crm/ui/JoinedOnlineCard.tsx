@@ -86,7 +86,7 @@ export function JoinedOnlineCard() {
   // Kept while the flow runs: the row itself goes away as soon as the member is saved.
   const [making, setMaking] = useState<Enquiry | null>(null);
   // R-978: a paid request opens the one member form with Plan and Payment locked (Approve keeps the money path).
-  const [approving, setApproving] = useState<{ row: OnlineJoin; s: JoinPayState } | null>(null);
+  const [paidRequest, setPaidRequest] = useState<{ row: OnlineJoin; s: JoinPayState } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pays, setPays] = useState<JoinPay[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
@@ -160,8 +160,8 @@ export function JoinedOnlineCard() {
     setMaking(enquiry);
   };
 
-  if (rows.length === 0 && !making && !approving && !error) return null;
-  const ap = approving && canApprove(approving.s) ? { row: approving.row, s: approving.s } : null;
+  if (rows.length === 0 && !making && !paidRequest && !error) return null;
+  const ap = paidRequest && canApprove(paidRequest.s) ? { row: paidRequest.row, s: paidRequest.s } : null;
   const makingJoin = making ? selfJoinOf(making) : null;
 
   return (
@@ -211,8 +211,9 @@ export function JoinedOnlineCard() {
                       disabled={busy !== null}
                       onClick={() => {
                         setError(null);
-                        setApproving({ row, s });
+                        setPaidRequest({ row, s });
                       }}
+                      data-testid="join-approve"
                       ariaLabel={t('Approve {name}', { name: enquiry.name })}
                     >
                       {t('Approve')}
@@ -243,7 +244,7 @@ export function JoinedOnlineCard() {
             approve: (person, linked) => approve(ap.row, ap.s, person, linked),
           }}
           onClose={() => {
-            setApproving(null);
+            setPaidRequest(null);
             void load();
           }}
           onSaved={(member) => navigate(`/members/${member.id}`)}

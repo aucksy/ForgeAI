@@ -21,7 +21,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { addMember, addPlan, open, openApp, see, sell, sheet, startOnlineGym } from './support.mjs';
+import { addMember, addPlan, noPlanNow, open, openApp, see, sell, sheet, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -86,6 +86,8 @@ for (const theme of ['light', 'dark']) {
 
     // 3. Save with the number she gives: her page, the note and the pill.
     await form.getByLabel('Mobile number').fill('98290 55210');
+    // R-978: the one member form; this journey sells the plan from her page (step 4).
+    await noPlanNow(form);
     await form.getByRole('button', { name: 'Add member' }).tap();
     await expect(form).toBeHidden();
     await see(page.getByRole('heading', { name: 'Seeta Pahuja', exact: true }));

@@ -409,11 +409,13 @@ test.describe('the gym side', () => {
     await shot(page, 'phone-joinpay-panel-1-today-paid');
 
     // R-978: Approve opens the one member form; the plan and the payment are locked (the money path is unchanged).
-    await card.getByRole('button', { name: 'Approve Neha Singh' }).tap();
+    await expect(card.getByRole('button', { name: 'Approve Neha Singh' })).toHaveCount(1);
+    await card.getByTestId('join-approve').tap();
     const req = sheet(page, 'Membership request');
     await expect(req).toContainText('Neha asked to become a member and paid online.', { timeout: 15_000 });
     await expect(req.getByLabel('Full name')).toHaveValue('Neha Singh');
-    await expect(req.getByRole('button', { name: 'Decline', exact: true })).toBeVisible();
+    await expect(req.getByTestId('r978-decline')).toHaveText('Decline');
+    await expect(req.getByTestId('r978-paid-summary')).toContainText('Paid online');
     await shot(page, 'phone-joinpay-panel-1b-approve-form', false);
     await req.getByRole('button', { name: 'Approve and make member' }).tap();
     await expect(page.getByRole('heading', { name: 'Neha Singh', exact: true })).toBeVisible({ timeout: 15_000 });

@@ -433,7 +433,7 @@ test.describe('the gym side', () => {
     await expect(add.getByLabel('Starts on')).toHaveValue('2026-10-20');
     await expect(add.getByLabel('Received now')).toHaveValue('');
     await expect(add.getByTestId('sale-total')).toContainText('₹2,000');
-    await add.getByRole('button', { name: /^More details/ }).tap();
+    await add.getByTestId('r978-more-details').tap();
     await expect(add.getByLabel('Gender (optional)')).toHaveValue('female');
     await expectFitsPhone(page, 'in the one member form from Joined online');
     await shot(page, 'phone-selfjoin-panel-2-add-member', false);

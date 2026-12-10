@@ -14,7 +14,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, TODAY, addMember, addPlan, expectFitsPhone, noPlanNow, open, openApp, sheet, startOnlineGym } from './support.mjs';
+import { NOW, TODAY, addMember, addPlan, expectFitsPhone, noPlanNow, open, openApp, see, sheet, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -52,28 +52,39 @@ const go = (page, path) =>
 
 async function setGymUpi(page, upi) {
   await go(page, '/settings');
-  await expect(page.getByLabel('Gym UPI ID (optional)')).toBeVisible({ timeout: 15_000 });
+  await see(page.getByLabel('Gym UPI ID (optional)'), { timeout: 15_000 });
   await page.getByLabel('Gym UPI ID (optional)').fill(upi);
   await page.getByRole('button', { name: 'Save details' }).tap();
-  await expect(page.getByText('Saved.')).toBeVisible();
+  await see(page.getByText('Saved.'));
 }
 
 for (const size of ['phone', 'computer']) {
   test.describe(`R-978 on a ${size}`, () => {
-    test.use({ viewport: size === 'phone' ? { width: 390, height: 844 } : { width: 1280, height: 900 } });
+    // The shared setup helpers (startOnlineGym, addPlan, addMember) walk the phone tab bar, so every test sets up
+    // at phone width; the computer run then widens the window before the R-978 screens and moves by address.
+    test.use({ viewport: { width: 390, height: 844 } });
     const tap = (l) => (size === 'phone' ? l.tap() : l.click());
+    const wide = async (page) => {
+      if (size === 'computer') await page.setViewportSize({ width: 1280, height: 900 });
+    };
+    const nav = async (page, label) => {
+      if (size === 'phone') return open(page, label);
+      await go(page, `/${label.toLowerCase()}`);
+      await see(page.getByRole('heading', { name: label, exact: true }), { timeout: 15_000 });
+    };
 
     test(`${size}: Add member is one form (person, plan, payment); the UPI ID is kept for the desk only`, async ({ page }) => {
       const server = await openApp(page);
       await startOnlineGym(page);
       await addPlan(page, { name: 'Monthly', price: '1500', joining: '500', months: '1' });
       await setGymUpi(page, 'shaktigym@okhdfc');
+      await wide(page);
 
-      await open(page, 'Members');
+      await nav(page, 'Members');
       await tap(page.getByRole('button', { name: '+ Add member' }).first());
       const add = sheet(page, 'Add member');
-      await expect(add).toBeVisible();
-      await expect(add.getByRole('heading', { name: 'Person' })).toBeVisible();
+      await see(add);
+      await see(add.getByRole('heading', { name: 'Person' }));
       await add.getByLabel('Full name').fill('Riya Sharma');
       await add.getByLabel('Mobile number').fill('98290 41122');
       await expect(add.getByLabel('Plan', { exact: true })).toHaveValue(planIdOf(server, 'Monthly'));
@@ -85,9 +96,10 @@ for (const size of ['phone', 'computer']) {
       await shot(page, `r978-${size}-1-add-member-one-form`, false);
       // Negative: "More details" is closed; the optional boxes are not in the way.
       await expect(add.getByLabel('Gender (optional)')).toHaveCount(0);
-      await tap(add.getByRole('button', { name: 'Add member and take ₹2,000' }));
+      await expect(add.getByTestId('member-form-save')).toHaveText('Add member and take ₹2,000');
+      await tap(add.getByTestId('member-form-save'));
       await expect(add).toBeHidden({ timeout: 15_000 });
-      await expect(page.getByRole('heading', { name: 'Riya Sharma', exact: true })).toBeVisible({ timeout: 15_000 });
+      await see(page.getByRole('heading', { name: 'Riya Sharma', exact: true }), { timeout: 15_000 });
 
       const payment = [...server.records.values()].find((r) => r.k === 'payment' && !r.x)?.d;
       expect(payment?.amountP).toBe(200000);
@@ -105,16 +117,20 @@ for (const size of ['phone', 'computer']) {
       await shot(page, `r978-${size}-3-receipt-went-to`);
 
       // "No plan now": the person only, and the main button says just "Add member".
-      await open(page, 'Members');
+      await nav(page, 'Members');
       await tap(page.getByRole('button', { name: '+ Add member' }).first());
       const next = sheet(page, 'Add member');
       await next.getByLabel('Full name').fill('Kabir Rao');
       await next.getByLabel('Mobile number').fill('98290 41133');
-      await tap(next.getByRole('button', { name: 'No plan now', exact: true }));
+      await tap(next.getByTestId('r978-no-plan'));
       await expect(next).toContainText('They join with no plan. You can sell one later from their page.');
+      // "Pick a plan" brings the plan back; "No plan now" again.
+      await tap(next.getByTestId('r978-pick-plan'));
+      await expect(next.getByTestId('sale-total')).toContainText('₹2,000');
+      await tap(next.getByTestId('r978-no-plan'));
       await expect(next.getByTestId('sale-total')).toHaveCount(0);
       await tap(next.getByRole('button', { name: 'Add member', exact: true }));
-      await expect(page.getByRole('heading', { name: 'Kabir Rao', exact: true })).toBeVisible({ timeout: 15_000 });
+      await see(page.getByRole('heading', { name: 'Kabir Rao', exact: true }), { timeout: 15_000 });
       expect([...server.records.values()].filter((r) => r.k === 'membership' && !r.x)).toHaveLength(1);
     });
 
@@ -125,15 +141,22 @@ for (const size of ['phone', 'computer']) {
       const eid = 'join-7a1b2c3d4e5f60718293a4b5c6d7e8f9';
       personSendsTheForm(server, { id: eid, name: 'Neha Singh', phone: '+919000077021', paid: true });
       await page.reload();
+      await wide(page);
       await go(page, '/enquiries');
       const main = page.getByRole('main');
       await expect(main).toContainText('Neha Singh', { timeout: 15_000 });
       // A request from the join page has Decline, never "Not interested".
       await expect(main.getByRole('button', { name: 'Neha Singh is not interested' })).toHaveCount(0);
-      await tap(main.getByRole('button', { name: 'Decline Neha Singh’s request' }));
-
+      await expect(main.getByRole('button', { name: 'Decline Neha Singh’s request' })).toHaveCount(1);
+      // "Keep request" changes nothing.
+      await tap(main.getByTestId('r978-row-decline'));
       const dec = sheet(page, 'Decline Neha’s request?');
-      await expect(dec).toBeVisible();
+      await see(dec);
+      await tap(dec.getByTestId('r978-decline-keep'));
+      await expect(dec).toHaveCount(0);
+      expect(server.records.get(`enquiry:${eid}`)?.d?.status).toBe('open');
+      await tap(main.getByTestId('r978-row-decline'));
+      await see(dec);
       await expect(dec.getByTestId('r978-decline-message')).toHaveText('Shakti Gym could not accept your request. Talk to the front desk if this is a mistake.');
       await expect(dec).toContainText('Neha has paid ₹2,000. Declining does not give the money back. Give it back from your payment app first.');
       await tap(dec.getByRole('button', { name: 'Not a real request' }));
@@ -156,7 +179,7 @@ for (const size of ['phone', 'computer']) {
       expect(sent).not.toContain('real request');
       expect(sent).not.toContain('staff member');
       await shot(page, `r978-${size}-5-declined-whatsapp`, false);
-      await tap(done.getByRole('button', { name: 'Done' }));
+      await tap(done.getByTestId('r978-decline-done'));
 
       await expect.poll(() => server.records.get(`enquiry:${eid}`)?.d?.status, { timeout: 15_000 }).toBe('lost');
       const saved = server.records.get(`enquiry:${eid}`)?.d;
@@ -167,7 +190,7 @@ for (const size of ['phone', 'computer']) {
       const line = main.getByTestId('r978-declined-line');
       await expect(line).toContainText('Declined: Not a real request', { timeout: 15_000 });
       await expect(line).toContainText('Number belongs to a staff member');
-      await expect(main.getByText('Declined', { exact: true })).toBeVisible();
+      await see(main.getByText('Declined', { exact: true }));
       await shot(page, `r978-${size}-6-lost-declined-row`);
 
       await tap(main.getByRole('button', { name: 'Reopen Neha Singh' }));
@@ -180,8 +203,9 @@ for (const size of ['phone', 'computer']) {
       await startOnlineGym(page);
       await addPlan(page, { name: 'Monthly', price: '1500', joining: '500', months: '1' });
       await addMember(page, { name: 'Rahul Sharma', phone: '98290 41155' });
+      await wide(page);
 
-      await open(page, 'Members');
+      await nav(page, 'Members');
       await tap(page.getByRole('button', { name: '+ Add member' }).first());
       const add = sheet(page, 'Add member');
       await add.getByLabel('Full name').fill('Neha Sharma');
@@ -194,9 +218,23 @@ for (const size of ['phone', 'computer']) {
       await expect(ask).toContainText('Is this the same person?');
       await expectFitsPhone(page, 'in Same person?');
       await shot(page, `r978-${size}-7-same-number-ask`, false);
-      await tap(ask.getByRole('button', { name: 'Different person' }));
+      await tap(ask.getByTestId('r978-same-no'));
       await expect(ask).toContainText('Ask them for their own mobile number and type it here. Two members cannot share one number yet.');
       // Nothing was saved: still one member, never attached silently.
+      expect([...server.records.values()].filter((r) => r.k === 'member' && !r.x)).toHaveLength(1);
+
+      // Again, and this time it IS Rahul: the form links to him (no second member, his name kept).
+      await tap(add.getByRole('button', { name: 'Cancel' }));
+      await expect(add).toHaveCount(0);
+      await tap(page.getByRole('button', { name: '+ Add member' }).first());
+      await add.getByLabel('Full name').fill('Rahul S');
+      await add.getByLabel('Mobile number').fill('98290 41155');
+      await noPlanNow(add);
+      await tap(add.getByTestId('member-form-save'));
+      await tap(add.getByTestId('r978-same-yes'));
+      await expect(add.getByTestId('r978-linked')).toContainText('No second member is made, and their name is not changed.');
+      await tap(add.getByTestId('member-form-save'));
+      await expect(page.getByRole('heading', { name: 'Rahul Sharma', exact: true })).toHaveCount(1, { timeout: 15_000 });
       expect([...server.records.values()].filter((r) => r.k === 'member' && !r.x)).toHaveLength(1);
     });
   });
@@ -214,6 +252,6 @@ test('R-978 negative: an enquiry the desk typed keeps "Not interested" and has n
   await expect(s).toBeHidden({ timeout: 15_000 });
   await go(page, '/enquiries/all');
   const main = page.getByRole('main');
-  await expect(main.getByRole('button', { name: 'Aman Gupta is not interested' })).toBeVisible({ timeout: 15_000 });
+  await see(main.getByRole('button', { name: 'Aman Gupta is not interested' }), { timeout: 15_000 });
   await expect(main.getByRole('button', { name: /^Decline Aman Gupta/ })).toHaveCount(0);
 });
