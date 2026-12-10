@@ -15,9 +15,10 @@
   // R-931: `wrangler deploy` runs this first and stops when it fails: the cards whose code this Worker ships
   // must be finished (or proven switched off for "web"). No skip switch. See scripts/ci/deploy_gate.py.
   "build": { "command": "python ../../scripts/ci/deploy_gate.py panel" },
-  // No second public copy of the admin app (and its /sb) on workers.dev or preview URLs.
+  // No second public copy of the admin app (and its /sb) on workers.dev.
   "workers_dev": false,
-  "preview_urls": false,
+  // Preview links for UAT before production: owner's yes 10 Dec 2026 (chat 70b71f32): "Yes, turn them on".
+  "preview_urls": true,
   "assets": {
     "directory": "../../apps/dashboard/dist",
     "binding": "ASSETS",

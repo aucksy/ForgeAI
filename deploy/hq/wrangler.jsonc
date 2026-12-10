@@ -55,7 +55,8 @@
     { "pattern": "forgeai-hq.aakashpahuja.in", "custom_domain": true }
   ],
   "workers_dev": false,
-  "preview_urls": false,
+  // Preview links for UAT before production: owner's yes 10 Dec 2026 (chat 70b71f32): "Yes, turn them on".
+  "preview_urls": true,
   "vars": {
     "SUPABASE_URL": "https://hdxzqbdiokjklnypfisq.supabase.co",
     "AUTH_MODE": "google",
