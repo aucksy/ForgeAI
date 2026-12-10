@@ -53,3 +53,43 @@ Section "Your duties", after "Take a member's photo only with their agreement.":
 2. Then: put them in the four legal files, set the `join-photo` row in `docs/legal/data-flows.json` to its live
    value with the notice sections, apply supabase 0148, and deploy the panel Worker. In that order: the notice goes
    live before the first photo can be sent.
+
+## 4. Not on the list: the checked number, the front desk, the join link (app slice, 10 Dec 2026)
+
+What the code does (supabase 0147, 0150; the app's not-on-list card and Gym tab):
+- After the app checks a number with one WhatsApp message and the gym's list does not have it, the checked number is
+  kept for up to 30 days (adults only), only to link the person to the gym by itself once the desk adds it or the
+  desk accepts their join request. Nobody sees it. An under-18's number is not kept.
+- To limit how often the gym's phone number is shown, a scrambled copy (SHA-256) of the number is kept for 2 days.
+- "Become a member" opens the join page with a one-use link that works for 15 minutes; its record is deleted after
+  1 day.
+- "Contact the front desk" opens WhatsApp with a ready message (the person's name and number). They choose whether to
+  send it; it goes from their WhatsApp to the gym, never through MettleUp.
+
+**English** (privacy.body.html, section 2, after the join photo item):
+
+> **If your number is not on your gym's list:** when you check your number in the app and your gym's list does not
+> have it, we keep that checked number for up to 30 days. We use it only to link you to your gym by itself once the
+> front desk adds it, or once they accept your request to join. Nobody sees it. If you are under 18, we do not keep it.
+> If you tap "Contact the front desk", WhatsApp opens with a message that has your name and number. You choose whether
+> to send it, and it goes from your WhatsApp straight to the gym.
+
+**Hindi (privacy-hi.body.html)**
+
+> **अगर आपका नंबर आपके जिम की लिस्ट में नहीं है:** जब आप ऐप में अपना नंबर चेक करते हैं और वह आपके जिम की लिस्ट में
+> नहीं होता, तो हम वह चेक किया हुआ नंबर ज़्यादा से ज़्यादा 30 दिन तक रखते हैं। हम इसका इस्तेमाल सिर्फ़ इसलिए करते हैं
+> कि जब फ़्रंट डेस्क यह नंबर जोड़ दे, या आपकी जॉइन रिक्वेस्ट मान ले, तो आप अपने-आप अपने जिम से जुड़ जाएँ। इसे कोई नहीं
+> देखता। अगर आपकी उम्र 18 साल से कम है, तो हम इसे नहीं रखते। अगर आप "Contact the front desk" दबाते हैं, तो WhatsApp
+> आपके नाम और नंबर वाले मैसेज के साथ खुलता है। उसे भेजना है या नहीं, यह आप तय करते हैं, और वह आपके WhatsApp से सीधे
+> जिम को जाता है।
+
+**Keep-times table rows** (EN / HI):
+- "Your checked number, while your gym adds you | Up to 30 days" / "आपका चेक किया हुआ नंबर, जब तक जिम आपको जोड़े | ज़्यादा से ज़्यादा 30 दिन"
+- "A scrambled copy of that number, to limit how often the gym's phone number is shown | 2 days" / "उस नंबर की एक बदली हुई कॉपी, ताकि जिम का फ़ोन नंबर बार-बार न दिखे | 2 दिन"
+- "The one-use link to your gym's join page | 1 day" / "जिम के जॉइन पेज का एक बार चलने वाला लिंक | 1 दिन"
+
+**"What changed" line:** "Section 2 now says what we keep when your number is not on your gym's list, and how
+"Contact the front desk" works."
+
+Owner decides: yes to these lines (or changes). Order of the live steps: these notice lines, then 0147 and 0150 on the
+live database, then the app release that shows the card.
