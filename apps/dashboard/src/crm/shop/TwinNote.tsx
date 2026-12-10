@@ -12,7 +12,7 @@ import { useRole } from '../auth/AuthProvider';
 import { Button, ErrorBanner, Pill, Row, Sheet, color, font, space } from '../ui/kit';
 import { useOffline } from '../ui/offlineContext';
 import * as api from './api';
-import { twinErrorWords, twinWords, type AppMember } from './logic';
+import { errorText, twinErrorWords, twinWords, type AppMember } from './logic';
 
 export function TwinNote({
   older,
@@ -41,7 +41,8 @@ export function TwinNote({
     try {
       await api.appMemberTwin(ownerKey, older.memberId, newer.memberId, action);
     } catch (e) {
-      const code = e instanceof Error ? e.message : String(e);
+      // R-914 UAT: supabase-js hands back a plain object, not an Error; String() of it read as "offline".
+      const code = errorText(e);
       console.warn('[possible-duplicate] refused', code);
       setError(twinErrorWords(code, w));
       setBusy(null);

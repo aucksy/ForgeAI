@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { sameNameTwice, twinErrorWords, twinWords, type AppMember, type RosterForApp } from '../../src/crm/shop/logic';
+import { errorText, sameNameTwice, twinErrorWords, twinWords, type AppMember, type RosterForApp } from '../../src/crm/shop/logic';
 
 // R-914 slice 1 (owner, 5 Dec 2026 "Yes, both"; started 9 Dec 2026): a member who reinstalled the app shows twice in
 // "Joined in the app". With no proof they are one person, the OLDER entry carries "Possible duplicate" with "Remove
@@ -115,5 +115,16 @@ describe('R-914: the older of two same-name app entries is a possible duplicate'
     expect(twinErrorWords('NOT_A_REPEAT', w)).toBe(w.changed);
     expect(twinErrorWords('OWNER_ONLY', w)).toBe('Only the gym owner can remove it.');
     expect(twinErrorWords('Failed to fetch', w)).toBe(w.offline);
+  });
+
+  // R-914 UAT (CI 48473132254): the server's refusal reaches the screen as the plain object supabase-js returns, not an
+  // Error. Read with String() it was "[object Object]", so a refused remove said "You are offline".
+  it('a refusal shaped like supabase-js gives the right words, never "offline"', () => {
+    const w = twinWords(older, newer);
+    const refusal = { message: 'NOT_QUIET', code: 'P0001', details: null, hint: null };
+    expect(String(refusal)).toBe('[object Object]');
+    expect(twinErrorWords(errorText(refusal), w)).toBe(w.notQuiet);
+    expect(twinErrorWords(errorText({ message: 'GONE', code: 'P0001' }), w)).toBe(w.changed);
+    expect(twinErrorWords(errorText(new TypeError('Failed to fetch')), w)).toBe(w.offline);
   });
 });

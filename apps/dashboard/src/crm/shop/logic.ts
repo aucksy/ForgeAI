@@ -825,7 +825,8 @@ export function errorCode(err: unknown): ShopErrorCode {
   return 'UNKNOWN';
 }
 
-function errorText(err: unknown): string {
+/** The words inside any thrown thing: an Error, or the plain object supabase-js returns for a server refusal. PURE. */
+export function errorText(err: unknown): string {
   if (!err) return '';
   if (typeof err === 'string') return err;
   if (err instanceof Error) return err.message;

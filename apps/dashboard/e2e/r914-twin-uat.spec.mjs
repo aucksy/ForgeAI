@@ -129,7 +129,8 @@ for (const size of [{ name: 'phone', width: 390, height: 844 }, { name: 'compute
       await expect(main.getByTestId('joined-app-card').filter({ hasText: 'Arjun Mehta' })).toHaveCount(2);
 
       // 6. All members still opens; the remaining people are listed (the tag lives only in "Joined in the app").
-      await open(page, 'Members');
+      if (size.name === 'phone') await open(page, 'Members');
+      else await go(page, '/members');
       await see(page.getByRole('heading', { name: 'Members', exact: true }));
       await shot('5-all-members');
     });

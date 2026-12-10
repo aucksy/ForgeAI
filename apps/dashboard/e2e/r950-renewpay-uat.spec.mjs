@@ -112,7 +112,8 @@ async function payServer(page, renews) {
   return state;
 }
 
-const card = (page) => page.getByRole('main').locator('div').filter({ has: page.getByText('Requests from the app', { exact: true }) }).last();
+// The card is the box right around its heading (CI 48473132254: ".last()" of the outer boxes caught only the title).
+const card = (page) => page.getByRole('main').getByRole('heading', { name: 'Requests from the app', exact: true }).locator('xpath=..');
 
 test.describe('R-950 renewal paid in the member app, the gym side', () => {
   test.beforeEach(async ({ page }) => {
@@ -124,7 +125,8 @@ test.describe('R-950 renewal paid in the member app, the gym side', () => {
   for (const size of [{ name: 'phone', width: 390, height: 844 }, { name: 'computer', width: 1280, height: 860 }]) {
     test(`R-950 ${size.name}: paid online, then Approve -> plan and its receipt; paid after Approve -> receipt by itself`, async ({ page }) => {
       test.setTimeout(180_000);
-      await page.setViewportSize({ width: size.width, height: size.height });
+      // Set up on the phone (the helpers tap the phone's bottom bar), then look at it on the chosen screen.
+      await page.setViewportSize({ width: 390, height: 844 });
       const shot = async (name) => {
         await page.waitForTimeout(300);
         await page.screenshot({ path: `${DIR}/r950-renew-${size.name}-${name}.png`, fullPage: true });
@@ -143,6 +145,7 @@ test.describe('R-950 renewal paid in the member app, the gym side', () => {
         renewPay({ id: 'pr_renewpaid000000001', memberId: meera, ref: REQ_PAID, status: 'paid', paidP: 150000, method: 'upi', paymentId: 'pay_RENEW001', paidAt: '2026-10-17T04:20:00.000Z' }),
         renewPay({ id: 'pr_renewlater00000001', memberId: kabir, ref: REQ_LATER }),
       ]);
+      await page.setViewportSize({ width: size.width, height: size.height });
       await go(page, '/');
       await page.reload();
       const c = card(page);
