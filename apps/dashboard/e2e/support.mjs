@@ -1414,10 +1414,9 @@ export async function addMember(page, { name, phone }) {
   const s = sheet(page, 'Add member');
   await expect(s).toBeVisible();
   await expectFitsPhone(page, 'in Add member');
-  await s.getByLabel('Full name').fill(name);
-  await s.getByLabel('Mobile number').fill(phone);
-  // R-978: the one member form opens on the gym's first plan with its payment; these specs add the person only and
-  // sell from the member's page, so they pick "No plan now" (shown only when the gym has plans).
+  // R-978 redesign: Number -> Name -> Plan -> Payment -> Check. These specs add the person only and sell from the
+  // member's page, so they pick "No plan now" (shown only when the gym has plans), then save on Check.
+  await personSteps(s, { name, phone });
   await noPlanNow(s);
   await s.getByRole('button', { name: 'Add member' }).tap();
   await expect(s).toBeHidden();
@@ -1433,10 +1432,51 @@ export async function openSaleBox(s, which) {
   if (await b.isVisible().catch(() => false)) await b.tap();
 }
 
-/** R-978: in the one member form, add the person with no plan (a no-op when the gym has no plans). */
+/**
+ * R-978 redesign: on the Plan step of the member form, "No plan now" (a no-op when the gym has no plans), then on to
+ * "Check and save", where the main button is.
+ */
 export async function noPlanNow(s) {
   const none = s.getByTestId('r978-no-plan');
   if (await none.isVisible().catch(() => false)) await none.tap();
+  await toCheck(s);
+}
+
+/** R-978 redesign: the member form's Next (Number, Name, Plan and Payment steps). */
+export async function formNext(s) {
+  await s.getByTestId('r978-next').tap();
+}
+
+/**
+ * R-978 redesign: the Number step (code, mobile), Next, the Name step (full name), Next. Ends on the Plan step.
+ * A value left out is kept as it is (a request or an enquiry fills them in).
+ */
+export async function personSteps(s, { name, phone, dial } = {}) {
+  await expect(s.getByTestId('r978-step-body-number')).toBeVisible();
+  if (dial !== undefined) await s.getByLabel('Code').selectOption(dial);
+  if (phone !== undefined) await s.getByLabel('Mobile number').fill(phone);
+  await formNext(s);
+  await expect(s.getByTestId('r978-step-body-name')).toBeVisible();
+  if (name !== undefined) await s.getByLabel('Full name').fill(name);
+  await formNext(s);
+  await expect(s.getByTestId('r978-step-body-plan')).toBeVisible();
+}
+
+/** R-978 redesign: Next until "Check and save" (Payment is skipped when nothing is sold). */
+export async function toCheck(s) {
+  for (let i = 0; i < 5; i += 1) {
+    const at = s.getByTestId('r978-step-body-check');
+    await expect(at.or(s.getByTestId('r978-next')).first()).toBeVisible();
+    if (await at.isVisible()) return;
+    await formNext(s);
+  }
+  await expect(s.getByTestId('r978-step-body-check')).toBeVisible();
+}
+
+/** R-978 redesign: open a step the form already reached (the step list or bar; "Change" on Check does the same). */
+export async function formStep(s, key) {
+  await s.getByTestId(`r978-step-${key}`).tap();
+  await expect(s.getByTestId(`r978-step-body-${key}`)).toBeVisible();
 }
 
 /**

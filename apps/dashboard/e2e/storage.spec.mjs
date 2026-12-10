@@ -9,7 +9,21 @@ import { readFile } from 'node:fs/promises';
 
 import { expect, test } from '@playwright/test';
 
-import { addMember, addPlan, expectFitsPhone, freshGym, open, openApp, openMember, sell, sheet, tile, openSettings } from './support.mjs';
+import {
+  addMember,
+  addPlan,
+  expectFitsPhone,
+  freshGym,
+  open,
+  openApp,
+  openMember,
+  sell,
+  sheet,
+  tile,
+  openSettings,
+  personSteps,
+  toCheck,
+} from './support.mjs';
 
 const STORE = 'forgeai-crm-v1';
 
@@ -45,8 +59,8 @@ test('J23a two tabs: the second tab\'s sale is not lost and takes the next recei
   await open(page, 'Members');
   await page.getByRole('button', { name: '+ Add member' }).first().tap();
   const add = sheet(page, 'Add member');
-  await add.getByLabel('Full name').fill('Deepa N');
-  await add.getByLabel('Mobile number').fill('98290 44444');
+  await personSteps(add, { name: 'Deepa N', phone: '98290 44444' });
+  await toCheck(add);
   await add.getByRole('button', { name: 'Add member' }).tap();
   await expect(add).toContainText('Deepa Nair already has this mobile number in Members.');
   await add.getByRole('button', { name: 'Cancel' }).tap();
@@ -147,8 +161,8 @@ test('J23d the browser is full: the save is refused with plain words, and nothin
   await open(page, 'Members');
   await page.getByRole('button', { name: '+ Add member' }).first().tap();
   const add = sheet(page, 'Add member');
-  await add.getByLabel('Full name').fill('Asha Verma');
-  await add.getByLabel('Mobile number').fill('98290 11111');
+  await personSteps(add, { name: 'Asha Verma', phone: '98290 11111' });
+  await toCheck(add);
   await add.getByRole('button', { name: 'Add member' }).tap();
   await expect(add.getByRole('alert')).toHaveText('This browser is full. Nothing was saved. Free up space, or put your gym online in Settings.');
   await expectFitsPhone(page, 'with the browser full');

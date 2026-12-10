@@ -17,7 +17,22 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, TODAY, addMember, addPlan, expectFitsPhone, noPlanNow, open, openApp, see, sheet, startOnlineGym } from './support.mjs';
+import {
+  NOW,
+  TODAY,
+  addMember,
+  addPlan,
+  expectFitsPhone,
+  noPlanNow,
+  open,
+  openApp,
+  see,
+  sheet,
+  startOnlineGym,
+  personSteps,
+  formNext,
+  toCheck,
+} from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -87,22 +102,43 @@ for (const size of ['phone', 'computer']) {
       await tap(page.getByRole('button', { name: '+ Add member' }).first());
       const add = sheet(page, 'Add member');
       await see(add);
-      await see(add.getByRole('heading', { name: 'Person' }));
-      await add.getByLabel('Full name').fill('Riya Sharma');
+      // R-978 redesign (11 Dec 2026): Number -> Name -> Plan -> Payment -> Check and save.
+      await see(add.getByRole('heading', { name: 'What is their mobile number?' }));
       await add.getByLabel('Mobile number').fill('98290 41122');
-      await expect(add.getByLabel('Plan', { exact: true })).toHaveValue(planIdOf(server, 'Monthly'));
+      await tap(add.getByTestId('r978-next'));
+      await see(add.getByRole('heading', { name: 'What is their name?' }));
+      await add.getByLabel('Full name').fill('Riya Sharma');
+      await tap(add.getByTestId('r978-next'));
+      await see(add.getByRole('heading', { name: 'Which plan do they want?' }));
+      await expect(add.getByRole('radio', { name: 'Monthly' })).toHaveAttribute('aria-checked', 'true');
+      await tap(add.getByTestId('r978-next'));
+      await see(add.getByRole('heading', { name: 'How much did they pay now?' }));
       await expect(add.getByTestId('sale-total')).toContainText('₹2,000');
       // R-978 parity (row 19): Received now starts blank, as Sell does; the Due amount reminder shows until it is filled.
       await expect(add.getByLabel('Received now')).toHaveValue('');
       await see(add.getByLabel('Pay the rest by'));
-      await expect(add.getByTestId('member-form-save')).toHaveText('Add member, ₹2,000 still due');
-      await add.getByLabel('Received now').fill('2000');
+      // "Full" fills in the whole total; "Nothing now" empties it again.
+      await tap(add.getByTestId('sale-full'));
+      await expect(add.getByLabel('Received now')).toHaveValue('2000');
+      await tap(add.getByTestId('sale-nothing'));
+      await expect(add.getByLabel('Received now')).toHaveValue('');
+      await tap(add.getByTestId('sale-full'));
       await expect(add.getByLabel('Pay the rest by')).toHaveCount(0);
-      await add.getByLabel('Paid by').selectOption('upi');
+      await tap(add.getByTestId('sale-paid-by-upi'));
+      await expect(add.getByTestId('sale-paid-by-upi')).toHaveAttribute('aria-checked', 'true');
       await expect(add.getByTestId('sale-goes-to')).toContainText('Goes to shaktigym@okhdfc.');
       await expectFitsPhone(page, 'in the one member form');
       await shot(page, `r978-${size}-1-add-member-one-form`, false);
-      // Negative: "More details" is closed; the optional boxes are not in the way.
+      await tap(add.getByTestId('r978-next'));
+      // Check and save: each part with Change; "More details" is closed, the optional boxes are not in the way.
+      await see(add.getByRole('heading', { name: 'Check and save' }));
+      await expect(add.getByTestId('r978-check-name')).toContainText('Riya Sharma');
+      await expect(add.getByTestId('r978-check-payment')).toContainText('₹2,000');
+      // "Change" opens that step; the step list goes back to Check without losing anything.
+      await tap(add.getByTestId('r978-change-plan'));
+      await see(add.getByRole('heading', { name: 'Which plan do they want?' }));
+      await tap(add.getByTestId('r978-step-check'));
+      await expect(add.getByTestId('r978-check-name')).toContainText('Riya Sharma');
       await expect(add.getByLabel('Gender (optional)')).toHaveCount(0);
       await expect(add.getByTestId('member-form-save')).toHaveText('Add member and take ₹2,000');
       await tap(add.getByTestId('member-form-save'));
@@ -128,15 +164,21 @@ for (const size of ['phone', 'computer']) {
       await nav(page, 'Members');
       await tap(page.getByRole('button', { name: '+ Add member' }).first());
       const next = sheet(page, 'Add member');
-      await next.getByLabel('Full name').fill('Kabir Rao');
-      await next.getByLabel('Mobile number').fill('98290 41133');
+      await personSteps(next, { name: 'Kabir Rao', phone: '98290 41133' });
       await tap(next.getByTestId('r978-no-plan'));
       await expect(next).toContainText('They join with no plan. You can sell one later from their page.');
-      // "Pick a plan" brings the plan back; "No plan now" again.
+      // "Pick a plan" brings the plans back; "No plan now" again.
       await tap(next.getByTestId('r978-pick-plan'));
-      await expect(next.getByTestId('sale-total')).toContainText('₹2,000');
+      await see(next.getByRole('radio', { name: 'Monthly' }));
       await tap(next.getByTestId('r978-no-plan'));
-      await expect(next.getByTestId('sale-total')).toHaveCount(0);
+      await expect(next.getByRole('radio', { name: 'Monthly' })).toHaveCount(0);
+      // No plan: the Payment step is skipped.
+      await tap(next.getByTestId('r978-next'));
+      await see(next.getByTestId('r978-step-body-check'));
+      // Back from Check goes to Plan (Payment is skipped both ways).
+      await tap(next.getByTestId('r978-back'));
+      await see(next.getByTestId('r978-step-body-plan'));
+      await tap(next.getByTestId('r978-next'));
       await tap(next.getByRole('button', { name: 'Add member', exact: true }));
       await see(page.getByRole('heading', { name: 'Kabir Rao', exact: true }), { timeout: 15_000 });
       expect([...server.records.values()].filter((r) => r.k === 'membership' && !r.x)).toHaveLength(1);
@@ -216,10 +258,9 @@ for (const size of ['phone', 'computer']) {
       await nav(page, 'Members');
       await tap(page.getByRole('button', { name: '+ Add member' }).first());
       const add = sheet(page, 'Add member');
-      await add.getByLabel('Full name').fill('Neha Sharma');
+      // R-978 redesign: the number is checked on the Number step, before anything else is typed.
       await add.getByLabel('Mobile number').fill('98290 41155');
-      await noPlanNow(add);
-      await tap(add.getByRole('button', { name: 'Add member', exact: true }));
+      await tap(add.getByTestId('r978-next'));
       const ask = add.getByTestId('r978-same-number');
       await expect(ask).toContainText('This number is already on your list');
       await expect(ask).toContainText('belongs to Rahul Sharma. Families often share one phone.');
@@ -235,12 +276,14 @@ for (const size of ['phone', 'computer']) {
       await tap(add.getByRole('button', { name: 'Cancel' }));
       await expect(add).toHaveCount(0);
       await tap(page.getByRole('button', { name: '+ Add member' }).first());
-      await add.getByLabel('Full name').fill('Rahul S');
       await add.getByLabel('Mobile number').fill('98290 41155');
-      await noPlanNow(add);
-      await tap(add.getByTestId('member-form-save'));
+      await tap(add.getByTestId('r978-next'));
       await tap(add.getByTestId('r978-same-yes'));
       await expect(add.getByTestId('r978-linked')).toContainText('No second member is made, and their name is not changed.');
+      await tap(add.getByTestId('r978-next'));
+      await add.getByLabel('Full name').fill('Rahul S');
+      await tap(add.getByTestId('r978-next'));
+      await noPlanNow(add);
       await tap(add.getByTestId('member-form-save'));
       await expect(page.getByRole('heading', { name: 'Rahul Sharma', exact: true })).toHaveCount(1, { timeout: 15_000 });
       expect([...server.records.values()].filter((r) => r.k === 'member' && !r.x)).toHaveLength(1);
@@ -254,14 +297,32 @@ for (const size of ['phone', 'computer']) {
       await page.reload();
       await wide(page);
 
-      /** Steps 3 and 4 as the desk sees them: Person, Plan, Payment; the rarely used boxes stay closed (ask B). */
-      async function sameSteps(form) {
-        await see(form.getByRole('heading', { name: 'Person', exact: true }));
-        await see(form.getByRole('heading', { name: 'Plan', exact: true }));
-        await see(form.getByRole('heading', { name: 'Payment', exact: true }));
+      /**
+       * The steps as the desk sees them, the same both ways: Number, Name, Plan, Payment (Discount behind "Give a
+       * discount", the joining fee box closed, Payment reference once money is typed), Check (More details closed).
+       * `typed`: what the desk types on Number and Name (a request comes filled in).
+       */
+      async function sameSteps(form, typed, shotName) {
+        await see(form.getByRole('heading', { name: 'What is their mobile number?' }));
+        if (typed) await form.getByLabel('Mobile number').fill(typed.phone);
+        await tap(form.getByTestId('r978-next'));
+        await see(form.getByRole('heading', { name: 'What is their name?' }));
+        if (typed) await form.getByLabel('Full name').fill(typed.name);
+        await tap(form.getByTestId('r978-next'));
+        await see(form.getByRole('heading', { name: 'Which plan do they want?' }));
+        await tap(form.getByTestId('r978-next'));
+        await see(form.getByRole('heading', { name: 'How much did they pay now?' }));
+        await expect(form.getByLabel('Discount (optional)')).toHaveCount(0);
+        await tap(form.getByTestId('sale-give-discount'));
         await see(form.getByLabel('Discount (optional)'));
-        await see(form.getByLabel('Payment reference (optional)'));
         await expect(form.getByLabel('Joining fee')).toHaveCount(0);
+        await form.getByLabel('Received now').fill('2000');
+        await tap(form.getByTestId('sale-paid-by-cash'));
+        await see(form.getByLabel('Payment reference (optional)'));
+        await expect(form).toContainText('Received today.');
+        await shot(page, shotName, false);
+        await tap(form.getByTestId('r978-next'));
+        await see(form.getByRole('heading', { name: 'Check and save' }));
         await expect(form.getByLabel('Date of birth (optional)')).toHaveCount(0);
         await expect(form.getByTestId('r978-more-details')).toHaveAttribute('aria-expanded', 'false');
       }
@@ -284,13 +345,7 @@ for (const size of ['phone', 'computer']) {
       await nav(page, 'Members');
       await tap(page.getByRole('button', { name: '+ Add member' }).first());
       const add = sheet(page, 'Add member');
-      await add.getByLabel('Full name').fill('Kiran Rao');
-      await add.getByLabel('Mobile number').fill('98290 41177');
-      await sameSteps(add);
-      await add.getByLabel('Received now').fill('2000');
-      await add.getByLabel('Paid by').selectOption('cash');
-      await expect(add).toContainText('Received today.');
-      await shot(page, `r978-${size}-8-by-hand-form`, false);
+      await sameSteps(add, { name: 'Kiran Rao', phone: '98290 41177' }, `r978-${size}-8-by-hand-form`);
       await tap(add.getByTestId('member-form-save'));
       const byHand = await sameEnd('Kiran Rao');
       await shot(page, `r978-${size}-9-by-hand-done`, false);
@@ -299,11 +354,9 @@ for (const size of ['phone', 'computer']) {
       await go(page, '/enquiries');
       await tap(page.getByRole('main').getByRole('button', { name: 'Make Riya Sharma a member' }));
       const req = sheet(page, 'Membership request');
-      await expect(req.getByLabel('Full name')).toHaveValue('Riya Sharma');
-      await sameSteps(req);
-      await req.getByLabel('Received now').fill('2000');
-      await req.getByLabel('Paid by').selectOption('cash');
-      await shot(page, `r978-${size}-10-request-form`, false);
+      await see(req.getByTestId('r978-decline'));
+      await sameSteps(req, null, `r978-${size}-10-request-form`);
+      await expect(req.getByTestId('r978-check-name')).toContainText('Riya Sharma');
       await tap(req.getByTestId('member-form-save'));
       const fromRequest = await sameEnd('Riya Sharma');
       await shot(page, `r978-${size}-11-request-done`, false);

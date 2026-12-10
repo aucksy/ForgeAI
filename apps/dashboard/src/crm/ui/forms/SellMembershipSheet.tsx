@@ -43,6 +43,7 @@ import { t } from '../../lang/lang';
 import { Button, ChipToggle, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space } from '../kit';
 import { isPtPlan, ptPlanLine } from '../../logic/pt';
 import { DayField } from '../DayField';
+import { ChoiceTiles } from './MemberSteps';
 
 /** R-893: the quick pay-by chips, each written out in full (the plural guard). */
 const QUICK_DUE: readonly (readonly [number, string])[] = [
@@ -269,18 +270,36 @@ const hintStyle: React.CSSProperties = { fontFamily: font.body, fontSize: 12, co
 const partTitle: React.CSSProperties = { margin: `${space.lg}px 0 0`, fontFamily: font.body, fontSize: 16, fontWeight: 700, color: color.ink };
 
 /** R-978: the Plan heading and its fields (plan, starts on, valid till). */
-export function SalePlanFields({ sale }: { sale: Sale }) {
+export function SalePlanFields({ sale, tiles = false }: { sale: Sale; tiles?: boolean }) {
   const { plan, startsOn, endsOn, defaults, today } = sale;
   const errorFor = (field: SaleProblem['field']) => (sale.problem?.field === field ? sale.problem.message : null);
+  // R-978 redesign: the step-by-step form shows the plans as tiles (one tap), each with its joining fee for a new member.
+  const firstPlan = sale.memberships.length === 0;
   return (
     <section>
-      <h3 style={partTitle}>{t(SALE_WORDS.plan)}</h3>
-      <SelectField
-        label="Plan"
-        value={sale.planId}
-        onChange={sale.setPlanId}
-        options={sale.plans.map((p) => ({ value: p.id, label: `${p.name} — ${formatINR(p.priceP)}` }))}
-      />
+      {!tiles && <h3 style={partTitle}>{t(SALE_WORDS.plan)}</h3>}
+      {tiles ? (
+        <ChoiceTiles
+          label="Plan"
+          testIdPrefix="sale-plan-"
+          value={sale.planId}
+          onChange={sale.setPlanId}
+          min={260}
+          options={sale.plans.map((p) => ({
+            value: p.id,
+            label: p.name,
+            line: firstPlan && p.joiningFeeP > 0 ? t('+ {fee} joining fee', { fee: formatINR(p.joiningFeeP) }) : null,
+            side: formatINR(p.priceP),
+          }))}
+        />
+      ) : (
+        <SelectField
+          label="Plan"
+          value={sale.planId}
+          onChange={sale.setPlanId}
+          options={sale.plans.map((p) => ({ value: p.id, label: `${p.name} — ${formatINR(p.priceP)}` }))}
+        />
+      )}
       {plan && ptPlanLine(plan) && (
         <div style={{ fontFamily: font.body, fontSize: 13, color: color.inkSecondary, overflowWrap: 'anywhere' }}>
           <strong style={{ color: color.accentBright }}>{ptPlanLine(plan)}</strong>
@@ -331,8 +350,14 @@ export function SalePaymentFields({
   memberName,
   phone,
   appUser = false,
+  stepped = false,
 }: {
   sale: Sale;
+  /**
+   * R-978 redesign (step-by-step form): the bill sits beside the step, so the price boxes become two links ("Give a
+   * discount", "Change joining fee"); Received now gets "Full" and "Nothing now"; Paid by is a row of tiles.
+   */
+  stepped?: boolean;
   /** For the UPI QR's payment link (a saved member only). */
   memberId?: string;
   memberName: string;
@@ -349,9 +374,31 @@ export function SalePaymentFields({
   const [dayOpen, setDayOpen] = useState(false);
   const showFee = feeOpen || sale.joiningText.trim() !== '' || Boolean(errorFor('joiningFeeP'));
   const showDay = dayOpen || sale.paidOn !== today || Boolean(errorFor('paidOn'));
+  const [discountOpen, setDiscountOpen] = useState(false);
+  const showDiscount = !stepped || discountOpen || ownLower || sale.discountText.trim() !== '' || Boolean(errorFor('priceP'));
   return (
     <section>
-      <h3 style={partTitle}>{t(SALE_WORDS.payment)}</h3>
+      {!stepped && <h3 style={partTitle}>{t(SALE_WORDS.payment)}</h3>}
+      {stepped && (
+        <Row gap={space.lg}>
+          {!showDiscount && (
+            <button type="button" data-testid="sale-give-discount" onClick={() => setDiscountOpen(true)} style={textButton}>
+              {t('Give a discount')}
+            </button>
+          )}
+          {!showFee && (
+            <button type="button" data-testid="sale-change-fee" onClick={() => setFeeOpen(true)} style={textButton}>
+              {t(SALE_WORDS.changeFee)}
+            </button>
+          )}
+          {role === 'owner' && !priceOpen && (
+            <button type="button" onClick={() => sale.setPriceOpen(true)} style={textButton}>
+              Change price
+            </button>
+          )}
+        </Row>
+      )}
+      {!stepped && (
       <Grid min={180}>
         <div style={{ marginTop: space.md }}>
           <div style={label}>Plan price</div>
@@ -420,6 +467,41 @@ export function SalePaymentFields({
           {sale.ownHigher && sale.baseP !== null && <div style={hintStyle}>{`Your price ${formatINR(sale.baseP)}`}</div>}
         </div>
       </Grid>
+      )}
+
+      {stepped && showDiscount && (
+        ownLower ? (
+          <div style={{ marginTop: space.md }}>
+            <div style={label}>Discount</div>
+            <div data-testid="discount-from-price" style={{ minHeight: 44, display: 'flex', alignItems: 'center', fontFamily: font.mono, fontSize: 15, color: color.ink }}>
+              {shownDiscountP === null ? '—' : formatINR(shownDiscountP)}
+            </div>
+          </div>
+        ) : (
+          <Row gap={space.sm} align="flex-start">
+            <div style={{ flex: 1, minWidth: 160 }}>
+              <TextField
+                label="Discount (optional)"
+                value={sale.discountText}
+                onChange={sale.setDiscountText}
+                inputMode="decimal"
+                placeholder={percent ? '0 %' : '₹0'}
+                hint={percent && discountP !== null && discountP > 0 ? `= ${formatINR(discountP)}` : undefined}
+                error={errorFor('priceP')}
+              />
+            </div>
+            <ChipToggle
+              label="Discount in"
+              value={percent ? 'pct' : 'rs'}
+              onChange={(v) => sale.setPercent(v === 'pct')}
+              options={[
+                { value: 'rs', label: '₹' },
+                { value: 'pct', label: '%' },
+              ]}
+            />
+          </Row>
+        )
+      )}
 
       {priceOpen && (
         <TextField
@@ -484,6 +566,44 @@ export function SalePaymentFields({
         </div>
       )}
 
+      {stepped ? (
+        <>
+          <TextField
+            label="Received now"
+            value={sale.collectText}
+            onChange={sale.setCollectText}
+            inputMode="decimal"
+            placeholder="0"
+            prefix="₹"
+            error={errorFor('collectNowP')}
+          />
+          <Row gap={space.sm}>
+            <Button variant="ghost" data-testid="sale-full" onClick={() => sale.setCollectText(totalP !== null ? String(totalP / 100) : '')}>
+              {t('Full {amount}', { amount: totalP === null ? '' : formatINR(totalP) })}
+            </Button>
+            <Button variant="ghost" data-testid="sale-nothing" onClick={() => sale.setCollectText('')}>
+              {t('Nothing now')}
+            </Button>
+          </Row>
+          {collectP !== null && collectP > 0 && (
+            <div style={{ marginTop: space.md }}>
+              <div style={label}>Paid by</div>
+              <ChoiceTiles label="Paid by" testIdPrefix="sale-paid-by-" value={sale.method} onChange={(v) => sale.setMethod(v as PaymentMethod)} options={methodOptions()} />
+              {sale.method === 'upi' && sale.upiTo && (
+                <div data-testid="sale-goes-to" style={{ marginTop: 4, ...hintStyle, overflowWrap: 'anywhere' }}>
+                  {t(SALE_WORDS.goesTo, { upi: sale.upiTo })}
+                </div>
+              )}
+              <TextField
+                label={t(SALE_WORDS.reference)}
+                value={sale.reference}
+                onChange={sale.setReference}
+                placeholder={t(SALE_WORDS.referencePlaceholder)}
+              />
+            </div>
+          )}
+        </>
+      ) : (
       <Grid min={200}>
         <TextField
           label="Received now"
@@ -514,6 +634,7 @@ export function SalePaymentFields({
           placeholder={t(SALE_WORDS.referencePlaceholder)}
         />
       </Grid>
+      )}
 
       {/* F79 (R-328): a UPI QR for what they pay now (the whole total when nothing is typed). A payment
           link needs a saved membership: save with nothing received, then Collect payment makes one. */}

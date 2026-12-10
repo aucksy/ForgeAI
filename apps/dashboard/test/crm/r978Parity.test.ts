@@ -14,6 +14,7 @@ import type { SellMembershipInput } from '../../src/crm/data/adapter';
 import { addDays } from '../../src/crm/logic/dates';
 import { dueOnOf, feeDueRows, PAY_BY_MAX_DAYS } from '../../src/crm/logic/feeDue';
 import { journeyDone, journeyForm, journeySale, saveMemberJourney } from '../../src/crm/logic/memberJourney';
+import { STEP_KEYS, stepAfter, stepBefore, stepOfField } from '../../src/crm/ui/forms/MemberSteps';
 import { validateMember } from '../../src/crm/logic/members';
 import { passFields } from '../../src/crm/logic/passMembers';
 import { discountPaise, saleDefaults, validateSale } from '../../src/crm/logic/selling';
@@ -100,8 +101,10 @@ describe('rows 1-11: the person, the same boxes and the same saved data both way
   });
   it('rows 4, 6-8, 10, 11: the rarely used boxes sit under More details (photo included)', () => {
     const form = SRC('ui/forms/MemberFormSheet.tsx');
-    const more = form.indexOf('{(editing || moreOpen) && (');
+    // R-978 redesign: the boxes are one block, shown on the Check step under "More details (optional)".
+    const more = form.indexOf('const moreFields = (');
     expect(more).toBeGreaterThan(0);
+    expect(form).toContain('{moreOpen && <div style={{ marginTop: space.md }}>{moreFields}</div>}');
     for (const box of ["FORM_PHOTO_WORDS.label", "t('Date of birth (optional)')", "t('Email (optional)')", "t('Address (optional)')", "t('Emergency contact (optional)')", "t('Notes (optional)')", 'Can train at every branch']) {
       expect(form.indexOf(box), box).toBeGreaterThan(more);
     }
@@ -207,5 +210,56 @@ describe('row 33 and both ways: the same rows', () => {
   });
   it('row 33: Approve on a request paid online saves through the same journey', () => {
     expect(SRC('ui/JoinedOnlineCard.tsx')).toContain('saveMemberJourney({ createMember, setMemberArchived, sellMembership }');
+  });
+});
+
+describe('R-978 redesign (11 Dec 2026): one step-by-step form, the same for every way in', () => {
+  it('the steps go Number, Name, Plan, Payment, Check; Payment is skipped when nothing is sold here', () => {
+    expect(STEP_KEYS).toEqual(['number', 'name', 'plan', 'payment', 'check']);
+    expect(stepAfter('plan', true)).toBe('payment');
+    expect(stepAfter('plan', false)).toBe('check');
+    expect(stepAfter('payment', true)).toBe('check');
+    expect(stepBefore('check', true)).toBe('payment');
+    expect(stepBefore('check', false)).toBe('plan');
+    expect(stepBefore('number', true)).toBeNull();
+  });
+  it('a wrong box found on save opens its step: number, name, else Check (More details)', () => {
+    expect(stepOfField('phone')).toBe('number');
+    expect(stepOfField('fullName')).toBe('name');
+    expect(stepOfField('joinedOn')).toBe('name');
+    expect(stepOfField('email')).toBe('check');
+    expect(stepOfField('emergencyPhone')).toBe('check');
+  });
+  it('every live box has a step (parity rows 1-27): none dropped', () => {
+    const form = SRC('ui/forms/MemberFormSheet.tsx');
+    const at = (k: string) => form.indexOf(`{step === '${k}' && `);
+    const number = at('number');
+    const name = at('name');
+    const plan = at('plan');
+    const pay = at('payment');
+    const check = at('check');
+    expect([number, name, plan, pay, check].every((i) => i > 0)).toBe(true);
+    const between = (a: number, b: number, what: string) => {
+      const i = form.indexOf(what, a);
+      expect(i > a && i < b, what).toBe(true);
+    };
+    between(number, name, '{numberFields}');
+    between(number, name, '<SameNumberAsk');
+    between(number, name, '{archivedBanner}');
+    between(name, plan, '{nameField}');
+    between(name, plan, "label={t('Joining date')}");
+    between(plan, pay, '<SalePlanFields sale={sale} tiles />');
+    between(plan, pay, 'data-testid="r978-no-plan"');
+    between(plan, pay, '{!locked && passField}');
+    between(plan, pay, 'locked.summary');
+    between(pay, check, '<SalePaymentFields sale={sale}');
+    between(check, form.length, 'data-testid="r978-more-details"');
+    // The request's Decline stays at the far left of the footer on every step.
+    expect(form).toContain('{oneForm.footerLeft}');
+    // The Payment step keeps every payment box (Sell keeps its one page).
+    const sell = SRC('ui/forms/SellMembershipSheet.tsx');
+    for (const box of ['label="Discount (optional)"', 'data-testid="sale-full"', 'data-testid="sale-nothing"', '<ChoiceTiles label="Paid by" testIdPrefix="sale-paid-by-"', 'label="Received on"', 'Pay the rest by', 'SALE_WORDS.reference', 'SALE_WORDS.planNotes', 'label="Reason for discount"', 'label="Joining fee"']) {
+      expect(sell, box).toContain(box);
+    }
   });
 });

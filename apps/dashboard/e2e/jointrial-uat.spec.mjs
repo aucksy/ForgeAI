@@ -12,7 +12,17 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, TODAY, addPlan, expectFitsPhone, openApp, sheet, startOnlineGym } from './support.mjs';
+import {
+  NOW,
+  TODAY,
+  addPlan,
+  expectFitsPhone,
+  openApp,
+  sheet,
+  startOnlineGym,
+  formNext,
+  toCheck,
+} from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -184,10 +194,15 @@ test.describe('the gym side', () => {
     await card.getByRole('button', { name: 'Make Neha Singh a member' }).tap({ timeout: 15_000 });
     // R-978: the one member form, on the gym's plan and today's date: the desk picks; nothing is collected by itself.
     const add = sheet(page, 'Membership request');
-    await expect(add.getByLabel('Full name')).toHaveValue('Neha Singh');
+    // R-978 redesign: the same steps, filled in from the request.
     await expect(add.getByLabel('Mobile number')).toHaveValue(/90000\s?88005/);
+    await formNext(add);
+    await expect(add.getByLabel('Full name')).toHaveValue('Neha Singh');
+    await formNext(add);
     await expect(add.getByLabel('Starts on')).toHaveValue(TODAY);
+    await formNext(add);
     await expect(add.getByLabel('Received now')).toHaveValue('');
+    await toCheck(add);
     await add.getByRole('button', { name: /^More details/ }).tap();
     await expect(add.getByLabel('Gender (optional)')).toHaveValue('female');
     await expectFitsPhone(page, 'in the one member form after a free trial');
