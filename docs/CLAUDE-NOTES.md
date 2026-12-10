@@ -31,6 +31,13 @@ Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept her
 - Prototype helper a5588 is doing the audit + research + v2 on the same link; it reports decisions only he can make. Build nothing before his yes on v2.
 - Cloudflare Access is ON for panel+HQ preview links (account members = him only); deploy helper checks a preview link asks for login after the deploy.
 
+## STATE 10 Dec 2026 ~23:50 IST (chat 70b71f32), NIGHT MODE update
+- Redesign https://claude.ai/artifact/QYEyDKkuCn2yVWExTL9DPc: main chat clicked through it in his Chrome (C part payment to Check; F app request on phone). PASSED: same 5 steps, Pay the rest by 3/7/15 (7 default), Still due, Decline far left. 'App reminds them too' shows for app members only (row 26). Known small leftovers: +500 joining fee repeats on plan cards, a date wraps, no waiting-requests count on phone. Waits for his morning yes.
+- R-914 did NOT go live by 23:55 (deploy helper ab556eaaf3c173cec stopped: its CI check broke). Resent at ~23:45 under his 'Yes I approve the privacy sentence': apply 0151 + panel deploy as one step, verify privacy page, rollback panel to 22dfe6a6 on failure. Result pending from ab556.
+- Live panel cfefefc9 (rollback 22dfe6a6). HQ b7f92f27 (rollback aaf0797f-4143-479f-bf1f-26892ebb85e1). Before 03:00: R-944 due 883, R-631 due 0; tables 527/377/20/3. Main chat cron 75a93dc8 at 03:13 11 Dec reads the 03:00 run (read only).
+- 0138 not live: billing check skips a step quietly; billing is off.
+- Still running: 0.83 helper a8f4818caa55911d9 (internal Play+TestFlight), gate helper af37a6bcdc22c457d. Crons: 3419ea3a usage guard 02:43, daea1f90 tracker 07:37.
+
 ## STATE 10 Dec 2026 evening (chat 70b71f32). Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
 - HIS WORDS today: "Yes I approve the privacy sentence" (R-914, English+Hindi, with first-name match; DB 0151 + notice go live in ONE step); "good with card 99"; card 96 comment = F349+F230 to release, F350 to backlog; "Yes, finish R-946"; "Yes, add it" (free Cloudflare Access login wall, his email only, on panel+HQ preview links). Earlier: "Yes I approve all 4 live changes" (panel, join page+payment server, R-944 nightly delete job, R-950 privacy lines). HQ deploy NOT approved. R-914 owners' What's new line NOT approved.
 - HARD RULE saved: "prototype" = clickable HTML page with a scenario list, clicked through before showing (prototype-means-clickable-html.md). Admin onboarding prototype (clickable, 20 scenarios + Gaps): https://claude.ai/artifact/PAd5tJdW2WAWs6CgtFzekt version 1796885677-e265, waiting for his yes; build nothing before it.
