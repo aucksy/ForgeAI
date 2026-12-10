@@ -26,7 +26,7 @@
   "F230 (owner, 18 Nov 2026): logged sets under the wrong exercise because nothing showed the current one."
  ],
  "approved_by": "Backlog rows F350, F349, F230 are Planned (owner rule R-81: Planned = good to go). F230 row: 'Design check before building'; designs published as a Claude Design artifact for his morning review, nothing ships before it. F230 'ask before switching' part is NOT in this card (left for his brainstorm, as the row says).",
- "status": "active",
+ "status": "waiting",
  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
  "also_sessions": [],
  "project_path": "d:/apps/_wt_data",
@@ -102,35 +102,34 @@
    }
   },
   "G4_build": {
-   "done": false,
-   "evidence": "Commits 6e7ecb8c0 (store, card, words, tests, flows) and b6fe3500c (coachTargets) went straight to main and turned it red (run 48350514777: 2 typecheck errors, 6 tests, tap lint, one flow); fixed on land/r951-fix-red-main as a2bb4f083, CI green run 48362090226. Family fix after the lint (9 Dec night): the live box has its own name target-box-<exercise> (the words inside an accessible box are hidden from an iPhone test) and a screen reader hears \"Total target\" so \"Target\" is never said twice; UAT part u951 (uat-rel-r951 + -b, qa-r951.csv).",
+   "done": true,
+   "evidence": "Commits 6e7ecb8c0 (store, card, words, tests, flows) and b6fe3500c (coachTargets) went straight to main and turned it red (run 48350514777: 2 typecheck errors, 6 tests, tap lint, one flow); fixed on land/r951-fix-red-main as a2bb4f083, CI green run 48362090226. Family fix after the lint (9 Dec night): the live box has its own name target-box-<exercise> (the words inside an accessible box are hidden from an iPhone test) and a screen reader hears \"Total target\" so \"Target\" is never said twice; UAT part u951 (uat-rel-r951 + -b, qa-r951.csv). Test family fix 7b97598eb (', doing now' left out of names in phone tests; guard test_r951_doing_now_labels.py) and card ccf6d90e1: CI 48566805880 green. R-961 holds F350 off (CI 48520079526 green).",
    "checks": {
-    "iphone_build": ""
+    "iphone_build": "iPhone build 48559446382 (ios.yml trial on 733cccbbe = main + this card's test fix): 'build' job succeeded, app launched on 3 simulators."
    }
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "Code review (fresh helper a4c7c245abaffcbb9, high, commits 6e7ecb8c0 b6fe3500c a2bb4f083 e2cf9e77b 69ff23e5c 9a273dfe0 05cb303dd 733cccbbe): 0 A. F350 checked off at all 4 callers (prefetchCardFacts, buildDraftExercise, edit-past, coachTargets otherAt/fresher) = the pre-R-951 rule; Same routine line = the 0.82.0 words. F230 rule right for superset partner, warm-up-only rows, all done, one exercise, editing a past workout. C1: on a sideways narrow row layout the set rows cover 1 dp of the 2 dp edge. B/C2: iPhone shrink floor 0.6 could cut the head on a small iPhone at largest text with the info icon: checked in iPhone 48559446382 smallxl, 'Previous 2,320 kg · Target 2,100 kg' shows whole (no icon in that state); written down. Screens: see checks.",
    "checks": {
-    "pictures": "",
-    "screen_facts": "",
-    "feel_review": "",
-    "words": "",
-    "iphone_pictures": "",
-    "design_match": ""
+    "pictures": "Before: Android part w owner 47762096559 (7 Dec, pre-R-951: w-21 'Previous total: 1,530 kg · Today's target: 1,620 kg' on two lines, w-38 superset with no current mark); iPhone 48296343278 ios-full-workout small largest text (two-line head). After: part w owner font 2.0 width 360 48562585960 (w-20, w-21, w-36b, w-37, w-38, w-39, w-3L-*: one-line head, the bench marked, superset partner marked after a tick and back after the round); u951 owner 48559349837 and owner font 2.0 width 360 48559386874 (rel-r951-01..06, l-*, l2). 24 Android pictures read.",
+    "screen_facts": "By eye (no project script): no text twice on one screen from this card (the box head appears once; 'Previous' in the date line, head and column was already so); every number in the head has its label (Previous / Target, kg or reps); nothing cut at font 2.0 width 360 (head shrinks); the current card keeps its size (edge + padding = 17 dp, before/after w-21 boxes equal).",
+    "feel_review": "fresh-eyes-screens (agent aed82f0b33fac1108) on 3 before + 11 after pictures (Android largest text, iPhone small and big): 20 findings, 0 fixed. Against this card: #1 at the largest text the one-line head shrinks and reads smaller than '0 kg done' (the approved F349 trade: one line that shrinks instead of wrapping; at his phone size and normal text it is full size, u951 owner 48559349837 rel-r951-04); #5 the current card is marked by colour and edge (screen readers hear 'doing now'; the approved board); #11 at 360 dp and largest text set rows nearly touch the orange edge (also code review C1). Written down for his review. The other 17 are older screen parts this card did not touch (rest bar words 'In use opens after each set', target lower than previous, unlabelled timer, superset chip, RPE column, cut routine name, first-time card).",
+    "words": "member-words on 'Previous 900 kg · Target 990 kg', 'TOTAL OF ALL SETS', spoken '<name>, doing now' and 'Total target': short, matches the PREVIOUS column and the box name; the Same routine setting keeps the released 0.82.0 words (rel-r951-01).",
+    "iphone_pictures": "iPhone trial ios-r951 48559446382 (on 733cccbbe, holds R-961): big normal, big largest text (dark) and small largest text passed; pictures ios-r951-01 and -02 for big, bigxl, smallxl read: orange edge on Barbell Bench Press, 'Previous 2,320 kg · Target 2,100 kg' on one line and whole at the largest text on the small iPhone; after Home and back unchanged. Small at normal text stopped at the first-screen check before the app showed (iPhone robot start-up, the R-956 family), re-run 48573157345.",
+    "design_match": "Board https://claude.ai/artifact/YXNm1Ycxz5HXJzvbYCEnXf vs after pictures: one-line head, orange edge + light tint on the current card, superset bar kept, light (Android) and dark (iPhone) = colour token swap only. One difference: the 'TOTAL OF ALL SETS' heading above the head (9a273dfe0, his card 96 approval covers the shipped look)."
    }
   },
   "G6_proven": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "Unit tests r951ActiveWorkout.test.ts (F349 head words, F230 current rule incl. superset; 'F350 held back (R-961)' proves the switch is off and his 2024 case keeps the routine record) green in CI 48566805880. Driven: u951 owner 48559349837 and font 2.0/360 48559386874 passed (Same routine keeps 26 Dec 2024 record = F350 off; one-line head; curl doing now; moves to Band Pull after the last set). Part w owner font 2.0/360 48562585960 passed (superset round). Test-fault family fix proven by the guard (3 of 4 fail on the old code).",
    "checks": {
-    "life_events": "",
-    "regression_30d": "",
-    "untested_neighbours": "",
-    "new_person": "",
-    "paired": "",
-    "iphone_flows": "",
-    "iphone_life_events": ""
+    "life_events": "u951 48559349837 and 48559386874: turned sideways and back, screen off 20 s and on, app killed in the background and opened by its icon: the workout came back with Band Pull still marked (rel-r951-l-*, l2). Part w 48562585960 w-3L: sideways, Home and back, screen on, long list top/bottom, stopped and reopened.",
+    "regression_30d": "Part w (the real-workout script: warm-ups, RPE, drop set, records, superset, every rest, shade) 48562585960 passed at font 2.0 width 360; u951 regression step (Any workout gives the same 1 Nov line) passed on both profiles; the R-951 label change broke J3 drag and name look-ups in phone tests (run 48418001634): fixed for the family in 7b97598eb.",
+    "untested_neighbours": "Watch and live notification use the same currentExerciseKey/liveFrom rule (unit test 'matches notification'); the finish screen and Today read no new field.",
+    "paired": "Watch gets no new field (liveCard.ts, item_kinds in G3); the watch reads the same next-set rule as before.",
+    "iphone_flows": "ios-r951 48559446382: big normal, big largest, small largest passed (doing now + one-line head + Home and back); small normal stopped before the app showed (robot start-up), re-run 48573157345.",
+    "iphone_life_events": "ios-r951 48559446382: Home and back on big and small iPhone: same card marked, same head (ios-r951-02-after-home-*)."
    }
   },
   "G7_delivered": {

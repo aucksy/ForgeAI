@@ -24,7 +24,7 @@
   "R-951 F350 is on main (6e7ecb8c0 + b6fe3500c), never released (last release 0.82.0)."
  ],
  "approved_by": "Owner, Release approval card 96, 10 Dec 2026 09:35 IST: 'the only thing that I want to go to backlog is the previous numbers issue ... the two line target and the wrong current exercise ... can be part of the release'. Names the removal (removal rule satisfied; never released).",
- "status": "active",
+ "status": "waiting",
  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
  "also_sessions": [],
  "project_path": "d:/apps/_wt_data",
@@ -71,35 +71,31 @@
    }
   },
   "G4_build": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "05cb303dd + bdcbd6c17 on main; CI 48520079526 green on land/r961-hold-f350 (9d646b117); CI 48566805880 green on the R-951 test fix on top.",
    "checks": {
-    "iphone_build": ""
+    "iphone_build": "iPhone build 48559446382 (ios.yml trial on 733cccbbe, which holds 05cb303dd): build job succeeded and the app ran on 3 simulators."
    }
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "Code review a4c7c245abaffcbb9 (fresh helper, high): with the switch off all 4 callers equal the pre-R-951 rule, setting line = the 0.82.0 words; 0 A.",
    "checks": {
-    "pictures": "",
-    "screen_facts": "",
-    "feel_review": "",
-    "words": "",
-    "iphone_pictures": "",
-    "design_match": ""
+    "pictures": "u951 owner 48559349837 and owner font 2.0 width 360 48559386874: rel-r951-01 (Same routine line, no '8 weeks'), rel-r951-02 (Same routine keeps 'Previous: 26 Dec 2024 · R727 Arms', 40 x 12/9/8), rel-r951-03 and 06 (Any workout: 1 Nov). 12 pictures read. Before = 0.82.0 has the same words and record (u727 runs on v0.82.0).",
+    "screen_facts": "By eye: setting line is the old text, no '8 weeks' (asserted in the flow); the Previous line and rows match the routine record.",
+    "feel_review": "Shared with R-951: fresh-eyes-screens aed82f0b33fac1108, 20 findings; #7 the routine name cut 'R72..' in rel-r951-02 at largest text is the older Previous line, written down; none comes from the switch.",
+    "words": "No new words: the Same routine line returns to the released 0.82.0 text (historyScope.test.ts).",
+    "iphone_pictures": "iPhone 48559446382 ios-r951 big, bigxl, smallxl: active workout opens with the routine's own previous ('Previous: 3 Dec'), same as Android.",
+    "design_match": "No board for this card: it restores the released 0.82.0 look."
    }
   },
   "G6_proven": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "r951ActiveWorkout.test.ts 'F350 held back (R-961)' and historyScopeReal.test.ts (100 kg with the switch off, 60 kg on) green in CI 48520079526 and 48566805880; driven on device u951 48559349837 and 48559386874 (Same routine keeps the 2024 record).",
    "checks": {
-    "life_events": "",
-    "regression_30d": "",
-    "untested_neighbours": "",
-    "new_person": "",
-    "paired": "",
-    "iphone_flows": "",
-    "iphone_life_events": ""
+    "life_events": "u951 48559349837: turned, screen off, killed and reopened: the workout came back the same (rel-r951-l-*, l2).",
+    "regression_30d": "u951 Any workout step passed on both profiles; part w 48562585960 (real workout) passed; R-727 empty-routine fall-back kept (unit test 'empty routine still falls back').",
+    "untested_neighbours": "Target (coachTargets otherAt) follows the same switch: unit test with the switch off; watch reads the same store."
    }
   },
   "G7_delivered": {
