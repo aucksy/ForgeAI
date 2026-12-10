@@ -1,0 +1,53 @@
+{
+  "id": "R-962",
+  "framework": 3,
+  "title": "Online buying of MettleUp plans: HQ counts the payment links nobody confirmed after 7 days, and a test-mode checkout can never mark a gym paid",
+  "lane": "standard",
+  "family": "D-20 leftovers for the gym billing build: the billing check stops asking after 7 days without telling HQ, and hq_billing_paid cannot tell a test-mode checkout from real money (gym_checkouts has no mode column)",
+  "touches": ["numbers", "words", "screen"],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "HQ Worker, HQ page and the gym server only. No apps/mobile change.",
+    "parity": "",
+    "real_iphone": ["none: no phone-app change"]
+  },
+  "findings": [
+    "R-945 G2 (9 Dec 2026, docs/designs/R-945.md G2 section, part 1): a link past 7 days that the payment company never confirmed needs one HQ 'Needs you' line with the count (deploy/hq/api.js).",
+    "R-945 G2 (9 Dec 2026, part 1): hq_billing_paid must refuse a test-mode checkout (money bug found by the goldfish review; gym_checkouts has no mode column, so it needs its own look)."
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_reason": "Moved out of R-945 on 10 Dec 2026 (deploy-gate helper wt-gate-b for the main chat). Both parts belong to the gym billing build: billing is switched off live (the HQ var BILLING is not set in deploy/hq/wrangler.jsonc, and billingSettings accepts only test keys), so no link is ever made or checked, so neither can reach a gym today. The owner also said on 10 Dec \"I'll tell you when to fix these data issues\" (docs/CLAUDE-NOTES.md). Turns active when he says to fix it or when online plan buying is built for real, whichever comes first; it must be done before billing is switched on.",
+  "session_id": "",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-962.json",
+    "docs/designs/R-945.md",
+    "deploy/hq/billing.js",
+    "deploy/hq/billing.test.mjs",
+    "deploy/hq/api.js",
+    "apps/hq/public/logic.js",
+    "apps/hq/test/logic.test.mjs",
+    "supabase/migrations/",
+    "supabase/tests/"
+  ],
+  "gates": {
+    "G0_family": {"done": false, "evidence": ""},
+    "G1_design": {"done": false, "evidence": "", "checks": {"moment": "", "picture": "", "leader": "n/a: touches has no workout_flow."}},
+    "G2_goldfish": {"done": false, "evidence": "n/a: Standard lane"},
+    "G3_tests_first": {"done": false, "evidence": "", "checks": {"examples": "", "item_kinds": "n/a: touches has no watch", "platform_sides": "n/a: iPhone tag none"}},
+    "G4_build": {"done": false, "evidence": "", "checks": {"iphone_build": "n/a: iPhone tag none"}},
+    "G5_review": {"done": false, "evidence": "", "checks": {"pictures": "", "screen_facts": "", "feel_review": "", "words": "", "iphone_pictures": "n/a: iPhone tag none", "design_match": "n/a: no board"}},
+    "G6_proven": {"done": false, "evidence": "", "checks": {"life_events": "", "regression_30d": "", "untested_neighbours": "", "new_person": "n/a: touches has no links", "paired": "n/a: touches has no watch", "iphone_flows": "n/a: iPhone tag none", "iphone_life_events": "n/a: iPhone tag none"}},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "commits": [],
+  "owner_questions": [],
+  "gate_log": [
+    {"date": "2026-12-10", "note": "Opened from R-945 (its part 1 leftovers), so R-945's built parts 1a, 1b, 2, 3, 5 and 6 can be closed and shipped. Nothing built here yet."}
+  ],
+  "escapes": [],
+  "waiting_for": ""
+}

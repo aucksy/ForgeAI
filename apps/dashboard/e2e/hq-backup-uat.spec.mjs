@@ -116,3 +116,27 @@ test('R-844 HQ Needs you: the backup line sits under other work and counts once'
   await expect(lines.nth(1)).toContainText('The nightly backup has never been restored for real.');
   await shot(page, '9-with-a-lead-light');
 });
+
+// The privacy notice lines he approved on 9 Dec 2026 (W1-W3, commit 1702194c5), English and Hindi, and the
+// delete-account page, as a member reads them on a phone (the built admin app's public pages, vite preview).
+test('R-844 privacy notice and delete-account page: the backup lines, English and Hindi', async ({ page }) => {
+  await page.goto('/privacy.html');
+  for (const [name, text] of [
+    ['10-privacy-restore-check-en', 'Once a month we test that the backup restores, on our own private test database in Mumbai.'],
+    ['11-privacy-cloudflare-row-en', "gyms' online payment requests"],
+    ['12-privacy-restore-check-hi', 'महीने में एक बार हम जाँच'],
+  ]) {
+    const at = page.getByText(text, { exact: false }).first();
+    await expect(at).toBeVisible();
+    await at.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: `${DIR}/hq-backup-${name}.png` });
+  }
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width, 'nothing wider than the phone').toBeLessThanOrEqual(390);
+  await page.goto('/delete-account.html');
+  const line = page.getByText('the last backup copy of your data is gone within 14 days after you delete your account', { exact: false }).first();
+  await expect(line).toBeVisible();
+  await line.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${DIR}/hq-backup-13-delete-account-14-days.png` });
+});
