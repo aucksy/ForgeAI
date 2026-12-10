@@ -89,7 +89,7 @@ export function KgHeroCard({
                 <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>{cause}</Text>
               ) : null}
               {/* R-957: each exercise's +40 kg is its sets added up against the previous time, under the same heading as the box. */}
-              <TotalHead />
+              <TotalHead spoken />
               {rows.map((d) => (
                 <DeltaRow key={`${d.kind}-${d.exerciseId}`} d={d} />
               ))}

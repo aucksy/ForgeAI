@@ -33,12 +33,12 @@ const TOTAL_CALLS = /\b(kgToBeatLine|repsToBeatLine|liveBox|kgLiveLine|repLiveLi
 const PURE = new Set(['src/tracker/lib/kgTarget.ts', 'src/tracker/lib/workoutCompare.ts']);
 
 describe('R-957: "Total of all sets" wherever an exercise total is shown', () => {
-  it('TotalHead draws BOX_TITLE on one line, hidden from screen readers (the spoken label says it)', () => {
+  it('TotalHead draws BOX_TITLE on one line, hidden from screen readers unless spoken (the row's label says it)', () => {
     const head = read('src/tracker/components/TotalHead.tsx');
     expect(head).toContain('BOX_TITLE.toUpperCase()');
     expect(head).toContain('numberOfLines={1}');
     expect(head).toContain('adjustsFontSizeToFit');
-    expect(head).toContain('accessibilityElementsHidden');
+    expect(head).toContain('accessibilityElementsHidden={!spoken}');
   });
 
   it('every component that draws an exercise total also draws TotalHead (family guard)', () => {
@@ -64,8 +64,9 @@ describe('R-957: "Total of all sets" wherever an exercise total is shown', () =>
   });
 
   it('the finish screen opens its exercise list under the heading', () => {
-    expect(read('src/tracker/components/KgHeroCard.tsx')).toContain('<TotalHead');
-    expect(read('src/tracker/components/CompareNote.tsx')).toContain('<TotalHead');
+    // There each row speaks alone ("Bench: up 40 kg"), so the heading is spoken too.
+    expect(read('src/tracker/components/KgHeroCard.tsx')).toContain('<TotalHead spoken />');
+    expect(read('src/tracker/components/CompareNote.tsx')).toContain('<TotalHead spoken />');
   });
 
   it('the example card on the first welcome screen uses the same words', () => {
