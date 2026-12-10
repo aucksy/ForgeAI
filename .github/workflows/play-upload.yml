@@ -35,6 +35,14 @@ on:
         description: 'Dry run: validate on Play, never commit'
         type: boolean
         default: false
+      tracks:
+        description: 'Phone tracks, comma separated (testing tracks only)'
+        type: string
+        default: 'internal,alpha,beta'
+      wear_tracks:
+        description: 'Watch tracks, comma separated wear: names (testing tracks only)'
+        type: string
+        default: 'wear:internal,wear:closed,wear:beta'
   workflow_dispatch:
     inputs:
       tag:
@@ -45,6 +53,14 @@ on:
         description: 'Dry run: validate on Play, never commit'
         type: boolean
         default: true
+      tracks:
+        description: 'Phone tracks, comma separated (testing tracks only)'
+        type: string
+        default: 'internal,alpha,beta'
+      wear_tracks:
+        description: 'Watch tracks, comma separated wear: names (testing tracks only)'
+        type: string
+        default: 'wear:internal,wear:closed,wear:beta'
 
 permissions:
   contents: read
@@ -64,6 +80,9 @@ jobs:
     env:
       # Both triggers carry the same inputs (workflow_call from the release run, workflow_dispatch by hand).
       TAG: ${{ inputs.tag }}
+      # 0.83.0 (owner 10 Dec 2026: internal testing first): the tracks are inputs; the defaults are the usual three.
+      PHONE_TRACKS: ${{ inputs.tracks || 'internal,alpha,beta' }}
+      WEAR_TRACKS: ${{ inputs.wear_tracks || 'wear:internal,wear:closed,wear:beta' }}
       DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
     steps:
       - name: Check the tag
@@ -118,7 +137,7 @@ jobs:
       - name: Upload to Play (internal + closed + open testing)
         run: |
           set -euo pipefail
-          ARGS=(--tag "$TAG" --aab "$RUNNER_TEMP/aab/mettleup-$TAG.aab" --whats-new "$RUNNER_TEMP/whatsNew.ts" --tracks internal,alpha,beta)
+          ARGS=(--tag "$TAG" --aab "$RUNNER_TEMP/aab/mettleup-$TAG.aab" --whats-new "$RUNNER_TEMP/whatsNew.ts" --tracks "$PHONE_TRACKS")
           if [ "$DRY_RUN" = true ]; then ARGS+=(--dry-run); fi
           python scripts/ci/play_upload.py "${ARGS[@]}"
 
@@ -151,7 +170,7 @@ jobs:
           fi
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "mettleup-$TAG-wear.aab" --dir "$RUNNER_TEMP/wear-aab"
           ls -la "$RUNNER_TEMP/wear-aab"
-          ARGS=(--wear --tag "$TAG" --aab "$RUNNER_TEMP/wear-aab/$WEAR_AAB" --whats-new "$RUNNER_TEMP/whatsNew.ts" --tracks wear:internal,wear:closed,wear:beta)
+          ARGS=(--wear --tag "$TAG" --aab "$RUNNER_TEMP/wear-aab/$WEAR_AAB" --whats-new "$RUNNER_TEMP/whatsNew.ts" --tracks "$WEAR_TRACKS")
           if [ "$DRY_RUN" = true ]; then ARGS+=(--dry-run); fi
           python scripts/ci/play_upload.py "${ARGS[@]}" || { echo "::error title=Watch app not on Play::The watch bundle did not reach Play's Wear OS internal track wear:internal. The phone's tracks are already done and unaffected. See the log above."; exit 1; }
 
@@ -169,7 +188,7 @@ jobs:
         run: |
           set -euo pipefail
           ASSETS="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
-          ARGS=(--verify --tag "$TAG" --phone-tracks internal,alpha,beta)
-          if grep -qx "mettleup-$TAG-wear.aab" <<< "$ASSETS"; then ARGS+=(--wear-tracks wear:internal,wear:closed,wear:beta); fi
+          ARGS=(--verify --tag "$TAG" --phone-tracks "$PHONE_TRACKS")
+          if grep -qx "mettleup-$TAG-wear.aab" <<< "$ASSETS"; then ARGS+=(--wear-tracks "$WEAR_TRACKS"); fi
           if [ "$DRY_RUN" = true ]; then ARGS+=(--report-only); fi
           python scripts/ci/store_truth.py "${ARGS[@]}"

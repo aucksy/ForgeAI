@@ -504,3 +504,7 @@ jobs:
     with:
       tag: ${{ github.ref_name }}
       dry_run: false
+      # Repository variables PLAY_RELEASE_TRACKS / PLAY_RELEASE_WEAR_TRACKS narrow one release (0.83.0: internal only);
+      # unset = the usual internal + closed + open testing.
+      tracks: ${{ vars.PLAY_RELEASE_TRACKS || 'internal,alpha,beta' }}
+      wear_tracks: ${{ vars.PLAY_RELEASE_WEAR_TRACKS || 'wear:internal,wear:closed,wear:beta' }}
