@@ -42,6 +42,8 @@ import {
 import { startVisiblePoll } from '../logic/visiblePoll';
 import { sweepSoon } from '../pay/paidOnlineJob';
 import { claimReceipt, markRecorded, PayRefused, renewPays, type RenewPay } from '../pay/payApi';
+import { SaveOnlinePayment } from '../pay/SaveOnlinePayment';
+import { savedReceipt } from '../pay/saveOnline';
 import { decidePlanRequest } from '../shop/planRequestApi';
 import { useNeedsYou } from './NeedsYou';
 import { useCrm } from '../store';
@@ -240,10 +242,15 @@ export function PlanRequestsCard() {
           <div key={p.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <Row gap={space.md}>
               <div style={{ flex: 1, minWidth: 200, fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>{takenBackLine(p, nameOf(p))}</div>
-              <Button variant="ghost" disabled={busy !== null} onClick={() => done(p)} ariaLabel={`${W.done}: ${nameOf(p)}`} data-testid="plan-requests-renew-pay-done">
-                {busy === p.id ? W.working : W.done}
-              </Button>
+              {/* R-950 B1 family: once saved with Save here, only that row's own Done (it tells the server) is offered. */}
+              {savedReceipt(p, snapshot.payments) ? null : (
+                <Button variant="ghost" disabled={busy !== null} onClick={() => done(p)} ariaLabel={`${W.done}: ${nameOf(p)}`} data-testid="plan-requests-renew-pay-done">
+                  {busy === p.id ? W.working : W.done}
+                </Button>
+              )}
             </Row>
+            {/* R-950 B1 family: sold a plan for it? Save it there in one tap, with the payment's own once-only id. */}
+            <SaveOnlinePayment payKey={key} r={p} memberId={p.memberId} onDone={() => void loadPays()} />
             {problem?.id === p.id ? <ErrorBanner>{problem.text}</ErrorBanner> : null}
           </div>
         ))}

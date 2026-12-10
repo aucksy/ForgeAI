@@ -13,6 +13,9 @@
 //  5. Code review B1 (10 Dec 2026): said paid by UPI after Approve is saved with ONE tap (Save payment), with the
 //     payment's own once-only id. The server's answer is lost the first time: the receipt is there once, the line says
 //     so, and Done only tells the server; there is never a second receipt.
+//  7. B1 family: money for a renewal taken back is saved to the member's plan with one tap (Save ₹1,500), with the
+//     payment's own once-only id; the reply is lost once: still one receipt, then Done. A renewal paid MORE than the
+//     plan now costs lands on "Paid online, receipt not made" with Save ₹1,500 and the extra to give back; one receipt.
 //  6. Code review B4: "nothing to collect" checks the price. A renewal paid online on a plan whose joining fee Approve
 //     adds (a first plan): before Approve the note says what is still due, after Approve the line says to collect it.
 import { mkdirSync } from 'node:fs';
@@ -34,6 +37,9 @@ const REQ_LATER = '1a2b3c4d-0000-4000-8000-000000000002';
 const REQ_UPI = '1a2b3c4d-0000-4000-8000-000000000003';
 const REQ_GONE = '1a2b3c4d-0000-4000-8000-000000000004';
 const REQ_FEE = '1a2b3c4d-0000-4000-8000-000000000005';
+const REQ_DESK = '1a2b3c4d-0000-4000-8000-000000000006';
+const REQ_GONE2 = '1a2b3c4d-0000-4000-8000-000000000007';
+const REQ_MORE = '1a2b3c4d-0000-4000-8000-000000000008';
 
 function idOf(server, kind, field, value) {
   const r = [...server.records.values()].find((x) => x.k === kind && !x.x && x.d[field] === value);
@@ -106,6 +112,8 @@ async function payServer(page, renews) {
     if (path === 'paid') return json({ paid: state.renews.filter((r) => r.status === 'paid' && !r.recorded), shopPaid: [] });
     if (path === 'check') return json({ request: row, refunded: false });
     if (path === 'claim') {
+      // As pay.js claim(): a payment already recorded is never claimed again.
+      if (row && row.recorded) return json({ taken: true, recorded: true, request: row });
       state.claimed.push(body.id);
       return json({ token: `lease-${body.id}`, request: row });
     }
@@ -114,6 +122,8 @@ async function payServer(page, renews) {
         state.loseNextRecorded = null;
         return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'LOST' }) });
       }
+      // As pay.js recorded(): recording twice changes nothing.
+      if (row && row.recorded) return json({ request: row });
       state.recorded.push(body);
       // As pay.js recorded(): a request not paid online (a UPI payment checked at the desk) becomes paid by the desk.
       if (row && row.status !== 'paid') {
@@ -306,4 +316,88 @@ test.describe('R-950 renewal paid in the member app, the gym side', () => {
       await see(page.getByRole('heading', { name: 'Members', exact: true }));
     });
   }
+  test('R-950 B1 family phone: money taken back and money paid over the price are each saved once, even after a lost reply', async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const shot = async (name) => {
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `${DIR}/r950-renew-family-${name}.png`, fullPage: true });
+    };
+    const server = await openApp(page);
+    const reqs = installPlanRequests(server);
+    await startOnlineGym(page);
+    await addPlan(page, { name: 'Monthly', price: '1500', months: '1' });
+    await addMember(page, { name: 'Neha Kapoor', phone: '98290 11006' });
+    await addMember(page, { name: 'Arav Gupta', phone: '98290 11007' });
+    const planId = idOf(server, 'plan', 'name', 'Monthly');
+    const neha = idOf(server, 'member', 'fullName', 'Neha Kapoor');
+    const arav = idOf(server, 'member', 'fullName', 'Arav Gupta');
+    // Neha: one renewal to pay at the desk; she also paid ₹1,500 online on a second request she then took back.
+    // Arav: paid ₹2,000 online for a plan that costs ₹1,500.
+    reqs.push(renewReq(REQ_DESK, neha, 'Neha Kapoor', planId), renewReq(REQ_MORE, arav, 'Arav Gupta', planId));
+    const pay = await payServer(page, [
+      renewPay({ id: 'pr_renewgone200000001', memberId: neha, ref: REQ_GONE2, status: 'paid', paidP: 150000, method: 'upi', paymentId: 'pay_RENEW011', paidAt: '2026-10-17T03:00:00.000Z' }),
+      renewPay({ id: 'pr_renewmore000000001', memberId: arav, ref: REQ_MORE, amountP: 200000, status: 'paid', paidP: 200000, method: 'card', paymentId: 'pay_RENEW012', paidAt: '2026-10-17T03:10:00.000Z' }),
+    ]);
+    await go(page, '/');
+    await page.reload();
+    const c = card(page);
+    await expect(c).toContainText('Neha Kapoor paid ₹1,500 online to renew Monthly, but the request was taken back or declined.', { timeout: 15_000 });
+    // No plan with anything due yet: no Save, only Done (gave it back).
+    await expect(c.getByTestId('save-online-payment')).toHaveCount(0);
+    await expect(c).toContainText('They paid ₹2,000, but the plan now costs ₹1,500. After Approve, sort it under "Paid online, receipt not made".');
+
+    // Neha's renewal approved (pay at the desk): now her plan has ₹1,500 due, so Save ₹1,500 appears under the money.
+    await c.getByRole('button', { name: 'Approve: Neha Kapoor, Renew: Monthly' }).click();
+    const save = c.getByRole('button', { name: 'Save ₹1,500 as a receipt' });
+    await expect(save).toBeVisible({ timeout: 15_000 });
+    await c.scrollIntoViewIfNeeded();
+    await expectFitsPhone(page, 'on Today with Save under money taken back');
+    await shot('1-taken-back-save');
+
+    // The reply from the server is lost; a double tap; then Done. One receipt, with the payment's own id.
+    const nehaPaid = () => [...server.records.values()].filter((r) => r.k === 'payment' && !r.x && r.d.memberId === neha).map((r) => r.d);
+    pay.loseNextRecorded = 'pr_renewgone200000001';
+    await save.dblclick();
+    await expect(c).toContainText('Could not save. Check the internet and try again.', { timeout: 15_000 });
+    await expect.poll(() => nehaPaid().length, { timeout: 15_000 }).toBe(1);
+    expect(nehaPaid()[0]).toMatchObject({ amountP: 150000, method: 'upi', reference: 'Razorpay pay_RENEW011', requestId: 'pay-pr_renewgone200000001' });
+    await expect(c).toContainText(/Saved as receipt .+\./);
+    await expect(c.getByRole('button', { name: 'Done: Neha Kapoor' }), 'the plain Done goes once it is saved').toHaveCount(0);
+    await shot('2-taken-back-saved-reply-lost');
+    // Done tells the server (a sweep may already have told it after the lost reply: then the line is gone already).
+    const doneSaved = c.getByTestId('save-online-payment');
+    if (await doneSaved.count()) await doneSaved.click();
+    await expect.poll(() => pay.recorded.filter((r) => r.id === 'pr_renewgone200000001').length, { timeout: 15_000 }).toBe(1);
+    await expect(c).not.toContainText('Neha Kapoor paid ₹1,500 online to renew', { timeout: 15_000 });
+    expect(nehaPaid()).toHaveLength(1);
+
+    // Arav: Approve. The sweep cannot make a receipt (₹2,000 is more than the ₹1,500 due): "Paid online, receipt not
+    // made" offers Save ₹1,500 and says ₹500 is extra; Save twice = one receipt, and the line goes.
+    await c.getByRole('button', { name: 'Approve: Arav Gupta, Renew: Monthly' }).click();
+    await expect(c).toContainText(/Renewed by Ramesh Sharma: .+\. Paid ₹2,000 online, ₹500 more than this plan costs now\./, { timeout: 15_000 });
+    const refresh = page.getByTestId('panel-refresh').getByRole('button').first();
+    if (await refresh.count()) await refresh.click();
+    const stuck = page.getByRole('main').getByRole('heading', { name: 'Paid online, receipt not made', exact: true }).locator('xpath=../..');
+    await expect(stuck).toContainText('Arav Gupta paid ₹2,000 online', { timeout: 20_000 });
+    await expect(stuck).toContainText('Only ₹1,500 is due on this plan, so ₹500 is extra: give it back to them.');
+    await expect(stuck.getByRole('button', { name: 'I saved it' })).toHaveCount(0);
+    await stuck.scrollIntoViewIfNeeded();
+    await shot('3-paid-over-price-stuck');
+    await stuck.getByRole('button', { name: 'Save ₹1,500 as a receipt' }).dblclick();
+    const aravPaid = () => [...server.records.values()].filter((r) => r.k === 'payment' && !r.x && r.d.memberId === arav).map((r) => r.d);
+    await expect.poll(() => aravPaid().length, { timeout: 15_000 }).toBe(1);
+    expect(aravPaid()[0]).toMatchObject({ amountP: 150000, method: 'card', requestId: 'pay-pr_renewmore000000001' });
+    await expect.poll(() => pay.recorded.filter((r) => r.id === 'pr_renewmore000000001').length, { timeout: 15_000 }).toBe(1);
+    await expect(page.getByRole('main')).not.toContainText('Arav Gupta paid ₹2,000 online', { timeout: 15_000 });
+    // A reload (a second desk opening Today): nothing to save again; still one receipt each.
+    await page.reload();
+    await expect(card(page)).toContainText('Arav Gupta', { timeout: 15_000 });
+    if (await refresh.count()) await refresh.click();
+    await page.waitForTimeout(1500);
+    await expect(page.getByRole('main')).not.toContainText('Paid online, receipt not made');
+    expect(aravPaid()).toHaveLength(1);
+    expect(nehaPaid()).toHaveLength(1);
+    await shot('4-saved-once');
+  });
 });

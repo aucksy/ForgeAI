@@ -25,6 +25,8 @@ import { navigate } from '../ui/router';
 import { setStuckPaid, useStuckPaid, type StuckWhy } from './paidStuck';
 import { checkBeforeApprove, claimReceipt, markRecorded, type PayRequest } from './payApi';
 import { onlineReference, receiptMethod } from './payWords';
+import { SaveOnlinePayment } from './SaveOnlinePayment';
+import { saveOptions, savedReceipt } from './saveOnline';
 import { useDeskPay } from './useDeskPay';
 
 export type { StuckWhy } from './paidStuck';
@@ -101,6 +103,14 @@ export async function sweepPaid(
       }
       continue;
     }
+    // R-950 B1 family: a receipt already made with this payment's own id (Save on "Paid online, receipt not made" or
+    // on money taken back, whose reply was lost): tell the server, never save it again or list it as stuck.
+    const already = savedReceipt(paidReq, ctx.snap.payments);
+    if (already) {
+      const { token } = await api.claim(key, paidReq.id);
+      if (token) await api.recorded(key, paidReq.id, { token, receiptNo: already.receiptNo });
+      continue;
+    }
     // R-950: a renewal paid in the member app becomes the receipt of the plan Approve sold for it (that sale carries the
     // plan request's id). Not approved yet, or taken back: nothing here ("Requests from the app" shows it).
     const r = renewAsFee(paidReq, ctx.snap.memberships);
@@ -159,6 +169,8 @@ export function PaidOnlineCard() {
   };
 
   if (!on || stuck.length === 0) return null;
+  // A join payment's person, once made a member (the request's enquiry says who); every other one names its member.
+  const memberOf = (r: PayRequest): string | null => (r.kind === 'join' ? (snapshot.enquiries.find((e) => e.id === r.ref)?.memberId ?? null) : r.memberId);
   const nameOf = (r: PayRequest) =>
     (r.kind === 'join' ? snapshot.enquiries.find((e) => e.id === r.ref)?.name : snapshot.members.find((m) => m.id === r.memberId)?.fullName) ?? t('A member');
 
@@ -166,9 +178,15 @@ export function PaidOnlineCard() {
     <Card style={{ marginBottom: space.lg }}>
       <SectionTitle>{t('Paid online, receipt not made')}</SectionTitle>
       <p style={{ margin: 0, fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>
-        {t('These members paid online, but the receipt could not be made by itself. Save each payment by hand, then tap I saved it.')}
+        {t('These members paid online, but the receipt could not be made by itself. Tap Save under each one. With no Save, sell them a plan on their member page first.')}
       </p>
-      {stuck.map(({ r, why }) => (
+      {stuck.map(({ r, why }) => {
+        // R-950 B1 family: saved with one tap and the payment's own once-only id (SaveOnlinePayment); "I saved it" only
+        // where there is nothing to save to here (saved by hand elsewhere: it saves nothing, it only clears the line).
+        const money = why !== 'TEST_MODE' && why !== 'REFUNDED';
+        const memberId = memberOf(r);
+        const canSave = money && (savedReceipt(r, snapshot.payments) !== null || saveOptions(r, memberId, snapshot.memberships, snapshot.payments).length > 0);
+        return (
         <div key={r.id} style={{ marginTop: space.md, paddingTop: space.md, borderTop: `1px solid ${color.border}` }}>
           <div style={{ fontFamily: font.body, fontSize: 14, fontWeight: 700, color: color.ink }}>
             {why === 'TEST_MODE'
@@ -181,24 +199,30 @@ export function PaidOnlineCard() {
               : why === 'REFUNDED'
                 ? t('This payment was refunded at the payment company, so no receipt was made. Ask them how they will pay.')
                 : why === 'JOIN_NOT_APPROVED'
-                  ? t('They paid on your join page, but were made a member without Approve. They may have paid twice: check, and refund one if so. If not, save this payment on their member page.')
+                  ? canSave
+                    ? t('They paid on your join page, but were made a member without Approve. They may have paid twice: check, and refund one if so. If not, tap Save.')
+                    : t('They paid on your join page, but were made a member without Approve. They may have paid twice: check, and refund one if so. If not, save this payment on their member page.')
                   : why === 'NO_MEMBERSHIP'
                     ? t('The plan this was for is no longer there.')
                     : t('It is more than what is due on that plan now.')}{' '}
             {onlineReference(r)}
           </div>
+          {canSave && key ? <SaveOnlinePayment payKey={key} r={r} memberId={memberId} onDone={() => setStuckPaid((old) => old.filter((x) => x.r.id !== r.id))} /> : null}
           <Row gap={space.sm} align="center">
-            {r.memberId && (
-              <Button variant="quiet" onClick={() => navigate(`/members/${r.memberId}`)}>
+            {memberId && (
+              <Button variant="quiet" onClick={() => navigate(`/members/${memberId}`)}>
                 {t('Open member')}
               </Button>
             )}
-            <Button variant="quiet" onClick={() => savedByHand(r)}>
-              {why === 'TEST_MODE' || why === 'REFUNDED' ? t('Got it') : t('I saved it')}
-            </Button>
+            {canSave ? null : (
+              <Button variant="quiet" onClick={() => savedByHand(r)}>
+                {money ? t('I saved it') : t('Got it')}
+              </Button>
+            )}
           </Row>
         </div>
-      ))}
+        );
+      })}
     </Card>
   );
 }

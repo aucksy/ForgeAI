@@ -1035,8 +1035,17 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Receipt saved.': 'Receipt save ho gayi.',
   'A member': 'Ek member',
   'Paid online, receipt not made': 'Online pay hua, receipt nahi bani',
-  'These members paid online, but the receipt could not be made by itself. Save each payment by hand, then tap I saved it.':
-    'In members ne online pay kiya, par receipt apne aap nahi ban paayi. Har payment khud save karo, phir "Maine save kar diya" dabao.',
+  'These members paid online, but the receipt could not be made by itself. Tap Save under each one. With no Save, sell them a plan on their member page first.':
+    'In members ne online pay kiya, par receipt apne aap nahi ban paayi. Har ek ke neeche Save dabao. Save nahi dikhe to pehle unke member page par plan becho.',
+  // R-950 B1 family (10 Dec 2026): one-tap save with the payment's own once-only id.
+  'They paid on your join page, but were made a member without Approve. They may have paid twice: check, and refund one if so. If not, tap Save.':
+    'Inhone aapke join page par pay kiya, par Approve ke bina member bane. Ho sakta hai do baar pay kiya ho: check karo, aur aisa ho to ek refund karo. Nahi to Save dabao.',
+  'Saved as receipt {no}.': 'Receipt {no} mein save ho gaya.',
+  'Save it to': 'Kis plan mein save karna hai',
+  '{plan} from {day}, {due} due': '{plan}, {day} se, {due} baaki',
+  'Only {due} is due on this plan, so {extra} is extra: give it back to them.': 'Is plan par sirf {due} baaki hai, isliye {extra} zyada hai: woh unhe wapas do.',
+  'Save {amount} as a receipt': '{amount} receipt mein save karo',
+  'Save {amount}': '{amount} save karo',
   '{name} paid {amount} online': '{name} ne {amount} online pay kiya',
   'The plan this was for is no longer there.': 'Jis plan ke liye yeh tha, woh ab nahi hai.',
   'It is more than what is due on that plan now.': 'Yeh us plan par abhi baaki amount se zyada hai.',

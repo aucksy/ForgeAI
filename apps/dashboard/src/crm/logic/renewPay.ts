@@ -207,6 +207,6 @@ export function takenBackPays(pays: readonly RenewPay[] | null | undefined, know
 export function takenBackLine(p: RenewPay, name: string): string {
   const amount = formatINR(p.status === 'paid' ? p.paidP || p.amountP : p.amountP);
   return p.status === 'paid'
-    ? `${name} paid ${amount} online to renew ${p.label || 'a plan'}, but the request was taken back or declined. Give the money back, or sell the plan on their member page and save this payment.` // member-words
-    : `${name} says they paid ${amount} by UPI to renew ${p.label || 'a plan'}, but the request was taken back or declined. Check your bank, then give it back or save it on their member page.`; // member-words
+    ? `${name} paid ${amount} online to renew ${p.label || 'a plan'}, but the request was taken back or declined. Give the money back and tap Done, or sell the plan on their member page, then tap Save here.` // member-words
+    : `${name} says they paid ${amount} by UPI to renew ${p.label || 'a plan'}, but the request was taken back or declined. Check your bank, then give it back and tap Done, or sell the plan on their member page, then tap Save here.`; // member-words
 }
