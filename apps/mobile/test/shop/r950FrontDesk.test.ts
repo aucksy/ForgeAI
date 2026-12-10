@@ -30,7 +30,9 @@ const TICKET = 'a'.repeat(48);
 describe('R-950 not on the list: the server answer', () => {
   it('reads the desk: WhatsApp only for a mobile, a landline is called, nothing when none or limited', () => {
     expect(deskFrom({ deskPhone: '+919820012345', deskWhatsApp: true })).toEqual({ phone: '+919820012345', whatsApp: true });
-    expect(deskFrom({ deskPhone: '+918012345678', deskWhatsApp: true })).toEqual({ phone: '+918012345678', whatsApp: false });
+    expect(deskFrom({ deskPhone: '+912223456789', deskWhatsApp: true })).toEqual({ phone: '+912223456789', whatsApp: false });
+    // "080 ..." could be a landline or a mobile: the owner's WhatsApp switch decides (the server's answer, 0147).
+    expect(deskFrom({ deskPhone: '+918012345678', deskWhatsApp: true })).toEqual({ phone: '+918012345678', whatsApp: true });
     expect(deskFrom({ deskPhone: '+919820012345', deskWhatsApp: false })).toEqual({ phone: '+919820012345', whatsApp: false });
     expect(deskFrom({})).toBeNull();
     expect(deskFrom({ deskPhone: '12345' })).toBeNull();
@@ -48,7 +50,7 @@ describe('R-950 not on the list: the server answer', () => {
     expect(notOnListButtons(a, false)).toEqual({ become: true, desk: 'whatsApp' });
     // Under 18: never "Become a member" (joining online needs 18 or older).
     expect(notOnListButtons(a, true)).toEqual({ become: false, desk: 'whatsApp' });
-    const land = notOnListFrom({ ok: true, gymName: 'G', onList: false, joinOpen: true, deskPhone: '+918012345678', deskWhatsApp: true });
+    const land = notOnListFrom({ ok: true, gymName: 'G', onList: false, joinOpen: true, deskPhone: '+912223456789', deskWhatsApp: true });
     expect(notOnListButtons(land, false).desk).toBe('call');
     const closed = notOnListFrom({ ok: true, gymName: 'G', onList: false, joinOpen: false });
     expect(notOnListButtons(closed, false)).toEqual({ become: false, desk: null });

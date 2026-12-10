@@ -64,7 +64,8 @@ describe('R-917 a found member sees the plan, not "Verify your membership"', () 
     expect(card).not.toMatch(/setShown\(\{ answer: kept\.answer/);
     // The card is read again on every focus (back from /verify-gym), from the server.
     expect(card).toMatch(/useFocusEffect\(/);
-    expect(card).toMatch(/apiMembership\(link\.memberKey\)/);
+    expect(card).toMatch(/readMembership\(link\.memberKey\)/);
+    expect(card).toMatch(/const r = await apiMembership\(key\);/);
   });
   it('the in-app verify leaves to the Gym tab on found (a new focus, so a fresh read)', () => {
     const screen = read('app/verify-gym.tsx');

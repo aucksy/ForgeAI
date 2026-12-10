@@ -30,6 +30,18 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '^Skip for now$'
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-tried"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-become"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-desk"
 - takeScreenshot: ${SHOT}-4-not-on-list
 # Change: the form again, saying why.
 - runFlow:

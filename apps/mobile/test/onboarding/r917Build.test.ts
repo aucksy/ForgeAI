@@ -97,7 +97,10 @@ describe('R-917 the verify screen', () => {
     expect(afterMembershipRead({ ok: false, problem: 'NO_PHONE' } as never)).toBe('retry');
     expect(afterMembershipRead(null)).toBe('retry');
     const api = read('onboarding/gymFirstApi.ts');
-    expect(api.match(/await apiClaimPhone\(/g)?.length).toBe(1);
+    // R-950: one more claim only when member_not_on_list answers CLAIMABLE (the desk added the number a moment ago);
+    // a NOT_ON_ROSTER claim never uses the proof, so it is still unused then.
+    expect(api.match(/await apiClaimPhone\(/g)?.length).toBe(2);
+    expect(api).toMatch(/a\.problem === 'CLAIMABLE'\) \{[^}]*await apiClaimPhone\(/);
   });
   it('the check signs in before the claim, never longer than 20 s, waiting for the R-680 question', () => {
     const api = read('onboarding/gymFirstApi.ts');
