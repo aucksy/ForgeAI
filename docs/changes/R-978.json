@@ -64,19 +64,22 @@
     "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
     "apps/dashboard/e2e/joinpay-uat.spec.mjs",
     "apps/dashboard/e2e/jointrial-uat.spec.mjs",
-    "apps/dashboard/e2e/friend-uat.spec.mjs"
+    "apps/dashboard/e2e/friend-uat.spec.mjs",
+    "apps/dashboard/src/crm/pay/saveOnline.ts",
+    "apps/dashboard/test/crm/saveOnline.test.ts",
+    "apps/dashboard/test/crm/joinPay.test.ts"
   ],
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "docs/designs/R-978.md section 2: grep of MemberFormSheet|SellMembershipSheet|MakeMemberFlow|ConvertFlow|createMember( over apps/dashboard/src: 5 form entry points for a new person (Today Make member, Today paid Approve, Enquiries Add as member, Members Add member, app members Add to list) all move to the one form; assistant and import stay (not forms). UPI siblings: sale, Collect payment, approveJoin, renew-pay said receipts. Guard: r978OneForm test over every entry point + upiTo on every UPI desk payment."
+      "evidence": "docs/designs/R-978.md section 2: grep of MemberFormSheet|SellMembershipSheet|MakeMemberFlow|ConvertFlow|createMember( over apps/dashboard/src: 5 form entry points for a new person (Today Make member, Today paid Approve, Enquiries Add as member, Members Add member, app members Add to list) all move to the one form; assistant and import stay (not forms). UPI siblings: sale, Collect payment, approveJoin, renew-pay said receipts. Guard: r978OneForm test over every entry point + upiTo on every UPI desk payment. 360 connected-journey review (10 Dec 2026, owner ask) in docs/designs/R-978.md section 10: member app (code join + Verify later break decision 1; declined request shows wrong 'different number' line), desk (Reopen must clear declined; Mark lost hidden on join requests; saveOnline 'UPI to <id>' printed+exported; UPI ID stored twice; check-in picks oldest member), server (no member read of reason/note/upiTo; 0153 returns flag+gym only), HQ (upiTo under logged grant only). Discount moves into the Payment part of the one form."
     },
     "G1_design": {
       "done": true,
       "evidence": "docs/designs/R-978.md (target journey, 3 slices + member-app slice after 0.83)",
       "checks": {
         "moment": "Gym owner or front desk at the counter during the morning rush, a person waiting in front of them; one glance per field, under a minute per request.",
-        "picture": "Approved prototype v2 screens A1, B1, B2, C1, C2, D1, E1, F1, J2, K1, SP1 (https://claude.ai/artifact/PAd5tJdW2WAWs6CgtFzekt)",
+        "picture": "Prototype https://claude.ai/artifact/PAd5tJdW2WAWs6CgtFzekt v1796917758-6411+ (6 decision fixes, Discount in Payment, 360 gaps) - owner approval of the prototype pending",
         "leader": "n/a: no workout_flow; desk software (Gymdesk, Mindbody) uses one 'new member + sale' form - matches the approved design"
       }
     },
