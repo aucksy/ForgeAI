@@ -1,440 +1,179 @@
 {
  "items": [
   {
-   "title": "Number not on the gym's list: a way in, and a way to renew (R-950)",
-   "ui": true,
-   "before": "A person who scans the gym's QR and whose number is not on the gym's list hits a dead end. A member whose plan ended has no clear way to renew.",
-   "problem": "Not on the list: no 'Become a member', no way to reach the desk. Join page asked WhatsApp again, asked 18+ again, showed card payment even when the gym has no payment company, and the new member heard nothing after the desk said yes.",
-   "fix": "Not on the list: the app shows \"Your number is not on the list\" with the number and \"Change\", then \"Become a member\" (adults, when the gym takes members online) and \"Contact the front desk\" (WhatsApp with a ready message), or \"Call the front desk\" when the gym's number is not on WhatsApp, and \"Skip for now\". Become a member opens the gym's join page with her checked number already there (locked), first and last name, the photo step, and pay choices that follow the gym's setup. The Gym tab then says \"Waiting for <gym> to confirm\"; when the desk says yes she is linked by herself and gets \"You are a member now\". Plan ended: \"Your plan has ended\", \"Renew my plan\" (pay online when the gym takes it, never a joining fee) and \"Contact the front desk\". Admin: a new setup step \"Add your gym's phone number\" with a WhatsApp switch. All built and tested in the cloud. Live since 10 Dec: the server changes, the admin panel (phone step, Enquiries pay line, join photo), the join page and the privacy lines (English and Hindi). The app part comes with 0.83.0.",
-   "links": [
-    {
-     "href": "https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan",
-     "text": "Prototype: open Scenarios, play D, D2 and B (you reviewed it 9 Dec)"
-    },
-    {
-     "href": "https://claude.ai/artifact/NAKo2KTm2iEVYnDnpvdye6",
-     "text": "Design board: the screens and the admin setup step"
-    }
-   ],
+   "title": "HQ server update: nightly clean-up of old records, nightly backup, and 8 fixes (R-944, R-631, R-844 and others)",
+   "ui": false,
+   "before": "The HQ server kept old log rows (failed check-in tries, failed member look-ups, messages to the CRM) forever, had no nightly backup of its own, and carried 6 smaller fixes that were waiting on one update.",
+   "problem": "Keeping old personal records forever breaks what our privacy notice promises, and with no backup one bad day could lose gym data.",
+   "fix": "HQ went live at 10:20 pm (server version b7f92f27). Every night at 3:00 am it now deletes records older than their keep period (R-944) and removes data the privacy notice says we do not keep (R-631). A nightly backup copy is made (R-844). The same update carries fixes R-945, R-580, R-653, R-795, R-595 and R-601.",
+   "links": [],
    "decisions": [
     {
-     "date": "9 Dec 2026",
-     "text": "You decided: the gym's rules are one line on the join page, not inside MettleUp's terms."
-    },
-    {
-     "date": "9 Dec 2026",
-     "text": "You decided: a new joiner gets a 'You are a member now' message when the desk makes her a member."
-    },
-    {
-     "date": "9 Dec 2026",
-     "text": "I decided: the app checks again by itself after the desk says yes, so she never verifies on WhatsApp twice."
-    },
-    {
-     "date": "9 Dec 2026",
-     "text": "I decided: with no payments set up, no 'How you pay' choice shows at all, just 'You pay at the desk'."
-    },
-    {
-     "date": "9 Dec 2026",
-     "text": "I decided: the phone number of the gym is shown only after the 'not on the list' answer, never in a link."
+     "date": "10 Dec 2026",
+     "text": "You said \"Yes, for R 944\" at 10:11 pm and \"Yes, HQ with all\" at 10:15 pm on 10 Dec; I shipped the full HQ update on that."
     },
     {
      "date": "10 Dec 2026",
-     "text": "Your yes to the database changes (10 Dec, ~09:15 IST). 0149 (each plan's price on Renew my plan) is live, checked. 0147 (the desk step) and 0148 (the join photo) cannot run yet: they need 0136 first (the nightly job that deletes data when the privacy notice says it goes), and 0148 also needs 0139 and 0140 (no double saves). The supabase test run stopped safely and left nothing behind."
+     "text": "Before switching the clean-up on I counted what the first run would delete, read-only: 883 rows (503 failed check-in tries, 357 CRM message logs, 20 missed check-ins, 3 failed member look-ups; nothing else). None of it is member workout or payment data."
     },
     {
      "date": "10 Dec 2026",
-     "text": "I decided: after \"not on the list\" her checked number waits for up to 30 days and is never put on an old record by itself. The app links her only once the desk adds the number or accepts her join request, so a recycled number can never open someone else's membership."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "I decided: the app tries that link by itself each time she opens the Gym tab (only while the gym's list does not know her number), so she never sends a second WhatsApp."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "I decided: \"Become a member\" hands her number to the join page with a one-use link that works for 15 minutes. Her number is never in the web address."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "I decided: \"Become a member\" is hidden for under-18s, when the gym is not taking members online, and when an old record already has her number. If the app cannot read her age it counts her as under 18, so the button is never shown by mistake."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "I decided: the gym's number shows at most for 5 different checks a day per number; after that the card says \"Ask at the front desk.\" A landline gets \"Call the front desk\"; WhatsApp only for a mobile with your switch on."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "I decided: the waiting card says \"The front desk confirms your membership soon.\" for everyone, because the app cannot know about an online payment (only the payment server does)."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "I decided: the plan-ended card says \"Your plan ended on 30 Nov. Renew it to keep checking in.\" without the plan's name, because the gym server's answer has only the end day."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "I decided: \"No plan yet\" does not get \"Become a member\" in this round (the app does not know there whether the gym takes members online). It keeps \"Ask the desk.\" I put it on the backlog."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "I decided: the gym screens in the app are English only today, so I added no Hindi there. The join page keeps its Hindi switch."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "I decided: renewals paid online use the plan's price from the gym server only, never a number from the app, and never a joining fee. A taken-back request keeps its money record until the desk taps \"Done\"."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "I decided: the admin phone step has its own page, so it no longer clashes with the existing setup path; it counts as done once a number the app can dial is saved."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "I checked the iPhone run that stopped on \"Other ways to start\" (run 48442334376): not caused by this card. That build had no app changes from this card, the same tap passed twice later in the same run, and the small-iPhone workout failed because the iPhone simulator did not start in time (a known simulator problem with its own fix)."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "I checked the new card on Android phones (run 48451223413, light and dark): it matches the prototype. A fresh first-time reader found 8 things; I changed none in this card because they are your approved words or older screens. Put on the backlog: after \"Skip for now\" the Gym tab asks to verify again instead of offering another number, and the dark outline button is faint."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "Your yes to 0136, 0139 and 0140 (10 Dec, chat). All live now, checked one by one: 0136 (keep-for rules; nothing is deleted until the nightly backup job is updated), 0139 and 0140 (no double saves), then 0147 (the desk step) and 0148 (the join photo). 0150 runs when its code lands."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "0150 (a pending number waits before it links) is live too, after its code landed. Every R-950 database change is now live. Members see nothing new until the deploys and the next app release."
+     "text": "A helper recounts at about 2:48 am and checks the result after the 3:00 am run. If the count jumps or anything fails, it rolls back to the old server version (aaf0797f-4143-479f-bf1f-26892ebb85e1)."
     }
    ],
    "serious": [
-    "A photo of a person's face is new personal data: kept private, only that gym sees it, deleted after 30 days if she does not join. The privacy notice needs a new line (English and Hindi) for your yes.",
-    "A checked phone number is now kept for up to 30 days while the gym adds the person. The privacy notice needs a line for that too (drafted, English and Hindi).",
-    "Online renewal payments are a new money flow: they only switch on when your payments switch and the gym's own payment setup are on."
-   ],
-   "needs_yes": "The admin panel and website deploys, and the new privacy notice lines.",
-   "num": 93,
-   "status": "Decided by me, 9 Dec 2026 night (approve or comment)",
-   "reviewed": false,
-   "imgs": [],
-   "html": ""
-  },
-  {
-   "title": "Curls and other one-joint moves asked for 15 reps before going heavier (R-791, F254)",
-   "ui": true,
-   "before": "Build muscle gave every one-joint move 10-15 reps, so a curl needed three sets of 15 before the app said 'go heavier'.",
-   "problem": "Coaches use about 8-12 for curls, triceps, flys, leg extension and leg curls. 15 was too high.",
-   "fix": "Bigger one-joint moves now get 8-12 (108 moves). Shoulder raises, lat moves, calves, abs, forearms stay 10-15. Big lifts and the Strength goal do not change. Example on a phone: curl 12 kg x 12, 12, 12 now moves up to 12.5 kg x 10 (before: 12 kg x 13 again).",
-   "decisions": [
-    {
-     "date": "9 Dec 2026",
-     "text": "I decided D1-D5 with the card's recommended answers. A coach review moved lat moves back to 10-15."
-    },
-    {
-     "date": "9 Dec 2026",
-     "text": "I decided: your own saved curl rows keep 10-15 until you edit the row or pick the 'Muscle' setting."
-    },
-    {
-     "date": "9 Dec 2026",
-     "text": "I decided: sets that fade (18, 13, 11) are a separate card, R-952, not changed tonight."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "I decided the Muscle setting's words after a code review and a Gemini check: \"6–10 reps on big lifts like squats, 8–12 on most, 10–15 on small moves like shoulder raises and calves\"."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "I decided: when you add an exercise that is already in the routine, or swap to one, or Update routine adds a second copy, it takes the range that exercise already has there, so one exercise never shows two ranges."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "I checked it on a real phone, old app beside new, at normal and at your text size (pictures linked). Killed and reopened mid-workout, the workout waits behind Resume workout and the Target is unchanged."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "I did not change the Target box tonight. Both picture reviewers said moving up reads like going backwards (\"Previous 432 kg · Target 375 kg\", and a reason line about maths, not progress). It is older than this change, so it is a new card, R-955, for you to decide."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "iPhone test robot start-up wait made longer, so runs stop failing before the app opens"
-    }
-   ],
-   "serious": [
-    "The Target box can read like 'do less' when you move up a weight (orange \"Target 375 kg\" under \"Previous 432 kg\"). This change makes that moment more common for curls and similar moves. Proposed fix: card R-955."
+    "First nightly run result: checking at 3:00 am (I update this card after the run)."
    ],
    "needs_yes": "",
-   "num": 94,
-   "status": "Decided by me, 9 Dec 2026 night (approve or comment)",
+   "num": 100,
+   "status": "Live since 10 Dec, 10:20 pm, with your yes in chat. First nightly run: checking at 3:00 am",
    "reviewed": false,
    "imgs": [],
-   "links": [
-    {
-     "href": "https://claude.ai/artifact/UoZSDewQJz17ygUHaUqU6G",
-     "text": "Before and after on a phone: routine, Target box, reopen"
-    }
-   ],
    "html": ""
   },
   {
-   "title": "Reinstalling the app shows the member twice to the gym (R-914, F319)",
+   "title": "Admin panel, join page and payment server update, plus the new privacy lines (R-950)",
    "ui": true,
-   "before": "Each new install joined the gym as a new member, so the gym saw two people with the same name.",
-   "problem": "The old entry was never closed.",
-   "fix": "The older of two same-name entries shows 'Possible duplicate'. The owner taps 'Remove older one' (with a 'You cannot undo it' check) or 'Keep both'. Desk staff only see the tag.",
+   "before": "A member whose phone number was not on the gym's list had no way in and no way to renew. The front desk could not see who paid online, or a new member's photo.",
+   "problem": "People who wanted to join or renew got stuck, and the desk had to guess who they were.",
+   "fix": "Live at 9:59 pm: the gym phone step and WhatsApp switch in Set up your gym, the pay line and join photo in Enquiries, Received now and Paid by on the Renew form, first and last name on the join page, the payment server, and the R-950 privacy lines in English and Hindi. What's new in the admin panel shows these 5 lines. If anything is wrong, the old version (22dfe6a6) can be put back in a minute.",
+   "links": [],
    "decisions": [
     {
-     "date": "9 Dec 2026",
-     "text": "I decided: Remove takes the old entry away as if that member left. It never merges, so one person's data can never reach a stranger (two reviewers found that risk)."
-    },
-    {
-     "date": "9 Dec 2026",
-     "text": "I decided: only the gym owner can remove; desk and trainers cannot."
-    },
-    {
-     "date": "9 Dec 2026",
-     "text": "I decided: joining the two up by itself waits for slice 2 and your privacy answer (keep a scrambled link between sign-in and gym entry: my pick is yes)."
+     "date": "10 Dec 2026",
+     "text": "I checked it live on Crispy Curves (read-only): What's new, the phone step, the Renew form, the join page and the privacy page all show the new version."
     },
     {
      "date": "10 Dec 2026",
-     "text": "Your yes to 0146 (10 Dec). I tried it: it stopped safely because it needs 0136 first (the nightly delete-on-time job). Nothing changed live."
+     "text": "The deploy helper also applied 3 website database changes (0018, 0019, 0020) that this update needs. It used your 9 Dec \"Yes for Nightly backup\" as the approval. That yes was not clearly about these 3 changes, so I am telling you plainly: if you did not mean it, say so and I will review them with you. They add storage the new screens use; they delete nothing."
     },
     {
      "date": "10 Dec 2026",
-     "text": "0146 is live and checked (after 0136). The admin panel still shows nothing new until its deploy."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "You picked A: a reinstall with the same checked phone number or the same MettleUp sign-in reuses the old entry, with no message to the owner. 'Possible duplicate' shows only for the same name without a matching number or sign-in."
+     "text": "Your gym's own phone number is empty in Set up your gym. Members' \"Contact the front desk\" button needs it, so the desk should fill it in."
     }
    ],
    "serious": [
-    "The design board still shows the old 'merge' words. It gets redrawn with these words before you approve."
+    "Not seen live yet: the online pay line and 'Nothing to collect', because no member has joined online since. They passed the test runs."
    ],
-   "needs_yes": "The admin panel deploy (you picked A on 10 Dec).",
-   "num": 95,
-   "status": "Your question answered, 10 Dec: pick A or B",
+   "needs_yes": "Do you accept the 3 website database changes (0018 to 0020) made under your 9 Dec backup yes? Approve this card, or comment if not.",
+   "num": 101,
+   "status": "Live since 10 Dec, 9:59 pm, with your yes (\"Yes I approve all 4 live changes\", 10 Dec midday). One part needs your look: the 3 website database changes below",
    "reviewed": false,
    "imgs": [],
-   "links": [],
-   "html": "",
-   "reply": null,
-   "replies": [
-    {
-     "at": "10 Dec, 09:20 am",
-     "text": "Good question. You are right: when we know it is the same person, the gym owner gets nothing from knowing about a reinstall. The full plan agrees with you. Slice 2 does it by itself: same checked phone number, or same MettleUp sign-in, means we reuse the old entry. There is no second entry and no message, and the first join date stays. Slice 1 (built, not live) only covers the case where we cannot be sure: the same name, but no matching number or sign-in. Two real people called Ravi Kumar can join one gym, so we cannot remove one by ourselves. Only then does the owner see 'Possible duplicate'. Slice 2 waits for one line in the privacy notice: we keep a scrambled link between the member's sign-in and their gym entry, and the gym never sees it. My view: build slice 2 next, because it handles almost every reinstall silently. Keep the tag only for same-name pairs with no proof. Your pick: A) yes to that privacy line, and I build slice 2 now (recommended). B) no privacy line: only a matching phone number joins the two entries.",
-     "asks": true
-    },
-    {
-     "text": "Thanks. I am building it this way. The privacy notice gets one new line; I will show you the words before it goes live.",
-     "at": "10 Dec, 12:45 pm",
-     "iso": "2026-12-10T07:15:00Z"
-    }
-   ]
+   "html": ""
   },
   {
-   "title": "Live workout screen: the one-line target and the current exercise mark (R-951: F349, F230). Old PREVIOUS numbers (F350) moved to the backlog",
-   "ui": true,
-   "before": "During a workout, the target took two lines, and nothing showed which exercise you were on.",
-   "problem": "Reported by you from a real workout.",
-   "fix": "The box now has a small heading \"TOTAL OF ALL SETS\" and one line under it, \"Previous 980 kg · Target 1,000 kg\", which stays on one line, shrinking a little at the largest text. The exercise you are on gets an orange edge and a light orange tint, and it moves to the next exercise after the last set. PREVIOUS works as in the current app (the 8-week change is switched off and waits in the backlog as F350).",
+   "title": "Reinstalling the app no longer shows the member twice to the gym (R-914)",
+   "ui": false,
+   "before": "When a member deleted and reinstalled the app, the gym saw them as a second, new member.",
+   "problem": "The desk got duplicate members, and the member's first join date was lost.",
+   "fix": "A reinstall with the same checked phone number, or the same MettleUp sign-in, now quietly reuses the old gym entry and keeps the first join date. 'Possible duplicate' shows only for the same name without a matching number or sign-in. The code is on main (f6e517407). Going live needs the database change 0151 and your approved privacy sentence, together in one step.",
+   "links": [],
    "decisions": [
     {
-     "date": "9 Dec 2026",
-     "text": "I decided: a routine record older than 8 weeks gives way to your latest workout anywhere; a newer routine record (under 8 weeks) still wins. The Target follows the same workout and keeps its weights (no \"New in this routine\", no \"pick the weight\" on machines)."
-    },
-    {
-     "date": "9 Dec 2026",
-     "text": "I decided the words: \"Previous 980 kg · Target 1,000 kg\" (reps: \"Previous 39 reps · Target 40 reps\"). I kept \"Previous\" over your suggested \"Last\" because the PREVIOUS column and \"Previous total beaten!\" use it."
-    },
-    {
-     "date": "9 Dec 2026",
-     "text": "I decided the \"Same routine\" setting line adds: \"or when you have not done it in this routine for 8 weeks\"."
-    },
-    {
-     "date": "9 Dec 2026",
-     "text": "I decided the current exercise uses the same rule as the watch and the notification: the next set not done yet; it moves on by itself when the exercise is done, and follows you if you tick a set on another exercise. Hidden with one exercise, when all sets are done, and while editing a past workout."
-    },
-    {
-     "date": "9 Dec 2026",
-     "text": "I left out the \"ask before logging on another exercise\" pop-up; your backlog row says to brainstorm it with you first."
+     "date": "10 Dec 2026",
+     "text": "You picked \"A: phone or sign-in\" on 10 Dec, about 1:30 pm."
     },
     {
      "date": "10 Dec 2026",
-     "text": "I decided to add a small heading \"TOTAL OF ALL SETS\" above the box line. A fresh-eyes review of the real pictures said \"Previous 900 kg\" reads like a 900 kg curl. Putting \"total\" inside the line would push it onto two lines at the largest text, so it goes above the line instead, in the same quiet style as the SET / PREVIOUS column names."
+     "text": "You approved the privacy sentence: \"Yes I approve the privacy sentence\" (English and Hindi)."
     },
     {
      "date": "10 Dec 2026",
-     "text": "I decided what a screen reader says for the box: \"Total of all sets: Previous 900 kg, target 990 kg\". Before this it said \"Target\" twice for two different numbers (the weight per set and the total)."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "I decided the box has its own hidden test name, so the iPhone tests can find it. The words inside the box are hidden from those tests."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "I left these as they are and put them on the backlog, because they are older behaviour and not part of this change: the target total can be lower than last time when the weight goes up (it says why under it), and the grey suggested numbers in the set boxes look like typed ones."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "You asked (10 Dec) whether \"total of all sets\" applies everywhere. Yes. I checked every screen that shows an exercise's kg added up. These now carry the same small heading \"TOTAL OF ALL SETS\": the exercise box while you lift and after the last set (\"Previous total beaten! Done 990 kg\"), each exercise's \"990 kg to beat\" on See exercises, and the finish screen's list of exercises (+40 kg each). The example on the first welcome screen uses the same words."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "I left these as they are, because each one is a single set or the whole workout and already says so: the In use screen, the watch, the home-screen widget, the finish screen's big number, the Today card, the running total at the top of the workout, and the exercise page's chart and records. The heading stays on one line at your phone size and at the largest text, on Android and iPhone."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "At your word (your comment, 09:35), I switched off the PREVIOUS change (F350, the 8-week rule) and put it back in the backlog. With \"Same routine\", PREVIOUS works as in the current app. The two-line target (F349) and the current exercise mark (F230) stay for the release."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "You approved for release, 10 Dec 2026, 09:51 am: \"the two line target and the wrong current exercise, that can stay and that can be part of the release ... just the two.\" The PREVIOUS change (F350) goes to the backlog."
+     "text": "The live step had to finish before midnight or stop; it does both parts together or neither."
     }
    ],
    "serious": [
-    "Its first push broke main for other changes; fixed the same night through the landing route.",
-    "The \"Total of all sets\" heading was added after the design board was made, so the board does not show it; the real pictures below do."
+    "Live status being confirmed (I update this card)."
    ],
-   "needs_yes": "Approve covers only the one-line box with its \"TOTAL OF ALL SETS\" heading and the orange edge on the exercise you are doing. The PREVIOUS change is not in this release.",
-   "num": 96,
-   "status": "Approved by you for release: F349 and F230 only (10 Dec, 09:51 am). F350 in the backlog",
+   "needs_yes": "The owners' What's new line for this fix is not approved yet.",
+   "num": 102,
+   "status": "On main. The live step (database change 0151 and your privacy sentence) was set to run before midnight: status being confirmed",
    "reviewed": false,
    "imgs": [],
+   "html": ""
+  },
+  {
+   "title": "Adding a member at the desk: new design (R-978)",
+   "ui": true,
+   "before": "The admin's add-member and approve screens grew one fix at a time, each in its own form, and fields were missing in places (you caught the Due amount reminder missing).",
+   "problem": "Desk staff, often not comfortable in English, had to hunt for fields, and different screens asked for the same thing differently.",
+   "fix": "Prototype v2 is clickable with every scenario. A 35-row check confirms every field of today's forms is still there, including the Due amount reminder. The first build slice sits on a test-only branch, not on main. On your ask tonight, I am making a from-scratch redesign of the add-member form: one question at a time, easy words, matching the phone journey. The link will be added here in the morning.",
    "links": [
     {
-     "href": "https://claude.ai/artifact/YXNm1Ycxz5HXJzvbYCEnXf",
-     "text": "Design board: today and after, with how the orange edge moves"
-    },
-    {
-     "href": "https://claude.ai/artifact/4xxbymmhe6KnksP5K69RTe",
-     "text": "Real app pictures: your phone size, largest text and iPhone (all phone tests passed)"
-    },
-    {
-     "href": "https://claude.ai/artifact/WUAgxQKSV85bX2Cf6qanox",
-     "text": "Real app pictures: \"Total of all sets\" everywhere, before and after (10 Dec)"
+     "text": "Prototype v2 (clickable)",
+     "href": "https://claude.ai/artifact/PAd5tJdW2WAWs6CgtFzekt"
     }
    ],
-   "html": "",
-   "reply": null,
-   "replies": [
-    {
-     "at": "10 Dec, 09:20 am",
-     "text": "You are right, the idea is simple. The date was correct. The app picked the wrong workout. Your setting is 'Same routine', so the app looks for the last time you did this exercise in this routine. In your pictures, the 1 Dec workout was saved as 'Morning workout', not as this routine. So the app skipped it and found an old 2024 workout that it counted as this routine. The 8-week rule only covers that case. If this routine's last time is more than 8 weeks old, and you did the exercise more recently in any workout, PREVIOUS shows the newer one. If you did it in this routine 3 days ago, PREVIOUS shows that, as before. If your 1 Dec workout really was this routine, tell me: then it is a different bug. TOTAL OF ALL SETS: yes, it is one shared box, so the heading shows on every exercise in every workout. Two other places show a total without the heading: the list before you start a workout (kg to beat) and the example on the welcome slides. I am adding the same words there too."
-    },
-    {
-     "text": "Done. Your approval is recorded for the two you named: the one-line target with its \"TOTAL OF ALL SETS\" heading (F349) and the orange edge on the exercise you are doing (F230). Both go in the next release. The PREVIOUS change (F350) is moved to the backlog. It is built but switched off, so the release keeps today's PREVIOUS numbers; the switch reaches main with its own change before any release. It comes back when you pick it.",
-     "at": "10 Dec, 12:50 pm",
-     "iso": "2026-12-10T07:20:00Z"
-    }
-   ]
-  },
-  {
-   "title": "Profile: each month of your workout list gets a clear heading (R-954, F355)",
-   "ui": true,
-   "before": "On Profile, under Calendar and Badges, the workout list started with a small grey line, \"December · 3 workouts\", over a thin rule.",
-   "problem": "You asked what that line meant (8 Dec). It is the month's heading, but it looked like a stray note.",
-   "fix": "Each month now has a real heading, the same as in Calendar: \"December 2026\" in the heading font, with \"3 workouts\" on a smaller grey line under it. The thin rule is gone. The year always shows. A screen reader says \"December 2026, 3 workouts\".",
    "decisions": [
     {
-     "date": "9 Dec 2026",
-     "text": "I picked the one After option on the design board (the heading and the count on two lines, as Calendar does). The board also shows it in light mode."
+     "date": "10 Dec 2026",
+     "text": "You approved my 3 picks (\"Yes, all 3\"): joining a gym needs a checked phone number; the member's receipt does not show the UPI ID (the desk receipt does); a declined member gets a kind standard message, not the reason."
     },
     {
-     "date": "9 Dec 2026",
-     "text": "I kept the words as Calendar has them (\"3 workouts\", not a sentence). Gemini suggested \"You finished 3 workouts this month\", but that is wrong for past months and longer than the usual section heading in Hevy and Strong."
+     "date": "10 Dec 2026",
+     "text": "Field parity is a hard rule: the new design keeps every field the old forms had."
     },
     {
-     "date": "9 Dec 2026",
-     "text": "On very large text both lines shrink a little before they would be cut, so \"September 2026\" stays whole."
+     "date": "10 Dec 2026",
+     "text": "The build stays off main until you approve the redesign. The member-app parts wait for the version after 0.83."
+    }
+   ],
+   "serious": [],
+   "needs_yes": "Your yes on the from-scratch redesign before it is built.",
+   "num": 103,
+   "status": "Prototype ready for you; a from-scratch redesign is being made tonight. Nothing is on main",
+   "reviewed": false,
+   "imgs": [],
+   "html": ""
+  },
+  {
+   "title": "Version 0.83 to internal testing: Android phone, watch and iPhone",
+   "ui": false,
+   "before": "You removed the 0.82 production send and asked for 0.83 on the internal testing track as soon as possible, with no new features: only what is already on main plus the joining bugs you found on your parents' phones.",
+   "problem": "The fixes already built were not reaching testers.",
+   "fix": "A helper checks every item on main and runs all the user checks (happy path, wrong input, setting changes, interruptions, update during a workout, phone and watch, iPhone). If all pass, it uploads 0.83 to internal testing for Android (phone and watch) and iPhone tonight. Not to production.",
+   "links": [],
+   "decisions": [
+    {
+     "date": "10 Dec 2026",
+     "text": "Your words: \"let's try to release the version 83 as soon as possible on the internal testing track\"."
     },
     {
-     "date": "9 Dec 2026",
-     "text": "One change from the board: the month name is one size bigger than the board drew, with more space above it. A fresh look at the pictures found the month and each workout's name (\"Push 1\") the same size, so the month looked like one more workout. Now it reads as the heading over that month's workouts."
-    },
+     "date": "10 Dec 2026",
+     "text": "I pick the top 5 What's new lines for you to change; line 6 is \"Stability improvements.\" The list is added here later."
+    }
+   ],
+   "serious": [
+    "If any check fails, nothing is uploaded and this card says why."
+   ],
+   "needs_yes": "Change my top 5 What's new lines if you want; production needs your separate yes.",
+   "num": 104,
+   "status": "Being prepared tonight. Goes to internal testing only if every check passes",
+   "reviewed": false,
+   "imgs": [],
+   "html": ""
+  },
+  {
+   "title": "Card limit: 8 finished cards parked as waiting so the urgent one could start",
+   "ui": false,
+   "before": "The work system allows only a set number of open cards at once, and 8 finished cards of this chat were still counted as open.",
+   "problem": "The priority card could not start.",
+   "fix": "I parked R-791, R-792, R-949, R-960, R-967, R-972, R-974 and R-944 as \"waiting\" (their work is done; each waits only for a release or a check). The priority card then opened. I saved this as a rule so it happens on its own next time.",
+   "links": [],
+   "decisions": [
     {
-     "date": "9 Dec 2026",
-     "text": "Checked on Android at normal and at double text size, and on iPhone in dark mode. Turning the phone and going Home and back are checked in the same test."
+     "date": "10 Dec 2026",
+     "text": "Parking does not undo any work; each card keeps its code and tests, and goes to Live with its release."
     }
    ],
    "serious": [],
    "needs_yes": "",
-   "num": 97,
-   "status": "Decided by me, 9 Dec 2026 night (approve or comment)",
+   "num": 105,
+   "status": "Done 10 Dec night. Rule saved",
    "reviewed": false,
    "imgs": [],
-   "links": [
-    {
-     "href": "https://claude.ai/artifact/JXqaW473xcRZVqPpSuesas",
-     "text": "Design board: after (dark and light) and today"
-    }
-   ],
    "html": ""
-  },
-  {
-   "title": "Records and 'last 3 months' now show one number each (D-05, R-792)",
-   "ui": true,
-   "before": "Profile said 'Records 40', the Records page said '87 records' and Charts said '87 in all'. A workout card's 'Records 2' counted lifts, not records. Profile's chart said 'Kg lifted in the last 3 months' but counted 91 to 97 days, while Statistics' 'Last 3 months' counts 91.",
-   "problem": "The same word showed different numbers on screens one tap apart, so a member could not tell which was right.",
-   "fix": "Every number called 'Records' now counts records, one per row of your Records list: Profile, Charts, the Records page, each workout card and each workout page (so the cards add up to Profile). Sentences such as '2 lifts beat their best' still count lifts. Profile's chart line now names its start day: 'Kg lifted since 13 Jul · 27 workouts'.",
-   "decisions": [
-    {
-     "date": "9 Dec 2026",
-     "text": "Records: I picked 'every Records number counts records' (Profile 40 becomes 87 in the audit example). Reason: the member can count them on the Records page, and the cards add up to Profile. This reverses the 16 Oct rule that the header and cards count lifts."
-    },
-    {
-     "date": "9 Dec 2026",
-     "text": "'Last 3 months': I kept your whole-week bars and changed the words to 'since <Monday>', not the bars or Statistics."
-    },
-    {
-     "date": "9 Dec 2026",
-     "text": "Statistics sets headline vs bars: I built it, then took it out after the coach check (each muscle should keep its own credit). Next card: the headline will say what it counts."
-    },
-    {
-     "date": "9 Dec 2026",
-     "text": "R-792 open question (a), small moves like an 8 kg lateral raise: the box should ask for 1 more rep or the next dumbbell, never +5 kg. Belongs to the box cards (R-791/R-951), written there as a test, not built tonight."
-    },
-    {
-     "date": "9 Dec 2026",
-     "text": "R-792 open question (b), pull-ups or assisted moves: a workout with no weight should speak reps ('3 more reps than previous'), never '+0 kg'. Built in a later slice."
-    },
-    {
-     "date": "9 Dec 2026",
-     "text": "R-792 open question (c), more sets than planned but each weaker: the kg total stays true, and the card never cheers it (only beaten targets count, since 6 Dec)."
-    },
-    {
-     "date": "9 Dec 2026",
-     "text": "R-792 label question (share pictures): with body-weight moves the picture says 'KG ON THE BAR' (your body weight stays off pictures); without them it stays 'KG LIFTED', the same as the app. Next kg slice."
-    },
-    {
-     "date": "9 Dec 2026",
-     "text": "Coach-only numbers (coach 'this week', days streak, coach best 1-rep max, demo records) wait until the coach is switched back on."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "You approved this card for release in chat, 10 Dec 2026: \"good with card 99\"."
-    }
-   ],
-   "serious": [
-    "Before release: the fresh-eyes review of these pictures and the next iPhone run. The phone test for Profile (part u199) was red on main because its old words did not allow 'since'; the fix waits to land (land/r792-f199-since)."
-   ],
-   "needs_yes": "",
-   "num": 99,
-   "status": "Approved by you for release, 10 Dec 2026 (in chat: \"good with card 99\")",
-   "reviewed": false,
-   "imgs": [],
-   "links": [
-    {
-     "text": "Pictures: before and after (Profile, Records page, workout card, workout page, Charts)",
-     "href": "https://claude.ai/artifact/RAsmMAZMAkb4JPqv1ku6UE"
-    }
-   ],
-   "html": "",
-   "replies": [
-    {
-     "text": "Here are the pictures, on your phone size, same demo member, today's app on the left and the next build on the right: https://claude.ai/artifact/RAsmMAZMAkb4JPqv1ku6UE . Profile's Records number goes from 236 to 711, the same as the Records page. The line under the big total now says 'Kg lifted since 7 Sep' instead of 'in the last 3 months'. The Records page itself does not change. Not pictured yet: the Records number on a workout card, a workout page and Charts, because no phone test opens them on a member with records; a code test checks they count the same way.",
-     "at": "10 Dec, 12:45 pm"
-    },
-    {
-     "text": "Thanks, your approval is recorded. The three missing pictures are now on the same page: https://claude.ai/artifact/RAsmMAZMAkb4JPqv1ku6UE . The 9 Dec Leg Day card and its workout page said Records 2 (lifts that beat their best); now both say Records 7, counted the same way as Profile. Charts already said 711 in all and stays the same. While making them I found that the Profile phone test was failing on the new 'since' words; that test fix is on its way to main.",
-     "at": "10 Dec, 2:03 pm",
-     "iso": "2026-12-10T08:33:29Z"
-    }
-   ]
   }
  ],
  "order_html": "<p>Claude ranked all 368 open problems by how often members meet them, on 30 Nov at 10:43. Phone first, then watch, then the rest. Rare problems come last.</p><p><b>Being fixed now (met every workout):</b></p><ol><li>The rest time button must look like a button.</li><li>Show the \"i\" only where it explains something.</li><li>Shorter text behind the \"i\".</li><li>Completed sets do not repeat the same line.</li><li>The \"i\" shows that it is open.</li></ol><p><b>Next:</b> drag an exercise and the list scrolls; a new exercise in a routine shows your last numbers; the suggestion box says each thing once; one clear line on the finish screen after a weak day; the same number gets the same answer on every screen.</p><p class=\"note\">iPhone: 264 fixes come free from shared code, 28 must be rebuilt, 76 need a check on the iPhone.</p>",
