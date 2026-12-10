@@ -102,6 +102,33 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // Admin panel deploy 10 Dec 2026 (owner, 10 Dec 2026 midday IST: "Yes I approve all 4 live changes"): R-950 gym
+    // phone step (moved from ADMIN_NEWS_PENDING; the app side is promised only for "the next app update") and the
+    // Enquiries pay line; R-946 saves once; R-945 messages kept 180 days and Today paid online after 45 days. Not listed:
+    // R-914 (his What's new line is not approved), R-947 (switched off), R-950 renewal requests (they need the next app
+    // update to arrive). Words: member-words + Gemini clarity check, 10 Dec 2026.
+    id: '2026-12-10',
+    lines: [
+      {
+        text: '“Set up your gym” has a new step, “Add your gym’s phone number”, with a WhatsApp switch. After the next MettleUp app update, people not on your member list, or whose plan ended, can call or WhatsApp you.',
+        go: { label: 'Open Set up your gym', path: '/setup' },
+      },
+      {
+        text: 'Enquiries: people who asked to join online now show how they pay: “Pays at the desk”, “Paid online”, or “Says they paid by UPI”. For that last one, check your bank or UPI app before you save the payment.',
+        go: { label: 'Open Enquiries', path: '/enquiries' },
+      },
+      {
+        text: 'If the internet drops while you save or send something, tapping again never saves it twice. When we cannot tell if it went through, you see “We could not confirm this was sent.”',
+      },
+      {
+        text: 'Messages from members that you have not answered now stay on your list for up to 180 days.',
+      },
+      {
+        text: 'On Today, a person who joined and paid online now still shows as paid after 45 days.',
+      },
+    ],
+  },
+  {
     // Admin panel deploy 6 Dec 2026 (owner, 6 Dec ~08:10 IST: "5. Server steps: Yes, do all three"): R-921 quick-buttons
     // sheet forgets the last press when it opens; R-788 G2 panel exercise picker Hindi/Hinglish words. Not listed: R-795
     // (AI prompt fences, nothing to see; the member coach stays off), R-917 help/invite text (behind INVITE_GYM_FIRST, off).
@@ -843,20 +870,6 @@ function notifyNewsSeen(): void {
  * the deploy day) in the same commit as the admin-panel deploy (R-333). Never shown before the change is live.
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
-  {
-    // R-950 (9 Dec 2026): the Set up your gym step "Add your gym's phone number" and "This number is on WhatsApp".
-    // Moves to the top of ADMIN_NEWS (id = the deploy day) at the admin panel deploy that goes out once 0147 is live
-    // AND the member app with "Contact the front desk" is in production: before that, nobody can reach the desk from
-    // the app, so the line would promise what is not live. Words: member-words + Gemini, 9 Dec 2026.
-    id: 'pending-front-desk-phone',
-    lines: [
-      {
-        text: '“Set up your gym” has a new step, “Add your gym’s phone number”. People who are not on your member list, or whose plan has ended, can now call you or message you on WhatsApp from the MettleUp app.',
-        go: { label: 'Open Set up your gym', path: '/setup' },
-        feature: true,
-      },
-    ],
-  },
   {
     // R-657 (F291), 29 Nov 2026: moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0106 is live.
     id: 'pending-new-member-messages',

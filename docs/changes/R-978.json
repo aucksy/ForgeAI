@@ -93,7 +93,7 @@
       "evidence": "docs/designs/R-978.md (target journey, 3 slices + member-app slice after 0.83)",
       "checks": {
         "moment": "Gym owner or front desk at the counter during the morning rush, a person waiting in front of them; one glance per field, under a minute per request.",
-        "picture": "Prototype https://claude.ai/artifact/PAd5tJdW2WAWs6CgtFzekt v1796917758-6411+ (6 decision fixes, Discount in Payment, 360 gaps) - owner approved it 10 Dec 2026 night (\"Yes, all 3\", docs/CLAUDE-NOTES.md '10 Dec 2026 night: he approved admin prototype v2 decisions': build may start)",
+        "picture": "Prototype https://claude.ai/artifact/PAd5tJdW2WAWs6CgtFzekt v1796917758-6411+ (6 decision fixes, Discount in Payment, 360 gaps) - owner approved 10 Dec 2026 ~21:40 IST: 'go ahead and build / make the changes' (after Yes, all 3; plus his asks: Discount in Payment, same journey manual and notification, newer step-by-step look)",
         "leader": "n/a: no workout_flow; desk software (Gymdesk, Mindbody) uses one 'new member + sale' form - matches the approved design"
       }
     },
@@ -103,9 +103,9 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "apps/dashboard/test/crm/r978OneForm.test.ts (one test per Sees / Must NOT see line: title and main button words, every entry point on the one form, upiTo kept on UPI sale/payment and never on cash, every desk UPI path passes upiTo, never on the printed or WhatsApp receipt, Went to only in the Receipt no-print part, decline patch + onlyIfOpen refusal + reopen clears, Decline replaces Not interested on requests, money tick, numberOnList same/other/none); updated saveOnline/joinPay/renewPay tests (reference 'UPI' + upiTo; company money no upiTo); supabase/tests/0153_join_declined.sql (declined flag + time only, never reason/note/name; reopened waits; plain lost silent; 30-day window); e2e apps/dashboard/e2e/r978-uat.spec.mjs (phone + computer: one form + Went to, Decline paid request + WhatsApp line + Reopen, Same person?, negative: desk enquiry keeps Not interested) and updated selfjoin/jointrial/joinpay/friend specs. Run in CI only (no local runs: laptop rule).",
+      "evidence": "Tests written before the build commit, on land/r978-slice1 (46c6d15cf): apps/dashboard/test/crm/r978OneForm.test.ts (every new-person entry point renders the one form; Discount in Payment, total = price + joining fee - discount; every desk UPI payment carries upiTo, none for payment companies; decline wording exact; onlyIfOpen race guard; Reopen clears declined), saveOnline/joinPay/renewPay tests updated (no 'UPI to <id>' in printed reference), supabase/tests/0153_join_declined.sql (member call returns only a declined flag and gym name), e2e apps/dashboard/e2e/r978-uat.spec.mjs (journeys) + 7 older specs moved onto the one form. CI run 48600269017 (in progress at card time); main gets them when the land robot fast-forwards.",
       "checks": {
-        "examples": "Examples in r978OneForm: Riya adds with Monthly Rs2,000 by UPI -> 'Add member and take Rs2,000', receipt upiTo shaktigym@okhdfc, print and WhatsApp without it; Neha paid Rs2,000 in the app, desk declines 'Not a real request' -> tick needed, member line has no reason/note; Rahul's number typed for Neha -> 'Is this the same person?'; renew said UPI -> reference 'UPI', upiTo = request ID; Razorpay money -> no upiTo.",
+        "examples": "r978OneForm.test.ts example table: plan 1500 + joining 500 - discount 0/200 = total; paid-in-app discount locked at 0; UPI sale/collect/renew/saveOnline -> upiTo set, approveSale -> none",
         "item_kinds": "n/a: no watch",
         "platform_sides": "n/a: iPhone tag none"
       }
