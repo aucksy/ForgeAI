@@ -1,14 +1,14 @@
 {
   "api_reason": null,
   "package": "com.mettleup.app",
-  "phone_live": "0.80.0",
+  "phone_live": "0.81.0",
   "phone_production_rollout": null,
-  "phone_production_waiting": "0.81.0",
+  "phone_production_waiting": null,
   "public_page": {
     "reason": null,
-    "version": "0.80.0"
+    "version": "0.81.0"
   },
-  "read_at": "2026-12-08T02:14:40Z",
+  "read_at": "2026-12-10T03:17:29Z",
   "schema": 1,
   "tracks": {
     "alpha": [
