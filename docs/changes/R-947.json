@@ -43,6 +43,7 @@
     "apps/mobile/src/cloud/",
     "apps/mobile/src/components/SaveProblemBanner.tsx",
     "apps/mobile/src/tracker/clips/clipCache.ts",
+    "apps/mobile/src/tracker/clips/clipFs.ts",
     "apps/mobile/src/tracker/services/photoBackupPlan.ts",
     "apps/mobile/src/lib/",
     "apps/mobile/test/",
@@ -141,6 +142,10 @@
     {
       "date": "2026-12-10",
       "note": "ON HOLD (owner), so switched OFF for the admin panel deploy: outbox.ts R947_FULL_BROWSER = false; cloud.ts fullBrowserOutbox and savedCopy.ts browserSavedCopy read it and ship the pre-R-947 desk; deskGaps.ts and storageBudget.ts are imported by no src file. Proof test apps/dashboard/test/crm/r947Off.test.ts (switch false, waiting list not wrapped, offline copy saved clear-then-write with no abort handler, no importer). The on-behaviour stays tested (r947DeviceFull with browserSavedCopy(true)). Phone parts are not in any Worker; the app release judges them."
+    },
+    {
+      "date": "2026-12-10",
+      "note": "0.83.0 gate (feature freeze): ON HOLD, so switched OFF for the phone release too (android + ios): clipCache.ts R947_PHONE_CLIPS = false; clipFs.ts reads it through phoneClipSetup, so the clip folder stays in the documents folder on Android and iPhone and has no cap (no size/readText/writeText, no today's-routine keep list), exactly as before R-947. deviceBudget.ts and photoBackupPlan.ts androidBackupFit are imported by no src file (dead code, ship no behaviour). Proof test apps/mobile/test/tracker/r947PhoneOff.test.ts (6 tests, run locally one file, one worker: pass): switch line false, off folder = old documents path on both, off cache removes nothing and writes no last-opened list (the same downloads with the cap calls DO trim), clipFs.ts wiring, no importer. clipCacheCap.test.ts and clipIphoneAndRoutine.test.ts keep testing the switched-on behaviour. No new slice built; G4-G6 stay open for when he says to fix it."
     }
   ],
   "escapes": [],
@@ -151,6 +156,16 @@
       "at": "apps/dashboard/src/crm/data/outbox.ts:216",
       "off": "R947_FULL_BROWSER = false",
       "platform": "web"
+    },
+    {
+      "at": "apps/mobile/src/tracker/clips/clipCache.ts:51",
+      "off": "R947_PHONE_CLIPS = false",
+      "platform": "android"
+    },
+    {
+      "at": "apps/mobile/src/tracker/clips/clipCache.ts:51",
+      "off": "R947_PHONE_CLIPS = false",
+      "platform": "ios"
     }
   ]
 }

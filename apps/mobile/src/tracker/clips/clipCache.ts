@@ -42,6 +42,25 @@ export type ClipLog = (message: string, error?: unknown) => void;
 /** A failed download is not tried again for this long (the next visit after it tries again). */
 export const RETRY_AFTER_MS = 5 * 60 * 1000;
 
+/**
+ * R-947 is ON HOLD (owner, 10 Dec 2026: "I'll tell you when to fix these data issues"). The phone
+ * ships with this switch OFF: the clip folder stays where it always was (the documents folder, on
+ * iPhone too) and has no cap, exactly as before R-947. scripts/ci/card_check.py reads this line as
+ * the card's switch_proof; test/tracker/r947PhoneOff.test.ts proves "off" keeps the old behaviour.
+ */
+export const R947_PHONE_CLIPS = false;
+
+/** R-947: the phone's clip folder and whether it is capped, for the switch's state. PURE. */
+export function phoneClipSetup(
+  on: boolean,
+  os: string,
+  documentDir: string | null | undefined,
+  cacheDir: string | null | undefined,
+): { dir: string; cap: boolean } {
+  if (!on) return { dir: `${documentDir ?? ''}exercise-clips/`, cap: false };
+  return { dir: clipDirFor(os, documentDir, cacheDir), cap: true };
+}
+
 /** R-947: the most the clip folder may hold (about 350 clips of ~560 KB). */
 export const CLIP_CAP_BYTES = 200 * 1024 * 1024;
 
