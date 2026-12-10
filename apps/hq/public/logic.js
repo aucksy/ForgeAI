@@ -804,15 +804,17 @@ export function backupLine(a) {
   if (a.kind === 'night-failed') {
     const what = a.failed && a.failed.length === 1
       ? (a.failed[0] === 'web' ? 'the website copy (online payments, leads, help questions)' : 'the gym copy (members, payments, workouts)')
-      : 'the copy';
-    return line('bad', `Last night’s backup failed${a.day ? ` (${longDay(a.day)})` : ''}: ${what} was not saved. Ask Claude now.`);
+      : a.failed && a.failed.length === 2 ? 'neither copy' : 'the copy';
+    // G5 feel review (10 Dec 2026): say which copy WAS saved, so one failed copy does not read as everything lost.
+    const kept = a.failed && a.failed.length === 1 ? (a.failed[0] === 'web' ? ' The gym copy was saved.' : ' The website copy was saved.') : '';
+    return line('bad', `Last night’s backup failed${a.day ? ` (${longDay(a.day)})` : ''}: ${what} ${a.failed && a.failed.length === 2 ? 'was saved' : 'was not saved'}.${kept} Ask Claude now.`);
   }
   // G5 review (10 Dec 2026): no night has written its record for over 30 hours (the run never finished).
   if (a.kind === 'night-late') return line('bad', `The nightly backup has not run ${a.day ? `since ${longDay(a.day)}` : 'for over a day'}, so no newer copy is saved. Ask Claude now.`);
   if (a.kind === 'drill-failed') return line('bad', `The last restore check failed on ${longDay(a.day)}. The backup may not bring the data back. Ask Claude now.`);
   if (a.kind === 'keeping-long') return line('bad', 'Old backup copies are not being deleted. They may be kept longer than the 7 days the privacy notice promises. Ask Claude now.');
-  if (a.kind === 'full' && a.limit === 'time' && Number(a.level) >= 80) return line('bad', 'The nightly backup now takes 80% of its time limit. A night’s copy will soon fail. Ask Claude for the next step now.');
-  if (a.kind === 'full' && Number(a.level) >= 80) return line('bad', 'Nightly backup is 80% full. A night’s copy will soon fail. Ask Claude for the next step now.');
+  if (a.kind === 'full' && a.limit === 'time' && Number(a.level) >= 80) return line('bad', 'The nightly backup now takes 80% of its time limit. Nothing is lost yet, but a night’s copy will soon fail. Ask Claude for the next step now.');
+  if (a.kind === 'full' && Number(a.level) >= 80) return line('bad', 'Nightly backup is 80% full. Nothing is lost yet, but a night’s copy will soon fail. Ask Claude for the next step now.');
   if (a.kind === 'drill-late') {
     const n = Math.max(1, Number(a.daysLate) || 1);
     return line('warn', `The monthly restore check is ${n} ${n === 1 ? 'day' : 'days'} late. Last proven: ${longDay(a.lastDay)}. Ask Claude to run it.`);

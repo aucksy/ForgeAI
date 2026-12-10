@@ -57,11 +57,11 @@ test.use({ serviceWorkers: 'block' });
 const CASES = [
   ['0-all-clear', null, null],
   ['1-night-failed', { kind: 'night-failed', failed: ['web'], day: '2026-12-10' },
-    'Last night’s backup failed (10 Dec 2026): the website copy (online payments, leads, help questions) was not saved. Ask Claude now.'],
+    'Last night’s backup failed (10 Dec 2026): the website copy (online payments, leads, help questions) was not saved. The gym copy was saved. Ask Claude now.'],
   ['2-night-late', { kind: 'night-late', day: '2026-12-08' },
     'The nightly backup has not run since 8 Dec 2026, so no newer copy is saved. Ask Claude now.'],
   ['3-time-80', { kind: 'full', level: 80, pct: 88, limit: 'time' },
-    'The nightly backup now takes 80% of its time limit. A night’s copy will soon fail. Ask Claude for the next step now.'],
+    'The nightly backup now takes 80% of its time limit. Nothing is lost yet, but a night’s copy will soon fail. Ask Claude for the next step now.'],
   ['4-full-60', { kind: 'full', level: 60, pct: 63, limit: 'room' },
     'Nightly backup is 60% full. Nothing is lost yet. Ask Claude to plan more room before it reaches 80%.'],
   ['5-drill-never', { kind: 'drill-never' }, 'The nightly backup has never been restored for real. Ask Claude to run the restore check.'],
