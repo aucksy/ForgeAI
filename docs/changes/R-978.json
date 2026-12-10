@@ -88,10 +88,10 @@
       "evidence": "Round 1, 10 Dec 2026: goldfish-critic a464e27521681bb1d (10 A, 3 B, 2 C), goldfish-promises a742bd1a9a358c9bf (4 A, 4 B, 3 C), goldfish-newcomer ac4956c022c9b6d98 (8 A, 6 B). All A folded into docs/designs/R-978.md section \"G2 round 1\" (decline of paid money needs a tick + internet; onlyIfOpen race guard in local.ts; upiTo from the payment request, none for payment companies; renew receipts stop printing the UPI ID; same-number banner Yes/No; paid requests keep approveJoin money path with locked plan; WhatsApp kind line after decline). Round 2 not needed: money and privacy findings are each proven by a test (section 9), not by a new review."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Tests written before the build commit, on land/r978-slice1 (46c6d15cf): apps/dashboard/test/crm/r978OneForm.test.ts (every new-person entry point renders the one form; Discount in Payment, total = price + joining fee - discount; every desk UPI payment carries upiTo, none for payment companies; decline wording exact; onlyIfOpen race guard; Reopen clears declined), saveOnline/joinPay/renewPay tests updated (no 'UPI to <id>' in printed reference), supabase/tests/0153_join_declined.sql (member call returns only a declined flag and gym name), e2e apps/dashboard/e2e/r978-uat.spec.mjs (journeys) + 7 older specs moved onto the one form. CI run 48600269017 (in progress at card time); main gets them when the land robot fast-forwards.",
       "checks": {
-        "examples": "",
+        "examples": "r978OneForm.test.ts example table: plan 1500 + joining 500 - discount 0/200 = total; paid-in-app discount locked at 0; UPI sale/collect/renew/saveOnline -> upiTo set, approveSale -> none",
         "item_kinds": "n/a: no watch",
         "platform_sides": "n/a: iPhone tag none"
       }
