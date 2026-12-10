@@ -9,15 +9,17 @@
 import Constants from 'expo-constants';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 
 import { Card, PrimaryButton } from '@/components/ui';
+import { NamedGhost } from './VerifyMembership';
 import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
 import { clockTime, todayISO } from '@/lib/date';
 import { color, space, type } from '@/theme/tokens';
 
 import { qaFoundStandIn } from './findGymApi';
-import { apiMembership } from './gymApi';
+import { deskLink, deskMessage, FRONT_DESK_WORDS, type Desk } from './frontDesk';
+import { apiMembership, apiRelink } from './gymApi';
 import { refreshGymReminders } from './gymReminders';
 import { GymReportPanel } from './GymReportPanel';
 import { hasQaPassStandIn, keptLine, membershipView, staleAfterVerify, withQaFoundStandIn, withQaPassStandIn, type MembershipAnswer, type MembershipTone } from './membership';
@@ -28,6 +30,22 @@ import { MembershipPayPanel } from './PayPanel';
 import type { GymLink } from './types';
 
 type Shown = { answer: MembershipAnswer; keptAt: number | null } | null;
+
+/**
+ * R-950 (G): "My membership", and when the gym's list does not know her number yet, one try to link the number she
+ * proved on "not on the list" (member_relink: the desk may have added it since). Linked = read once more. So she never
+ * sends a second WhatsApp message. Only for those two answers: a linked member never writes here.
+ */
+async function readMembership(key: string): ReturnType<typeof apiMembership> {
+  const r = await apiMembership(key);
+  if (!r.ok || r.data.ok || (r.data.problem !== 'NO_PHONE' && r.data.problem !== 'NOT_ON_ROSTER')) return r;
+  return (await apiRelink(key)) ? apiMembership(key) : r;
+}
+
+/** R-950: "Contact the front desk" (WhatsApp, the renew message) or "Call the front desk" (the dialer). */
+function openDesk(desk: Desk, gymName: string, name: string): void {
+  Linking.openURL(deskLink(desk, deskMessage('renew', gymName, name, ''))).catch((e: unknown) => console.warn('[gym] the front desk link did not open', e));
+}
 
 const toneColor = (t: MembershipTone): string => (t === 'good' ? color.goodText : t === 'soon' ? color.warning : t === 'ended' ? color.criticalText : color.inkSecondary);
 
@@ -50,7 +68,7 @@ export function MembershipCard({ link }: { link: GymLink }) {
         const kept = await readKeptMembership(link.memberId);
         const keptOk = kept && !staleAfterVerify(kept.answer) ? kept : null;
         if (live && keptOk) setShown((s) => s ?? { answer: keptOk.answer, keptAt: keptOk.at });
-        const r = await apiMembership(link.memberKey);
+        const r = await readMembership(link.memberKey);
         if (!live) return;
         if (r.ok) {
           // F123: QA builds only - the device UAT's stand-in pass until the server has 0055 (membership.ts).
@@ -88,7 +106,7 @@ export function MembershipCard({ link }: { link: GymLink }) {
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.accentBright, letterSpacing: 1.4, textTransform: 'uppercase' }}>
         My membership
       </Text>
-      <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
+      <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: v.big ? type.size.h2 : type.size.h3, color: color.ink }}>
         {v.title}
       </Text>
       {v.when ? <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: toneColor(v.tone) }}>{v.when}</Text> : null}
@@ -113,6 +131,16 @@ export function MembershipCard({ link }: { link: GymLink }) {
           once the server has 0044 (the panel hides itself until then). Not on a kept (offline) plan. */}
       {/* F123: not for a pass member (FITPASS, cultpass...): there is no plan to pause or renew. */}
       {shown.answer.ok && shown.keptAt == null && !shown.answer.pass ? <PlanRequestPanel link={link} hasCurrentPlan={shown.answer.current != null} noPlanYet={isNoPlanYet(shown.answer)} /> : null}
+      {/* R-950: the plan has ended: the front desk, under "Renew my plan" (the gym's own number; none when it saved none). */}
+      {v.desk ? (
+        <View style={{ marginTop: space.xs }}>
+          <NamedGhost
+            label={v.desk.whatsApp ? FRONT_DESK_WORDS.contact : FRONT_DESK_WORDS.call}
+            onPress={() => v.desk && openDesk(v.desk, shown.answer.gymName, link.name)}
+            testID="membership-desk"
+          />
+        </View>
+      ) : null}
       {/* F121: "Send your report to the gym?" - only while this gym's desk has asked, and only once
           the server has 0045 (the panel hides itself until then). Not on a kept (offline) plan. */}
       {shown.answer.ok && shown.keptAt == null ? <GymReportPanel link={link} /> : null}

@@ -19,9 +19,10 @@ import { useRestoreAsk } from '@/cloud/restoreAsk';
 import { applyQaPlan, isQaPlanBuild } from '@/plan/memberPlanStore';
 import { checkProblemWords, firstNameOf, stateWords, whatsAppLink, type CheckStart } from '@/shop/findGym';
 import { checkStatus, noteQaFound, qaFindAnswer, setQaFind, startCheck } from '@/shop/findGymApi';
-import { apiClaimPhone, apiMembership } from '@/shop/gymApi';
+import { deskLink, deskMessage, joinPageUrl, splitName, ticketErrorWords, type NotOnListAnswer } from '@/shop/frontDesk';
+import { apiClaimPhone, apiJoinTicket, apiMembership, apiNotOnList } from '@/shop/gymApi';
 import { useGymShop } from '@/shop/gymStore';
-import { afterMembershipRead, verifyNumber, type VerifyStep } from '@/shop/verifyMembership';
+import { afterMembershipRead, shownNumber, verifyNumber, type VerifyStep } from '@/shop/verifyMembership';
 import { useAccount } from '@/store/accountStore';
 
 import { GYM_FIRST_WORDS, parseJoined, signInAfterVerify, verifyOutcome, type JoinedGym } from './gymFirst';
@@ -53,15 +54,35 @@ interface GymFirstState {
   playCode: string | null;
   /** Straight in after a verified welcome: the app opens once on the Gym tab (app/_layout.tsx takes it). */
   landOnGym: boolean;
+  /**
+   * R-950: the proof of the number just checked, kept in memory only (never saved), for "Become a member" (the join
+   * ticket). The server takes it for about 20 minutes; after that "Become a member" says to check again.
+   */
+  proof: string | null;
+  /** R-950: the "not on the list" answer (the desk, join online); null while unknown or when it failed. */
+  notOnList: NotOnListAnswer | null;
+  /** R-950: "Become a member" is getting its ticket; or why it could not open the join page. */
+  becoming: boolean;
+  becomeError: string | null;
 }
 
-const START: Pick<GymFirstState, 'step' | 'start' | 'error' | 'noAnswer' | 'qa'> = {
+const START: Pick<GymFirstState, 'step' | 'start' | 'error' | 'noAnswer' | 'qa' | 'proof' | 'notOnList' | 'becoming' | 'becomeError'> = {
   step: 'form',
   start: null,
   error: null,
   noAnswer: false,
   qa: false,
+  proof: null,
+  notOnList: null,
+  becoming: false,
+  becomeError: null,
 };
+
+/**
+ * QA builds only (find=none): the made-up desk and join answer, said on screen as made up (FIND_GYM.testBuild). A
+ * landline, so "Call the front desk" only opens the dialer and never messages a real number.
+ */
+const QA_NOT_ON_LIST: NotOnListAnswer = { ok: true, gymName: '', onList: false, joinOpen: true, desk: { phone: '+911123456789', whatsApp: false } };
 
 export const useGymFirst = create<GymFirstState>(() => ({
   joined: null,
@@ -167,7 +188,7 @@ export async function startVerify(): Promise<void> {
       noteQaFound();
       await onFound();
     }
-    else useGymFirst.setState({ step: 'notOnList' });
+    else useGymFirst.setState({ step: 'notOnList', notOnList: QA_NOT_ON_LIST });
     return;
   }
   const r = await startCheck(n.mobile);
@@ -280,10 +301,18 @@ async function onProof(proof: string): Promise<void> {
     useGymFirst.setState({ ...START, error: GYM_FIRST_WORDS.verifyError });
     return;
   }
-  const outcome = verifyOutcome(await apiClaimPhone(link.memberKey, proof));
+  let outcome = verifyOutcome(await apiClaimPhone(link.memberKey, proof));
   if (outcome === 'found') return onFound();
   if (outcome === 'notOnList') {
-    useGymFirst.setState({ step: 'notOnList' });
+    // R-950: the desk and "Become a member". A NOT_ON_ROSTER claim never uses the proof, so the same proof asks.
+    const adult = !(await under18Now());
+    const a = await apiNotOnList(link.memberKey, proof, adult);
+    if (!a.ok && a.problem === 'CLAIMABLE') {
+      // The desk added the number a moment ago: link it as usual (once).
+      outcome = verifyOutcome(await apiClaimPhone(link.memberKey, proof));
+      if (outcome === 'found') return onFound();
+    }
+    useGymFirst.setState({ step: 'notOnList', proof: adult ? proof : null, notOnList: a.ok ? a : null });
     return;
   }
   if (outcome === 'checkMembership') {
@@ -292,6 +321,59 @@ async function onProof(proof: string): Promise<void> {
     if (afterMembershipRead(m.ok ? m.data : null) === 'found') return onFound();
   }
   useGymFirst.setState({ ...START, error: GYM_FIRST_WORDS.verifyError });
+}
+
+/** The profile's age (copySync). Unknown counts as under 18: "Become a member" then stays hidden (never wrongly shown). */
+async function under18Now(): Promise<boolean> {
+  try {
+    const { profileUnder18 } = await import('@/cloud/copySync');
+    return await profileUnder18();
+  } catch (e) {
+    console.warn('[gym-first] could not read the age; treating as under 18', e);
+    return true;
+  }
+}
+
+/** The member's name for the desk and the join page: the gym link's name, else the name typed on the join screen. */
+function memberName(): string {
+  return (useGymShop.getState().link?.name || useGymFirst.getState().joined?.firstName || '').trim();
+}
+
+/** R-950 "Contact the front desk" / "Call the front desk" on the not-on-list card: WhatsApp with the ready message. */
+export function contactDesk(): void {
+  const s = useGymFirst.getState();
+  const a = s.notOnList;
+  if (!a || !a.ok || !a.desk) return;
+  const gym = s.joined?.gymName || useGymShop.getState().link?.gymName || a.gymName;
+  const number = s.triedNumber ? `+91 ${shownNumber(s.triedNumber)}` : '';
+  const url = deskLink(a.desk, deskMessage('add', gym, memberName(), number));
+  Linking.openURL(url).catch((e: unknown) => console.warn('[gym-first] the front desk link did not open', e));
+}
+
+/** R-950 "Become a member": the gym's join page, her checked number handed over by a one-use ticket (never the URL). */
+export async function becomeMember(): Promise<void> {
+  const s = useGymFirst.getState();
+  if (s.becoming) return;
+  const link = useGymShop.getState().link;
+  const code = link?.joinCode || s.joined?.code || '';
+  if (!code) return;
+  const open = (url: string): void => {
+    Linking.openURL(url).catch((e: unknown) => console.warn('[gym-first] the join page did not open', e));
+  };
+  // QA builds (made-up answer, no proof): the plain join page, as a visitor would see it.
+  if (!s.proof || !link) {
+    if (s.qa) open(joinPageUrl(code, null));
+    return;
+  }
+  useGymFirst.setState({ becoming: true, becomeError: null });
+  try {
+    const { first, last } = splitName(memberName());
+    const t = await apiJoinTicket(link.memberKey, s.proof, first, last);
+    if (t.ok) open(joinPageUrl(t.joinCode, t.ticket));
+    else useGymFirst.setState({ becomeError: ticketErrorWords(t.problem, s.joined?.gymName || link.gymName) });
+  } finally {
+    useGymFirst.setState({ becoming: false });
+  }
 }
 
 /** Verified. The welcome goes straight into the app on the Gym tab; the app's /verify-gym screen leaves by itself. */

@@ -7,6 +7,8 @@
  */
 import { addDays, daysBetween, tinyDateWithYear } from '@/lib/date';
 
+import { deskFrom, FRONT_DESK_WORDS, joinWaitingFrom, type Desk } from './frontDesk';
+
 export type MembershipProblem = 'NO_PHONE' | 'NOT_ON_ROSTER' | 'GYM_NOT_ONLINE' | 'NAME_MISMATCH' | 'SHARED_NUMBER';
 const PROBLEMS: readonly MembershipProblem[] = ['NO_PHONE', 'NOT_ON_ROSTER', 'GYM_NOT_ONLINE', 'NAME_MISMATCH', 'SHARED_NUMBER'];
 
@@ -40,8 +42,16 @@ export type MembershipAnswer =
       pass?: string | null;
       /** QA builds only: the pass came from the device UAT's stand-in plan (withQaPassStandIn). */
       qaStandIn?: boolean;
+      /** R-950 (supabase 0147): the gym's front desk, sent only while no plan runs today. */
+      desk?: Desk | null;
     }
-  | { ok: false; problem: MembershipProblem; gymName: string };
+  | {
+      ok: false;
+      problem: MembershipProblem;
+      gymName: string;
+      /** R-950 (0147, 0150): her "Joined online" request waits at the desk. */
+      joinWaiting?: { planName: string; startsOn: string | null } | null;
+    };
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -62,7 +72,10 @@ export function membershipFromRow(raw: unknown): MembershipAnswer | null {
   if (!isObj(r)) return null;
   const gymName = str(r.gymName) || 'Your gym';
   const problem = PROBLEMS.find((p) => p === r.error);
-  if (problem) return { ok: false, problem, gymName };
+  if (problem) {
+    const joinWaiting = problem === 'NOT_ON_ROSTER' ? joinWaitingFrom(r.joinWaiting) : null;
+    return joinWaiting ? { ok: false, problem, gymName, joinWaiting } : { ok: false, problem, gymName };
+  }
   if (r.ok !== true) return null;
   const today = day(r.day);
   if (!today) return null;
@@ -83,6 +96,7 @@ export function membershipFromRow(raw: unknown): MembershipAnswer | null {
     lastEndedOn: day(r.lastEndedOn),
     visitsThisMonth: visits,
     pass: str(r.pass).slice(0, 40) || null,
+    desk: deskFrom(r),
   };
 }
 
@@ -104,6 +118,10 @@ export interface MembershipView {
   lines: string[];
   /** R-917: the card's button, when it has one. 'verify' = the WhatsApp check ("Verify with WhatsApp"). */
   action?: 'verify';
+  /** R-950: "Contact the front desk" / "Call the front desk" under the plan-ended card (the renew message). */
+  desk?: Desk;
+  /** R-950: the plan-ended card's big title ("Your plan has ended", larger than a plan name). */
+  big?: boolean;
 }
 
 const dayWord = (n: number): string => (n === 1 ? '1 day' : `${n} days`);
@@ -135,6 +153,13 @@ export function membershipView(a: MembershipAnswer): MembershipView {
     }
     if (a.problem === 'SHARED_NUMBER') {
       return { tone: 'none', title: 'Your number is shared', when: null, lines: [`More than one ${a.gymName} member has this mobile number. Ask the desk to give each person their own.`] };
+    }
+    if (a.problem === 'NOT_ON_ROSTER' && a.joinWaiting) {
+      // R-950 (approved prototype): her join request waits at the desk; nothing else for her to do.
+      const w = a.joinWaiting;
+      const lines: string[] = [FRONT_DESK_WORDS.waitingLine];
+      if (w.planName) lines.push(FRONT_DESK_WORDS.waitingPlan(w.planName, w.startsOn ? tinyDateWithYear(w.startsOn, w.startsOn) : null));
+      return { tone: 'none', title: FRONT_DESK_WORDS.waitingTitle(a.gymName), when: null, lines };
     }
     if (a.problem === 'NOT_ON_ROSTER') {
       return { tone: 'none', title: 'Your gym has a different number', when: null, lines: [`${a.gymName}'s list doesn't have the number you checked in with. Ask the desk to update it.`] };
@@ -174,7 +199,16 @@ export function membershipView(a: MembershipAnswer): MembershipView {
     return { tone: 'good', title: a.next.planName, when: `Starts ${tinyDateWithYear(a.next.startsOn, a.day)}`, lines: [visits] };
   }
   if (a.lastEndedOn) {
-    return { tone: 'ended', title: 'Your plan has ended', when: `Ended ${tinyDateWithYear(a.lastEndedOn, a.day)}`, lines: ['Renew at the desk to keep training.', visits] };
+    // R-950 (approved prototype): "Renew my plan" (PlanRequestPanel, may pay online) and "Contact the front desk".
+    const v: MembershipView = {
+      tone: 'ended',
+      title: FRONT_DESK_WORDS.endedTitle,
+      when: null,
+      lines: [FRONT_DESK_WORDS.endedLine(tinyDateWithYear(a.lastEndedOn, a.day))],
+      big: true,
+    };
+    if (a.desk) v.desk = a.desk;
+    return v;
   }
   return { tone: 'none', title: 'No plan yet', when: null, lines: [`${a.gymName} has no plan for you on record. Ask the desk.`] };
 }

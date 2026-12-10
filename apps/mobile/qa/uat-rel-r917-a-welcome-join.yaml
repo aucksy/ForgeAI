@@ -6,8 +6,8 @@
 #  2. "Join gym" -> "Verify your gym membership": one number box, "Verify with WhatsApp", the owner's privacy line,
 #     "Verify later".
 #  3a. FIND=found: "Opening <gym>…" -> straight into the app, on the Gym tab (no setup questions).
-#  3b. FIND=none: "Not on <gym>'s list yet" with the number, "Try another number" (the form again, saying why),
-#     "Continue to the app" -> "Skip backup?" when the build has accounts -> "Skip anyway" -> the setup questions (the
+#  3b. FIND=none: (R-950) "Your number is not on the list" with the number, "Change" (the form again, saying why),
+#     "Skip for now" -> "Skip backup?" when the build has accounts -> "Skip anyway" -> the setup questions (the
 #     name is known) -> the Workout tab; the Gym tab shows the gym with "Verify with WhatsApp" on its membership card.
 # No `env:` default here (trap 22).
 appId: com.mettleup.app

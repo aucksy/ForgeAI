@@ -53,7 +53,7 @@ appId: com.mettleup.app
     env:
       FIND: '^Type your 10-digit mobile number\.$'
 # in-view: the same screen, still on its form (no answer card)
-- assertNotVisible: "^Not on .*list yet$"
+- assertNotVisible: '^Your number is not on the list$'
 - takeScreenshot: rel-r917-c-2-no-number
 # ---------------------------------------------------------------- 3. the back arrow: nothing changes
 # The 10-digit line sits low on the page; at the largest text the look above scrolled the back arrow off the

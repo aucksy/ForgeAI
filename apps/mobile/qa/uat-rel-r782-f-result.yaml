@@ -1,7 +1,7 @@
 # R-782 G6, R-917: the verify screen's result. run-device-qa.sh set the QA build's stand-in answer to "not on the gym's
 # list" (mettleup://qa-plan?find=none, said on screen as made up). The number goes in the ONE box on the screen
-# "Verify your gym membership" (R-917: no Find my gym, no name box); the answer is "Not on <gym>'s list yet" with the
-# number and two next steps. The other results (took too long, the claim answer) need a real WhatsApp proof.
+# "Verify your gym membership" (R-917: no Find my gym, no name box); the answer is (R-950) "Your number is not on the
+# list" with the number, "Change", "Become a member", the QA stand-in desk's "Call the front desk", "Skip for now". The other results (took too long, the claim answer) need a real WhatsApp proof.
 appId: com.mettleup.app
 ---
 - scrollUntilVisible:
@@ -22,7 +22,7 @@ appId: com.mettleup.app
     id: verify-membership-go
 # in-view: the answer card replaces the form
 - extendedWaitUntil:
-    visible: "^Not on .*'s list yet$"
+    visible: '^Your number is not on the list$'
     timeout: 20000
 - runFlow:
     file: sub-see.yaml
@@ -31,13 +31,21 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '.* does not have 98765 00002 on its member list\. It may have another number for you\. Try that number, or ask the front desk to add this one\.'
+      FIND: '^New here\? Become a member\. Already a member\? Ask the desk to add this number\.$'
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Try another number$'
+      FIND: '^Become a member$'
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Continue to the app$'
+      FIND: '^Call the front desk$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Change$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Skip for now$'
 - takeScreenshot: rel-r782-f1-not-on-list

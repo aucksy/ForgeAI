@@ -4483,8 +4483,8 @@ part_u891() {
 }
 # R-917 (owner-approved prototype, 5 Dec 2026): a NEW phone with the gym's code waiting. (a) scenario A: the welcome
 # opens on the gym's join screen first, "Join gym", "Verify your gym membership", the made-up answer "found" ->
-# "Opening <gym>…" -> the Gym tab; (d) scenario D: the same with "not on the list" -> Try another number, Continue to
-# the app, Skip backup?, the setup questions, the Workout tab, the Gym tab's verify button. Each starts from a fresh
+# "Opening <gym>…" -> the Gym tab; (d) scenario D: the same with "not on the list" -> (R-950) Change, Skip for now,
+# Skip backup?, the setup questions, the Workout tab, the Gym tab's verify button. Each starts from a fresh
 # install (the flow clears the app); (l) life events on both screens. Runs alone with only=u917. Pictures rel-r917-*.png.
 part_u917() {
   local rc=0

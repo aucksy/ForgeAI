@@ -86,12 +86,10 @@ describe('R-917 the verify screen', () => {
   it('D: not on the list names the gym and the number, with two next steps', () => {
     expect(verifyView('notOnList')).toBe('notOnList');
     expect(verifyView('checking')).toBe('verify');
-    expect(GYM_FIRST_WORDS.notOnListBody('Rams Gym', '98765 43210')).toBe(
-      'Rams Gym does not have 98765 43210 on its member list. It may have another number for you. Try that number, or ask the front desk to add this one.',
-    );
+    // R-950: the card's words are the approved 9 Dec prototype's (shop/frontDesk.ts, test/shop/r950FrontDesk.test.ts).
     const v = read('shop/VerifyMembership.tsx');
-    expect(v).toContain('GYM_FIRST_WORDS.tryAnother');
-    expect(v).toContain('GYM_FIRST_WORDS.continueApp');
+    expect(v).toContain('FRONT_DESK_WORDS.change');
+    expect(v).toContain('FRONT_DESK_WORDS.skip');
     expect(v).toContain('GYM_FIRST_WORDS.verifyOther(gymName)');
   });
   it('no claim answer: one membership read decides; a used proof is never sent again (G2 A1)', () => {

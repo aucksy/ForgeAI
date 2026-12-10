@@ -156,6 +156,20 @@ begin
               coalesce(public._desk_phone('12345'), 'null'), coalesce(public._desk_phone(''), 'null')),
     '+919820012345,+919820012345,+918012345678,null,null');
 
+  -- 31-33 (0150): a PENDING number (never her check-in number) with an open "Joined online" request: the Gym tab says
+  -- waiting. Without a request it stays "Verify your membership" (NO_PHONE); an under-18 keeps nothing, so NO_PHONE.
+  insert into public.gym_members(gym_id, name, key_hash) values (g, 'Neha Jain', public._hash_key('t950-k10'));
+  r := public.member_not_on_list('t950-k10', pg_temp.t950_proof('9000950010', rpad(md5('a10'), 32, '0')), true);
+  checks := checks + 1; fails := fails || pg_temp.t950_is('31norequest', public.member_membership('t950-k10')->>'error', 'NO_PHONE');
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (g, 'enquiry', 't950-enq10', jsonb_build_object('name', 'Neha Jain', 'phone', '+919000950010', 'status', 'open',
+      'selfJoin', jsonb_build_object('planName', 'Quarterly', 'startsOn', to_char(d + 2, 'YYYY-MM-DD'), 'pay', 'desk', 'paid', false)), 1);
+  x := public.member_membership('t950-k10');
+  checks := checks + 1; fails := fails || pg_temp.t950_is('32pendingwait',
+    (x->>'error') || '/' || (x->'joinWaiting'->>'planName') || '/' || (x->>'gymName'), 'NOT_ON_ROSTER/Quarterly/T950 Gym');
+  r := public.member_not_on_list('t950-k10', pg_temp.t950_proof('9000950010', rpad(md5('a11'), 32, '0')), false);
+  checks := checks + 1; fails := fails || pg_temp.t950_is('33kid', public.member_membership('t950-k10')->>'error', 'NO_PHONE');
+
   if fails = '' then raise exception 'RESULT PASS (% checks)', checks;
   else raise exception 'RESULT FAIL:%', fails; end if;
 end $$;

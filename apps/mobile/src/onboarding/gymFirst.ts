@@ -87,12 +87,7 @@ export const GYM_FIRST_WORDS = {
   ],
   tryAgain: 'Try again',
 
-  notOnListTitle: (gym: string) => `Not on ${gym}'s list yet`,
-  notOnListBody: (gym: string, number: string) =>
-    `${gym} does not have ${number} on its member list. It may have another number for you. Try that number, or ask the front desk to add this one.`,
-  tryAnother: 'Try another number',
-  continueApp: 'Continue to the app',
-  stillIn: (gym: string) => `You are still in ${gym}. You can verify later on the Gym tab.`,
+  // R-950: the not-on-list card's words live in shop/frontDesk.ts (FRONT_DESK_WORDS), the approved 9 Dec prototype.
 
   skipTitle: 'Skip backup?',
   skipBody:

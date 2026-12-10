@@ -33,6 +33,7 @@ import { talkChoicesFrom, talkSentFrom, talkThreadsFrom, talkUnreadFrom, type Ta
 import { friendInviteFrom, type FriendInvite } from './bringFriend';
 import { staffDoorFromRow, type StaffDoorAnswer } from './staffDoor';
 import { claimAnswerFrom, findAnswerFrom, type ClaimAnswer, type FindAnswer } from './findGym';
+import { joinTicketFrom, notOnListFrom, relinkedFrom, type JoinTicketAnswer, type NotOnListAnswer } from './frontDesk';
 import { matchesFromFoundGyms, signInAnswerFrom, type SignInAnswer } from '@/onboarding/phoneSignIn';
 import { addedAnswerFrom, addedClaimFrom, missingFunction, type AddedAnswer, type ClaimAnswer as AddedClaimAnswer } from './gymAddedYou';
 import { gymJoinDayFrom, type RecentWorkout } from './trainerRecent';
@@ -767,6 +768,39 @@ export async function apiClaimPhone(key: string, proof: string): Promise<ClaimAn
     return r.error.kind === 'offline' || r.error.kind === 'timeout' ? { ok: false, problem: 'OFFLINE' } : { ok: false, problem: 'OTHER' };
   }
   return claimAnswerFrom(r.data);
+}
+
+/**
+ * R-950 (0147): "not on the list". Gives the front desk (only after this answer), whether the gym takes members online,
+ * and keeps her proven number as PENDING (adults only) so the app links her by itself once the desk adds it.
+ */
+export async function apiNotOnList(key: string, proof: string, adult: boolean): Promise<NotOnListAnswer> {
+  const r = await call('member_not_on_list', { p_key: key, p_proof: proof, p_adult: adult }, WRITE_MS);
+  if (!r.ok) {
+    console.warn('[gym] not-on-list answer failed', r.error.kind);
+    return { ok: false, problem: r.error.kind === 'offline' || r.error.kind === 'timeout' ? 'OFFLINE' : 'OTHER' };
+  }
+  return notOnListFrom(r.data);
+}
+
+/** R-950 (0147): "Become a member": a one-use ticket (15 minutes) the join page swaps for her checked number. */
+export async function apiJoinTicket(key: string, proof: string, first: string, last: string): Promise<JoinTicketAnswer> {
+  const r = await call('member_join_ticket', { p_key: key, p_proof: proof, p_adult: true, p_first: first, p_last: last }, WRITE_MS);
+  if (!r.ok) {
+    console.warn('[gym] join ticket failed', r.error.kind);
+    return { ok: false, problem: r.error.kind === 'offline' || r.error.kind === 'timeout' ? 'OFFLINE' : 'OTHER' };
+  }
+  return joinTicketFrom(r.data);
+}
+
+/** R-950 (0147): her pending number is linked once the desk added it. True when it was linked now. Never throws. */
+export async function apiRelink(key: string): Promise<boolean> {
+  const r = await call('member_relink', { p_key: key }, WRITE_MS);
+  if (!r.ok) {
+    if (!r.noSuchFunction) console.warn('[gym] relink failed', r.error.kind);
+    return false;
+  }
+  return relinkedFrom(r.data);
 }
 
 /**

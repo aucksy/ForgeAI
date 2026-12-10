@@ -1,5 +1,6 @@
 # Sub-flow of uat-rel-r917-a-welcome-join.yaml (R-917 scenario D, the made-up answer "not on the list"): the answer
-# card, "Try another number", "Continue to the app", "Skip backup?" (only when the build has accounts and nobody is
+# card (R-950: "Your number is not on the list", the number with "Change", "Become a member", the QA stand-in desk's
+# "Call the front desk"), "Change", "Skip for now", "Skip backup?" (only when the build has accounts and nobody is
 # signed in), then the setup questions with the name already known, then the Workout tab. The gym stays joined: the
 # Gym tab shows it with "Verify with WhatsApp" on the membership card. Called with TGYM and SHOT from the caller.
 # No `env:` default here (trap 22).
@@ -7,12 +8,20 @@ appId: com.mettleup.app
 ---
 # in-view: the answer card replaces the form
 - extendedWaitUntil:
-    visible: "^Not on .*list yet$"
+    visible: '^Your number is not on the list$'
     timeout: 20000
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '.* does not have 98765 00002 on its member list\. It may have another number for you\. Try that number, or ask the front desk to add this one\.'
+      FIND: '^New here\? Become a member\. Already a member\? Ask the desk to add this number\.$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Become a member$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Call the front desk$'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -20,15 +29,15 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Continue to the app$'
+      FIND: '^Skip for now$'
 - takeScreenshot: ${SHOT}-4-not-on-list
-# Try another number: the form again, saying why.
+# Change: the form again, saying why.
 - runFlow:
     file: sub-see-id.yaml
     env:
-      FIND: "verify-membership-try-another"
+      FIND: "verify-membership-change"
 - tapOn:
-    id: verify-membership-try-another
+    id: verify-membership-change
 # in-view: the form replaces the answer card at the top
 - extendedWaitUntil:
     visible:
@@ -53,14 +62,14 @@ appId: com.mettleup.app
     id: verify-membership-go
 # in-view: the answer card replaces the form at the top
 - extendedWaitUntil:
-    visible: "^Not on .*list yet$"
+    visible: '^Your number is not on the list$'
     timeout: 20000
 - runFlow:
     file: sub-see-id.yaml
     env:
-      FIND: "verify-membership-continue"
+      FIND: "verify-membership-skip"
 - tapOn:
-    id: verify-membership-continue
+    id: verify-membership-skip
 # "Skip backup?" when the build has accounts and nobody is signed in.
 - extendedWaitUntil:
     visible: '^Skip backup.$'

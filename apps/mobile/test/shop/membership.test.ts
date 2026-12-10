@@ -73,7 +73,8 @@ describe('My membership: the words', () => {
   });
   it('no plan today: the paid one ahead, else when it ended, else ask the desk', () => {
     expect(view({ current: null, next: { planName: 'Monthly', startsOn: '2026-10-20', endsOn: '2026-11-19' } })).toMatchObject({ tone: 'good', title: 'Monthly', when: 'Starts 20 Oct' });
-    expect(view({ current: null })).toMatchObject({ tone: 'ended', title: 'Your plan has ended', when: 'Ended 31 Jul', lines: ['Renew at the desk to keep training.', '9 days at the gym this month.'] });
+    // R-950 (approved prototype): "Renew my plan" and "Contact the front desk" sit under it (MembershipCard).
+    expect(view({ current: null })).toMatchObject({ tone: 'ended', title: 'Your plan has ended', when: null, lines: ['Your plan ended on 31 Jul. Renew it to keep checking in.'] });
     expect(view({ current: null, lastEndedOn: null })).toMatchObject({ tone: 'none', title: 'No plan yet' });
   });
   it('PT never shows more used than bought; one day reads "1 day"', () => {

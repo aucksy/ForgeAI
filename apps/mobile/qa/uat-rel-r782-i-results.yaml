@@ -1,9 +1,9 @@
 # R-782 G6, R-917 scenario D (5 Dec 2026): every answer the screen "Verify your gym membership" can give in a QA build,
 # and each of their buttons. run-device-qa.sh set the QA stand-in answer "not on the list" (mettleup://qa-plan?find=none,
 # said on screen as made up) and joined the run's shop gym; the verify screen is up (uat-rel-r782-d-join.yaml).
-#  1. "Verify with WhatsApp" -> "Not on <gym>'s list yet", the number, "Try another number", "Continue to the app".
-#  2. "Try another number" -> the form again with "Try the other number <gym> may have for you."; the same answer.
-#  3. "Continue to the app" -> the Workout tab, nothing changed, no verify screen over it.
+#  1. "Verify with WhatsApp" -> (R-950) "Your number is not on the list", the number, "Change", "Skip for now".
+#  2. "Change" -> the form again with "Try the other number <gym> may have for you."; the same answer.
+#  3. "Skip for now" -> the Workout tab, nothing changed, no verify screen over it.
 #  4. The stand-in answer "found": the Gym tab's "Verify with WhatsApp" (membership card, no number linked) opens the
 #     verify screen; the answer opens the Gym tab ("Opening <gym>…").
 # "This took too long" has no QA stand-in (it needs a real WhatsApp proof to expire): the owner's 2-minute check.
@@ -14,18 +14,14 @@ appId: com.mettleup.app
     visible: '^Verify your gym membership$'
     timeout: 15000
 - runFlow: uat-rel-r782-f-result.yaml
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: 'You are still in .*\. You can verify later on the Gym tab\.'
 - assertNotVisible: '^We did not find your gym$'
 - takeScreenshot: rel-r782-i1-not-on-list
-# 2. Try another number: the form is back, saying why.
+# 2. Change: the form is back, saying why.
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^Try another number$'
-- tapOn: '^Try another number$'
+      FIND: '^Change$'
+- tapOn: '^Change$'
 # in-view: the form replaces the answer card at the top
 - extendedWaitUntil:
     visible:
@@ -35,7 +31,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'Try the other number .* may have for you\.'
-- assertNotVisible: "^Not on .*'s list yet$"
+- assertNotVisible: '^Your number is not on the list$'
 - takeScreenshot: rel-r782-i2-try-another
 - tapOn:
     id: verify-membership-number
@@ -51,19 +47,19 @@ appId: com.mettleup.app
     id: verify-membership-go
 # in-view: the answer card replaces the form at the top
 - extendedWaitUntil:
-    visible: "^Not on .*'s list yet$"
+    visible: '^Your number is not on the list$'
     timeout: 20000
-# 3. Continue to the app: the Workout tab, no verify screen over it.
+# 3. Skip for now: the Workout tab, no verify screen over it.
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^Continue to the app$'
-- tapOn: '^Continue to the app$'
+      FIND: '^Skip for now$'
+- tapOn: '^Skip for now$'
 # in-view: the top of the Workout tab the screen went back to
 - extendedWaitUntil:
     visible: 'Up next: .*|Done: .*|Workout in progress|Start empty workout'
     timeout: 20000
-- assertNotVisible: "^Not on .*'s list yet$"
+- assertNotVisible: '^Your number is not on the list$'
 - assertNotVisible: '^Verify your gym membership$'
 - takeScreenshot: rel-r782-i3-after-continue
 # 4. The "found" answer, from the Gym tab's membership card.
@@ -116,7 +112,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     notVisible: '^Verify your gym membership$'
     timeout: 20000
-- assertNotVisible: "^Not on .*'s list yet$"
+- assertNotVisible: '^Your number is not on the list$'
 - runFlow:
     file: sub-see.yaml
     env:

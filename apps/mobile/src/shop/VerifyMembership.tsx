@@ -8,18 +8,19 @@
  */
 import { mobileInput } from '@forgeai/theme';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { Card, GhostButton, PrimaryButton, type GhostButtonProps } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { useWaCheckPhase, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { GYM_FIRST_WORDS, signInAfterVerify } from '@/onboarding/gymFirst';
-import { openWhatsApp, restartVerify, setVerifyNumber, startVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
+import { becomeMember, contactDesk, openWhatsApp, restartVerify, setVerifyNumber, startVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
 import { useAccount } from '@/store/accountStore';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { FIND_GYM } from './findGym';
+import { FRONT_DESK_WORDS, notOnListButtons } from './frontDesk';
 import { shownNumber, verifyPrivacyLine, verifyView } from './verifyMembership';
 
 /** Read when drawn: gym branding repaints the tokens. */
@@ -55,6 +56,9 @@ export function VerifyMembership({ gymName, onLater }: { gymName: string; onLate
   const error = useGymFirst((s) => s.error);
   const noAnswer = useGymFirst((s) => s.noAnswer);
   const qa = useGymFirst((s) => s.qa);
+  const notOnList = useGymFirst((s) => s.notOnList);
+  const becoming = useGymFirst((s) => s.becoming);
+  const becomeError = useGymFirst((s) => s.becomeError);
   const configured = useAccount((s) => s.configured);
   const signedIn = useAccount((s) => s.account != null);
   const [under18, setUnder18] = useState(false);
@@ -95,7 +99,10 @@ export function VerifyMembership({ gymName, onLater }: { gymName: string; onLate
         <Text accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, letterSpacing: -0.5 }}>
           {GYM_FIRST_WORDS.verifyTitle}
         </Text>
-        <Text style={{ ...body, fontSize: type.size.body, lineHeight: 22 }}>{GYM_FIRST_WORDS.verifyBody(gymName)}</Text>
+        {/* R-950: on the not-on-list card the sub line is the gym's name (approved prototype). */}
+        <Text style={{ ...body, fontSize: type.size.body, lineHeight: 22 }}>
+          {verifyView(step) === 'notOnList' ? gymName : GYM_FIRST_WORDS.verifyBody(gymName)}
+        </Text>
       </View>
       {qa ? <Text style={{ ...body, fontFamily: type.bodySemi, color: color.accent }}>{FIND_GYM.testBuild}</Text> : null}
 
@@ -144,17 +151,7 @@ export function VerifyMembership({ gymName, onLater }: { gymName: string; onLate
         />
       ) : null}
 
-      {verifyView(step) === 'notOnList' ? (
-        <Card style={{ gap: space.sm }}>
-          <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
-            {GYM_FIRST_WORDS.notOnListTitle(gymName)}
-          </Text>
-          <Text style={body}>{GYM_FIRST_WORDS.notOnListBody(gymName, shownNumber(tried))}</Text>
-          <PrimaryButton label={GYM_FIRST_WORDS.tryAnother} onPress={tryAnotherNumber} testID="verify-membership-try-another" />
-          <NamedGhost label={GYM_FIRST_WORDS.continueApp} onPress={onLater} testID="verify-membership-continue" />
-          <Text style={small}>{GYM_FIRST_WORDS.stillIn(gymName)}</Text>
-        </Card>
-      ) : null}
+      {verifyView(step) === 'notOnList' ? <NotOnListCard tried={tried} under18={under18} busy={becoming} error={becomeError} buttons={notOnListButtons(notOnList, under18)} onLater={onLater} /> : null}
 
       {step === 'found' ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }} accessibilityLiveRegion="polite">
@@ -162,6 +159,75 @@ export function VerifyMembership({ gymName, onLater }: { gymName: string; onLate
           <Text style={{ ...body, color: color.ink }}>{GYM_FIRST_WORDS.opening(gymName)}</Text>
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/**
+ * R-950 (approved prototype, 9 Dec 2026): "Your number is not on the list", the number with "Change", then "Become a
+ * member" (adults, a gym that takes members online) and "Contact the front desk" (WhatsApp) or "Call the front desk"
+ * (a number not on WhatsApp); no contact button when the gym saved no number. "Skip for now" goes on to the app.
+ */
+function NotOnListCard({
+  tried,
+  under18,
+  busy,
+  error,
+  buttons,
+  onLater,
+}: {
+  tried: string;
+  under18: boolean;
+  busy: boolean;
+  error: string | null;
+  buttons: ReturnType<typeof notOnListButtons>;
+  onLater: () => void;
+}) {
+  const body = { fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary } as const;
+  const deskLabel = buttons.desk === 'call' ? FRONT_DESK_WORDS.call : FRONT_DESK_WORDS.contact;
+  // Under 18 (or no "Become a member"), the desk is the one next step, so it is the main button.
+  const deskMain = !buttons.become;
+  return (
+    <View style={{ gap: space.md }}>
+      <Card style={{ gap: space.md }}>
+        <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, lineHeight: 25, color: color.ink }}>
+          {FRONT_DESK_WORDS.title}
+        </Text>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            backgroundColor: color.surfaceSunken,
+            borderRadius: radius.md,
+            paddingHorizontal: space.md,
+            minHeight: 48,
+          }}
+        >
+          <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }} testID="verify-membership-tried">
+            {shownNumber(tried)}
+          </Text>
+          <Pressable
+            onPress={tryAnotherNumber}
+            accessibilityRole="button"
+            accessibilityLabel={FRONT_DESK_WORDS.change}
+            hitSlop={8}
+            style={{ minHeight: 48, justifyContent: 'center', paddingLeft: space.md }}
+            testID="verify-membership-change"
+          >
+            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent }}>{FRONT_DESK_WORDS.change}</Text>
+          </Pressable>
+        </View>
+        <Text style={body}>{under18 ? FRONT_DESK_WORDS.bodyKid : FRONT_DESK_WORDS.bodyAdult}</Text>
+        {buttons.become ? (
+          <PrimaryButton label={FRONT_DESK_WORDS.become} loading={busy} onPress={() => void becomeMember()} testID="verify-membership-become" />
+        ) : null}
+        <InlineError message={error} />
+        {buttons.desk && deskMain ? <PrimaryButton label={deskLabel} onPress={contactDesk} testID="verify-membership-desk" /> : null}
+        {buttons.desk && !deskMain ? <NamedGhost label={deskLabel} onPress={contactDesk} testID="verify-membership-desk" /> : null}
+        {!buttons.desk ? <Text style={{ ...body, color: color.ink }}>{FRONT_DESK_WORDS.askAtDesk}</Text> : null}
+      </Card>
+      <NamedGhost label={FRONT_DESK_WORDS.skip} onPress={onLater} testID="verify-membership-skip" />
     </View>
   );
 }

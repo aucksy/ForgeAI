@@ -86,12 +86,11 @@ describe('R-917 the words on the new screens (from the approved prototype)', () 
     expect(W.verifyButton).toBe('Verify with WhatsApp');
     expect(W.verifyLater).toBe('Verify later');
   });
-  it('not-on-list screen has two next steps, never a dead end (D)', async () => {
-    const { GYM_FIRST_WORDS: W } = await gymFirst();
-    expect(W.notOnListTitle('Rams Gym')).toBe("Not on Rams Gym's list yet");
-    expect(W.tryAnother).toBe('Try another number');
-    expect(W.continueApp).toBe('Continue to the app');
-    expect(W.stillIn('Rams Gym')).toBe('You are still in Rams Gym. You can verify later on the Gym tab.');
+  it('not-on-list screen has next steps, never a dead end (D; R-950 words)', async () => {
+    const { FRONT_DESK_WORDS: W } = await import('@/shop/frontDesk');
+    expect(W.title).toBe('Your number is not on the list');
+    expect(W.change).toBe('Change');
+    expect(W.skip).toBe('Skip for now');
   });
   it('the switch screen names both gyms on its two buttons (E)', async () => {
     const { GYM_FIRST_WORDS: W } = await gymFirst();
@@ -141,6 +140,7 @@ describe('R-917 the Gym tab verify card (D, F326)', () => {
       lastEndedOn: '2026-11-20', visitsThisMonth: 0,
     });
     expect(v.title).toBe('Your plan has ended');
+    expect(v.lines).toEqual(['Your plan ended on 20 Nov. Renew it to keep checking in.']);
   });
 });
 

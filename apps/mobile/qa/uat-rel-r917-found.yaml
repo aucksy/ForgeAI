@@ -36,7 +36,7 @@ appId: com.mettleup.app
       FIND: "^${TGYM}$"
 # NEGATIVE: no setup questions, no "Not on the list" card.
 - assertNotVisible: "^Build muscle$"
-- assertNotVisible: "^Not on .*list yet$"
+- assertNotVisible: '^Your number is not on the list$'
 # R-917 fix: straight in lands on "My gym" (the plan), not on the Shop a gym with products opens on.
 - runFlow:
     file: sub-see.yaml
