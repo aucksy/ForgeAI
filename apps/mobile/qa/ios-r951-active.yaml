@@ -59,7 +59,12 @@ appId: com.mettleup.app
     env:
       FIND: '.*pre-filled with your previous numbers\..*'
 - takeScreenshot: ios-r951-00-r957-see-exercises-${TAG}
-- assertVisible: '.*Total of all sets: [0-9,]+.(kg|lb|reps) to beat.*'
+# R-957 (run 48480412647): on the small iPhone at the largest text the first row can be a heavier-weight target, so
+# the first "to beat" row is below the fold: scroll to it.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '.*Total of all sets: [0-9,]+.(kg|lb|reps) to beat.*'
 # R-957 (run 48471775321): at the largest iPhone text the Start button sits at the very bottom, so it can never be
 # centred and a centring scroll ran out of time with the button in plain view.
 - scrollUntilVisible:

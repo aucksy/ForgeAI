@@ -142,6 +142,12 @@
    "flow": "ios-r951-active.yaml",
    "fault": "test",
    "why": "At the largest iPhone text the Start button sits at the very bottom of the page, so a scroll that asked to centre it ran out of time with the button in plain view; the scroll no longer centres it."
+  },
+  {
+   "run": "48480412647",
+   "flow": "ios-r951-active.yaml",
+   "fault": "test",
+   "why": "On the small iPhone at the largest text the first row was a heavier-weight target, so the first \"to beat\" row was below the fold; the check now scrolls to it."
   }
  ]
 }
