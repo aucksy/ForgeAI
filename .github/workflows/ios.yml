@@ -708,9 +708,10 @@ jobs:
           # R-953 (F356): step 10 of the flow checks the screen after 60 s in Photos; this checks the cause in the
           # simulator log: iOS must not have ended MettleUp in the background (RunningBoard 0x2182BAD2, a background
           # task that outlived its 30 s). Only MettleUp's own lines count: run 48367432854 had iOS end Apple's
-          # Calendar app with the same code.
+          # Calendar app with the same code. Only iOS's own end counts (0x2182BAD2): run 48431487100 matched the test
+          # tool's own stop at the flow's clearState launch (0xFBFBFBFB, "Termination requested by simulator host").
           find "$OUT/maestro-gallery" -name device-simulator.log -exec grep -hE "MettleUp\[[0-9]+\]: \(UIKitCore\) \[com.apple.UIKit:BackgroundTask\] (Created background task|Ending task with)|Timed-out waiting for process \[app<com\.mettleup\.app|app<com\.mettleup\.app[^]]*>:[0-9]+\] Terminating" {} \; 2>/dev/null | cut -c12-300 | tail -30 || true
-          if find "$OUT/maestro-gallery" -name device-simulator.log -exec grep -lE "app<com\.mettleup\.app[^]]*>:[0-9]+\]? ?(to invalidate assertion|Terminating with context)|Timed-out waiting for process \[app<com\.mettleup\.app" {} \; 2>/dev/null | grep -q .; then
+          if find "$OUT/maestro-gallery" -name device-simulator.log -exec grep -lE "app<com\.mettleup\.app[^]]*>:[0-9]+\] Terminating with context.*0x2182BAD2|Timed-out waiting for process \[app<com\.mettleup\.app[^]]*>:[0-9]+\] to invalidate assertion" {} \; 2>/dev/null | grep -q .; then
             echo "::error::iOS ended MettleUp in the background during Save to phone gallery (RunningBoard 0x2182BAD2, F356)."
             rc=1
           fi
