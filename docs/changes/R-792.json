@@ -169,6 +169,10 @@
     "G5_slices_2_3": {
       "done": true,
       "evidence": "10 Dec 2026. Pictures on his phone size (owner profile, 360 dp, font 1.3), same demo member: BEFORE v0.82.0 runs 48488240289 (u199,u401,u404) and 48495180093 (u199 + picture flow on throwaway branch pics/r792-before); AFTER main runs 48488265534 and 48501610893 (u199 + picture flow, all 3 parts passed). 12 pictures on https://claude.ai/artifact/RAsmMAZMAkb4JPqv1ku6UE. Profile Records 236 -> 711 (= Records page 711, Charts 711 in all); Leg Day 9 Dec card and page Records 2 -> 7; Profile line 'since 7 Sep'. Fresh-eyes-screens review (medium effort, pictures + role + moment only): 23 findings. In this card: none needs a code change; the numbers agree on every screen, which is the card's promise. The u199 phone flow was red on main since slice 3 ('Time trained in .*' / 'Reps in .*' never allow 'since'): fixed on land/r792-f199-since (ad168cac1), proven by 48501610893. To the backlog (owner rule 12, not this card's promise): F363 say what the Records number counts (findings 1, 2, 5, 6, 21; my view: tap Profile Records opens the list, page line '711 records from 32 lifts'); F364 Records page cut-off lines and one set shown as two records (7, 8, 20, 22; also in 0.82.0); F365 Charts most-done ties swap places (19; reviewer called it a blocker, but the rows are ties at 23 and 12 and the scroll differs; not proven). Not taken: month heading size and the cut empty box on the feed (12, 14: another card's layout and the scroll position), which lifts set the 7 (11, 16: feature idea, part of F363), half sets in Muscle split (18: owner's muscle-credit rule), name on own cards (15), Sets only on the page (17), 'See 3 more' under the demo bar (13: demo bar position in the picture)."
+    },
+    "G6_iphone_slices_2_3": {
+      "done": true,
+      "evidence": "Whole iPhone run (ios.yml, simulator, not a trial) 48473440526 on main 2326f5bfb passed, 10 Dec 2026 (started 04:38 UTC, ended 09:00 UTC). 2326f5bfb contains both slice 2-3 commits ff67de62c and f10708e76 (git merge-base --is-ancestor). Tag shared (pure TypeScript), so this run is the proof the card owed. A second whole run I started on newer main (48506396782) was cancelled as a duplicate before it built, to free the Macs."
     }
   },
   "gate_log": [
@@ -226,6 +230,14 @@
       "B": 4,
       "C": 19,
       "note": "slices 2-3 fresh-eyes review: 0 fixed in card (numbers agree); u199 flow fix ad168cac1; F363, F364, F365 to backlog"
+    },
+    {
+      "time": "2026-12-10",
+      "gate": "G6",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "slices 2-3 iPhone: whole run 48473440526 green on 2326f5bfb (contains ff67de62c, f10708e76)"
     }
   ],
   "escapes": [],
@@ -248,5 +260,5 @@
     "Q (slice 3, 'last 3 months'): DECIDED: keep the owner's whole-week bars; the Profile line says 'Kg lifted since 13 Jul · 27 workouts'.",
     "Q (slice 4, Statistics sets): DECIDED after the coach check: not changed tonight; each muscle keeps its own credit; next card makes the headline say what it counts."
   ],
-  "owed": "Owed for slices 2-3: the whole iPhone run on main 48506396782 (dispatched 10 Dec 2026 ~14:07 IST, queued behind the running nightly 48473440526); land/r792-f199-since must land (u199 flow fix). Pictures and feel review done 10 Dec (G5_slices_2_3)."
+  "owed": "Slices 2-3: nothing owed but the landing of land/r792-f199-since (u199 phone flow accepts 'since'; CI on d14d176dc). Pictures, feel review (G5_slices_2_3) and iPhone run (G6_iphone_slices_2_3) done 10 Dec 2026; owner approved card 99 the same day."
 }
