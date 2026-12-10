@@ -12,9 +12,9 @@ const seen = vi.hoisted(() => ({
   store: null as Map<string, string> | null,
 }));
 
-vi.mock('@react-native-async-storage/async-storage', async () => (await import('./eraseFakes')).fakeNative);
-vi.mock('expo-notifications', async () => (await import('./eraseFakes')).fakeNative);
-vi.mock('expo-file-system/legacy', async () => (await import('./eraseFakes')).fakeNative);
+// AsyncStorage, expo-notifications, expo-file-system AND react-native all resolve to ONE stub file (vitest.config.ts),
+// so one vi.mock serves them all: the react-native mock below carries the fake storage too. (Before: a separate
+// AsyncStorage mock was silently replaced by the react-native one, and every save went nowhere.)
 vi.mock('@/lib/keys', () => ({
   setOpenAiKey: async () => undefined,
   setAnthropicKey: async () => undefined,
@@ -40,8 +40,10 @@ vi.mock('@/onboarding/phoneSignInApi', () => ({
   finishStraightIn: async () => 'in',
   useStraightIn: { getState: () => ({ gymName: null, needsSteps: null }), setState: () => undefined },
 }));
-vi.mock('react-native', () => {
+vi.mock('react-native', async () => {
+  const { fakeNative } = await import('./eraseFakes');
   const fixed: Record<string, unknown> = {
+    ...fakeNative,
     AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
     Linking: {
       // Synchronous: openWhatsApp does not wait for openURL, so the record must be taken at the call itself.
