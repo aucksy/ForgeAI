@@ -90,31 +90,31 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Built and CI-green: 68cec882c (backup to R2 in the second account, one-moment copy 0135, web database copy, HQ backup line, restore --r2/--web), 2c0c7003c (HQ vars point at bucket mettleup-backups), ce5179d5c and f9040d02a (G5 fixes). ci.yml run 48474035074 (main babe01337): check job 'HQ Worker and page tests' 231 pass 0 fail (backup.test, r2s3.test, backupWatch.test incl. the G5 night-late test, apps/hq logic.test), 'Panel Worker tests' 496 pass 0 fail (scripts/backup restore.test), database job 0052 test 128 checks + 0135 test 13 checks PASS and the restore drill (ci_drill.sh) PASS. That run is red only for apps/mobile r917CheckSurvivesKill (R-917) and Playwright r914/r950 specs (other cards). The live parts are already in place (notes 9 Dec): R2 bucket mettleup-backups with lifecycle 6 days + bucket lock 6 days, the one-bucket key in HQ secrets (BACKUP_R2_KEY_ID, BACKUP_R2_SECRET, wrangler secret list 9 Dec), 0135 applied. What is left is only the HQ Worker deploy itself, which is G7 delivery (main chat, his 10 Dec yes covers the HQ deploy). The code works with or without 0135 live (G5 review: backup.js never parses the copy; restore.mjs reads mettleup-backup-1 and -2).",
       "checks": {
         "iphone_build": "n/a: iPhone tag none"
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review 10 Dec 2026 by a fresh helper (did not write it; agent a39b5ff30bc090b37): 1 A, 5 B, 4 C. A1 FIXED with a test (ce5179d5c): a night that never wrote its record (run stopped, crash, trigger missed) left last night's ok in place, so HQ stayed silent; now 'night-late' after 30 hours, with its line. B (written down, not fixed): kept-too-long check uses 8 nights not 7; half-set R2 values quietly fall back to KV with no HQ line; a new 20 MB buffer per part (CPU); restore --r2 cannot fetch the web copy on a night only the gym copy failed; the web restore has no 'target must be empty' guard. C: comments still say the Worker deletes old days; a missing WEB binding counts as a good night; one extra copy to count web bytes; 'never restored' shows until the first drill. Checked fine: both database formats, meta last, ok only when every write succeeded, SigV4 signing, calls per night well under 50, memory at most two parts, no member data in lines or logs. Feel review: see checks.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
+        "pictures": "ci.yml run 48474035074 (main babe01337), artifact dashboard-uat-pictures (apps/dashboard/e2e/hq-backup-uat.spec.mjs): 21 pictures hq-backup-*.png: Needs you all clear (before = the same page with no backup line) and every line kind (night failed, night late, 80% time, 60% full, restore check never / late / failed, keeping long, next to a lead), phone light, dark for 3, computer for 4; the privacy notice restore-check line English and Hindi, the Cloudflare row, and delete-account '14 days'. The words fixed after the feel review are asserted by the same spec in the next run (ci.yml 48479568177).",
+        "screen_facts": "By eye (no machine screen-facts script for HQ pages): one backup line at most, never twice; no number without its label; no store names or sizes (the spec asserts no R2/KV/MB/GB/bytes); nothing wider than the phone (asserted). The privacy table's 4 columns scroll sideways on a phone (pre-existing layout for every table in the notice).",
+        "feel_review": "1 fresh-eyes-screens reviewer (agent ad39710c140560535), pictures + role + moment only: 16 findings on set A (5 A, 7 B, 4 C). Fixed 2 (f9040d02a): a failed web copy now says the gym copy was saved (and the reverse); the red 80% lines now say nothing is lost yet. Not changed, with reason: no 'backup fine' line on All clear (design: no all-good noise; night-late now catches a silent stop); alerts only while HQ is open and 'Ask Claude now' as the action are HQ-wide, not this card (the outside watch already emails a stale backup); restore-check wording, bold length and the bell icon are B; privacy wording is his approved W1-W3 text.",
+        "words": "HQ lines (his own tool) read as a first-time reader: two changed after the feel review (above). Member-facing words: the privacy notice and delete-account lines are his approved W1-W3 text, 9 Dec 2026 ~17:05 IST: 'yes to all for privacy notice changes' (1702194c5, English and Hindi).",
         "iphone_pictures": "n/a: iPhone tag none",
         "design_match": "n/a: no board"
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Failed before, passes now: deploy/hq tests from G3 (missing keyDay, oldestKept, streamParts, backupLine; no r2s3.js or backupWatch.js before 68cec882c) and the G5 night-late tests (backupWatch.test, logic.test: failed locally before ce5179d5c, 1 fail each) all pass in ci.yml run 48474035074 (main babe01337) (HQ Worker and page tests 231/231). Real round trip: database job ci_drill.sh in the same run builds a copy through hq_backup_snapshot (0135 applied in CI), turns it into a restore file and restores it into an empty database: 'RESULT PASS: every table and sign-in account came back identical (124 checked)', and 'a restore over live rows is refused and changes nothing'. Also 48471339973 (same drill PASS). The real nightly run against R2 happens only after the HQ deploy (G7); backup.test drives R2 on, R2 refusing part 2, 7-night drop and web/gym independence with a fake R2.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
+        "life_events": "n/a: no phone screen; the HQ line rides on the existing every-minute /api/needs call (2 KV reads per call in backupAlert, no new request). Night-time interruptions are the tests: R2 refuses part 2 (no meta, night failed), web copy fails while the gym copy works and the reverse, run never finishes (night-late).",
+        "regression_30d": "Needs you with another line (hq-backup spec 'the backup line sits under other work and counts once') and the other HQ picture specs (hq-pay-uat, hq-webpage-uat) pass in ci.yml run 48474035074 (main babe01337); HQ tests 231/231.",
+        "untested_neighbours": "The weekly usage watch shares the KV binding: usage.test in ci.yml run 48474035074 (main babe01337) passes; the R-944 keep-rules job that runs only after a good backup: hq.test nightly test (keep rules run only after a good backup, skipped when the copy failed) passes.",
         "new_person": "n/a: touches has no links",
         "paired": "n/a: touches has no watch",
         "iphone_flows": "n/a: iPhone tag none",
