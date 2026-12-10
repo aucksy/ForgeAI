@@ -24,7 +24,7 @@
         "C (written down, not this card): under a month heading each workout still says the month and year; the month line shows only a count and does not open the Calendar."
     ],
     "approved_by": "Light lane; backlog row F355 is Planned. Design board https://claude.ai/artifact/JXqaW473xcRZVqPpSuesas (one After option, dark and light) picked by me under the owner's 9 Dec night rule (decide everything yourself); he approves or comments on the Release approval card num 97 before release.",
-    "status": "active",
+    "status": "waiting",
     "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
     "also_sessions": [],
     "project_path": "d:/apps/_wt_data",
@@ -86,10 +86,10 @@
             }
         },
         "G6_proven": {
-            "done": false,
-            "evidence": "Proven by the unit test (historyChart.test.ts, red on the old feedMonthLine shape, green in CI 48393128731) and by audit3-n HI-01 finding the new header in 4 Android runs + ios-first-screens on 2 iPhone runs. Light life events: added to audit3-n.yaml after the 191 picture (turn and back, Home and back; pictures 191b-d); their run id is written when read.",
+            "done": true,
+            "evidence": "Proven by the unit test (historyChart.test.ts, red on the old feedMonthLine shape, green in CI 48393128731) and by audit3-n HI-01 finding the new header in 4 Android runs + ios-first-screens on 2 iPhone runs. Light life events in audit3-n.yaml passed on phone run 48559272430 (part n, owner profile, on main + the R-951 test fix, green): 4 pictures read.",
             "checks": {
-                "life_events": "",
+                "life_events": "Part n 48559272430 (green): 191 heading 'December 2026' / '7 workouts'; 191b turned sideways, 191c turned back, 191d after Home and back: the same heading, size and place each time. (The earlier red runs 48418001634, 48393156966 failed only on J3 drag, an R-951 test fault fixed in 7b97598eb; J3 passed in 48559272430.)",
                 "regression_30d": "n/a: Light lane",
                 "untested_neighbours": "n/a: Light lane",
                 "new_person": "n/a: no links",
