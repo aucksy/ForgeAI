@@ -65,7 +65,7 @@
    "done": true,
    "evidence": "Commit 365ff718b on main (gymFirstApi.ts, gymFirst.ts, VerifyMembership.tsx, r972VerifyGaps.test.ts). ci.yml 48509667999 green on land/r972-verify-gaps (unit lanes incl. r972VerifyGaps 9/9 and r917CheckSurvivesKill 15/15, Android build). Android Device QA 48494347305 (u917, land/r972-verify-gaps 4240ca2e2) green.",
    "checks": {
-    "iphone_build": "ios.yml trial 48558148184 (only=ios-r917,ios-r942, main 52efa1c05 which holds 365ff718b): FAILED at ios-r917-join (wanted the waiting card 'verify-membership-waiting'; the saved screen shows the iPhone home screen after WhatsApp was opened; the simulator also logged sign-in keychain read failures). iPhone proof not yet: open, blocks the iPhone release only."
+    "iphone_build": "ios.yml trial 48641944647 (only=ios-r917,ios-r942, main 628309729 which holds 365ff718b and R-943's relaunch fix): join group green on the small, small largest-text, big and big largest-text iPhones; the simulator build passed. (Earlier trial 48558148184 failed at the waiting card: iOS ended the app behind WhatsApp, a test fault fixed under R-943.)"
    }
   },
   "G5_review": {
@@ -76,7 +76,7 @@
     "screen_facts": "By eye on the 12 pictures (no screen-facts script in the repo yet): no text twice on one card, the error line sits under its box, no box size change between before and after.",
     "feel_review": "fresh-eyes-screens a5b352892749b87a9 (10 Dec) on 13 before/after pairs + 3 Find my gym after pictures: no pair shows a change (expected: the change is a second tap doing nothing and a line shown only when the phone refuses a save). 23 findings, all on screens as they already were before this card (e.g. the optional-feature switches' on or off look, three different WhatsApp promise lines, 'Your plan runs until 31 Dec' with no year, the chat bubble over Invite a friend, no label on the Find my gym number box). 0 caused by this card, 0 fixed here (feature freeze 0.83.0); listed to the main chat for the backlog.",
     "words": "One new line, GYM_FIRST_WORDS.saveFailed: 'Your phone could not save this step. Keep MettleUp open, then tap Open WhatsApp and send the message.' Read as a first-time reader: says what went wrong, what to do and which button to tap; plain, no blame. It names the real button label.",
-    "iphone_pictures": "ios.yml trial 48558148184: ios-r917 pictures of the verify screen, the number, the tap and the waiting card (13-check-waiting) and Start again on the small and big iPhone, read; FAILED at ios-r917-join (wanted the waiting card 'verify-membership-waiting'; the saved screen shows the iPhone home screen after WhatsApp was opened; the simulator also logged sign-in keychain read failures). iPhone proof not yet: open, blocks the iPhone release only.",
+    "iphone_pictures": "ios.yml trial 48641944647: ios-r917 pictures read by eye 11 Dec on smallxl and big: 06-10 the verify screen (opens, Home and back, edge swipe, lock, app killed) keeps its words; 11 the number typed; 12 after the tap (big: WhatsApp's page with the MettleUp code; smallxl: Safari still black while loading); 13 'Checking your number... This takes a few seconds.' with Start again; 15-16 the Gym tab's My membership card with Verify with WhatsApp.",
     "design_match": "No board: one existing InlineError line, no new layout."
    }
   },
@@ -89,7 +89,7 @@
     "untested_neighbours": "Gym tab membership card and plan (a-5, a-6), Verify from the Gym tab card (c-1, c-4) and the not-on-list path (d-4) photographed and passed in the same runs.",
     "new_person": "No links touched.",
     "paired": "No watch touched.",
-    "iphone_flows": "ios.yml trial 48558148184 ios-r917: FAILED at ios-r917-join (wanted the waiting card 'verify-membership-waiting'; the saved screen shows the iPhone home screen after WhatsApp was opened; the simulator also logged sign-in keychain read failures). iPhone proof not yet: open, blocks the iPhone release only.",
+    "iphone_flows": "ios.yml trial 48641944647 ios-r917: green on 4 iPhone sizes (waiting card 'verify-membership-waiting' shown after WhatsApp on every size).",
     "iphone_life_events": "ios.yml trial 48558148184 ios-r917: verify screen Home and back, edge swipe, lock and unlock, app killed (07-10)."
    }
   },

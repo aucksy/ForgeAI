@@ -66,7 +66,7 @@
    "done": true,
    "evidence": "Commit d0ea359eb on main (oneAtATime.ts, find-gym.tsx, WelcomePhone.tsx, PhoneBackup.tsx, gymFirstApi.ts, r974OneCheckPerTap.test.ts). ci.yml 48546955373 green on land/r974-one-check-per-tap (unit lanes incl. r974 11/11, r972 9/9, r917 15/15; Android build). Android Device QA 48521260055 (u203,u461,u917, c408ab3c7) green.",
    "checks": {
-    "iphone_build": "ios.yml trial 48558148184 (main 52efa1c05 which holds d0ea359eb): FAILED at ios-r917-join (wanted the waiting card 'verify-membership-waiting'; the saved screen shows the iPhone home screen after WhatsApp was opened; the simulator also logged sign-in keychain read failures). iPhone proof not yet: open, blocks the iPhone release only."
+    "iphone_build": "ios.yml trial 48641944647 (only=ios-r917,ios-r942, main 628309729 which holds d0ea359eb and R-943's relaunch fix): join group green on the small, small largest-text, big and big largest-text iPhones; the simulator build passed. (Earlier trial 48558148184 failed at the waiting card: iOS ended the app behind WhatsApp, a test fault fixed under R-943.)"
    }
   },
   "G5_review": {
@@ -77,7 +77,7 @@
     "screen_facts": "By eye on the 17 pictures (no screen-facts script in the repo yet): no box changed size between before and after; 'We found you' three times on the found screen and the Find my gym number box with no label are older than this card (feel review list).",
     "feel_review": "fresh-eyes-screens a5b352892749b87a9 (10 Dec) on 13 before/after pairs + 3 Find my gym after pictures: no pair shows a change (expected: the change is a second tap doing nothing and a line shown only when the phone refuses a save). 23 findings, all on screens as they already were before this card (e.g. the optional-feature switches' on or off look, three different WhatsApp promise lines, 'Your plan runs until 31 Dec' with no year, the chat bubble over Invite a friend, no label on the Find my gym number box). 0 caused by this card, 0 fixed here (feature freeze 0.83.0); listed to the main chat for the backlog.",
     "words": "No words changed.",
-    "iphone_pictures": "ios.yml trial 48558148184: ios-r917 and ios-r942 pictures read (shared verify and backup screens, small and big iPhone); FAILED at ios-r917-join (wanted the waiting card 'verify-membership-waiting'; the saved screen shows the iPhone home screen after WhatsApp was opened; the simulator also logged sign-in keychain read failures). iPhone proof not yet: open, blocks the iPhone release only.",
+    "iphone_pictures": "ios.yml trial 48641944647: ios-r917 and ios-r942 pictures read by eye 11 Dec (shared verify and backup screens): verify 06-13 on smallxl and big (number, after the tap, 'Checking your number...' + Start again), Gym tab 15-16; ios-r942-01-card-smallxl 'Your workouts are not being backed up' + Sign in again.",
     "design_match": "No board: no layout change."
    }
   },
@@ -90,7 +90,7 @@
     "untested_neighbours": "Settings phone backup box: the r974 source ratchet and latch tests cover its tap; Settings row and plan pages (r461-08..16) photographed in 48521260055.",
     "new_person": "No links touched.",
     "paired": "No watch touched.",
-    "iphone_flows": "ios.yml trial 48558148184: FAILED at ios-r917-join (wanted the waiting card 'verify-membership-waiting'; the saved screen shows the iPhone home screen after WhatsApp was opened; the simulator also logged sign-in keychain read failures). iPhone proof not yet: open, blocks the iPhone release only.",
+    "iphone_flows": "ios.yml trial 48641944647: ios-r917 and ios-r942 green on 4 iPhone sizes.",
     "iphone_life_events": "ios.yml trial 48558148184 ios-r917: Home and back, edge swipe, lock, kill on the shared verify screen."
    }
   },
