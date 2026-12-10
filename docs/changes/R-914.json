@@ -24,7 +24,8 @@
     "Cause: supabase/migrations/0020_gym_side_retries.sql member_join (still the latest definition) reuses a row only for the same p_join_id within 1 day, else inserts; owner_app_members (0121) lists every row with left_at null.",
     "ON HOLD (owner, 5 Dec 2026 ~16:50 IST): \"put a hold on this duplicate listed member ... It's not urgent. We can fix this later.\" Board and 4 picks NOT approved yet; nothing built.",
     "9 Dec 2026: owner says start it (main chat brief to helper 70b71f32). Board and Q1-Q4 not answered yet: built on my recommended picks (Q1 A, Q2 3 days, Q3 keep, Q4 accept); his morning release review is the approval (rule: while he is away, build from the board). The migration is NOT applied: applying it needs his yes, and Q1's privacy line ships with it.",
-    "Owner pick 10 Dec 2026 ~13:30 IST (Release approval card 95, chat 70b71f32): \"A: phone or sign-in\" = slice 2: a reinstall with the same checked number OR the same MettleUp sign-in (and the same first name) joins up with the old gym entry by itself; no owner message; first join date kept. Privacy line drafted (docs/designs/R-914-privacy-line.md), needs his yes before it and 0151 go live."
+    "Owner pick 10 Dec 2026 ~13:30 IST (Release approval card 95, chat 70b71f32): \"A: phone or sign-in\" = slice 2: a reinstall with the same checked number OR the same MettleUp sign-in (and the same first name) joins up with the old gym entry by itself; no owner message; first join date kept. Privacy line drafted (docs/designs/R-914-privacy-line.md), needs his yes before it and 0151 go live.",
+    "HIS YES, 10 Dec 2026 afternoon IST (chat 70b71f32, relayed by the main chat): \"Yes I approve the privacy sentence\" (the English line with the first-name check, Hindi to match). Put into docs/legal/privacy.body.html + privacy-hi.body.html section 4B and the change log (10 Dec 2026), public/privacy.html rebuilt. Live = 0151 applied AND the admin panel deploy that serves the notice, as one step. Owners' What's new line NOT approved: waiting."
   ],
   "approved_by": "Owner, main chat, 5 Dec 2026 ~15:50 IST: \"Yes, both\" (1: automatic merge when proven the same person, keeping the first join date; 2: a desk flag when there is no proof, with a way to remove the old row).",
   "status": "active",
@@ -37,6 +38,7 @@
   "dark": false,
   "file_boundary": [
     "apps/dashboard/e2e/r914-twin-uat.spec.mjs",
+    "apps/dashboard/public/privacy.html",
     "apps/dashboard/src/crm/demo/demoServer.ts",
     "apps/dashboard/src/crm/lang/hinglish.ts",
     "apps/dashboard/src/crm/logic/audience.ts",
