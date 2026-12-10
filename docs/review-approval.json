@@ -92,6 +92,10 @@
     {
      "date": "10 Dec 2026",
      "text": "I checked the new card on Android phones (run 48451223413, light and dark): it matches the prototype. A fresh first-time reader found 8 things; I changed none in this card because they are your approved words or older screens. Put on the backlog: after \"Skip for now\" the Gym tab asks to verify again instead of offering another number, and the dark outline button is faint."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "Your yes to 0136, 0139 and 0140 (10 Dec, chat). All live now, checked one by one: 0136 (keep-for rules; nothing is deleted until the nightly backup job is updated), 0139 and 0140 (no double saves), then 0147 (the desk step) and 0148 (the join photo). 0150 runs when its code lands."
     }
    ],
    "serious": [
@@ -99,7 +103,7 @@
     "A checked phone number is now kept for up to 30 days while the gym adds the person. The privacy notice needs a line for that too (drafted, English and Hindi).",
     "Online renewal payments are a new money flow: they only switch on when your payments switch and the gym's own payment setup are on."
    ],
-   "needs_yes": "Live steps, each needs your yes: (1) the privacy notice lines, English and Hindi (drafted: the photo, the checked number kept up to 30 days, the join link, the front desk message); (2) database: 0149 is live; 0147 and 0148 still wait on 0136 (and 0139 + 0140); then 0150, new tonight (the 'Waiting for the gym to confirm' card in the app), right after 0147; (3) deploy the admin panel, the join page and the payment server; (4) the app release with the new card. Order: notice, database, deploys, app.",
+   "needs_yes": "The admin panel and website deploys, and the new privacy notice lines.",
    "num": 93,
    "status": "Decided by me, 9 Dec 2026 night (approve or comment)",
    "reviewed": false,
@@ -181,12 +185,16 @@
     {
      "date": "10 Dec 2026",
      "text": "Your yes to 0146 (10 Dec). I tried it: it stopped safely because it needs 0136 first (the nightly delete-on-time job). Nothing changed live."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "0146 is live and checked (after 0136). The admin panel still shows nothing new until its deploy."
     }
    ],
    "serious": [
     "The design board still shows the old 'merge' words. It gets redrawn with these words before you approve."
    ],
-   "needs_yes": "Your pick A or B in my reply below. Then 0136, so 0146 can run, and the admin panel deploy.",
+   "needs_yes": "Your pick A or B in my reply below, then the admin panel deploy.",
    "num": 95,
    "status": "Your question answered, 10 Dec: pick A or B",
    "reviewed": false,
