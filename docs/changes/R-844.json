@@ -59,7 +59,8 @@
     "apps/hq/public/app.js",
     "apps/hq/test/logic.test.mjs",
     "docs/legal/data-flows.json",
-    "docs/CLAUDE-NOTES.md"
+    "docs/CLAUDE-NOTES.md",
+    "apps/dashboard/e2e/hq-backup-uat.spec.mjs"
   ],
   "gates": {
     "G0_family": {
