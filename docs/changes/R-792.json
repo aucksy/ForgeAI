@@ -80,7 +80,8 @@
     "docs/designs/R-792.md",
     "docs/review-approval.json",
     "docs/uat/d05-counts-examples.md",
-    "docs/uat/r792-headline-examples.md"
+    "docs/uat/r792-headline-examples.md",
+    "apps/mobile/qa/uat-rel-f199-profile-progress.yaml"
   ],
   "later_slices": [
     "4 Statistics sets headline vs its bars (FN-B-truth-phone-tracker-engine-b-02)",
