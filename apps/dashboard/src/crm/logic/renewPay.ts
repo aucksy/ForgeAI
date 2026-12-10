@@ -20,6 +20,7 @@ import type { RenewPay } from '../pay/payApi';
 import type { DateISO, Membership, Payment } from '../types';
 import { isRealMoney } from './joinPay';
 import { unpaidForMembership } from './membership';
+import { upiToFor } from './oneForm';
 import { formatINR } from './money';
 
 export type RenewPayState =
@@ -178,7 +179,10 @@ export function saidReceipt(o: {
     amountP: o.pay.amountP,
     method: 'upi',
     paidOn: o.today,
-    reference: (o.pay.upiId ? `UPI to ${o.pay.upiId}` : 'UPI').slice(0, 60),
+    // R-978 (owner, 10 Dec 2026, decision 4): which UPI ID got the money is for the desk only. The reference is
+    // printed on the member's receipt, so the ID goes in upiTo (never printed) instead.
+    reference: 'UPI',
+    upiTo: upiToFor({ method: 'upi', payUpiId: o.pay.upiId }),
     note: 'Renewed in the app, paid by UPI, checked at the desk',
     collectedBy: o.taker.id,
     collectedByName: o.taker.name,

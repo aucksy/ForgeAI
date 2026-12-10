@@ -70,9 +70,10 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Open the admin app (app.mettleup.fit). ' +
       '1. Tap Members, then "+ Add member". ' +
-      '2. Type the full name and mobile number. Only these two are needed. Batch, joining date, email and notes are optional. ' +
-      '3. Tap "Add member". The member\'s page opens. ' +
-      '4. Tap "Sell membership", pick the plan, type the amount in "Received now" and how it was paid, then tap "Confirm". ' +
+      '2. Type the full name and mobile number. Only these two are needed. Batch, date of birth, email and notes are under "More details". ' +
+      '3. Pick the plan. Under Payment, add a discount if you give one, check "Total to pay", then type what they gave in "Received now" and how they paid. Tap "No plan now" to add them without a plan. ' +
+      '4. Tap the button at the bottom ("Add member and take ₹…", or "Add member"). The member\'s page opens. ' +
+      'If the number is already on your list under another name, the form asks "Is this the same person?" before saving. ' +
       'The mobile number is used to find the member and to send them WhatsApp messages. ' +
       'To find someone, type in "Search name or mobile number", or tap "Filter members" and pick Active, Expiring, Expired or "Has dues".',
     screens: ['apps/dashboard/src/crm/ui/screens/Members.tsx'],
@@ -212,7 +213,8 @@ export const ALL_HELP_ARTICLES = [
       '2. Tap "+ Add enquiry". Type the name and mobile number. What they are interested in and the follow-up date are optional. ' +
       '3. Tap "Save enquiry". ' +
       'The list shows who to call today. To move a call, tap "Follow-up date", pick a day, then "Save date". ' +
-      'When they join, tap "Mark joined and open" or "Add as member". If they will not join, tap "Not interested". ' +
+      'When they join, tap "Add as member": one form with the person, the plan and the payment. If they will not join, tap "Not interested". ' +
+      'A request from your join link or the member app has "Decline" instead: pick a reason and add a note if you want (only your team sees them), then send them the kind message on WhatsApp. "Reopen" opens it again. ' +
       '"Where enquiries came from" counts the answers to "Where did they hear about us?". ' +
       'Enquiries from your web page or from "Bring a friend" show "Number not confirmed": the number was typed, so it may be wrong. Ask the person when you call.',
     screens: ['apps/dashboard/src/crm/ui/screens/Enquiries.tsx'],
@@ -234,7 +236,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       'New people can ask to become members from a phone or a computer, with no app. Open Settings, then "Invite members", and under "Your gym’s join link" tap "Send join link on WhatsApp", copy the link, or download the join poster. ' +
       'They type their name, check their number with one WhatsApp message, pick one of your plans and a start day. They pay at the desk, not online. ' +
-      'The request shows on Today under "Joined online". When they come in, tap "Make member": the Add member form opens filled in, then Sell membership on their plan. Type what they paid and save.',
+      'The request shows on Today under "Joined online". When they come in, tap "Make member": one form opens with their details, the plan they picked and the payment. Type what they paid and tap "Approve and make member". To say no, tap "Decline".',
   },
   {
     id: 'join-pay-online-admin',
@@ -245,7 +247,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Open Settings, then Payments. With your UPI ID added or a payment company connected, two switches show: "Take payments in the member app" and "Take payments when people join online". Both start on. ' +
       'People who join online with your join link can then pay for their plan there, straight to your account. ' +
-      'On Today, "Joined online" says "Paid online". Approve makes the member, plan and receipt in one tap. ' +
+      'On Today, "Joined online" says "Paid online". Approve opens their details with the plan and payment filled in; check them and tap "Approve and make member" to save the member, plan and receipt. ' +
       'A payment straight to your UPI ID says "Check your bank before approving". ' +
       'A failed or unfinished payment says "Not paid": they pay at the desk and you tap "Make member". ' +
       'Member app switch off: they still see what they owe, with no Pay button.',

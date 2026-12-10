@@ -14,7 +14,7 @@
  *    saved again without retyping the number as Indian.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { dialMobileInput, mobileOrAsTyped } from '@forgeai/theme';
 
 import { useCrm } from '../../store';
@@ -34,7 +34,11 @@ import { batchKey, BATCH_MAX, listBatches, resolveBatch, type BatchCount } from 
 import { DuplicatePhoneError } from '../../data/adapter';
 import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space } from '../kit';
 import { useBranches } from '../../branches/context';
-import { useCan } from '../../auth/AuthProvider';
+import { useAuth, useCan } from '../../auth/AuthProvider';
+import { takerOf } from '../../auth/permissions';
+import { formTitle, mainButton, numberOnList, ONE_FORM_WORDS, type FormMode } from '../../logic/oneForm';
+import { formatINR } from '../../logic/money';
+import { noPlansWords, SalePaymentFields, SalePlanFields, useSale } from './SellMembershipSheet';
 import { navigate } from '../router';
 import { DeskCameraSheet } from '../DeskCameraSheet';
 import { useDeskPhotoKey } from '../MemberPhoto';
@@ -58,9 +62,36 @@ export const FORM_PHOTO_WORDS = {
     `${name} is added, but the photo was not saved. Open ${name}’s page and tap Take photo to try again.`, // member-words
 } as const;
 
+/**
+ * R-978 (admin onboarding v2, slice 1; owner approved prototype v2 on 10 Dec 2026): how the ONE member form opens.
+ * Every place a new person is added uses this form (Members -> Add member, "Add to list" for an app member, Enquiries
+ * -> Add as member, Today -> Joined online). Without `editing` it shows Person, then Plan and Payment (the same part as
+ * Sell membership), then More details; the plan is sold right after the person is saved.
+ */
+export interface OneFormOptions {
+  mode: FormMode;
+  /** The line under the title ("Riya asked to become a member. They have not paid yet."). */
+  intro?: string;
+  /** The plan and start day the request picked. */
+  planId?: string;
+  startsOn?: string;
+  /** The number was checked on WhatsApp (a request from the app or the web page). */
+  phoneChecked?: boolean;
+  /**
+   * Paid online: Plan and Payment are locked text (this node), and the main button runs this Approve (the money path
+   * stays the server's: claim, refund check, receipt). `linked` = the member the desk said is the same person.
+   */
+  locked?: { summary: ReactNode; approve: (person: { fullName: string; phone: string; gender: Gender | null; joinedOn: string }, linked: Member | null) => Promise<Member> };
+  /** Decline, on the left of the footer (requests only). */
+  footerLeft?: ReactNode;
+  /** The quiet button's words ("Not now" on a request; "Cancel" otherwise). */
+  closeWords?: string;
+}
+
 export function MemberFormSheet({
   editing,
   initial,
+  oneForm,
   onClose,
   onSaved,
 }: {
@@ -68,10 +99,26 @@ export function MemberFormSheet({
   /** A new member's name and E.164 mobile, filled in already (an enquiry being converted; R-513: and the gender
    *  they gave on the "Become a member" page). */
   initial?: { fullName?: string; phone?: string; gender?: Gender; fromAppMember?: string };
+  /** R-978: how the one member form opens (Members -> Add member when absent). Ignored when editing. */
+  oneForm?: OneFormOptions;
   onClose: () => void;
   onSaved?: (member: Member) => void;
 }) {
-  const { today, memberViews, createMember, updateMember, setMemberArchived } = useCrm();
+  const { snapshot, today, memberViews, createMember, updateMember, setMemberArchived, sellMembership, prepareOffline } = useCrm();
+  const mode: FormMode = oneForm?.mode ?? 'add';
+  const locked = !editing ? (oneForm?.locked ?? null) : null;
+  const taker = takerOf(useAuth().session);
+  // R-978: the member the desk said is the same person (same number, another name), or the one already saved when
+  // the plan did not save (pressing the button again sells to them: never a second member).
+  const [linked, setLinked] = useState<Member | null>(null);
+  const [savedMember, setSavedMember] = useState<Member | null>(null);
+  const [ask, setAsk] = useState<{ member: Member; answer: 'open' | 'no' } | null>(null);
+  const [noPlan, setNoPlan] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const sale = useSale({ memberId: linked?.id ?? savedMember?.id ?? null, initialPlanId: oneForm?.planId, initialStartsOn: oneForm?.startsOn, prefillFull: mode === 'add' });
+  useEffect(() => {
+    if (!editing) prepareOffline();
+  }, [editing, prepareOffline]);
   // The batches this gym already uses, most used first: the usual pick is one tap.
   const batches = useMemo(() => listBatches(memberViews.map((v) => v.member)), [memberViews]);
   const [form, setForm] = useState<MemberFormDraft>(() => {
@@ -126,6 +173,11 @@ export function MemberFormSheet({
     setFieldErrors((es) => es.filter((e) => e.field !== key));
     setFormError(null);
     setArchivedClash(null);
+    // R-978: a new number asks again.
+    if (key === 'phone' || key === 'dialCode') {
+      setAsk(null);
+      if (!savedMember) setLinked(null);
+    }
   };
 
   const errorFor = (field: MemberField) => fieldErrors.find((e) => e.field === field)?.message ?? null;
@@ -135,6 +187,10 @@ export function MemberFormSheet({
     value: c,
     label: c,
   }));
+
+  // R-978: the Plan and Payment part is sold with the person (not when editing, a paid request, a pass member, No
+  // plan now, or a gym with no plans yet).
+  const withSale = !editing && !locked && !noPlan && !pass && sale.plans.length > 0;
 
   const save = async () => {
     // "morning 6-8" typed as new joins the gym's existing "Morning 6-8", never a second chip.
@@ -153,8 +209,59 @@ export function MemberFormSheet({
       return;
     }
 
+    // R-978: the number is already on the list (an archived member too). Another name: ask "Is this the same
+    // person?" before saving (Approve used to attach the request to them silently). The same name on a request or an
+    // enquiry: that member gets the plan (no second member). Members -> Add member keeps its own duplicate check.
+    let link: Member | null = editing ? null : (savedMember ?? linked);
+    if (!editing && !link) {
+      const hit = numberOnList(snapshot.members, result.value.phone, result.value.fullName);
+      if (hit.kind === 'other') {
+        if (!ask || ask.member.id !== hit.member.id || ask.answer === 'open') {
+          setAsk({ member: hit.member, answer: 'open' });
+        } else {
+          setFieldErrors([{ field: 'phone', message: t(ONE_FORM_WORDS.ownNumber) }]);
+        }
+        return;
+      }
+      if (hit.kind === 'same' && mode !== 'add') link = hit.member;
+    }
+    if (withSale && !sale.check()) return;
+
     setSaving(true);
     setFormError(null);
+    if (locked) {
+      try {
+        const member = await locked.approve(
+          { fullName: result.value.fullName, phone: result.value.phone, gender: result.value.gender ?? null, joinedOn: result.value.joinedOn },
+          link,
+        );
+        onSaved?.(member);
+        onClose();
+      } catch (e) {
+        setFormError(e instanceof Error ? e.message : t('Could not approve. Check your internet and try again.'));
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+    if (!editing && link) {
+      try {
+        let member = link;
+        if (member.archived) {
+          await setMemberArchived(member.id, false);
+          member = { ...member, archived: false };
+        }
+        setSavedMember(member);
+        if (withSale) await sellMembership(sale.input(member.id, taker, null));
+        onSaved?.(member);
+        onClose();
+      } catch (e) {
+        setFormError(e instanceof Error ? e.message : t('Could not save this member. Please try again.'));
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
     try {
       // Note what is NOT passed on edit: `archived` and `photoUri` are lifecycle
       // state, changed by their own actions, never as a side effect of a save.
@@ -171,6 +278,18 @@ export function MemberFormSheet({
             // R-916: the new list person keeps the app entry it came from (display only; shop/logic.ts).
             ...(!editing && initial?.fromAppMember ? { appMemberId: initial?.fromAppMember } : {}),
           });
+      if (!editing) setSavedMember(saved);
+      // R-978: the plan is sold right after the person. If it does not save, the person stays saved and the button
+      // sells to them on the next press (never a second member).
+      if (!editing && withSale) {
+        try {
+          await sellMembership(sale.input(saved.id, taker, null));
+        } catch (e) {
+          console.warn('[ForgeErr] one member form: the member saved but the plan did not', e);
+          setFormError(t(ONE_FORM_WORDS.planNotSaved, { name: saved.fullName }) + (e instanceof Error ? ` ${e.message}` : ''));
+          return;
+        }
+      }
       if (!editing && photo && photoKey) {
         try {
           await saveMemberPhoto(photoKey, saved.id, photo.blob);
@@ -241,9 +360,22 @@ export function MemberFormSheet({
     );
   }
 
+  // R-978: the main button says what happens (approve or add, and money left due).
+  const main = mainButton({
+    mode,
+    noPlan: !withSale && !locked,
+    dueP: withSale ? sale.balanceP : null,
+    takeP: withSale ? sale.collectP : null,
+  });
+  const mainWords = t(main.words, {
+    due: formatINR(withSale && sale.balanceP !== null ? sale.balanceP : 0),
+    amount: formatINR(withSale && sale.collectP !== null ? sale.collectP : 0),
+  });
+  const checkedNumber = Boolean(oneForm?.phoneChecked && initial?.phone && form.phone && initial.phone.endsWith(form.phone.replace(/\D/g, '')));
+
   return (
     <Sheet
-      title={editing ? t('Edit member') : t('Add member')}
+      title={editing ? t('Edit member') : t(formTitle(mode))}
       onClose={close}
       wide
       footer={
@@ -251,21 +383,35 @@ export function MemberFormSheet({
           <Button onClick={close}>{FORM_PHOTO_WORDS.done}</Button>
         ) : (
           <>
+            {!editing && oneForm?.footerLeft ? (
+              <>
+                {oneForm.footerLeft}
+                <span style={{ flex: 1 }} />
+              </>
+            ) : null}
             <Button variant="ghost" onClick={onClose}>
-              {t('Cancel')}
+              {editing ? t('Cancel') : t(oneForm?.closeWords ?? 'Cancel')}
             </Button>
-            <Button onClick={save} disabled={saving}>
+            <Button onClick={save} disabled={saving} needsInternet={Boolean(locked)}>
               {saving
                 ? t('Saving…')
                 : editing
                   ? t('Save changes')
-                  : t('Add member')}
+                  : sale.warned && withSale
+                    ? t('Yes, save')
+                    : mainWords}
             </Button>
           </>
         )
       }
     >
       {formError && <ErrorBanner>{formError}</ErrorBanner>}
+      {!editing && withSale && sale.problem && sale.problem.field === 'plan' && <ErrorBanner>{sale.problem.message}</ErrorBanner>}
+      {!editing && withSale && sale.warned && <ErrorBanner>{sale.warned}</ErrorBanner>}
+      {!editing && oneForm?.intro ? (
+        <p style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary, overflowWrap: 'anywhere' }}>{oneForm.intro}</p>
+      ) : null}
+      {!editing && <h3 style={partTitle}>{t(ONE_FORM_WORDS.person)}</h3>}
 
       {!editing && photoKey && !addedNoPhoto && (
         <div style={{ marginBottom: space.md }}>
@@ -374,18 +520,50 @@ export function MemberFormSheet({
             error={errorFor('phone')}
             inputMode="tel"
             placeholder="98765 43210"
-            hint={t('Used to find them, and to send them WhatsApp messages.')}
+            hint={checkedNumber ? t(ONE_FORM_WORDS.checked) : t('Used to find them, and to send them WhatsApp messages.')}
           />
         </div>
       </Row>
 
-      <BatchField
-        value={form.batch}
-        onChange={set('batch')}
-        batches={batches}
-        error={errorFor('batch')}
-      />
+      {ask && (
+        <SameNumberAsk
+          member={ask.member}
+          answer={ask.answer}
+          onSame={() => {
+            setLinked(ask.member);
+            setAsk(null);
+          }}
+          onOther={() => {
+            setAsk({ ...ask, answer: 'no' });
+            requestAnimationFrame(() => document.querySelector<HTMLElement>('input[inputmode="tel"]')?.focus());
+          }}
+        />
+      )}
+      {linked && !savedMember && (
+        <div role="note" data-testid="r978-linked" style={{ ...noteBox, background: color.accentSoft }}>
+          {t(ONE_FORM_WORDS.linked, { name: linked.fullName })}
+        </div>
+      )}
 
+      {!editing && (
+        <DayField
+          label={t('Joining date')}
+          value={form.joinedOn}
+          onChange={set('joinedOn')}
+          error={errorFor('joinedOn')}
+        />
+      )}
+
+      {editing && (
+        <BatchField
+          value={form.batch}
+          onChange={set('batch')}
+          batches={batches}
+          error={errorFor('batch')}
+        />
+      )}
+
+      {(editing || mode !== 'request') && (
       <PassField
         on={pass}
         onToggle={(v) => {
@@ -400,14 +578,63 @@ export function MemberFormSheet({
         choices={passChoices}
         error={passError}
       />
+      )}
 
+      {!editing && locked ? locked.summary : null}
+      {!editing && !locked && !pass ? (
+        sale.plans.length === 0 ? (
+          <div style={{ marginTop: space.md, ...hintLine }}>{t(noPlansWords(sale.role))}</div>
+        ) : noPlan ? (
+          <div style={{ ...noteBox, marginTop: space.lg }}>
+            <span>{t(ONE_FORM_WORDS.noPlanLine)}</span>
+            <div>
+              <Button variant="ghost" onClick={() => setNoPlan(false)}>
+                {t(ONE_FORM_WORDS.pickPlan)}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <SalePlanFields sale={sale} />
+            <div style={{ marginTop: space.sm }}>
+              <Button variant="quiet" onClick={() => setNoPlan(true)}>
+                {t(ONE_FORM_WORDS.noPlan)}
+              </Button>
+            </div>
+            <SalePaymentFields sale={sale} memberId={savedMember?.id ?? linked?.id} memberName={form.fullName} phone={null} />
+          </>
+        )
+      ) : null}
+
+      {!editing && (
+        <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)} style={moreButton}>
+          <span style={{ flex: 1 }}>
+            <strong style={{ display: 'block', fontSize: 15 }}>{t(ONE_FORM_WORDS.more)}</strong>
+            <small style={{ display: 'block', fontSize: 12, color: color.inkSecondary }}>{t(ONE_FORM_WORDS.moreHint)}</small>
+          </span>
+          <span aria-hidden="true">{moreOpen ? '−' : '+'}</span>
+        </button>
+      )}
+
+      {(editing || moreOpen) && (
+      <>
+      {!editing && (
+        <BatchField
+          value={form.batch}
+          onChange={set('batch')}
+          batches={batches}
+          error={errorFor('batch')}
+        />
+      )}
       <Grid min={220}>
+        {editing && (
         <DayField
           label={t('Joining date')}
           value={form.joinedOn}
           onChange={set('joinedOn')}
           error={errorFor('joinedOn')}
         />
+        )}
         <SelectField
           label={t('Gender (optional)')}
           value={form.gender}
@@ -468,6 +695,8 @@ export function MemberFormSheet({
           Can train at every branch
         </CheckField>
       )}
+      </>
+      )}
 
       {editing?.archived && (
         <p style={{ margin: `${space.lg}px 0 0`, fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>
@@ -475,6 +704,42 @@ export function MemberFormSheet({
         </p>
       )}
     </Sheet>
+  );
+}
+
+const partTitle: React.CSSProperties = { margin: `${space.lg}px 0 0`, fontFamily: font.body, fontSize: 16, fontWeight: 700, color: color.ink };
+const hintLine: React.CSSProperties = { fontFamily: font.body, fontSize: 13, color: color.inkSecondary, overflowWrap: 'anywhere' };
+const noteBox: React.CSSProperties = { border: `1px solid ${color.border}`, background: color.surfaceSunken, borderRadius: 14, padding: `${space.md}px ${space.lg}px`, marginTop: space.md, fontFamily: font.body, fontSize: 14, lineHeight: '21px', color: color.ink, display: 'grid', gap: space.sm, overflowWrap: 'anywhere' };
+const moreButton: React.CSSProperties = { width: '100%', display: 'flex', alignItems: 'center', gap: space.md, marginTop: space.lg, padding: `${space.md}px ${space.lg}px`, minHeight: 56, borderRadius: 14, background: color.surfaceSunken, border: `1px dashed ${color.border}`, color: color.ink, fontFamily: font.body, textAlign: 'left', cursor: 'pointer' };
+
+/**
+ * R-978 G2 item 6: the number typed belongs to someone on the list with another name (an archived member, or one
+ * added after the request was sent). Yes = the plan goes on that member (no second member, nothing of theirs is
+ * renamed). No = ask for the person's own number (two members on one number is a later step).
+ */
+function SameNumberAsk({ member, answer, onSame, onOther }: { member: Member; answer: 'open' | 'no'; onSame: () => void; onOther: () => void }) {
+  return (
+    <div role="alert" data-testid="r978-same-number" style={{ ...noteBox, borderColor: color.warning }}>
+      <strong>{t(ONE_FORM_WORDS.onList)}</strong>
+      <span style={{ color: color.inkSecondary }}>
+        {t(member.archived ? ONE_FORM_WORDS.belongsArchived : ONE_FORM_WORDS.belongs, { phone: formatPhone(member.phone), name: member.fullName })}
+      </span>
+      {answer === 'no' ? (
+        <span>{t(ONE_FORM_WORDS.ownNumber)}</span>
+      ) : (
+        <>
+          <strong>{t(ONE_FORM_WORDS.samePerson)}</strong>
+          <Row gap={space.sm}>
+            <Button variant="ghost" onClick={onSame} data-testid="r978-same-yes">
+              {t(ONE_FORM_WORDS.yesSame, { name: member.fullName })}
+            </Button>
+            <Button variant="ghost" onClick={onOther} data-testid="r978-same-no">
+              {t(ONE_FORM_WORDS.noOther)}
+            </Button>
+          </Row>
+        </>
+      )}
+    </div>
   );
 }
 

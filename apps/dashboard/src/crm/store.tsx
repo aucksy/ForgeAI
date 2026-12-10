@@ -45,6 +45,7 @@ import { buildMemberView } from './logic/membership';
 import type {
   Enquiry,
   EnquiryDraft,
+  EnquiryPatch,
   ExpenseDraft,
   Member,
   MemberDraft,
@@ -104,7 +105,7 @@ interface CrmContextValue {
 
   // Step 5 (15 Oct 2026): enquiries, expenses, freeze / extra days.
   createEnquiry: (draft: EnquiryDraft) => Promise<Enquiry>;
-  updateEnquiry: (id: string, patch: Partial<EnquiryDraft & Pick<Enquiry, 'status' | 'memberId' | 'lostReason' | 'referral' | 'pageChat'>>) => Promise<void>;
+  updateEnquiry: (id: string, patch: EnquiryPatch) => Promise<void>;
   addExpense: (draft: ExpenseDraft) => Promise<void>;
   removeExpense: (id: string) => Promise<void>;
   extendMembership: (id: string, days: number, reason: string) => Promise<void>;

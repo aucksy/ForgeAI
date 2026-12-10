@@ -120,6 +120,13 @@ describe('the sale Approve makes', () => {
     const s = approveSale({ memberId: 'm1', join: JOIN, pay: pay({ provider: null, providerName: null, testMode: false, said: true }), plans, today: TODAY, taker });
     expect(s).toMatchObject({ collectNowP: 200000, method: 'upi', reference: null, notes: 'Joined online, paid online' });
   });
+  it('R-978: a plain UPI payment keeps the UPI ID its request carried (desk only); company money never gets one', () => {
+    const plain = approveSale({ memberId: 'm1', join: JOIN, pay: pay({ provider: null, providerName: null, testMode: false, said: true, upiId: 'irontemple@okhdfc' }), plans, today: TODAY, taker });
+    expect(plain?.upiTo).toBe('irontemple@okhdfc');
+    expect(plain?.reference).toBeNull();
+    const company = approveSale({ memberId: 'm1', join: JOIN, pay: pay({ status: 'paid', paidP: 200000, method: 'upi', testMode: false, upiId: 'irontemple@okhdfc' }), plans, today: TODAY, taker });
+    expect(company && 'upiTo' in company).toBe(false);
+  });
   it('F210 hook: a smaller payment (a trial fee) is taken off the plan; the rest stays due. Never more than due', () => {
     expect(approveSale({ memberId: 'm1', join: JOIN, pay: pay({ status: 'paid', paidP: 9900, testMode: false }), plans, today: TODAY, taker })?.collectNowP).toBe(9900);
     expect(approveSale({ memberId: 'm1', join: JOIN, pay: pay({ status: 'paid', paidP: 999999, testMode: false }), plans, today: TODAY, taker })?.collectNowP).toBe(200000);

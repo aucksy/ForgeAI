@@ -1416,9 +1416,18 @@ export async function addMember(page, { name, phone }) {
   await expectFitsPhone(page, 'in Add member');
   await s.getByLabel('Full name').fill(name);
   await s.getByLabel('Mobile number').fill(phone);
+  // R-978: the one member form opens on the gym's first plan with its payment; these specs add the person only and
+  // sell from the member's page, so they pick "No plan now" (shown only when the gym has plans).
+  await noPlanNow(s);
   await s.getByRole('button', { name: 'Add member' }).tap();
   await expect(s).toBeHidden();
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+}
+
+/** R-978: in the one member form, add the person with no plan (a no-op when the gym has no plans). */
+export async function noPlanNow(s) {
+  const none = s.getByRole('button', { name: 'No plan now', exact: true });
+  if (await none.isVisible().catch(() => false)) await none.tap();
 }
 
 /**

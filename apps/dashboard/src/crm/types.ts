@@ -298,6 +298,12 @@ export interface Payment extends GymScoped {
    */
   gstinAtSale?: string | null;
   /**
+   * R-978 (owner, 10 Dec 2026, decision 4): the UPI ID this money went to, for the desk's own records. Set on UPI money
+   * taken at the desk (the gym's UPI ID shown on the form) or paid against a request that carried a UPI ID. Never on a
+   * payment company's money. Never printed, never on the WhatsApp receipt, never in the app. JSON only, no migration.
+   */
+  upiTo?: string | null;
+  /**
    * Offline front desk, step 3: true on a receipt taken with no internet (its number is from this
    * desk's own series, `2026-27/D1-0001`, logic/receipts.ts). Absent on every other receipt.
    */
@@ -371,6 +377,11 @@ export interface Enquiry extends GymScoped {
    * logic/selfJoin.ts `selfJoinOf`.
    */
   selfJoin?: EnquirySelfJoin | null;
+  /**
+   * R-978 (owner, 10 Dec 2026, decision 3): set when the desk declined a membership request. The reason and the note
+   * stay with the gym; the person only hears one kind standard line. Read it through logic/decline.ts `declinedOf`.
+   */
+  declined?: EnquiryDeclined | null;
   /**
    * R-653 (supabase 0123): set by the gym server on an enquiry a web form made ("Ask the gym", "Bring a friend", the
    * web page chat): the number was typed and nobody confirmed it. Never on Join online. Read it through
@@ -501,6 +512,23 @@ export interface EnquiryReferral {
 
 export type EnquirySource = 'walk-in' | 'instagram' | 'friend' | 'google' | 'justdial' | 'other';
 export type EnquiryLostReason = 'price' | 'distance' | 'timings' | 'other-gym' | 'just-asking' | 'other';
+
+/** R-978: a declined membership request. `reason` is one of logic/decline.ts DECLINE_REASONS, or null. */
+export interface EnquiryDeclined {
+  reason: string | null;
+  note: string | null;
+  /** ms since epoch. */
+  at: number;
+  byName: string | null;
+}
+
+/**
+ * R-978: every change an enquiry can take. `onlyIfOpen` is never stored: the store refuses the change (ALREADY_DONE)
+ * when the enquiry is no longer open, so two desks cannot both approve and decline one request.
+ */
+export type EnquiryPatch = Partial<
+  EnquiryDraft & Pick<Enquiry, 'status' | 'memberId' | 'lostReason' | 'referral' | 'pageChat' | 'declined'>
+> & { onlyIfOpen?: boolean };
 
 export type EnquiryDraft = Pick<Enquiry, 'name' | 'phone' | 'interest' | 'followUpOn'> & {
   requestId?: string | null;

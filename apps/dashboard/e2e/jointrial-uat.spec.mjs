@@ -182,21 +182,18 @@ test.describe('the gym side', () => {
       window.location.hash = '/';
     });
     await card.getByRole('button', { name: 'Make Neha Singh a member' }).tap({ timeout: 15_000 });
-    const add = sheet(page, 'Add member');
+    // R-978: the one member form, on the gym's plan and today's date: the desk picks; nothing is collected by itself.
+    const add = sheet(page, 'Membership request');
     await expect(add.getByLabel('Full name')).toHaveValue('Neha Singh');
     await expect(add.getByLabel('Mobile number')).toHaveValue(/90000\s?88005/);
+    await expect(add.getByLabel('Starts on')).toHaveValue(TODAY);
+    await expect(add.getByLabel('Received now')).toHaveValue('');
+    await add.getByRole('button', { name: /^More details/ }).tap();
     await expect(add.getByLabel('Gender (optional)')).toHaveValue('female');
-    await add.getByRole('button', { name: 'Add member' }).tap();
-
-    // Sell membership opens on the gym's plan and today's date: the desk picks; nothing is collected by itself.
-    const sellSheet = sheet(page, 'Sell membership');
-    await expect(sellSheet).toBeVisible({ timeout: 15_000 });
-    await expect(sellSheet.getByLabel('Starts on')).toHaveValue(TODAY);
-    await expect(sellSheet.getByLabel('Received now')).toHaveValue('');
-    await expectFitsPhone(page, 'in Sell membership after a free trial');
+    await expectFitsPhone(page, 'in the one member form after a free trial');
     await shot(page, 'phone-jointrial-5-sell-after-trial', false);
-    await sellSheet.getByRole('button', { name: 'Confirm' }).tap();
-    await expect(sellSheet).toBeHidden({ timeout: 15_000 });
+    await add.getByRole('button', { name: /^Approve, .+ still due$/ }).tap();
+    await expect(add).toBeHidden({ timeout: 15_000 });
     await expect(page.getByRole('heading', { name: 'Neha Singh', exact: true })).toBeVisible();
     await shot(page, 'phone-jointrial-6-member-page');
 

@@ -18,7 +18,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, TODAY, addPlan, expectFitsPhone, openApp, see, startOnlineGym } from './support.mjs';
+import { NOW, TODAY, addPlan, expectFitsPhone, openApp, see, sheet, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -408,7 +408,14 @@ test.describe('the gym side', () => {
     await expectFitsPhone(page, 'on Today with a paid online join');
     await shot(page, 'phone-joinpay-panel-1-today-paid');
 
+    // R-978: Approve opens the one member form; the plan and the payment are locked (the money path is unchanged).
     await card.getByRole('button', { name: 'Approve Neha Singh' }).tap();
+    const req = sheet(page, 'Membership request');
+    await expect(req).toContainText('Neha asked to become a member and paid online.', { timeout: 15_000 });
+    await expect(req.getByLabel('Full name')).toHaveValue('Neha Singh');
+    await expect(req.getByRole('button', { name: 'Decline', exact: true })).toBeVisible();
+    await shot(page, 'phone-joinpay-panel-1b-approve-form', false);
+    await req.getByRole('button', { name: 'Approve and make member' }).tap();
     await expect(page.getByRole('heading', { name: 'Neha Singh', exact: true })).toBeVisible({ timeout: 15_000 });
     await shot(page, 'phone-joinpay-panel-2-approved-member-page');
     const memberId = rosterIdOf(server, 'Neha Singh');
@@ -474,18 +481,23 @@ test.describe('the gym side', () => {
     };
     page.once('dialog', answer(false));
     await card.getByRole('button', { name: 'Approve Kavya Rao' }).tap({ timeout: 15_000 });
+    const kavya = sheet(page, 'Membership request');
+    await kavya.getByRole('button', { name: 'Approve and make member' }).tap();
     await expect.poll(() => asked.length, { timeout: 15_000 }).toBe(1);
     expect(asked[0]).toBe('Can you see ₹2,000 from Kavya Rao in your bank or UPI app? Approve saves it as paid.');
     await page.waitForTimeout(500);
     expect(pay.recorded).toHaveLength(0);
     expect([...server.records.values()].some((r) => r.k === 'member' && !r.x && r.d.fullName === 'Kavya Rao')).toBe(false);
-    await expect(card).toContainText('Kavya Rao');
+    await expect(kavya).toContainText('Nothing was saved.');
 
     // Approve after checking the bank: the receipt is the UPI payment, and the server is told it was paid by UPI.
     page.once('dialog', answer(true));
-    await card.getByRole('button', { name: 'Approve Kavya Rao' }).tap({ timeout: 15_000 });
+    await kavya.getByRole('button', { name: 'Approve and make member' }).tap({ timeout: 15_000 });
     await expect(page.getByRole('heading', { name: 'Kavya Rao', exact: true })).toBeVisible({ timeout: 15_000 });
     expect(pay.recorded[0]).toMatchObject({ id: 'pr_bbbbbbbbbbbbbbbbbbbb', method: 'upi', amountP: 200000 });
+    // R-978: the receipt keeps the UPI ID the money went to (desk only), and its reference is plain "UPI".
+    const kavyaPaid = [...server.records.values()].filter((r) => r.k === 'payment' && !r.x && r.d.memberId === rosterIdOf(server, 'Kavya Rao')).map((r) => r.d);
+    expect(kavyaPaid[0]?.upiTo).toBe('irontemple@okhdfc');
     // The failed one was never made a member.
     expect([...server.records.values()].some((r) => r.k === 'member' && !r.x && r.d.fullName === 'Arjun Mehta')).toBe(false);
     expect(server.records.get(`enquiry:${failedId}`)?.d?.status).toBe('open');
@@ -522,6 +534,7 @@ test.describe('the gym side', () => {
     await shot(page, 'phone-joinpay-panel-4-test-mode-and-unapproved');
 
     await card.getByRole('button', { name: 'Approve Rohan Das' }).tap();
+    await sheet(page, 'Membership request').getByRole('button', { name: 'Approve and make member' }).tap({ timeout: 15_000 });
     await expect(page.getByRole('heading', { name: 'Rohan Das', exact: true })).toBeVisible({ timeout: 15_000 });
     const memberId = rosterIdOf(server, 'Rohan Das');
     const sold = [...server.records.values()].filter((r) => r.k === 'membership' && !r.x && r.d.memberId === memberId);
@@ -571,12 +584,16 @@ test.describe('the gym side', () => {
 
     // Imran: Approve asks the company once more; refunded -> nothing saved, no member, no receipt.
     await card.getByRole('button', { name: 'Approve Imran Ali' }).tap();
-    await expect(card).toContainText('This online payment was refunded, so nothing was saved. Ask them how they will pay.', { timeout: 15_000 });
+    const imran = sheet(page, 'Membership request');
+    await imran.getByRole('button', { name: 'Approve and make member' }).tap({ timeout: 15_000 });
+    await expect(imran).toContainText('This online payment was refunded, so nothing was saved. Ask them how they will pay.', { timeout: 15_000 });
     expect(pay.sent.some((s) => s.path === 'check' && s.body.beforeApprove === true && s.body.id === 'pr_ffffffffffffffffff03')).toBe(true);
     expect(pay.recorded).toHaveLength(0);
     expect(pay.sent.some((s) => s.path === 'claim')).toBe(false);
     expect([...server.records.values()].filter((r) => r.k === 'member' && !r.x && r.d.fullName === 'Imran Ali')).toHaveLength(0);
     await shot(page, 'phone-joinpay-panel-7-refunded-before-approve');
+    await imran.getByRole('button', { name: 'Not now' }).tap();
+    await expect(imran).toBeHidden();
 
     // Sameer: his open payment is closed (at the company too), then the usual Add member form opens.
     await card.getByRole('button', { name: 'Make Sameer Khan a member' }).tap();

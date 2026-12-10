@@ -25,6 +25,7 @@ import type {
   Visit,
   Enquiry,
   EnquiryDraft,
+  EnquiryPatch,
   Expense,
   ExpenseDraft,
   WorkoutPlan,
@@ -122,6 +123,10 @@ export interface SellMembershipInput {
    * discount. Lower or absent: the plan's price is kept (a lower price is a discount off the plan's, with a reason).
    */
   listPriceP?: Paise | null;
+  /**
+   * R-978: the UPI ID the money went to (logic/oneForm.ts upiToFor). Kept only on UPI money; never printed.
+   */
+  upiTo?: string | null;
 }
 
 export interface SellMembershipResult {
@@ -168,6 +173,10 @@ export interface RecordPaymentInput {
   collectedByName?: string | null;
   /** C7-1: one id per press of the sheet; the same press twice is saved once. */
   requestId?: string | null;
+  /**
+   * R-978: the UPI ID the money went to (logic/oneForm.ts upiToFor). Kept only on UPI money; never printed.
+   */
+  upiTo?: string | null;
 }
 
 /** Named errors the UI can react to rather than showing a raw message. */
@@ -352,7 +361,7 @@ export interface CrmData {
 
   // Step 5 (15 Oct 2026)
   createEnquiry(draft: EnquiryDraft): Promise<Enquiry>;
-  updateEnquiry(id: string, patch: Partial<EnquiryDraft & Pick<Enquiry, 'status' | 'memberId' | 'lostReason' | 'referral' | 'pageChat'>>): Promise<Enquiry>;
+  updateEnquiry(id: string, patch: EnquiryPatch): Promise<Enquiry>;
   addExpense(draft: ExpenseDraft): Promise<Expense>;
   /** An expense typed wrong is taken out (it is not a receipt: no number to keep). */
   removeExpense(id: string): Promise<void>;

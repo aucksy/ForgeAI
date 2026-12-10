@@ -385,17 +385,18 @@ function personSendsTheForm(server, { id, name, phone, gender = 'female', prior 
   server.records.set(`enquiry:${d.id}`, { k: 'enquiry', id: d.id, x: false, ver: server.version, d });
 }
 
-async function confirmSale(page) {
-  const s = sheet(page, 'Sell membership');
-  // Nothing typed in "Received now": the membership is saved with the whole amount still to pay.
-  await s.getByRole('button', { name: 'Confirm' }).tap();
+// R-978: the one member form (person, plan and payment on one sheet). Nothing typed in "Received now": the membership
+// is saved with the whole amount still to pay, and the main button says so.
+async function approveRequest(page, due = '₹2,000') {
+  const s = sheet(page, 'Membership request');
+  await s.getByRole('button', { name: `Approve, ${due} still due` }).tap();
   await expect(s).toBeHidden({ timeout: 15_000 });
 }
 
 test.describe('the gym side', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('R-513 phone: "Joined online" on Today, then Make member -> Add member -> Sell membership, nothing collected', async ({ page }) => {
+  test('R-513 / R-978 phone: "Joined online" on Today, then Make member -> one form on their plan, nothing collected', async ({ page }) => {
     const server = await openApp(page);
     await startOnlineGym(page);
     await addPlan(page, { name: 'Monthly', price: '1500', joining: '500', months: '1' });
@@ -424,22 +425,19 @@ test.describe('the gym side', () => {
     await page.reload();
 
     await card.getByRole('button', { name: 'Make Neha Singh a member' }).tap({ timeout: 15_000 });
-    const add = sheet(page, 'Add member');
+    const add = sheet(page, 'Membership request');
+    await expect(add).toContainText('Neha asked to become a member. They have not paid yet.');
     await expect(add.getByLabel('Full name')).toHaveValue('Neha Singh');
     await expect(add.getByLabel('Mobile number')).toHaveValue(/90000\s?77005/);
+    await expect(add.getByLabel('Plan', { exact: true })).toHaveValue(planIdOf(server, 'Monthly'));
+    await expect(add.getByLabel('Starts on')).toHaveValue('2026-10-20');
+    await expect(add.getByLabel('Received now')).toHaveValue('');
+    await expect(add.getByTestId('sale-total')).toContainText('₹2,000');
+    await add.getByRole('button', { name: /^More details/ }).tap();
     await expect(add.getByLabel('Gender (optional)')).toHaveValue('female');
-    await expectFitsPhone(page, 'in Add member from Joined online');
+    await expectFitsPhone(page, 'in the one member form from Joined online');
     await shot(page, 'phone-selfjoin-panel-2-add-member', false);
-    await add.getByRole('button', { name: 'Add member' }).tap();
-
-    const sellSheet = sheet(page, 'Sell membership');
-    await expect(sellSheet).toBeVisible({ timeout: 15_000 });
-    await expect(sellSheet.getByLabel('Plan', { exact: true })).toHaveValue(planIdOf(server, 'Monthly'));
-    await expect(sellSheet.getByLabel('Starts on')).toHaveValue('2026-10-20');
-    await expect(sellSheet.getByLabel('Received now')).toHaveValue('');
-    await expectFitsPhone(page, 'in Sell membership from Joined online');
-    await shot(page, 'phone-selfjoin-panel-3-sell-on-their-plan', false);
-    await confirmSale(page);
+    await approveRequest(page);
     await expect(page.getByRole('heading', { name: 'Neha Singh', exact: true })).toBeVisible();
     await shot(page, 'phone-selfjoin-panel-4-member-page');
 
@@ -507,11 +505,9 @@ test.describe('the gym side', () => {
       window.location.hash = '/';
     });
     await card.getByRole('button', { name: 'Make Ravi Kumar a member' }).click({ timeout: 15_000 });
-    const add = sheet(page, 'Add member');
+    const add = sheet(page, 'Membership request');
     await expect(add.getByLabel('Full name')).toHaveValue('Ravi Kumar');
-    await add.getByRole('button', { name: 'Add member' }).click();
-    await expect(sheet(page, 'Sell membership')).toBeVisible({ timeout: 15_000 });
-    await confirmSale(page);
+    await approveRequest(page);
     const thank = sheet(page, 'Thank Asha Verma');
     await expect(thank).toBeVisible({ timeout: 15_000 });
     await expect(thank).toContainText('Ravi Kumar joined. Asha Verma invited them from the MettleUp app.');
