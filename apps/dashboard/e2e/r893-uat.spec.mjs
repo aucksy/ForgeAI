@@ -31,6 +31,7 @@ import {
   startOnlineGym,
   typeSignIn,
 } from './support.mjs';
+import { openSaleBox, sellSave, sellTo } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -87,6 +88,7 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await addMember(page, { name: 'Esha Kapoor', phone: '98290 55555' });
   await page.getByRole('button', { name: 'Sell membership' }).first().tap();
   const s = sheet(page, 'Sell membership');
+  await sellTo(s, 'payment');
   await s.getByRole('button', { name: 'Change price' }).tap();
   await s.getByLabel('Plan price').fill('1200');
   await expect(s.getByTestId('discount-from-price')).toHaveText('₹300'); // R-978: the gap, in the Payment part
@@ -110,7 +112,7 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await page.setViewportSize(COMPUTER);
   await shot(page, '03-computer-sell-lower-price-dark');
   await page.setViewportSize({ width: 390, height: 844 });
-  await s.getByRole('button', { name: 'Confirm' }).tap();
+  await sellSave(s);
   await see(page.getByText('Membership saved. Receipt 2026-27/0001.'));
 
   // 2. The member page keeps the reason, says what is still due and by when, and can change the day.
@@ -135,8 +137,10 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await theme(page, 'Light');
   await addMember(page, { name: 'Farhan Ali', phone: '98290 66666' });
   await page.getByRole('button', { name: 'Sell membership' }).first().tap();
+  await sellTo(s, 'payment');
   await s.getByRole('button', { name: 'Change price' }).tap();
   await s.getByLabel('Plan price').fill('1800');
+  await openSaleBox(s, 'discount');
   await s.getByLabel('Discount (optional)').fill('300');
   await s.getByRole('button', { name: 'Festival offer' }).tap();
   await s.getByLabel('Received now').fill('2000');
@@ -144,10 +148,11 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await page.setViewportSize(COMPUTER);
   await shot(page, '04-computer-sell-higher-price-light');
   await page.setViewportSize({ width: 390, height: 844 });
-  await s.getByRole('button', { name: 'Confirm' }).tap();
-  const yes = s.getByRole('button', { name: 'Yes, save' });
-  await see(yes.or(page.getByText('Membership saved. Receipt 2026-27/0002.')));
-  if (await yes.isVisible()) await yes.tap();
+  await sellSave(s);
+  // The price above the plan's is asked once: a second Next goes on to Check and save.
+  const saved2 = page.getByText('Membership saved. Receipt 2026-27/0002.');
+  await see(saved2.or(s.getByRole('alert')).first());
+  if (!(await saved2.isVisible())) await sellSave(s);
   await see(page.getByText('Membership saved. Receipt 2026-27/0002.'));
 
   // 3 and 4. Both receipts.

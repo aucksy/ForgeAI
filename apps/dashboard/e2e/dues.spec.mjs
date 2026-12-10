@@ -4,6 +4,7 @@
 import { expect, test } from '@playwright/test';
 
 import { addMember, bottomBar, expectFitsPhone, gymWithMonthlyPlan, open, sheet, tile } from './support.mjs';
+import { sellSave, sellTo } from './support.mjs';
 
 const OWE = [
   { name: 'Komal Saini', phone: '98290 31010', startsOn: '2026-10-07', days: 10, group: 'Up to 30 days' },
@@ -39,8 +40,9 @@ test('J14 dues list: 10, 40 and 70 days in their age groups; collect from the li
     await page.getByRole('button', { name: 'Sell membership' }).first().tap();
     const s = sheet(page, 'Sell membership');
     await s.getByLabel('Starts on').fill(m.startsOn);
+    await sellTo(s, 'payment');
     await expect(s).toContainText('Total to pay₹2,000');
-    await s.getByRole('button', { name: 'Confirm' }).tap();
+    await sellSave(s);
     await expect(s).toBeHidden();
     await expect(page.getByText('Membership saved. No money taken yet.')).toBeVisible();
   }

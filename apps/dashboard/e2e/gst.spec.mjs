@@ -4,6 +4,7 @@
 import { expect, test } from '@playwright/test';
 
 import { addMember, addPlan, expectFitsPhone, freshGym, open, openMember, openSaleBox, sheet } from './support.mjs';
+import { sellSave, sellTo } from './support.mjs';
 
 /** A real-shaped Rajasthan GSTIN whose 15th letter is its check letter (mod-36). */
 const GSTIN = '08AABCU9603R1ZN';
@@ -15,10 +16,11 @@ async function sellPaidOn(page, day) {
   await page.getByRole('button', { name: 'Sell membership' }).first().tap();
   const s = sheet(page, 'Sell membership');
   if (day) await s.getByLabel('Starts on').fill(day);
+  await sellTo(s, 'payment');
   await s.getByLabel('Received now').fill('1500');
   if (day) await openSaleBox(s, 'day');
   if (day) await s.getByLabel('Received on').fill(day);
-  await s.getByRole('button', { name: 'Confirm' }).tap();
+  await sellSave(s);
   await expect(s).toBeHidden();
   const t = page.getByText(/^Membership saved\. Receipt /);
   await expect(t).toBeVisible();

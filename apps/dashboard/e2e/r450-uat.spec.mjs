@@ -39,6 +39,7 @@ import {
   tile,
   typeSignIn,
 } from './support.mjs';
+import { sellSave } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -232,7 +233,7 @@ test.describe('R450 phone (375 px, Android Chrome)', () => {
       await page.getByRole('button', { name: 'Sell membership' }).first().tap();
       const s = sheet(page, 'Sell membership');
       await s.getByLabel('Starts on').fill(m.startsOn);
-      await s.getByRole('button', { name: 'Confirm' }).tap();
+      await sellSave(s);
       await expect(s).toBeHidden();
     }
     await open(page, 'Money');

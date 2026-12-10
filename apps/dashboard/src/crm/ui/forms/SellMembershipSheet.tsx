@@ -31,7 +31,7 @@ import { addDays, formatDay, isValidDateISO } from '../../logic/dates';
 import { endDateForPlan } from '../../logic/membership';
 import { discountPaise, DISCOUNT_REASON_MAX, DISCOUNT_REASONS, DUE_MAX_DAYS, PAID_UPFRONT,saleDefaults, saleWarning, validateSale, type SaleProblem } from '../../logic/selling';
 import { formatINR, parseRupeeInput } from '../../logic/money';
-import { DEFAULT_PAYMENT_METHOD, methodOptions } from '../../logic/payments';
+import { DEFAULT_PAYMENT_METHOD, methodLabel, methodOptions } from '../../logic/payments';
 import { upiToFor } from '../../logic/oneForm';
 import type { MemberView, PaymentMethod, Plan } from '../../types';
 import type { SellMembershipInput, SellMembershipResult } from '../../data/adapter';
@@ -40,10 +40,11 @@ import { nextReceiptNo } from '../../logic/receipts';
 import { CollectOnline } from '../../pay/CollectOnline';
 import { upiReceiptNote } from '../../pay/payWords';
 import { t } from '../../lang/lang';
-import { Button, ChipToggle, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space } from '../kit';
+import { Button, ChipToggle, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space, useIsCompact } from '../kit';
 import { isPtPlan, ptPlanLine } from '../../logic/pt';
 import { DayField } from '../DayField';
-import { ChoiceTiles } from './MemberSteps';
+import { CheckRow, ChoiceTiles, JourneyBill, StepHead, StepNav, STEP_KEYS, STEP_LABEL, SELL_STEPS, sellStepAfter, sellStepBefore, sellStepOfProblem, type StepItem, type StepKey } from './MemberSteps';
+import { formatPhone } from '../../logic/members';
 
 /** R-893: the quick pay-by chips, each written out in full (the plural guard). */
 const QUICK_DUE: readonly (readonly [number, string])[] = [
@@ -752,6 +753,17 @@ export function SellMembershipSheet({
   const taker = takerOf(useAuth().session);
   const sale = useSale({ memberId: view.member.id, initialPlanId, initialStartsOn });
   const [saving, setSaving] = useState(false);
+  // R-978 redesign (11 Dec 2026): selling or renewing uses the same steps as adding a person, without Number and Name:
+  // Plan -> Payment -> Check and save, with the live bill beside them.
+  const compact = useIsCompact();
+  const [step, setStep] = useState<StepKey>('plan');
+  const [reached, setReached] = useState(STEP_KEYS.indexOf('plan'));
+  // Save found a problem: back to the step that holds it.
+  useEffect(() => {
+    if (!sale.problem) return;
+    const field = sale.problem.field;
+    setStep(sellStepOfProblem(field));
+  }, [sale.problem]);
 
   const submit = async () => {
     if (!sale.check()) return;
@@ -776,37 +788,113 @@ export function SellMembershipSheet({
     );
   }
 
+  const go = (k: StepKey) => {
+    setStep(k);
+    setReached((r) => Math.max(r, STEP_KEYS.indexOf(k)));
+    requestAnimationFrame(() => document.querySelector('[data-testid^="r978-step-body-"]')?.scrollIntoView({ block: 'start' }));
+  };
+  const next = sellStepAfter(step);
+  const prev = sellStepBefore(step);
+  const nextFrom = (k: StepKey) => {
+    // The payment is checked before Check and save (the same checks run again on save).
+    if (k === 'payment' && !sale.check()) return;
+    const n = sellStepAfter(k);
+    if (n) go(n);
+  };
+
+  const phoneShown = view.member.phone ? formatPhone(view.member.phone) : '';
+  const planLine = sale.plan ? t('{plan}, from {day}', { plan: sale.plan.name, day: formatDay(sale.startsOn) }) : '—';
+  const paidP = sale.collectP ?? 0;
+  const payLine =
+    paidP > 0
+      ? t('{amount} by {method}', { amount: formatINR(paidP), method: methodLabel(sale.method) }) +
+        (sale.balanceP !== null && sale.balanceP > 0 ? `, ${t('{due} still due', { due: formatINR(sale.balanceP) })}` : '')
+      : t('Nothing paid now');
+  const items: StepItem[] = [
+    { key: 'plan', summary: planLine },
+    { key: 'payment', summary: payLine },
+    { key: 'check', summary: null },
+  ];
+  const stepNo = SELL_STEPS.indexOf(step) + 1;
+  const total = sale.totalP !== null ? formatINR(sale.totalP) : '';
+  const bill = <JourneyBill name={view.member.fullName} phone={phoneShown} sale={sale} withSale />;
+
   return (
     <Sheet
       title={sale.defaults?.isRenewal ? 'Renew membership' : 'Sell membership'}
       onClose={onClose}
       wide
+      steps
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button onClick={submit} disabled={saving} data-testid="sell-confirm">
-            {saving ? 'Saving…' : sale.warned ? 'Yes, save' : 'Confirm'}
-          </Button>
+          {prev ? (
+            <Button variant="ghost" onClick={() => go(prev)} data-testid="r978-back">
+              {t('Back')}
+            </Button>
+          ) : (
+            <Button variant="ghost" onClick={onClose} data-testid="sell-cancel">
+              Cancel
+            </Button>
+          )}
+          {next ? (
+            <Button onClick={() => nextFrom(step)} data-testid="r978-next">
+              {t('Next: {step}', { step: t(STEP_LABEL[next]) })}
+            </Button>
+          ) : (
+            <Button onClick={submit} disabled={saving} data-testid="sell-confirm">
+              {saving ? 'Saving…' : sale.warned ? 'Yes, save' : 'Confirm'}
+            </Button>
+          )}
         </>
       }
     >
-      {sale.problem && sale.problem.field === 'plan' && <ErrorBanner>{sale.problem.message}</ErrorBanner>}
-      {sale.warned && <ErrorBanner>{sale.warned}</ErrorBanner>}
+      <div style={{ display: 'grid', gap: space.lg, gridTemplateColumns: compact ? 'minmax(0, 1fr)' : '190px minmax(0, 1fr) 240px', alignItems: 'start' }}>
+        <StepNav items={items} current={step} reached={reached} compact={compact} onPick={go} />
+        <div data-testid={`r978-step-body-${step}`} style={{ minWidth: 0 }}>
+          {sale.problem && sale.problem.field === 'plan' && <ErrorBanner>{sale.problem.message}</ErrorBanner>}
+          {sale.warned && <ErrorBanner>{sale.warned}</ErrorBanner>}
 
-      <div style={{ color: color.inkSecondary, fontFamily: font.body, fontSize: 14 }}>
-        For <strong style={{ color: color.ink }}>{view.member.fullName}</strong>
-        {view.coversUntil && (
-          <>
-            {' · '}
-            {`valid till ${formatDay(view.coversUntil)}`}
-          </>
-        )}
+          {step === 'plan' && (
+            <>
+              <StepHead n={stepNo} total={SELL_STEPS.length} title={t('Which plan do they want?')} line={t('Tap one.')} />
+              <div style={{ color: color.inkSecondary, fontFamily: font.body, fontSize: 14 }}>
+                For <strong style={{ color: color.ink }}>{view.member.fullName}</strong>
+                {view.coversUntil && (
+                  <>
+                    {' · '}
+                    {`valid till ${formatDay(view.coversUntil)}`}
+                  </>
+                )}
+              </div>
+              <SalePlanFields sale={sale} tiles />
+            </>
+          )}
+
+          {step === 'payment' && (
+            <>
+              <StepHead n={stepNo} total={SELL_STEPS.length} title={t('How much did they pay now?')} line={null} />
+              <p style={{ margin: `-${space.sm}px 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+                {t('Total to pay is')} <strong data-testid="sale-total" style={{ color: color.ink }}>{total}</strong>
+              </p>
+              {compact && <div style={{ marginBottom: space.md }}>{bill}</div>}
+              <SalePaymentFields sale={sale} memberId={view.member.id} memberName={view.member.fullName} phone={view.member.phone} appUser={Boolean(view.member.appUserId)} stepped />
+            </>
+          )}
+
+          {step === 'check' && (
+            <>
+              <StepHead n={stepNo} total={SELL_STEPS.length} title={t('Check and save')} line={t('Tap Change to fix anything.')} />
+              <div style={{ border: `1px solid ${color.border}`, borderRadius: 14, overflow: 'hidden' }}>
+                <CheckRow testId="r978-check-member" label={t('Name')} value={view.member.fullName} />
+                <CheckRow testId="r978-check-plan" label={t('Plan')} value={planLine} onChange={() => go('plan')} />
+                <CheckRow testId="r978-check-payment" label={t('Payment')} value={payLine} onChange={() => go('payment')} />
+              </div>
+              {compact && <div style={{ marginTop: space.md }}>{bill}</div>}
+            </>
+          )}
+        </div>
+        {!compact && bill}
       </div>
-
-      <SalePlanFields sale={sale} />
-      <SalePaymentFields sale={sale} memberId={view.member.id} memberName={view.member.fullName} phone={view.member.phone} appUser={Boolean(view.member.appUserId)} />
     </Sheet>
   );
 }

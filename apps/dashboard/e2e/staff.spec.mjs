@@ -5,6 +5,7 @@
 import { expect, test } from '@playwright/test';
 
 import { SIGN_IN_CODE, addMember, fillNewPin, addPlan, expectFitsPhone, open, openApp, openMember, openSaleBox, sell, sheet, tile, closeGymReady } from './support.mjs';
+import { sellSave, sellTo } from './support.mjs';
 
 test('J11 front desk: what staff cannot see or do', async ({ page }) => {
   const server = await openApp(page);
@@ -108,19 +109,21 @@ test('J11 front desk: what staff cannot see or do', async ({ page }) => {
   await page.getByRole('button', { name: 'Sell membership' }).first().tap();
   const s = sheet(page, 'Sell membership');
   await expect(s).not.toContainText('at most 10% off');
+  await sellTo(s, 'payment');
+  await openSaleBox(s, 'discount');
   await s.getByLabel('Discount (optional)').fill('150');
-  await s.getByRole('button', { name: 'Confirm' }).tap();
+  await sellSave(s);
   await expect(s).toContainText('Pick a reason for the discount.');
   await s.getByRole('button', { name: 'Festival offer' }).tap();
   // The desk may not drop the joining fee.
   await openSaleBox(s, 'fee');
   await s.getByLabel('Joining fee').fill('0');
-  await s.getByRole('button', { name: 'Confirm' }).tap();
+  await sellSave(s);
   await expect(s).toContainText('The joining fee for a new member is ₹500. Only the owner can remove it.');
   await s.getByLabel('Joining fee').fill('');
   await expect(s).toContainText('Total to pay₹1,850');
   await s.getByLabel('Received now').fill('1850');
-  await s.getByRole('button', { name: 'Confirm' }).tap();
+  await sellSave(s);
   await expect(page.getByText('Membership saved. Receipt 2026-27/0002.')).toBeVisible();
   await expect(page.getByRole('main')).toContainText('₹150 discount');
   // The sale went to the server as Sunita's.

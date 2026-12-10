@@ -14,7 +14,7 @@ import type { SellMembershipInput } from '../../src/crm/data/adapter';
 import { addDays } from '../../src/crm/logic/dates';
 import { dueOnOf, feeDueRows, PAY_BY_MAX_DAYS } from '../../src/crm/logic/feeDue';
 import { journeyDone, journeyForm, journeySale, saveMemberJourney } from '../../src/crm/logic/memberJourney';
-import { STEP_KEYS, stepAfter, stepBefore, stepOfField } from '../../src/crm/ui/forms/MemberSteps';
+import { SELL_STEPS, sellStepAfter, sellStepBefore, sellStepOfProblem, STEP_KEYS, stepAfter, stepBefore, stepOfField } from '../../src/crm/ui/forms/MemberSteps';
 import { validateMember } from '../../src/crm/logic/members';
 import { passFields } from '../../src/crm/logic/passMembers';
 import { discountPaise, saleDefaults, validateSale } from '../../src/crm/logic/selling';
@@ -256,10 +256,40 @@ describe('R-978 redesign (11 Dec 2026): one step-by-step form, the same for ever
     between(check, form.length, 'data-testid="r978-more-details"');
     // The request's Decline stays at the far left of the footer on every step.
     expect(form).toContain('{oneForm.footerLeft}');
-    // The Payment step keeps every payment box (Sell keeps its one page).
+    // The Payment step keeps every payment box (Sell and Renew use the same stepped Payment part).
     const sell = SRC('ui/forms/SellMembershipSheet.tsx');
     for (const box of ['label="Discount (optional)"', 'data-testid="sale-full"', 'data-testid="sale-nothing"', '<ChoiceTiles label="Paid by" testIdPrefix="sale-paid-by-"', 'label="Received on"', 'Pay the rest by', 'SALE_WORDS.reference', 'SALE_WORDS.planNotes', 'label="Reason for discount"', 'label="Joining fee"']) {
       expect(sell, box).toContain(box);
     }
+  });
+});
+
+describe('R-978 redesign: Sell and Renew use the same steps, without Number and Name', () => {
+  it('step order: Plan -> Payment -> Check and save', () => {
+    expect(SELL_STEPS).toEqual(['plan', 'payment', 'check']);
+    expect(sellStepAfter('plan')).toBe('payment');
+    expect(sellStepAfter('payment')).toBe('check');
+    expect(sellStepAfter('check')).toBeNull();
+    expect(sellStepBefore('plan')).toBeNull();
+    expect(sellStepBefore('payment')).toBe('plan');
+    expect(sellStepBefore('check')).toBe('payment');
+  });
+  it('a problem found on save opens the step that holds its box', () => {
+    expect(sellStepOfProblem('plan')).toBe('plan');
+    expect(sellStepOfProblem('startsOn')).toBe('plan');
+    for (const f of ['priceP', 'joiningFeeP', 'collectNowP', 'paidOn', 'discountReason', 'dueOn']) expect(sellStepOfProblem(f), f).toBe('payment');
+  });
+  it('the sheet shows the steps, the same stepped Payment part and the live bill', () => {
+    const sell = SRC('ui/forms/SellMembershipSheet.tsx');
+    const at = (k: string) => sell.indexOf(`{step === '${k}' && `);
+    const [plan, pay, check] = [at('plan'), at('payment'), at('check')];
+    expect(plan > 0 && plan < pay && pay < check).toBe(true);
+    expect(sell.indexOf('<SalePlanFields sale={sale} tiles />', plan)).toBeLessThan(pay);
+    const p = sell.indexOf('appUser={Boolean(view.member.appUserId)} stepped />', pay);
+    expect(p > pay && p < check).toBe(true);
+    expect(sell).toContain('<StepNav items={items}');
+    expect(sell).toContain('<JourneyBill name={view.member.fullName}');
+    expect(sell.indexOf('testId="r978-check-plan"', check)).toBeGreaterThan(check);
+    expect(sell.indexOf('testId="r978-check-payment"', check)).toBeGreaterThan(check);
   });
 });

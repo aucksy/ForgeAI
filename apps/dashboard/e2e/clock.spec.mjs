@@ -9,6 +9,7 @@
 import { expect, test } from '@playwright/test';
 
 import { addMember, addPlan, clockTo, expectFitsPhone, freshGym, open, openMember, openSaleBox, sell, sheet, tile } from './support.mjs';
+import { sellSave, sellTo } from './support.mjs';
 
 const register = (page) =>
   page.getByRole('searchbox', { name: 'Type a name or the last 4 digits of a mobile' }).or(page.getByLabel('Type a name or the last 4 digits of a mobile'));
@@ -22,11 +23,12 @@ test('J27a 31 March to 1 April at midnight: the receipt series restarts; two che
   await page.getByRole('button', { name: 'Sell membership' }).first().tap();
   const s = sheet(page, 'Sell membership');
   await expect(s).toContainText('30 Apr 2026');
+  await sellTo(s, 'payment');
   await s.getByLabel('Received now').fill('1000');
   await expect(s).toContainText('Received today.');
   await openSaleBox(s, 'day');
   await expect(s.getByLabel('Received on')).toHaveValue('2026-03-31');
-  await s.getByRole('button', { name: 'Confirm' }).tap();
+  await sellSave(s);
   await expect(page.getByText('Membership saved. Receipt 2025-26/0001.')).toBeVisible();
 
   // 23:59: she checks in.
@@ -83,8 +85,9 @@ test('J27b a plan ending today is still running; a day later it has expired, eve
   const s = sheet(page, 'Sell membership');
   await s.getByLabel('Starts on').fill('2026-09-18');
   await expect(s).toContainText('17 Oct 2026');
+  await sellTo(s, 'payment');
   await s.getByLabel('Received now').fill('1500');
-  await s.getByRole('button', { name: 'Confirm' }).tap();
+  await sellSave(s);
   await expect(page.getByText('Membership saved. Receipt 2026-27/0001.')).toBeVisible();
   await expect(tile(page, 'Days left')).toContainText('0');
   await expect(tile(page, 'Days left')).toContainText('Last day is today');
@@ -139,8 +142,9 @@ test('J27c the Ending in 1-3 / 4-7 / 8-15 days tiles split at their edges and mo
     const s = sheet(page, 'Sell membership');
     await s.getByLabel('Starts on').fill(p.start);
     await expect(s).toContainText(p.ends);
+    await sellTo(s, 'payment');
     await s.getByLabel('Received now').fill('1500');
-    await s.getByRole('button', { name: 'Confirm' }).tap();
+    await sellSave(s);
     await expect(page.getByText(/^Membership saved\./)).toBeVisible();
   }
 
