@@ -24,6 +24,7 @@ import {
   splitTalk,
   talkChipLabel,
   talkErrorWords,
+  talkSendErrorWords,
   talkFilterFrom,
   talkFilters,
   talkLineHead,
@@ -233,7 +234,7 @@ function ThreadCard({
 
   const fail = (what: string, e: unknown): void => {
     console.warn(`[ForgeErr] member messages: ${what}`, e);
-    const words = talkErrorWords(e) ?? errorWords(e);
+    const words = what === 'replying' ? talkSendErrorWords(e) : talkErrorWords(e) ?? errorWords(e);
     if (/\bNOT_FOUND\b/.test(e instanceof Error ? e.message : String((e as { message?: unknown })?.message ?? e))) onStale(words);
     else setNote({ id: t.id, ok: false, words });
   };

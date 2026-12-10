@@ -18,7 +18,8 @@
  * A message from an older app has no recipient and follows the rule above; a server without 0096 sends none.
  */
 
-import { isStillSaving, ONCE_STILL_SAVING_WORDS } from '../../lib/onceId';
+import { isStillSaving, ONCE_NOT_CONFIRMED_WORDS, ONCE_STILL_SAVING_WORDS } from '../../lib/onceId';
+import { errorCode, errorWords } from '../shop/logic';
 import { whenText } from './askQuestions';
 import type { DateISO } from './dates';
 
@@ -304,6 +305,14 @@ export const MEMBER_MESSAGE_WORDS = {
   tryAgain: 'Try again',
   refresh: 'Refresh',
 } as const;
+
+/**
+ * R-946 G5 feel review (10 Dec 2026): the words for a reply that did not go through. No answer at all (the line
+ * dropped) = it may have been saved, so the approved "could not confirm" line, never "Can't reach the internet". PURE.
+ */
+export function talkSendErrorWords(e: unknown): string {
+  return talkErrorWords(e) ?? (errorCode(e) === 'OFFLINE' ? ONCE_NOT_CONFIRMED_WORDS : errorWords(e));
+}
 
 /** Plain words for a refused reply or "done", or null when it is not one of these. PURE. */
 export function talkErrorWords(e: unknown): string | null {

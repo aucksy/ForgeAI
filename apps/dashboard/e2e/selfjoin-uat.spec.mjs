@@ -547,7 +547,10 @@ for (const lang of ['en', 'hi']) {
     await page.locator('#health').check();
 
     await page.locator('#send').click();
-    await expect(page.locator('#send-err')).not.toBeEmpty();
+    // G5 feel review: the join may have reached the gym, so the page never says "Could not send".
+    await expect(page.locator('#send-err')).toHaveText(
+      lang === 'hi' ? 'पक्का नहीं हो पाया कि यह भेजा गया। फिर से कोशिश करें।' : 'We could not confirm this was sent. Try again.',
+    );
     await shot(page, `r946-join-1-lost-answer-phone-${lang}`);
 
     await page.locator('#send').click();

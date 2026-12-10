@@ -419,6 +419,9 @@
       TRY_AGAIN: 'Could not send. Check your internet and try again.',
       // R-946 (owner-approved 9 Dec 2026; English only, the Hindi page falls back to it): the first try is still running.
       STILL_SAVING: 'Still saving. Wait a moment, then check before sending again.',
+      // R-946 G5 feel review (10 Dec 2026): no answer came back, so the join may have reached the gym; sending again is
+      // safe (same once id). Owner-approved words (9 Dec 2026, help boxes).
+      NOT_CONFIRMED: 'We could not confirm this was sent. Try again.',
       PROOF_AGAIN: 'Please check your number with WhatsApp again.',
       PLAN_CHANGED: 'The gym changed its plans. Please pick a plan again.',
       pageTitle: 'Become a member of {gym}',
@@ -524,6 +527,7 @@
       NOT_READY: 'ऑनलाइन जॉइनिंग अभी तैयार नहीं है। कृपया जिम के काउंटर पर जॉइन करें।',
       TRY_AGAIN: 'भेजा नहीं जा सका। इंटरनेट चेक करके फिर कोशिश करें।',
       STILL_SAVING: 'अभी सेव हो रहा है। थोड़ा रुकें, फिर दोबारा भेजने से पहले चेक करें।',
+      NOT_CONFIRMED: 'पक्का नहीं हो पाया कि यह भेजा गया। फिर से कोशिश करें।',
       PROOF_AGAIN: 'कृपया WhatsApp से अपना नंबर फिर से वेरिफ़ाई करें।',
       PLAN_CHANGED: 'जिम ने अपने प्लान बदले हैं। कृपया फिर से प्लान चुनें।',
       pageTitle: '{gym} के मेंबर बनें',
@@ -1308,7 +1312,7 @@
         if (e === 'TRIAL_OFF') { reloadPlans().then(function () { if (gym) gym.trial = null; S.plan = ''; save(); drawPlans(); drawPayWords(); goStep(2); say('plan-err', 'TRIAL_OFF'); }); return; }
         say('send-err', e === 'TOO_MANY' || e === 'NOT_READY' || e === 'STILL_SAVING' ? e : 'TRY_AGAIN');
       })
-      .catch(function () { say('send-err', 'TRY_AGAIN'); })
+      .catch(function () { say('send-err', 'NOT_CONFIRMED'); })
       .then(function () { btn.disabled = false; });
   });
 

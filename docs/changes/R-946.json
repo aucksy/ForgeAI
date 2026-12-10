@@ -185,6 +185,10 @@
     {
       "date": "2026-12-10",
       "note": "CI 48506165512 on 8c6cef2a0: every unit test and admin journey passed (411 passed); only the R-895 gate asked about journeys J2/J3 (XJ2a/XJ3a read 'Cancelled' and 'Kind of message' on the Messages page). Marked unaffected: no word, button or step changed; the send now goes to the 0140 once twin, proven by supabase/tests/0140_once_writes.sql. The live journeys run (qa-journeys.yml, live server) was not started: no live data in this task."
+    },
+    {
+      "date": "2026-12-10",
+      "note": "G5 feel review (fresh-eyes-screens, 20 before / 26 after pictures): 17 findings. A fixed (3): after a lost answer the member reply said \"Can't reach the internet ... try again\", the Messages page the same plus \"Check the Sent list\", the Join page \"Could not send\": all now say the approved \"We could not confirm this was sent.\" (Messages adds \"Check the Sent list below before sending it again.\"; Join Hindi line new, for his morning word review). Tests: stillSaving.test.ts, r946-once-uat, selfjoin-uat R-946. Not real (picture staging): the sticky header drawn mid-page in full-page shots; the earlier send's toast still on screen at the Still saving shot; the join sent date (fake server answer). B written: Send stays tappable while Still saving (safe: same id); Still saving is red like an error and says 'saving' not 'sending'; 'check' names no place on Join; Hindi 'सेव' (his approved line)."
     }
   ],
   "escapes": [],

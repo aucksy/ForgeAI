@@ -108,6 +108,8 @@ test('Messages & offers: a lost answer then Send again sends once; Still saving 
   await sendBtn.tap();
   await page.getByRole('button', { name: 'Yes, send' }).tap();
   await expect(main).toContainText('Check the Sent list below before sending it again.');
+  // G5 feel review: the answer may have gone, so it never says "Can't reach the internet".
+  await expect.soft(main).toContainText('We could not confirm this was sent.');
   const takeBack = main.getByRole('button', { name: 'Take back Water cooler fixed' });
   await expect(takeBack).toHaveCount(1, { timeout: 10_000 });
   await shotBoth(page, 'messages-1-lost-answer');
@@ -172,6 +174,7 @@ test('Member messages: a reply whose answer was lost, sent again, is one reply; 
   await q.getByLabel('Your reply').fill('Yes, 6 am to 12 noon on Diwali.');
   await q.getByRole('button', { name: 'Send reply' }).tap();
   await page.waitForTimeout(1500);
+  await expect.soft(q).toContainText(NOT_CONFIRMED);
   await shotBoth(page, 'member-reply-1-lost-answer');
 
   // 2b. Send again: one reply on the thread, the same id both times.

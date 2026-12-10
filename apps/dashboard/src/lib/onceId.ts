@@ -16,6 +16,13 @@
  */
 export const ONCE_STILL_SAVING_WORDS = 'Still saving. Wait a moment, then check before sending again.';
 
+/**
+ * R-946 (owner-approved 9 Dec 2026, first used on the help boxes): a save whose answer never came back. It may have
+ * been saved; sending again is safe because the retry carries the same once-only id. G5 feel review (10 Dec 2026):
+ * the member reply, Messages send and Join page now say this instead of "Can't reach the internet".
+ */
+export const ONCE_NOT_CONFIRMED_WORDS = 'We could not confirm this was sent. Try again.';
+
 /** The error is the gym server's STILL_SAVING (a try of the same once-only id is still running). PURE. */
 export function isStillSaving(err: unknown): boolean {
   if (!err) return false;
