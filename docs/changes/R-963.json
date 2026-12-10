@@ -1,0 +1,80 @@
+{
+  "id": "R-963",
+  "framework": 3,
+  "title": "Faster iPhone test runs, free: build once, check groups side by side on free Macs, a stuck flow stops at 35 min, a repeated trial replaces the older one",
+  "lane": "standard",
+  "family": "iPhone run takes hours: everything runs in a row on one Mac, and one stuck step holds all the others",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "Only the iPhone test workflow changes; no app file changes. Proof is real iPhone runs (a trial and a whole run).",
+    "parity": "n/a",
+    "real_iphone": []
+  },
+  "findings": [
+    "Owner 10 Dec 2026: 'make them faster without paying anything' -> 'Yes, build it'.",
+    "Trial 48426537054: 282 min in one job (Plus 96, gym join 80). Trial 48468637136: Plus step stuck 100+ min, gym join never ran."
+  ],
+  "approved_by": "owner, 10 Dec 2026 chat 7f322364: 'Yes, build it'",
+  "status": "active",
+  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rel082",
+  "dark": "n/a",
+  "file_boundary": [
+    ".github/workflows/ios.yml",
+    "scripts/ci/test_r874_test_guards.py",
+    "scripts/ci/ios_app_key.py",
+    "apps/mobile/qa/tools/compose_app_store_shots.py",
+    "docs/designs/R-963.md",
+    "docs/changes/R-963.json",
+    "docs/CLAUDE-NOTES.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched every job in .github/workflows for macOS runs-on: only ios.yml (simulator) and ios-release.yml (store build, one Xcode archive; nothing to split). All Maestro steps of ios.yml are in this one family; all get the 25-min flow limit and a group."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-963.md (plan, groups, what stays the same, risks)."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic 10 Dec 2026: 5 A, 8 B, 2 C. A1 trial list empty in the check jobs: ONLY and MINE come from the matrix (the group's own names). A2 install + log + settle open: every whole-run group but launch uses the trial install step. A3 wrapper: added after Maestro's own folder (first on PATH) and stops the left-over iPhone helper after a cut. A4 merge job runs always(). A5 limit raised 25 -> 35 min (R-917 sizes 18-24 min). B7 the mac input and Xcode 26 step apply to the check jobs. B8 launch pictures only in the launch group. B12 trial group name has the branch. B13 compose_app_store_shots.py folder line. Accepted: B6 shorter step limits stop first; B9 the first trial after this rebuilds the app once (key section now ends at the check jobs' Boot step); B11 a whole run takes all 5 free Macs; C14 R-783 member (exists today, R-783 card); C15 a crash at launch now stops only the launch group."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/ci/test_r874_test_guards.py Workflow + AppKey (11 tests) pass on the new ios.yml (trial names, ',name,' conditions, whole-run gates, cache, save_tree limit); store_sample_guard.py passes; YAML parses (build 24 steps, flows 33, screens 1). Cloud proof in G4/G6.",
+      "checks": {
+        "platform_sides": "No platform branch in this change: only the iPhone test workflow changed, no Platform.OS code. The iPhone side is proven by the cloud runs in G4 and G6."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_flows": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

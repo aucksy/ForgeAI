@@ -7,7 +7,7 @@ approved 4 Dec 2026: "I approve the iphone listing images"), drawn there at a qu
 thin dark phone frame that runs off the bottom edge. Words exactly as approved; only the screen changes.
 
 The captures come from the iPhone run's trial "ios-store-shots" (.github/workflows/ios.yml, ios-store-*.yaml):
-ios-s1-logging.png ... ios-s8-gym.png from the artifact "iphone-screens", shots/ folder.
+ios-s1-logging.png ... ios-s8-gym.png from the artifact "iphone-screens", iphone-screens-launch/shots/ folder (R-963).
 
 Usage: python compose_app_store_shots.py SHOTS_DIR OUT_DIR [--space-grotesk TTF] [--inter TTF]
 Output: OUT_DIR/01-beat-your-last-workout.png ... 08-join-your-gym.png (RGB PNG, no transparency, 1320 x 2868).

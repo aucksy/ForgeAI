@@ -32,20 +32,32 @@ on:
         required: false
         default: ''
 
-# Other work pushes to main often: a running build always finishes (40 min of Mac time is not
+# Other work pushes to main often: a running whole run always finishes (40 min of Mac time is not
 # thrown away); only the newest waiting one is kept.
+# R-963 (10 Dec 2026): the same trial (the same `only` list, the same branch) started again replaces the older one, which is still
+# using free Macs the newer one needs. Different trials still run side by side.
 concurrency:
-  group: ${{ inputs.only && format('ios-trial-{0}', github.run_id) || format('ios-{0}', github.ref) }}
-  cancel-in-progress: false
+  group: ${{ inputs.only && format('ios-trial-{0}-{1}', github.ref, inputs.only) || format('ios-{0}', github.ref) }}
+  cancel-in-progress: ${{ inputs.only && true || false }}
 
 jobs:
-  simulator:
+  # R-963 (owner, 10 Dec 2026: "make them faster without paying anything" ... "Yes, build it"): the run was ONE job on
+  # one Mac, every check in a row (trial 48426537054: 282 min; a stuck Plus step held every check behind it). Now job
+  # `build` makes the app once and hands it on as a file (artifact iphone-app, 1 day); job `flows` runs the check
+  # groups side by side, each on its own free Mac (public repo; the free plan runs 5 Macs at once). The checks, their
+  # words and their pass rules are unchanged. Design: docs/designs/R-963.md.
+  build:
     runs-on: ${{ inputs.mac || 'macos-26' }}
     # 200, not 120 (3 Dec 2026, R-874): with the R-858, R-862 and R-866 flows added the whole run passed 120 minutes
     # and run 47100274954 was cut off at the R-866 step. Each step keeps its own limit; this is only the job's ceiling.
     # 330, not 200 (10 Dec 2026, R-943): with R-899, R-917 and R-942 added, nightly 48387485482 passed 200 minutes
     # inside the R-899 step (steps 1-37 alone took about 200). GitHub allows 360 on its own Macs.
-    timeout-minutes: 330
+    timeout-minutes: 120
+    outputs:
+      groups: ${{ steps.groups.outputs.groups }}
+      privacy_scan: ${{ steps.build_checks.outputs.privacy_scan }}
+      apple_built: ${{ steps.build_checks.outputs.apple_built }}
+      rest_alert_build: ${{ steps.build_checks.outputs.rest_alert_build }}
     env:
       CI: 1
       EXPO_NO_TELEMETRY: 1
@@ -78,6 +90,39 @@ jobs:
           esac
           echo "ONLY=,$only," >> "$GITHUB_ENV"
           exit $bad
+
+      # R-963: the check groups this run needs. Names that lean on each other stay in one group, in the file's order
+      # (ios-r783-cards reads ios-gate-qr's member; R-866 shuts the big simulator, so it is last in its group). A whole
+      # run gets every group without the trial-only names; a trial gets only the groups of the names it gave.
+      - name: Check groups (R-963)
+        id: groups
+        run: |
+          python3 - <<'PY'
+          import json, os
+          groups = [
+              ("launch", ["ios-first-screens", "ios-save-to-gallery", "ios-rest-alert", "ios-store-shots"]),
+              ("workout", ["ios-full-workout"]),
+              ("gym", ["ios-gate-qr", "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera"]),
+              ("plus", ["ios-r899-plus"]),
+              ("join", ["ios-r917", "ios-r942", "ios-r951", "ios-r866"]),
+          ]
+          trial_only = {"ios-store-shots", "ios-r917", "ios-r942", "ios-r951"}
+          trial = os.environ.get("TRIAL") == "1"
+          asked = [n for n in os.environ.get("ONLY", "").split(",") if n]
+          out = []
+          for g, names in groups:
+              mine = [n for n in names if (n in asked if trial else n not in trial_only)]
+              if mine or (not trial and g == "launch"):
+                  out.append({"group": g, "flows": "," + ",".join(mine) + ","})
+          every = {n for _, ns in groups for n in ns}
+          lost = [n for n in asked if n not in every]
+          if lost:
+              raise SystemExit("::error::no check group for " + ", ".join(lost))
+          for o in out:
+              print(o["group"], o["flows"])
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("groups=" + json.dumps(out) + "\n")
+          PY
 
       # R-874: the built app is kept in the Actions cache under a key of everything that builds it
       # (scripts/ci/ios_app_key.py: the app's files, the build steps below, the runner image and Xcode). Whole runs
@@ -266,6 +311,95 @@ jobs:
           done
           exit $bad
 
+      # R-963: the three build checks' results go to the launch group's gates (they used to read them in one job).
+      - name: Build check results (R-963)
+        id: build_checks
+        if: always()
+        run: |
+          {
+            echo "privacy_scan=${{ steps.privacy_scan.outcome }}"
+            echo "apple_built=${{ steps.apple_built.outcome }}"
+            echo "rest_alert_build=${{ steps.rest_alert_build.outcome }}"
+          } >> "$GITHUB_OUTPUT"
+
+      # R-963: the app goes to the check groups as one file. tar keeps the app's run bit, which an artifact loses.
+      - name: Pack the app for the check groups (R-963)
+        run: |
+          tar -czf "$RUNNER_TEMP/iphone-app.tgz" -C "$(dirname "$APP")" "$(basename "$APP")"
+          ls -la "$RUNNER_TEMP/iphone-app.tgz"
+
+      - name: Hand the app to the check groups (R-963)
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-app
+          path: ${{ runner.temp }}/iphone-app.tgz
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Build logs (R-963)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-screens-build
+          path: ${{ env.OUT }}
+          retention-days: 7
+          if-no-files-found: warn
+
+  # R-963: each check group on its own Mac, side by side. A group runs only its own steps (env MINE).
+  flows:
+    needs: build
+    name: checks (${{ matrix.group }})
+    runs-on: ${{ inputs.mac || 'macos-26' }}
+    # 200, not 120 (3 Dec 2026, R-874): with the R-858, R-862 and R-866 flows added the whole run passed 120 minutes
+    # and run 47100274954 was cut off at the R-866 step. Each step keeps its own limit; this is only the job's ceiling.
+    # R-963: each group is about 1/5 of the old run; 330 stays the ceiling of the longest group.
+    # 330, not 200 (10 Dec 2026, R-943): with R-899, R-917 and R-942 added, nightly 48387485482 passed 200 minutes
+    # inside the R-899 step (steps 1-37 alone took about 200). GitHub allows 360 on its own Macs.
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.build.outputs.groups) }}
+    env:
+      CI: 1
+      EXPO_NO_TELEMETRY: 1
+      OUT: ${{ github.workspace }}/ios-out
+      TRIAL: ${{ inputs.only && '1' || '0' }}
+      ONLY_RAW: ${{ inputs.only }}
+      # R-963: this group's names (whole run: all its names but the trial-only ones; trial: the ones asked for).
+      MINE: ${{ matrix.flows }}
+      ONLY: ${{ matrix.flows }}
+      # 3 Dec 2026 (run 47122703945): Maestro's iPhone driver can take minutes to start on a simulator still settling
+      # after boot (the R-866 small iPhone: "iOS driver not ready in time"). Whole runs had no limit set; trials did.
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Xcode 26 on a macos-15 runner (R-902)
+        if: inputs.mac == 'macos-15'
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$x" ] || { echo "::error::no Xcode 26 on this macos-15 runner"; ls -d /Applications/Xcode*.app; exit 1; }
+          sudo xcode-select -s "$x/Contents/Developer"
+          xcodebuild -version
+
+      - name: Get the app from the build (R-963)
+        uses: actions/download-artifact@v4
+        with:
+          name: iphone-app
+          path: ${{ runner.temp }}/app
+
+      - name: Unpack the app (R-963)
+        run: |
+          mkdir -p "$OUT/shots"
+          tar -xzf "$RUNNER_TEMP/app/iphone-app.tgz" -C "$RUNNER_TEMP/app"
+          APP=$(ls -d "$RUNNER_TEMP"/app/*.app | head -1)
+          [ -n "$APP" ] || { echo "::error::no app in the build's file"; exit 1; }
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          echo "group ${{ matrix.group }}: $MINE, app $APP"
+          sw_vers
+          xcrun simctl list runtimes | grep -i ios || true
       - name: Boot an iPhone simulator
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "
@@ -306,13 +440,13 @@ jobs:
       # that filled the whole screen longest between the launch and the app's first screen; the step fails
       # if no frame in that stretch is plain (a logo or text would show as "other pixels in the middle").
       - name: Picture tools (Pillow, ffmpeg)
-        if: env.TRIAL != '1'
+        if: env.TRIAL != '1' && matrix.group == 'launch'
         run: |
           python3 -m pip install --quiet --break-system-packages pillow imageio-ffmpeg || python3 -m pip install --quiet pillow imageio-ffmpeg
           python3 -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())"
 
       - name: Install, open and photograph (simctl)
-        if: env.TRIAL != '1'
+        if: env.TRIAL != '1' && matrix.group == 'launch'
         run: |
           xcrun simctl install "$UDID" "$APP"
           ( xcrun simctl spawn "$UDID" log stream --level debug --style compact --predicate 'process == "MettleUp" OR subsystem == "com.facebook.react.log"' > "$OUT/simulator.log" 2>&1 & echo $! > "$RUNNER_TEMP/log.pid" )
@@ -448,8 +582,9 @@ jobs:
       # iPhone helper did not start; the simulator had needed 1 min 55 s just to boot). A whole run opens the app
       # with simctl first (the step above), so the simulator has settled before Maestro starts; a trial skipped
       # that. Now a trial opens the app once too, and Maestro gets 5 minutes to start its helper.
+      # R-963: whole-run groups other than launch install the same way (only launch takes the launch pictures).
       - name: Install (R-874 trial)
-        if: env.TRIAL == '1'
+        if: env.TRIAL == '1' || matrix.group != 'launch'
         run: |
           xcrun simctl install "$UDID" "$APP"
           ( xcrun simctl spawn "$UDID" log stream --level debug --style compact --predicate 'process == "MettleUp" OR subsystem == "com.facebook.react.log"' > "$OUT/simulator.log" 2>&1 & echo $! > "$RUNNER_TEMP/log.pid" )
@@ -458,12 +593,41 @@ jobs:
           xcrun simctl terminate "$UDID" com.mettleup.app || true
           echo "MAESTRO_DRIVER_STARTUP_TIMEOUT=300000" >> "$GITHUB_ENV"
 
+      # R-963: every Maestro run stops itself after MAESTRO_FLOW_LIMIT_S (35 min; R-917 sizes take 18-24 min on a slow Mac): one stuck flow (the Plus step sat 100+
+      # min on 10 Dec, trial 48468637136) fails with its own line instead of eating its step's whole limit. The wrapper
+      # is first on PATH; it starts Maestro in its own process group so the Java and driver children stop with it.
       - name: Install Maestro
         id: maestro
         continue-on-error: true
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | bash
+          mkdir -p "$RUNNER_TEMP/mbin"
+          cat > "$RUNNER_TEMP/mbin/maestro" <<'SH'
+          #!/bin/bash
+          lim=${MAESTRO_FLOW_LIMIT_S:-2100}
+          perl -e '
+            my $t = shift; my $pid = fork();
+            if (!$pid) { setpgrp(0, 0); exec @ARGV; exit 127 }
+            local $SIG{ALRM} = sub {
+              print STDERR "::error::maestro stopped after $t s (R-963 flow limit): @ARGV[1..$#ARGV]\n";
+              kill "TERM", -$pid; sleep 15; kill "KILL", -$pid; exit 124 };
+            alarm $t; waitpid($pid, 0); alarm 0;
+            exit(($? & 127) ? 128 + ($? & 127) : $? >> 8);
+          ' "$lim" "$HOME/.maestro/bin/maestro" "$@"
+          rc=$?
+          # A cut flow leaves Maestro's iPhone helper running, and the next flow then dies with "iOS driver not ready
+          # in time" (trial 47101237583): stop it on every booted simulator.
+          if [ $rc -eq 124 ]; then
+            pkill -f "maestro-driver-ios" 2>/dev/null || true
+            for u in $(xcrun simctl list devices booted | grep -oE '[0-9A-F-]{36}'); do
+              xcrun simctl terminate "$u" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
+            done
+          fi
+          exit $rc
+          SH
+          chmod +x "$RUNNER_TEMP/mbin/maestro"
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/mbin" >> "$GITHUB_PATH"
 
       # R-874: after every flow, the screen it ended on as Maestro's view tree (ios-out/trees/<flow>-end.json, or
       # <flow>-failed.json when it failed), so the next test is written from what is really on screen. 180 s limit
@@ -501,7 +665,7 @@ jobs:
 
       - name: First screens (Maestro)
         id: first_screens
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-first-screens,'))
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-first-screens,')
         continue-on-error: true
         timeout-minutes: 25
         working-directory: ${{ env.OUT }}/shots
@@ -521,7 +685,7 @@ jobs:
       # R-715 g: one whole workout (start, 2 sets, rest, an edge swipe that must not leave, finish, history).
       - name: One full workout (Maestro)
         id: full_workout
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-full-workout,'))
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-full-workout,')
         continue-on-error: true
         timeout-minutes: 25
         working-directory: ${{ env.OUT }}/shots
@@ -542,7 +706,7 @@ jobs:
       # Its own result shows in the step; it never stops later steps or the whole run's gates.
       - name: R-731 full workout at the largest text and on a small iPhone (Maestro)
         id: r731
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-full-workout,'))
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-full-workout,')
         continue-on-error: true
         timeout-minutes: 60
         working-directory: ${{ env.OUT }}/shots
@@ -606,7 +770,7 @@ jobs:
       # chart and the Gym tab. Pictures ios-s*.png. Trial only (name ios-store-shots): never in the daily whole run.
       - name: App Store pictures (R-902)
         id: store_shots
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && env.TRIAL == '1' && contains(env.ONLY, ',ios-store-shots,')
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-store-shots,')
         continue-on-error: true
         timeout-minutes: 110
         working-directory: ${{ env.OUT }}/shots
@@ -667,7 +831,7 @@ jobs:
       # iPhone Photos count rose by one, so a save that silently does nothing now turns the run red.
       - name: Save to phone gallery (Maestro)
         id: gallery
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-save-to-gallery,'))
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-save-to-gallery,')
         continue-on-error: true
         timeout-minutes: 20
         working-directory: ${{ env.OUT }}/shots
@@ -714,7 +878,7 @@ jobs:
       # 2 s; the last 45 pictures of each part (90 s, the rest's end) are kept, made small, in shots/rest-series/.
       - name: Rest alert outside the app (Maestro, R-720)
         id: rest_alert_flows
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-rest-alert,'))
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-rest-alert,')
         continue-on-error: true
         timeout-minutes: 30
         working-directory: ${{ env.OUT }}/shots
@@ -768,7 +932,7 @@ jobs:
       # Not judged by "Every picture is there" (a server hiccup must not hide the other pictures).
       - name: Gate QR on iPhone (Maestro, R-781/R-782)
         id: gate_qr
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-gate-qr,'))
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-gate-qr,')
         continue-on-error: true
         timeout-minutes: 20
         working-directory: ${{ env.OUT }}/shots
@@ -820,7 +984,7 @@ jobs:
       # Pictures ios-5*.png; the words are drawn in the picture, so the evidence is reading them.
       - name: Share picture on iPhone (Maestro, R-858)
         id: share_r858
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-share-r858,'))
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-share-r858,')
         continue-on-error: true
         timeout-minutes: 32
         working-directory: ${{ env.OUT }}/shots
@@ -878,7 +1042,7 @@ jobs:
       # month's report), with the member the gate QR flow put in a gym. Pictures only: it never fails the run.
       - name: Gym cards on iPhone (Maestro, R-783)
         id: r783_cards
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-r783-cards,'))
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r783-cards,')
         continue-on-error: true
         timeout-minutes: 10
         working-directory: ${{ env.OUT }}/shots
@@ -904,7 +1068,7 @@ jobs:
       # mates picture showed the Gym tab. Now a fresh online gym ("QA Help Gym", CODE) is made and joined first.
       - name: Help boxes on iPhone (Maestro, R-862)
         id: r862_help
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-r862-help,'))
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r862-help,')
         continue-on-error: true
         timeout-minutes: 15
         working-directory: ${{ env.OUT }}/shots
@@ -947,7 +1111,7 @@ jobs:
       # b runs again at the largest text size. The small iPhone runs both in the R-866 step. Pictures ios-9*.png.
       - name: Scanner and photos with no camera on iPhone (Maestro, R-878)
         id: r878_camera
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-r878-camera,'))
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r878-camera,')
         continue-on-error: true
         timeout-minutes: 30
         working-directory: ${{ env.OUT }}/shots
@@ -986,7 +1150,7 @@ jobs:
       # scripts/ci/test_r874_test_guards.py TRIAL first). Its own result shows in the step; it never stops later steps.
       - name: MettleUp Plus with Apple's test store (Maestro, R-899)
         id: r899_plus
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-r899-plus,'))
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r899-plus,')
         continue-on-error: true
         # 80 ran out in run 47559125743 during the small iPhone at the largest text (8 flows on 2 phones).
         # 120 ran out in run 47595186275 (8 flows on the big iPhone, then the small iPhone boot took 6 minutes).
@@ -1133,7 +1297,7 @@ jobs:
       # before). So every simulator here waits until trustd is quiet before a flow that calls the server.
       - name: R-917 gym join on the small and big iPhone (Maestro)
         id: r917
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && env.TRIAL == '1' && contains(env.ONLY, ',ios-r917,')
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r917,')
         continue-on-error: true
         # 4 sizes x ~18-24 min on a slow Mac (trustd busy): 70 ran out on the 4th size in 47663984054 (TF-029).
         timeout-minutes: 110
@@ -1221,7 +1385,7 @@ jobs:
       # this big iPhone and a small one, each at normal and the largest text. Trials only. No server call.
       - name: R-942 backup card on the small and big iPhone (Maestro)
         id: r942
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && env.TRIAL == '1' && contains(env.ONLY, ',ios-r942,')
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r942,')
         continue-on-error: true
         timeout-minutes: 80
         working-directory: ${{ env.OUT }}/shots
@@ -1276,7 +1440,7 @@ jobs:
       # ios-r951-active.yaml on this big iPhone and a small one, each at normal and the largest text. Trials only.
       - name: R-951 active workout on the small and big iPhone (Maestro)
         id: r951
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && env.TRIAL == '1' && contains(env.ONLY, ',ios-r951,')
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r951,')
         continue-on-error: true
         timeout-minutes: 80
         working-directory: ${{ env.OUT }}/shots
@@ -1333,7 +1497,7 @@ jobs:
       # app "Checking your number..." and, 20 s on, R-866's "make sure the message ... was sent". Pictures ios-8*.png.
       - name: Invite link and verify screens on a small iPhone (Maestro, R-866)
         id: r866
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && (env.TRIAL != '1' || contains(env.ONLY, ',ios-r866,'))
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r866,')
         continue-on-error: true
         timeout-minutes: 45
         working-directory: ${{ env.OUT }}/shots
@@ -1436,15 +1600,16 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: iphone-screens
+          name: iphone-screens-${{ matrix.group }}
           path: ${{ env.OUT }}
           retention-days: 7
           if-no-files-found: warn
 
       # ios-first-screens.yaml takes a picture only when its screen's own words are showing, so a
       # wrong screen is never saved under a right name; a missing picture is reported here instead.
+      # R-963: each group checks the pictures it takes (launch: launch-*, ios-0/2/3; workout: ios-1*).
       - name: Every picture is there
-        if: always() && env.TRIAL != '1'
+        if: always() && env.TRIAL != '1' && (matrix.group == 'launch' || matrix.group == 'workout')
         run: |
           missing=0
           for p in launch-light launch-dark ios-01-first-screen ios-02-welcome ios-03-workout-tab ios-04-progress-tab \
@@ -1455,21 +1620,22 @@ jobs:
                    ios-25-after-save ios-26-photos-page \
                    ios-30-rest-short ios-31-home-rest-over ios-32-open-rest-end ios-33-closed-rest-over \
                    ios-34-rest-alerts-off; do
+            case "$p" in ios-1*) [ "${{ matrix.group }}" = workout ] || continue ;; *) [ "${{ matrix.group }}" = launch ] || continue ;; esac
             if [ -f "$OUT/shots/$p.png" ]; then echo "ok      $p"; else echo "::error::missing picture $p"; missing=1; fi
           done
           exit $missing
 
       - name: Apple basics and gallery save passed (R-716)
-        if: always() && env.TRIAL != '1'
+        if: always() && env.TRIAL != '1' && matrix.group == 'launch'
         run: |
-          echo "privacy scan: ${{ steps.privacy_scan.outcome }}, built app: ${{ steps.apple_built.outcome }}, gallery save: ${{ steps.gallery.outcome }}"
-          [ "${{ steps.privacy_scan.outcome }}" = "success" ] && [ "${{ steps.apple_built.outcome }}" = "success" ] && [ "${{ steps.gallery.outcome }}" = "success" ]
+          echo "privacy scan: ${{ needs.build.outputs.privacy_scan }}, built app: ${{ needs.build.outputs.apple_built }}, gallery save: ${{ steps.gallery.outcome }}"
+          [ "${{ needs.build.outputs.privacy_scan }}" = "success" ] && [ "${{ needs.build.outputs.apple_built }}" = "success" ] && [ "${{ steps.gallery.outcome }}" = "success" ]
 
       - name: Rest alert passed (R-720)
-        if: always() && env.TRIAL != '1'
+        if: always() && env.TRIAL != '1' && matrix.group == 'launch'
         run: |
-          echo "build parts: ${{ steps.rest_alert_build.outcome }}, flows: ${{ steps.rest_alert_flows.outcome }}"
-          [ "${{ steps.rest_alert_build.outcome }}" = "success" ] && [ "${{ steps.rest_alert_flows.outcome }}" = "success" ]
+          echo "build parts: ${{ needs.build.outputs.rest_alert_build }}, flows: ${{ steps.rest_alert_flows.outcome }}"
+          [ "${{ needs.build.outputs.rest_alert_build }}" = "success" ] && [ "${{ steps.rest_alert_flows.outcome }}" = "success" ]
 
       # R-874: a trial passes only when every flow it named ran and passed (its tree is in trees/ when it failed).
       - name: Trial flows passed (R-874)
@@ -1508,3 +1674,19 @@ jobs:
           done
           [ "${CRASHED:-0}" = 1 ] && { echo "::error::MettleUp crashed (crash reports in the artifact)"; bad=1; }
           exit $bad
+
+  # R-963: one artifact "iphone-screens" again, one folder per group (iphone-screens-<group>/shots/...).
+  screens:
+    needs: [build, flows]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: One artifact for every group (R-963)
+        continue-on-error: true
+        uses: actions/upload-artifact/merge@v4
+        with:
+          name: iphone-screens
+          pattern: iphone-screens-*
+          separate-directories: true
+          retention-days: 7
+          delete-merged: true

@@ -64,6 +64,12 @@ Written 9 Dec 2026 ~23:30 IST by chat 6380e5e8 on handover (owner wants a new ch
 - Next after R-944 slice 1: open cards for D-20 (fixed windows drop items, 6 findings), D-09 (no once-only request id,
   16 findings), D-14 (device storage no budget, 9 findings) from docs/system-map/FAMILIES.json.
 
+## R-963. Faster iPhone test runs, free — 10 Dec 2026
+
+**He asked (10 Dec 2026, this chat 7f322364):** "How much will I need to pay to get these iPhone tests to be faster? Can you find out a way to make them faster without paying anything?" I answered: paid faster Macs (larger runners, about $0.16 a minute, billed even on a public repo) would cost about $500+ a month and only speed up the build; the free way is to split the run. **His words: "Yes, build it".**
+
+**What I build (card R-963):** ios.yml becomes one build job (the app made once, passed on as a file) plus up to 5 check jobs side by side on GitHub's free Macs (public repo = free standard Macs; the free plan allows 5 Macs at once); every Maestro flow stops itself after 25 minutes (a stuck flow, like the MettleUp Plus step that sat 96+ minutes on 10 Dec, can no longer hold the others); the same trial started again replaces the older one. The checks, their words and what counts as passing stay the same. Artifacts are merged back into one "iphone-screens" at the end.
+
 ## R-944. Data-fix list, next set (R-844 build, R-808 questions, A-08 card) — 9 Dec 2026
 - 9 Dec ~19:15 IST (R-946 helper): iPhone trial 48300780656 (help) red at the join step was NOT R-946/R-808: R-932's
   join sub-flow (7 Dec) scrolls UP to centre "Joining as" before Change; on the tall iPhone the page fits one screen,
