@@ -92,7 +92,12 @@ for (const size of ['phone', 'computer']) {
       await add.getByLabel('Mobile number').fill('98290 41122');
       await expect(add.getByLabel('Plan', { exact: true })).toHaveValue(planIdOf(server, 'Monthly'));
       await expect(add.getByTestId('sale-total')).toContainText('₹2,000');
-      await expect(add.getByLabel('Received now')).toHaveValue('2000');
+      // R-978 parity (row 19): Received now starts blank, as Sell does; the Due amount reminder shows until it is filled.
+      await expect(add.getByLabel('Received now')).toHaveValue('');
+      await see(add.getByLabel('Pay the rest by'));
+      await expect(add.getByTestId('member-form-save')).toHaveText('Add member, ₹2,000 still due');
+      await add.getByLabel('Received now').fill('2000');
+      await expect(add.getByLabel('Pay the rest by')).toHaveCount(0);
       await add.getByLabel('Paid by').selectOption('upi');
       await expect(add.getByTestId('sale-goes-to')).toContainText('Goes to shaktigym@okhdfc.');
       await expectFitsPhone(page, 'in the one member form');
@@ -282,6 +287,7 @@ for (const size of ['phone', 'computer']) {
       await add.getByLabel('Full name').fill('Kiran Rao');
       await add.getByLabel('Mobile number').fill('98290 41177');
       await sameSteps(add);
+      await add.getByLabel('Received now').fill('2000');
       await add.getByLabel('Paid by').selectOption('cash');
       await expect(add).toContainText('Received today.');
       await shot(page, `r978-${size}-8-by-hand-form`, false);

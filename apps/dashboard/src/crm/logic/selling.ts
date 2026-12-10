@@ -210,6 +210,15 @@ export interface SaleInput {
  * `overlapsExisting` is the one that matters: a term that starts on or before the
  * end of existing cover would be sold on top of time the member already owns.
  */
+/**
+ * The Discount box in paise (R-978 parity row 17, the live maths moved here so it is tested): rupees as typed
+ * (`typed` in paise), or a percent of the price (`typed` = paise of "percent x 100", the rupee box's parse), rounded
+ * DOWN to whole rupees. PURE.
+ */
+export function discountPaise(baseP: Paise, typed: Paise, percent: boolean): Paise {
+  return percent ? Math.floor((baseP * (typed / 100)) / 100 / 100) * 100 : typed;
+}
+
 export function validateSale(
   input: SaleInput,
   memberships: readonly Membership[],

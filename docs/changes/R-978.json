@@ -43,6 +43,7 @@
     "apps/dashboard/src/crm/types.ts",
     "apps/dashboard/src/crm/lang/hinglish.ts",
     "apps/dashboard/test/crm/r978OneForm.test.ts",
+    "apps/dashboard/test/crm/r978Parity.test.ts",
     "apps/dashboard/e2e/r978-onboarding-uat.spec.mjs",
     "supabase/migrations/0153_join_declined.sql",
     "supabase/tests/0153_join_declined.sql",
@@ -86,7 +87,7 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "docs/designs/R-978.md section 2: grep of MemberFormSheet|SellMembershipSheet|MakeMemberFlow|ConvertFlow|createMember( over apps/dashboard/src: 5 form entry points for a new person (Today Make member, Today paid Approve, Enquiries Add as member, Members Add member, app members Add to list) all move to the one form; assistant and import stay (not forms). UPI siblings: sale, Collect payment, approveJoin, renew-pay said receipts. Guard: r978OneForm test over every entry point + upiTo on every UPI desk payment. 360 connected-journey review (10 Dec 2026, owner ask) in docs/designs/R-978.md section 10: member app (code join + Verify later break decision 1; declined request shows wrong 'different number' line), desk (Reopen must clear declined; Mark lost hidden on join requests; saveOnline 'UPI to <id>' printed+exported; UPI ID stored twice; check-in picks oldest member), server (no member read of reason/note/upiTo; 0153 returns flag+gym only), HQ (upiTo under logged grant only). Discount moves into the Payment part of the one form."
+      "evidence": "docs/designs/R-978.md section 2: grep of MemberFormSheet|SellMembershipSheet|MakeMemberFlow|ConvertFlow|createMember( over apps/dashboard/src: 5 form entry points for a new person (Today Make member, Today paid Approve, Enquiries Add as member, Members Add member, app members Add to list) all move to the one form; assistant and import stay (not forms). UPI siblings: sale, Collect payment, approveJoin, renew-pay said receipts. Guard: r978OneForm test over every entry point + upiTo on every UPI desk payment. 360 connected-journey review (10 Dec 2026, owner ask) in docs/designs/R-978.md section 10: member app (code join + Verify later break decision 1; declined request shows wrong 'different number' line), desk (Reopen must clear declined; Mark lost hidden on join requests; saveOnline 'UPI to <id>' printed+exported; UPI ID stored twice; check-in picks oldest member), server (no member read of reason/note/upiTo; 0153 returns flag+gym only), HQ (upiTo under logged grant only). Discount moves into the Payment part of the one form. Field parity table (35 rows) in design note section 11; gaps fixed: same-number defaults, plan note, app reminder line, pass on requests, received-now default."
     },
     "G1_design": {
       "done": true,

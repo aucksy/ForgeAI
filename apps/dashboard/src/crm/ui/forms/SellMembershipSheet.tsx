@@ -29,7 +29,7 @@ import { useAuth, useRole } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
 import { addDays, formatDay, isValidDateISO } from '../../logic/dates';
 import { endDateForPlan } from '../../logic/membership';
-import { DISCOUNT_REASON_MAX, DISCOUNT_REASONS, DUE_MAX_DAYS, PAID_UPFRONT,saleDefaults, saleWarning, validateSale, type SaleProblem } from '../../logic/selling';
+import { discountPaise, DISCOUNT_REASON_MAX, DISCOUNT_REASONS, DUE_MAX_DAYS, PAID_UPFRONT,saleDefaults, saleWarning, validateSale, type SaleProblem } from '../../logic/selling';
 import { formatINR, parseRupeeInput } from '../../logic/money';
 import { DEFAULT_PAYMENT_METHOD, methodOptions } from '../../logic/payments';
 import { upiToFor } from '../../logic/oneForm';
@@ -69,14 +69,14 @@ export const SALE_WORDS = {
   changeDay: 'Change date', // member-words
   reference: 'Payment reference (optional)', // member-words
   referencePlaceholder: 'UPI or card ref', // member-words
+  planNotes: 'Notes about this plan (optional)', // member-words
 } as const;
 
 /**
  * R-978: the Plan and Payment part's state and rules, shared by Sell membership and the one member form.
  * `memberId`: whose plans set the defaults (the next plan starts after the current one); null = a new person.
- * `prefillFull`: Received now starts at the full total (Add member at the desk, prototype J2/K1); a request starts at 0.
  */
-export function useSale(o: { memberId: string | null; initialPlanId?: string; initialStartsOn?: string; prefillFull?: boolean }) {
+export function useSale(o: { memberId: string | null; initialPlanId?: string; initialStartsOn?: string }) {
   const { snapshot, today } = useCrm();
   const role = useRole();
 
@@ -119,8 +119,10 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
   const [otherReason, setOtherReason] = useState('');
   const [dueOn, setDueOn] = useState(addDays(today, 7));
   const [joiningText, setJoiningText] = useState('');
-  // null = never typed: blank, or the full total when the form prefills it (R-978 add at the desk).
+  // null = never typed: blank, as live Sell (R-978 parity row 19: the same default on every way in).
   const [collectTyped, setCollectTyped] = useState<string | null>(null);
+  // R-978 parity (row 23): the plan's own note ("Notes about this plan"), saved on the membership, as Sell's Notes.
+  const [notes, setNotes] = useState('');
   // C7-28: the same start as the Collect sheet (Cash), so cash taken at a sale is never counted as UPI.
   const [method, setMethod] = useState<PaymentMethod>(DEFAULT_PAYMENT_METHOD);
   // C7-29: the day the money was received (a sale written in the next morning).
@@ -143,12 +145,7 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
   // nothing more (never two different discount numbers on one sheet); clearing the price box gives the box back.
   const typedDiscount = ownLower || discountText.trim() === '' ? 0 : parseRupeeInput(discountText);
   // Percent: rupees = floor(price x % / 100), whole rupees; the stored value is rupees.
-  const discountP =
-    typedDiscount === null || baseP === null
-      ? null
-      : percent
-        ? Math.floor((baseP * (typedDiscount / 100)) / 100 / 100) * 100
-        : typedDiscount;
+  const discountP = typedDiscount === null || baseP === null ? null : discountPaise(baseP, typedDiscount, percent);
   const priceP = baseP !== null && discountP !== null ? baseP - discountP : null;
   // Everything off the plan's price (a price set lower, then the Discount box), or the box alone off a higher price.
   const shownDiscountP =
@@ -158,7 +155,7 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
     joiningText.trim() === '' ? (defaults?.joiningFeeP ?? null) : parseRupeeInput(joiningText);
 
   const totalP = priceP !== null && joiningP !== null ? priceP + joiningP : null;
-  const collectText = collectTyped ?? (o.prefillFull && totalP !== null && totalP > 0 ? String(totalP / 100) : '');
+  const collectText = collectTyped ?? '';
   const collectP = collectText.trim() === '' ? 0 : parseRupeeInput(collectText);
   const endsOn = plan && isValidDateISO(startsOn) ? endDateForPlan(startsOn, plan) : null;
   const balanceP = totalP !== null && collectP !== null ? Math.max(0, totalP - collectP) : null;
@@ -214,13 +211,13 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
   };
 
   /** The sale to save for this member (call after check()). */
-  const input = (memberId: string, taker: { id: string | null; name: string | null }, notes: string | null): SellMembershipInput => ({
+  const input = (memberId: string, taker: { id: string | null; name: string | null }): SellMembershipInput => ({
     memberId,
     planId: plan!.id,
     startsOn,
     priceP: priceP!,
     joiningFeeP: joiningP!,
-    notes,
+    notes: notes.trim() || null,
     collectNowP: collectP!,
     method,
     reference: reference.trim() || null,
@@ -235,7 +232,7 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
   });
 
   return {
-    role, today, plans, plan, planId, defaults, memberships, startsOn, endsOn,
+    role, today, plans, plan, planId, defaults, memberships, startsOn, endsOn, notes, setNotes,
     setPlanId: (v: string) => {
       setPlanId(v);
       setPriceText('');
@@ -565,6 +562,9 @@ export function SalePaymentFields({
       ) : null}
 
       {dueNeeded && <DueReminder sale={sale} appUser={appUser} />}
+
+      {/* R-978 parity (row 23): the plan's note, on Sell and in the one member form alike (saved on the membership). */}
+      <TextField label={t(SALE_WORDS.planNotes)} value={sale.notes} onChange={sale.setNotes} multiline />
     </section>
   );
 }
@@ -630,7 +630,6 @@ export function SellMembershipSheet({
   // C7-12: the receipt says who took the money (the server stamps the same from the session).
   const taker = takerOf(useAuth().session);
   const sale = useSale({ memberId: view.member.id, initialPlanId, initialStartsOn });
-  const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
 
   const submit = async () => {
@@ -638,7 +637,7 @@ export function SellMembershipSheet({
     setSaving(true);
     sale.setProblem(null);
     try {
-      const result = await sellMembership(sale.input(view.member.id, taker, notes.trim() || null));
+      const result = await sellMembership(sale.input(view.member.id, taker));
       onSold?.(result);
       onClose();
     } catch (e) {
@@ -687,8 +686,6 @@ export function SellMembershipSheet({
 
       <SalePlanFields sale={sale} />
       <SalePaymentFields sale={sale} memberId={view.member.id} memberName={view.member.fullName} phone={view.member.phone} appUser={Boolean(view.member.appUserId)} />
-
-      <TextField label="Notes (optional)" value={notes} onChange={setNotes} multiline />
     </Sheet>
   );
 }

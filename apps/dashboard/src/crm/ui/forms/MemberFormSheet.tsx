@@ -116,7 +116,7 @@ export function MemberFormSheet({
   const [ask, setAsk] = useState<{ member: Member; answer: 'open' | 'no' } | null>(null);
   const [noPlan, setNoPlan] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const sale = useSale({ memberId: linked?.id ?? savedMember?.id ?? null, initialPlanId: oneForm?.planId, initialStartsOn: oneForm?.startsOn, prefillFull: mode === 'add' });
+  const sale = useSale({ memberId: linked?.id ?? savedMember?.id ?? null, initialPlanId: oneForm?.planId, initialStartsOn: oneForm?.startsOn });
   // Money can be taken here only when the gym sells plans: only then is an offline receipt series claimed (review
   // SHOULD 5: opening a form that takes no money claims none).
   const sells = !editing && sale.plans.length > 0;
@@ -151,6 +151,9 @@ export function MemberFormSheet({
   const [camera, setCamera] = useState(false);
   // R-916: opened from an app entry with no confirmed number. ONE person already on the list with that name: ask first.
   const fromApp = !editing && initial?.fromAppMember ? initial : null;
+  // R-978 parity (row 26): "the app reminds them too" under Pay the rest by, for someone who uses the MettleUp app:
+  // Add to list from Joined in the app, a linked member with the app, and a request sent from the app or join page.
+  const appUser = Boolean(fromApp || linked?.appUserId || savedMember?.appUserId || mode === 'request');
   const [sameNameOk, setSameNameOk] = useState(false);
   const sameName = useMemo(
     () => (fromApp && !sameNameOk ? sameNameOnList(fromApp.fullName ?? '', memberViews.map((v) => v.member)) : null),
@@ -211,7 +214,16 @@ export function MemberFormSheet({
     let link: Member | null = editing ? null : (savedMember ?? linked);
     if (!editing && !link) {
       const hit = numberOnList(snapshot.members, result.value.phone, result.value.fullName);
-      if (hit.kind === 'other') {
+      // R-978 parity (row 13): the same name and number on an ARCHIVED member gets the live "Bring them back" ask,
+      // never a quiet un-archive.
+      if (hit.kind === 'same' && hit.member.archived) {
+        setArchivedClash(hit.member);
+        return;
+      }
+      // R-978 parity (row 13): the same name asks too ("This number is already on your list"). Yes links the member,
+      // and the Plan and Payment part works its defaults out again for them (no second joining fee, Starts on after
+      // their current plan, the overlap check), the same as "Same person" for another name.
+      if (hit.kind === 'other' || hit.kind === 'same') {
         if (!ask || ask.member.id !== hit.member.id || ask.answer === 'open') {
           setAsk({ member: hit.member, answer: 'open' });
         } else {
@@ -219,7 +231,6 @@ export function MemberFormSheet({
         }
         return;
       }
-      if (hit.kind === 'same') link = hit.member;
     }
     if (withSale && !sale.check()) return;
 
@@ -265,7 +276,7 @@ export function MemberFormSheet({
       if (locked) {
         done = await locked.approve(person, link);
       } else {
-        const saleInput = withSale ? sale.input('', taker, null) : null;
+        const saleInput = withSale ? sale.input('', taker) : null;
         done = await saveMemberJourney(
           { createMember, setMemberArchived, sellMembership },
           { person, linked: link, sale: saleInput ? journeySale(saleInput) : null },
@@ -322,6 +333,13 @@ export function MemberFormSheet({
     setSaving(true);
     try {
       await setMemberArchived(archivedClash.id, false);
+      if (locked) {
+        // R-978: a request paid online is not done until Approve records the money: bring them back, then the same
+        // form links the request to them on the next press.
+        setLinked({ ...archivedClash, archived: false });
+        setArchivedClash(null);
+        return;
+      }
       // The restored member IS the one being saved (an enquiry being converted links to them).
       onSaved?.({ ...archivedClash, archived: false }, null);
       onClose();
@@ -527,7 +545,7 @@ export function MemberFormSheet({
         />
       )}
 
-      {(editing || mode !== 'request') && (
+      {/* R-978 parity (row 9): "Comes with a pass" on every way in, requests too. */}
       <PassField
         on={pass}
         onToggle={(v) => {
@@ -542,7 +560,6 @@ export function MemberFormSheet({
         choices={passChoices}
         error={passError}
       />
-      )}
 
       {!editing && locked ? locked.summary : null}
       {!editing && !locked && !pass ? (
@@ -565,7 +582,7 @@ export function MemberFormSheet({
                 {t(ONE_FORM_WORDS.noPlan)}
               </Button>
             </div>
-            <SalePaymentFields sale={sale} memberId={savedMember?.id ?? linked?.id} memberName={form.fullName} phone={null} />
+            <SalePaymentFields sale={sale} memberId={savedMember?.id ?? linked?.id} memberName={form.fullName} phone={null} appUser={appUser} />
           </>
         )
       ) : null}
