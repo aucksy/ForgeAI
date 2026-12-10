@@ -21,7 +21,7 @@
   "Goldfish critic for R-967 (a15f394ea73e7fe44): saveCheck swallows a refused write and WhatsApp still opens, so a closed app loses the check with no word; the screen's busy flag is React state, so two taps in one frame both call startVerify and start two checks."
  ],
  "approved_by": "Main chat (coordinator) 10 Dec 2026: fix both R-917 user gaps now for 0.83 (Aakash rule: issues in the journey being fixed get fixed).",
- "status": "active",
+ "status": "waiting",
  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
  "also_sessions": [],
  "project_path": "d:/apps/_wt_data",

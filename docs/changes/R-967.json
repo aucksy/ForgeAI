@@ -20,7 +20,7 @@
   "CI 48486324534 (main 06195f1d9): 6 R-917 tests fail; reproduced locally with one file."
  ],
  "approved_by": "Main chat (coordinator) 10 Dec 2026: get main CI green; R-917 card belongs to chat 7f322364, so this is a separate card.",
- "status": "active",
+ "status": "waiting",
  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
  "also_sessions": [],
  "project_path": "d:/apps/_wt_data",

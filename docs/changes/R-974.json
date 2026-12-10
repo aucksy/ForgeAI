@@ -20,7 +20,7 @@
   "R-972 goldfish critic a963069a958a12d4f items 4 and 5: same busy-flag double tap on 3 screens; a refused delete on Start again could bring an old check back."
  ],
  "approved_by": "Main chat (coordinator) 10 Dec 2026: fix the double-tap family now for 0.83, and the refused delete; same onboarding journey, no question to Aakash.",
- "status": "active",
+ "status": "waiting",
  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
  "also_sessions": [],
  "project_path": "d:/apps/_wt_data",
