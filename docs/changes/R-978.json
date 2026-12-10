@@ -88,7 +88,8 @@
     "apps/dashboard/e2e/pass.spec.mjs",
     "apps/dashboard/e2e/storage.spec.mjs",
     "apps/dashboard/src/crm/ui/kit.tsx",
-    "apps/dashboard/src/crm/ui/forms/MemberSteps.tsx"
+    "apps/dashboard/src/crm/ui/forms/MemberSteps.tsx",
+    "apps/dashboard/e2e/app-only-members-uat.spec.mjs"
   ],
   "gates": {
     "G0_family": {
