@@ -1,0 +1,131 @@
+# iPhone R-950 (G5 iphone_pictures, 11 Dec 2026): the "Your number is not on the list" card on an iPhone. Run by
+# .github/workflows/ios.yml (trial name ios-r950, alone: its test build carries the 'memberPlan' stand-in) on the big
+# iPhone and the small iPhone at the largest text, with a fresh ONLINE test gym the workflow made ("QA Invite Gym"):
+# CODE. TAG = big | smallxl.
+#  1. a clean install; mettleup://qa-plan?find=none (QA builds only) makes the verify step's answer "not on the
+#     list", at once and with no server (the card says it is a test answer)
+#  2. the gym's link: name, 18+, "Join gym", a number, "Verify with WhatsApp"
+#  3. the card: its title, the number tried with Change, Become a member, Call the front desk (the stand-in desk has
+#     no WhatsApp), Skip for now; then Home and back: the same card
+# The live server's answer and the buttons' links (browser, dialer) are proven on Android (u917 950a-d, same shared
+# code). Pictures ios-r950-${TAG}-*.png.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week"
+    timeout: 120000
+# The test answer first (the app is open, so the link reaches it), then the gym's link.
+- openLink: "mettleup://qa-plan?find=none"
+- tapOn:
+    text: "^Open$"
+    optional: true
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 3000
+    optional: true
+- openLink: "forgeai://j/${CODE}"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the top of the welcome's join screen as it opens
+- extendedWaitUntil:
+    visible: "Gym code ${CODE}"
+    timeout: 60000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-first-name"
+- tapOn:
+    id: gym-first-name
+- eraseText: 70
+- inputText: "Asha QA"
+- hideKeyboard
+- runFlow: sub-agree.yaml
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-first-join-button"
+- tapOn:
+    id: gym-first-join-button
+# in-view: the verify screen's own box
+- extendedWaitUntil:
+    visible:
+      id: "verify-membership"
+    timeout: 45000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-number"
+- tapOn:
+    id: verify-membership-number
+- inputText: "9876501234"
+- runFlow:
+    file: step-ios-numpad-close.yaml
+    env:
+      AWAY: "^Verify your gym membership$"
+      NEXT: "^Verify with WhatsApp$"
+- tapOn:
+    id: verify-membership-go
+# ================================================================ the card
+# in-view: the card's title, read where the member lands (not scrolled to first)
+- extendedWaitUntil:
+    visible: "^Your number is not on the list$"
+    timeout: 20000
+- takeScreenshot: ios-r950-${TAG}-01-not-on-list
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-tried"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-change"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-become"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Become a member$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-desk"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Call the front desk$"
+- takeScreenshot: ios-r950-${TAG}-02-buttons
+# NEGATIVE: the stand-in desk has no WhatsApp, so no "Contact the front desk"; no "Verify with WhatsApp" form left.
+# in-view: the desk button sits right here, where its WhatsApp twin would be
+- assertNotVisible: "^Contact the front desk$"
+- assertNotVisible:
+    id: "verify-membership-go"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-skip"
+- takeScreenshot: ios-r950-${TAG}-03-skip
+# Home 8 s and back: the same card
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 8000
+    optional: true
+- launchApp:
+    stopApp: false
+# in-view: the card's own buttons, whatever the scroll
+- extendedWaitUntil:
+    visible:
+      id: "verify-membership-desk"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your number is not on the list$"
+- takeScreenshot: ios-r950-${TAG}-04-home-back

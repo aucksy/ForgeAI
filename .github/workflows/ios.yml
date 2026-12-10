@@ -20,7 +20,7 @@ on:
     # whole run, unchanged. A trial never stands in for a whole run (its name says "iPhone trial").
     inputs:
       only:
-        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone, both text sizes), ios-r942 (R-942 backup card and Sign in again, small and big iPhone, both text sizes), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone, both text sizes), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min). Empty = the whole run."
+        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone, both text sizes), ios-r942 (R-942 backup card and Sign in again, small and big iPhone, both text sizes), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone, both text sizes), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone). Empty = the whole run."
         required: false
         default: ''
       store_wait_min:
@@ -75,7 +75,7 @@ jobs:
       - name: Trial names (R-874)
         if: env.TRIAL == '1'
         run: |
-          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots"
+          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950"
           only=$(printf '%s' "$ONLY_RAW" | tr -d ' ')
           bad=0
           [ -n "$only" ] || bad=1
@@ -87,6 +87,11 @@ jobs:
           done
           case ",$only," in *,ios-r783-cards,*)
             case ",$only," in *,ios-gate-qr,*) ;; *) echo "::error::ios-r783-cards reads the member ios-gate-qr makes: name both"; bad=1 ;; esac ;;
+          esac
+          # R-950: ios-r950's test build carries the 'memberPlan' stand-in (other flows would see the plan pages open):
+          # it runs alone, with its own kept app.
+          case ",$only," in *,ios-r950,*)
+            [ "$only" = "ios-r950" ] || { echo "::error::ios-r950 runs alone (its test build differs)"; bad=1; } ;;
           esac
           echo "ONLY=,$only," >> "$GITHUB_ENV"
           exit $bad
@@ -104,9 +109,9 @@ jobs:
               ("workout", ["ios-full-workout"]),
               ("gym", ["ios-gate-qr", "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera"]),
               ("plus", ["ios-r899-plus"]),
-              ("join", ["ios-r917", "ios-r942", "ios-r951", "ios-r866"]),
+              ("join", ["ios-r917", "ios-r942", "ios-r951", "ios-r866", "ios-r950"]),
           ]
-          trial_only = {"ios-store-shots", "ios-r917", "ios-r942", "ios-r951"}
+          trial_only = {"ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950"}
           trial = os.environ.get("TRIAL") == "1"
           asked = [n for n in os.environ.get("ONLY", "").split(",") if n]
           out = []
@@ -130,6 +135,8 @@ jobs:
       - name: App key (R-874)
         run: |
           img="${ImageOS:-} ${ImageVersion:-} $(xcodebuild -version | tr '\n' ' ')"
+          # R-950: the ios-r950 trial's build has one more stand-in, so it is kept under its own key.
+          case "${ONLY:-}" in *,ios-r950,*) img="$img +memberPlan" ;; esac
           key=$(python3 scripts/ci/ios_app_key.py "$img")
           echo "APP_KEY=ios-app-$key" >> "$GITHUB_ENV"
           echo "app key $key ($img)"
@@ -191,10 +198,12 @@ jobs:
         if: env.APP_CACHED != '1'
         run: |
           python3 - <<'PY'
-          import json
+          import json, os
           f = 'apps/mobile/app.json'
           j = json.load(open(f, encoding='utf-8'))
-          j['expo'].setdefault('extra', {})['qaStandIns'] = ['backupStopped']
+          # R-950: only the ios-r950 trial (alone) adds 'memberPlan' (mettleup://qa-plan?find=none, the "not on the
+          # list" test answer); it also opens the plan pages, so no other flow runs on that build.
+          j['expo'].setdefault('extra', {})['qaStandIns'] = ['backupStopped'] + (['memberPlan'] if ',ios-r950,' in os.environ.get('ONLY', '') else [])
           open(f, 'w', encoding='utf-8').write(json.dumps(j, indent=2, ensure_ascii=False) + chr(10))
           print('qaStandIns', j['expo']['extra']['qaStandIns'])
           PY
@@ -1497,6 +1506,82 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b || true
           exit $bad
 
+      # R-950 G5 (11 Dec 2026): the "Your number is not on the list" card on the big iPhone and the small iPhone at the
+      # largest text, ios-r950-not-on-list.yaml. The QA answer (mettleup://qa-plan?find=none, the 'memberPlan' stand-in
+      # this trial's build alone carries) shows the card at once, with no server; the gym's link is a fresh online
+      # test gym's, as for R-917. Trial only, alone.
+      - name: R-950 not-on-list card on the small and big iPhone (Maestro)
+        id: r950
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r950,')
+        continue-on-error: true
+        timeout-minutes: 60
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          wait_trust() {
+            for i in $(seq 1 48); do
+              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
+                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
+              echo "trustd on $1: $n signature checks in the last 20 s"
+              [ "${n:-0}" -eq 0 ] && return 0
+              sleep 10
+            done
+            echo "::warning::trustd on $1 still busy after 8 minutes"
+          }
+          rt=$(xcrun simctl list runtimes -j | python3 -c "
+          import json, sys
+          rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
+          rs.sort(key=lambda r: [int(x) for x in r['version'].split('.')])
+          print(rs[-1]['identifier'] if rs else '')")
+          SMALL=""
+          for t in "iPhone SE (3rd generation)" "iPhone 16e" "iPhone 13 mini" "iPhone SE (2nd generation)"; do
+            SMALL=$(xcrun simctl create "R950 small" "$t" "$rt" 2>/dev/null) && { echo "small iPhone: $t ($rt)"; break; }
+            SMALL=""
+          done
+          [ -n "$SMALL" ] || { echo "::error::no small iPhone simulator could be made"; exit 1; }
+          cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
+          url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
+          key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
+          g=$(curl -s -X POST "$url/rest/v1/rpc/gym_create_online" -H "apikey: $key" -H "Content-Type: application/json" \
+            -d '{"p_gym_name":"QA Invite Gym","p_name":"QA Owner","p_phone":"9876500011"}')
+          sess=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('sessionKey',''))" 2>/dev/null || true)
+          [ -n "$sess" ] && echo "::add-mask::$sess"
+          code=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('joinCode',''))" 2>/dev/null || true)
+          [ -n "$code" ] || { echo "::error::could not make the R-950 test gym: $(printf '%s' "$g" | head -c 120)"; exit 1; }
+          echo "R-950 test gym $code"
+          bad=0
+          set +e
+          run_r950() {  # $1 device, $2 tag
+            wait_trust "$1"
+            maestro --device "$1" test -e CODE="$code" -e TAG="$2" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r950-not-on-list.yaml" \
+              --test-output-dir "$OUT/maestro-r950-$2" --debug-output "$OUT/maestro-r950-$2" > "$OUT/maestro-r950-$2.log" 2>&1
+            if [ $? -eq 0 ]; then echo "ok      ios-r950-not-on-list ($2)"; else echo "::error::ios-r950-not-on-list ($2) failed, see maestro-r950-$2.log"; bad=1; fi
+            tail -25 "$OUT/maestro-r950-$2.log"
+          }
+          xcrun simctl ui "$UDID" content_size large || true
+          run_r950 "$UDID" big
+          pkill -f "maestro-driver-ios" 2>/dev/null || true
+          xcrun simctl terminate "$UDID" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
+          xcrun simctl shutdown "$UDID" 2>/dev/null || true
+          xcrun simctl boot "$SMALL"
+          xcrun simctl bootstatus "$SMALL" -b
+          xcrun simctl ui "$SMALL" appearance light || true
+          xcrun simctl ui "$SMALL" content_size accessibility-extra-extra-extra-large || true
+          xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+          xcrun simctl install "$SMALL" "$APP"
+          xcrun simctl launch "$SMALL" com.mettleup.app || true
+          sleep 30
+          xcrun simctl terminate "$SMALL" com.mettleup.app || true
+          run_r950 "$SMALL" smallxl
+          set -e
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-r950-* -name 'ios-r950-*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          ls -la "$OUT/shots" | grep "ios-r950" || true
+          xcrun simctl shutdown "$SMALL" || true
+          xcrun simctl boot "$UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$UDID" -b || true
+          exit $bad
+
       # R-866 G5/G6 (3 Dec 2026): the gym invite on a SMALL iPhone, normal text size. A second simulator of its own (the
       # smallest iPhone this runner has: SE, 16e or mini) gets the same app. ios-r866-new-person.yaml: a clean install
       # opened by a fresh online test gym's invite link, the welcome, then "Join QA Invite Gym" and the join.
@@ -1664,6 +1749,7 @@ jobs:
           O_R917: ${{ steps.r917.outcome }}
           O_R942: ${{ steps.r942.outcome }}
           O_R951: ${{ steps.r951.outcome }}
+          O_R950: ${{ steps.r950.outcome }}
           O_R899: ${{ steps.r899_plus.outcome }}
           O_STORE: ${{ steps.store_shots.outcome }}
         run: |
@@ -1671,7 +1757,7 @@ jobs:
           for pair in "ios-first-screens:$O_FIRST" "ios-full-workout:$O_WORKOUT" "ios-save-to-gallery:$O_GALLERY" \
                       "ios-rest-alert:$O_REST" "ios-gate-qr:$O_GATE" "ios-share-r858:$O_SHARE" \
                       "ios-r783-cards:$O_R783" "ios-r862-help:$O_R862" "ios-r878-camera:$O_R878" "ios-r866:$O_R866" \
-                      "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" \
+                      "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" "ios-r950:$O_R950" \
                       "ios-r899-plus:$O_R899" "ios-store-shots:$O_STORE"; do
             n=${pair%%:*}; o=${pair#*:}
             [ "$n" = ios-full-workout ] && [ "$o" = success ] && [ "$O_R731" != success ] && o="sizes run: ${O_R731:-did not run}"
