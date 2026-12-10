@@ -255,6 +255,14 @@
     {
      "date": "10 Dec 2026",
      "text": "I left these as they are and put them on the backlog, because they are older behaviour and not part of this change: the target total can be lower than last time when the weight goes up (it says why under it), and the grey suggested numbers in the set boxes look like typed ones."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "You asked (10 Dec) whether \"total of all sets\" applies everywhere. Yes. I checked every screen that shows an exercise's kg added up. These now carry the same small heading \"TOTAL OF ALL SETS\": the exercise box while you lift and after the last set (\"Previous total beaten! Done 990 kg\"), each exercise's \"990 kg to beat\" on See exercises, and the finish screen's list of exercises (+40 kg each). The example on the first welcome screen uses the same words."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I left these as they are, because each one is a single set or the whole workout and already says so: the In use screen, the watch, the home-screen widget, the finish screen's big number, the Today card, the running total at the top of the workout, and the exercise page's chart and records. The heading stays on one line at your phone size and at the largest text, on Android and iPhone."
     }
    ],
    "serious": [
@@ -274,6 +282,10 @@
     {
      "href": "https://claude.ai/artifact/4xxbymmhe6KnksP5K69RTe",
      "text": "Real app pictures: your phone size, largest text and iPhone (all phone tests passed)"
+    },
+    {
+     "href": "https://claude.ai/artifact/WUAgxQKSV85bX2Cf6qanox",
+     "text": "Real app pictures: \"Total of all sets\" everywhere, before and after (10 Dec)"
     }
    ],
    "html": "",
