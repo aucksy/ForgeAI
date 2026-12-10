@@ -126,11 +126,15 @@
    ],
    "needs_yes": "The database change 0146 on the live server, then the admin panel deploy.",
    "num": 95,
-   "status": "Decided by me, 9 Dec 2026 night (approve or comment)",
+   "status": "Your question answered, 10 Dec: pick A or B",
    "reviewed": false,
    "imgs": [],
    "links": [],
-   "html": ""
+   "html": "",
+   "reply": {
+    "at": "10 Dec, 09:20 am",
+    "text": "Good question. You are right: when we know it is the same person, the gym owner gets nothing from knowing about a reinstall. The full plan agrees with you. Slice 2 does it by itself: same checked phone number, or same MettleUp sign-in, means we reuse the old entry. There is no second entry and no message, and the first join date stays. Slice 1 (built, not live) only covers the case where we cannot be sure: the same name, but no matching number or sign-in. Two real people called Ravi Kumar can join one gym, so we cannot remove one by ourselves. Only then does the owner see 'Possible duplicate'. Slice 2 waits for one line in the privacy notice: we keep a scrambled link between the member's sign-in and their gym entry, and the gym never sees it. My view: build slice 2 next, because it handles almost every reinstall silently. Keep the tag only for same-name pairs with no proof. Your pick: A) yes to that privacy line, and I build slice 2 now (recommended). B) no privacy line: only a matching phone number joins the two entries."
+   }
   },
   {
    "title": "Live workout screen: old PREVIOUS numbers, a two-line target, the wrong current exercise (R-951: F350, F349, F230)",
@@ -182,7 +186,7 @@
    ],
    "needs_yes": "Look at the real pictures: the orange edge on the exercise you are doing, the one-line box with its \"TOTAL OF ALL SETS\" heading, and Previous showing your newest workout.",
    "num": 96,
-   "status": "Decided by me, 9 Dec 2026 night (approve or comment)",
+   "status": "Your question answered, 10 Dec",
    "reviewed": false,
    "imgs": [],
    "links": [
@@ -195,7 +199,11 @@
      "text": "Real app pictures: your phone size, largest text and iPhone (all phone tests passed)"
     }
    ],
-   "html": ""
+   "html": "",
+   "reply": {
+    "at": "10 Dec, 09:20 am",
+    "text": "You are right, the idea is simple. The date was correct. The app picked the wrong workout. Your setting is 'Same routine', so the app looks for the last time you did this exercise in this routine. In your pictures, the 1 Dec workout was saved as 'Morning workout', not as this routine. So the app skipped it and found an old 2024 workout that it counted as this routine. The 8-week rule only covers that case. If this routine's last time is more than 8 weeks old, and you did the exercise more recently in any workout, PREVIOUS shows the newer one. If you did it in this routine 3 days ago, PREVIOUS shows that, as before. If your 1 Dec workout really was this routine, tell me: then it is a different bug. TOTAL OF ALL SETS: yes, it is one shared box, so the heading shows on every exercise in every workout. Two other places show a total without the heading: the list before you start a workout (kg to beat) and the example on the welcome slides. I am adding the same words there too."
+   }
   },
   {
    "title": "Profile: each month of your workout list gets a clear heading (R-954, F355)",
@@ -273,6 +281,31 @@
    "comment": "",
    "ok": false,
    "at": "4 Dec, 09:18 am"
+  },
+  "93": {
+   "comment": "",
+   "ok": true,
+   "at": "10 Dec, 08:06 am"
+  },
+  "94": {
+   "comment": "",
+   "ok": true,
+   "at": "10 Dec, 08:41 am"
+  },
+  "95": {
+   "comment": "I want to push back on this functionality. Why do we have to even create a new entry if user is simply reinstalling the app with the same name and the same phone number? When we know it's a duplicate for sure, what is the value of telling the admin user that they have reinstalled the app? Can we just not resolve it ourselves and not change anything? I feel like we don't even have to change anything. For example, the date the user joined or the date the user installed the app for the first time, that can still remain. What value does the admin user or the GIM owner get just to know that someone reinstalled the app? I'm not pushing back. Now I'm actually asking you whether there is any value to this information.",
+   "ok": false,
+   "at": "10 Dec, 08:43 am"
+  },
+  "96": {
+   "comment": "Okay, so the way you basically write English is kind of confusing to me, but I want to just summarize this thing in my head. What we are trying to achieve is any exercise that I'm doing in this routine should just show me the previous numbers from the last time I did this exercise in this folder, for example, if my settings are loud. The issue that I faced is I had the same exercise done in the same routine three days ago or around that time, but the previous was showing me the date that it was showing me on the exercise card was from 2024. So this to me sounds like a simple fix just correct the date but I see that you have some logic around you know it says when you have not done it in this routine for 8 weeks. I don't understand this part. What are you trying to build here? I mean the logic. Can you explain that to me please? \n\nI agree with the line total of all sets. I also always thought we need something like that. But this is a change throughout the app then for all the exercises, right? So we have to ensure that it's not specific to one scenario. I mean it's applied everywhere then, right? Wherever it is used.",
+   "ok": false,
+   "at": "10 Dec, 08:48 am"
+  },
+  "97": {
+   "comment": "",
+   "ok": true,
+   "at": "10 Dec, 08:50 am"
   }
  }
 }
