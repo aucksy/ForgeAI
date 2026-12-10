@@ -245,7 +245,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Open Settings, then Payments. With your UPI ID added or a payment company connected, two switches show: "Take payments in the member app" and "Take payments when people join online". Both start on. ' +
       'People who join online with your join link can then pay for their plan there, straight to your account. ' +
-      'On Today, "Joined online" says "Paid online". Approve opens their details with the plan and payment filled in; check them and tap "Approve and make member" to save the member, plan and receipt. ' +
+      'On Today, "Joined online" says "Paid online". Check the filled-in details, then tap "Approve and make member". ' +
       'A payment straight to your UPI ID says "Check your bank before approving". ' +
       'A failed or unfinished payment says "Not paid": they pay at the desk and you tap "Make member". ' +
       'Member app switch off: they still see what they owe, with no Pay button.',

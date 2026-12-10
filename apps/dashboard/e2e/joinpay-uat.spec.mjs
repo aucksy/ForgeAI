@@ -415,7 +415,7 @@ test.describe('the gym side', () => {
     await expect(req).toContainText('Neha asked to become a member and paid online.', { timeout: 15_000 });
     await expect(req.getByLabel('Full name')).toHaveValue('Neha Singh');
     await expect(req.getByTestId('r978-decline')).toHaveText('Decline');
-    await expect(req.getByTestId('r978-paid-summary')).toContainText('Paid online');
+    await expect(req.getByTestId('r978-paid-summary')).toContainText('Already paid online');
     await shot(page, 'phone-joinpay-panel-1b-approve-form', false);
     await req.getByRole('button', { name: 'Approve and make member' }).tap();
     await expect(page.getByRole('heading', { name: 'Neha Singh', exact: true })).toBeVisible({ timeout: 15_000 });
