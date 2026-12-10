@@ -19,7 +19,9 @@
     "tag": "check",
     "why": "Shared sign-in code (cloud/account.ts, phoneAccount.ts, WelcomePhone.tsx); Google sign-in is hidden on iPhone (R-715, Apple 4.8), so the iPhone reaches a Google backup only through the linked number.",
     "parity": "iPhone shows no Google question or button; the number sign-in and the first-name ask are the same as Android.",
-    "real_iphone": []
+    "real_iphone": [
+      "none: R-808 ships only a unit test in 0.83.0; nothing of it runs on a member's iPhone"
+    ]
   },
   "findings": [
     "FN-B-alerts-phone-cloud-backup-ai-b-01",
@@ -88,7 +90,10 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "SCOPE (10 Dec 2026, 0.83.0 gate): these G4-G6 marks cover ONLY what 0.83.0 carries for R-808: commit 081336a8e (apps/mobile/test/cloud/r808-phone-account-steps.test.ts, a test file, plus server code that is NOT live) and 462d812df (server only). Slice 1 is NOT live and ships NOTHING to members: migrations 0143/0145 are not applied, the phone-account Edge Function change is not deployed (no workflow deploys Edge Functions or migrations), and the phone app does not send the new fields (apps/mobile/src/cloud/account.ts sends only {proof, name}; nothing in apps/mobile/src sends choice or ask). The card stays ON HOLD (owner 10 Dec). Before ANY further R-808 code lands (the slice 1 app screens, words, privacy line), set G4, G5 and G6 back to done=false: they must be earned again for that code. BUILD: Slice 1 server part built: commit 462d812df (migration 0143_one_person_one_backup.sql, not applied live; test 0143; security.sql). ci.yml run 48297355605, database job 148280311700: 'Applying migration 0143' then 'ok supabase/tests/0143_one_person_one_backup.sql: RESULT PASS (72 checks)' and 'ok supabase/tests/security.sql: RESULT PASS (9 checks)'. Part 2: commit 081336a8e (Edge Function phone-account on phone_account_open with choice/ask, NOT deployed; steps.ts; migration 0145 _phone_account_code for a linked number, NOT applied). ci.yml run 48300056080: database job 'RESULT PASS' for 0145 (20 checks), 0143 (72), 0100 (48), 0123 (10), security (9); mobile unit lane: r808-phone-account-steps.test.ts 11 tests pass (the step's one red is test/shop/joinAgreement.test.ts, the terms-tick date, red on the two runs before this commit too). G4 stays open: the app screens and words, privacy lines and the iPhone build are the rest of slice 1. 10 Dec 2026: ci.yml 48543605591 on main 5a892e256 (workflow_dispatch, success): check job 149141960376 'test/cloud/r808-phone-account-steps.test.ts (11 tests)' passed in all three unit passes (594 files / 7786 tests passed each); database job 149141960436 'Applying migration 0143', 'Applying migration 0145', 'RESULT PASS (72 checks)' for 0143 and 'RESULT PASS (20 checks)' for 0145. The joinAgreement red named above is gone."
+      "evidence": "SCOPE (10 Dec 2026, 0.83.0 gate): these G4-G6 marks cover ONLY what 0.83.0 carries for R-808: commit 081336a8e (apps/mobile/test/cloud/r808-phone-account-steps.test.ts, a test file, plus server code that is NOT live) and 462d812df (server only). Slice 1 is NOT live and ships NOTHING to members: migrations 0143/0145 are not applied, the phone-account Edge Function change is not deployed (no workflow deploys Edge Functions or migrations), and the phone app does not send the new fields (apps/mobile/src/cloud/account.ts sends only {proof, name}; nothing in apps/mobile/src sends choice or ask). The card stays ON HOLD (owner 10 Dec). Before ANY further R-808 code lands (the slice 1 app screens, words, privacy line), set G4, G5 and G6 back to done=false: they must be earned again for that code. BUILD: Slice 1 server part built: commit 462d812df (migration 0143_one_person_one_backup.sql, not applied live; test 0143; security.sql). ci.yml run 48297355605, database job 148280311700: 'Applying migration 0143' then 'ok supabase/tests/0143_one_person_one_backup.sql: RESULT PASS (72 checks)' and 'ok supabase/tests/security.sql: RESULT PASS (9 checks)'. Part 2: commit 081336a8e (Edge Function phone-account on phone_account_open with choice/ask, NOT deployed; steps.ts; migration 0145 _phone_account_code for a linked number, NOT applied). ci.yml run 48300056080: database job 'RESULT PASS' for 0145 (20 checks), 0143 (72), 0100 (48), 0123 (10), security (9); mobile unit lane: r808-phone-account-steps.test.ts 11 tests pass (the step's one red is test/shop/joinAgreement.test.ts, the terms-tick date, red on the two runs before this commit too). G4 stays open: the app screens and words, privacy lines and the iPhone build are the rest of slice 1. 10 Dec 2026: ci.yml 48543605591 on main 5a892e256 (workflow_dispatch, success): check job 149141960376 'test/cloud/r808-phone-account-steps.test.ts (11 tests)' passed in all three unit passes (594 files / 7786 tests passed each); database job 149141960436 'Applying migration 0143', 'Applying migration 0145', 'RESULT PASS (72 checks)' for 0143 and 'RESULT PASS (20 checks)' for 0145. The joinAgreement red named above is gone.",
+      "checks": {
+        "iphone_build": "whole iPhone run 48473440526 (ios.yml, main 2326f5bfb, which holds R-808's shipped commit 081336a8e; conclusion success): 'Build for the iPhone simulator' = success. The shipped R-808 file is a unit test (r808-phone-account-steps.test.ts); the iPhone app built from the same tree."
+      }
     },
     "G5_review": {
       "done": true,
@@ -98,7 +103,7 @@
         "words": "n/a for this release: no member-facing words shipped",
         "feel_review": "n/a for this release: no screen shipped",
         "screen_facts": "n/a for this release: no screen shipped",
-        "iphone_pictures": "n/a for this release: no screen shipped"
+        "iphone_pictures": "whole iPhone run 48473440526 (ios.yml, main 2326f5bfb, which holds R-808's shipped commit 081336a8e; conclusion success), pictures read by eye 11 Dec 2026 (iPhone gate helper): ios-01-first-screen, ios-02-welcome (Join my gym, 'Used MettleUp before? Bring back your workouts', Other ways to start; no Google button on iPhone, as the parity line says), ios-41b-after-home-no-connect, ios-41d-after-kill-no-connect (the set-up app back on Workout after the app was killed, nothing lost). Sign-in screens unchanged by R-808 in 0.83.0: no R-808 screen or word ships."
       }
     },
     "G6_proven": {
@@ -110,8 +115,8 @@
         "untested_neighbours": "apps/mobile/src/cloud/account.ts phone sign-in unchanged; its tests run in the same unit lane",
         "new_person": "n/a for this release: no link or screen shipped",
         "paired": "n/a: touches has no watch",
-        "iphone_flows": "n/a for this release: no app code shipped (test file only)",
-        "iphone_life_events": "n/a for this release: no app code shipped"
+        "iphone_flows": "whole iPhone run 48473440526 (ios.yml, main 2326f5bfb, which holds R-808's shipped commit 081336a8e; conclusion success): First screens, One full workout, R-731 sizes, Save to phone gallery, Rest alert, Gate QR, Share picture, Gym cards, Help boxes, Scanner, MettleUp Plus and Invite link (R-866) all success. R-808 ships no app code in 0.83.0 (test file only), so these are the regression proof.",
+        "iphone_life_events": "whole iPhone run 48473440526 (ios.yml, main 2326f5bfb, which holds R-808's shipped commit 081336a8e; conclusion success): ios-41b after Home, ios-41c after lock, ios-41d after the app was killed and opened, each green and photographed; no R-808 code runs on the phone in 0.83.0."
       }
     },
     "G7_delivered": {
