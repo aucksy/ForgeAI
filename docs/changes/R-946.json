@@ -78,7 +78,8 @@
     "apps/dashboard/e2e/feedback.spec.mjs",
     "apps/dashboard/e2e/r946-once-uat.spec.mjs",
     "apps/dashboard/e2e/messages.spec.mjs",
-    "apps/dashboard/e2e/support.mjs"
+    "apps/dashboard/e2e/support.mjs",
+    ".github/workflows/ios.yml"
   ],
   "gates": {
     "G0_family": {
@@ -189,6 +190,10 @@
     {
       "date": "2026-12-10",
       "note": "G5 feel review (fresh-eyes-screens, 20 before / 26 after pictures): 17 findings. A fixed (3): after a lost answer the member reply said \"Can't reach the internet ... try again\", the Messages page the same plus \"Check the Sent list\", the Join page \"Could not send\": all now say the approved \"We could not confirm this was sent.\" (Messages adds \"Check the Sent list below before sending it again.\"; Join Hindi line new, for his morning word review). Tests: stillSaving.test.ts, r946-once-uat, selfjoin-uat R-946. Not real (picture staging): the sticky header drawn mid-page in full-page shots; the earlier send's toast still on screen at the Still saving shot; the join sent date (fake server answer). B written: Send stays tappable while Still saving (safe: same id); Still saving is red like an error and says 'saving' not 'sending'; 'check' names no place on Join; Hindi 'सेव' (his approved line)."
+    },
+    {
+      "date": "2026-12-10",
+      "note": "iPhone trial 48506299330 (ios-r862-help, at 8c6cef2a0) red twice: TEST FAULT, not app. The help flow passed and the Home life event passed; the step's 15-minute budget ran out during the turn life event (733 s on 9 Dec in 48315526614, over 900 s on 10 Dec). ios.yml: that step gets 25 minutes; file_boundary adds ios.yml."
     }
   ],
   "escapes": [],

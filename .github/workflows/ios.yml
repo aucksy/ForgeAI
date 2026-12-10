@@ -1070,7 +1070,10 @@ jobs:
         id: r862_help
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r862-help,')
         continue-on-error: true
-        timeout-minutes: 15
+        # R-946 G6 (10 Dec 2026): the help flow plus its two life events took 733 s on 9 Dec (48315526614) and ran
+        # past 15 minutes twice on 10 Dec (48506299330, both tries: the flow and the Home life event passed, the turn
+        # was cut). A slow Mac, not the app: 25 minutes.
+        timeout-minutes: 25
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
