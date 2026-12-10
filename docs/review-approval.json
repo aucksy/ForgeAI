@@ -5,7 +5,7 @@
    "ui": true,
    "before": "A person who scans the gym's QR and whose number is not on the gym's list hits a dead end. A member whose plan ended has no clear way to renew.",
    "problem": "Not on the list: no 'Become a member', no way to reach the desk. Join page asked WhatsApp again, asked 18+ again, showed card payment even when the gym has no payment company, and the new member heard nothing after the desk said yes.",
-   "fix": "New 'not on the list' card (Become a member / Contact the front desk / Skip for now). Become a member opens the gym's join page: Number verified (locked), First and Last name (both needed), joining fee only when the gym set one, pay choices follow the gym's setup, 18+ not asked again, one line 'By sending, you agree to <gym>'s rules', a recommended photo step. Then 'Waiting for the gym to confirm', a 'You are a member now' message, plan active. Plan ended: 'Renew my plan' with pay online when the gym takes it, never a joining fee. Being built tonight.",
+   "fix": "Not on the list: the app shows \"Your number is not on the list\" with the number and \"Change\", then \"Become a member\" (adults, when the gym takes members online) and \"Contact the front desk\" (WhatsApp with a ready message), or \"Call the front desk\" when the gym's number is not on WhatsApp, and \"Skip for now\". Become a member opens the gym's join page with her checked number already there (locked), first and last name, the photo step, and pay choices that follow the gym's setup. The Gym tab then says \"Waiting for <gym> to confirm\"; when the desk says yes she is linked by herself and gets \"You are a member now\". Plan ended: \"Your plan has ended\", \"Renew my plan\" (pay online when the gym takes it, never a joining fee) and \"Contact the front desk\". Admin: a new setup step \"Add your gym's phone number\" with a WhatsApp switch. All built and tested in the cloud; of the live steps only 0149 (renew prices) is live.",
    "links": [
     {
      "href": "https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan",
@@ -40,12 +40,66 @@
     {
      "date": "10 Dec 2026",
      "text": "Your yes to the database changes (10 Dec, ~09:15 IST). 0149 (each plan's price on Renew my plan) is live, checked. 0147 (the desk step) and 0148 (the join photo) cannot run yet: they need 0136 first (the nightly job that deletes data when the privacy notice says it goes), and 0148 also needs 0139 and 0140 (no double saves). The supabase test run stopped safely and left nothing behind."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I decided: after \"not on the list\" her checked number waits for up to 30 days and is never put on an old record by itself. The app links her only once the desk adds the number or accepts her join request, so a recycled number can never open someone else's membership."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I decided: the app tries that link by itself each time she opens the Gym tab (only while the gym's list does not know her number), so she never sends a second WhatsApp."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I decided: \"Become a member\" hands her number to the join page with a one-use link that works for 15 minutes. Her number is never in the web address."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I decided: \"Become a member\" is hidden for under-18s, when the gym is not taking members online, and when an old record already has her number. If the app cannot read her age it counts her as under 18, so the button is never shown by mistake."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I decided: the gym's number shows at most for 5 different checks a day per number; after that the card says \"Ask at the front desk.\" A landline gets \"Call the front desk\"; WhatsApp only for a mobile with your switch on."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I decided: the waiting card says \"The front desk confirms your membership soon.\" for everyone, because the app cannot know about an online payment (only the payment server does)."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I decided: the plan-ended card says \"Your plan ended on 30 Nov. Renew it to keep checking in.\" without the plan's name, because the gym server's answer has only the end day."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I decided: \"No plan yet\" does not get \"Become a member\" in this round (the app does not know there whether the gym takes members online). It keeps \"Ask the desk.\" I put it on the backlog."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I decided: the gym screens in the app are English only today, so I added no Hindi there. The join page keeps its Hindi switch."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I decided: renewals paid online use the plan's price from the gym server only, never a number from the app, and never a joining fee. A taken-back request keeps its money record until the desk taps \"Done\"."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I decided: the admin phone step has its own page, so it no longer clashes with the existing setup path; it counts as done once a number the app can dial is saved."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I checked the iPhone run that stopped on \"Other ways to start\" (run 48442334376): not caused by this card. That build had no app changes from this card, the same tap passed twice later in the same run, and the small-iPhone workout failed because the iPhone simulator did not start in time (a known simulator problem with its own fix)."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I checked the new card on Android phones (run 48451223413, light and dark): it matches the prototype. A fresh first-time reader found 8 things; I changed none in this card because they are your approved words or older screens. Put on the backlog: after \"Skip for now\" the Gym tab asks to verify again instead of offering another number, and the dark outline button is faint."
     }
    ],
    "serious": [
-    "A photo of a person's face is new personal data: kept private, only that gym sees it, deleted after 30 days if she does not join. The privacy notice needs a new line (English and Hindi) for your yes."
+    "A photo of a person's face is new personal data: kept private, only that gym sees it, deleted after 30 days if she does not join. The privacy notice needs a new line (English and Hindi) for your yes.",
+    "A checked phone number is now kept for up to 30 days while the gym adds the person. The privacy notice needs a line for that too (drafted, English and Hindi).",
+    "Online renewal payments are a new money flow: they only switch on when your payments switch and the gym's own payment setup are on."
    ],
-   "needs_yes": "Your yes to 0136 (and 0139 + 0140 for the join photo), so 0147 and 0148 can run. Then the admin panel and website deploys, and the new privacy notice lines.",
+   "needs_yes": "Live steps, each needs your yes: (1) the privacy notice lines, English and Hindi (drafted: the photo, the checked number kept up to 30 days, the join link, the front desk message); (2) database: 0149 is live; 0147 and 0148 still wait on 0136 (and 0139 + 0140); then 0150, new tonight (the 'Waiting for the gym to confirm' card in the app), right after 0147; (3) deploy the admin panel, the join page and the payment server; (4) the app release with the new card. Order: notice, database, deploys, app.",
    "num": 93,
    "status": "Decided by me, 9 Dec 2026 night (approve or comment)",
    "reviewed": false,
