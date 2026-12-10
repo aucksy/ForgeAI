@@ -457,6 +457,8 @@ export class FakeServer {
     if (typeof args.p_key === 'string' && !['staff_sign_in', 'staff_sign_in_gym', 'gym_create_online', 'staff_key_status'].includes(fn)) this.checkKey(args.p_key);
     // A server before 0025 has neither the offer calls nor owner_send_message's two new arguments.
     if (!this.offerServer && (OFFER_FNS.includes(fn) || (fn === 'owner_send_message' && ('p_to' in args || 'p_send_at' in args)))) {
+      // R-946: marked, so a journey can count only the calls the server took (the app then resends the old call).
+      this.log[this.log.length - 1].refused = 'PGRST202';
       throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     }
     if (!this.bodyServer && BODY_FNS.includes(fn)) {

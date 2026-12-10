@@ -99,3 +99,35 @@ test('the first try still running: "Still saving", nothing saved twice', async (
   assert.equal(HELP_STILL_SAVING, 'Still saving. Wait a moment, then check before sending again.');
   assert.equal(rows(e), 0);
 });
+
+// G5 code review A1 (10 Dec 2026): a try cut off during the paid AI wait (the phone's line dropped, the Worker was
+// stopped) had saved the question but left its once row 'running' with no answer; a retry after 60 s took it over and
+// saved and paid a second time. Now the question id is noted before the AI wait, and the take-over answers from it.
+test('a try cut off while the AI answers: a retry after 60 s saves nothing new and asks no AI', async () => {
+  const e = env();
+  let release;
+  const calls = [];
+  const hanging = {
+    fetchImpl: (url, init) => {
+      calls.push(init);
+      return new Promise((r) => (release = r));
+    },
+  };
+  const first = ask(e, hanging, { once: ONCE });
+  for (let i = 0; i < 50 && calls.length === 0; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(calls.length, 1, 'the first try reached the AI');
+  const row = e.WEB.sqlite.prepare("SELECT state, answer FROM once_keys WHERE scope = 'help'").get();
+  assert.equal(row.state, 'running');
+  assert.match(row.answer, /"id":\d+/, 'the saved question id is noted before the AI wait');
+  // The first try never finishes (cut off): 61 s later the phone sends again with the same id.
+  e.WEB.sqlite.prepare("UPDATE once_keys SET at = ? WHERE scope = 'help'").run(new Date(Date.now() - 61_000).toISOString());
+  const ai = fakeClaude('Answer.');
+  const res = await ask(e, ai, { once: ONCE });
+  assert.equal(res.status, 201);
+  const j = await res.json();
+  assert.equal(j.again, true);
+  assert.equal(rows(e), 1, 'one saved question');
+  assert.equal(ai.calls.length, 0, 'no second paid AI call');
+  release(new Response('{}', { status: 500 }));
+  await first.catch(() => {});
+});

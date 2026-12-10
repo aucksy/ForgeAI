@@ -3,13 +3,15 @@
 // the same id after a lost answer gets the first try's small answer instead of saving again.
 //
 // withOnce(db, { scope, gym, actor, key, paid }, fn)
-//   fn() returns { done: true, answer, value } for a success (answer = ids, status, numbers only: it is stored) or
+//   fn(saved) returns { done: true, answer, value } for a success (answer = ids, status, numbers only: it is stored) or
 //   { done: false, value } for a refusal (nothing is stored). It may throw (nothing is stored; the error goes on).
 //   Answers: { kind: 'new', value }       the write ran now;
 //            { kind: 'again', answer }    the same id already saved: write nothing, answer from `answer`;
 //            { kind: 'busy' }             the first try of this id is still running (under 60 s): "still saving";
 //            { kind: 'invalid' }          the id is malformed;
 //            { kind: 'down' }             the store cannot be reached and the write is paid: refuse, try in a minute.
+//   fn may call saved(answer) as soon as its write is saved and before a slow part (a paid AI answer): if that try is
+//   then cut off, a retry after 60 s gets `answer` ('again') instead of saving and paying twice (G5 review A1).
 //   No id (an old app) = fn runs as before. Store down + free write = fn runs, and a warning is logged.
 
 export const ONCE_RUNNING_MS = 60_000;
@@ -33,7 +35,7 @@ export async function withOnce(db, { scope, gym, actor, key, paid = false }, fn)
   if (claimed.kind !== 'go') return claimed;
   let r;
   try {
-    r = await fn();
+    r = await fn((answer) => saved(db, who, answer));
   } catch (e) {
     await forget(db, who);
     throw e;
@@ -66,12 +68,33 @@ async function claim(db, who, now) {
   if (!row) return claim(db, who, now);
   if (row.state === 'done') return { kind: 'again', answer: parse(row.answer) };
   if (now - Date.parse(row.at) < ONCE_RUNNING_MS) return { kind: 'busy' };
+  // R-946 G5 review A1: an unfinished try that already saved (fn called saved(answer) before its slow, paid part, and
+  // then the Worker was cut or could not mark it done) is NOT run again: the retry gets what was saved.
+  if (row.answer) {
+    await db
+      .prepare("UPDATE once_keys SET state = 'done', at = ? WHERE scope = ? AND gym_id = ? AND actor = ? AND key = ? AND state = 'running'")
+      .bind(new Date(now).toISOString(), ...who)
+      .run();
+    return { kind: 'again', answer: parse(row.answer) };
+  }
   // A try that never finished: this one takes it over (only one taker wins the update).
   const took = await db
     .prepare("UPDATE once_keys SET at = ? WHERE scope = ? AND gym_id = ? AND actor = ? AND key = ? AND state = 'running' AND at = ?")
     .bind(new Date(now).toISOString(), ...who, row.at)
     .run();
   return took.meta && took.meta.changes === 1 ? { kind: 'go' } : { kind: 'busy' };
+}
+
+/** R-946 G5 A1: the write is saved; its slow part (the paid AI answer) still runs. A take-over answers from this. */
+async function saved(db, who, answer) {
+  try {
+    await db
+      .prepare("UPDATE once_keys SET answer = ? WHERE scope = ? AND gym_id = ? AND actor = ? AND key = ? AND state = 'running'")
+      .bind(JSON.stringify(answer ?? {}), ...who)
+      .run();
+  } catch (e) {
+    console.warn('[once] could not note the save', who[0], e instanceof Error ? e.message : 'error');
+  }
 }
 
 async function forget(db, who) {

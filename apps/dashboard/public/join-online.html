@@ -1273,11 +1273,13 @@
     var btn = $('send');
     btn.disabled = true;
     // R-946: one once-only id per join, kept (with the form) for every resend, so a lost answer never joins twice.
+    // G5 review A2 (10 Dec 2026): the checked number and the pay choice are part of what the id covers, so fixing a
+    // number (or switching to pay at the desk) after a lost answer is a new join, not the first one's answer.
     if (!S.onceAct) { S.onceAct = newOnceAction(); save(); }
     fetch('/api/self-join', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: code, name: S.name, proof: S.proof, gender: S.gender || null, plan: S.plan, start: S.start, adult: true, health: true, lang: lang, pay: payChoice(), website: $('website').value, once: onceIdOf(S.onceAct, JSON.stringify([code, S.name, S.gender || null, S.plan, S.start])), photo: S.photo || undefined })
+      body: JSON.stringify({ code: code, name: S.name, proof: S.proof, gender: S.gender || null, plan: S.plan, start: S.start, adult: true, health: true, lang: lang, pay: payChoice(), website: $('website').value, once: onceIdOf(S.onceAct, JSON.stringify([code, S.name, S.proofPhone, S.gender || null, S.plan, S.start, payChoice()])), photo: S.photo || undefined })
     })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j }; }); })
       .then(function (a) {

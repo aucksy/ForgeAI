@@ -180,7 +180,11 @@ test('J35 messages & offers: a ready message in English and Hindi, to a group, o
   await page.getByRole('button', { name: 'Yes, send' }).tap();
   await expect(page.getByText('Sent to 2 members in the app.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Send in the app' })).toBeHidden();
-  const sent = server.log.filter((c) => c.fn === 'owner_send_message');
+  // R-946: the Messages page sends its once-only id; this server (before 0025) has no such call, so the page resends
+  // the old call once. Only the call the server took counts.
+  const tried = server.log.filter((c) => c.fn === 'owner_send_message');
+  expect(tried[0].args.p_once).toMatch(/^[A-Za-z0-9]{16}-[0-9a-f]{8}$/);
+  const sent = tried.filter((c) => !c.refused);
   expect(sent).toHaveLength(1);
   expect(sent[0].args.p_kind).toBe('closed');
   expect(sent[0].args.p_title).toBe('Gym closed on Sunday 8 Nov / रविवार 8 नवंबर को जिम बंद रहेगा');

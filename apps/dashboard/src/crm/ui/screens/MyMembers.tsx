@@ -45,6 +45,7 @@ import { useCrm } from '../../store';
 import { Button, Card, EmptyState, ErrorBanner, PageHeader, Pill, Row, color, font, space } from '../kit';
 import { ProgressDetail, Sparkline, TrendPill, forgetProgress, useMemberProgress, useSeen } from '../ProgressView';
 import { navigate } from '../router';
+import { onceAction } from '../../../lib/onceId';
 
 type Load =
   | { state: 'loading' }
@@ -160,13 +161,17 @@ function cheerErrorWords(e: unknown): string {
 function MemberRow({ m, today, owner, from, ownerKey }: { m: TrainerMember; today: string; owner: boolean; from: string | null; ownerKey: string | null }) {
   const [cheer, setCheer] = useState<Cheer>({ state: 'idle' });
   const busy = useRef(false);
+  // R-946 G5 review C1: a lost answer then a second tap sends the same message once (same id for the same words).
+  const once = useRef(onceAction()).current;
   const send = async (kind: CheerKind): Promise<void> => {
     if (busy.current || !ownerKey) return;
     busy.current = true;
     setCheer({ state: 'sending', kind });
     try {
       const msg = cheerMessage(kind, m, today, from);
-      const sent = await api.sendMessage(ownerKey, { kind: 'announcement', title: msg.title, body: msg.body }, { to: [m.appId] });
+      const draft = { kind: 'announcement' as const, title: msg.title, body: msg.body };
+      const sent = await api.sendMessage(ownerKey, draft, { to: [m.appId], once: once.id(JSON.stringify([draft, m.appId])) });
+      once.finished();
       setCheer({ state: 'sent', quiet: sent.quiet === true });
     } catch (e) {
       console.warn('[ForgeErr] training progress: sending', e);

@@ -113,3 +113,24 @@ test('the nightly clean-up deletes ids older than 2 days and keeps newer ones', 
   assert.equal(await deleteOldOnceKeys(db), 1);
   assert.deepEqual(db.sqlite.prepare('SELECT key FROM once_keys').all().map((r) => r.key), ['act-new-0001']);
 });
+
+// G5 code review A1 (10 Dec 2026): fn notes its saved answer before a slow, paid part; if that try is cut off, a
+// take-over after 60 s answers from the note and never runs fn again.
+test('a try cut off after it saved: the take-over gets the noted answer and does not run again', async () => {
+  const db = sqliteD1();
+  let release;
+  const first = withOnce(db, base, async (saved) => {
+    await saved({ id: 'q-7' });
+    await new Promise((r) => (release = r));
+    return { done: true, answer: { id: 'q-7', ai: true }, value: 'first' };
+  });
+  for (let i = 0; i < 50 && !release; i++) await new Promise((r) => setImmediate(r));
+  db.sqlite.prepare('UPDATE once_keys SET at = ?').run(new Date(Date.now() - ONCE_RUNNING_MS - 5000).toISOString());
+  let runs = 0;
+  const r = await withOnce(db, base, async () => ({ done: true, answer: {}, value: ++runs }));
+  assert.deepEqual(r, { kind: 'again', answer: { id: 'q-7' } });
+  assert.equal(runs, 0);
+  assert.equal(db.sqlite.prepare('SELECT state FROM once_keys').get().state, 'done');
+  release();
+  await first;
+});

@@ -99,6 +99,7 @@ import {
 import { useOfferServer } from './offerServer';
 import { usePoll, useShop } from './ShopProvider';
 import { DayField } from '../ui/DayField';
+import { onceAction } from '../../lib/onceId';
 
 type GroupPick = TemplateGroup | 'custom';
 type Scope = 'notInApp' | 'all';
@@ -138,6 +139,9 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
 
   // A refresh that left before a Send or Take back must not paint the list as it was (logic.ts).
   const gate = useRef(new MutationGate()).current;
+  // R-946 G5 review C1: one once-only id per message, kept for every retry of the same message (a lost answer then
+  // Send again never messages every member twice); a new message after a success gets a new id.
+  const once = useRef(onceAction()).current;
 
   const load = useCallback(async () => {
     if (!key) return;
@@ -272,9 +276,13 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
     setBusy(true);
     setError(null);
     try {
-      const opts = groups ? { to: groupAppIds, sendAt: later?.ok ? later.iso : null } : {};
+      const to = groups ? groupAppIds : null;
+      const sendAt = groups && later?.ok ? later.iso : null;
+      const opts = { ...(groups ? { to, sendAt } : {}), once: once.id(JSON.stringify([draft, to, sendAt])) };
       const m = await gate.run(() => api.sendMessage(key, draft, opts));
-      setSent((prev) => [m, ...(prev ?? [])]);
+      once.finished();
+      // R-946: a retry after a lost answer gets the first send back, which the Sent list may already show: once only.
+      setSent((prev) => [m, ...(prev ?? []).filter((x) => x.id !== m.id)]);
       setSentSig(draftSig);
       setConfirming(false);
       const who = m.recipients === 1 ? '1 member' : `${m.recipients} members`;

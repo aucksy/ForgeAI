@@ -78,7 +78,10 @@ async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'
     }
     if (url.pathname === '/api/self-join') {
       sent.push(route.request().postDataJSON());
-      const [status, body] = sends.shift() ?? SENT_OK;
+      const next = sends.shift() ?? SENT_OK;
+      // R-946: 'lost' = the server took the join but the answer never came back (a dropped line).
+      if (next === 'lost') return route.abort('internetdisconnected');
+      const [status, body] = next;
       return json(status, body);
     }
     if (/^\/m\/[A-Za-z0-9]{6}$/.test(url.pathname)) {
@@ -521,3 +524,43 @@ test.describe('the gym side', () => {
     await shot(page, 'computer-selfjoin-panel-4-member-page-light');
   });
 });
+
+// R-946 G5/G6 (10 Dec 2026): Send after a lost answer, then while the first try still runs, then through. Every try
+// carries the same once id, so the gym server keeps one join; the page says "Still saving" (English and Hindi), never
+// "Try again" for a join that may have gone. Pictures r946-join-*.
+for (const lang of ['en', 'hi']) {
+  test(`R-946 page, phone ${lang}: a lost answer, Still saving, then sent; one id for every try`, async ({ page }) => {
+    await page.setViewportSize(SIZES.phone);
+    const { sent } = await servePage(page, GYM, { sends: ['lost', [409, { error: 'STILL_SAVING' }], SENT_OK] });
+    await page.goto('https://app.mettleup.fit/m/QA0002');
+    await expect(page.locator('#title')).toHaveText('Shakti Gym');
+    if (lang === 'hi') {
+      await page.locator('#lang').click();
+      await expect(page.locator('#lang')).toHaveText('English');
+    }
+    await aboutYou(page);
+    await page.locator('#next1').click();
+    await page.locator('input[name=plan][value=plan-month]').check();
+    await page.locator('#next2').click();
+    await page.locator('#photo-skip').click();
+    await page.locator('#adult').check();
+    await page.locator('#health').check();
+
+    await page.locator('#send').click();
+    await expect(page.locator('#send-err')).not.toBeEmpty();
+    await shot(page, `r946-join-1-lost-answer-phone-${lang}`);
+
+    await page.locator('#send').click();
+    await expect(page.locator('#send-err')).toHaveText(
+      lang === 'hi' ? 'अभी सेव हो रहा है। थोड़ा रुकें, फिर दोबारा भेजने से पहले चेक करें।' : 'Still saving. Wait a moment, then check before sending again.',
+    );
+    await shot(page, `r946-join-2-still-saving-phone-${lang}`);
+
+    await page.locator('#send').click();
+    await expect(page.locator('#done')).toBeVisible(); // in-view
+    await shot(page, `r946-join-3-sent-phone-${lang}`);
+    expect(sent).toHaveLength(3);
+    expect(sent[0].once).toMatch(/^[A-Za-z0-9]{16}-[0-9a-f]{8}$/);
+    expect(sent.map((x) => x.once)).toEqual([sent[0].once, sent[0].once, sent[0].once]);
+  });
+}

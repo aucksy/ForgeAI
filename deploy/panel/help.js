@@ -273,8 +273,10 @@ export const HELP_STILL_SAVING = ONCE_STILL_SAVING;
 export async function handleHelp(request, env, now = new Date(), opts = {}) {
   const o = await onceFields(request);
   if (!o.once || !env.WEB) return answerHelp(request, env, now, opts);
-  const r = await withOnce(env.WEB, { scope: HELP_ONCE_SCOPE, gym: '', actor: o.sender, key: o.once, paid: true }, async () => {
-    const res = await answerHelp(request, env, now, opts);
+  const r = await withOnce(env.WEB, { scope: HELP_ONCE_SCOPE, gym: '', actor: o.sender, key: o.once, paid: true }, async (saved) => {
+    // G5 review A1: the question id is noted as soon as it is saved, before the paid AI wait, so a try cut off there is
+    // answered from that row on a retry, never asked (and paid) again.
+    const res = await answerHelp(request, env, now, { ...opts, onSaved: (id) => saved({ id, ai: false, covered: false }) });
     if (res.status !== 201) return { done: false, value: res };
     const j = await res.clone().json();
     return { done: true, answer: { id: j.id ?? null, ai: j.ai === true, covered: j.covered === true }, value: res };
@@ -296,6 +298,7 @@ async function answerHelp(request, env, now, opts) {
       console.warn('[help] reply secret not saved (migration 0009 not applied?)', e instanceof Error ? e.message : e);
     }
   }
+  if (taken.id && typeof opts.onSaved === 'function') await opts.onSaved(taken.id);
   // F209: the gym pays for the AI answer, or the help pages answer (no AI call) when it cannot.
   const credits = await creditsFor(request, taken.value, extra, env, now, opts);
   let reply = null;

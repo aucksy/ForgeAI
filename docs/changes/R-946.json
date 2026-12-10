@@ -75,7 +75,10 @@
     "scripts/ci/test_flow_tools.py",
     "apps/mobile/src/shop/gymTalk.ts",
     "apps/dashboard/test/crm/feedback.test.ts",
-    "apps/dashboard/e2e/feedback.spec.mjs"
+    "apps/dashboard/e2e/feedback.spec.mjs",
+    "apps/dashboard/e2e/r946-once-uat.spec.mjs",
+    "apps/dashboard/e2e/messages.spec.mjs",
+    "apps/dashboard/e2e/support.mjs"
   ],
   "gates": {
     "G0_family": {
@@ -174,6 +177,10 @@
     {
       "date": "2026-12-10",
       "note": "Un-parked: owner said \"Yes, finish R-946\" (10 Dec 2026 evening, chat 70b71f32). Status active; G4 read-back, G5 and G6 next. R-950 helper owns its renewal files (said-UPI double save after Approve; Nothing to collect vs a price change): not edited here."
+    },
+    {
+      "date": "2026-12-10",
+      "note": "G5 code review (fresh helper, high depth, read-only): A=2, B=4, C=2. A1 paid help AI could run twice after a Worker cut during the AI wait (the 60 s take-over re-ran it): withOnce now lets fn note its saved answer before the slow part and a take-over answers from it (once.test.mjs + helpOnce.test.mjs, failing before). A2 join once id left out the checked number (a fixed number after a lost answer got the first join's answer): id now covers the number and pay choice (onceIdCopies.test.mjs). C1 taken in (same cause, R-946's own finding list): Messages page Send and the trainer page cheer sent no once id; now they do, and the Sent list never shows a re-answered send twice. messages.spec.mjs J35 counts only the call the server took (support.mjs marks refused calls), changed on purpose. New UAT r946-once-uat.spec.mjs + selfjoin-uat R-946 tests (pictures r946-*). Overlap with R-950: join-online.html is also R-950's page (B5 ticket); the A2 line is the once id only, no renewal code touched."
     }
   ],
   "escapes": [],

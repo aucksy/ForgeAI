@@ -55,3 +55,15 @@ test('the Hindi join page has its own Still saving line', () => {
   const hi = page.slice(page.indexOf('    hi: {'));
   assert.match(hi, /STILL_SAVING: 'अभी सेव हो रहा है। थोड़ा रुकें, फिर दोबारा भेजने से पहले चेक करें।'/);
 });
+
+// G5 code review A2 (10 Dec 2026): the join's once id left out the checked number, so a lost answer, then a fixed
+// number, got the first join's answer and the right number was never saved. The id now covers the number and the pay
+// choice too.
+test('the join id covers the checked number and the pay choice', () => {
+  const page = read('apps/dashboard/public/join-online.html');
+  const m = /once: onceIdOf\(S\.onceAct, JSON\.stringify\(\[([^\]]*)\]\)\)/.exec(page);
+  assert.ok(m, 'the join sends onceIdOf(S.onceAct, JSON.stringify([...]))');
+  for (const part of ['code', 'S.name', 'S.proofPhone', 'S.plan', 'S.start', 'payChoice()']) {
+    assert.ok(m[1].split(',').map((x) => x.trim()).includes(part), `the join id covers ${part}`);
+  }
+});
