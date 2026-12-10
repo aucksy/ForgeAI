@@ -447,3 +447,7 @@ enquiry-mark-joined  # R-978 (10 Dec 2026): Enquiries "Mark joined and open" for
 enquiry-bring-back  # R-978 (10 Dec 2026): Enquiries "Already a member (archived)" bring-back, now only for a desk-typed enquiry whose number is an archived member with the SAME name; another name goes to the one form (desk J6b)
 member-form-photo  # R-978 ask B (10 Dec 2026): the add-member photo buttons moved under More details; the photo needs the desk camera, which no e2e drives
 member-form-photo-remove  # R-978 ask B (10 Dec 2026): the add-member photo buttons moved under More details; the photo needs the desk camera, which no e2e drives
+member-form-bring-back  # R-978 redesign: the archived-number "Bring them back" button; desk.spec J6b and the Number step ask cover the archived case through "Same person"
+member-form-edit-cancel  # R-978 redesign: Edit member's Cancel, split from the add form's; the edit sheet's specs close it by Escape
+member-form-photo-done  # R-978 redesign: shows only when a photo fails to upload, which the e2e server never does
+tile-sale-plan-*  # R-978 redesign: plan ids are made at run time; specs pick a plan tile by its name (role radio)

@@ -260,7 +260,7 @@ export function ChoiceTiles({
   min = 96,
   testIdPrefix,
 }: {
-  /** Each tile's hidden test name is this plus its value ("sale-paid-by-upi"). */
+  /** Each tile's hidden test name is "tile-", this, then its value ("tile-sale-paid-by-upi"). */
   testIdPrefix: string;
   label: string;
   value: string;
@@ -277,7 +277,7 @@ export function ChoiceTiles({
             key={o.value}
             type="button"
             role="radio"
-            data-testid={`${testIdPrefix}${o.value}`}
+            data-testid={`tile-${testIdPrefix}${o.value}`}
             aria-checked={on}
             aria-label={o.label}
             onClick={() => onChange(o.value)}

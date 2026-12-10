@@ -465,7 +465,7 @@ export function MemberFormSheet({
         {' already has this number. They are archived, so they are hidden from the list.'}
       </div>
       <Row gap={space.sm}>
-        <Button onClick={restoreArchived} disabled={saving}>
+        <Button onClick={restoreArchived} disabled={saving} data-testid="member-form-bring-back">
           Bring them back
         </Button>
         <Button
@@ -613,7 +613,7 @@ export function MemberFormSheet({
         wide
         footer={
           <>
-            <Button variant="ghost" onClick={onClose}>
+            <Button variant="ghost" onClick={onClose} data-testid="member-form-edit-cancel">
               {t('Cancel')}
             </Button>
             <Button onClick={save} disabled={saving} data-testid="member-form-save">
@@ -686,7 +686,7 @@ export function MemberFormSheet({
       steps
       footer={
         addedNoPhoto ? (
-          <Button onClick={close}>{FORM_PHOTO_WORDS.done}</Button>
+          <Button onClick={close} data-testid="member-form-photo-done">{FORM_PHOTO_WORDS.done}</Button>
         ) : (
           <>
             {oneForm?.footerLeft ? (
@@ -700,7 +700,7 @@ export function MemberFormSheet({
                 {t('Back')}
               </Button>
             ) : (
-              <Button variant="ghost" onClick={onClose}>
+              <Button variant="ghost" onClick={onClose} data-testid="member-form-close">
                 {t(oneForm?.closeWords ?? 'Cancel')}
               </Button>
             )}
