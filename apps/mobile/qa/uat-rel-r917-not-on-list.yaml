@@ -76,6 +76,18 @@ appId: com.mettleup.app
     timeout: 8000
 - takeScreenshot: ${SHOT}-950c-desk-link
 - pressKey: back
+# The phone's dialer can take a second Back (the first only closes its number pad, CI 48475714041): give the app
+# 6 s to come back, and only if the card is still not there press Back once more.
+# in-view: back from the dialer, the card's title at the top
+- extendedWaitUntil:
+    visible: '^Your number is not on the list$'
+    timeout: 6000
+    optional: true
+- runFlow:
+    when:
+      notVisible: '^Your number is not on the list$'
+    commands:
+      - pressKey: back
 # in-view: back from the desk's link, the card is where it was left, its title at the top
 - extendedWaitUntil:
     visible: '^Your number is not on the list$'
