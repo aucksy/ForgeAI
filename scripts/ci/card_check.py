@@ -459,14 +459,34 @@ def disowned_commits(cards):
     return out
 
 
-def commit_ids(sha, subject, claims, disowned):
+def open_claims(cards):
+    """R-958 review B1: the claims of OPEN cards only (active or waiting), the only cards a disowned commit may move
+    to: a done or skipped card is not judged again, so code moved there would never be judged. PURE."""
+    return claimed_commits({cid: c for cid, c in (cards or {}).items()
+                            if isinstance(c, dict) and c.get("status") in ("active", "waiting")})
+
+
+def commit_ids(sha, subject, claims, disowned, open_claims_=None):
     """R-958. PURE. The card ids a commit counts for: the ids its subject names plus the cards that claim it, minus a
-    named card that disowns it, and only when ANOTHER card claims it (so the code is still judged, under the right
-    card; a disowned commit nobody else claims stays with the card it names)."""
+    named card that disowns it, and only when ANOTHER OPEN card claims it (so the code is still judged, under the right
+    card; a disowned commit nobody else open claims stays with the card it names). open_claims_ None = claims."""
     claimed = _claimed_by(sha, claims)
+    movers = _claimed_by(sha, claims if open_claims_ is None else open_claims_)
     ids = {f"R-{x}" for x in R_ID.findall(subject)} | claimed
-    gone = {cid for cid in _claimed_by(sha, disowned) if claimed - {cid} and cid not in claimed}
+    gone = {cid for cid in _claimed_by(sha, disowned) if movers - {cid} and cid not in claimed}
     return ids - gone
+
+
+def disown_notes(commits, cards):
+    """R-958 review B1: one plain line per disown the check applied, so a move is never silent. PURE."""
+    claims, disowned, opn = claimed_commits(cards), disowned_commits(cards), open_claims(cards)
+    out = []
+    for sha, msg, _files in commits or []:
+        subject = (msg or "").strip().splitlines()[0] if (msg or "").strip() else ""
+        named = {f"R-{x}" for x in R_ID.findall(subject)} | _claimed_by(sha, claims)
+        for cid in sorted(named - commit_ids(sha, subject, claims, disowned, opn)):
+            out.append(f"{cid} disowns {sha[:9]}; judged under {', '.join(sorted(_claimed_by(sha, opn) - {cid}))}")
+    return out
 
 
 def commits_needing_cards(commits, cards):
@@ -570,13 +590,13 @@ def release_code_ids(commits, cards=None, prefixes=None):
     files (the same subject-only rule as the push check). R-931: with prefixes (ship_prefixes), only files that
     ship in this target count (the phone app, or one Worker deploy). PURE."""
     ids = set()
-    claims, disowned = claimed_commits(cards), disowned_commits(cards)
+    claims, disowned, opn = claimed_commits(cards), disowned_commits(cards), open_claims(cards)
     for _sha, msg, files in commits:
         if not any((f.startswith(tuple(prefixes)) if prefixes is not None else APP_PATH.search(f))
                    and not f.endswith(".md") for f in files):
             continue
         subject = (msg or "").strip().splitlines()[0] if (msg or "").strip() else ""
-        ids |= commit_ids(_sha, subject, claims, disowned)
+        ids |= commit_ids(_sha, subject, claims, disowned, opn)
     return ids
 
 
@@ -670,10 +690,10 @@ def files_by_card(commits, cards):
     """R-931. PURE. {card id: files its release commits changed} (subject ids and "commits" claims, as
     release_code_ids)."""
     out = {}
-    claims, disowned = claimed_commits(cards), disowned_commits(cards)
+    claims, disowned, opn = claimed_commits(cards), disowned_commits(cards), open_claims(cards)
     for sha, msg, files in commits or []:
         subject = (msg or "").strip().splitlines()[0] if (msg or "").strip() else ""
-        for cid in commit_ids(sha, subject, claims, disowned):
+        for cid in commit_ids(sha, subject, claims, disowned, opn):
             out.setdefault(cid, set()).update(files)
     return out
 
@@ -881,6 +901,7 @@ def main(argv=None):
         problems += release_problems(cards, code_ids, platform=platform, dark_ok=sc["dark_ok"],
                                      named=sc["named"] or ())
         notes += sc["dark_why"]
+        notes += [f"Disowned (R-958): {n}" for n in disown_notes(commits, cards)]
         if sc["dark_ok"]:
             notes.append(f"Switched off (switch proven off in {a.head[:12]}): {', '.join(sorted(sc['dark_ok']))}")
         notes += release_notes(cards, code_ids, platform, dark_ok=sc["dark_ok"])

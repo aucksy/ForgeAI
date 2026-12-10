@@ -184,6 +184,17 @@ class ReleaseOnlyJudgesWhatShips(unittest.TestCase):
         both = {"R-808": card("R-808", disowned_commits=["abc1234"], commits=["abc1234"])}
         self.assertEqual(cc.release_code_ids(commits, both), {"R-808"})
 
+    def test_a_disowned_commit_never_moves_to_a_finished_card(self):
+        # R-958 review B1: a done (or skipped) card is not judged again, so moving code there would hide it.
+        commits = [("abc1234ff", "R-808: answers", ["apps/dashboard/src/x.ts"])]
+        for st in ("done", "skipped"):
+            cards = {"R-808": card("R-808", disowned_commits=["abc1234"]),
+                     "R-700": card("R-700", status=st, commits=["abc1234"])}
+            self.assertEqual(cc.release_code_ids(commits, cards), {"R-808", "R-700"})
+            self.assertEqual(cc.disown_notes(commits, cards), [])
+        cards = {"R-808": card("R-808", disowned_commits=["abc1234"]), "R-946": card("R-946", status="waiting", commits=["abc1234"])}
+        self.assertEqual(cc.disown_notes(commits, cards), ["R-808 disowns abc1234ff; judged under R-946"])
+
     def test_disowned_commits_must_be_sha_prefixes(self):
         self.assertTrue(any("disowned_commits" in p for p in cc.card_problems(card(disowned_commits=["HEAD"]))))
         self.assertEqual(cc.card_problems(card(disowned_commits=["abc1234"])), [])

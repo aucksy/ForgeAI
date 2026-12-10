@@ -34,7 +34,8 @@
   },
   "commits": [],
   "gate_log": [
-    {"date": "2026-12-10", "note": "Opened by the deploy-gate helper (wt-gate) for the main chat: R-808 disowns 5b6be5407 (R-946 claims it)."}
+    {"date": "2026-12-10", "note": "Opened by the deploy-gate helper (wt-gate) for the main chat: R-808 disowns 5b6be5407 (R-946 claims it)."},
+    {"date": "2026-12-10", "note": "G5 B1 fixed: a disowned commit moves only to an OPEN (active or waiting) card that claims it, never to a done or skipped card (they are not judged again); every applied disown is printed as a 'Disowned (R-958)' note in --release/--deploy output. Test test_a_disowned_commit_never_moves_to_a_finished_card fails on fb1e0f099's code and passes now (local 74 OK). B2/B3 are for the main chat (preview links public on production bindings; HQ Google sign-in redirect on a preview host)."}
   ],
   "escapes": []
 }
