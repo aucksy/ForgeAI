@@ -13,6 +13,8 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
     timeout: 120000
+# R-957: the first welcome screen's example card says "Total of all sets" (was "Total lifted"), as the box does.
+- takeScreenshot: ios-r951-00-r957-welcome-example-${TAG}
 - tapOn:
     text: "^Skip$"
     optional: true
