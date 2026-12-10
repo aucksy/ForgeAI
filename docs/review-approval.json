@@ -377,15 +377,26 @@
     }
    ],
    "serious": [
-    "Owed before release: phone pictures before/after of Profile, the Records page, Charts and a workout card, plus a fresh-eyes review; the next iPhone run."
+    "Owed before release: pictures of a workout card, a workout page and the Charts 'in all' number (no phone test reaches them with records yet), a fresh-eyes review, and the next iPhone run."
    ],
    "needs_yes": "",
    "num": 99,
    "status": "Decided by me, 9 Dec 2026 night (approve or comment)",
    "reviewed": false,
    "imgs": [],
-   "links": [],
-   "html": ""
+   "links": [
+    {
+     "text": "Pictures: before and after (Profile, Records page)",
+     "href": "https://claude.ai/artifact/RAsmMAZMAkb4JPqv1ku6UE"
+    }
+   ],
+   "html": "",
+   "replies": [
+    {
+     "text": "Here are the pictures, on your phone size, same demo member, today's app on the left and the next build on the right: https://claude.ai/artifact/RAsmMAZMAkb4JPqv1ku6UE . Profile's Records number goes from 236 to 711, the same as the Records page. The line under the big total now says 'Kg lifted since 7 Sep' instead of 'in the last 3 months'. The Records page itself does not change. Not pictured yet: the Records number on a workout card, a workout page and Charts, because no phone test opens them on a member with records; a code test checks they count the same way.",
+     "at": "10 Dec, 12:45 pm"
+    }
+   ]
   }
  ],
  "order_html": "<p>Claude ranked all 368 open problems by how often members meet them, on 30 Nov at 10:43. Phone first, then watch, then the rest. Rare problems come last.</p><p><b>Being fixed now (met every workout):</b></p><ol><li>The rest time button must look like a button.</li><li>Show the \"i\" only where it explains something.</li><li>Shorter text behind the \"i\".</li><li>Completed sets do not repeat the same line.</li><li>The \"i\" shows that it is open.</li></ol><p><b>Next:</b> drag an exercise and the list scrolls; a new exercise in a routine shows your last numbers; the suggestion box says each thing once; one clear line on the finish screen after a weak day; the same number gets the same answer on every screen.</p><p class=\"note\">iPhone: 264 fixes come free from shared code, 28 must be rebuilt, 76 need a check on the iPhone.</p>",
@@ -398,17 +409,38 @@
   "38": {
    "comment": "I still dont see any pictures",
    "ok": false,
-   "at": "4 Dec, 09:19 am"
+   "at": "4 Dec, 09:19 am",
+   "thread": [
+    {
+     "who": "you",
+     "text": "I still dont see any pictures",
+     "at": "4 Dec, 09:19 am"
+    }
+   ]
   },
   "39": {
    "comment": "I will want to see the images for this whenever it's ready - Then only I can approve for release",
    "ok": false,
-   "at": "1 Dec, 08:30 am"
+   "at": "1 Dec, 08:30 am",
+   "thread": [
+    {
+     "who": "you",
+     "text": "I will want to see the images for this whenever it's ready - Then only I can approve for release",
+     "at": "1 Dec, 08:30 am"
+    }
+   ]
   },
   "34": {
    "comment": "This quiet message that the server is sending to the app, I hope you are considering all the scenarios where the message cannot reach the app, internet is turned off, the phone is off, the app was temporarily uninstalled, and any other scenario that you might be able to think of. And then what is the remediation for the scene?",
    "ok": true,
-   "at": "4 Dec, 09:19 am"
+   "at": "4 Dec, 09:19 am",
+   "thread": [
+    {
+     "who": "you",
+     "text": "This quiet message that the server is sending to the app, I hope you are considering all the scenarios where the message cannot reach the app, internet is turned off, the phone is off, the app was temporarily uninstalled, and any other scenario that you might be able to think of. And then what is the remediation for the scene?",
+     "at": "4 Dec, 09:19 am"
+    }
+   ]
   },
   "21": {
    "comment": "",
@@ -442,18 +474,43 @@
   },
   "95": {
    "comment": "I want to push back on this functionality. Why do we have to even create a new entry if user is simply reinstalling the app with the same name and the same phone number? When we know it's a duplicate for sure, what is the value of telling the admin user that they have reinstalled the app? Can we just not resolve it ourselves and not change anything? I feel like we don't even have to change anything. For example, the date the user joined or the date the user installed the app for the first time, that can still remain. What value does the admin user or the GIM owner get just to know that someone reinstalled the app? I'm not pushing back. Now I'm actually asking you whether there is any value to this information.",
-   "ok": false,
-   "at": "10 Dec, 08:43 am"
+   "ok": true,
+   "at": "10 Dec, 09:29 am",
+   "thread": [
+    {
+     "who": "you",
+     "text": "I want to push back on this functionality. Why do we have to even create a new entry if user is simply reinstalling the app with the same name and the same phone number? When we know it's a duplicate for sure, what is the value of telling the admin user that they have reinstalled the app? Can we just not resolve it ourselves and not change anything? I feel like we don't even have to change anything. For example, the date the user joined or the date the user installed the app for the first time, that can still remain. What value does the admin user or the GIM owner get just to know that someone reinstalled the app? I'm not pushing back. Now I'm actually asking you whether there is any value to this information.",
+     "at": "10 Dec, 08:43 am"
+    }
+   ]
   },
   "96": {
-   "comment": "Okay, so the way you basically write English is kind of confusing to me, but I want to just summarize this thing in my head. What we are trying to achieve is any exercise that I'm doing in this routine should just show me the previous numbers from the last time I did this exercise in this folder, for example, if my settings are loud. The issue that I faced is I had the same exercise done in the same routine three days ago or around that time, but the previous was showing me the date that it was showing me on the exercise card was from 2024. So this to me sounds like a simple fix just correct the date but I see that you have some logic around you know it says when you have not done it in this routine for 8 weeks. I don't understand this part. What are you trying to build here? I mean the logic. Can you explain that to me please? \n\nI agree with the line total of all sets. I also always thought we need something like that. But this is a change throughout the app then for all the exercises, right? So we have to ensure that it's not specific to one scenario. I mean it's applied everywhere then, right? Wherever it is used.",
-   "ok": false,
-   "at": "10 Dec, 08:48 am"
+   "comment": "Actually, this one has combined issues. So the only thing that I want to go to backlog is the previous numbers issue that we just discussed. But the two line target and the wrong current exercise, that can stay and that can be part of the release. So I'm going to click approve, ready for release, but it's not for all, but just the two.",
+   "ok": true,
+   "at": "10 Dec, 09:51 am",
+   "thread": [
+    {
+     "who": "you",
+     "text": "Okay, so the way you basically write English is kind of confusing to me, but I want to just summarize this thing in my head. What we are trying to achieve is any exercise that I'm doing in this routine should just show me the previous numbers from the last time I did this exercise in this folder, for example, if my settings are loud. The issue that I faced is I had the same exercise done in the same routine three days ago or around that time, but the previous was showing me the date that it was showing me on the exercise card was from 2024. So this to me sounds like a simple fix just correct the date but I see that you have some logic around you know it says when you have not done it in this routine for 8 weeks. I don't understand this part. What are you trying to build here? I mean the logic. Can you explain that to me please? \n\nI agree with the line total of all sets. I also always thought we need something like that. But this is a change throughout the app then for all the exercises, right? So we have to ensure that it's not specific to one scenario. I mean it's applied everywhere then, right? Wherever it is used.",
+     "at": "10 Dec, 08:48 am",
+     "legacy": true
+    },
+    {
+     "who": "you",
+     "text": "Actually, this one has combined issues. So the only thing that I want to go to backlog is the previous numbers issue that we just discussed. But the two line target and the wrong current exercise, that can stay and that can be part of the release. So I'm going to click approve, ready for release, but it's not for all, but just the two.",
+     "at": "10 Dec, 09:35 am"
+    }
+   ]
   },
   "97": {
    "comment": "",
    "ok": true,
    "at": "10 Dec, 08:50 am"
+  },
+  "99": {
+   "comment": "I want to see pictures",
+   "ok": false,
+   "at": "10 Dec, 09:52 am"
   }
  }
 }
