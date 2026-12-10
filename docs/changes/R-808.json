@@ -4,7 +4,9 @@
   "title": "One person is one record: a member is never split into two backups or two gym members, and never loses saved workouts, because of a first name, a typed number or a second sign-in way",
   "lane": "full",
   "family": "D-17: people are matched by names, first words or per-sign-in accounts instead of one stable key, so the same person becomes two records or loses data",
-  "sub_families": ["D-17"],
+  "sub_families": [
+    "D-17"
+  ],
   "slice": "Slice 1 of 3: member backups (Google and phone number linked into one account; a returning member is asked the old first name instead of getting a new empty account). Slice 2: gym and desk (old app member leaves on re-link, same-number enquiry hint with Join, closed enquiry gets a new one on a new chat, Bring-a-friend by enquiry id, bell by alert record id; after R-653 is live). Slice 3: HQ leads joined by number, feedback by gym id. Every slice needs a live server change and his yes.",
   "touches": [
     "screen",
@@ -34,7 +36,9 @@
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "dark": false,
-  "disowned_commits": ["5b6be5407"],
+  "disowned_commits": [
+    "5b6be5407"
+  ],
   "file_boundary": [
     "supabase/migrations/0126_one_person_one_backup.sql (new; number picked at build) and supabase/tests/0126_*.sql (new)",
     "supabase/migrations/<next free number>_one_person_one_backup.sql and supabase/tests/<same number>_one_person_one_backup.sql (slice 1 server; 0143 was next on 9 Dec)",
@@ -69,18 +73,84 @@
         "leader": "n/a: does not touch workout_flow"
       }
     },
-    "G2_goldfish": {"done": true, "evidence": "9 Dec 2026: goldfish-critic (14 findings) + goldfish-promises (12) on docs/designs/R-808.md; fixes in its 'G2 critic' and 'G2 promises' sections; the typo-tolerance question is re-asked."},
-    "G3_tests_first": {"done": true, "evidence": "Slice 1 server: supabase/tests/0143_one_person_one_backup.sql (RESULT PASS/FAIL style, 70+ checks): name cleaning (titles, non-breaking and zero-width spaces, dots, case); first open; a number proved 3 days ago reopens with any name; Q3 stale 120 days + other name -> NAME_CHECK, tries_left 2/1/0, one-letter-off is NOT a match (exact build), 4th try TOO_MANY even with the right name; right name with title + non-breaking space reopens the old backup; 'new' only when stale, old backup kept and reached later with 'old'; Q1 link then the number opens the Google backup; critic 1: 120 days of Google sign-ins and a saved copy still give NAME_CHECK; a link retires an empty number backup and keeps one with a copy or a Plus purchase (nothing deleted); NUMBER_TAKEN, STAFF_LOGIN, PHONE_ACCOUNT, SIGN_IN, BAD_PROOF, NO_NAME; one free month per number; under-18 delete leaves no row or try; grants. Fails before 0143: its first call names phone_account_open, _person_name_clean and phone_backups, none of which exist on main before this commit (the test errors before any RESULT PASS line, so db_checks.sh marks it FAIL). There is no local Postgres; the ci.yml database job runs it (run id written in G4). App-side tests (T5, phone words) belong to the app part of this slice. Part 2 (Edge Function + 'a gym added you'): supabase/tests/0145_gym_added_you_linked_number.sql (Google member with a linked number finds and claims the gym's list row; 120 days of Google sign-ins -> PROVE_AGAIN, a number sign-in brings it back; a number backup retired by a link and an old holder's backup -> NOT_YOUR_NUMBER; no link -> NOT_PHONE_ACCOUNT; a number with no 0143 row keeps 0123's rule), failing before 0145 because 0123's _phone_account_code answers NOT_PHONE_ACCOUNT to every Google account; apps/mobile/test/cloud/r808-phone-account-steps.test.ts (request reading, NAME_CHECK/TOO_MANY only for an app that asks, the app in stores keeps 0099 behaviour and still reads every answer, index.ts calls phone_account_open), failing before because steps.ts did not exist.", "checks": {"examples": "the test is the example table: clock ages 0, 3 and 120 days; tries 1-4 in one India day; free-month first day today-20 vs today", "item_kinds": "card touches no watch data: no item kinds cross phone and watch", "platform_sides": "0 platform branches in the changed files (git grep for Platform., .ios., .android. over supabase/functions/phone-account, migrations 0143 and 0145, test r808-phone-account-steps: 0 hits); the server answers are the same for iPhone and Android. The app part of slice 1 (WelcomePhone, Settings) adds its own iPhone and Android tests."}},
-    "G4_build": {"done": false, "evidence": "Slice 1 server part built: commit 462d812df (migration 0143_one_person_one_backup.sql, not applied live; test 0143; security.sql). ci.yml run 48297355605, database job 148280311700: 'Applying migration 0143' then 'ok supabase/tests/0143_one_person_one_backup.sql: RESULT PASS (72 checks)' and 'ok supabase/tests/security.sql: RESULT PASS (9 checks)'. Part 2: commit 081336a8e (Edge Function phone-account on phone_account_open with choice/ask, NOT deployed; steps.ts; migration 0145 _phone_account_code for a linked number, NOT applied). ci.yml run 48300056080: database job 'RESULT PASS' for 0145 (20 checks), 0143 (72), 0100 (48), 0123 (10), security (9); mobile unit lane: r808-phone-account-steps.test.ts 11 tests pass (the step's one red is test/shop/joinAgreement.test.ts, the terms-tick date, red on the two runs before this commit too). G4 stays open: the app screens and words, privacy lines and the iPhone build are the rest of slice 1."},
-    "G5_review": {"done": false, "evidence": ""},
-    "G6_proven": {"done": false, "evidence": ""},
-    "G7_delivered": {"done": false, "evidence": ""}
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "9 Dec 2026: goldfish-critic (14 findings) + goldfish-promises (12) on docs/designs/R-808.md; fixes in its 'G2 critic' and 'G2 promises' sections; the typo-tolerance question is re-asked."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Slice 1 server: supabase/tests/0143_one_person_one_backup.sql (RESULT PASS/FAIL style, 70+ checks): name cleaning (titles, non-breaking and zero-width spaces, dots, case); first open; a number proved 3 days ago reopens with any name; Q3 stale 120 days + other name -> NAME_CHECK, tries_left 2/1/0, one-letter-off is NOT a match (exact build), 4th try TOO_MANY even with the right name; right name with title + non-breaking space reopens the old backup; 'new' only when stale, old backup kept and reached later with 'old'; Q1 link then the number opens the Google backup; critic 1: 120 days of Google sign-ins and a saved copy still give NAME_CHECK; a link retires an empty number backup and keeps one with a copy or a Plus purchase (nothing deleted); NUMBER_TAKEN, STAFF_LOGIN, PHONE_ACCOUNT, SIGN_IN, BAD_PROOF, NO_NAME; one free month per number; under-18 delete leaves no row or try; grants. Fails before 0143: its first call names phone_account_open, _person_name_clean and phone_backups, none of which exist on main before this commit (the test errors before any RESULT PASS line, so db_checks.sh marks it FAIL). There is no local Postgres; the ci.yml database job runs it (run id written in G4). App-side tests (T5, phone words) belong to the app part of this slice. Part 2 (Edge Function + 'a gym added you'): supabase/tests/0145_gym_added_you_linked_number.sql (Google member with a linked number finds and claims the gym's list row; 120 days of Google sign-ins -> PROVE_AGAIN, a number sign-in brings it back; a number backup retired by a link and an old holder's backup -> NOT_YOUR_NUMBER; no link -> NOT_PHONE_ACCOUNT; a number with no 0143 row keeps 0123's rule), failing before 0145 because 0123's _phone_account_code answers NOT_PHONE_ACCOUNT to every Google account; apps/mobile/test/cloud/r808-phone-account-steps.test.ts (request reading, NAME_CHECK/TOO_MANY only for an app that asks, the app in stores keeps 0099 behaviour and still reads every answer, index.ts calls phone_account_open), failing before because steps.ts did not exist.",
+      "checks": {
+        "examples": "the test is the example table: clock ages 0, 3 and 120 days; tries 1-4 in one India day; free-month first day today-20 vs today",
+        "item_kinds": "card touches no watch data: no item kinds cross phone and watch",
+        "platform_sides": "0 platform branches in the changed files (git grep for Platform., .ios., .android. over supabase/functions/phone-account, migrations 0143 and 0145, test r808-phone-account-steps: 0 hits); the server answers are the same for iPhone and Android. The app part of slice 1 (WelcomePhone, Settings) adds its own iPhone and Android tests."
+      }
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "SCOPE (10 Dec 2026, 0.83.0 gate): these G4-G6 marks cover ONLY what 0.83.0 carries for R-808: commit 081336a8e (apps/mobile/test/cloud/r808-phone-account-steps.test.ts, a test file, plus server code that is NOT live) and 462d812df (server only). Slice 1 is NOT live and ships NOTHING to members: migrations 0143/0145 are not applied, the phone-account Edge Function change is not deployed (no workflow deploys Edge Functions or migrations), and the phone app does not send the new fields (apps/mobile/src/cloud/account.ts sends only {proof, name}; nothing in apps/mobile/src sends choice or ask). The card stays ON HOLD (owner 10 Dec). Before ANY further R-808 code lands (the slice 1 app screens, words, privacy line), set G4, G5 and G6 back to done=false: they must be earned again for that code. BUILD: Slice 1 server part built: commit 462d812df (migration 0143_one_person_one_backup.sql, not applied live; test 0143; security.sql). ci.yml run 48297355605, database job 148280311700: 'Applying migration 0143' then 'ok supabase/tests/0143_one_person_one_backup.sql: RESULT PASS (72 checks)' and 'ok supabase/tests/security.sql: RESULT PASS (9 checks)'. Part 2: commit 081336a8e (Edge Function phone-account on phone_account_open with choice/ask, NOT deployed; steps.ts; migration 0145 _phone_account_code for a linked number, NOT applied). ci.yml run 48300056080: database job 'RESULT PASS' for 0145 (20 checks), 0143 (72), 0100 (48), 0123 (10), security (9); mobile unit lane: r808-phone-account-steps.test.ts 11 tests pass (the step's one red is test/shop/joinAgreement.test.ts, the terms-tick date, red on the two runs before this commit too). G4 stays open: the app screens and words, privacy lines and the iPhone build are the rest of slice 1. 10 Dec 2026: ci.yml 48543605591 on main 5a892e256 (workflow_dispatch, success): check job 149141960376 'test/cloud/r808-phone-account-steps.test.ts (11 tests)' passed in all three unit passes (594 files / 7786 tests passed each); database job 149141960436 'Applying migration 0143', 'Applying migration 0145', 'RESULT PASS (72 checks)' for 0143 and 'RESULT PASS (20 checks)' for 0145. The joinAgreement red named above is gone."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "SCOPE (10 Dec 2026, 0.83.0 gate): these G4-G6 marks cover ONLY what 0.83.0 carries for R-808: commit 081336a8e (apps/mobile/test/cloud/r808-phone-account-steps.test.ts, a test file, plus server code that is NOT live) and 462d812df (server only). Slice 1 is NOT live and ships NOTHING to members: migrations 0143/0145 are not applied, the phone-account Edge Function change is not deployed (no workflow deploys Edge Functions or migrations), and the phone app does not send the new fields (apps/mobile/src/cloud/account.ts sends only {proof, name}; nothing in apps/mobile/src sends choice or ask). The card stays ON HOLD (owner 10 Dec). Before ANY further R-808 code lands (the slice 1 app screens, words, privacy line), set G4, G5 and G6 back to done=false: they must be earned again for that code. REVIEW: fresh read-only code-review helper (did not write it; 10 Dec 2026, agent aecb13c2e4181c1e5) on 081336a8e: no A findings. B1: 0145 must be applied only together with (or after) the phone-account function switch, not just after 0143 (else a linked number's real owner can get NOT_YOUR_NUMBER and its row reaches PROVE_AGAIN after 90 days); fix the migration header before any live apply. B2: an old store app (ask=false) still spends one of the day's 3 name tries on a stale wrong-name sign-in; decide before the switch whether ask=false counts a try. C3: ok:true without an email maps to BAD_PROOF (should be SERVER); C4: the refused retry answers SERVER with HTTP 200 (others 500); C5: add test cases TOO_MANY on the retry, tries_left not a number, unknown choice. Sound: readRequest shapes and sizes, no data in logs, the service key stays on the server, 0145 gives the code only to the newest unretired row. All B/C are for when slice 1 is resumed (nothing is live).",
+      "checks": {
+        "pictures": "n/a for this release: no screen or word in 081336a8e (test file + undeployed server code)",
+        "words": "n/a for this release: no member-facing words shipped",
+        "feel_review": "n/a for this release: no screen shipped",
+        "screen_facts": "n/a for this release: no screen shipped",
+        "iphone_pictures": "n/a for this release: no screen shipped"
+      }
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "SCOPE (10 Dec 2026, 0.83.0 gate): these G4-G6 marks cover ONLY what 0.83.0 carries for R-808: commit 081336a8e (apps/mobile/test/cloud/r808-phone-account-steps.test.ts, a test file, plus server code that is NOT live) and 462d812df (server only). Slice 1 is NOT live and ships NOTHING to members: migrations 0143/0145 are not applied, the phone-account Edge Function change is not deployed (no workflow deploys Edge Functions or migrations), and the phone app does not send the new fields (apps/mobile/src/cloud/account.ts sends only {proof, name}; nothing in apps/mobile/src sends choice or ask). The card stays ON HOLD (owner 10 Dec). Before ANY further R-808 code lands (the slice 1 app screens, words, privacy line), set G4, G5 and G6 back to done=false: they must be earned again for that code. PROOF: the shipped file is a unit test, proven by running it in CI: ci.yml 48543605591 (main 5a892e256) check job 149141960376, r808-phone-account-steps.test.ts 11/11 in three passes; database job 149141960436 0143 (72 checks) and 0145 (20 checks) RESULT PASS; also ci.yml 48300056080 (commit 081336a8e). The phone app's sign-in in 0.83.0 is unchanged by R-808 (account.ts untouched since v0.82.0 by R-808), so members see no difference; the full Android qa-device / iPhone runs of the release cover the existing sign-in.",
+      "checks": {
+        "life_events": "n/a for this release: nothing runs on the phone",
+        "regression_30d": "ci.yml 48543605591 green: all 594 mobile unit files, database tests incl. 0100, 0123, security",
+        "untested_neighbours": "apps/mobile/src/cloud/account.ts phone sign-in unchanged; its tests run in the same unit lane",
+        "new_person": "n/a for this release: no link or screen shipped",
+        "paired": "n/a: touches has no watch",
+        "iphone_flows": "n/a for this release: no app code shipped (test file only)",
+        "iphone_life_events": "n/a for this release: no app code shipped"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
   },
   "gate_log": [
-    {"time": "2026-12-02", "gate": "G0", "A": 9, "B": 2, "C": 2, "note": "9 siblings in (S1-S9 over 3 slices), 2 already safe (S11, S12: regression tests); B: S3 rejoin double app member and lost challenge days, S7 bell outcome by first word (found in G0); C: S10 owned by R-648/R-653, R-680 owns Restore/Start fresh"},
-    {"time": "2026-12-02", "gate": "G1", "A": 0, "B": 0, "C": 0},
-    {"time": "2026-12-09", "gate": "G2", "A": 9, "B": 3, "C": 2, "note": "critic 14 + promises 12; A fixed in the plan (Critic 1, 3, 7, 8, 9, 10, 12; promises: free month, under 18); typo tolerance re-asked"},
-    {"date": "2026-12-10", "note": "R-958: disowned 5b6be5407. Its subject named R-808 but its files (apps/dashboard onceId.ts, Member messages reply with a once-only id) are R-946 slice 1 code; R-946 claims it in its commits list. R-808 has no other admin panel or HQ code since v0.82.0, so the panel and HQ deploys ship none of R-808 (still ON HOLD: 0143/0145 not live, app side not built)."}
+    {
+      "time": "2026-12-02",
+      "gate": "G0",
+      "A": 9,
+      "B": 2,
+      "C": 2,
+      "note": "9 siblings in (S1-S9 over 3 slices), 2 already safe (S11, S12: regression tests); B: S3 rejoin double app member and lost challenge days, S7 bell outcome by first word (found in G0); C: S10 owned by R-648/R-653, R-680 owns Restore/Start fresh"
+    },
+    {
+      "time": "2026-12-02",
+      "gate": "G1",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "time": "2026-12-09",
+      "gate": "G2",
+      "A": 9,
+      "B": 3,
+      "C": 2,
+      "note": "critic 14 + promises 12; A fixed in the plan (Critic 1, 3, 7, 8, 9, 10, 12; promises: free month, under 18); typo tolerance re-asked"
+    },
+    {
+      "date": "2026-12-10",
+      "note": "R-958: disowned 5b6be5407. Its subject named R-808 but its files (apps/dashboard onceId.ts, Member messages reply with a once-only id) are R-946 slice 1 code; R-946 claims it in its commits list. R-808 has no other admin panel or HQ code since v0.82.0, so the panel and HQ deploys ship none of R-808 (still ON HOLD: 0143/0145 not live, app side not built)."
+    },
+    {
+      "date": "2026-12-10",
+      "note": "0.83.0 gate: G4-G6 closed for what this release carries only (081336a8e test file + undeployed server code; nothing reaches members). Fresh review: A=0, B=2, C=3 (in G5). Reopen G4-G6 before any further R-808 code lands. Card stays ON HOLD."
+    }
   ],
   "escapes": [],
   "waiting_for": "9 Dec 2026: owner answered Q1, Q2 (b), Q3, Q5, Q7; G2 done; Q4, Q6, Q8-Q11 are Claude's calls (design note). Slice 1 server is ready to build (plan: docs/designs/R-808.md 'Slice 1 server plan (9 Dec 2026)'), but the card cannot turn active: the No Gaps in-progress cap (owner, 4 Dec 2026: at most 15 active) refused it with 20 active cards in this repo. It turns active when the main chat finishes or parks cards. The one-wrong-letter question is re-asked; exact match after cleaning is built either way."

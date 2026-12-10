@@ -602,28 +602,30 @@ jobs:
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           mkdir -p "$RUNNER_TEMP/mbin"
+          # R-963 review A1: the wrapper EXECs perl (same process), so an outer limit still reaches Maestro: TERM/INT/HUP
+          # (GNU timeout) stop Maestro's own process group too, instead of killing only the wrapper and leaving Maestro
+          # running on beside the retry; an inherited alarm is kept when it is sooner. Callers set MAESTRO_FLOW_LIMIT_S.
+          # A cut flow leaves Maestro's iPhone helper running, and the next flow then dies with "iOS driver not ready
+          # in time" (trial 47101237583): the stop also ends it on every booted simulator.
           cat > "$RUNNER_TEMP/mbin/maestro" <<'SH'
           #!/bin/bash
           lim=${MAESTRO_FLOW_LIMIT_S:-2100}
-          perl -e '
-            my $t = shift; my $pid = fork();
+          exec perl -e '
+            my $t = shift;
+            my $left = alarm 0;
+            $t = $left if $left > 0 && $left < $t;
+            my $pid = fork();
             if (!$pid) { setpgrp(0, 0); exec @ARGV; exit 127 }
-            local $SIG{ALRM} = sub {
-              print STDERR "::error::maestro stopped after $t s (R-963 flow limit): @ARGV[1..$#ARGV]\n";
-              kill "TERM", -$pid; sleep 15; kill "KILL", -$pid; exit 124 };
+            my $stop = sub {
+              print STDERR "::error::maestro stopped ($_[0]): @ARGV[1..$#ARGV]\n";
+              kill "TERM", -$pid; sleep 15; kill "KILL", -$pid; waitpid($pid, 0);
+              system(q{pkill -f maestro-driver-ios 2>/dev/null; for u in $(xcrun simctl list devices booted | grep -oE "[0-9A-F-]{36}"); do xcrun simctl terminate "$u" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null; done; true});
+              exit 124 };
+            $SIG{ALRM} = sub { $stop->("after $t s, R-963 flow limit") };
+            $SIG{$_} = sub { $stop->("by signal $_[0]") } for qw(TERM INT HUP);
             alarm $t; waitpid($pid, 0); alarm 0;
             exit(($? & 127) ? 128 + ($? & 127) : $? >> 8);
           ' "$lim" "$HOME/.maestro/bin/maestro" "$@"
-          rc=$?
-          # A cut flow leaves Maestro's iPhone helper running, and the next flow then dies with "iOS driver not ready
-          # in time" (trial 47101237583): stop it on every booted simulator.
-          if [ $rc -eq 124 ]; then
-            pkill -f "maestro-driver-ios" 2>/dev/null || true
-            for u in $(xcrun simctl list devices booted | grep -oE '[0-9A-F-]{36}'); do
-              xcrun simctl terminate "$u" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
-            done
-          fi
-          exit $rc
           SH
           chmod +x "$RUNNER_TEMP/mbin/maestro"
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
@@ -636,7 +638,8 @@ jobs:
         if: steps.maestro.outcome == 'success'
         run: |
           cat > "$RUNNER_TEMP/save_tree.sh" <<'SH'
-          command -v timeout >/dev/null 2>&1 || timeout() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          # R-963 review A1: no GNU timeout on the Mac = the Maestro wrapper's own limit (it stops Maestro's whole group).
+          command -v timeout >/dev/null 2>&1 || timeout() { local s=$1; shift; MAESTRO_FLOW_LIMIT_S=$s "$@"; }
           save_tree() {
             local f
             f="$OUT/trees/$1-$([ "${2:-0}" = 0 ] && echo end || echo failed).json"
@@ -1218,7 +1221,8 @@ jobs:
             local rc try
             for try in 1 2; do
               set +e
-              perl -e 'alarm shift; exec @ARGV' 1500 maestro --device "$1" test "$GITHUB_WORKSPACE/.maestro/ios/$2.yaml" --test-output-dir "$OUT/r899-$3" --debug-output "$OUT/r899-$3" > "$OUT/maestro-r899-$3-$2.log" 2>&1
+              # R-963 review A1: the wrapper's own limit (an outer perl alarm killed only the wrapper, not Maestro).
+              MAESTRO_FLOW_LIMIT_S=1500 maestro --device "$1" test "$GITHUB_WORKSPACE/.maestro/ios/$2.yaml" --test-output-dir "$OUT/r899-$3" --debug-output "$OUT/r899-$3" > "$OUT/maestro-r899-$3-$2.log" 2>&1
               rc=$?
               set -e
               # Retry only a tool fault: a real test failure always prints its reason (run 47608372403: Maestro

@@ -61,8 +61,15 @@
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh read-only code-review helper (did not write it; 10 Dec 2026, agent aecb13c2e4181c1e5) on 443a08294, e27e4b64f, 6eb82234a: A=1, B=3, C=3. A1 FIXED (commit on land/r947-r808-r963-gates): the 35-min wrapper started Maestro in its own process group, so an OUTER limit no longer reached Maestro: R-899's perl 'alarm shift; exec' 1500 killed only the wrapper's bash (Maestro ran on to 35 min while the retry started a second Maestro on the same simulator and log), and save_tree's 'timeout 180 maestro hierarchy' left a hung dump running. Now the wrapper EXECs perl (same process), which stops Maestro's whole group and the iPhone driver on TERM/INT/HUP and on its own limit; R-899 sets MAESTRO_FLOW_LIMIT_S=1500 and the no-GNU-timeout fallback sets MAESTRO_FLOW_LIMIT_S too. Proven locally with a fake Maestro (sleep): own limit 2 s -> exit 124 after the 15 s grace, child gone; GNU timeout 3 -> 'stopped (by signal TERM)', exit 124, child gone. scripts/ci/test_r874_test_guards.py 33 passed; YAML parses. Not fixed (B, written for a later card): B2 a group whose Maestro install fails skips every step and shows green (whole-run gates only in launch and workout groups); B3 'Re-run failed jobs' re-runs the merge, which cannot overwrite iphone-screens (hidden by continue-on-error); B4 nothing checks the group lists equal TRIAL_NAMES (today all 15 names are in exactly one group). C: app artifact kept 1 day; trial concurrency key uses the raw only text; public app artifact holds RepDB pictures (same as Android qa-apk). Sound: app hand-off names and paths, no flow in two or no groups, a failed group turns the run red, merge always() hides nothing, cut flow exits 124 = failure, cache key, no secrets in the build job, compose_app_store_shots.py folder.",
+      "checks": {
+        "pictures": "n/a: touches none (CI workflow only)",
+        "words": "n/a: no member words",
+        "feel_review": "n/a: no screen",
+        "screen_facts": "n/a: no screen",
+        "iphone_pictures": "n/a: no screen"
+      }
     },
     "G6_proven": {
       "done": false,
@@ -76,5 +83,11 @@
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "gate_log": [
+    {
+      "date": "2026-12-10",
+      "note": "G5 fresh review A=1 (fixed: outer Maestro limits reach Maestro again), B=3, C=3 (open, in G5). G6 still owes one whole nightly iPhone run with all groups green on the fixed ios.yml."
+    }
+  ]
 }
