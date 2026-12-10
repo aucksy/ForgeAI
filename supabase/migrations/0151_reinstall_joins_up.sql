@@ -145,7 +145,7 @@ $$;
 create or replace function public._member_join_into(p_old uuid, p_new uuid) returns boolean
   language plpgsql volatile security definer set search_path = public as $$
 declare
-  o public.gym_members; n public.gym_members; t record; r record; ofr public.offer_members;
+  o public.gym_members; n public.gym_members; t record; rid tid; ofr public.offer_members;
   skip text[] := array['member_push_tokens', 'member_push_notes', 'gym_mate_profiles', 'gym_progress_summaries',
                        'gym_exercise_starts', 'member_checkin_tries', 'gym_member_board', 'member_pending_phones',
                        'gym_member_signins', 'gym_phone_links'];
@@ -180,9 +180,9 @@ begin
      where c.contype = 'f' and c.confrelid = 'public.gym_members'::regclass and cardinality(c.conkey) = 1
        and k.relname::text <> all (skip)
   loop
-    for r in execute format('select ctid as id from %s where %I = $1', t.tbl, t.col) using p_old loop
+    for rid in execute format('select ctid from %s where %I = $1', t.tbl, t.col) using p_old loop
       begin
-        execute format('update %s set %I = $1 where ctid = $2', t.tbl, t.col) using p_new, r.id;
+        execute format('update %s set %I = $1 where ctid = $2', t.tbl, t.col) using p_new, rid;
       exception when unique_violation then
         null;  -- NEW already has its own one; it wins.
       end;
@@ -190,9 +190,9 @@ begin
   end loop;
   -- Challenge hits carry a member id without a key (0037).
   if to_regclass('public.gym_challenge_hits') is not null then
-    for r in select h.ctid as id from public.gym_challenge_hits h where h.member_id = p_old loop
+    for rid in select h.ctid from public.gym_challenge_hits h where h.member_id = p_old loop
       begin
-        update public.gym_challenge_hits set member_id = p_new where ctid = r.id;
+        update public.gym_challenge_hits set member_id = p_new where ctid = rid;
       exception when unique_violation then
         null;
       end;
