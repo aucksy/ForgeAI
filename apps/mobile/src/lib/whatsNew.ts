@@ -203,6 +203,29 @@ export function entryHeading(e: Pick<WhatsNewEntry, 'version' | 'date'>): string
  */
 export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStability([
   {
+    // 0.83.0 (owner 10 Dec 2026: "let's try to release the version 83 as soon as possible on the internal testing
+    // track"; feature freeze). He was asleep at the release, so the coordinator asked the releaser to pick the top 5
+    // (his 5 Dec 2026 rule for when he hands decisions over); he can swap any line on his morning Release approval
+    // card before a public release. The full numbered list of 15 lines (member-words, Gemini style pass) is in
+    // docs/CLAUDE-NOTES.md (Release 0.83.0). Picked: what a member sees every workout, then the gym-join journey.
+    // No watch code changed since v0.82.0, so no watch line is owed.
+    version: '0.83.0',
+    date: '11 Dec 2026',
+    stability: true,
+    lines: [
+      // R-951 (F230): the exercise you are doing now is marked.
+      { text: 'During a workout, the exercise you are doing now has an orange edge.' },
+      // R-951 (F349): "Previous X · Target Y" on one line.
+      { text: 'During a workout, the target line under each exercise now fits on one line.' },
+      // R-791 (F254): one-joint moves aim for 8-12 reps.
+      { text: 'Curls, pushdowns, flys and leg curls now aim for 8-12 reps, so the target never asks for too many.' },
+      // R-950: not on the gym's list.
+      { text: 'Is your number missing from your gym list? Tap "Become a member" or "Contact the front desk".' },
+      // R-966 (F358): a fresh install opens the welcome, not an old gym's join screen.
+      { text: "When you install the app, it now opens on the welcome screen, not an old gym's join screen." },
+    ],
+  },
+  {
     // DRAFT for the next release (R-922; not released: app.json is still 0.81.0, so no build shows a higher version yet).
     // The releaser sets the real version and the date (with its year, like '7 Dec 2026', R-703) when the owner's
     // release yes is quoted. OWNER'S PICK (morning review, 6 Dec 2026 ~08:10 IST): "2. What's new lines: 1, 3, 5, 10,
