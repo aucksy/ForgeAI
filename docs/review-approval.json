@@ -119,17 +119,24 @@
     {
      "date": "9 Dec 2026",
      "text": "I decided: joining the two up by itself waits for slice 2 and your privacy answer (keep a scrambled link between sign-in and gym entry: my pick is yes)."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "I decided: the design board is redrawn and now matches slice 1 exactly: the 'Possible duplicate' tag on the older entry, 'Remove older one' with the 'You cannot undo it' check, 'Keep both', and desk staff seeing the tag only. No 'merge' words are left."
     }
    ],
-   "serious": [
-    "The design board still shows the old 'merge' words. It gets redrawn with these words before you approve."
-   ],
+   "serious": [],
    "needs_yes": "The database change 0146 on the live server, then the admin panel deploy.",
    "num": 95,
    "status": "Decided by me, 9 Dec 2026 night (approve or comment)",
    "reviewed": false,
    "imgs": [],
-   "links": [],
+   "links": [
+    {
+     "href": "https://claude.ai/artifact/7oTh4PQ9Nm7yJznjqzkUjV",
+     "text": "Design board: Possible duplicate, owner and desk views (slice 1 words)"
+    }
+   ],
    "html": ""
   },
   {
