@@ -10,6 +10,11 @@
 //     G6 finding (10 Dec 2026): before the fix the approved line said "Collect the fee at the desk" next to money the
 //     member had already paid, so the desk would ask for it twice.
 //  4. Money for a request the member took back: listed with Done; Done tells the server it is sorted.
+//  5. Code review B1 (10 Dec 2026): said paid by UPI after Approve is saved with ONE tap (Save payment), with the
+//     payment's own once-only id. The server's answer is lost the first time: the receipt is there once, the line says
+//     so, and Done only tells the server; there is never a second receipt.
+//  6. Code review B4: "nothing to collect" checks the price. A renewal paid online on a plan whose joining fee Approve
+//     adds (a first plan): before Approve the note says what is still due, after Approve the line says to collect it.
 import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
@@ -28,6 +33,7 @@ const REQ_PAID = '1a2b3c4d-0000-4000-8000-000000000001';
 const REQ_LATER = '1a2b3c4d-0000-4000-8000-000000000002';
 const REQ_UPI = '1a2b3c4d-0000-4000-8000-000000000003';
 const REQ_GONE = '1a2b3c4d-0000-4000-8000-000000000004';
+const REQ_FEE = '1a2b3c4d-0000-4000-8000-000000000005';
 
 function idOf(server, kind, field, value) {
   const r = [...server.records.values()].find((x) => x.k === kind && !x.x && x.d[field] === value);
@@ -80,7 +86,8 @@ function renewPay(o) {
 
 /** A pretend /api/pay (pay.js, a LIVE company connected) with the renewal payments. */
 async function payServer(page, renews) {
-  const state = { renews, recorded: [], claimed: [], sent: [] };
+  // loseNextRecorded: the id whose next "recorded" answer is lost on the way (B1: a retry must not save twice).
+  const state = { renews, recorded: [], claimed: [], sent: [], loseNextRecorded: null };
   await page.route('**/api/pay/**', async (route) => {
     const path = new URL(route.request().url()).pathname.replace('/api/pay/', '');
     const body = route.request().postDataJSON() ?? {};
@@ -103,7 +110,15 @@ async function payServer(page, renews) {
       return json({ token: `lease-${body.id}`, request: row });
     }
     if (path === 'recorded') {
+      if (state.loseNextRecorded && state.loseNextRecorded === body.id) {
+        state.loseNextRecorded = null;
+        return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'LOST' }) });
+      }
       state.recorded.push(body);
+      // As pay.js recorded(): a request not paid online (a UPI payment checked at the desk) becomes paid by the desk.
+      if (row && row.status !== 'paid') {
+        Object.assign(row, { status: 'paid', method: body.method || 'upi', paidP: Math.round(Number(body.amountP)) || row.amountP, paidAt: '2026-10-17T06:00:00.000Z' });
+      }
       if (row) Object.assign(row, { recorded: true, receiptNo: body.receiptNo || null });
       return json({ request: row });
     }
@@ -210,15 +225,21 @@ test.describe('R-950 renewal paid in the member app, the gym side', () => {
       await addPlan(page, { name: 'Monthly', price: '1500', months: '1' });
       await addMember(page, { name: 'Ananya Das', phone: '98290 11003' });
       await addMember(page, { name: 'Vikram Rao', phone: '98290 11004' });
+      // B4: a plan with a joining fee; Rohan's first plan, so Approve adds the fee to the ₹1,500 he paid online.
+      await addPlan(page, { name: 'Gold', price: '1500', joining: '500', months: '1' });
+      await addMember(page, { name: 'Rohan Mehta', phone: '98290 11005' });
+      const goldId = idOf(server, 'plan', 'name', 'Gold');
+      const rohan = idOf(server, 'member', 'fullName', 'Rohan Mehta');
       const planId = idOf(server, 'plan', 'name', 'Monthly');
       const ananya = idOf(server, 'member', 'fullName', 'Ananya Das');
       const vikram = idOf(server, 'member', 'fullName', 'Vikram Rao');
-      reqs.push(renewReq(REQ_UPI, ananya, 'Ananya Das', planId));
+      reqs.push(renewReq(REQ_UPI, ananya, 'Ananya Das', planId), renewReq(REQ_FEE, rohan, 'Rohan Mehta', goldId, { planName: 'Gold' }));
       // Vikram paid, then took his request back (the request is gone from the list; the money stays on the server).
       const upi = { provider: null, providerName: null, url: null, upiId: 'shaktigym@okhdfc' };
       const pay = await payServer(page, [
         renewPay({ id: 'pr_renewupi0000000001', memberId: ananya, ref: REQ_UPI, ...upi }),
         renewPay({ id: 'pr_renewgone000000001', memberId: vikram, ref: REQ_GONE, status: 'paid', paidP: 150000, method: 'upi', paymentId: 'pay_RENEW009', paidAt: '2026-10-17T03:00:00.000Z' }),
+        renewPay({ id: 'pr_renewfee0000000001', memberId: rohan, ref: REQ_FEE, label: 'Gold', status: 'paid', paidP: 150000, method: 'upi', paymentId: 'pay_RENEW010', paidAt: '2026-10-17T03:30:00.000Z' }),
       ]);
       await go(page, '/');
       await page.reload();
@@ -237,18 +258,50 @@ test.describe('R-950 renewal paid in the member app, the gym side', () => {
       pay.renews[0].said = true;
       await page.reload();
       await expect(card(page)).toContainText('Said paid by UPI ₹1,500, check it', { timeout: 15_000 });
-      await expect(card(page)).toContainText(/Renewed by Ramesh Sharma: .+\. Check your bank or UPI app, then save the payment on their member page\./);
+      await expect(card(page)).toContainText(/Renewed by Ramesh Sharma: .+\. Check your bank or UPI app\. If the money is there, tap Save payment\./);
       await expect(card(page)).not.toContainText('Collect the fee at the desk');
       // Only their word: nothing is saved as paid by itself.
-      expect([...server.records.values()].filter((r) => r.k === 'payment' && !r.x && r.d.memberId === ananya)).toHaveLength(0);
+      const ananyaPaid = () => [...server.records.values()].filter((r) => r.k === 'payment' && !r.x && r.d.memberId === ananya).map((r) => r.d);
+      expect(ananyaPaid()).toHaveLength(0);
       await card(page).scrollIntoViewIfNeeded();
+      await expectFitsPhone(page, 'on Today with Save payment');
       await shot('2-upi-said-after-approve');
+
+      // B1: the bank shows it; Save payment. The server's answer is lost on the way: the receipt is saved ONCE.
+      pay.loseNextRecorded = 'pr_renewupi0000000001';
+      await card(page).getByTestId('plan-requests-said-upi').click();
+      await expect(card(page)).toContainText('Could not save. Check the internet and try again.', { timeout: 15_000 });
+      await expect.poll(() => ananyaPaid().length, { timeout: 15_000 }).toBe(1);
+      expect(ananyaPaid()[0]).toMatchObject({ amountP: 150000, method: 'upi', requestId: 'pay-pr_renewupi0000000001' });
+      // The line knows it is saved: no second Save payment, only Done (tells the server).
+      await expect(card(page)).toContainText(/Renewed by Ramesh Sharma: .+\. This payment is saved, so there is nothing to collect\./, { timeout: 15_000 });
+      await expect(card(page).getByRole('button', { name: 'Save payment: Ananya Das' })).toHaveCount(0);
+      await shot('2b-upi-saved-answer-lost');
+      await card(page).getByRole('button', { name: 'Done: Ananya Das' }).click();
+      await expect.poll(() => pay.recorded.filter((r) => r.id === 'pr_renewupi0000000001').length, { timeout: 15_000 }).toBe(1);
+      expect(pay.recorded.find((r) => r.id === 'pr_renewupi0000000001')).toMatchObject({ method: 'upi', amountP: 150000 });
+      await expect(card(page)).toContainText('Paid ₹1,500 online', { timeout: 15_000 });
+      await expect(card(page)).toContainText(/Renewed by Ramesh Sharma: .+\. Paid online, so there is nothing to collect\./);
+      await expect(card(page).getByTestId('plan-requests-said-upi')).toHaveCount(0);
+      // A reload (a second desk opening Today) offers nothing to save again; still one receipt.
+      await page.reload();
+      await expect(card(page)).toContainText('Ananya Das', { timeout: 15_000 });
+      await expect(card(page).getByTestId('plan-requests-said-upi')).toHaveCount(0);
+      expect(ananyaPaid()).toHaveLength(1);
+      await shot('2c-upi-saved-once');
 
       // Done on the taken-back money: the server is told it is sorted, and the line goes.
       await card(page).getByRole('button', { name: 'Done: Vikram Rao' }).click();
       await expect.poll(() => pay.recorded.map((r) => r.id), { timeout: 15_000 }).toContain('pr_renewgone000000001');
       await expect(card(page)).not.toContainText('Vikram Rao paid', { timeout: 15_000 });
       await shot('3-taken-back-done');
+
+      // B4: Rohan paid ₹1,500 online; his first plan adds a ₹500 joining fee. Never "nothing to collect".
+      await expect(card(page)).toContainText('Approve sets up the plan. This payment then becomes its receipt by itself. The plan now costs ₹2,000, so ₹500 is still due after it.');
+      await card(page).getByRole('button', { name: 'Approve: Rohan Mehta, Renew: Gold' }).click();
+      await expect(card(page)).toContainText(/Renewed by Ramesh Sharma: .+\. Paid ₹1,500 online\. ₹500 is still due: collect it at the desk\./, { timeout: 15_000 });
+      await card(page).scrollIntoViewIfNeeded();
+      await shot('4-paid-plan-costs-more');
       await open(page, 'Members');
       await see(page.getByRole('heading', { name: 'Members', exact: true }));
     });

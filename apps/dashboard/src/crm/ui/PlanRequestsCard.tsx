@@ -7,6 +7,9 @@
  * R-950: a renewal paid online from the member app shows its money ("Paid ₹4,500 online", "Said paid by UPI ₹4,500,
  * check it"), as Today's "Joined online" does; Approve then asks the receipts sweep to make that payment the new plan's
  * receipt. Money for a request taken back or declined is listed too, until the desk taps Done. Rules: logic/renewPay.ts.
+ * R-950 B1 + B4 (code review, 10 Dec 2026): an approved renewal said paid by UPI is saved with one tap (Save payment),
+ * with the payment's own once-only id, so a retry or a second desk never saves it twice; once saved by hand it only
+ * offers Done. "Nothing to collect" is said only when the money covers what the sold plan costs now.
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -24,10 +27,21 @@ import {
   sortRequests,
   type PlanRequestRow,
 } from '../logic/planRequests';
-import { renewApproveNote, renewDoneNote, renewPayFor, renewPayLine, takenBackLine, takenBackPays } from '../logic/renewPay';
+import {
+  renewApproveNote,
+  renewDoneAction,
+  renewDoneNote,
+  renewPayFor,
+  renewPayLine,
+  saidReceipt,
+  soldPlanOf,
+  takenBackLine,
+  takenBackPays,
+  type RenewPayState,
+} from '../logic/renewPay';
 import { startVisiblePoll } from '../logic/visiblePoll';
 import { sweepSoon } from '../pay/paidOnlineJob';
-import { claimReceipt, markRecorded, renewPays, type RenewPay } from '../pay/payApi';
+import { claimReceipt, markRecorded, PayRefused, renewPays, type RenewPay } from '../pay/payApi';
 import { decidePlanRequest } from '../shop/planRequestApi';
 import { useNeedsYou } from './NeedsYou';
 import { useCrm } from '../store';
@@ -41,7 +55,7 @@ export function PlanRequestsCard() {
   const key = session?.online ? (session.ownerKey ?? null) : null;
   const role = useRole();
   const taker = takerOf(session);
-  const { snapshot, today, extendMembership, sellMembership } = useCrm();
+  const { snapshot, today, extendMembership, sellMembership, recordPayment } = useCrm();
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ id: string; text: string } | null>(null);
   // R-319 item 8a: Today's "Needs you" count drops at once after an answer.
@@ -89,7 +103,40 @@ export function PlanRequestsCard() {
     }
   };
 
+  // R-950 B1: an approved renewal said paid by UPI. 'save': the receipt with the payment's own once-only id (a second
+  // tap, a retry after a lost answer, or a second desk gets the same receipt back), then the server is told it is
+  // saved, so the line turns to paid for every desk. 'done': already saved by hand; only the server is told.
+  const settleSaid = async (r: PlanRequestRow, p: RenewPay, action: 'save' | 'done'): Promise<void> => {
+    if (!key || !r.membershipId) return;
+    setBusy(p.id);
+    setProblem(null);
+    try {
+      // 'done' after a lost answer: the receipt Save payment made (found by its once-only id) is named to the server.
+      let receiptNo = snapshot.payments.find((x) => !x.voided && x.requestId === `pay-${p.id}`)?.receiptNo ?? '';
+      if (action === 'save') {
+        const saved = await recordPayment(saidReceipt({ pay: p, memberId: r.rosterId, membershipId: r.membershipId, today, taker }));
+        receiptNo = saved.receiptNo;
+      }
+      await markRecorded(key, p.id, { receiptNo, method: 'upi', amountP: p.amountP });
+      await loadPays();
+    } catch (e) {
+      console.warn('[renew-pay] could not save a renewal said paid by UPI', e instanceof Error ? e.message : e);
+      // The store's own plain words (already saved, more than is due) are shown; a server code never is.
+      setProblem({ id: r.id, text: !(e instanceof PayRefused) && e instanceof Error && /already|saved|due/i.test(e.message) ? e.message : W.failed });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   if (!key || ((!rows || rows.length === 0) && left.length === 0)) return null;
+
+  // R-950 B4: what the plan Approve would sell costs now (price + joining fee), for the note before Approve.
+  const dueNow = (r: PlanRequestRow): number | null => {
+    if (r.kind !== 'renew' || r.status !== 'pending') return null;
+    const plan = planRenewal(r, snapshot, today, role === 'staff' ? 'staff' : 'owner', taker);
+    return plan.ok && !plan.alreadyDone ? plan.input.priceP + plan.input.joiningFeeP : null;
+  };
+  const payOf = (m: RenewPayState): RenewPay | null => (m.kind === 'none' ? null : m.pay);
 
   const approve = async (r: PlanRequestRow): Promise<void> => {
     setBusy(r.id);
@@ -143,7 +190,10 @@ export function PlanRequestsCard() {
         {(rows ?? []).map((r) => {
           const money = r.kind === 'renew' ? renewPayFor(r.id, pays) : ({ kind: 'none' } as const);
           const moneyLine = renewPayLine(money);
-          const approveNote = r.status === 'pending' ? renewApproveNote(money) : null;
+          const approveNote = r.status === 'pending' ? renewApproveNote(money, dueNow(r)) : null;
+          const sold = r.status === 'approved' ? soldPlanOf(payOf(money), r.membershipId, snapshot.memberships, snapshot.payments) : null;
+          const doneAction = r.status === 'approved' ? renewDoneAction(money, sold) : null;
+          const saidPay = payOf(money);
           return (
           <div key={r.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <Row gap={space.md}>
@@ -157,9 +207,20 @@ export function PlanRequestsCard() {
                   <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary }}>{approveNote ?? W.renewNote}</div>
                 ) : null}
                 {r.status !== 'pending' ? (
-                  <div style={{ fontFamily: font.body, fontSize: 12, color: r.status === 'approved' ? color.goodText : color.inkSecondary }}>{decidedLine(r, renewDoneNote(money))}</div>
+                  <div style={{ fontFamily: font.body, fontSize: 12, color: r.status === 'approved' ? color.goodText : color.inkSecondary }}>{decidedLine(r, renewDoneNote(money, sold))}</div>
                 ) : null}
               </div>
+              {doneAction && saidPay ? (
+                <Button
+                  variant={doneAction === 'save' ? 'primary' : 'ghost'}
+                  disabled={busy !== null}
+                  onClick={() => settleSaid(r, saidPay, doneAction)}
+                  ariaLabel={`${doneAction === 'save' ? W.savePayment : W.done}: ${r.memberName}`}
+                  data-testid="plan-requests-said-upi"
+                >
+                  {busy === saidPay.id ? W.working : doneAction === 'save' ? W.savePayment : W.done}
+                </Button>
+              ) : null}
               {r.status === 'pending' ? (
                 <Row gap={space.sm} wrap={false}>
                   <Button variant="ghost" disabled={busy !== null} onClick={() => decline(r)} ariaLabel={`${W.decline}: ${r.memberName}, ${requestWhat(r)}`}>
