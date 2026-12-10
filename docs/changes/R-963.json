@@ -23,7 +23,7 @@
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/_wt_rel082",
-  "dark": "n/a",
+  "dark": false,
   "file_boundary": [
     ".github/workflows/ios.yml",
     "scripts/ci/test_r874_test_guards.py",
