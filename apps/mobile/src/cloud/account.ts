@@ -18,6 +18,7 @@
  */
 import Constants from 'expo-constants';
 import { GoogleSignin, isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin';
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 
 import { getDb, getMeta, setMeta } from '@/db';
 
@@ -27,6 +28,7 @@ import { getSupabase } from './client';
 import { isAccountBuild, isCloudConfigured } from './config';
 import { clearCopyTables, wakeWaitingCopies } from './copyLocal';
 import { forgetDriveConfigure } from './drive';
+import { signInStateOf, type SignInState } from './signInState';
 import { onIphone } from '@/lib/onIphone';
 
 const webClientId: string = (Constants.expoConfig?.extra as { googleWebClientId?: string } | undefined)?.googleWebClientId ?? '';
@@ -152,16 +154,23 @@ async function adoptSignIn(account: StoredAccount, otherPersonWords: string): Pr
   return account;
 }
 
-/** Is the server sign-in still there (it renews itself while the app is open)? */
-export async function hasLiveSignIn(): Promise<boolean> {
-  if (!isCloudConfigured()) return false;
+/**
+ * Is the server sign-in still there (it renews itself while the app is open)? R-942 G5 review: 'unknown' when the
+ * renewal failed only for no internet (the sign-in stays stored), so the start check never cries "signed out" offline.
+ */
+export async function signInState(): Promise<SignInState> {
+  if (!isCloudConfigured()) return 'none';
   try {
-    const { data } = await getSupabase().auth.getSession();
-    return data.session != null;
+    const { data, error } = await getSupabase().auth.getSession();
+    return signInStateOf({ session: data.session, error }, isAuthRetryableFetchError);
   } catch (e) {
     console.warn('[account] could not read the sign-in', e);
-    return false;
+    return 'unknown';
   }
+}
+
+export async function hasLiveSignIn(): Promise<boolean> {
+  return (await signInState()) === 'live';
 }
 
 /**

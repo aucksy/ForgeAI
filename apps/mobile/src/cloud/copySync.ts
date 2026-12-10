@@ -486,13 +486,20 @@ export function watchCloudCopy(): void {
     // could not be read) = "Sign in again" at once, not after a failed copy. A live one = waiting changes go now.
     try {
       if (await getStoredAccount()) {
-        const { hasLiveSignIn } = await import('./account');
-        if (await hasLiveSignIn()) {
+        const { signInState } = await import('./account');
+        const state = await signInState();
+        if (state === 'live') {
+          // R-942 G5 review: a "Sign in again" left from an earlier start with no internet goes once the sign-in works.
+          await setMeta(NEEDS_SIGN_IN_KEY, '');
           await ownWrite(() => wakeWaitingCopies());
           copySoon('app start', 2000);
-        } else {
+        } else if (state === 'none') {
           await setMeta(NEEDS_SIGN_IN_KEY, '1');
           console.warn('[cloud copy] an account is stored but this phone holds no sign-in; asking to sign in again');
+        } else {
+          // No internet to renew the sign-in: it is still stored, so nothing is said now; the next copy decides.
+          console.log('[cloud copy] the sign-in could not be checked (no internet?); the next copy decides');
+          copySoon('app start, sign-in not checked', 2000);
         }
       }
     } catch (e) {
