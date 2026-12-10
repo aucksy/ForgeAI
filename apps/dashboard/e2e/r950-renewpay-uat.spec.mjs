@@ -350,7 +350,7 @@ test.describe('R-950 renewal paid in the member app, the gym side', () => {
     // Neha's renewal approved (pay at the desk): now her plan has ₹1,500 due, so Save ₹1,500 appears under the money.
     await c.getByRole('button', { name: 'Approve: Neha Kapoor, Renew: Monthly' }).click();
     const save = c.getByRole('button', { name: 'Save ₹1,500 as a receipt' });
-    await expect(save).toBeVisible({ timeout: 15_000 });
+    await see(save, { timeout: 15_000 });
     await c.scrollIntoViewIfNeeded();
     await expectFitsPhone(page, 'on Today with Save under money taken back');
     await shot('1-taken-back-save');
@@ -381,7 +381,8 @@ test.describe('R-950 renewal paid in the member app, the gym side', () => {
     const stuck = page.getByRole('main').getByRole('heading', { name: 'Paid online, receipt not made', exact: true }).locator('xpath=../..');
     await expect(stuck).toContainText('Arav Gupta paid ₹2,000 online', { timeout: 20_000 });
     await expect(stuck).toContainText('Only ₹1,500 is due on this plan, so ₹500 is extra: give it back to them.');
-    await expect(stuck.getByRole('button', { name: 'I saved it' })).toHaveCount(0);
+    await expect(stuck.getByTestId('paid-online-saved-by-hand'), 'no hand save where one tap saves it').toHaveCount(0);
+    await expect(stuck.getByTestId('paid-online-open-member')).toHaveCount(1);
     await stuck.scrollIntoViewIfNeeded();
     await shot('3-paid-over-price-stuck');
     await stuck.getByRole('button', { name: 'Save ₹1,500 as a receipt' }).dblclick();

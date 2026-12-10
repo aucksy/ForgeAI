@@ -1046,6 +1046,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Only {due} is due on this plan, so {extra} is extra: give it back to them.': 'Is plan par sirf {due} baaki hai, isliye {extra} zyada hai: woh unhe wapas do.',
   'Save {amount} as a receipt': '{amount} receipt mein save karo',
   'Save {amount}': '{amount} save karo',
+  'Clear this line': 'Yeh line hatao',
   '{name} paid {amount} online': '{name} ne {amount} online pay kiya',
   'The plan this was for is no longer there.': 'Jis plan ke liye yeh tha, woh ab nahi hai.',
   'It is more than what is due on that plan now.': 'Yeh us plan par abhi baaki amount se zyada hai.',

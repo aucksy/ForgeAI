@@ -210,12 +210,12 @@ export function PaidOnlineCard() {
           {canSave && key ? <SaveOnlinePayment payKey={key} r={r} memberId={memberId} onDone={() => setStuckPaid((old) => old.filter((x) => x.r.id !== r.id))} /> : null}
           <Row gap={space.sm} align="center">
             {memberId && (
-              <Button variant="quiet" onClick={() => navigate(`/members/${memberId}`)}>
+              <Button variant="quiet" onClick={() => navigate(`/members/${memberId}`)} data-testid="paid-online-open-member">
                 {t('Open member')}
               </Button>
             )}
             {canSave ? null : (
-              <Button variant="quiet" onClick={() => savedByHand(r)}>
+              <Button variant="quiet" onClick={() => savedByHand(r)} data-testid="paid-online-saved-by-hand">
                 {money ? t('I saved it') : t('Got it')}
               </Button>
             )}

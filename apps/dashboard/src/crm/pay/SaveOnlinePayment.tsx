@@ -2,7 +2,7 @@
  * R-950 B1 family (code review, 10 Dec 2026): the one-tap save under money that came in online but has no receipt yet
  * ("Paid online, receipt not made", and money for a renewal taken back or declined). Rules: saveOnline.ts.
  *   - a receipt with this payment's own id already exists (a reply was lost, or another desk saved it): "Saved as
- *     receipt N" and Done, which only tells the server; never a second save;
+ *     receipt N" and Clear this line, which only tells the server; never a second save;
  *   - the member has a plan with something due: "Save ₹X" (a picker when there are two or more), at most what is due;
  *     anything more is said, to give back;
  *   - nothing due, or no member known: nothing here (the card's own line says what to do first).
@@ -82,10 +82,10 @@ export function SaveOnlinePayment({ payKey, r, memberId, onDone }: { payKey: str
           variant={saved ? 'quiet' : 'primary'}
           disabled={busy}
           onClick={run}
-          ariaLabel={saved ? t('Done') : t('Save {amount} as a receipt', { amount: formatINR(picked ? picked.saveP : 0) })}
+          ariaLabel={saved ? t('Clear this line') : t('Save {amount} as a receipt', { amount: formatINR(picked ? picked.saveP : 0) })}
           data-testid="save-online-payment"
         >
-          {busy ? t('Saving…') : saved ? t('Done') : t('Save {amount}', { amount: formatINR(picked ? picked.saveP : 0) })}
+          {busy ? t('Saving…') : saved ? t('Clear this line') : t('Save {amount}', { amount: formatINR(picked ? picked.saveP : 0) })}
         </Button>
       </Row>
       {problem ? <ErrorBanner>{problem}</ErrorBanner> : null}
