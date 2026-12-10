@@ -1,6 +1,6 @@
 # iPhone sub-flow (R-791, called by ios-r791-ranges.yaml): add ONE exercise, EX (searched as SEARCH), to the open
 # routine. The iPhone twin of sub-uat-r439-add.yaml, as ios-sub-r858-add.yaml: the search is closed with the
-# keyboard's return key, and any other pick is taken back before "Add 1".
+# keyboard's return key. The routine's picker adds one exercise per tap and goes back (no "Add 1").
 appId: com.mettleup.app
 ---
 - runFlow:
@@ -15,22 +15,11 @@ appId: com.mettleup.app
 - tapOn: "Search exercises"
 - inputText: "${SEARCH}"
 - pressKey: Enter
+# The routine's picker adds ONE exercise per tap: its rows read "Add <name>" and the tap takes you back to the
+# routine (trial 48644930426: no "Select" rows here, unlike the workout's multi-pick picker).
 - tapOn:
-    text: "^Select ${EX}$"
+    text: "^Add ${EX}$"
     index: 0
-- repeat:
-    times: 3
-    commands:
-      - runFlow:
-          when:
-            visible: "^Unselect (?!${EX}$).+$"
-          commands:
-            - tapOn: "^Unselect (?!${EX}$).+$"
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^Add 1$"
-- tapOn: "^Add 1$"
 # in-view: back on the routine's page, its row for the exercise just added
 - runFlow:
     file: sub-find.yaml
