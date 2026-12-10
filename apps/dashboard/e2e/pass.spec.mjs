@@ -24,6 +24,7 @@ import {
   personSteps,
   formNext,
 } from './support.mjs';
+import { sellSave, sellTo } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -65,8 +66,9 @@ for (const size of ['phone', 'computer']) {
       const sell = sheet(page, 'Sell membership');
       await sell.getByLabel('Starts on').fill('2026-09-20');
       await expect(sell).toContainText('19 Oct 2026');
+      await sellTo(sell, 'payment');
       await sell.getByLabel('Received now').fill('2000');
-      await sell.getByRole('button', { name: 'Confirm' }).tap();
+      await sellSave(sell);
       await expect(page.getByText(/^Membership saved\./)).toBeVisible();
       await open(page, 'Members');
       await expect(chip(page, 'Expiring')).toHaveText(/1/);

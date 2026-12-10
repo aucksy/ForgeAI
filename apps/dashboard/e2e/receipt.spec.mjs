@@ -4,6 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 import { addMember, addPlan, expectFitsPhone, freshGym, open, openApp, sell } from './support.mjs';
+import { sellSave, sellTo } from './support.mjs';
 
 test('J12a receipt page: gym, number, date, member, plan and dates, amount in figures and words, method', async ({ page }) => {
   await freshGym(page);
@@ -19,12 +20,13 @@ test('J12a receipt page: gym, number, date, member, plan and dates, amount in fi
   await addMember(page, { name: 'Mohit Gupta', phone: '98290 70001' });
   await page.getByRole('button', { name: 'Sell membership' }).first().tap();
   const s = page.getByRole('dialog', { name: 'Sell membership' });
+  await sellTo(s, 'payment');
   await expect(s).toContainText('Total to pay₹1,25,000');
   await s.getByLabel('Received now').fill('100000');
-  await s.getByLabel('Paid by').selectOption({ label: 'UPI' });
+  await s.getByTestId('tile-sale-paid-by-upi').tap();
   await s.getByLabel('Payment reference (optional)').fill('UPI-55501');
   await expect(s).toContainText('Still due₹25,000');
-  await s.getByRole('button', { name: 'Confirm' }).tap();
+  await sellSave(s);
   await expect(page.getByText('Membership saved. Receipt 2026-27/0001.')).toBeVisible();
 
   await page.getByRole('link', { name: /2026-27\/0001/ }).tap();

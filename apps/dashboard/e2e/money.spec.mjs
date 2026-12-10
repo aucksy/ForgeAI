@@ -18,6 +18,7 @@ import {
   threeSales,
   tile,
 } from './support.mjs';
+import { sellSave, sellTo } from './support.mjs';
 
 /** One person's row in Money -> Dues (phone layout): name, amount, Collect. */
 function duesRow(page, name) {
@@ -66,25 +67,27 @@ test('J2 sell the plan three ways: full, part Rs 1,000, Rs 0 now', async ({ page
   await addMember(page, MEMBERS.full);
   await page.getByRole('button', { name: 'Sell membership' }).first().tap();
   const s = sheet(page, 'Sell membership');
-  await expect(s).toContainText('Total to pay₹2,000');
   await expect(s).toContainText('16 Nov 2026');
+  await sellTo(s, 'payment');
+  await expect(s).toContainText('Total to pay₹2,000');
   // More than the total is refused, and nothing is saved.
   await s.getByLabel('Received now').fill('2500');
-  await s.getByRole('button', { name: 'Confirm' }).tap();
+  await sellSave(s);
   await expect(s).toContainText('Amount received is more than the total.');
   await s.getByLabel('Received now').fill('2000');
   await expect(s).not.toContainText('Still due');
-  await s.getByRole('button', { name: 'Confirm' }).tap();
+  await sellSave(s);
   await expect(page.getByText('Membership saved. Receipt 2026-27/0001.')).toBeVisible();
   await expect(tile(page, 'Dues')).toContainText('Fully paid');
 
   // Part: Rs 1,000 now, Rs 1,000 still due.
   await addMember(page, MEMBERS.part);
   await page.getByRole('button', { name: 'Sell membership' }).first().tap();
+  await sellTo(s, 'payment');
   await s.getByLabel('Received now').fill('1000');
   await expect(s).toContainText('Still due₹1,000');
   await expect(s).toContainText('Due amount reminder');
-  await s.getByRole('button', { name: 'Confirm' }).tap();
+  await sellSave(s);
   await expect(page.getByText('Membership saved. Receipt 2026-27/0002.')).toBeVisible();
   await expect(tile(page, 'Dues')).toContainText('₹1,000');
   await expect(tile(page, 'Dues')).toContainText('Still to pay');
@@ -234,12 +237,13 @@ test('J5 renew early (queued), freeze 7 days, cancel the plan and undo the cance
   await expect(s.getByLabel('Starts on')).toHaveValue('2026-11-17');
   await expect(s).toContainText('16 Dec 2026');
   // Not her first plan: no joining fee (R-894: charged once, on a member's first plan). Rs 1,500 only.
-  await expect(s).toContainText('No joining fee');
+  await sellTo(s, 'payment');
+  await expect(s.getByTestId('r978-bill')).not.toContainText('Joining fee');
   await openSaleBox(s, 'fee');
   await expect(s).toContainText('Charged once, on a member’s first plan.');
   await expect(s).toContainText('Total to pay₹1,500');
   await s.getByLabel('Received now').fill('1500');
-  await s.getByRole('button', { name: 'Confirm' }).tap();
+  await sellSave(s);
   await expect(page.getByText('Membership saved. Receipt 2026-27/0002.')).toBeVisible();
 
   const main = page.getByRole('main');

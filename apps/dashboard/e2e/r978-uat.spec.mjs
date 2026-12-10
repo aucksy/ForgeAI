@@ -32,6 +32,7 @@ import {
   personSteps,
   formNext,
   toCheck,
+  sell,
 } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
@@ -365,6 +366,47 @@ for (const size of ['phone', 'computer']) {
 
       // The same message to the member, whichever way she joined (only the name and the receipt number differ).
       expect(fromRequest).toBe(byHand);
+    });
+
+    test(`${size}: Renew uses the same steps (Plan, Payment, Check and save) and the same live bill`, async ({ page }) => {
+      await openApp(page);
+      await startOnlineGym(page);
+      await addPlan(page, { name: 'Monthly', price: '1500', joining: '500', months: '1' });
+      await addMember(page, { name: 'Kavya Iyer', phone: '98290 41133' });
+      expect(await sell(page, { received: '2000' })).toBe('Membership saved. Receipt 2026-27/0001.');
+      await wide(page);
+
+      await tap(page.getByRole('button', { name: 'Renew', exact: true }).first());
+      const s = sheet(page, 'Renew membership');
+      await see(s.getByRole('heading', { name: 'Which plan do they want?' }));
+      await expect(s.getByTestId('r978-step-plan')).toHaveAttribute('aria-current', 'step');
+      // Number and Name are already known: three steps only.
+      await expect(s.getByTestId('r978-step-number')).toHaveCount(0);
+      await expect(s.getByTestId('r978-step-name')).toHaveCount(0);
+      await expect(s.getByRole('radio', { name: /^Monthly/ })).toHaveAttribute('aria-checked', 'true');
+      await tap(s.getByTestId('r978-next'));
+      await see(s.getByRole('heading', { name: 'How much did they pay now?' }));
+      // Not her first plan: no joining fee. The live bill says the same total.
+      await expect(s.getByTestId('sale-total')).toContainText('₹1,500');
+      await expect(s.getByTestId('r978-bill')).toContainText('₹1,500');
+      await expect(s.getByTestId('r978-bill')).not.toContainText('Joining fee');
+      await tap(s.getByTestId('sale-full'));
+      await expect(s.getByLabel('Received now')).toHaveValue('1500');
+      await tap(s.getByTestId('tile-sale-paid-by-cash'));
+      await expect(s.getByTestId('r978-bill')).toContainText('Paid');
+      await expectFitsPhone(page, 'in Renew membership');
+      await shot(page, `r978-${size}-12-renew-payment`, false);
+      await tap(s.getByTestId('r978-next'));
+      await see(s.getByTestId('r978-step-body-check'));
+      await expect(s.getByTestId('r978-check-plan')).toContainText('Monthly');
+      await expect(s.getByTestId('r978-check-payment')).toContainText('₹1,500');
+      await shot(page, `r978-${size}-13-renew-check`, false);
+      // Change goes back to its step; Next comes back here.
+      await tap(s.getByTestId('r978-change-payment'));
+      await see(s.getByTestId('r978-step-body-payment'));
+      await tap(s.getByTestId('r978-next'));
+      await tap(s.getByTestId('sell-confirm'));
+      await see(page.getByText('Membership saved. Receipt 2026-27/0002.'));
     });
   });
 }

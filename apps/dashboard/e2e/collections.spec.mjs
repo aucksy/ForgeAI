@@ -32,6 +32,7 @@ import {
   tile,
   wait,
 } from './support.mjs';
+import { sellSave, sellTo } from './support.mjs';
 
 /** A plain CSV reader for the panel's own export (quoted fields, "" inside quotes, CRLF). */
 function parseCsv(text) {
@@ -96,13 +97,14 @@ async function sellOn(page, { day, received, method }) {
   await page.getByRole('button', { name: 'Sell membership' }).first().tap();
   const s = sheet(page, 'Sell membership');
   await s.getByLabel('Starts on').fill(day);
+  await sellTo(s, 'payment');
   if (received) {
     await s.getByLabel('Received now').fill(received);
     await openSaleBox(s, 'day');
     await s.getByLabel('Received on').fill(day);
-    if (method) await s.getByLabel('Paid by').selectOption({ label: method });
+    if (method) await s.getByRole('radio', { name: new RegExp(`^${method}`) }).tap();
   }
-  await s.getByRole('button', { name: 'Confirm' }).tap();
+  await sellSave(s);
   await expect(s).toBeHidden();
 }
 

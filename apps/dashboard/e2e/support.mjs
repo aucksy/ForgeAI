@@ -1428,7 +1428,7 @@ export async function addMember(page, { name, phone }) {
  * ("Change joining fee", "Change date"). A no-op when the box is already open.
  */
 export async function openSaleBox(s, which) {
-  const b = s.getByTestId(which === 'fee' ? 'sale-change-fee' : 'sale-change-day');
+  const b = s.getByTestId(which === 'fee' ? 'sale-change-fee' : which === 'discount' ? 'sale-give-discount' : 'sale-change-day');
   if (await b.isVisible().catch(() => false)) await b.tap();
 }
 
@@ -1479,6 +1479,36 @@ export async function formStep(s, key) {
   await see(s.getByTestId(`r978-step-body-${key}`));
 }
 
+/** R-978 redesign: the step Sell / Renew shows now ('plan', 'payment' or 'check'). */
+async function sellStepNow(s) {
+  return ((await s.locator('[data-testid^="r978-step-body-"]').first().getAttribute('data-testid')) ?? '').replace('r978-step-body-', '');
+}
+
+/**
+ * R-978 redesign: Sell / Renew is Plan -> Payment -> Check and save. Next until `key` is shown. Stops early (on the
+ * step it is on) when that step has a problem to fix: the alert stays on screen for the test to read.
+ */
+export async function sellTo(s, key) {
+  const order = ['plan', 'payment', 'check'];
+  await see(s.locator('[data-testid^="r978-step-body-"]').first());
+  for (let i = 0; i < 3; i += 1) {
+    const now = await sellStepNow(s);
+    if (order.indexOf(now) >= order.indexOf(key)) return;
+    await s.getByTestId('r978-next').tap();
+    try {
+      await expect.poll(() => sellStepNow(s), { timeout: 3000 }).not.toBe(now);
+    } catch {
+      return;
+    }
+  }
+}
+
+/** R-978 redesign: Next to "Check and save", then Confirm (or "Yes, save"). Stops on a step with a problem. */
+export async function sellSave(s) {
+  await sellTo(s, 'check');
+  if ((await sellStepNow(s)) === 'check') await s.getByTestId('sell-confirm').tap();
+}
+
 /**
  * On a member's page: Sell membership (or Renew) -> the first plan -> "Received now" -> Confirm.
  * Returns the toast text ("Membership saved. Receipt 2026-27/0001." or "... No money taken yet.").
@@ -1488,9 +1518,13 @@ export async function sell(page, { received, price, title = 'Sell membership', b
   const s = sheet(page, title);
   await expect(s).toBeVisible();
   await expectFitsPhone(page, `in ${title}`);
-  if (price !== undefined) await s.getByLabel('Plan price').fill(price);
+  await sellTo(s, 'payment');
+  if (price !== undefined) {
+    await s.getByRole('button', { name: 'Change price' }).tap();
+    await s.getByLabel('Plan price').fill(price);
+  }
   if (received !== undefined) await s.getByLabel('Received now').fill(received);
-  await s.getByTestId('sell-confirm').tap();
+  await sellSave(s);
   await expect(s).toBeHidden();
   const t = page.getByText(/^Membership saved\./);
   await expect(t).toBeVisible();

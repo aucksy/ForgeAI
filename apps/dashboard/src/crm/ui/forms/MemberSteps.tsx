@@ -44,6 +44,26 @@ export function stepOfField(field: string): StepKey {
   return field === 'phone' || field === 'dialCode' ? 'number' : field === 'fullName' || field === 'joinedOn' ? 'name' : 'check';
 }
 
+/** R-978 redesign: the steps of Sell and Renew (Number and Name are already known). */
+export const SELL_STEPS: readonly StepKey[] = ['plan', 'payment', 'check'];
+
+/** The step after `k` when selling or renewing (null on Check). PURE. */
+export function sellStepAfter(k: StepKey): StepKey | null {
+  const i = SELL_STEPS.indexOf(k);
+  return i >= 0 && i < SELL_STEPS.length - 1 ? SELL_STEPS[i + 1] : null;
+}
+
+/** The step before `k` when selling or renewing (null on Plan). PURE. */
+export function sellStepBefore(k: StepKey): StepKey | null {
+  const i = SELL_STEPS.indexOf(k);
+  return i > 0 ? SELL_STEPS[i - 1] : null;
+}
+
+/** Save found a problem: the step that holds its box (the plan and its start day on Plan, the rest on Payment). PURE. */
+export function sellStepOfProblem(field: string): StepKey {
+  return field === 'plan' || field === 'startsOn' ? 'plan' : 'payment';
+}
+
 export interface StepItem {
   key: StepKey;
   /** What was chosen on this step (under its name, once done). */

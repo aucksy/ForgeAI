@@ -14,6 +14,7 @@ import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 import { addMember, addPlan, open, openApp, openMember, see, sheet, startOnlineGym } from './support.mjs';
+import { sellSave, sellTo } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -33,9 +34,10 @@ test('R-893 G6: pay-by day changed online, Today line, Dues, collect the rest, r
   await addMember(page, { name: 'Gita Rao', phone: '98290 77777' });
   await page.getByRole('button', { name: 'Sell membership' }).first().tap();
   const s = sheet(page, 'Sell membership');
+  await sellTo(s, 'payment');
   await s.getByLabel('Received now').fill('1000');
   await s.getByRole('button', { name: 'In 3 days' }).tap();
-  await s.getByRole('button', { name: 'Confirm' }).tap();
+  await sellSave(s);
   await see(page.getByText('Membership saved. Receipt 2026-27/0001.'));
   await expect(page.getByTestId('still-due-line')).toHaveText('Still due: ₹1,000 by Tue, 20 Oct');
   await open(page, 'Today');
