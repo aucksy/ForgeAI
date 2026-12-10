@@ -15,9 +15,15 @@ appId: com.mettleup.app
       notVisible: 'Rest, [0-3]?[0-9] seconds left.*'
     times: 12
     commands:
+      # R-943 (nightly 48612814960): on a slow simulator "In use" opened AFTER the close above had looked (its 2 s
+      # were up) and covered the bar, so "15 seconds less" was not there. Close it here too, each time round; the
+      # tap may then miss once, and the check below still demands at most 39 seconds left.
+      - runFlow:
+          file: sub-ios-inuse-close.yaml
       - tapOn:
           text: "15 seconds less"
           waitToSettleTimeoutMs: 300
+          optional: true
 - runFlow:
     file: sub-see.yaml
     env:
