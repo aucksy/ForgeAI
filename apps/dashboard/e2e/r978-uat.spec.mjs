@@ -369,12 +369,19 @@ for (const size of ['phone', 'computer']) {
     });
 
     test(`${size}: Renew uses the same steps (Plan, Payment, Check and save) and the same live bill`, async ({ page }) => {
-      await openApp(page);
+      const server = await openApp(page);
       await startOnlineGym(page);
       await addPlan(page, { name: 'Monthly', price: '1500', joining: '500', months: '1' });
       await addMember(page, { name: 'Kavya Iyer', phone: '98290 41133' });
       expect(await sell(page, { received: '2000' })).toBe('Membership saved. Receipt 2026-27/0001.');
+      // The first sale's toast goes before the renewal opens, so the pictures show only the renewal.
+      await expect(page.getByText(/^Membership saved\./)).toHaveCount(0, { timeout: 20_000 });
+      // The note from joining ("No plan yet: sell one from this page") goes once a plan is sold.
+      await expect(page.getByTestId('r978-joined-note')).toHaveCount(0);
       await wide(page);
+      // Money: nothing is written while the steps are walked; only Confirm saves.
+      const saved = () => [...server.records.values()].filter((r) => (r.k === 'payment' || r.k === 'membership') && !r.x).length;
+      const before = saved();
 
       await tap(page.getByRole('button', { name: 'Renew', exact: true }).first());
       const s = sheet(page, 'Renew membership');
@@ -401,12 +408,15 @@ for (const size of ['phone', 'computer']) {
       await expect(s.getByTestId('r978-check-plan')).toContainText('Monthly');
       await expect(s.getByTestId('r978-check-payment')).toContainText('₹1,500');
       await shot(page, `r978-${size}-13-renew-check`, false);
+      expect(saved()).toBe(before);
       // Change goes back to its step; Next comes back here.
       await tap(s.getByTestId('r978-change-payment'));
       await see(s.getByTestId('r978-step-body-payment'));
       await tap(s.getByTestId('r978-next'));
+      expect(saved()).toBe(before);
       await tap(s.getByTestId('sell-confirm'));
       await see(page.getByText('Membership saved. Receipt 2026-27/0002.'));
+      await expect.poll(saved).toBe(before + 2);
     });
   });
 }

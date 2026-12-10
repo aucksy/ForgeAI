@@ -292,4 +292,12 @@ describe('R-978 redesign: Sell and Renew use the same steps, without Number and 
     expect(sell.indexOf('testId="r978-check-plan"', check)).toBeGreaterThan(check);
     expect(sell.indexOf('testId="r978-check-payment"', check)).toBeGreaterThan(check);
   });
+  it('only Confirm saves: Next and Change never write; the join note "No plan yet" goes once a plan is sold', () => {
+    const sell = SRC('ui/forms/SellMembershipSheet.tsx');
+    // sellMembership is called in submit only, and submit is wired to the Confirm button only.
+    expect(sell.match(/sellMembership\(/g)?.length).toBe(1);
+    expect(sell.match(/onClick=\{submit\}/g)?.length).toBe(1);
+    expect(sell).toContain('<Button onClick={submit} disabled={saving} data-testid="sell-confirm">');
+    expect(SRC('ui/JoinedNote.tsx')).toContain('if (!done.sold && snapshot.memberships.some((m) => m.memberId === memberId)) return null;');
+  });
 });
