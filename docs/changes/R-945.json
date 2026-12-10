@@ -51,7 +51,9 @@
     "PROGRESS.md",
     "deploy/panel/migrations/",
     "deploy/hq/api.js",
-    "supabase/migrations/0064_billing_checks.sql"
+    "supabase/migrations/0064_billing_checks.sql",
+    "apps/hq/public/logic.js",
+    "apps/dashboard/e2e/hq-system-uat.spec.mjs"
   ],
   "gates": {
     "G0_family": {

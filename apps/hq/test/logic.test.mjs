@@ -492,6 +492,6 @@ test('backup line: one plain line per case, nothing when all is well, counted on
 test('web totals: feedback is the last 12 months; leads keep won ones, others 12 months', () => {
   assert.deepEqual(webTotalWords({ feedback: { new: 2, all: 40 }, leads: { new: 1, all: 9 } }), {
     feedback: ['2 new', '40 in the last 12 months'],
-    leads: ['1 new', '9 in all (won leads are kept; others 12 months)'],
+    leads: ['1 new', '9 in all (won leads stay; others are deleted after 12 months)'],
   });
 });

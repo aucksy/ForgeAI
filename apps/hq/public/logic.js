@@ -975,6 +975,6 @@ export function webTotalWords(web) {
   const l = (web && web.leads) || {};
   return {
     feedback: [`${Number(f.new) || 0} new`, `${Number(f.all) || 0} in the last 12 months`],
-    leads: [`${Number(l.new) || 0} new`, `${Number(l.all) || 0} in all (won leads are kept; others 12 months)`],
+    leads: [`${Number(l.new) || 0} new`, `${Number(l.all) || 0} in all (won leads stay; others are deleted after 12 months)`],
   };
 }
