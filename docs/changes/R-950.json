@@ -75,16 +75,23 @@
    }
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Slice 1 database CI 48390024225; join page 48400480154, 48408940855, 48417681656; admin slice landed; renew pay 48442399921 (0149, Worker /api/pay/renew); app slice CI 48456506156 green (mobile unit tests in 3 time zones, dashboard/CRM tests, database tests incl. 0950 checks 31-33 for 0150) and 48460883812 after the robot's rebase. Earlier red 48451116709: data-flows not-flow row lacked apps/mobile/src/shop/frontDesk.ts (fixed bcb277fa1).",
+   "checks": {
+    "iphone_build": "iPhone trial 48461730802 (ios-r917, ios-first-screens) on the landed app commit 681afd301: build and First screens passed; the R-917 join check was still running when this was written."
+   }
   },
   "G5_review": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Android phone tests 48451223413 (u917, u782, u782b, owner profile) green. Pictures read by eye 10 Dec: rel-r917-d-4-not-on-list (light), rel-r917-dk-4-not-on-list (dark), rel-r782-f1-not-on-list (from the Gym tab, back arrow), rel-r917-d-9-gym-tab-verify. They match the approved prototype words and order. Feel review (fresh-eyes-screens, 8 findings): none changed in this card. 'Become a member' as the main button, 'the list' and the two-line body are the owner-approved prototype words; the Gym tab after Skip showing Verify again, no back arrow on the onboarding path, the unlabeled 'Pay at the desk' line and the faint dark outline button are older screens, noted for the backlog.",
+   "checks": {
+    "pictures": "4 pictures above, run 48451223413 artifact qa-out.",
+    "feel": "fresh-eyes-screens 10 Dec: 8 findings, 0 fixed in card (approved words or older screens)."
+   }
   },
   "G6_proven": {
    "done": false,
-   "evidence": ""
+   "evidence": "Android phone tests 48451223413 green on the app slice; iPhone trial 48461730802 (ios-r917, ios-first-screens) on the landed app commit 681afd301: build and First screens passed; the R-917 join check was still running when this was written."
   },
   "G7_delivered": {
    "done": false,
