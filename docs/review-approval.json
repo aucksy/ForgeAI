@@ -214,11 +214,11 @@
    }
   },
   {
-   "title": "Live workout screen: old PREVIOUS numbers, a two-line target, the wrong current exercise (R-951: F350, F349, F230)",
+   "title": "Live workout screen: the one-line target and the current exercise mark (R-951: F349, F230). Old PREVIOUS numbers (F350) moved to the backlog",
    "ui": true,
-   "before": "During a workout, PREVIOUS could show old numbers, the target took two lines, and the current exercise could be the wrong one.",
+   "before": "During a workout, the target took two lines, and nothing showed which exercise you were on.",
    "problem": "Reported by you from a real workout.",
-   "fix": "PREVIOUS and the Target use your latest time when this routine's own record is over 8 weeks old (your Lat Pulldown would show 1 Dec 2026, not 26 Dec 2024). The box now has a small heading \"TOTAL OF ALL SETS\" and one line under it, \"Previous 980 kg · Target 1,000 kg\", which stays on one line, shrinking a little at the largest text. The exercise you are on gets an orange edge and a light orange tint, and it moves to the next exercise after the last set.",
+   "fix": "The box now has a small heading \"TOTAL OF ALL SETS\" and one line under it, \"Previous 980 kg · Target 1,000 kg\", which stays on one line, shrinking a little at the largest text. The exercise you are on gets an orange edge and a light orange tint, and it moves to the next exercise after the last set. PREVIOUS works as in the current app (the 8-week change is switched off and waits in the backlog as F350).",
    "decisions": [
     {
      "date": "9 Dec 2026",
@@ -263,15 +263,23 @@
     {
      "date": "10 Dec 2026",
      "text": "I left these as they are, because each one is a single set or the whole workout and already says so: the In use screen, the watch, the home-screen widget, the finish screen's big number, the Today card, the running total at the top of the workout, and the exercise page's chart and records. The heading stays on one line at your phone size and at the largest text, on Android and iPhone."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "At your word (your comment, 09:35), I switched off the PREVIOUS change (F350, the 8-week rule) and put it back in the backlog. With \"Same routine\", PREVIOUS works as in the current app. The two-line target (F349) and the current exercise mark (F230) stay for the release."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "You approved for release, 10 Dec 2026, 09:51 am: \"the two line target and the wrong current exercise, that can stay and that can be part of the release ... just the two.\" The PREVIOUS change (F350) goes to the backlog."
     }
    ],
    "serious": [
     "Its first push broke main for other changes; fixed the same night through the landing route.",
     "The \"Total of all sets\" heading was added after the design board was made, so the board does not show it; the real pictures below do."
    ],
-   "needs_yes": "Look at the real pictures: the orange edge on the exercise you are doing, the one-line box with its \"TOTAL OF ALL SETS\" heading, and Previous showing your newest workout.",
+   "needs_yes": "Approve covers only the one-line box with its \"TOTAL OF ALL SETS\" heading and the orange edge on the exercise you are doing. The PREVIOUS change is not in this release.",
    "num": 96,
-   "status": "Your question answered, 10 Dec",
+   "status": "Approved by you for release: F349 and F230 only (10 Dec, 09:51 am). F350 in the backlog",
    "reviewed": false,
    "imgs": [],
    "links": [
@@ -289,10 +297,18 @@
     }
    ],
    "html": "",
-   "reply": {
-    "at": "10 Dec, 09:20 am",
-    "text": "You are right, the idea is simple. The date was correct. The app picked the wrong workout. Your setting is 'Same routine', so the app looks for the last time you did this exercise in this routine. In your pictures, the 1 Dec workout was saved as 'Morning workout', not as this routine. So the app skipped it and found an old 2024 workout that it counted as this routine. The 8-week rule only covers that case. If this routine's last time is more than 8 weeks old, and you did the exercise more recently in any workout, PREVIOUS shows the newer one. If you did it in this routine 3 days ago, PREVIOUS shows that, as before. If your 1 Dec workout really was this routine, tell me: then it is a different bug. TOTAL OF ALL SETS: yes, it is one shared box, so the heading shows on every exercise in every workout. Two other places show a total without the heading: the list before you start a workout (kg to beat) and the example on the welcome slides. I am adding the same words there too."
-   }
+   "reply": null,
+   "replies": [
+    {
+     "at": "10 Dec, 09:20 am",
+     "text": "You are right, the idea is simple. The date was correct. The app picked the wrong workout. Your setting is 'Same routine', so the app looks for the last time you did this exercise in this routine. In your pictures, the 1 Dec workout was saved as 'Morning workout', not as this routine. So the app skipped it and found an old 2024 workout that it counted as this routine. The 8-week rule only covers that case. If this routine's last time is more than 8 weeks old, and you did the exercise more recently in any workout, PREVIOUS shows the newer one. If you did it in this routine 3 days ago, PREVIOUS shows that, as before. If your 1 Dec workout really was this routine, tell me: then it is a different bug. TOTAL OF ALL SETS: yes, it is one shared box, so the heading shows on every exercise in every workout. Two other places show a total without the heading: the list before you start a workout (kg to beat) and the example on the welcome slides. I am adding the same words there too."
+    },
+    {
+     "text": "Done. Your approval is recorded for the two you named: the one-line target with its \"TOTAL OF ALL SETS\" heading (F349) and the orange edge on the exercise you are doing (F230). Both go in the next release. The PREVIOUS change (F350) is moved to the backlog. It is built but switched off, so the release keeps today's PREVIOUS numbers; the switch reaches main with its own change before any release. It comes back when you pick it.",
+     "at": "10 Dec, 12:50 pm",
+     "iso": "2026-12-10T07:20:00Z"
+    }
+   ]
   },
   {
    "title": "Profile: each month of your workout list gets a clear heading (R-954, F355)",
