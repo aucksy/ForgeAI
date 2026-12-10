@@ -1909,4 +1909,5 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Change date': 'Tareekh badliye',
   'Payment reference (optional)': 'Payment reference (optional)',
   'UPI or card ref': 'UPI ya card ref',
+  'Notes about this plan (optional)': 'Is plan ke notes (optional)',
 };
