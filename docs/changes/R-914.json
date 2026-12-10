@@ -45,6 +45,7 @@
     "apps/dashboard/src/crm/shop/logic.ts",
     "apps/dashboard/src/crm/ui/screens/Members.tsx",
     "apps/dashboard/test/crm/appMembersTwin.test.tsx",
+    "apps/dashboard/e2e/r914-twin-uat.spec.mjs",
     "apps/dashboard/test/crm/sameNameTwice.test.ts",
     "apps/hq/public/logic.js",
     "docs/changes/R-914.json",
