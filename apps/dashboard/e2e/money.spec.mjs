@@ -12,6 +12,7 @@ import {
   gymWithMonthlyPlan,
   open,
   openMember,
+  openSaleBox,
   sell,
   sheet,
   threeSales,
@@ -233,6 +234,8 @@ test('J5 renew early (queued), freeze 7 days, cancel the plan and undo the cance
   await expect(s.getByLabel('Starts on')).toHaveValue('2026-11-17');
   await expect(s).toContainText('16 Dec 2026');
   // Not her first plan: no joining fee (R-894: charged once, on a member's first plan). Rs 1,500 only.
+  await expect(s).toContainText('No joining fee');
+  await openSaleBox(s, 'fee');
   await expect(s).toContainText('Charged once, on a member’s first plan.');
   await expect(s).toContainText('Total to pay₹1,500');
   await s.getByLabel('Received now').fill('1500');

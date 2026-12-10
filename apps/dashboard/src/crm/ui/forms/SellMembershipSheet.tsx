@@ -62,6 +62,13 @@ export const SALE_WORDS = {
   nothingDue: 'Nothing due', // member-words
   /** Under "Paid by: UPI": the gym's UPI ID the money goes to, kept with the payment for the desk only. */
   goesTo: 'Goes to {upi}. Saved with this payment for the desk.', // member-words
+  // R-978 ask B (owner, 10 Dec 2026: "not all the columns laid out in one go"): the joining fee box and the day the
+  // money came in open only when the desk wants to change them.
+  changeFee: 'Change joining fee', // member-words
+  receivedToday: 'Received today.', // member-words
+  changeDay: 'Change date', // member-words
+  reference: 'Payment reference (optional)', // member-words
+  referencePlaceholder: 'UPI or card ref', // member-words
 } as const;
 
 /**
@@ -340,6 +347,11 @@ export function SalePaymentFields({
   const { plan, defaults, role, priceOpen, ownLower, shownDiscountP, discountP, percent, totalP, collectP, balanceP, dueNeeded, joiningP } = sale;
   const errorFor = (field: SaleProblem['field']) => (sale.problem?.field === field ? sale.problem.message : null);
   const feeP = joiningP ?? defaults?.joiningFeeP ?? 0;
+  // R-978 ask B: shown only when asked for (or when it already holds something to look at).
+  const [feeOpen, setFeeOpen] = useState(false);
+  const [dayOpen, setDayOpen] = useState(false);
+  const showFee = feeOpen || sale.joiningText.trim() !== '' || Boolean(errorFor('joiningFeeP'));
+  const showDay = dayOpen || sale.paidOn !== today || Boolean(errorFor('paidOn'));
   return (
     <section>
       <h3 style={partTitle}>{t(SALE_WORDS.payment)}</h3>
@@ -359,6 +371,11 @@ export function SalePaymentFields({
             )}
           </div>
           <div style={hintStyle}>{feeP > 0 ? t(SALE_WORDS.feeHint, { fee: formatINR(feeP) }) : t(SALE_WORDS.noFee)}</div>
+          {!showFee && (
+            <button type="button" data-testid="sale-change-fee" onClick={() => setFeeOpen(true)} style={textButton}>
+              {t(SALE_WORDS.changeFee)}
+            </button>
+          )}
         </div>
 
         {ownLower ? (
@@ -418,6 +435,7 @@ export function SalePaymentFields({
         />
       )}
 
+      {showFee && (
       <TextField
         label="Joining fee"
         value={sale.joiningText}
@@ -432,6 +450,7 @@ export function SalePaymentFields({
         }
         error={errorFor('joiningFeeP')}
       />
+      )}
 
       {sale.needsReason && (
         <div style={{ marginTop: space.md }}>
@@ -492,10 +511,10 @@ export function SalePaymentFields({
           )}
         </div>
         <TextField
-          label="Reference (optional)"
+          label={t(SALE_WORDS.reference)}
           value={sale.reference}
           onChange={sale.setReference}
-          placeholder={sale.method === 'upi' ? 'UPI ref no.' : 'Cheque / card last 4'}
+          placeholder={t(SALE_WORDS.referencePlaceholder)}
         />
       </Grid>
 
@@ -517,14 +536,21 @@ export function SalePaymentFields({
         }}
       />
 
-      {collectP !== null && collectP > 0 && (
+      {collectP !== null && collectP > 0 && (showDay ? (
         <DayField
           label="Received on"
           value={sale.paidOn}
           onChange={sale.setPaidOn}
           error={errorFor('paidOn')}
         />
-      )}
+      ) : (
+        <Row gap={space.sm}>
+          <span style={hintStyle}>{t(SALE_WORDS.receivedToday)}</span>
+          <button type="button" data-testid="sale-change-day" onClick={() => setDayOpen(true)} style={textButton}>
+            {t(SALE_WORDS.changeDay)}
+          </button>
+        </Row>
+      ))}
 
       {dueNeeded ? (
         <Row>
@@ -666,3 +692,6 @@ export function SellMembershipSheet({
     </Sheet>
   );
 }
+
+/** R-978 ask B: a small text button that opens a box the desk rarely needs. */
+const textButton: React.CSSProperties = { background: 'none', border: 0, padding: 0, minHeight: 32, color: color.accentBright, fontFamily: font.body, fontSize: 14, cursor: 'pointer', textDecoration: 'underline' };

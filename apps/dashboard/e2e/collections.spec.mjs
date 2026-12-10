@@ -23,6 +23,7 @@ import {
   open,
   openApp,
   openMember,
+  openSaleBox,
   secondPhone,
   sell,
   sheet,
@@ -97,6 +98,7 @@ async function sellOn(page, { day, received, method }) {
   await s.getByLabel('Starts on').fill(day);
   if (received) {
     await s.getByLabel('Received now').fill(received);
+    await openSaleBox(s, 'day');
     await s.getByLabel('Received on').fill(day);
     if (method) await s.getByLabel('Paid by').selectOption({ label: method });
   }

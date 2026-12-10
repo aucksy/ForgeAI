@@ -3,7 +3,7 @@
 // a new one shows the CGST/SGST split at 5%; a receipt dated before 22 Sep 2025 shows 18%.
 import { expect, test } from '@playwright/test';
 
-import { addMember, addPlan, expectFitsPhone, freshGym, open, openMember, sheet } from './support.mjs';
+import { addMember, addPlan, expectFitsPhone, freshGym, open, openMember, openSaleBox, sheet } from './support.mjs';
 
 /** A real-shaped Rajasthan GSTIN whose 15th letter is its check letter (mod-36). */
 const GSTIN = '08AABCU9603R1ZN';
@@ -16,6 +16,7 @@ async function sellPaidOn(page, day) {
   const s = sheet(page, 'Sell membership');
   if (day) await s.getByLabel('Starts on').fill(day);
   await s.getByLabel('Received now').fill('1500');
+  if (day) await openSaleBox(s, 'day');
   if (day) await s.getByLabel('Received on').fill(day);
   await s.getByRole('button', { name: 'Confirm' }).tap();
   await expect(s).toBeHidden();

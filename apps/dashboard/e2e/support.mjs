@@ -1424,6 +1424,15 @@ export async function addMember(page, { name, phone }) {
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
 }
 
+/**
+ * R-978 ask B: the Payment part opens the joining fee box ('fee') and the "Received on" day ('day') only when asked
+ * ("Change joining fee", "Change date"). A no-op when the box is already open.
+ */
+export async function openSaleBox(s, which) {
+  const b = s.getByTestId(which === 'fee' ? 'sale-change-fee' : 'sale-change-day');
+  if (await b.isVisible().catch(() => false)) await b.tap();
+}
+
 /** R-978: in the one member form, add the person with no plan (a no-op when the gym has no plans). */
 export async function noPlanNow(s) {
   const none = s.getByTestId('r978-no-plan');

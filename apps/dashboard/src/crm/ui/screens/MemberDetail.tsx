@@ -54,6 +54,7 @@ import { ExtendMembershipSheet } from '../forms/ExtendMembershipSheet';
 import { useAuth, useCan } from '../../auth/AuthProvider';
 import { MemberFormSheet } from '../forms/MemberFormSheet';
 import { AppNumberNote, appUnconfirmedPillText, useAppSplit } from '../AppMemberNote';
+import { JoinedNote } from '../JoinedNote';
 import { SellMembershipSheet } from '../forms/SellMembershipSheet';
 import { VoidPaymentSheet } from '../forms/VoidPaymentSheet';
 import { MemberCardSheet } from '../MemberCardSheet';
@@ -466,6 +467,9 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
           </div>
         </Card>
       )}
+
+      {/* R-978: just joined (any way in): the same note, receipt and optional WhatsApp message. */}
+      <JoinedNote memberId={member.id} stillDueP={view.outstandingP} />
 
       {/* R-916: added from an app entry whose number is not confirmed yet: the next step, and "Separate them". */}
       <AppNumberNote member={member} split={appSplit} />

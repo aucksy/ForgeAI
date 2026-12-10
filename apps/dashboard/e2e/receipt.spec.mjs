@@ -22,7 +22,7 @@ test('J12a receipt page: gym, number, date, member, plan and dates, amount in fi
   await expect(s).toContainText('Total to pay₹1,25,000');
   await s.getByLabel('Received now').fill('100000');
   await s.getByLabel('Paid by').selectOption({ label: 'UPI' });
-  await s.getByLabel('Reference (optional)').fill('UPI-55501');
+  await s.getByLabel('Payment reference (optional)').fill('UPI-55501');
   await expect(s).toContainText('Still due₹25,000');
   await s.getByRole('button', { name: 'Confirm' }).tap();
   await expect(page.getByText('Membership saved. Receipt 2026-27/0001.')).toBeVisible();

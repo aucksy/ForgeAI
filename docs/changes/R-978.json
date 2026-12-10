@@ -73,7 +73,15 @@
     "apps/dashboard/e2e/desk.spec.mjs",
     "apps/dashboard/e2e/owner-sell.spec.mjs",
     "apps/dashboard/e2e/r893-uat.spec.mjs",
-    "apps/dashboard/e2e/r916-app-member-uat.spec.mjs"
+    "apps/dashboard/e2e/r916-app-member-uat.spec.mjs",
+    "apps/dashboard/src/crm/logic/memberJourney.ts",
+    "apps/dashboard/src/crm/ui/JoinedNote.tsx",
+    "apps/dashboard/e2e/clock.spec.mjs",
+    "apps/dashboard/e2e/collections.spec.mjs",
+    "apps/dashboard/e2e/gst.spec.mjs",
+    "apps/dashboard/e2e/money.spec.mjs",
+    "apps/dashboard/e2e/receipt.spec.mjs",
+    "apps/dashboard/e2e/staff.spec.mjs"
   ],
   "gates": {
     "G0_family": {
