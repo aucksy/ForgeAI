@@ -79,7 +79,7 @@
       "evidence": "docs/designs/R-978.md (target journey, 3 slices + member-app slice after 0.83)",
       "checks": {
         "moment": "Gym owner or front desk at the counter during the morning rush, a person waiting in front of them; one glance per field, under a minute per request.",
-        "picture": "Prototype https://claude.ai/artifact/PAd5tJdW2WAWs6CgtFzekt v1796917758-6411+ (6 decision fixes, Discount in Payment, 360 gaps) - owner approval of the prototype pending",
+        "picture": "Prototype https://claude.ai/artifact/PAd5tJdW2WAWs6CgtFzekt v1796917758-6411+ (6 decision fixes, Discount in Payment, 360 gaps) - owner approved 10 Dec 2026 ~21:40 IST: 'go ahead and build / make the changes' (after Yes, all 3; plus his asks: Discount in Payment, same journey manual and notification, newer step-by-step look)",
         "leader": "n/a: no workout_flow; desk software (Gymdesk, Mindbody) uses one 'new member + sale' form - matches the approved design"
       }
     },
