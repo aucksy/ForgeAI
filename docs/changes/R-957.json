@@ -57,6 +57,10 @@
     "leader": "n/a: no workout_flow change (words only)."
    }
   },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "Standard lane: no G2 round; the plan had one fresh goldfish-critic review (8 findings, A3 B4 C1, handled in G1)."
+  },
   "G3_tests_first": {
    "done": true,
    "evidence": "apps/mobile/test/tracker/r957TotalEverywhere.test.ts written before the code (6 cases: TotalHead draws BOX_TITLE on one line and hidden from screen readers; the family guard (every src/ file that calls kgToBeatLine, repsToBeatLine, liveBox, kgLiveLine, repLiveLine or deltaTag draws TotalHead); the card keeps the heading in every box state and speaks it; the See exercises row shows and speaks it; the finish screen's exercise list has it; finished lines spoken with the heading first). r951ActiveWorkout.test.ts moved to the shared component. UAT: part u957 (uat-rel-r957.yaml: See exercises, box after the last set, finish list) and ios-r951-active.yaml (See exercises on iPhone), each picture taken before its check.",

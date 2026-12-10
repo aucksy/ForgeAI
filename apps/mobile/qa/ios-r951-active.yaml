@@ -53,6 +53,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: '.*pre-filled with your previous numbers\..*'
     timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*pre-filled with your previous numbers\..*'
 - takeScreenshot: ios-r951-00-r957-see-exercises-${TAG}
 - assertVisible: '.*Total of all sets: [0-9,]+.(kg|lb|reps) to beat.*'
 - scrollUntilVisible:
