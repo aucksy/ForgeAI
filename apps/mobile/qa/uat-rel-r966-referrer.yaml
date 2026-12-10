@@ -4,7 +4,7 @@
 # mettleup://qa-referrer?gym=CODE&clickAgoH=N&installAgoH=0 stands in for Play's answer (installReferrer.ts,
 # qaReferrerFromUrl; store builds ignore it). Run by part u917 with the run's shop gym (TCODE / TGYM):
 #   EXPECT=welcome, AGO=500 (the link tapped ~3 weeks before the install): the normal welcome ("Get stronger every
-#     week", Join my gym, Use without an account), NEVER the gym's join screen.
+#     week", Join my gym, Other ways to start), NEVER the gym's join screen.
 #   EXPECT=join, AGO=1 (tapped an hour before the install, the real poster path): the gym's join screen first.
 # SHOT = picture prefix. No `env:` default here (trap 22).
 appId: com.mettleup.app
@@ -44,7 +44,7 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: "^Use without an account$"
+            FIND: "^Other ways to start$"
       # NEGATIVE (F358): no gym join screen, no stale gym code.
       - assertNotVisible: "Gym code .*"
       - assertNotVisible: "^Join ${TGYM}$"

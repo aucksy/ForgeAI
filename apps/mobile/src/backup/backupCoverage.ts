@@ -139,6 +139,7 @@ export const DYNAMIC_KEYS: Readonly<Record<string, string>> = {
   'storage:app/_layout.tsx': 'R-782: the gym code read once from Play (install referrer); a one-time flag, never backed up',
   'secure:cloud/sessionStore.ts': 'R-942: the server sign-in key, kept in pieces in the phone secure store; never backed up',
   'storage:cloud/sessionStore.ts': 'R-942: an old sign-in key in AsyncStorage, only read to delete it',
+  'storage:onboarding/provenPhone.ts': 'R-966: forgeai-proven-phone and forgeai-phone-removed (see STORAGE_LEFT_OUT), through ProvenDeps',
   'storage:onboarding/eraseDevice.ts': 'Erase all data removing every key',
   'storage:shop/gymActions.ts': 'gym offer bookkeeping (shop/offer.ts)',
   'storage:shop/gymReminders.ts': 'gym reminders bookkeeping',

@@ -81,7 +81,12 @@ async function readPlayReferrer(welcome: boolean): Promise<void> {
     // R-966, QA builds only: a mettleup://qa-referrer launch link stands in for Play (the cloud emulator has none).
     // Read here, inside the Play read, so the stand-in is seen before the read mark is written. Store builds: null.
     const qa = qaReferrerFromUrl(
-      hasQaPlanStandIn(Constants.expoConfig?.extra) ? await Linking.getInitialURL().catch(() => null) : null,
+      hasQaPlanStandIn(Constants.expoConfig?.extra)
+        ? await Linking.getInitialURL().catch((e: unknown) => {
+            console.warn('[ForgeErr] QA referrer: could not read the launch link', e);
+            return null;
+          })
+        : null,
       Date.now(),
       hasQaPlanStandIn(Constants.expoConfig?.extra),
     );
