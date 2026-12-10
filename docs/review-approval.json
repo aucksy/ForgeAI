@@ -390,19 +390,23 @@
     {
      "date": "9 Dec 2026",
      "text": "Coach-only numbers (coach 'this week', days streak, coach best 1-rep max, demo records) wait until the coach is switched back on."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "You approved this card for release in chat, 10 Dec 2026: \"good with card 99\"."
     }
    ],
    "serious": [
-    "Owed before release: pictures of a workout card, a workout page and the Charts 'in all' number (no phone test reaches them with records yet), a fresh-eyes review, and the next iPhone run."
+    "Before release: the fresh-eyes review of these pictures and the next iPhone run. The phone test for Profile (part u199) was red on main because its old words did not allow 'since'; the fix waits to land (land/r792-f199-since)."
    ],
    "needs_yes": "",
    "num": 99,
-   "status": "Decided by me, 9 Dec 2026 night (approve or comment)",
+   "status": "Approved by you for release, 10 Dec 2026 (in chat: \"good with card 99\")",
    "reviewed": false,
    "imgs": [],
    "links": [
     {
-     "text": "Pictures: before and after (Profile, Records page)",
+     "text": "Pictures: before and after (Profile, Records page, workout card, workout page, Charts)",
      "href": "https://claude.ai/artifact/RAsmMAZMAkb4JPqv1ku6UE"
     }
    ],
@@ -411,6 +415,11 @@
     {
      "text": "Here are the pictures, on your phone size, same demo member, today's app on the left and the next build on the right: https://claude.ai/artifact/RAsmMAZMAkb4JPqv1ku6UE . Profile's Records number goes from 236 to 711, the same as the Records page. The line under the big total now says 'Kg lifted since 7 Sep' instead of 'in the last 3 months'. The Records page itself does not change. Not pictured yet: the Records number on a workout card, a workout page and Charts, because no phone test opens them on a member with records; a code test checks they count the same way.",
      "at": "10 Dec, 12:45 pm"
+    },
+    {
+     "text": "Thanks, your approval is recorded. The three missing pictures are now on the same page: https://claude.ai/artifact/RAsmMAZMAkb4JPqv1ku6UE . The 9 Dec Leg Day card and its workout page said Records 2 (lifts that beat their best); now both say Records 7, counted the same way as Profile. Charts already said 711 in all and stays the same. While making them I found that the Profile phone test was failing on the new 'since' words; that test fix is on its way to main.",
+     "at": "10 Dec, 2:03 pm",
+     "iso": "2026-12-10T08:33:29Z"
     }
    ]
   }
@@ -525,8 +534,8 @@
   },
   "99": {
    "comment": "I want to see pictures",
-   "ok": false,
-   "at": "10 Dec, 09:52 am"
+   "ok": true,
+   "at": "10 Dec, in chat"
   }
  }
 }
