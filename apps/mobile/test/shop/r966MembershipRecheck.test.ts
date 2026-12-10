@@ -88,4 +88,14 @@ describe('R-966 the pull reaches the membership card', () => {
     expect(c).toMatch(/watchComeBack\(/);
     expect(c).toMatch(/isNewest\(/);
   });
+  it('G5: a pull never blinks the verify card off, and a re-check with no signal leaves it up', () => {
+    const c = src('shop/MembershipCard.tsx');
+    expect(c).toContain('if (!recheck) setShown((s) => (s && staleAfterVerify(s.answer) ? null : s));');
+    expect(c).toMatch(/recheck && \(r\.error\.kind === 'offline' \|\| r\.error\.kind === 'timeout'\)\) \{\s*\/\/[^
+]*
+\s*return;/);
+  });
+  it('G5: the proven number never goes into the demo profile', () => {
+    expect(src('app/_layout.tsx')).toContain("if (status !== 'ready' || useOnboarding.getState().demo) return;");
+  });
 });

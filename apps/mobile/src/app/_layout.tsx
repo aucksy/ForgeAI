@@ -377,7 +377,8 @@ export default function RootLayout() {
   // R-966 (F360): a number the gym's WhatsApp check proved on the welcome waits for the profile; written (only into an
   // empty Profile box) on every switch to "ready", so also in the same run as setup. Never throws.
   useEffect(() => {
-    if (status !== 'ready') return;
+    // R-966 G5: never into the demo's profile (the number would go when she leaves the demo); it waits instead.
+    if (status !== 'ready' || useOnboarding.getState().demo) return;
     void applyProvenPhone(deviceProvenDeps());
   }, [status]);
   // R-917 / R-912: Play's referrer at EVERY start (welcome or set up), once per run (readPlayReferrer).

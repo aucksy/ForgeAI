@@ -61,6 +61,8 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
   const [comeBacks, setComeBacks] = useState(0);
   // R-966 G2: a pull, a come-back and the tab focus can overlap; only the newest read is drawn.
   const latest = useRef(newestOnly());
+  // R-966 G5: a pull or a come-back is a re-check, not a new visit: what shows stays up while it re-reads.
+  const asked = useRef({ refreshKey, comeBacks });
   // Another gym (or a rejoin) on a screen that stays open: never keep the last member's plan.
   const [forMember, setForMember] = useState(link.memberId);
   if (forMember !== link.memberId) {
@@ -71,8 +73,11 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
   useFocusEffect(
     useCallback(() => {
       let live = true;
+      const recheck = asked.current.refreshKey !== refreshKey || asked.current.comeBacks !== comeBacks;
+      asked.current = { refreshKey, comeBacks };
       // R-917: back from the verify screen, a "Verify your membership" from before never stays up (staleAfterVerify).
-      setShown((s) => (s && staleAfterVerify(s.answer) ? null : s));
+      // R-966 G5: not on a pull or a come-back (the card would blink off, and stay off with no signal).
+      if (!recheck) setShown((s) => (s && staleAfterVerify(s.answer) ? null : s));
       const mine = latest.current.next();
       void (async () => {
         const kept = await readKeptMembership(link.memberId);
@@ -96,6 +101,9 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
           setShown(null);
         } else if (keptOk && (r.error.kind === 'offline' || r.error.kind === 'timeout')) {
           setShown({ answer: keptOk.answer, keptAt: keptOk.at });
+        } else if (recheck && (r.error.kind === 'offline' || r.error.kind === 'timeout')) {
+          // R-966 G5: a re-check with no signal leaves what shows (the last answer) as it is.
+          return;
         } else {
           // Not a network problem (a key the gym no longer knows, an answer it can't read): a kept
           // plan would be wrong under "No internet", so nothing shows.
