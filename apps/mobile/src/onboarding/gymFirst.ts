@@ -3,7 +3,7 @@
  * A gym code waiting (QR, Play referrer, desk invite) opens the gym's join screen; the WhatsApp check comes after the
  * join and names the gym. Every entry point asks gymFirstStart, so no path shows phone sign-in first. PURE.
  */
-import type { ClaimAnswer } from '@/shop/findGym';
+import type { CheckStart, ClaimAnswer } from '@/shop/findGym';
 
 export type GymFirstStart = 'join' | 'switch' | 'none' | 'main';
 
@@ -122,6 +122,48 @@ export function parseJoined(raw: string | null, nowMs: number): JoinedGym | null
     return { code: o.code, gymName: o.gymName, firstName: typeof o.firstName === 'string' ? o.firstName : '' };
   } catch {
     // quiet: a damaged record is the same as none (the Gym tab's verify card stays)
+    return null;
+  }
+}
+
+// ------------------------------------------------------------------ the running WhatsApp check kept on the phone
+
+/**
+ * R-917 addendum (10 Dec 2026, iPhone run 48426537054): a WhatsApp check that was running when the phone closed the
+ * app. Saved before WhatsApp opens, so a member who sent the message comes back to the waiting card, not an empty form.
+ */
+export interface SavedCheck {
+  /** The gym's join code: a check is resumed only for the gym this phone is in. */
+  code: string;
+  /** Which screen ran it: the welcome or the set-up app's /verify-gym. */
+  host: 'welcome' | 'app';
+  start: CheckStart;
+  /** The cleaned 10-digit number the check was started with (the account sign-in needs it). */
+  mobile: string;
+  /** 2 after "Try another number". */
+  attempt: number;
+}
+
+/**
+ * How long after the code's own end a check is still looked at once (G2 A3): a member who sent the message in time
+ * but came back late still gets the answer; the server then says "verified" or "expired".
+ */
+export const CHECK_GRACE_MS = 60 * 60 * 1000;
+
+/** A saved check, read back for the gym `code`; null when none, another gym's, past its grace time or unreadable. PURE. */
+export function parseCheck(raw: string | null, code: string, nowMs: number): SavedCheck | null {
+  if (!raw) return null;
+  try {
+    const o = JSON.parse(raw) as Partial<SavedCheck> | null;
+    const s = o?.start;
+    if (!o || typeof o.code !== 'string' || (o.host !== 'welcome' && o.host !== 'app') || typeof o.mobile !== 'string') return null;
+    if (!s || typeof s.id !== 'string' || typeof s.code !== 'string' || typeof s.waNumber !== 'string') return null;
+    if (typeof s.waText !== 'string' || typeof s.expiresAt !== 'number') return null;
+    if (o.code.toUpperCase() !== code.toUpperCase()) return null;
+    if (!(nowMs < s.expiresAt + CHECK_GRACE_MS)) return null;
+    return { code: o.code, host: o.host, start: s as CheckStart, mobile: o.mobile, attempt: o.attempt === 2 ? 2 : 1 };
+  } catch {
+    // quiet: a damaged record is the same as none (the verify form shows)
     return null;
   }
 }

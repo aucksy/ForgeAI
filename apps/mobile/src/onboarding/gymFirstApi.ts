@@ -25,7 +25,7 @@ import { useGymShop } from '@/shop/gymStore';
 import { afterMembershipRead, shownNumber, verifyNumber, type VerifyStep } from '@/shop/verifyMembership';
 import { useAccount } from '@/store/accountStore';
 
-import { GYM_FIRST_WORDS, parseJoined, signInAfterVerify, verifyOutcome, type JoinedGym } from './gymFirst';
+import { GYM_FIRST_WORDS, parseCheck, parseJoined, signInAfterVerify, verifyOutcome, type JoinedGym } from './gymFirst';
 import { finishStraightIn, useStraightIn } from './phoneSignInApi';
 
 export { parseJoined, type JoinedGym };
@@ -99,6 +99,53 @@ export const useGymFirst = create<GymFirstState>(() => ({
 // ------------------------------------------------------------------ "joined, verify next" kept on the phone
 
 export const GYM_FIRST_KEY = 'forgeai-gym-first';
+/** R-917 addendum: the running WhatsApp check (gymFirst.SavedCheck), so a closed app comes back to the waiting card. */
+export const GYM_CHECK_KEY = 'forgeai-gym-first-check';
+
+async function saveCheck(c: { code: string; host: VerifyHost; start: CheckStart; mobile: string; attempt: number } | null): Promise<void> {
+  try {
+    if (c) await AsyncStorage.setItem(GYM_CHECK_KEY, JSON.stringify(c));
+    else await AsyncStorage.removeItem(GYM_CHECK_KEY);
+  } catch (e) {
+    console.warn('[gym-first] could not save the running check', e);
+  }
+}
+
+/**
+ * The verify screen opened for the gym `code` (welcome or app): a check that was running when the phone closed the
+ * app comes back as the waiting card, and its poll starts again (WhatsApp is not opened again: the message was sent).
+ * Applied only while the screen still shows the empty form (G2 A5: a tap meanwhile wins). Never throws.
+ */
+export async function resumeCheck(host: VerifyHost, code: string): Promise<boolean> {
+  try {
+    const raw = await AsyncStorage.getItem(GYM_CHECK_KEY);
+    const c = parseCheck(raw, code, Date.now());
+    if (!c || c.host !== host) {
+      if (raw && !c) void saveCheck(null);
+      return false;
+    }
+    const s = useGymFirst.getState();
+    if (s.step !== 'form' || s.start || s.joined?.code.toUpperCase() !== code.toUpperCase()) return false;
+    useGymFirst.setState({ step: 'waiting', start: c.start, number: c.mobile, triedNumber: c.mobile, attempt: c.attempt, error: null, noAnswer: false });
+    startPoll(c.start.id);
+    return true;
+  } catch (e) {
+    console.warn('[gym-first] could not read the running check', e);
+    return false;
+  }
+}
+
+/** At start-up, set-up app: a check the /verify-gym screen was running for this gym (the start-up opens that screen). */
+export async function appCheckWaiting(code: string | null): Promise<boolean> {
+  if (!code) return false;
+  try {
+    const c = parseCheck(await AsyncStorage.getItem(GYM_CHECK_KEY), code, Date.now());
+    return c?.host === 'app';
+  } catch (e) {
+    console.warn('[gym-first] could not read the running check', e);
+    return false;
+  }
+}
 
 async function saveJoined(j: JoinedGym | null): Promise<void> {
   try {
@@ -130,6 +177,7 @@ export async function resumeJoined(): Promise<JoinedGym | null> {
       return null;
     }
     useGymFirst.setState({ joined: { ...j, gymName: link.gymName || j.gymName }, host: 'welcome', ...START });
+    await resumeCheck('welcome', j.code);
     return useGymFirst.getState().joined;
   } catch (e) {
     console.warn('[gym-first] could not read the verify step', e);
@@ -142,6 +190,7 @@ export function clearJoined(): void {
   stopPoll();
   useGymFirst.setState({ joined: null, ...START });
   void saveJoined(null);
+  void saveCheck(null);
 }
 
 /**
@@ -153,6 +202,7 @@ export function forgetGymFirst(): void {
   stopPoll();
   useGymFirst.setState(useGymFirst.getInitialState(), true);
   void saveJoined(null);
+  void saveCheck(null);
 }
 
 /** /verify-gym (a join in the set-up app, or the Gym tab's card): a fresh verify for the gym this phone is in. */
@@ -162,6 +212,7 @@ export function openVerify(gymName: string, firstName: string, code: string): vo
   if (s.host === 'app' && s.joined?.code === code && s.step !== 'found' && s.step !== 'form') return;
   stopPoll();
   useGymFirst.setState({ joined: { code, gymName, firstName }, host: 'app', ...START, number: '', triedNumber: '', attempt: 1 });
+  void resumeCheck('app', code);
 }
 
 // ------------------------------------------------------------------ the check
@@ -197,6 +248,9 @@ export async function startVerify(): Promise<void> {
     return;
   }
   useGymFirst.setState({ step: 'waiting', start: r.start, noAnswer: false });
+  const now = useGymFirst.getState();
+  // G2 A1: saved BEFORE WhatsApp opens: the phone may close the app the moment WhatsApp is in front.
+  if (now.joined) await saveCheck({ code: now.joined.code, host: now.host, start: r.start, mobile: n.mobile, attempt: now.attempt });
   openWhatsApp(r.start);
   startPoll(r.start.id);
 }
@@ -209,12 +263,14 @@ export function openWhatsApp(start: CheckStart): void {
 export function restartVerify(): void {
   stopPoll();
   useGymFirst.setState({ ...START });
+  void saveCheck(null);
 }
 
 /** "Try another number": back to the verify card with the "Try the other number" line. */
 export function tryAnotherNumber(): void {
   stopPoll();
   useGymFirst.setState({ ...START, number: '', attempt: 2 });
+  void saveCheck(null);
 }
 
 const POLL_MS = 3000;
@@ -252,12 +308,16 @@ async function look(id: string): Promise<void> {
     if (!s) return;
     if (s.state === 'verified' && s.proof) {
       stopPoll();
+      // A proof is used once (G2 A1): the saved check goes before the proof is used.
+      await saveCheck(null);
       await onProof(s.proof);
       return;
     }
     // Verified without a proof: another screen took it already. Start again.
     const words = s.state === 'verified' ? stateWords('expired') : stateWords(s.state, s.hint);
     if (words) useGymFirst.setState({ error: words });
+    // An ended check (expired, wrong number, too many) is not brought back after a closed app.
+    if (s.state !== 'waiting') void saveCheck(null);
   } finally {
     asking = false;
   }

@@ -50,7 +50,7 @@ import { claimStartupSheets, resetStartupSheets } from '@/shop/termsTickRun';
 import { useAccount } from '@/store/accountStore';
 import { keepGymCodeFromPlay, REFERRER_READ_KEY } from '@/shop/installReferrer';
 import { gymFirstStart } from '@/onboarding/gymFirst';
-import { applyQaFindLink, noteFinding, takeLandOnGym } from '@/onboarding/gymFirstApi';
+import { appCheckWaiting, applyQaFindLink, noteFinding, takeLandOnGym } from '@/onboarding/gymFirstApi';
 import { inviteCodeFromUrl, peekPendingInvite, restorePendingLinks, setPendingCheckIn, setPendingInvite, takePendingCheckIn, takePendingInvite } from '@/shop/pendingInvite';
 import { phoneNative } from '@/tracker/phone/native';
 
@@ -384,6 +384,12 @@ export default function RootLayout() {
         if (code) router.push(`/j/${code}`);
         const checkIn = takePendingCheckIn();
         if (checkIn) router.push(`/c/${checkIn}`);
+        // R-917 addendum (G2 A2): the phone closed the app during a WhatsApp check on "Verify your gym membership":
+        // that screen opens again with its waiting card (a link opened just now goes first).
+        if (!code && !checkIn)
+          void appCheckWaiting(useGymShop.getState().link?.joinCode ?? null).then((w) => {
+            if (w && live) router.push('/verify-gym' as never);
+          });
         // R-782: straight after the welcome, Android with no gym: "connect your gym membership".
         const offer = connectGymAfterWelcome({
           justWelcomed: takeWelcomeDone(),
