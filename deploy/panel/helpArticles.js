@@ -209,13 +209,12 @@ export const ALL_HELP_ARTICLES = [
     title: 'Keep track of people who asked about joining (Enquiries)',
     text:
       '1. Open Enquiries (on a phone, under More). ' +
-      '2. Tap "+ Add enquiry". Type the name and mobile number. What they are interested in and the follow-up date are optional. ' +
-      '3. Tap "Save enquiry". ' +
-      'The list shows who to call today. To move a call, tap "Follow-up date", pick a day, then "Save date". ' +
-      'When they join, tap "Add as member": one form with the person, the plan and the payment. If they will not join, tap "Not interested". ' +
-      'A request from your join link or the member app has "Decline" instead: pick a reason and add a note if you want (only your team sees them), then send them the kind message on WhatsApp. "Reopen" opens it again. ' +
-      '"Where enquiries came from" counts the answers to "Where did they hear about us?". ' +
-      'Enquiries from your web page or from "Bring a friend" show "Number not confirmed": the number was typed, so it may be wrong. Ask the person when you call.',
+      '2. Tap "+ Add enquiry", type the name and mobile number, then tap "Save enquiry". ' +
+      'The list shows who to call today; "Follow-up date" moves a call. ' +
+      'When they join, tap "Add as member": the person, plan and payment in one form. Not joining? Tap "Not interested". ' +
+      'Requests from your join link or the member app have "Decline": pick a reason, add a note only your team sees, then send the kind WhatsApp message. "Reopen" undoes it. ' +
+      '"Where enquiries came from" counts answers to "Where did they hear about us?". ' +
+      '"Number not confirmed" means the number was typed in, so check it when you call.',
     screens: ['apps/dashboard/src/crm/ui/screens/Enquiries.tsx'],
   },
   {

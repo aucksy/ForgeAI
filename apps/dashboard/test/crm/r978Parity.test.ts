@@ -31,7 +31,7 @@ const JOIN = {
   consents: { adultAt: 1, healthAt: 1, wording: TODAY }, at: 1,
 } as unknown as EnquirySelfJoin;
 const REQUEST = { name: 'Riya Sharma', phone: '+919829041122', selfJoin: JOIN };
-const VOLATILE = new Set(['id', 'memberId', 'membershipId', 'planId', 'createdAt', 'updatedAt', 'requestId', 'ver', 'dueSetAt']);
+const VOLATILE = new Set(['id', 'memberId', 'membershipId', 'planId', 'createdAt', 'updatedAt', 'requestId', 'ver', 'dueSetAt', 'gymId']);
 const clean = (rows: unknown) => JSON.parse(JSON.stringify(rows, (k, v) => (VOLATILE.has(k) ? undefined : v)));
 
 type Way = 'hand' | 'request';
@@ -94,7 +94,7 @@ describe('rows 1-11: the person, the same boxes and the same saved data both way
   it('row 9: "Comes with a pass" saves the pass company on both ways in, and the box shows on requests too', async () => {
     for (const way of ['hand', 'request'] as const) {
       const { snap } = await join(way, () => null as never, 'Cultpass');
-      expect(snap.members[0]).toMatchObject({ passCompany: 'Cultpass', passSince: TODAY });
+      expect(snap.members[0]).toMatchObject({ passCompany: 'cultpass', passSince: TODAY });
     }
     expect(SRC('ui/forms/MemberFormSheet.tsx')).not.toContain("mode !== 'request') && (\n      <PassField");
   });

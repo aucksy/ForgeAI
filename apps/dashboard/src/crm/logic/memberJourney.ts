@@ -38,7 +38,7 @@ export function journeyForm(initial: { fullName?: string; phone?: string; gender
 
 export interface JourneyDeps {
   createMember: (draft: MemberDraft) => Promise<Member>;
-  setMemberArchived: (id: string, archived: boolean) => Promise<void>;
+  setMemberArchived: (id: string, archived: boolean) => Promise<unknown>;
   sellMembership: (input: SellMembershipInput) => Promise<SellMembershipResult>;
 }
 
