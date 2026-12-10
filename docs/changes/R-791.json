@@ -106,7 +106,7 @@
         "feel_review": "fresh-eyes-screens + screen-critic on the 6 pairs, 9 Dec night; result in evidence; follow-up R-955",
         "design_match": "n/a: no board",
         "words": "Settings > Rep range > Muscle: '6–10 reps on big lifts like squats, 8–12 on most, 10–15 on small moves like shoulder raises and calves' (code review C4 + Gemini clarity check); no other member words changed",
-        "iphone_pictures": "n/a: tag shared; iPhone full workout run in G4"
+        "iphone_pictures": "ios.yml trial 48664261963 (only=ios-r791, land/r791-ios-add), workout group green: ios-r791-{big,smallxl}-01..03 read by eye 11 Dec. Small iPhone at the largest text: a new routine's Dumbbell Curl row reads SETS 3, REP MIN 8, REP MAX 12, and Lateral Raise keeps 10 to 15. Big iPhone: the Lateral Raise row reads 10 to 15 (its curl row sits above the fold in picture 02, so the 8 to 12 picture is the small iPhone's). Before R-791 the curl read 10 to 15."
       }
     },
     "G6_proven": {
