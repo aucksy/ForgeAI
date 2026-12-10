@@ -1,0 +1,114 @@
+{
+ "id": "R-957",
+ "framework": 3,
+ "title": "Every per-exercise total says \"Total of all sets\": the box keeps its heading after the last set, the See exercises list and the finish screen's exercise list get it too",
+ "lane": "standard",
+ "family": "R-951 put the heading only on the live box (while a set is open). Every other place that shows an exercise's added-up kilos or reps (the same box once every set is ticked, the 'kg to beat' line before a workout, the finish screen's per-exercise +/- list) shows the bare number, which reads like one set.",
+ "touches": [
+  "screen",
+  "words"
+ ],
+ "iphone": {
+  "machine_tag": "",
+  "tag": "shared",
+  "why": "Shared phone code only (TotalHead.tsx, ExerciseLogCard.tsx, ExerciseKgRow.tsx, KgHeroCard.tsx, CompareNote.tsx); no Platform branch, no sound, timer, keyboard or store path. The heading fits one line with adjustsFontSizeToFit, as R-951's head line does; iPhone pictures (small and big, normal and largest text) prove it.",
+  "parity": "",
+  "real_iphone": [
+   "none: words and layout only; proven on the iPhone simulator"
+  ]
+ },
+ "findings": [
+  "Owner, 10 Dec 2026, Release approval item 96: \"I agree with the line total of all sets... But this is a change throughout the app then for all the exercises, right? So we have to ensure that it's not specific to one scenario... it's applied everywhere then, right? Wherever it is used.\""
+ ],
+ "approved_by": "Standard lane (no ask needed). His words above, 10 Dec 2026, on item 96.",
+ "status": "active",
+ "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+ "also_sessions": [],
+ "project_path": "d:/apps/_wt_data",
+ "dark": false,
+ "file_boundary": [
+  "docs/changes/R-957.json",
+  "docs/review-approval.json",
+  "apps/mobile/src/tracker/components/TotalHead.tsx",
+  "apps/mobile/src/tracker/components/ExerciseLogCard.tsx",
+  "apps/mobile/src/tracker/components/ExerciseKgRow.tsx",
+  "apps/mobile/src/tracker/components/KgHeroCard.tsx",
+  "apps/mobile/src/tracker/components/CompareNote.tsx",
+  "apps/mobile/test/tracker/r957TotalEverywhere.test.ts",
+  "apps/mobile/test/tracker/r951ActiveWorkout.test.ts",
+  "apps/mobile/qa/uat-rel-r957.yaml",
+  "apps/mobile/qa/ios-r951-active.yaml",
+  "apps/mobile/qa/run-device-qa.sh",
+  "scripts/ci/qa_shards.py"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "Searched origin/main (git grep) for kgToBeatLine, repsToBeatLine, liveBox, kgLiveLine, repLiveLine, deltaTag, 'to beat', 'Previous', 'total', 'lifted' across apps/mobile/src, the Wear OS app (android/wear) and the home-screen widget (Widgets.kt, phone/widgets.ts). Places that show a kg or reps figure: (1) live box while a set is open: R-951 heading, kept; (2) the SAME box after the last tick ('Done: 850 of 990 kg', 'Previous total beaten! / Done 940 kg · Previous 900 kg'): heading vanished, FIX; (3) See exercises list (today.tsx ExerciseKgRow) '990 kg to beat · +10% on previous' under the per-set Target line: FIX; (4) finish screen 'See each exercise' rows '+40 kg' per exercise (KgHeroCard + CompareNote DeltaRow): reads as a heavier weight, FIX; (5) intro slide 3 'Total lifted 1,500 kg -> 1,620 kg' under 3 set rows: already says Total, no change; (6) In use screen: per set ('Previous 60 kg x 8', R-346), no change; (7) watch: per set ('Previous workout 60 kg x 8'), no change; (8) widget: per set, no change; (9) finish hero big number, Progress/Profile Today card, live running total: the whole workout, labelled 'Kg lifted' / 'to lift today', no change; (10) exercise page chart 'Kg lifted per workout' and record 'Best workout': labelled per workout, no change. Cause removed: one heading component (TotalHead, BOX_TITLE) drawn by every component that shows a per-exercise total. Guard: r957TotalEverywhere.test.ts fails when a file under src/ calls kgToBeatLine, repsToBeatLine, liveBox, kgLiveLine, repLiveLine or deltaTag without rendering TotalHead. iPhone twin: the same shared components on iPhone; no watch on iPhone."
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "Plan (target journey first): one vocabulary for an exercise's added-up kilos or reps; wherever the app shows one, 'Total of all sets' sits right above it, from BOX_TITLE and one component TotalHead (quiet SET/PREVIOUS head style, upper case, hidden from screen readers, ONE line with adjustsFontSizeToFit). Foundations: none; no later rework. Build: ExerciseLogCard shows TotalHead for every kgLine state and speaks 'Total of all sets:' first in every state; ExerciseKgRow shows TotalHead above the to-beat line (a small gap after the per-set Target line so it groups with the total) and speaks it; KgHeroCard and CompareNote show TotalHead at the top of the opened exercise list. No new words (R-951's approved BOX_TITLE). Not changed and why: G0 list. Reviewed by goldfish-critic: 8 findings (A3 B4 C1). A1 'Next set: ... Done: x of y' under a total heading: that line only shows with open sets and no box, which the card never does (the box shows whenever a set is open) - accepted, noted. A2 finish-screen +/- rows and exercise page: rows added to the fix (4); exercise page and record are labelled per workout (10). A3 guard widened to deltaTag; kgTarget.ts itself excluded. B4 'total' twice on the green line: accepted, the heading is the same everywhere. B5 gap after the Target line: done. B6 headIsNote: dropped from the condition. B7 bottom of the list photographed. C8 unit tests reading the spoken label: r951ActiveWorkout.test.ts updated.",
+   "checks": {
+    "moment": "Member between sets (60-90 s, sweaty hands, one glance) or just before starting a routine on the See exercises list; after the workout on the finish screen.",
+    "picture": "Before pictures from part u957 and ios-r951 run on the flows-only commit (see G5); the place table is G0.",
+    "leader": "n/a: no workout_flow change (words only)."
+   }
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "examples": "n/a: no number changes (touches has no numbers)",
+    "item_kinds": "n/a: no watch data",
+    "platform_sides": "n/a: no Platform branch"
+   }
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "iphone_build": ""
+   }
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "pictures": "",
+    "screen_facts": "",
+    "feel_review": "",
+    "words": "",
+    "iphone_pictures": "",
+    "design_match": "n/a: no board (R-951's heading words and style reused)"
+   }
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "life_events": "",
+    "regression_30d": "",
+    "untested_neighbours": "",
+    "new_person": "n/a: no links",
+    "paired": "n/a: no watch",
+    "iphone_flows": "n/a: tag shared",
+    "iphone_life_events": "n/a: tag shared"
+   }
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "gate_log": [
+  {
+   "time": "2026-12-10 IST",
+   "gate": "G1",
+   "A": 3,
+   "B": 4,
+   "C": 1
+  }
+ ],
+ "escapes": []
+}

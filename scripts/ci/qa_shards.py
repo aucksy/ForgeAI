@@ -60,7 +60,7 @@ UAT_SPLIT = {
     # out) added longest-first to the least-loaded shard; shard 1 takes u-parts after its A..R chain too.
     "1-history-routines": "u750 u731 u729 u791",                    # 122 + u701 8 + clip 10 + 49 = ~189 min
     "2-gym-backup": "u709 ulook u194 u355 u452 u632 upic u788 u727 u721 u917",  # 57 + 72 + gate 20 + 39 = ~188
-    "3-uat-a": "u638 u637 u366 u456 u239 u198 u401 u484 u702 u792 u782b u698 u76",  # 66 + 65 + 51 = ~182
+    "3-uat-a": "u638 u637 u366 u456 u239 u198 u401 u484 u702 u792 u782b u698 u76 u957",  # 66 + 65 + 51 + 10 = ~192 (u957: R-957)
     "4-workout": "uatc u358 u438 usel u517 u690 u404 u673 u795 u862m",  # W 16 + uatc 72 + 41 + 54 = ~183
     # u458 (staff sign-in card) is out of the chain while the card is hidden (owner R-493, 14 Nov 2026).
     "5-uat-b": "u725 u344 u439 u461 u203 u728 u704 uage u501 u782 u858 u878 u775 u862 u951",  # 131 + 61 = ~192 (u951: R-951)
@@ -91,12 +91,12 @@ PART_MINUTES = {
     # ~3.5 min of emulator start; the slowest green run): u673 47599795216.., u750, u702, u782, u788, u792, u731,
     # u763, u878, u917, u727, u775, u698, u891, u862, u862m, u795 (runs listed in docs/designs/R-932.md). No green
     # single run yet, so estimated from flow count and waits: u701, u76, u858, u721, u729, u781 (10 min offline),
-    # u951 (R-951, 9 Dec 2026: u727-sized plus a Hevy import),
+    # u951 (R-951, 9 Dec 2026: u727-sized plus a Hevy import), u957 (R-957, 10 Dec 2026: the same import, no life events),
     # u782b, longrest (two rests asleep + a 2-min timeout), clip, anim (dnd measured in run 47260695427: ~6).
     "u673": 41.0, "u750": 23.2, "u702": 19.1, "u782": 17.8, "u788": 16.5, "u792": 11.4, "u731": 10.8,
     "u763": 10.2, "u878": 9.9, "u917": 8.7, "u727": 8.5, "u775": 6.9, "u698": 6.6, "u891": 20.4, "u862": 4.0,
     "u862m": 5.0, "u795": 8.0, "u701": 8.0, "u76": 4.0, "u858": 12.0, "u721": 5.0, "u729": 6.0, "u781": 25.0,
-    "u782b": 10.0, "u791": 9.0, "u951": 10.0, "dnd": 6.0, "longrest": 10.0, "anim": 4.0, "clip": 10.0,
+    "u782b": 10.0, "u791": 9.0, "u951": 10.0, "u957": 10.0, "dnd": 6.0, "longrest": 10.0, "anim": 4.0, "clip": 10.0,
 }
 SHARD_BASE = {"1-history-routines": 122.0, "2-gym-backup": 57.0, "3-uat-a": 66.0, "4-workout": 16.0,
               "5-uat-b": 0.0, "6-uat-c": 0.0}

@@ -295,7 +295,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u951 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u791 utour feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u951 u957 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u791 utour feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2376,6 +2376,7 @@ part_uat() {
   part_u721
   part_u727
   part_u951
+  part_u957
   part_u729
   part_u731
   part_u750
@@ -4157,6 +4158,23 @@ part_u951() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# Part UAT, R-957 (10 Dec 2026, owner on item 96: "applied everywhere"): the heading "TOTAL OF ALL SETS" on every
+# exercise total: See exercises (demo), the workout card's box after the last set and the finish screen's exercise
+# list (qa-r951.csv + the R727 routine file, as part u951). Pictures rel-r957-*.png. Runs alone with only=u957.
+part_u957() {
+  local rc=0
+  gate_flow u957_seed gate-demo.yaml || { status=1; return 1; }
+  adb shell rm -f /sdcard/Download/qa-r727.forgeai.json /sdcard/Download/qa-r951.csv >/dev/null 2>&1 || true
+  push_fixture "$QA_DIR/fixtures/qa-r727.forgeai.json" /sdcard/Download/qa-r727.forgeai.json
+  push_fixture "$QA_DIR/fixtures/qa-r951.csv" /sdcard/Download/qa-r951.csv
+  adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
+  log "UAT R957: downloads: $(wait_media qa-r951 1 20 downloads) history file, $(wait_media qa-r727 1 20 downloads) routine file"
+  mkdir -p "$OUT/uat-release"
+  uat_flow uatr957 uat-rel-r957.yaml || rc=1
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r957-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r957-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-729 (F293, 30 Nov 2026): a routine file on Basic at 7 exercises of your own asks first, then adds the routines
 # without the new ones (named); "Not now" adds nothing; Plus from a gym is never asked.
 # Also runs alone with only=u729. Pictures rel-r729-*.png.
@@ -5499,6 +5517,7 @@ qa_runs u702 && ! qa_runs uat && { upart u702 part_u702; }
 qa_runs u721 && ! qa_runs uat && { upart u721 part_u721; }
 qa_runs u727 && ! qa_runs uat && { upart u727 part_u727; }
 qa_runs u951 && ! qa_runs uat && { upart u951 part_u951; }
+qa_runs u957 && ! qa_runs uat && { upart u957 part_u957; }
 qa_runs u729 && ! qa_runs uat && { upart u729 part_u729; }
 qa_runs u731 && ! qa_runs uat && { upart u731 part_u731; }
 qa_runs u792 && ! qa_runs uat && { upart u792 part_u792; }
