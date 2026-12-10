@@ -110,7 +110,7 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
     id: '2026-12-10',
     lines: [
       {
-        text: '“Set up your gym” has a new step, “Add your gym’s phone number”, with a “This number is on WhatsApp” switch. After the next MettleUp app update, people who are not on your member list, or whose plan has ended, can call or WhatsApp you from the app.',
+        text: '“Set up your gym” has a new step, “Add your gym’s phone number”, with a WhatsApp switch. After the next MettleUp app update, people not on your member list, or whose plan ended, can call or WhatsApp you.',
         go: { label: 'Open Set up your gym', path: '/setup' },
       },
       {

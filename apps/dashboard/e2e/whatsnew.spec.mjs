@@ -47,10 +47,10 @@ test('J149 Notifications bell: counts new updates, opens with a short What is ne
   await expect(bell).toBeVisible();
   await bell.tap();
   const list = page.getByRole('dialog', { name: 'Notifications' });
-  await expect(list).toContainText('Version 6 Dec 2026');
+  await expect(list).toContainText('Version 10 Dec 2026');
   const news = list.getByRole('region', { name: CARD });
-  await expect(news).toContainText('Update of 6 Dec 2026');
-  await expect(news).toContainText('Today: in “Change buttons” under “Quick buttons”'); // 6 Dec 2026, the newest update (R-921 first line)
+  await expect(news).toContainText('Update of 10 Dec 2026');
+  await expect(news).toContainText('“Set up your gym” has a new step, “Add your gym’s phone number”'); // 10 Dec 2026, the newest update (R-950 first line)
   await expect(news).toContainText(/\d+ updates since you last looked/);
   await expect(news.getByText('New', { exact: true })).toBeVisible();
   await expectFitsPhone(page, 'with the notifications list open');

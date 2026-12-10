@@ -224,7 +224,7 @@ describe('the 10 Dec 2026 deploy (R-950, R-946, R-945; owner "Yes I approve all 
     const entry = ADMIN_NEWS[0];
     expect(entry.id).toBe('2026-12-10');
     const all = entry.lines.map((l) => l.text).join(' ');
-    for (const fact of ['“Add your gym’s phone number”', '“This number is on WhatsApp”', 'next MettleUp app update', 'Enquiries', '“Says they paid by UPI”', 'never saves it twice', '180 days', '45 days']) {
+    for (const fact of ['“Add your gym’s phone number”', 'WhatsApp switch', 'next MettleUp app update', 'Enquiries', '“Says they paid by UPI”', 'never saves it twice', '180 days', '45 days']) {
       expect(all, fact).toContain(fact);
     }
     // R-914's What's new line is not approved; R-947 is switched off.
