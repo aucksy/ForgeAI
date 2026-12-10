@@ -119,6 +119,13 @@ describe('R-914: the older of two same-name app entries is a possible duplicate'
 
   // R-914 UAT (CI 48473132254): the server's refusal reaches the screen as the plain object supabase-js returns, not an
   // Error. Read with String() it was "[object Object]", so a refused remove said "You are offline".
+  // R-914 feel review A (10 Dec): the front desk cannot remove, so its line never says "you can remove".
+  it('the front desk line says the owner can remove it', () => {
+    const w = twinWords(older, newer);
+    expect(w.lineDesk).toBe(w.line.replace('you can remove this older one.', 'the gym owner can remove this older one.'));
+    expect(w.lineDesk).not.toContain('you can remove');
+  });
+
   it('a refusal shaped like supabase-js gives the right words, never "offline"', () => {
     const w = twinWords(older, newer);
     const refusal = { message: 'NOT_QUIET', code: 'P0001', details: null, hint: null };

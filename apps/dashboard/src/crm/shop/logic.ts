@@ -1011,6 +1011,8 @@ export function twinWords(older: AppMember, newer: AppMember) {
   return {
     tag: 'Possible duplicate',
     line: `${name} joined again on ${joinedNew}, maybe after getting the app again. This older one has not opened the app since ${seenOld}. If they are the same person, you can remove this older one.`,
+    /** R-914 feel review A: the front desk cannot remove, so its line never says "you can remove". */
+    lineDesk: `${name} joined again on ${joinedNew}, maybe after getting the app again. This older one has not opened the app since ${seenOld}. If they are the same person, the gym owner can remove this older one.`,
     ownerOnly: 'Only the gym owner can remove it.',
     remove: 'Remove older one',
     keep: 'Keep both',

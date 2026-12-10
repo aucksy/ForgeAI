@@ -44,10 +44,16 @@ export function TwinNote({
       // R-914 UAT: supabase-js hands back a plain object, not an Error; String() of it read as "offline".
       const code = errorText(e);
       console.warn('[possible-duplicate] refused', code);
-      setError(twinErrorWords(code, w));
       setBusy(null);
-      // A pair that changed meanwhile (removed at another desk): the list reads again so it shows the truth.
-      if (/NOT_FOUND|GONE|NOT_A_REPEAT/.test(code)) onDone(w.changed);
+      // The server's final no (they opened the app again, two different people, or the pair changed): the pop-up
+      // closes, the reason shows at the top and the list reads again, so no stale date or live button stays
+      // (R-914 feel review A). Offline or unknown: the pop-up stays with the words, to try again.
+      if (/NOT_QUIET|DIFFERENT|NOT_FOUND|GONE|NOT_A_REPEAT/.test(code)) {
+        setOpen(false);
+        onDone(twinErrorWords(code, w));
+        return;
+      }
+      setError(twinErrorWords(code, w));
       return;
     }
     setBusy(null);
@@ -60,7 +66,7 @@ export function TwinNote({
       <Row gap={space.sm} align="center">
         <Pill tone="warn">{w.tag}</Pill>
       </Row>
-      <div style={{ fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>{w.line}</div>
+      <div style={{ fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>{isOwner ? w.line : w.lineDesk}</div>
       {error && !open && <ErrorBanner>{error}</ErrorBanner>}
       {isOwner ? (
         <Row gap={space.sm}>
@@ -71,9 +77,7 @@ export function TwinNote({
             {w.keep}
           </Button>
         </Row>
-      ) : (
-        <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>{w.ownerOnly}</div>
-      )}
+      ) : null}
       {open && (
         <Sheet
           title={w.title}

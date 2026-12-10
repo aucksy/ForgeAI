@@ -50,7 +50,11 @@ function installTwins(server) {
     asked.push({ older: args.p_older, newer: args.p_newer, action: args.p_action });
     const who = server.who(args.p_key);
     if (who.role !== 'owner') throw new Refusal('OWNER_ONLY');
-    if (args.p_older === 'app-arjun-old') throw new Refusal('NOT_QUIET');
+    if (args.p_older === 'app-arjun-old') {
+      // He opened the app meanwhile: the server says so, and a fresh read shows him as just seen.
+      server.appMembers.find((m) => m.member_id === 'app-arjun-old').last_seen = '2026-10-17T04:00:00Z'; // the pretend today
+      throw new Refusal('NOT_QUIET');
+    }
     const older = server.appMembers.find((m) => m.member_id === args.p_older);
     if (!older) throw new Refusal('GONE');
     if (args.p_action === 'remove') server.appMembers = server.appMembers.filter((m) => m.member_id !== args.p_older);
@@ -123,9 +127,12 @@ for (const size of [{ name: 'phone', width: 390, height: 844 }, { name: 'compute
       await arjun.getByTestId('twin-remove').click();
       const arjunSheet = sheet(page, 'Remove the older Arjun Mehta?');
       await arjunSheet.getByTestId('twin-confirm').click();
-      await see(arjunSheet.getByText('We could not remove this older Arjun Mehta, because they opened the app in the last 3 days. If they are two different people with the same name, tap "Keep both".'));
+      // The pop-up closes, the reason shows at the top, the list reads again: Arjun is just seen, so no tag, no button.
+      await expect(arjunSheet).toHaveCount(0);
+      await see(main.getByTestId('twin-done'));
+      await expect(main.getByTestId('twin-done')).toHaveText('We could not remove this older Arjun Mehta, because they opened the app in the last 3 days. If they are two different people with the same name, tap "Keep both".');
+      await expect(notes).toHaveCount(0);
       await shot('4-refused');
-      await arjunSheet.getByTestId('twin-cancel').click();
       await expect(main.getByTestId('joined-app-card').filter({ hasText: 'Arjun Mehta' })).toHaveCount(2);
 
       // 6. All members still opens; the remaining people are listed (the tag lives only in "Joined in the app").
@@ -151,7 +158,9 @@ test('R-914 phone: the front desk sees the tag and that only the owner can remov
   const main = desk.getByRole('main');
   await see(main.getByText('Possible duplicate', { exact: true }).first());
   await expect(main.getByTestId('twin-note')).toHaveCount(3);
-  await expect(main.getByText('Only the gym owner can remove it.')).toHaveCount(3);
+  // R-914 feel review A: the desk's line says the owner can remove it, never "you can remove".
+  await expect(main.getByText(/If they are the same person, the gym owner can remove this older one\.$/)).toHaveCount(3);
+  await expect(main.getByText(/you can remove this older one/)).toHaveCount(0);
   await expect(main.getByTestId('twin-remove')).toHaveCount(0);
   await expect(main.getByTestId('twin-keep')).toHaveCount(0);
   await desk.waitForTimeout(300);
