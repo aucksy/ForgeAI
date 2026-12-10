@@ -158,8 +158,9 @@
  "run_faults": [
   {
    "run": "48418001634",
+   "flow": "part n, J3 workout drag (j3-workout-drag.yaml + drag_check.py)",
    "fault": "test",
-   "what": "part n J3 drag compared exercise names that carried the new ', doing now' words (drag_check.py); uat-exname.js and 3 flows took or looked up names the same way"
+   "why": "Test fault, not app: after the F230 mark the current card reads '<name>, doing now. Open its history and how-to'; drag_check.py kept ', doing now' in the name, so 'Lateral Raise, doing now|Barbell Bench Press' never equalled 'Lateral Raise|Barbell Bench Press'. The drag itself worked (Lateral Raise moved to the top and, with no set ticked, correctly became the one you are doing now). Same family: js/uat-exname.js and look-ups in uat-k1, uat-r, uat-v. Fixed in 733cccbbe."
   }
  ],
  "test_fault_gate": {
