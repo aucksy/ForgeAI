@@ -35,7 +35,7 @@
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
-  "dark": false,
+  "dark": true,
   "file_boundary": [
     "docs/changes/R-947.json",
     "docs/designs/R-947.md",
@@ -137,9 +137,20 @@
     {
       "date": "2026-12-09",
       "note": "ci.yml 48293246151 card check refused R-947: approved_by empty (filled from the owner brief, same as R-944). Slice 1c: iPhone clips in caches, routine clips kept, phone + browser free-space readings, Android backup fit, 0141 row limit 128 KB (not applied live)."
+    },
+    {
+      "date": "2026-12-10",
+      "note": "ON HOLD (owner), so switched OFF for the admin panel deploy: outbox.ts R947_FULL_BROWSER = false; cloud.ts fullBrowserOutbox and savedCopy.ts browserSavedCopy read it and ship the pre-R-947 desk; deskGaps.ts and storageBudget.ts are imported by no src file. Proof test apps/dashboard/test/crm/r947Off.test.ts (switch false, waiting list not wrapped, offline copy saved clear-then-write with no abort handler, no importer). The on-behaviour stays tested (r947DeviceFull with browserSavedCopy(true)). Phone parts are not in any Worker; the app release judges them."
     }
   ],
   "escapes": [],
   "owner_answers": null,
-  "waiting_for": ""
+  "waiting_for": "",
+  "switch_proof": [
+    {
+      "at": "apps/dashboard/src/crm/data/outbox.ts:216",
+      "off": "R947_FULL_BROWSER = false",
+      "platform": "web"
+    }
+  ]
 }

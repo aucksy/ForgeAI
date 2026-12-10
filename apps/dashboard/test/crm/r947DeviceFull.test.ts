@@ -116,7 +116,7 @@ describe('R-947: the offline copy on a full browser', () => {
   it('keeps the old copy when the new one does not fit (new copy written before the old one goes)', async () => {
     const idb = new FakeIdb();
     g.indexedDB = idb;
-    const store = browserSavedCopy()!;
+    const store = browserSavedCopy(true)!;
     await store.save('key-a', copy(100));
     idb.failNextWrite = true;
     const res = await settle(store.save('key-a', copy(200)));
@@ -129,7 +129,7 @@ describe('R-947: the offline copy on a full browser', () => {
   it('a write the browser aborts is reported as a failure, never left hanging', async () => {
     const idb = new FakeIdb();
     g.indexedDB = idb;
-    const store = browserSavedCopy()!;
+    const store = browserSavedCopy(true)!;
     idb.failNextWrite = true;
     const res = await settle(store.clear());
     expect(res).not.toBe('timeout');
@@ -139,7 +139,7 @@ describe('R-947: the offline copy on a full browser', () => {
   it('a new sign-in key still leaves only one gym on the device', async () => {
     const idb = new FakeIdb();
     g.indexedDB = idb;
-    const store = browserSavedCopy()!;
+    const store = browserSavedCopy(true)!;
     await store.save('key-a', copy(100));
     await store.save('key-b', copy(200));
     expect(await store.load('key-a')).toBeNull();

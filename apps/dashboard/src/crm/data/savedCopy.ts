@@ -15,6 +15,7 @@
  */
 import type { Visit } from '../types';
 import type { CloudGymRow, CrmRecord, Rows } from './cloud';
+import { R947_FULL_BROWSER } from './outbox';
 
 export interface SavedGym {
   /** Shape of this file; another number is ignored (never half-read). */
@@ -108,7 +109,7 @@ function open(): Promise<IDBDatabase> {
   });
 }
 
-function tx<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+function tx<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>, abortFails = true): Promise<T> {
   return open().then(
     (db) =>
       new Promise<T>((resolve, reject) => {
@@ -124,22 +125,35 @@ function tx<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<
         };
         // R-947: a full browser aborts the write at commit (QuotaExceededError) and fires only
         // `abort`: without this the save never settled and nobody knew the copy was not kept.
-        t.onabort = () => {
-          db.close();
-          reject(t.error ?? new Error('offline copy not saved'));
-        };
+        // Only while the R-947 switch is on (abortFails; outbox.ts R947_FULL_BROWSER).
+        if (abortFails) {
+          t.onabort = () => {
+            db.close();
+            reject(t.error ?? new Error('offline copy not saved'));
+          };
+        }
       }),
   );
 }
 
-/** The browser's own store (IndexedDB). One gym per device: a save replaces any older copy (new first, R-947). */
-export function browserSavedCopy(): SavedCopyStore | undefined {
+/**
+ * The browser's own store (IndexedDB). One gym per device: a save replaces any older copy. R-947 (`fullBrowserSafe`,
+ * default the R-947 switch, off: the owner's hold): the new copy is written first, and an aborted write fails.
+ */
+export function browserSavedCopy(fullBrowserSafe: boolean = R947_FULL_BROWSER): SavedCopyStore | undefined {
   if (typeof indexedDB === 'undefined') return undefined;
+  const on = fullBrowserSafe;
   return {
     async load(id) {
-      return usableCopy(await tx('readonly', (s) => s.get(id)));
+      return usableCopy(await tx('readonly', (s) => s.get(id), on));
     },
     async save(id, copy) {
+      if (!on) {
+        // Before R-947: clear, then write (two steps).
+        await tx('readwrite', (s) => s.clear(), false);
+        await tx('readwrite', (s) => s.put(copy, id), false);
+        return;
+      }
       // R-947: ONE transaction that writes the new copy first and only then removes any other gym's.
       // It used to clear first and write after, in two steps: a full browser then kept NO copy at
       // all, and the desk could not open the gym offline. Now a write that does not fit changes
@@ -154,7 +168,7 @@ export function browserSavedCopy(): SavedCopyStore | undefined {
       });
     },
     async clear() {
-      await tx('readwrite', (s) => s.clear());
+      await tx('readwrite', (s) => s.clear(), on);
     },
   };
 }

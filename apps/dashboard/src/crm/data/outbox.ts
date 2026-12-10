@@ -207,6 +207,14 @@ export function browserOutbox(): OutboxStore | undefined {
 
 // ---------------------------------------------------------------- a full browser (R-947)
 
+/**
+ * R-947 switch, OFF (10 Dec 2026). The owner put R-947 on hold: it must not reach gyms until he approves its designs.
+ * While false the admin panel keeps the desk exactly as before R-947: cloud.ts does not wrap the waiting list in
+ * roomyOutbox, and savedCopy.ts saves the offline copy the old way. deskGaps.ts and storageBudget.ts are imported
+ * by no screen (test/crm/r947Off.test.ts pins all of this). Turn it on only with his yes, then deploy.
+ */
+export const R947_FULL_BROWSER = false;
+
 /** Is this failure "the browser is full" (every browser's spelling)? PURE. */
 export function isQuotaError(e: unknown): boolean {
   if (!e || typeof e !== 'object') return false;

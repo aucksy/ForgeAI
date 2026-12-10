@@ -63,6 +63,7 @@ import {
   overlay,
   replayRecords,
   roomyOutbox,
+  R947_FULL_BROWSER,
   unconfirmedReceiptIds,
   waitingList,
   waitingSummary,
@@ -326,6 +327,16 @@ export async function uploadSnapshot(api: CrmCloudApi, key: string, snap: CrmSna
   }
 }
 
+/**
+ * R-947: on a full browser the offline copy of the gym gives way (it is downloaded again), never a waiting payment:
+ * a payment taken offline is never refused for want of space (outbox.ts). Only while the R-947 switch is on
+ * (R947_FULL_BROWSER, off: the owner's hold); off = the options as given, the desk as before. PURE.
+ */
+export function fullBrowserOutbox(opts: CloudCrmOptions, on: boolean = R947_FULL_BROWSER): CloudCrmOptions {
+  const saved = opts.saved;
+  return on && opts.outbox && saved ? { ...opts, outbox: roomyOutbox(opts.outbox, () => saved.clear()) } : opts;
+}
+
 export interface CloudCrmOptions {
   now?: () => number;
   /** The key no longer opens the gym (signed out elsewhere, or removed by the owner). */
@@ -547,10 +558,7 @@ export class CloudCrmData implements CrmData {
   ) {
     this.now = opts.now ?? (() => Date.now());
     this.wait = opts.wait ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
-    // R-947: on a full browser the offline copy of the gym gives way (it is downloaded again), never
-    // a waiting payment: a payment taken offline is never refused for want of space (outbox.ts).
-    const saved = opts.saved;
-    if (opts.outbox && saved) this.opts = { ...opts, outbox: roomyOutbox(opts.outbox, () => saved.clear()) };
+    this.opts = fullBrowserOutbox(opts);
   }
 
   /** One thing at a time: reads and writes never overlap. */
