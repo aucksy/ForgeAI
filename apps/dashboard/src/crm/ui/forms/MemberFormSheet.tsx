@@ -269,7 +269,7 @@ export function MemberFormSheet({
       ...branchPart,
       ...passPart,
       // R-916: the new list person keeps the app entry it came from (display only; shop/logic.ts).
-      ...(initial?.fromAppMember ? { appMemberId: initial.fromAppMember } : {}),
+      ...(initial?.fromAppMember ? { appMemberId: initial?.fromAppMember } : {}),
     };
     try {
       let done: JourneyResult;

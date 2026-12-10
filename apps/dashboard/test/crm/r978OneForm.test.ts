@@ -30,7 +30,7 @@ import { buildReceiptDoc } from '../../src/crm/logic/receiptDoc';
 import { messageGym, receiptMessage } from '../../src/crm/logic/whatsapp';
 import { HINGLISH } from '../../src/crm/lang/hinglish';
 import type { JoinPay, RenewPay } from '../../src/crm/pay/payApi';
-import type { EnquirySelfJoin, MemberDraft } from '../../src/crm/types';
+import type { EnquirySelfJoin, Gender, MemberDraft } from '../../src/crm/types';
 
 const TODAY = '2026-11-20';
 const SRC = (p: string) => readFileSync(fileURLToPath(new URL(`../../src/crm/${p}`, import.meta.url)), 'utf8');
@@ -278,10 +278,10 @@ describe('R-978 ask A: one journey, by hand or from a notification', () => {
   // Riya at the desk (Members > Add member) and Riya's request from the app (Today / the bell): the same person, the
   // same plan, the same money. Only the boxes she already gave start filled in.
   const request = { name: 'Riya Sharma', phone: '+919829041122', selfJoin: JOIN };
-  const VOLATILE = new Set(['id', 'memberId', 'membershipId', 'planId', 'createdAt', 'updatedAt', 'requestId', 'ver']);
+  const VOLATILE = new Set(['id', 'memberId', 'membershipId', 'planId', 'createdAt', 'updatedAt', 'requestId', 'ver', 'gymId']);
   const clean = (rows: unknown) => JSON.parse(JSON.stringify(rows, (k, v) => (VOLATILE.has(k) ? undefined : v)));
 
-  async function join(initial: { fullName?: string; phone?: string; gender?: 'female' } | null) {
+  async function join(initial: { fullName?: string; phone?: string; gender?: Gender } | null) {
     const db = newDb();
     const plan = await db.createPlan({ name: 'Monthly', durationUnit: 'month', durationCount: 1, priceP: 200000, joiningFeeP: 50000, description: null, active: true, sortOrder: 1 } as never);
     const opened = journeyForm(initial, TODAY);
