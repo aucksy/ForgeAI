@@ -1,0 +1,101 @@
+{
+ "id": "R-967",
+ "framework": 3,
+ "title": "Main CI red: the R-917 'check survives a closed app' tests fail (6 of 15); find test fault or app bug and fix it",
+ "lane": "standard",
+ "family": "r917CheckSurvivesKill.test.ts: after startVerify the saved check is not in the test's fake phone storage (mem); same on CI 48486324534 and locally.",
+ "touches": [
+  "none"
+ ],
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "Test files only (apps/mobile/test); no app code changed.",
+  "parity": "n/a",
+  "real_iphone": [
+   "none: no app code changed"
+  ]
+ },
+ "findings": [
+  "CI 48486324534 (main 06195f1d9): 6 R-917 tests fail; reproduced locally with one file."
+ ],
+ "approved_by": "Main chat (coordinator) 10 Dec 2026: get main CI green; R-917 card belongs to chat 7f322364, so this is a separate card.",
+ "status": "active",
+ "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+ "also_sessions": [],
+ "project_path": "d:/apps/_wt_data",
+ "dark": false,
+ "file_boundary": [
+  "docs/changes/R-967.json",
+  "apps/mobile/test/onboarding/eraseFakes.ts",
+  "apps/mobile/src/onboarding/gymFirstApi.ts",
+  "apps/mobile/test/onboarding/r917EraseForgetsGym.test.ts",
+  "docs/designs/R-967.md"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "Cause proven with a debug print (local, one file): AsyncStorage.setItem in gymFirstApi was the react-native proxy's async () => null, because vitest.config.ts aliases both react-native and @react-native-async-storage/async-storage to test/stubs/native.ts and the later vi.mock('react-native') wins. Test fault, not an app bug. Family: grep of test files mocking both: r917EraseForgetsGym.test.ts has the same hole and only asserts 'gone' (passed free) - fixed here with a 'saved first' check; d46Outbox, feedbackMemberKey, d24Freshness, r726WeakDay, sleepLink mock both too and stay as they are (green on CI; not part of main going red; listed for a later sweep)."
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "docs/designs/R-967.md; fresh goldfish-critic a15f394ea73e7fe44: diagnosis right, no app bug hidden (the save is awaited before WhatsApp opens and the test still records it at that moment). Taken: sibling r917EraseForgetsGym gets the same fix plus 'it was saved first'. Not in this card (named for the R-917 owner chat 7f322364): a failed save still opens WhatsApp silently; double tap on Verify can start two checks; ~38 other test files with a react-native mock may drop storage writes.",
+   "checks": {
+    "moment": "Main CI proof of R-917 (a member's WhatsApp check survives a closed app).",
+    "picture": "No screen change: test files only.",
+    "leader": "Same pattern as eraseFakes.ts (one in-memory phone storage for every native name)."
+   }
+  },
+  "G2_goldfish": {
+   "done": false,
+   "evidence": ""
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "The failing tests are the tests: r917CheckSurvivesKill.test.ts 15/15 pass locally (one file, one fork); sibling gets 2 'saved first' asserts, proven in CI. Rebase 10 Dec: the R-917 chat landed the same fix to r917CheckSurvivesKill.test.ts (b6cf8f7c4); main's version kept, this card keeps only the sibling r917EraseForgetsGym fix.",
+   "checks": {
+    "examples": "save before WhatsApp, resume on welcome and app screen, Start again / Try another number / Leave gym delete it, erase forgets it.",
+    "item_kinds": "welcome host and app host checks.",
+    "platform_sides": "n/a: iPhone tag none."
+   }
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "iphone_build": ""
+   }
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "pictures": "",
+    "screen_facts": "",
+    "feel_review": "",
+    "words": "",
+    "iphone_pictures": "",
+    "design_match": ""
+   }
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "life_events": "",
+    "regression_30d": "",
+    "untested_neighbours": "",
+    "new_person": "",
+    "paired": "",
+    "iphone_flows": "",
+    "iphone_life_events": ""
+   }
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "gate_log": [],
+ "escapes": []
+}

@@ -29,8 +29,12 @@ vi.mock('@/onboarding/phoneSignInApi', () => ({
   finishStraightIn: async () => 'in',
   useStraightIn: { getState: () => ({ gymName: null, needsSteps: null }), setState: () => undefined },
 }));
-vi.mock('react-native', () => {
+// R-967 (10 Dec 2026): react-native and AsyncStorage resolve to ONE stub file in this lane, so this mock replaces the
+// AsyncStorage mock above; it carries the same fake storage, or every save vanished and "deleted" checks passed free.
+vi.mock('react-native', async () => {
+  const storage = (await import('./eraseFakes')).fakeNative;
   const fixed: Record<string, unknown> = {
+    ...storage,
     AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
     Linking: { openURL: async () => undefined, canOpenURL: async () => true },
     Platform: { OS: 'test', select: (o: Record<string, unknown>) => o.default },
@@ -42,7 +46,6 @@ vi.mock('react-native', () => {
       if (k === '__esModule') return true;
       if (k === 'then' || typeof k === 'symbol') return undefined;
       if (k in fixed) return fixed[k as string];
-      // A store write that reaches the stub (setItem, getItem) does nothing; this test reads memory, not disk.
       return async () => null;
     },
   });
@@ -68,6 +71,8 @@ describe('Erase everything forgets the gym-first join', () => {
     useGymShop.setState({ link: { memberKey: 'mk-1', joinCode: 'B4DFD5', gymName: 'QA Test Gym' } as never });
     noteJoined(JOINED);
     useGymFirst.setState({ playCode: 'B4DFD5', number: '98765 43210', landOnGym: true });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(mem.has(GYM_FIRST_KEY)).toBe(true); // R-967: it was on the phone, so "gone" below proves the erase
     await eraseDeviceData();
     const s = useGymFirst.getState();
     expect(s.joined).toBeNull();
@@ -90,6 +95,8 @@ describe('Erase everything forgets the gym-first join', () => {
 describe('forgetGymFirst (also run by Leave gym)', () => {
   it('drops the join in memory and on the phone', async () => {
     noteJoined(JOINED);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(mem.has(GYM_FIRST_KEY)).toBe(true); // R-967: saved first
     forgetGymFirst();
     expect(useGymFirst.getState().joined).toBeNull();
     await new Promise((r) => setTimeout(r, 0));
