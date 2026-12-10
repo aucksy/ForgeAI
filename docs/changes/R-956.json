@@ -1,0 +1,98 @@
+{
+  "id": "R-956",
+  "framework": 3,
+  "title": "iPhone test runs stop failing before the app opens: a longer start-up wait for the test robot and one automatic retry when it does not start",
+  "lane": "light",
+  "family": "Maestro's iPhone driver sometimes does not start on a fresh simulator ('iOS driver not ready in time'); every 'maestro test' call in ios.yml fails then, before any app step",
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "iphone-only",
+    "why": "Only the iPhone test workflow changes (ios.yml); no app code.",
+    "parity": "n/a",
+    "real_iphone": [
+      "none: CI only"
+    ]
+  },
+  "findings": [
+    "9 Dec 2026: iPhone trial 48372883817 (small) and 48425329645 (smallxl) failed with IOSDriverTimeoutException after the 5-minute wait, before the app opened; the other sizes passed. exp/f356 runs failed the same night.",
+    "Coordinator decision 10 Dec 2026 (owner asleep, his hard rule for the night): fix now; longer wait plus one automatic retry; a real app failure must still fail."
+  ],
+  "approved_by": "Light lane; coordinator decision 10 Dec 2026 under the owner's 9 Dec night rule (I decide; he approves in the morning release review).",
+  "status": "active",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+  "also_sessions": [],
+  "project_path": "d:/apps/_wt_ios_retry",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-956.json",
+    ".github/workflows/ios.yml",
+    "docs/review-approval.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "grep 'maestro --device' in .github/workflows/ios.yml: about 20 'maestro test' calls in many steps share one cause (the driver start). One fix for all: a 'maestro' stand-in on PATH (written in the Screen tree saver step) retries a 'test' call once only when its output says the driver did not start and no flow step COMPLETED. Plus MAESTRO_DRIVER_STARTUP_TIMEOUT 300000 -> 420000 in both places."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No screen: CI only. Rule: retry once, only on 'iOS driver not ready in time' / IOSDriverTimeoutException / MaestroDriverStartupException with no COMPLETED step; between tries stop the leftover driver (as save_tree does). Any other failure passes straight through.",
+      "checks": {
+        "moment": "n/a: CI only",
+        "picture": "n/a: CI only",
+        "leader": "n/a: no workout_flow"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Light lane: self-check of side effects: a real app failure always has COMPLETED steps or a different message, so it still fails; a retry adds at most one more wait (7 min) per stuck call; hierarchy calls are passed through untouched."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Proof is the iPhone run itself (no unit test harness for workflow shell): one ios-full-workout trial on all three sizes after landing; the wrapper logs a ::warning:: line whenever it retries so the run shows it.",
+      "checks": {
+        "examples": "none: no numbers",
+        "item_kinds": "none",
+        "platform_sides": "iPhone only"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "n/a: CI only",
+        "screen_facts": "n/a",
+        "feel_review": "n/a",
+        "words": "n/a",
+        "iphone_pictures": "n/a",
+        "design_match": "n/a"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "n/a",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a",
+        "paired": "n/a",
+        "iphone_flows": "",
+        "iphone_life_events": "n/a"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [],
+  "escapes": []
+}

@@ -66,7 +66,7 @@ jobs:
       ONLY_RAW: ${{ inputs.only }}
       # 3 Dec 2026 (run 47122703945): Maestro's iPhone driver can take minutes to start on a simulator still settling
       # after boot (the R-866 small iPhone: "iOS driver not ready in time"). Whole runs had no limit set; trials did.
-      MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: 420000  # R-956: 5 -> 7 min
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -600,7 +600,7 @@ jobs:
           xcrun simctl launch "$UDID" com.mettleup.app || true
           sleep 20
           xcrun simctl terminate "$UDID" com.mettleup.app || true
-          echo "MAESTRO_DRIVER_STARTUP_TIMEOUT=300000" >> "$GITHUB_ENV"
+          echo "MAESTRO_DRIVER_STARTUP_TIMEOUT=420000" >> "$GITHUB_ENV"
 
       # R-963: every Maestro run stops itself after MAESTRO_FLOW_LIMIT_S (35 min; R-917 sizes take 18-24 min on a slow Mac): one stuck flow (the Plus step sat 100+
       # min on 10 Dec, trial 48468637136) fails with its own line instead of eating its step's whole limit. The wrapper
@@ -673,6 +673,32 @@ jobs:
             echo "screen tree: $f ($(wc -c < "$f") bytes)"
           }
           SH
+          # R-956 (10 Dec 2026): Maestro's iPhone driver sometimes never starts ("iOS driver not ready in time", runs
+          # 48372883817 and 48425329645) and the flow fails before the app opens. A 'maestro' stand-in placed ahead of
+          # the real one on PATH retries a 'test' call ONCE, and only when its output says the driver did not start and
+          # no flow step COMPLETED; it stops the stuck driver first. Every other failure (the app breaking) still fails.
+          mkdir -p "$RUNNER_TEMP/mwrap"
+          cat > "$RUNNER_TEMP/mwrap/maestro" <<'WRAP'
+          #!/bin/bash
+          REAL="$HOME/.maestro/bin/maestro"
+          case " $* " in *" test "*) ;; *) exec "$REAL" "$@" ;; esac
+          dev=""; prev=""
+          for a in "$@"; do [ "$prev" = "--device" ] && dev="$a"; prev="$a"; done
+          log=$(mktemp)
+          "$REAL" "$@" > "$log" 2>&1; rc=$?
+          cat "$log"
+          if [ $rc -ne 0 ] && grep -qE "iOS driver not ready in time|IOSDriverTimeoutException|MaestroDriverStartupException" "$log"              && ! grep -q "COMPLETED" "$log"; then
+            echo "::warning::R-956: Maestro's iPhone driver did not start before the app opened; stopping it and trying once more"
+            pkill -f "maestro-driver-ios" 2>/dev/null || true
+            [ -n "$dev" ] && xcrun simctl terminate "$dev" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
+            sleep 10
+            "$REAL" "$@"; rc=$?
+          fi
+          rm -f "$log"
+          exit $rc
+          WRAP
+          chmod +x "$RUNNER_TEMP/mwrap/maestro"
+          echo "$RUNNER_TEMP/mwrap" >> "$GITHUB_PATH"
           echo "saver written"
 
       - name: First screens (Maestro)
