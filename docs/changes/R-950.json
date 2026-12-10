@@ -78,7 +78,7 @@
    "done": true,
    "evidence": "Slice 1 database CI 48390024225; join page 48400480154, 48408940855, 48417681656; admin slice landed; renew pay 48442399921 (0149, Worker /api/pay/renew); app slice CI 48456506156 green (mobile unit tests in 3 time zones, dashboard/CRM tests, database tests incl. 0950 checks 31-33 for 0150) and 48460883812 after the robot's rebase. Earlier red 48451116709: data-flows not-flow row lacked apps/mobile/src/shop/frontDesk.ts (fixed bcb277fa1).",
    "checks": {
-    "iphone_build": "iPhone trial 48461730802 (ios-r917, ios-first-screens) on the landed app commit 681afd301: build and First screens passed; the R-917 join check was still running when this was written."
+    "iphone_build": "iPhone trial 48461730802 on the landed app commit 681afd301: build, First screens, and the R-917 join on the small phone, the small phone with extra-large text and the big phone passed. The big phone with extra-large text failed while closing the number pad, before the not-on-list card. It is an older failure, not this card: main run 48426537054 (9 Dec 23:02, before any R-950 app code) failed the same way on bigxl and smallxl."
    }
   },
   "G5_review": {
@@ -90,8 +90,8 @@
    }
   },
   "G6_proven": {
-   "done": false,
-   "evidence": "Android phone tests 48451223413 green on the app slice; iPhone trial 48461730802 (ios-r917, ios-first-screens) on the landed app commit 681afd301: build and First screens passed; the R-917 join check was still running when this was written."
+   "done": true,
+   "evidence": "Android phone tests 48451223413 green on the app slice. iPhone trial 48461730802 on the landed app commit 681afd301: build, First screens, and the R-917 join on the small phone, the small phone with extra-large text and the big phone passed. The big phone with extra-large text failed while closing the number pad, before the not-on-list card. It is an older failure, not this card: main run 48426537054 (9 Dec 23:02, before any R-950 app code) failed the same way on bigxl and smallxl."
   },
   "G7_delivered": {
    "done": false,
