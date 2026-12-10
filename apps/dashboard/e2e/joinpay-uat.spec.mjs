@@ -617,7 +617,7 @@ test.describe('the gym side', () => {
 
     // Sameer: his open payment is closed (at the company too), then the usual Add member form opens.
     await card.getByRole('button', { name: 'Make Sameer Khan a member' }).tap();
-    await expect(page.getByLabel('Mobile number')).toBeVisible({ timeout: 15_000 });
+    await see(page.getByLabel('Mobile number'), { timeout: 15_000 });
     await page.getByTestId('r978-next').tap();
     await expect(page.getByLabel('Full name')).toHaveValue('Sameer Khan');
     expect(pay.cancelled).toEqual(['pr_ffffffffffffffffff02', 'pr_ffffffffffffffffff01']);

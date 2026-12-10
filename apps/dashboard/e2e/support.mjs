@@ -1452,31 +1452,31 @@ export async function formNext(s) {
  * A value left out is kept as it is (a request or an enquiry fills them in).
  */
 export async function personSteps(s, { name, phone, dial } = {}) {
-  await expect(s.getByTestId('r978-step-body-number')).toBeVisible();
+  await see(s.getByTestId('r978-step-body-number'));
   if (dial !== undefined) await s.getByLabel('Code').selectOption(dial);
   if (phone !== undefined) await s.getByLabel('Mobile number').fill(phone);
   await formNext(s);
-  await expect(s.getByTestId('r978-step-body-name')).toBeVisible();
+  await see(s.getByTestId('r978-step-body-name'));
   if (name !== undefined) await s.getByLabel('Full name').fill(name);
   await formNext(s);
-  await expect(s.getByTestId('r978-step-body-plan')).toBeVisible();
+  await see(s.getByTestId('r978-step-body-plan'));
 }
 
 /** R-978 redesign: Next until "Check and save" (Payment is skipped when nothing is sold). */
 export async function toCheck(s) {
   for (let i = 0; i < 5; i += 1) {
     const at = s.getByTestId('r978-step-body-check');
-    await expect(at.or(s.getByTestId('r978-next')).first()).toBeVisible();
+    await see(at.or(s.getByTestId('r978-next')).first());
     if (await at.isVisible()) return;
     await formNext(s);
   }
-  await expect(s.getByTestId('r978-step-body-check')).toBeVisible();
+  await see(s.getByTestId('r978-step-body-check'));
 }
 
 /** R-978 redesign: open a step the form already reached (the step list or bar; "Change" on Check does the same). */
 export async function formStep(s, key) {
   await s.getByTestId(`r978-step-${key}`).tap();
-  await expect(s.getByTestId(`r978-step-body-${key}`)).toBeVisible();
+  await see(s.getByTestId(`r978-step-body-${key}`));
 }
 
 /**
