@@ -57,9 +57,10 @@ appId: com.mettleup.app
       - tapOn:
           text: "Push Pull Legs.*"
           below: "Where should the routine go[?]"
-# in-view: the new routine's page opens with nothing in it and its Add exercise button
+# in-view: the new routine's page opens at its top with nothing in it. Its Add exercise button sits below the
+# fold on the small iPhone at the largest text (trial 48633329566 smallxl), so the add sub-flow scrolls to it.
 - extendedWaitUntil:
-    visible: "Add exercise"
+    visible: "No exercises yet"
     timeout: 30000
 - takeScreenshot: ios-r791-${TAG}-01-new-routine
 - runFlow:
