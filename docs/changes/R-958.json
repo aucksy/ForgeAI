@@ -1,0 +1,40 @@
+{
+  "id": "R-958",
+  "framework": 3,
+  "title": "Deploy tooling: a commit that named the wrong card is judged under the right one, and preview links for UAT before a Worker goes live",
+  "lane": "standard",
+  "family": "Release and deploy judgement reads card ids from commit subjects: a subject that names the wrong card makes the wrong card block (or ship) a deploy, with no honest way to correct it after the push",
+  "touches": ["none"],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "Only the card check (scripts/ci) and the two Workers' wrangler settings change; nothing on any phone.",
+    "parity": "n/a",
+    "real_iphone": []
+  },
+  "findings": [
+    "10 Dec 2026 deploy gate for the admin panel refused R-808 (ON HOLD) because commit 5b6be5407's subject says 'R-808: his answers ...', but its files (apps/dashboard/src/lib/onceId.ts, Member messages reply with a once-only id) are R-946 slice 1 code; R-946 already claims the commit in its commits list. A card could claim a commit (R-863) but never disown one.",
+    "Both Workers had preview_urls false, so there was no preview address to drive UAT before production (helper wt-live4, 10 Dec)."
+  ],
+  "approved_by": "",
+  "status": "active",
+  "session_id": "",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": ["scripts/ci/card_check.py", "scripts/ci/test_card_check.py", "deploy/panel/wrangler.jsonc", "deploy/hq/wrangler.jsonc", "docs/changes/R-958.json", "docs/changes/R-808.json"],
+  "gates": {
+    "G0_family": {"done": true, "evidence": "Siblings searched: every reader of commit subjects in scripts/ci goes through card_check.release_code_ids or files_by_card (release check, ios_gate via release_scope, deploy_gate via card_check.main); commits_needing_cards only asks that a named card EXISTS, so it needs no change. grep of scripts for R_ID.findall(subject) outside card_check: 0 hits. One family, one fix."},
+    "G1_design": {"done": true, "evidence": "Plan: a card lists commits whose subject named it wrongly in disowned_commits (sha prefixes, like commits). A commit stops counting for that card ONLY when another card claims it (so the code is always judged, under the right card; a disowned commit nobody else claims stays where it was, and a card cannot disown a commit it claims itself). One helper commit_ids() used by release_code_ids and files_by_card, so switch proofs read the same files. card_problems rejects a malformed list. Preview links: preview_urls true on deploy/panel and deploy/hq (owner's yes 10 Dec, chat 70b71f32: \"Yes, turn them on\"), workers_dev stays false."},
+    "G2_goldfish": {"done": false, "evidence": "n/a: Standard lane"},
+    "G3_tests_first": {"done": true, "evidence": "scripts/ci/test_card_check.py: test_a_card_disowns_a_commit_that_named_it_wrongly_only_when_another_card_claims_it and test_disowned_commits_must_be_sha_prefixes failed before the change (2 failures of 73, local run 10 Dec), test_a_disowned_commit_nobody_claims_stays_with_the_card_it_names passes before and after (the safe side kept).", "checks": {"examples": "disowned + claimed by another card -> moves; disowned + nobody claims -> stays; disowned + claimed by itself -> stays; malformed list -> card problem", "item_kinds": "n/a: no watch data", "platform_sides": "n/a: CI script"}},
+    "G4_build": {"done": false, "evidence": "Local: python -m unittest test_card_check.py 73 OK, test_deploy_gate.py OK."},
+    "G5_review": {"done": false, "evidence": ""},
+    "G6_proven": {"done": false, "evidence": ""},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "commits": [],
+  "gate_log": [
+    {"date": "2026-12-10", "note": "Opened by the deploy-gate helper (wt-gate) for the main chat: R-808 disowns 5b6be5407 (R-946 claims it)."}
+  ],
+  "escapes": []
+}

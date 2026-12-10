@@ -167,6 +167,27 @@ class ReleaseOnlyJudgesWhatShips(unittest.TestCase):
         commits = [("abc1234ff", "tidy words", ["apps/mobile/x.ts"])]
         self.assertEqual(cc.release_code_ids(commits, cards), {"R-700", "R-701"})
 
+    def test_a_card_disowns_a_commit_that_named_it_wrongly_only_when_another_card_claims_it(self):
+        # R-958: 5b6be5407 named R-808 in its subject but was R-946's code (R-946 claims it). R-808 disowns it, so
+        # the code is judged under R-946 and not under R-808; files_by_card agrees (a switch proof reads the same).
+        commits = [("abc1234ff", "R-808: answers", ["apps/dashboard/src/x.ts"])]
+        cards = {"R-808": card("R-808", disowned_commits=["abc1234"]), "R-946": card("R-946", commits=["abc1234"])}
+        self.assertEqual(cc.release_code_ids(commits, cards), {"R-946"})
+        self.assertEqual(set(cc.files_by_card(commits, cards)), {"R-946"})
+        self.assertEqual(cc.commits_needing_cards(commits, cards), [])
+
+    def test_a_disowned_commit_nobody_claims_stays_with_the_card_it_names(self):
+        commits = [("abc1234ff", "R-808: answers", ["apps/dashboard/src/x.ts"])]
+        alone = {"R-808": card("R-808", disowned_commits=["abc1234"])}
+        self.assertEqual(cc.release_code_ids(commits, alone), {"R-808"})
+        # Claiming the commit yourself while disowning it does not count either.
+        both = {"R-808": card("R-808", disowned_commits=["abc1234"], commits=["abc1234"])}
+        self.assertEqual(cc.release_code_ids(commits, both), {"R-808"})
+
+    def test_disowned_commits_must_be_sha_prefixes(self):
+        self.assertTrue(any("disowned_commits" in p for p in cc.card_problems(card(disowned_commits=["HEAD"]))))
+        self.assertEqual(cc.card_problems(card(disowned_commits=["abc1234"])), [])
+
     def test_notes_list_store_waits_and_cards_not_in_the_release(self):
         cards = {"R-700": card("R-700", done=BEFORE_G7), "R-800": card("R-800", status="waiting")}
         notes = "\n".join(cc.release_notes(cards, code_ids={"R-700"}))

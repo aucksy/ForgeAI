@@ -142,6 +142,9 @@ def card_problems(card, root=".", files=None):
     if (gates["G6_proven"].get("done") or status == "done") and cid not in TEST_FAULT_GRANDFATHERED:
         for gap in test_fault_gate_gaps(card, root, files):
             out.append(f"{cid}: a proof run failed on a TEST fault, so G6 cannot be done: {gap}")
+    dis = card.get("disowned_commits", [])
+    if not isinstance(dis, list) or any(not isinstance(x, str) or not re.fullmatch(r"[0-9a-f]{7,40}", x) for x in dis):
+        out.append(f"{cid}: disowned_commits must be a list of commit sha prefixes (7+ letters)")
     if card.get("dark") or "switch_proof" in card:
         for gap in proof_shape_gaps(card.get("switch_proof")):
             out.append(f"{cid}: dark (switched off) needs a well-formed switch_proof: {gap}")
@@ -445,6 +448,27 @@ def _claimed_by(sha, claims):
     return {cid for pre, cids in claims.items() if sha.startswith(pre) for cid in cids}
 
 
+def disowned_commits(cards):
+    """R-958 (10 Dec 2026): a commit whose subject named the WRONG card. {prefix: set of card ids} from each card's
+    "disowned_commits" list (sha prefixes, 7+ letters). PURE."""
+    out = {}
+    for cid, c in (cards or {}).items():
+        for sha in (c.get("disowned_commits") or []) if isinstance(c, dict) else []:
+            if isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{7,40}", sha):
+                out.setdefault(sha, set()).add(cid)
+    return out
+
+
+def commit_ids(sha, subject, claims, disowned):
+    """R-958. PURE. The card ids a commit counts for: the ids its subject names plus the cards that claim it, minus a
+    named card that disowns it, and only when ANOTHER card claims it (so the code is still judged, under the right
+    card; a disowned commit nobody else claims stays with the card it names)."""
+    claimed = _claimed_by(sha, claims)
+    ids = {f"R-{x}" for x in R_ID.findall(subject)} | claimed
+    gone = {cid for cid in _claimed_by(sha, disowned) if claimed - {cid} and cid not in claimed}
+    return ids - gone
+
+
 def commits_needing_cards(commits, cards):
     """commits: [(sha, message, [files])]. Every commit that changes app files names a carded change id
     (R-<START> or later) in its subject line, or a card claims it in its "commits" list. Returns problem lines."""
@@ -546,13 +570,13 @@ def release_code_ids(commits, cards=None, prefixes=None):
     files (the same subject-only rule as the push check). R-931: with prefixes (ship_prefixes), only files that
     ship in this target count (the phone app, or one Worker deploy). PURE."""
     ids = set()
-    claims = claimed_commits(cards)
+    claims, disowned = claimed_commits(cards), disowned_commits(cards)
     for _sha, msg, files in commits:
         if not any((f.startswith(tuple(prefixes)) if prefixes is not None else APP_PATH.search(f))
                    and not f.endswith(".md") for f in files):
             continue
         subject = (msg or "").strip().splitlines()[0] if (msg or "").strip() else ""
-        ids |= {f"R-{x}" for x in R_ID.findall(subject)} | _claimed_by(_sha, claims)
+        ids |= commit_ids(_sha, subject, claims, disowned)
     return ids
 
 
@@ -646,10 +670,10 @@ def files_by_card(commits, cards):
     """R-931. PURE. {card id: files its release commits changed} (subject ids and "commits" claims, as
     release_code_ids)."""
     out = {}
-    claims = claimed_commits(cards)
+    claims, disowned = claimed_commits(cards), disowned_commits(cards)
     for sha, msg, files in commits or []:
         subject = (msg or "").strip().splitlines()[0] if (msg or "").strip() else ""
-        for cid in {f"R-{x}" for x in R_ID.findall(subject)} | _claimed_by(sha, claims):
+        for cid in commit_ids(sha, subject, claims, disowned):
             out.setdefault(cid, set()).update(files)
     return out
 

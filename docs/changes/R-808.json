@@ -34,6 +34,7 @@
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "dark": false,
+  "disowned_commits": ["5b6be5407"],
   "file_boundary": [
     "supabase/migrations/0126_one_person_one_backup.sql (new; number picked at build) and supabase/tests/0126_*.sql (new)",
     "supabase/migrations/<next free number>_one_person_one_backup.sql and supabase/tests/<same number>_one_person_one_backup.sql (slice 1 server; 0143 was next on 9 Dec)",
@@ -78,7 +79,8 @@
   "gate_log": [
     {"time": "2026-12-02", "gate": "G0", "A": 9, "B": 2, "C": 2, "note": "9 siblings in (S1-S9 over 3 slices), 2 already safe (S11, S12: regression tests); B: S3 rejoin double app member and lost challenge days, S7 bell outcome by first word (found in G0); C: S10 owned by R-648/R-653, R-680 owns Restore/Start fresh"},
     {"time": "2026-12-02", "gate": "G1", "A": 0, "B": 0, "C": 0},
-    {"time": "2026-12-09", "gate": "G2", "A": 9, "B": 3, "C": 2, "note": "critic 14 + promises 12; A fixed in the plan (Critic 1, 3, 7, 8, 9, 10, 12; promises: free month, under 18); typo tolerance re-asked"}
+    {"time": "2026-12-09", "gate": "G2", "A": 9, "B": 3, "C": 2, "note": "critic 14 + promises 12; A fixed in the plan (Critic 1, 3, 7, 8, 9, 10, 12; promises: free month, under 18); typo tolerance re-asked"},
+    {"date": "2026-12-10", "note": "R-958: disowned 5b6be5407. Its subject named R-808 but its files (apps/dashboard onceId.ts, Member messages reply with a once-only id) are R-946 slice 1 code; R-946 claims it in its commits list. R-808 has no other admin panel or HQ code since v0.82.0, so the panel and HQ deploys ship none of R-808 (still ON HOLD: 0143/0145 not live, app side not built)."}
   ],
   "escapes": [],
   "waiting_for": "9 Dec 2026: owner answered Q1, Q2 (b), Q3, Q5, Q7; G2 done; Q4, Q6, Q8-Q11 are Claude's calls (design note). Slice 1 server is ready to build (plan: docs/designs/R-808.md 'Slice 1 server plan (9 Dec 2026)'), but the card cannot turn active: the No Gaps in-progress cap (owner, 4 Dec 2026: at most 15 active) refused it with 20 active cards in this repo. It turns active when the main chat finishes or parks cards. The one-wrong-letter question is re-asked; exact match after cleaning is built either way."
