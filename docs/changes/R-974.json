@@ -63,35 +63,35 @@
    }
   },
   "G4_build": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "Commit d0ea359eb on main (oneAtATime.ts, find-gym.tsx, WelcomePhone.tsx, PhoneBackup.tsx, gymFirstApi.ts, r974OneCheckPerTap.test.ts). ci.yml 48546955373 green on land/r974-one-check-per-tap (unit lanes incl. r974 11/11, r972 9/9, r917 15/15; Android build). Android Device QA 48521260055 (u203,u461,u917, c408ab3c7) green.",
    "checks": {
-    "iphone_build": ""
+    "iphone_build": "ios.yml trial 48558148184 (main 52efa1c05 which holds d0ea359eb): FAILED at ios-r917-join (wanted the waiting card 'verify-membership-waiting'; the saved screen shows the iPhone home screen after WhatsApp was opened; the simulator also logged sign-in keychain read failures). iPhone proof not yet: open, blocks the iPhone release only."
    }
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "Code review by a gate helper that did not write it (10 Dec), read d0ea359eb line by line: the latch is a plain variable set before the first await; useOneAtATime drops it on unmount (a dev double mount only drops an idle latch); each of the 3 screens checks stillHere() right after startCheck, so WhatsApp never opens over a closed screen; PhoneBackup keeps its before() wait inside the latch; every saveCheck(null) path now goes through deleteSavedCheck with the id read before the reset, and resumeCheck and appCheckWaiting ignore a remembered id. Findings: 0 A. B (written down): a reset with no check on screen but an old record on the phone does not remember a refused delete (as before this card); the remembered ids live only while the app runs (named in the design note).",
    "checks": {
-    "pictures": "",
-    "screen_facts": "",
-    "feel_review": "",
-    "words": "",
-    "iphone_pictures": "",
-    "design_match": ""
+    "pictures": "Android Device QA after 48521260055 (u203,u461,u917, land/r974-one-check-per-tap) vs before 47562250245 (u917,u203, main a143d2a3f): 223 / 153 pictures; 7 pairs read (welcome phone screen, no number, not found, found 2 gyms, R-658 form, checking, Start again from slow) plus Find my gym after (r461-17 no name, r461-18 not found, r461-20 found): no visible change, as designed (only a second tap does nothing). One difference is a scroll position (f203-4).",
+    "screen_facts": "By eye on the 17 pictures (no screen-facts script in the repo yet): no box changed size between before and after; 'We found you' three times on the found screen and the Find my gym number box with no label are older than this card (feel review list).",
+    "feel_review": "fresh-eyes-screens a5b352892749b87a9 (10 Dec) on 13 before/after pairs + 3 Find my gym after pictures: no pair shows a change (expected: the change is a second tap doing nothing and a line shown only when the phone refuses a save). 23 findings, all on screens as they already were before this card (e.g. the optional-feature switches' on or off look, three different WhatsApp promise lines, 'Your plan runs until 31 Dec' with no year, the chat bubble over Invite a friend, no label on the Find my gym number box). 0 caused by this card, 0 fixed here (feature freeze 0.83.0); listed to the main chat for the backlog.",
+    "words": "No words changed.",
+    "iphone_pictures": "ios.yml trial 48558148184: ios-r917 and ios-r942 pictures read (shared verify and backup screens, small and big iPhone); FAILED at ios-r917-join (wanted the waiting card 'verify-membership-waiting'; the saved screen shows the iPhone home screen after WhatsApp was opened; the simulator also logged sign-in keychain read failures). iPhone proof not yet: open, blocks the iPhone release only.",
+    "design_match": "No board: no layout change."
    }
   },
   "G6_proven": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "r974OneCheckPerTap.test.ts 11 tests (double tap runs once, failure frees it, screen closed mid-start, source ratchet on the 3 screens, refused delete on Start again, Try another number and set-up start-up) fail on the code before d0ea359eb and pass in ci.yml 48546955373 green. Android Device QA 48521260055 green (welcome phone sign-in u203, Find my gym in u461, verify u917).",
    "checks": {
-    "life_events": "",
-    "regression_30d": "",
-    "untested_neighbours": "",
-    "new_person": "",
-    "paired": "",
-    "iphone_flows": "",
-    "iphone_life_events": ""
+    "life_events": "Android 48521260055: verify screen sideways and back, Home and back, killed and reopened (rel-r917-life-1..11, read); welcome phone screen and Find my gym through the same run's back and reopen steps.",
+    "regression_30d": "48521260055 drove every control on the 3 screens' journeys: welcome phone (Other ways, number and name, needs tick, not found, found 2 gyms, Join, straight in), R-658 checking, slow and Start again, Find my gym (no name, not found and Tell my gym, found and Join), verify (u917); all green.",
+    "untested_neighbours": "Settings phone backup box: the r974 source ratchet and latch tests cover its tap; Settings row and plan pages (r461-08..16) photographed in 48521260055.",
+    "new_person": "No links touched.",
+    "paired": "No watch touched.",
+    "iphone_flows": "ios.yml trial 48558148184: FAILED at ios-r917-join (wanted the waiting card 'verify-membership-waiting'; the saved screen shows the iPhone home screen after WhatsApp was opened; the simulator also logged sign-in keychain read failures). iPhone proof not yet: open, blocks the iPhone release only.",
+    "iphone_life_events": "ios.yml trial 48558148184 ios-r917: Home and back, edge swipe, lock, kill on the shared verify screen."
    }
   },
   "G7_delivered": {
@@ -99,6 +99,11 @@
    "evidence": ""
   }
  },
- "gate_log": [],
+ "gate_log": [
+  {
+   "date": "2026-12-10",
+   "note": "0.83.0 gate helper: G4, G5, G6 closed with run ids; no app bug found in review."
+  }
+ ],
  "escapes": []
 }

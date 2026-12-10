@@ -60,35 +60,35 @@
    }
   },
   "G4_build": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "Commit d8dbf876b on main (test file only: r917EraseForgetsGym.test.ts). ci.yml 48503859320 green on land/r967-r917-tests (all unit lanes incl. r917CheckSurvivesKill 15/15 and r917EraseForgetsGym); main before it was red on 48486324534 (6 of 15 R-917 tests).",
    "checks": {
-    "iphone_build": ""
+    "iphone_build": "Owed nothing: iPhone tag none (test files only). iPhone trial 48558148184 on main 52efa1c05 (which holds d8dbf876b) built the app."
    }
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "Code review by a gate helper that did not write it (10 Dec): the react-native mock now spreads the same eraseFakes storage as the AsyncStorage mock, so app saves reach mem; the two new 'saved first' asserts make the later 'gone' checks prove the erase and Leave gym deletes. Findings: 0 A, 0 B. The family note (5 other test files mock both names) stays as backlog row F362. No screen, words or app code changed, so no pictures or feel review are owed.",
    "checks": {
-    "pictures": "",
-    "screen_facts": "",
-    "feel_review": "",
-    "words": "",
-    "iphone_pictures": "",
-    "design_match": ""
+    "pictures": "None owed: touches none (test files only).",
+    "screen_facts": "None owed: test files only.",
+    "feel_review": "None owed: test files only.",
+    "words": "None owed: no words changed.",
+    "iphone_pictures": "None owed: iPhone tag none.",
+    "design_match": "No board: test files only."
    }
   },
   "G6_proven": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "The failing tests now pass in CI: main ci.yml 48486324534 red (6 of 15 r917CheckSurvivesKill tests), ci.yml 48503859320 green with this fix and the R-917 chat's twin fix; later main CI runs 48509667999 (land/r972-verify-gaps) and 48546955373 (land/r974-one-check-per-tap) green with the same tests. The sibling's new 'saved first' asserts fail on the old mock (the save never reached mem) and pass now.",
    "checks": {
-    "life_events": "",
-    "regression_30d": "",
-    "untested_neighbours": "",
-    "new_person": "",
-    "paired": "",
-    "iphone_flows": "",
-    "iphone_life_events": ""
+    "life_events": "None owed: test files only.",
+    "regression_30d": "ci.yml 48546955373 green: every unit lane.",
+    "untested_neighbours": "None owed: test files only.",
+    "new_person": "None owed: no links.",
+    "paired": "None owed: no watch.",
+    "iphone_flows": "None owed: iPhone tag none.",
+    "iphone_life_events": "None owed: iPhone tag none."
    }
   },
   "G7_delivered": {
@@ -96,6 +96,11 @@
    "evidence": ""
   }
  },
- "gate_log": [],
+ "gate_log": [
+  {
+   "date": "2026-12-10",
+   "note": "0.83.0 gate helper: G4, G5, G6 closed with run ids; no app bug found in review."
+  }
+ ],
  "escapes": []
 }

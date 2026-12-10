@@ -62,35 +62,35 @@
    }
   },
   "G4_build": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "Commit 365ff718b on main (gymFirstApi.ts, gymFirst.ts, VerifyMembership.tsx, r972VerifyGaps.test.ts). ci.yml 48509667999 green on land/r972-verify-gaps (unit lanes incl. r972VerifyGaps 9/9 and r917CheckSurvivesKill 15/15, Android build). Android Device QA 48494347305 (u917, land/r972-verify-gaps 4240ca2e2) green.",
    "checks": {
-    "iphone_build": ""
+    "iphone_build": "ios.yml trial 48558148184 (only=ios-r917,ios-r942, main 52efa1c05 which holds 365ff718b): FAILED at ios-r917-join (wanted the waiting card 'verify-membership-waiting'; the saved screen shows the iPhone home screen after WhatsApp was opened; the simulator also logged sign-in keychain read failures). iPhone proof not yet: open, blocks the iPhone release only."
    }
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "Code review by a gate helper that did not write it (10 Dec), read 365ff718b line by line: the module latch (verifying) is set before the first await, so two taps in one frame start one check; every reset path (noteJoined, clearJoined, forgetGymFirst, openVerify, restartVerify, tryAnotherNumber) bumps verifyRun and frees the latch; a check answering after a reset is dropped before the save, and one dropped during the save deletes its record; a refused save opens no WhatsApp, the poll still runs and saveFailed shows only on the send look, so R-658's Checking step is kept. Findings: 0 A. B (written down): a dropped run's late delete could in theory remove a newer run's record only if a reset, a new tap and a full server round trip all fit inside one phone write (milliseconds); the QA stand-in path has no verifyRun check (it answers at once, no server).",
    "checks": {
-    "pictures": "",
-    "screen_facts": "",
-    "feel_review": "",
-    "words": "",
-    "iphone_pictures": "",
-    "design_match": ""
+    "pictures": "Android Device QA after 48494347305 (land/r972-verify-gaps) vs before 48489362929 (main f17291f5b, before 365ff718b), both u917, default profile: 111 pictures each; 6 pairs read (a-3 verify, a-4 opening, c-2 no number, d-5 try another, life-6 killed and reopened, life-9 number typed): identical, as designed. The new line shows only when the phone refuses a save, which an emulator cannot be made to do; it is proven by r972VerifyGaps (warning shown, WhatsApp closed, error empty).",
+    "screen_facts": "By eye on the 12 pictures (no screen-facts script in the repo yet): no text twice on one card, the error line sits under its box, no box size change between before and after.",
+    "feel_review": "fresh-eyes-screens a5b352892749b87a9 (10 Dec) on 13 before/after pairs + 3 Find my gym after pictures: no pair shows a change (expected: the change is a second tap doing nothing and a line shown only when the phone refuses a save). 23 findings, all on screens as they already were before this card (e.g. the optional-feature switches' on or off look, three different WhatsApp promise lines, 'Your plan runs until 31 Dec' with no year, the chat bubble over Invite a friend, no label on the Find my gym number box). 0 caused by this card, 0 fixed here (feature freeze 0.83.0); listed to the main chat for the backlog.",
+    "words": "One new line, GYM_FIRST_WORDS.saveFailed: 'Your phone could not save this step. Keep MettleUp open, then tap Open WhatsApp and send the message.' Read as a first-time reader: says what went wrong, what to do and which button to tap; plain, no blame. It names the real button label.",
+    "iphone_pictures": "ios.yml trial 48558148184: ios-r917 pictures of the verify screen, the number, the tap and the waiting card (13-check-waiting) and Start again on the small and big iPhone, read; FAILED at ios-r917-join (wanted the waiting card 'verify-membership-waiting'; the saved screen shows the iPhone home screen after WhatsApp was opened; the simulator also logged sign-in keychain read failures). iPhone proof not yet: open, blocks the iPhone release only.",
+    "design_match": "No board: one existing InlineError line, no new layout."
    }
   },
   "G6_proven": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "r972VerifyGaps.test.ts 9 tests fail on the code before 365ff718b (WhatsApp opened after a refused save; a double tap called startCheck twice) and pass in ci.yml 48509667999 and again in 48546955373 green. Android Device QA 48494347305 (u917) green: every R-917 verify step incl. life events.",
    "checks": {
-    "life_events": "",
-    "regression_30d": "",
-    "untested_neighbours": "",
-    "new_person": "",
-    "paired": "",
-    "iphone_flows": "",
-    "iphone_life_events": ""
+    "life_events": "Android 48494347305 and 48521260055 (u917 life part): verify screen turned sideways and back (life-10, life-11), Home and back (life-4, life-7), app killed and reopened back on the verify screen (life-6, life-8), number typed kept (life-9); before run 48489362929 the same.",
+    "regression_30d": "Every control on the verify screen driven in 48494347305 and again in 48521260055 (u917 parts a, c, d, dk, life): Verify with WhatsApp, empty number error, Verify later, Try another number, Back, keyboard Go, Join gym, Become a member and the desk link (R-950, 950a-d), the Gym tab card after Verify later; all green.",
+    "untested_neighbours": "Gym tab membership card and plan (a-5, a-6), Verify from the Gym tab card (c-1, c-4) and the not-on-list path (d-4) photographed and passed in the same runs.",
+    "new_person": "No links touched.",
+    "paired": "No watch touched.",
+    "iphone_flows": "ios.yml trial 48558148184 ios-r917: FAILED at ios-r917-join (wanted the waiting card 'verify-membership-waiting'; the saved screen shows the iPhone home screen after WhatsApp was opened; the simulator also logged sign-in keychain read failures). iPhone proof not yet: open, blocks the iPhone release only.",
+    "iphone_life_events": "ios.yml trial 48558148184 ios-r917: verify screen Home and back, edge swipe, lock and unlock, app killed (07-10)."
    }
   },
   "G7_delivered": {
@@ -98,6 +98,11 @@
    "evidence": ""
   }
  },
- "gate_log": [],
+ "gate_log": [
+  {
+   "date": "2026-12-10",
+   "note": "0.83.0 gate helper: G4, G5, G6 closed with run ids; no app bug found in review."
+  }
+ ],
  "escapes": []
 }
