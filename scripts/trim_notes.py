@@ -4,7 +4,7 @@ automated cleanup of older notes which are not relevant anymore".
 Keeps the newest KEEP entries (## headings, newest on top) in docs/CLAUDE-NOTES.md and moves every older entry to
 the top of docs/CLAUDE-NOTES-ARCHIVE.md, so nothing is lost and old entries stay searchable with grep. Standing
 rules that matter every session live in CLAUDE.md, not here. Works in bytes and keeps the files' CRLF endings.
-Runs on every tracker build (owner_inbox_page.py) and by hand: python scripts/trim_notes.py
+Runs on every tracker build (aucksy/project-tracker tracker_page.py loads it, R-970) and by hand: python scripts/trim_notes.py
 """
 import os
 import re

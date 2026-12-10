@@ -2,7 +2,7 @@ name: Store truth (what Google Play really serves)
 
 # R-667 (family D-01, 29 Nov 2026): a release counts as Live only when Google Play really serves it. Every 6 hours
 # (and by hand) this READS Play and writes docs/release/store-truth.json, the only source the tracker
-# (scripts/owner_inbox_page.py) and ci.yml's "Live claims match the store" step trust:
+# (aucksy/project-tracker tracker_page.py, R-970) and ci.yml's "Live claims match the store" step trust:
 #   1. the public Play page (what members get; it holds no login), version from the page data;
 #   2. Play's track list through the Developer API: an edit is opened, the tracks are listed, the edit is
 #      DELETED. Nothing is ever committed to Play, no track or listing changes.

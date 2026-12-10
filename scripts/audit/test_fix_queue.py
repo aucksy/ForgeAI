@@ -511,29 +511,16 @@ class Outputs(Base):
         second = self.run_main()
         self.assertEqual(first, second)
 
-    def test_page_parser_reads_the_rows(self):
-        import owner_inbox_page as page  # scripts/owner_inbox_page.py
+    def test_in_progress_is_not_in_next(self):
+        # The page-side checks of these rows moved with the tracker (R-970); this side stays here.
         text = self.run_main()
-        rows = page.parse_mine(text.replace(CRLF, LF))  # the page reads the file in text mode
-        mine = [r for r in rows if r["num"] not in (5, 7)]
-        self.assertEqual(len(mine), 4)
-        self.assertEqual([r["num"] for r in mine], [8, 9, 10, 11])  # next free T-numbers after T7
-        for r in mine:
-            self.assertIn(r["status"], ("Doing", "Blocked", "To do"))
-        todo = [it for it in self.items if it["status"] == "To do"]
-        for r, it in zip(mine, todo):
-            self.assertTrue(r["task"].startswith(it["title"][:20]), (r["task"], it["title"]))
         a, b = text.index(fix_queue.START), text.index(fix_queue.END)
         self.assertNotIn(self.by_key["F22"]["title"][:30], text[a:b])  # in progress: not in "next"
-        fixed, added = page.ensure_tids(text.replace(CRLF, LF))
-        self.assertEqual(added, 0)
+        for t in ("T8", "T9", "T10", "T11"):
+            self.assertIn("| " + t + " ", text[a:b])
 
-    def test_top_changes_replace_only_the_block(self):
-        self.run_main(top="4")
-        text = self.run_main(top="2")
-        import owner_inbox_page as page
-        nums = sorted(r["num"] for r in page.parse_mine(text.replace(CRLF, LF)))
-        self.assertEqual(nums, [5, 7, 8, 9])
+    # R-970: the two page-reads-these-rows tests moved to aucksy/project-tracker (tests/test_app_root.py,
+    # FixQueueRows), with this file's run_main output saved as fixtures on 10 Dec 2026.
 
 
 if __name__ == "__main__":

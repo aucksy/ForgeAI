@@ -260,12 +260,7 @@ class MarkShipped(unittest.TestCase):
         text, rep = st().apply_live_truth(BACKLOG, truth("0.81.0"), lambda fid: None, NOW)
         self.assertEqual(status_of(text, "F1")[1], "Next release")
 
-    def test_tracker_mark_shipped_uses_the_truth(self):
-        import owner_inbox_page as page
-        text, n = page.mark_shipped(BACKLOG, truth=truth("0.80.0"), tag_for=lambda fid: "v0.81.0", now=NOW)
-        self.assertEqual(status_of(text, "F1")[1], "Next release")
-        text, n = page.mark_shipped(BACKLOG, truth=truth("0.81.0"), tag_for=lambda fid: "v0.81.0", now=NOW)
-        self.assertEqual(status_of(text, "F1")[1], "Live")
+    # R-970: the tracker's mark_shipped test moved to aucksy/project-tracker (tests/test_app_root.py).
 
 
 class Claims(unittest.TestCase):

@@ -7,7 +7,7 @@ waits for Publish (managed publishing; Google issue tracker 208842993). So:
     newest production release Play's API calls completed. A staged rollout or a release waiting for Publish
     never counts.
   * docs/release/store-truth.json holds that read. Only .github/workflows/store-truth.yml writes it.
-  * The tracker (scripts/owner_inbox_page.py, mark_shipped) moves a backlog row to Live only on a fresh read
+  * The tracker (aucksy/project-tracker tracker_page.py mark_shipped, R-970) moves a backlog row to Live only on a fresh read
     (7 days or less) that serves the row's version, and moves a row it wrongly flipped back.
   * ci.yml's "Live claims match the store" fails a Live row whose "Released in vX" is above the live version.
   * play-upload.yml ends by reading every track back (--verify): the run goes red when a track lacks the build.
