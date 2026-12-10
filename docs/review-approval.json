@@ -196,22 +196,35 @@
     {
      "date": "10 Dec 2026",
      "text": "0146 is live and checked (after 0136). The admin panel still shows nothing new until its deploy."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "You picked A: a reinstall with the same checked phone number or the same MettleUp sign-in reuses the old entry, with no message to the owner. 'Possible duplicate' shows only for the same name without a matching number or sign-in."
     }
    ],
    "serious": [
     "The design board still shows the old 'merge' words. It gets redrawn with these words before you approve."
    ],
-   "needs_yes": "Your pick A or B in my reply below, then the admin panel deploy.",
+   "needs_yes": "The admin panel deploy (you picked A on 10 Dec).",
    "num": 95,
    "status": "Your question answered, 10 Dec: pick A or B",
    "reviewed": false,
    "imgs": [],
    "links": [],
    "html": "",
-   "reply": {
-    "at": "10 Dec, 09:20 am",
-    "text": "Good question. You are right: when we know it is the same person, the gym owner gets nothing from knowing about a reinstall. The full plan agrees with you. Slice 2 does it by itself: same checked phone number, or same MettleUp sign-in, means we reuse the old entry. There is no second entry and no message, and the first join date stays. Slice 1 (built, not live) only covers the case where we cannot be sure: the same name, but no matching number or sign-in. Two real people called Ravi Kumar can join one gym, so we cannot remove one by ourselves. Only then does the owner see 'Possible duplicate'. Slice 2 waits for one line in the privacy notice: we keep a scrambled link between the member's sign-in and their gym entry, and the gym never sees it. My view: build slice 2 next, because it handles almost every reinstall silently. Keep the tag only for same-name pairs with no proof. Your pick: A) yes to that privacy line, and I build slice 2 now (recommended). B) no privacy line: only a matching phone number joins the two entries."
-   }
+   "reply": null,
+   "replies": [
+    {
+     "at": "10 Dec, 09:20 am",
+     "text": "Good question. You are right: when we know it is the same person, the gym owner gets nothing from knowing about a reinstall. The full plan agrees with you. Slice 2 does it by itself: same checked phone number, or same MettleUp sign-in, means we reuse the old entry. There is no second entry and no message, and the first join date stays. Slice 1 (built, not live) only covers the case where we cannot be sure: the same name, but no matching number or sign-in. Two real people called Ravi Kumar can join one gym, so we cannot remove one by ourselves. Only then does the owner see 'Possible duplicate'. Slice 2 waits for one line in the privacy notice: we keep a scrambled link between the member's sign-in and their gym entry, and the gym never sees it. My view: build slice 2 next, because it handles almost every reinstall silently. Keep the tag only for same-name pairs with no proof. Your pick: A) yes to that privacy line, and I build slice 2 now (recommended). B) no privacy line: only a matching phone number joins the two entries.",
+     "asks": true
+    },
+    {
+     "text": "Thanks. I am building it this way. The privacy notice gets one new line; I will show you the words before it goes live.",
+     "at": "10 Dec, 12:45 pm",
+     "iso": "2026-12-10T07:15:00Z"
+    }
+   ]
   },
   {
    "title": "Live workout screen: the one-line target and the current exercise mark (R-951: F349, F230). Old PREVIOUS numbers (F350) moved to the backlog",
