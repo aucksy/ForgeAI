@@ -43,7 +43,9 @@
   "docs/launch/PRIVACY-NOTICE*.md",
   "supabase/migrations/0149_renew_plan_price.sql",
   "supabase/tests/0149_renew_plan_price.sql",
-  "scripts/ci/test-name-exempt.txt"
+  "scripts/ci/test-name-exempt.txt",
+  "supabase/migrations/0150_r950_waiting_before_link.sql",
+  "apps/mobile/qa/**"
  ],
  "gates": {
   "G0_family": {
