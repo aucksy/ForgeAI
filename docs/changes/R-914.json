@@ -93,7 +93,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "Commits 49985dfec (tests first), 073c7bde8 (build), e54d270e6 (db check fixes). CI 48351398161 on 073c7bde8: Typecheck, Unit tests and Build (dashboard/CRM) success; CI 48353166399 on e54d270e6: database job success, supabase/tests/0146_possible_duplicate.sql RESULT PASS (30 checks), security.sql PASS, 0136_keep_rules PASS. The mobile typecheck/unit/tap-lint reds in both runs are other cards' (already red on dcc43ea1c, run 48350514777, before any R-914 commit). Migration 0146 NOT applied live (needs the owner's yes).",
+      "evidence": "Commits 49985dfec (tests first), 073c7bde8 (build), e54d270e6 (db check fixes). CI 48351398161 on 073c7bde8: Typecheck, Unit tests and Build (dashboard/CRM) success; CI 48353166399 on e54d270e6: database job success, supabase/tests/0146_possible_duplicate.sql RESULT PASS (30 checks), security.sql PASS, 0136_keep_rules PASS. The mobile typecheck/unit/tap-lint reds in both runs are other cards' (already red on dcc43ea1c, run 48350514777, before any R-914 commit). Migration 0146 NOT applied live (needs the owner's yes). SLICE 2: commits 8a4720598 (plan, tests first, privacy draft), bcb63f6b8 (0151), 6dd23a3e2 (lint fix: CI 48477340382 database lint refused an unassigned record), then the data-flows row. CI 48481790204 on 6dd23a3e2: database job success, supabase/tests/0151_reinstall_joins_up.sql RESULT PASS (41 checks), 0146 PASS (30), 0068 PASS (34), 0917 PASS (23), 0136 PASS (161), security PASS. Its dashboard unit red was 0151's own (dataFlows.test.ts 9a: gym_member_signins not on the data-flow list), fixed by adding it to row gym-membership-link. 0151 NOT applied live.",
       "checks": {
         "iphone_build": "n/a: iPhone tag none."
       }
@@ -184,6 +184,14 @@
       "B": 0,
       "C": 0,
       "note": "slice 2: SQL test 0151 written with the migration's plan"
+    },
+    {
+      "at": "2026-12-10",
+      "gate": "G4",
+      "A": 0,
+      "B": 0,
+      "C": 2,
+      "note": "slice 2: plpgsql lint (record) and data-flow list row fixed"
     }
   ],
   "escapes": [],

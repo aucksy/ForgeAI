@@ -464,7 +464,7 @@
     },
     {
       "id": "gym-membership-link",
-      "what": "The member's link to a gym: name, the number typed at join or check-in, join date, last app open, leave date; requests to link the app to the gym's list",
+      "what": "The member's link to a gym: name, the number typed at join or check-in, join date, last app open, leave date; requests to link the app to the gym's list; the link between a signed-in member's MettleUp sign-in and their gym entry, kept only to join up a reinstall (R-914 0151, never shown to the gym, deleted on leaving or account delete; notice line drafted in docs/designs/R-914-privacy-line.md, goes live with 0151)",
       "from": "member app",
       "to": "gym server (Supabase gym_members, gym_phone_links)",
       "platform": "Android, iPhone",
@@ -478,7 +478,7 @@
       "notice_section_en": "collect/B, keep",
       "notice_section_hi": "hi-collect/B, hi-keep",
       "source_link": "supabase/migrations/0048_security_fixes.sql",
-      "code": { "tables": ["supabase:public.gym_members", "supabase:public.gym_phone_links"] }
+      "code": { "tables": ["supabase:public.gym_members", "supabase:public.gym_phone_links", "supabase:public.gym_member_signins"] }
     },
     {
       "id": "gym-checkins",
