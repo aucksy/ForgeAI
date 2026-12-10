@@ -170,7 +170,7 @@ describe('B1 + B4: said paid by UPI is saved once; "nothing to collect" checks t
     expect(soldPlanOf(said, 'ms-new', [plan(450000)], [])).toEqual({ unpaidP: 450000, receiptSaved: false });
     expect(soldPlanOf(said, 'ms-new', [plan(450000)], [receipt({ amountP: 450000, requestId: `pay-${said.id}` })])).toEqual({ unpaidP: 0, receiptSaved: true });
     expect(soldPlanOf(said, 'ms-new', [plan(450000)], [receipt({ amountP: 450000, requestId: `pay-${said.id}`, voided: true })]), 'a voided receipt is not a save').toEqual({ unpaidP: 450000, receiptSaved: false });
-    expect(soldPlanOf({ ...said, recorded: true }, 'ms-new', [plan(450000)], []).receiptSaved, 'the server says it is saved').toBe(true);
+    expect(soldPlanOf({ ...said, recorded: true }, 'ms-new', [plan(450000)], [])?.receiptSaved, 'the server says it is saved').toBe(true);
     expect(soldPlanOf(said, 'ms-gone', [plan(450000)], []), 'plan not on this device yet').toBeNull();
     expect(soldPlanOf(said, null, [plan(450000)], [])).toBeNull();
   });
