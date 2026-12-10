@@ -28,6 +28,7 @@ import {
   sheet,
   startOnlineGym,
   formNext,
+  see,
 } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
@@ -149,7 +150,7 @@ for (const size of ['phone', 'computer']) {
       await row.getByRole('button', { name: 'Make Ravi Kumar a member' }).tap();
       const add = sheet(page, 'Add member');
       // R-978 redesign: the steps open filled in; this journey adds Ravi with no plan (sold later from his page).
-      await expect(add.getByLabel('Mobile number')).toBeVisible();
+      await see(add.getByLabel('Mobile number'));
       await formNext(add);
       await expect(add.getByLabel('Full name')).toHaveValue('Ravi Kumar');
       await formNext(add);
