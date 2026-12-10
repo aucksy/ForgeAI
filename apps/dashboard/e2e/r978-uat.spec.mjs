@@ -8,6 +8,9 @@
  *  2. A request from the join page in Enquiries: "Decline" (not "Not interested"), a reason and a note only the team
  *     sees, the money tick for a paid request, the kind line on WhatsApp; Lost shows "Declined"; Reopen clears it.
  *  3. The same number under another name: "Is this the same person?"; "Different person" asks for their own number.
+ *  4. Ask A and B: by hand and from a request go through the same steps (Person, Plan, Payment with Discount and
+ *     Payment reference; More details, the joining fee box and the date closed) and end with the same note and the
+ *     same receipt message on the member's page.
  * Negative: no Decline on a desk-typed enquiry; the decline line never carries the reason or the note.
  */
 import { mkdirSync } from 'node:fs';
@@ -236,6 +239,71 @@ for (const size of ['phone', 'computer']) {
       await tap(add.getByTestId('member-form-save'));
       await expect(page.getByRole('heading', { name: 'Rahul Sharma', exact: true })).toHaveCount(1, { timeout: 15_000 });
       expect([...server.records.values()].filter((r) => r.k === 'member' && !r.x)).toHaveLength(1);
+    });
+
+    test(`${size}: by hand and from a request: the same steps, the same note, the same message`, async ({ page }) => {
+      const server = await openApp(page);
+      await startOnlineGym(page);
+      await addPlan(page, { name: 'Monthly', price: '1500', joining: '500', months: '1' });
+      personSendsTheForm(server, { id: 'join-0a1b2c3d4e5f60718293a4b5c6d7e8f9', name: 'Riya Sharma', phone: '+919000077031' });
+      await page.reload();
+      await wide(page);
+
+      /** Steps 3 and 4 as the desk sees them: Person, Plan, Payment; the rarely used boxes stay closed (ask B). */
+      async function sameSteps(form) {
+        await see(form.getByRole('heading', { name: 'Person', exact: true }));
+        await see(form.getByRole('heading', { name: 'Plan', exact: true }));
+        await see(form.getByRole('heading', { name: 'Payment', exact: true }));
+        await see(form.getByLabel('Discount (optional)'));
+        await see(form.getByLabel('Payment reference (optional)'));
+        await expect(form.getByLabel('Joining fee')).toHaveCount(0);
+        await expect(form.getByLabel('Date of birth (optional)')).toHaveCount(0);
+        await expect(form.getByTestId('r978-more-details')).toHaveAttribute('aria-expanded', 'false');
+      }
+
+      /** Steps 5 and 6: the member page opens with the note; its WhatsApp message is the receipt. */
+      async function sameEnd(name) {
+        await see(page.getByRole('heading', { name, exact: true }), { timeout: 15_000 });
+        const note = page.getByTestId('r978-joined-note');
+        await expect(note).toContainText(`${name} is a member now.`);
+        await expect(note).toContainText('₹2,000.');
+        await see(note.getByTestId('r978-joined-receipt'));
+        const href = await note.getByTestId('r978-joined-whatsapp').getAttribute('href');
+        const text = decodeURIComponent(href.split('text=')[1] ?? '');
+        expect(text).toContain('we received your ₹2,000');
+        expect(text).toContain('Receipt no.');
+        return text.replace(name.split(' ')[0], 'NAME').replace(/Receipt no\. \S+/, 'Receipt no. N');
+      }
+
+      // 1. By hand: Members > + Add member.
+      await nav(page, 'Members');
+      await tap(page.getByRole('button', { name: '+ Add member' }).first());
+      const add = sheet(page, 'Add member');
+      await add.getByLabel('Full name').fill('Kiran Rao');
+      await add.getByLabel('Mobile number').fill('98290 41177');
+      await sameSteps(add);
+      await add.getByLabel('Paid by').selectOption('cash');
+      await expect(add).toContainText('Received today.');
+      await shot(page, `r978-${size}-8-by-hand-form`, false);
+      await tap(add.getByTestId('member-form-save'));
+      const byHand = await sameEnd('Kiran Rao');
+      await shot(page, `r978-${size}-9-by-hand-done`, false);
+
+      // 2. From a request (Enquiries > Add as member on a "Joined online" request): her boxes start filled in.
+      await go(page, '/enquiries');
+      await tap(page.getByRole('main').getByRole('button', { name: 'Make Riya Sharma a member' }));
+      const req = sheet(page, 'Membership request');
+      await expect(req.getByLabel('Full name')).toHaveValue('Riya Sharma');
+      await sameSteps(req);
+      await req.getByLabel('Received now').fill('2000');
+      await req.getByLabel('Paid by').selectOption('cash');
+      await shot(page, `r978-${size}-10-request-form`, false);
+      await tap(req.getByTestId('member-form-save'));
+      const fromRequest = await sameEnd('Riya Sharma');
+      await shot(page, `r978-${size}-11-request-done`, false);
+
+      // The same message to the member, whichever way she joined (only the name and the receipt number differ).
+      expect(fromRequest).toBe(byHand);
     });
   });
 }

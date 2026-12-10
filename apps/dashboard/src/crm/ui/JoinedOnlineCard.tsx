@@ -23,14 +23,15 @@ import { takerOf } from '../auth/permissions';
 import { t } from '../lang/lang';
 import { formatDay, formatDayShort } from '../logic/dates';
 import { approveQuestion, approveSale, canApprove, isRealMoney, joinPayFor, openJoinPays, paidWhileClosing, type JoinPayState } from '../logic/joinPay';
-import { emptyMemberForm, findDuplicatePhone, formatPhone, splitE164, validateMember } from '../logic/members';
+import { findDuplicatePhone, formatPhone } from '../logic/members';
 import { formatINR } from '../logic/money';
 import { selfJoinOf, trialState, waitingOnlineJoins, type OnlineJoin } from '../logic/selfJoin';
 import { startVisiblePoll } from '../logic/visiblePoll';
 import { cancelRequest, checkBeforeApprove, claimReceipt, joinPays, markRecorded, type JoinPay } from '../pay/payApi';
 import { useDeskPay } from '../pay/useDeskPay';
 import { useCrm } from '../store';
-import type { Enquiry, EnquirySelfJoin, Member } from '../types';
+import type { Enquiry, EnquirySelfJoin, Member, MemberDraft } from '../types';
+import { journeySale, saveMemberJourney, type JourneyResult } from '../logic/memberJourney';
 import { Button, Card, ErrorBanner, Row, SectionTitle, color, font, space } from './kit';
 import { navigate } from './router';
 import { closeJoinPays, PaidSummary, RequestSheet } from './forms/MemberSheet';
@@ -119,7 +120,7 @@ export function JoinedOnlineCard() {
    * R-978: Approve in the one member form (the person may be edited; Plan and Payment are locked). Errors go back to
    * the form, which shows them. `linked`: the member the desk said is the same person.
    */
-  const approve = async ({ enquiry, join }: OnlineJoin, s: JoinPayState, person: JoinPerson, linked: Member | null): Promise<Member> => {
+  const approve = async ({ enquiry, join }: OnlineJoin, s: JoinPayState, person: MemberDraft, linked: Member | null): Promise<JourneyResult> => {
     if (!key || !canApprove(s)) throw new Error(t('Could not approve. Check your internet and try again.'));
     // Payment sweep (R-542): a UPI payment nobody confirmed, or a payment that is not the plan's amount, is asked first.
     const ask = approveQuestion(s);
@@ -269,9 +270,6 @@ export function JoinedOnlineCard() {
   );
 }
 
-/** R-978: the person as the desk checked them in the one member form. */
-type JoinPerson = { fullName: string; phone: string; gender: Member['gender'] | null; joinedOn: string };
-
 class ApproveError extends Error {
   constructor(readonly code: 'PLAN_GONE' | 'TAKEN' | 'BAD_DETAILS' | 'REFUNDED' | 'DECLINED' | 'DONE') {
     super(code);
@@ -302,9 +300,9 @@ async function approveJoin(
   enquiry: Enquiry,
   pay: JoinPay,
   join: EnquirySelfJoin,
-  person: JoinPerson,
+  person: MemberDraft,
   linked: Member | null,
-): Promise<Member> {
+): Promise<JourneyResult> {
   const { snapshot, today, createMember, setMemberArchived, sellMembership, updateEnquiry } = crm;
   const fresh = (snapshot.enquiries ?? []).find((x) => x.id === enquiry.id);
   if (fresh && fresh.status !== 'open') throw new ApproveError(fresh.declined ? 'DECLINED' : 'DONE');
@@ -324,29 +322,19 @@ async function approveJoin(
   if (!token && request.recorded && earlier) {
     // An earlier Approve made the member and the receipt but stopped before the request was marked joined.
     await updateEnquiry(enquiry.id, { status: 'joined', memberId: earlier.id });
-    return earlier;
+    return { member: earlier, created: false, sold: null };
   }
   if (!token) throw new ApproveError('TAKEN');
-  let member: Member | null = linked;
-
-  if (member?.archived) {
-    await setMemberArchived(member.id, false);
-    member = { ...member, archived: false };
-  }
-  if (!member) {
-    const { dialCode, national } = splitE164(person.phone);
-    const form = { ...emptyMemberForm(today), fullName: person.fullName, dialCode, phone: national, gender: person.gender ?? join.gender ?? '', joinedOn: person.joinedOn || today };
-    const checked = validateMember(form, today);
-    if (!checked.ok) throw new ApproveError('BAD_DETAILS');
-    member = await createMember({ ...checked.value, archived: false, photoUri: null });
-  }
-  const { payment } = await sellMembership({ ...draftSale, memberId: member.id });
+  // R-978 ask A: the SAME save as a person added by hand (steps 3 and 4: the person from the one form, every box,
+  // then the plan and the receipt for what they paid). Only the money is locked to what the payment company says.
+  const done = await saveMemberJourney({ createMember, setMemberArchived, sellMembership }, { person, linked, sale: journeySale(draftSale) });
+  const payment = done.sold?.payment ?? null;
   try {
     await markRecorded(key, pay.id, pay.status === 'paid' ? { token, receiptNo: payment?.receiptNo ?? '' } : { token, receiptNo: payment?.receiptNo ?? '', method: draftSale.method, amountP: draftSale.collectNowP });
   } catch (e) {
     // The member, plan and receipt are saved; only the server's note that the receipt is made is missing.
     console.warn('[join-pay] receipt saved, but the server was not told', e instanceof Error ? e.message : e);
   }
-  await updateEnquiry(enquiry.id, { status: 'joined', memberId: member.id });
-  return member;
+  await updateEnquiry(enquiry.id, { status: 'joined', memberId: done.member.id });
+  return done;
 }

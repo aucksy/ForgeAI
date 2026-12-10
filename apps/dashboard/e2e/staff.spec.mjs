@@ -4,7 +4,7 @@
 // mobile and code on the same phone, the way the app does it.
 import { expect, test } from '@playwright/test';
 
-import { SIGN_IN_CODE, addMember, fillNewPin, addPlan, expectFitsPhone, open, openApp, openMember, sell, sheet, tile, closeGymReady } from './support.mjs';
+import { SIGN_IN_CODE, addMember, fillNewPin, addPlan, expectFitsPhone, open, openApp, openMember, openSaleBox, sell, sheet, tile, closeGymReady } from './support.mjs';
 
 test('J11 front desk: what staff cannot see or do', async ({ page }) => {
   const server = await openApp(page);
@@ -113,6 +113,7 @@ test('J11 front desk: what staff cannot see or do', async ({ page }) => {
   await expect(s).toContainText('Pick a reason for the discount.');
   await s.getByRole('button', { name: 'Festival offer' }).tap();
   // The desk may not drop the joining fee.
+  await openSaleBox(s, 'fee');
   await s.getByLabel('Joining fee').fill('0');
   await s.getByRole('button', { name: 'Confirm' }).tap();
   await expect(s).toContainText('The joining fee for a new member is ₹500. Only the owner can remove it.');

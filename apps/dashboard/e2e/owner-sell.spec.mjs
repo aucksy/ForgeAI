@@ -3,7 +3,7 @@
 // is asked about once before it is saved (admin audit C7-30), and any change asks again.
 import { expect, test } from '@playwright/test';
 
-import { addMember, expectFitsPhone, gymWithMonthlyPlan, open, see, sheet, tile } from './support.mjs';
+import { addMember, expectFitsPhone, gymWithMonthlyPlan, open, openSaleBox, see, sheet, tile } from './support.mjs';
 
 /** One membership row on a member's page. */
 function membershipRow(page) {
@@ -32,6 +32,7 @@ test('J24 owner sells at a discount, free, and above the list price (asked first
   await page.getByRole('button', { name: 'Sell membership' }).first().tap();
   await s.getByLabel('Discount (optional)').fill('1500');
   await s.getByRole('button', { name: 'Friend or family' }).tap();
+  await openSaleBox(s, 'fee');
   await s.getByLabel('Joining fee').fill('0');
   await expect(s).toContainText('Total to pay₹0');
   await s.getByRole('button', { name: 'Confirm' }).tap();
@@ -74,6 +75,7 @@ test('J24 owner sells at a discount, free, and above the list price (asked first
   // A joining fee above the plan's is asked about too.
   await addMember(page, { name: 'Deepa Nair', phone: '98290 44444' });
   await page.getByRole('button', { name: 'Sell membership' }).first().tap();
+  await openSaleBox(s, 'fee');
   await s.getByLabel('Joining fee').fill('800');
   await s.getByRole('button', { name: 'Confirm' }).tap();
   await expect(s.getByRole('alert')).toHaveText('The joining fee ₹800 is more than the plan’s joining fee, ₹500. Tap again to save it anyway.');

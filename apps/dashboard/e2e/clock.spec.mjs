@@ -8,7 +8,7 @@
 //       later it has ended (Expired), on its page, in the Today tiles and in the Expired list.
 import { expect, test } from '@playwright/test';
 
-import { addMember, addPlan, clockTo, expectFitsPhone, freshGym, open, openMember, sell, sheet, tile } from './support.mjs';
+import { addMember, addPlan, clockTo, expectFitsPhone, freshGym, open, openMember, openSaleBox, sell, sheet, tile } from './support.mjs';
 
 const register = (page) =>
   page.getByRole('searchbox', { name: 'Type a name or the last 4 digits of a mobile' }).or(page.getByLabel('Type a name or the last 4 digits of a mobile'));
@@ -23,6 +23,8 @@ test('J27a 31 March to 1 April at midnight: the receipt series restarts; two che
   const s = sheet(page, 'Sell membership');
   await expect(s).toContainText('30 Apr 2026');
   await s.getByLabel('Received now').fill('1000');
+  await expect(s).toContainText('Received today.');
+  await openSaleBox(s, 'day');
   await expect(s.getByLabel('Received on')).toHaveValue('2026-03-31');
   await s.getByRole('button', { name: 'Confirm' }).tap();
   await expect(page.getByText('Membership saved. Receipt 2025-26/0001.')).toBeVisible();

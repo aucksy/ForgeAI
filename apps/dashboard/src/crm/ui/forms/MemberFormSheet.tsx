@@ -18,13 +18,13 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { dialMobileInput, mobileOrAsTyped } from '@forgeai/theme';
 
 import { useCrm } from '../../store';
-import type { Gender, Member } from '../../types';
+import type { Gender, Member, MemberDraft } from '../../types';
+import { journeyForm, journeySale, JourneyPlanError, saveMemberJourney, type JourneyResult } from '../../logic/memberJourney';
+import { rememberJoined } from '../JoinedNote';
 import {
   DIAL_CODES,
-  emptyMemberForm,
   memberToForm,
   formatPhone,
-  splitE164,
   validateMember,
   type MemberField,
   type MemberFieldError,
@@ -81,7 +81,7 @@ export interface OneFormOptions {
    * Paid online: Plan and Payment are locked text (this node), and the main button runs this Approve (the money path
    * stays the server's: claim, refund check, receipt). `linked` = the member the desk said is the same person.
    */
-  locked?: { summary: ReactNode; approve: (person: { fullName: string; phone: string; gender: Gender | null; joinedOn: string }, linked: Member | null) => Promise<Member> };
+  locked?: { summary: ReactNode; approve: (person: MemberDraft, linked: Member | null) => Promise<JourneyResult> };
   /** Decline, on the left of the footer (requests only). */
   footerLeft?: ReactNode;
   /** The quiet button's words ("Not now" on a request; "Cancel" otherwise). */
@@ -102,7 +102,8 @@ export function MemberFormSheet({
   /** R-978: how the one member form opens (Members -> Add member when absent). Ignored when editing. */
   oneForm?: OneFormOptions;
   onClose: () => void;
-  onSaved?: (member: Member) => void;
+  /** `done`: what the save made (the member, the plan and its receipt); null after an edit. */
+  onSaved?: (member: Member, done: JourneyResult | null) => void;
 }) {
   const { snapshot, today, memberViews, createMember, updateMember, setMemberArchived, sellMembership, prepareOffline } = useCrm();
   const mode: FormMode = oneForm?.mode ?? 'add';
@@ -126,16 +127,8 @@ export function MemberFormSheet({
   const batches = useMemo(() => listBatches(memberViews.map((v) => v.member)), [memberViews]);
   const [form, setForm] = useState<MemberFormDraft>(() => {
     if (editing) return memberToForm(editing);
-    const blank = emptyMemberForm(today);
-    if (!initial) return blank;
-    const phone = initial.phone ? splitE164(initial.phone) : null;
-    return {
-      ...blank,
-      fullName: initial.fullName ?? '',
-      gender: initial.gender ?? blank.gender,
-      dialCode: phone?.dialCode ?? blank.dialCode,
-      phone: phone?.national ?? '',
-    };
+    // R-978 ask A: the same boxes for every way in; a request or an enquiry only fills in what the person gave.
+    return journeyForm(initial, today);
   });
   const [fieldErrors, setFieldErrors] = useState<MemberFieldError[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
@@ -213,8 +206,8 @@ export function MemberFormSheet({
     }
 
     // R-978: the number is already on the list (an archived member too). Another name: ask "Is this the same
-    // person?" before saving (Approve used to attach the request to them silently). The same name on a request or an
-    // enquiry: that member gets the plan (no second member). Members -> Add member keeps its own duplicate check.
+    // person?" before saving (Approve used to attach the request to them silently). The same name: that member gets
+    // the plan (no second member), the same for every way in (R-978 ask A: one journey).
     let link: Member | null = editing ? null : (savedMember ?? linked);
     if (!editing && !link) {
       const hit = numberOnList(snapshot.members, result.value.phone, result.value.fullName);
@@ -226,88 +219,82 @@ export function MemberFormSheet({
         }
         return;
       }
-      if (hit.kind === 'same' && mode !== 'add') link = hit.member;
+      if (hit.kind === 'same') link = hit.member;
     }
     if (withSale && !sale.check()) return;
 
     setSaving(true);
     setFormError(null);
-    if (locked) {
+    // Note what is NOT passed on edit: `archived` and `photoUri` are lifecycle
+    // state, changed by their own actions, never as a side effect of a save.
+    const branchPart = canSetBranches ? { allBranches } : {};
+    const passPart = passFields(pass, passCompany, editing, today);
+    if (editing) {
       try {
-        const member = await locked.approve(
-          { fullName: result.value.fullName, phone: result.value.phone, gender: result.value.gender ?? null, joinedOn: result.value.joinedOn },
-          link,
-        );
-        onSaved?.(member);
+        const saved = await updateMember(editing.id, { ...result.value, ...branchPart, ...passPart });
+        onSaved?.(saved, null);
         onClose();
       } catch (e) {
-        setFormError(e instanceof Error ? e.message : t('Could not approve. Check your internet and try again.'));
-      } finally {
-        setSaving(false);
-      }
-      return;
-    }
-    if (!editing && link) {
-      try {
-        let member = link;
-        if (member.archived) {
-          await setMemberArchived(member.id, false);
-          member = { ...member, archived: false };
+        if (e instanceof DuplicatePhoneError && !e.existing.archived) {
+          setFieldErrors([{ field: 'phone', message: t('{name} already has this mobile number in Members.', { name: e.existing.fullName }) }]);
+        } else if (e instanceof DuplicatePhoneError) {
+          setArchivedClash(e.existing);
+        } else {
+          setFormError(e instanceof Error ? e.message : t('Could not save this member. Please try again.'));
         }
-        setSavedMember(member);
-        if (withSale) await sellMembership(sale.input(member.id, taker, null));
-        onSaved?.(member);
-        onClose();
-      } catch (e) {
-        setFormError(e instanceof Error ? e.message : t('Could not save this member. Please try again.'));
       } finally {
         setSaving(false);
       }
       return;
     }
+
+    // R-978 ask A (owner, 10 Dec 2026): ONE journey. Steps 3 and 4 (the person, then the plan and its receipt) save
+    // through saveMemberJourney for every way in; a request paid online runs the same save inside its Approve
+    // (locked.approve), between the server's checks. Every box of the form is passed, More details included.
+    const person: MemberDraft = {
+      ...result.value,
+      archived: false,
+      photoUri: null,
+      ...branchPart,
+      ...passPart,
+      // R-916: the new list person keeps the app entry it came from (display only; shop/logic.ts).
+      ...(initial?.fromAppMember ? { appMemberId: initial.fromAppMember } : {}),
+    };
     try {
-      // Note what is NOT passed on edit: `archived` and `photoUri` are lifecycle
-      // state, changed by their own actions, never as a side effect of a save.
-      const branchPart = canSetBranches ? { allBranches } : {};
-      const passPart = passFields(pass, passCompany, editing, today);
-      const saved = editing
-        ? await updateMember(editing.id, { ...result.value, ...branchPart, ...passPart })
-        : await createMember({
-            ...result.value,
-            archived: false,
-            photoUri: null,
-            ...branchPart,
-            ...passPart,
-            // R-916: the new list person keeps the app entry it came from (display only; shop/logic.ts).
-            ...(!editing && initial?.fromAppMember ? { appMemberId: initial?.fromAppMember } : {}),
-          });
-      if (!editing) setSavedMember(saved);
-      // R-978: the plan is sold right after the person. If it does not save, the person stays saved and the button
-      // sells to them on the next press (never a second member).
-      if (!editing && withSale) {
-        try {
-          await sellMembership(sale.input(saved.id, taker, null));
-        } catch (e) {
-          console.warn('[ForgeErr] one member form: the member saved but the plan did not', e);
-          setFormError(t(ONE_FORM_WORDS.planNotSaved, { name: saved.fullName }) + (e instanceof Error ? ` ${e.message}` : ''));
-          return;
-        }
+      let done: JourneyResult;
+      if (locked) {
+        done = await locked.approve(person, link);
+      } else {
+        const saleInput = withSale ? sale.input('', taker, null) : null;
+        done = await saveMemberJourney(
+          { createMember, setMemberArchived, sellMembership },
+          { person, linked: link, sale: saleInput ? journeySale(saleInput) : null },
+        );
       }
-      if (!editing && photo && photoKey) {
+      setSavedMember(done.member);
+      if (done.created && photo && photoKey) {
         try {
-          await saveMemberPhoto(photoKey, saved.id, photo.blob);
+          await saveMemberPhoto(photoKey, done.member.id, photo.blob);
         } catch (e) {
           console.warn('[ForgeErr] add member: the member saved but the photo did not', e);
           const why = e instanceof MemberPhotoError ? e.message : (photoServerWords(e) ?? errorWords(e));
-          setAddedNoPhoto(saved);
-          setFormError(FORM_PHOTO_WORDS.notSaved(saved.fullName, why));
+          setAddedNoPhoto(done.member);
+          setFormError(FORM_PHOTO_WORDS.notSaved(done.member.fullName, why));
           return;
         }
       }
-      onSaved?.(saved);
+      // Steps 5 and 6: the member's page opens with the same note for every way in (receipt, WhatsApp message).
+      // (Nothing new saved, e.g. an Approve finished earlier on another press: no note.)
+      if (done.created || done.sold) rememberJoined(done);
+      onSaved?.(done.member, done);
       onClose();
     } catch (e) {
-      if (e instanceof DuplicatePhoneError) {
+      if (e instanceof JourneyPlanError) {
+        // R-978: the person stays saved; the button sells to them on the next press (never a second member).
+        console.warn('[ForgeErr] one member form: the member saved but the plan did not', e.reason);
+        setSavedMember(e.member);
+        setFormError(t(ONE_FORM_WORDS.planNotSaved, { name: e.member.fullName }) + (e.message ? ` ${e.message}` : ''));
+      } else if (e instanceof DuplicatePhoneError) {
         if (e.existing.archived) {
           // Otherwise this is an unresolvable dead end: the clashing member is
           // archived, so they are not in the roster, not in any filter and not
@@ -320,6 +307,8 @@ export function MemberFormSheet({
             message: t('{name} already has this mobile number in Members.', { name: e.existing.fullName }),
           }]);
         }
+      } else if (locked) {
+        setFormError(e instanceof Error ? e.message : t('Could not approve. Check your internet and try again.'));
       } else {
         setFormError(e instanceof Error ? e.message : t('Could not save this member. Please try again.'));
       }
@@ -334,7 +323,7 @@ export function MemberFormSheet({
     try {
       await setMemberArchived(archivedClash.id, false);
       // The restored member IS the one being saved (an enquiry being converted links to them).
-      onSaved?.({ ...archivedClash, archived: false });
+      onSaved?.({ ...archivedClash, archived: false }, null);
       onClose();
       navigate(`/members/${archivedClash.id}`);
     } catch (e) {
@@ -347,7 +336,7 @@ export function MemberFormSheet({
   // Once the member is added (photo not saved), every way out hands the saved member on: an
   // enquiry being converted links to them through onSaved.
   const close = () => {
-    if (addedNoPhoto) onSaved?.(addedNoPhoto);
+    if (addedNoPhoto) onSaved?.(addedNoPhoto, null);
     onClose();
   };
 
@@ -415,34 +404,6 @@ export function MemberFormSheet({
         <p style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary, overflowWrap: 'anywhere' }}>{oneForm.intro}</p>
       ) : null}
       {!editing && <h3 style={partTitle}>{t(ONE_FORM_WORDS.person)}</h3>}
-
-      {!editing && photoKey && !addedNoPhoto && (
-        <div style={{ marginBottom: space.md }}>
-          <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginBottom: 5 }}>{FORM_PHOTO_WORDS.label}</div>
-          <Row gap={space.md} wrap={false}>
-            {photo ? (
-              <img
-                src={photo.url}
-                alt=""
-                width={56}
-                height={56}
-                style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', border: `1px solid ${color.border}`, flexShrink: 0 }}
-              />
-            ) : null}
-            <Row gap={space.sm}>
-              <Button variant="ghost" onClick={() => setCamera(true)} disabled={saving}>
-                {photo ? FORM_PHOTO_WORDS.change : FORM_PHOTO_WORDS.take}
-              </Button>
-              {photo && (
-                <Button variant="quiet" onClick={() => setPhoto(null)} disabled={saving}>
-                  {FORM_PHOTO_WORDS.remove}
-                </Button>
-              )}
-            </Row>
-          </Row>
-          <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 5 }}>{FORM_PHOTO_WORDS.hint}</div>
-        </div>
-      )}
 
 
       {archivedClash && (
@@ -621,6 +582,34 @@ export function MemberFormSheet({
 
       {(editing || moreOpen) && (
       <>
+      {/* R-978 ask B: the photo is a rarely used box too (prototype J2: under More details). */}
+      {!editing && photoKey && !addedNoPhoto && (
+        <div style={{ marginBottom: space.md }}>
+          <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginBottom: 5 }}>{FORM_PHOTO_WORDS.label}</div>
+          <Row gap={space.md} wrap={false}>
+            {photo ? (
+              <img
+                src={photo.url}
+                alt=""
+                width={56}
+                height={56}
+                style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', border: `1px solid ${color.border}`, flexShrink: 0 }}
+              />
+            ) : null}
+            <Row gap={space.sm}>
+              <Button variant="ghost" onClick={() => setCamera(true)} disabled={saving}>
+                {photo ? FORM_PHOTO_WORDS.change : FORM_PHOTO_WORDS.take}
+              </Button>
+              {photo && (
+                <Button variant="quiet" onClick={() => setPhoto(null)} disabled={saving}>
+                  {FORM_PHOTO_WORDS.remove}
+                </Button>
+              )}
+            </Row>
+          </Row>
+          <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 5 }}>{FORM_PHOTO_WORDS.hint}</div>
+        </div>
+      )}
       {!editing && (
         <BatchField
           value={form.batch}

@@ -22,6 +22,9 @@ import {
 } from '../../src/crm/logic/decline';
 import type { JoinPayState } from '../../src/crm/logic/joinPay';
 import { formTitle, mainButton, numberOnList, upiToFor } from '../../src/crm/logic/oneForm';
+import { journeyDone, journeyForm, journeySale, JourneyPlanError, saveMemberJourney } from '../../src/crm/logic/memberJourney';
+import { validateMember } from '../../src/crm/logic/members';
+import { memberPrefill } from '../../src/crm/logic/selfJoin';
 import { saidReceipt } from '../../src/crm/logic/renewPay';
 import { buildReceiptDoc } from '../../src/crm/logic/receiptDoc';
 import { messageGym, receiptMessage } from '../../src/crm/logic/whatsapp';
@@ -268,5 +271,115 @@ describe('a number already on the list asks first (never attaches silently)', ()
   });
   it('a new number: nobody', () => {
     expect(numberOnList([rahul], '+919800000000', 'Neha Sharma')).toEqual({ kind: 'none' });
+  });
+});
+
+describe('R-978 ask A: one journey, by hand or from a notification', () => {
+  // Riya at the desk (Members > Add member) and Riya's request from the app (Today / the bell): the same person, the
+  // same plan, the same money. Only the boxes she already gave start filled in.
+  const request = { name: 'Riya Sharma', phone: '+919829041122', selfJoin: JOIN };
+  const VOLATILE = new Set(['id', 'memberId', 'membershipId', 'planId', 'createdAt', 'updatedAt', 'requestId', 'ver']);
+  const clean = (rows: unknown) => JSON.parse(JSON.stringify(rows, (k, v) => (VOLATILE.has(k) ? undefined : v)));
+
+  async function join(initial: { fullName?: string; phone?: string; gender?: 'female' } | null) {
+    const db = newDb();
+    const plan = await db.createPlan({ name: 'Monthly', durationUnit: 'month', durationCount: 1, priceP: 200000, joiningFeeP: 50000, description: null, active: true, sortOrder: 1 } as never);
+    const opened = journeyForm(initial, TODAY);
+    // What the desk types: by hand everything; from the request only what she did not give (More details included).
+    const typed = {
+      ...opened,
+      fullName: opened.fullName || 'Riya Sharma',
+      phone: opened.phone || '98290 41122',
+      gender: opened.gender || 'female',
+      email: 'riya@example.com',
+      batch: 'Morning 6-8',
+      notes: 'Knee injury',
+    };
+    const checked = validateMember(typed, TODAY);
+    if (!checked.ok) throw new Error(checked.message);
+    const done = await saveMemberJourney(db, {
+      person: { ...checked.value, archived: false, photoUri: null } as MemberDraft,
+      linked: null,
+      sale: journeySale({
+        memberId: '', planId: plan.id, startsOn: TODAY, priceP: 180000, joiningFeeP: 50000, notes: null, collectNowP: 230000,
+        method: 'upi', reference: 'UPI 4411', paidOn: TODAY, soldBy: taker.id, soldByName: taker.name, requestId: 'r978-journey',
+        discountReason: 'Festival offer', dueOn: null, listPriceP: null, upiTo: 'irontemple@okhdfc',
+      }),
+    });
+    const snap = await db.load();
+    return { opened, done, snap, note: journeyDone(done, messageGym(snap)) };
+  }
+
+  it('the form opens empty by hand, and with her name, number and gender from the request', async () => {
+    const byHand = await join(null);
+    const fromRequest = await join(memberPrefill(request));
+    expect(byHand.opened.fullName).toBe('');
+    expect(fromRequest.opened).toMatchObject({ fullName: 'Riya Sharma', dialCode: '+91', phone: '9829041122', gender: 'female' });
+  });
+
+  it('both ways write the same member, membership and payment rows (discount and the UPI ID included)', async () => {
+    const byHand = await join(null);
+    const fromRequest = await join(memberPrefill(request));
+    expect(clean(fromRequest.snap.members)).toEqual(clean(byHand.snap.members));
+    expect(clean(fromRequest.snap.memberships)).toEqual(clean(byHand.snap.memberships));
+    expect(clean(fromRequest.snap.payments)).toEqual(clean(byHand.snap.payments));
+    expect(byHand.snap.members).toHaveLength(1);
+    expect(byHand.snap.members[0]).toMatchObject({ email: 'riya@example.com', notes: 'Knee injury' });
+    expect(byHand.snap.memberships[0]).toMatchObject({ priceP: 180000, joiningFeeP: 50000 });
+    expect(byHand.snap.payments[0]).toMatchObject({ amountP: 230000, method: 'upi', upiTo: 'irontemple@okhdfc' });
+  });
+
+  it('both ways end the same: the same note, the same receipt and the same message to the member', async () => {
+    const byHand = await join(null);
+    const fromRequest = await join(memberPrefill(request));
+    expect(fromRequest.note.lines).toEqual(byHand.note.lines);
+    expect(byHand.note.lines.map((l) => l.key)).toEqual(['member', 'receipt']);
+    expect(byHand.note.message).not.toBeNull();
+    expect(fromRequest.note.message).toBe(byHand.note.message);
+    expect(byHand.note.message).toContain('Receipt no.');
+    // Must NOT see: the UPI ID the money went to, in the member's message.
+    expect(byHand.note.message).not.toContain('irontemple@okhdfc');
+  });
+
+  it('"Same person": the plan goes on the member already on the list, and no second member is made', async () => {
+    const db = newDb();
+    const { m, plan } = await memberWithPlan(db);
+    const done = await saveMemberJourney(db, {
+      person: draft({ fullName: 'Riya S' }),
+      linked: m,
+      sale: journeySale({ memberId: '', planId: plan.id, startsOn: TODAY, priceP: 200000, joiningFeeP: 0, notes: null, collectNowP: 0, method: 'cash', reference: null, paidOn: TODAY, soldBy: null, requestId: 'r978-linked' }),
+    });
+    const snap = await db.load();
+    expect(done.created).toBe(false);
+    expect(snap.members).toHaveLength(1);
+    expect(snap.members[0].fullName).toBe('Riya Sharma');
+    expect(snap.memberships.map((x) => x.memberId)).toEqual([m.id]);
+  });
+
+  it('the plan fails after the member saved: the member stays, and the next press sells to them', async () => {
+    const db = newDb();
+    const plan = await db.createPlan({ name: 'Monthly', durationUnit: 'month', durationCount: 1, priceP: 200000, joiningFeeP: 0, description: null, active: true, sortOrder: 1 } as never);
+    const sale = journeySale({ memberId: '', planId: plan.id, startsOn: TODAY, priceP: 200000, joiningFeeP: 0, notes: null, collectNowP: 0, method: 'cash', reference: null, paidOn: TODAY, soldBy: null, requestId: 'r978-retry' });
+    const flaky = { createMember: db.createMember.bind(db), setMemberArchived: db.setMemberArchived.bind(db), sellMembership: () => Promise.reject(new Error('offline')) };
+    const failed = await saveMemberJourney(flaky, { person: draft(), linked: null, sale }).catch((e: unknown) => e);
+    expect(failed).toBeInstanceOf(JourneyPlanError);
+    const kept = (failed as JourneyPlanError).member;
+    const again = await saveMemberJourney(db, { person: draft(), linked: kept, sale });
+    const snap = await db.load();
+    expect(again.created).toBe(false);
+    expect(snap.members).toHaveLength(1);
+    expect(snap.memberships).toHaveLength(1);
+  });
+
+  it('the screens use that one save: the form for every way in, and Approve on a request paid online', () => {
+    const form = SRC('ui/forms/MemberFormSheet.tsx');
+    expect(form).toContain('saveMemberJourney(');
+    expect(form).toContain('journeyForm(initial, today)');
+    expect(form).toContain('done = await locked.approve(person, link)');
+    expect(form).toContain('rememberJoined(done)');
+    const card = SRC('ui/JoinedOnlineCard.tsx');
+    expect(card).toContain('saveMemberJourney(');
+    expect(card).not.toContain('createMember({');
+    expect(SRC('ui/screens/MemberDetail.tsx')).toContain('<JoinedNote');
   });
 });

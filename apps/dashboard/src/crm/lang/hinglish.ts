@@ -1897,4 +1897,16 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Plan price': 'Plan ki keemat',
   'Discount (optional)': 'Discount (optional)',
   'Still due': 'Abhi baaki',
+  // R-978 ask A and B (10 Dec 2026): the same "done" note for every way in, and the boxes that open on a tap.
+  '{name} is a member now.': '{name} ab member hain.',
+  'Receipt {no}, {amount}.': 'Receipt {no}, {amount}.',
+  '{amount} is still due.': '{amount} abhi baaki hai.',
+  '{name} is on your list. No plan yet: sell one from this page.': '{name} aapki list mein hain. Abhi koi plan nahi: is page se plan bechiye.',
+  'Open receipt': 'Receipt kholiye',
+  'Send receipt on WhatsApp': 'Receipt WhatsApp par bhejiye',
+  'Change joining fee': 'Joining fee badliye',
+  'Received today.': 'Aaj mila.',
+  'Change date': 'Tareekh badliye',
+  'Payment reference (optional)': 'Payment reference (optional)',
+  'UPI or card ref': 'UPI ya card ref',
 };
