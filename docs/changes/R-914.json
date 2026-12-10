@@ -23,7 +23,8 @@
     "Live (read by the main chat in Supabase, 5 Dec 2026): gym Crispy Curves has 2 live gym_members rows with one name, joined 1 Dec 04:07 UTC (last_seen 04:33) and 1 Dec 04:36 UTC (last_seen 5 Dec); both left_at null; neither has phone or checkin_phone. The old install went quiet 3 minutes before the new one joined.",
     "Cause: supabase/migrations/0020_gym_side_retries.sql member_join (still the latest definition) reuses a row only for the same p_join_id within 1 day, else inserts; owner_app_members (0121) lists every row with left_at null.",
     "ON HOLD (owner, 5 Dec 2026 ~16:50 IST): \"put a hold on this duplicate listed member ... It's not urgent. We can fix this later.\" Board and 4 picks NOT approved yet; nothing built.",
-    "9 Dec 2026: owner says start it (main chat brief to helper 70b71f32). Board and Q1-Q4 not answered yet: built on my recommended picks (Q1 A, Q2 3 days, Q3 keep, Q4 accept); his morning release review is the approval (rule: while he is away, build from the board). The migration is NOT applied: applying it needs his yes, and Q1's privacy line ships with it."
+    "9 Dec 2026: owner says start it (main chat brief to helper 70b71f32). Board and Q1-Q4 not answered yet: built on my recommended picks (Q1 A, Q2 3 days, Q3 keep, Q4 accept); his morning release review is the approval (rule: while he is away, build from the board). The migration is NOT applied: applying it needs his yes, and Q1's privacy line ships with it.",
+    "Owner pick 10 Dec 2026 ~13:30 IST (Release approval card 95, chat 70b71f32): \"A: phone or sign-in\" = slice 2: a reinstall with the same checked number OR the same MettleUp sign-in (and the same first name) joins up with the old gym entry by itself; no owner message; first join date kept. Privacy line drafted (docs/designs/R-914-privacy-line.md), needs his yes before it and 0151 go live."
   ],
   "approved_by": "Owner, main chat, 5 Dec 2026 ~15:50 IST: \"Yes, both\" (1: automatic merge when proven the same person, keeping the first join date; 2: a desk flag when there is no proof, with a way to remove the old row).",
   "status": "active",
@@ -35,6 +36,7 @@
   "project_path": "d:/apps/_wt_data",
   "dark": false,
   "file_boundary": [
+    "apps/dashboard/e2e/r914-twin-uat.spec.mjs",
     "apps/dashboard/src/crm/demo/demoServer.ts",
     "apps/dashboard/src/crm/lang/hinglish.ts",
     "apps/dashboard/src/crm/logic/audience.ts",
@@ -45,29 +47,31 @@
     "apps/dashboard/src/crm/shop/logic.ts",
     "apps/dashboard/src/crm/ui/screens/Members.tsx",
     "apps/dashboard/test/crm/appMembersTwin.test.tsx",
-    "apps/dashboard/e2e/r914-twin-uat.spec.mjs",
     "apps/dashboard/test/crm/sameNameTwice.test.ts",
     "apps/hq/public/logic.js",
     "docs/changes/R-914.json",
     "docs/designs/R-914-board.dc.html",
+    "docs/designs/R-914-privacy-line.md",
     "docs/designs/R-914.md",
     "docs/legal/data-flows.json",
     "docs/legal/privacy-hi.body.html",
     "docs/legal/privacy.body.html",
     "supabase/migrations/0131_one_member_per_person.sql",
     "supabase/migrations/0146_possible_duplicate.sql",
+    "supabase/migrations/0151_reinstall_joins_up.sql",
     "supabase/tests/0131_one_member_per_person.sql",
     "supabase/tests/0146_possible_duplicate.sql",
+    "supabase/tests/0151_reinstall_joins_up.sql",
     "supabase/tests/security.sql"
   ],
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "docs/designs/R-914.md section 2. Searched: every create function in supabase/migrations whose body reads gym_members, gym_member_board or gym_member_days (awk over all *.sql, latest definition per name: 140 functions), every 'count(' and 'left_at is null' on those tables, every table with a foreign key to gym_members (20 tables, 17 files) or a member_id without one (gym_challenge_hits), every trigger on gym_members (6 left_at clean-ups), and in apps/dashboard/src every use of listAppMembers / owner_app_members (12 files) plus apps/hq membersApp. Siblings that show or count one person twice: (1) Members 'Joined in the app' tab, (2) All members 'Only in the app' rows (splitAppMembers already collapses rows linked to one list person, not unlinked ones), (3) 'X joined in the app' bell alert (0075 trigger on insert), (4) gym messages 'Everyone N' count (audience.everyoneCount) and owner_send_message recipients (0042), (5) HQ app-member counts (0026 _hq_gym_counts / hq_system), (6) leaderboard rows and challenge entrants (0037 / 0091) when the old install has days this week, (7) trainer member list (0050) and gym mates board (0040) when the old install shared, (8) messages-with-the-desk threads split over two rows (0069 / 0087). Not siblings (count activity, not rows): AI answers (0083), gym busy (0039 / 0049), shop orders. Billing: no price counts app members (HQ counts are display only). The fix removes the cause for proven pairs (no second live row), so every sibling is fixed at once; the flag covers the unproven rest. Family guard: one SQL test that joins twice with the same proof and asserts one live row in every sibling read."
+      "evidence": "docs/designs/R-914.md section 2. Searched: every create function in supabase/migrations whose body reads gym_members, gym_member_board or gym_member_days (awk over all *.sql, latest definition per name: 140 functions), every 'count(' and 'left_at is null' on those tables, every table with a foreign key to gym_members (20 tables, 17 files) or a member_id without one (gym_challenge_hits), every trigger on gym_members (6 left_at clean-ups), and in apps/dashboard/src every use of listAppMembers / owner_app_members (12 files) plus apps/hq membersApp. Siblings that show or count one person twice: (1) Members 'Joined in the app' tab, (2) All members 'Only in the app' rows (splitAppMembers already collapses rows linked to one list person, not unlinked ones), (3) 'X joined in the app' bell alert (0075 trigger on insert), (4) gym messages 'Everyone N' count (audience.everyoneCount) and owner_send_message recipients (0042), (5) HQ app-member counts (0026 _hq_gym_counts / hq_system), (6) leaderboard rows and challenge entrants (0037 / 0091) when the old install has days this week, (7) trainer member list (0050) and gym mates board (0040) when the old install shared, (8) messages-with-the-desk threads split over two rows (0069 / 0087). Not siblings (count activity, not rows): AI answers (0083), gym busy (0039 / 0049), shop orders. Billing: no price counts app members (HQ counts are display only). The fix removes the cause for proven pairs (no second live row), so every sibling is fixed at once; the flag covers the unproven rest. Family guard: one SQL test that joins twice with the same proof and asserts one live row in every sibling read. SLICE 2 (10 Dec 2026): every path that proves a number = every writer of phone_checked_at (grep of all migrations): member_claim_phone (0068+0103-0105+0133), phone_account_claim (0100+0145), _r950_link (0147); ONE after-update trigger on phone_checked_at covers all three and any future one (family guard). Every insert of gym_members = member_join only (0020). Every leave path (member_leave 0025, owner remove 0146, join-up) clears the sign-in link by one after-update trigger on left_at; row deletes (0132/0134) and account deletes (auth.users) cascade. Every table pointing at gym_members is found from pg_constraint at run time by the join-up, so a future table moves too."
     },
     "G1_design": {
       "done": true,
-      "evidence": "docs/designs/R-914.md (full note) and the Claude Design board docs/designs/R-914-board.dc.html (Members row with the tag, 'Joined in the app' card, remove pop-up, after-remove and refused states, light and dark). Waits for the owner's yes on the board before the build.",
+      "evidence": "docs/designs/R-914.md (full note) and the Claude Design board docs/designs/R-914-board.dc.html (Members row with the tag, 'Joined in the app' card, remove pop-up, after-remove and refused states, light and dark). Waits for the owner's yes on the board before the build. SLICE 2: docs/designs/R-914.md section \"Slice 2 (10 Dec 2026)\" (target journey, the match rule, sign-in link, must-NOT-see, siblings, tests); no screen changes (server only), so no new board.",
       "checks": {
         "moment": "Gym owner or front desk at the desk computer or on a phone, between customers, glancing at the member list for 5-10 seconds; knows members by name, not how the app works inside.",
         "picture": "docs/designs/R-914-board.dc.html (states: list, card, confirm, removed, refused; theme light or dark).",
@@ -76,11 +80,11 @@
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "Round 1, 9 Dec 2026: goldfish-critic (15 findings: 9 A, 1 B, 5 C) and goldfish-promises (11: 7 A, 4 B). Folded into docs/designs/R-914.md section 'G2 round 1 (9 Dec 2026) and what slice 1 builds': remove = the member leaving (no merge, nothing moves; fixes the privacy/terms A findings), the server runs the whole pair rule for the exact pair, owner only (_owner_only_gym), no change to member_join / member_claim_phone / phone_account_claim (0103-0145 text swaps kept), no new sign-in mark (Q1 moves to slice 2 with a keyed hash and clears), Keep both saved per pair, tag hidden on a server without 0146, every refusal worded. Written down for slice 2: critic 3, 9, 10, 12, 15. One round only (a second round is owed only while money, privacy or data-loss paths remain); slice 1 removes the money/privacy/data-loss paths round 1 found (no merge, no new kept data); each fix is proven by its test (supabase/tests/0146, apps/dashboard/test/crm/sameNameTwice.test.ts)."
+      "evidence": "Round 1, 9 Dec 2026: goldfish-critic (15 findings: 9 A, 1 B, 5 C) and goldfish-promises (11: 7 A, 4 B). Folded into docs/designs/R-914.md section 'G2 round 1 (9 Dec 2026) and what slice 1 builds': remove = the member leaving (no merge, nothing moves; fixes the privacy/terms A findings), the server runs the whole pair rule for the exact pair, owner only (_owner_only_gym), no change to member_join / member_claim_phone / phone_account_claim (0103-0145 text swaps kept), no new sign-in mark (Q1 moves to slice 2 with a keyed hash and clears), Keep both saved per pair, tag hidden on a server without 0146, every refusal worded. Written down for slice 2: critic 3, 9, 10, 12, 15. One round only (a second round is owed only while money, privacy or data-loss paths remain); slice 1 removes the money/privacy/data-loss paths round 1 found (no merge, no new kept data); each fix is proven by its test (supabase/tests/0146, apps/dashboard/test/crm/sameNameTwice.test.ts). SLICE 2 round (10 Dec 2026, owed: merge + privacy paths): goldfish-critic 15 findings (6 A, 5 B, 4 C) and goldfish-promises 11 (5 A, 3 B, 3 C). Folded into docs/designs/R-914.md \"G2 round, slice 2\": quiet rule at a number proof, list person read before _r950_link sets it, HMAC mark replaced by a private link with cascades (account delete, under-18), phone-link requests never move, messages from before the new install come read, per-gym lock, under-18 delete follows merged_into, same-day/tick clashes merged, a failed join-up never blocks a proof. Each A fix proven by a check in supabase/tests/0151_reinstall_joins_up.sql. One round (fixes proven by tests, not a new round)."
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "supabase/tests/0146_possible_duplicate.sql (30 checks: owner only, remove = leave, refusals NOT_QUIET / DIFFERENT x3 / NOT_A_REPEAT x3 / NOT_FOUND / GONE / INVALID x2, keep both per pair, three with one name; passes with 0 checks until 0146 exists) and apps/dashboard/test/crm/sameNameTwice.test.ts (10 cases, one per Sees / Must NOT see line plus the exact words; it.fails until the build).",
+      "evidence": "supabase/tests/0146_possible_duplicate.sql (30 checks: owner only, remove = leave, refusals NOT_QUIET / DIFFERENT x3 / NOT_A_REPEAT x3 / NOT_FOUND / GONE / INVALID x2, keep both per pair, three with one name; passes with 0 checks until 0146 exists) and apps/dashboard/test/crm/sameNameTwice.test.ts (10 cases, one per Sees / Must NOT see line plus the exact words; it.fails until the build). SLICE 2: supabase/tests/0151_reinstall_joins_up.sql (41 checks over cases 1-13: reuse at a signed-in join, different first name, other gym, number-proof join-up with history moved and consent not moved, dad and son, typed number, keep both, two list people, phone still in use, sign-in at the proof, R-950 desk link, link private/leave/account delete, under-18); passes with 0 checks until 0151 exists.",
       "checks": {
         "examples": "n/a: no numbers worked out (touches has no numbers); the SQL test lists each pair kind and the answer.",
         "item_kinds": "n/a: no watch.",
@@ -164,12 +168,29 @@
       "B": 0,
       "C": 3,
       "note": "3 database test faults (keep rule, anon list, bytea) fixed in e54d270e6"
+    },
+    {
+      "at": "2026-12-10",
+      "gate": "G2",
+      "A": 11,
+      "B": 8,
+      "C": 7,
+      "note": "slice 2: critic + promises; A fixed in the plan and proven by tests 0151"
+    },
+    {
+      "at": "2026-12-10",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "slice 2: SQL test 0151 written with the migration's plan"
     }
   ],
   "escapes": [],
   "notes_later": [
     "Slice 1 open: G5 (fresh code review, pictures of Joined in the app with the tag/pop-up light+dark at phone and desk width, feel review, design_match: the board still shows the old merge words and was never approved), G6 (life events, new person), G7 (live apply of 0146 after his yes, then panel deploy with the ADMIN_NEWS line).",
     "Slice 2 (after his Q1 answer): automatic join-up when proven; critic 3, 9, 10, 12, 15 and promises 2, 4, 6, 8 from G2 round 1.",
-    "Gap kept by an R-916 test: after removing an older entry the desk had noted on a list person, that list person keeps a note to a left entry, so the newer entry shows 'Only in the app' with no 'Is this the ... on your list?' question."
+    "Gap kept by an R-916 test: after removing an older entry the desk had noted on a list person, that list person keeps a note to a left entry, so the newer entry shows 'Only in the app' with no 'Is this the ... on your list?' question.",
+    "Slice 2 (0151) built 10 Dec 2026, NOT applied live. Live steps, each needs the owner's yes: apply 0151 together with the privacy line EN+HI (docs/designs/R-914-privacy-line.md) and the data-flows row; then the owners' What's new line (draft in R-914.md) with the next panel deploy. Slice 2 G4 evidence = the CI database job on its commit."
   ]
 }
