@@ -20,8 +20,7 @@
   },
   "findings": [],
   "approved_by": "He approved prototype v2 (https://claude.ai/artifact/PAd5tJdW2WAWs6CgtFzekt) on 10 Dec 2026 night: \"Yes, all 3\" (docs/CLAUDE-NOTES.md, '10 Dec 2026 night: he approved admin prototype v2 decisions')",
-  "status": "waiting",
-  "waiting_reason": "the in-progress cap (25) is full; waits until the main chat frees a slot",
+  "status": "active",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "project_path": "",
@@ -58,7 +57,14 @@
     "apps/dashboard/src/crm/shop/AppMembers.tsx",
     "deploy/panel/helpArticles.js",
     "deploy/panel/helpArticles.test.mjs",
-    "apps/dashboard/test/crm/renewPay.test.ts"
+    "apps/dashboard/test/crm/renewPay.test.ts",
+    "apps/dashboard/src/crm/logic/oneForm.ts",
+    "apps/dashboard/src/crm/data/cloud.ts",
+    "apps/dashboard/e2e/r978-uat.spec.mjs",
+    "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
+    "apps/dashboard/e2e/joinpay-uat.spec.mjs",
+    "apps/dashboard/e2e/jointrial-uat.spec.mjs",
+    "apps/dashboard/e2e/friend-uat.spec.mjs"
   ],
   "gates": {
     "G0_family": {
