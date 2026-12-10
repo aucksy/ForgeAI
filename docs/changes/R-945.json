@@ -83,31 +83,31 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Built, all parts of the revised slice (G2, docs/designs/R-945.md): 1a b232adc0c (paid-online alerts only for live payments), 1b d6431d974 (billing check looks back 7 days, remembers dead links, 0138), 2 4fa98f991 (pay feed marks per item, D1 0019), 3 1a31aba04 (waiting member messages up to 180 days, 0137), 5 91a9387bf + 27b39ebc2 (HQ System totals say what they count), 6 ec284e965 (Today shows paid at any age, D1 0018). Part 4 (to-do alerts) was taken out at G2. The two part-1 leftovers (HQ count of links unconfirmed after 7 days; hq_billing_paid refusing a test-mode checkout) MOVED to their own card R-962 (waiting: billing is test-only and off live, and the owner's 10 Dec 'I'll tell you when to fix these data issues'); nothing of them is in the code. ci.yml run 48471339973 (main 5c26d63a8) and ci.yml run 48474035074 (main babe01337): check job 'HQ Worker and page tests' pass 0 fail (payFeed, billing, logic incl. webTotalWords), 'Panel Worker tests' 496 pass 0 fail (joinPay incl. 'paid online more than 45 days ago'); database job supabase/tests 0137_talk_waiting (7 checks) and 0138_billing_link_seen (8 checks) RESULT PASS with 0137/0138 applied in CI. Both runs are red only for apps/mobile r917CheckSurvivesKill (R-917) and Playwright r914/r950 specs (other cards). Live parts: D1 0018/0019 and Supabase 0137/0138 are applied at the deploy (G7, main chat); every new column read falls back safely when they are not yet live (my review, below).",
       "checks": {
         "iphone_build": "n/a: iPhone tag none"
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review 10 Dec 2026 (the gate-b helper, not the writer of parts 1-6, which were written in chat 70b71f32 on 9 Dec): 0 A. Checked: payFeed uses fee_fed_at/paid_fed_at when D1 0019 is there and falls back to the old 15-minute window when it is not (no double alert, no lost alert); billing reads link_seen only when 0138 is there; joinPay's any-age lookup uses D1 index 0018 and never brings back a test-mode payment; 0137 keeps only unanswered threads longer, answered ones still leave at 90 days; the System totals read web: null as 'could not be read', never as zero. Billing is off live (BILLING var unset, billingSettings accepts only test keys), so 1b cannot change a real gym today.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
+        "pictures": "ci.yml run 48474035074 (main babe01337), artifact dashboard-uat-pictures (apps/dashboard/e2e/hq-system-uat.spec.mjs): hq-system-*.png, the System page totals in phone light, phone dark and computer, a 'none yet' state with zero feedback and leads, and the website database unread (web: null). Parts 1a, 1b, 2, 3 and 6 change no screen words or layout (server jobs and lists that now keep items longer).",
+        "screen_facts": "By eye (no machine screen-facts script for HQ pages): every number sits next to the word it counts ('N new', 'N in all'); the unread state says it could not be read, not 0; nothing wider than the phone (asserted by the spec).",
+        "feel_review": "Same fresh-eyes-screens reviewer as R-844 (agent ad39710c140560535), pictures + role + moment only, set B (System totals): 9 findings, B17-B25, no A. Not changed, with reason: B17 'new' could mean unread or recent (it is the existing tile word, unchanged by this card); B18 the leads hint is long on a phone (kept: it is the only place the 12-month delete rule is told); B19-B25 are pre-existing System page items, not this card.",
+        "words": "HQ only (his own tool, no member words): the leads total now reads 'N in all (won leads stay; others are deleted after 12 months)', which matches the nightly web delete (deploy/hq/web.js: leads older than 12 months without a deal), the privacy notice row 'Demo form on our website: 12 months, unless you become a customer' and the HQ Leads page line. No member-facing word changes in this card.",
         "iphone_pictures": "n/a: iPhone tag none",
         "design_match": "n/a: no board"
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Failed before, passes now (G3 lists each FAIL BEFORE run): payFeed test-card payment (mode test, no gym alert) and 'R-945: after a 3-hour outage', billing 'R-945: a link the company says expired' + the 168-hour reconcile test, joinPay 'R-945: a person who paid online more than 45 days ago', logic webTotalWords, and SQL 0137_talk_waiting / 0138_billing_link_seen all pass in ci.yml run 48471339973 (main 5c26d63a8) and ci.yml run 48474035074 (main babe01337) (HQ Worker and page tests, Panel Worker tests 496/496, database job RESULT PASS).",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
+        "life_events": "n/a: no phone screen. The interruptions this card is about are the tests: a 3-hour pay-feed outage, a billing link checked again after days, a member who paid 45+ days ago, a message unanswered for 120 days.",
+        "regression_30d": "Other HQ picture specs (hq-pay-uat, hq-webpage-uat, hq-backup-uat) and the existing payFeed / billing / joinPay tests pass in ci.yml run 48474035074 (main babe01337); 0069 and 0087 SQL tests (the old message list and count) pass in the same database job.",
+        "untested_neighbours": "Panel Today list (joinPay) and the gym bell feed both read the same payment rows: deploy/panel tests 496/496 in ci.yml run 48474035074 (main babe01337); the R-944 keep rules (0136, 160 checks) (member message threads kept 180 days after the last message, the same 180 as 0137), pass in the same database job.",
         "new_person": "n/a: touches has no links",
         "paired": "n/a: touches has no watch",
         "iphone_flows": "n/a: iPhone tag none",
@@ -124,7 +124,8 @@
     {
       "date": "2026-12-09",
       "note": "Card opened; G0 + G1 done. Waits for G2 after the usage reset."
-    }
+    },
+    {"date": "2026-12-10", "note": "Part 1 leftovers (HQ count of links past 7 days, test-mode refusal in hq_billing_paid) moved to R-962. G4-G6 filled from ci.yml 48471339973 and 48474035074."}
   ],
   "escapes": [],
   "owner_answers": null,
