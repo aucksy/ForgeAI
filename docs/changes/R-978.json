@@ -1,0 +1,137 @@
+{
+  "id": "R-978",
+  "framework": 3,
+  "title": "Gym desk: one member form everywhere, Decline that asks first with a team-only reason, and the UPI ID the money went to (admin onboarding v2, slice 1)",
+  "lane": "full",
+  "family": "several different forms for one job (adding a person and taking their money); a join request has no 'no'; UPI money keeps no record of which UPI ID got it",
+  "touches": [
+    "screen",
+    "numbers",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "slice 1 changes only the admin panel (apps/dashboard) and a server file that is not applied; no phone-app file changes",
+    "parity": "",
+    "real_iphone": [
+      "none: no phone-app change in this slice"
+    ]
+  },
+  "findings": [],
+  "approved_by": "He approved prototype v2 (https://claude.ai/artifact/PAd5tJdW2WAWs6CgtFzekt) on 10 Dec 2026 night: \"Yes, all 3\" (docs/CLAUDE-NOTES.md, '10 Dec 2026 night: he approved admin prototype v2 decisions')",
+  "status": "waiting",
+  "waiting_reason": "the in-progress cap (25) is full; waits until the main chat frees a slot",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/ui/forms/SellMembershipSheet.tsx",
+    "apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx",
+    "apps/dashboard/src/crm/ui/forms/MemberSheet.tsx",
+    "apps/dashboard/src/crm/ui/JoinedOnlineCard.tsx",
+    "apps/dashboard/src/crm/ui/screens/Enquiries.tsx",
+    "apps/dashboard/src/crm/ui/screens/Members.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/ui/screens/Receipt.tsx",
+    "apps/dashboard/src/crm/logic/decline.ts",
+    "apps/dashboard/src/crm/logic/selling.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/logic/receiptDoc.ts",
+    "apps/dashboard/src/crm/data/adapter.ts",
+    "apps/dashboard/src/crm/data/local.ts",
+    "apps/dashboard/src/crm/types.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/test/crm/r978OneForm.test.ts",
+    "apps/dashboard/e2e/r978-onboarding-uat.spec.mjs",
+    "supabase/migrations/0153_join_declined.sql",
+    "supabase/tests/0153_join_declined.sql",
+    "docs/changes/R-978.json",
+    "docs/designs/R-978.md",
+    "apps/dashboard/src/crm/logic/renewPay.ts",
+    "apps/dashboard/src/crm/logic/joinPay.ts",
+    "apps/dashboard/src/crm/logic/enquiries.ts",
+    "apps/dashboard/src/crm/ui/forms/CollectPaymentSheet.tsx",
+    "apps/dashboard/src/crm/pay/PaidOnline.tsx",
+    "apps/dashboard/src/crm/store.tsx",
+    "apps/dashboard/src/crm/shop/AppMembers.tsx",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/helpArticles.test.mjs",
+    "apps/dashboard/test/crm/renewPay.test.ts"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-978.md section 2: grep of MemberFormSheet|SellMembershipSheet|MakeMemberFlow|ConvertFlow|createMember( over apps/dashboard/src: 5 form entry points for a new person (Today Make member, Today paid Approve, Enquiries Add as member, Members Add member, app members Add to list) all move to the one form; assistant and import stay (not forms). UPI siblings: sale, Collect payment, approveJoin, renew-pay said receipts. Guard: r978OneForm test over every entry point + upiTo on every UPI desk payment."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-978.md (target journey, 3 slices + member-app slice after 0.83)",
+      "checks": {
+        "moment": "Gym owner or front desk at the counter during the morning rush, a person waiting in front of them; one glance per field, under a minute per request.",
+        "picture": "Approved prototype v2 screens A1, B1, B2, C1, C2, D1, E1, F1, J2, K1, SP1 (https://claude.ai/artifact/PAd5tJdW2WAWs6CgtFzekt)",
+        "leader": "n/a: no workout_flow; desk software (Gymdesk, Mindbody) uses one 'new member + sale' form - matches the approved design"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Round 1, 10 Dec 2026: goldfish-critic a464e27521681bb1d (10 A, 3 B, 2 C), goldfish-promises a742bd1a9a358c9bf (4 A, 4 B, 3 C), goldfish-newcomer ac4956c022c9b6d98 (8 A, 6 B). All A folded into docs/designs/R-978.md section \"G2 round 1\" (decline of paid money needs a tick + internet; onlyIfOpen race guard in local.ts; upiTo from the payment request, none for payment companies; renew receipts stop printing the UPI ID; same-number banner Yes/No; paid requests keep approveJoin money path with locked plan; WhatsApp kind line after decline). Round 2 not needed: money and privacy findings are each proven by a test (section 9), not by a new review."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": "n/a: iPhone tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "n/a: iPhone tag none",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: no links",
+        "paired": "n/a: no watch",
+        "iphone_flows": "n/a: iPhone tag none",
+        "iphone_life_events": "n/a: iPhone tag none"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "gate": "G2",
+      "at": "2026-12-10",
+      "A": 22,
+      "B": 13,
+      "C": 5
+    }
+  ],
+  "escapes": []
+}
