@@ -28,6 +28,7 @@ import { Card, GhostButton, PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { tinyDateWithYear, todayISO } from '@/lib/date';
 import { ACCOUNT_WORDS } from '@/cloud/accountWords';
+import { useOneAtATime } from '@/onboarding/oneAtATime';
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { useMemberAccess } from '@/plan/memberPlanStore';
 import { firstNameOf, mobile10, stateWords, whatsAppLink, type CheckStart } from '@/shop/findGym';
@@ -124,6 +125,7 @@ export function WelcomePhone({
   const [name, setName] = useState(() => firstNameOf(initialName));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const tap = useOneAtATime();
   const [qa, setQa] = useState(false);
   /** F237: one line about the backup (brought back, or not on yet). Never blocks the gym. */
   const [backupLine, setBackupLine] = useState<string | null>(null);
@@ -219,8 +221,8 @@ export function WelcomePhone({
     setStep(a.matches.length > 0 ? { kind: 'found', matches: a.matches, proof } : { kind: 'none' });
   }, [enter]);
 
-  const go = async (): Promise<void> => {
-    if (busy) return;
+  // R-974: one check per tap (the busy flag is React state; two taps in one frame both passed it).
+  const goOnce = async (stillHere: () => boolean): Promise<void> => {
     const mobile = mobile10(phone);
     if (!mobile) return setError(SIGN_IN_PHONE_ERROR);
     const first = firstNameOf(name);
@@ -252,6 +254,8 @@ export function WelcomePhone({
         return;
       }
       const r = await startCheck(mobile);
+      // R-974: the screen closed while the server answered: WhatsApp never opens over the screen the member moved to.
+      if (!stillHere()) return;
       if (!r.ok) return setError(signInProblemWords(r.problem));
       setStep({ kind: 'waiting', start: r.start });
       openWhatsApp(r.start);
@@ -259,6 +263,7 @@ export function WelcomePhone({
       setBusy(false);
     }
   };
+  const go = (): Promise<void> => tap.go(goOnce);
 
   // Waiting for the member's message: ask every few seconds while the app is open, and at once when it comes back.
   const waiting = step.kind === 'waiting' ? step.start : null;

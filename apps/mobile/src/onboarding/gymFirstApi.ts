@@ -128,6 +128,26 @@ async function saveCheck(c: { code: string; host: VerifyHost; start: CheckStart;
  * that is dropped, so it never opens WhatsApp or polls for a gym the member already left.
  */
 let verifying = false;
+
+/**
+ * R-974: checks the member threw away (Start again, Try another number, Verify later, Erase, Leave gym, an ended
+ * check) whose saved record the phone refused to delete. While the app runs, such a check never comes back, and the
+ * delete is tried again. Known limit: after a full app restart this list is gone, so the record can come back only
+ * until its own code ends (parseCheck: about 10 minutes plus grace).
+ */
+const droppedChecks = new Set<string>();
+
+/** Deletes the saved check; a refused delete is remembered by the check's id (R-974). Never throws. */
+async function deleteSavedCheck(id: string | null | undefined): Promise<void> {
+  const ok = await saveCheck(null);
+  if (ok && id) droppedChecks.delete(id);
+  else if (!ok && id) droppedChecks.add(id);
+}
+
+/** The id of the check on screen now (read BEFORE the screen is reset). */
+function checkOnScreen(): string | null {
+  return useGymFirst.getState().start?.id ?? null;
+}
 let verifyRun = 0;
 function dropStartingCheck(): void {
   verifyRun += 1;
@@ -143,6 +163,10 @@ export async function resumeCheck(host: VerifyHost, code: string): Promise<boole
   try {
     const raw = await AsyncStorage.getItem(GYM_CHECK_KEY);
     const c = parseCheck(raw, code, Date.now());
+    if (c && droppedChecks.has(c.start.id)) {
+      void deleteSavedCheck(c.start.id);
+      return false;
+    }
     if (!c || c.host !== host) {
       if (raw && !c) void saveCheck(null);
       return false;
@@ -163,7 +187,7 @@ export async function appCheckWaiting(code: string | null): Promise<boolean> {
   if (!code) return false;
   try {
     const c = parseCheck(await AsyncStorage.getItem(GYM_CHECK_KEY), code, Date.now());
-    return c?.host === 'app';
+    return c?.host === 'app' && !droppedChecks.has(c.start.id);
   } catch (e) {
     console.warn('[gym-first] could not read the running check', e);
     return false;
@@ -213,9 +237,10 @@ export async function resumeJoined(): Promise<JoinedGym | null> {
 export function clearJoined(): void {
   stopPoll();
   dropStartingCheck();
+  const id = checkOnScreen();
   useGymFirst.setState({ joined: null, ...START });
   void saveJoined(null);
-  void saveCheck(null);
+  void deleteSavedCheck(id);
 }
 
 /**
@@ -226,9 +251,10 @@ export function clearJoined(): void {
 export function forgetGymFirst(): void {
   stopPoll();
   dropStartingCheck();
+  const id = checkOnScreen();
   useGymFirst.setState(useGymFirst.getInitialState(), true);
   void saveJoined(null);
-  void saveCheck(null);
+  void deleteSavedCheck(id);
 }
 
 /** /verify-gym (a join in the set-up app, or the Gym tab's card): a fresh verify for the gym this phone is in. */
@@ -292,7 +318,7 @@ async function startChecked(mobile: string, mine: number): Promise<void> {
   // G2 A1: saved BEFORE WhatsApp opens: the phone may close the app the moment WhatsApp is in front.
   const saved = now.joined ? await saveCheck({ code: now.joined.code, host: now.host, start: r.start, mobile, attempt: now.attempt }) : true;
   if (mine !== verifyRun) {
-    void saveCheck(null);
+    void deleteSavedCheck(r.start.id);
     return;
   }
   startPoll(r.start.id);
@@ -313,16 +339,18 @@ export function openWhatsApp(start: CheckStart): void {
 export function restartVerify(): void {
   stopPoll();
   dropStartingCheck();
+  const id = checkOnScreen();
   useGymFirst.setState({ ...START });
-  void saveCheck(null);
+  void deleteSavedCheck(id);
 }
 
 /** "Try another number": back to the verify card with the "Try the other number" line. */
 export function tryAnotherNumber(): void {
   stopPoll();
   dropStartingCheck();
+  const id = checkOnScreen();
   useGymFirst.setState({ ...START, number: '', attempt: 2 });
-  void saveCheck(null);
+  void deleteSavedCheck(id);
 }
 
 const POLL_MS = 3000;
@@ -361,7 +389,7 @@ async function look(id: string): Promise<void> {
     if (s.state === 'verified' && s.proof) {
       stopPoll();
       // A proof is used once (G2 A1): the saved check goes before the proof is used.
-      await saveCheck(null);
+      await deleteSavedCheck(id);
       await onProof(s.proof);
       return;
     }
@@ -369,7 +397,7 @@ async function look(id: string): Promise<void> {
     const words = s.state === 'verified' ? stateWords('expired') : stateWords(s.state, s.hint);
     if (words) useGymFirst.setState({ error: words });
     // An ended check (expired, wrong number, too many) is not brought back after a closed app.
-    if (s.state !== 'waiting') void saveCheck(null);
+    if (s.state !== 'waiting') void deleteSavedCheck(id);
   } finally {
     asking = false;
   }

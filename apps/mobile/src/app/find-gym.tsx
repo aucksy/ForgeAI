@@ -25,6 +25,7 @@ import { getProfile } from '@/db/repos/userRepo';
 import { tinyDateWithYear, todayISO } from '@/lib/date';
 import { useWaCheckPhase, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { getMemberPhone } from '@/onboarding/db/dataActions';
+import { useOneAtATime } from '@/onboarding/oneAtATime';
 import { PlusPageGate } from '@/plan/PlusPageGate';
 import {
   checkProblemWords,
@@ -94,6 +95,7 @@ function FindGymScreen() {
   const [gymName, setGymName] = useState('');
   const [city, setCity] = useState('');
   const asking = useRef(false);
+  const tap = useOneAtATime();
 
   // The number and first name the member already gave the app (both can be changed here).
   useEffect(() => {
@@ -136,8 +138,8 @@ function FindGymScreen() {
     setStep(a.gyms.length > 0 ? { kind: 'found', gyms: a.gyms, proof } : { kind: 'none' });
   }, []);
 
-  const go = async (): Promise<void> => {
-    if (busy) return;
+  // R-974: one check per tap (the busy flag is React state; two taps in one frame both passed it).
+  const goOnce = async (stillHere: () => boolean): Promise<void> => {
     const mobile = mobile10(phone);
     if (!mobile) return setError(FIND_PHONE_ERROR);
     const first = firstNameOf(name);
@@ -152,6 +154,8 @@ function FindGymScreen() {
         return;
       }
       const r = await startCheck(mobile);
+      // R-974: the screen closed while the server answered: WhatsApp never opens over the screen the member moved to.
+      if (!stillHere()) return;
       if (!r.ok) return setError(checkProblemWords(r.problem));
       setStep({ kind: 'waiting', start: r.start });
       openWhatsApp(r.start);
@@ -159,6 +163,7 @@ function FindGymScreen() {
       setBusy(false);
     }
   };
+  const go = (): Promise<void> => tap.go(goOnce);
 
   // Waiting for the member's message: ask every few seconds while the app is open, and at once when it comes back.
   const waiting = step.kind === 'waiting' ? step.start : null;

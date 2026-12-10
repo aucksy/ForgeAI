@@ -1,0 +1,104 @@
+{
+ "id": "R-974",
+ "framework": 3,
+ "title": "One WhatsApp check per tap on Find my gym, the welcome phone sign-in and Settings phone backup; a refused delete on Start again never brings the old check back",
+ "lane": "standard",
+ "family": "Every screen that calls findGymApi.startCheck: find-gym.tsx, WelcomePhone.tsx, PhoneBackup.tsx (R-972 fixed gymFirstApi). Plus gymFirstApi's saveCheck(null) callers (Start again, Try another number, clearJoined, forgetGymFirst).",
+ "touches": [
+  "screen"
+ ],
+ "iphone": {
+  "machine_tag": "shared",
+  "tag": "shared",
+  "why": "Shared TypeScript store code; same on Android and iPhone.",
+  "parity": "same code both phones",
+  "real_iphone": [
+   "iPhone CI flows run the shared verify path"
+  ]
+ },
+ "findings": [
+  "R-972 goldfish critic a963069a958a12d4f items 4 and 5: same busy-flag double tap on 3 screens; a refused delete on Start again could bring an old check back."
+ ],
+ "approved_by": "Main chat (coordinator) 10 Dec 2026: fix the double-tap family now for 0.83, and the refused delete; same onboarding journey, no question to Aakash.",
+ "status": "active",
+ "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+ "also_sessions": [],
+ "project_path": "d:/apps/_wt_data",
+ "dark": false,
+ "file_boundary": [
+  "docs/changes/R-974.json",
+  "docs/designs/R-974.md",
+  "apps/mobile/src/onboarding/oneAtATime.ts",
+  "apps/mobile/src/app/find-gym.tsx",
+  "apps/mobile/src/onboarding/components/WelcomePhone.tsx",
+  "apps/mobile/src/components/settings/PhoneBackup.tsx",
+  "apps/mobile/src/onboarding/gymFirstApi.ts",
+  "apps/mobile/test/onboarding/r974OneCheckPerTap.test.ts"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "grep startCheck( in src: find-gym.tsx, WelcomePhone.tsx, PhoneBackup.tsx, gymFirstApi.ts (fixed in R-972), findGymApi.ts (the call itself). All three screens guard with React state (busy/starting), which a second tap in the same frame passes; PhoneBackup also awaits before() before setting starting. All three open WhatsApp after the server answers even if the screen was left meanwhile. Refused delete: gymFirstApi saveCheck(null) in restartVerify, tryAnotherNumber, clearJoined, forgetGymFirst, and resumeCheck's damaged-record path."
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "docs/designs/R-974.md; fresh goldfish-critic a19cf3551a4ed87e5. Taken: (4) the refused-delete memory covers every delete (Start again, Try another number, Verify later/clearJoined, Erase/Leave gym, a check dropped mid-save, an ended or used check) and the set-up app's start-up check too. Accepted, named: (1) the latch drops only when the screen closes, not when another screen covers it (tabs stay mounted; covering within the ~1 s start is rare); (2) a check dropped because the screen closed was still counted by the server, so tapping again within a minute shows the existing 'You asked a moment ago. Wait a minute' line - honest, with a next step; (3) editing the number while the spinner runs still opens WhatsApp for the number tapped; (5) after a full restart a refused-delete record can come back until its code ends; (6) no emulator proof of a double tap (QA builds answer before any check) - unit and source ratchet tests; (7) the Settings phone box swapping copies mid-start: covered by (2).",
+   "checks": {
+    "moment": "A new member checks their number with WhatsApp on Find my gym, the welcome's phone sign-in or Settings phone backup.",
+    "picture": "No screen change: the same buttons and spinners; only a second tap does nothing.",
+    "leader": "Same as R-972: one request per tap, the button busy while it starts."
+   }
+  },
+  "G2_goldfish": {
+   "done": false,
+   "evidence": ""
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "apps/mobile/test/onboarding/r974OneCheckPerTap.test.ts 11 tests, plus r972VerifyGaps 9 and r917CheckSurvivesKill 15: 35/35 pass locally (one run, one fork).",
+   "checks": {
+    "examples": "latch: double tap runs once, failure frees it, screen closed mid-start; source ratchet: the 3 screens use the latch and check stillHere before WhatsApp, and no other file calls startCheck; refused delete: Start again, Try another number, set-up app start-up; delete works: resume as before.",
+    "item_kinds": "welcome host and app host checks; 3 screens.",
+    "platform_sides": "shared TypeScript: same on Android and iPhone."
+   }
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "iphone_build": ""
+   }
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "pictures": "",
+    "screen_facts": "",
+    "feel_review": "",
+    "words": "",
+    "iphone_pictures": "",
+    "design_match": ""
+   }
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "life_events": "",
+    "regression_30d": "",
+    "untested_neighbours": "",
+    "new_person": "",
+    "paired": "",
+    "iphone_flows": "",
+    "iphone_life_events": ""
+   }
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "gate_log": [],
+ "escapes": []
+}

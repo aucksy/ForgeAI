@@ -12,6 +12,7 @@ import { AppState, Linking, Text, TextInput, View } from 'react-native';
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
+import { useOneAtATime } from '@/onboarding/oneAtATime';
 import { useWaCheckPhase, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { success, warn } from '@/lib/haptics';
 import { SIGN_IN, SIGN_IN_PHONE_ERROR } from '@/onboarding/phoneSignIn';
@@ -39,11 +40,13 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const asking = useRef(false);
+  const tap = useOneAtATime();
   const typed = useRef('');
   typed.current = phone;
 
-  const go = async (): Promise<void> => {
-    if (starting || busy) return;
+  // R-974: one check per tap (the busy flag is React state; two taps in one frame both passed it).
+  const goOnce = async (stillHere: () => boolean): Promise<void> => {
+    if (busy) return;
     const mobile = mobile10(phone);
     if (!mobile) return setError(SIGN_IN_PHONE_ERROR);
     if (before && !(await before())) return;
@@ -51,6 +54,8 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
     setError(null);
     try {
       const r = await startCheck(mobile);
+      // R-974: the screen closed while the server answered: WhatsApp never opens over the screen the member moved to.
+      if (!stillHere()) return;
       if (!r.ok) {
         warn();
         return setError(checkProblemWords(r.problem));
@@ -61,6 +66,7 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
       setStarting(false);
     }
   };
+  const go = (): Promise<void> => tap.go(goOnce);
 
   // R-658: back from WhatsApp, "Checking your number…" at once; after 20 s with nothing, "not got it yet".
   const [noAnswer, setNoAnswer] = useState(false);
