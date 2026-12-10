@@ -36,12 +36,16 @@
     {
      "date": "9 Dec 2026",
      "text": "I decided: the phone number of the gym is shown only after the 'not on the list' answer, never in a link."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "Your yes to the database changes (10 Dec, ~09:15 IST). 0149 (each plan's price on Renew my plan) is live, checked. 0147 (the desk step) and 0148 (the join photo) cannot run yet: they need 0136 first (the nightly job that deletes data when the privacy notice says it goes), and 0148 also needs 0139 and 0140 (no double saves). The supabase test run stopped safely and left nothing behind."
     }
    ],
    "serious": [
     "A photo of a person's face is new personal data: kept private, only that gym sees it, deleted after 30 days if she does not join. The privacy notice needs a new line (English and Hindi) for your yes."
    ],
-   "needs_yes": "Live steps only, once built and tested: the database change, the admin panel and join page deploy, the privacy notice line.",
+   "needs_yes": "Your yes to 0136 (and 0139 + 0140 for the join photo), so 0147 and 0148 can run. Then the admin panel and website deploys, and the new privacy notice lines.",
    "num": 93,
    "status": "Decided by me, 9 Dec 2026 night (approve or comment)",
    "reviewed": false,
@@ -119,12 +123,16 @@
     {
      "date": "9 Dec 2026",
      "text": "I decided: joining the two up by itself waits for slice 2 and your privacy answer (keep a scrambled link between sign-in and gym entry: my pick is yes)."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "Your yes to 0146 (10 Dec). I tried it: it stopped safely because it needs 0136 first (the nightly delete-on-time job). Nothing changed live."
     }
    ],
    "serious": [
     "The design board still shows the old 'merge' words. It gets redrawn with these words before you approve."
    ],
-   "needs_yes": "The database change 0146 on the live server, then the admin panel deploy.",
+   "needs_yes": "Your pick A or B in my reply below. Then 0136, so 0146 can run, and the admin panel deploy.",
    "num": 95,
    "status": "Your question answered, 10 Dec: pick A or B",
    "reviewed": false,
