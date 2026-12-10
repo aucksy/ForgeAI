@@ -120,6 +120,14 @@ describe('R-914: the older of two same-name app entries is a possible duplicate'
   // R-914 UAT (CI 48473132254): the server's refusal reaches the screen as the plain object supabase-js returns, not an
   // Error. Read with String() it was "[object Object]", so a refused remove said "You are offline".
   // R-914 feel review A (10 Dec): the front desk cannot remove, so its line never says "you can remove".
+  // Screen critic A (10 Dec): after a refusal the list reads again and offers no "Keep both", so the top line
+  // tells the outcome instead of pointing at a button that is gone.
+  it('the line after a "they opened the app" refusal names the outcome, no button', () => {
+    const w = twinWords(older, newer);
+    expect(w.notQuietDone).toBe('We did not remove the older Ravi Kumar: they opened the app in the last 3 days, so both stay on your list.');
+    expect(w.notQuietDone).not.toContain('Keep both');
+  });
+
   it('the front desk line says the owner can remove it', () => {
     const w = twinWords(older, newer);
     expect(w.lineDesk).toBe(w.line.replace('you can remove this older one.', 'the gym owner can remove this older one.'));

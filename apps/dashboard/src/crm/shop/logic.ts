@@ -1024,6 +1024,8 @@ export function twinWords(older: AppMember, newer: AppMember) {
     done: `We removed the older one. ${name} now shows once.`,
     kept: 'We kept both, and we will not ask you about these two again.',
     notQuiet: `We could not remove this older ${name}, because they opened the app in the last 3 days. If they are two different people with the same name, tap "Keep both".`,
+    /** Said at the top after that refusal: the list reads again and the pair is no longer offered, so no "Keep both" to tap. */
+    notQuietDone: `We did not remove the older ${name}: they opened the app in the last 3 days, so both stay on your list.`,
     different: 'We kept both, because their mobile numbers or list entries are different, so they are two people.',
     changed: 'This member already left or changed. The list is up to date now.',
     offline: 'You are offline. Connect to the internet and try again.',

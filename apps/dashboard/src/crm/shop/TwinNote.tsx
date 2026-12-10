@@ -50,7 +50,8 @@ export function TwinNote({
       if (/NOT_QUIET|DIFFERENT|NOT_FOUND|GONE|NOT_A_REPEAT/.test(code)) {
         setBusy(null);
         setOpen(false);
-        onDone(twinErrorWords(code, w));
+        // Screen critic A (10 Dec): after the re-read there is no "Keep both" left to tap, so the line says the outcome.
+        onDone(code.includes('NOT_QUIET') ? w.notQuietDone : twinErrorWords(code, w));
         return;
       }
       setError(twinErrorWords(code, w));

@@ -130,7 +130,7 @@ for (const size of [{ name: 'phone', width: 390, height: 844 }, { name: 'compute
       // The pop-up closes, the reason shows at the top, the list reads again: Arjun is just seen, so no tag, no button.
       await expect(arjunSheet).toHaveCount(0);
       await see(main.getByTestId('twin-done'));
-      await expect(main.getByTestId('twin-done')).toHaveText('We could not remove this older Arjun Mehta, because they opened the app in the last 3 days. If they are two different people with the same name, tap "Keep both".');
+      await expect(main.getByTestId('twin-done')).toHaveText('We did not remove the older Arjun Mehta: they opened the app in the last 3 days, so both stay on your list.');
       await expect(notes).toHaveCount(0);
       await shot('4-refused');
       await expect(main.getByTestId('joined-app-card').filter({ hasText: 'Arjun Mehta' })).toHaveCount(2);
