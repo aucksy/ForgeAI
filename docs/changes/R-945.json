@@ -27,7 +27,8 @@
     "FN-B-truth-server-panel-worker-b-02"
   ],
   "approved_by": "",
-  "status": "active",
+  "status": "waiting",
+  "waiting_reason": "Parked 10 Dec 2026 (R-957 helper): the owner said on 10 Dec \"I'll tell you when to fix these data issues\" (docs/CLAUDE-NOTES.md: do NOT build them until he says so), and the No Gaps in-progress cap (25) was full. Turns active again when he says to fix it.",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
