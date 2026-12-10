@@ -96,6 +96,10 @@
     {
      "date": "10 Dec 2026",
      "text": "Your yes to 0136, 0139 and 0140 (10 Dec, chat). All live now, checked one by one: 0136 (keep-for rules; nothing is deleted until the nightly backup job is updated), 0139 and 0140 (no double saves), then 0147 (the desk step) and 0148 (the join photo). 0150 runs when its code lands."
+    },
+    {
+     "date": "10 Dec 2026",
+     "text": "0150 (a pending number waits before it links) is live too, after its code landed. Every R-950 database change is now live. Members see nothing new until the deploys and the next app release."
     }
    ],
    "serious": [
