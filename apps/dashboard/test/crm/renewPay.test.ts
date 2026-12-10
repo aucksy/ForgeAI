@@ -5,7 +5,17 @@
 import { describe, expect, it } from 'vitest';
 
 import { decidedLine, type PlanRequestRow } from '../../src/crm/logic/planRequests';
-import { renewApproveNote, renewDoneNote, renewPayFor, renewPayLine, takenBackLine, takenBackPays } from '../../src/crm/logic/renewPay';
+import {
+  renewApproveNote,
+  renewDoneAction,
+  renewDoneNote,
+  renewPayFor,
+  renewPayLine,
+  saidReceipt,
+  soldPlanOf,
+  takenBackLine,
+  takenBackPays,
+} from '../../src/crm/logic/renewPay';
 import { renewAsFee, sweepPaid, type SweepApi } from '../../src/crm/pay/PaidOnline';
 import type { PayRequest, RenewPay } from '../../src/crm/pay/payApi';
 
@@ -132,12 +142,85 @@ describe('the line under an approved renewal (R-950 G6: never "collect" money al
     const paid = renewPayFor(RID, [pay({ status: 'paid', paidP: 450000 })]);
     expect(decidedLine(row, renewDoneNote(paid))).toMatch(/^Renewed by Ramesh: .+\. Paid online, so there is nothing to collect\.$/);
     const said = renewPayFor(RID, [pay({ provider: null, providerName: null, url: null, upiId: 'gym@okhdfc', said: true })]);
-    expect(decidedLine(row, renewDoneNote(said))).toMatch(/\. Check your bank or UPI app, then save the payment on their member page\.$/);
+    expect(decidedLine(row, renewDoneNote(said))).toMatch(/\. Check your bank or UPI app\. If the money is there, tap Save payment\.$/);
   });
   it('test-mode money, a payment that failed or was never finished, or none: collect it at the desk, as before', () => {
     for (const pays of [[pay({ status: 'paid', paidP: 450000, testMode: true })], [pay({ failed: true })], [pay()], []]) {
       expect(renewDoneNote(renewPayFor(RID, pays))).toBeNull();
       expect(decidedLine(row, renewDoneNote(renewPayFor(RID, pays)))).toMatch(/Collect the fee at the desk\.$/);
     }
+  });
+});
+
+/**
+ * R-950 code review B1 + B4 (10 Dec 2026). B1: an approved renewal said paid by UPI told every desk to save it by hand,
+ * so two desks (or one desk twice after a lost answer) could save it twice. Now the card saves it in one tap with a
+ * once-only id made from the payment's own id (the same id the receipts sweep and the join page's Approve use), and a
+ * payment already saved by hand is not offered again. B4: "nothing to collect" now compares the money paid with what
+ * the sold plan costs now (its price may have changed since the member paid, or Approve added a joining fee).
+ */
+describe('B1 + B4: said paid by UPI is saved once; "nothing to collect" checks the price', () => {
+  const said = pay({ id: 'pr_said0000000000001', provider: null, providerName: null, url: null, upiId: 'gym@okhdfc', said: true });
+  const saidState = renewPayFor(RID, [said]);
+  const paidState = renewPayFor(RID, [pay({ status: 'paid', paidP: 450000 })]);
+  const plan = (priceP: number, joiningFeeP = 0) => ({ id: 'ms-new', memberId: 'm1', priceP, joiningFeeP });
+  const receipt = (o: { amountP: number; requestId?: string | null; voided?: boolean }) => ({ membershipId: 'ms-new', voided: false, requestId: null, ...o });
+
+  it('what is still unpaid on the sold plan, and whether this payment is already saved', () => {
+    expect(soldPlanOf(said, 'ms-new', [plan(450000)], [])).toEqual({ unpaidP: 450000, receiptSaved: false });
+    expect(soldPlanOf(said, 'ms-new', [plan(450000)], [receipt({ amountP: 450000, requestId: `pay-${said.id}` })])).toEqual({ unpaidP: 0, receiptSaved: true });
+    expect(soldPlanOf(said, 'ms-new', [plan(450000)], [receipt({ amountP: 450000, requestId: `pay-${said.id}`, voided: true })]), 'a voided receipt is not a save').toEqual({ unpaidP: 450000, receiptSaved: false });
+    expect(soldPlanOf({ ...said, recorded: true }, 'ms-new', [plan(450000)], []).receiptSaved, 'the server says it is saved').toBe(true);
+    expect(soldPlanOf(said, 'ms-gone', [plan(450000)], []), 'plan not on this device yet').toBeNull();
+    expect(soldPlanOf(said, null, [plan(450000)], [])).toBeNull();
+  });
+
+  it('B1: said paid by UPI after Approve offers one Save payment, never a second save', () => {
+    expect(renewDoneAction(saidState, { unpaidP: 450000, receiptSaved: false })).toBe('save');
+    expect(renewDoneNote(saidState, { unpaidP: 450000, receiptSaved: false })).toBe('Check your bank or UPI app. If the money is there, tap Save payment.');
+    // Saved by hand on the member page (nothing left to pay): no second save, only Done to clear the line.
+    expect(renewDoneAction(saidState, { unpaidP: 0, receiptSaved: false })).toBe('done');
+    expect(renewDoneNote(saidState, { unpaidP: 0, receiptSaved: false })).toBe('This plan is already paid in full, so there is nothing to collect. If this UPI payment is extra, give it back.');
+    // Saved with Save payment, but the answer from the server was lost: Done tells it; never a second save.
+    expect(renewDoneAction(saidState, { unpaidP: 0, receiptSaved: true })).toBe('done');
+    expect(renewDoneNote(saidState, { unpaidP: 0, receiptSaved: true })).toBe('This payment is saved, so there is nothing to collect.');
+    expect(renewDoneNote(saidState, { unpaidP: 50000, receiptSaved: true })).toBe('This payment is saved. ₹500 is still due: collect it at the desk.');
+    // Plan not on this device yet: no button (the card cannot save it to a plan it cannot see).
+    expect(renewDoneAction(saidState, null)).toBeNull();
+    expect(renewDoneAction(paidState, { unpaidP: 450000, receiptSaved: false }), 'paid online: the sweep saves it').toBeNull();
+    expect(renewDoneAction({ kind: 'none' }, { unpaidP: 450000, receiptSaved: false })).toBeNull();
+  });
+
+  it('B1: the receipt Save payment makes carries the payment’s own once-only id (a retry or second desk finds it)', () => {
+    const input = saidReceipt({ pay: said, memberId: 'm1', membershipId: 'ms-new', today: '2026-12-10', taker: { id: 's1', name: 'Ravi' } });
+    expect(input).toMatchObject({ memberId: 'm1', membershipId: 'ms-new', amountP: 450000, method: 'upi', paidOn: '2026-12-10', collectedBy: 's1', collectedByName: 'Ravi', requestId: `pay-${said.id}` });
+    expect(saidReceipt({ pay: said, memberId: 'm1', membershipId: 'ms-new', today: '2026-12-11', taker: { id: null, name: null } }).requestId, 'same payment, same id').toBe(input.requestId);
+  });
+
+  it('B1: said more than the plan costs now: no one-tap save (it would be refused); save what is due, give the extra back', () => {
+    const s = { unpaidP: 400000, receiptSaved: false };
+    expect(renewDoneAction(saidState, s)).toBeNull();
+    expect(renewDoneNote(saidState, s)).toBe('Check your bank or UPI app. They paid ₹4,500, ₹500 more than this plan costs now: save ₹4,000 on their member page and give the extra back.');
+    expect(renewDoneNote(saidState, { unpaidP: 500000, receiptSaved: false }), 'price went up').toBe('Check your bank or UPI app. If the money is there, tap Save payment. ₹500 more is still due after it.');
+  });
+
+  it('B4: paid online, the plan now costs more (or a joining fee was added): the rest is still due', () => {
+    expect(renewDoneNote(paidState, { unpaidP: 450000, receiptSaved: false })).toBe('Paid online, so there is nothing to collect.');
+    expect(renewDoneNote(paidState, { unpaidP: 0, receiptSaved: true }), 'after the sweep saved it').toBe('Paid online, so there is nothing to collect.');
+    expect(renewDoneNote(paidState, { unpaidP: 500000, receiptSaved: false })).toBe('Paid ₹4,500 online. ₹500 is still due: collect it at the desk.');
+    expect(renewDoneNote(paidState, { unpaidP: 50000, receiptSaved: true }), 'after the sweep, the rest').toBe('Paid ₹4,500 online. ₹500 is still due: collect it at the desk.');
+    expect(decidedLine({ id: RID, kind: 'renew', from: null, to: null, planId: 'p1', planName: 'Gold', status: 'approved', createdAt: 0, decidedAt: 1, rosterId: 'm1', memberName: 'M', decidedBy: null, membershipId: 'ms-new', startsOn: '2026-12-10', endsOn: '2027-03-09' }, renewDoneNote(paidState, { unpaidP: 500000, receiptSaved: false }))).not.toMatch(/nothing to collect/);
+  });
+
+  it('B4: paid online, the plan now costs less: never "nothing to collect" without saying they paid extra', () => {
+    expect(renewDoneNote(paidState, { unpaidP: 400000, receiptSaved: false })).toBe('Paid ₹4,500 online, ₹500 more than this plan costs now. Sort it under "Paid online, receipt not made".');
+  });
+
+  it('B4: before Approve, the note says when the plan now costs more or less than what they paid', () => {
+    expect(renewApproveNote(paidState, 450000)).toBe('Approve sets up the plan. This payment then becomes its receipt by itself.');
+    expect(renewApproveNote(paidState, null), 'price not known: as before').toBe('Approve sets up the plan. This payment then becomes its receipt by itself.');
+    expect(renewApproveNote(paidState, 500000)).toBe('Approve sets up the plan. This payment then becomes its receipt by itself. The plan now costs ₹5,000, so ₹500 is still due after it.');
+    expect(renewApproveNote(paidState, 400000)).toBe('They paid ₹4,500, but the plan now costs ₹4,000. After Approve, sort it under "Paid online, receipt not made".');
+    expect(renewApproveNote(saidState, 450000)).toBe('Check your bank or UPI app first. After Approve, tap Save payment here.');
   });
 });

@@ -21,7 +21,9 @@
  },
  "findings": [
   "Owner ask 9 Dec 2026: not-found on QR/link join offers Try another number / Continue only.",
-  "R-917 NEW ISSUE: join-online refuses a number already on the list (0077 MEMBER), so a lapsed member cannot renew online."
+  "R-917 NEW ISSUE: join-online refuses a number already on the list (0077 MEMBER), so a lapsed member cannot renew online.",
+  "Code review 10 Dec 2026 (B1): an approved renewal said paid by UPI kept telling every desk to save it by hand on the member page, with no once-only id: two desks (or one desk twice) could save the same payment twice.",
+  "Code review 10 Dec 2026 (B4): 'Paid online, so there is nothing to collect' never compared the amount paid with what the sold plan costs now (price changed, or a joining fee added at Approve): the desk could skip money still due, or miss an overpayment."
  ],
  "approved_by": "Owner, 9 Dec 2026 ~23:35 IST: 'You can update the prototype but now you can get to building it on good with what we have.' (prototype ef9e5b51 version 1796836800-d909, scenarios D, D2, B)",
  "status": "active",
@@ -82,16 +84,16 @@
    }
   },
   "G5_review": {
-   "done": true,
-   "evidence": "Android phone tests 48451223413 (u917, u782, u782b, owner profile) green. Pictures read by eye 10 Dec: rel-r917-d-4-not-on-list (light), rel-r917-dk-4-not-on-list (dark), rel-r782-f1-not-on-list (from the Gym tab, back arrow), rel-r917-d-9-gym-tab-verify. They match the approved prototype words and order. Feel review (fresh-eyes-screens, 8 findings): none changed in this card. 'Become a member' as the main button, 'the list' and the two-line body are the owner-approved prototype words; the Gym tab after Skip showing Verify again, no back arrow on the onboarding path, the unlabeled 'Pay at the desk' line and the faint dark outline button are older screens, noted for the backlog.",
+   "done": false,
+   "evidence": "REOPENED 10 Dec 2026 for B1+B4 (code review follow-up, see findings and R-950.md 'B1 + B4'). Earlier evidence: Android phone tests 48451223413 (u917, u782, u782b, owner profile) green. Pictures read by eye 10 Dec: rel-r917-d-4-not-on-list (light), rel-r917-dk-4-not-on-list (dark), rel-r782-f1-not-on-list (from the Gym tab, back arrow), rel-r917-d-9-gym-tab-verify. They match the approved prototype words and order. Feel review (fresh-eyes-screens, 8 findings): none changed in this card. 'Become a member' as the main button, 'the list' and the two-line body are the owner-approved prototype words; the Gym tab after Skip showing Verify again, no back arrow on the onboarding path, the unlabeled 'Pay at the desk' line and the faint dark outline button are older screens, noted for the backlog.",
    "checks": {
     "pictures": "4 pictures above, run 48451223413 artifact qa-out.",
     "feel": "fresh-eyes-screens 10 Dec: 8 findings, 0 fixed in card (approved words or older screens)."
    }
   },
   "G6_proven": {
-   "done": true,
-   "evidence": "Android phone tests 48451223413 green on the app slice. iPhone trial 48461730802 on the landed app commit 681afd301: build, First screens, and the R-917 join on the small phone, the small phone with extra-large text and the big phone passed. The big phone with extra-large text failed while closing the number pad, before the not-on-list card. It is an older failure, not this card: main run 48426537054 (9 Dec 23:02, before any R-950 app code) failed the same way on bigxl and smallxl. Panel side of renew-pay (10 Dec): UAT r950-renewpay-uat (phone 390 and computer 1280, light and dark) passed in CI 48484874436 and 48490250209 (406 of 406 admin journeys). It found an A: an approved renewal paid online, or said paid by UPI (also after Approve), still said 'Collect the fee at the desk'. Fixed in 763d3128d with unit tests (renewPay.test.ts): paid online now reads 'Paid online, so there is nothing to collect', said-UPI reads 'Check your bank or UPI app, then save the payment on their member page'. Paid before Approve: one plan with the request id and one receipt; paid after Approve: the receipt is made by itself on the next sweep; money for a request taken back shows with Done. Pictures r950-renew-* (12) read by eye. Life events and new person on the phone, u917 run 48489301330 (main f17291f5b) green: from the not-on-list card, Become a member opens the browser (the emulator shows Chrome's first-run page, so the join page itself is not photographed) and Back returns to the same card; Call the front desk opens the dialer with the desk number, and reopening MettleUp returns to the same card (rel-r917-d/dk-950a..d, light and dark). Regression: admin journeys 406 of 406 (CI 48490250209); untested neighbours: r950-join-uat, selfjoin-uat, joinpay-uat in the same run. Written, not fixed (code review 10 Dec): B1 the said-UPI line stays after approval and a second desk could save the payment twice (suggest a Done for approved said rows); B4 'nothing to collect' does not compare the amount paid with the plan price if the price changed; C9 the spec's pretend claim/recorded are looser than the server."
+   "done": false,
+   "evidence": "REOPENED 10 Dec 2026 for B1+B4. Earlier evidence: Android phone tests 48451223413 green on the app slice. iPhone trial 48461730802 on the landed app commit 681afd301: build, First screens, and the R-917 join on the small phone, the small phone with extra-large text and the big phone passed. The big phone with extra-large text failed while closing the number pad, before the not-on-list card. It is an older failure, not this card: main run 48426537054 (9 Dec 23:02, before any R-950 app code) failed the same way on bigxl and smallxl. Panel side of renew-pay (10 Dec): UAT r950-renewpay-uat (phone 390 and computer 1280, light and dark) passed in CI 48484874436 and 48490250209 (406 of 406 admin journeys). It found an A: an approved renewal paid online, or said paid by UPI (also after Approve), still said 'Collect the fee at the desk'. Fixed in 763d3128d with unit tests (renewPay.test.ts): paid online now reads 'Paid online, so there is nothing to collect', said-UPI reads 'Check your bank or UPI app, then save the payment on their member page'. Paid before Approve: one plan with the request id and one receipt; paid after Approve: the receipt is made by itself on the next sweep; money for a request taken back shows with Done. Pictures r950-renew-* (12) read by eye. Life events and new person on the phone, u917 run 48489301330 (main f17291f5b) green: from the not-on-list card, Become a member opens the browser (the emulator shows Chrome's first-run page, so the join page itself is not photographed) and Back returns to the same card; Call the front desk opens the dialer with the desk number, and reopening MettleUp returns to the same card (rel-r917-d/dk-950a..d, light and dark). Regression: admin journeys 406 of 406 (CI 48490250209); untested neighbours: r950-join-uat, selfjoin-uat, joinpay-uat in the same run. Written, not fixed (code review 10 Dec): B1 the said-UPI line stays after approval and a second desk could save the payment twice (suggest a Done for approved said rows); B4 'nothing to collect' does not compare the amount paid with the plan price if the price changed; C9 the spec's pretend claim/recorded are looser than the server."
   },
   "G7_delivered": {
    "done": false,
@@ -100,5 +102,11 @@
  },
  "escapes": [],
  "project_path": "d:/apps/_wt_data",
- "also_sessions": []
+ "also_sessions": [],
+ "gate_log": [
+  {
+   "date": "2026-12-10",
+   "note": "B1 + B4 follow-up opened (owner approved deploying R-950; the review's two risks are fixed before it). G0 family + G3 tests first, then build on land/r950-b1b4."
+  }
+ ]
 }
