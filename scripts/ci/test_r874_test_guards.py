@@ -148,7 +148,7 @@ class IphoneList(unittest.TestCase):
 TRIAL = ["ios-r951", "ios-r942", "ios-first-screens", "ios-full-workout", "ios-save-to-gallery", "ios-rest-alert", "ios-gate-qr",
          "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera", "ios-r866", "ios-r917", "ios-r899-plus",
          "ios-store-shots",  # R-902: the App Store pictures (trial only)
-         "ios-r950"]  # R-950: the not-on-list card (trial only, alone)
+         "ios-r950", "ios-r791"]  # R-950: the not-on-list card (trial only, alone)
 
 
 class Workflow(unittest.TestCase):

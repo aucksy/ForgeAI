@@ -1,0 +1,98 @@
+# iPhone R-791 (G5 iphone_pictures, 11 Dec 2026): the new rep ranges on an iPhone. Run by .github/workflows/ios.yml
+# (trial name ios-r791) on the big iPhone and the small iPhone at the largest text. TAG = big | smallxl.
+# Fresh install -> demo data -> "New routine" (the demo follows a plan, so the app asks where it goes: the plan's
+# folder) -> Dumbbell Curl and Lateral Raise added: the curl's new row reads 8 to 12 (was 10 to 15 before R-791),
+# the raise keeps 10 to 15. The Target's numbers after a logged curl are proven on Android (part u791, same shared
+# range table). Pictures ios-r791-${TAG}-*.png.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+# in-view: the first screen just opened; its own words sit at the top.
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 120000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Get stronger every week|Start fresh|Welcome to MettleUp|Load demo data instead"
+    timeout: 60000
+    optional: true
+- runFlow: sub-other-ways.yaml
+- scrollUntilVisible:
+    element: "Load demo data instead"
+    timeout: 30000
+- tapOn: "Load demo data instead"
+- extendedWaitUntil:
+    visible: "(?i)load demo"
+    timeout: 60000
+- tapOn: "(?i)^load demo$"
+# in-view: the Workout tab just opened at its top.
+- extendedWaitUntil:
+    visible: "Start empty workout"
+    timeout: 90000
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^New routine$"
+- tapOn: "^New routine$"
+# The demo follows its plan, so the app asks where the routine goes: the plan's folder.
+- extendedWaitUntil:
+    visible: "Where should the routine go[?]"
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      visible: "Where should the routine go[?]"
+    commands:
+      - tapOn:
+          text: "Push Pull Legs.*"
+          below: "Where should the routine go[?]"
+# in-view: the new routine's page opens with nothing in it and its Add exercise button
+- extendedWaitUntil:
+    visible: "Add exercise"
+    timeout: 30000
+- takeScreenshot: ios-r791-${TAG}-01-new-routine
+- runFlow:
+    file: ios-sub-r791-add.yaml
+    env:
+      SEARCH: "dumbbell curl"
+      EX: "Dumbbell Curl"
+- runFlow:
+    file: ios-sub-r791-add.yaml
+    env:
+      SEARCH: "lateral raise"
+      EX: "Lateral Raise"
+# The curl: 8 to 12 (R-791). Read below its own Swap button, so another row's numbers never count.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Swap Dumbbell Curl"
+- assertVisible:
+    text: "8"
+    below: "Swap Dumbbell Curl"
+- assertVisible:
+    text: "12"
+    below: "Swap Dumbbell Curl"
+- takeScreenshot: ios-r791-${TAG}-02-curl-8-12
+# The raise keeps 10 to 15.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Swap Lateral Raise"
+- assertVisible:
+    text: "10"
+    below: "Swap Lateral Raise"
+- assertVisible:
+    text: "15"
+    below: "Swap Lateral Raise"
+- takeScreenshot: ios-r791-${TAG}-03-raise-10-15
