@@ -75,20 +75,12 @@ appId: com.mettleup.app
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: ${SHOT}-950c-desk-link
-- pressKey: back
-# The phone's dialer can take a second Back (the first only closes its number pad, CI 48475714041): give the app
-# 6 s to come back, and only if the card is still not there press Back once more.
-# in-view: back from the dialer, the card's title at the top
-- extendedWaitUntil:
-    visible: '^Your number is not on the list$'
-    timeout: 6000
-    optional: true
-- runFlow:
-    when:
-      notVisible: '^Your number is not on the list$'
-    commands:
-      - pressKey: back
-# in-view: back from the desk's link, the card is where it was left, its title at the top
+# The phone's dialer is its own app: Back only closes its number pad and then stays in the dialer (u917 runs
+# 48475714041, 48481939122). A person goes back to MettleUp from the app switcher; the test opens it again the same
+# way (no restart, nothing cleared).
+- launchApp:
+    stopApp: false
+# in-view: back in MettleUp from the dialer, the card is where it was left, its title at the top
 - extendedWaitUntil:
     visible: '^Your number is not on the list$'
     timeout: 20000
