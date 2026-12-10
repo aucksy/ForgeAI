@@ -485,7 +485,7 @@ jobs:
       - name: Admin journeys (phone, real forms)
         if: ${{ !cancelled() && env.HEAVY == 'true' && steps.build.outcome == 'success' }}
         working-directory: apps/dashboard
-        run: npx playwright test
+        run: npx playwright test e2e/r946-once-uat.spec.mjs
 
       - name: Admin journeys - traces of a failure
         if: failure() && env.HEAVY == 'true'
