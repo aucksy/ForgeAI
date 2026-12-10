@@ -206,10 +206,23 @@ describe('R-61 (owner, 22 Oct 2026): the newest workout of the lift, in any fold
     const t = await targetOf(A1);
     expect(t.rule).not.toBe('R1b');
     expect(t.rule).not.toBe('R1');
-    // R-951 (F350, owner 8 Dec 2026): the routine's own last time (100 x 5) is 70 days old, over 8 weeks, and the
-    // lift was done elsewhere since (60 x 8), so the Target plans from that newer workout, as PREVIOUS does (was: the
-    // routine kept its own 100 x 5, R-61 review). Still no break rule: the lift was not on a break.
-    expect(t.last?.weightKg).toBe(60);
+    // R-961 (owner, 10 Dec 2026): F350 is held back (switch off), so the routine keeps its OWN numbers (100 x 5), as
+    // PREVIOUS shows them; only the break clock reads every workout (the released R-61 rule).
+    expect(t.last?.weightKg).toBe(100);
+    // R-951 (F350), switch on: the routine's own last time is 70 days old, over 8 weeks, and the lift was done
+    // elsewhere since (60 x 8), so the Target plans from that newer workout, as PREVIOUS would.
+    const { STALE_SCOPE_RULE } = await import('@/tracker/db/historyScope');
+    const { forgetTargetMemo } = await import('@/tracker/services/coachTargets');
+    STALE_SCOPE_RULE.on = true;
+    forgetTargetMemo();
+    try {
+      const on = await targetOf(A1);
+      expect(on.last?.weightKg).toBe(60);
+      expect(on.rule).not.toBe('R1b');
+    } finally {
+      STALE_SCOPE_RULE.on = false;
+      forgetTargetMemo();
+    }
     // Without the newer workout elsewhere, 70 days is a break.
     await backdate(A2, 70);
     await backdate(B1, 70);

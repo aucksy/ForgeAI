@@ -1,7 +1,7 @@
 # Part UAT, R-951 (9 Dec 2026), the active workout screen:
-#  F350: with "Same routine", PREVIOUS used to read a routine's very old workout (26 Dec 2024) when a newer one
-#        existed elsewhere (1 Dec 2026). Now, when the routine's own record is over 8 weeks old and a newer workout
-#        has the exercise, Previous and Target come from the newer one, and the line says where.
+#  F350: HELD BACK (R-961, owner 10 Dec 2026: "the only thing that I want to go to backlog is the previous numbers
+#        issue"). The 8-week rule is switched off, so "Same routine" still shows the routine's own 26 Dec 2024 record
+#        and the setting line has the 0.82.0 words; this flow checks exactly that, then uses Any workout.
 #  F349: the live box reads "Previous 900 kg · Target 945 kg" on ONE line (it wrapped as "Previous total: ...
 #        Today's target: ..."); a screen reader hears "Total target" so "Target" is never said twice.
 #  F230: the exercise you are doing now has an orange edge, and its name is read as "<name>, doing now"; after
@@ -84,8 +84,9 @@ appId: com.mettleup.app
     timeout: 30000
 - tapOn: "^Same routine$"
 - scrollUntilVisible:
-    element: ".*when you have not done it in this routine for 8 weeks.*"
+    element: ".*in this routine\. The first time in a routine, Previous and Target come from your latest other workout\..*"
     timeout: 30000
+- assertNotVisible: ".*for 8 weeks.*"
 - takeScreenshot: rel-r951-01-same-routine-setting
 - runFlow:
     file: sub-uat-r729-import.yaml
@@ -121,14 +122,50 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "More for Barbell Curl"
     timeout: 30000
-# ---------------------------------------------------------------- F350: Previous is 1 Nov 2026, never 26 Dec 2024
+# ---------------------------------------------------------------- F350 held back (R-961): Same routine keeps its own record
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^Previous: 1.Nov.·.R951.Pull.Day$'
+      FIND: '^Previous: 26.Dec.*R727.Arms$'
+- assertNotVisible: "^Previous: 1.Nov.*"
+- takeScreenshot: rel-r951-02-same-routine-keeps-its-record
+- runFlow: sub-uat-r576-discard.yaml
+# ---------------------------------------------------------------- Any workout: the newest workout (1 Nov) for F349 and F230
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Previous numbers"
+- scrollUntilVisible:
+    element: "^Any workout$"
+    timeout: 30000
+- tapOn: "^Any workout$"
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- scrollUntilVisible:
+    element: "^R727 Arms$"
+    centerElement: true
+    timeout: 20000
+- tapOn: "^R727 Arms$"
+- scrollUntilVisible:
+    element:
+      id: "(routines|view)-start-routine"
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "(routines|view)-start-routine"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "More for Barbell Curl"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Previous: 1.Nov(.·.R951.Pull.Day)?$'
 - assertNotVisible: "^Previous: .*2024.*"
-- assertNotVisible: "^Previous: .*Dec.*"
-- takeScreenshot: rel-r951-02-previous-is-the-newer-workout
 # ---------------------------------------------------------------- F349: the box on one line, and its own name
 - runFlow:
     file: sub-find.yaml

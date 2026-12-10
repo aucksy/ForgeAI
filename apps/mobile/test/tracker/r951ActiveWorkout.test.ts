@@ -10,9 +10,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { preferAnywhere, scopeIsStale, STALE_SCOPE_DAYS, PREVIOUS_FROM_CHOICES } from '@/tracker/db/historyScope';
+import { preferAnywhere, scopeIsStale, STALE_SCOPE_DAYS, STALE_SCOPE_RULE, PREVIOUS_FROM_CHOICES } from '@/tracker/db/historyScope';
 import { BOX_TITLE, kgProgress, liveBox, spokenBox, type KgPlan, type KgRow } from '@/tracker/lib/kgTarget';
 import { currentExerciseKey, liveCardContent } from '@/tracker/services/liveCard';
 import type { DraftExercise, DraftSet } from '@/tracker/store/activeWorkoutStore';
@@ -21,7 +21,36 @@ const read = (p: string): string => fs.readFileSync(path.join(__dirname, '../..'
 const NB = String.fromCharCode(160);
 const kg = (s: string): string => s.replace(/(\d) (kg|reps)/g, `$1${NB}$2`);
 
-describe('F350: PREVIOUS never keeps a routine record much older than your latest time', () => {
+// R-961 (owner, card 96, 10 Dec 2026 09:35): "the only thing that I want to go to backlog is the previous numbers
+// issue". F350 is switched OFF for the release (STALE_SCOPE_RULE.on = false); F349 and F230 ship. The rule stays
+// proven below with the switch turned on inside the test, so it is ready when he picks F350 again.
+const ROUTINE_LINE_0820 =
+  'Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, Previous and Target come from your latest other workout. Applies from your next workout.';
+describe('F350 held back (R-961): with the switch off, the released 0.82.0 rule', () => {
+  it('the switch is off', () => {
+    expect(STALE_SCOPE_RULE.on).toBe(false);
+  });
+  it('his case keeps the routine record (fall back only when the routine has none, R-727)', () => {
+    expect(preferAnywhere('2024-12-26', '2026-12-01', '2026-12-08')).toBe(false);
+    expect(scopeIsStale('2024-12-26', '2026-12-08')).toBe(false);
+    expect(preferAnywhere(null, '2026-12-01', '2026-12-08')).toBe(true);
+    expect(scopeIsStale(null, '2026-12-08')).toBe(true);
+    expect(preferAnywhere(null, null, '2026-12-08')).toBe(false);
+  });
+  it('the "Same routine" line is the 0.82.0 words, with no 8 weeks', () => {
+    const line = PREVIOUS_FROM_CHOICES.find((c) => c.value === 'routine')!.line;
+    expect(line).toBe(ROUTINE_LINE_0820);
+    expect(line).not.toMatch(/8 weeks/);
+  });
+});
+
+describe('F350: PREVIOUS never keeps a routine record much older than your latest time (switch on)', () => {
+  beforeEach(() => {
+    STALE_SCOPE_RULE.on = true;
+  });
+  afterEach(() => {
+    STALE_SCOPE_RULE.on = false;
+  });
   it('his case: routine record 26 Dec 2024, latest anywhere Tue 1 Dec 2026, today 8 Dec 2026 -> anywhere', () => {
     expect(preferAnywhere('2024-12-26', '2026-12-01', '2026-12-08')).toBe(true);
   });

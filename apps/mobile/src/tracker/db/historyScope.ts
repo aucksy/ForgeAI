@@ -278,6 +278,19 @@ export async function lastWorkoutNames(exerciseIds: readonly string[]): Promise<
   return out;
 }
 
+/**
+ * R-961 (owner, Release approval card 96, 10 Dec 2026 09:35): "the only thing that I want to go to backlog is the
+ * previous numbers issue". The R-951 8-week rule (F350) is OFF for the release: with `on` false, `scopeIsStale` is
+ * "this routine has no record" only, so every caller (3 in activeWorkoutStore, coachTargets' otherAt) is the
+ * released R-727 rule again, and the "Same routine" line is the 0.82.0 words. Turn on when he picks F350 again.
+ * Tests flip it inside a test and put it back.
+ */
+export const STALE_SCOPE_RULE: { on: boolean } = { on: false };
+const ROUTINE_LINE =
+  'Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, Previous and Target come from your latest other workout. Applies from your next workout.';
+const ROUTINE_LINE_8_WEEKS =
+  'Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, or when you have not done it in this routine for 8 weeks, Previous and Target come from your latest other workout. Applies from your next workout.';
+
 /** Settings → Workouts → Previous values: each choice and the line under it. */
 export const PREVIOUS_FROM_CHOICES: readonly { value: PreviousFrom; label: string; line: string }[] = [
   {
@@ -288,7 +301,14 @@ export const PREVIOUS_FROM_CHOICES: readonly { value: PreviousFrom; label: strin
     // sentence is too. Separate heavy and light days: "Same routine".
     line: 'Previous, Target and notes come from the previous time you did the exercise, in any folder. Applies from your next workout.',
   },
-  { value: 'routine', label: 'Same routine', line: 'Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, or when you have not done it in this routine for 8 weeks, Previous and Target come from your latest other workout. Applies from your next workout.' },
+  // R-961: the words follow the F350 switch (read when shown, so they can never say a rule that is off).
+  {
+    value: 'routine',
+    label: 'Same routine',
+    get line(): string {
+      return STALE_SCOPE_RULE.on ? ROUTINE_LINE_8_WEEKS : ROUTINE_LINE;
+    },
+  },
   // R-61 (owner, 22 Oct 2026: "It shouldn't be even folder"): "Same folder" is retired; a saved one
   // reads as Any workout (`shownPreviousFrom`). Its scope stays for the Target's folder check.
 ];
@@ -303,7 +323,7 @@ export const BODY_WEIGHT_SWITCH = {
 } as const;
 
 /**
- * R-951 (F350, owner 8 Dec 2026): how old this routine's own last time may be before a newer workout anywhere takes
+ * R-951 (F350, owner 8 Dec 2026; held back by R-961, see STALE_SCOPE_RULE): how old this routine's own last time may be before a newer workout anywhere takes
  * over PREVIOUS and the Target (8 weeks). His Machine Lat Pulldown showed 26 Dec 2024 though he did it on 1 Dec 2026.
  */
 export const STALE_SCOPE_DAYS = 56;
@@ -319,7 +339,9 @@ function daysBefore(iso: string, days: number): string {
  * `refISO` (today, or the past workout's own day), so a read from anywhere may be newer. PURE.
  */
 export function scopeIsStale(scopedNewestISO: string | null | undefined, refISO: string): boolean {
-  return !scopedNewestISO || scopedNewestISO.slice(0, 10) < daysBefore(refISO, STALE_SCOPE_DAYS);
+  if (!scopedNewestISO) return true;
+  if (!STALE_SCOPE_RULE.on) return false; // R-961: F350 held back; only an empty routine falls back (R-727)
+  return scopedNewestISO.slice(0, 10) < daysBefore(refISO, STALE_SCOPE_DAYS);
 }
 
 /**

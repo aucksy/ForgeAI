@@ -4119,7 +4119,7 @@ part_u727() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
-# Part UAT, R-951 (9 Dec 2026): F350 (Previous from the newer workout when the routine's own record is over 8 weeks
+# Part UAT, R-951 (9 Dec 2026): F350 (HELD BACK by R-961 on 10 Dec: flow a checks Same routine keeps its own record; was: Previous from the newer workout when over 8 weeks
 # old), F349 (the live box on one line, its own name target-box-<exercise>), F230 (the exercise you are doing now is
 # marked, and the mark moves on after its last set). Flow a imports qa-r951.csv (Hevy) and the R727 routine file;
 # here the phone turns sideways and back, the screen goes off 20 s and on, and the app is killed in the background

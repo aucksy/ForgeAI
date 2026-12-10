@@ -1,0 +1,112 @@
+{
+ "id": "R-961",
+ "framework": 3,
+ "title": "Card 96 split at his word: the 8-week PREVIOUS rule (F350) is switched off and goes back to the backlog; the one-line target (F349) and the current exercise mark (F230) stay for the release",
+ "lane": "standard",
+ "family": "F350's whole behaviour sits behind two pure helpers (historyScope.ts scopeIsStale/preferAnywhere) used by all 4 callers (3 in activeWorkoutStore, 1 in coachTargets) plus the Same routine setting line; one switch there turns every caller back to the R-727 rule.",
+ "touches": [
+  "screen",
+  "numbers",
+  "words",
+  "workout_flow"
+ ],
+ "iphone": {
+  "machine_tag": "",
+  "tag": "shared",
+  "why": "Shared TypeScript (historyScope.ts) and words; no Platform branch, no text-size or timer change.",
+  "parity": "n/a",
+  "real_iphone": [
+   "none: shared logic and words"
+  ]
+ },
+ "findings": [
+  "Owner, card 96 comment 10 Dec 2026 09:35 (verbatim in docs/designs/R-961.md): only the previous-numbers issue goes to backlog; the two-line target and the current exercise go in the release.",
+  "R-951 F350 is on main (6e7ecb8c0 + b6fe3500c), never released (last release 0.82.0)."
+ ],
+ "approved_by": "Owner, Release approval card 96, 10 Dec 2026 09:35 IST: 'the only thing that I want to go to backlog is the previous numbers issue ... the two line target and the wrong current exercise ... can be part of the release'. Names the removal (removal rule satisfied; never released).",
+ "status": "active",
+ "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+ "also_sessions": [],
+ "project_path": "d:/apps/_wt_data",
+ "dark": false,
+ "file_boundary": [
+  "docs/changes/R-961.json",
+  "docs/designs/R-961.md",
+  "apps/mobile/src/tracker/db/historyScope.ts",
+  "apps/mobile/test/tracker/r951ActiveWorkout.test.ts",
+  "apps/mobile/test/tracker/historyScope.test.ts",
+  "apps/mobile/test/db/historyScopeReal.test.ts",
+  "apps/mobile/qa/uat-rel-r951.yaml",
+  "apps/mobile/qa/uat-rel-r951-b.yaml",
+  "apps/mobile/qa/uat-rel-r727-previous.yaml",
+  "apps/mobile/qa/run-device-qa.sh",
+  "docs/OWNER-INBOX.md",
+  "docs/review-approval.json"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "git grep 'preferAnywhere|scopeIsStale|STALE_SCOPE|8 weeks' apps/mobile: rule only in historyScope.ts (2 helpers + Same routine line); 4 callers (activeWorkoutStore prefetchCardFacts, buildDraftExercise, edit-past block; coachTargets otherAt/fresher) all go through the helpers; words in the setting line, 2 unit tests, real-DB test, flows uat-rel-r951(+b), uat-rel-r727-previous, run-device-qa.sh comment. What's new has no F350 line (grep 8 weeks/latest in whatsNew.ts). iPhone twin: same shared TS, no Platform branch."
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "Plan docs/designs/R-961.md (off switch, not revert: F349/F230 interleave the same commits). Fresh goldfish-critic ac4c482c7928c669b, 10 findings; taken: line built from the switch (getter) with the exact 0.82.0 words, both setting-word tests named, real-DB test asserts both switch states and clears the Target memo (forgetTargetMemo) around the flip, switch reset in afterEach, device flow now proves Same routine keeps its 2024 record (what ships) before switching to Any workout, comment at the switch. Checked by hand: with off, coachTargets otherAt = '!some(counts)' and other.set = 'w.some(counts)', exactly the pre-R-951 code (critic item 1 not a change).",
+   "checks": {
+    "moment": "Member mid-workout under Same routine reading PREVIOUS; must see what 0.82.0 shows today.",
+    "picture": "No new look: the setting line returns to the released 0.82.0 words; the u951 flow photographs it (rel-r951-01) and the held record (rel-r951-02) in CI.",
+    "leader": "Hevy shows the last time of the exercise in the routine; we keep our released rule until he picks F350."
+   }
+  },
+  "G2_goldfish": {
+   "done": false,
+   "evidence": ""
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "Written before the switch: r951ActiveWorkout.test.ts 'F350 held back (R-961)' (switch off, his 2024 case keeps the routine record, empty routine still falls back, exact 0.82.0 line) + the F350 rule tests run with the switch on; historyScope.test.ts old line; historyScopeReal.test.ts 100 kg off / 60 kg on. Run in CI (no node_modules on this laptop).",
+   "checks": {
+    "examples": "his case 26 Dec 2024 vs 1 Dec 2026 (off: routine record; on: anywhere); empty routine; nothing anywhere; 56/57 days (on); real DB 70-day record off 100 kg / on 60 kg.",
+    "item_kinds": "PREVIOUS (store), Target (coachTargets), setting line; watch reads the same store, no new field.",
+    "platform_sides": "shared TS, no Platform branch; iPhone gets the same switch."
+   }
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "iphone_build": ""
+   }
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "pictures": "",
+    "screen_facts": "",
+    "feel_review": "",
+    "words": "",
+    "iphone_pictures": "",
+    "design_match": ""
+   }
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "life_events": "",
+    "regression_30d": "",
+    "untested_neighbours": "",
+    "new_person": "",
+    "paired": "",
+    "iphone_flows": "",
+    "iphone_life_events": ""
+   }
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "gate_log": [],
+ "escapes": []
+}
