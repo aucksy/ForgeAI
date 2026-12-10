@@ -807,6 +807,8 @@ export function backupLine(a) {
       : 'the copy';
     return line('bad', `Last night’s backup failed${a.day ? ` (${longDay(a.day)})` : ''}: ${what} was not saved. Ask Claude now.`);
   }
+  // G5 review (10 Dec 2026): no night has written its record for over 30 hours (the run never finished).
+  if (a.kind === 'night-late') return line('bad', `The nightly backup has not run ${a.day ? `since ${longDay(a.day)}` : 'for over a day'}, so no newer copy is saved. Ask Claude now.`);
   if (a.kind === 'drill-failed') return line('bad', `The last restore check failed on ${longDay(a.day)}. The backup may not bring the data back. Ask Claude now.`);
   if (a.kind === 'keeping-long') return line('bad', 'Old backup copies are not being deleted. They may be kept longer than the 7 days the privacy notice promises. Ask Claude now.');
   if (a.kind === 'full' && a.limit === 'time' && Number(a.level) >= 80) return line('bad', 'The nightly backup now takes 80% of its time limit. A night’s copy will soon fail. Ask Claude for the next step now.');

@@ -3,12 +3,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { indiaDay } from './backup.js';
 import { ANSWER_BYTES, DRILL_KEY, backupAlert, judgeBackup, limitsUsed } from './backupWatch.js';
 
 const NOW = new Date('2026-12-10T05:00:00Z');
 const MB = 1024 * 1024;
 const daysAgo = (d) => new Date(NOW.getTime() - d * 86_400_000).toISOString();
 const fresh = { at: daysAgo(3), ok: true };
+const indiaDayOf = (iso) => indiaDay(new Date(iso));
 
 // [what, status, drill, expected kind or null, expected level]
 const TABLE = [
@@ -76,4 +78,16 @@ test('G2: a failed night comes first and names the copy; R2 days older than 8 ni
   assert.equal(judgeBackup({ store: 'kv', oldestDay: old }, fresh, NOW), null, 'KV copies expire by themselves');
   assert.equal(judgeBackup({ store: 'r2', oldestDay: daysAgo(6).slice(0, 10) }, fresh, NOW), null);
   assert.deepEqual(judgeBackup({}, { at: '2026-12-08T20:00:00Z', ok: false }, NOW), { kind: 'drill-failed', day: '2026-12-09' }, '01:30 IST is the 9th in India');
+});
+
+// R-844 G5 review (10 Dec 2026, finding A1): a night that never wrote its result (the run was stopped, crashed, or the
+// trigger did not fire) left last night's "ok" record in place, so HQ said nothing on every night with no copy.
+test('G5: a backup record older than 30 hours says the nightly backup has not run, above every other line', () => {
+  const at = daysAgo(2);
+  assert.deepEqual(judgeBackup({ ok: true, at, store: 'r2', bytes: MB }, fresh, NOW), { kind: 'night-late', day: indiaDayOf(at) });
+  assert.equal(judgeBackup({ ok: true, at, store: 'kv', bytes: 120 * MB }, { at: daysAgo(2), ok: false }, NOW).kind, 'night-late');
+  assert.equal(judgeBackup({ ok: true, at: daysAgo(1), store: 'r2', bytes: MB }, fresh, NOW), null, '24 hours old is last night');
+  assert.equal(judgeBackup({ ok: true, at: new Date(NOW.getTime() - 30 * 3600000).toISOString(), store: 'r2', bytes: MB }, fresh, NOW), null, '30 hours is still in time');
+  assert.equal(judgeBackup({ ok: false, at, failed: ['gym'] }, fresh, NOW).kind, 'night-failed', 'a failed night keeps its own words');
+  assert.equal(judgeBackup({ store: 'r2', bytes: MB }, fresh, NOW), null, 'no time in the record: not judged late');
 });

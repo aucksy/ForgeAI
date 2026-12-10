@@ -3,7 +3,9 @@
 // copy (backup.js writes its size and read time into the KV key "status") and the last real restore drill (KV key
 // "drill/last", written by Claude after each monthly drill on staging, owner's pick 2B) with every limit, and gives
 // HQ's "Needs you" AT MOST ONE line, only when there is something to do:
-//   drill-failed  the last real restore check failed                       (most urgent)
+//   night-failed  last night's copy failed                                   (most urgent)
+//   night-late    no night has written its record for over 30 hours (the run never finished)
+//   drill-failed  the last real restore check failed
 //   full 80       the tightest limit is 80% used: a night will soon fail
 //   drill-late    the monthly restore check is over 35 days old, or never ran
 //   full 60       the tightest limit is 60% used: plan the next step
@@ -16,7 +18,7 @@
 //           database at build; 8000 ms when not set).
 // PURE parts are tested in backupWatch.test.mjs. Never throws.
 
-import { indiaDay } from './backup.js';
+import { FRESH_HOURS, indiaDay } from './backup.js';
 
 export const KEEP_NIGHTS = 7;
 export const ROOM_BYTES = { r2: 10 * 1000 ** 3, kv: 1000 ** 3 };
@@ -57,6 +59,12 @@ export function judgeBackup(status, drill, now = new Date(), opts = {}) {
   if (status && status.ok === false) {
     const atMs = Date.parse(status.at || '');
     return { kind: 'night-failed', failed: Array.isArray(status.failed) ? status.failed : [], day: Number.isFinite(atMs) ? indiaDay(new Date(atMs)) : null };
+  }
+  // R-844 G5 review (10 Dec 2026): a night that never wrote its record (the run was stopped or crashed, or the trigger
+  // did not fire) leaves last night's "ok" in place. A record older than FRESH_HOURS = the nightly backup has not run.
+  const atMs = Date.parse((status && status.at) || '');
+  if (Number.isFinite(atMs) && now.getTime() - atMs > FRESH_HOURS * 60 * 60 * 1000) {
+    return { kind: 'night-late', day: indiaDay(new Date(atMs)) };
   }
   if (drill && drill.ok === false && drillDay) return { kind: 'drill-failed', day: drillDay };
   // R2 copies are deleted by the second account's own lifecycle rule (6 days). A day older than 8 nights still there =
