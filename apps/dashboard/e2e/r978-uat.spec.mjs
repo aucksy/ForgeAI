@@ -114,6 +114,8 @@ for (const size of ['phone', 'computer']) {
       await tap(add.getByTestId('r978-next'));
       await see(add.getByRole('heading', { name: 'How much did they pay now?' }));
       await expect(add.getByTestId('sale-total')).toContainText('₹2,000');
+      // The live bill: beside the steps on a computer, on this step on a phone.
+      await expect(add.getByTestId('r978-bill')).toContainText('₹2,000');
       // R-978 parity (row 19): Received now starts blank, as Sell does; the Due amount reminder shows until it is filled.
       await expect(add.getByLabel('Received now')).toHaveValue('');
       await see(add.getByLabel('Pay the rest by'));
@@ -124,8 +126,8 @@ for (const size of ['phone', 'computer']) {
       await expect(add.getByLabel('Received now')).toHaveValue('');
       await tap(add.getByTestId('sale-full'));
       await expect(add.getByLabel('Pay the rest by')).toHaveCount(0);
-      await tap(add.getByTestId('sale-paid-by-upi'));
-      await expect(add.getByTestId('sale-paid-by-upi')).toHaveAttribute('aria-checked', 'true');
+      await tap(add.getByTestId('tile-sale-paid-by-upi'));
+      await expect(add.getByTestId('tile-sale-paid-by-upi')).toHaveAttribute('aria-checked', 'true');
       await expect(add.getByTestId('sale-goes-to')).toContainText('Goes to shaktigym@okhdfc.');
       await expectFitsPhone(page, 'in the one member form');
       await shot(page, `r978-${size}-1-add-member-one-form`, false);
@@ -273,7 +275,7 @@ for (const size of ['phone', 'computer']) {
       expect([...server.records.values()].filter((r) => r.k === 'member' && !r.x)).toHaveLength(1);
 
       // Again, and this time it IS Rahul: the form links to him (no second member, his name kept).
-      await tap(add.getByRole('button', { name: 'Cancel' }));
+      await tap(add.getByTestId('member-form-close'));
       await expect(add).toHaveCount(0);
       await tap(page.getByRole('button', { name: '+ Add member' }).first());
       await add.getByLabel('Mobile number').fill('98290 41155');
@@ -317,7 +319,7 @@ for (const size of ['phone', 'computer']) {
         await see(form.getByLabel('Discount (optional)'));
         await expect(form.getByLabel('Joining fee')).toHaveCount(0);
         await form.getByLabel('Received now').fill('2000');
-        await tap(form.getByTestId('sale-paid-by-cash'));
+        await tap(form.getByTestId('tile-sale-paid-by-cash'));
         await see(form.getByLabel('Payment reference (optional)'));
         await expect(form).toContainText('Received today.');
         await shot(page, shotName, false);
