@@ -24,7 +24,13 @@ function deps(over: Partial<ReferrerDeps> = {}) {
 
 describe('R-782 keep the gym code from the Play install', () => {
   it('Android: keeps the code once', async () => {
-    const { d, kept, store } = deps();
+    // R-966: a code is kept only from a tap just before this install (Play's times), so this read gives them.
+    const at = Date.now();
+    const { d, kept, store } = deps({
+      read: null,
+      readDetails: async () => ({ referrer: 'utm_source=poster&gym=rams01', installBeginMs: at - 60_000, clickMs: at - 120_000 }),
+      now: () => at,
+    });
     expect(await keepGymCodeFromPlay(d)).toBe('RAMS01');
     expect(kept).toEqual(['RAMS01']);
     expect(store.has(REFERRER_READ_KEY)).toBe(true);

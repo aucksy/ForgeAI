@@ -99,6 +99,8 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
   'forgeai-gym-join-try': 'gym join in progress',
   'forgeai-gym-first': 'R-917: "joined, verify next" on the welcome (24 h; this phone only, the gym link itself is in the backup)',
   'forgeai-gym-first-check': 'R-917: the running WhatsApp check (about 70 minutes at most; this phone only, deleted when it ends)',
+  'forgeai-proven-phone': 'R-966: the number the gym WhatsApp check proved, waiting up to 24 h for setup to finish (this phone only; dropped after 24 h)',
+  'forgeai-phone-removed': 'R-966: she removed her number in Profile, so a later WhatsApp check never puts it back (this phone only)',
   'forgeai-play-referrer-read': 'R-917: when this install last read the Play install link (this install only; a new install reads it again)',
   'forgeai-gym-shortcut-offered': 'one-off "add the gym logo" offer',
   'forgeai-gym-shortcut-art': 'which drawing the home-screen gym icon was last redrawn with (T74; this phone\'s icon)',

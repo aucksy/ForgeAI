@@ -192,6 +192,20 @@ export async function setMemberPhone(phone: string | null): Promise<void> {
   await enqueueWrite(() => getDb().runAsync('UPDATE user_profile SET phone = ?', [phone]));
 }
 
+/**
+ * R-966 (F360): the number the gym's WhatsApp check proved goes into Profile's mobile row ONLY when that row is empty.
+ * 'noProfile' = setup is not finished yet (the welcome), so nothing was written; 'kept' = she has a number already.
+ */
+export async function fillMemberPhoneIfEmpty(phone: string): Promise<'filled' | 'kept' | 'noProfile'> {
+  return enqueueWrite(async () => {
+    const db = getDb();
+    const row = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM user_profile');
+    if (!row || row.n === 0) return 'noProfile';
+    const r = await db.runAsync("UPDATE user_profile SET phone = ? WHERE phone IS NULL OR phone = ''", [phone]);
+    return r.changes > 0 ? 'filled' : 'kept';
+  });
+}
+
 // ---------------------------------------------------------------- the demo's rows
 
 /**

@@ -47,6 +47,74 @@ export function referrerMarkValid(markAt: number | null, installBeginAt: number 
 export interface ReferrerDetails {
   referrer: string | null;
   installBeginMs: number | null;
+  /** R-966: when the gym link was tapped (the phone's clock; null when Play does not say or on older builds). */
+  clickMs?: number | null;
+  /** R-966: the same two times on Google's clock (null when Play does not say). */
+  installBeginServerMs?: number | null;
+  clickServerMs?: number | null;
+}
+
+const HOUR_MS = 60 * 60 * 1000;
+/** R-966: the gym link must be tapped at most this long before the install began (Play may wait for Wi-Fi). */
+export const REFERRER_CLICK_WINDOW_MS = 7 * 24 * HOUR_MS;
+/** R-966: and the app must read it at most this long after the install began ("clear data" on an old install). */
+export const REFERRER_OPEN_WINDOW_MS = 7 * 24 * HOUR_MS;
+/** R-966: clock slack between the tap and the install begin. */
+const SLACK_MS = 5 * 60 * 1000;
+
+const known = (n: number | null | undefined): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0;
+
+/**
+ * R-966 (F358, owner's test 10 Dec 2026): Play hands an install the referrer of the LAST gym link the phone followed,
+ * also weeks later and after "clear data", so a stale gym code opened "Join <gym>" instead of the welcome. A code is
+ * trusted only when the link was tapped at most 7 days before THIS install began (Google's clock when Play gives both
+ * times, else the phone's) AND the app reads it within 7 days of the install (the phone's own install time against
+ * the phone's own clock). An unknown time is not trusted. PURE.
+ */
+export function referrerFresh(d: ReferrerDetails, nowMs: number): boolean {
+  if (!known(d.installBeginMs) || !known(nowMs)) return false;
+  const sinceInstall = nowMs - d.installBeginMs;
+  if (sinceInstall < -SLACK_MS || sinceInstall > REFERRER_OPEN_WINDOW_MS) return false;
+  const server = known(d.installBeginServerMs) && known(d.clickServerMs);
+  const begin = server ? (d.installBeginServerMs as number) : d.installBeginMs;
+  const click = server ? (d.clickServerMs as number) : d.clickMs;
+  if (!known(click)) return false;
+  const gap = begin - click;
+  return gap >= -SLACK_MS && gap <= REFERRER_CLICK_WINDOW_MS;
+}
+
+/**
+ * R-966, QA builds only: mettleup://qa-referrer?gym=CODE&clickAgoH=N&installAgoH=M as the launch link stands in for
+ * Play's answer (the cloud emulator has no Play install), so the device run proves stale -> welcome, fresh -> join.
+ * A store build (`qaBuild` false) ignores it. PURE.
+ */
+export function qaReferrerFromUrl(url: string | null | undefined, nowMs: number, qaBuild: boolean): ReferrerDetails | null {
+  if (!qaBuild || !url || !/^[a-z]+:\/\/qa-referrer\b/i.test(url.trim())) return null;
+  const q = url.includes('?') ? url.slice(url.indexOf('?') + 1) : '';
+  const p: Record<string, string> = {};
+  for (const part of q.split('&')) {
+    const eq = part.indexOf('=');
+    if (eq > 0) {
+      try {
+        p[decodeURIComponent(part.slice(0, eq))] = decodeURIComponent(part.slice(eq + 1));
+      } catch {
+        return null;
+      }
+    }
+  }
+  const hours = (k: string): number | null => {
+    const n = Number(p[k]);
+    return p[k] != null && Number.isFinite(n) ? n : null;
+  };
+  const click = hours('clickAgoH');
+  const install = hours('installAgoH');
+  return {
+    referrer: p.gym ? `gym=${p.gym}` : null,
+    installBeginMs: install == null ? null : nowMs - install * HOUR_MS,
+    clickMs: click == null ? null : nowMs - click * HOUR_MS,
+    installBeginServerMs: null,
+    clickServerMs: null,
+  };
 }
 
 export interface ReferrerDeps {
@@ -60,6 +128,8 @@ export interface ReferrerDeps {
   readDetails?: (() => Promise<ReferrerDetails | null>) | null;
   getItem: (k: string) => Promise<string | null>;
   setItem: (k: string, v: string) => Promise<void>;
+  /** R-966: the clock (tests set it). */
+  now?: () => number;
   /** A code already waiting (an invite link the member tapped) wins over the referrer. */
   waiting: () => string | null;
   keep: (code: string) => void;
@@ -103,9 +173,18 @@ export async function keepGymCodeFromPlay(d: ReferrerDeps): Promise<string | nul
     if (got === late) return null;
     // Read already on THIS install (or Play cannot say when it began): nothing to do.
     if (mark != null && referrerMarkValid(mark, got?.installBeginMs ?? null)) return null;
-    await d.setItem(REFERRER_READ_KEY, String(Date.now()));
+    const now = d.now ? d.now() : Date.now();
+    await d.setItem(REFERRER_READ_KEY, String(now));
     const code = gymCodeFromReferrer(got?.referrer);
-    if (!code || d.waiting()) return null;
+    if (!code) return null;
+    // R-966 (F358): a gym code from an old tap is not this install's: the normal welcome shows. Logged (no member
+    // data: times and a yes/no) so a real Play install shows which times Play gives.
+    const fresh = got != null && referrerFresh(got, now);
+    console.log(
+      `[referrer] gym code ${fresh ? 'kept' : 'ignored (not from a tap just before this install)'}; ` +
+        `install ${got?.installBeginMs ?? '-'} click ${got?.clickMs ?? '-'} server ${got?.installBeginServerMs ?? '-'}/${got?.clickServerMs ?? '-'} now ${now}`,
+    );
+    if (!fresh || d.waiting()) return null;
     d.keep(code);
     return code;
   } catch (e) {

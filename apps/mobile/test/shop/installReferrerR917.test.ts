@@ -16,7 +16,9 @@ function deps(over: Partial<ReferrerDeps> = {}, mark?: number) {
   const d: ReferrerDeps = {
     platform: 'android',
     read: async () => 'gym=OLDGYM',
-    readDetails: async (): Promise<ReferrerDetails> => ({ referrer: 'utm_source=poster&gym=rams01', installBeginMs: INSTALL_AT }),
+    // R-966: the gym link was tapped a minute before this install began (a fresh tap; stale taps: r966ReferrerFresh).
+    readDetails: async (): Promise<ReferrerDetails> => ({ referrer: 'utm_source=poster&gym=rams01', installBeginMs: INSTALL_AT, clickMs: INSTALL_AT - 60_000 }),
+    now: () => INSTALL_AT + 60_000,
     getItem: async (k) => store.get(k) ?? null,
     setItem: async (k, v) => void store.set(k, v),
     waiting: () => null,
@@ -59,9 +61,10 @@ describe('R-917 the Play gym code survives a reinstall', () => {
     expect(await keepGymCodeFromPlay(d)).toBeNull();
     expect(read).not.toHaveBeenCalled();
     expect(kept).toEqual([]);
-    // With no mark it still reads once through the old call.
+    // With no mark it still reads once through the old call, but R-966: with no tap time the code is not trusted.
     const fresh = deps({ read, readDetails: null });
-    expect(await keepGymCodeFromPlay(fresh.d)).toBe('RAMS01');
+    expect(await keepGymCodeFromPlay(fresh.d)).toBeNull();
+    expect(read).toHaveBeenCalledTimes(1);
   });
 
   it('first start with no mark uses the details read', async () => {

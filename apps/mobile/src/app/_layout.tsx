@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import { Stack, router, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -44,11 +45,13 @@ import { startNoticeTaskSync } from '@/shop/noticeTaskSync';
 import { startPlanSync } from '@/plan/planSync';
 import { startGymAddedYou } from '@/shop/gymAddedYouApi';
 import { connectGymAfterWelcome, takeWelcomeDone } from '@/onboarding/connectGym';
+import { applyProvenPhone, deviceProvenDeps } from '@/onboarding/provenPhone';
+import { hasQaPlanStandIn } from '@/plan/memberPlan';
 import { memberAccessNow } from '@/plan/memberPlanStore';
 import { useGymShop } from '@/shop/gymStore';
 import { claimStartupSheets, resetStartupSheets } from '@/shop/termsTickRun';
 import { useAccount } from '@/store/accountStore';
-import { keepGymCodeFromPlay, REFERRER_READ_KEY } from '@/shop/installReferrer';
+import { keepGymCodeFromPlay, qaReferrerFromUrl, REFERRER_READ_KEY } from '@/shop/installReferrer';
 import { gymFirstStart } from '@/onboarding/gymFirst';
 import { appCheckWaiting, applyQaFindLink, noteFinding, takeLandOnGym } from '@/onboarding/gymFirstApi';
 import { inviteCodeFromUrl, peekPendingInvite, restorePendingLinks, setPendingCheckIn, setPendingInvite, takePendingCheckIn, takePendingInvite } from '@/shop/pendingInvite';
@@ -72,10 +75,20 @@ async function readPlayReferrer(welcome: boolean): Promise<void> {
   try {
     const marked = await AsyncStorage.getItem(REFERRER_READ_KEY);
     if (welcome && !marked) noteFinding(true);
+    const fromNative = {
+      readDetails: nat.installReferrerDetails ? () => nat.installReferrerDetails?.() ?? Promise.resolve(null) : null,
+    };
+    // R-966, QA builds only: a mettleup://qa-referrer launch link stands in for Play (the cloud emulator has none).
+    // Read here, inside the Play read, so the stand-in is seen before the read mark is written. Store builds: null.
+    const qa = qaReferrerFromUrl(
+      hasQaPlanStandIn(Constants.expoConfig?.extra) ? await Linking.getInitialURL().catch(() => null) : null,
+      Date.now(),
+      hasQaPlanStandIn(Constants.expoConfig?.extra),
+    );
     await keepGymCodeFromPlay({
       platform: Platform.OS,
       read: nat.installReferrer ? () => nat.installReferrer?.() ?? Promise.resolve(null) : null,
-      readDetails: nat.installReferrerDetails ? () => nat.installReferrerDetails?.() ?? Promise.resolve(null) : null,
+      readDetails: qa ? () => Promise.resolve(qa) : fromNative.readDetails,
       getItem: (k) => AsyncStorage.getItem(k),
       setItem: (k, v) => AsyncStorage.setItem(k, v),
       waiting: peekPendingInvite,
@@ -360,6 +373,12 @@ export default function RootLayout() {
     }
     const sub = Linking.addEventListener('url', ({ url }) => keep(url));
     return () => sub.remove();
+  }, [status]);
+  // R-966 (F360): a number the gym's WhatsApp check proved on the welcome waits for the profile; written (only into an
+  // empty Profile box) on every switch to "ready", so also in the same run as setup. Never throws.
+  useEffect(() => {
+    if (status !== 'ready') return;
+    void applyProvenPhone(deviceProvenDeps());
   }, [status]);
   // R-917 / R-912: Play's referrer at EVERY start (welcome or set up), once per run (readPlayReferrer).
   useEffect(() => {

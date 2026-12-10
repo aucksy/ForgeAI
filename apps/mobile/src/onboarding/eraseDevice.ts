@@ -277,6 +277,11 @@ function deviceSteps(): EraseStep[] {
         setPendingCheckIn(null);
         const { forgetGymFirst } = await import('./gymFirstApi');
         forgetGymFirst();
+        // R-966: a proven number still waiting for setup, and the "she removed her number" mark, go with the data.
+        const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
+        const { PHONE_REMOVED_KEY, PROVEN_PHONE_KEY } = await import('./provenPhone');
+        await AsyncStorage.removeItem(PROVEN_PHONE_KEY);
+        await AsyncStorage.removeItem(PHONE_REMOVED_KEY);
       },
     },
     {

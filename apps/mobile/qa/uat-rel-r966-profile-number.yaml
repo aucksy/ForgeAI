@@ -1,0 +1,24 @@
+# R-966 (F360; owner's test 10 Dec 2026): the number she proved with the gym's WhatsApp check was missing from
+# Profile. Runs right after uat-rel-r917-a-welcome-join.yaml FIND=found (the QA build's made-up WhatsApp answer for
+# 9876500002, typed on the welcome's verify step, on the first try): Profile's "Mobile number" box now holds it.
+# SHOT = picture prefix. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- openLink: forgeai://edit-profile
+# in-view: the round photo button at the top of the page just opened
+- extendedWaitUntil:
+    visible: "^(Add a photo|Change your photo)$"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Mobile number · optional"
+    centerElement: true
+    timeout: 15000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^9876500002$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "profile-card-remove-mobile-number"
+- takeScreenshot: ${SHOT}-1-profile-number

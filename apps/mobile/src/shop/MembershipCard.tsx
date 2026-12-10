@@ -8,8 +8,8 @@
  */
 import Constants from 'expo-constants';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { AppState, Linking, Text, View } from 'react-native';
 
 import { Card, PrimaryButton } from '@/components/ui';
 import { NamedGhost } from './VerifyMembership';
@@ -24,6 +24,7 @@ import { refreshGymReminders } from './gymReminders';
 import { GymReportPanel } from './GymReportPanel';
 import { hasQaPassStandIn, keptLine, membershipView, staleAfterVerify, withQaFoundStandIn, withQaPassStandIn, type MembershipAnswer, type MembershipTone } from './membership';
 import { keepMembership, readKeptMembership } from './membershipKept';
+import { newestOnly, watchComeBack } from './membershipRecheck';
 import { PlanRequestPanel } from './PlanRequestPanel';
 import { isNoPlanYet } from './planRequest';
 import { MembershipPayPanel } from './PayPanel';
@@ -49,9 +50,17 @@ function openDesk(desk: Desk, gymName: string, name: string): void {
 
 const toneColor = (t: MembershipTone): string => (t === 'good' ? color.goodText : t === 'soon' ? color.warning : t === 'ended' ? color.criticalText : color.inkSecondary);
 
-export function MembershipCard({ link }: { link: GymLink }) {
+/**
+ * `refreshKey`: R-966 (F359) the Gym tab's pull counter: each pull re-reads the plan (and R-950's relink try), so a
+ * plan the desk just sold shows without leaving the tab. Coming back to the app also re-reads (watchComeBack).
+ */
+export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refreshKey?: number }) {
   const router = useRouter();
   const [shown, setShown] = useState<Shown>(null);
+  // R-966: a come-back from the background (WhatsApp, the home screen) while the Gym tab is open re-reads too.
+  const [comeBacks, setComeBacks] = useState(0);
+  // R-966 G2: a pull, a come-back and the tab focus can overlap; only the newest read is drawn.
+  const latest = useRef(newestOnly());
   // Another gym (or a rejoin) on a screen that stays open: never keep the last member's plan.
   const [forMember, setForMember] = useState(link.memberId);
   if (forMember !== link.memberId) {
@@ -64,12 +73,13 @@ export function MembershipCard({ link }: { link: GymLink }) {
       let live = true;
       // R-917: back from the verify screen, a "Verify your membership" from before never stays up (staleAfterVerify).
       setShown((s) => (s && staleAfterVerify(s.answer) ? null : s));
+      const mine = latest.current.next();
       void (async () => {
         const kept = await readKeptMembership(link.memberId);
         const keptOk = kept && !staleAfterVerify(kept.answer) ? kept : null;
         if (live && keptOk) setShown((s) => s ?? { answer: keptOk.answer, keptAt: keptOk.at });
         const r = await readMembership(link.memberKey);
-        if (!live) return;
+        if (!live || !latest.current.isNewest(mine)) return;
         if (r.ok) {
           // F123: QA builds only - the device UAT's stand-in pass until the server has 0055 (membership.ts).
           // R-917: QA builds only - after the made-up "found" verify, a stand-in plan (the server never heard of it).
@@ -96,7 +106,10 @@ export function MembershipCard({ link }: { link: GymLink }) {
       return () => {
         live = false;
       };
-    }, [link.memberId, link.memberKey]),
+    }, [link.memberId, link.memberKey, refreshKey, comeBacks]),
+  );
+  useFocusEffect(
+    useCallback(() => watchComeBack(AppState, () => setComeBacks((n) => n + 1)), []),
   );
 
   if (!shown) return null;

@@ -17,8 +17,27 @@ import java.util.concurrent.atomic.AtomicBoolean
  * tell a "referrer read" mark restored by Android's backup from a mark written on this install.
  */
 object InstallReferrer {
-  /** The referrer text and when Play began this install (epoch ms), either null when unknown. */
-  data class Details(val referrer: String?, val installBeginMs: Long?)
+  /**
+   * The referrer text and when Play began this install (epoch ms), either null when unknown.
+   * R-966 (F358): also when the gym link was tapped, and both times on Google's clock, so the app can tell a tap
+   * just before THIS install from an old one Play still hands over.
+   */
+  data class Details(
+    val referrer: String?,
+    val installBeginMs: Long?,
+    val clickMs: Long? = null,
+    val installBeginServerMs: Long? = null,
+    val clickServerMs: Long? = null,
+  )
+
+  /** Seconds -> ms, null when Play says 0 or the call is missing on this Play version. Never throws. */
+  private fun ms(what: String, read: () -> Long): Long? = try {
+    val sec = read()
+    if (sec > 0L) sec * 1000L else null
+  } catch (e: Exception) {
+    android.util.Log.w("ForgeReferrer", "could not read the Play $what time", e)
+    null
+  }
 
   fun read(c: Context, done: (String?) -> Unit) {
     readDetails(c) { done(it?.referrer) }
@@ -61,13 +80,15 @@ object InstallReferrer {
             android.util.Log.w("ForgeReferrer", "could not read the Play install link text", e)
             null
           }
-          val beginSec = try {
-            details.installBeginTimestampSeconds
-          } catch (e: Exception) {
-            android.util.Log.w("ForgeReferrer", "could not read the Play install time", e)
-            0L
-          }
-          finish(Details(text?.takeIf { it.isNotBlank() }, if (beginSec > 0L) beginSec * 1000L else null))
+          finish(
+            Details(
+              text?.takeIf { it.isNotBlank() },
+              ms("install") { details.installBeginTimestampSeconds },
+              ms("tap") { details.referrerClickTimestampSeconds },
+              ms("server install") { details.installBeginTimestampServerSeconds },
+              ms("server tap") { details.referrerClickTimestampServerSeconds },
+            ),
+          )
         }
 
         override fun onInstallReferrerServiceDisconnected() {

@@ -75,7 +75,16 @@ class ForgePhoneModule : Module() {
           if (d == null) {
             promise.resolve(null)
           } else {
-            promise.resolve(mapOf("referrer" to d.referrer, "installBeginMs" to d.installBeginMs?.toDouble()))
+            // R-966: plus the tap time and Google's clock (null when Play does not say).
+            promise.resolve(
+              mapOf(
+                "referrer" to d.referrer,
+                "installBeginMs" to d.installBeginMs?.toDouble(),
+                "clickMs" to d.clickMs?.toDouble(),
+                "installBeginServerMs" to d.installBeginServerMs?.toDouble(),
+                "clickServerMs" to d.clickServerMs?.toDouble(),
+              ),
+            )
           }
         }
       }

@@ -93,8 +93,9 @@ PART_MINUTES = {
     # single run yet, so estimated from flow count and waits: u701, u76, u858, u721, u729, u781 (10 min offline),
     # u951 (R-951, 9 Dec 2026: u727-sized plus a Hevy import),
     # u782b, longrest (two rests asleep + a 2-min timeout), clip, anim (dnd measured in run 47260695427: ~6).
+    # u917 + R-966 (10 Dec 2026): three more flows (Profile number, stale and fresh Play code), ~3 min more.
     "u673": 41.0, "u750": 23.2, "u702": 19.1, "u782": 17.8, "u788": 16.5, "u792": 11.4, "u731": 10.8,
-    "u763": 10.2, "u878": 9.9, "u917": 8.7, "u727": 8.5, "u775": 6.9, "u698": 6.6, "u891": 20.4, "u862": 4.0,
+    "u763": 10.2, "u878": 9.9, "u917": 12.0, "u727": 8.5, "u775": 6.9, "u698": 6.6, "u891": 20.4, "u862": 4.0,
     "u862m": 5.0, "u795": 8.0, "u701": 8.0, "u76": 4.0, "u858": 12.0, "u721": 5.0, "u729": 6.0, "u781": 25.0,
     "u782b": 10.0, "u791": 9.0, "u951": 10.0, "dnd": 6.0, "longrest": 10.0, "anim": 4.0, "clip": 10.0,
 }

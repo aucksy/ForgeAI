@@ -26,6 +26,7 @@ import { afterMembershipRead, shownNumber, verifyNumber, type VerifyStep } from 
 import { useAccount } from '@/store/accountStore';
 
 import { GYM_FIRST_WORDS, parseCheck, parseJoined, signInAfterVerify, verifyOutcome, type JoinedGym } from './gymFirst';
+import { deviceProvenDeps, keepProvenPhone } from './provenPhone';
 import { finishStraightIn, useStraightIn } from './phoneSignInApi';
 
 export { parseJoined, type JoinedGym };
@@ -299,6 +300,8 @@ async function startChecked(mobile: string, mine: number): Promise<void> {
   const stand = qaFindAnswer();
   if (stand) {
     useGymFirst.setState({ qa: true });
+    // R-966: the made-up answer stands in for the WhatsApp proof, so the device run proves Profile's number too.
+    await keepProvenPhone(n.mobile, s.attempt, deviceProvenDeps());
     if (stand.gyms.length > 0) {
       noteQaFound();
       await onFound();
@@ -433,6 +436,8 @@ async function signInWithProof(proof: string, firstName: string, mobile: string)
 
 async function onProof(proof: string): Promise<void> {
   const s = useGymFirst.getState();
+  // R-966 (F360): the number is proven now (found or not on the list): Profile's empty mobile box gets it.
+  await keepProvenPhone(s.triedNumber, s.attempt, deviceProvenDeps());
   const first = firstNameOf(s.joined?.firstName ?? useGymShop.getState().link?.name ?? '');
   await signInWithProof(proof, first, s.triedNumber);
   useGymFirst.setState({ step: 'checking' });

@@ -1,0 +1,80 @@
+# R-966 (F358, F361; owner's test 10 Dec 2026, v0.82.0): a fresh install opened straight on "Join <gym> / Gym code"
+# because Google Play still handed over an OLD gym link. Play's gym code now counts only when the link was tapped
+# shortly before THIS install. The cloud emulator has no Play install, so the QA build's launch link
+# mettleup://qa-referrer?gym=CODE&clickAgoH=N&installAgoH=0 stands in for Play's answer (installReferrer.ts,
+# qaReferrerFromUrl; store builds ignore it). Run by part u917 with the run's shop gym (TCODE / TGYM):
+#   EXPECT=welcome, AGO=500 (the link tapped ~3 weeks before the install): the normal welcome ("Get stronger every
+#     week", Join my gym, Use without an account), NEVER the gym's join screen.
+#   EXPECT=join, AGO=1 (tapped an hour before the install, the real poster path): the gym's join screen first.
+# SHOT = picture prefix. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- clearState
+# The launch link is how Play's answer arrives in the QA build: the app starts WITH it (not opened afterwards).
+- openLink: "mettleup://qa-referrer?gym=${TCODE}&clickAgoH=${AGO}&installAgoH=0"
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the first screen of a fresh install (or the join screen straight away)
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week|Gym code .*"
+    timeout: 60000
+# ---------------------------------------------------------------- stale: the normal welcome
+- runFlow:
+    when:
+      true: ${EXPECT == 'welcome'}
+    commands:
+      - tapOn:
+          text: "^Skip$"
+          optional: true
+      - extendedWaitUntil:
+          notVisible: "^Finding your gym.*"
+          timeout: 15000
+      # in-view: the welcome's headline at the top of its first screen
+      - extendedWaitUntil:
+          visible: "^Get stronger every week$"
+          timeout: 20000
+      # Play answers within 3 s; wait past that, then the welcome must still be the welcome.
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Join my gym$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Use without an account$"
+      # NEGATIVE (F358): no gym join screen, no stale gym code.
+      - assertNotVisible: "Gym code .*"
+      - assertNotVisible: "^Join ${TGYM}$"
+      - assertNotVisible: "^Join gym$"
+      - takeScreenshot: ${SHOT}-1-welcome
+# ---------------------------------------------------------------- fresh: the gym's join screen first
+- runFlow:
+    when:
+      true: ${EXPECT == 'join'}
+    commands:
+      - tapOn:
+          text: "^Skip$"
+          optional: true
+      # in-view: the top of the welcome's join screen as it opens
+      - extendedWaitUntil:
+          visible: "Gym code ${TCODE}"
+          timeout: 60000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Join ${TGYM}$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Your name$"
+      - assertNotVisible: "^Verify with WhatsApp$"
+      - takeScreenshot: ${SHOT}-1-join
+      # The way out stays: "Not your gym? Other ways to start" (F361).
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "gym-first-other-ways"
+      - takeScreenshot: ${SHOT}-2-join-bottom

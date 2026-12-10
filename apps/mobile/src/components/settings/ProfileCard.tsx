@@ -32,6 +32,7 @@ import { quietRetryLog, readWithRetry } from '@/lib/retryRead';
 import { useRereadWhenFailed } from '@/lib/useRereadWhenFailed';
 import { updateProfile } from '@/db/queuedWrites';
 import { getMemberPhone, setMemberPhone } from '@/onboarding/db/dataActions';
+import { notePhoneRemoved } from '@/onboarding/provenPhone';
 import { NAME_MAX } from '@/onboarding/form';
 import { useOnboarding } from '@/onboarding/store/onboardingStore';
 import { FEATURES } from '@/lib/features';
@@ -337,6 +338,8 @@ export function ProfileCard({
         if (w.phone !== undefined) {
           await setMemberPhone(w.phone);
           setSavedPhone(w.phone);
+          // R-966: a number she removed is never put back by a later gym WhatsApp check.
+          void notePhoneRemoved(w.phone == null);
         }
         if (w.profile && Object.keys(w.profile).length > 0) {
           const updated = await updateProfile(w.profile);

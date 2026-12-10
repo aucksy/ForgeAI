@@ -300,7 +300,8 @@ function GymShop({ link }: { link: GymLink }) {
         {section === 'gym' ? (
           <>
             {/* A4: My membership lives here only (not in Settings any more). First: the most used. */}
-            <MembershipCard link={link} />
+            {/* R-966 (F359): each pull re-reads the plan too (and links a number the desk just added). */}
+            <MembershipCard link={link} refreshKey={pulls} />
             {/* R-124: open or closed now, in India time (only once the gym has set its hours). */}
             <GymHoursRow hours={hours} />
             {/* R-163: how busy the gym is now and its quiet hours (hidden until 0039 is live and the gym has enough check-ins). */}

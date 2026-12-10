@@ -2686,14 +2686,17 @@ part_u791() {
   mkdir -p "$OUT/feel"
   gate_flow u791_seed gate-demo.yaml || { status=1; return 1; }
   uat_flow uatr791a uat-rel-r791-a-history.yaml || { status=1; return 1; }
-  now=$(adb shell date +%s | tr -d '')
+  now=$(adb shell date +%s | tr -d '
+')
   adb shell settings put global auto_time 0 >/dev/null 2>&1 || true
   adb shell "su 0 date @$((now + 3 * 86400))" >/dev/null 2>&1 || true
-  log "UAT R791 b: phone clock moved to $(adb shell date '+%F %T %z' | tr -d '') (3 days on)"
+  log "UAT R791 b: phone clock moved to $(adb shell date '+%F %T %z' | tr -d '
+') (3 days on)"
   u576_plan 2
   uat_flow uatr791b uat-rel-r791-b-target.yaml || rc=1
   : > "$OUT/r791-life.txt"
-  rot=$(adb shell settings get system accelerometer_rotation 2>/dev/null | tr -d '')
+  rot=$(adb shell settings get system accelerometer_rotation 2>/dev/null | tr -d '
+')
   adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
   adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
   adb shell settings put system user_rotation 1; sleep 5; feel_shot r791-life-sideways
@@ -2721,7 +2724,8 @@ part_u791() {
   adb shell settings put system user_rotation 0 >/dev/null 2>&1 || true
   adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
   uat_flow uatr791c uat-rel-r791-c-after-life.yaml || rc=1
-  now=$(adb shell date +%s | tr -d '')
+  now=$(adb shell date +%s | tr -d '
+')
   adb shell "su 0 date @$((now - 3 * 86400))" >/dev/null 2>&1 || true
   adb shell settings put global auto_time 1 >/dev/null 2>&1 || true
   u576_plan 1
@@ -4491,6 +4495,12 @@ part_u917() {
   mkdir -p "$OUT/uat-release"
   if qa_gym shop; then
     uat_flow uatr917a uat-rel-r917-a-welcome-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=found -e SHOT=rel-r917-a || rc=1
+    # R-966 (F360): the number proven on that made-up WhatsApp check is now in Profile's "Mobile number" box.
+    uat_flow uatr966c uat-rel-r966-profile-number.yaml -e SHOT=rel-r917-r966-c || rc=1
+    # R-966 (F358, F361): Play's gym code from an OLD tap (500 h before the install) -> the normal welcome; from a
+    # fresh tap (1 h) -> the gym's join screen. The QA launch link stands in for Play (qaReferrerFromUrl).
+    uat_flow uatr966a uat-rel-r966-referrer.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e AGO=500 -e EXPECT=welcome -e SHOT=rel-r917-r966-stale || rc=1
+    uat_flow uatr966b uat-rel-r966-referrer.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e AGO=1 -e EXPECT=join -e SHOT=rel-r917-r966-fresh || rc=1
     uat_flow uatr917d uat-rel-r917-a-welcome-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=none -e SHOT=rel-r917-d || rc=1
     # (c) G6 regression (7 Dec 2026): the verify screen's controls from the Gym tab card (empty number, back arrow,
     # Verify later), still on scenario D's phone and made-up answer (pictures rel-r917-c-*).
@@ -4846,7 +4856,8 @@ part_u731() {
   # R-731 G5 (coordinator, 5 Dec 2026): a real lock screen, so the picture shows what the member sees at a glance.
   # 1111 is a throwaway PIN on this cloud emulator only; cleared again below and at the end.
   adb shell locksettings set-pin 1111 > "$OUT/u731-lock.txt" 2>&1 || true
-  log "UAT R731: lock screen PIN set on the test emulator: $(tr -d '' < "$OUT/u731-lock.txt" | head -1)"
+  log "UAT R731: lock screen PIN set on the test emulator: $(tr -d '
+' < "$OUT/u731-lock.txt" | head -1)"
   adb shell input keyevent KEYCODE_SLEEP
   sleep 2
   adb shell dumpsys deviceidle force-idle > "$OUT/u731-doze.txt" 2>&1 || true
@@ -4889,7 +4900,8 @@ part_u731() {
     adb shell input keyevent KEYCODE_WAKEUP
     sleep 3
     feel_shot r731-lock-paused
-    log "UAT R731: lock screen showing for the picture: $(adb shell dumpsys window 2>/dev/null | tr -d '' | grep -m1 -oE 'mShowingLockscreen=[a-z]+|isKeyguardShowing=[a-z]+|mDreamingLockscreen=[a-z]+')"
+    log "UAT R731: lock screen showing for the picture: $(adb shell dumpsys window 2>/dev/null | tr -d '
+' | grep -m1 -oE 'mShowingLockscreen=[a-z]+|isKeyguardShowing=[a-z]+|mDreamingLockscreen=[a-z]+')"
     adb shell locksettings clear --old 1111 >/dev/null 2>&1 || true
     adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
     sleep 2
