@@ -20,7 +20,7 @@ has never seen the screen, say where and what it does for them, one short line e
 when GEMINI_API_KEY is set (else a fresh-reader subagent). What's new notes carry a `go` button where one helps.
 
 ## ⭐ Project Tracker = the owner inbox (`docs/OWNER-INBOX.md` + his private page, renamed 21 Oct)
-The page and the file's title say "Project Tracker"; the file path and the script names stay. It also
+The page and the file's title say "Project Tracker"; the file path stays. It also
 holds "## Claude's tasks" (my own work, in priority order; its own tab): keep it current, mark Done.
 **Owner rule (18 Oct 2026):** the inbox holds ONLY (1) **questions and answers** between him and you,
 (2) **his pending decisions**, (3) the **feature backlog** and what is **built**. Nothing else.
@@ -64,15 +64,19 @@ holds "## Claude's tasks" (my own work, in priority order; its own tab): keep it
   "tasks pending on me will also go here.... do not make me repeat this."
 - Never post build news, progress or "BUILT" updates in the inbox: those go in PROGRESS.md / HANDOFF,
   your notes, and chat.
-**The page:** after every inbox change, rebuild and republish it so it matches the file:
-`python3 scripts/owner_inbox_page.py <file>.html`, then the Artifact tool with
+**The page:** its builder is NOT in this repo (R-970, owner 10 Dec 2026: "a project tracker we can use for any app"):
+it lives in **aucksy/project-tracker** (`D:/Apps/project-tracker`), outside MettleUp CI and the land robot; this repo
+keeps only the data (`docs/OWNER-INBOX.md`, `docs/review-approval.json`, `docs/tracker.json`) and the helpers it
+loads (`scripts/ci/store_truth.py`, `scripts/shipped_by_card.py`, `scripts/trim_notes.py`). Page code changes go there.
+After every inbox change, rebuild and republish it so it matches the file, from this checkout:
+`python D:/Apps/project-tracker/tracker_page.py <file>.html`, then the Artifact tool with
 `url: https://claude.ai/artifact/9dAdwmTA8rNXiw5BHX1SJT` (never make a new page). Before EVERY
 rebuild: read the page (Artifact read; it saves the full HTML to a file), then run
-`python3 scripts/owner_inbox_page.py --absorb <that file>`: it writes his "Mark as read" taps into the
+`python D:/Apps/project-tracker/tracker_page.py --absorb <that file>`: it writes his "Mark as read" taps into the
 .md as `**READ (date)**` lines and his chat renames into the `**Chat:**` lines (a rebuild without this loses them) and prints his answers and his
 feature comments to act on. Answers come back two ways: (1) the page's "Send to Claude" saves them
 INTO the page (the watching session is woken by that republish); (2) the desktop mod `/inbox`
-(plugins/owner-inbox) posts "Owner inbox #N (...): ..." into the chat as his own words. A reply to an
+(mod/owner-inbox in aucksy/project-tracker) posts "Owner inbox #N (...): ..." into the chat as his own words. A reply to an
 entry goes into it as `**YOUR REPLY (date):** ...` with your answer under it. A feature comment is
 feedback: log it in your notes and act; answer in the inbox only if it asks a question. When you add
 news to an entry he has read, delete its `**READ` line so it shows under "To read" again.

@@ -64,6 +64,16 @@ Written 9 Dec 2026 ~23:30 IST by chat 6380e5e8 on handover (owner wants a new ch
 - Next after R-944 slice 1: open cards for D-20 (fixed windows drop items, 6 findings), D-09 (no once-only request id,
   16 findings), D-14 (device storage no budget, 9 findings) from docs/system-map/FAMILIES.json.
 
+## R-970. Project Tracker leaves MettleUp — 10 Dec 2026
+**He said:** "A project tracker is not part of MettleUp business. That's just a project tracker we can use for any
+app." Then "Yes, separate it" (a red app test had blocked a tracker fix for hours).
+**Done:** the page builder now lives in the private repo aucksy/project-tracker (`D:/Apps/project-tracker`,
+`tracker_page.py`, with its tests and the `/inbox` mod), with its own tiny CI (run 48489346003 green). Build and
+absorb from this checkout with `python D:/Apps/project-tracker/tracker_page.py`. This repo keeps the data and
+`docs/tracker.json` (artifact + the three helpers it must load: store_truth, shipped_by_card, trim_notes; missing =
+no page). The old script, its tests and plugins/owner-inbox leave this repo through land/r970-tracker-split, so
+MettleUp CI and release runs stop importing tracker code. Card: ~/.claude/change-360/cards/project-tracker/R-970.json.
+
 ## R-963. Faster iPhone test runs, free — 10 Dec 2026
 
 **He asked (10 Dec 2026, this chat 7f322364):** "How much will I need to pay to get these iPhone tests to be faster? Can you find out a way to make them faster without paying anything?" I answered: paid faster Macs (larger runners, about $0.16 a minute, billed even on a public repo) would cost about $500+ a month and only speed up the build; the free way is to split the run. **His words: "Yes, build it".**

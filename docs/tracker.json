@@ -1,0 +1,7 @@
+{
+  "app": "MettleUp",
+  "note": "R-970: settings the Project Tracker builder (aucksy/project-tracker, D:/Apps/project-tracker/tracker_page.py) reads from this repo. A required helper that is missing or broken stops the build.",
+  "artifact_slug": "45d5d2f1-3df3-45f5-855a-0c2f4e80c6d8",
+  "artifact_url": "https://claude.ai/artifact/9dAdwmTA8rNXiw5BHX1SJT",
+  "required_helpers": ["store_truth", "shipped_by_card", "trim_notes"]
+}
