@@ -69,8 +69,8 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
   const held = useContext(ScreenBottomHeld);
   const reduced = useReduceMotion();
   // TF-030: a page that does not scroll keeps small top gaps in a short window (lib/screenBottom.ts).
+  const gaps = fixedPageGaps({ winH: useWindowDimensions().height, scroll });
   const win = useWindowDimensions();
-  const gaps = fixedPageGaps({ winH: win.height, scroll });
   const hasHeader = Boolean(title || subtitle || right || onBack);
   // R-985: at the largest text, a title that would split a word beside the buttons ("Exerci / ses") first shrinks to
   // the normal-text size; if a word still does not fit, the title moves under the buttons, on its own line (the iOS
