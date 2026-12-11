@@ -168,9 +168,8 @@ const curl = lib('Dumbbell Curl');
 const ROWS: Row[] = [
   { id: 'E1', ex: lib('Lying Leg Curl'), history: [], want: '' },
   { id: 'E2', ex: custom('Cable Curl', 'biceps'), history: [], want: '' },
-  // H1: the add-weight rule waits for EVERY set at the top (C1 / D3 in the note; the G3 coach would move up to 22 kg):
-  // a different rule with its own risks, on its own card (R-791 card, "findings").
-  { id: 'H1 (owner)', ex: curl, history: [sess('2026-12-05', 20, [18, 13, 11])], want: '20 kg · 18, 13, 12' },
+  // H1: the G3 coach moved him up to 22 kg; R-952 (11 Dec 2026) did it: sets that fade from past the top earn the step.
+  { id: 'H1 (owner)', ex: curl, history: [sess('2026-12-05', 20, [18, 13, 11])], want: '22.5 kg · 12, 9, 8' },
   { id: 'H2', ex: curl, history: [sess('2026-12-05', 12, [12, 12, 12])], ladder: [10, 12, 14], want: '14 kg · aim for 8' },
   { id: 'H3', ex: curl, history: [sess('2026-12-05', 12, [15, 15, 15])], ladder: [10, 12, 14], want: '14 kg · aim for 10' },
   { id: 'H4', ex: lib('Triceps Pushdown'), history: [sess('2026-12-05', 40, [12, 11, 10])], want: '40 kg · 12, 12, 11' },

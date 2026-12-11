@@ -17,7 +17,9 @@ const sess = (dateISO: string, sets: ProgSet[]): ProgSession => ({ dateISO, sets
 describe('R-350: the lateral raise (R-301) under the simple rule', () => {
   // R-454 (owner, 12 Nov 2026: "Never suggesting less than before."): a set already past the top keeps
   // what it did (19, 16), the others +1 up to the top (was 15, 15, 15, 15).
-  it('19, 16, 15, 14 in 10-15: +1 rep on each set up to 15, never under last time; no weight step until every set is at 15', () => {
+  // R-952 (11 Dec 2026): sets that fade from past the top earn the next weight (19 + 16 + 15 + 14 = 64 of 60, lowest 14
+  // is 1 under 15). Before: held 20 kg at 19, 16, 15, 15.
+  it('19, 16, 15, 14 in 10-15: sets 1 and 2 went past 15, so the next weight, 25 kg, with fewer reps', () => {
     const t = computeProgressionTarget({
       exercise: { ...base, equipment: 'machine', incrementKg: 5 },
       target: { targetSets: 4, repRangeMin: 10, repRangeMax: 15 },
@@ -26,9 +28,9 @@ describe('R-350: the lateral raise (R-301) under the simple rule', () => {
       ladder: [20, 25],
       jump: 'standard',
     });
-    expect(t.rule).toBe('R5');
-    expect(t.targetWeightKg).toBe(20);
-    expect(t.setGoals).toEqual([19, 16, 15, 15]);
+    expect(t.rule).toBe('R2');
+    expect(t.targetWeightKg).toBe(25);
+    expect(t.setGoals).toEqual([12, 10, 10, 10]);
   });
 });
 

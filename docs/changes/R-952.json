@@ -45,7 +45,10 @@
     "apps/mobile/qa/fixtures/qa-r952.csv",
     "apps/mobile/qa/fixtures/qa-r952.forgeai.json",
     "docs/designs/R-952-examples.md",
-    "apps/mobile/src/tracker/lib/kgTarget.ts"
+    "apps/mobile/src/tracker/lib/kgTarget.ts",
+    "apps/mobile/test/tracker/r307PerSetGoals.test.ts",
+    "apps/mobile/test/tracker/r350OracleReplay.test.ts",
+    "apps/mobile/test/tracker/r791IsolationRanges.test.ts"
   ],
   "gates": {
     "G0_family": {
@@ -127,5 +130,19 @@
       "C": 0
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "run_faults": [
+    {
+      "run": "48864485976",
+      "flow": "CI check, unit tests r307PerSetGoals (R-350 lateral raise), r350OracleReplay (3 lifts), r791IsolationRanges (H1 owner)",
+      "fault": "test",
+      "why": "Test fault, not app: three older tests locked the old rule (weight goes up only when EVERY set reaches the top). R-952 changes that rule on purpose: sets that fade from past the top (sum of the routine's sets at least the top a set, lowest no more than 2 under) earn the next weight. Updated: R-350 19,16,15,14 in 10-15 now moves to 25 kg aiming 12,10,10,10; R-791 H1 (owner, 20 kg x 18,13,11) now 22.5 kg x 12,9,8 (what the G3 coach asked for); the oracle replay restates the fade rule on its own instead of forbidding it."
+    },
+    {
+      "run": "48864742556, 48864773485, 48864684038, 48864712601",
+      "flow": "uat-rel-r952-b-target.yaml line 75 (routine file pick)",
+      "fault": "test",
+      "why": "Test fault, not app: the routine-file step picked by the pattern qa-r952.* which also matches qa-r952.csv in Downloads, so the picker opened the CSV and the app rightly said 'That file is not a routine file.' Fixed: the pattern is qa-r952\\.forgeai.* (after and before branches)."
+    }
+  ]
 }

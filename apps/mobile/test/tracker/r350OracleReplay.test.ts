@@ -98,7 +98,12 @@ function replay(lift: Lift, seed: number, workouts = 500) {
     if (Math.abs(t.targetWeightKg / lift.grid - Math.round(t.targetWeightKg / lift.grid)) > 1e-6) bad('off the grid');
     if (t.targetWeightKg > w + 1e-9) {
       ups += 1;
-      if (!last.slice(0, sets).every((s) => s.reps >= range.max) && !last.every((s) => s.reps >= range.max)) bad('up before every set reached the top');
+      // R-952 (11 Dec 2026): sets that FADE from past the top also earn the step, restated here on its own: the best
+      // `sets` sets add up to the top a set, the lowest is no more than 2 under it (and a third into the range), one went past.
+      const best = last.map((s) => s.reps).sort((a, b) => b - a).slice(0, sets);
+      const floor = Math.max(range.max - 2, Math.ceil(range.min + (range.max - range.min) / 3 - 1e-9), range.min);
+      const faded = best.length === sets && best.reduce((a, r) => a + r, 0) >= sets * range.max && Math.min(...best) >= floor && best[0] > range.max;
+      if (!faded && !last.slice(0, sets).every((s) => s.reps >= range.max) && !last.every((s) => s.reps >= range.max)) bad('up before every set reached the top (or faded from past it)');
       if (t.targetWeightKg - w > Math.max(lift.pair ? 5 : lift.grid, w * 0.11) + 1e-9) bad('more than one step up');
       // R-660 A: fewer reps at the heavier weight on every set that did more than 1 (the range bottom is no floor).
       if (goals.some((g, i) => { const r = (last[i] ?? last[last.length - 1]).reps; return r > 1 && g >= r; })) bad('a step up with the same reps or more');
