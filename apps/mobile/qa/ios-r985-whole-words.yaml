@@ -82,6 +82,8 @@ appId: com.mettleup.app
 # The row's own label: "Barbell Bench Press" alone also matches the typed search text (big text, run 48865926909).
 - tapOn:
     text: "^View Barbell Bench Press$"
+    # The page opens on the first tap; a retry found no row and failed the small iPhone (run 48882090071).
+    retryTapIfNoChange: false
 # in-view: the exercise page opens at its top with its three tabs under the name.
 - extendedWaitUntil:
     visible: "^History$"
