@@ -1,176 +1,155 @@
 {
  "items": [
   {
-   "title": "HQ server update: nightly clean-up of old records, nightly backup, and 8 fixes (R-944, R-631, R-844 and others)",
+   "title": "Version 0.83: Android phone and watch on internal testing; iPhone on its way to the public test link",
    "ui": false,
-   "before": "The HQ server kept old log rows (failed check-in tries, failed member look-ups, messages to the CRM) forever, had no nightly backup of its own, and carried 6 smaller fixes that were waiting on one update.",
-   "problem": "Keeping old personal records forever breaks what our privacy notice promises, and with no backup one bad day could lose gym data.",
-   "fix": "HQ went live at 10:20 pm (server version b7f92f27). Every night at 3:00 am it now deletes records older than their keep period (R-944) and removes data the privacy notice says we do not keep (R-631). A nightly backup copy is made (R-844). The same update carries fixes R-945, R-580, R-653, R-795, R-595 and R-601.",
+   "before": "0.83 carries the 5 What's new lines you picked (orange edge on the current exercise, one-line target, 8-12 reps for curls and similar, help when your number is missing from the gym list, a fresh install opens on the welcome screen).",
+   "problem": "The first phone tests failed in 3 runs, so nothing could upload until each red was understood.",
+   "fix": "None of the reds was an app bug: 2 broken tests (fixed), 2 test-machine faults, and the large-text test's old failures. A new full phone test passed. Phone and watch 0.83 are on Play internal testing (Play shows both as completed). iPhone 0.83 is uploaded to TestFlight. A new cloud job adds it to your public link and sends it to Apple's review, so nobody needs to sign in to App Store Connect again.",
    "links": [],
    "decisions": [
     {
-     "date": "10 Dec 2026",
-     "text": "You said \"Yes, for R 944\" at 10:11 pm and \"Yes, HQ with all\" at 10:15 pm on 10 Dec; I shipped the full HQ update on that."
+     "date": "11 Dec 2026",
+     "text": "Your approvals are quoted in the release tag: \"Keep all 5\" and \"Yes, public too\"."
     },
     {
-     "date": "10 Dec 2026",
-     "text": "Before switching the clean-up on I counted what the first run would delete, read-only: 883 rows (503 failed check-in tries, 357 CRM message logs, 20 missed check-ins, 3 failed member look-ups; nothing else). None of it is member workout or payment data."
+     "date": "11 Dec 2026",
+     "text": "Upload went to Play internal testing only, as planned; the temporary settings that limited it are deleted."
     },
     {
-     "date": "10 Dec 2026",
-     "text": "A helper recounts at about 2:48 am and checks the result after the 3:00 am run. If the count jumps or anything fails, it rolls back to the old server version (aaf0797f-4143-479f-bf1f-26892ebb85e1)."
+     "date": "11 Dec 2026",
+     "text": "The two broken words at the largest text size (\"Exerci/ses\", \"Summar/y\") are old, not new in 0.83. They are fixed for 0.84 (your \"go ahead and fix it\")."
     }
    ],
    "serious": [
-    "First nightly run result: checking at 3:00 am (I update this card after the run)."
+    "Apple refused one request in the new job (a 403 rule). Fixed and running again. Apple's review usually takes about a day."
    ],
    "needs_yes": "",
-   "num": 100,
-   "status": "Live since 10 Dec, 10:20 pm, with your yes in chat. First nightly run: checking at 3:00 am",
+   "num": 106,
+   "status": "Android: on internal testing. iPhone: going to Apple's review tonight. Release to everyone: Sunday 13 Dec after your Saturday yes.",
    "reviewed": false,
    "imgs": [],
    "html": ""
   },
   {
-   "title": "Admin panel, join page and payment server update, plus the new privacy lines (R-950)",
+   "title": "New member form at the desk (R-978): your design, going live tonight",
    "ui": true,
-   "before": "A member whose phone number was not on the gym's list had no way in and no way to renew. The front desk could not see who paid online, or a new member's photo.",
-   "problem": "People who wanted to join or renew got stuck, and the desk had to guess who they were.",
-   "fix": "Live at 9:59 pm: the gym phone step and WhatsApp switch in Set up your gym, the pay line and join photo in Enquiries, Received now and Paid by on the Renew form, first and last name on the join page, the payment server, and the R-950 privacy lines in English and Hindi. What's new in the admin panel shows these 5 lines. If anything is wrong, the old version (22dfe6a6) can be put back in a minute.",
+   "before": "Adding a person and taking their money used 5 different forms. A join request had no way to say no. UPI money kept no record of which UPI ID got it.",
+   "problem": "Desk staff in the morning rush had to learn several forms, and money records were incomplete.",
+   "fix": "One step-by-step form everywhere, Decline that asks first with a team-only reason, and the UPI ID saved with each UPI payment. While checking the pictures against your approved design, 2 parts were missing; both are now built: the UPI QR shows on the form and the desk must tick \"I see Rs 2,000 in our UPI app\" before saving, and the renew button says \"Renew Kavya\" (the member's name). Also fixed: two desks acting on one request (the second is now stopped before anything saves), and a declined paid request now shows the money given back.",
    "links": [],
    "decisions": [
     {
-     "date": "10 Dec 2026",
-     "text": "I checked it live on Crispy Curves (read-only): What's new, the phone step, the Renew form, the join page and the privacy page all show the new version."
+     "date": "11 Dec 2026",
+     "text": "Building the 2 missing parts follows your design approval; it is not a new decision."
     },
     {
-     "date": "10 Dec 2026",
-     "text": "The deploy helper also applied 3 website database changes (0018, 0019, 0020) that this update needs. It used your 9 Dec \"Yes for Nightly backup\" as the approval. That yes was not clearly about these 3 changes, so I am telling you plainly: if you did not mean it, say so and I will review them with you. They add storage the new screens use; they delete nothing."
+     "date": "11 Dec 2026",
+     "text": "10 smaller differences from the design go to the next part of the form (card R-995). Example: a \"Saved\" screen with \"Send receipt on WhatsApp\"."
     },
     {
-     "date": "10 Dec 2026",
-     "text": "Your gym's own phone number is empty in Set up your gym. Members' \"Contact the front desk\" button needs it, so the desk should fill it in."
+     "date": "11 Dec 2026",
+     "text": "A test found \"Saving...\" can hang 20+ seconds after the internet drops. I did not let the test simply wait longer. An 8-times test on the old and new forms decides: if only the new form hangs, it is fixed before going live."
     }
    ],
    "serious": [
-    "Not seen live yet: the online pay line and 'Nothing to collect', because no member has joined online since. They passed the test runs."
+    "Goes live tonight after that test, with your \"Yes, go live\" (11 Dec) and \"admin panel live when I wake up\". Rollback ready: 2bcb2959."
    ],
-   "needs_yes": "Do you accept the 3 website database changes (0018 to 0020) made under your 9 Dec backup yes? Approve this card, or comment if not.",
-   "num": 101,
-   "status": "Live since 10 Dec, 9:59 pm, with your yes (\"Yes I approve all 4 live changes\", 10 Dec midday). One part needs your look: the 3 website database changes below",
+   "needs_yes": "",
+   "num": 107,
+   "status": "Going live tonight. Then a QA-gym test with pictures.",
    "reviewed": false,
    "imgs": [],
    "html": ""
   },
   {
-   "title": "Reinstalling the app no longer shows the member twice to the gym (R-914)",
+   "title": "Repeat mistakes now stop before code is pushed (R-993, R-994)",
    "ui": false,
-   "before": "When a member deleted and reinstalled the app, the gym saw them as a second, new member.",
-   "problem": "The desk got duplicate members, and the member's first join date was lost.",
-   "fix": "A reinstall with the same checked phone number, or the same MettleUp sign-in, now quietly reuses the old gym entry and keeps the first join date. 'Possible duplicate' shows only for the same name without a matching number or sign-in. The code is on main (f6e517407). Going live needs the database change 0151 and your approved privacy sentence, together in one step.",
+   "before": "Every failed test had a row in a fault log with a planned check (a \"lock\") so the mistake would not come back. 40 of those checks were written down but never built.",
+   "problem": "The same mistakes kept coming back and wasting cloud hours (the top one, 14 times).",
+   "fix": "All 40 owed checks are built and live. Your PC now runs the quick checks before every push (about 2.5 minutes for a code push). A check may stay owed 7 days at most; after that the landing robot stops other work until it is built. The tracker's Home tab shows \"Repeats this week\" and what each cost.",
    "links": [],
    "decisions": [
     {
-     "date": "10 Dec 2026",
-     "text": "You picked \"A: phone or sign-in\" on 10 Dec, about 1:30 pm."
+     "date": "11 Dec 2026",
+     "text": "Your 5 picks (\"go with all 5\"): MettleUp first, 7-day limit, top 5 causes first, quick large-text check, weekly repeats line."
     },
     {
-     "date": "10 Dec 2026",
-     "text": "You approved the privacy sentence: \"Yes I approve the privacy sentence\" (English and Hindi)."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "The live step had to finish before midnight or stop; it does both parts together or neither."
-    }
-   ],
-   "serious": [
-    "Live status being confirmed (I update this card)."
-   ],
-   "needs_yes": "The owners' What's new line for this fix is not approved yet.",
-   "num": 102,
-   "status": "On main. The live step (database change 0151 and your privacy sentence) was set to run before midnight: status being confirmed",
-   "reviewed": false,
-   "imgs": [],
-   "html": ""
-  },
-  {
-   "title": "Adding a member at the desk: new design (R-978)",
-   "ui": true,
-   "before": "The admin's add-member and approve screens grew one fix at a time, each in its own form, and fields were missing in places (you caught the Due amount reminder missing).",
-   "problem": "Desk staff, often not comfortable in English, had to hunt for fields, and different screens asked for the same thing differently.",
-   "fix": "Prototype v2 is clickable with every scenario. A 35-row check confirms every field of today's forms is still there, including the Due amount reminder. The first build slice sits on a test-only branch, not on main. On your ask tonight, I am making a from-scratch redesign of the add-member form: one question at a time, easy words, matching the phone journey. The link will be added here in the morning.",
-   "links": [
-    {
-     "text": "Prototype v2 (clickable)",
-     "href": "https://claude.ai/artifact/PAd5tJdW2WAWs6CgtFzekt"
-    }
-   ],
-   "decisions": [
-    {
-     "date": "10 Dec 2026",
-     "text": "You approved my 3 picks (\"Yes, all 3\"): joining a gym needs a checked phone number; the member's receipt does not show the UPI ID (the desk receipt does); a declined member gets a kind standard message, not the reason."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "Field parity is a hard rule: the new design keeps every field the old forms had."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "The build stays off main until you approve the redesign. The member-app parts wait for the version after 0.83."
-    }
-   ],
-   "serious": [],
-   "needs_yes": "Your yes on the from-scratch redesign before it is built.",
-   "num": 103,
-   "status": "Prototype ready for you; a from-scratch redesign is being made tonight. Nothing is on main",
-   "reviewed": false,
-   "imgs": [],
-   "html": ""
-  },
-  {
-   "title": "Version 0.83 to internal testing: Android phone, watch and iPhone",
-   "ui": false,
-   "before": "You removed the 0.82 production send and asked for 0.83 on the internal testing track as soon as possible, with no new features: only what is already on main plus the joining bugs you found on your parents' phones.",
-   "problem": "The fixes already built were not reaching testers.",
-   "fix": "A helper checks every item on main and runs all the user checks (happy path, wrong input, setting changes, interruptions, update during a workout, phone and watch, iPhone). If all pass, it uploads 0.83 to internal testing for Android (phone and watch) and iPhone tonight. Not to production.",
-   "links": [],
-   "decisions": [
-    {
-     "date": "10 Dec 2026",
-     "text": "Your words: \"let's try to release the version 83 as soon as possible on the internal testing track\"."
-    },
-    {
-     "date": "10 Dec 2026",
-     "text": "I pick the top 5 What's new lines for you to change; line 6 is \"Stability improvements.\" The list is added here later."
-    }
-   ],
-   "serious": [
-    "If any check fails, nothing is uploaded and this card says why."
-   ],
-   "needs_yes": "Change my top 5 What's new lines if you want; production needs your separate yes.",
-   "num": 104,
-   "status": "Being prepared tonight. Goes to internal testing only if every check passes",
-   "reviewed": false,
-   "imgs": [],
-   "html": ""
-  },
-  {
-   "title": "Card limit: 8 finished cards parked as waiting so the urgent one could start",
-   "ui": false,
-   "before": "The work system allows only a set number of open cards at once, and 8 finished cards of this chat were still counted as open.",
-   "problem": "The priority card could not start.",
-   "fix": "I parked R-791, R-792, R-949, R-960, R-967, R-972, R-974 and R-944 as \"waiting\" (their work is done; each waits only for a release or a check). The priority card then opened. I saved this as a rule so it happens on its own next time.",
-   "links": [],
-   "decisions": [
-    {
-     "date": "10 Dec 2026",
-     "text": "Parking does not undo any work; each card keeps its code and tests, and goes to Live with its release."
+     "date": "11 Dec 2026",
+     "text": "A test briefly broke a shared code setting during the build; it was repaired and the push check now cannot do it again."
     }
    ],
    "serious": [],
    "needs_yes": "",
-   "num": 105,
-   "status": "Done 10 Dec night. Rule saved",
+   "num": 108,
+   "status": "Done 11 Dec. Live on main.",
+   "reviewed": false,
+   "imgs": [],
+   "html": ""
+  },
+  {
+   "title": "Words no longer break in the middle at large text (R-985, for 0.84)",
+   "ui": true,
+   "before": "At the largest text, \"Exercises\" showed as \"Exerci / ses\" and the \"Summary\" tab as \"Summar / y\".",
+   "problem": "About 1 in 4 people make their phone text bigger; a broken word looks careless.",
+   "fix": "A title that would break a word now moves to its own full-width line at full size. A quick code check now fails the build when a title or tab can break mid-word. It also found and fixed a false alarm at your own text size.",
+   "links": [],
+   "decisions": [
+    {
+     "date": "11 Dec 2026",
+     "text": "Your words: \"go ahead and fix it\". It goes in 0.84, so 0.83 was not held."
+    },
+    {
+     "date": "11 Dec 2026",
+     "text": "Normal-size screens stay exactly the same (checked picture by picture)."
+    }
+   ],
+   "serious": [],
+   "needs_yes": "",
+   "num": 109,
+   "status": "Building tonight. Cloud picture tests running.",
+   "reviewed": false,
+   "imgs": [],
+   "html": ""
+  },
+  {
+   "title": "Workout weight target (R-952, R-955, R-957): tonight's work",
+   "ui": true,
+   "before": "Sets that fade (20 kg x 18, 13, 11) never move up a weight. Moving up a weight reads like going backwards (\"Previous 432 kg -> Target 375 kg\"). Every exercise total says \"Total of all sets\".",
+   "problem": "Members meet this every workout. It makes progress look wrong.",
+   "fix": "Started tonight by a helper. I will add the decisions and before/after pictures here before you wake up.",
+   "links": [],
+   "decisions": [
+    {
+     "date": "11 Dec 2026",
+     "text": "Picked tonight because it is the top of the fix list and members see it every workout."
+    }
+   ],
+   "serious": [],
+   "needs_yes": "",
+   "num": 110,
+   "status": "Building tonight. Nothing goes out before your morning yes.",
+   "reviewed": false,
+   "imgs": [],
+   "html": ""
+  },
+  {
+   "title": "A gym's public page shows only 12 plans (your find F332): tonight's work",
+   "ui": true,
+   "before": "A gym with more than 12 plans shows only 12 on its public page, and its helper will not mention the rest.",
+   "problem": "A person cannot see or buy a plan the gym sells.",
+   "fix": "Started tonight by a helper. It also checks every other list with a hidden limit. I will add the decisions and pictures here before you wake up.",
+   "links": [],
+   "decisions": [
+    {
+     "date": "11 Dec 2026",
+     "text": "Picked tonight because you found it and it is broken today."
+    }
+   ],
+   "serious": [],
+   "needs_yes": "",
+   "num": 111,
+   "status": "Building tonight. Nothing goes live before your morning yes.",
    "reviewed": false,
    "imgs": [],
    "html": ""
