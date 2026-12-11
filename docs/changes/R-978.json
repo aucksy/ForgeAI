@@ -92,7 +92,11 @@
     "apps/dashboard/e2e/app-only-members-uat.spec.mjs",
     "apps/dashboard/e2e/dues.spec.mjs",
     "apps/dashboard/e2e/r450-uat.spec.mjs",
-    "apps/dashboard/e2e/r893-g6.spec.mjs"
+    "apps/dashboard/e2e/r893-g6.spec.mjs",
+    "scripts/ci/e2e_lint.py",
+    "scripts/ci/test_e2e_lint.py",
+    "apps/dashboard/e2e/r579-uat.spec.mjs",
+    "apps/dashboard/e2e/offline3.spec.mjs"
   ],
   "gates": {
     "G0_family": {
@@ -122,31 +126,31 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Cloud CI green on R-978 code: land run 48738088684 (002f51542, slice 1), main CI 48793500699 (ff7db7b66, same panel tree), and full CI 48838609151 on b7c66778f (all R-978 fixes: declined money given back, two-desk guard, UPI tick, Renew <name>, help words) plus the probe spec. Panel built in CI (dashboard-dist).",
       "checks": {
         "iphone_build": "n/a: iPhone tag none"
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Pictures from cloud runs read at phone 390 and computer 1280: before = run 48722521473, after = land run 48738088684 and run 48820166748 (UPI QR inline, 'Waiting for UPI' on the bill, the tick, 'Renew Kavya', declined line with money given back, life events r978-life-1..5). Real findings fixed first: declined paid request now records the money given back (81f35fa68); design match A items fixed (50eb6e2f4); the rest moved to R-995 (slice 1b).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
+        "pictures": "dashboard-uat-pictures from runs 48722521473 (before), 48738088684 and 48820166748 (after): r978-*.png phone and computer",
+        "screen_facts": "screen-critic agent a479de0674bbca8c0 checked every picture's facts (totals, buttons, states) against the screens; the 'missing total' and 'header mid-page' points were capture artefacts (scrolled / full-page), not the app",
+        "feel_review": "fresh-eyes-screens a4c09d9519ed28891 (25 points) and screen-critic a479de0674bbca8c0 (23 points), medium effort, given only pictures and the G1 moment line; real point fixed: declined row had no record of the money given back (81f35fa68); duplicate receipt 0001 = separate test gyms",
+        "words": "member-words: Gemini second opinion on the help steps and the new form lines (UPI tick, Waiting for UPI, given back before declining); facts checked against the form; help article tests 20/20 (af86db36c)",
         "iphone_pictures": "n/a: iPhone tag none",
-        "design_match": ""
+        "design_match": "Helper a4c11c27eeb71f515 against the approved prototype PAd5tJdW2WAWs6CgtFzekt: 2 A (UPI QR inline + required tick; 'Renew <name>') fixed in 50eb6e2f4 and seen in run 48820166748 pictures; 10 B and 4 C listed on R-995 (slice 1b, waiting)"
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Cloud browser test runs: life events in e2e/r978-uat.spec.mjs (a reload on Check and save saves nothing; the internet drops at Confirm and the member and payment are saved once when it is back; two desks on one request, the second is refused with 'Another desk already approved or declined this request.'), all green in run 48838609151. Drop timing measured 16 times on the live forms (run 48836611133) and 16 times on the new form (run 48838609151): every save closes 3.7 s after the line is back. Real-use proof: the QA-gym UAT after deploy (G7).",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
+        "life_events": "network drop at Confirm, reload before Confirm, two desks on one request: r978-uat.spec.mjs life-event tests, green in run 48838609151; pictures r978-life-1..5",
+        "regression_30d": "Full CI 48838609151: every admin-panel browser test of the last 30 days of desk fixes (sell, renew, receipts, collections, enquiries, self-join, offline, import) green with R-978 in; receipt and collections specs updated for the UPI tick",
+        "untested_neighbours": "Sell membership / Renew on the member page, Collect payment, Enquiries decline and Reopen, Today approve: covered by collections.spec, receipt.spec, selfjoin-uat and r978-uat runs in 48838609151; old forms measured side by side in probe run 48836611133",
         "new_person": "n/a: no links",
         "paired": "n/a: no watch",
         "iphone_flows": "n/a: iPhone tag none",
@@ -167,5 +171,24 @@
       "C": 5
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "run_faults": [
+    {
+      "run": "48811417288",
+      "flow": "e2e/r978-uat.spec.mjs life events (reload, internet drop, two desks)",
+      "fault": "test",
+      "why": "New life-event tests: after a reload they waited for the Today heading (the page opens on Members), and page.setOffline kept the save disabled; fixed in 9afb578cf (wait for main; drop the line with server.disconnect only)."
+    },
+    {
+      "run": "48820166748",
+      "flow": "e2e/r978-uat.spec.mjs:509 the internet drops at Confirm",
+      "fault": "test",
+      "why": "The test waited for the Save button to be enabled again, but the shared save had already resent and closed the form, so it waited 20 s on a button that was gone. Probe runs 48836611133 (live forms) and 48838609151 (new form): 16 of 16 saves each close 3.7 s after the line is back; no hang. Fixed in f47c73635 (form closes within 15 s, one member, one payment)."
+    }
+  ],
+  "test_fault_gate": {
+    "family_fix": "Admin-panel browser tests that drop the line now check the END state after it comes back (the form closes, rows counted once), never a button coming back. The R-978 drop test was rewritten (f47c73635); the whole family was swept by the new e2e_lint rule over all 120 specs: two other waits after a reconnect were found and are real still-open screens (r579 share button on the member page, offline3 a sheet opened just then), marked `// still-open`.",
+    "gate_file": "scripts/ci/e2e_lint.py",
+    "gate_proof": "scripts/ci/test_e2e_lint.py Reconnect.test_the_old_r978_wait_is_found (the 9afb578cf drop test is reported; the fixed one and marked lines pass); ci.yml runs e2e_lint.py on every push."
+  }
 }

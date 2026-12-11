@@ -132,7 +132,7 @@ test('R579-1 the member page: "Share app link" for every member, the smart link 
   await shareButton(page).scrollIntoViewIfNeeded();
   await shot(page, 'member-page-offline-phone-dark');
   server.reconnect();
-  await expect(shareButton(page)).toBeEnabled({ timeout: 30_000 });
+  await expect(shareButton(page)).toBeEnabled({ timeout: 30_000 }); // still-open: the member page stays; the button itself comes back
   expect(errors).toEqual([]);
 });
 

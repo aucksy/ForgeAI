@@ -9,6 +9,10 @@
    `toBeVisible(` / `toBeInViewport(` checks per file may only go down (apps/dashboard/e2e/scroll-baseline.json);
    new checks use see(locator) from support.mjs, which scrolls the thing into view first (parts that load only near
    the screen, R-540, never show otherwise). A line marked `// in-view` is allowed (pinned bars, a sheet that is open).
+3. R-978: after the line comes back (server.reconnect()), check the END state, never wait for a button to come back.
+   The shared save resends by itself and closes the form, so a toBeEnabled( on its button after reconnect waits for
+   a button that is gone (CI run 48820166748: 20 s on a closed form, read as a hang that was not there). Wait for the
+   form to close and count the rows instead; a line marked `// still-open` is allowed (a form that must stay open).
 
   python3 scripts/ci/e2e_lint.py            check (ci.yml)
   python3 scripts/ci/e2e_lint.py --write    rewrite the baseline to today's counts (only ever lower it by hand)
@@ -37,6 +41,27 @@ def clock_problems(name, text):
         return []
     return [f"{name}:{i}: page.clock outside support.mjs; use fixClock / wait / clockTo / runClock / setClock"
             for i, line in enumerate(text.splitlines(), 1) if CLOCK.search(line) and not COMMENT.match(line)]
+
+
+TEST_START = re.compile(r"^\s*test(\.\w+)?\(")
+RECONNECT = re.compile(r"\.reconnect\(\s*\)")
+ENABLED = re.compile(r"\.toBeEnabled\s*\(")
+
+
+def reconnect_problems(name, text):
+    """toBeEnabled( after .reconnect() in the same test, unless the line says `// still-open`. PURE."""
+    out, back = [], False
+    for i, line in enumerate(text.splitlines(), 1):
+        if TEST_START.match(line):
+            back = False
+        if COMMENT.match(line):
+            continue
+        if RECONNECT.search(line):
+            back = True
+        elif back and ENABLED.search(line) and "// still-open" not in line:
+            out.append(f"{name}:{i}: toBeEnabled( after the line is back: the save may have closed the form; wait for "
+                       f"the form to close and count the rows, or mark the line `// still-open`")
+    return out
 
 
 def bare_count(text):
@@ -71,7 +96,8 @@ def main(argv):
         return 0
     with open(BASELINE, encoding="utf-8") as fh:
         baseline = json.load(fh)
-    problems = [p for n, t in files.items() for p in clock_problems(n, t)] + scroll_problems(counts, baseline)
+    problems = ([p for n, t in files.items() for p in clock_problems(n, t)] + scroll_problems(counts, baseline)
+                + [p for n, t in files.items() for p in reconnect_problems(n, t)])
     for p in problems:
         print(f"::error::{p}")
     lower = [n for n, c in counts.items() if c < baseline.get(n, 0)]

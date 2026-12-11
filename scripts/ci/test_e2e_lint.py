@@ -20,6 +20,33 @@ class Clock(unittest.TestCase):
         self.assertEqual(el.clock_problems("a.spec.mjs", "await wait(page, 61_000); // the page's clock"), [])
 
 
+class Reconnect(unittest.TestCase):
+    OLD = "\n".join([  # the R-978 drop test as it was on 9afb578cf (CI run 48820166748)
+        "test('the internet drops at Confirm', async ({ page }) => {",
+        "  server.disconnect();",
+        "  await save.tap();",
+        "  server.reconnect();",
+        "  if (await add.isVisible()) {",
+        "    await expect(save).toBeEnabled({ timeout: 20_000 });",
+        "    await save.tap();",
+        "  }",
+        "});",
+    ])
+
+    def test_the_old_r978_wait_is_found(self):
+        self.assertEqual(len(el.reconnect_problems("r978-uat.spec.mjs", self.OLD)), 1)
+
+    def test_end_state_and_marked_lines_pass(self):
+        fixed = self.OLD.replace("    await expect(save).toBeEnabled({ timeout: 20_000 });",
+                                 "    await expect(add).toBeHidden({ timeout: 15_000 });")
+        self.assertEqual(el.reconnect_problems("a.spec.mjs", fixed), [])
+        marked = self.OLD.replace("20_000 });", "20_000 }); // still-open")
+        self.assertEqual(el.reconnect_problems("a.spec.mjs", marked), [])
+        before = "\n".join(["test('x', async () => {", "  await expect(b).toBeEnabled();", "  server.reconnect();",
+                             "});", "test('y', async () => {", "  await expect(b).toBeEnabled();", "});"])
+        self.assertEqual(el.reconnect_problems("a.spec.mjs", before), [])
+
+
 class Scroll(unittest.TestCase):
     def test_counts(self):
         text = "\n".join([

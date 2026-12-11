@@ -165,7 +165,7 @@ test('J34c offline: pages that need the internet say so; signing out waits until
   await expect(page.getByText('All sent. Everything saved on this device is now online.')).toBeVisible({ timeout: 25_000 });
   expect(server.rows('visit')).toHaveLength(1);
   await page.getByRole('button', { name: 'Sign out of this device' }).tap();
-  await expect(sheet(page, 'Sign out of this device?').getByRole('button', { name: 'Sign out' })).toBeEnabled();
+  await expect(sheet(page, 'Sign out of this device?').getByRole('button', { name: 'Sign out' })).toBeEnabled(); // still-open: a sheet opened just now
 });
 test('J34d a payment whose save got no answer: kept, not printable yet, never taken twice, sent once', async ({ page }) => {
   const { openApp } = await import('./support.mjs');
