@@ -115,7 +115,7 @@ CARDS = [
     {"id": "R-5", "status": "active", "lane": "light", "title": "Audit pilot: method fixes, no app change",
      "family": "the audit could not see F22", "findings": [], "touches": ["none"]},
     {"id": "R-6", "status": "waiting", "lane": "full", "title": "Isolation rep ranges", "family": "reps",
-     "findings": ["O-02"], "touches": ["numbers"]},
+     "findings": ["O-02"], "touches": ["numbers"], "waits_for_him": "Q1: 8-12 or 10-15 for isolation moves?"},
     {"id": "R-7", "status": "active", "lane": "standard", "title": "Erase part two",
      "family": "a queue for the slots, which is how X-01 slipped", "findings": ["fy3b"], "touches": ["words"]},
 ]
@@ -398,6 +398,94 @@ class Cards(Base):
 
     def test_template_is_ignored(self):
         self.assertNotIn("R-000", json.dumps(self.q))
+
+
+class WhereCards(Base):
+    """R-981 (owner, 11 Dec 2026): 'waiting' means waits for him only with a waits_for_him line; a waiting card that
+    is live or built closes its item (Live or Waiting for release); partly built = in progress; parked = to fix."""
+
+    def rebuild(self, where):
+        self.q = fix_queue.build_queue(self.root, where=where)
+        self.by_key = {it["key"]: it for it in self.q["items"]}
+        self.closed = {c["key"]: c for c in self.q["closed"]}
+
+    def write_card(self, card):
+        with open(os.path.join(self.root, "docs", "changes", card["id"] + ".json"), "w", encoding="utf-8") as f:
+            json.dump(card, f)
+
+    def test_waiting_card_without_a_question_is_not_waiting_for_him(self):
+        self.write_card(dict(CARDS[5], waits_for_him=""))
+        self.rebuild({"R-6": ("none", "no code yet")})
+        self.assertEqual(self.by_key["F11"]["status"], "To do")
+        self.assertEqual(self.q["counts"]["waiting"], 0)
+
+    def test_live_waiting_card_closes_its_item_as_live(self):
+        self.write_card(dict(CARDS[5], waits_for_him=""))
+        self.rebuild({"R-6": ("live", "live: phone app v0.81.0")})
+        self.assertNotIn("F11", self.by_key)
+        self.assertEqual(self.closed["F11"]["where"], "live")
+        self.assertIn("v0.81.0", self.closed["F11"]["why"])
+
+    def test_built_waiting_card_closes_its_item_as_waiting_for_release(self):
+        self.write_card(dict(CARDS[5], waits_for_him=""))
+        self.rebuild({"R-6": ("release", "not live yet: phone app")})
+        self.assertNotIn("F11", self.by_key)
+        self.assertEqual(self.closed["F11"]["where"], "release")
+        self.assertEqual(self.q["counts"]["closed_release"], 1 + sum(
+            1 for c in self.q["closed"] if c["key"] != "F11" and c["where"] == "release"))
+
+    def test_partly_built_waiting_card_is_in_progress(self):
+        self.write_card(dict(CARDS[5], waits_for_him=""))
+        self.rebuild({"R-6": ("building", "built, proof not finished")})
+        self.assertEqual(self.by_key["F11"]["status"], "Doing")
+
+    def test_done_card_not_live_closes_as_waiting_for_release(self):
+        self.rebuild({"R-1": ("release", "not live yet: admin panel")})
+        self.assertEqual(self.closed["X-03"]["where"], "release")
+
+    def test_question_wins(self):
+        self.rebuild(None)
+        self.assertEqual(self.by_key["F11"]["status"], "Waiting")
+        self.assertEqual(self.by_key["F11"]["state"], "waits for you")
+
+    def test_waits_for_him_list_file(self):
+        self.write_card(dict(CARDS[5], waits_for_him=""))
+        os.makedirs(os.path.join(self.root, "docs", "release"), exist_ok=True)
+        with open(os.path.join(self.root, "docs", "release", "waits-for-him.json"), "w", encoding="utf-8") as f:
+            json.dump({"cards": {"R-6": "his go"}}, f)
+        self.rebuild(None)
+        self.assertEqual(self.by_key["F11"]["status"], "Waiting")
+
+    def test_parts_of_the_product(self):
+        self.assertEqual(fix_queue.part_of("apps/mobile/android/wear/src/x.kt"), "watch")
+        self.assertEqual(fix_queue.part_of("apps/mobile/src/x.ts"), "phone")
+        self.assertEqual(fix_queue.part_of("packages/shared/x.ts"), "phone")
+        self.assertEqual(fix_queue.part_of("apps/mobile/ios/Podfile"), "main")
+        self.assertEqual(fix_queue.part_of("deploy/panel/worker.js"), "panel")
+        self.assertEqual(fix_queue.part_of("apps/hq/src/a.ts"), "hq")
+        self.assertEqual(fix_queue.part_of("supabase/migrations/0102_x.sql"), "db")
+        self.assertEqual(fix_queue.part_of("supabase/tests/0102_x.sql"), "main")
+        self.assertEqual(fix_queue.part_of("scripts/audit/fix_queue.py"), "main")
+
+    def test_live_db_old_files_and_known_missing(self):
+        os.makedirs(os.path.join(self.root, "docs", "release"), exist_ok=True)
+        with open(os.path.join(self.root, "docs", "release", "live-db.json"), "w", encoding="utf-8") as f:
+            json.dump({"live_up_to": "0090", "not_live_known": {"0046": "x", "0102": "y"},
+                       "migrations": {"0135": "proof"}, "functions": {}}, f)
+        migs, fns = fix_queue.live_db(self.root)
+        self.assertIn("0002", migs)
+        self.assertIn("0135", migs)
+        self.assertNotIn("0046", migs)
+        self.assertNotIn("0102", migs)
+        self.assertNotIn("0091", migs)
+
+    def test_no_git_means_nothing_is_live(self):
+        cards = fix_queue.load_cards(self.root)
+        wh = fix_queue.card_where(self.root, [dict(c, status="waiting", files=["apps/mobile/src/a.ts"],
+                                                   gates={"G4_build": {"done": True}, "G5_review": {"done": True},
+                                                          "G6_proven": {"done": True}}, waits_for_him="")
+                                              for c in cards if c["id"] == "R-6"])
+        self.assertEqual(wh["R-6"][0], "release")
 
 
 class YesFlag(Base):

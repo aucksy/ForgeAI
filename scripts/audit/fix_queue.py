@@ -53,6 +53,11 @@ harm: S1, his [Fix] finds, S2, his other finds, S3, S4); section 2 rare problems
 behind the scenes; section 4 his features and ideas. S1 keeps the top of its surface (danger beats frequency).
 Small fixes (S4, light lane, or words/colour/label only) on one screen ride together after the first of them.
 In progress = an active card covers the whole item; waiting = a waiting card. Neither is offered as next.
+R-981 (owner, 11 Dec 2026): a card's raw status "waiting" also meant parked or built-and-waiting-for-the-release, so
+each waiting or done card's real place is worked out (card_where): waits for him only with a "waits_for_him" line on
+the card; Live or Waiting for release from git, the Play versions (docs/release/store-truth.json), the panel and HQ
+deploy tags and docs/release/live-db.json; partly built = in progress; no code and no question = parked (to fix).
+Closed items carry "where": live or release.
 Also writes docs/system-map/IPHONE-CHECKLIST.md (every redo and check item).
 
 Usage: python scripts/audit/fix_queue.py [--root DIR] [--top 15] [--date YYYY-MM-DD] [--no-inbox]
@@ -63,6 +68,7 @@ import glob
 import json
 import os
 import re
+import subprocess
 import sys
 
 PLAN = os.path.join("docs", "system-map", "FIX-PLAN.json")
@@ -90,7 +96,12 @@ GROUP_NAME = {"work": "other work in progress", "feature": "feature", "idea": "i
               "polish": "smaller audit problem"}
 STATUS_ORDER = {"Doing": 0, "Waiting": 1, "To do": 2}
 INBOX_STATUS = {"Doing": "Doing", "Waiting": "Blocked", "To do": "To do"}
-CARD_STATUS = {"active": "in progress", "waiting": "waits for your answers", "done": "done", "skipped": "skipped"}
+# R-981 (owner, 11 Dec 2026: "What does it mean that it waits for me?"): a card's raw status "waiting" was also used
+# to park cards and for "built, waits for the release", so it no longer reads as "waits for you". Each card's real
+# state ("where") is worked out from git, the live versions and the card's gates (card_where below).
+CARD_STATUS = {"active": "in progress", "waiting": "waits for your answer", "done": "done", "skipped": "skipped",
+               "live": "live", "release": "built, waits for the release", "building": "partly built",
+               "you": "waits for your answer", "none": "parked, not started"}
 SURFACE_NAME = {"phone": "Member app", "panel": "Admin app", "server": "Server", "hq": "HQ dashboard",
                 "watch": "Watch", "web": "Website"}
 UI_TOUCHES = {"screen", "words", "numbers", "workout_flow"}  # a card's touches that mean people see the change
@@ -408,10 +419,168 @@ def load_cards(root):
         cards.append({"id": c["id"], "status": str(c.get("status") or "").lower(), "title": str(c.get("title") or ""),
                       "family": family, "touches": c.get("touches"), "lane": str(c.get("lane") or ""),
                       "files": [f for f in files if f],
+                      "gates": c.get("gates") if isinstance(c.get("gates"), dict) else None,
+                      "waits_for_him": str(c.get("waits_for_him") or "").strip(),
                       "findings": set(findings),
                       "owner_ids": set(OWNER_ID_RE.findall(named_text)),
                       "family_ids": set(FAMILY_ID_RE.findall(named_text + " " + fam_named))})
     return cards
+
+
+LIVE_DB = os.path.join("docs", "release", "live-db.json")
+WAITS_FOR_HIM = os.path.join("docs", "release", "waits-for-him.json")
+STORE_TRUTH = os.path.join("docs", "release", "store-truth.json")
+PART_NAME = {"phone": "phone app", "watch": "watch app", "panel": "admin panel", "hq": "HQ", "db": "gym database"}
+MIGRATION_RE = re.compile(r"^supabase/migrations/(\d{4})")
+FUNCTION_RE = re.compile(r"^supabase/functions/([^/]+)/")
+
+
+def part_of(path):
+    """Which live thing a file ships in: phone, watch, panel, hq, db, or main (live once on main: scripts, CI,
+    tests, tools, the iPhone folder (no App Store release yet), docs)."""
+    p = path.replace("\\", "/")
+    if p.startswith("apps/mobile/android/wear/"):
+        return "watch"
+    if p.startswith("apps/mobile/ios/"):
+        return "main"
+    if p.startswith(("apps/mobile/", "packages/")):
+        return "phone"
+    if p.startswith(("apps/dashboard/", "deploy/panel/")):
+        return "panel"
+    if p.startswith(("apps/hq/", "deploy/hq/")):
+        return "hq"
+    if MIGRATION_RE.match(p) or FUNCTION_RE.match(p):
+        return "db"
+    return "main"
+
+
+def _git(root, *args):
+    try:
+        r = subprocess.run(["git", "-C", root] + list(args), capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", timeout=120)
+        return r.stdout if r.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def live_refs(root):
+    """{part: (ref name, set of commits it holds)} for what members and gyms really run: the phone and watch versions
+    Google Play serves (docs/release/store-truth.json), the newest admin panel and HQ deploy tags. A part whose ref
+    is missing (no tags in a shallow copy) is absent, so nothing in it counts as Live."""
+    refs = {}
+    try:
+        with open(os.path.join(root, STORE_TRUTH), encoding="utf-8") as f:
+            truth = json.load(f)
+    except (OSError, ValueError):
+        truth = {}
+    if truth.get("phone_live"):
+        refs["phone"] = "v" + str(truth["phone_live"])
+    if truth.get("wear_production"):
+        refs["watch"] = "v" + str(truth["wear_production"])
+    for part, pat in (("panel", "deploy-panel-*"), ("hq", "deploy-hq-*")):
+        tags = _git(root, "tag", "--list", pat, "--sort=-creatordate").split()
+        if tags:
+            refs[part] = tags[0]
+    out = {}
+    for part, ref in refs.items():
+        held = set(_git(root, "rev-list", ref).split())
+        if held:
+            out[part] = (ref, held)
+    return out
+
+
+def live_db(root):
+    try:
+        with open(os.path.join(root, LIVE_DB), encoding="utf-8") as f:
+            d = json.load(f)
+        migs = set(d.get("migrations") or {})
+        upto, nope = str(d.get("live_up_to") or ""), set(d.get("not_live_known") or {})
+        if upto.isdigit():  # old files the live database was proved to hold, minus the ones found missing
+            migs |= {"%04d" % n for n in range(1, int(upto) + 1)} - nope
+        return migs - nope, set(d.get("functions") or {})
+    except (OSError, ValueError):
+        return set(), set()
+
+
+def card_commits(root):
+    """card id -> [(commit, [files outside docs/])] for every commit on HEAD whose message names the card. Reverts
+    are left out (a revert names the card too)."""
+    log = _git(root, "log", "--format=\x01%H\x02%s\x02%b\x02", "--name-only", "HEAD", "--", ".", ":(exclude)docs")
+    out = {}
+    for chunk in log.split("\x01")[1:]:
+        parts = chunk.split("\x02")
+        if len(parts) < 4 or parts[1].startswith("Revert"):
+            continue
+        files = [f.strip() for f in parts[3].splitlines() if f.strip()]
+        for cid in set(re.findall(r"\bR-\d+\b", parts[1] + " " + parts[2])):
+            out.setdefault(cid, []).append((parts[0], files))
+    return out
+
+
+def _gate_done(card, prefix):
+    g = card.get("gates")
+    if g is None:
+        return None
+    return any(k.startswith(prefix) and isinstance(v, dict) and v.get("done") is True for k, v in g.items())
+
+
+def card_where(root, cards):
+    """R-981. card id -> (where, why) for every waiting or done card:
+      you       the card holds "waits_for_him" (his open question or a yes he has not given, quoted)
+      live      built, and every code commit is inside what members and gyms run (phone/watch version on Play,
+                panel/HQ deploy tag, database change listed in docs/release/live-db.json); code that only touches
+                scripts, CI, tests or docs is live on main
+      release   built and proven (G4-G6 done; a done card counts as proven), but some code is not live yet, or no
+                commit names the card while its files include app, panel, HQ or database code (cannot prove Live)
+      building  some app/panel/HQ/database code is on main but the build or its proof is not finished
+      none      no code yet and no question for him: parked, not started"""
+    refs = live_refs(root)
+    migs, fns = live_db(root)
+    commits = card_commits(root)
+    out = {}
+    for c in cards:
+        st = c["status"]
+        if st not in ("waiting", "done"):
+            continue
+        if c.get("waits_for_him") and st == "waiting":
+            out[c["id"]] = ("you", c["waits_for_him"])
+            continue
+        built = st == "done" or _gate_done(c, "G4")
+        proven = st == "done" or (_gate_done(c, "G5") and _gate_done(c, "G6"))
+        cs = commits.get(c["id"], [])
+        if built is None:  # an old card without gates: its code on main is the build
+            built = proven = bool(cs)
+        deploy_parts, not_live = set(), set()
+        for h, files in cs:
+            for f in files:
+                part = part_of(f)
+                if part == "main":
+                    continue
+                deploy_parts.add(part)
+                if part == "db":
+                    m, fn = MIGRATION_RE.match(f), FUNCTION_RE.match(f)
+                    if (m and m.group(1) not in migs) or (fn and fn.group(1) not in fns):
+                        not_live.add((m.group(1) if m else fn.group(1)) + " (database change)")
+                elif part not in refs or h not in refs[part][1]:
+                    not_live.add(PART_NAME[part])
+        if not built:
+            if deploy_parts:
+                out[c["id"]] = ("building", "some code is on main, the build is not finished")
+            else:
+                out[c["id"]] = ("none", "no code yet")
+            continue
+        if not cs and any(part_of(f) != "main" for f in c["files"]):
+            out[c["id"]] = ("release" if proven else "building",
+                            "no commit names the card, so it cannot be proven live")
+        elif not not_live:
+            where = ", ".join(sorted(PART_NAME[p] + " " + refs[p][0] for p in deploy_parts if p in refs))
+            out[c["id"]] = ("live", "live: " + (where or "tooling on main") +
+                            (", database changes applied" if "db" in deploy_parts else ""))
+        elif proven:
+            out[c["id"]] = ("release", "not live yet: " + ", ".join(sorted(not_live)))
+        else:
+            out[c["id"]] = ("building", "built, proof not finished; not live yet: " + ", ".join(sorted(not_live)))
+    return out
 
 
 def touches_of(card):
@@ -616,7 +785,7 @@ def small_of(it):
     return bool(SMALL_RE.search(it["title"] or ""))
 
 
-def build_queue(root):
+def build_queue(root, where=None):
     with open(os.path.join(root, PLAN), encoding="utf-8") as f:
         plan = json.load(f)
     members = family_members(root)
@@ -627,6 +796,24 @@ def build_queue(root):
     by_f = {r["id"]: r for r in backlog}
     obs = load_observations(read_text(os.path.join(root, OBSERVATIONS)))
     cards = load_cards(root)
+    # R-981: a waiting card's real state decides what it means. Live or built-and-proven = done (it closes what it
+    # names, as Live or Waiting for release); partly built = in progress; his open question = waits for him; no code
+    # and no question = parked (its item stays to fix).
+    try:  # cards whose own file cannot take a waits_for_him line
+        with open(os.path.join(root, WAITS_FOR_HIM), encoding="utf-8") as f:
+            extra = json.load(f).get("cards") or {}
+    except (OSError, ValueError):
+        extra = {}
+    for c in cards:
+        if not c.get("waits_for_him") and extra.get(c["id"]):
+            c["waits_for_him"] = str(extra[c["id"]])
+    wh = card_where(root, cards) if where is None else where
+    for c in cards:
+        w, why = wh.get(c["id"], ("", ""))
+        c["where"], c["where_why"], c["raw_status"] = w, why, c["status"]
+        if c["status"] == "waiting":
+            c["status"] = {"you": "waiting", "live": "done", "release": "done", "building": "active",
+                           "none": "parked"}.get(w, "waiting")
     items = {}
 
     # Audit families: S1 -> tier 1, S2 -> tier 4, the rest -> polish.
@@ -660,7 +847,8 @@ def build_queue(root):
         cands = [r["id"] for r in backlog if o["id"] in r["olinks"]] + o["flinks"]
         cands = list(dict.fromkeys(c for c in cands if c in by_f))
         if o["kind"] == "closed":
-            closed.append({"key": o["id"], "why": "his list says: " + o["status"]})
+            closed.append({"key": o["id"], "why": "his list says: " + o["status"],
+                           "where": "release" if re.match(r"built", o["status"], re.I) else "live"})
             continue
         fixes = [c for c in cands if c in fix_keys]
         if fixes:
@@ -708,8 +896,14 @@ def build_queue(root):
                 hit = True
                 it["cards"].append({"id": c["id"], "status": c["status"], "closes": c["status"] == "done" and
                                     (named or full), "part": not (named or full), "touches": touches_of(c),
-                                    "files": c["files"]})
+                                    "files": c["files"], "where": c["where"], "why": c["where_why"]})
         if hit or c["status"] in ("done", "skipped"):
+            # R-981: a done card that matches no source item is a fix on its own (it stood on the list as its own
+            # item while open): it counts as closed, Live or Waiting for release, instead of vanishing.
+            if not hit and c["status"] == "done" and touches_of(c) != ["none"] and not (
+                    c["files"] and not any(APP_PATH_RE.match(f) for f in c["files"])):
+                closed.append({"key": c["id"], "why": "card " + c["id"] + " (" + c["where_why"] + "): " +
+                               clip(c["title"], 120), "where": c["where"]})
             continue
         tooling = bool(c["files"]) and not any(APP_PATH_RE.match(f) for f in c["files"])
         if touches_of(c) == ["none"] or tooling:
@@ -723,15 +917,19 @@ def build_queue(root):
                       3 if member else 5, "" if member else "work", screen=scr, match=c["title"])
         it["lane"] = c["lane"]
         it["cards"].append({"id": c["id"], "status": c["status"], "closes": False, "part": False,
-                            "touches": touches_of(c), "files": c["files"]})
+                            "touches": touches_of(c), "files": c["files"], "where": c["where"],
+                            "why": c["where_why"]})
         items[it["key"]] = it
 
     open_items = []
     for it in items.values():
         sts = {x["status"] for x in it["cards"]}
         if any(x["closes"] for x in it["cards"]) and not sts & {"active", "waiting"}:
-            closed.append({"key": it["key"], "why": "closed by card " +
-                           ", ".join(x["id"] for x in it["cards"] if x["closes"])})
+            shut = [x for x in it["cards"] if x["closes"]]
+            live = all(x["where"] == "live" for x in shut)
+            closed.append({"key": it["key"], "why": "closed by card " + ", ".join(
+                x["id"] + (" (" + x["why"] + ")" if x["why"] else "") for x in shut),
+                "where": "live" if live else "release"})
             continue
         # Doing / Waiting only when a card covers the whole item; a card holding some of a family's findings is
         # shown as "part" and the family stays To do, so a free helper can still take the rest.
@@ -762,7 +960,8 @@ def build_queue(root):
                     "state": state, "tier": it["tier"], "tier_name": TIER_NAMES[it["tier"]], "group": it["group"],
                     "key": it["key"], "kind": it["kind"], "title": it["title"], "sources": it["sources"],
                     "severity": it.get("severity", ""),
-                    "cards": [{"id": x["id"], "status": x["status"], "part": x["part"]} for x in it["cards"]],
+                    "cards": [{"id": x["id"], "status": x["status"], "part": x["part"], "where": x["where"]}
+                              for x in it["cards"]],
                     "status": it["status"],
                     # Kept from R-668 as a plain fact ("changes what people see"); no lane waits for his yes any
                     # more (owner, 29 Nov 2026), so nothing is held back by it.
@@ -775,6 +974,8 @@ def build_queue(root):
               "in_progress": sum(1 for x in out if x["status"] == "Doing"),
               "waiting": sum(1 for x in out if x["status"] == "Waiting"),
               "waits_for_yes": sum(1 for x in out if x["waits_for_yes"]),
+              "closed_live": sum(1 for x in closed if x.get("where") == "live"),
+              "closed_release": sum(1 for x in closed if x.get("where") == "release"),
               "sections": {}, "likelihood": {}, "iphone": {k: 0 for k in IPHONE_TAGS}}
     for x in out:
         sec = counts["sections"].setdefault(str(x["section"]), {"name": x["section_name"], "items": 0,
@@ -789,7 +990,7 @@ def build_queue(root):
 
 
 IPHONE_TAGS = ("shared", "redo", "check")
-STATE_NAME = {"Doing": "in progress", "Waiting": "waits for answers", "To do": "to fix"}
+STATE_NAME = {"Doing": "in progress", "Waiting": "waits for you", "To do": "to fix"}
 
 
 def derive(it, parity):
@@ -840,7 +1041,7 @@ def batch_small(items):
 
 
 def card_text(it):
-    return ", ".join(c["id"] + " (" + CARD_STATUS.get(c["status"], c["status"]) +
+    return ", ".join(c["id"] + " (" + CARD_STATUS.get(c.get("where") or c["status"], c["status"]) +
                      (", covers part of it" if c["part"] else "") + ")" for c in it["cards"])
 
 
@@ -890,8 +1091,10 @@ def render_md(q, date, top=15):
              "run; Redo = Android-only code (Health Connect, Android notifications, keyboard, back button, the Wear "
              "OS watch), the iPhone needs its own version; Check = shared code that may behave differently on an "
              "iPhone, so test it there. The iPhone list is IPHONE-CHECKLIST.md next to this page.", "",
-             "Open items: %d (%d to fix, %d in progress, %d waiting for answers). Closed: %d. Not placed: %d." %
-             (c["open"], c["to_fix"], c["in_progress"], c["waiting"], c["closed"], c["unplaced"]), "",
+             "Open items: %d (%d to fix, %d in progress, %d waiting for your answer). Closed: %d (%d live, %d built "
+             "and waiting for the release or a live step). Not placed: %d." %
+             (c["open"], c["to_fix"], c["in_progress"], c["waiting"], c["closed"], c["closed_live"],
+              c["closed_release"], c["unplaced"]), "",
              "| Section | Items | " + " | ".join(SURFACE_TITLE[s] for s in SURFACES) + " |",
              "|---|---|" + "---|" * len(SURFACES)]
     for k, v in c["sections"].items():
@@ -923,7 +1126,8 @@ def render_md(q, date, top=15):
                     x["rank"], cell(x["title"]), " (small)" if x["small"] else "", cell(how_often(x)),
                     cell(x["harm"]), cell(state_text(x)), iphone_text(x), cell(", ".join(x["sources"]))))
     lines += ["", "## Closed (%d)" % len(q["closed"]), ""]
-    lines += ["- %s: %s" % (x["key"], cell(x["why"])) for x in q["closed"]] or ["None."]
+    lines += ["- %s: %s%s" % (x["key"], "waiting for release; " if x.get("where") == "release" else "",
+                               cell(x["why"])) for x in q["closed"]] or ["None."]
     lines += ["", "## Not placed (%d)" % len(q["unplaced"]), ""]
     lines += ["- %s %s: %s" % (x["key"], cell(x["title"]), cell(x["why"])) for x in q["unplaced"]] or ["None."]
     return "\n".join(lines) + "\n"

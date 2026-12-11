@@ -127,5 +127,6 @@
       "C": 0
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "waits_for_him": "His decision after we explain the use cases: 9 Dec 2026 he put it on hold (\"wants use cases explained before deciding\": can the AI match old gym-software columns without seeing import rows?). Q1-Q6 in docs/designs/R-861.md section 6. Set 11 Dec 2026 (R-981)."
 }

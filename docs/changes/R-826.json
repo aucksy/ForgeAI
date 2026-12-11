@@ -147,5 +147,6 @@
       "note": "C = A-10 and A-13 left for their own cards (seam in note section 2)."
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "waits_for_him": "Q1: an extra branch's MettleUp price, half (the website promise) or full (what the server charges)? My view: half for every branch after the first. Q2-Q3 in waiting_for. Set 11 Dec 2026 (R-981)."
 }

@@ -1,0 +1,121 @@
+{
+ "id": "R-981",
+ "framework": 3,
+ "title": "Overall fix status says where each fix really is: Live, Waiting for release, Being fixed, Waits for you (only his real open questions), Not started",
+ "lane": "standard",
+ "lane_why": "one page (his tracker) changes behaviour; no member, gym, money or live data change",
+ "family": "card status 'waiting' read as 'waits for the owner' and 'done' read as 'fixed for members' in the fix list and the tracker",
+ "touches": [
+  "screen",
+  "words",
+  "numbers"
+ ],
+ "touches_why": "his private Project Tracker page: the Overall fix status tables change columns and counts; no member or gym screen",
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "no phone-app file changes: scripts/audit/fix_queue.py, docs and the tracker builder (another repo)",
+  "real_iphone": [
+   "none: no phone-app change"
+  ]
+ },
+ "findings": [],
+ "approved_by": "Owner, 11 Dec 2026 (to main chat 70b71f32): \"it says 115 issues for the phone app waits for me. What does it mean that it waits for me? ... So is it not updated?\"",
+ "status": "active",
+ "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+ "also_sessions": [],
+ "project_path": [
+  "d:/apps/forgeai/codebase",
+  "d:/apps/project-tracker"
+ ],
+ "dark": false,
+ "file_boundary": [
+  "scripts/audit/fix_queue.py",
+  "scripts/audit/test_fix_queue.py",
+  "docs/release/live-db.json",
+  "docs/system-map/FIX-QUEUE.json",
+  "docs/system-map/FIX-QUEUE.md",
+  "docs/system-map/IPHONE-CHECKLIST.md",
+  "docs/OWNER-INBOX.md",
+  "docs/designs/R-981.md",
+  "docs/changes/",
+  "tracker_page.py (aucksy/project-tracker)",
+  "tests/ (aucksy/project-tracker)",
+  "docs/release/waits-for-him.json"
+ ],
+ "plan": "docs/designs/R-981.md",
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "Cause: fix_queue.py CARD_STATUS/STATE_NAME map every 'waiting' card to 'waits for your answers'; tracker_page.py FIX_STATE prints it as 'Waits for you' and counts every closed item as 'Fixed'. Searched: grep waiting|Waits for you|waits for answers in scripts/audit/fix_queue.py, D:/Apps/project-tracker/tracker_page.py, docs/system-map/FIX-QUEUE.md. Siblings fixed together: tracker 'Fixed' column (done != live), FIX-QUEUE.md wording, inbox 'Blocked' rows, the counts line. 186 waiting cards read on 11 Dec: 97 carry a waiting_reason of parking or release, not a question. Guard: states derived from git, tags and live-db.json at every rebuild, with tests."
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "docs/designs/R-981.md (rule, sees/must-not-see, risks)",
+   "checks": {
+    "moment": "Him, at his desk or on his phone, opening the Release approval tab to see what still needs him: one glance at a 6x5 table.",
+    "picture": "today's table: Fixed | Being fixed | Waits for you | Not started (tracker_page.py fixStatusHtml); after: Live | Waiting for release | Being fixed | Waits for you | Not started",
+    "leader": "n/a: no workout_flow"
+   }
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "Plan review (Standard: one fresh goldfish-critic, agent ac59c569571356d47, 11 Dec 2026): 10 findings (A 7, B 2, C 1). All A fixed in the build: watch files checked against the wear production version; zero commits on a card with app/panel/HQ/db files = Waiting for release, never Live; closed items carry 'where' and the tracker counts Live only with proof (old list without 'where' = release); waits_for_him set from evidence on 4 cards, cleared by whoever records his answer; tracker refuses an unknown state (SystemExit); live-db.json first fill from quoted notes, functions need their own entry; reverts skipped; item state precedence written (active > his question > in progress; done or live/release cards close). B: hint and serious-list wording updated, % bar = Live only. C (ranking): built items are closed, so never offered as next."
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "scripts/audit/test_fix_queue.py class WhereCards (9 tests: question only with waits_for_him, live closes as live, built closes as release, partly built = in progress, done-not-live = release, part_of table, live-db old files and known-missing, no git = nothing live); aucksy/project-tracker tests/test_review.py FixStatus (counts in 5 states, no proof = never Live, unknown state stops the build, five columns and the new hint). Written with the build in one sitting (tooling, no shared red main risk); old expectations proven wrong first: the old test 'waiting card means waiting' passed for a card with no question.",
+   "checks": {
+    "examples": "before/after table from the real repo, 11 Dec 2026: before (FIX-QUEUE 9 Dec, old tracker) phone fixed 13 / doing 9 / waits for you 115 / to do 60; after phone live 50 / release 51 / being fixed 16 / waits for you 2 / not started 97 (all parts in the report)",
+    "item_kinds": "n/a: no watch",
+    "platform_sides": "n/a: iPhone tag none"
+   }
+  },
+  "G4_build": {
+   "done": true,
+   "evidence": "scripts/audit/fix_queue.py (card_where, part_of, live_refs, live_db, card_commits; closed items carry where), docs/release/live-db.json, project-tracker tracker_page.py (fix_status 5 states, page table and serious list). python -m unittest: fix_queue 61 OK; project-tracker 63 OK, plus 62 fix_queue tests OK after the waits-for-him list. Light python only, no app suites.",
+   "checks": {
+    "iphone_build": "n/a: iPhone tag none"
+   }
+  },
+  "G5_review": {
+   "done": true,
+   "evidence": "Picture: local preview of the rebuilt tracker (Release approval tab) in the Browser pane, desktop and 360 px: 5 columns fit, no sideways scroll (table scrollWidth = clientWidth 698). Code: self-review plus the goldfish critic's code-level findings fixed.",
+   "checks": {
+    "pictures": "2 pictures (desktop, 360 px) of the Overall fix status tables, 11 Dec 2026, Browser pane on a local copy",
+    "screen_facts": "by eye: no text twice, every number under a labelled column, 0 shown as 0 in the same box",
+    "feel_review": "by eye against the owner's question: 'Waits for you' now 8 problem groups from 4 cards, each a real question; the hint says what each column means",
+    "words": "column words: Live / Waiting for release / Being fixed / Waits for you / Not started; hint explains each in one line",
+    "iphone_pictures": "n/a: iPhone tag none",
+    "design_match": "n/a: no board"
+   }
+  },
+  "G6_proven": {
+   "done": true,
+   "evidence": "Real run on the repo 11 Dec 2026: fix_queue on main 262fec830 gives 319 open (284 to fix, 27 in progress, 8 waiting for him), 131 closed (73 live, 58 waiting for release); tracker counts as in the examples check. Spot checks: R-631 = waiting for release (0102 not proven applied), R-844 = live (HQ deploy-hq-20261210T164930Z + 0135 applied), R-632 = live (v0.81.0).",
+   "checks": {
+    "life_events": "page reload in the Browser pane (local copy, 11 Dec 2026): Release approval tab shows the same table after reload (Phone app 50/51/16/2/97); tapping Phone app 'Waits for you' 2 lists D-14 and D-17 (R-947, R-808)",
+    "regression_30d": "tracker tests 63 OK cover the table, tap-through numbers and serious list",
+    "untested_neighbours": "serious-problems list tapped through in the preview (Not fixed yet / Waiting for release / Live)",
+    "new_person": "no links are made or changed: the change only counts and labels the existing table",
+    "paired": "n/a: no watch",
+    "iphone_flows": "n/a: iPhone tag none",
+    "iphone_life_events": "n/a: iPhone tag none"
+   }
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "gate_log": [
+  {
+   "time": "2026-12-11 IST",
+   "gate": "G2",
+   "A": 7,
+   "B": 2,
+   "C": 1
+  }
+ ],
+ "escapes": []
+}

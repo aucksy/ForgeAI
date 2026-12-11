@@ -1,0 +1,6 @@
+{
+ "note": "R-981: cards that wait for the owner's answer or yes, when the card file itself cannot take a waits_for_him line (its own card check is open). Same meaning as a card's waits_for_him. Remove the line when he answers.",
+ "cards": {
+  "R-808": "His go: he said 10 Dec 2026 \"I'll tell you when to fix these data issues\"; the design boards wait for his review and the live step (database changes 0143 + 0145 and the phone-account function) needs his yes. Set 11 Dec 2026 (R-981)."
+ }
+}
