@@ -72,6 +72,7 @@ class Script(unittest.TestCase):
         s = {"name": "x", "run": "echo $BEFORE", "env": {"BEFORE": "${{ steps.range.outputs.base || github.event.before }}"}}
         out = pf.script_for(s, sha=A, base=B, ref="refs/heads/land/x", summary="S", python="py")
         self.assertIn(f"export BEFORE='{B}'", out)
+        self.assertIn("set -eo pipefail", out)
 
 
 class Pushes(unittest.TestCase):
@@ -113,6 +114,14 @@ class HookEnvironment(unittest.TestCase):
             self.assertNotIn("GIT_INDEX_FILE", pf.clean_env())
         finally:
             del os.environ["GIT_INDEX_FILE"]
+
+    def test_a_timeout_kills_the_child_and_returns(self):
+        import time as _t
+        t0 = _t.time()
+        rc, _ = pf.run_capture([sys.executable, "-c", "import subprocess,sys;subprocess.run([sys.executable,'-c','import time;time.sleep(30)'])"],
+                               ROOT, pf.clean_env(), 2)
+        self.assertIsNone(rc)
+        self.assertLess(_t.time() - t0, 20)
 
     def test_a_python_tool_named_test_is_not_a_test(self):
         self.assertFalse(pf.is_python_test("scripts/ci/test_faults.py", "import json\ndef report(rows): pass\n"))

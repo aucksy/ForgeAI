@@ -240,6 +240,52 @@ def owed_hold(main_rows, branch_rows, branch, tip_message, today):
             "on its own land branch; this branch lands once none is overdue.")
 
 
+def remap_locks(text, mapping):
+    """PURE. The fault log's text with every lock (and fix) commit that a rebase replaced written as its new commit.
+    mapping: old full sha -> new full sha. A row names a commit by a prefix of 7+ characters; the new one keeps that
+    length. Lines are rewritten only where a field changes, so the rest of the file stays byte for byte."""
+    import test_faults as tf
+    out, changed = [], False
+    for line in (text or "").splitlines():
+        if not line.strip():
+            out.append(line)
+            continue
+        r = json.loads(line)
+        hit = False
+        for key in ("lock", "fix"):
+            v = str(r.get(key, ""))
+            if tf.SHA_RE.match(v):
+                new = next((n for o, n in mapping.items() if o.startswith(v)), None)
+                if new:
+                    r[key] = new[:len(v)]
+                    hit = True
+        out.append(json.dumps(r, ensure_ascii=False) if hit else line)
+        changed = changed or hit
+    return ("\n".join(out) + "\n") if changed else text
+
+
+def follow_rebase(old_base, old_head, new_head, onto):
+    """After a rebase onto `onto`: when the branch's fault log names a commit the rebase replaced (a lock built on this
+    branch), commit the log with the new commit ids, so main never holds a lock id no branch has (R-993 review).
+    Returns the new head (unchanged when nothing named a replaced commit, or the rebase dropped a commit)."""
+    old = git("rev-list", "--reverse", f"{old_base}..{old_head}").split()
+    new = git("rev-list", "--reverse", f"{onto}..{new_head}").split()
+    if not old or len(old) != len(new):
+        return new_head
+    p = subprocess.run(["git", "show", f"{new_head}:{FAULT_LOG}"], capture_output=True, text=True, encoding="utf-8",
+                       errors="replace")
+    if p.returncode != 0:
+        return new_head
+    text = remap_locks(p.stdout, dict(zip(old, new)))
+    if text == p.stdout:
+        return new_head
+    with open(FAULT_LOG, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    git("add", FAULT_LOG)
+    git("commit", "--quiet", "-m", "Land robot: the fault log's lock ids follow the rebase (R-993)")
+    return git("rev-parse", "HEAD")
+
+
 def log_at(rev):
     """The fault log at a commit ([] when it has none)."""
     import test_faults as tf
@@ -367,6 +413,8 @@ def do_rebase(st, main_sha, lines, land_now):
                    f"git fetch; git rebase origin/main; fix; git push --force-with-lease origin HEAD:{b}")
         return main_sha
     new = git("rev-parse", "HEAD")
+    if new != main_sha:
+        new = follow_rebase(git("merge-base", main_sha, head, check=False) or main_sha, head, new, main_sha)
     if new == main_sha:
         say(lines, f"- {b}: everything in it is already on main; branch deleted")
         delete_branch(b, head)

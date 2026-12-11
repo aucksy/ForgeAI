@@ -224,5 +224,22 @@ class OwedLocksHoldLanding(unittest.TestCase):
         self.assertIsNone(land.owed_hold([frow(1)], [frow(1)], "land/x", "fix\n\nFixes red: 4812345", self.LATE))
 
 
+
+class LocksFollowARebase(unittest.TestCase):
+    """R-993 review: a lock commit built on a land branch gets a new id when the robot rebases it; the log must follow."""
+
+    def test_remap_rewrites_only_replaced_ids_and_keeps_their_length(self):
+        old, new = "a" * 40, "b" * 40
+        text = ('{"id": "TF-001", "fix": "aaaaaaaaa", "lock": "aaaaaaaaa"}\n'
+                '{"id": "TF-002", "fix": "ccccccccc", "lock": "owed:R-1"}\n')
+        out = land.remap_locks(text, {old: new})
+        self.assertIn('"lock": "bbbbbbbbb"', out)
+        self.assertIn('"fix": "bbbbbbbbb"', out)
+        self.assertEqual(out.splitlines()[1], text.splitlines()[1])
+
+    def test_nothing_replaced_returns_the_same_text(self):
+        text = '{"id": "TF-001", "lock": "ccccccccc"}\n'
+        self.assertIs(land.remap_locks(text, {"a" * 40: "b" * 40}), text)
+
 if __name__ == "__main__":
     unittest.main()

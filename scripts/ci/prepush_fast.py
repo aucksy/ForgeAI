@@ -135,7 +135,7 @@ def script_for(step, sha, base, ref, summary, python):
     for k, v in (step.get("env") or {}).items():
         lines.append(f"export {k}='{expand(str(v), ctx)}'")
     lines.append(f"export GITHUB_STEP_SUMMARY='{summary}' GITHUB_SHA='{sha}' GITHUB_REF='{ref}'")
-    lines.append("set -e")
+    lines.append("set -eo pipefail")  # GitHub's own bash flags for a run step
     body = expand(step["run"], ctx)
     for ln in body.splitlines():
         if DROP.search(ln):
@@ -264,6 +264,31 @@ def is_python_test(path, text):
     return bool(re.search(r"^\s*(import (unittest|pytest)|from (unittest|pytest)\b)", text, re.M))
 
 
+def run_capture(cmd, cwd, env, timeout):
+    """(returncode, output) or (None, '') on timeout. On Windows a timeout kills the whole process tree (bash and the
+    python it started), else the open pipes would keep the call waiting with no limit."""
+    flags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
+    p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                         encoding="utf-8", errors="replace", creationflags=flags, start_new_session=os.name != "nt")
+    try:
+        out, _ = p.communicate(timeout=timeout)
+        return p.returncode, out or ""
+    except subprocess.TimeoutExpired:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
+        else:
+            import signal
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except OSError:
+                p.kill()
+        try:
+            p.communicate(timeout=10)
+        except subprocess.TimeoutExpired:
+            pass
+        return None, ""
+
+
 def run_steps(work, sha, base, ref, python, node, files=()):
     """Every quick step, WORKERS at a time (each is its own small python process). On a paperwork-only push, steps
     that took over SLOW_S seconds last time are skipped (named)."""
@@ -287,12 +312,8 @@ def run_steps(work, sha, base, ref, python, node, files=()):
     def one(s):
         text = script_for(s, sha, base, ref, posix(summary), posix(python))
         t0 = time.time()
-        try:
-            r = subprocess.run([bash, "-c", text], cwd=work, capture_output=True, text=True, encoding="utf-8",
-                               errors="replace", timeout=STEP_TIMEOUT, env=env)
-        except subprocess.TimeoutExpired:
-            return s, None, time.time() - t0
-        return s, r, time.time() - t0
+        rc, out = run_capture([bash, "-c", text], work, env, STEP_TIMEOUT)
+        return s, (None if rc is None else (rc, out)), time.time() - t0
 
     try:
         with ThreadPoolExecutor(max_workers=WORKERS) as ex:
@@ -302,9 +323,10 @@ def run_steps(work, sha, base, ref, python, node, files=()):
                     print(f"  RED {took:5.1f}s  {s['name']} (over {STEP_TIMEOUT} s)", flush=True)
                     problems.append(f"{s['name']}: took over {STEP_TIMEOUT} s on this laptop")
                     continue
-                print(f"  {'ok ' if r.returncode == 0 else 'RED'} {took:5.1f}s  {s['name']}", flush=True)
-                if r.returncode != 0:
-                    tail = (r.stdout + "\n" + r.stderr).strip().splitlines()[-25:]
+                rc, out = r
+                print(f"  {'ok ' if rc == 0 else 'RED'} {took:5.1f}s  {s['name']}", flush=True)
+                if rc != 0:
+                    tail = out.strip().splitlines()[-25:]
                     problems.append(f"{s['name']} (ci.yml would fail on it):\n      " + "\n      ".join(tail))
         try:
             with open(times_path(), "w", encoding="utf-8") as f:
@@ -342,13 +364,9 @@ def run_alone(work, files, python, node):
             cmd = [node, os.path.join(work, "node_modules", "vitest", "vitest.mjs"), "run",
                    f.split("/", 2)[2], "--no-file-parallelism"]
             cwd = os.path.join(work, "apps", app)
-        try:
-            r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                               timeout=TEST_TIMEOUT, env=env)
-            ok = r.returncode == 0
-            out = (r.stdout + "\n" + r.stderr).strip().splitlines()[-20:]
-        except subprocess.TimeoutExpired:
-            ok, out = False, [f"took over {TEST_TIMEOUT} s"]
+        rc, text = run_capture(cmd, cwd, env, TEST_TIMEOUT)
+        ok = rc == 0
+        out = text.strip().splitlines()[-20:] if rc is not None else [f"took over {TEST_TIMEOUT} s"]
         print(f"  {'ok ' if ok else 'RED'} alone  {f}", flush=True)
         if not ok:
             problems.append(f"new or changed test {f} fails on its own:\n      " + "\n      ".join(out))
@@ -362,7 +380,7 @@ def cache_path():
     return os.path.join(common or tempfile.gettempdir(), "prepush-clean.json")
 
 
-def cache_key(sha, base, work):
+def cache_key(sha, base, work, ref=""):
     tree = git("rev-parse", f"{sha}^{{tree}}")
     me = b""
     for p in (os.path.join(work, "scripts", "ci", "prepush_fast.py"), os.path.join(work, ".github", "workflows", "ci.yml")):
@@ -371,7 +389,7 @@ def cache_key(sha, base, work):
                 me += f.read()
         except OSError:
             pass
-    return hashlib.sha1((tree + base).encode() + me).hexdigest()
+    return hashlib.sha1((tree + base + ref).encode() + me).hexdigest()
 
 
 def cached(key):
@@ -406,11 +424,15 @@ def check_push(p, python, node, fetch=True):
     if to_main(ref):
         dbase = p["remote_sha"] if p["remote_sha"] != ZERO else base
         r = subprocess.run([python, os.path.join(HERE, "land.py"), "direct-check", "--base", dbase, "--head", sha],
-                           cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
-        if r.returncode == 2:
-            print(r.stdout.strip())
+                           cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           env=clean_env())
+        if r.returncode != 0:  # 2 = refused; anything else = it could not judge, so main is not risked either
+            print((r.stdout + "\n" + r.stderr).strip()[-3000:])
+            if r.returncode != 2:
+                print("prepush_fast: the direct-to-main check could not run (above); the push to main is stopped. "
+                      "Push to land/<topic> instead.")
             return 2
-    files = [f for f in git("diff", "--name-only", "--diff-filter=AM", f"{base}..{sha}").splitlines() if f]
+    files = [f for f in git("diff", "--name-only", "--diff-filter=AMR", f"{base}..{sha}").splitlines() if f]
     head = git("rev-parse", "HEAD")
     dirty = git("status", "--porcelain", "--untracked-files=no")
     work, tmp = ROOT, None
@@ -422,7 +444,7 @@ def check_push(p, python, node, fetch=True):
             return 0
         work = tmp
     try:
-        key = cache_key(sha, base, work)
+        key = cache_key(sha, base, work, ref)
         problems, skipped = [], []
         if cached(key):
             print("  quick checks: already clean for this exact tree and range")
