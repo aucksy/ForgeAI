@@ -228,7 +228,9 @@ export function JourneyBill({ name, phone, sale, withSale, note }: { name: strin
         )}
       </div>
       {withSale && plan && sale.totalP !== null && sale.totalP > 0 ? (
-        sale.balanceP !== null && sale.balanceP > 0 ? (
+        sale.upiWaiting ? (
+          <BillLine tone="due" label={t('Waiting for UPI')} value={formatINR(paidP)} />
+        ) : sale.balanceP !== null && sale.balanceP > 0 ? (
           <BillLine tone="due" label={paidP > 0 ? t('Paid {amount}, still due', { amount: formatINR(paidP) }) : t('Still due')} value={formatINR(sale.balanceP)} />
         ) : paidP > 0 ? (
           <BillLine tone="paid" label={t('Paid')} value={formatINR(paidP)} />

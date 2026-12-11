@@ -1,0 +1,78 @@
+{
+  "id": "R-995",
+  "framework": 3,
+  "title": "R-978 slice 1b: the 10 smaller differences between the built member step form and the step design the owner approved on 11 Dec",
+  "lane": "standard",
+  "family": "Design match of R-978 slice 1 (11 Dec 2026, against the approved artifact \"Add member: redesign (11 Dec)\") found the build short of the approved step design in 10 small places, all on the member step form, Decline and the receipt (2 serious ones were fixed inside R-978).",
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "Gym panel only (apps/dashboard).",
+    "parity": "n/a",
+    "real_iphone": []
+  },
+  "findings": [
+    "1. After saving (add, request, renew): the design shows a \"Saved\" screen first (big amount, \"Send receipt on WhatsApp\" as the main button, then \"Open page\" and \"Open receipt\"); the build goes straight to the member page with a note. The 10 Dec prototype went straight to the page, so settle which one first.",
+    "2. Same-number ask: the design replaces the Number step with the member card and \"Yes, open <name>'s page\" / \"No, this is someone else\" (only Cancel below); the build shows a small box under the number and \"Next: Name\" stays live; on a computer the rail and bill already show Plan and Payment answers.",
+    "3. Payment by cash: \"Payment reference\" and the \"Pay online\" box still show; the design hides both for cash.",
+    "4. Decline check order: the design is reason, note, then the money tick, button \"Yes, decline\", tick names the person (\"I gave Rs 2,000 back to Neha\"); the build puts the money warning and tick first, button \"Decline request\", tick says \"the member\".",
+    "5. After Decline: the design is a full screen with \"Tell Neha on WhatsApp\" as the main orange button and a \"Rs 2,000 given back\" pill; the build is a small \"Declined\" pop-up with a plain WhatsApp button.",
+    "6. Declined requests: the 10 Dec prototype has a \"Declined\" tab; the build files them under \"Not interested\" (badge says Declined).",
+    "7. Receipt: the design keeps a separate \"Only your staff see this part\" box below the receipt (where the money went, who took it, discount reason); the build has one line above; on a phone Send on WhatsApp and Print are not in view.",
+    "8. Phone: the step bar scrolls away; the design keeps it fixed at the top.",
+    "9. Phone, Check step: the bill and member card show on Check; the design shows the bill on Payment only.",
+    "10. Renew, Payment step: \"Change joining fee\" is offered; the design has no joining fee on a renewal.",
+    "Nits from the same check (C): request form title \"Membership request\" (design: \"Riya's request\"); extra Back button in the request footer; \"Received today\" vs \"Received on: Today\"; open notes box vs \"Add a note about this plan\" link; \"Payment reference\" vs \"UPI ref no.\" for UPI; badge \"Upcoming\" vs \"Starts 20 Oct\"."
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_reason": "Not started. Slice 1b of R-978, opened 11 Dec 2026 by the deploy helper on the main chat's order (pick a: build the 2 serious differences in R-978, list the other 10 here).",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-995.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [],
+  "escapes": [],
+  "notes_later": []
+}

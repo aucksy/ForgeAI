@@ -40,7 +40,7 @@ import { nextReceiptNo } from '../../logic/receipts';
 import { CollectOnline } from '../../pay/CollectOnline';
 import { upiReceiptNote } from '../../pay/payWords';
 import { t } from '../../lang/lang';
-import { Button, ChipToggle, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space, useIsCompact } from '../kit';
+import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space, useIsCompact } from '../kit';
 import { isPtPlan, ptPlanLine } from '../../logic/pt';
 import { DayField } from '../DayField';
 import { CheckRow, ChoiceTiles, JourneyBill, StepHead, StepNav, STEP_KEYS, STEP_LABEL, SELL_STEPS, sellStepAfter, sellStepBefore, sellStepOfProblem, type StepItem, type StepKey } from './MemberSteps';
@@ -72,6 +72,10 @@ export const SALE_WORDS = {
   reference: 'Payment reference (optional)', // member-words
   referencePlaceholder: 'UPI or card ref', // member-words
   planNotes: 'Notes about this plan (optional)', // member-words
+  // R-978 redesign (owner, 11 Dec 2026: "I'm good with it"): money by UPI counts only once the desk sees it arrive.
+  upiSeen: 'I see {amount} in our UPI app', // member-words
+  upiSeenFirst: 'Tick "I see {amount} in our UPI app" once the money shows.', // member-words
+  waitingUpi: 'Waiting for UPI', // member-words
 } as const;
 
 /**
@@ -132,6 +136,8 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
   // C7-30: a price above the plan's is asked about once; any change asks again.
   const [warned, setWarned] = useState<string | null>(null);
   const [reference, setReference] = useState('');
+  // R-978 redesign: the amount the desk ticked "I see it in our UPI app" for (a new amount needs a new tick).
+  const [upiSeenP, setUpiSeenP] = useState<number | null>(null);
   const [problem, setProblem] = useState<SaleProblem | null>(null);
   // C7-1: one id for this sheet's save, so a second press after "no internet" saves once.
   const [requestId] = useState(newRequestId);
@@ -168,6 +174,8 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
   const reason = pickedChip === 'Other' ? otherReason.trim() : pickedChip;
   // R-978 (decision 2): money taken at the desk by UPI went to the gym's UPI ID shown on the form right now.
   const upiTo = upiToFor({ method, gymUpiId: snapshot.gym.upiId ?? null });
+  /** Money by UPI typed, but the desk has not ticked that it shows in the gym's UPI app: nothing saves yet. */
+  const upiWaiting = method === 'upi' && collectP !== null && collectP > 0 && upiSeenP !== collectP;
 
   /** Any change: the problem and the "price above the plan's" question go away. */
   const changed = () => {
@@ -180,6 +188,10 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
    * true = ready to save.
    */
   const check = (): boolean => {
+    if (upiWaiting) {
+      setProblem({ field: 'collectNowP', message: t(SALE_WORDS.upiSeenFirst, { amount: formatINR(collectP!) }) });
+      return false;
+    }
     const found = validateSale(
       {
         planId: plan?.id ?? null,
@@ -259,6 +271,8 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
     method, setMethod, paidOn, setPaidOn: (v: string) => { setPaidOn(v); setProblem(null); },
     dueOn, setDueOn: (v: string) => { setDueOn(v); setProblem(null); },
     reference, setReference,
+    upiWaiting, upiSeen: upiSeenP !== null && upiSeenP === collectP,
+    setUpiSeen: (v: boolean) => { setUpiSeenP(v ? collectP : null); setProblem(null); },
     baseP, listP, ownLower, ownHigher, discountP, shownDiscountP, priceP, joiningP, totalP, collectP, balanceP, dueNeeded,
     upiTo, problem, setProblem, warned, check, input,
   };
@@ -595,6 +609,13 @@ export function SalePaymentFields({
                   {t(SALE_WORDS.goesTo, { upi: sale.upiTo })}
                 </div>
               )}
+              {sale.method === 'upi' && (
+                <div style={{ marginTop: space.sm }}>
+                  <CheckField checked={sale.upiSeen} onChange={sale.setUpiSeen}>
+                    {t(SALE_WORDS.upiSeen, { amount: formatINR(collectP) })}
+                  </CheckField>
+                </div>
+              )}
               <TextField
                 label={t(SALE_WORDS.reference)}
                 value={sale.reference}
@@ -648,6 +669,7 @@ export function SalePaymentFields({
         note={upiReceiptNote(nextReceiptNo(snapshot.payments, isValidDateISO(sale.paidOn) ? sale.paidOn : today, snapshot.gym.receiptPrefix))}
         memberName={memberName}
         phone={phone}
+        autoUpi={stepped && sale.method === 'upi' && collectP !== null && collectP > 0}
         onUpiShown={() => {
           sale.setMethod('upi');
           if (sale.collectText.trim() === '' && totalP !== null) sale.setCollectText(String(totalP / 100));
@@ -842,7 +864,13 @@ export function SellMembershipSheet({
             </Button>
           ) : (
             <Button onClick={submit} disabled={saving} data-testid="sell-confirm">
-              {saving ? 'Saving…' : sale.warned ? 'Yes, save' : 'Confirm'}
+              {saving
+                ? 'Saving…'
+                : sale.warned
+                  ? 'Yes, save'
+                  : sale.defaults?.isRenewal
+                    ? t('Renew {name}', { name: view.member.fullName.trim().split(/\s+/)[0] || view.member.fullName })
+                    : 'Confirm'}
             </Button>
           )}
         </>

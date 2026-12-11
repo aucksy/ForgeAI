@@ -134,6 +134,17 @@ for (const size of ['phone', 'computer']) {
       await tap(add.getByTestId('tile-sale-paid-by-upi'));
       await expect(add.getByTestId('tile-sale-paid-by-upi')).toHaveAttribute('aria-checked', 'true');
       await expect(add.getByTestId('sale-goes-to')).toContainText('Goes to shaktigym@okhdfc.');
+      // R-978 redesign (owner, 11 Dec 2026): Paid by UPI shows the QR at once, and the bill waits for the desk's tick.
+      await see(add.getByRole('img', { name: 'UPI QR code to pay ₹2,000' }));
+      await expect(add.getByTestId('r978-bill')).toContainText('Waiting for UPI');
+      // No tick: Next stays on Payment and says why; nothing is saved.
+      const moneyBefore = [...server.records.values()].filter((r) => r.k === 'payment' && !r.x).length;
+      await tap(add.getByTestId('r978-next'));
+      await see(add.getByText('Tick "I see ₹2,000 in our UPI app" once the money shows.'));
+      await see(add.getByRole('heading', { name: 'How much did they pay now?' }));
+      expect([...server.records.values()].filter((r) => r.k === 'member' && !r.x)).toHaveLength(0);
+      await tap(add.getByRole('checkbox', { name: 'I see ₹2,000 in our UPI app' }));
+      await expect(add.getByTestId('r978-bill')).not.toContainText('Waiting for UPI');
       await expectFitsPhone(page, 'in the one member form');
       await shot(page, `r978-${size}-1-add-member-one-form`, false);
       await tap(add.getByTestId('r978-next'));
@@ -151,6 +162,10 @@ for (const size of ['phone', 'computer']) {
       await tap(add.getByTestId('member-form-save'));
       await expect(add).toBeHidden({ timeout: 15_000 });
       await see(page.getByRole('heading', { name: 'Riya Sharma', exact: true }), { timeout: 15_000 });
+      // The UPI money is recorded once: one payment of ₹2,000.
+      await expect.poll(() => [...server.records.values()].filter((r) => r.k === 'payment' && !r.x).length, { timeout: 15_000 }).toBe(moneyBefore + 1);
+      await page.waitForTimeout(1500);
+      expect([...server.records.values()].filter((r) => r.k === 'payment' && !r.x)).toHaveLength(moneyBefore + 1);
 
       const payment = [...server.records.values()].find((r) => r.k === 'payment' && !r.x)?.d;
       expect(payment?.amountP).toBe(200000);
@@ -414,6 +429,8 @@ for (const size of ['phone', 'computer']) {
       await see(s.getByTestId('r978-step-body-check'));
       await expect(s.getByTestId('r978-check-plan')).toContainText('Monthly');
       await expect(s.getByTestId('r978-check-payment')).toContainText('₹1,500');
+      // R-978 redesign (owner, 11 Dec 2026): the save button names what happens.
+      await expect(s.getByTestId('sell-confirm')).toHaveText('Renew Kavya');
       await shot(page, `r978-${size}-13-renew-check`, false);
       expect(saved()).toBe(before);
       // Change goes back to its step; Next comes back here.

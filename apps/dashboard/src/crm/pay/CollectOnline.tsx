@@ -50,6 +50,8 @@ export interface CollectOnlineProps {
   phone?: string | null;
   /** The QR is on screen: the sheet switches "Paid by" to UPI. */
   onUpiShown?: () => void;
+  /** R-978 redesign: Paid by UPI in the step form shows the QR at once (no "Show UPI QR" tap). */
+  autoUpi?: boolean;
   /** Paid online: save the receipt (method, amount, reference) and return its number. */
   onPaid?: (r: PayRequest) => Promise<string | null>;
   /** Show nothing at all (not even the owner's "add your UPI ID" hint) when there is no way to pay online. */
@@ -65,7 +67,7 @@ export function CollectOnline(p: CollectOnlineProps) {
   const { state, key } = useDeskPay();
   const provider = activeProvider(state);
   const serverOn = state?.on === true;
-  const [shown, setShown] = useState<Shown>('none');
+  const [shown, setShown] = useState<Shown>(p.autoUpi && upiId ? 'upi' : 'none');
   const [req, setReq] = useState<PayRequest | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,11 +78,11 @@ export function CollectOnline(p: CollectOnlineProps) {
 
   // A new amount or membership is a new payment: what was shown for the old one goes.
   useEffect(() => {
-    setShown('none');
+    setShown(p.autoUpi && upiId ? 'upi' : 'none');
     setReq(null);
     setError(null);
     setSentToApp(false);
-  }, [p.amountP, p.payRef]);
+  }, [p.amountP, p.payRef, p.autoUpi, upiId]);
 
   const record = useCallback(
     async (r: PayRequest) => {

@@ -103,6 +103,8 @@ async function sellOn(page, { day, received, method }) {
     await openSaleBox(s, 'day');
     await s.getByLabel('Received on').fill(day);
     if (method) await s.getByRole('radio', { name: new RegExp(`^${method}`) }).tap();
+    // R-978 redesign: UPI money counts once the desk sees it in the gym's UPI app.
+    if (method === 'UPI') await s.getByRole('checkbox', { name: /^I see .* in our UPI app$/ }).tap();
   }
   await sellSave(s);
   await expect(s).toBeHidden();
