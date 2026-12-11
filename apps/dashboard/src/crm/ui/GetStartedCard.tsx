@@ -53,6 +53,8 @@ interface SyncCtx {
   owner: boolean;
 }
 let syncCtx: SyncCtx | null = null;
+/** Still the same gym and sign-in (the context object is made again when, say, the owner role is first known). */
+const stillOn = (c: SyncCtx) => syncCtx !== null && syncCtx.key === c.key && syncCtx.gymId === c.gymId;
 /** The sign-in already merged in this app run (once each time the admin app opens). */
 let pulledKey: string | null = null;
 let lastPull = 0;
@@ -82,7 +84,7 @@ function send(gymId: string, v: Saved) {
   saveSetupState(c.key, v)
     .then((answer) => {
       if (answer === null) serverMissing = true;
-      else if (syncCtx === c) absorb(gymId, answer, true);
+      else if (stillOn(c)) absorb(gymId, answer, true);
     })
     .catch((e) => console.warn('[get started] could not keep the choices with the gym', e));
 }
@@ -102,7 +104,7 @@ async function pull(c: SyncCtx) {
       serverMissing = true;
       return;
     }
-    if (syncCtx !== c) return;
+    if (!stillOn(c)) return;
     const merged = absorb(c.gymId, server);
     // This browser had choices the gym's copy lacks (made before R-1000, or offline): send them once.
     if (!sameSetup(merged, server)) send(c.gymId, merged);
@@ -112,7 +114,7 @@ async function pull(c: SyncCtx) {
     pulling = false;
     if (pullAgain) {
       pullAgain = false;
-      if (syncCtx && syncCtx !== c) void pull(syncCtx);
+      if (syncCtx && !stillOn(c)) void pull(syncCtx);
     }
   }
 }

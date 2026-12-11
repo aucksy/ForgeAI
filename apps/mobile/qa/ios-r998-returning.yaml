@@ -78,12 +78,20 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Bring your workouts$"
-# Back from Bring returns to the phone screen (not the first screen).
+# Back from Bring returns to the phone screen (not the first screen). At the largest text the Back row sits at the very
+# top: centre it first, or the tap lands on the status bar and nothing happens (TF-031; trial 48886593966 smallxl).
+- scrollUntilVisible:
+    element:
+      id: "welcome-bring-back"
+    direction: UP
+    centerElement: true
+    timeout: 15000
 - tapOn:
     id: "welcome-bring-back"
-# in-view: the phone sign-in screen's title at the top
-- extendedWaitUntil:
-    visible: "^Continue with your phone number$"
-    timeout: 15000
+- takeScreenshot: ios-r998-${TAG}-7a-after-back
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Continue with your phone number$"
 - assertNotVisible: "^Join my gym$"
 - takeScreenshot: ios-r998-${TAG}-7-back-to-phone
