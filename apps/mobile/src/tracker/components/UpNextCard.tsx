@@ -16,6 +16,7 @@ import { accentTint } from '@/theme/tint';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import type { UpNextAction, UpNextCard as Answer } from '../lib/upNext';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 export function UpNextCard({
   card,
@@ -43,13 +44,13 @@ export function UpNextCard({
     >
       <View style={{ gap: space.xs }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <Text
+          <WholeWordsText
             accessibilityRole="header"
             accessibilityLabel={card.label}
             style={{ flexShrink: 1, fontFamily: type.display, fontSize: type.size.h2, color: color.ink, letterSpacing: -0.3 }}
           >
             {title}
-          </Text>
+          </WholeWordsText>
           {done ? (
             <View
               accessibilityElementsHidden

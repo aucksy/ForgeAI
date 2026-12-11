@@ -59,6 +59,7 @@ import { takeCheckInNow } from './checkInNow';
 import { leave, shopInputStyle } from './ShopParts';
 import { useGymHydrated } from './shopSource';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 type Done = Extract<CheckInAnswer, { ok: true }>;
 type Problem = Extract<CheckInAnswer, { ok: false }>;
@@ -245,9 +246,9 @@ export function CheckInScreen() {
   } else if (view.state === 'done') {
     body = (
       <Card style={{ gap: space.md, alignItems: 'center', paddingVertical: space.xl }}>
-        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[heading(), { fontSize: type.size.h2, color: color.good, textAlign: 'center' }]}>
+        <WholeWordsText accessibilityRole="header" accessibilityLiveRegion="polite" style={[heading(), { fontSize: type.size.h2, color: color.good, textAlign: 'center' }]}>
           {doneHeadline(view.done)}
-        </Text>
+        </WholeWordsText>
         <Text style={[bodyText(), { textAlign: 'center' }]}>{doneDetail(view.done)}</Text>
         {view.done.planOk === false && <InlineError message={PLAN_ENDED_TEXT} />}
         {next.kind === 'program' ? <Text style={[bodyText(), { textAlign: 'center' }]}>{next.line}</Text> : null}

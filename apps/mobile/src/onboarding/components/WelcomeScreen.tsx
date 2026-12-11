@@ -115,6 +115,7 @@ import { GYM_FIRST_WORDS } from '../gymFirst';
 import { clearJoined, resumeJoined, useGymFirst } from '../gymFirstApi';
 import { NamedGhost, VerifyMembership } from '@/shop/VerifyMembership';
 import { phoneBackupWords } from '@/cloud/ageRule';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 const GOAL_OPTIONS: readonly RadioOption<Goal>[] = [
   { id: 'muscle', label: 'Build muscle' },
@@ -627,9 +628,9 @@ export function WelcomeScreen() {
         <View style={{ marginBottom: space.lg }}>
           <BackRow onPress={() => !restoreBusy.current && setRestoring(false)} />
         </View>
-        <Text accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, letterSpacing: -0.5 }}>
+        <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, letterSpacing: -0.5 }}>
           {START_WORDS.restoreFile}
-        </Text>
+        </WholeWordsText>
         <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary, marginTop: 4, marginBottom: space.xl, lineHeight: 19 }}>
           Back after a while, or on a new phone? Pick the backup file you saved. Your workouts, routines, measurements, photos, profile and settings come back, and MettleUp opens on them.
         </Text>
@@ -794,9 +795,9 @@ export function WelcomeScreen() {
                   goes between the words and the buttons, which stay at the bottom within the thumb's reach. */}
               <View style={{ flexGrow: 1, justifyContent: 'flex-start', gap: 18, paddingTop: space.xxl, paddingBottom: space.xl }}>
                 <View style={{ gap: space.sm }}>
-                  <Text accessibilityRole="header" style={{ fontFamily: type.display, fontSize: 32, lineHeight: 38, color: color.ink, letterSpacing: -0.3 }}>
+                  <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: 32, lineHeight: 38, color: color.ink, letterSpacing: -0.3 }}>
                     {START_WORDS.title}
-                  </Text>
+                  </WholeWordsText>
                   <Text style={{ fontFamily: type.body, fontSize: 16, color: color.inkMuted, lineHeight: 23 }}>{START_WORDS.sub}</Text>
                 </View>
               </View>
@@ -909,12 +910,12 @@ export function WelcomeScreen() {
                 />
               ))}
             </View>
-            <Text
+            <WholeWordsText
               accessibilityRole="header"
               style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, letterSpacing: -0.5, marginTop: space.lg }}
             >
               {text.title}
-            </Text>
+            </WholeWordsText>
             <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary, marginTop: 4, lineHeight: 19 }}>
               {text.sub}
             </Text>

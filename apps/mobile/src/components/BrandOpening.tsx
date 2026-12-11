@@ -22,6 +22,7 @@ import { pictureUrl } from '@/cloud/picture';
 import { useReduceMotion } from '@/components/ui/useReduceMotion';
 import type { Opening } from '@/theme/gymTheme';
 import { type } from '@/theme/tokens';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 /** How long the opening stays, in, held and out (ms). */
 export const OPENING_MS = { in: 320, hold: 700, out: 260 } as const;
@@ -93,7 +94,7 @@ export function BrandOpening({ opening, onDone }: { opening: Opening; onDone: ()
                 Welcome to
               </Text>
             ) : null}
-            <Text
+            <WholeWordsText
               numberOfLines={2}
               style={{
                 fontFamily: type.display,
@@ -106,7 +107,7 @@ export function BrandOpening({ opening, onDone }: { opening: Opening; onDone: ()
               }}
             >
               {opening.gymName}
-            </Text>
+            </WholeWordsText>
           </View>
         </Animated.View>
       </Pressable>

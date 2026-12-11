@@ -31,6 +31,7 @@ import { useMemberAccess } from '@/plan/memberPlanStore';
 import { takeCodeBoxAsk } from '@/shop/scanPoster';
 import { isLightLook } from '@/theme/brandTokens';
 import { color, radius, space, type } from '@/theme/tokens';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 /** The QR mark from the approved design (drawn here: the shared icon set is frozen). */
 function QrMark() {
@@ -169,12 +170,12 @@ export default function ConnectGymScreen() {
             }}
           >
             <QrMark />
-            <Text
+            <WholeWordsText
               accessibilityRole="header"
               style={{ fontFamily: type.display, fontSize: type.size.h1, lineHeight: 34, color: color.ink, textAlign: 'center' }}
             >
               {CONNECT_GYM.title}
-            </Text>
+            </WholeWordsText>
             <Text
               style={{
                 fontFamily: type.body,

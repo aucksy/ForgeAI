@@ -27,6 +27,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 import { phoneNative } from '@/tracker/phone/native';
 
 import { bigLogoBox, GYM_LOGO_CLOSE_LABEL, GYM_LOGO_TAP_LABEL, gymHeaderLogoWidth } from './gymHeader';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 /** Same as GYM_HEADER_LOGO (gymHeader.ts); written out so the touch-size check can read it. */
 const LOGO = 56;
@@ -81,7 +82,7 @@ export function GymHeaderMark({ tagline }: { tagline: string }) {
       <View style={{ flex: 1, gap: 2 }}>
         {/* "Your gym: <name>" is what TalkBack says, and what the phone tests look for. */}
         <View accessible accessibilityRole="header" accessibilityLabel={`Your gym: ${look.gymName}`}>
-          <Text
+          <WholeWordsText
             numberOfLines={2}
             style={{
               fontFamily: type.display,
@@ -94,7 +95,7 @@ export function GymHeaderMark({ tagline }: { tagline: string }) {
             }}
           >
             {look.gymName}
-          </Text>
+          </WholeWordsText>
         </View>
         <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>{tagline}</Text>
       </View>
@@ -157,7 +158,7 @@ function BigLogo({
             accessible
             accessibilityLabel={`${gymName} logo, full size`}
           />
-          <Text
+          <WholeWordsText
             numberOfLines={3}
             style={{
               marginTop: space.xl,
@@ -171,7 +172,7 @@ function BigLogo({
             }}
           >
             {gymName}
-          </Text>
+          </WholeWordsText>
         </Pressable>
         <View style={{ position: 'absolute', top: insets.top + space.md, right: space.lg }}>
           <IconButton icon="close" onPress={onClose} accessibilityLabel={GYM_LOGO_CLOSE_LABEL} />

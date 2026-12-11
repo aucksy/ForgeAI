@@ -21,6 +21,7 @@ import { GymOnly } from './GymOnly';
 import { useShopSource } from './shopSource';
 import type { Product } from './types';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 /** R-77: only with a gym joined (GymOnly). */
 export function ProductScreen() {
@@ -104,13 +105,13 @@ function ProductBody({ product, onBack, bagButton }: { product: Product; onBack:
     // The top bar carries only Back and the bag; the name gets its own full-width row under it, so a
     // long name (or a large font) never wraps in the narrow gap between the two round buttons.
     <Screen onBack={onBack} right={bagButton}>
-      <Text
+      <WholeWordsText
         accessibilityRole="header"
         accessibilityLabel={product.name}
         style={{ marginTop: -space.sm, marginBottom: space.lg, fontFamily: type.display, fontSize: type.size.h1, color: color.ink, letterSpacing: -0.5 }}
       >
         {displayName(product.name)}
-      </Text>
+      </WholeWordsText>
       <ScrollView
         ref={pager}
         horizontal

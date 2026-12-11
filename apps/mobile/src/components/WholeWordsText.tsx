@@ -1,0 +1,105 @@
+/**
+ * R-985 (owner, 11 Dec 2026): a title or tab label that never splits a word in the middle at large text.
+ *
+ * At the largest phone text a long word can be wider than its box; Android and iPhone then break it between two
+ * letters ("Exerci / ses", "Summar / y"). This Text measures the lines the phone really drew (onTextLayout) and,
+ * only when a word was split, draws itself 10 % smaller, again, until the word fits, but never smaller than the
+ * size a member on normal text sees. At normal text it never changes anything. The size it settles on is
+ * remembered (per words, font, width and text size), so the next open draws once.
+ *
+ * A row of tabs shares ONE size (useWholeWordsRow), so one label is never smaller than its neighbours.
+ * The build check test/lint/r985TitlesKeepWholeWords.test.ts makes every title and tab use this.
+ */
+import { useCallback, useState } from 'react';
+import { StyleSheet, Text, useWindowDimensions, type NativeSyntheticEvent, type TextLayoutEventData, type TextProps } from 'react-native';
+
+import { textScaleCap } from '@/components/ui/a11y';
+import { drawnGrowth, nextWholeWordsFactor, plainTextOf, splitsAWord } from '@/lib/wholeWords';
+
+const settled = new Map<string, number>();
+function remember(key: string, factor: number): void {
+  if (settled.size > 300) settled.clear();
+  settled.set(key, factor);
+}
+
+type FlatStyle = { fontSize?: number; lineHeight?: number; fontFamily?: string };
+
+export type WholeWordsTextProps = TextProps & {
+  /** A tab row's shared size factor (useWholeWordsRow); omit for a title that sizes itself. */
+  wordsFactor?: number;
+  /** With wordsFactor: told when this label split a word at that factor. */
+  onWordSplit?: (atFactor: number) => void;
+};
+
+export function WholeWordsText({ wordsFactor, onWordSplit, ...props }: WholeWordsTextProps) {
+  const { width, fontScale } = useWindowDimensions();
+  const flat = (StyleSheet.flatten(props.style) ?? {}) as FlatStyle;
+  const base = typeof flat.fontSize === 'number' ? flat.fontSize : 14;
+  // The screen's own cap wins; else the cap of the ORIGINAL size (a smaller size must not move to a bigger tier).
+  const cap = props.maxFontSizeMultiplier ?? textScaleCap(base);
+  const growth = drawnGrowth(fontScale, cap);
+  const words = plainTextOf(props.children);
+  const key = `${words ?? ''}|${flat.fontFamily ?? ''}|${base}|${Math.round(width)}|${fontScale}`;
+  const controlled = wordsFactor != null;
+
+  const [own, setOwn] = useState(() => ({ key, f: settled.get(key) ?? 1 }));
+  if (!controlled && own.key !== key) setOwn({ key, f: settled.get(key) ?? 1 });
+  const factor = controlled ? wordsFactor : own.key === key ? own.f : (settled.get(key) ?? 1);
+
+  const userOnLayout = props.onTextLayout;
+  const onTextLayout = useCallback(
+    (e: NativeSyntheticEvent<TextLayoutEventData>) => {
+      userOnLayout?.(e);
+      if (words == null) return;
+      if (!splitsAWord(e.nativeEvent.lines, words)) {
+        if (!controlled) remember(key, factor);
+        return;
+      }
+      if (controlled) {
+        onWordSplit?.(factor);
+        return;
+      }
+      const next = nextWholeWordsFactor(factor, growth);
+      if (next == null) remember(key, factor);
+      else setOwn((o) => (o.key === key && o.f === factor ? { key, f: next } : o));
+    },
+    [userOnLayout, words, controlled, key, factor, growth, onWordSplit],
+  );
+
+  // Not plain words, or normal text: nothing to guard.
+  if (words == null || growth <= 1) return <Text {...props} />;
+  const shrunk: FlatStyle | null =
+    factor < 1
+      ? { fontSize: base * factor, ...(typeof flat.lineHeight === 'number' ? { lineHeight: flat.lineHeight * factor } : null) }
+      : null;
+  return <Text {...props} style={shrunk ? [props.style, shrunk] : props.style} maxFontSizeMultiplier={cap} onTextLayout={onTextLayout} />;
+}
+
+const rowSettled = new Map<string, number>();
+
+/**
+ * One size for a whole row of tab labels: the smallest any label needs so none splits a word. `rowKey` names the
+ * row's labels; `fontSize` is the labels' size. Pass the result's factor and onWordSplit to each WholeWordsText.
+ */
+export function useWholeWordsRow(rowKey: string, fontSize: number, cap?: number): { factor: number; onWordSplit: (atFactor: number) => void } {
+  const { width, fontScale } = useWindowDimensions();
+  const growth = drawnGrowth(fontScale, cap ?? textScaleCap(fontSize));
+  const key = `${rowKey}|${fontSize}|${Math.round(width)}|${fontScale}`;
+  const [row, setRow] = useState(() => ({ key, f: rowSettled.get(key) ?? 1 }));
+  if (row.key !== key) setRow({ key, f: rowSettled.get(key) ?? 1 });
+  const factor = growth <= 1 ? 1 : row.key === key ? row.f : (rowSettled.get(key) ?? 1);
+  const onWordSplit = useCallback(
+    (atFactor: number) => {
+      setRow((r) => {
+        if (r.key !== key || r.f !== atFactor) return r;
+        const next = nextWholeWordsFactor(atFactor, growth);
+        if (next == null) return r;
+        if (rowSettled.size > 300) rowSettled.clear();
+        rowSettled.set(key, next);
+        return { key, f: next };
+      });
+    },
+    [key, growth],
+  );
+  return { factor, onWordSplit };
+}

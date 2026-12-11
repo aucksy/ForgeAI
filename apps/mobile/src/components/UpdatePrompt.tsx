@@ -26,6 +26,7 @@ import { accentTint } from '@/theme/tint';
 import { color, gradients, radius, shadow, space, type } from '@/theme/tokens';
 import { phoneNative } from '@/tracker/phone/native';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 const RECHECK_MS = 6 * 60 * 60 * 1000;
 
@@ -199,9 +200,9 @@ export function UpdateFullScreen({ onLater }: { onLater: () => void }) {
           >
             {kicker}
           </Text>
-          <Text accessibilityRole="header" style={{ fontFamily: type.display, fontSize: 30, lineHeight: 36, color: color.ink, textAlign: 'center' }}>
+          <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: 30, lineHeight: 36, color: color.ink, textAlign: 'center' }}>
             {UPDATE_WORDS.title}
-          </Text>
+          </WholeWordsText>
           <Text style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary, textAlign: 'center' }}>
             {kind === 'github' ? UPDATE_WORDS.github : UPDATE_WORDS.play}
           </Text>

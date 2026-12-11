@@ -38,6 +38,7 @@ import {
 import { useQaIntroWatch } from '@/onboarding/qaIntro';
 import { ErasedNote } from '@/onboarding/components/ErasedNote';
 import { installNote, installOnWatch, readWatchStateQuick, WATCH_WORDS, type InstallResult, type WatchState } from '@/tracker/services/watchInstall';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 /** The pictures are pictures: their text grows at most this much with the phone's font size. */
 const ART_CAP = 1.2;
@@ -146,9 +147,9 @@ export function IntroSlides({ onDone }: { onDone: () => void }) {
       style={{ paddingHorizontal: 24, gap: space.md, paddingTop: wordsFirst(slide.key) ? 18 : 0 }}
     >
       <Text style={{ fontFamily: type.display, fontSize: 13, letterSpacing: 0.3, color: color.accent }}>{slide.eyebrow}</Text>
-      <Text accessibilityRole="header" style={{ fontFamily: type.display, fontSize: 32, lineHeight: 36, color: color.ink }}>
+      <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: 32, lineHeight: 36, color: color.ink }}>
         {slide.title}
-      </Text>
+      </WholeWordsText>
       <Text accessibilityLiveRegion="polite" style={{ fontFamily: type.body, fontSize: 16, lineHeight: 24, color: color.inkSecondary }}>
         {bodyLine}
       </Text>

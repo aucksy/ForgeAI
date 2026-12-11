@@ -19,6 +19,7 @@ import { FEATURES, profileParts } from '@/lib/features';
 import { useGymShop } from '@/shop/gymStore';
 import { useGymHydrated } from '@/shop/shopSource';
 import { color, space, type } from '@/theme/tokens';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 const PARTS = new Set(profileParts(FEATURES));
 
@@ -34,7 +35,7 @@ export default function GymPage() {
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.accentBright, letterSpacing: 1.4, textTransform: 'uppercase' }}>
               Your gym
             </Text>
-            <Text style={{ fontFamily: type.display, fontSize: type.size.h2, color: color.ink, letterSpacing: -0.3, marginTop: space.sm }}>{link.gymName}</Text>
+            <WholeWordsText style={{ fontFamily: type.display, fontSize: type.size.h2, color: color.ink, letterSpacing: -0.3, marginTop: space.sm }}>{link.gymName}</WholeWordsText>
             <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary, marginTop: 3 }}>
               {link.name.trim() ? `Joined in the app as ${link.name.trim()}` : 'Joined in the app'}
             </Text>

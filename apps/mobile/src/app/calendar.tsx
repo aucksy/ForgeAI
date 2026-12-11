@@ -28,6 +28,7 @@ import { getWeekStreak } from '@/tracker/services/history';
 import { getFirstWorkoutDate, getHistoryOnDay, getHistoryPage, type HistoryCursor, type HistoryItem } from '@/tracker/services/historyFeed';
 import { askAboutOpenWorkout, openActiveWorkout } from '@/tracker/services/workoutStart';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
+import { useWholeWordsRow, WholeWordsText } from '@/components/WholeWordsText';
 
 type View_ = 'month' | 'year';
 const HEAD = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -294,6 +295,8 @@ function CountCard({ label, icon, value, unit, caption, spoken }: { label: strin
 }
 
 function Toggle({ mode, onMode }: { mode: View_; onMode: (m: View_) => void }) {
+  // R-985: both labels share one size and never split a word at the largest text.
+  const row = useWholeWordsRow('Month|Year', type.size.sub);
   return (
     <View
       accessibilityRole="tablist"
@@ -319,7 +322,9 @@ function Toggle({ mode, onMode }: { mode: View_; onMode: (m: View_) => void }) {
             }}
             testID="calendar-mode"
           >
-            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: on ? color.ink : color.inkSecondary }}>{m === 'month' ? 'Month' : 'Year'}</Text>
+            <WholeWordsText wordsFactor={row.factor} onWordSplit={row.onWordSplit} style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: on ? color.ink : color.inkSecondary }}>
+              {m === 'month' ? 'Month' : 'Year'}
+            </WholeWordsText>
           </Pressable>
         );
       })}

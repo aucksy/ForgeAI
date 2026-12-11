@@ -30,6 +30,7 @@ import { showActiveWorkout } from '@/tracker/services/workoutStart';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import type { TodaySummary } from '@/types/models';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 interface Today {
   dayName: string;
@@ -123,9 +124,9 @@ export default function TodayScreen() {
       ) : !has ? (
         <View style={{ gap: space.lg }}>
           <View style={{ gap: space.xs }}>
-            <Text style={{ fontFamily: type.display, fontSize: type.size.h2, color: color.ink }}>
+            <WholeWordsText style={{ fontFamily: type.display, fontSize: type.size.h2, color: color.ink }}>
               {today.today?.title ?? 'Nothing planned'}
-            </Text>
+            </WholeWordsText>
             <Text style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary }}>
               {today.today?.line ?? today.headline}
             </Text>
@@ -142,9 +143,9 @@ export default function TodayScreen() {
       ) : (
         <View style={{ gap: space.lg }}>
           <View style={{ gap: space.xs }}>
-            <Text style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, letterSpacing: -0.5 }}>
+            <WholeWordsText style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, letterSpacing: -0.5 }}>
               {today.dayName}
-            </Text>
+            </WholeWordsText>
             <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 19 }}>
               {done
                 ? `${today.today?.title ?? 'Done'}${today.today?.line ? ` · ${today.today.line}` : ''}. ${countWord(today.targets.length, 'exercise')}, pre-filled with your previous numbers.`

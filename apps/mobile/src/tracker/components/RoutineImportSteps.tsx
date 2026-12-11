@@ -47,6 +47,7 @@ import { chosenRoutines, findRoutines, rowKey, type FoundExercise, type FoundRou
 import { renamedIn } from '../services/hevyImport';
 import { MatchRow, RenamedList } from './NewNamesCard';
 import { stepScrollKey, type Step } from './routineImportStepKey';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 // Read when drawn: gym branding repaints the tokens.
 const CAPTION = () => ({ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted, lineHeight: 19 }) as const;
@@ -469,7 +470,7 @@ function useStepsBody({ app, workouts, link, onClose, backRef }: StepsProps, out
           <Text style={{ ...CAPTION(), color: color.inkSecondary }}>
             {step.i + 1} of {kept.length}
           </Text>
-          <Text style={{ fontFamily: type.displaySemi, fontSize: type.size.h2, color: color.ink }}>{r.title}</Text>
+          <WholeWordsText style={{ fontFamily: type.displaySemi, fontSize: type.size.h2, color: color.ink }}>{r.title}</WholeWordsText>
           <Text style={CAPTION()}>
             {link
               ? 'As saved in Hevy. Untick anything you don’t want.'
@@ -644,7 +645,7 @@ function useStepsBody({ app, workouts, link, onClose, backRef }: StepsProps, out
         <Card style={{ gap: space.md, paddingVertical: space.xl }}>
           <Icon name="list" size={26} color={color.accent} />
           {/* Fresh-eyes review (5 Nov 2026): one routine reads in the singular. */}
-          <Text style={{ fontFamily: type.displaySemi, fontSize: type.size.h2, color: color.ink }}>{shown.length === 1 ? 'Follow this as your plan?' : 'Follow these as your plan?'}</Text>
+          <WholeWordsText style={{ fontFamily: type.displaySemi, fontSize: type.size.h2, color: color.ink }}>{shown.length === 1 ? 'Follow this as your plan?' : 'Follow these as your plan?'}</WholeWordsText>
           <Text style={{ ...CAPTION(), color: color.inkSecondary }}>
             {realOrder
               ? `The Workout tab will show your next routine each day, in the order you do them: ${shown.map((r) => r.title).join(', ')}.`
@@ -675,9 +676,9 @@ function useStepsBody({ app, workouts, link, onClose, backRef }: StepsProps, out
     <View style={{ gap: space.lg }}>
       <Card style={{ alignItems: 'center', paddingVertical: space.xl, gap: space.sm }}>
         <Icon name="check" size={30} color={color.accent} />
-        <Text style={{ fontFamily: type.displaySemi, fontSize: type.size.h2, color: color.ink, textAlign: 'center' }}>
+        <WholeWordsText style={{ fontFamily: type.displaySemi, fontSize: type.size.h2, color: color.ink, textAlign: 'center' }}>
           {step.routines} routine{step.routines === 1 ? '' : 's'} in {step.folder}
-        </Text>
+        </WholeWordsText>
         <Text style={{ ...CAPTION(), textAlign: 'center' }}>
           {question?.updatingName ? `${step.folder} is updated from this ${link ? 'link' : 'file'}.` : 'Find them in Workout → Routines.'}
           {step.keptEdits.length > 0 ? ` Your own changes to ${step.keptEdits.join(', ')} were kept.` : ''}

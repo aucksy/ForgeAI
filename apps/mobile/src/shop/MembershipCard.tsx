@@ -29,6 +29,7 @@ import { PlanRequestPanel } from './PlanRequestPanel';
 import { isNoPlanYet } from './planRequest';
 import { MembershipPayPanel } from './PayPanel';
 import type { GymLink } from './types';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 type Shown = { answer: MembershipAnswer; keptAt: number | null } | null;
 
@@ -127,9 +128,9 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.accentBright, letterSpacing: 1.4, textTransform: 'uppercase' }}>
         My membership
       </Text>
-      <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: v.big ? type.size.h2 : type.size.h3, color: color.ink }}>
+      <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: v.big ? type.size.h2 : type.size.h3, color: color.ink }}>
         {v.title}
-      </Text>
+      </WholeWordsText>
       {v.when ? <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: toneColor(v.tone) }}>{v.when}</Text> : null}
       <View style={{ gap: 2, marginTop: space.xs }}>
         {v.lines.map((line) => (

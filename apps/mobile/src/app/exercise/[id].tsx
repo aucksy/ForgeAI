@@ -69,6 +69,7 @@ import { currentWorkoutSets } from '@/tracker/services/currentInHistory';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import { exercisesChanged } from '@/tracker/store/exerciseListStore';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 /** The Set records table stops at 12 reps (a tidy strength table, as before). */
 const SET_RECORD_MAX_REPS = 12;
@@ -385,9 +386,9 @@ export default function ExerciseScreen() {
           <View style={{ flex: 1, paddingTop: 2 }}>
             {ex ? (
               <>
-                <Text style={{ fontFamily: type.display, fontSize: type.size.h2, color: color.ink, letterSpacing: -0.4 }}>
+                <WholeWordsText style={{ fontFamily: type.display, fontSize: type.size.h2, color: color.ink, letterSpacing: -0.4 }}>
                   {ex.name}
-                </Text>
+                </WholeWordsText>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm, flexWrap: 'wrap' }}>
                   <Badge label={MUSCLE_LABEL[ex.muscles.primary[0]] ?? cap(ex.muscleGroup)} tone="accent" />
                   <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted }}>
@@ -401,9 +402,9 @@ export default function ExerciseScreen() {
                 <Skeleton width="42%" height={16} />
               </View>
             ) : (
-              <Text style={{ fontFamily: type.display, fontSize: type.size.h2, color: color.ink, letterSpacing: -0.4 }}>
+              <WholeWordsText style={{ fontFamily: type.display, fontSize: type.size.h2, color: color.ink, letterSpacing: -0.4 }}>
                 Exercise
-              </Text>
+              </WholeWordsText>
             )}
           </View>
           {ex ? (
