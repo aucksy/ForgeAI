@@ -13,6 +13,7 @@
  */
 import { useCallback, useRef, useState } from 'react';
 import {
+  Platform,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -68,7 +69,9 @@ export function WholeWordsText({ wordsFactor, onWordSplit, onNoFit, wordsKey, no
   const decide = () => {
     const { lines, box } = seen.current;
     if (words == null || lines == null || box == null) return;
-    if (!splitsAWord(lines, words, box)) {
+    // The box check only on Android: the false report is Android's, and the iPhone's line widths leave out side room,
+    // so a real "Se / t" in a 28 dp column measured narrower than its box there (run 48865926909).
+    if (!splitsAWord(lines, words, Platform.OS === 'android' ? box : undefined)) {
       if (!controlled) remember(key, factor);
       return;
     }
