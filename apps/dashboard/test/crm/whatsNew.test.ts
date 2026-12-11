@@ -134,6 +134,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
+      // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.
+      'pending-plan-lists',
       // R-950's phone step went out with the 10 Dec 2026 deploy.
       'pending-new-member-messages',
       'pending-number-is-not-identity',

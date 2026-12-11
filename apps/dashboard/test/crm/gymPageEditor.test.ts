@@ -201,6 +201,14 @@ describe('See your page (preview)', () => {
     expect(out.map((p) => p.name)).toEqual(['A', 'B']);
   });
 
+  // R-999 (F332): "See your page" stopped at 12 plans like the live page; now every plan up to 100, and one more so the
+  // page can say there are more.
+  it('keeps 15 plans, and 101 of 150 so the page says there are more', () => {
+    const many = (n: number) => [...Array(n)].map((_, i) => plan({ id: `p${i}`, name: `Plan ${i}`, sortOrder: i }));
+    expect(pagePlans(many(15))).toHaveLength(15);
+    expect(pagePlans(many(150))).toHaveLength(101);
+  });
+
   it('draws the page with this browser’s photo copies and no working buttons', () => {
     const html = buildPreview({
       draft: draft({ about: 'A friendly gym near the market.' }),

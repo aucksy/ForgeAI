@@ -171,10 +171,22 @@ describe('the context sent to the AI', () => {
         { name: 'Quarterly', price: 4500, months: 3 },
         { name: 'PT 12 sessions', price: 6000, months: 1 },
       ],
+      morePlans: false,
       batches: ['Evening', 'Morning 6-8'],
       trainers: ['Rohit'],
       messageLang: 'both',
     });
+  });
+
+  // R-999 (F332): the plans were cut at 30 with no word; now up to 100, and the AI is told when there are more.
+  it('up to 100 active plans, then "more plans"', () => {
+    const many = (n: number) => ({ ...s, plans: [...Array(n)].map((_, i) => ({ ...s.plans[0], id: `m${i}`, name: `Plan ${i}`, sortOrder: i, active: true })) });
+    const forty = buildAssistContext(many(40), TODAY, 'both');
+    expect(forty.plans).toHaveLength(40);
+    expect(forty.morePlans).toBe(false);
+    const lots = buildAssistContext(many(101), TODAY, 'both');
+    expect(lots.plans).toHaveLength(100);
+    expect(lots.morePlans).toBe(true);
   });
 
   it('never a member, a phone, a due or a visit', () => {

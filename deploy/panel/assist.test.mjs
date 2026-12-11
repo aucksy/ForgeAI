@@ -157,9 +157,9 @@ test('the request is checked and the gym facts are cut to what the AI may see', 
   assert.equal(v.text, 'Sabko Diwali bhejo');
   assert.equal(v.spoken, true);
   assert.equal(v.lang, 'hi');
-  assert.equal(v.ctx.plans.length, 30);
+  assert.equal(v.ctx.plans.length, 40); // R-999: was 30, cut silently
   assert.equal(JSON.stringify(v.ctx).includes('9876543210'), false); // a member list is never passed on
-  assert.deepEqual(cleanCtx({ trainers: ['Ravi Kumar', 'Ravi Kumar', ''], messageLang: 'gym' }, NOW), { gym: '', today: DAY, plans: [], batches: [], trainers: ['Ravi'], messageLang: 'en' });
+  assert.deepEqual(cleanCtx({ trainers: ['Ravi Kumar', 'Ravi Kumar', ''], messageLang: 'gym' }, NOW), { gym: '', today: DAY, plans: [], morePlans: false, batches: [], trainers: ['Ravi'], messageLang: 'en' });
 });
 
 test('the prompt: rules and pages fixed (cached), the gym names fenced, the request last as the owner\'s own words', () => {
@@ -486,4 +486,21 @@ test('R-514: draft_message keeps a real closed day and empties a wrong one; the 
   assert.ok(props.day, 'the tool has a day field');
   assert.match(props.send_at.description, /Never the day the gym is closed/);
   assert.match(assistSystem(), /Never put the closed day in send_at/);
+});
+
+// R-999 (F332): the owner's assistant reads up to 100 plans (was 30, silently) and is told when there are more.
+test("the owner's assistant: 40 plans all reach the AI; 101 -> 100 and the AI is told there are more", () => {
+  const forty = cleanCtx({ plans: [...Array(40)].map((_, i) => ({ name: `P${i}`, months: 1, price: 999 })) }, NOW);
+  assert.equal(forty.plans.length, 40);
+  assert.equal(forty.morePlans, false);
+  const p40 = assistPrompt({ text: 'hi', spoken: false, lang: 'en', ctx: forty });
+  assert.ok(p40.includes('P39 (1 month, Rs 999)'));
+  assert.ok(!p40.includes('more plans not listed'));
+  const many = cleanCtx({ plans: [...Array(101)].map((_, i) => ({ name: `P${i}`, months: 1, price: 999 })), morePlans: false }, NOW);
+  assert.equal(many.plans.length, 100);
+  assert.equal(many.morePlans, true);
+  assert.ok(assistPrompt({ text: 'hi', spoken: false, lang: 'en', ctx: many }).includes('(more plans not listed)'));
+  // The browser already cut and says so.
+  const told = cleanCtx({ plans: [{ name: 'Gold', months: 3, price: 4500 }], morePlans: true }, NOW);
+  assert.equal(told.morePlans, true);
 });

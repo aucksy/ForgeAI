@@ -1,0 +1,128 @@
+{
+  "id": "R-999",
+  "framework": 3,
+  "title": "A gym's page, its AI helper, the join form, the renew list and the owner's assistant show every plan (up to 100) and say so when there are more",
+  "lane": "full",
+  "family": "A list of a gym's plans is cut at a fixed number (12, 30, 40) with no word to the reader; the AI helper then cannot know the rest.",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "No phone-app file changes: supabase migration, panel Worker (deploy/panel), web join page and admin panel only.",
+    "parity": "n/a",
+    "real_iphone": []
+  },
+  "findings": [
+    "F332 (fix queue T177): a gym's public page shows at most 12 plans; its helper will not mention the rest. Owner's morning review 6 Dec 2026 put it in the backlog; picked for the night of 11-12 Dec 2026 by the main chat.",
+    "12 Dec 2026: renumbered from R-997 (taken by the pre-push speed fix on land/r997-prepush-heavy) to R-999."
+  ],
+  "approved_by": "Night away mode 11-12 Dec 2026 (main chat brief): decide and build; his morning review is the approval; nothing live before it.",
+  "status": "active",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-999.json",
+    "docs/designs/R-999.md",
+    "supabase/migrations/0154_plan_lists_no_silent_cap.sql",
+    "supabase/tests/0154_plan_lists_no_silent_cap.sql",
+    "deploy/panel/gymPage.js",
+    "deploy/panel/gymPage.d.ts",
+    "deploy/panel/gymPage.test.mjs",
+    "deploy/panel/pageChat.js",
+    "deploy/panel/pageChat.test.mjs",
+    "deploy/panel/assist.js",
+    "deploy/panel/assist.test.mjs",
+    "deploy/panel/planLists.test.mjs",
+    "apps/dashboard/src/crm/gympage/preview.ts",
+    "apps/dashboard/src/crm/assistant/context.ts",
+    "apps/dashboard/public/join-online.html",
+    "apps/dashboard/e2e/r999-plans-uat.spec.mjs",
+    "docs/OWNER-INBOX.md",
+    "docs/CLAUDE-NOTES.md",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/dashboard/test/crm/assistant/answer.test.ts",
+    "apps/dashboard/test/crm/assistant/todayApiVoice.test.ts",
+    "apps/dashboard/test/crm/gymPageEditor.test.ts"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: _gym_page_plans (supabase 0080) 'limit 12' and pageFrom (deploy/panel/gymPage.js) '.slice(0, 12)'; factsOf (pageChat.js) builds the helper's facts from that cut list and the helper may answer only from them. Searched: grep \"kind = 'plan'\" over supabase/migrations (latest definition of each function), grep slice(0, n)/limit n near plans in deploy/panel, apps/dashboard/src, apps/mobile/src, apps/dashboard/public. Siblings (same cause): owner preview pagePlans 12 (preview.ts), _self_join_plans 40 (0077; join form + payments 0081/0088/0089), member_plan_requests 40 cut before sorting (0149; renew sheet), owner assistant 30 (context.ts CONTEXT_MAX.plans, assist.js cleanCtx + assistPrompt fenceList). Checked clean: member_gym_plans (0024/0121), branch copy (0031), planRequest.ts, join-online.html drawPlans. Different items, own card (C): owner_offers newest 10 (0025), assistant batches 20 / trainers 20-30. Guard: deploy/panel/planLists.test.mjs (one ceiling, no own number on any plan list, SQL limits 101/100)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-999.md: target = one ceiling PLANS_MAX 100, cut after the gym's order, say so where it cuts; slice covers all 6 siblings; renew-sheet 'more' line in the app is a written follow-up (app release).",
+      "checks": {
+        "moment": "A stranger on a phone looks at a gym's page for about a minute to decide whether to join; scans Fees once.",
+        "picture": "Note section 6: Fees board stops at plan 12 today with no word; after: all 15; at 101 the note. Real pictures in G5 (e2e/r999-plans-uat.spec.mjs).",
+        "leader": "n/a: not a workout flow"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic ab375b350853a9f1e (7 A, 5 B, 3 C) and goldfish-promises a343828db01ccb8b0 (2 A, 7 B, 2 C) on docs/designs/R-999.md, 11 Dec 2026. Fixed: assistant prompt third cut fenceList(...,30) -> PLANS_MAX, guarded by planLists.test.mjs (critic A4); morePlans flag sent by the admin app and set by the Worker itself when it cuts (A5); helper fact no longer says 'ask at the desk' (it would answer instead of saving the question for the gym): 'Their names and prices are not in GYM FACTS.' (promises B7); renew rewrite starts from 0149 (live since 10 Dec 2026 per CLAUDE-NOTES STATE 10 Dec 12:30 'applied live: 0149 ...'), priceP kept and tested (promises A1); owner What's new line added as ADMIN_NEWS_PENDING 'pending-plan-lists' (critic B8). Accepted, written down (B, no real gym near 100 plans): helper price guard and prompt grow with more plans (critic A1/A2, ~25 tokens a plan; cost comment kept); a 101st join plan reachable by id is a real plan at its real price (promises A2); renew past 100 has no 'more' line in the member app (needs an app release; follow-up row); 'Plans from' and Google price range use the shown 100 (A7); 100 rows with no folding (A6); preview vs server sort differs only by collation (B9); page counts PT plans, join form does not (by design, B10). C: owner offers newest 10 (0025 owner_offers) and assistant batches/trainers caps -> own card; page-helper privacy notice row (promises C10) -> named for his review."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Written before the fix and seen red on the old code (scratch copy of origin/main 120bc5c02 + the tests, node --test, 11 Dec 2026 ~23:50 IST): deploy/panel/planLists.test.mjs 7 of 7 red (15 plans stopped at 12; 100; 101 + note; helper fact; SQL ceilings; own-number guard), assist.test.mjs 'the owner's assistant: 40 plans ...' red. On the fixed code: planLists 8 of 8 pass, assist.test.mjs 21 of 21 pass. Guard proven to catch each old cap (gymPage.js, assist.js, preview.ts line cuts; context.ts 'plans: 30'). CI-only (cannot run here): supabase/tests/0154_plan_lists_no_silent_cap.sql (9 checks), apps/dashboard gymPageEditor.test.ts (15 / 101 of 150), answer.test.ts (40 / 101 -> 100 + morePlans), e2e/r999-plans-uat.spec.mjs; red on old code proven by the before run on wip/r999-before.",
+      "checks": {
+        "examples": "n/a: no worked-out numbers; counts of a list",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": "n/a: iPhone tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "n/a: iPhone tag none",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "n/a: no watch",
+        "iphone_flows": "n/a: iPhone tag none",
+        "iphone_life_events": "n/a: iPhone tag none"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-11T23:45+05:30",
+      "gate": "G2",
+      "A": 9,
+      "B": 12,
+      "C": 5
+    }
+  ],
+  "escapes": []
+}

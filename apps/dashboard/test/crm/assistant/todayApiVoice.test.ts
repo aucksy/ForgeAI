@@ -91,7 +91,7 @@ describe('Today for you', () => {
 
 // ------------------------------------------------------------------ the worker client
 
-const ctx = { gym: 'Iron Temple', today: '2026-11-12', weekday: 'Thursday', plans: [], batches: [], trainers: [], messageLang: 'en' as const };
+const ctx = { gym: 'Iron Temple', today: '2026-11-12', weekday: 'Thursday', plans: [], morePlans: false, batches: [], trainers: [], messageLang: 'en' as const };
 
 describe('api', () => {
   it('sends the sentence masked, with the key, and puts the numbers back into the actions', async () => {
