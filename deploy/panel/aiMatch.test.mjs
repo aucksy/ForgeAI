@@ -265,7 +265,7 @@ test('#59: a names column with no header is found by its cells; a first member s
   assert.deepEqual(shown([{ header: 'Referred By', examples: ['Sunil Jain', 'Anita Rao'] }]), [{ header: 'Referred By', examples: ['[name]', '[name]'] }]);
 });
 
-test('#59: plan names, amounts, dates, yes / no, gender and batch times are still sent; a trainer's full name is not', () => {
+test("#59: plan names, amounts, dates, yes / no, gender and batch times are still sent; a trainer's full name is not", () => {
   const cols = [
     { header: 'Plan', examples: ['Monthly', 'Annual + PT', 'Gold Membership', 'Ramesh Special'] },
     { header: 'Package Name', examples: ['Couple Pack', 'Silver Plan'] },
