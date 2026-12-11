@@ -342,6 +342,8 @@ export function WelcomePhone({
 
   const restart = (): void => {
     setError(null);
+    // R-998 review: a second number must not inherit the first one's "Welcome back".
+    setRestored(null);
     setStep({ kind: 'form' });
   };
 

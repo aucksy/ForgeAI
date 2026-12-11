@@ -19,10 +19,15 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Skip$"
     optional: true
-# in-view: the welcome's first screen
+# in-view: the welcome's first screen (its first line of text)
 - extendedWaitUntil:
-    visible: "^Used MettleUp before. Bring back your workouts$"
+    visible: ".*MettleUp.*"
     timeout: 30000
+# At the largest text the link can sit below the screen's edge.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Used MettleUp before. Bring back your workouts$"
 - takeScreenshot: ios-r998-${TAG}-1-welcome
 - tapOn: "^Used MettleUp before. Bring back your workouts$"
 # in-view: the phone sign-in screen's title at the top
@@ -44,6 +49,7 @@ appId: com.mettleup.app
     env:
       FIND: "^A MettleUp backup$"
 - takeScreenshot: ios-r998-${TAG}-3-bring
+# below: the Drive steps sit under the backup button
 - runFlow:
     file: sub-find.yaml
     env:
@@ -66,14 +72,14 @@ appId: com.mettleup.app
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: ios-r998-${TAG}-6-after-edge-swipe
-- assertVisible: "^Bring your workouts$|^Continue with your phone number$|^Used MettleUp before. Bring back your workouts$"
-# Back from Bring returns to the phone screen (not the first screen).
+# The swipe changes nothing: still "Bring your workouts" (scrolled up to its title, where Back sits).
 - runFlow:
-    when:
-      visible: "^Bring your workouts$"
-    commands:
-      - tapOn:
-          id: "welcome-parts-back"
+    file: sub-see.yaml
+    env:
+      FIND: "^Bring your workouts$"
+# Back from Bring returns to the phone screen (not the first screen).
+- tapOn:
+    id: "welcome-parts-back"
 # in-view: the phone sign-in screen's title at the top
 - extendedWaitUntil:
     visible: "^Continue with your phone number$"
