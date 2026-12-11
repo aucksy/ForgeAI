@@ -128,6 +128,36 @@ class HookEnvironment(unittest.TestCase):
         self.assertTrue(pf.is_python_test("scripts/ci/test_x.py", "import unittest\nclass A(unittest.TestCase): pass"))
 
 
+class HeavyStepsGoToLandCi(unittest.TestCase):
+    """R-997: a step over HEAVY_S seconds last time is never run on the laptop; paperwork also skips over SLOW_S."""
+    S = [{"name": "heavy", "needs": "python"}, {"name": "slow", "needs": "python"},
+         {"name": "quick", "needs": "python"}, {"name": "new", "needs": "python"}, {"name": "js", "needs": "node"}]
+    T = {"heavy": pf.HEAVY_S + 1, "slow": pf.SLOW_S + 1, "quick": 2.0, "js": 1.0}
+
+    def names(self, todo):
+        return [s["name"] for s in todo]
+
+    def test_code_push_skips_only_heavy(self):
+        todo, notes, no_node = pf.pick_steps(self.S, self.T, paper=False, node="node")
+        self.assertEqual(self.names(todo), ["slow", "quick", "new", "js"])
+        self.assertEqual([n for n, _ in notes], ["heavy"])
+        self.assertIn("land CI", notes[0][1])
+        self.assertEqual(no_node, [])
+
+    def test_paper_push_skips_slow_too(self):
+        todo, notes, _ = pf.pick_steps(self.S, self.T, paper=True, node="node")
+        self.assertEqual(self.names(todo), ["quick", "new", "js"])
+        self.assertEqual([n for n, _ in notes], ["heavy", "slow"])
+
+    def test_no_node(self):
+        todo, _, no_node = pf.pick_steps(self.S, self.T, paper=False, node="")
+        self.assertNotIn("js", self.names(todo))
+        self.assertEqual(no_node, ["js (node not found)"])
+
+    def test_heavy_limit_stays_below_step_timeout(self):
+        self.assertLess(pf.HEAVY_S, pf.STEP_TIMEOUT)
+
+
 class Wiring(unittest.TestCase):
     def test_the_git_hook_calls_prepush_fast(self):
         p = os.path.join(ROOT, "scripts", "githooks", "pre-push")

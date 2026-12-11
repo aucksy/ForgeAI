@@ -1,0 +1,71 @@
+{
+    "id": "R-997",
+    "framework": 3,
+    "title": "Pre-push hook: steps that take over 60 s on this laptop are left to land CI, so helper pushes stop timing out",
+    "lane": "light",
+    "family": "The R-993 pre-push hook runs every quick ci.yml step on the laptop, 4 at a time with a 300 s limit. Four steps are not quick here (scroll lint 300 s, tap lint 189 s, flows-to-check 144 s, release-speed scripts 75 s, from .git/prepush-times.json), so a push takes 5+ minutes or is refused on a timeout even when every check passes. The same family: the paperwork-only skip (SLOW_S) already leaves slow steps out for paperwork pushes.",
+    "touches": [],
+    "iphone": {
+        "machine_tag": "none",
+        "tag": "none",
+        "why": "CI scripts, a git hook, the landing robot and the tracker page only; no phone-app file changes.",
+        "parity": "n/a",
+        "real_iphone": []
+    },
+    "findings": [
+        "11-12 Dec 2026 night: helper a25641e5c834409ff (R-952) was refused 3 times: 'Phone-test scroll lint (over 300 s)' though the lint passes alone (5.6 min). Helper aaa62337c88f7c108 (F332) also retried. Owner rule no-heavy-node-left-running: nothing heavy runs on this laptop; land CI is the gate.",
+        "Pushes of code go to land/<topic> (land.py direct-check), where a red stops only that branch, so leaving a heavy step to land CI costs one cloud round-trip, never a red main."
+    ],
+    "approved_by": "Light lane, no owner yes needed (29 Nov 2026 rule). Owner asleep, 11 Dec night rule: decide everything yourself.",
+    "status": "active",
+    "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+    "also_sessions": [],
+    "project_path": "d:/apps/forgeai/codebase",
+    "dark": false,
+    "file_boundary": [
+        "docs/changes/R-997.json",
+        "scripts/ci/prepush_fast.py",
+        "scripts/ci/test_prepush_fast.py"
+    ],
+    "gates": {
+        "G0_family": {
+            "done": true,
+            "evidence": "Read prepush_fast.py run_steps: only paperwork pushes skip steps over SLOW_S (30 s). Timings in .git/prepush-times.json: Phone-test scroll lint 300.4, tap lint (R-874) 189.0, Flows and journeys that check what you changed (R-895) 144.4, Release-speed scripts (R-898) 75.4; every other step under 40 s. Siblings: the paperwork skip (same mechanism, keep), STEP_TIMEOUT (keep as a backstop for a step that turns slow)."
+        },
+        "G1_design": {
+            "done": true,
+            "evidence": "Plan: HEAVY_S = 60. In run_steps, a step whose last recorded time is over HEAVY_S is skipped on every push and named ('left to land CI: took N s here last time'). Its time is not refreshed by a skip, so it stays skipped; a new step has no time and runs once, so a new heavy step is measured once and then skipped. Pushes to main are paperwork only (land.py direct-check), so main never gets a step skipped that would not already be skipped. Self-test: a pure pick_steps() is tested for heavy, paper and node cases.",
+            "checks": {
+                "moment": "n/a: no screen",
+                "picture": "n/a: no screen",
+                "leader": "n/a"
+            }
+        },
+        "G2_goldfish": {
+            "done": true,
+            "evidence": "n/a: Light lane (G2 is Full only)."
+        },
+        "G3_tests_first": {
+            "done": true,
+            "evidence": "scripts/ci/test_prepush_fast.py class HeavyStepsGoToLandCi (4 tests: code push skips only heavy, paperwork also skips slow, no node, HEAVY_S < STEP_TIMEOUT). Local: python -m unittest discover -s scripts/ci -p test_prepush_fast.py: 22 tests OK in 7 s."
+        },
+        "G4_build": {
+            "done": true,
+            "evidence": "prepush_fast.py: HEAVY_S = 60 and pure pick_steps(); run_steps uses it. Owed: land CI green on land/r997-prepush-heavy."
+        },
+        "G5_review": {
+            "done": false,
+            "evidence": ""
+        },
+        "G6_proven": {
+            "done": false,
+            "evidence": ""
+        },
+        "G7_delivered": {
+            "done": false,
+            "evidence": ""
+        }
+    },
+    "gate_log": [],
+    "escapes": []
+}

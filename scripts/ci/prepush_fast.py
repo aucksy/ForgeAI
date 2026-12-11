@@ -226,7 +226,27 @@ def posix(p):
 
 
 SLOW_S = 30
+# R-997: a step that took over HEAVY_S seconds here last time is left to land CI on every push (owner rule: nothing
+# heavy runs on this laptop). Code pushes go to land/<topic>, where a red stops only that branch. A skip does not
+# refresh the time, so a heavy step stays skipped; a new step has no time yet and runs (and is measured) once.
+HEAVY_S = 60
 WORKERS = 4
+
+
+def pick_steps(steps, times, paper, node):
+    """(steps to run, [(name, why) skipped and printed], [names skipped for no node]). PURE."""
+    todo, notes, no_node = [], [], []
+    for s in steps:
+        took = times.get(s["name"], 0)
+        if s["needs"] == "node" and not node:
+            no_node.append(f"{s['name']} (node not found)")
+        elif took > HEAVY_S:
+            notes.append((s["name"], f"left to land CI: took {took:.0f} s here last time"))
+        elif paper and took > SLOW_S:
+            notes.append((s["name"], "paperwork only; it reads no paperwork"))
+        else:
+            todo.append(s)
+    return todo, notes, no_node
 
 
 def times_path():
@@ -290,8 +310,8 @@ def run_capture(cmd, cwd, env, timeout):
 
 
 def run_steps(work, sha, base, ref, python, node, files=()):
-    """Every quick step, WORKERS at a time (each is its own small python process). On a paperwork-only push, steps
-    that took over SLOW_S seconds last time are skipped (named)."""
+    """Every quick step, WORKERS at a time (each is its own small python process). Steps that took over HEAVY_S
+    seconds last time are left to land CI, and on a paperwork-only push steps over SLOW_S too (both named)."""
     from concurrent.futures import ThreadPoolExecutor
     problems, skipped = [], []
     bash = find_bash()
@@ -300,14 +320,11 @@ def run_steps(work, sha, base, ref, python, node, files=()):
     fd, summary = tempfile.mkstemp(prefix="prepush-summary-", suffix=".md")
     os.close(fd)
     env = clean_env(node)
-    todo = []
-    for s in quick_steps(os.path.join(work, ".github", "workflows", "ci.yml")):
-        if s["needs"] == "node" and not node:
-            skipped.append(f"{s['name']} (node not found)")
-        elif paper and times.get(s["name"], 0) > SLOW_S:
-            print(f"  skip        {s['name']} (paperwork only; it reads no paperwork)", flush=True)
-        else:
-            todo.append(s)
+    todo, notes, no_node = pick_steps(quick_steps(os.path.join(work, ".github", "workflows", "ci.yml")), times,
+                                      paper, node)
+    skipped.extend(no_node)
+    for name, why in notes:
+        print(f"  skip        {name} ({why})", flush=True)
 
     def one(s):
         text = script_for(s, sha, base, ref, posix(summary), posix(python))
