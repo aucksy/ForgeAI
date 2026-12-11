@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The quick CI checks, run by git BEFORE every push (R-985, owner 11 Dec 2026: "a fault is closed only when its lock
+"""The quick CI checks, run by git BEFORE every push (R-993, owner 11 Dec 2026: "a fault is closed only when its lock
 is built and runs before push").
 
 Why: by 11 Dec 2026 the fault log (docs/qa/test-faults.jsonl) held 14 reds of cause lint-not-run-before-push, 5 of
@@ -395,7 +395,7 @@ def remember(key):
 
 def check_push(p, python, node, fetch=True):
     sha, ref = p["sha"], p["ref"]
-    print(f"prepush_fast (R-985): {ref[len('refs/heads/'):]} at {sha[:12]}", flush=True)
+    print(f"prepush_fast (R-993): {ref[len('refs/heads/'):]} at {sha[:12]}", flush=True)
     if fetch:
         try:
             subprocess.run(["git", "fetch", "--quiet", "origin", "+refs/heads/main:refs/remotes/origin/main"],
@@ -435,12 +435,12 @@ def check_push(p, python, node, fetch=True):
         if left:
             print("  new or changed tests not run alone here (land CI runs them before main moves): " + ", ".join(left))
         if problems:
-            print("\nprepush_fast (R-985): the push is stopped; ci.yml would fail on these. Fix them, commit, push again:")
+            print("\nprepush_fast (R-993): the push is stopped; ci.yml would fail on these. Fix them, commit, push again:")
             print("\n".join(f"- {x}" for x in problems))
             return 1
         if not skipped:
             remember(key)
-        print("prepush_fast (R-985): clean", flush=True)
+        print("prepush_fast (R-993): clean", flush=True)
         return 0
     finally:
         if tmp:
@@ -469,7 +469,7 @@ def main(argv=None):
         return 0
     python = python_with_yaml()
     if not python:
-        print("prepush_fast (R-985): this Python has no pyyaml; run: python -m pip install pyyaml (the push is stopped)")
+        print("prepush_fast (R-993): this Python has no pyyaml; run: python -m pip install pyyaml (the push is stopped)")
         return 1
     if "--sha" in argv:
         sha = git("rev-parse", argv[argv.index("--sha") + 1])
@@ -488,5 +488,5 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except Exception as e:  # noqa: BLE001 a broken hook must be seen, never trap the push
-        print(f"prepush_fast (R-985) CRASHED, push allowed: {type(e).__name__}: {e}. Fix scripts/ci/prepush_fast.py.")
+        print(f"prepush_fast (R-993) CRASHED, push allowed: {type(e).__name__}: {e}. Fix scripts/ci/prepush_fast.py.")
         sys.exit(0)

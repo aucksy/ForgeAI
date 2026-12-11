@@ -683,7 +683,7 @@ def stale_checks(gone: dict[str, str], fstr: dict[str, list[str]], spec_texts: d
     return out
 
 
-# R-985 (test-expects-old-words: TF-016 and TF-028 unit tests, TF-060 an admin journey): the removed-words check read
+# R-993 (test-expects-old-words: TF-016 and TF-028 unit tests, TF-060 an admin journey): the removed-words check read
 # only phone flows and journey specs. Unit, Worker and HQ tests are read too, and a test that reads an app source file
 # and pins a line the push removed from it fails here, before push (prepush_fast runs this gate).
 UNIT_DIRS = ("apps/mobile/test", "apps/dashboard/test", "apps/dashboard/src", "deploy", "apps/hq/test")

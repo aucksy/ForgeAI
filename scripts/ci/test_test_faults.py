@@ -99,7 +99,7 @@ class Report(unittest.TestCase):
 
 
 class OwedLocksExpire(unittest.TestCase):
-    """R-985 (owner, 11 Dec 2026): a lock may stay owed 7 days at most; rows from before 11 Dec start on 11 Dec."""
+    """R-993 (owner, 11 Dec 2026): a lock may stay owed 7 days at most; rows from before 11 Dec start on 11 Dec."""
 
     def test_due_is_seven_days_from_the_row_or_the_fair_start(self):
         self.assertEqual(tf.owed_due(row(1, date="2026-12-05")), "2026-12-18")
@@ -131,7 +131,7 @@ class OwedLocksExpire(unittest.TestCase):
 
 
 class Repeats(unittest.TestCase):
-    """R-985: the tracker's weekly line, "Repeats this week: N", and what each cost in run hours."""
+    """R-993: the tracker's weekly line, "Repeats this week: N", and what each cost in run hours."""
 
     def test_a_cause_back_after_its_built_lock_is_a_repeat(self):
         rows = [row(1, date="2026-12-01", lock="deadbee"), row(2, runs=[2, 3], date="2026-12-09")]
@@ -169,7 +169,7 @@ class CommittedLog(unittest.TestCase):
         self.assertEqual(len(set(all_runs)), len(all_runs))
 
     def test_every_lock_commit_is_a_real_check(self):
-        """R-985: a lock commit exists and changes a check. Needs history: runs before push (prepush_fast), and is
+        """R-993: a lock commit exists and changes a check. Needs history: runs before push (prepush_fast), and is
         skipped in CI's one-commit checkout."""
         import subprocess
         have = subprocess.run(["git", "cat-file", "-e", "8f09c011d^{commit}"], cwd=os.path.dirname(LOG),

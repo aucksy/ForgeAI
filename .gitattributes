@@ -1,2 +1,2 @@
-# R-985: git hooks must keep Unix line ends, or git cannot start them.
+# R-993: git hooks must keep Unix line ends, or git cannot start them.
 scripts/githooks/* text eol=lf

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-tests for prepush_fast.py (R-985, owner 11 Dec 2026: "a fault is closed only when its lock is built and runs
+"""Self-tests for prepush_fast.py (R-993, owner 11 Dec 2026: "a fault is closed only when its lock is built and runs
 before push"). Seconds; no network, no git writes.
 
 Run: python3 -m unittest discover -s scripts/ci -p 'test_prepush_fast.py'

@@ -264,7 +264,7 @@ class R930Anchors(unittest.TestCase):
 
 
 class R985UnitTests(unittest.TestCase):
-    """R-985 (test-expects-old-words, TF-016 TF-028 TF-060): unit, Worker and source-reading tests that still expect
+    """R-993 (test-expects-old-words, TF-016 TF-028 TF-060): unit, Worker and source-reading tests that still expect
     words or lines the push removed fail BEFORE push (the R-895 gate runs in prepush_fast), not after a cloud round."""
 
     def test_tf016_a_unit_test_that_still_expects_removed_words_fails(self):

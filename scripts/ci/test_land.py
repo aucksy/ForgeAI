@@ -200,7 +200,7 @@ def frow(i, lock="owed:R-928", date="2026-12-05", cause="flow-scroll"):
 
 
 class OwedLocksHoldLanding(unittest.TestCase):
-    """R-985 (owner, 11 Dec 2026): a lock owed past 7 days holds every other land branch until it is built."""
+    """R-993 (owner, 11 Dec 2026): a lock owed past 7 days holds every other land branch until it is built."""
     LATE = "2026-12-19"
 
     def test_nothing_overdue_holds_nothing(self):

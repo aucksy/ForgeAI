@@ -1,5 +1,5 @@
 #!/bin/sh
-# R-985 (owner, 11 Dec 2026: "a fault is closed only when its lock is built and runs before push").
+# R-993 (owner, 11 Dec 2026: "a fault is closed only when its lock is built and runs before push").
 # git runs this before every push when core.hooksPath is scripts/githooks (set once per clone:
 #   git config core.hooksPath scripts/githooks ). It runs ci.yml's quick checks on the pushed commit, refuses code
 # pushed straight to main, and runs new or changed tests alone. Rules and tests: scripts/ci/prepush_fast.py.
@@ -9,5 +9,5 @@ script="$root/scripts/ci/prepush_fast.py"
 for py in "py -3" python3 python; do
   if $py -c "import yaml" >/dev/null 2>&1; then exec $py "$script"; fi
 done
-echo "prepush_fast (R-985): no Python with pyyaml found; run: python -m pip install pyyaml" >&2
+echo "prepush_fast (R-993): no Python with pyyaml found; run: python -m pip install pyyaml" >&2
 exit 1

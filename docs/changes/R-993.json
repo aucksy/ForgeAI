@@ -1,5 +1,5 @@
 {
-  "id": "R-985",
+  "id": "R-993",
   "framework": 3,
   "title": "Every test-fault lock runs before push; an owed lock expires after 7 days and then stops new work landing; the tracker shows the week's repeats",
   "lane": "standard",
@@ -26,7 +26,7 @@
   "project_path": "",
   "dark": false,
   "file_boundary": [
-    "docs/changes/R-985.json",
+    "docs/changes/R-993.json",
     "docs/qa/test-faults.jsonl",
     "docs/LANDING.md",
     "scripts/githooks/pre-push",

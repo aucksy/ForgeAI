@@ -29,13 +29,13 @@ line and `PROGRESS.md` may go straight to main; one that also changes code (for 
 **Emergency only:** every code commit of a direct push carries a line `Direct to main because: <reason>`.
 The laptop hook (`red_main_guard.py`) refuses any other direct code push to main.
 
-**Before every push (R-985, 11 Dec 2026):** git runs `scripts/githooks/pre-push` (rules: `scripts/ci/prepush_fast.py`).
+**Before every push (R-993, 11 Dec 2026):** git runs `scripts/githooks/pre-push` (rules: `scripts/ci/prepush_fast.py`).
 It refuses code pushed straight to main (the same rule as `land.py direct-check`), runs every quick step of ci.yml's
 check job on the pushed commit (read from ci.yml, so a new quick lint runs here the day it is added), and runs each new
 or changed test file alone. Turn it on once per clone: `git config core.hooksPath scripts/githooks` (the ForgeAI
 checkout on the laptop has it; every worktree of it shares it). Never push with `--no-verify`.
 
-**Owed locks expire (R-985, owner 11 Dec 2026):** every row of `docs/qa/test-faults.jsonl` whose lock is `owed:` is
+**Owed locks expire (R-993, owner 11 Dec 2026):** every row of `docs/qa/test-faults.jsonl` whose lock is `owed:` is
 due 7 days after its date (rows from before 11 Dec: 7 days after 11 Dec). Once one is overdue, the robot holds every
 other land branch ("held: ... TF-nnn ...") until a branch builds an overdue lock (the check, plus its commit as the
 row's lock). Release branches and a tip that says `Fixes red: <run>` still land. See what is due:

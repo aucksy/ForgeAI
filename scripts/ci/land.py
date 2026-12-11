@@ -19,7 +19,7 @@ every branch); .github/workflows/land.yml runs this script after every CI run an
   rebase conflict                      -> stop, say so, branch kept
   docs/LAND-PAUSED.md on main          -> nothing lands but land/release-* (a release between his approval and the
                                          tag: only its version bump lands)
-  a fault-log lock owed past 7 days    -> held (R-985): only a branch that builds an overdue lock, a release branch or
+  a fault-log lock owed past 7 days    -> held (R-993): only a branch that builds an overdue lock, a release branch or
                                          a "Fixes red:" tip lands (owed_hold)
 
 Every run looks at EVERY land/ branch, so a run that GitHub drops from the one-at-a-time queue loses nothing.
@@ -218,7 +218,7 @@ def emergency_reason(message):
     return bool(EMERGENCY_RE.search(message or ""))
 
 
-# R-985 (owner, 11 Dec 2026, "go with all 5 of your picks"): a fault-log lock may stay owed 7 days at most; after that
+# R-993 (owner, 11 Dec 2026, "go with all 5 of your picks"): a fault-log lock may stay owed 7 days at most; after that
 # the robot lands nothing else until it is built. A branch that builds one of the overdue locks (its log gives that row
 # a lock commit) still lands, and so do release branches and red-main fixes ("Fixes red: <run>" on the tip).
 FAULT_LOG = "docs/qa/test-faults.jsonl"

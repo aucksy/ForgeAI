@@ -131,13 +131,13 @@ def row_problems(r):
         if not (SHA_RE.match(lock) or re.match(r"^owed:R-\d+$", lock) or lock == "n/a: app bug"):
             p.append("lock must be a commit, 'owed:R-<card>', or 'n/a: app bug' for an app bug")
         if lock == "n/a: app bug" and r.get("verdict") != "APP_BUG":
-            p.append("'n/a: app bug' is a lock only on an APP_BUG row (R-985): build the lock or write owed:R-<card>")
+            p.append("'n/a: app bug' is a lock only on an APP_BUG row (R-993): build the lock or write owed:R-<card>")
     if "run_minutes" in r and not isinstance(r["run_minutes"], (int, float)):
         p.append("run_minutes must be a number (filled by: test_faults.py minutes)")
     return p
 
 
-# ---------------------------------------------------------------- R-985: owed locks expire, weekly repeats
+# ---------------------------------------------------------------- R-993: owed locks expire, weekly repeats
 # Owner, 11 Dec 2026 ("go with all 5 of your picks"): a lock may stay owed 7 days at most; then the landing robot
 # (land.py) holds other work until it is built. Rows logged before 11 Dec start their 7 days on 11 Dec.
 FAIR_START = "2026-12-11"
@@ -296,7 +296,7 @@ def lock_dates(rows):
 
 
 def lock_commit_problems(rows):
-    """R-985: a lock written as a commit must exist here and change a check (is_check_path). Impure (git)."""
+    """R-993: a lock written as a commit must exist here and change a check (is_check_path). Impure (git)."""
     out = []
     for r in rows:
         lock = str(r.get("lock", ""))

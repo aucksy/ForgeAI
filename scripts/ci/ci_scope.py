@@ -87,7 +87,7 @@ QA_READ_BY_CODE = (
 SCAN_PATHS = ("apps", "deploy", "packages", "supabase", "tools", "scripts", ".github/actions", ".github/workflows/ci.yml",
               "package.json")
 # R-931: scripts/ci/fixtures/ holds data copies for the CI scripts' own tests (like the .py files, never app code).
-# R-985 (checker-wrong-rule TF-024 TF-038): every test-data folder of the scripts is skipped the same way
+# R-993 (checker-wrong-rule TF-024 TF-038): every test-data folder of the scripts is skipped the same way
 # (fixtures/, *_fixtures/, *_selftest/), so a new fixture folder can never be read as code.
 SCAN_SKIP = re.compile(r"(^|/)node_modules/|\.gitignore$|^apps/mobile/qa/|\.md$|^scripts/.*\.py$|^scripts/(.*/)?[\w-]*(fixtures|selftest)/|\.(png|jpe?g|webp|gif|mp4|zip|ttf|woff2?)$")
 # Lines that only look like they name a docs path: a fake phone folder in a unit test, never a repo file.
