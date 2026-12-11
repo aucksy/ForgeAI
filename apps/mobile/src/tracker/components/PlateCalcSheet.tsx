@@ -23,6 +23,7 @@ import { computePlates, gymBarChoicesKg, gymBarKg, gymPlatesKg } from '../servic
 import { usePlateSetupFor } from '../store/plateSetupStore';
 import { kgToTyped, parseTyped, showW } from './unitText';
 import { RetapLayer } from './RetapLayer';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 export function PlateCalcSheet({
   visible,
@@ -120,9 +121,9 @@ export function PlateCalcSheet({
 
         {/* target weight */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: color.inkSecondary, width: 64 }}>
+          <WholeWordsText style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: color.inkSecondary, width: 64 }}>
             Target
-          </Text>
+          </WholeWordsText>
           <View style={{ flex: 1, height: 44 }}>
             <TapSelectInput
               ref={targetRef}
@@ -154,9 +155,9 @@ export function PlateCalcSheet({
 
         {/* bar selector */}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
-          <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: color.inkSecondary, width: 64 }}>
+          <WholeWordsText style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: color.inkSecondary, width: 64 }}>
             Bar
-          </Text>
+          </WholeWordsText>
           {gymBarChoicesKg(setup, units).map((b) => {
             const on = Math.abs(barKg - b) < 1e-6;
             return (
