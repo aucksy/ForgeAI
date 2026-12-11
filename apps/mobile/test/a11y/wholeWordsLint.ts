@@ -4,7 +4,8 @@
  *
  * A TITLE is a <Text> (or Animated.Text) that is a heading (accessibilityRole="header" / role="heading") or uses a
  * title font (type.display, type.displaySemi, type.heading), at 20 sp or more. A TAB LABEL is any <Text> inside a
- * Pressable with accessibilityRole="tab". Each must be drawn by WholeWordsText (with plain words inside), or be a
+ * Pressable with accessibilityRole="tab". A COLUMN LABEL is a <Text> with a fixed width (width: N) holding written words
+ * ("Set" over the set numbers split "Se / t" on the iPhone at the largest text). Each must be drawn by WholeWordsText (with plain words inside), or be a
  * one-line shrink (numberOfLines={1} + adjustsFontSizeToFit). A size the check cannot work out counts as big: the
  * site must then be guarded or listed in EXEMPT with its reason.
  */
@@ -15,6 +16,13 @@ const SIZE: Record<string, number> = { hero: 40, h1: 28, h2: 22, h3: 17, body: 1
 export const TITLE_MIN_SP = 20;
 
 export type Finding = { file: string; line: number; why: string; snippet: string };
+
+/** Words written in the element itself: raw text, or quoted strings inside {...}; null when there are none. PURE. */
+export function literalWords(body: string): string | null {
+  const noComments = body.replace(/\/\*[\s\S]*?\*\//g, '');
+  const kept = noComments.replace(/\{[^}]*\}/g, (m) => (m.match(/'[^']*'|"[^"]*"/g) ?? []).join(' '));
+  return /\p{L}{2,}/u.test(kept) ? kept.trim() : null;
+}
 
 /** Sites that are not words (initials, numbers, clock art) or are frozen shared pieces reviewed by hand. */
 export const EXEMPT: readonly { file: string; has: string; why: string }[] = [
@@ -109,7 +117,8 @@ export function scanFile(rel: string, s: string): Finding[] {
       const size = sizeOf(tag, s);
       title = size == null || size >= TITLE_MIN_SP;
     }
-    if (!inTab && !title && name !== 'WholeWordsText') continue;
+    const column = /\bwidth:\s*\d+/.test(tag) && literalWords(body) != null;
+    if (!inTab && !title && !column && name !== 'WholeWordsText') continue;
     if (exempt(body)) continue;
     const snippet = (tag.split('\n')[0] + ' ' + body.trim().split('\n')[0]).slice(0, 120);
     if (name === 'WholeWordsText') {
@@ -117,7 +126,7 @@ export function scanFile(rel: string, s: string): Finding[] {
       continue;
     }
     if (guarded(tag)) continue;
-    out.push({ file: rel, line: lineOf(m.index), why: inTab ? 'tab label can split a word at large text' : 'title can split a word at large text', snippet });
+    out.push({ file: rel, line: lineOf(m.index), why: inTab ? 'tab label can split a word at large text' : title ? 'title can split a word at large text' : 'column label in a fixed width can split a word at large text', snippet });
   }
   return out;
 }

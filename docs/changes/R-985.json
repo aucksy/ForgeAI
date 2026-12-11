@@ -18,7 +18,8 @@
  },
  "findings": [
   "Large-text run 48728757103 (release-0.83.0, owner profile, font 2.0, 360 dp): Profile > Exercises title shows 'Exerci / ses' (part c 20-library.png). Owner/coordinator report: exercise page tab 'Summar / y'.",
-  "First after-run 48774615622 (font 2.0, 360 dp): the title shrank to the normal-text size and still read 'Exercise / s': beside the back arrow and a large-text '+ Create' there is no room even at 28 sp. Fix: a title that still splits at the floor moves under the buttons onto its own full-width line (iOS large-title pattern; critic C9), remembered per title, width and text size."
+  "First after-run 48774615622 (font 2.0, 360 dp): the title shrank to the normal-text size and still read 'Exercise / s': beside the back arrow and a large-text '+ Create' there is no room even at 28 sp. Fix: a title that still splits at the floor moves under the buttons onto its own full-width line (iOS large-title pattern; critic C9), remembered per title, width and text size.",
+  "iPhone trial 48774628372 (before, small iPhone, largest text): the exercise page's Previous table header read 'Se / t' (a word in a 28 dp column). Same cause: a word in a fixed-width column. The scan now also covers column labels (a Text with width: N holding written words): 5 sites (SetTable 'Set', One-rep max '% of max' and 'Weight', plate calculator 'Target' and 'Bar'), all guarded."
  ],
  "approved_by": "Owner via the main chat, 11 Dec 2026: fix it, in 0.84 (not the frozen 0.83 branch); plus a fast code check that fails the build when a title or tab can break mid-word, with a test-faults row.",
  "status": "active",
@@ -33,6 +34,7 @@
   "apps/mobile/src/app/connect-gym.tsx",
   "apps/mobile/src/app/exercise/[id].tsx",
   "apps/mobile/src/app/import/index.tsx",
+  "apps/mobile/src/app/one-rep-max.tsx",
   "apps/mobile/src/app/session/[id].tsx",
   "apps/mobile/src/app/session/finish.tsx",
   "apps/mobile/src/app/settings/gym.tsx",
@@ -54,8 +56,10 @@
   "apps/mobile/src/shop/ProductScreen.tsx",
   "apps/mobile/src/shop/VerifyMembership.tsx",
   "apps/mobile/src/tracker/components/MachineInUse.tsx",
+  "apps/mobile/src/tracker/components/PlateCalcSheet.tsx",
   "apps/mobile/src/tracker/components/RoutineImportSteps.tsx",
   "apps/mobile/src/tracker/components/SegmentedTabs.tsx",
+  "apps/mobile/src/tracker/components/SetTable.tsx",
   "apps/mobile/src/tracker/components/UpNextCard.tsx",
   "apps/mobile/src/tracker/components/WorkoutRoutines.tsx",
   "apps/mobile/test/a11y/r985TitlesKeepWholeWords.test.ts",
@@ -71,7 +75,7 @@
  "gates": {
   "G0_family": {
    "done": true,
-   "evidence": "Searched every <Text>/<Animated.Text> in apps/mobile/src (scanner, now test/a11y/wholeWordsLint.ts): headings (accessibilityRole=\"header\"/role=\"heading\") or title fonts (type.display/displaySemi/heading) at 20 sp or more, sizes read from the tag or a same-file style variable, unknown size = big; plus every Text inside a Pressable with accessibilityRole=\"tab\". On main 7aed3cc82: 36 unguarded sites = the page frame title (Screen.tsx, every titled page incl. Exercises), 2 tab rows (SegmentedTabs: exercise page, Gym tab, leaderboard; Calendar Month/Year) and 33 screen headings (connect gym, workout page, update prompts, gym join, intro/welcome, check-in, product, verify membership, Up next, routines, today, import, finish, gym name headers, exercise page name, routine import steps, membership card, join-gym card, machine in use). Not words, exempt with reasons: initials, big numbers, clock art, the year, the tab badge count; LoadError (frozen, h3 full width). Bottom tab bars already shrink to one line. iPhone twin: same shared code; iOS also breaks an over-long word by letters. Cause removed by one guard (WholeWordsText) + one check that guards the family (r985TitlesKeepWholeWords.test.ts). Not in this family (C, later card): exercise names in list rows (h3 body text, not titles; e.g. 'Hyperextension' in a narrow row)."
+   "evidence": "Searched every <Text>/<Animated.Text> in apps/mobile/src (scanner, now test/a11y/wholeWordsLint.ts): headings (accessibilityRole=\"header\"/role=\"heading\") or title fonts (type.display/displaySemi/heading) at 20 sp or more, sizes read from the tag or a same-file style variable, unknown size = big; plus every Text inside a Pressable with accessibilityRole=\"tab\". On main 7aed3cc82: 36 unguarded sites = the page frame title (Screen.tsx, every titled page incl. Exercises), 2 tab rows (SegmentedTabs: exercise page, Gym tab, leaderboard; Calendar Month/Year) and 33 screen headings (connect gym, workout page, update prompts, gym join, intro/welcome, check-in, product, verify membership, Up next, routines, today, import, finish, gym name headers, exercise page name, routine import steps, membership card, join-gym card, machine in use). Not words, exempt with reasons: initials, big numbers, clock art, the year, the tab badge count; LoadError (frozen, h3 full width). Bottom tab bars already shrink to one line. iPhone twin: same shared code; iOS also breaks an over-long word by letters. Cause removed by one guard (WholeWordsText) + one check that guards the family (r985TitlesKeepWholeWords.test.ts). Not in this family (C, later card): exercise names in list rows (h3 body text, not titles; e.g. 'Hyperextension' in a narrow row). Widened 11 Dec after the iPhone before-pictures: column labels in a fixed width (5 sites: SetTable Set, one-rep-max % of max and Weight, PlateCalcSheet Target and Bar); numbers in fixed cells stay out."
   },
   "G1_design": {
    "done": true,

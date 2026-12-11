@@ -13,6 +13,7 @@ import type { LogType } from '../engine/logTypes';
 import { RECORD_LABEL } from '../engine/records';
 import type { DetailSetRow } from '../services/workoutDetail';
 import { Glyph } from './TrackerGlyph';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 const TABLE_HEAD: Record<LogType, string> = {
   weight_reps: 'Weight & reps',
@@ -31,7 +32,7 @@ export function SetTable({ rows, logType }: { rows: readonly DetailSetRow[]; log
   return (
     <View style={{ gap: space.sm }}>
       <View style={{ flexDirection: 'row', gap: space.md, paddingHorizontal: space.sm }}>
-        <Text style={[label(), { width: 28 }]}>Set</Text>
+        <WholeWordsText style={[label(), { width: 28 }]}>Set</WholeWordsText>
         <Text style={[label(), { flex: 1 }]}>{TABLE_HEAD[logType]}</Text>
       </View>
       {rows.map((r, i) => (

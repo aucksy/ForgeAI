@@ -55,6 +55,13 @@ describe('R-985: titles and tabs keep whole words at the largest text', () => {
       expect(scanFile('x.tsx', ok)).toEqual([]);
     });
 
+    it('a word in a fixed-width column ("Se / t" on the iPhone) must be guarded; a number there is fine', () => {
+      expect(scanFile('x.tsx', `<Text style={[label(), { width: 28 }]}>Set</Text>`).map((f) => f.why)[0]).toMatch(/column label/);
+      expect(scanFile('x.tsx', `<Text style={[cell(), { width: 56 }]}>{'% of max'}</Text>`)).toHaveLength(1);
+      expect(scanFile('x.tsx', `<Text style={{ width: 18, fontSize: type.size.sub }}>{i + 1}</Text>`)).toEqual([]);
+      expect(scanFile('x.tsx', `<WholeWordsText style={[label(), { width: 28 }]}>Set</WholeWordsText>`)).toEqual([]);
+    });
+
     it('a heading whose size it cannot read counts as big; a style variable is read', () => {
       expect(scanFile('x.tsx', `<Text accessibilityRole="header" style={{ fontSize: size }}>{a}</Text>`)).toHaveLength(1);
       const viaVar = `const heading = { fontFamily: type.display, fontSize: type.size.h2 };\n<Text accessibilityRole="header" style={heading}>{a}</Text>`;

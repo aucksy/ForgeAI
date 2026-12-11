@@ -27,6 +27,7 @@ import { bestRecentSet, checkOneRep, MAX_REPS, percentRows, RECENT_WORKOUTS, ROU
 import { gymBarKg, gymPlatesKg } from '@/tracker/services/plateMath';
 import { usePlateSetupFor } from '@/tracker/store/plateSetupStore';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 const one = (v: string | string[] | undefined): string | undefined => (typeof v === 'string' ? v : v?.[0]);
 
@@ -150,8 +151,8 @@ export default function OneRepMaxScreen() {
       {rows.length > 0 ? (
         <Card style={{ gap: 0, marginBottom: space.lg }}>
           <View style={{ flexDirection: 'row', paddingBottom: space.sm, borderBottomWidth: 1, borderBottomColor: color.border }}>
-            <Text style={[headCell(), { width: 56 }]}>{'% of max' /* member-words */}</Text>
-            <Text style={[headCell(), { width: 88 }]}>{'Weight' /* member-words */}</Text>
+            <WholeWordsText style={[headCell(), { width: 56 }]}>{'% of max' /* member-words */}</WholeWordsText>
+            <WholeWordsText style={[headCell(), { width: 88 }]}>{'Weight' /* member-words */}</WholeWordsText>
             <Text style={[headCell(), { flex: 1 }]}>{'Plates per side' /* member-words */}</Text>
           </View>
           {rows.map((r) => {
