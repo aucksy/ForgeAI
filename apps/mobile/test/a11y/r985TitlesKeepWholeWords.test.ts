@@ -20,8 +20,10 @@ describe('R-985: titles and tabs keep whole words at the largest text', () => {
   it('the page frame title (Exercises and every titled page) uses WholeWordsText', () => {
     const s = readFileSync(resolve(SRC, 'components/ui/Screen.tsx'), 'utf8');
     expect(s).toMatch(/<WholeWordsText\s+accessibilityRole="header"[\s\S]{0,400}\{title\}\s*<\/WholeWordsText>/);
-    // A title that still splits at the normal-text size beside the buttons moves to its own full-width line.
+    // A title that splits a word beside the buttons moves at once to its own full-width line (no shrink chain:
+    // on Android the chain stopped early and left "Exercise / s", run 48817093407).
     expect(s).toContain("onNoFit={where === 'row' && sharesRow ? toOwnLine : undefined}");
+    expect(s).toContain("noFitAtOnce={where === 'row' && sharesRow}");
     expect(s).toMatch(/ownLine \? \(/);
   });
 
