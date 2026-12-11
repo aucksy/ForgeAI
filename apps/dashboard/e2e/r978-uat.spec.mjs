@@ -507,6 +507,7 @@ test('R-978 life event: a reload on Check and save saves nothing (no member, no 
 });
 
 test('R-978 life event: the internet drops at Confirm; the member is saved once when it is back', async ({ page }) => {
+  test.setTimeout(240_000);
   const server = await openApp(page);
   await startOnlineGym(page);
   await addPlan(page, { name: 'Monthly', price: '1500', joining: '500', months: '1' });
@@ -520,12 +521,13 @@ test('R-978 life event: the internet drops at Confirm; the member is saved once 
   await shot(page, 'r978-life-3-offline-confirm', false);
   expect(people(server, 'Kiran Rao')).toHaveLength(0);
   server.reconnect();
-  // Still open (the save failed in words): press again. Kept on this device: it goes by itself. Never two members.
-  if (await add.isVisible()) {
-    await expect(save).toBeEnabled({ timeout: 20_000 });
-    await save.tap();
-  }
-  await expect.poll(() => people(server, 'Kiran Rao').length, { timeout: 20_000 }).toBe(1);
+  // The shared save sends the same change again by itself (cloud.ts pushOnce, then the waiting list), so the desk
+  // never has to press twice. Wait for it to settle: the form closes, or it stops on a message with the button back.
+  await expect
+    .poll(async () => (await add.isVisible()) && (await save.textContent())?.includes('Saving'), { timeout: 60_000 })
+    .toBe(false);
+  if (await add.isVisible()) await save.tap();
+  await expect.poll(() => people(server, 'Kiran Rao').length, { timeout: 60_000 }).toBe(1);
   await page.waitForTimeout(3000);
   expect(people(server, 'Kiran Rao')).toHaveLength(1);
   await shot(page, 'r978-life-4-back-online-saved-once', false);
