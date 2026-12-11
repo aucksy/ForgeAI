@@ -279,6 +279,8 @@ appId: com.mettleup.app
     env:
       FIND: "^Your workouts are back\\. No gym on MettleUp has your number yet, so the app opens without a gym\\. You can join your gym later on the \"Gym\" tab\\.$"
 - assertNotVisible: "^We did not find your number at a gym on MettleUp$"
+- assertVisible:
+    id: "welcome-phone-none"
 - takeScreenshot: rel-r998-1-welcome-back
 - runFlow:
     file: sub-see.yaml
@@ -289,8 +291,11 @@ appId: com.mettleup.app
     env:
       FIND: "^Try another number$"
 - assertNotVisible: "^Used Google on your old phone\\? Bring your workouts from a backup file$"
+- assertNotVisible:
+    id: "welcome-phone-backup-file"
 - takeScreenshot: rel-r998-2-welcome-back-bottom
-- tapOn: "^Try another number$"
+- tapOn:
+    id: "welcome-phone-try-another"
 - runFlow:
     file: sub-see.yaml
     env:

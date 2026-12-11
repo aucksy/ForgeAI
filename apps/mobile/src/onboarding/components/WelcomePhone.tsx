@@ -525,7 +525,7 @@ function NotFound({
       </Text>
       <Text style={body}>{card.body}</Text>
       <PrimaryButton label={card.button} onPress={onSetUp} testID="welcome-phone-set-up" />
-      <GhostButton label={SIGN_IN.tryAgain} onPress={onTryAgain} />
+      <GhostButton label={SIGN_IN.tryAgain} onPress={onTryAgain} testID="welcome-phone-try-another" />
     </Card>
   );
 }

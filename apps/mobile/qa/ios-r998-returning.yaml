@@ -39,7 +39,8 @@ appId: com.mettleup.app
     env:
       FIND: "^Used Google on your old phone. Bring your workouts from a backup file$"
 - takeScreenshot: ios-r998-${TAG}-2-phone-screen-link
-- tapOn: "^Used Google on your old phone. Bring your workouts from a backup file$"
+- tapOn:
+    id: "welcome-phone-backup-file"
 # in-view: the Bring screen's title at the top
 - extendedWaitUntil:
     visible: "^Bring your workouts$"
@@ -79,7 +80,7 @@ appId: com.mettleup.app
       FIND: "^Bring your workouts$"
 # Back from Bring returns to the phone screen (not the first screen).
 - tapOn:
-    id: "welcome-parts-back"
+    id: "welcome-bring-back"
 # in-view: the phone sign-in screen's title at the top
 - extendedWaitUntil:
     visible: "^Continue with your phone number$"

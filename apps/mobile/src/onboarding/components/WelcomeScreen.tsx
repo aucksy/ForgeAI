@@ -716,7 +716,7 @@ export function WelcomeScreen() {
           ) : !started && view === 'bring' ? (
             <Animated.View key="bring" entering={FadeIn.duration(motion.base)} style={{ gap: space.xl }}>
               {/* ---------------------------------------------------------------- R-277 "Bring workouts" */}
-              <BackRow onPress={() => goView(bringBack)} />
+              <BackRow onPress={() => goView(bringBack)} testID="welcome-bring-back" />
               <SubHeading title={START_WORDS.bringTitle} body={START_WORDS.bringBody} />
               <View style={{ gap: space.md }}>
                 {/* Audit Phase 4: the pick opens the import right after "Start training"; it goes straight on to
@@ -855,7 +855,7 @@ export function WelcomeScreen() {
                         <OutlinePill label={START_WORDS.joinGym} icon="dumbbell" onPress={() => goView('gym')} />
                       </View>
                       <View style={pillsSideBySide ? { flex: 1 } : null}>
-                        <OutlinePill label={START_WORDS.bringWorkouts} icon="import" onPress={() => { setBringBack('main'); goView('bring'); }} />
+                        <OutlinePill label={START_WORDS.bringWorkouts} icon="import" onPress={() => { setBringBack('main'); goView('bring'); }} testID="welcome-bring-workouts-pair" />
                       </View>
                     </View>
                   ) : null}
