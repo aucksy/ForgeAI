@@ -1,0 +1,118 @@
+{
+  "id": "R-1001",
+  "framework": 3,
+  "title": "The sign-in code message MettleUp sends a new or locked-out gym owner carries the admin app's address (C-89)",
+  "lane": "full",
+  "family": "An owner message that says 'open the MettleUp admin app' with no address (welcome-code-has-no-link)",
+  "touches": [
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Only the HQ page (apps/hq) changes; no phone-app file.",
+    "parity": "n/a",
+    "real_iphone": [
+      "none: no phone-app change"
+    ]
+  },
+  "findings": [
+    "C-89 / FN-L14-hq-app-03 (21 Nov 2026): the message HQ makes for a new or locked-out owner says to open the MettleUp admin app and type the code, but has no link; the code stops working after 30 minutes."
+  ],
+  "approved_by": "owner via main chat, 11-12 Dec 2026 night: \"Let's fix all these onboarding problems already known for a new GYM. Let's fix them carefully and accurately.\" and \"take all decisions yourself. I'll review them in the morning and approve them for release or not.\"",
+  "status": "active",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1001.json",
+    "docs/designs/R-1001.md",
+    "apps/hq/public/logic.js",
+    "apps/hq/public/app.js",
+    "apps/hq/test/logic.test.mjs",
+    "apps/hq/test/ownerMessages.test.mjs"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Note 'Family (G0)'. Cause: a message to an owner that names the admin app but not its address. Searched every builder that names the admin app or carries a sign-in code (grep 'sign-in code', 'admin app', 'Message(' over apps/hq, apps/dashboard/src, deploy): apps/hq/public/logic.js codeMessage has no address (fixed); dashboard signin.ts codeMessage has it; deploy/panel/phoneInbound.js replies go to people already on the page; deploy/hq/billing.js PAY_NOW_URL has it; NOT_CHECKED_WORDS are team words. Guard: apps/hq/test/ownerMessages.test.mjs checks every exported *Message function that writes a sign-in code carries ADMIN_APP_URL, and ADMIN_APP_URL equals invite.ts INVITE_ORIGIN."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-1001.md",
+      "checks": {
+        "moment": "Note 'Moment, picture, leader': a new gym owner on WhatsApp reads the message once and taps; 30 minutes before the code dies.",
+        "picture": "BEFORE and AFTER of the HQ code card and the WhatsApp text rendered from the real logic.js at phone width, normal and 200 % text (note section Moment, picture, leader).",
+        "leader": "Slack, Notion and Google Workspace code and invite messages carry the sign-in link next to the code."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic (helper a226c202cd5a3839d) and goldfish-promises (helper aceac7bb888870a28), one round on the note, 12 Dec 2026. Findings A1 B2 C1 (table in the note's G2 section). A4 fixed: the message names the mobile number to type (HQ knows it on create and reset). B3 fixed: the guard checks only sign-in-code messages. B4 fixed: the test reads invite.ts as text. C: privacy words about HQ codes, a separate card."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Written before the build: apps/hq/test/ownerMessages.test.mjs (exact message with the number, no-number wording, address equals INVITE_ORIGIN, family guard, app.js passes the number on create and reset) and the logic.test.mjs codeMessage line; node --test of both: 36 pass, 0 fail.",
+      "checks": {
+        "examples": "n/a: touches has no numbers.",
+        "item_kinds": "n/a: touches has no watch.",
+        "platform_sides": "n/a: iPhone tag none (HQ web page only)."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-12",
+      "gate": "G0",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "time": "2026-12-12",
+      "gate": "G2",
+      "A": 1,
+      "B": 2,
+      "C": 1
+    }
+  ],
+  "escapes": []
+}

@@ -340,9 +340,27 @@ export function recordCells(kind, row) {
   }
 }
 
-/** The message to send the owner on WhatsApp with a new sign-in code. */
-export function codeMessage(gymName, code) {
-  return `MettleUp: your sign-in code for ${gymName} is ${code}. Open the MettleUp admin app, type your mobile number and this code. It works once, for 30 minutes.`;
+/**
+ * R-1001 (C-89): the admin app's address. The same as the admin app's own INVITE_ORIGIN
+ * (apps/dashboard/src/crm/shop/invite.ts; test/ownerMessages.test.mjs fails if they differ).
+ */
+export const ADMIN_APP_URL = 'https://app.mettleup.fit';
+
+/**
+ * The message to send the owner on WhatsApp with a new sign-in code. R-1001 (C-89): a new owner does not know where the
+ * admin app is and the code dies in 30 minutes, so the address goes alone on the last line (WhatsApp makes it a link)
+ * and the number to type is named (an owner with two SIMs types the other one). Same shape as the admin app's own
+ * staff code message (signin.ts codeMessage).
+ */
+export function codeMessage(gymName, code, phone) {
+  const d = String(phone ?? '').replace(/\D/g, '').slice(-10);
+  const number = d.length === 10 ? `your mobile number ${d.slice(0, 5)} ${d.slice(5)}` : 'your mobile number';
+  return [
+    `MettleUp: your sign-in code for ${gymName} is ${code}.`,
+    `Open the link below and tap "Sign in". Type ${number} and this code. The code works once, for 30 minutes.`,
+    '',
+    ADMIN_APP_URL,
+  ].join('\n');
 }
 
 /** The gym of a 6-letter code from the list, or null. */

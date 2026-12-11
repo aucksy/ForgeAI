@@ -111,7 +111,7 @@ test('the read-only support view shows a few plain cells per record', () => {
 });
 
 test('the sign-in code message and small helpers', () => {
-  assert.match(codeMessage('Iron Gym', '123456'), /Iron Gym is 123456\. .*30 minutes/);
+  assert.match(codeMessage('Iron Gym', '123456'), /Iron Gym is 123456\.\n.*30 minutes\.\n\nhttps:\/\/app\.mettleup\.fit$/);
   assert.equal(gymByCode([{ joinCode: 'ABC123', name: 'A' }], 'ABC123').name, 'A');
   assert.equal(gymByCode([], 'ABC123'), null);
   assert.equal(daysLeft({ day: 4 }), 26);

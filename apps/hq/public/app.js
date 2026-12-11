@@ -372,21 +372,21 @@ function createGymForm(box, { gymName = '', phone = '', leadId = null }) {
     field('Gym name', name), field('Owner’s name', owner), field('Owner’s mobile', mobile, '10 digits'),
     action('Make the gym', async () => {
       const r = await api('/api/gym/create', { gymName: name.value, ownerName: owner.value, phone: cleanMobile(mobile.value), leadId });
-      out.replaceChildren(codeCard(r.name, r.code, `Gym made: ${r.name}, gym code ${r.joinCode}.`));
+      out.replaceChildren(codeCard(r.name, r.code, `Gym made: ${r.name}, gym code ${r.joinCode}.`, cleanMobile(mobile.value)));
     }, { out }),
     out));
   name.focus();
 }
 
-function codeCard(gymName, code, lead) {
-  const msg = codeMessage(gymName, code);
+function codeCard(gymName, code, lead, phone) {
+  const msg = codeMessage(gymName, code, phone);
   const copied = h('span', { class: 'muted' });
   return h('div', { class: 'card good' },
     lead ? h('p', {}, lead) : null,
     h('p', {}, 'The owner’s sign-in code (works once, for 30 minutes):'),
     h('p', { class: 'code' }, code),
     h('p', { class: 'muted' }, 'Send it on WhatsApp. It is not kept anywhere: copy it now.'),
-    h('textarea', { readonly: true, rows: '3' }, msg),
+    h('textarea', { readonly: true, rows: '6' }, msg),
     h('button', {
       class: 'button', type: 'button', onclick: async () => {
         try {
@@ -494,7 +494,7 @@ async function gymPage(id, flash = '') {
     h('label', { class: 'check' }, called, ' I called the gym’s own number and the owner confirmed'),
     action('Make a new sign-in code', async () => {
       const r = await api('/api/gym/reset-signin', { gymId: id, staffId: ownerPick ? ownerPick.value : null, called: called.checked });
-      resetOut.replaceChildren(codeCard(g.name, r.code, `For ${r.name}, ${r.phone}.`));
+      resetOut.replaceChildren(codeCard(g.name, r.code, `For ${r.name}, ${r.phone}.`, r.phone));
     }, { out: resetOut }),
     resetOut);
 
