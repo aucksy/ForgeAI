@@ -41,7 +41,7 @@ DOWN_FINDS = {"sub-find.yaml", "xc-sub-find.yaml", "xj-sub-find.yaml"}  # centre
 # Commands that move to another page or change what is on it: what was looked at before no longer counts.
 RESETS = {"tapOn", "doubleTapOn", "longPressOn", "back", "pressKey", "launchApp", "stopApp", "killApp", "clearState",
           "swipe", "scroll", "openLink", "hideKeyboard", "eraseText"}
-BELOW = re.compile(r"#\s*below:\s*(.+)")
+BELOW = re.compile(r"^\s*#\s*below:\s*(.+)")
 
 
 def _file_of(val) -> str:
@@ -83,7 +83,15 @@ def findings_in(text: str, name: str = "flow.yaml") -> list[tuple[str, int, str]
                 continue
             for k, v in item.value:
                 cmd = k.value
-                val = v.value if isinstance(v, yaml.ScalarNode) else yaml.safe_load(yaml.serialize(v))
+                if isinstance(v, yaml.ScalarNode):
+                    val = v.value
+                elif cmd in ("runFlow", "scrollUntilVisible"):
+                    try:
+                        val = yaml.safe_load(yaml.serialize(v))
+                    except yaml.YAMLError:
+                        val = None
+                else:
+                    val = None
                 line = item.start_mark.line + 1
                 if cmd == "runFlow":
                     f = _file_of(val)
@@ -147,7 +155,8 @@ def main(argv: list[str]) -> int:
         return 0
     base = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.exists() else {}
     if "--update" in argv:
-        keep = {f: n for f, n in sorted(now.items()) if n <= base.get(f, n)} if base else dict(sorted(now.items()))
+        # Only DOWN: a file keeps the lower of its old and new count; a file not in the baseline is never added.
+        keep = {f: min(n, base[f]) for f, n in sorted(now.items()) if f in base} if base else dict(sorted(now.items()))
         BASELINE.write_text(json.dumps(keep, indent=1, sort_keys=True) + "\n", encoding="utf-8")
         print(f"baseline: {sum(keep.values())} in {len(keep)} file(s)")
         return 0

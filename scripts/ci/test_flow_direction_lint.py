@@ -81,9 +81,10 @@ class DirectionLint(unittest.TestCase):
         self.assertEqual(L.over_baseline({"a.yaml": 2, "b.yaml": 1}, {"a.yaml": 2}), ["b.yaml"])
         self.assertEqual(L.over_baseline({"a.yaml": 1}, {"a.yaml": 2}), [])
 
-    def test_every_flow_is_within_its_baseline(self):
-        base = L.json.loads(L.BASELINE.read_text(encoding="utf-8"))
-        self.assertEqual(L.over_baseline(L.counts(L.all_findings()), base), [])
+    def test_a_below_word_inside_a_sentence_is_not_a_mark(self):
+        marked = TF033.replace("- runFlow:\n    file: sub-find.yaml",
+                               "# see below: the next step does it\n- runFlow:\n    file: sub-find.yaml")
+        self.assertEqual(len(L.findings_in(marked)), 1)
 
     def test_ci_runs_it_in_the_quick_part(self):
         ci = open(os.path.join(L.ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8").read()
