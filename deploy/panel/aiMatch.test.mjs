@@ -265,7 +265,7 @@ test('#59: a names column with no header is found by its cells; a first member s
   assert.deepEqual(shown([{ header: 'Referred By', examples: ['Sunil Jain', 'Anita Rao'] }]), [{ header: 'Referred By', examples: ['[name]', '[name]'] }]);
 });
 
-test('#59: plan names, amounts, dates, yes / no, gender and batch times are still sent', () => {
+test('#59: plan names, amounts, dates, yes / no, gender and batch times are still sent; a trainer's full name is not', () => {
   const cols = [
     { header: 'Plan', examples: ['Monthly', 'Annual + PT', 'Gold Membership', 'Ramesh Special'] },
     { header: 'Package Name', examples: ['Couple Pack', 'Silver Plan'] },
@@ -279,7 +279,9 @@ test('#59: plan names, amounts, dates, yes / no, gender and batch times are stil
     { header: '', examples: ['Monthly Plan', 'Quarterly', 'Half Yearly', 'Personal Training'] },
     { header: 'Locker', examples: ['12', 'B-3'] },
   ];
-  assert.deepEqual(shown(cols), cols);
+  // R-861 (12 Dec 2026): a staff member's full name is a person's name too; the heading "Trainer" is enough to match.
+  const expected = cols.map((c) => (c.header === 'Trainer' ? { ...c, examples: ['[text]'] } : c));
+  assert.deepEqual(shown(cols), expected);
 });
 
 test('#59: what the browser already hid stays hidden; an ID column stays an ID column', () => {

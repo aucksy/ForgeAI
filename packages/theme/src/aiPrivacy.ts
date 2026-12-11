@@ -10,7 +10,7 @@
  *
  * Kept as written: amounts ("4500", "1500 2000 3000", "500 1000 1500 2000"), dates and date ranges
  * ("15-08-2026 15-11-2026"), times, and the import's already-masked digits ("98XXXXXX45").
- * The fixed instructions (`system`, `systemInstruction`, `tools`) are ours and are not walked, so the cached prompt part
+ * The fixed instructions (Claude's `system` and `tools`, Gemini's system part) are ours and are not walked, so the cached prompt part
  * keeps the same bytes for every request.
  *
  * Used by the Workers (deploy/panel, deploy/hq), which import this file directly like untrustedText.ts. Not exported
