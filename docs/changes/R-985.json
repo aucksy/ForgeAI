@@ -1,0 +1,123 @@
+{
+  "id": "R-985",
+  "framework": 3,
+  "title": "Every test-fault lock runs before push; an owed lock expires after 7 days and then stops new work landing; the tracker shows the week's repeats",
+  "lane": "standard",
+  "family": "A fault is logged but its lock is never built or never wired: on 11 Dec 2026 the fault log had 70 rows, 11 locks built, 40 owed, 19 none. The top causes (lint-not-run-before-push 14, new-test-not-run-alone 7, test-expects-old-words 5, card-paperwork 5, checker-wrong-rule 4) all fail only after a cloud round on main, because nothing runs the quick checks before a push and code still goes straight to main.",
+  "touches": [
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "CI scripts, a git hook, the landing robot and the tracker page only; no phone-app file changes.",
+    "parity": "n/a",
+    "real_iphone": []
+  },
+  "findings": [
+    "Owner, 11 Dec 2026 (D:/Brain/How I Like Things/a-red-test-must-mean-a-real-bug.md, OWED LOCKS EXPIRE): \"go with all 5 of your picks\": a lock may stay owed 7 days at most, then the landing robot refuses new work until it is built; top-5 cause locks first, then the rest oldest first; the tracker shows one line a week, Repeats this week: N and what each cost. A fault is closed only when its lock is built and runs before push.",
+    "Found while looking (G0): scripts/ci/precommit_fast.py (R-898) says a PreToolUse hook runs it on git commit, but no hook in ~/.claude/settings.json or the repo calls it: that lock leaked from day one.",
+    "Found while looking (G0): docs/LANDING.md says the laptop hook red_main_guard.py refuses a direct code push to main (land.py direct-check), but red_main_guard.py never calls land.py: TF-063 (a97dd8716) went straight to main by a plain push (CI run 48468606565, event push on main) and kept main red all morning."
+  ],
+  "approved_by": "Owner, 11 Dec 2026: \"go with all 5 of your picks\" (quoted in findings)",
+  "status": "active",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-985.json",
+    "docs/qa/test-faults.jsonl",
+    "docs/LANDING.md",
+    "scripts/githooks/pre-push",
+    "scripts/ci/prepush_fast.py",
+    "scripts/ci/test_prepush_fast.py",
+    "scripts/ci/test_faults.py",
+    "scripts/ci/test_test_faults.py",
+    "scripts/ci/land.py",
+    "scripts/ci/test_land.py",
+    "scripts/ci/flows_to_check.py",
+    "scripts/ci/test_flows_gate.py",
+    "scripts/ci/ci_scope.py",
+    "scripts/ci/test_ci_scope.py",
+    ".github/workflows/ci.yml",
+    ".github/workflows/land.yml",
+    ".gitattributes",
+    "D:/Apps/project-tracker/tracker_page.py",
+    "D:/Apps/project-tracker/tests/test_page.py"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched: python over docs/qa/test-faults.jsonl (Counter of cause, every row's what/fix/lock for the top 5); grep -rIl 'pre-push|hooksPath|precommit_fast' over the repo and ~/.claude (settings.json, hooks/): no git hook is active (.git/hooks holds only samples, core.hooksPath unset) and precommit_fast.py is wired nowhere; red_main_guard.py has no call to land.py direct-check; GitHub runs API for a97dd8716: CI 48468606565 event=push on main (a direct push). Siblings by cause: lint-not-run-before-push TF-005/013/014/037 (tap lint, flows parse), TF-041/043/046/047 (fault log check test_test_faults.py), TF-048/053 (whole-run allow-list), TF-051/052/062/065 (tap lint, scroll lint, help coverage, e2e lint) = every quick step of ci.yml's check job; new-test-not-run-alone TF-003/023/025/063 (mobile vitest), TF-012 (Worker node tests), TF-066 (admin journey), TF-026 (phone flow): new tests reached main before passing once; test-expects-old-words TF-016/028 (unit tests: words and source lines), TF-060 (admin journey), TF-034 (phone flow), TF-031 (locked f216aa4d1 for whole-run flows): the R-895 removed-words gate reads flows and specs only, never apps/mobile/test, deploy/**/*.test.mjs or source-reading tests; card-paperwork TF-007/044/045/055/068: card_check fails in CI, the commit hook checks only cards in the commit and cards go straight to main as paperwork; checker-wrong-rule TF-009/017 (locked 8f09c011d), TF-024/038 (ci_scope read fixture data: fixed 3ad4960a9, no test pins it). One cause under all five: the quick checks run only in the cloud, after the push."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Plan (target: every fault cause has a built lock that runs before push; a cause can stay owed at most 7 days). 1) scripts/ci/prepush_fast.py + scripts/githooks/pre-push (git's own hook; core.hooksPath=scripts/githooks set once in the shared repo config, so every worktree runs its own copy; docs/LANDING.md says so for other clones). It reads the step list of ci.yml's check job (yaml) and runs EVERY step before 'Set up Node' whose commands are python3 only, plus 'Help library covers every screen' when node is on PATH, on the pushed commit: base = merge-base(origin/main, pushed sha), ${{ github.sha }} = the pushed sha, BEFORE = base, GITHUB_STEP_SUMMARY = a temp file; network lines (git fetch, pip install) dropped; continue-on-error steps skipped. A dirty tree or a pushed sha that is not HEAD runs in a temp detached worktree. A clean result is cached per (tree, base) in the git common dir. Derived, not hand-listed, so a new quick lint in ci.yml is run before push the day it is added; test_prepush_fast.py proves the derivation finds the tap lint, card check, fault-log check, whole-run list, scroll lint, journeys gate and scope guard, that every check-job step before Node is run or on the SKIP list with a reason, and that the hook file calls prepush_fast.py. Locks: lint-not-run-before-push, card-paperwork (card_check --base --head runs), checker-wrong-rule (a checker's false red shows on the laptop, before push; plus ci_scope fixture skip pinned by a test). 2) Same hook, push to main: land.py direct-check (code goes to land/*, where CI runs every new test before main moves) and, for every new or changed test file in the push, run it alone: python unittest file and node --test file (seconds); a vitest file alone only when node_modules is there, at most one file, one worker (owner's laptop rule), else it says land CI runs it. Lock: new-test-not-run-alone. 3) flows_to_check removed-words gate also reads unit and Worker tests (apps/mobile/test, apps/dashboard tests, deploy/**/*.test.mjs, apps/hq/test): a test that still holds a removed screen line fails, except on a line that checks it is gone (not., queryBy, toBeNull, assertNotVisible). Source-reading tests: a test that names a changed source file and holds a literal (8+ chars) that left that file fails. Runs in ci.yml's R-895 step and so in pre-push. Lock: test-expects-old-words. 4) test_faults.py: owed clock = max(row date, 2026-12-11), deadline +7 days; overdue() pure; land.py sweep: while main's log has an overdue owed lock, every land branch except land/release-* and branches that pay an overdue lock (their log has fewer overdue rows) is held with 'held: lock owed past 7 days: TF-nnn (cause), owed by R-nnn, due <date>'. 5) test_faults.py repeats(): rows of the last 7 days whose cause came back after an earlier row's built lock, with run hours from a new optional row field run_minutes (filled by test_faults.py minutes from the GitHub runs API, never typed); weekly() -> {repeats, items:[{id,cause,hours}]}. tracker_page.py (aucksy/project-tracker) loads it as an optional app helper and shows on the Release approval tab: 'Repeats this week: N' and one line per repeat with its run hours. REVISED after G2: every ${{ }} expression of a derived step is filled (github.sha, github.ref, event.before, the range base) and an unknown one fails the self-test; python3 = the interpreter that imports yaml (the shim tries py -3, python3, python); git fetch origin main first (20 s cap, else the local copy, said); each step and each alone-test has a timeout (120 s); a run with a skipped step is never cached as clean; .gitattributes keeps the hook LF. A lock counts as built only when the commit exists and touches a check (scripts/, .github/, a test file or a hook), and 'n/a: app bug' only on APP_BUG rows. A branch pays when an overdue row id owed on main is not owed in its log (by id, never by count). Red-main fixes (a 'Fixes red:' tip) and land/release-* are never held. Due dates use India time. Repeats with no run minutes show '?', never 0 h. The weekly line sits on the Home tab (Release approval is archived nightly). Not covered, said in the report: a push with --no-verify or from a clone without core.hooksPath; only a GitHub rule on main closes that (his call).",
+      "checks": {
+        "moment": "Aakash opens the Release approval tab once a day; he reads one line: how many fault causes came back this week and the run hours each cost.",
+        "picture": "Tracker page Release approval tab: one short section under Overall fix status (built and photographed in G5).",
+        "leader": "n/a: not a workout feature"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic a8e92035651aeb57a on the card plan, 11 Dec 2026: 9 A, 5 B, 2 C. Fixed in the plan: A2 (lock must be a real check commit), A3 (pay by id), A5 (all ${{ }} filled, unknown fails the self-test), A6 (python with yaml), A7 (timeouts, fetch first), A8 (words gate only for literals gone from every app file; negative lines skipped), A9 (.gitattributes LF), B11, B13, C15 ('?' not 0), C16 (Home tab). A1 (all owed rows fall due 18 Dec): accepted as the owner's rule; mitigated by building the top-5 locks and paying the rest oldest first now, and never holding red-main fixes or release branches. A4 (--no-verify, other clones, web edits): needs a GitHub rule on main, an owner decision, named in the report. B10 (tracker file outside boundary) added; B12 (old worktrees) said in LANDING.md; B14 (parallel helpers): the clean-pass cache and per-step timeouts keep each push to seconds."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Tests written before each build piece and seen red first (imports/functions missing): scripts/ci/test_prepush_fast.py (15: derived from ci.yml, every fault-log lint step present, unknown ${{ }} refused, dropped lines leave a no-op, paperwork-only push, push lines, main gets direct-check, tests-alone runner per kind with one vitest file, hook LF + calls prepush_fast, .gitattributes, ci.yml runs it); scripts/ci/test_test_faults.py (+9: owed due and fair start, overdue, app-bug lock only on APP_BUG, run_minutes number, lock commit must touch a check, the committed log's lock commits are real checks, weekly repeats, '?' not 0); scripts/ci/test_land.py (+5 OwedLocksHoldLanding: nothing overdue, overdue holds and names TF/R/due, paying branch lands, missing row is not paying, release and Fixes red never held); scripts/ci/test_flows_gate.py (+5 R985UnitTests: TF-016 unit test words, negative line fine, TF-028 source pin, still-matching pin and other file fine, unit/Worker tests read); scripts/ci/test_ci_scope.py (+1 TF-024/TF-038 every scripts fixture folder skipped); project-tracker tests/test_page.py (+3 FaultWeek). Local single-file runs: test_prepush_fast 15 OK, test_test_faults 23 OK, test_land 37 OK, test_flows_gate 29 OK, test_ci_scope 18 OK, tracker FaultWeek 3 OK.",
+      "checks": {
+        "examples": "n/a: touches no numbers a member sees",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": "n/a: iPhone tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "n/a: iPhone tag none",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "n/a: no phone screen",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "n/a: no links",
+        "paired": "n/a: no watch",
+        "iphone_flows": "n/a: iPhone tag none",
+        "iphone_life_events": "n/a: iPhone tag none"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-11",
+      "gate": "G2",
+      "A": 9,
+      "B": 5,
+      "C": 2
+    }
+  ],
+  "escapes": []
+}

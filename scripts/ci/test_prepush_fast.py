@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Self-tests for prepush_fast.py (R-985, owner 11 Dec 2026: "a fault is closed only when its lock is built and runs
+before push"). Seconds; no network, no git writes.
+
+Run: python3 -m unittest discover -s scripts/ci -p 'test_prepush_fast.py'
+"""
+import os
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+import prepush_fast as pf  # noqa: E402
+
+ZERO = "0" * 40
+A, B = "a" * 40, "b" * 40
+
+
+class DerivedFromCi(unittest.TestCase):
+    """The quick checks are read from ci.yml, so a new quick lint there runs before push the day it is added."""
+
+    def setUp(self):
+        self.steps = pf.quick_steps()
+        self.names = [s["name"] for s in self.steps]
+
+    def test_every_fault_log_lint_is_run_before_push(self):
+        # Each name is a step a lint-not-run-before-push / card-paperwork / checker-wrong-rule row failed on.
+        for want in ("Phone-test files parse", "Phone-test scroll lint", "Every phone flow is in the whole run",
+                     "Phone-test words still in the app", "Phone-test tap lint", "Flows and journeys that check what",
+                     "No Gaps card check", "Release-speed scripts", "Build-check scope guard", "Browser test lint",
+                     "Help library covers every screen"):
+            self.assertTrue(any(n.startswith(want) for n in self.names), f"not run before push: {want}")
+
+    def test_every_quick_step_is_run_or_skipped_with_a_reason(self):
+        for name, why in pf.left_out():
+            self.assertTrue(why.strip(), name)
+        ran = set(self.names)
+        for s in pf.check_steps_before_node():
+            self.assertTrue(s["name"] in ran or any(s["name"] == n for n, _ in pf.left_out()), s["name"])
+
+    def test_every_expression_of_a_quick_step_is_known(self):
+        for s in self.steps:
+            pf.script_for(s, sha=A, base=B, ref="refs/heads/land/x", summary="/tmp/s", python="python3")
+
+    def test_an_unknown_expression_is_refused(self):
+        with self.assertRaises(pf.Unknown):
+            pf.expand("x ${{ secrets.KEY }}", {"sha": A, "base": B, "ref": "refs/heads/main"})
+
+
+class Script(unittest.TestCase):
+    def test_network_and_cannot_fail_lines_are_dropped(self):
+        s = {"name": "x", "run": "python3 -m pip install --quiet pyyaml\ngit fetch --quiet origin x || true\n"
+                                 "python3 scripts/ci/a.py --head \"${{ github.sha }}\"\n"
+                                 "python3 scripts/ci/b.py || true\n", "env": {}}
+        out = pf.script_for(s, sha=A, base=B, ref="refs/heads/main", summary="S", python="/p/py")
+        live = [l for l in out.splitlines() if not l.lstrip().startswith(":")]
+        self.assertFalse([l for l in live if "pip install" in l or "git fetch" in l or "b.py" in l], live)
+        self.assertIn(f'"/p/py" scripts/ci/a.py --head "{A}"', out)
+
+    def test_a_dropped_line_inside_an_if_leaves_a_no_op(self):
+        s = {"name": "x", "run": "if [ -n \"$x\" ]; then\n  git fetch --quiet origin y || true\nfi\n", "env": {}}
+        out = pf.script_for(s, sha=A, base=B, ref="refs/heads/main", summary="S", python="py")
+        self.assertIn("then\n  :  # dropped", out)
+
+    def test_paperwork_only_push(self):
+        self.assertTrue(pf.paper_only(["docs/qa/test-faults.jsonl", "docs/changes/R-1.json", "PROGRESS.md"]))
+        self.assertFalse(pf.paper_only(["docs/qa/test-faults.jsonl", "scripts/ci/x.py"]))
+        self.assertFalse(pf.paper_only([]))
+
+    def test_env_expressions_become_exports(self):
+        s = {"name": "x", "run": "echo $BEFORE", "env": {"BEFORE": "${{ steps.range.outputs.base || github.event.before }}"}}
+        out = pf.script_for(s, sha=A, base=B, ref="refs/heads/land/x", summary="S", python="py")
+        self.assertIn(f"export BEFORE='{B}'", out)
+
+
+class Pushes(unittest.TestCase):
+    def test_parse_hook_lines(self):
+        lines = f"refs/heads/x {A} refs/heads/land/x {ZERO}\nrefs/heads/y {ZERO} refs/heads/old {B}\n" \
+                f"refs/tags/v1 {A} refs/tags/v1 {ZERO}\n"
+        got = pf.parse_pushes(lines)
+        self.assertEqual(got, [{"sha": A, "ref": "refs/heads/land/x", "remote_sha": ZERO}])
+
+    def test_only_main_gets_the_direct_check(self):
+        self.assertTrue(pf.to_main("refs/heads/main"))
+        self.assertFalse(pf.to_main("refs/heads/land/main-fix"))
+
+
+class AloneTests(unittest.TestCase):
+    """new-test-not-run-alone: every new or changed test file of the push runs on its own first."""
+
+    def test_runner_per_kind(self):
+        files = ["scripts/ci/test_x.py", "deploy/panel/a.test.mjs", "apps/mobile/test/a.test.ts",
+                 "apps/mobile/test/b.test.tsx", "apps/mobile/src/a.ts", "docs/x.md"]
+        plan = pf.alone_plan(files, has_node=True, has_modules=True)
+        kinds = [(p["kind"], p["file"]) for p in plan["run"]]
+        self.assertIn(("python", "scripts/ci/test_x.py"), kinds)
+        self.assertIn(("node", "deploy/panel/a.test.mjs"), kinds)
+        self.assertEqual(sum(1 for k, _ in kinds if k == "vitest"), 1, "owner's laptop rule: one vitest file")
+        self.assertEqual(plan["left"], ["apps/mobile/test/b.test.tsx"])
+
+    def test_no_node_modules_means_land_ci_runs_them(self):
+        plan = pf.alone_plan(["apps/mobile/test/a.test.ts", "deploy/hq/a.test.mjs"], has_node=True, has_modules=False)
+        self.assertEqual(plan["run"], [])
+        self.assertEqual(sorted(plan["left"]), ["apps/mobile/test/a.test.ts", "deploy/hq/a.test.mjs"])
+
+
+class Wiring(unittest.TestCase):
+    def test_the_git_hook_calls_prepush_fast(self):
+        p = os.path.join(ROOT, "scripts", "githooks", "pre-push")
+        with open(p, "rb") as f:
+            raw = f.read()
+        self.assertTrue(raw.startswith(b"#!/bin/sh"))
+        self.assertNotIn(b"\r", raw, "a hook with Windows line ends does not start")
+        self.assertIn(b"prepush_fast.py", raw)
+
+    def test_hooks_keep_unix_line_ends(self):
+        with open(os.path.join(ROOT, ".gitattributes"), encoding="utf-8") as f:
+            self.assertIn("scripts/githooks/* text eol=lf", f.read())
+
+    def test_ci_runs_this_self_test(self):
+        with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
+            self.assertIn("test_prepush_fast.py", f.read())
+
+
+if __name__ == "__main__":
+    unittest.main()

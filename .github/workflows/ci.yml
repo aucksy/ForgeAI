@@ -294,6 +294,8 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_release_speed.py'
           # R-928: the test-fault log's tool, and every committed row valid (fixed verdicts and causes, fix + lock).
           python3 -m unittest discover -s scripts/ci -p 'test_test_faults.py'
+          # R-985: the pre-push hook runs every quick step of this job, read from this file.
+          python3 -m unittest discover -s scripts/ci -p 'test_prepush_fast.py'
           # R-929: the landing robot's rules, and the guard that every workflow a push to main starts is still started
           # after a robot landing.
           python3 -m pip install --quiet pyyaml || true

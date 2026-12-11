@@ -1,0 +1,473 @@
+#!/usr/bin/env python3
+"""The quick CI checks, run by git BEFORE every push (R-985, owner 11 Dec 2026: "a fault is closed only when its lock
+is built and runs before push").
+
+Why: by 11 Dec 2026 the fault log (docs/qa/test-faults.jsonl) held 14 reds of cause lint-not-run-before-push, 5 of
+card-paperwork and 4 of checker-wrong-rule: each a check of ci.yml's `check` job that runs in seconds on the laptop
+but was first run in the cloud, after the push, on main. precommit_fast.py (R-898) covered a few of them and was
+never wired to anything. This is the lock:
+
+  1. git runs scripts/githooks/pre-push (core.hooksPath=scripts/githooks; set once per clone, see docs/LANDING.md),
+     which runs this with git's push lines on stdin.
+  2. A push to main: land.py direct-check first (code goes to land/<topic>; only paperwork, or a commit that says
+     "Direct to main because: <reason>", goes straight to main). Lock for new-test-not-run-alone: a new test meets
+     its first run on a land branch, where a red stops nothing but that branch.
+  3. Every quick step of ci.yml's check job, READ FROM ci.yml (so a new quick lint is run here the day it is added):
+     each step before "Set up Node" with a run block (left_out() names the few that are not, with the reason), and
+     the node-only steps between "Set up Node" and "Install JS dependencies" when node is found. Run on the pushed
+     commit with the same range CI uses (base = where it left origin/main). Lines that need the network (git fetch,
+     pip install) or cannot fail (`|| true`) are dropped. A dirty tree or a pushed commit that is not HEAD runs in a
+     throw-away worktree. A clean result is remembered per (tree, base, these scripts) in the git folder.
+  4. Every new or changed test file of the push runs alone: python test files always, node --test and ONE vitest
+     file (owner's laptop rule: one small test file, one worker) when node and node_modules are there; the rest is
+     named, and land CI runs it before main moves.
+
+Exit 0 = push, 1 = a check failed (each printed), 2 = refused direct push to main. A hook crash prints why and
+lets the push through (a broken hook must never trap work), and says so loudly.
+
+Run by hand: python scripts/ci/prepush_fast.py --sha HEAD --ref refs/heads/land/x   (or --plan to list the steps)
+Self-test: python3 -m unittest discover -s scripts/ci -p 'test_prepush_fast.py'
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+CI = os.path.join(ROOT, ".github", "workflows", "ci.yml")
+ZERO = "0" * 40
+STEP_TIMEOUT = 300
+TEST_TIMEOUT = 120
+# Steps of the check job before "Set up Node" that are not run here, with the reason (the self-test needs one).
+LEFT_OUT = {
+    "Push range (R-929)": "this script works out the same range itself",
+}
+# Lines dropped from a step: they need the network, or they cannot fail the step.
+DROP = re.compile(r"\bgit fetch\b|\bpip install\b|\|\|\s*true\s*$|^\s*echo .*GITHUB_STEP_SUMMARY")
+
+
+class Unknown(Exception):
+    """A ${{ }} expression this script cannot fill: add it to expand()."""
+
+
+# ---------------------------------------------------------------- reading ci.yml (pure apart from the file read)
+
+def check_steps(path=CI):
+    import yaml
+    with open(path, encoding="utf-8") as f:
+        doc = yaml.safe_load(f)
+    return doc["jobs"]["check"]["steps"]
+
+
+def check_steps_before_node(path=CI):
+    out = []
+    for s in check_steps(path):
+        if s.get("name") == "Set up Node":
+            break
+        if s.get("run"):
+            out.append(s)
+    return out
+
+
+def left_out(path=CI):
+    """[(step name, why)] of run steps before Node that are not run here."""
+    out = []
+    for s in check_steps_before_node(path):
+        if s["name"] in LEFT_OUT:
+            out.append((s["name"], LEFT_OUT[s["name"]]))
+        elif s.get("continue-on-error"):
+            out.append((s["name"], "continue-on-error in ci.yml: it only warns, so it never blocks a push"))
+    return out
+
+
+def quick_steps(path=CI):
+    """The steps run before push, in ci.yml order."""
+    skip = {n for n, _ in left_out(path)}
+    out, phase = [], "python"
+    for s in check_steps(path):
+        name = s.get("name", "")
+        if name == "Set up Node":
+            phase = "node"
+            continue
+        if name == "Install JS dependencies":
+            break
+        if not s.get("run") or name in skip:
+            continue
+        if phase == "node":
+            if not re.fullmatch(r"\s*node scripts/ci/[\w.-]+\.m?js\s*", s["run"]):
+                continue
+            out.append(dict(s, needs="node"))
+        else:
+            out.append(dict(s, needs="python"))
+    return out
+
+
+EXPR = re.compile(r"\$\{\{\s*(.*?)\s*\}\}")
+
+
+def expand(text, ctx):
+    """Fill the ${{ }} expressions CI uses in the quick steps. PURE. Unknown = Unknown (the self-test catches a new
+    one before it ever reaches a push)."""
+    def one(m):
+        e = m.group(1)
+        if e == "github.sha":
+            return ctx["sha"]
+        if e == "github.ref":
+            return ctx["ref"]
+        if e in ("github.event.before", "steps.range.outputs.base || github.event.before", "steps.range.outputs.base"):
+            return ctx["base"]
+        raise Unknown(e)
+    return EXPR.sub(one, text or "")
+
+
+def script_for(step, sha, base, ref, summary, python):
+    """The bash text for one step. PURE."""
+    ctx = {"sha": sha, "base": base, "ref": ref}
+    lines = []
+    for k, v in (step.get("env") or {}).items():
+        lines.append(f"export {k}='{expand(str(v), ctx)}'")
+    lines.append(f"export GITHUB_STEP_SUMMARY='{summary}' GITHUB_SHA='{sha}' GITHUB_REF='{ref}'")
+    lines.append("set -e")
+    body = expand(step["run"], ctx)
+    for ln in body.splitlines():
+        if DROP.search(ln):
+            lines.append(re.match(r"\s*", ln).group(0) + ":  # dropped before push: " + ln.strip()[:60])
+            continue
+        lines.append(re.sub(r"(?<![\w/.-])python3(?=\s)", f'"{python}"', ln))
+    return "\n".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------- pushes and tests alone (pure)
+
+def parse_pushes(text):
+    """git's pre-push stdin -> [{sha, ref, remote_sha}] for branch pushes that send a commit. PURE."""
+    out = []
+    for ln in (text or "").splitlines():
+        p = ln.split()
+        if len(p) != 4:
+            continue
+        _, sha, ref, rsha = p
+        if sha == ZERO or not ref.startswith("refs/heads/"):
+            continue
+        out.append({"sha": sha, "ref": ref, "remote_sha": rsha})
+    return out
+
+
+def to_main(ref):
+    return ref in ("refs/heads/main", "refs/heads/master")
+
+
+PY_TEST = re.compile(r"^scripts/(.*/)?test_[^/]+\.py$")
+NODE_TEST = re.compile(r"^(deploy|scripts|apps/hq/test)/.*\.test\.mjs$")
+VITEST = re.compile(r"^apps/(mobile|dashboard)/.*\.test\.tsx?$")
+
+
+def alone_plan(files, has_node, has_modules):
+    """Which new or changed test files run alone here: {"run": [{kind, file}], "left": [files land CI runs]}. PURE."""
+    run, left, vitest = [], [], 0
+    for f in files:
+        if PY_TEST.match(f):
+            run.append({"kind": "python", "file": f})
+        elif NODE_TEST.match(f):
+            (run.append({"kind": "node", "file": f}) if has_node and has_modules else left.append(f))
+        elif VITEST.match(f):
+            if has_node and has_modules and vitest == 0:
+                run.append({"kind": "vitest", "file": f})
+                vitest += 1
+            else:
+                left.append(f)
+    return {"run": run, "left": left}
+
+
+# ---------------------------------------------------------------- doing it
+
+def git(*args, cwd=ROOT, timeout=60):
+    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       timeout=timeout)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def find_bash():
+    """git's own bash (never WSL's C:\\Windows\\System32\\bash.exe)."""
+    if os.name != "nt":
+        return shutil.which("bash") or "/bin/bash"
+    ex = git("--exec-path").replace("/", os.sep)
+    if ex:
+        base = ex
+        for _ in range(4):
+            base = os.path.dirname(base)
+            for cand in (os.path.join(base, "bin", "bash.exe"), os.path.join(base, "usr", "bin", "bash.exe")):
+                if os.path.isfile(cand):
+                    return cand
+    return shutil.which("bash") or "bash"
+
+
+def find_node():
+    n = shutil.which("node")
+    if n:
+        return n
+    cand = os.path.join(os.environ.get("LOCALAPPDATA", ""), "nodejs", "node.exe")
+    return cand if os.path.isfile(cand) else ""
+
+
+def posix(p):
+    """A Windows path as git bash reads it."""
+    if os.name == "nt" and re.match(r"^[A-Za-z]:", p):
+        return "/" + p[0].lower() + p[2:].replace("\\", "/")
+    return p
+
+
+SLOW_S = 30
+WORKERS = 4
+
+
+def times_path():
+    return os.path.join(os.path.dirname(cache_path()), "prepush-times.json")
+
+
+def load_times():
+    try:
+        with open(times_path(), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def paper_only(files):
+    """Every changed file is paperwork no check reads (ci_scope.is_paper: its guard proves docs read by code are not
+    paper), so a slow lint cannot change its answer. Quick steps still run (card check, fault-log check)."""
+    sys.path.insert(0, HERE)
+    import ci_scope
+    return bool(files) and all(ci_scope.is_paper(f) for f in files)
+
+
+def run_steps(work, sha, base, ref, python, node, files=()):
+    """Every quick step, WORKERS at a time (each is its own small python process). On a paperwork-only push, steps
+    that took over SLOW_S seconds last time are skipped (named)."""
+    from concurrent.futures import ThreadPoolExecutor
+    problems, skipped = [], []
+    bash = find_bash()
+    times = load_times()
+    paper = paper_only(list(files))
+    fd, summary = tempfile.mkstemp(prefix="prepush-summary-", suffix=".md")
+    os.close(fd)
+    env = dict(os.environ)
+    env["PYTHONIOENCODING"] = "utf-8"
+    if node:
+        env["PATH"] = os.path.dirname(node) + os.pathsep + env.get("PATH", "")
+    todo = []
+    for s in quick_steps(os.path.join(work, ".github", "workflows", "ci.yml")):
+        if s["needs"] == "node" and not node:
+            skipped.append(f"{s['name']} (node not found)")
+        elif paper and times.get(s["name"], 0) > SLOW_S:
+            print(f"  skip        {s['name']} (paperwork only; it reads no paperwork)", flush=True)
+        else:
+            todo.append(s)
+
+    def one(s):
+        text = script_for(s, sha, base, ref, posix(summary), posix(python))
+        t0 = time.time()
+        try:
+            r = subprocess.run([bash, "-c", text], cwd=work, capture_output=True, text=True, encoding="utf-8",
+                               errors="replace", timeout=STEP_TIMEOUT, env=env)
+        except subprocess.TimeoutExpired:
+            return s, None, time.time() - t0
+        return s, r, time.time() - t0
+
+    try:
+        with ThreadPoolExecutor(max_workers=WORKERS) as ex:
+            for s, r, took in ex.map(one, todo):
+                times[s["name"]] = round(took, 1)
+                if r is None:
+                    print(f"  RED {took:5.1f}s  {s['name']} (over {STEP_TIMEOUT} s)", flush=True)
+                    problems.append(f"{s['name']}: took over {STEP_TIMEOUT} s on this laptop")
+                    continue
+                print(f"  {'ok ' if r.returncode == 0 else 'RED'} {took:5.1f}s  {s['name']}", flush=True)
+                if r.returncode != 0:
+                    tail = (r.stdout + "\n" + r.stderr).strip().splitlines()[-25:]
+                    problems.append(f"{s['name']} (ci.yml would fail on it):\n      " + "\n      ".join(tail))
+        try:
+            with open(times_path(), "w", encoding="utf-8") as f:
+                json.dump(times, f)
+        except OSError:
+            pass
+    finally:
+        try:
+            os.remove(summary)
+        except OSError:
+            pass
+    return problems, skipped
+
+
+def run_alone(work, files, python, node):
+    has_modules = os.path.isdir(os.path.join(work, "node_modules"))
+    plan = alone_plan(files, bool(node), has_modules)
+    problems = []
+    for t in plan["run"]:
+        f = t["file"]
+        if t["kind"] == "python":
+            cmd = [python, "-m", "unittest", "discover", "-s", os.path.dirname(f), "-p", os.path.basename(f)]
+            cwd = work
+        elif t["kind"] == "node":
+            cmd, cwd = [node, "--test", f], work
+        else:
+            app = f.split("/")[1]
+            cmd = [node, os.path.join(work, "node_modules", "vitest", "vitest.mjs"), "run",
+                   f.split("/", 2)[2], "--no-file-parallelism"]
+            cwd = os.path.join(work, "apps", app)
+        try:
+            r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                               timeout=TEST_TIMEOUT)
+            ok = r.returncode == 0
+            out = (r.stdout + "\n" + r.stderr).strip().splitlines()[-20:]
+        except subprocess.TimeoutExpired:
+            ok, out = False, [f"took over {TEST_TIMEOUT} s"]
+        print(f"  {'ok ' if ok else 'RED'} alone  {f}", flush=True)
+        if not ok:
+            problems.append(f"new or changed test {f} fails on its own:\n      " + "\n      ".join(out))
+    return problems, plan["left"]
+
+
+def cache_path():
+    common = git("rev-parse", "--git-common-dir")
+    if common and not os.path.isabs(common):
+        common = os.path.join(ROOT, common)
+    return os.path.join(common or tempfile.gettempdir(), "prepush-clean.json")
+
+
+def cache_key(sha, base, work):
+    tree = git("rev-parse", f"{sha}^{{tree}}")
+    me = b""
+    for p in (os.path.join(work, "scripts", "ci", "prepush_fast.py"), os.path.join(work, ".github", "workflows", "ci.yml")):
+        try:
+            with open(p, "rb") as f:
+                me += f.read()
+        except OSError:
+            pass
+    return hashlib.sha1((tree + base).encode() + me).hexdigest()
+
+
+def cached(key):
+    try:
+        with open(cache_path(), encoding="utf-8") as f:
+            return key in json.load(f)
+    except (OSError, ValueError):
+        return False
+
+
+def remember(key):
+    try:
+        with open(cache_path(), encoding="utf-8") as f:
+            keys = json.load(f)
+    except (OSError, ValueError):
+        keys = []
+    keys = ([key] + [k for k in keys if k != key])[:200]
+    with open(cache_path(), "w", encoding="utf-8") as f:
+        json.dump(keys, f)
+
+
+def check_push(p, python, node, fetch=True):
+    sha, ref = p["sha"], p["ref"]
+    print(f"prepush_fast (R-985): {ref[len('refs/heads/'):]} at {sha[:12]}", flush=True)
+    if fetch:
+        try:
+            subprocess.run(["git", "fetch", "--quiet", "origin", "+refs/heads/main:refs/remotes/origin/main"],
+                           cwd=ROOT, capture_output=True, timeout=20)
+        except subprocess.TimeoutExpired:
+            print("  (could not fetch main in 20 s: using the local copy of origin/main)")
+    base = git("merge-base", "refs/remotes/origin/main", sha) or git("rev-parse", f"{sha}~1")
+    if to_main(ref):
+        dbase = p["remote_sha"] if p["remote_sha"] != ZERO else base
+        r = subprocess.run([python, os.path.join(HERE, "land.py"), "direct-check", "--base", dbase, "--head", sha],
+                           cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode == 2:
+            print(r.stdout.strip())
+            return 2
+    files = [f for f in git("diff", "--name-only", "--diff-filter=AM", f"{base}..{sha}").splitlines() if f]
+    head = git("rev-parse", "HEAD")
+    dirty = git("status", "--porcelain", "--untracked-files=no")
+    work, tmp = ROOT, None
+    if head != sha or dirty:
+        tmp = tempfile.mkdtemp(prefix="prepush-")
+        os.rmdir(tmp)
+        if not git("worktree", "add", "--detach", "--quiet", tmp, sha) and not os.path.isdir(tmp):
+            print("  could not make a clean copy of the pushed commit; checks skipped (land CI still runs them)")
+            return 0
+        work = tmp
+    try:
+        key = cache_key(sha, base, work)
+        problems, skipped = [], []
+        if cached(key):
+            print("  quick checks: already clean for this exact tree and range")
+        else:
+            problems, skipped = run_steps(work, sha, base, ref, python, node, files)
+        aprob, left = run_alone(work, files, python, node)
+        problems += aprob
+        if skipped:
+            print("  not run here (land CI runs them): " + "; ".join(skipped))
+        if left:
+            print("  new or changed tests not run alone here (land CI runs them before main moves): " + ", ".join(left))
+        if problems:
+            print("\nprepush_fast (R-985): the push is stopped; ci.yml would fail on these. Fix them, commit, push again:")
+            print("\n".join(f"- {x}" for x in problems))
+            return 1
+        if not skipped:
+            remember(key)
+        print("prepush_fast (R-985): clean", flush=True)
+        return 0
+    finally:
+        if tmp:
+            git("worktree", "remove", "--force", tmp, timeout=120)
+
+
+def python_with_yaml():
+    try:
+        import yaml  # noqa: F401
+        return sys.executable
+    except ImportError:
+        return ""
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:  # noqa: BLE001 an old Python prints as before
+        pass
+    if "--plan" in argv:
+        for s in quick_steps():
+            print(f"{s['needs']:6} {s['name']}")
+        for n, why in left_out():
+            print(f"left   {n}: {why}")
+        return 0
+    python = python_with_yaml()
+    if not python:
+        print("prepush_fast (R-985): this Python has no pyyaml; run: python -m pip install pyyaml (the push is stopped)")
+        return 1
+    if "--sha" in argv:
+        sha = git("rev-parse", argv[argv.index("--sha") + 1])
+        ref = argv[argv.index("--ref") + 1] if "--ref" in argv else "refs/heads/land/manual"
+        pushes = [{"sha": sha, "ref": ref, "remote_sha": ZERO}]
+    else:
+        pushes = parse_pushes(sys.stdin.read())
+    node = find_node()
+    worst = 0
+    for p in pushes:
+        worst = max(worst, check_push(p, python, node, fetch="--no-fetch" not in argv))
+    return worst
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as e:  # noqa: BLE001 a broken hook must be seen, never trap the push
+        print(f"prepush_fast (R-985) CRASHED, push allowed: {type(e).__name__}: {e}. Fix scripts/ci/prepush_fast.py.")
+        sys.exit(0)
