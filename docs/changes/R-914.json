@@ -64,7 +64,10 @@
     "supabase/tests/0131_one_member_per_person.sql",
     "supabase/tests/0146_possible_duplicate.sql",
     "supabase/tests/0151_reinstall_joins_up.sql",
-    "supabase/tests/security.sql"
+    "supabase/tests/security.sql",
+    "apps/mobile/src/shop/joinTerms.ts",
+    "apps/mobile/test/shop/termsReask.test.ts",
+    "apps/mobile/test/shop/joinAgreement.test.ts"
   ],
   "gates": {
     "G0_family": {

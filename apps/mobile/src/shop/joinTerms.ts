@@ -31,7 +31,8 @@ export function agreementWords(agreed: boolean): string | null {
 // every member with a gym or an account is asked once more (shop/termsReask.ts).
 // R-917 (owner, 5 Dec 2026): the notice's 5 Dec lines (gym verify signs in, join features start on, profile photo in
 // Android's backup). 4 Dec was never released, so members still tick only once.
-export const TERMS_AGREED_VERSION = '2026-12-10';
+// R-914 (owner, 11 Dec 2026 ~10:00 IST: "Yes, go live"): the notice date moves to 11 Dec with the reinstall line.
+export const TERMS_AGREED_VERSION = '2026-12-11';
 
 /**
  * The `meta` key that remembers the tick on this phone. In `meta` on purpose: "Erase all data" and
