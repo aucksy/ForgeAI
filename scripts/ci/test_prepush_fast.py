@@ -105,6 +105,20 @@ class AloneTests(unittest.TestCase):
         self.assertEqual(sorted(plan["left"]), ["apps/mobile/test/a.test.ts", "deploy/hq/a.test.mjs"])
 
 
+class HookEnvironment(unittest.TestCase):
+    def test_git_hook_variables_never_reach_the_checks(self):
+        # Inside a hook git sets GIT_DIR / GIT_INDEX_FILE; test_release_speed's own little repo then failed 'git add -A'.
+        os.environ["GIT_INDEX_FILE"] = "x"
+        try:
+            self.assertNotIn("GIT_INDEX_FILE", pf.clean_env())
+        finally:
+            del os.environ["GIT_INDEX_FILE"]
+
+    def test_a_python_tool_named_test_is_not_a_test(self):
+        self.assertFalse(pf.is_python_test("scripts/ci/test_faults.py", "import json\ndef report(rows): pass\n"))
+        self.assertTrue(pf.is_python_test("scripts/ci/test_x.py", "import unittest\nclass A(unittest.TestCase): pass"))
+
+
 class Wiring(unittest.TestCase):
     def test_the_git_hook_calls_prepush_fast(self):
         p = os.path.join(ROOT, "scripts", "githooks", "pre-push")

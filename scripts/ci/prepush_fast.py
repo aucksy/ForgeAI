@@ -249,6 +249,21 @@ def paper_only(files):
     return bool(files) and all(ci_scope.is_paper(f) for f in files)
 
 
+def clean_env(node=""):
+    """The environment for the checks: git sets GIT_DIR, GIT_INDEX_FILE and more for its hooks, and a check that makes
+    its own little repo (test_release_speed, test_land) would then write into THIS repo's index. Drop them all."""
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
+    env["PYTHONIOENCODING"] = "utf-8"
+    if node:
+        env["PATH"] = os.path.dirname(node) + os.pathsep + env.get("PATH", "")
+    return env
+
+
+def is_python_test(path, text):
+    """test_faults.py is a tool, not a test: a python test file holds unittest or pytest tests."""
+    return bool(re.search(r"^\s*(import (unittest|pytest)|from (unittest|pytest)\b)", text, re.M))
+
+
 def run_steps(work, sha, base, ref, python, node, files=()):
     """Every quick step, WORKERS at a time (each is its own small python process). On a paperwork-only push, steps
     that took over SLOW_S seconds last time are skipped (named)."""
@@ -259,10 +274,7 @@ def run_steps(work, sha, base, ref, python, node, files=()):
     paper = paper_only(list(files))
     fd, summary = tempfile.mkstemp(prefix="prepush-summary-", suffix=".md")
     os.close(fd)
-    env = dict(os.environ)
-    env["PYTHONIOENCODING"] = "utf-8"
-    if node:
-        env["PATH"] = os.path.dirname(node) + os.pathsep + env.get("PATH", "")
+    env = clean_env(node)
     todo = []
     for s in quick_steps(os.path.join(work, ".github", "workflows", "ci.yml")):
         if s["needs"] == "node" and not node:
@@ -311,9 +323,16 @@ def run_alone(work, files, python, node):
     has_modules = os.path.isdir(os.path.join(work, "node_modules"))
     plan = alone_plan(files, bool(node), has_modules)
     problems = []
+    env = clean_env(node)
     for t in plan["run"]:
         f = t["file"]
         if t["kind"] == "python":
+            try:
+                with open(os.path.join(work, f), encoding="utf-8", errors="replace") as fh:
+                    if not is_python_test(f, fh.read()):
+                        continue
+            except OSError:
+                continue
             cmd = [python, "-m", "unittest", "discover", "-s", os.path.dirname(f), "-p", os.path.basename(f)]
             cwd = work
         elif t["kind"] == "node":
@@ -325,7 +344,7 @@ def run_alone(work, files, python, node):
             cwd = os.path.join(work, "apps", app)
         try:
             r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                               timeout=TEST_TIMEOUT)
+                               timeout=TEST_TIMEOUT, env=env)
             ok = r.returncode == 0
             out = (r.stdout + "\n" + r.stderr).strip().splitlines()[-20:]
         except subprocess.TimeoutExpired:
