@@ -192,6 +192,7 @@
     "gate_proof": "scripts/ci/test_e2e_lint.py Reconnect.test_the_old_r978_wait_is_found (the 9afb578cf drop test is reported; the fixed one and marked lines pass); ci.yml runs e2e_lint.py on every push."
   },
   "commits": [
-    "50eb6e2f4"
+    "50eb6e2f4",
+    "a92b366ac"
   ]
 }
