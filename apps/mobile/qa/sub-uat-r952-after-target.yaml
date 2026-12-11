@@ -1,5 +1,9 @@
 # R-952 + R-955 BEFORE run: the after-checks are left out on purpose (the app before the change).
 appId: com.mettleup.app
 ---
-- assertVisible:
-    id: "target-box-Dumbbell Curl"
+- scrollUntilVisible:
+    element:
+      id: "target-box-Dumbbell Curl"
+    direction: UP
+    centerElement: true
+    timeout: 20000
