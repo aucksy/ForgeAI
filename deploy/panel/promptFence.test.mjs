@@ -277,8 +277,8 @@ test('T8: 30 plans and a 500-character About: every listed price passes; a price
   const plans = Array.from({ length: 30 }, (_, i) => ({ id: `p${i}`, name: `Plan ${i} ${'x'.repeat(60)}`, durationUnit: 'month', durationCount: 1 + (i % 12), priceP: (1000 + i * 37) * 100 }));
   const page = pageFrom({ slug: 'example-fitness', gymName: 'Example Fitness', about: 'A'.repeat(500), highlights: [], photos: [], plans, contact: { phone: '9000000001' }, aiHelper: true });
   const facts = factsOf(page, Date.now());
-  // The page lists at most 12 plans (gymPage.js), so the helper may quote only those 12; plan 13 on is not on the page.
-  assert.equal(page.plans.length, 12);
+  // R-999 (F332): the page lists every plan up to 100 (it stopped at 12), so the helper may quote all 30.
+  assert.equal(page.plans.length, 30);
   for (let i = 0; i < 30; i++) {
     const price = 1000 + i * 37;
     if (i >= page.plans.length) {
@@ -288,6 +288,15 @@ test('T8: 30 plans and a 500-character About: every listed price passes; a price
     assert.equal(guardAnswer({ known: true, answer: `Plan ${i} is Rs ${price}.`, interest: false }, facts).state, 'answered', `plan ${i} Rs ${price}`);
   }
   assert.equal(guardAnswer({ known: true, answer: 'It is Rs 9,999.', interest: false }, facts).state, 'unknown'); // "Rs 1" was on the page as "1 month"
+});
+
+test('T8b (R-999): 101 plans from the server: the page keeps 100; plan 101 is not on the page, so its price is refused', () => {
+  const plans = Array.from({ length: 101 }, (_, i) => ({ id: `p${i}`, name: `Plan ${i}`, durationUnit: 'month', durationCount: 1, priceP: (2000 + i * 7) * 100 }));
+  const page = pageFrom({ slug: 'example-fitness', gymName: 'Example Fitness', highlights: [], photos: [], plans, contact: {}, aiHelper: true });
+  const facts = factsOf(page, Date.now());
+  assert.equal(page.plans.length, 100);
+  assert.equal(guardAnswer({ known: true, answer: `Plan 99 is Rs ${2000 + 99 * 7}.`, interest: false }, facts).state, 'answered');
+  assert.equal(guardAnswer({ known: true, answer: `Plan 100 is Rs ${2000 + 100 * 7}.`, interest: false }, facts).state, 'unknown');
 });
 
 // ------------------------------------------------------------------ T3 the repo scan

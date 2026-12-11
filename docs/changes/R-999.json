@@ -49,7 +49,8 @@
     "apps/dashboard/test/crm/whatsNew.test.ts",
     "apps/dashboard/test/crm/assistant/answer.test.ts",
     "apps/dashboard/test/crm/assistant/todayApiVoice.test.ts",
-    "apps/dashboard/test/crm/gymPageEditor.test.ts"
+    "apps/dashboard/test/crm/gymPageEditor.test.ts",
+    "deploy/panel/promptFence.test.mjs"
   ],
   "gates": {
     "G0_family": {

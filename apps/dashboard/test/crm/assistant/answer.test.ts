@@ -197,6 +197,6 @@ describe('the context sent to the AI', () => {
     }
     expect(text).not.toMatch(/\d{10}/);
     expect(text).not.toContain('2026-10-25');
-    expect(Object.keys(ctx).sort()).toEqual(['batches', 'gym', 'messageLang', 'plans', 'today', 'trainers', 'weekday']);
+    expect(Object.keys(ctx).sort()).toEqual(['batches', 'gym', 'messageLang', 'morePlans', 'plans', 'today', 'trainers', 'weekday']);
   });
 });
