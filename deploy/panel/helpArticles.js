@@ -70,9 +70,10 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Open the admin app (app.mettleup.fit). ' +
       '1. Tap Members, then "+ Add member". ' +
-      '2. Type the full name and mobile number. Everything else is under "More details". ' +
-      '3. Pick the plan, check "Total to pay" and type what they gave in "Received now". "No plan now" adds them without a plan. ' +
-      '4. Tap the button at the bottom. The member\'s page opens. ' +
+      '2. Type their mobile number, then their name. ' +
+      '3. Pick a plan, or tap "No plan now". On "Payment", check "Total to pay" and type what they paid in "Received now". ' +
+      '4. On "Check and save", tap "Change" on any part to fix it. Batch, email and other optional boxes are under "More details". ' +
+      '5. Tap the bottom button, such as "Add member and take ₹2,000". The member\'s page opens. ' +
       'A number already on your list under another name asks "Is this the same person?" first. ' +
       'To find someone, type in "Search name or mobile number", or tap "Filter members" and pick Active, Expiring, Expired or "Has dues".',
     screens: ['apps/dashboard/src/crm/ui/screens/Members.tsx'],
@@ -212,7 +213,7 @@ export const ALL_HELP_ARTICLES = [
       '2. Tap "+ Add enquiry", type the name and mobile number, then tap "Save enquiry". ' +
       'The list shows who to call today; "Follow-up date" moves a call. ' +
       'When they join, tap "Add as member": the person, plan and payment in one form. Not joining? Tap "Not interested". ' +
-      'Requests from your join link or the member app have "Decline": pick a reason, add a note only your team sees, then send the kind WhatsApp message. "Reopen" undoes it. ' +
+      'Requests from your join link or the member app have "Decline": pick a reason, add a note only your team sees, then send the kind WhatsApp message. Paid online? Give the money back first. "Reopen" undoes it. ' +
       '"Where enquiries came from" counts answers to "Where did they hear about us?". ' +
       '"Number not confirmed" means the number was typed in, so check it when you call.',
     screens: ['apps/dashboard/src/crm/ui/screens/Enquiries.tsx'],
