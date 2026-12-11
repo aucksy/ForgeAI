@@ -1,0 +1,5 @@
+# R-952 + R-955 BEFORE run: the after-checks are left out on purpose (the app before the change).
+appId: com.mettleup.app
+---
+- assertVisible:
+    id: "target-box-Dumbbell Curl"
