@@ -11,11 +11,19 @@
  * A row of tabs shares ONE size (useWholeWordsRow), so one label is never smaller than its neighbours.
  * The build check test/lint/r985TitlesKeepWholeWords.test.ts makes every title and tab use this.
  */
-import { useCallback, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, type NativeSyntheticEvent, type TextLayoutEventData, type TextProps } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import {
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  type LayoutChangeEvent,
+  type NativeSyntheticEvent,
+  type TextLayoutEventData,
+  type TextProps,
+} from 'react-native';
 
 import { textScaleCap } from '@/components/ui/a11y';
-import { drawnGrowth, nextWholeWordsFactor, plainTextOf, splitsAWord } from '@/lib/wholeWords';
+import { drawnGrowth, nextWholeWordsFactor, plainTextOf, splitsAWord, type DrawnLine } from '@/lib/wholeWords';
 
 const settled = new Map<string, number>();
 function remember(key: string, factor: number): void {
@@ -54,30 +62,50 @@ export function WholeWordsText({ wordsFactor, onWordSplit, onNoFit, wordsKey, no
   if (!controlled && own.key !== key) setOwn({ key, f: settled.get(key) ?? 1 });
   const factor = controlled ? wordsFactor : own.key === key ? own.f : (settled.get(key) ?? 1);
 
-  const userOnLayout = props.onTextLayout;
+  // The lines the phone reported and the box it gave the text: a split counts only when the lines need more room than
+  // the box (Android can report "Summar / y" for a label sized to its own words while it draws "Summary" whole).
+  const seen = useRef<{ lines: readonly DrawnLine[] | null; box: number | null }>({ lines: null, box: null });
+  const decide = () => {
+    const { lines, box } = seen.current;
+    if (words == null || lines == null || box == null) return;
+    if (!splitsAWord(lines, words, box)) {
+      if (!controlled) remember(key, factor);
+      return;
+    }
+    if (controlled) {
+      onWordSplit?.(factor);
+      return;
+    }
+    if (noFitAtOnce && onNoFit) {
+      onNoFit();
+      return;
+    }
+    const next = nextWholeWordsFactor(factor, growth);
+    if (next == null) {
+      remember(key, factor);
+      onNoFit?.();
+    } else setOwn((o) => (o.key === key && o.f === factor ? { key, f: next } : o));
+  };
+  const decideNow = useRef(decide);
+  decideNow.current = decide;
+
+  const userOnTextLayout = props.onTextLayout;
   const onTextLayout = useCallback(
     (e: NativeSyntheticEvent<TextLayoutEventData>) => {
-      userOnLayout?.(e);
-      if (words == null) return;
-      if (!splitsAWord(e.nativeEvent.lines, words)) {
-        if (!controlled) remember(key, factor);
-        return;
-      }
-      if (controlled) {
-        onWordSplit?.(factor);
-        return;
-      }
-      if (noFitAtOnce && onNoFit) {
-        onNoFit();
-        return;
-      }
-      const next = nextWholeWordsFactor(factor, growth);
-      if (next == null) {
-        remember(key, factor);
-        onNoFit?.();
-      } else setOwn((o) => (o.key === key && o.f === factor ? { key, f: next } : o));
+      userOnTextLayout?.(e);
+      seen.current.lines = e.nativeEvent.lines;
+      decideNow.current();
     },
-    [userOnLayout, words, controlled, key, factor, growth, onWordSplit, onNoFit, noFitAtOnce],
+    [userOnTextLayout],
+  );
+  const userOnLayout = props.onLayout;
+  const onLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      userOnLayout?.(e);
+      seen.current.box = e.nativeEvent.layout.width;
+      decideNow.current();
+    },
+    [userOnLayout],
   );
 
   // Not plain words, or normal text: nothing to guard.
@@ -86,7 +114,7 @@ export function WholeWordsText({ wordsFactor, onWordSplit, onNoFit, wordsKey, no
     factor < 1
       ? { fontSize: base * factor, ...(typeof flat.lineHeight === 'number' ? { lineHeight: flat.lineHeight * factor } : null) }
       : null;
-  return <Text {...props} style={shrunk ? [props.style, shrunk] : props.style} maxFontSizeMultiplier={cap} onTextLayout={onTextLayout} />;
+  return <Text {...props} style={shrunk ? [props.style, shrunk] : props.style} maxFontSizeMultiplier={cap} onTextLayout={onTextLayout} onLayout={onLayout} />;
 }
 
 const rowSettled = new Map<string, number>();
