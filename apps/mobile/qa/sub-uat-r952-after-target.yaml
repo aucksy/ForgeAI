@@ -10,10 +10,13 @@ appId: com.mettleup.app
     direction: UP
     centerElement: true
     timeout: 20000
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^You went past 12 reps on sets 1 and 2, so you move up to [0-9.]+.kg[.] Fewer reps at this weight lower the target total[.]$"
+# The note sits inside the box just centred from below, so it is looked for upward too (R-994 lint).
+- scrollUntilVisible:
+    element: "^You went past 12 reps on sets 1 and 2, so you move up to [0-9.]+.kg[.] Fewer reps at this weight lower the target total[.]$"
+    direction: UP
+    centerElement: true
+    timeout: 20000
+# below: the Barbell Curl card comes after the Dumbbell Curl card
 - scrollUntilVisible:
     element:
       id: "target-box-Barbell Curl"
