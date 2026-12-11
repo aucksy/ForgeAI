@@ -737,7 +737,7 @@ def source_pins(changed: dict[str, tuple[str, str]], tests: dict[str, str], ever
                         hit = m.group(1)
                 if hit is None:
                     for m in STR_LIT.finditer(line):
-                        lit = (m.group(1) or m.group(2)).replace("\\'", "'").replace('\\"', '"')
+                        lit = (m.group(1) if m.group(1) is not None else m.group(2) or "").replace("\\'", "'").replace('\\"', '"')
                         if len(lit) < 12:
                             continue
                         if lit in removed and lit not in now and lit not in everywhere:

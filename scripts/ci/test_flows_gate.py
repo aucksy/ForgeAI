@@ -299,7 +299,7 @@ class R985UnitTests(unittest.TestCase):
         # 9a76c3528 (R-957): BOX_TITLE.toUpperCase() moved from ExerciseLogCard.tsx to TotalHead.tsx; the test reads
         # TotalHead.tsx and also names ExerciseLogCard.tsx elsewhere.
         test = {"apps/mobile/test/r957.test.ts": "read('tracker/components/ExerciseLogCard.tsx');\n"
-                                                 "expect(read('x')).toContain('BOX_TITLE.toUpperCase()');"}
+                                                 "expect(read('x', '')).toContain('BOX_TITLE.toUpperCase()');"}
         changed = {"apps/mobile/src/tracker/components/ExerciseLogCard.tsx": ("{BOX_TITLE.toUpperCase()}", "<TotalHead />")}
         self.assertEqual(len(F.source_pins(changed, test)), 1)
         self.assertEqual(F.source_pins(changed, test, everywhere="<Text>{BOX_TITLE.toUpperCase()}</Text>"), [])
