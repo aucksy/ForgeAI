@@ -683,8 +683,80 @@ def stale_checks(gone: dict[str, str], fstr: dict[str, list[str]], spec_texts: d
     return out
 
 
+# R-985 (test-expects-old-words: TF-016 and TF-028 unit tests, TF-060 an admin journey): the removed-words check read
+# only phone flows and journey specs. Unit, Worker and HQ tests are read too, and a test that reads an app source file
+# and pins a line the push removed from it fails here, before push (prepush_fast runs this gate).
+UNIT_DIRS = ("apps/mobile/test", "apps/dashboard/test", "apps/dashboard/src", "deploy", "apps/hq/test")
+UNIT_FILE = re.compile(r"\.test\.(?:[cm]?[jt]sx?)$")
+# A line that checks words are GONE (or says it keeps old words on purpose) never counts as expecting them.
+NEGATIVE = re.compile(r"\.not\.|\bqueryBy|\bqueryAllBy|toBeNull|toBeFalsy|assertNotVisible|doesNotMatch|"
+                      r"toHaveLength\(0\)|old words on purpose", re.I)
+
+
+def unit_test_paths() -> list[str]:
+    out = []
+    for d in UNIT_DIRS:
+        for p in (ROOT / d).rglob("*"):
+            if p.is_file() and UNIT_FILE.search(p.name) and "node_modules" not in p.parts:
+                out.append(L.rel(p))
+    return sorted(out)
+
+
+def positive_only(texts: dict[str, str]) -> dict[str, str]:
+    """PURE. Each test's text without the lines that check words are gone."""
+    return {k: "\n".join(l for l in v.splitlines() if not NEGATIVE.search(l)) for k, v in texts.items()}
+
+
+STR_LIT = re.compile(r"'((?:[^'\\\n]|\\.){12,})'|\"((?:[^\"\\\n]|\\.){12,})\"")
+RE_LIT = re.compile(r"toMatch\(\s*/((?:[^/\\\n]|\\.){12,})/[a-z]*\s*\)")
+
+
+def source_pins(changed: dict[str, tuple[str, str]], tests: dict[str, str]) -> list[str]:
+    """PURE. changed: app source path -> (removed lines, the whole file now). A test that names the file (its path
+    after src/, or its last two parts) and holds a string or toMatch regex (12+ characters) that matched a removed
+    line and matches nothing in the file now still pins the old line."""
+    out = []
+    for path, (removed, now) in sorted(changed.items()):
+        tail = path.split("/src/", 1)[-1]
+        short = "/".join(path.split("/")[-2:])
+        for name, text in sorted(tests.items()):
+            if tail not in text and short not in text:
+                continue
+            for line in text.splitlines():
+                if NEGATIVE.search(line):
+                    continue
+                hit = None
+                for m in RE_LIT.finditer(line):
+                    try:
+                        rx = re.compile(m.group(1))
+                    except re.error:
+                        continue
+                    if rx.search(removed) and not rx.search(now):
+                        hit = m.group(1)
+                if hit is None:
+                    for m in STR_LIT.finditer(line):
+                        lit = (m.group(1) or m.group(2)).replace("\\'", "'").replace('\\"', '"')
+                        if lit in removed and lit not in now:
+                            hit = lit
+                if hit:
+                    out.append(f"{name}: pins a line removed from {tail}: {hit[:80]}")
+                    break
+    return out
+
+
+def changed_sources(base: str, head: str, files: list[str]) -> dict[str, tuple[str, str]]:
+    out = {}
+    for path in files:
+        if not path.startswith(APP_DIRS + PANEL_DIRS) or not path.endswith((".ts", ".tsx")):
+            continue
+        minus, _ = diff_sides(git("diff", "-U0", base, head, "--", path))
+        if minus.strip():
+            out[path] = (minus, git("show", f"{head}:{path}"))
+    return out
+
+
 def gate(base: str, head: str, rep: dict, messages: list[str], all_files: list[str], jmap=None, steps=None,
-         gone=None, fstr=None, spec_texts=None) -> list[str]:
+         gone=None, fstr=None, spec_texts=None, unit_texts=None) -> list[str]:
     """Problems that fail the push (empty = pass)."""
     jmap = journey_map() if jmap is None else jmap
     steps = admin_steps() if steps is None else steps
@@ -706,10 +778,17 @@ def gate(base: str, head: str, rep: dict, messages: list[str], all_files: list[s
     if spec_texts is None and gone:
         spec_texts = {L.rel(p): p.read_text(encoding="utf-8", errors="replace")
                       for d in SPECS if d.is_dir() for ext in SPEC_EXTS for p in d.rglob(ext)}
+    if unit_texts is None and base:
+        unit_texts = {p: (ROOT / p).read_text(encoding="utf-8", errors="replace") for p in unit_test_paths()}
     if gone and current is None:
         current = app_words()
-    for line in stale_checks(gone, fstr or {}, spec_texts or {}, current or set()):
+    texts = dict(positive_only(spec_texts or {}))
+    texts.update(positive_only(unit_texts or {}) if gone else {})
+    for line in stale_checks(gone, fstr or {}, texts, current or set()):
         problems.append(f"these flows check words you changed: {line}")
+    if base and unit_texts:
+        for line in source_pins(changed_sources(base, head, all_files), unit_texts):
+            problems.append(f"this test still pins a line you changed (update it in the same push): {line}")
     return problems
 
 

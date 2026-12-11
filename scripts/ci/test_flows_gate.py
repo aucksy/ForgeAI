@@ -262,5 +262,44 @@ class R930Anchors(unittest.TestCase):
         self.assertIn("J5", F.journeys_reached([], hits))
 
 
+
+class R985UnitTests(unittest.TestCase):
+    """R-985 (test-expects-old-words, TF-016 TF-028 TF-060): unit, Worker and source-reading tests that still expect
+    words or lines the push removed fail BEFORE push (the R-895 gate runs in prepush_fast), not after a cloud round."""
+
+    def test_tf016_a_unit_test_that_still_expects_removed_words_fails(self):
+        texts = {"apps/mobile/test/progression.test.ts": "expect(note).toContain('Try the harder version next');"}
+        out = F.stale_checks({"Try the harder version next": "engine/notes.ts"}, {}, F.positive_only(texts), set())
+        self.assertEqual(len(out), 1)
+
+    def test_a_line_that_checks_the_words_are_gone_is_fine(self):
+        texts = {"apps/mobile/test/a.test.ts": "expect(note).not.toContain('Try the harder version next');\n"
+                                               "expect(queryByText('Try the harder version next')).toBeNull();"}
+        self.assertEqual(F.stale_checks({"Try the harder version next": "x.ts"}, {}, F.positive_only(texts), set()), [])
+
+    def test_tf028_a_source_test_pinning_a_removed_line_fails(self):
+        test = {"apps/mobile/test/tracker/r705.test.ts":
+                "const routine = read('app/routines/add-exercise.tsx');\n"
+                "expect(routine).toMatch(/paddingTop: space\\.sm, paddingBottom: Math\\.max\\(insets\\.bottom, space\\.md\\)/);"}
+        changed = {"apps/mobile/src/app/routines/add-exercise.tsx": (
+            "  paddingTop: space.sm, paddingBottom: Math.max(insets.bottom, space.md),",
+            "const x = 1;\n  paddingTop: space.sm, paddingBottom: Math.max(bottomInset, space.md),")}
+        out = F.source_pins(changed, test)
+        self.assertEqual(len(out), 1)
+        self.assertIn("r705.test.ts", out[0])
+
+    def test_a_source_test_whose_pin_still_matches_or_names_another_file_is_fine(self):
+        test = {"apps/mobile/test/a.test.ts": "read('app/routines/add-exercise.tsx'); expect(f).toContain('paddingTop: space.sm');"}
+        changed = {"apps/mobile/src/app/routines/add-exercise.tsx": ("paddingTop: space.sm, old", "paddingTop: space.sm, new")}
+        self.assertEqual(F.source_pins(changed, test), [])
+        other = {"apps/mobile/test/b.test.ts": "read('app/other.tsx'); expect(f).toContain('paddingTop: space.sm, old');"}
+        self.assertEqual(F.source_pins(changed, other), [])
+
+    def test_unit_and_worker_tests_are_read(self):
+        names = F.unit_test_paths()
+        self.assertTrue(any(n.startswith("apps/mobile/test/") for n in names))
+        self.assertTrue(any(n.startswith("deploy/") and n.endswith(".test.mjs") for n in names))
+
+
 if __name__ == "__main__":
     unittest.main()
