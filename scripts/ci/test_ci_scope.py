@@ -48,6 +48,14 @@ class Classify(unittest.TestCase):
 
 
 class Guard(unittest.TestCase):
+    def test_r985_every_script_test_data_folder_is_skipped(self):
+        # TF-024 / TF-038: the guard read doc paths inside card fixtures as code that reads those docs.
+        for p in ("scripts/ci/fixtures/r931/R-917.json", "scripts/ci/qa_label_fixtures/ua2/a.json",
+                  "scripts/ci/qa_label_selftest/x.txt", "scripts/backup/new_fixtures/a.json"):
+            self.assertTrue(cs.SCAN_SKIP.search(p), p)
+        for p in ("scripts/ci/help_coverage.mjs", "scripts/backup/ci_drill.sh", "deploy/panel/fixtures.mjs"):
+            self.assertFalse(cs.SCAN_SKIP.search(p), p)
+
     def test_finds_written_out_and_joined_paths(self):
         self.assertIn("docs/legal", cs.refs_in_line("apps/dashboard/test/a.test.ts",
                                                     "const src = readFileSync(resolve(__dirname, '../../../../docs/legal', f));"))
