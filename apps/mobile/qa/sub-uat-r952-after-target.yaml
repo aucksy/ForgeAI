@@ -7,6 +7,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element:
       id: "target-box-Dumbbell Curl"
+    direction: UP
     centerElement: true
     timeout: 20000
 - runFlow:
