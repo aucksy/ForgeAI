@@ -31,6 +31,8 @@ import { mobileOf, overLimit, pageData } from './gymPageServe.js';
 import { hmacHex } from './phoneCode.js';
 import { giveBack } from './questionCredits.js';
 import { UNTRUSTED_RULE, cleanUntrusted, fenceInline, stripMarkers } from '../../packages/theme/src/untrustedText.ts';
+// R-861: the one shared privacy filter: a visitor's numbers and emails never reach the AI.
+import { guardAiRequest, putBack } from '../../packages/theme/src/aiPrivacy.ts';
 import { indiaNow, openStatus, weekRows } from '../../packages/theme/src/gymHours.ts';
 
 export const CHAT_PER_DAY = 30;
@@ -302,7 +304,7 @@ async function chatGate(env, ctx, rpc, slug, tag, opts) {
 /** Ask Claude. -> {out, tokensIn, tokensOut} or throws. */
 async function askClaude(env, page, facts, messages, { fetchImpl, timeoutMs }) {
   const client = new Anthropic({ apiKey: claudeKey(env), fetch: fetchImpl, maxRetries: 0, timeout: timeoutMs });
-  const msg = await client.messages.create({
+  const safe = guardAiRequest({
     model: ASSIST_MODEL,
     max_tokens: 400,
     system: chatSystem(page.gymName, facts),
@@ -312,10 +314,12 @@ async function askClaude(env, page, facts, messages, { fetchImpl, timeoutMs }) {
     messages,
     output_config: { effort: 'low' },
   });
+  const msg = await client.messages.create(safe.payload);
   const u = msg?.usage ?? {};
   const tokensIn = (Number(u.input_tokens) || 0) + (Number(u.cache_creation_input_tokens) || 0) + (Number(u.cache_read_input_tokens) || 0);
   const tokensOut = Number(u.output_tokens) || 0;
-  return { out: msg.stop_reason === 'max_tokens' ? null : readReply(msg.content), tokensIn, tokensOut };
+  // Put back BEFORE guardAnswer checks the answer's numbers against the page (R-861 G2 P9).
+  return { out: msg.stop_reason === 'max_tokens' ? null : putBack(readReply(msg.content), safe.map), tokensIn, tokensOut };
 }
 
 /**

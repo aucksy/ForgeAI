@@ -28,6 +28,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 import { UNTRUSTED_RULE, cleanUntrusted, fence } from '../../packages/theme/src/untrustedText.ts';
+// R-861: the one shared privacy filter, the last step before either provider is asked.
+import { guardAiRequest } from '../../packages/theme/src/aiPrivacy.ts';
 
 import { SUPABASE } from './proxy.js';
 
@@ -282,6 +284,41 @@ export function hidePeople(header, examples, placed = null) {
 }
 
 /**
+ * R-861 (Q2 A, owner away 12 Dec 2026, Claude's call; B-08 / FN-L4-panel-logic-1-01): the server's last word on what
+ * an example cell may show. hidePeople decides by heading words, and a "keep" word ("no", "number", "from", "id")
+ * let "Father / Guardian name and contact no" or a "Remarks" column ("BP patient since 2020") go out word for word.
+ * Here, after hidePeople:
+ *  1. a column whose heading names another person (guardian, father, mother, husband, wife, nominee, emergency,
+ *     contact, referred, reference) sends every cell that is not a number or a date as "[name]";
+ *  2. any cell with 2 or more words that are not plan, batch, status, gender, payment or duration words is free text
+ *     (a note, a remark, a full name in a trainer column): it goes as "[text]".
+ * Kept: empty cells, dates, numbers (already masked), and words such as "Gold Monthly", "Morning 6-8", "Male", "UPI".
+ * Only the server does this (the browser's first pass stays as it is); the heading and the counts still go. PURE.
+ */
+const OTHER_PERSON_WORDS = ['guardian', 'father', 'mother', 'husband', 'wife', 'nominee', 'emergency', 'contact', 'referred', 'reference', 'parent', 'parents', 'pita', 'mata', 'पिता', 'माता', 'पति', 'पत्नी'];
+export const TEXT_SHAPE = '[text]';
+
+/** Letter words in a cell that are not plan, batch, status, gender, payment or duration words. PURE. */
+function unknownWords(cell) {
+  return plainWords(cell)
+    .split(' ')
+    .filter((w) => w.length >= 2 && !/\p{N}/u.test(w) && !NOT_NAME_WORDS.has(w) && !KEEP_HEADER_WORDS.includes(w)).length;
+}
+
+export function privateCells(header, examples) {
+  const otherPerson = hasWord(header, OTHER_PERSON_WORDS);
+  return {
+    header,
+    examples: examples.map((e) => {
+      const c = String(e ?? '').trim();
+      if (c === '' || PLACEHOLDER.test(c) || c === TEXT_SHAPE || numberish(c)) return e;
+      if (otherPerson) return PEOPLE_SHAPE.name;
+      return unknownWords(c) >= 2 ? TEXT_SHAPE : e;
+    }),
+  };
+}
+
+/**
  * The checked request: columns with their header and up to 5 masked examples, names and addresses
  * as their shape only (hidePeople, whatever the browser did), or a reason. PURE.
  */
@@ -293,7 +330,8 @@ export function checkRequest(body) {
     const masked = maskCell(c && typeof c.header === 'string' ? c.header : '');
     const raw = c && Array.isArray(c.examples) ? c.examples : [];
     const cells = raw.slice(0, MAX_EXAMPLES).map((v) => maskCell(typeof v === 'string' || typeof v === 'number' ? v : ''));
-    const { header, examples } = hidePeople(masked, cells);
+    const people = hidePeople(masked, cells);
+    const { header, examples } = privateCells(people.header, people.examples);
     const stats = checkStats(c && c.stats);
     return stats ? { column: i, header, examples, stats } : { column: i, header, examples };
   });
@@ -366,6 +404,8 @@ export const SYSTEM = [
   'Mobile numbers, emails and ID numbers are hidden (98XXXXXX45, [email], [PAN], [ID number]); that is expected. A hidden number keeps its first 2 and last 2 digits and its length: 98XXXXXX45 is a 10-digit mobile, 01XXXXXXX01 (starting 0, 11+ digits) is a landline.',
   'phone is the member\'s OWN mobile: when several columns hold phone numbers (Phone, Home phone, Cell phone, WhatsApp), pick the one with the highest mobile percentage; a column that is mostly empty or landlines is not phone (make it extra:<its name>). Emergency contact or a parent\'s number is never phone.',
   "People's names and addresses are shown only as [name] / [address]: such a column is the member's name or address (or a person such as \"referred by\").",
+  // R-861 (Q2 A): free text and other people's details are never sent; only their shape.
+  'Free text such as notes, remarks, a guardian or a staff member is shown only as [text]: judge such a column by its header (a trainer, remarks, guardian, emergency contact). [text] never means the member\'s own name.',
   'For EVERY column give exactly one target:',
   '- a field name from the list, when the column holds that information;',
   '- "extra:<label>" for useful information about the member that fits no field (locker number, blood group, referred by, trainer, weight, occupation); <label> is a short English name in Title Case, at most 40 letters, e.g. "extra:Locker No.";',
@@ -465,7 +505,7 @@ function parseJsonText(text) {
 export const GEMINI_THINKING = ['minimal', 'low'];
 
 function geminiBody(columns, level) {
-  return JSON.stringify({
+  return JSON.stringify(guardAiRequest({
     systemInstruction: { parts: [{ text: SYSTEM }] },
     contents: [{ role: 'user', parts: [{ text: buildPrompt(columns) }] }],
     generationConfig: {
@@ -474,7 +514,7 @@ function geminiBody(columns, level) {
       maxOutputTokens: 8192,
       thinkingConfig: { thinkingLevel: level },
     },
-  });
+  }).payload);
 }
 
 /**
@@ -565,7 +605,7 @@ async function askGeminiModel(env, model, columns, fetchImpl, timeoutMs, log) {
 
 async function askClaude(env, columns, fetchImpl, timeoutMs) {
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, fetch: fetchImpl, maxRetries: 0, timeout: timeoutMs });
-  const msg = await client.messages.create({
+  const safe = guardAiRequest({
     model: CLAUDE_MODEL,
     max_tokens: 8000,
     system: SYSTEM,
@@ -574,6 +614,7 @@ async function askClaude(env, columns, fetchImpl, timeoutMs) {
     // hold the answer to ANSWER_SCHEMA. No prefill (refused on this model).
     output_config: { effort: 'low', format: { type: 'json_schema', schema: ANSWER_SCHEMA } },
   });
+  const msg = await client.messages.create(safe.payload);
   if (msg.stop_reason !== 'end_turn') throw new Error(`stop_reason ${msg.stop_reason}`);
   const text = msg.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
   return {

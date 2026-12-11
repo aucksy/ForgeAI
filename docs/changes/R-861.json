@@ -3,7 +3,7 @@
   "framework": 3,
   "title": "Personal data stops leaving the gym by accident: one shared filter for every AI request, download file and browser save, so the import AI never sees guardian names or health notes, the birthday idea sends no names, and the skipped-rows file holds no Aadhaar numbers",
   "lane": "full",
-  "family": "B-08 personal-data-leaves-without-filter, batched with A-21 ai-masking-done-per-call (same cause): no one place decides what personal data may leave the gym's records, so each AI call, download and browser save hides (or does not hide) on its own, with drifting copies of the rule",
+  "family": "B-08 personal-data-leaves-without-filter, batched with A-21 ai-masking-done-per-call (same cause): no one place decides what personal data may leave the gym's records, so each AI call, download and browser save hides (or does not hide) on its own, with drifting copies of the rule | 12 Dec night: batched with A-03 (per-caller AI limits) and the A-33 coach guard, same review docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
   "touches": [
     "screen",
     "words"
@@ -11,7 +11,7 @@
   "iphone": {
     "machine_tag": "",
     "tag": "none",
-    "why": "No file under apps/mobile/ or packages/ changes: the boundary is the admin app (apps/dashboard), the public web pages and the deploy/ servers. iPhone members meet only the web pages, which are not the phone app.",
+    "why": "No file under apps/mobile/ changes, and the one new packages/ file (packages/theme/src/aiPrivacy.ts) is imported only by the deploy/ Workers: it is not exported from the theme index and no phone file imports it. The boundary is the admin app (apps/dashboard), the public web pages and the deploy/ servers. iPhone members meet only the web pages, which are not the phone app.",
     "parity": "",
     "real_iphone": [
       "none: no phone-app change"
@@ -26,9 +26,9 @@
     "FN-A3-website-1-02",
     "FN-L4-web-pages-p2-01"
   ],
-  "approved_by": "",
-  "status": "waiting",
-  "waiting_for": "Owner answers to Q1-Q6 in docs/designs/R-861.md section 6; then G2 goldfish review; no code before both.",
+  "approved_by": "Owner away, 11 Dec 2026 night: \"take all decisions yourself. I'll review them in the morning\" and \"Let's also prioritize fixing the AI requests concern whether the personal data can go into AI request\". Decisions Q1=A, Q2=A (server), Q6=A taken by Claude, listed for his morning review; words (Q3) and every live step wait for his yes.",
+  "status": "active",
+  "waiting_for": "",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "project_path": "",
@@ -51,7 +51,16 @@
     "apps/dashboard/public/join-online.html",
     "apps/dashboard/public/home/index.html (Import members card tag only)",
     "apps/dashboard/public/privacy.html and docs/launch/PRIVACY-NOTICE.md, PRIVACY-NOTICE-HI.md (only if Q2 changes the line)",
-    "tests of the above: apps/dashboard/test/crm/assistant/awayIdea.test.ts, importFixtures.test.ts, aiImport.test.ts, apps/dashboard/e2e/selfjoin-uat.spec.mjs, deploy/panel/*.test.mjs, deploy/hq/english.test.mjs"
+    "tests of the above: apps/dashboard/test/crm/assistant/awayIdea.test.ts, importFixtures.test.ts, aiImport.test.ts, apps/dashboard/e2e/selfjoin-uat.spec.mjs, deploy/panel/*.test.mjs, deploy/hq/english.test.mjs",
+    "packages/theme/src/aiPrivacy.ts (new)",
+    "packages/theme/src/index.ts (export only)",
+    "deploy/panel/aiPrivacy.test.mjs (new)",
+    "deploy/panel/promptFence.test.mjs",
+    "deploy/panel/voice.js (takeClip reuse only)",
+    "apps/dashboard/src/crm/assistant/plan.ts (messageReach birthday filter)",
+    "apps/dashboard/test/crm/assistant/ (birthday and mask tests)",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/designs/R-861.md"
   ],
   "gates": {
     "G0_family": {
@@ -60,7 +69,7 @@
     },
     "G1_design": {
       "done": true,
-      "evidence": "docs/designs/R-861.md written 2 Dec 2026 from change-360 DESIGN_TEMPLATE.md: problem per role (section 1), family table and guard (2), moment and text mock (3), Sees / Must NOT see per role (4), six owner questions with A/B and My view (6), lens sweep (7), promises to check at G2 (8), copies of the data (9), pre-mortem with 6 risks (10), runs owed (11), tests T1-T6 (12), iPhone group O (13), seven-slice plan and file boundary.",
+      "evidence": "docs/designs/R-861.md written 2 Dec 2026 from change-360 DESIGN_TEMPLATE.md: problem per role (section 1), family table and guard (2), moment and text mock (3), Sees / Must NOT see per role (4), six owner questions with A/B and My view (6), lens sweep (7), promises to check at G2 (8), copies of the data (9), pre-mortem with 6 risks (10), runs owed (11), tests T1-T6 (12), iPhone group O (13), seven-slice plan and file boundary. 12 Dec night slice appended (section '12 Dec night slice'): decisions Q1=A, Q2=A server, Q6=A, shared filter packages/theme/src/aiPrivacy.ts, guard test, A-03 per-caller limits, F10 field caps; review docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md.",
       "checks": {
         "moment": "Gym owner at the front-desk computer or his phone importing his old register once (5-10 minutes, reading each step), and on other days tapping an assistant idea between members (seconds); a person joining online on a shared family phone (2-3 minutes); a member or visitor typing a Help or chat question.",
         "picture": "Text mock in docs/designs/R-861.md section 3, marking the change on: the import column-matching step, the import's left-out-rows download, the assistant Today birthday idea, the home page Import card tag, and the join page after Send. Real before and after pictures come at G5.",
@@ -68,16 +77,16 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "12 Dec 2026 night, one round on docs/designs/R-861.md section '12 Dec night slice': goldfish-critic (agent a86504794055fc675) 13 findings = 8 A / 4 B / 1 C; goldfish-promises (agent aa8522fb55de52b2c) 7 findings = 2 A / 3 B / 2 C. Every A fixed in the plan before code (design note 'G2 revision'): Help no-sign-in limit dropped (bypassable, pollutes ALL_PER_DAY, Wi-Fi lockout, not in notice -> his words); unknown placeholders kept; one combined map; fee lists and date ranges kept; import keep-list replaced by other-person headings + [text] cells; birthday 'waiting' -> no idea, offers to all; guard walks only turns (cache stable); trial share skips HQ allowance, runs before the credit, fails closed. B written down (list cap 100, 'cap' words reused, agreement wording needs his yes); C to later cards (headerless names A7, IPv6 trial-pot rotation). No money/privacy/lock-out finding left open, so no second round."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "deploy/panel/aiPrivacy.test.mjs (13 tests: P1 filter, P2 build check over every AI caller in apps/deploy/supabase/packages/tools/scripts + A-33 coach-off guard, P3 seeded made-up phone/+91/Devanagari/email/Aadhaar/PAN/card through assist, help, HQ English, import with a fake network = nothing leaves and the person gets their number back, P4 import guardian/remarks/trainer hidden and plan/fees/dates/gender/batch/UPI kept, P5 per-gym trial share + card field caps) and apps/dashboard/test/crm/assistant/awayIdea.test.ts (birthday idea sends no name; reach skips auto-wish members, waiting -> none, offers to all). Written with the build on a land branch (not on shared main, so no expected-to-fail stage); proof they bite: local mutation run 12 Dec, Help's guard swapped for a no-op -> P2 'help.js: 1 AI calls but only 0 guardAiRequest(' and P3 'help: \"9876501234\" reached the AI request' both red; restored -> 13/13 green locally (one file, Node 24). Cloud run: see G4.",
       "checks": {
-        "examples": "",
-        "item_kinds": "",
-        "platform_sides": ""
+        "examples": "n/a: no number we work out changes (touches has no 'numbers'); amounts kept verbatim is tested in P1",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": "n/a: iphone tag none, no phone-app file changes (the coach files are only read by the test)"
       }
     },
     "G4_build": {
@@ -125,6 +134,27 @@
       "A": 0,
       "B": 0,
       "C": 0
+    },
+    {
+      "at": "2026-12-12T00:30+05:30",
+      "gate": "G1",
+      "note": "night slice appended"
+    },
+    {
+      "at": "2026-12-12T02:00+05:30",
+      "gate": "G2",
+      "A": 10,
+      "B": 7,
+      "C": 3,
+      "note": "critic 8/4/1 + promises 2/3/2; all A fixed in plan"
+    },
+    {
+      "at": "2026-12-12T03:00+05:30",
+      "gate": "G3",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "13 tests + birthday test; mutation proof"
     }
   ],
   "escapes": [],

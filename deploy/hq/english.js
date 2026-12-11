@@ -14,6 +14,8 @@
 // The instructions to Gemini live in englishPrompt.js (easy to edit). Tests: english.test.mjs.
 
 import { cleanUntrusted, fence, ownWords, stripMarkers } from '../../packages/theme/src/untrustedText.ts';
+// R-861: the one shared privacy filter: a person's numbers and emails in the question never reach Google.
+import { guardAiRequest, putBack } from '../../packages/theme/src/aiPrivacy.ts';
 import { HELP_ARTICLES } from '../panel/helpArticles.js';
 import { ENGLISH_SYSTEM } from './englishPrompt.js';
 
@@ -197,7 +199,8 @@ async function ask(env, model, body, fetchImpl, timeoutMs) {
   const res = await fetchImpl(`${GEMINI}/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.HQ_GEMINI_KEY },
-    body: JSON.stringify(body),
+    // R-861: every body passes the filter here, the one place this Worker talks to Google (already-hidden text is unchanged).
+    body: JSON.stringify(guardAiRequest(body).payload),
     signal: AbortSignal.timeout(timeoutMs),
   });
   const text = await res.text().catch(() => ''); // quiet: an unreadable body is handled by its status
@@ -257,12 +260,14 @@ export async function rewrite(env, input, { fetchImpl = fetch, now = new Date(),
   if (tier === 'badkey') return { error: 'GEMINI_KEY_BAD' };
   if (tier !== 'paid') return { error: 'GEMINI_TIER_UNKNOWN' };
 
-  const base = {
+  // R-861: hidden once here so the same placeholders can be put back in the reply below.
+  const safe = guardAiRequest({
     systemInstruction: { parts: [{ text: systemText(input.source) }] },
     contents: [{ role: 'user', parts: [{ text: userText(input) }] }],
     // 0.3: measured 12 Nov 2026, Flash-Lite at its default sometimes dropped a small fact ("top right", "save").
     generationConfig: { maxOutputTokens: 2048, temperature: TEMPERATURE },
-  };
+  });
+  const base = safe.payload;
   const chain = modelChain(env);
   let busy = false;
   for (const model of chain) {
@@ -308,7 +313,7 @@ export async function rewrite(env, input, { fetchImpl = fetch, now = new Date(),
     } catch {
       data = null; // quiet: logged below as an empty answer
     }
-    const text = replyText(data);
+    const text = putBack(replyText(data), safe.map);
     if (!text) {
       log(`[hq-english] ${model} gave no usable text (finish ${data?.candidates?.[0]?.finishReason || 'none'}), trying the next`);
       continue;

@@ -28,6 +28,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 import { UNTRUSTED_RULE, fenceInline, ownWords, stripMarkers } from '../../packages/theme/src/untrustedText.ts';
+// R-861: the one shared privacy filter: numbers and emails in the message never reach the AI, and come back in the answer.
+import { guardAiRequest, putBack } from '../../packages/theme/src/aiPrivacy.ts';
 
 import { HELP_ONCE_SCOPE, ONCE_STILL_SAVING, answer, onceAnswer, onceFields, takeMessage } from './feedback.js';
 import { withOnce } from './once.js';
@@ -141,7 +143,7 @@ export function readAnswer(raw) {
 
 async function askClaude(env, v, fetchImpl, timeoutMs) {
   const client = new Anthropic({ apiKey: env.CLAUDE_HELP_KEY, fetch: fetchImpl, maxRetries: 0, timeout: timeoutMs });
-  const msg = await client.messages.create({
+  const safe = guardAiRequest({
     model: HELP_MODEL,
     max_tokens: 1500,
     // The whole prefix (rules + articles) is cached; only the question (the user turn) changes.
@@ -150,6 +152,7 @@ async function askClaude(env, v, fetchImpl, timeoutMs) {
     messages: [{ role: 'user', content: helpPrompt(v) }],
     output_config: { effort: 'low', format: { type: 'json_schema', schema: ANSWER_SCHEMA } },
   });
+  const msg = await client.messages.create(safe.payload);
   const u = msg.usage ?? {};
   const tokensIn = pricedIn(u);
   const tokensOut = Number(u.output_tokens) || 0;
@@ -157,7 +160,7 @@ async function askClaude(env, v, fetchImpl, timeoutMs) {
   console.log(`[help] usage in=${Number(u.input_tokens) || 0} write=${Number(u.cache_creation_input_tokens) || 0} read=${Number(u.cache_read_input_tokens) || 0} out=${tokensOut}`);
   if (msg.stop_reason !== 'end_turn') return { reply: null, tokensIn, tokensOut, why: `stop_reason ${msg.stop_reason}` };
   const text = msg.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
-  return { reply: readAnswer(text), tokensIn, tokensOut, why: 'answer is not the JSON asked for' };
+  return { reply: putBack(readAnswer(text), safe.map), tokensIn, tokensOut, why: 'answer is not the JSON asked for' };
 }
 
 /** Spent this India month, in rupees. */

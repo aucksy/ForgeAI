@@ -3,8 +3,9 @@
 // 10 days old or more. And (owner, 16 Nov: "both are good") the idea names its members and has "See who".
 import { describe, expect, it } from 'vitest';
 
-import { answerAsk, awayDays, membersInGroup, type AnswerResult } from '../../../src/crm/assistant/answer';
+import { BIRTHDAY_WISH_NO_AUTO, answerAsk, awayDays, membersInGroup, type AnswerResult } from '../../../src/crm/assistant/answer';
 import type { ToolInputs } from '../../../src/crm/assistant/catalogue';
+import { messageReach, type MessageDraftA, type PlanData } from '../../../src/crm/assistant/plan';
 import { WHO_NAMED, todaySuggestions, whoLines } from '../../../src/crm/assistant/suggestions';
 import { autoWishIds, firstNameKey } from '../../../src/crm/logic/autoWish';
 import { coverageStartsOn } from '../../../src/crm/logic/membership';
@@ -208,12 +209,12 @@ describe('R-608 the birthday idea with the automatic birthday wish', () => {
     expect(s.words).toEqual({ text: 'Birthdays today, no automatic wish: {n}', vars: { n: 1 } });
     expect(s.action).toEqual({ text: 'Write birthday wishes' });
     expect(s.who).toEqual([{ text: '{names}', vars: { names: 'Preeti' } }]);
-    expect(s.request).toBe('Send birthday wishes to Preeti Sharma');
+    expect(s.request).toBe(BIRTHDAY_WISH_NO_AUTO);
     expect(s.show?.input.withoutAutoWish).toBe(true);
     const card = listCard(answerAsk('list_members', s.show!.input, dataWith([ARJUN_APP])));
     expect(card.rows.map((r) => r.memberId)).toEqual(['m_preeti']);
     expect(card.headline).toEqual({ text: 'Birthdays today, no automatic wish' });
-    expect(card.followUps).toEqual([{ label: { text: 'Send birthday wishes' }, request: 'Send birthday wishes to Preeti Sharma' }]);
+    expect(card.followUps).toEqual([{ label: { text: 'Send birthday wishes' }, request: BIRTHDAY_WISH_NO_AUTO }]);
   });
 
   it('switch on and both birthday members are in the app: no birthday idea at all', () => {
@@ -223,7 +224,7 @@ describe('R-608 the birthday idea with the automatic birthday wish', () => {
   it('switch on, but the app member has no proven number (like Crispy Curves\' Digvijay): still counted, no automatic wish', () => {
     const s = idea([ARJUN_APP, app('Preeti', null)])!;
     expect(s.count).toBe(1);
-    expect(s.request).toBe('Send birthday wishes to Preeti Sharma');
+    expect(s.request).toBe(BIRTHDAY_WISH_NO_AUTO);
   });
 
   it('switch off: every birthday, as before', () => {
@@ -300,7 +301,7 @@ describe('R-608 the birthday idea with the automatic birthday wish', () => {
     expect(on.rows.map((r) => r.memberId).sort()).toEqual(['m_arjun', 'm_preeti']);
     expect(on.rows.find((r) => r.memberId === 'm_arjun')?.detail).toEqual({ text: 'Gets the automatic wish at 9:30 am' });
     expect(on.rows.find((r) => r.memberId === 'm_preeti')?.detail).toEqual({ text: 'No automatic wish' });
-    expect(on.followUps).toEqual([{ label: { text: 'Wish {names}', vars: { names: 'Preeti' } }, request: 'Send birthday wishes to Preeti Sharma' }]);
+    expect(on.followUps).toEqual([{ label: { text: 'Wish {names}', vars: { names: 'Preeti' } }, request: BIRTHDAY_WISH_NO_AUTO }]);
     const allApp = listCard(answerAsk('list_members', birthdayList(), dataWith([ARJUN_APP, PREETI_APP])));
     expect(allApp.rows).toHaveLength(2);
     expect(allApp.followUps).toEqual([]);
@@ -312,5 +313,20 @@ describe('R-608 the birthday idea with the automatic birthday wish', () => {
   it('a message drafted for "birthday_today" (the AI picked the group) still reaches every birthday member', () => {
     const group = membersInGroup(birthdayList(), dataWith([ARJUN_APP]));
     expect(group?.map((v) => v.member.id).sort()).toEqual(['m_arjun', 'm_preeti']);
+  });
+
+  // R-861 (F2, owner 11 Dec 2026 night): the birthday idea names nobody for the AI; the app works out who gets the wish.
+  it('R-861: the birthday idea sends no member name to the AI, and its wish skips the automatic-wish members', () => {
+    const s = idea([ARJUN_APP])!;
+    expect(s.request).not.toMatch(/Preeti|Arjun|Sharma/);
+    const draft = (kind: string) =>
+      ({ tool: 'draft_message', group: 'birthday_today', days: 0, plan: '', batch: '', trainer: '', memberIds: [], kind, title: 'Happy birthday', body: 'Have a great day', sendAt: '', day: '' }) as unknown as MessageDraftA;
+    const planData = (wish: Wish) => ({ ...dataWith(wish), role: 'owner', sent: [], appMembers: [], gymLang: 'en' }) as unknown as PlanData;
+    // The wish reaches only Preeti (Arjun gets the automatic one); an offer still reaches both.
+    expect(messageReach(draft('announcement'), planData([ARJUN_APP]))?.group.map((v) => v.member.id)).toEqual(['m_preeti']);
+    expect(messageReach(draft('offer'), planData([ARJUN_APP]))?.group.map((v) => v.member.id).sort()).toEqual(['m_arjun', 'm_preeti']);
+    // Switch off (or unknown): every birthday member, as before. Still loading: cannot be listed yet (never a double wish).
+    expect(messageReach(draft('announcement'), planData(null))?.group.map((v) => v.member.id).sort()).toEqual(['m_arjun', 'm_preeti']);
+    expect(messageReach(draft('announcement'), planData('waiting'))).toBeNull();
   });
 });

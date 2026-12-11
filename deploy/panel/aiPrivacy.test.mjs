@@ -1,0 +1,266 @@
+// R-861 (B-08 + A-21 + A-03, owner 11 Dec 2026 night: "fixing the AI requests concern whether the personal data can go into
+// AI request ... ensure that it will be used only for the intended purpose"). Design: docs/designs/R-861.md, section
+// "12 Dec night slice"; review docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md.
+//   P1  the shared filter (packages/theme/src/aiPrivacy.ts): phones, emails, Aadhaar, PAN, card numbers hidden; amounts,
+//       dates, times and already-masked digits kept; put back; the fixed instructions untouched (prompt cache).
+//   P2  THE BUILD CHECK: every source file that calls an AI company passes each request through guardAiRequest, or is on
+//       the allow-list below with its reason. The member coach may stay on that list only while it is switched off (A-33).
+//   P3  seeded made-up data through each server route with a fake network: no planted value in any outgoing body, and
+//       the person gets their own number back.
+//   P4  the import never sends a guardian's name, a remark or a health note (Q2 A, server side).
+//   P5  per-caller limits: one trial gym cannot use up every trial gym's assistant (A-03); every card field is capped.
+// All values below are made up (the repo is public).
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+import { guardAiRequest, hideForAi, personalDetailsIn, putBack } from '../../packages/theme/src/aiPrivacy.ts';
+import { checkRequest, privateCells, runChain } from './aiMatch.js';
+import { MAX_FIELD, TRIAL_CAP_USD, TRIAL_GYM_SHARE, capFields, handleAssist, readActions } from './assist.js';
+import { answerFor } from './help.js';
+import { clearEnglishMemo, rewrite } from '../hq/english.js';
+import { sqliteD1 } from './sqliteD1.mjs';
+
+const PHONE = '9876501234';
+const PHONE_SPACED = '+91 98765 01234';
+const PHONE_HINDI = '९८७६५०१२३४';
+const EMAIL = 'riya.test@example.com';
+const AADHAAR = '2345 6789 0123';
+const PAN = 'ABCPE1234F';
+const CARD = '4111 1111 1111 1111';
+const PLANTED = [PHONE, PHONE_SPACED, PHONE_HINDI, EMAIL, AADHAAR, PAN, CARD];
+const SEEDED = `Call me on ${PHONE} or ${PHONE_SPACED} (${PHONE_HINDI}), mail ${EMAIL}, Aadhaar ${AADHAAR}, PAN ${PAN}, card ${CARD}.`;
+const NONE_LEFT = (body, label) => {
+  const s = typeof body === 'string' ? body : JSON.stringify(body);
+  for (const v of PLANTED) assert.ok(!s.includes(v), `${label}: "${v}" reached the AI request`);
+};
+
+// ------------------------------------------------------------------ P1 the filter
+
+test('P1: every kind of personal number and email is hidden, and comes back', () => {
+  const h = hideForAi(SEEDED);
+  NONE_LEFT(h.text, 'hideForAi');
+  assert.match(h.text, /\[PHONE_1\].*\[PHONE_2\].*\[PHONE_3\].*\[EMAIL_1\].*\[ID_\d\].*\[ID_\d\].*\[ID_\d\]/);
+  assert.equal(putBack(h.text, h.map), SEEDED);
+  assert.deepEqual(personalDetailsIn(SEEDED).sort(), [...PLANTED].sort());
+});
+
+test('P1: amounts, dates, date ranges, times and masked digits stay as written', () => {
+  for (const s of [
+    '4500 cash, 2026-11-12, 1500 2000 3000',
+    'fees 500 1000 1500 2000',
+    'from 15-08-2026 15-11-2026 and 01/09/2026',
+    'Rs 12,000 or ₹1,500/-, Morning 6-8, 7:30 pm',
+    'mobile 98XXXXXX45, ID 23XXXXXXXX23',
+    'Gold 3 months 4500, PT 12 sessions',
+  ]) {
+    assert.equal(hideForAi(s).text, s, s);
+  }
+});
+
+test('P1: numbering goes on after the browser, the same number gets one placeholder, an unknown one stays', () => {
+  const h = hideForAi(`[PHONE_1] aur ${PHONE}, phir ${PHONE}`, { '[PHONE_1]': '9000000001' });
+  assert.equal(h.text, '[PHONE_1] aur [PHONE_2], phir [PHONE_2]');
+  assert.equal(putBack('x [PHONE_2] [PHONE_9]', h.map), `x ${PHONE} [PHONE_9]`);
+});
+
+test('P1: the guard hides only the turns; the fixed instructions keep the same bytes (prompt cache)', () => {
+  const system = [{ type: 'text', text: 'Rules. Write to contact@mettleup.fit', cache_control: { type: 'ephemeral' } }];
+  const a = guardAiRequest({ system, tools: [{ name: 'x', description: 'y' }], messages: [{ role: 'user', content: SEEDED }] });
+  const b = guardAiRequest({ system, tools: [{ name: 'x', description: 'y' }], messages: [{ role: 'user', content: 'nothing private' }] });
+  assert.deepEqual(a.payload.system, system);
+  assert.deepEqual(b.payload.system, system);
+  NONE_LEFT(a.payload.messages, 'guard messages');
+  assert.equal(a.payload.messages[0].role, 'user');
+  // Gemini's shape too; and a body with no turns is refused, never passed through.
+  const g = guardAiRequest({ systemInstruction: { parts: [{ text: 'Rules' }] }, contents: [{ role: 'user', parts: [{ text: SEEDED }] }] });
+  NONE_LEFT(g.payload.contents, 'guard contents');
+  assert.throws(() => guardAiRequest({ prompt: SEEDED }), /no messages or contents/);
+});
+
+// ------------------------------------------------------------------ P2 the build check
+
+/** Files that call an AI company but are allowed to skip the filter, and why. */
+const ALLOWED = {
+  'deploy/panel/voice.js': 'audio only: a recording cannot be filtered (the notice names Groq)',
+  // A-33: the member coach sends the member's own data with the member's OWN key. It is switched off for members;
+  // these lines hold only while FEATURES.coach is false (checked below). Switching it on needs the filter first.
+  'apps/mobile/src/ai/providers/anthropic.ts': 'coach (off)',
+  'apps/mobile/src/ai/providers/openai.ts': 'coach (off)',
+  'apps/mobile/src/ai/providers/groq.ts': 'coach (off)',
+  'apps/mobile/src/tracker/services/coachNote.ts': 'coach (off)',
+};
+/** A real call to an AI company (not a prompt builder). */
+const CALL = /messages\.create\(|messages\.stream\(|:generateContent|chat\/completions|audio\/transcriptions|api\.anthropic\.com|api\.openai\.com|api\.groq\.com|api\.sarvam\.ai|openrouter\.ai|\bai\.run\(|chatGroq\(|chatAnthropic\(|chatOpenAi\(/g;
+/** The calls that carry a request body the filter must see. */
+const BODY_CALL = /messages\.create\(|messages\.stream\(|:generateContent/g;
+
+test('P2: every AI call passes the shared privacy filter (a new call without it fails the build)', () => {
+  const root = new URL('../../', import.meta.url);
+  const files = execFileSync('git', ['ls-files', 'apps', 'deploy', 'supabase', 'packages', 'tools', 'scripts'], { cwd: root, encoding: 'utf8' })
+    .split('\n')
+    .filter((f) => /\.(ts|tsx|js|mjs|cjs)$/.test(f) && !/(^|\/)(test|tests|__tests__|__mocks__|e2e)\/|\.test\.|\.spec\.|node_modules|\/dist\//.test(f));
+  const callers = files.filter((f) => new RegExp(CALL.source).test(readFileSync(new URL(f, root), 'utf8')));
+  for (const f of Object.keys(ALLOWED)) assert.ok(callers.includes(f), `${f} is on ALLOWED but no longer calls an AI: take it off the list`);
+  assert.ok(callers.length >= 8, `the scan found only ${callers.length} AI callers: is it looking in the right place?`);
+  const guarded = [];
+  for (const f of callers) {
+    if (Object.hasOwn(ALLOWED, f)) continue;
+    const src = readFileSync(new URL(f, root), 'utf8');
+    const calls = (src.match(BODY_CALL) || []).length;
+    const guards = (src.match(/guardAiRequest\(/g) || []).length;
+    assert.match(src, /aiPrivacy/, `${f} calls an AI but does not use the shared privacy filter (packages/theme/src/aiPrivacy.ts guardAiRequest). Pass every request body through it, or add the file to ALLOWED in deploy/panel/aiPrivacy.test.mjs with a reason.`);
+    assert.ok(guards >= calls, `${f}: ${calls} AI calls but only ${guards} guardAiRequest( — every call's body must pass the filter`);
+    guarded.push(f);
+  }
+  for (const f of ['deploy/panel/assist.js', 'deploy/panel/help.js', 'deploy/panel/pageChat.js', 'deploy/panel/aiMatch.js', 'deploy/hq/english.js']) {
+    assert.ok(guarded.includes(f), `${f} should be found by the scan and guarded`);
+  }
+});
+
+test('P2 / A-33: the member coach stays on the allow-list only while it is switched off', () => {
+  const src = readFileSync(new URL('../../apps/mobile/src/lib/features.ts', import.meta.url), 'utf8');
+  assert.match(
+    src,
+    /export const FEATURES = \{ coach: false,/,
+    'FEATURES.coach was switched on: first route the coach through the privacy filter, add its notice line, a report button and the delete confirm (A-33, R-809), then remove its lines from ALLOWED here',
+  );
+});
+
+// ------------------------------------------------------------------ P3 seeded data through each route
+
+const NOW = new Date('2026-11-12T06:00:00Z');
+const OWNER = 'owner-key-1234567890abcd';
+
+/** A fake network: the gym server says OWNER is an owner of `gym`, `paid` or not; Claude answers with `claude`. */
+function net({ paid = true, gym = 'gym-a', claude } = {}) {
+  const sent = [];
+  const fetchImpl = async (url, init = {}) => {
+    const u = String(url);
+    if (u.includes('/rest/v1/rpc/staff_me')) return Response.json({ gymId: gym, person: { role: 'owner' }, hasPeople: true });
+    if (u.includes('/rest/v1/rpc/owner_ai_status')) return Response.json({ ok: true, paid, trial: !paid });
+    if (u.startsWith('https://api.anthropic.com')) {
+      sent.push(init.body);
+      return Response.json({ id: 'm', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', content: claude, stop_reason: claude?.[0]?.type === 'tool_use' ? 'tool_use' : 'end_turn', usage: { input_tokens: 100, output_tokens: 10 } });
+    }
+    if (u.includes('generativelanguage.googleapis.com')) {
+      sent.push(init.body);
+      return Response.json({ candidates: [{ content: { parts: [{ text: '{"columns": []}' }] }, finishReason: 'STOP' }] });
+    }
+    throw new Error(`unexpected fetch ${u}`);
+  };
+  return { sent, fetchImpl };
+}
+const assistAsk = (text) =>
+  new Request('https://app.mettleup.fit/api/assist', {
+    method: 'POST',
+    headers: { 'X-Forge-Key': OWNER },
+    body: JSON.stringify({ text, spoken: false, lang: 'en', ctx: { gym: 'Iron Gym', today: '2026-11-12', plans: [], batches: [], trainers: [], messageLang: 'en' } }),
+  });
+
+test('P3: the AI Assistant: no planted value leaves, the card gets them back', async () => {
+  const card = { type: 'tool_use', id: 't1', name: 'add_enquiry', input: { name: 'Riya', phone: '[PHONE_1]', note: 'Aadhaar [ID_2]' } };
+  const n = net({ claude: [card] });
+  const res = await handleAssist(assistAsk(SEEDED), { WEB: sqliteD1(), CLAUDE_ASSIST_KEY: 'sk-ant-test-1234567890' }, { now: NOW, fetchImpl: n.fetchImpl });
+  assert.equal(n.sent.length, 1);
+  NONE_LEFT(n.sent[0], 'assist');
+  assert.equal(res.status, 200);
+  const j = JSON.stringify(await res.json());
+  assert.ok(!j.includes('[PHONE_1]') && j.includes(PHONE), 'the card should carry the real number back, not a placeholder');
+});
+
+test('P3: Help: no planted value leaves; the answer shows the person their own number', async () => {
+  const n = net({ claude: [{ type: 'text', text: JSON.stringify({ answer: 'We will call you on [PHONE_1].', covered: true }) }] });
+  const reply = await answerFor({ CLAUDE_HELP_KEY: 'sk-ant-help-1234567890', WEB: sqliteD1() }, { source: 'member', text: SEEDED, screen: 'Settings', app: '0.83.0' }, NOW, { fetchImpl: n.fetchImpl });
+  assert.equal(n.sent.length, 1);
+  NONE_LEFT(n.sent[0], 'help');
+  assert.equal(reply?.text, `We will call you on ${PHONE}.`);
+});
+
+test('P3: HQ English helper: the question quoted to Google holds no planted value; the reply gets them back', async () => {
+  clearEnglishMemo();
+  const sent = [];
+  const fetchImpl = async (url, init = {}) => {
+    const body = String(init.body ?? '');
+    sent.push(body);
+    const text = body.includes('single word OK') ? 'OK' : 'Hi, we will call you on [PHONE_1].';
+    return Response.json({ candidates: [{ content: { parts: [{ text }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5 } });
+  };
+  const r = await rewrite({ HQ_GEMINI_KEY: 'gemini-test-key-123' }, { source: 'member', question: SEEDED, aiAnswer: '', earlierReply: '', draft: `We will call ${PHONE}` }, { fetchImpl, now: NOW, log: () => {} });
+  assert.ok(sent.length >= 2);
+  for (const b of sent) NONE_LEFT(b, 'english');
+  assert.equal(r.text, `Hi, we will call you on ${PHONE}.`);
+});
+
+test('P3: member import: no planted value leaves for Gemini', async () => {
+  const columns = checkRequest({ columns: [{ header: 'Notes', examples: [SEEDED] }, { header: 'Mobile', examples: [PHONE, PHONE_SPACED] }] }).value.columns;
+  const n = net();
+  await runChain({ GEMINI_API_KEY: 'gemini-test-key-123' }, columns, { fetchImpl: n.fetchImpl, timeoutMs: 5000, log: () => {}, pauseMs: 0 });
+  assert.ok(n.sent.length >= 1);
+  for (const b of n.sent) NONE_LEFT(b, 'import');
+});
+
+// ------------------------------------------------------------------ P4 the import's example cells
+
+test('P4: a guardian, a remark, a health note or a full name in a "keep" column never goes out; plans, money, dates do', () => {
+  const body = {
+    columns: [
+      { header: 'Father / Guardian name and contact no', examples: ['Ramesh Gupta 9829050001', 'Sita Devi'] },
+      { header: 'Emergency contact (name & no)', examples: ['Mohan', '9829050002'] },
+      { header: 'Remarks', examples: ['BP patient since 2020', 'knee surgery, no squats', 'ok'] },
+      { header: 'Trainer', examples: ['Vikram Singh', 'Ravi'] },
+      { header: 'Plan', examples: ['Gold Monthly', 'Annual + PT', 'Quarterly'] },
+      { header: 'Fees', examples: ['1500', 'Rs. 12,000'] },
+      { header: 'Joining Date', examples: ['15-08-2026', '01/09/2026'] },
+      { header: 'Gender', examples: ['M', 'Female'] },
+      { header: 'Batch', examples: ['Morning 6-8', 'Ladies Batch'] },
+      { header: 'Mode', examples: ['UPI', 'Cash'] },
+    ],
+  };
+  const cols = checkRequest(body).value.columns;
+  const sent = JSON.stringify(cols);
+  for (const who of ['Ramesh', 'Sita', 'Mohan', 'BP patient', 'knee', 'Vikram Singh']) assert.ok(!sent.includes(who), `"${who}" would reach the AI`);
+  assert.deepEqual(cols[0].examples, ['[name]', '[name]']);
+  assert.deepEqual(cols[2].examples, ['[text]', '[text]', 'ok']);
+  assert.deepEqual(cols[4].examples, ['Gold Monthly', 'Annual + PT', 'Quarterly']);
+  assert.deepEqual(cols[5].examples, ['1500', 'Rs. 12,000']);
+  assert.deepEqual(cols[6].examples, ['15-08-2026', '01/09/2026']);
+  assert.deepEqual(cols[7].examples, ['M', 'Female']);
+  assert.deepEqual(cols[8].examples, ['Morning 6-8', 'Ladies Batch']);
+  assert.deepEqual(cols[9].examples, ['UPI', 'Cash']);
+  // Headings still go (matching needs them).
+  assert.deepEqual(cols.map((c) => c.header).slice(2, 5), ['Remarks', 'Trainer', 'Plan']);
+  // Hindi remarks too.
+  assert.deepEqual(privateCells('टिप्पणी', ['बीपी की दवा लेते हैं']).examples, ['[text]']);
+});
+
+// ------------------------------------------------------------------ P5 per-caller limits and purpose
+
+test(`P5 (A-03): one trial gym may use only ${TRIAL_GYM_SHARE * 100}% of the trial pot a month; other gyms and HQ's own allowance are not held`, async () => {
+  const shareUsd = TRIAL_CAP_USD * TRIAL_GYM_SHARE;
+  // Haiku 5.5 is $0.10 in per million tokens: this many input tokens this month is just over the share.
+  const overTokens = Math.ceil((shareUsd / 0.1) * 1e6) + 1000;
+  const card = [{ type: 'tool_use', id: 't1', name: 'how_to', input: { question: 'How do I add a member?' } }];
+  const e = { WEB: sqliteD1(), CLAUDE_ASSIST_KEY: 'sk-ant-test-1234567890' };
+  e.WEB.sqlite.prepare("INSERT INTO ai_usage (day, gym_id, kind, calls, tokens_in) VALUES ('2026-11-03', 'gym-a', 'assist', 3, ?)").run(overTokens);
+  // Last month's spend and another gym's spend do not count.
+  e.WEB.sqlite.prepare("INSERT INTO ai_usage (day, gym_id, kind, calls, tokens_in) VALUES ('2026-10-30', 'gym-b', 'assist', 3, ?)").run(overTokens);
+  const over = await handleAssist(assistAsk('How do I add a member?'), e, { now: NOW, fetchImpl: net({ paid: false, claude: card }).fetchImpl });
+  assert.equal(over.status, 503);
+  assert.equal((await over.json()).reason, 'cap');
+  const other = net({ paid: false, gym: 'gym-b', claude: card });
+  assert.equal((await handleAssist(assistAsk('How do I add a member?'), e, { now: NOW, fetchImpl: other.fetchImpl })).status, 200);
+  // A paying gym is never held to it (R-475).
+  assert.equal((await handleAssist(assistAsk('How do I add a member?'), e, { now: NOW, fetchImpl: net({ paid: true, claude: card }).fetchImpl })).status, 200);
+  // HQ gave gym-a its own allowance: the share no longer applies.
+  e.WEB.sqlite.prepare("INSERT INTO assist_limits (gym_id, per_day, voice_minutes, set_at) VALUES ('gym-a', 30, 10, 'x')").run();
+  assert.equal((await handleAssist(assistAsk('How do I add a member?'), e, { now: NOW, fetchImpl: net({ paid: false, claude: card }).fetchImpl })).status, 200);
+});
+
+test('P5 (F10): every text field of every card is capped on the server, whatever the tool', () => {
+  const long = 'x'.repeat(5000);
+  const { actions } = readActions([{ type: 'tool_use', id: 't', name: 'how_to', input: { question: long } }], {});
+  assert.equal(actions[0].input.question.length, MAX_FIELD);
+  assert.deepEqual(capFields({ a: [long], b: 3, c: { d: 'ok' } }), { a: ['x'.repeat(MAX_FIELD)], b: 3, c: { d: 'ok' } });
+});

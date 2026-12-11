@@ -1,0 +1,141 @@
+# AI review: every AI call, what leaves, who can use it, what it costs (12 Dec 2026, night)
+
+Owner's ask (11 Dec 2026, night): "Let's also prioritize fixing the AI requests concern whether the personal data can go
+into AI request. I want you to analyze the whole AI assistant feature carefully again to ensure that it will be used only
+for the intended purpose and then whatever else you think should be taken care of."
+Read-only review of origin/main 5b2c33955. Fixes: card R-861 (batched with A-21, A-03, A-33 guard), design
+docs/designs/R-861.md section "12 Dec night slice".
+
+## 1. Every AI call
+
+| # | Where (server) | Who can trigger | Provider, model | What goes out | Limits | Kept / logged |
+|---|----------------|-----------------|-----------------|---------------|--------|---------------|
+| 1 | /api/assist (deploy/panel/assist.js askClaude) | gym OWNER only (staff_me role check on the server; demo gyms refused) | Anthropic Claude Haiku 5.5, key CLAUDE_ASSIST_KEY | owner's typed or spoken sentence (phones, emails hidden), today, gym name, plan names/lengths/prices, batch names, trainer first names, message language. Never the member list. | 50 a day a paid gym, 20 a trial gym (D1 ai_usage), HQ can set per gym; trial gyms share ONE $15 monthly pot; question credits when AI_CREDITS_CHARGE=on (off today) | counts and tool names only in logs; the owner's saved task (gym server, 400 days) |
+| 2 | /api/assist/rewrite (assist.js askRewrite) | owner only | Claude Haiku 5.5 | a message draft (title/body EN+HI) and "how" (phones, emails hidden) | same as 1 | counts only |
+| 3 | /api/assist/plan (assist.js askPlan, assistPlan.js) | owner only | Claude Haiku 5.5 | goal, level, days, minutes, focus and equipment words (browser hides phones/emails in focus; server does not), the gym's exercise list | same as 1 | counts only |
+| 4 | /api/assist/voice (assist.js transcribe) | owner only | Groq Whisper (Sarvam coded but switched off until the notice names it) | the recording | 10 spoken minutes a gym a day; 600 min all gyms | counts only |
+| 5 | /api/ai/match-columns (deploy/panel/aiMatch.js) | owner only (staff_me), not demo | Google Gemini 3.1 Flash-Lite, then Claude Haiku as backup | column headings, up to 5 example rows (digit runs, emails, PAN hidden; name and address columns as "[name]" / "[address]" by a heading-word rule), simple counts | 20 a gym a day, 1000 all gyms (D1) | counts only |
+| 6 | /api/help (deploy/panel/help.js) | ANYONE: members, owners, desk, and strangers with no key | Claude Haiku 5.5, key CLAUDE_HELP_KEY | the person's message as typed (nothing hidden), app, screen name, app version, all help articles | 20 messages an address or install a day, 1000 all a day (feedback table); $80 a month for all help answers; credits when charging is on | question and answer kept in D1 feedback (notice: kept) |
+| 7 | /api/gym-page/chat (deploy/panel/pageChat.js) | anyone on a gym's web page | Claude Haiku 5.5 | the visitor's questions so far (nothing hidden), the gym's page facts | 30 an address a day (fails OPEN if D1 errs), 3 a visitor and 30 a gym a day in the gym server | chat saved in the gym's Enquiries. **Switched off** (PAGE_AI off) |
+| 8 | /api/feedback/voice (deploy/panel/voice.js) | anyone with the member app | Groq Whisper | the recording | 20 an install, 60 an address, 1000 all a day | counts only |
+| 9 | HQ /api/english/rewrite (deploy/hq/english.js) | MettleUp HQ (the owner) only, behind HQ sign-in | Google Gemini (billed project only, probe checks) | one person's help question, the earlier AI answer and team reply, the team's draft (nothing hidden) | none (HQ only); monthly count in KV | audit line in HQ log |
+| 10 | Member app coach (apps/mobile/src/ai/*, coachNote.ts) | **off for members** (FEATURES.coach false); QA builds only | the member's OWN key: Anthropic, OpenAI or Groq, straight from the phone | workouts, routines, body weight, meals, the member's words | none (member pays) | phone only |
+| 11 | "Ask an AI about your workouts" (member app) | the member | none by MettleUp: opens the phone's share menu | the member's own file, to an app they pick | n/a | n/a |
+
+No Supabase function, no HQ page and no admin-app browser code calls an AI directly: the admin app only calls 1-5 and 6
+through our Worker. The AI never reads the database: it gets only what the request carries, and the assistant's
+answers ("who owes", lists) are worked out in the owner's own browser from his own records.
+
+## 2. Findings, ranked (privacy and legal, then misuse, then cost, then the rest)
+
+Each says what a person would see, who, proven or suspected, and what tonight's build does.
+
+### Privacy and legal
+
+**F1 (S2, proven by reading the code). The member import can send real names and health notes to Google.** A column
+whose heading holds a "keep" word (no, number, id, code, from, date, trainer, type...) is sent as it is after digits are
+hidden: "Father / Guardian name and contact no" or "Emergency contact (name & no)" send real names; a "Remarks" column
+("BP patient since 2020") is not judged a name column and goes word for word. The privacy notice, the import screen and
+the gym data agreement say names are hidden. Known as B-08 / FN-L4-panel-logic-1-01. **Fixed tonight (server side):**
+only cells that look like a plan, amount, date, status, batch, gender or payment word go as text; every other cell goes
+as its shape ("[text]", "[name]", "[address]"). Matching still has the heading and the counts.
+
+**F2 (S2, proven). The assistant's birthday idea sends members' full names to Claude.** With the automatic birthday
+wish on, tapping "Send birthday wishes" sends "Send birthday wishes to Ravi Kumar, Priya Shah". The notice says "A
+member's name goes only if the owner says it". **Fixed tonight:** the idea sends no names ("...whose birthday is today
+and who do not get the automatic wish"); the app picks the members itself, so a birthday message from the assistant
+never goes to someone who already gets the automatic wish.
+
+**F3 (S2, proven). No one filter for what leaves.** Seven AI calls; three hide phones and emails (assist ask, rewrite,
+and the plan focus in the browser only), import has its own rule, and help, gym page chat and the HQ English helper hide
+nothing. A member who writes "call me on 98xxxxxxxx" in Help sends that number to Anthropic. Copies of the hiding rule
+drift (browser and server twins). **Fixed tonight:** one shared filter (packages/theme/src/aiPrivacy.ts) that every AI
+request passes through just before it is sent: phones (any script), emails, Aadhaar, PAN and card or account numbers
+become placeholders and are put back in the answer. A build check fails when a file calls an AI without it.
+
+**F4 (S3, proven). The hidden AI coach (A-33) has no guard tying it to the notice.** If FEATURES.coach is switched on,
+members' workouts, body weight and meals go to the AI company of the member's own key, with no notice line, no report
+button and no delete confirm. **Guard tonight:** the build check fails if the coach is switched on while A-33 is open.
+
+**F5 (S2, needs his yes, wording). Promises that are false today** (from R-861 G2): the notice's import line and Google
+row, the import screen line, the gym data agreement (names Gemini and Claude for import only; misses Claude's assistant,
+help and chat uses, and Groq), the home page tag "AI never sees member details". After F1 the import line becomes true
+for names, addresses and notes; dates, plan names, amounts and gender still go as text, which the notice already says.
+Draft words are in section 4; nothing is changed or published without his yes.
+
+**F6 (S3). Gym page chat has no notice line.** Switched off; must get one before it goes live (in the words batch).
+
+Checked and fine: Health Connect data never reaches any AI (no AI builder reads it); Sarvam stays off until the notice
+names it (a test enforces it); keys are server secrets, never in an app; logs keep counts, not words; help and HQ
+English answers are disclosed in the notice; the free Gemini tier is refused for member text (english.js probe).
+
+### Misuse (purpose and role)
+
+**F7 (fine, proven). Role.** Every assistant and import route asks the gym server who the key is (staff_me) and refuses
+anyone but the owner and the demo gym. Desk staff and trainers cannot reach the assistant or the import AI. Help answers
+only from the help articles.
+
+**F8 (fine, proven). Another gym's data.** The AI has no read tool: it only gets what the request carries. The
+assistant's lists are worked out in the signed-in owner's browser from his own records; every action card runs
+through the gym server's own calls with his key. Nothing in an AI request can reach another gym.
+
+**F9 (fine, R-795). Steering by planted text.** Gym-typed names (plans, batches, trainers, page facts), drafts and the
+import's cells sit inside a "data, never instructions" fence; a test fails a new AI file that skips it. The owner's
+own sentence is not fenced, but the AI can only answer with the fixed tools (forced tool choice), and every card does
+nothing until the owner taps it.
+
+**F10 (S3, proven). The assistant's server trims only some tool fields.** draft_message, open_page, ask_back and
+cannot_do are cut to size; every other tool's text (how_to, add-member names, amounts, notes) comes back as long as the AI
+writes it (bounded only by 2000 output tokens), and the browser checks them. **Fixed tonight:** every text field of
+every tool is capped on the server (300 letters, lists 50), so the assistant cannot be used to pull long free text.
+
+**F11 (S4). The owner can ask the assistant for any 300-letter message text.** That is its job (messages to members);
+the card shows it before sending. Accepted.
+
+### Cost and abuse
+
+**F12 (S2, proven). One trial gym can use up every trial gym's assistant for the month.** Trial and unpaid gyms share
+one $15 monthly pot. Anyone can start a demo gym and add a person, which makes it a real trial gym (0120). A script
+making a few such gyms could spend the pot, and every real new gym in its first month would read "The AI Assistant is
+resting till next month". **Fixed tonight:** a trial gym may spend at most $1.50 a month of the pot (one tenth), counted
+from its own daily rows; over it, that gym alone reads the same "resting till next month" line.
+
+**F13 (S3, proven). Help answers anyone with no key from MettleUp's own $80 a month,** 20 a day per address or install;
+rotating addresses could spend it, and the 1000-a-day total also stops everyone's feedback. **Not built tonight
+(dropped after the review round):** a per-address limit is beaten by a made-up install key, its counts would land in the
+import's daily total and show as gyms in HQ, a shared gym Wi-Fi would lock out every member at once, and keeping address
+counts is not in the privacy notice. Needs his words first (section 4); the $80 monthly stop still holds.
+
+**F14 (S4). Gym page chat's address limit lets questions through when its table fails.** The gym server's own 3-a-visitor
+and 30-a-gym limits still hold, and the chat is off. Written down, not changed.
+
+**F15 (S3, known A-41/C-61). How many credits a task costs is sent by the browser;** credit charging is off
+(AI_CREDITS_CHARGE). Must be fixed before charging is switched on; not tonight.
+
+**F16 (S3, known A-14/D-60). AI credit and price rules are typed by hand in several places, and AI spend is counted in
+some places only** (help in rupees, assist in dollars, English in KV). Not tonight.
+
+### The rest
+
+**F17 (S4). The plan writer's focus and equipment words are masked only in the browser.** Covered by the shared filter.
+**F18 (S4). Help-question replies quoted to Gemini (HQ English) carry the person's typed numbers.** Covered by the filter.
+
+## 3. What changes tonight, and what needs him
+
+Built on land branches (see the card and PROGRESS); nothing deployed. Goes live only with a panel Worker deploy and an
+HQ Worker deploy after his morning yes. No database change is needed (the new limits use the existing D1 ai_usage
+table). Not built tonight, still on R-861: the skipped-rows file's ID numbers (Q4), the join page memory (Q5), every
+word change (Q3), and the Help no-sign-in limit (F13, needs his words).
+
+## 4. Words that need his yes (drafts, not applied)
+
+- Privacy notice, import line: "To work out which column is which, Google Gemini (or Anthropic's Claude if Gemini fails)
+  sees the column names, simple counts and up to 5 example rows. In those rows names (also a guardian's or an
+  emergency contact's), addresses, notes, mobile numbers, emails and ID numbers are hidden; short entries such as plan
+  names, amounts, dates and gender are shown."
+- Privacy notice, every AI line: "Mobile numbers, emails and ID numbers you type are hidden before any AI sees them."
+- Home page Import card tag: "AI never sees names, phone numbers or notes".
+- Gym data agreement: name Claude's other uses (assistant, help) and Groq (spoken requests), and the new import rule.
+- Help with no sign-in (F13), if he wants a per-visitor limit: privacy notice line "To stop misuse, we count AI answers
+  per network address for one day, then delete the count." Then build it on the install id plus address, outside the
+  import's daily total.

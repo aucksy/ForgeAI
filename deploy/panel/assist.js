@@ -35,6 +35,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 import { UNTRUSTED_RULE, cleanUntrusted, fence, fenceInline, fenceList, ownWords, stripMarkers } from '../../packages/theme/src/untrustedText.ts';
+// R-861: every AI request passes the one shared privacy filter right before it is sent (deploy/panel/aiPrivacy.test.mjs).
+import { guardAiRequest, hideForAi } from '../../packages/theme/src/aiPrivacy.ts';
 
 import { MESSAGE_LANGS, PAGES, TOOL_KIND, aiPageIdsFor, toolsForClaude } from './assistCatalogue.js';
 import { MAX_PLAN_BODY, PLAN_TOOL, checkPlanAsk, cleanPlan, exerciseListText, planPrompt, planSystem } from './assistPlan.js';
@@ -50,6 +52,12 @@ export const PRICE_IN_USD = 0.1 / 1e6;
 export const PRICE_OUT_USD = 0.5 / 1e6;
 /** Trial and unpaid gyms together, per India month (R-475: paying gyms have no money cap). Secret ASSIST_TRIAL_CAP_USD overrides. */
 export const TRIAL_CAP_USD = 15;
+/**
+ * R-861 (A-03, owner 11 Dec 2026 night): ONE trial or unpaid gym may spend at most this share of the trial gyms' shared
+ * monthly pot, so one gym (or a script that starts many) cannot leave every other new gym without the assistant.
+ * $1.50 of $15: about 3 times what 20 requests a day for a month cost. A gym HQ gave its own allowance is not held to it.
+ */
+export const TRIAL_GYM_SHARE = 0.1;
 /** Requests (asks and rewrites) per PAID gym per India day, unless HQ set the gym's own (assist_limits). */
 export const ASSIST_PER_DAY = 50;
 /** Requests a day while the gym is in its free trial or has not paid (owner R-470: a trial must not cost more than it can earn). */
@@ -174,29 +182,12 @@ export async function gymAllowance(db, gymId, perDay = ASSIST_PER_DAY) {
 // ------------------------------------------------------------------ masking
 
 /**
- * Phone numbers (10 digits or more, in any script, spaces or dashes inside allowed, +91 too) and emails become
- * [PHONE_n] / [EMAIL_n], numbered after any the browser already put in. -> { text, map: { placeholder: original } }.
- * PURE.
+ * Phone numbers, emails, Aadhaar, PAN and card numbers become [PHONE_n] / [EMAIL_n] / [ID_n], numbered after any the
+ * browser already put in. -> { text, map: { placeholder: original } }. PURE. R-861: the one shared rule
+ * (packages/theme/src/aiPrivacy.ts hideForAi); kept under this name for the routes below and their tests.
  */
 export function maskText(text, map = {}) {
-  const used = { PHONE: 0, EMAIL: 0 };
-  for (const m of String(text).matchAll(/\[(PHONE|EMAIL)_(\d+)\]/g)) used[m[1]] = Math.max(used[m[1]], Number(m[2]));
-  for (const k of Object.keys(map)) {
-    const m = /^\[(PHONE|EMAIL)_(\d+)\]$/.exec(k);
-    if (m) used[m[1]] = Math.max(used[m[1]], Number(m[2]));
-  }
-  const out = { ...map };
-  const put = (kind, original) => {
-    const found = Object.keys(out).find((k) => out[k] === original && k.startsWith(`[${kind}_`));
-    if (found) return found;
-    used[kind] += 1;
-    const p = `[${kind}_${used[kind]}]`;
-    out[p] = original;
-    return p;
-  };
-  let t = String(text).replace(/[\p{L}\p{Nd}._%+-]+@[\p{L}\p{Nd}.-]+\.\p{L}{2,}/gu, (m) => put('EMAIL', m));
-  t = t.replace(/\+?\p{Nd}(?:[\s-]?\p{Nd}){8,}/gu, (m) => (looksLikePhone(m.replace(/[^\p{Nd}]/gu, '')) ? put('PHONE', m.trim()) : m));
-  return { text: t, map: out };
+  return hideForAi(text, map);
 }
 
 /**
@@ -342,7 +333,22 @@ export function cleanAction(name, input, env) {
     if (!i.question) return null;
   }
   if (name === 'cannot_do') i.reason = short(i.reason, 200) || 'This cannot be done here.';
-  return { tool: name, input: i };
+  return { tool: name, input: capFields(i) };
+}
+
+/** R-861 (F10): the most letters any text field of any card may hold, and the most items in a list. */
+export const MAX_FIELD = 300;
+export const MAX_LIST = 100;
+
+/**
+ * Every text field of a card cut to MAX_FIELD letters and every list to MAX_LIST items, whatever the tool: the
+ * assistant only fills cards, it is never a way to get long free text out of the AI. PURE.
+ */
+export function capFields(value) {
+  if (typeof value === 'string') return value.length > MAX_FIELD ? value.slice(0, MAX_FIELD) : value;
+  if (Array.isArray(value)) return value.slice(0, MAX_LIST).map(capFields);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, capFields(v)]));
+  return value;
 }
 
 /** Claude's content blocks -> { actions: [{ tool, input }], note }. PURE. */
@@ -377,8 +383,8 @@ function claudeClient(env, fetchImpl, timeoutMs) {
   return new Anthropic({ apiKey: claudeKey(env), fetch: fetchImpl, maxRetries: 0, timeout: timeoutMs });
 }
 
-async function askClaude(env, v, fetchImpl, timeoutMs) {
-  const msg = await claudeClient(env, fetchImpl, timeoutMs).messages.create({
+async function askClaude(env, v, fetchImpl, timeoutMs, map = {}) {
+  const safe = guardAiRequest({
     model: ASSIST_MODEL,
     max_tokens: 2000,
     system: [{ type: 'text', text: assistSystem(env), cache_control: { type: 'ephemeral' } }],
@@ -388,11 +394,12 @@ async function askClaude(env, v, fetchImpl, timeoutMs) {
     tool_choice: { type: 'any' },
     messages: [{ role: 'user', content: assistPrompt(v) }],
     output_config: { effort: 'low' },
-  });
+  }, map);
+  const msg = await claudeClient(env, fetchImpl, timeoutMs).messages.create(safe.payload);
   const t = tokensOf(msg);
-  if (msg.stop_reason !== 'tool_use' && msg.stop_reason !== 'end_turn') return { ...t, out: null, why: `stop_reason ${msg.stop_reason}` };
+  if (msg.stop_reason !== 'tool_use' && msg.stop_reason !== 'end_turn') return { ...t, map: safe.map, out: null, why: `stop_reason ${msg.stop_reason}` };
   const out = readActions(msg.content, env);
-  return { ...t, out: out.actions.length ? out : null, why: 'no usable tool call' };
+  return { ...t, map: safe.map, out: out.actions.length ? out : null, why: 'no usable tool call' };
 }
 
 const REWRITE_SCHEMA = {
@@ -426,15 +433,16 @@ export function rewritePrompt(draft, how) {
   return `The draft (JSON):\n${fence('draft', JSON.stringify(fields), 20_000)}\n${ownWords("The owner's ask (their own words):", how, 2000)}`;
 }
 
-async function askRewrite(env, draft, how, fetchImpl, timeoutMs) {
-  const msg = await claudeClient(env, fetchImpl, timeoutMs).messages.create({
+async function askRewrite(env, draft, how, fetchImpl, timeoutMs, map = {}) {
+  const safe = guardAiRequest({
     model: ASSIST_MODEL,
     max_tokens: 1500,
     system: [{ type: 'text', text: rewriteSystem(), cache_control: { type: 'ephemeral' } }],
     messages: [{ role: 'user', content: rewritePrompt(draft, how) }],
     output_config: { effort: 'low', format: { type: 'json_schema', schema: REWRITE_SCHEMA } },
-  });
-  const t = tokensOf(msg);
+  }, map);
+  const msg = await claudeClient(env, fetchImpl, timeoutMs).messages.create(safe.payload);
+  const t = { ...tokensOf(msg), map: safe.map };
   if (msg.stop_reason !== 'end_turn') return { ...t, out: null, why: `stop_reason ${msg.stop_reason}` };
   let j;
   try {
@@ -456,7 +464,7 @@ async function askRewrite(env, draft, how, fetchImpl, timeoutMs) {
  * cached too (the same list for every plan of that gym), then the owner's goal, level and days.
  */
 async function askPlan(env, v, fetchImpl, timeoutMs) {
-  const msg = await claudeClient(env, fetchImpl, timeoutMs).messages.create({
+  const safe = guardAiRequest({
     model: ASSIST_MODEL,
     max_tokens: 4000,
     system: [{ type: 'text', text: planSystem(), cache_control: { type: 'ephemeral' } }],
@@ -473,11 +481,12 @@ async function askPlan(env, v, fetchImpl, timeoutMs) {
     ],
     output_config: { effort: 'medium' },
   });
+  const msg = await claudeClient(env, fetchImpl, timeoutMs).messages.create(safe.payload);
   const t = tokensOf(msg);
   if (msg.stop_reason !== 'tool_use' && msg.stop_reason !== 'end_turn') return { ...t, out: null, why: `stop_reason ${msg.stop_reason}` };
   const call = (Array.isArray(msg.content) ? msg.content : []).find((b) => b?.type === 'tool_use' && b.name === PLAN_TOOL.name);
   if (!call) return { ...t, out: null, why: 'no write_plan call' };
-  const out = cleanPlan(call.input, v);
+  const out = unmask(cleanPlan(call.input, v), safe.map);
   return { ...t, out, why: out.refused ? 'plan not usable' : '' };
 }
 
@@ -486,6 +495,27 @@ async function askPlan(env, v, fetchImpl, timeoutMs) {
 /** The assist_usage row that adds up trial and unpaid gyms' calls this India month (R-475). PURE. */
 export function trialRow(month) {
   return `${month}:trial`;
+}
+
+/**
+ * R-861 (A-03): what ONE gym's assistant cost this India month, in dollars, from its own daily rows (D1 ai_usage, kind
+ * 'assist'; tokens are added there after every call). Throws when the table cannot be read.
+ */
+export async function gymSpentUsd(db, gymId, month) {
+  const row = await db
+    .prepare("SELECT COALESCE(SUM(tokens_in), 0) AS tin, COALESCE(SUM(tokens_out), 0) AS tout FROM ai_usage WHERE gym_id = ? AND kind = 'assist' AND day LIKE ?")
+    .bind(gymId, `${month}-%`)
+    .first();
+  return row ? costUsd(Number(row.tin) || 0, Number(row.tout) || 0) : 0;
+}
+
+/** Did MettleUp HQ give this gym its own allowance (D1 assist_limits)? Unsure = no. */
+async function hqAllowance(db, gymId) {
+  try {
+    return Boolean(await db.prepare('SELECT 1 AS x FROM assist_limits WHERE gym_id = ?').bind(gymId).first());
+  } catch {
+    return false; // quiet: gymAllowance logs the same unreadable table
+  }
 }
 
 /** Spent this India month by the assistant, for one assist_usage row, in dollars. Throws before migration 0015. */
@@ -577,6 +607,14 @@ async function ownerAndAllowance(key, env, now, fetchImpl) {
       console.warn('[assist] trial gyms monthly cap reached', month, spent.toFixed(2));
       return { refused: answer(503, { reason: 'cap', error: 'The AI Assistant is resting till next month. Everything else works as usual.' }) };
     }
+    // R-861 (A-03): one trial gym's own share of that pot (HQ's own allowance for a gym lifts it).
+    if (!paid && !(await hqAllowance(env.WEB, who.gymId))) {
+      const own = await gymSpentUsd(env.WEB, who.gymId, month);
+      if (own >= trialCapUsd(env) * TRIAL_GYM_SHARE) {
+        console.warn('[assist] this trial gym used its share of the monthly pot', month, own.toFixed(2));
+        return { refused: answer(503, { reason: 'cap', error: 'The AI Assistant is resting till next month. Everything else works as usual.' }) };
+      }
+    }
   } catch (e) {
     console.error('[assist] assist_usage not readable (migration 0015 not applied?)', scrub(e, env));
     return { refused: answer(503, { reason: 'off', error: OFF }) };
@@ -646,7 +684,7 @@ export async function handleAssist(request, env, { now = new Date(), fetchImpl =
   const v = { ...checked.value, text: masked.text };
   let res;
   try {
-    res = await askClaude(env, v, fetchImpl, timeoutMs);
+    res = await askClaude(env, v, fetchImpl, timeoutMs, masked.map);
   } catch (e) {
     console.error('[assist] Claude call failed', scrub(e, env));
     res = { out: null, tokensIn: 0, tokensOut: 0, why: 'call failed' };
@@ -658,7 +696,8 @@ export async function handleAssist(request, env, { now = new Date(), fetchImpl =
   }
   // Counts only, never the owner's words.
   console.log(`[assist] ok tools=${res.out.actions.map((a) => a.tool).join(',')} in=${res.tokensIn} out=${res.tokensOut}`);
-  return answer(200, { actions: unmask(res.out.actions, masked.map), note: res.out.note, left: g.left, masked: Object.keys(masked.map).length });
+  const map = res.map ?? masked.map;
+  return answer(200, { actions: unmask(res.out.actions, map), note: unmask(res.out.note, map), left: g.left, masked: Object.keys(map).length });
 }
 
 /**
@@ -696,7 +735,7 @@ export async function handleAssistRewrite(request, env, { now = new Date(), fetc
   map = maskedHow.map;
   let res;
   try {
-    res = await askRewrite(env, maskedDraft, maskedHow.text, fetchImpl, timeoutMs);
+    res = await askRewrite(env, maskedDraft, maskedHow.text, fetchImpl, timeoutMs, map);
   } catch (e) {
     console.error('[assist] rewrite call failed', scrub(e, env));
     res = { out: null, tokensIn: 0, tokensOut: 0, why: 'call failed' };
@@ -706,7 +745,7 @@ export async function handleAssistRewrite(request, env, { now = new Date(), fetc
     console.error('[assist] no usable rewrite:', res.why);
     return answer(502, { reason: 'failed', error: 'The AI did not answer. Try again, or change it yourself.' });
   }
-  return answer(200, { ...unmask(res.out, map), left: g.left });
+  return answer(200, { ...unmask(res.out, res.map ?? map), left: g.left });
 }
 
 /**

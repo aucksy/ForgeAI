@@ -497,10 +497,16 @@ export interface MessageReach {
 
 /** Who a message draft reaches, or null when the group cannot be listed. */
 export function messageReach(dr: MessageDraftA, d: PlanData): MessageReach | null {
+  // R-861 (F2): a birthday wish for today never goes to members the automatic wish already reaches (the birthday idea no
+  // longer names them for the AI). While the automatic-wish list is loading, the group cannot be listed yet. An offer
+  // still reaches every birthday member.
+  const birthdayToday = dr.group === 'birthday_today';
+  if (birthdayToday && d.autoWish === 'waiting') return null;
+  const withoutAutoWish = birthdayToday && dr.kind !== 'offer' && d.autoWish instanceof Set;
   const group =
     dr.group === 'members'
       ? d.views.filter((v) => dr.memberIds.includes(v.member.id))
-      : membersInGroup({ group: dr.group, days: dr.days, plan: dr.plan, batch: dr.batch, trainer: dr.trainer, gender: '' }, d);
+      : membersInGroup({ group: dr.group, days: dr.days, plan: dr.plan, batch: dr.batch, trainer: dr.trainer, gender: '', withoutAutoWish }, d);
   if (!group) return null;
   const phones = appPhones(d.appMembers ?? []);
   const everyone = dr.group === 'everyone';

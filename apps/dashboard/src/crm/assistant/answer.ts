@@ -79,10 +79,18 @@ export const getsAutoWish = (v: Pick<MemberView, 'member'>, ids: ReadonlySet<str
  */
 export type ListInput = ToolInputs['list_members'] & { withoutAutoWish?: boolean };
 
-/** R-608: the sentence that asks for birthday wishes: the named members when only some need one, else everyone's. PURE. */
+/** The birthday idea's request, for every birthday today. */
+export const BIRTHDAY_WISH_ALL = 'Send birthday wishes to members whose birthday is today';
+/** The same when the automatic wish is on: the app (plan.ts messageReach) leaves out those it already reaches. */
+export const BIRTHDAY_WISH_NO_AUTO = 'Send birthday wishes to members whose birthday is today and who do not get the automatic birthday wish';
+
+/**
+ * R-608: the sentence that asks for birthday wishes. R-861 (owner 11 Dec 2026 night, F2): it never names a member, so no
+ * member's name goes to the AI company; the AI picks the "birthday today" group and the app works out who that is
+ * (without the automatic-wish members when the switch is on). PURE.
+ */
 export function birthdayWishRequest(group: readonly MemberView[], onlyThese: boolean): string {
-  if (!onlyThese || group.length === 0) return 'Send birthday wishes to members whose birthday is today';
-  return `Send birthday wishes to ${group.map((v) => v.member.fullName.trim()).join(', ')}`;
+  return onlyThese && group.length > 0 ? BIRTHDAY_WISH_NO_AUTO : BIRTHDAY_WISH_ALL;
 }
 
 export interface AnswerRow {
