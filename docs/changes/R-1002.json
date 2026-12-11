@@ -1,0 +1,72 @@
+{
+    "framework": 3,
+    "iphone": {
+        "machine_tag": "none",
+        "tag": "none",
+        "why": "CI scripts, a git hook, the landing robot and the tracker page only; no phone-app file changes.",
+        "parity": "n/a",
+        "real_iphone": []
+    },
+    "also_sessions": [],
+    "project_path": "d:/apps/forgeai/codebase",
+    "dark": false,
+    "id": "R-1002",
+    "title": "Pre-push hook: run in Python's UTF-8 mode, so a Hindi commit message no longer crashes the card check and refuses the push",
+    "lane": "light",
+    "family": "On Windows, Python reads git output in the old Windows code page unless told UTF-8. card_check.py (git log --format=%B), land.py and precommit_fast.py have 16 subprocess reads with text=True and no encoding; a commit message with Hindi (Devanagari) bytes fails to decode, the message reads as empty, and the push is refused for 'no card id'. CI runs on Linux (UTF-8), so only the laptop hook is hit. One fix for the whole family: the hook sets PYTHONUTF8=1, which every Python it starts inherits.",
+    "touches": [
+        "none"
+    ],
+    "findings": [
+        "12 Dec 2026 night: helper aaa62337c88f7c108 (R-999) reported the push check crashed on Hindi text in a commit message, then refused the push for no card id; it worked around it by keeping Hindi out of the message. Member-facing Hindi words are normal in this repo (join form), so commit messages naming them are expected."
+    ],
+    "approved_by": "Light lane, no owner yes needed (29 Nov 2026 rule). Owner asleep, 11 Dec night rule: decide everything yourself.",
+    "status": "active",
+    "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+    "file_boundary": [
+        "docs/changes/R-1002.json",
+        "scripts/githooks/pre-push",
+        "scripts/ci/test_prepush_fast.py"
+    ],
+    "gates": {
+        "G0_family": {
+            "done": true,
+            "evidence": "git grep of text=True reads without encoding in scripts/ci: 16 calls in card_check.py, land.py, precommit_fast.py (prepush_fast.py already passes encoding). All are started from the pre-push hook on the laptop; CI is Linux UTF-8. Fixing the env once covers all 16 and any new one."
+        },
+        "G1_design": {
+            "done": true,
+            "evidence": "scripts/githooks/pre-push exports PYTHONUTF8=1 before exec; prepush_fast.clean_env copies os.environ, so every step and card_check inherit it. Test in test_prepush_fast.py Wiring: the hook file sets PYTHONUTF8=1 before it runs Python, and a child python started with clean_env decodes a Devanagari git-style output.",
+            "checks": {
+                "moment": "n/a: no screen",
+                "picture": "n/a: no screen",
+                "leader": "n/a"
+            }
+        },
+        "G2_goldfish": {
+            "done": true,
+            "evidence": "Light lane: G2 belongs to the Full lane only."
+        },
+        "G3_tests_first": {
+            "done": true,
+            "evidence": "test_prepush_fast.py Wiring: test_hook_turns_on_utf8_mode_before_python, test_utf8_mode_child_reads_hindi_git_style_output (real git repo, Hindi commit message, the same text=True read as card_check.py). Reproduced first with scratchpad/hindi_repro.py: PYTHONUTF8=0 -> stdout None, UnicodeDecodeError 'charmap' byte 0x8d; PYTHONUTF8=1 -> message read whole. Local: 24 tests OK."
+        },
+        "G4_build": {
+            "done": true,
+            "evidence": "scripts/githooks/pre-push exports PYTHONUTF8=1 before exec python. Owed: land CI green."
+        },
+        "G5_review": {
+            "done": false,
+            "evidence": ""
+        },
+        "G6_proven": {
+            "done": false,
+            "evidence": ""
+        },
+        "G7_delivered": {
+            "done": false,
+            "evidence": ""
+        }
+    },
+    "gate_log": [],
+    "escapes": []
+}

@@ -4,7 +4,9 @@
     "title": "Pre-push hook: steps that take over 60 s on this laptop are left to land CI, so helper pushes stop timing out",
     "lane": "light",
     "family": "The R-993 pre-push hook runs every quick ci.yml step on the laptop, 4 at a time with a 300 s limit. Four steps are not quick here (scroll lint 300 s, tap lint 189 s, flows-to-check 144 s, release-speed scripts 75 s, from .git/prepush-times.json), so a push takes 5+ minutes or is refused on a timeout even when every check passes. The same family: the paperwork-only skip (SLOW_S) already leaves slow steps out for paperwork pushes.",
-    "touches": [],
+    "touches": [
+        "none"
+    ],
     "iphone": {
         "machine_tag": "none",
         "tag": "none",
@@ -43,7 +45,7 @@
         },
         "G2_goldfish": {
             "done": true,
-            "evidence": "n/a: Light lane (G2 is Full only)."
+            "evidence": "Light lane: G2 belongs to the Full lane only."
         },
         "G3_tests_first": {
             "done": true,
@@ -55,11 +57,11 @@
         },
         "G5_review": {
             "done": true,
-            "evidence": "n/a for screens (no screen). Self-review of the diff: the skip never refreshes the time, so a heavy step stays skipped; STEP_TIMEOUT stays as backstop; direct pushes to main are paperwork and already skipped slow steps."
+            "evidence": "No screen in this change, so no feel review. Self-review of the diff: a heavy step's recorded time is kept as is, so it stays out of the laptop run; STEP_TIMEOUT stays as backstop; direct pushes to main are paperwork and already left slow steps to CI."
         },
         "G6_proven": {
             "done": true,
-            "evidence": "After the change: push of land/r996-card from D:/Apps/_wt_rel083 took 1 m 3 s (before: 5+ min and refused on a 300 s timeout 3 times for R-952 and twice for R-996). My own push of R-997 took 2 m 33 s on a busy laptop with the four heavy steps skipped."
+            "evidence": "After the change: push of land/r996-card from D:/Apps/_wt_rel083 took 1 m 3 s (before: 5+ min and refused on a 300 s timeout 3 times for R-952 and twice for R-996). My own push of R-997 took 2 m 33 s on a busy laptop with the four heavy steps left to land CI."
         },
         "G7_delivered": {
             "done": true,

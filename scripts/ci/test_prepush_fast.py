@@ -167,6 +167,37 @@ class Wiring(unittest.TestCase):
         self.assertNotIn(b"\r", raw, "a hook with Windows line ends does not start")
         self.assertIn(b"prepush_fast.py", raw)
 
+    def test_hook_turns_on_utf8_mode_before_python(self):
+        """R-1002: every Python the hook starts reads git output as UTF-8 (a Hindi commit message refused a push)."""
+        with open(os.path.join(ROOT, "scripts", "githooks", "pre-push"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("export PYTHONUTF8", text)
+        self.assertLess(text.index("PYTHONUTF8=1"), text.index("for py in"))
+
+    def test_utf8_mode_child_reads_hindi_git_style_output(self):
+        """Same read as card_check.py (git log --format=%B, text=True, no encoding) on a Hindi commit message.
+        On Windows without UTF-8 mode it fails with UnicodeDecodeError and reads None (reproduced 12 Dec 2026)."""
+        import shutil
+        import subprocess
+        import tempfile
+        d = tempfile.mkdtemp(prefix="r1002-")
+        try:
+            hindi = "R-1: सदस्य जुड़ें"
+            msg = os.path.join(d, "m.txt")
+            with open(msg, "w", encoding="utf-8") as f:
+                f.write(hindi + "\n")
+            env = pf.clean_env()
+            subprocess.run(["git", "init", "-q", d], check=True, env=env)
+            subprocess.run(["git", "-C", d, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q",
+                            "--allow-empty", "-F", msg], check=True, env=env)
+            code = "import subprocess;print(subprocess.run(['git','log','-1','--format=%B'],capture_output=True," \
+                   "text=True).stdout)"
+            out = subprocess.run([sys.executable, "-c", code], cwd=d, env=dict(env, PYTHONUTF8="1"),
+                                 capture_output=True).stdout.decode("utf-8", "replace")
+            self.assertIn(hindi, out)
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
     def test_hooks_keep_unix_line_ends(self):
         with open(os.path.join(ROOT, ".gitattributes"), encoding="utf-8") as f:
             self.assertIn("scripts/githooks/* text eol=lf", f.read())
