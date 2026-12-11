@@ -162,6 +162,33 @@ describe('R-952: sets that fade earn the next weight', () => {
   });
 });
 
+describe('R-952 code review: odd workouts', () => {
+  const bb = ex('rv', 'Barbell Row', 'barbell');
+  const mixed = (sets: [number, number][]): ProgSession => ({
+    dateISO: '2026-12-09',
+    sets: sets.map(([kg, r]) => ({ weightKg: kg, reps: r, rpe: null, setType: 'normal' as const })),
+  });
+  const run = (sessions: ProgSession[], sets = 3) =>
+    plan({ id: 'rv', name: 'rv', ex: bb, kind: 'weight_reps', range: [8, 12], sets, history: sessions, expect: 'up' }, 'metric', 'standard');
+
+  it('a typo or one freak set (180, 10, 10) cannot carry the others: the weight holds', () => {
+    expect(run([s('2026-12-09', 20, [180, 10, 10])]).change).not.toBe('up');
+  });
+
+  it('a heavy top set first: the fading sets still move up, and the box numbers them as shown (sets 2 and 3)', () => {
+    const t = run([mixed([[100, 5], [80, 15], [80, 13], [80, 11]])], 4);
+    expect(t.rule).toBe('R2');
+    expect(t.earned).toEqual({ top: 12, past: [2, 3] });
+  });
+
+  it('a back-off that fell short: never "every set", the box names the sets that reached the top', () => {
+    const t = run([mixed([[80, 12], [80, 12], [80, 12], [60, 9]])], 4);
+    expect(t.rule).toBe('R2');
+    expect(t.earned).toEqual({ top: 12, past: [], reached: [1, 2, 3] });
+    expect(t.reason.startsWith('Sets 1, 2 and 3 reached 12.')).toBe(true);
+  });
+});
+
 describe('R-955: the box says what earned the heavier weight', () => {
   it('every set at the top: names the reps and the new weight, then why the total is lower', () => {
     const r = ROWS[1];

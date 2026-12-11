@@ -386,6 +386,10 @@ interface Summary {
    * sets the Target judges, so they lower how many main sets are needed.
    */
   offMain: number;
+  /** R-952 review: each main set's place (1-based) among the counted sets, as the box numbers them. */
+  mainPlaces: number[];
+  /** R-952 review: how many sets counted (main, top set, back-offs), so "every set" means every one shown. */
+  countedN: number;
 }
 
 export interface ProgressionInput {
@@ -882,14 +886,17 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
    * Returns the set numbers that went past `top` (in workout order), or null.
    */
   const fadedAt = (top: number): number[] | null => {
-    if (!enoughSets || nSets < 2 || allAt(top)) return null;
+    // Code review: a top set or back-offs lower the main sets the routine needs (as `needOf` does), and one set
+    // counts at most MAX_EXTRA_REPS past the top, so a typo (180, 10, 10) or one freak set cannot carry the rest.
+    const need = Math.max(2, nSets - L.offMain);
+    if (!enoughSets || need < 2 || allAt(top)) return null;
     const counted = L.mainSets.map((s, i) => ({ i, reps: heldAt(L.mainSets, i) ? Math.min(s.reps, top - 1) : s.reps }));
-    const best = [...counted].sort((a, b) => b.reps - a.reps).slice(0, nSets);
-    if (best.length < nSets) return null;
-    const sum = best.reduce((a, x) => a + x.reps, 0);
+    const best = [...counted].sort((a, b) => b.reps - a.reps).slice(0, need);
+    if (best.length < need) return null;
+    const sum = best.reduce((a, x) => a + Math.min(x.reps, top + MAX_EXTRA_REPS), 0);
     const low = Math.min(...best.map((x) => x.reps));
-    if (sum < nSets * top || low < fadeFloor(top)) return null;
-    const past = best.filter((x) => x.reps > top).map((x) => x.i + 1).sort((a, b) => a - b);
+    if (sum < need * top || low < fadeFloor(top)) return null;
+    const past = best.filter((x) => x.reps > top).map((x) => L.mainPlaces[x.i] ?? x.i + 1).sort((a, b) => a - b);
     return past.length > 0 ? past : null;
   };
   /** R-952: the lowest set a fading workout may have (`fadedAt`). */
@@ -900,12 +907,14 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
   const earnedAt = (top: number): { top: number; past: number[]; reached?: number[] } => {
     if (!allAt(top)) return { top, past: fadedAt(top) ?? [] };
     // G2 review: an extra set past the routine's count may have fallen short; then name the sets that reached it.
-    const reached = L.mainSets.flatMap((s, i) => (s.reps >= top && !heldAt(L.mainSets, i) ? [i + 1] : []));
-    return reached.length === L.mainSets.length ? { top, past: [] } : { top, past: [], reached };
+    // Code review: numbered as the box shows them, and "every set" only when every counted set (back-offs too) did.
+    const reached = L.mainSets.flatMap((s, i) => (s.reps >= top && !heldAt(L.mainSets, i) ? [L.mainPlaces[i] ?? i + 1] : []));
+    return reached.length === L.countedN ? { top, past: [] } : { top, past: [], reached };
   };
   const earnedWords = (top: number): string => {
-    const past = earnedAt(top).past;
-    return past.length === 0 ? `All sets reached ${top}.` : `${capital(setsText(past))} went past ${top}.`;
+    const e = earnedAt(top);
+    if (e.past.length > 0) return `${capital(setsText(e.past))} went past ${top}.`;
+    return e.reached ? `${capital(setsText(e.reached))} reached ${top}.` : `All sets reached ${top}.`;
   };
 
   // B1 / B2cap — bodyweight the member has never loaded: reps only, never kilos. The same +1 rep a
@@ -1676,8 +1685,9 @@ export function summarise(s: ProgSession): Summary | null {
   }
   const mainSets = counted.filter((x) => sameWeight(round3(x.weightKg), mainWeight));
   if (mainSets.length === 0) return null;
+  const mainPlaces = counted.flatMap((x, i) => (sameWeight(round3(x.weightKg), mainWeight) ? [i + 1] : []));
   const offMain = mainWeight > 0 ? counted.filter((x) => Math.abs(x.weightKg - mainWeight) >= mainWeight * OFF_MAIN_SHARE - 1e-9).length : 0;
-  return { dateISO: s.dateISO, mainWeight, mainSets, ramp: best === 1 && counted.length > 1, offMain };
+  return { dateISO: s.dateISO, mainWeight, mainSets, ramp: best === 1 && counted.length > 1, offMain, mainPlaces, countedN: counted.length };
 }
 
 /** C3-4: a set this far from the main weight is a top set or a back-off, not a main set. */
