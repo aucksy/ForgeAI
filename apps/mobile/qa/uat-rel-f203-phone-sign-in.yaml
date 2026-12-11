@@ -259,6 +259,42 @@ appId: com.mettleup.app
 - assertNotVisible: "^\\+91 98765 43210$"
 - assertNotVisible: "^\\+91.*"
 - takeScreenshot: rel-f203-5b-keyboard-number
+# ---------------------------------------------------------------- 5c. R-998 (F335): the account came back, no gym
+# The QA link's acct=1 stands in for "the number's MettleUp account brought 12 workouts back" (no server). The card that
+# said "We did not find your number" right after the workouts came back now says "Welcome back". Android keeps its Google
+# way back, so the iPhone-only backup-file link never shows here.
+- assertNotVisible: "^Used Google on your old phone\\? Bring your workouts from a backup file$"
+- openLink: "mettleup://qa-signin?on=1&none=1&acct=1"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Verify with WhatsApp$"
+- tapOn: "^Verify with WhatsApp$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Welcome back$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your workouts are back\\. No gym on MettleUp has your number yet, so the app opens without a gym\\. You can join your gym later on the \"Gym\" tab\\.$"
+- assertNotVisible: "^We did not find your number at a gym on MettleUp$"
+- takeScreenshot: rel-r998-1-welcome-back
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Set up the app$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Try another number$"
+- assertNotVisible: "^Used Google on your old phone\\? Bring your workouts from a backup file$"
+- takeScreenshot: rel-r998-2-welcome-back-bottom
+- tapOn: "^Try another number$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Verify with WhatsApp$"
 # ---------------------------------------------------------------- 6. found at 2 gyms: trainer and member
 - openLink: "mettleup://qa-signin?on=1&role=trainer&gym=QA%20UAT%20Gym&code=${CODE}&role2=member&gym2=QA%20Second%20Gym&code2=QASEC2&ends2=2027-01-31"
 - runFlow:

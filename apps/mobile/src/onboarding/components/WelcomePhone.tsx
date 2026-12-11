@@ -49,7 +49,10 @@ import {
   QA_WAIT_ID,
   qaWaitStart,
   foundLine,
+  notFoundCard,
   plusLine,
+  restoredFrom,
+  type Restored,
   severalLine,
   SIGN_IN,
   SIGN_IN_NAME_ERROR,
@@ -59,7 +62,8 @@ import {
   straightInMatch,
   type SignInMatch,
 } from '../phoneSignIn';
-import { findMe, goStraightIn, notePicked, qaSignInAnswer, qaSignInWait, straightInHeld } from '../phoneSignInApi';
+import { findMe, goStraightIn, notePicked, qaSignInAccount, qaSignInAnswer, qaSignInWait, straightInHeld } from '../phoneSignInApi';
+import { TextLink } from './WelcomeParts';
 import { useOnboarding } from '../store/onboardingStore';
 import { useWaCheckPhase, WaCheckWaiting } from './WaCheckWaiting';
 
@@ -105,6 +109,7 @@ export function WelcomePhone({
   onSetUp,
   onSkip,
   backupOnly = false,
+  onBackupFile,
 }: {
   /** The name the welcome already has (Google, or typed), so the box starts filled. */
   initialName: string;
@@ -119,6 +124,11 @@ export function WelcomePhone({
    * signs in (the backup), then the setup questions (onSetUp). No gym search, no join, no feature switches.
    */
   backupOnly?: boolean;
+  /**
+   * R-998 (F335): iPhone only (no Google there): "Used Google on your old phone? Bring your workouts from a backup file"
+   * opens Bring your workouts. Shown only on the form and the not-found card, never while a check runs (G2 A2).
+   */
+  onBackupFile?: () => void;
 }) {
   const [step, setStep] = useState<Step>({ kind: 'form' });
   const [phone, setPhone] = useState('');
@@ -129,6 +139,8 @@ export function WelcomePhone({
   const [qa, setQa] = useState(false);
   /** F237: one line about the backup (brought back, or not on yet). Never blocks the gym. */
   const [backupLine, setBackupLine] = useState<string | null>(null);
+  /** R-998: what the number's account brought back (workouts, a saved profile); null = nothing. Redraws the not-found card. */
+  const [restored, setRestored] = useState<Restored | null>(null);
   const asking = useRef(false);
   const plusOn = useMemberAccess().why !== 'off';
   const agreement = useTermsAgreement('phone');
@@ -154,6 +166,7 @@ export function WelcomePhone({
     const done = acc
       .signIn({ phone: { proof, firstName: first, mobile10: mobile } })
       .then((r) => {
+        setRestored(restoredFrom(r, useAccount.getState().welcomeProfile != null));
         if (r.kind === 'signed-in') {
           // Brought back: how many. Nothing to bring back: saved from now on. The copy could not be read: why.
           const ok = r.broughtBack > 0 || r.note == null || r.note === ACCOUNT_WORDS.broughtBack(0) || r.note === ACCOUNT_WORDS.welcomeNothing;
@@ -244,6 +257,8 @@ export function WelcomePhone({
       const stand = qaSignInAnswer();
       if (stand) {
         setQa(true);
+        // R-998 QA only (&acct=1): as if the number's account brought 12 workouts back (said on screen: test build).
+        setRestored(qaSignInAccount() ? { workouts: 12, profile: false } : null);
         const standFound = straightInMatch(stand);
         const straight = standFound && !straightInHeld(standFound.joinCode) ? standFound : null;
         if (straight) {
@@ -476,16 +491,40 @@ export function WelcomePhone({
       ) : null}
 
       {step.kind === 'none' ? (
-        <Card style={{ gap: space.sm }}>
-          <Text accessibilityRole="header" style={heading}>
-            {SIGN_IN.notFoundTitle}
-          </Text>
-          <Text style={body}>{SIGN_IN.notFoundBody}</Text>
-          <PrimaryButton label={SIGN_IN.setUp} onPress={() => void setUp()} testID="welcome-phone-set-up" />
-          <GhostButton label={SIGN_IN.tryAgain} onPress={restart} />
-        </Card>
+        // R-998: right after the member's workouts came back this said "We did not find your number": now "Welcome back".
+        <NotFound card={notFoundCard(restored)} heading={heading} body={body} onSetUp={() => void setUp()} onTryAgain={restart} />
+      ) : null}
+
+      {onBackupFile && (step.kind === 'form' || step.kind === 'none') ? (
+        <TextLink label={SIGN_IN.backupFile} onPress={onBackupFile} testID="welcome-phone-backup-file" />
       ) : null}
     </View>
+  );
+}
+
+/** The not-found card's words (phoneSignIn.notFoundCard) in the same card as before. */
+function NotFound({
+  card,
+  heading,
+  body,
+  onSetUp,
+  onTryAgain,
+}: {
+  card: { title: string; body: string; button: string };
+  heading: object;
+  body: object;
+  onSetUp: () => void;
+  onTryAgain: () => void;
+}) {
+  return (
+    <Card style={{ gap: space.sm }} testID="welcome-phone-none">
+      <Text accessibilityRole="header" style={heading}>
+        {card.title}
+      </Text>
+      <Text style={body}>{card.body}</Text>
+      <PrimaryButton label={card.button} onPress={onSetUp} testID="welcome-phone-set-up" />
+      <GhostButton label={SIGN_IN.tryAgain} onPress={onTryAgain} />
+    </Card>
   );
 }
 

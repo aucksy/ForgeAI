@@ -1,0 +1,128 @@
+{
+  "id": "R-998",
+  "framework": 3,
+  "title": "A returning member on iPhone signs back in to their own workouts with no dead end (F335)",
+  "lane": "full",
+  "family": "The phone sign-in screen was written for gym members: on iPhone (no Google) a returning member has no way to their old Google backup, and a member found by number but not at a gym is told 'We did not find your number' even though their account came back",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "Shared phone-app code (WelcomeScreen.tsx, WelcomePhone.tsx, phoneSignIn.ts) on sign-in, with an iPhone-only branch (no Google on iPhone, R-715).",
+    "parity": "n/a",
+    "real_iphone": [
+      "A real WhatsApp message from a real iPhone signs in to a number that already has a MettleUp backup: the workouts come back and the not-found card says 'You're signed in' (2 minutes: install TestFlight build, Used MettleUp before?, your number, send the message, come back)."
+    ]
+  },
+  "findings": [
+    "F335 (tracker, 6 Dec 2026): iPhone: the old sign-in behind 'Used MettleUp before?' got no answer in 15 seconds.",
+    "Audit ONBOARDING-JOURNEY-2026-12-12 row 7 (blocks, iPhone) and row 5 (WhatsApp sign-up worded for gym members)."
+  ],
+  "approved_by": "owner via main chat, 11-12 Dec 2026 night: \"Let's fix all these onboarding problems already known for a new GYM. Let's fix them carefully and accurately.\" and \"take all decisions yourself. I'll review them in the morning and approve them for release or not.\"",
+  "status": "active",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-998.json",
+    "docs/designs/R-998.md",
+    "apps/mobile/src/onboarding/phoneSignIn.ts",
+    "apps/mobile/src/onboarding/components/WelcomePhone.tsx",
+    "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
+    "apps/mobile/test/onboarding/phoneSignIn.test.ts",
+    "apps/mobile/test/onboarding/r998Returning.test.ts",
+    "apps/mobile/qa/uat-rel-f203-phone-sign-in.yaml",
+    "apps/mobile/qa/ios-r998-returning.yaml",
+    "apps/mobile/qa/ios-r866-verify.yaml",
+    ".github/workflows/ios.yml",
+    "scripts/ci/test_ios_trials.py",
+    "apps/mobile/src/onboarding/phoneSignInApi.ts",
+    "scripts/ci/test_r874_test_guards.py"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Note section 1-2. The 15 s 'server did not answer' on iPhone is gone: cause was the fresh simulator's trustd, fixed in ios.yml 0d65acea5 (6 Dec); iPhone run 48728215435 (release 0.83 commit) shows ios-85/86/88: server answered, WhatsApp opened. Real cause of today's dead ends: the phone sign-in screen assumes every returning member backed up with their number. Siblings searched on every welcome path (WelcomeScreen views main/phone/bring/join, WelcomePhone steps form/checking/slow/none/found, restore answers in phoneSignInApi): (1) Google-backed member on iPhone has no way from the phone screen to the backup file (Android twin: Continue with Google, unchanged); (2) a restored member with no gym reads 'We did not find your number' (Android and iPhone alike, shared code); (3) Back from Bring workouts drops the member on the first screen. All three fixed here; guard = r998Returning.test.ts."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-998.md",
+      "checks": {
+        "moment": "Note section 5: a person on a new phone who used MettleUp before, calm, 1-2 minutes, anxious about losing months of workouts.",
+        "picture": "Note section 5: BEFORE ios-85-verify-form.png from iPhone run 48728215435 and Android rel-f203-5 from runs 48850764010 (owner text) and 48850806055 (largest text).",
+        "leader": "Note section 5: Hevy signs in by e-mail, Google or Apple; our phone-number sign-in is his earlier decision (R-493, R-587), unchanged here."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic (helper a226c202cd5a3839d) and goldfish-promises (helper aceac7bb888870a28), one round on the note, 12 Dec 2026. Findings A4 B1 C2 (table in note section 8). A1-A4 fixed in the plan: card only when something was really brought back; link inside the phone screen, only on the form and the no-gym card; restored is screen state; failed or under-18 answers never count. B1 fixed: Back returns to the phone screen. C: Drive backup with no old phone, and the Settings path mismatch, each a separate card."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Written before the build: apps/mobile/test/onboarding/r998Returning.test.ts (notFoundCard, restoredFrom, backupFileLinkShown with Google present and absent, the link words, the WelcomeScreen and WelcomePhone wiring, the acct=1 stand-in); phoneSignIn.test.ts expectations gained account:false; Maestro apps/mobile/qa/uat-rel-f203-phone-sign-in.yaml section 5c (Android) and apps/mobile/qa/ios-r998-returning.yaml (iPhone, trial ios-r998 in ios.yml; scripts/ci/test_r874_test_guards.py lists it, 33 passed locally).",
+      "checks": {
+        "examples": "n/a: touches has no numbers.",
+        "item_kinds": "n/a: touches has no watch.",
+        "platform_sides": "r998Returning.test.ts runs backupFileLinkShown with googleSignInHere true (Android: link hidden, Google button stays) and false (iPhone: link shown); the notFoundCard is shared TypeScript, the same on both."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-12",
+      "gate": "G0",
+      "A": 0,
+      "B": 0,
+      "C": 2
+    },
+    {
+      "time": "2026-12-12",
+      "gate": "G2",
+      "A": 4,
+      "B": 1,
+      "C": 2
+    }
+  ],
+  "escapes": []
+}

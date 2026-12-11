@@ -142,6 +142,8 @@ export interface QaSignIn {
    * phone test can leave the app, come back and see "Checking your number…" and, 20 s later, "not got it yet".
    */
   wait: boolean;
+  /** R-998 (&acct=1): the made-up answer also says the number's account came back with workouts and a profile. */
+  account: boolean;
 }
 
 /** R-658: the made-up check a &wait=1 link starts (QA builds only; never sent to a server). */
@@ -178,16 +180,17 @@ export function qaSignInFromUrl(url: string | null | undefined): QaSignIn | null
 export function qaSignInFrom(p: Record<string, string | undefined>): QaSignIn {
   const on = p.on !== '0';
   const wait = p.wait === '1';
-  if (p.none === '1') return { on, answer: [], wait };
+  const account = p.acct === '1';
+  if (p.none === '1') return { on, answer: [], wait, account };
   const rows: unknown[] = [];
   for (const n of ['', '2', '3']) {
     const gym = p[`gym${n}`];
     if (!gym) continue;
     rows.push({ gymId: `qa-signin-${n || '1'}`, gymName: gym, joinCode: p[`code${n}`] ?? 'QAGYM1', role: p[`role${n}`] ?? 'member', endsOn: p[`ends${n}`] ?? null, pass: p[`pass${n}`] === '1', brand: null });
   }
-  if (rows.length === 0) return { on, answer: null, wait };
+  if (rows.length === 0) return { on, answer: null, wait, account };
   const a = signInAnswerFrom({ ok: true, matches: rows });
-  return { on, answer: a.ok ? a.matches : null, wait };
+  return { on, answer: a.ok ? a.matches : null, wait, account };
 }
 
 // ------------------------------------------------------------------ the words (member-words skill, 15 Nov 2026)
@@ -272,6 +275,15 @@ export const SIGN_IN = {
   opening: (gym: string): string => `Opening ${gym}…`,
   /** R-587 review: a member on a new phone is offered the Google backup without making Google the main button. */
   returning: 'Used MettleUp before? Bring back your workouts',
+  /**
+   * R-998 (F335): under the phone form on iPhone, where Google cannot sign in (R-715). A member who backed up with
+   * Google on Android gets a NEW empty account from their number, so their way back is a backup file.
+   */
+  backupFile: 'Used Google on your old phone? Bring your workouts from a backup file',
+  /** R-998: the not-found card when the number's account came back (notFoundCard). */
+  welcomeBackTitle: 'Welcome back',
+  welcomeBackNoGym: 'No gym on MettleUp has your number yet, so the app opens without a gym. You can join your gym later on the "Gym" tab.',
+  continue: 'Continue',
   /** R-587 review: joined straight in, but the setup could not be saved: the 3 questions, with why. */
   finishSetup: (gym: string): string => `You joined ${gym}. We could not finish setting up the app, so answer a few quick questions.`,
 } as const;
@@ -291,4 +303,38 @@ export function signInFindWords(p: Exclude<SignInAnswer, { ok: true }>['problem'
   if (p === 'TOO_MANY') return 'You searched too many times. Tap Start again.';
   if (p === 'OFFLINE') return 'Your phone is not connected to the internet. Connect, then try again.';
   return 'That did not work. Try again.';
+}
+
+// ------------------------------------------------------------------ R-998 (F335): a returning member, no dead end
+
+/** What the number's account brought back: workouts and whether a saved profile came too. null = nothing came back. */
+export interface Restored {
+  workouts: number;
+  profile: boolean;
+}
+
+/**
+ * The account sign-in's answer, as "came back". Only a signed-in answer with workouts or a saved profile counts: a fresh,
+ * empty account (a Google user on iPhone gets one from their number) or an error is not a return (R-998 G2 A1). PURE.
+ */
+export function restoredFrom(r: { kind: string; broughtBack?: number } | null | undefined, savedProfile: boolean): Restored | null {
+  if (!r || r.kind !== 'signed-in') return null;
+  const workouts = typeof r.broughtBack === 'number' && r.broughtBack > 0 ? r.broughtBack : 0;
+  return workouts > 0 || savedProfile ? { workouts, profile: savedProfile } : null;
+}
+
+/**
+ * The card when no gym knows the number. Before R-998 it always read as a failure, even right after the member's
+ * workouts came back. Came back: "Welcome back", what came back, why there is no gym and where to join one; the button
+ * opens the app on the saved profile ("Continue") or asks the 3 questions ("Set up the app"). PURE.
+ */
+export function notFoundCard(restored: Restored | null): { title: string; body: string; button: string } {
+  if (!restored) return { title: SIGN_IN.notFoundTitle, body: SIGN_IN.notFoundBody, button: SIGN_IN.setUp };
+  const back = restored.workouts > 0 ? 'Your workouts are back.' : 'Your profile is back.';
+  return { title: SIGN_IN.welcomeBackTitle, body: `${back} ${SIGN_IN.welcomeBackNoGym}`, button: restored.profile ? SIGN_IN.continue : SIGN_IN.setUp };
+}
+
+/** The backup-file link shows only where Google cannot sign in (iPhone); Android has the Google way back there. PURE. */
+export function backupFileLinkShown(googleHere: boolean): boolean {
+  return !googleHere;
 }

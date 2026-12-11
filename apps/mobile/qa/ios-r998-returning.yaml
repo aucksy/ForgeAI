@@ -1,0 +1,82 @@
+# iPhone R-998 (F335, 12 Dec 2026): a returning member's way back on an iPhone. Run by .github/workflows/ios.yml
+# (trial name ios-r998) on the big iPhone at normal text and the small iPhone at the largest text. TAG = big | smallxl.
+#  1. a clean install; the welcome; "Used MettleUp before? Bring back your workouts" opens the phone sign-in screen
+#  2. under the phone form (iPhone has no Google sign-in, R-715): "Used Google on your old phone? Bring your workouts
+#     from a backup file"; Android never shows it (u203 5c checks that)
+#  3. the link opens "Bring your workouts" with "A MettleUp backup" and the iPhone steps to get the file off Google Drive
+#  4. life events on that screen: Home and back (the same screen), a swipe from the left edge (nothing breaks)
+#  5. Back returns to the phone sign-in screen, not the first screen (G2 B1)
+# No server call: the link shows on the form before any check. Pictures ios-r998-${TAG}-*.png.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week"
+    timeout: 120000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+# in-view: the welcome's first screen
+- extendedWaitUntil:
+    visible: "^Used MettleUp before. Bring back your workouts$"
+    timeout: 30000
+- takeScreenshot: ios-r998-${TAG}-1-welcome
+- tapOn: "^Used MettleUp before. Bring back your workouts$"
+# in-view: the phone sign-in screen's title at the top
+- extendedWaitUntil:
+    visible: "^Continue with your phone number$"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Used Google on your old phone. Bring your workouts from a backup file$"
+- takeScreenshot: ios-r998-${TAG}-2-phone-screen-link
+- tapOn: "^Used Google on your old phone. Bring your workouts from a backup file$"
+# in-view: the Bring screen's title at the top
+- extendedWaitUntil:
+    visible: "^Bring your workouts$"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^A MettleUp backup$"
+- takeScreenshot: ios-r998-${TAG}-3-bring
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Is your backup on Google Drive\\? On your old phone, open MettleUp.*"
+- takeScreenshot: ios-r998-${TAG}-4-bring-drive-steps
+# Life event: Home, then back to the app: the same screen.
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^A MettleUp backup$"
+- takeScreenshot: ios-r998-${TAG}-5-after-home
+# Life event: a swipe from the left edge (the welcome is one screen: nothing may break or go blank).
+- swipe:
+    start: "1%, 50%"
+    end: "85%, 50%"
+    duration: 500
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-r998-${TAG}-6-after-edge-swipe
+- assertVisible: "^Bring your workouts$|^Continue with your phone number$|^Used MettleUp before. Bring back your workouts$"
+# Back from Bring returns to the phone screen (not the first screen).
+- runFlow:
+    when:
+      visible: "^Bring your workouts$"
+    commands:
+      - tapOn:
+          id: "welcome-parts-back"
+# in-view: the phone sign-in screen's title at the top
+- extendedWaitUntil:
+    visible: "^Continue with your phone number$"
+    timeout: 15000
+- assertNotVisible: "^Join my gym$"
+- takeScreenshot: ios-r998-${TAG}-7-back-to-phone

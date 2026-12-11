@@ -102,7 +102,7 @@ import {
 } from '../welcomeSteps';
 import { ErasedNote } from './ErasedNote';
 import { RadioList, type RadioOption } from './RadioList';
-import { SIGN_IN } from '../phoneSignIn';
+import { backupFileLinkShown, SIGN_IN } from '../phoneSignIn';
 import { usePhoneSignInShown, useStraightIn } from '../phoneSignInApi';
 import { welcomeGymChecked, welcomeGymKept } from '../welcomeGym';
 import { accountLineShown, keptWorkoutsLine, START_WORDS, startButtons, type StartButton } from '../welcomeStart';
@@ -290,6 +290,8 @@ export function WelcomeScreen() {
   const [stepsNote, setStepsNote] = useState<string | null>(null);
   // R-587 review (G2): "Used MettleUp before?" opened on the phone screen (the Google backup, as before).
   const [returningOpen, setReturningOpen] = useState(false);
+  // R-998 (F335): "Bring your workouts" opened from the phone screen's backup-file link goes Back to the phone screen.
+  const [bringBack, setBringBack] = useState<StartView>('main');
   // R-917: joined on this welcome, verify next (kept in the store and on the phone: a redraw or a killed app keeps it).
   const joined = useGymFirst((s) => s.joined);
   // R-917: Play's install referrer is being read on the first start (at most 3 s): "Finding your gym…".
@@ -512,7 +514,7 @@ export function WelcomeScreen() {
         if (useStraightIn.getState().gymName != null) return true;
         // "Join my gym" / "Bring workouts" go back to the main screen.
         if (view !== 'main') {
-          goView('main');
+          goView(view === 'bring' ? bringBack : 'main');
           return true;
         }
         // R-587: an opened "Other ways to start" closes first.
@@ -680,6 +682,10 @@ export function WelcomeScreen() {
                   setBackupOnly(false);
                   goView('main');
                 }}
+                onBackupFile={backupFileLinkShown(googleSignInHere()) ? () => {
+                  setBringBack('phone');
+                  goView('bring');
+                } : undefined}
               />
               {/* R-587 review (G2): a member on a new phone gets their workouts back from Google, as before; the phone
                   number stays the main button. */}
@@ -710,7 +716,7 @@ export function WelcomeScreen() {
           ) : !started && view === 'bring' ? (
             <Animated.View key="bring" entering={FadeIn.duration(motion.base)} style={{ gap: space.xl }}>
               {/* ---------------------------------------------------------------- R-277 "Bring workouts" */}
-              <BackRow onPress={() => goView('main')} />
+              <BackRow onPress={() => goView(bringBack)} />
               <SubHeading title={START_WORDS.bringTitle} body={START_WORDS.bringBody} />
               <View style={{ gap: space.md }}>
                 {/* Audit Phase 4: the pick opens the import right after "Start training"; it goes straight on to
@@ -849,12 +855,12 @@ export function WelcomeScreen() {
                         <OutlinePill label={START_WORDS.joinGym} icon="dumbbell" onPress={() => goView('gym')} />
                       </View>
                       <View style={pillsSideBySide ? { flex: 1 } : null}>
-                        <OutlinePill label={START_WORDS.bringWorkouts} icon="import" onPress={() => goView('bring')} />
+                        <OutlinePill label={START_WORDS.bringWorkouts} icon="import" onPress={() => { setBringBack('main'); goView('bring'); }} />
                       </View>
                     </View>
                   ) : null}
                   {has('bringWorkouts') && !has('joinGym') ? (
-                    <OutlinePill label={START_WORDS.bringWorkouts} icon="import" onPress={() => goView('bring')} testID="welcome-bring-workouts" />
+                    <OutlinePill label={START_WORDS.bringWorkouts} icon="import" onPress={() => { setBringBack('main'); goView('bring'); }} testID="welcome-bring-workouts" />
                   ) : null}
                   {has('useWithoutLink') ? <TextLink label={START_WORDS.useWithout} onPress={startSteps} /> : null}
                   {/* For showing MettleUp off (it asks first). The phone tests' way into a filled app. */}
