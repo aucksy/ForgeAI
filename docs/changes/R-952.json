@@ -78,35 +78,35 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Branch CI 48890368258 green on 7e315dc11 (unit tests incl. r952FadeMoveUp, r307/r350 oracle/r791 moved to the fade rule; scroll and direction lints). Commits small, inside the file boundary.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "iPhone trial 48864794055 (ios-r951, the box flow on the shared target code) success on 7c0aae335; later commits change only pure TypeScript rules and Android flows, no native code."
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "fresh-eyes-screens on the 8 pictures: 11 findings. Fixed 0 on screen; written down: (1) at largest text the 4-5 line note pushes set rows below the fold; (3) 'Previous 840 kg · Target 675 kg' still reads as a step back at a glance (the note explains it two lines later) - My view: next card puts the new weight in the headline, needs a Claude Design board; (4) the second sentence repeats on every move-up card; 6, 8, 9, 10, 11 were there before (rep range not shown, suggested vs typed, no stay-at-weight choice, test routine name). code-review (high, fresh helper): 8 findings; 4 fixed in 7526eb3d3 (top set/back-off routines, set numbers as shown, 'every set' only when every counted set did, coach line matches, one set counts at most 2 past the top), 4 nits written down ('each' on per-hand dumbbells, reasonPlanOnce duplicate on a path only tests use, oracle loosely restates held sets).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": "",
-        "design_match": ""
+        "pictures": "Android phone runs (part u952, real-workout CSV import + routine file): AFTER 48888270459 (owner) and 48888297490 (largest text, 360 dp) green on 2a2026fb5; BEFORE 48880120055 and 48880148354 on wip/r952-before (pictures taken; the run then failed on a flow look-up fixed after). 8 pictures read by eye: before = Dumbbell Curl 20 kg 18/13/12, Previous 840 Target 860, no note; after = 25 kg 11/8/8 'You went past 12 reps on sets 1 and 2, so you move up to 25 kg. Fewer reps at this weight lower the target total.'; Barbell Curl 32.5 kg 9/9/9 'You reached 12 reps on every set...'. Earlier run 48864742556: u791 and u576 green.",
+        "screen_facts": "By eye (no script for this screen): note is 25-30 words on a busy card at largest text (finding 1); no text twice in one line; the weight appears in the note and in each KG box.",
+        "feel_review": "1 reviewer (fresh-eyes-screens), 11 findings, 0 fixed on screen, all written down above.",
+        "words": "member-words + Gemini at G1 (hit -> reached; second sentence explains the lower total).",
+        "iphone_pictures": "Not owed: iphone_runs switch; ios-r951 trial 48864794055 green.",
+        "design_match": "n/a: no board (words-only change in an existing box)."
       }
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
+      "evidence": "Proven: r952FadeMoveUp failed rules before (owner curl held 20 kg, CI 48864485976 caught 3 old tests) and passes now (CI 48890368258); phone runs 48888270459 / 48888297490 drive the real workout to the new box words at normal and largest text. Open: life_events (turn, background) not run on this box; regression_30d covered only by u791 + u576 (48864742556).",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "life_events": "open",
+        "regression_30d": "u791, u576 green 48864742556",
+        "untested_neighbours": "See exercises line test (target · heavier weight) in r952FadeMoveUp",
+        "new_person": "n/a",
+        "paired": "n/a: watch reads no rule-2 words",
+        "iphone_flows": "not owed (switch off)",
+        "iphone_life_events": "not owed"
       }
     },
     "G7_delivered": {
@@ -128,6 +128,13 @@
       "A": 1,
       "B": 5,
       "C": 0
+    },
+    {
+      "time": "2026-12-12 IST",
+      "gate": "G5",
+      "A": 0,
+      "B": 6,
+      "C": 13
     }
   ],
   "escapes": [],
