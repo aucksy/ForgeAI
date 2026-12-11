@@ -495,7 +495,9 @@ test('R-978 life event: a reload on Check and save saves nothing (no member, no 
   await byHandToCheck(page, 'Kiran Rao', '98290 41177');
   await shot(page, 'r978-life-1-check-before-reload', false);
   await page.reload();
-  await see(page.getByRole('heading', { name: 'Today', exact: true }), { timeout: 15_000 });
+  // The panel opens again where it was, with the form closed (nothing typed is kept as a save).
+  await see(page.getByRole('main'), { timeout: 15_000 });
+  await expect(sheet(page, 'Add member')).toHaveCount(0);
   await page.waitForTimeout(1500);
   expect(people(server, 'Kiran Rao')).toHaveLength(0);
   expect(moneyRows(server)).toBe(before);
@@ -509,16 +511,16 @@ test('R-978 life event: the internet drops at Confirm; the member is saved once 
   await startOnlineGym(page);
   await addPlan(page, { name: 'Monthly', price: '1500', joining: '500', months: '1' });
   const add = await byHandToCheck(page, 'Kiran Rao', '98290 41177');
-  await page.context().setOffline(true);
+  // The line drops while the desk is on Check and save: the browser does not know yet, so Confirm is pressed and
+  // every call to the server fails.
   server.disconnect();
   const save = add.getByTestId('member-form-save');
-  // Offline the panel either keeps the save on this device (sent later) or refuses it in words; never two members.
-  if (await save.isEnabled()) await save.tap();
-  await page.waitForTimeout(1500);
+  await save.tap();
+  await page.waitForTimeout(2000);
   await shot(page, 'r978-life-3-offline-confirm', false);
   expect(people(server, 'Kiran Rao')).toHaveLength(0);
-  await page.context().setOffline(false);
   server.reconnect();
+  // Still open (the save failed in words): press again. Kept on this device: it goes by itself. Never two members.
   if (await add.isVisible()) {
     await expect(save).toBeEnabled({ timeout: 20_000 });
     await save.tap();
@@ -537,7 +539,7 @@ test('R-978 life event: two desks on one request; a decline at one desk stops th
   const eid = 'join-1c2d3e4f5a6b70819203a4b5c6d7e8f9';
   personSendsTheForm(server, { id: eid, name: 'Riya Sharma', phone: '+919000077031' });
   await page.reload();
-  await see(page.getByRole('heading', { name: 'Today', exact: true }), { timeout: 15_000 });
+  await see(page.getByRole('main'), { timeout: 15_000 });
 
   // The owner opens the request and gets to Check and save.
   await go(page, '/enquiries');
