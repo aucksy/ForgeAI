@@ -70,13 +70,12 @@ appId: com.mettleup.app
     timeout: 3000
 - takeScreenshot: ios-r985-${TAG}-01-exercises-title
 # ---------------------------------------------------------------- 2. an exercise page: Summary, History, How to
-- tapOn: "Search .*exercises"
-- inputText: "bench press"
-- hideKeyboard
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "Barbell Bench Press"
+# The demo's Recent list starts with Barbell Bench Press, right under the search box (no search: on the big iPhone
+# the keyboard's search results scrolled the row away in trial 48774632623).
+# in-view: the Recent list's first rows sit under the search box on a fresh page.
+- extendedWaitUntil:
+    visible: "Barbell Bench Press"
+    timeout: 15000
 - tapOn:
     text: "Barbell Bench Press"
     index: 0

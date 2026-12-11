@@ -95,7 +95,7 @@ describe('R-517: tapping the logo shows it full size', () => {
     expect(header).toMatch(/<IconButton icon="close" onPress=\{onClose\} accessibilityLabel=\{GYM_LOGO_CLOSE_LABEL\} \/>/);
     expect(GYM_LOGO_CLOSE_LABEL).toBe('Close the logo');
     // The gym's name under the logo.
-    expect(header).toMatch(/\{gymName\}\s+<\/Text>/);
+    expect(header).toMatch(/\{gymName\}\s+<\/(Text|WholeWordsText)>/); // R-985: the name keeps whole words at large text
   });
 
   it('the full-size logo is as large as fits, in its own shape', () => {

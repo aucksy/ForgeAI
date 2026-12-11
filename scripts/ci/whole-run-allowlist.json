@@ -11,6 +11,7 @@
     "ios-r951-active.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-r951); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-r950-not-on-list.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-r950); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-r791-ranges.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-r791); it drives the iPhone build and cannot run on the Android emulator.",
+    "ios-r985-whole-words.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-r985); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-sub-r791-add.yaml": "iPhone sub-flow, called only by the iPhone flows (iOS simulator, .github/workflows/ios.yml); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-r908-terms.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml and the iPhone release gate); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-r862-life-turn.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml and the iPhone release gate); it drives the iPhone build and cannot run on the Android emulator.",

@@ -309,6 +309,7 @@ function Toggle({ mode, onMode }: { mode: View_; onMode: (m: View_) => void }) {
             key={m}
             onPress={() => onMode(m)}
             accessibilityRole="tab"
+            accessibilityLabel={m === 'month' ? 'Month' : 'Year'}
             accessibilityState={{ selected: on }}
             style={{
               flex: 1,
