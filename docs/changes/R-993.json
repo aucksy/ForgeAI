@@ -20,7 +20,7 @@
     "Found while looking (G0): docs/LANDING.md says the laptop hook red_main_guard.py refuses a direct code push to main (land.py direct-check), but red_main_guard.py never calls land.py: TF-063 (a97dd8716) went straight to main by a plain push (CI run 48468606565, event push on main) and kept main red all morning."
   ],
   "approved_by": "Owner, 11 Dec 2026: \"go with all 5 of your picks\" (quoted in findings)",
-  "status": "active",
+  "status": "done",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "project_path": "",
@@ -74,31 +74,31 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Built and landed on main (fc3fc8060, land/owed-locks): b2c36dea2 pre-push hook runs ci.yml's quick check steps (derived from the check job, 4 at a time, ~2.5 min; slow steps skipped on paperwork-only pushes) and new/changed tests alone, and refuses code pushed straight to main via land.py direct-check; 1fbf7e492 removed-words gate also reads unit, Worker and HQ tests; ea7a1fee1 scope guard skips every scripts test-data folder; 3571e32bf owed locks expire 7 days after the row (fair start 11 Dec 2026), land.py holds other work after that, test_faults.py weekly gives the repeats line; project-tracker 30fe6d4/33f8294/f4a81ee shows 'Repeats this week: N' and run hours on Home.",
       "checks": {
         "iphone_build": "n/a: iPhone tag none"
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Fresh code-review helper on the full diff: A findings fixed (rebase now rewrites lock ids in the fault log; a crashed direct-check stops a push to main; a step timeout kills the whole process tree on Windows); B fixed (pipefail like CI, cache per branch, renamed tests run alone, tracker survives a bad log line); B7 same-day timezone edge in weekly() accepted and documented.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
+        "pictures": "n/a: no app screen; CI tooling",
+        "screen_facts": "n/a: no app screen",
+        "feel_review": "n/a: no app screen",
+        "words": "Owner-facing lines read in plain English: the robot's hold message names each TF id, cause, card and due date; the tracker line reads 'Repeats this week: N' with run hours or 'run time not counted yet'.",
         "iphone_pictures": "n/a: iPhone tag none",
         "design_match": "n/a: no board"
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Self-tests: test_prepush_fast 18, test_test_faults 23, test_land 37+, test_flows_gate 30, test_ci_scope 18, tracker tests 66 all pass. Replay of past breaks: 24cbd55f9 (TF-028) now red before push; 9a76c3528, 2ef2255ac, 45a44a8df pass. CI run 48781665194 on fc3fc8060: attempt 1 red on one unrelated dashboard e2e (R526-4 More headings empty; same code green on main CI 48776285187), attempt 2 green; landed. test_faults.py check ok; every new lock is a real check commit; 8 rows still owed (were 40), none overdue.",
       "checks": {
         "life_events": "n/a: no phone screen",
-        "regression_30d": "",
-        "untested_neighbours": "",
+        "regression_30d": "Replayed the commits behind TF-016/028/034/060 and the moved-code commits of the last week through the words gate; only the real break is red.",
+        "untested_neighbours": "land.py sweep/rebase paths and the ci.yml check job are covered by test_land and the derived-step test; the large-text helper's files untouched.",
         "new_person": "n/a: no links",
         "paired": "n/a: no watch",
         "iphone_flows": "n/a: iPhone tag none",
@@ -106,8 +106,8 @@
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI and git tooling: live on main since fc3fc8060 (CI 48781665194 attempt 2 green, landed 11 Dec 2026 19:01 IST); no app version carries it. Fault log rows point at the built locks."
     }
   },
   "gate_log": [
