@@ -72,7 +72,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-uat-r729-import.yaml
     env:
-      FILE: "qa-r952.*"
+      FILE: "qa-r952\\.forgeai.*"
 # in-view: the app's notice sheet opens over the page
 - extendedWaitUntil:
     visible: "Routines added"
