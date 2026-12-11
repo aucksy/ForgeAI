@@ -65,7 +65,12 @@ export function WholeWordsText({ wordsFactor, onWordSplit, onNoFit, wordsKey, no
 
   // The lines the phone reported and the box it gave the text: a split counts only when the lines need more room than
   // the box (Android can report "Summar / y" for a label sized to its own words while it draws "Summary" whole).
-  const seen = useRef<{ lines: readonly DrawnLine[] | null; box: number | null }>({ lines: null, box: null });
+  const seen = useRef<{ lines: readonly DrawnLine[] | null; box: number | null; at: string }>({ lines: null, box: null, at: '' });
+  // Lines measured at another size or width are stale: forget them, so a decision never mixes old lines with a new
+  // size (that shrank one step too far, or moved a title after a turn of the phone). The box is kept: a stretched
+  // title's box does not change, so no new onLayout would come.
+  const at = `${key}|${factor}`;
+  if (seen.current.at !== at) seen.current = { lines: null, box: seen.current.box, at };
   const decide = () => {
     const { lines, box } = seen.current;
     if (words == null || lines == null || box == null) return;

@@ -77,8 +77,8 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
   // wider than the page. Normal text never gets here.
   // Kept in React state, not only the module Set: the React Compiler memoizes what it reads from a plain Set, so a
   // Set change alone never redrew the header (run 48857866547: toOwnLine ran, "Exerci / ses" stayed).
-  const lineKey = `${title ?? ''}|${Math.round(win.width)}|${win.fontScale}`;
   const sharesRow = Boolean(onBack || right);
+  const lineKey = `${title ?? ''}|${Math.round(win.width)}|${win.fontScale}|${Boolean(onBack)}|${Boolean(right)}`;
   const [own, setOwn] = useState(() => ({ key: lineKey, on: titleOwnLine.has(lineKey) }));
   if (own.key !== lineKey) setOwn({ key: lineKey, on: titleOwnLine.has(lineKey) });
   const ownLine = Boolean(title) && sharesRow && own.key === lineKey && own.on;
