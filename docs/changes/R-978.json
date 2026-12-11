@@ -190,5 +190,8 @@
     "family_fix": "Admin-panel browser tests that drop the line now check the END state after it comes back (the form closes, rows counted once), never a button coming back. The R-978 drop test was rewritten (f47c73635); the whole family was swept by the new e2e_lint rule over all 120 specs: two other waits after a reconnect were found and are real still-open screens (r579 share button on the member page, offline3 a sheet opened just then), marked `// still-open`.",
     "gate_file": "scripts/ci/e2e_lint.py",
     "gate_proof": "scripts/ci/test_e2e_lint.py Reconnect.test_the_old_r978_wait_is_found (the 9afb578cf drop test is reported; the fixed one and marked lines pass); ci.yml runs e2e_lint.py on every push."
-  }
+  },
+  "commits": [
+    "50eb6e2f4"
+  ]
 }
