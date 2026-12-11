@@ -290,6 +290,8 @@ export function WelcomeScreen() {
   const [stepsNote, setStepsNote] = useState<string | null>(null);
   // R-587 review (G2): "Used MettleUp before?" opened on the phone screen (the Google backup, as before).
   const [returningOpen, setReturningOpen] = useState(false);
+  /** R-998 feel review: the phone check brought the account back: no "Used MettleUp before?" under "Welcome back". */
+  const [phoneCameBack, setPhoneCameBack] = useState(false);
   // R-998 (F335): "Bring your workouts" opened from the phone screen's backup-file link goes Back to the phone screen.
   const [bringBack, setBringBack] = useState<StartView>('main');
   // R-917: joined on this welcome, verify next (kept in the store and on the phone: a redraw or a killed app keeps it).
@@ -682,6 +684,7 @@ export function WelcomeScreen() {
                   setBackupOnly(false);
                   goView('main');
                 }}
+                onCameBack={setPhoneCameBack}
                 onBackupFile={backupFileLinkShown(googleSignInHere()) ? () => {
                   setBringBack('phone');
                   goView('bring');
@@ -689,7 +692,7 @@ export function WelcomeScreen() {
               />
               {/* R-587 review (G2): a member on a new phone gets their workouts back from Google, as before; the phone
                   number stays the main button. */}
-              {googleShown ? (
+              {googleShown && !phoneCameBack ? (
                 returningOpen ? (
                   <WelcomeGoogle
                     small

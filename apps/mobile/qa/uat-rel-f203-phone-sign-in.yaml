@@ -283,10 +283,12 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Your workouts are back\\. No gym on MettleUp has your number yet, so the app opens without a gym\\. You can join your gym later on the \"Gym\" tab\\.$"
+      FIND: "^Your 12 workouts are back\\. No gym on MettleUp has your number yet, so the app opens without a gym\\. You can join your gym later on the \"Gym\" tab\\.$"
 - assertNotVisible: "^We did not find your number at a gym on MettleUp$"
 - assertVisible:
     id: "welcome-phone-none"
+# Feel review: no "Used MettleUp before?" link under "Welcome back" (the workouts are already back).
+- assertNotVisible: "^Used MettleUp before. Bring back your workouts$"
 - takeScreenshot: rel-r998-1-welcome-back
 - runFlow:
     file: sub-see.yaml

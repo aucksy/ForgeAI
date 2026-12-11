@@ -110,6 +110,7 @@ export function WelcomePhone({
   onSkip,
   backupOnly = false,
   onBackupFile,
+  onCameBack,
 }: {
   /** The name the welcome already has (Google, or typed), so the box starts filled. */
   initialName: string;
@@ -129,6 +130,8 @@ export function WelcomePhone({
    * opens Bring your workouts. Shown only on the form and the not-found card, never while a check runs (G2 A2).
    */
   onBackupFile?: () => void;
+  /** R-998 feel review: told when the account brought something back, so the welcome hides its other ways back. */
+  onCameBack?: (cameBack: boolean) => void;
 }) {
   const [step, setStep] = useState<Step>({ kind: 'form' });
   const [phone, setPhone] = useState('');
@@ -141,6 +144,11 @@ export function WelcomePhone({
   const [backupLine, setBackupLine] = useState<string | null>(null);
   /** R-998: what the number's account brought back (workouts, a saved profile); null = nothing. Redraws the not-found card. */
   const [restored, setRestored] = useState<Restored | null>(null);
+  const cameBackRef = useRef(onCameBack);
+  cameBackRef.current = onCameBack;
+  useEffect(() => {
+    cameBackRef.current?.(restored != null);
+  }, [restored]);
   const asking = useRef(false);
   const plusOn = useMemberAccess().why !== 'off';
   const agreement = useTermsAgreement('phone');

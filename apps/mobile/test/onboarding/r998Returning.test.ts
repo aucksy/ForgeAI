@@ -26,9 +26,10 @@ describe('the not-found card', () => {
   it('welcomes back a member whose workouts came back, and opens the app when the profile came too', () => {
     const c = notFoundCard({ workouts: 412, profile: true });
     expect(c.title).toBe('Welcome back');
-    expect(c.body).toBe('Your workouts are back. No gym on MettleUp has your number yet, so the app opens without a gym. You can join your gym later on the "Gym" tab.');
+    expect(c.body).toBe('Your 412 workouts are back. No gym on MettleUp has your number yet, so the app opens without a gym. You can join your gym later on the "Gym" tab.');
     expect(c.button).toBe('Continue');
     expect(notFoundCard({ workouts: 3, profile: false }).button).toBe('Set up the app');
+    expect(notFoundCard({ workouts: 1, profile: false }).body.startsWith('Your 1 workout is back. ')).toBe(true);
   });
 
   it('says only the profile is back when no workout came back', () => {
@@ -83,5 +84,15 @@ describe('the QA link stands in for "the account came back"', () => {
     expect(qaSignInFromUrl('mettleup://qa-signin?on=1&none=1&acct=1')).toEqual({ on: true, answer: [], wait: false, account: true });
     expect(qaSignInFromUrl('mettleup://qa-signin?on=1&none=1')?.account).toBe(false);
     expect(qaSignInFromUrl('mettleup://qa-signin?on=1&none=1&acct=yes')?.account).toBe(false);
+  });
+});
+
+describe('feel review: no "Used MettleUp before?" under "Welcome back"', () => {
+  it('the phone screen tells the welcome, and the welcome hides its Google way back then', () => {
+    const screen = readFileSync(resolve(__dirname, '../../src/onboarding/components/WelcomeScreen.tsx'), 'utf8');
+    const phone = readFileSync(resolve(__dirname, '../../src/onboarding/components/WelcomePhone.tsx'), 'utf8');
+    expect(screen).toContain('onCameBack={setPhoneCameBack}');
+    expect(screen).toContain('{googleShown && !phoneCameBack ? (');
+    expect(phone).toMatch(/cameBackRef\.current\?\.\(restored != null\)/);
   });
 });

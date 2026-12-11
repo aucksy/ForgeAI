@@ -330,7 +330,9 @@ export function restoredFrom(r: { kind: string; broughtBack?: number } | null | 
  */
 export function notFoundCard(restored: Restored | null): { title: string; body: string; button: string } {
   if (!restored || (restored.workouts <= 0 && !restored.profile)) return { title: SIGN_IN.notFoundTitle, body: SIGN_IN.notFoundBody, button: SIGN_IN.setUp };
-  const back = restored.workouts > 0 ? 'Your workouts are back.' : 'Your profile is back.';
+  // Feel review: the number is the proof the member looks for.
+  const back =
+    restored.workouts === 1 ? 'Your 1 workout is back.' : restored.workouts > 1 ? `Your ${restored.workouts} workouts are back.` : 'Your profile is back.';
   return { title: SIGN_IN.welcomeBackTitle, body: `${back} ${SIGN_IN.welcomeBackNoGym}`, button: restored.profile ? SIGN_IN.continue : SIGN_IN.setUp };
 }
 
