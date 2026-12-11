@@ -1880,6 +1880,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '{name} has just paid online. Check the payment before you decline.': '{name} ne abhi online pay kiya hai. Mana karne se pehle payment check karein.',
   'Declined': 'Mana kiya',
   'Declined: {reason}': 'Mana kiya: {reason}',
+  '{amount} given back before declining': 'Mana karne se pehle {amount} wapas diye',
   'Decline {name}’s request': '{name} ki request mana karein',
   'Paid online': 'Online pay kiya',
   'Already paid online': 'Pehle hi online pay kiya',

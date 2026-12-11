@@ -33,6 +33,10 @@ import {
   formNext,
   toCheck,
   sell,
+  secondPhone,
+  addDeskPerson,
+  signIn,
+  DESK,
 } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
@@ -243,6 +247,9 @@ for (const size of ['phone', 'computer']) {
       const line = main.getByTestId('r978-declined-line');
       await expect(line).toContainText('Declined: Not a real request', { timeout: 15_000 });
       await expect(line).toContainText('Number belongs to a staff member');
+      // Feel review 11 Dec: the next desk sees that the money went back.
+      await expect(main.getByTestId('r978-declined-gave-back')).toContainText('₹2,000 given back before declining');
+      expect(saved.declined.gaveBackP).toBe(200000);
       await see(main.getByText('Declined', { exact: true }));
       await shot(page, `r978-${size}-6-lost-declined-row`);
 
@@ -435,4 +442,119 @@ test('R-978 negative: an enquiry the desk typed keeps "Not interested" and has n
   const main = page.getByRole('main');
   await see(main.getByRole('button', { name: 'Aman Gupta is not interested' }), { timeout: 15_000 });
   await expect(main.getByRole('button', { name: /^Decline Aman Gupta/ })).toHaveCount(0);
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// R-978 G6 life events (11 Dec 2026): what a busy desk really does to the form. Phone width.
+
+const people = (server, name) => [...server.records.values()].filter((r) => r.k === 'member' && !r.x && r.d.fullName === name);
+const moneyRows = (server) => [...server.records.values()].filter((r) => (r.k === 'payment' || r.k === 'membership') && !r.x).length;
+
+/** Members > + Add member, Number, Name, Plan, Payment (₹2,000 cash) up to Check and save. */
+async function byHandToCheck(page, name, phone) {
+  await open(page, 'Members');
+  await page.getByRole('button', { name: '+ Add member' }).first().tap();
+  const add = sheet(page, 'Add member');
+  await see(add.getByRole('heading', { name: 'What is their mobile number?' }));
+  await add.getByLabel('Mobile number').fill(phone);
+  await add.getByTestId('r978-next').tap();
+  await add.getByLabel('Full name').fill(name);
+  await add.getByTestId('r978-next').tap();
+  await see(add.getByRole('heading', { name: 'Which plan do they want?' }));
+  await add.getByTestId('r978-next').tap();
+  await see(add.getByRole('heading', { name: 'How much did they pay now?' }));
+  await add.getByLabel('Received now').fill('2000');
+  await add.getByTestId('tile-sale-paid-by-cash').tap();
+  await add.getByTestId('r978-next').tap();
+  await see(add.getByRole('heading', { name: 'Check and save' }));
+  return add;
+}
+
+test('R-978 life event: a reload on Check and save saves nothing (no member, no money)', async ({ page }) => {
+  const server = await openApp(page);
+  await startOnlineGym(page);
+  await addPlan(page, { name: 'Monthly', price: '1500', joining: '500', months: '1' });
+  const before = moneyRows(server);
+  await byHandToCheck(page, 'Kiran Rao', '98290 41177');
+  await shot(page, 'r978-life-1-check-before-reload', false);
+  await page.reload();
+  await see(page.getByRole('heading', { name: 'Today', exact: true }), { timeout: 15_000 });
+  await page.waitForTimeout(1500);
+  expect(people(server, 'Kiran Rao')).toHaveLength(0);
+  expect(moneyRows(server)).toBe(before);
+  await open(page, 'Members');
+  await expect(page.getByRole('main')).not.toContainText('Kiran Rao');
+  await shot(page, 'r978-life-2-after-reload-nothing-saved', false);
+});
+
+test('R-978 life event: the internet drops at Confirm; the member is saved once when it is back', async ({ page }) => {
+  const server = await openApp(page);
+  await startOnlineGym(page);
+  await addPlan(page, { name: 'Monthly', price: '1500', joining: '500', months: '1' });
+  const add = await byHandToCheck(page, 'Kiran Rao', '98290 41177');
+  await page.context().setOffline(true);
+  server.disconnect();
+  const save = add.getByTestId('member-form-save');
+  // Offline the panel either keeps the save on this device (sent later) or refuses it in words; never two members.
+  if (await save.isEnabled()) await save.tap();
+  await page.waitForTimeout(1500);
+  await shot(page, 'r978-life-3-offline-confirm', false);
+  expect(people(server, 'Kiran Rao')).toHaveLength(0);
+  await page.context().setOffline(false);
+  server.reconnect();
+  if (await add.isVisible()) {
+    await expect(save).toBeEnabled({ timeout: 20_000 });
+    await save.tap();
+  }
+  await expect.poll(() => people(server, 'Kiran Rao').length, { timeout: 20_000 }).toBe(1);
+  await page.waitForTimeout(3000);
+  expect(people(server, 'Kiran Rao')).toHaveLength(1);
+  await shot(page, 'r978-life-4-back-online-saved-once', false);
+});
+
+test('R-978 life event: two desks on one request; a decline at one desk stops the other from making a member', async ({ page, browser }) => {
+  const server = await openApp(page);
+  await startOnlineGym(page);
+  await addPlan(page, { name: 'Monthly', price: '1500', joining: '500', months: '1' });
+  await addDeskPerson(page);
+  const eid = 'join-1c2d3e4f5a6b70819203a4b5c6d7e8f9';
+  personSendsTheForm(server, { id: eid, name: 'Riya Sharma', phone: '+919000077031' });
+  await page.reload();
+  await see(page.getByRole('heading', { name: 'Today', exact: true }), { timeout: 15_000 });
+
+  // The owner opens the request and gets to Check and save.
+  await go(page, '/enquiries');
+  await page.getByRole('main').getByRole('button', { name: 'Make Riya Sharma a member' }).tap();
+  const req = sheet(page, 'Membership request');
+  await see(req.getByRole('heading', { name: 'What is their mobile number?' }));
+  await req.getByTestId('r978-next').tap();
+  await req.getByTestId('r978-next').tap();
+  await see(req.getByRole('heading', { name: 'Which plan do they want?' }));
+  await req.getByTestId('r978-next').tap();
+  await req.getByLabel('Received now').fill('2000');
+  await req.getByTestId('tile-sale-paid-by-cash').tap();
+  await req.getByTestId('r978-next').tap();
+  await see(req.getByRole('heading', { name: 'Check and save' }));
+
+  // Meanwhile the desk declines the same request on their own phone.
+  const desk = await secondPhone(browser, server);
+  await signIn(desk, DESK.phone);
+  await go(desk, '/enquiries');
+  const deskMain = desk.getByRole('main');
+  await expect(deskMain).toContainText('Riya Sharma', { timeout: 15_000 });
+  await deskMain.getByTestId('r978-row-decline').tap();
+  const dec = sheet(desk, 'Decline Riya’s request?');
+  await see(dec);
+  await dec.getByTestId('r978-decline-confirm').tap();
+  await expect.poll(() => server.records.get(`enquiry:${eid}`)?.d?.status, { timeout: 15_000 }).toBe('lost');
+
+  // The owner presses Confirm: refused in words, and nothing is saved for a declined request.
+  const before = moneyRows(server);
+  await req.getByTestId('member-form-save').tap();
+  await expect(req).toContainText('Another desk already approved or declined this request.', { timeout: 15_000 });
+  await shot(page, 'r978-life-5-two-desks-refused', false);
+  await page.waitForTimeout(1500);
+  expect(people(server, 'Riya Sharma')).toHaveLength(0);
+  expect(moneyRows(server)).toBe(before);
+  expect(server.records.get(`enquiry:${eid}`)?.d?.status).toBe('lost');
 });

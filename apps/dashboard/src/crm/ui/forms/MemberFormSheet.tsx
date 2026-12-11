@@ -47,6 +47,7 @@ import { MemberPhotoError, saveMemberPhoto } from '../../shop/memberPhotoApi';
 import { photoServerWords } from '../../logic/memberPhoto';
 import { errorWords, sameNameOnList } from '../../shop/logic';
 import { t } from '../../lang/lang';
+import { DECLINE_WORDS, isAlreadyDone } from '../../logic/decline';
 import { isPassMember, normalizePassCompany, passCompanyChoices, passCompanyKey, passCompanyOf, passFields, PASS_COMPANY_MAX } from '../../logic/passMembers';
 import { DayField } from '../DayField';
 import { formatDay } from '../../logic/dates';
@@ -90,6 +91,11 @@ export interface OneFormOptions {
   footerLeft?: ReactNode;
   /** The quiet button's words ("Not now" on a request; "Cancel" otherwise). */
   closeWords?: string;
+  /**
+   * R-978 G6 (two desks on one request): runs before anything is saved; throws ALREADY_DONE when another desk
+   * already approved or declined the request, so no member, plan or receipt is made for a declined request.
+   */
+  beforeSave?: () => Promise<void>;
 }
 
 export function MemberFormSheet({
@@ -293,6 +299,7 @@ export function MemberFormSheet({
       ...(initial?.fromAppMember ? { appMemberId: initial?.fromAppMember } : {}),
     };
     try {
+      if (!editing && oneForm?.beforeSave) await oneForm.beforeSave();
       let done: JourneyResult;
       if (locked) {
         done = await locked.approve(person, link);
@@ -341,6 +348,8 @@ export function MemberFormSheet({
             message: t('{name} already has this mobile number in Members.', { name: e.existing.fullName }),
           }]);
         }
+      } else if (isAlreadyDone(e)) {
+        setFormError(t(DECLINE_WORDS.already));
       } else if (locked) {
         setFormError(e instanceof Error ? e.message : t('Could not approve. Check your internet and try again.'));
       } else {

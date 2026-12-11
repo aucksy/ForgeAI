@@ -29,13 +29,21 @@ export function declinePatch(o: {
   note: string | null | undefined;
   at: number;
   byName: string | null | undefined;
+  /** Feel review 11 Dec: the money the desk ticked it gave back, kept so the next desk can see it. */
+  gaveBackP?: number | null;
 }): { status: 'lost'; lostReason: null; declined: EnquiryDeclined; onlyIfOpen: true } {
   const reason = DECLINE_REASONS.find((r) => r === o.reason) ?? null;
   const note = String(o.note ?? '').replace(/\s+/g, ' ').trim().slice(0, DECLINE_NOTE_MAX) || null;
   return {
     status: 'lost',
     lostReason: null,
-    declined: { reason, note, at: o.at, byName: (o.byName ?? '').trim() || null },
+    declined: {
+      reason,
+      note,
+      at: o.at,
+      byName: (o.byName ?? '').trim() || null,
+      gaveBackP: typeof o.gaveBackP === 'number' && o.gaveBackP > 0 ? Math.round(o.gaveBackP) : null,
+    },
     onlyIfOpen: true,
   };
 }
@@ -55,6 +63,7 @@ export function declinedOf(e: Pick<Enquiry, 'declined'> | null | undefined): Enq
     note: typeof x.note === 'string' && x.note.trim() ? x.note.trim().slice(0, DECLINE_NOTE_MAX) : null,
     at: typeof x.at === 'number' ? x.at : 0,
     byName: typeof x.byName === 'string' && x.byName.trim() ? x.byName.trim() : null,
+    gaveBackP: typeof x.gaveBackP === 'number' && x.gaveBackP > 0 ? x.gaveBackP : null,
   };
 }
 
@@ -101,6 +110,7 @@ export const DECLINE_WORDS = {
   declinedElsewhere: 'This request was declined at another desk.', // member-words
   paidJustNow: '{name} has just paid online. Check the payment before you decline.', // member-words
   pill: 'Declined', // member-words
+  gaveBack: '{amount} given back before declining', // member-words
 } as const;
 
 /** A request's first name for the decline words ("Riya" from "Riya Sharma"). PURE. */

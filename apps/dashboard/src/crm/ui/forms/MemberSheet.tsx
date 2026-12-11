@@ -127,7 +127,7 @@ export function DeclineFlow({
     setError(null);
     try {
       if (beforeDecline) await beforeDecline();
-      await updateEnquiry(enquiry.id, declinePatch({ reason, note, at: Date.now(), byName: taker.name }));
+      await updateEnquiry(enquiry.id, declinePatch({ reason, note, at: Date.now(), byName: taker.name, gaveBackP: money && gaveBack ? money.amountP : null }));
       setDone(true);
     } catch (e) {
       console.warn('[ForgeErr] decline request', e);
@@ -274,7 +274,7 @@ export function RequestSheet({
   onSaved: (member: Member) => void;
   onDeclined?: () => void;
 }) {
-  const { snapshot, today } = useCrm();
+  const { snapshot, today, updateEnquiry } = useCrm();
   const [declining, setDeclining] = useState(false);
   const join = selfJoinOf(enquiry);
   const name = firstName(enquiry.name);
@@ -309,6 +309,8 @@ export function RequestSheet({
         locked,
         footerLeft: <DeclineButton onClick={() => setDeclining(true)} data-testid="r978-decline" />,
         closeWords: 'Not now',
+        // Two desks on one request: refused before anything is saved when another desk already handled it.
+        beforeSave: () => updateEnquiry(enquiry.id, { onlyIfOpen: true }),
       }}
       onClose={onClose}
       onSaved={onSaved}

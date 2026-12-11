@@ -199,6 +199,17 @@ describe('Decline asks first and keeps the reason with the gym', () => {
     expect(p.declined?.byName).toBe('Vikas');
     expect(declinePatch({ reason: 'made up' as never, note: '', at: 5, byName: null }).declined?.reason ?? null).toBeNull();
   });
+  it('feel review 11 Dec: the money the desk gave back is kept for the team, and shown on the declined row', () => {
+    expect(declinePatch({ reason: null, note: null, at: 5, byName: null, gaveBackP: 200000 }).declined.gaveBackP).toBe(200000);
+    expect(declinePatch({ reason: null, note: null, at: 5, byName: null }).declined.gaveBackP).toBeNull();
+    expect(declinePatch({ reason: null, note: null, at: 5, byName: null, gaveBackP: 0 }).declined.gaveBackP).toBeNull();
+    expect(declinedOf({ declined: { reason: null, note: null, at: 1, byName: null, gaveBackP: 150000 } })?.gaveBackP).toBe(150000);
+    expect(declinedOf({ declined: { reason: null, note: null, at: 1, byName: null } })?.gaveBackP).toBeNull();
+    expect(SRC('ui/forms/MemberSheet.tsx')).toContain('gaveBackP: money && gaveBack ? money.amountP : null');
+    expect(SRC('ui/screens/Enquiries.tsx')).toContain('r978-declined-gave-back');
+    // The person's line never carries it.
+    expect(declineMessage('Shakti Gym')).not.toMatch(/₹|back/);
+  });
   it('three reasons; the boxes say only the team sees them', () => {
     expect(DECLINE_REASONS).toEqual(['Already a member here', 'Changed their mind or chose another gym', 'Not a real request']);
     expect(DECLINE_WORDS.reason).toBe('Reason (only your team sees this)');

@@ -520,6 +520,8 @@ export interface EnquiryDeclined {
   /** ms since epoch. */
   at: number;
   byName: string | null;
+  /** Paise the desk ticked it gave back before declining a paid request (team only; never sent to the person). */
+  gaveBackP?: number | null;
 }
 
 /**

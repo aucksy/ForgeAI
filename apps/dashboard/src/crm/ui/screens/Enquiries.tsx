@@ -788,6 +788,9 @@ function EnquiryRow({
           <div style={{ fontWeight: 600, color: color.ink }}>
             {declined.reason ? t('Declined: {reason}', { reason: t(declined.reason) }) : t(DECLINE_WORDS.pill)}
           </div>
+          {declined.gaveBackP ? (
+            <div data-testid="r978-declined-gave-back">{t(DECLINE_WORDS.gaveBack, { amount: formatINR(declined.gaveBackP) })}</div>
+          ) : null}
           {declined.note ? <div style={{ whiteSpace: 'pre-line' }}>{declined.note}</div> : null}
         </div>
       )}
