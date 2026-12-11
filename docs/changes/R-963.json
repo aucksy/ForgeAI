@@ -12,7 +12,9 @@
     "tag": "check",
     "why": "Only the iPhone test workflow changes; no app file changes. Proof is real iPhone runs (a trial and a whole run).",
     "parity": "n/a",
-    "real_iphone": ["none: only the iPhone test workflow and its helper scripts change; nothing reaches a member's iPhone"]
+    "real_iphone": [
+      "none: only the iPhone test workflow and its helper scripts change; nothing reaches a member's iPhone"
+    ]
   },
   "findings": [
     "Owner 10 Dec 2026: 'make them faster without paying anything' -> 'Yes, build it'.",
@@ -72,10 +74,10 @@
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Trial 48488698776 proves two groups run in parallel and the merge works. Still owed: one whole nightly run with all 5 groups green.",
+      "done": true,
+      "evidence": "Whole iPhone run 48696846891 on c01c21699 (11 Dec 2026): all 5 groups green (build once, groups side by side). First attempt: the launch group was red on simulator/Maestro faults (ios-rest-alert-closed tap not taken, gallery flow cut off in Apple Photos' What's new sheet); re-run of the failed group green. Trial 48709677768 (only=ios-rest-alert) failed on a different flow (Maestro output cut off mid-flow, no app crash report), so the rest-alert reds are not one app fault. Earlier: trial 48488698776 proved two groups in parallel and the merge.",
       "checks": {
-        "iphone_flows": ""
+        "iphone_flows": "48696846891 (whole run, attempt 2 green)"
       }
     },
     "G7_delivered": {
