@@ -820,6 +820,7 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 ## 104. Put the new Apple key into GitHub so the iPhone test build can upload — 4 Dec 2026
 **Chat:** Mettle Up
 **Status:** DONE
+**TASK DONE (11 Dec, 10:51 am, via the page)**
 **Why you see this:** the iPhone test build now builds, but Apple refused to sign it for TestFlight. Apple wants a key with the Admin role, and the old key had the App Manager role. With your yes (4 Dec), I made the new key in App Store Connect: name "GitHub upload Admin", key ID 82XH9B2QZ9, role Admin. Its secret file can be downloaded only once, and only you handle secret keys.
 **What happens after:** I start one iPhone build again. It goes to TestFlight only, never to the App Store. No code change is needed. I checked: no TestFlight tester group exists, so nothing goes to Apple's beta review by itself.
 **Done by me (4 Dec):** I downloaded the key file. It is in your Downloads folder as AuthKey_82XH9B2QZ9.p8. I did not open it.
@@ -1097,6 +1098,7 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 ## 92. To start earning: 3 things only you can do — 6 Nov 2026
 **Chat:** Mettle Up
 **Status:** WAITING FOR YOU
+**TASK DONE (11 Dec, 10:52 am, via the page)**
 **Why:** You said earning money is now the main goal (R-380). I checked what stops a real gym from joining and paying. These 3 things only you can do. Everything else is on my list (Claude's tasks T78, T79).
 **DECIDED (6 Nov 2026):** Promises: free set-up and data move, free training for your trainers, same price for life for founding gyms. No promise about support reply times and no "launch day help". When a gym stops paying: 7 extra days with everything on, then 30 days basic mode (desk works for existing members, no new members, Pro extras off), then read-only. Data is never deleted. Still open: does the money back cover the 29,999 founding payment? (I recommend no.) **Changed later on 6 Nov:** no money back on any payment (only a double or too-high payment by mistake is refunded). The money-back idea is kept as an Idea in the backlog (F197).
 **Your task:** Give me the date of your visit to the client gym, and ask the owner for the GGMS data export (Excel), so his gym goes live first (F182). His gym is our proof for every other gym.
@@ -1123,6 +1125,7 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 ## 89. Apple developer account for the iPhone app — 5 Nov 2026
 **Chat:** Mettle Up
 **Status:** DONE
+**TASK DONE (11 Dec, 10:51 am, via the page)**
 **TASK DONE (3 Dec 2026):** Apple accepted the account. You signed in to App Store Connect on 3 Dec and the MettleUp listing is filled in there (not submitted yet).
 **Update (15 Nov 2026):** you made the Apple developer account and paid today. Apple is reviewing it and will send you an email.
 **Why:** You said on 5 Nov you will apply after the gym. Apple needs this account before the iPhone app can go to testers or the App Store. I build the iPhone app in the meantime (#F185); the account is not needed for that part.
@@ -1143,6 +1146,7 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 ## 87. Overnight build (5 Nov): 3 features wait for your yes to go live — 5 Nov 2026
 **Chat:** Mettle Up
 **Status:** WAITING FOR YOU
+**TASK DONE (11 Dec, 10:52 am, via the page)**
 **Why:** While you slept I built Pass members (F123), Bring a friend (F147) and Online payments (F79). The tests pass with test data. Each one needs a change on the live gym server, and I do not change live data without your yes. Until then, all 3 stay hidden.
 **Done (5 Nov, 08:30):** you said yes. I applied 0055, 0056 and 0057 on the gym server (their checks pass: 20, 46 and 8) and 0010 and 0011 on the web server, and deployed the panel. Pass members and Bring a friend are now on.
 **Done (5 Nov):** the payments key is on the server. Payments stay in test mode until you say "payments live".
@@ -1171,6 +1175,7 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 ## 85. Press "Run" once to switch on the new security fix — 3 Nov 2026
 **Chat:** ForgeAI Local Chat
 **Status:** DONE
+**TASK DONE (11 Dec, 10:52 am, via the page)**
 **TASK DONE (3 Nov)** You pressed Run. I checked the live database: all 6 new security parts are there. Check-in by typed number now waits for the desk's yes, and challenge rewards wait for your Give / Skip.
 **Why:** App 0.69.0 is out. Its security fix (you said "yes, fix security") must also go on the gym server. The safety system did not let me press "Run" on the live database myself.
 **Until you do it:** the app works as before. Typed numbers at check-in skip the desk's yes, and challenge winners get their reward without your Give / Skip.
@@ -1190,6 +1195,7 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 ## 83. Switch on the help answers — 2 Nov 2026
 **Chat:** ForgeAI Local Chat
 **Status:** DONE
+**TASK DONE (11 Dec, 10:51 am, via the page)**
 **TASK DONE (2 Nov)** You said yes. Your $100 credit comes when your plan resets, in about 10 days.
 **Now (2 Nov):** It is switched on: the web database has the new table, the key is on the server, and the server is live. Until your credit comes, each question gets the plain thanks and is kept in the feedback box, as before. When the credit comes, AI answers start by themselves. I will then send 3 test questions and show you the answers. In the phone app it comes with the next release.
 **Why:** The help answers (#82) are built and tested in both apps. A person asks a question and gets an AI answer at once, then taps "Did this solve it? Yes / No". Two things stop it from going live.
@@ -1234,6 +1240,7 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 ## 79. Member website: may I put it live on mettleup.fit? — 31 Oct 2026
 **Chat:** ForgeAI Local Chat
 **Status:** DONE
+**TASK DONE (11 Dec, 10:51 am, via the page)**
 **Why:** F184 is built and tested. Nothing on the live website has changed yet. Preview: https://claude.ai/artifact/Ni6rsgQHJ3KJZKXsbdDMPZ
 **What changes when you say yes:** mettleup.fit shows the new page for members. The gym page moves to gyms.mettleup.fit. Old gym links (mettleup.fit/home, mettleup.fit/gyms) send people there by themselves. A gym owner who comes from a member's shared link is marked "from a member" in your leads.
 **Your task:** Open the preview and read the words. Reply "yes" to put it live, or tell me what to change.
@@ -2106,6 +2113,7 @@ Contact: contact@mettleup.fit, shown with your name Aakash Pahuja as Grievance O
 ## 36. Launch task: the gym visit and the GGMS export — 19 Oct 2026
 **Chat:** ForgeAI Local Chat
 **Status:** PLANNED
+**TASK DONE (11 Dec, 10:52 am, via the page)**
 **Your task:** Visit the gym with the one-page question sheet (about 45 minutes): https://github.com/aucksy/ForgeAI/blob/main/docs/launch/GYM-VISIT.md
 **Your task:** Ask the desk to export from GGMS whatever it can (members, plans, dues, payment history, attendance; Excel best) and get a copy, plus photos of 2 receipts.
 **Your task:** Send Claude the answers (typed, voice note text, or photos of your notes) and the export files.
@@ -2127,6 +2135,7 @@ the Play account exists (SimpleApps108, a personal account). Claude prepares the
 ## 34. Launch task: accounts and safety switches only you can turn on — 19 Oct 2026
 **Chat:** ForgeAI Local Chat
 **Status:** WAITING FOR YOU
+**TASK DONE (11 Dec, 10:52 am, via the page)**
 **Your task:** Turn on two-step sign-in (an authenticator app) on Supabase, GitHub, Cloudflare and your Google account.
 **Your task:** Check that your 2 offline copies of the app's signing key still open (the folder from docs/RELEASE-SIGNING.md). If that key is lost, every member must reinstall and loses their data.
 **Why:** today the server pauses after a quiet week, has no backups, and nobody hears about a crash or an outage until the gym calls. Plan: https://github.com/aucksy/ForgeAI/blob/main/docs/LAUNCH-PLAN.md (A1-A7, B1-B2).
