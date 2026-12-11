@@ -67,6 +67,8 @@ export function WholeWordsText({ wordsFactor, onWordSplit, onNoFit, wordsKey, no
   const seen = useRef<{ lines: readonly DrawnLine[] | null; box: number | null }>({ lines: null, box: null });
   const decide = () => {
     const { lines, box } = seen.current;
+    // R985DIAG (temporary, removed before landing): what the phone reported, in the device log.
+    console.log('[R985]', JSON.stringify({ words, wordsKey, factor, box, lines: lines?.map((l) => [l.text, l.width]), noFitAtOnce, hasNoFit: !!onNoFit }));
     if (words == null || lines == null || box == null) return;
     if (!splitsAWord(lines, words, box)) {
       if (!controlled) remember(key, factor);
