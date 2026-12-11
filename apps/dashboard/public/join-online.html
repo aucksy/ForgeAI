@@ -555,7 +555,7 @@
       trialHow: 'आपको कुछ नहीं देना है। आप {n} दिन जिम आ सकते हैं। उसके बाद जॉइन करना हो, तो जिम के काउंटर पर प्लान चुनें।',
       trialHow1: 'आपको कुछ नहीं देना है। आप 1 दिन जिम आ सकते हैं। उसके बाद जॉइन करना हो, तो जिम के काउंटर पर प्लान चुनें।',
       orPlan: 'या कोई प्लान चुनें', pickOne: 'एक चुनें',
-      morePlans: 'इस सूची में 100 प्लान हैं जो आप ऑनलाइन चुन सकते हैं। बाकी प्लान देखने के लिए जिम के काउंटर पर पूछें।',
+      morePlans: 'इस सूची में वे 100 प्लान हैं जिन्हें आप ऑनलाइन चुन सकते हैं। बाकी प्लान देखने के लिए जिम के काउंटर पर पूछें।',
       trialStart: 'ट्रायल शुरू होने की तारीख', trialToPay: 'अभी देने हैं', trialDays: 'आपका फ़्री ट्रायल: {from} से {to} तक।',
       sTrial: 'फ़्री ट्रायल', sTrialLen: '{n} दिन', sTrialLen1: '1 दिन', sUntil: 'कब तक आ सकते हैं', sNothing: 'कुछ नहीं',
       trialPayNote: 'फ़्री ट्रायल का कोई पैसा नहीं लगता। इस पेज पर आपको कुछ नहीं देना है।',
@@ -685,7 +685,8 @@
   // R-950: the number came verified from the MettleUp app: shown locked, no WhatsApp step, no "Change number".
   function locked() { return !!S.fromApp && proofOk(); }
   function selectedPlan() {
-    var list = (gym && gym.plans) || [];
+    // R-999: only a plan the form shows can stay picked (the server sends PLANS_MAX + 1 to say there are more).
+    var list = ((gym && gym.plans) || []).slice(0, PLANS_MAX);
     for (var i = 0; i < list.length; i++) if (list[i].id === S.plan) return list[i];
     return null;
   }

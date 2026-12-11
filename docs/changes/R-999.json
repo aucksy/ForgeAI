@@ -87,25 +87,25 @@
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "code review (fresh helper a8f1240e6ee8b496b, 12 Dec 2026): no bugs; 0154 faithful to 0080/0077/0149 apart from cut and order; no off-by-one. Fixed from it: join form kept a saved pick that was only the hidden 101st plan (selectedPlan now looks at the 100 shown; guarded in planLists.test.mjs); design note helper line matched to code. Checked, not changed: owner assistant body limit 20,000 chars (names cut at 40 letters: 100 plans ~7,500 chars, request ~11,000). Feel review fresh-eyes-screens a4632a525af7adf4d: fixed Hindi grammar ('वे 100 प्लान ... जिन्हें आप'); 'say how many more' not done (server sends 101 rows, count past 100 unknown; a gym past 100 plans is very rare); older items named for the backlog in note section 11 (no tick on the picked join card, date shown as 12/11/2026, white Fees card in dark mode).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
+        "pictures": "before: run 48858996439 (wip/r999-before-pics = old code + the picture spec) C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/972504699865/scratchpad/r999pics/before/r999-*.png (12 of 15 plans on Fees; join form had no note). after: run 48858979823 (land/r999-plan-lists 6d8c41b87) C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/972504699865/scratchpad/r999pics/after/r999-*.png (all 15; at 101 the page and join form stop at 100 with the note; phone light/dark, computer, Hindi).",
+        "screen_facts": "by eye on the after pictures: Fees 15 rows ends at Corporate yearly, no note; 101 ends at Plan 100 + note above the price line; join 101 ends at Plan 100 + note above Start date, EN and HI; nothing else moved versus before.",
+        "feel_review": "fresh-eyes-screens a4632a525af7adf4d: 12 findings; 2 in this change fixed or answered (Hindi grammar; count of the rest = not knowable), the rest older than this change and named in note section 11.",
+        "words": "member-words + Gemini gemini-4-argon at G1 (note section 5); Hindi line corrected after the feel review.",
         "iphone_pictures": "n/a: iPhone tag none",
         "design_match": "n/a: no board"
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Light lane for life events (web page, no new state: only the list length changes). Regression over 30 days: the touched files changed under R-946, R-950 (renew pay reads member_plan_requests), R-795 (prompt fences), R-894, R-658, R-631, R-580, R-571, R-569, F208; their tests all ran green in the after run (unit, panel, database incl. 0154's priceP check, admin phone journeys).",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
+        "life_events": "web, light: the page is drawn by the server on each load (no state); the join form restores its saved pick on reload or back-from-WhatsApp, and selectedPlan now drops a pick that is not on screen (the reload path at 'gym = g; if (!picked()) S.plan = ...' clears it). Rotation and screen-off change nothing here (no new state, no timer).",
+        "regression_30d": "see evidence: R-946, R-950, R-795, R-894, R-658, R-631, R-580, R-571, R-569, F208 tests green in run 48858979823.",
+        "untested_neighbours": "member app renew sheet (no 'more' line; needs an app release, follow-up); owner offers newest 10 and assistant batches/trainers caps (own card C); 'Plans from' and Google price range use the shown 100 (accepted G2).",
+        "new_person": "a stranger opening a gym's join link for the first time: 15 plans show in full with no note (r999-2-join-15-plans-*); at 101 the note says where to ask (r999-2-join-101-plans-end-en/hi).",
         "paired": "n/a: no watch",
         "iphone_flows": "n/a: iPhone tag none",
         "iphone_life_events": "n/a: iPhone tag none"
@@ -123,6 +123,13 @@
       "A": 9,
       "B": 12,
       "C": 5
+    },
+    {
+      "time": "2026-12-12T01:30+05:30",
+      "gate": "G5",
+      "A": 2,
+      "B": 1,
+      "C": 9
     }
   ],
   "escapes": []

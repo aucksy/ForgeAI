@@ -115,7 +115,9 @@ test('the join form uses the same ceiling and has the note in English and Hindi'
   const html = read('apps/dashboard/public/join-online.html');
   assert.ok(html.includes(`var PLANS_MAX = ${PLANS_MAX};`));
   assert.ok(html.includes("morePlans: 'This list shows 100 plans you can pick online. Ask at the gym desk to see the rest.'"));
-  assert.ok(html.includes("morePlans: 'इस सूची में 100 प्लान हैं"));
+  assert.ok(html.includes("morePlans: 'इस सूची में वे 100 प्लान हैं जिन्हें आप"));
+  // A saved pick that is only the 101st plan (not drawn) must not stay picked with no button showing it.
+  assert.match(html, /function selectedPlan\(\) \{[\s\S]{0,200}\.slice\(0, PLANS_MAX\)/);
   // The assistant prompt's list fence uses the ceiling, not its own number (it was fenceList(..., 120, 30)).
   assert.ok(!/fenceList\('plans'.*,\s*\d+\)\s*$/m.test(read('deploy/panel/assist.js')));
 });

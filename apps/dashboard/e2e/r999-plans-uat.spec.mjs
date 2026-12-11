@@ -20,7 +20,7 @@ const PUB = new URL('../public/', import.meta.url);
 const SIZES = { phone: { width: 390, height: 844 }, computer: { width: 1280, height: 900 } };
 const MORE_PAGE = "This list shows 100 of the gym's plans. Ask at the desk to see the rest.";
 const MORE_JOIN = 'This list shows 100 plans you can pick online. Ask at the gym desk to see the rest.';
-const MORE_JOIN_HI = 'इस सूची में 100 प्लान हैं जो आप ऑनलाइन चुन सकते हैं। बाकी प्लान देखने के लिए जिम के काउंटर पर पूछें।';
+const MORE_JOIN_HI = 'इस सूची में वे 100 प्लान हैं जिन्हें आप ऑनलाइन चुन सकते हैं। बाकी प्लान देखने के लिए जिम के काउंटर पर पूछें।';
 
 async function shot(page, name, fullPage = true) {
   await page.waitForTimeout(300);
