@@ -87,6 +87,7 @@ Order = how badly it stops a new person reaching a first logged workout, or a ne
 | 7 | iPhone: the old sign-in took more than 15 s with no answer | blocks (iPhone) | Tapping "Used MettleUp before?" on iPhone shows nothing. | F335 |
 | 8 | Gym member with no assigned plan gets nothing from the gym on day one | confuses | Joined, but the Workout tab is the same as a stranger's. | NEW N7 |
 | 9 | Google sign-up has no end-to-end proof in the cloud | blocks if broken, unknown | Untested past the 18+ gate. | NEW N4 |
+| 9b | The first-routine guide and an empty-app first workout have no cloud flow | blocks if broken, unknown | "Make a routine" is never tapped by any test. | NEW N11 |
 | 10 | 'Not now', 'Skip' and close hide cards for good | confuses | Skip on "Make your first routine" hides it forever with no way back. | C-32 |
 | 11 | WhatsApp verify: two buttons, faint dot, no word when the check fails | confuses | | R-876 |
 | 12 | Invite link on iPhone does not keep the gym | blocks (iPhone) | iPhone people lose the gym after install. | D-91 |
@@ -114,7 +115,25 @@ Order = how badly it stops a new person reaching a first logged workout, or a ne
 
 ## 5. Probe: fresh member, no gym, no demo, own first routine -> first workout -> History
 
-PROBE_RESULT_PLACEHOLDER
+**Not run.** The probe flow (a fresh install that skips the gym, uses the app without an account, makes its first
+routine through "Make a routine", logs one set, finishes, opens Profile) was written on probe/onboarding-first-routine,
+but the push guard (scripts/ci/card_check.py) refuses any commit that changes an app file, test flows included,
+without a change card, and tonight's brief says no change cards. The guard was not bypassed, so the branch was never
+pushed and no cloud run started.
+
+What this leaves unproven, and is itself a finding:
+
+- **N11: the four-step "Make your first routine" guide has no cloud flow at all.** No Android or iPhone flow ever taps
+  "Make a routine" (searched every flow and both artifacts: the only picture is the card itself,
+  2-gym-backup/uat-release/rel-r917-d-8-workout.png). Every routine and workout flow starts from the demo data
+  (gate-demo.yaml) or a seeded history. So the single most important step for a new member is covered only by unit
+  tests of its rules (next is greyed until a folder name, a routine name and one exercise; save asks the Basic
+  limit first; a failed save shows an error line, not a silent stop). Code reading found no blocker.
+- The same journey with an EMPTY app (no demo, no history) from first set to History has no flow either; the closest
+  are rel-90-first-workout-no-last-time (after demo data) and rel-r673-c9-view-history (seeded history).
+
+To run it: open a test-only card (or give the probe branch a card id), push the probe flow, then
+`python scripts/ci/qa_dispatch.py --ref probe/onboarding-first-routine --only utour --profile owner` (about 30 min).
 
 ## Notes for the morning
 
