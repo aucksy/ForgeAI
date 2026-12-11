@@ -125,6 +125,9 @@ export function factsOf(p, nowMs) {
       const fee = x.joiningFeeP > 0 ? `, plus a ${rupees(x.joiningFeeP)} joining fee for new members` : '';
       lines.push(`- ${fenceInline('plans', x.name, 80)}: ${lengthWords(x.durationUnit, x.durationCount)}, ${rupees(x.priceP)}${month ? ` (${month})` : ''}${fee}`);
     }
+    // R-999 (F332): the page shows at most 100 plans and says so; the helper must not answer as if the list were whole.
+    // No "ask at the desk" here: a question about another plan stays unknown, so it is saved for the gym (I will ask the gym).
+    if (p.plansMore) lines.push('More plans: the gym has more plans than the 100 listed here. Their names and prices are not in GYM FACTS.');
   } else lines.push('Plans and fees: not on the page');
   if (p.hours) {
     const now = indiaNow(nowMs);

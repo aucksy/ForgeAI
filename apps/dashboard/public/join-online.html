@@ -201,6 +201,7 @@
       <fieldset>
         <legend data-t="pickPlan" id="plans-legend">Pick a plan</legend>
         <div class="opts" id="plans"></div>
+        <p class="help hide" id="plans-more" data-t="morePlans">This list shows 100 plans you can pick online. Ask at the gym desk to see the rest.</p>
         <p class="err hide" id="plan-err" role="alert"></p>
       </fieldset>
       <div class="field">
@@ -449,6 +450,7 @@
       trialHow: 'You pay nothing. You can visit the gym for {n} days. If you want to join after that, pick a plan at the gym desk.',
       trialHow1: 'You pay nothing. You can visit the gym for 1 day. If you want to join after that, pick a plan at the gym desk.',
       orPlan: 'or pick a plan', pickOne: 'Pick one',
+      morePlans: 'This list shows 100 plans you can pick online. Ask at the gym desk to see the rest.',
       trialStart: 'Trial starts on', trialToPay: 'To pay now', trialDays: 'Your free trial: {from} to {to}.',
       sTrial: 'Free trial', sTrialLen: '{n} days', sTrialLen1: '1 day', sUntil: 'Visits until', sNothing: 'Nothing',
       trialPayNote: 'The free trial costs nothing. You do not pay anything on this page.',
@@ -553,6 +555,7 @@
       trialHow: 'आपको कुछ नहीं देना है। आप {n} दिन जिम आ सकते हैं। उसके बाद जॉइन करना हो, तो जिम के काउंटर पर प्लान चुनें।',
       trialHow1: 'आपको कुछ नहीं देना है। आप 1 दिन जिम आ सकते हैं। उसके बाद जॉइन करना हो, तो जिम के काउंटर पर प्लान चुनें।',
       orPlan: 'या कोई प्लान चुनें', pickOne: 'एक चुनें',
+      morePlans: 'इस सूची में 100 प्लान हैं जो आप ऑनलाइन चुन सकते हैं। बाकी प्लान देखने के लिए जिम के काउंटर पर पूछें।',
       trialStart: 'ट्रायल शुरू होने की तारीख', trialToPay: 'अभी देने हैं', trialDays: 'आपका फ़्री ट्रायल: {from} से {to} तक।',
       sTrial: 'फ़्री ट्रायल', sTrialLen: '{n} दिन', sTrialLen1: '1 दिन', sUntil: 'कब तक आ सकते हैं', sNothing: 'कुछ नहीं',
       trialPayNote: 'फ़्री ट्रायल का कोई पैसा नहीं लगता। इस पेज पर आपको कुछ नहीं देना है।',
@@ -688,6 +691,8 @@
   }
   // F210: the gym's free trial, when the owner switched it on (0088's preview); picked = S.plan '_trial'.
   var TRIAL = '_trial';
+  // R-999: the most plans the form lists; the same ceiling as deploy/panel/gymPage.js PLANS_MAX.
+  var PLANS_MAX = 100;
   function trialDays() { var d = gym && gym.trial && Number(gym.trial.days); return !S.trialUsed && (d === 1 || d === 3 || d === 7) ? d : 0; }
   function onTrial() { return S.plan === TRIAL && trialDays() > 0; }
   function picked() { return onTrial() || !!selectedPlan(); }
@@ -896,7 +901,10 @@
 
   function drawPlans() {
     var box = $('plans');
-    var list = (gym && gym.plans) || [];
+    var all = (gym && gym.plans) || [];
+    // R-999 (F332): the gym server sends up to PLANS_MAX + 1 plans; the form shows PLANS_MAX and says when there are more.
+    var list = all.slice(0, PLANS_MAX);
+    show('plans-more', all.length > PLANS_MAX);
     box.innerHTML = '';
     var td = trialDays();
     // F210: with a free trial above the plans, the heading asks for one of the two (the trial or a plan).

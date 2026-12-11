@@ -5,11 +5,12 @@
  * are this browser's own copies (blob: addresses), and its buttons and form do nothing.
  *
  * Mirrors the server's reading (supabase 0080 gym_page_public, _gym_page_plans): active named plans with a real length
- * and price, at most 12; the phone only when "Show my phone" is on. PURE: it only builds a string.
+ * and price, at most PLANS_MAX (100) plus one so the page can say there are more (R-999); the phone only when "Show my
+ * phone" is on. PURE: it only builds a string.
  */
 import type { GymHours } from '@forgeai/theme';
 
-import { pageFrom, renderGymPage } from '../../../../../deploy/panel/gymPage.js';
+import { PLANS_MAX, pageFrom, renderGymPage } from '../../../../../deploy/panel/gymPage.js';
 import type { Plan } from '../types';
 import type { PageDraft } from './logic';
 
@@ -45,7 +46,7 @@ export function pagePlans(plans: readonly Plan[]) {
         p.priceP >= 0,
     )
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
-    .slice(0, 12)
+    .slice(0, PLANS_MAX + 1)
     .map((p) => ({ id: p.id, name: p.name.trim().slice(0, 60), durationUnit: p.durationUnit, durationCount: p.durationCount, priceP: p.priceP, joiningFeeP: p.joiningFeeP > 0 ? p.joiningFeeP : 0 }));
 }
 

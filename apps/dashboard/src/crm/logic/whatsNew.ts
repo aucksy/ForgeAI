@@ -871,6 +871,17 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-999 (F332, 11 Dec 2026): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0154 is live. If gym
+    // web pages are still switched off then (pending-gym-web-pages), it waits for that entry instead. Words: member-words.
+    id: 'pending-plan-lists',
+    lines: [
+      {
+        text: 'Your web page now shows all your plans, up to 100. Before, it showed only the first 12. “See your page” shows the same.',
+        go: { label: 'Open Your web page', path: '/settings/web-page' },
+      },
+    ],
+  },
+  {
     // R-657 (F291), 29 Nov 2026: moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0106 is live.
     id: 'pending-new-member-messages',
     lines: [

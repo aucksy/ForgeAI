@@ -3,6 +3,7 @@
  * a batch or a trainer and work out "kal" or "is hafte". It never holds the member list, phone numbers, dues
  * or visits: the AI only picks a report, and our own code fills it (answer.ts). PURE.
  */
+import { PLANS_MAX } from '../../../../../deploy/panel/gymPage.js';
 import { activeBatches } from '../logic/batches';
 import { addDays, type DateISO } from '../logic/dates';
 import { paiseToRupees } from '../logic/money';
@@ -25,6 +26,8 @@ export interface AssistContext {
   /** "Thursday": lets the AI turn "Monday" or "kal" into a date. */
   weekday: string;
   plans: AssistPlan[];
+  /** R-999: the gym has more active plans than PLANS_MAX; the AI is told so (never a silent cut). */
+  morePlans: boolean;
   batches: string[];
   trainers: string[];
   messageLang: MessageLang;
@@ -32,7 +35,7 @@ export interface AssistContext {
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 /** Caps that keep the request small whatever the gym holds. */
-export const CONTEXT_MAX = { plans: 30, batches: 20, trainers: 20, name: 40 } as const;
+export const CONTEXT_MAX = { plans: PLANS_MAX, batches: 20, trainers: 20, name: 40 } as const;
 
 const short = (s: string) => s.trim().replace(/\s+/g, ' ').slice(0, CONTEXT_MAX.name);
 
@@ -67,8 +70,8 @@ export function buildAssistContext(
   messageLang: MessageLang,
   extraTrainers: readonly string[] = [],
 ): AssistContext {
-  const plans = s.plans
-    .filter((p) => p.active)
+  const active = s.plans.filter((p) => p.active);
+  const plans = active
     .sort((a, b) => Number(isPtPlan(a)) - Number(isPtPlan(b)) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
     .slice(0, CONTEXT_MAX.plans)
     .map((p) => ({
@@ -81,6 +84,7 @@ export function buildAssistContext(
     today,
     weekday: weekdayName(today),
     plans,
+    morePlans: active.length > CONTEXT_MAX.plans,
     batches: activeBatches(s.members)
       .slice(0, CONTEXT_MAX.batches)
       .map((b) => short(b.name)),

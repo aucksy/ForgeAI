@@ -6,6 +6,9 @@ export const PAGE_HOST: string;
 export const PAGE_ORIGIN: string;
 export const RESERVED_SLUGS: ReadonlySet<string>;
 export const LIMITS: { about: number; photos: number; alt: number; highlights: number; area: number; address: number; slug: number };
+/** R-999: the most plans any list of a gym's plans shows; a list that is cut says so. */
+export const PLANS_MAX: number;
+export const MORE_PLANS_PAGE: string;
 /** The facilities an owner may tick: key -> the words on the page. */
 export const HIGHLIGHTS: Readonly<Record<string, string>>;
 

@@ -41,6 +41,7 @@ import { guardAiRequest, hideForAi } from '../../packages/theme/src/aiPrivacy.ts
 import { MESSAGE_LANGS, PAGES, TOOL_KIND, aiPageIdsFor, toolsForClaude } from './assistCatalogue.js';
 import { MAX_PLAN_BODY, PLAN_TOOL, checkPlanAsk, cleanPlan, exerciseListText, planPrompt, planSystem } from './assistPlan.js';
 import { indiaDay, whoIsAsking } from './aiMatch.js';
+import { PLANS_MAX } from './gymPage.js';
 import { countOf } from './plural.js';
 import { SUPABASE } from './proxy.js';
 import { giveBack, takeQuestion } from './questionCredits.js';
@@ -229,13 +230,15 @@ const whole = (v, max) => {
 export function cleanCtx(raw, now) {
   const c = raw && typeof raw === 'object' ? raw : {};
   const today = typeof c.today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.today) ? c.today : indiaDay(now);
-  const plans = (Array.isArray(c.plans) ? c.plans : [])
-    .slice(0, 30)
+  // R-999 (F332): was cut at 30 with no word; now the shared ceiling, and the AI is told when there are more.
+  const all = (Array.isArray(c.plans) ? c.plans : [])
     .map((p) => ({ name: short(p?.name, 40), months: whole(p?.months, 120), days: whole(p?.days, 3660), price: whole(p?.price, 10_000_000) }))
     .filter((p) => p.name);
+  const plans = all.slice(0, PLANS_MAX);
+  const morePlans = c.morePlans === true || all.length > PLANS_MAX;
   const names = (list, max, len) => [...new Set((Array.isArray(list) ? list : []).map((x) => short(typeof x === 'string' ? x : x?.name, len)).filter(Boolean))].slice(0, max);
   const lang = MESSAGE_LANGS.includes(c.messageLang) && c.messageLang !== 'gym' ? c.messageLang : 'en';
-  return { gym: short(c.gym, 80), today, plans, batches: names(c.batches, 20, 40), trainers: names(c.trainers, 30, 30).map((t) => t.split(' ')[0]), messageLang: lang };
+  return { gym: short(c.gym, 80), today, plans, morePlans, batches: names(c.batches, 20, 40), trainers: names(c.trainers, 30, 30).map((t) => t.split(' ')[0]), messageLang: lang };
 }
 
 /** POST /api/assist's body, checked. -> { value } | { error }. PURE (now only fills a missing date). */
@@ -289,7 +292,8 @@ export function assistSystem(env) {
 export function assistPrompt(v) {
   const c = v.ctx;
   const plans = c.plans.length
-    ? fenceList('plans', c.plans.map((p) => `${cleanUntrusted(p.name, 40)} (${p.months ? countOf(p.months, 'month') : countOf(p.days, 'day')}, Rs ${p.price})`), 120, 30)
+    ? fenceList('plans', c.plans.map((p) => `${cleanUntrusted(p.name, 40)} (${p.months ? countOf(p.months, 'month') : countOf(p.days, 'day')}, Rs ${p.price})`), 120, PLANS_MAX) +
+      (c.morePlans ? ' (more plans not listed)' : '')
     : 'none given';
   const lines = [
     'Gym facts:',

@@ -25,6 +25,15 @@ export const PHOTO_PREFIXES = [`${PAGE_ORIGIN}/p/`, `${SUPABASE}/storage/v1/obje
 export const LIMITS = { about: 500, photos: 6, alt: 120, highlights: 8, area: 40, address: 200, slug: 48 };
 
 /**
+ * R-999 (F332): the most plans any list of a gym's plans shows (page, its AI helper, the owner's preview, the join form,
+ * the renew list, the owner's assistant). Cut only after the gym's own order, and wherever a list is cut the reader is
+ * told. The gym server sends one more (101) so the page knows there are more. Guarded by planLists.test.mjs.
+ */
+export const PLANS_MAX = 100;
+/** Under Fees when the gym has more plans than PLANS_MAX. Words: member-words + Gemini, 11 Dec 2026. */
+export const MORE_PLANS_PAGE = "This list shows 100 of the gym's plans. Ask at the desk to see the rest.";
+
+/**
  * The facilities an owner may tick. A fixed list, not free text: nobody can write a claim or a link into it, and it
  * reads the same on every gym's page. Words: needs the owner's yes with the rest (PLAN.md, "Public words").
  */
@@ -164,9 +173,12 @@ export function pageFrom(raw) {
   const gymName = s(raw.gymName, 80);
   if (!gymName || !slugOk(raw.slug)) return null;
   const brand = raw.brand && typeof raw.brand === 'object' ? raw.brand : {};
-  const plans = (Array.isArray(raw.plans) ? raw.plans : [])
-    .filter((p) => p && typeof p.name === 'string' && Number.isInteger(p.priceP) && p.priceP >= 0 && (p.durationUnit === 'month' || p.durationUnit === 'day'))
-    .slice(0, 12)
+  // R-999 (F332): was cut at 12 with no word, so plan 13 on did not exist for the page or its helper.
+  const usable = (Array.isArray(raw.plans) ? raw.plans : []).filter(
+    (p) => p && typeof p.name === 'string' && Number.isInteger(p.priceP) && p.priceP >= 0 && (p.durationUnit === 'month' || p.durationUnit === 'day'),
+  );
+  const plans = usable
+    .slice(0, PLANS_MAX)
     .map((p) => ({
       id: s(p.id, 64),
       name: s(p.name, 60),
@@ -196,6 +208,7 @@ export function pageFrom(raw) {
     highlights,
     photos,
     plans,
+    plansMore: usable.length > PLANS_MAX,
     hours: hoursFrom(raw.hours),
     address: s(raw.address, LIMITS.address),
     mapsUrl: mapsLinkOk(raw.mapsUrl) ? raw.mapsUrl : null,
@@ -336,6 +349,7 @@ export function renderGymPage(p, { nowMs = Date.now(), assetBase = '', origin = 
   const fees = p.plans.length
     ? `<section class="board fees" aria-labelledby="fees-h"><header><h2 id="fees-h">Fees</h2><span lang="hi">फीस</span></header>` +
       `<ul>${p.plans.map((x) => planRow(x)).join('')}</ul>` +
+      (p.plansMore ? `<p class="board-note">${MORE_PLANS_PAGE}</p>` : '') +
       `<p class="board-note">Prices are set by ${escapeHtml(p.gymName)}. Please confirm at the desk before you pay.</p>` +
       (joinHref ? `<a class="btn ink" href="${escapeHtml(joinHref)}">Become a member</a>` : '') +
       `</section>`
