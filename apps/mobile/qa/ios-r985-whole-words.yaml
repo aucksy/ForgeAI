@@ -79,9 +79,9 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Barbell Bench Press"
     timeout: 15000
+# The row's own label: "Barbell Bench Press" alone also matches the typed search text (big text, run 48865926909).
 - tapOn:
-    text: "Barbell Bench Press"
-    index: 0
+    text: "^View Barbell Bench Press$"
 # in-view: the exercise page opens at its top with its three tabs under the name.
 - extendedWaitUntil:
     visible: "^History$"

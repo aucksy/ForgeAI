@@ -31,6 +31,11 @@ describe('R-985: titles and tabs keep whole words at the largest text', () => {
     expect(s).toMatch(/ownLine \? \(/);
   });
 
+  it('the false-split box check runs on Android only (the iPhone reports real splits narrower than the box)', () => {
+    const s = readFileSync(resolve(SRC, 'components/WholeWordsText.tsx'), 'utf8');
+    expect(s).toContain("splitsAWord(lines, words, Platform.OS === 'android' ? box : undefined)");
+  });
+
   it('the exercise page tabs (Summary, History, How to) share one whole-word size', () => {
     const s = readFileSync(resolve(SRC, 'tracker/components/SegmentedTabs.tsx'), 'utf8');
     expect(s).toContain('useWholeWordsRow(');
