@@ -75,16 +75,17 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
   // R-985: at large text, a title that would split a word beside the buttons ("Exerci / ses") moves under the
   // buttons, on its own line, at full size (the iOS large-title way); there it shrinks only if a word is still
   // wider than the page. Normal text never gets here.
-  const [, redraw] = useState(0);
+  // Kept in React state, not only the module Set: the React Compiler memoizes what it reads from a plain Set, so a
+  // Set change alone never redrew the header (run 48857866547: toOwnLine ran, "Exerci / ses" stayed).
   const lineKey = `${title ?? ''}|${Math.round(win.width)}|${win.fontScale}`;
   const sharesRow = Boolean(onBack || right);
-  const ownLine = Boolean(title) && sharesRow && titleOwnLine.has(lineKey);
+  const [own, setOwn] = useState(() => ({ key: lineKey, on: titleOwnLine.has(lineKey) }));
+  if (own.key !== lineKey) setOwn({ key: lineKey, on: titleOwnLine.has(lineKey) });
+  const ownLine = Boolean(title) && sharesRow && own.key === lineKey && own.on;
   const toOwnLine = () => {
-    console.log('[R985] toOwnLine', lineKey, titleOwnLine.has(lineKey)); // R985DIAG (temporary)
-    if (titleOwnLine.has(lineKey)) return;
     if (titleOwnLine.size > 200) titleOwnLine.clear();
     titleOwnLine.add(lineKey);
-    redraw((n) => n + 1);
+    setOwn((o) => (o.key === lineKey && o.on ? o : { key: lineKey, on: true }));
   };
   const titleText = (where: 'row' | 'own') => (
     // Phase 7: the page title is the first heading a screen reader can jump to.

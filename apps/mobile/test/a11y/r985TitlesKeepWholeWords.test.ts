@@ -24,6 +24,10 @@ describe('R-985: titles and tabs keep whole words at the largest text', () => {
     // on Android the chain stopped early and left "Exercise / s", run 48817093407).
     expect(s).toContain("onNoFit={where === 'row' && sharesRow ? toOwnLine : undefined}");
     expect(s).toContain("noFitAtOnce={where === 'row' && sharesRow}");
+    // The move is held in React state: the React Compiler memoizes reads of a plain module Set, so a Set change alone
+    // never redrew the header (run 48857866547).
+    expect(s).toContain('useState(() => ({ key: lineKey, on: titleOwnLine.has(lineKey) }))');
+    expect(s).toMatch(/setOwn\(\(o\) =>/);
     expect(s).toMatch(/ownLine \? \(/);
   });
 
