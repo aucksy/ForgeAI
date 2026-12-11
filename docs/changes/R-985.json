@@ -100,16 +100,27 @@
    }
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "wip/r985 head 27e05b821 (+ flow tap fix): ci.yml 48882086238 green (unit lanes incl. r985TitlesKeepWholeWords, r985WholeWords, r934ScreenEnd, r517; Android build). Android Device QA part c owner text 1.3: 48882131927 green. Rounds: own-line move first redrew nothing because the React Compiler memoized the module Set (device log of 48857866547), now React state; Android false splits ignored by an Android-only box check; stale line reports dropped on a size or width change.",
+   "checks": {
+    "iphone_build": "ios.yml trial 48882090071 on 27e05b821: simulator build green; big and bigxl flows green (title, tabs, How to); smallxl reached the exercise page with title, tabs and 'Set' whole, then Maestro's tap retry failed the step (fixed with retryTapIfNoChange: false)."
+   }
   },
   "G5_review": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Code review by a helper that did not write it (12 Dec, a0c62b290218afd2a): 1 A (stale line reports could shrink a tab one step too far or move a title after a turn, and remember it) fixed in 27e05b821; 1 B (own-line choice shared by pages with different buttons) fixed, key now holds back/right; 1 C (own-line pages: the right button is read before the title by a screen reader, large text only) accepted. Feel review fresh-eyes-screens a2298363155cb6ca2 on before/after pairs: title and tabs better on Android and iPhone, 1.3 unchanged; blocker 'Se / t' on the small iPhone fixed (iPhone picture of 48882090071 shows 'Set' whole). Out-of-family notes logged for a later card: Start/End pictures push Previous below the fold, the same drawing three times on How to, list rows show only a date, filter chips stack at the largest text.",
+   "checks": {
+    "feel": "fresh-eyes-screens a2298363155cb6ca2",
+    "code": "a0c62b290218afd2a"
+   }
   },
   "G6_proven": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Android font 2.0 width 360 part c 48882103369: Exercises title whole on its own line under the back arrow and + Create (before: 'Exerci / ses', run 48728757103 / 48774611809); the part's later red step is the known font-2.0 fault (F323) that fails on main too. Owner text 1.3: 48882131927 green, Exercises list, exercise page and custom exercise page pixel-identical to the earlier after run and to main 48774619566 apart from the 'Last:' dates. iPhone 48882090071: big and bigxl titles and tabs whole; small iPhone largest text: title on its own line, Summary / History / How to and 'Set' whole (before 48774628372: 'Exercis / es', 'Summar / y', 'Se / t').",
+   "checks": {
+    "life_events": "Named gap: no phone run turned the phone or backgrounded these pages. By code: every remembered size and the own-line choice are keyed by window width and phone text size, and line reports are dropped on a width or size change (review A fixed), so a turn re-measures; background and back keeps React state.",
+    "regression_30d": "Owner-profile part c green at 1.3 (48882131927); normal text (growth <= 1) renders a plain Text with the same props (code review)."
+   }
   },
   "G7_delivered": {
    "done": false,
@@ -131,6 +142,22 @@
    "B": 0,
    "C": 0,
    "note": "own-line fallback for the page title; CI guards: flow allowlist, trial name list, r517 regex, Calendar tab label"
+  },
+  {
+   "time": "2026-12-12",
+   "gate": "G5",
+   "A": 1,
+   "B": 1,
+   "C": 1,
+   "note": "code review: stale line reports, own-line key; feel review: Se/t on small iPhone"
+  },
+  {
+   "time": "2026-12-12",
+   "gate": "G4",
+   "A": 2,
+   "B": 0,
+   "C": 0,
+   "note": "React Compiler memoized the own-line Set (now state); Android false split reports (box check, Android only)"
   }
  ],
  "escapes": []
