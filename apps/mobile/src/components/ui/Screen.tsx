@@ -80,6 +80,7 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
   const sharesRow = Boolean(onBack || right);
   const ownLine = Boolean(title) && sharesRow && titleOwnLine.has(lineKey);
   const toOwnLine = () => {
+    console.log('[R985] toOwnLine', lineKey, titleOwnLine.has(lineKey)); // R985DIAG (temporary)
     if (titleOwnLine.has(lineKey)) return;
     if (titleOwnLine.size > 200) titleOwnLine.clear();
     titleOwnLine.add(lineKey);
