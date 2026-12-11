@@ -30,6 +30,9 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from qa_nodes import is_system_ui  # noqa: E402  (R-994, TF-001: Android's own bars are never the app)
+
 BOUNDS = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
 DANGER = re.compile(r"(?i)finish|discard|delete|remove|cancel workout|end workout|erase|sign out|replace|leave")
 OPENS = re.compile(r"(?i)(^i$|info|why|more|options|menu|details|expand|•••|⋯|…$|show )")
@@ -65,6 +68,8 @@ def read(path):
         except ET.ParseError:
             return []
         for n in root.iter("node"):
+            if is_system_ui(n.attrib):
+                continue
             out.append({"text": n.get("text") or "", "desc": n.get("content-desc") or "",
                         "tap": n.get("clickable") == "true", "box": _box(n.get("bounds")),
                         "checked": n.get("checked"), "selected": n.get("selected")})
@@ -78,6 +83,8 @@ def read(path):
         while stack:
             n = stack.pop()
             a = n.get("attributes") or {}
+            if is_system_ui(a):
+                continue  # and its branch: the bar's icons carry no id of their own
             out.append({"text": a.get("text") or "", "desc": a.get("accessibilityText") or a.get("content-desc") or "",
                         "tap": str(a.get("clickable")).lower() == "true", "box": _box(a.get("bounds")),
                         "checked": a.get("checked"), "selected": a.get("selected")})

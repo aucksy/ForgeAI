@@ -7,15 +7,21 @@ and drag one past the other (15 Oct 2026).
 Cards are found by their Start buttons' accessibility labels ("Start routine <name>"), which sit
 inside each card; the drag starts on the dragged card's button and ends just below the other one.
 """
+import os
 import re
 import sys
 import xml.etree.ElementTree as ET
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from qa_nodes import is_system_ui  # noqa: E402  (R-994, TF-001: Android's own bars are never the app)
 
 BOUNDS = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
 
 
 def find(path, name):
     for node in ET.parse(path).iter("node"):
+        if is_system_ui(node.attrib):
+            continue
         if node.get("content-desc") == f"Start routine {name}" or node.get("text") == f"Start routine {name}":
             m = BOUNDS.match(node.get("bounds", ""))
             if m:
@@ -49,11 +55,14 @@ def nodes(path):
         while stack:
             n = stack.pop()
             a = n.get("attributes") or {}
+            if is_system_ui(a):
+                continue  # and its branch: the bar's icons carry no id of their own
             out.append((a.get("accessibilityText") or a.get("content-desc") or "", a.get("bounds") or ""))
             stack.extend(n.get("children") or [])
         return out
     try:
-        return [(n.get("content-desc") or "", n.get("bounds", "")) for n in ET.fromstring(raw).iter("node")]
+        return [(n.get("content-desc") or "", n.get("bounds", "")) for n in ET.fromstring(raw).iter("node")
+                if not is_system_ui(n.attrib)]
     except ET.ParseError:
         return []
 

@@ -27,9 +27,13 @@ the screen). Prints the window and every finding per tree. Exit 1 when:
 Views wholly outside the window (a scrolled-away carousel item) are not counted as cut.
 """
 import json
+import os
 import re
 import sys
 import xml.etree.ElementTree as ET
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from qa_nodes import is_system_ui  # noqa: E402  (R-994, TF-001: Android's own bars are never the app)
 
 BOX = re.compile(r"(?i) ((?:set|warm-up) \d+) ((?:weight|assistance|added weight), (?:kilograms|pounds)|reps)$")
 FINISH = re.compile(r"^(Finish workout|Save workout|Save changes|Tick a set to finish)$")
@@ -64,6 +68,8 @@ def read(path):
         stack = [(root, False)]
         while stack:
             n, hs = stack.pop()
+            if n.tag == "node" and is_system_ui(n.attrib):
+                continue
             if n.tag == "node":
                 cls = n.get("class") or ""
                 out.append((cls, n.get("text") or "", n.get("content-desc") or "", bounds(n.get("bounds")),
@@ -80,6 +86,8 @@ def read(path):
         while stack:
             n, hs = stack.pop()
             a = n.get("attributes") or {}
+            if is_system_ui(a):
+                continue  # and its branch: the bar's icons carry no id of their own
             cls = a.get("class") or ""
             out.append((cls, a.get("text") or "", a.get("accessibilityText") or a.get("content-desc") or "",
                         bounds(a.get("bounds")), a.get("resource-id") or "", hs))
@@ -113,7 +121,7 @@ def check(path, dpi, need_rows=False, picker=False, sheet=False):
         labels.append(text.strip())
         # R-922 (phone run 47616316001): the status bar's clock (com.android.systemui:id/clock at x=0) is not the
         # app's; the phone's own bars are never measured.
-        if _rid.startswith("com.android.systemui"):
+        if is_system_ui({"resource-id": _rid}):
             continue
         if y2 <= wy1 or y1 >= wy2 or x2 <= wx1 or x1 >= wx2:
             continue  # wholly outside the window: not drawn

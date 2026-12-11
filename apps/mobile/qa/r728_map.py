@@ -16,6 +16,7 @@ import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drag_check import BOUNDS  # noqa: E402
+from qa_nodes import is_system_ui  # noqa: E402  (R-994, TF-001: Android's own bars are never the app)
 
 MAP_DP = 250
 GAP_DP = 16
@@ -34,6 +35,8 @@ def texts(path):
     if "<hierarchy" in raw:
         try:
             for n in ET.fromstring(raw[raw.find("<hierarchy"):]).iter("node"):
+                if is_system_ui(n.attrib):
+                    continue
                 for k in ("text", "content-desc"):
                     if n.get(k):
                         out.append((n.get(k), n.get("bounds", "")))
@@ -52,6 +55,8 @@ def texts(path):
     while stack:
         n = stack.pop()
         a = n.get("attributes") or {}
+        if is_system_ui(a):
+            continue  # and its branch: the bar's icons carry no id of their own
         for k in ("text", "accessibilityText", "content-desc"):
             if a.get(k):
                 out.append((a[k], a.get("bounds") or ""))

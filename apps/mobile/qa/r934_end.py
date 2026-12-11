@@ -7,8 +7,12 @@ navigation bar. The bar's top comes from `adb shell dumpsys window` (the navigat
 cannot be found the check FAILS (it never passes blind). Prints one line either way. Standard library only.
 """
 import json
+import os
 import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from qa_nodes import attrs_of, is_system_ui  # noqa: E402  (R-994, TF-001: Android's own bars are never the app)
 
 
 def nodes(path):
@@ -18,6 +22,8 @@ def nodes(path):
     if path.endswith('.xml'):
         for m in re.finditer(r'<node [^>]*>', raw):
             n = m.group(0)
+            if is_system_ui(attrs_of(n)):
+                continue
             lab = ' | '.join(re.findall(r'(?:text|content-desc)="([^"]*)"', n))
             b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
             if b:
@@ -26,6 +32,8 @@ def nodes(path):
 
     def walk(n):
         a = n.get('attributes', {})
+        if is_system_ui(a):
+            return  # and its branch: the bar's icons carry no id of their own
         lab = ' | '.join(str(a.get(k, '')) for k in ('text', 'accessibilityText'))
         b = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', str(a.get('bounds', '')))
         if b:

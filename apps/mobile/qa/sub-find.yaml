@@ -11,6 +11,8 @@
 # LIMIT (TF-031, TF-033): the downward look only centres what is BELOW the middle. A target ABOVE that already
 # sits under the status bar counts as in view and is left there, so a tap on it hits Android's status bar.
 # Before a tap on something above where the page now is, scroll UP to it with centerElement: true first.
+# R-994: scripts/ci/flow_direction_lint.py fails a downward centring (this file) right after a sub-see or an UP
+# scroll, unless the line above it says '# below: <why>'.
 # No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---

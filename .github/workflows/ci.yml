@@ -158,6 +158,11 @@ jobs:
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_flow_tools.py'
           python3 scripts/ci/flow_scroll_lint.py
+          # R-994 (flow-scroll TF-033/TF-070): no downward centring right after a two-way look (own baseline)
+          python3 -m unittest discover -s scripts/ci -p 'test_flow_direction_lint.py'
+          python3 scripts/ci/flow_direction_lint.py
+          # R-994 (checker-reads-system-ui TF-001): every phone screen check skips Android's own bars
+          python3 -m unittest discover -s scripts/ci -p 'test_qa_system_ui.py'
 
       # R-886 / R-891 (owner rule 4 Dec 2026, "a red test must mean a real bug"): five test mistakes that turned
       # release runs red while the app was right (a number-only negative check, blind fast swipes, an in-view
@@ -313,6 +318,8 @@ jobs:
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_ci_scope.py'
           python3 scripts/ci/ci_scope.py --guard
+          # R-994 (test-typecheck TF-004, doc-list-missing-row TF-019/039/058): main moves only past the typecheck and the list tests
+          python3 -m unittest discover -s scripts/ci -p 'test_cloud_checks_guard_main.py'
 
       # R-887 (T-06, T-08): browser tests move the page clock only through support.mjs (it waits for the page's reads
       # to land first), and the count of bare visible-checks per test file may only go down (use see()). Seconds.

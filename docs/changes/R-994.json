@@ -1,0 +1,118 @@
+{
+  "id": "R-994",
+  "framework": 3,
+  "title": "The last 7 owed fault locks: list tests, typecheck, system bars and flow scroll direction run before push or in the lint",
+  "lane": "standard",
+  "family": "A fault family with no lock comes back. On 11 Dec 2026, after R-993, 7 rows still owe a lock (due 18 Dec; from 19 Dec the landing robot holds other work): doc-list-missing-row TF-019/039/058 (a generated list the CI compares missed a row: data flows, backup coverage), test-typecheck TF-004, checker-reads-system-ui TF-001 (a screen checker measured Android's own status bar), flow-scroll TF-033/TF-070 (a centring scroll went the wrong way after a two-way look).",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "CI scripts, the git hook, Android device-QA checker scripts and a Maestro lint only; no phone-app file changes.",
+    "parity": "n/a",
+    "real_iphone": []
+  },
+  "findings": [
+    "Coordinator brief, 11 Dec 2026: build the 7 owed locks before 18 Dec; start with the list tests in the hook (3 rows), then TF-001, TF-004, TF-033, TF-070; new card."
+  ],
+  "approved_by": "Owner target 11 Dec 2026 (R-993 findings): a fault is closed only when its lock is built and runs before push; coordinator brief 11 Dec 2026 orders these 7.",
+  "status": "active",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-994.json",
+    "docs/qa/test-faults.jsonl",
+    ".github/workflows/ci.yml",
+    "scripts/ci/flow_direction_lint.py",
+    "scripts/ci/test_flow_direction_lint.py",
+    "scripts/ci/flow-direction-baseline.json",
+    "scripts/ci/test_qa_system_ui.py",
+    "scripts/ci/test_cloud_checks_guard_main.py",
+    "apps/mobile/qa/qa_nodes.py",
+    "apps/mobile/qa/drag_check.py",
+    "apps/mobile/qa/feel_facts.py",
+    "apps/mobile/qa/r698_row.py",
+    "apps/mobile/qa/r705_narrow.py",
+    "apps/mobile/qa/r728_map.py",
+    "apps/mobile/qa/r934_end.py",
+    "apps/mobile/qa/sub-find.yaml"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Read the 7 rows (what/fix/lock) and their fix commits: 4f082390e (r705_narrow.py skips com.android.systemui; the other 11 qa/*.py dump readers do not), 17747fb04 (one test type), cd833eb3c/5a5b4a9c3/2de3018fa (rows added to docs/legal/data-flows.json and backupCoverage.ts after dataFlows.test.ts / backupCoverage.test.ts went red), fd5f8deb2 and ce57608e7 (a centring scroll changed to UP after a sub-see two-way look). Found: the R-993 hook runs ci.yml's quick steps only; the list tests and Typecheck (mobile) sit in the heavy part, so none of these ran before push. grep systemui over apps/mobile/qa/*.py and scripts/ci/qa_label.py: only r705_narrow.py skips the bars. Family, not one case: every list test the CI compares, every TS change, every dump-reading checker, every downward centring after a two-way look."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Target: every fault cause has a built lock that runs before push (owner, 11 Dec 2026). Plan: 1) LIST CHECKS (TF-019/039/058): prepush_fast.py gets a LIST_TESTS table: apps/dashboard/test/legal/dataFlows.test.ts runs when the push changes a file under dataFlowsScan.ts CODE_ROOTS, supabase/migrations, deploy/panel/migrations, any package.json or docs/legal/data-flows*.json; apps/mobile/test/backup/backupCoverage.test.ts runs when apps/mobile/src changes. Each in its own vitest run, outside the one-new-test cap; a self-test reads CODE_ROOTS from dataFlowsScan.ts so a new root is covered the day it is added. 2) TYPECHECK (TF-004): when the push changes a .ts/.tsx under apps/mobile, the hook runs tsc --noEmit --incremental with its build-info file kept in the git dir per worktree path (first run slow, then seconds); dashboard the same with its own tsconfig when apps/dashboard changes. Both 1 and 2 need node_modules in the pushing tree; without them the hook prints 'left to the land run' (land CI still runs them before main). Never creates junctions (worktree remove follows them). Skipped on paperwork-only pushes. 3) SYSTEM BARS (TF-001): one helper apps/mobile/qa/qa_nodes.py is_system_ui(attrs) (package or resource-id com.android.systemui, android:id/statusBarBackground, android:id/navigationBarBackground); every apps/mobile/qa/*.py that reads dump nodes skips them; new scripts/ci/test_qa_system_ui.py fails when a qa script reads nodes without it (scripts that only label failures say so in an allow list with a reason). 4) SCROLL DIRECTION (TF-033/070): flow_scroll_lint.py new rule: after a sub-see (looks down then up, so the target can be left at the top edge or under the status bar) or an UP scroll, the next downward centring (sub-find, or scrollUntilVisible centerElement without direction UP) must scroll UP or carry '# below: <reason>'. Counted per file in the existing baseline (only down); a new one fails CI and the hook (the lint is a quick step). 5) Fault rows TF-001/004/019/033/039/058/070 point at the landed lock commits. Rework later: none; the tables grow by a row. REVISED after G2 (11 Dec 2026): 1+2 are NOT run on the laptop (owner rule: type checks and test suites run in the cloud; most checkouts here have no test runner). Their lock is the landing gate, pinned by scripts/ci/test_cloud_checks_guard_main.py: the 4 heavy steps run on every non-paperwork change and never soft-fail; every path the typecheck and list tests read (incl. Android manifests and backup xml, wrangler files, packages/, docs/legal, migrations) is code, never paperwork, so it cannot go straight to main past the hook's direct-check; the robot lands only a passed run. 4 is its own lint, scripts/ci/flow_direction_lint.py, with its own baseline (291 old cases in 144 flows, only down): after sub-see/sub-see-id or an UP scroll, the next downward centring (sub-find, xc-/xj-sub-find, centred scrollUntilVisible not UP) before a tap or page change needs UP or '# below: <why>'.",
+      "checks": {
+        "moment": "Aakash opens the Release approval tab once a day; he reads one line: how many fault causes came back this week and the run hours each cost.",
+        "picture": "Tracker page Release approval tab: one short section under Overall fix status (built and photographed in G5).",
+        "leader": "n/a: not a workout feature"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic aac95503114f24d9e on the card plan, 11 Dec 2026: 6 A, 5 B, 1 C. A1/A2/A6 (no vitest on most checkouts, temp worktrees have no node_modules, laptop load) and B7/B9: accepted; local vitest/tsc dropped, the lock is the landing gate pinned by a self-test (G1 revised). A3 (dashboard tsconfig files:[] would check nothing): moot, no local tsc. A4 (rule would flag the wrong step in TF-033): redesigned; the TF-033 and TF-070 pre-fix lines are both tests and both fail. A5 (noise, shared baseline): own baseline file, reset on taps and page changes. B8 (scanner reads manifests, backup xml, wrangler): all in the pinned paths list. B10 (Maestro JSON has no package; icons without ids): the whole system-UI branch is skipped; no checker needs the bar's position (feel_facts uses FEEL_TOP, r934_end reads dumpsys). B11 (nested sub-flow files not followed): accepted leak, written down; xc-/xj-sub-find and sub-see-id included. C12: no tracker change in this card; scripts/ci/qa_label.py labels a failed step for a human and measures nothing, outside the qa/ rule."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Tests written first and seen red: test_flow_direction_lint.py (9; red before the lint existed), test_qa_system_ui.py (3; red on the six checkers from origin/main: '6:39 unexpectedly found ... feel_facts (.xml)' and the tree-reader list), test_cloud_checks_guard_main.py (4; passes on today's code, red when docs/legal is made paperwork and when decide() lands a failed run, checked by an in-memory mutation).",
+      "checks": {
+        "examples": "n/a: touches no numbers a member sees",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": "n/a: iPhone tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "n/a: no app screen; CI tooling",
+        "screen_facts": "n/a: no app screen",
+        "feel_review": "n/a: no app screen",
+        "words": "Owner-facing lines read in plain English: the robot's hold message names each TF id, cause, card and due date; the tracker line reads 'Repeats this week: N' with run hours or 'run time not counted yet'.",
+        "iphone_pictures": "n/a: iPhone tag none",
+        "design_match": "n/a: no board"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "n/a: no phone screen",
+        "regression_30d": "Replayed the commits behind TF-016/028/034/060 and the moved-code commits of the last week through the words gate; only the real break is red.",
+        "untested_neighbours": "land.py sweep/rebase paths and the ci.yml check job are covered by test_land and the derived-step test; the large-text helper's files untouched.",
+        "new_person": "n/a: no links",
+        "paired": "n/a: no watch",
+        "iphone_flows": "n/a: iPhone tag none",
+        "iphone_life_events": "n/a: iPhone tag none"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-11",
+      "gate": "G2",
+      "A": 9,
+      "B": 5,
+      "C": 2
+    }
+  ],
+  "escapes": []
+}
