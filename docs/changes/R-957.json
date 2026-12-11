@@ -71,31 +71,31 @@
    }
   },
   "G4_build": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "Commits 9a76c3528 (heading everywhere), beb136ae6 (welcome example words), 21b1c9551, 3b070066c, f51260424 (flows and CI fixes), ae5534a50 (finish list speaks the heading, code review), f6bedcc95 (typecheck), a89805bdc and 1ebc117ec (iPhone flow test faults). CI 48655032461 green on land/r957-total-everywhere at 1ebc117ec, the exact commit the landing robot put on main (no rebase after it).",
    "checks": {
-    "iphone_build": ""
+    "iphone_build": "iPhone trial 48487433285 (ios-r951 on c47816656: build job green, app launched on big and small iPhone; the R-957 files and ios-r951-active.yaml are byte-identical to 1ebc117ec). On main: iPhone build (simulator) 48675487625 on c270ed940 (holds 1ebc117ec): build job success."
    }
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "Code review (fresh read-only helper ab03d92bc89f2f226, all 9 R-957 commits): 0 A, 3 B, 4 C. No user-visible bug: the heading shows in every reachable box state, never twice, spoken once. B1/B2: the welcome example card (introSlides BEAT_CARD) cannot be reached since R-917 (ab791f2a5: introSlides() returns only the watch screen), so beb136ae6's words change there is invisible and the intro checks in uat-rel-r957-intro.yaml and ios-r951-active.yaml never run (their 'welcome-example' pictures show the sign-in screen 'Get stronger every week'); G0 place (5) is therefore not a place members see. B3: the finish screen's 'See each exercise' list is never opened by the flow (this history gives no earlier workout of the routine); its heading is proven only by r957TotalEverywhere.test.ts (source read). B4: the family guard checks a file draws TotalHead somewhere, not next to every total (the one bare fallback line in ExerciseLogCard cannot happen today: kgPlanned needs a target). C: finish-list rows like 'new', a missed exercise or '+12%' sit under the heading; the See exercises line can carry per-set words ('1 set fewer · heavier weight') under it; TotalHead minimumFontScale is iPhone-only (Android largest text checked in 48685268519 (main, font 2.0/360: 'TOTAL OF ALL SETS' whole on one line)). Not fixed in this card (review stopping rule: no behaviour, money or privacy issue); B1-B4 named to the owner as follow-ups.",
    "checks": {
-    "pictures": "",
-    "screen_facts": "",
-    "feel_review": "",
-    "words": "",
-    "iphone_pictures": "",
+    "pictures": "Before: Android u957 48468119327 (owner, flows-only commit 7db235693: See exercises '2,100 kg target · heavier weight' with no heading; finished box 'Previous total beaten! +90 kg / Done 990 kg · Previous 900 kg' with no heading) and 48468141698 (font 2.0/360). After: u957 48474099596 (owner) and 48474122910 (font 2.0/360) on 5baa537df: 'TOTAL OF ALL SETS' above every See exercises target line, above the live box and kept on the finished box; finish screen showed 'Your number to beat next time' (no list). On main 66ef1eb65: u957,u951 owner 48685231488 and u957 owner font 2.0/360 48685268519, both green: rel-r957-01..06 read by eye, the same as the branch run (heading above each See exercises target line, the live box and the finished box 'Previous total beaten! +90 kg'), whole at font 2.0/360; rel-r957-00-welcome-example shows the sign-in screen (example card unreachable) and rel-r957-06-finish shows 'Your number to beat next time' (no exercise list).",
+    "screen_facts": "By eye: the heading once per total (box, each See exercises row); no clipped text at owner size or font 2.0/360; the finished box grows by one heading line (set 3 slides under the rest bar, scrolls).",
+    "feel_review": "fresh-eyes-screens ae3d7c92ba9d38481 on 4 before + 7 after pictures (Android, iPhone small largest text): 17 findings. About this change: #1 the heading repeats on every See exercises row (one heading above the list would do; on the small iPhone at largest text the 2nd row's target drops below the fold), #11 the finished box is one line taller. Both are the owner's own ask (item 96, 10 Dec: 'applied everywhere... wherever it is used'); written down for his review, not changed. The other 15 are older screen parts (repeated reason line, 'target' vs 'to beat', rest bar words, test routine names).",
+    "words": "'Total of all sets' (BOX_TITLE, R-951's approved words, member-words done there): 4 plain words, matches the SET column, no number in the heading so it never goes stale; upper case like SET/PREVIOUS. Spoken 'Total of all sets:' then the line. No new words in this card.",
+    "iphone_pictures": "iPhone trial 48487433285 (big, big largest text, small, small largest text; all green): ios-r951-00-r957-see-exercises-* show 'TOTAL OF ALL SETS' above each target line, whole at the largest text on the small iPhone; ios-r951-01-box-and-doing-now-* the box heading on one line. Before: 48468158489 (same screens, no heading). The welcome-example pictures show the sign-in screen (example card unreachable, see evidence).",
     "design_match": "n/a: no board (R-951's heading words and style reused)"
    }
   },
   "G6_proven": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "Unit tests r957TotalEverywhere.test.ts (6 cases incl. the family guard) and r951ActiveWorkout.test.ts green in CI 48655032461 (1ebc117ec). Driven on main 66ef1eb65: u957,u951 owner 48685231488 green (6 of 6 parts: u951_seed, uatr951, uatr951b, uatr957i, u957_seed, uatr957) and u957 owner font 2.0/360 48685268519 green. iPhone trial 48487433285 green on all 4 sizes (same R-957 files as main).",
    "checks": {
-    "life_events": "",
-    "regression_30d": "",
-    "untested_neighbours": "",
+    "life_events": "Android 48685231488 (u951 on main, with R-957 in): turned sideways and back, screen off 20 s and on, Home, app killed and reopened by its icon: the workout came back (rel-r951-l-*, l2; Resume workout, 3 sets kept). The live pictures are scrolled to the next exercise (first-time Band Pull, no total box) and the 'sideways' picture is still upright, so the heading itself is not in view in an Android life picture. iPhone 48487433285: Home and back on big, big largest, small, small largest text: 'TOTAL OF ALL SETS' and the box unchanged (ios-r951-02-after-home-*, smallxl read).",
+    "regression_30d": "u951 (R-951 box words, Same routine setting, doing-now mark, 1 Nov any-workout regression step) green on main 48685231488 with the heading in; R-951 u951 runs 48559349837 / 48559386874 green before it. CI 48655032461: r951ActiveWorkout.test.ts and every tracker test green at 1ebc117ec.",
+    "untested_neighbours": "Finish screen 'See each exercise' list (KgHeroCard/CompareNote) never opened on a device (needs a routine with an earlier workout; unit test only). Welcome example card unreachable since R-917. Watch, widget, In use screen, finish hero: per set or whole workout, unchanged (G0 list).",
     "new_person": "n/a: no links",
     "paired": "n/a: no watch",
     "iphone_flows": "n/a: tag shared",
@@ -149,5 +149,10 @@
    "fault": "test",
    "why": "On the small iPhone at the largest text the first row was a heavier-weight target, so the first \"to beat\" row was below the fold; the check now scrolls to it."
   }
- ]
+ ],
+ "test_fault_gate": {
+  "family_fix": "The 4 test faults are one family: a phone flow checked or photographed a block that this run's state may not show (the welcome screens on a phone that opens on sign-in 48468168717; the finish list without an earlier workout 48468119327; the Start button at the page bottom at the largest iPhone text 48471775321; the first 'to beat' row below the fold on the small iPhone 48480412647). Swept in both R-957 flows: every such check now runs only when its block shows (runFlow when visible) or scrolls to it first (21b1c9551, f51260424, a89805bdc, 1ebc117ec).",
+  "gate_file": "scripts/ci/qa_label.py",
+  "gate_proof": "qa_label.py labelled 48471775321 WRONG TEST in the run (\"id 'today-start' is on the saved screen: checked too early, or tapped wrong\"). It did NOT label the other three: 48468168717 and 48468119327 were labelled UNKNOWN (wanted text not on the saved screen, nor after scrolling) and 48480412647 UNKNOWN (no after-failure look on iPhone). No lint can tell from a flow file alone whether a block will show in a run's data, so 'a check of a block the run's data may not show' has no machine gate yet; a human reads UNKNOWN labels. Side effect found in G5: the guarded intro checks now never run (the example card is unreachable), a check that can never fail."
+ }
 }
