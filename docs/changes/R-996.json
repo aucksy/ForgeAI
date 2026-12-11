@@ -19,7 +19,7 @@
     "Run 48836299506 (11 Dec): iPhone release check passed on v0.83.0, build 0.83.0 (1) found VALID, notes set (en-GB); then GET /builds/{id}/betaGroups -> 403 'does not allow GET_RELATED' (Apple endpoint rule, not the key's role). Fixed: membership read from GET /betaGroups/{id}/relationships/builds."
   ],
   "approved_by": "owner via main chat, 11 Dec 2026: \"Yes, public too\" (iPhone 0.83 to the public test link and Beta App Review); main chat asked for this API job the same day",
-  "status": "active",
+  "status": "done",
   "session_id": "70b71f32",
   "also_sessions": [],
   "project_path": "D:/Apps/_wt_rel083",
@@ -49,12 +49,12 @@
       "evidence": "scripts/ci/test_asc_beta.py (6 tests: notes line ends, empty, too long, the 0.83.0 file has 6 lines ending 'Stability improvements.', newest unexpired build, external exact-name group) pass locally. Live proof is the 0.83.0 run in G6."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Landed on main (R-996 commit, then land/r996-fix for the group read). CI green on the land branches; YAML parses; test_asc_beta.py 6 tests pass in the pre-push check."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "CI-only job, no screen. Self-review: the job never touches the App Store version, production or other groups; it runs ios_gate.py before any review submission (the NO GAPS hook asks for it). Notes text = his approved whatsNew.ts 0.83.0 lines, checked word for word.",
       "checks": {
         "pictures": "n/a: CI only",
         "screen_facts": "n/a",
@@ -65,12 +65,12 @@
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Run 48838330164 (11 Dec 2026, on land/r996-fix): iPhone release check passed on v0.83.0; build 0.83.0 (1) VALID; notes already set (en-GB) by run 48836299506; group: added to 'Friends test'; review: submitted; RESULT read back through the API: Beta App Review = WAITING_FOR_REVIEW, external state = WAITING_FOR_BETA_REVIEW, groups = ['Friends test']."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Used for the 0.83.0 iPhone build on 11 Dec 2026 (run 48838330164). It is a CI tool, not app code, so nothing goes to a store build."
     }
   },
   "escapes": []
