@@ -112,8 +112,10 @@ test('safePath keeps only this site’s own pages', () => {
 test('the keys the hand-over may carry match the admin app and public/move.js', () => {
   const app = readFileSync(new URL('../../apps/dashboard/src/crm/move/move.ts', import.meta.url), 'utf8');
   const page = readFileSync(new URL('../../apps/dashboard/public/move.js', import.meta.url), 'utf8');
-  assert.deepEqual(MOVE_KEYS, ['forgeai.cloudGym.v1', 'forgeai.branchKeys.v1', 'forgeai.theme.v1']);
-  assert.match(app, /MOVE_KEYS = \[CLOUD_GYM_KEY, BRANCH_KEYS, THEME_KEY\]/);
+  assert.deepEqual(MOVE_KEYS, ['forgeai.cloudGym.v1', 'forgeai.branchKeys.v1', 'forgeai.theme.v1', 'forgeai.lang.v1']);
+  assert.match(app, /MOVE_KEYS = \[CLOUD_GYM_KEY, BRANCH_KEYS, THEME_KEY, LANG_KEY\]/);
+  // R-1000: the language goes along like dark/light, even when the new address is signed in already.
+  assert.match(page, /key !== 'forgeai\.theme\.v1' && key !== 'forgeai\.lang\.v1'/);
   for (const k of MOVE_KEYS) assert.ok(page.includes(`'${k}'`), k);
 });
 

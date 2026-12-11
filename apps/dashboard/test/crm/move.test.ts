@@ -89,13 +89,14 @@ describe('what goes along to the new address', () => {
     'forgeai.cloudGym.v1': JSON.stringify({ gymId: 'g1', ownerKey: 'k'.repeat(32), name: 'Shakti Gym ॐ' }),
     'forgeai.branchKeys.v1': '{"g2":"key2"}',
     'forgeai.theme.v1': 'light',
+    'forgeai.lang.v1': 'hinglish',
     'forgeai-crm-v1': '{"secret":"records"}',
     'forgeai.sendQueue.g1': '{}',
   };
   const read = (k: string) => store[k] ?? null;
   const decode = (m: string) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
 
-  it('only the sign-in, branch keys and dark/light, as base64url (safe in a form, any language)', () => {
+  it('only the sign-in, branch keys, dark/light and the language, as base64url (safe in a form, any language)', () => {
     const m = movePayload(read);
     expect(m).toMatch(/^[A-Za-z0-9_-]+$/);
     const keys = decode(m);

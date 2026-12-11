@@ -1,0 +1,131 @@
+{
+  "id": "R-1000",
+  "framework": 3,
+  "title": "The gym owner's 'Set up your gym' ticks are kept with the gym, so every phone and computer shows the same ticks (A-63)",
+  "lane": "full",
+  "family": "Gym choices kept only in the browser, not with the gym on the server (gym-choices-kept-in-browser)",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Admin app (apps/dashboard), panel Worker allow-list and a database migration; no phone-app file.",
+    "parity": "n/a",
+    "real_iphone": [
+      "none: no phone-app change"
+    ]
+  },
+  "findings": [
+    "A-63 / FN-B-time-panel-logic-1-02 (26 Nov 2026): set-up ticks and 'hidden' kept only in the browser; a new phone or laptop shows 'Get started' again with finished steps undone.",
+    "A-63 / FN-B-truth-panel-pay-machines-a-04 (25 Nov 2026): a desk that chose Hinglish reads English after moving to the new address (the move does not carry the language)."
+  ],
+  "approved_by": "owner via main chat, 11-12 Dec 2026 night: \"Let's fix all these onboarding problems already known for a new GYM. Let's fix them carefully and accurately.\" and \"take all decisions yourself. I'll review them in the morning and approve them for release or not.\"",
+  "status": "active",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1000.json",
+    "docs/designs/R-1000.md",
+    "supabase/migrations/0155_setup_ticks.sql",
+    "supabase/tests/0155_setup_ticks.sql",
+    "apps/dashboard/src/crm/ui/GetStartedCard.tsx",
+    "apps/dashboard/src/crm/logic/setupState.ts",
+    "apps/dashboard/src/crm/setup/api.ts",
+    "apps/dashboard/test/crm/setupState.test.ts",
+    "apps/dashboard/test/crm/browserOnlyGymChoices.test.ts",
+    "apps/dashboard/src/crm/move/move.ts",
+    "apps/dashboard/public/move.js",
+    "deploy/panel/hosts.js",
+    "deploy/panel/hosts.test.mjs",
+    "apps/dashboard/test/crm/move.test.ts",
+    "apps/dashboard/e2e/r1000-setup-ticks-uat.spec.mjs",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "supabase/tests/security.sql"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Note 'Family (G0)'. Cause: a gym-level choice written only to browser storage. Every localStorage key in apps/dashboard/src listed (grep localStorage.setItem/getItem, 28 files) and sorted: getStarted.<gymId> (fixed: kept with the gym, supabase 0155); the language dropped by the move to app.mettleup.fit (fixed: forgeai.lang.v1 joins move.ts, public/move.js and deploy/panel/hosts.js); quickActions, lastDownload, messageLang, staffJobs, sendQueue named in the guard's allow-list with reasons. Guard: apps/dashboard/test/crm/browserOnlyGymChoices.test.ts fails on any new per-gym browser key not decided."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-1000.md",
+      "checks": {
+        "moment": "Note 'Moment, picture, leader': a new gym owner in the first week, between members at the desk, glancing at 'x of 9 done' on the phone after doing most of it on the laptop.",
+        "picture": "Two browsers on one test gym (apps/dashboard/e2e/r1000-setup-ticks-uat.spec.mjs): r1000-0-before-phone-steps-undone (today) and r1000-1..5 after, laptop 1366x768 and phone 390 px at normal and double text.",
+        "leader": "Shopify's and Square's setup guides keep progress on the account; any device shows the same checklist."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic (helper a226c202cd5a3839d) and goldfish-promises (helper aceac7bb888870a28), one round on the note, 12 Dec 2026. Findings A3 B3 C2 (table in the note's G2 section). A5 fixed: one time per field, a field never changed has time 0 and never wins. A6 fixed: the merge runs each time the admin app opens online. A7 fixed: asked again when the tab comes back, at most once a minute. B5 fixed: only owner browsers send. B6 fixed: the server caps a sent time at its own clock. B7 fixed: the language is carried like the theme. C1 (erase and ticks) and C2 (data map line): separate cards."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Written before the build: apps/dashboard/test/crm/setupState.test.ts (server answer cleaned, ticks only add, a fresh phone undoes nothing, newer change wins per field, link only turns on, same both ways, stamping), browserOnlyGymChoices.test.ts (family guard), move.test.ts and deploy/panel/hosts.test.mjs (language carried), supabase/tests/0155_setup_ticks.sql (19 checks: empty, union, other gym, desk refused, bad key, times, future capped, odd input, helper closed to anon), security.sql allow-list, e2e r1000-setup-ticks-uat.spec.mjs (two browsers; a server without 0155).",
+      "checks": {
+        "examples": "n/a: touches has no numbers.",
+        "item_kinds": "n/a: touches has no watch.",
+        "platform_sides": "n/a: iPhone tag none (admin app, Worker and database only)."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-12",
+      "gate": "G0",
+      "A": 0,
+      "B": 0,
+      "C": 2
+    },
+    {
+      "time": "2026-12-12",
+      "gate": "G2",
+      "A": 3,
+      "B": 3,
+      "C": 2
+    }
+  ],
+  "escapes": []
+}

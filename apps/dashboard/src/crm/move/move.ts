@@ -16,12 +16,16 @@ import { BRANCH_KEYS } from '../branches/logic';
 import { DEMO_GYM_ID } from '../data/demo';
 import { CLOUD_GYM_KEY } from '../shop/cloudGym';
 import { THEME_KEY } from '../../theme';
+import { LANG_KEY } from '../lang/lang';
 
 export const OLD_HOST = 'forgeai.aakashpahuja.in';
 export const NEW_ORIGIN = 'https://app.mettleup.fit';
 export const NEW_ADDRESS = 'app.mettleup.fit';
-/** The browser keys that go along (the server and public/move.js take only these). */
-export const MOVE_KEYS = [CLOUD_GYM_KEY, BRANCH_KEYS, THEME_KEY] as const;
+/**
+ * The browser keys that go along (the server and public/move.js take only these). R-1000 (12 Dec 2026): the chosen
+ * language goes too, like dark/light (kept only when the new address has none yet).
+ */
+export const MOVE_KEYS = [CLOUD_GYM_KEY, BRANCH_KEYS, THEME_KEY, LANG_KEY] as const;
 /** Set by public/move.js for this tab, so the new address says once where the desk is now. */
 export const MOVED_FLAG = 'mettleup.moved';
 

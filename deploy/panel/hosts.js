@@ -141,7 +141,7 @@ export function routeFor(host, pathname, search = '', method = 'GET', { moveOld 
 // ------------------------------------------------------------------ carrying a sign-in across
 
 /** The only browser keys the old address may hand over (the sign-in, branch keys, dark or light). */
-export const MOVE_KEYS = ['forgeai.cloudGym.v1', 'forgeai.branchKeys.v1', 'forgeai.theme.v1'];
+export const MOVE_KEYS = ['forgeai.cloudGym.v1', 'forgeai.branchKeys.v1', 'forgeai.theme.v1', 'forgeai.lang.v1'];
 const MAX_PAYLOAD = 16_000;
 
 /**

@@ -4,7 +4,7 @@
 // address's own storage, then opens the admin app. Only the allowed keys are written, and never over
 // a sign-in this address already has (the desk may have signed in here already).
 (function () {
-  var KEYS = ['forgeai.cloudGym.v1', 'forgeai.branchKeys.v1', 'forgeai.theme.v1'];
+  var KEYS = ['forgeai.cloudGym.v1', 'forgeai.branchKeys.v1', 'forgeai.theme.v1', 'forgeai.lang.v1'];
   function meta(name) {
     var el = document.querySelector('meta[name="' + name + '"]');
     return el ? el.getAttribute('content') || '' : '';
@@ -29,7 +29,8 @@
         var key = KEYS[k];
         var value = keys && typeof keys[key] === 'string' ? keys[key] : null;
         if (value === null || localStorage.getItem(key) !== null) continue;
-        if (signedInHere && key !== 'forgeai.theme.v1') continue;
+        // Dark/light and the language are this device's own: they go along even then (never over one set here).
+        if (signedInHere && key !== 'forgeai.theme.v1' && key !== 'forgeai.lang.v1') continue;
         localStorage.setItem(key, value);
       }
       sessionStorage.setItem('mettleup.moved', '1');

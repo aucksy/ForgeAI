@@ -7,6 +7,10 @@
  * R-561 (owner, 15 Nov 2026: "If you move the set up your gym section at the bottom ... that progress tracker element
  * ... like 3 of 7 goes away. That should not happen."): the ring and "3/7" stay on the row wherever it sits, until
  * every step is done (`showProgress`).
+ * R-1000 (A-63, owner, 12 Dec 2026): the choices are kept with the gym too (supabase 0155), so a second browser or a
+ * new laptop shows the same ticks. This browser's copy stays (offline, the demo, a gym server without 0155). The
+ * merge (logic/setupState.ts) runs once each time the admin app opens online, and again when the tab comes back to
+ * the front (at most once a minute). Only the owner's browser sends; a change made here is sent at once.
  */
 import { useCallback, useEffect, useState } from 'react';
 
@@ -15,6 +19,8 @@ import { useDemo } from '../demo/demoMode';
 import { pageLive } from '../gympage/logic';
 import { useWebPage } from '../gympage/pageState';
 import { getStartedSteps, isAlsoPath, nextStepAfter, stepForPath, type OnlineState, type Step, type StepKey } from '../logic/getStarted';
+import { EMPTY_SETUP, mergeSetup, sameSetup, setupFromServer, stampChanges, type SetupState } from '../logic/setupState';
+import { fetchSetupState, saveSetupState } from '../setup/api';
 import { progressShare, type SetupProgress } from '../logic/navGroups';
 import { t } from '../lang/lang';
 import { useCrm } from '../store';
@@ -25,26 +31,92 @@ const keyFor = (gymId: string) => `forgeai.getStarted.${gymId}`;
 /** Said on this page when a step is ticked on another screen, so the menu's ring moves at once. */
 const CHANGED = 'forgeai:getstarted';
 
-interface Saved {
-  ticked: StepKey[];
-  hidden: boolean;
-  /** R-571: the owner said "Not now" to the web page (or turned it off) in the journey. */
-  pageNotNow?: boolean;
-  /** R-571: the owner shared the gym's one link (WhatsApp, copy, print or the poster picture). */
-  linkShared?: boolean;
-}
+/**
+ * Hand ticks, "hidden" (the list moved down), and R-571's pageNotNow ("Not now" to the web page) and linkShared (the
+ * gym's one link was shared). R-1000: hiddenAt and pageNotNowAt say when each was last changed by hand.
+ */
+type Saved = SetupState;
 
 function readSaved(gymId: string): Saved {
   try {
-    const v = JSON.parse(localStorage.getItem(keyFor(gymId)) ?? 'null') as { ticked?: StepKey[]; hidden?: boolean; pageNotNow?: boolean; linkShared?: boolean } | null;
-    return { ticked: Array.isArray(v?.ticked) ? v.ticked : [], hidden: v?.hidden === true, pageNotNow: v?.pageNotNow === true, linkShared: v?.linkShared === true };
+    return setupFromServer(JSON.parse(localStorage.getItem(keyFor(gymId)) ?? 'null')) ?? EMPTY_SETUP;
   } catch (e) {
     console.warn('[get started] saved state unreadable', e);
-    return { ticked: [], hidden: false };
+    return EMPTY_SETUP;
   }
 }
 
+/** R-1000: the gym this admin app is signed in to online, and whether this browser may send (the owner's). */
+interface SyncCtx {
+  gymId: string;
+  key: string;
+  owner: boolean;
+}
+let syncCtx: SyncCtx | null = null;
+/** The sign-in already merged in this app run (once each time the admin app opens). */
+let pulledKey: string | null = null;
+let lastPull = 0;
+let pulling = false;
+/** The gym server has no 0155 yet: stop asking until the next app run. */
+let serverMissing = false;
+const PULL_GAP_MS = 60_000;
+
+/** Puts the gym's copy into this browser's; answers the merged copy. */
+function absorb(gymId: string, server: Saved): Saved {
+  const local = readSaved(gymId);
+  const merged = mergeSetup(local, server);
+  if (!sameSetup(merged, local)) writeLocal(gymId, merged);
+  return merged;
+}
+
+function send(gymId: string, v: Saved) {
+  const c = syncCtx;
+  if (!c || c.gymId !== gymId || !c.owner || serverMissing) return;
+  saveSetupState(c.key, v)
+    .then((answer) => {
+      if (answer === null) serverMissing = true;
+      else if (syncCtx === c) absorb(gymId, answer);
+    })
+    .catch((e) => console.warn('[get started] could not keep the choices with the gym', e));
+}
+
+async function pull(c: SyncCtx) {
+  if (pulling || serverMissing) return;
+  pulling = true;
+  lastPull = Date.now();
+  try {
+    const server = await fetchSetupState(c.key);
+    if (server === null) {
+      serverMissing = true;
+      return;
+    }
+    if (syncCtx !== c) return;
+    const merged = absorb(c.gymId, server);
+    // This browser had choices the gym's copy lacks (made before R-1000, or offline): send them once.
+    if (!sameSetup(merged, server)) send(c.gymId, merged);
+  } catch (e) {
+    console.warn('[get started] could not read the choices kept with the gym', e);
+  } finally {
+    pulling = false;
+  }
+}
+
+/** For tests: forget the sync state. */
+export function resetSetupSyncForTests() {
+  syncCtx = null;
+  pulledKey = null;
+  lastPull = 0;
+  pulling = false;
+  serverMissing = false;
+}
+
+/** A change made on this browser: kept here, and sent to the gym. */
 function save(gymId: string, v: Saved) {
+  writeLocal(gymId, v);
+  send(gymId, v);
+}
+
+function writeLocal(gymId: string, v: Saved) {
   try {
     localStorage.setItem(keyFor(gymId), JSON.stringify(v));
   } catch (e) {
@@ -105,7 +177,7 @@ export function noteLinkShared(gymId: string) {
 /** R-571: the owner's own choice for the web page in the journey: true = "Not now" (or turned off). */
 export function setPageNotNow(gymId: string, notNow: boolean) {
   const v = readSaved(gymId);
-  if (Boolean(v.pageNotNow) !== notNow) save(gymId, { ...v, pageNotNow: notNow });
+  if (v.pageNotNow !== notNow) save(gymId, stampChanges(v, { ...v, pageNotNow: notNow }, Date.now()));
 }
 
 export interface GetStartedState {
@@ -144,8 +216,9 @@ export function useGetStarted(): GetStartedState {
   }, [gymId]);
   const update = useCallback(
     (next: Saved) => {
-      setSaved(next);
-      save(gymId, next);
+      const stamped = stampChanges(readSaved(gymId), next, Date.now());
+      setSaved(stamped);
+      save(gymId, stamped);
     },
     [gymId],
   );
@@ -155,6 +228,25 @@ export function useGetStarted(): GetStartedState {
   const web = useWebPage();
   const { session } = useAuth();
   const demo = useDemo() !== null;
+  // R-1000: keep the choices with the gym while signed in online (never the demo).
+  const syncKey = session?.online && !demo ? session.ownerKey : null;
+  useEffect(() => {
+    if (!syncKey) {
+      syncCtx = null;
+      return;
+    }
+    const c: SyncCtx = { gymId, key: syncKey, owner };
+    syncCtx = c;
+    if (pulledKey !== syncKey) {
+      pulledKey = syncKey;
+      void pull(c);
+    }
+    const back = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastPull >= PULL_GAP_MS && syncCtx) void pull(syncCtx);
+    };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, [gymId, syncKey, owner]);
   const online: OnlineState | null =
     session?.online && !demo
       ? {
