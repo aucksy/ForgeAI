@@ -507,13 +507,13 @@ test('R-978 life event: a reload on Check and save saves nothing (no member, no 
 });
 
 test('R-978 life event: the internet drops at Confirm; the member is saved once when it is back', async ({ page }) => {
-  test.setTimeout(240_000);
   const server = await openApp(page);
   await startOnlineGym(page);
   await addPlan(page, { name: 'Monthly', price: '1500', joining: '500', months: '1' });
   const add = await byHandToCheck(page, 'Kiran Rao', '98290 41177');
   // The line drops while the desk is on Check and save: the browser does not know yet, so Confirm is pressed and
   // every call to the server fails.
+  const paymentsBefore = server.rows('payment').length;
   server.disconnect();
   const save = add.getByTestId('member-form-save');
   await save.tap();
@@ -521,15 +521,14 @@ test('R-978 life event: the internet drops at Confirm; the member is saved once 
   await shot(page, 'r978-life-3-offline-confirm', false);
   expect(people(server, 'Kiran Rao')).toHaveLength(0);
   server.reconnect();
-  // The shared save sends the same change again by itself (cloud.ts pushOnce, then the waiting list), so the desk
-  // never has to press twice. Wait for it to settle: the form closes, or it stops on a message with the button back.
-  await expect
-    .poll(async () => (await add.isVisible()) && (await save.textContent())?.includes('Saving'), { timeout: 60_000 })
-    .toBe(false);
-  if (await add.isVisible()) await save.tap();
-  await expect.poll(() => people(server, 'Kiran Rao').length, { timeout: 60_000 }).toBe(1);
+  // The shared save sends the very same change again by itself (cloud.ts pushOnce: 1.5 s, then 4 s), so the desk never
+  // presses twice. The old forms and this one both close about 3.7 s after the line is back (16 of 16 runs each, probe
+  // runs 48836611133 and 48838609151). 15 s is generous; anything slower is a real hang, not a slow test.
+  await expect(add).toBeHidden({ timeout: 15_000 });
+  expect(people(server, 'Kiran Rao')).toHaveLength(1);
   await page.waitForTimeout(3000);
   expect(people(server, 'Kiran Rao')).toHaveLength(1);
+  expect(server.rows('payment')).toHaveLength(paymentsBefore + 1);
   await shot(page, 'r978-life-4-back-online-saved-once', false);
 });
 
