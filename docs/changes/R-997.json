@@ -17,7 +17,7 @@
         "Pushes of code go to land/<topic> (land.py direct-check), where a red stops only that branch, so leaving a heavy step to land CI costs one cloud round-trip, never a red main."
     ],
     "approved_by": "Light lane, no owner yes needed (29 Nov 2026 rule). Owner asleep, 11 Dec night rule: decide everything yourself.",
-    "status": "active",
+    "status": "done",
     "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
     "also_sessions": [],
     "project_path": "d:/apps/forgeai/codebase",
@@ -51,19 +51,19 @@
         },
         "G4_build": {
             "done": true,
-            "evidence": "prepush_fast.py: HEAVY_S = 60 and pure pick_steps(); run_steps uses it. Owed: land CI green on land/r997-prepush-heavy."
+            "evidence": "prepush_fast.py: HEAVY_S = 60 and pure pick_steps(); run_steps uses it. Land CI 48848172149 green; landed on main as 7dc36a026."
         },
         "G5_review": {
-            "done": false,
-            "evidence": ""
+            "done": true,
+            "evidence": "n/a for screens (no screen). Self-review of the diff: the skip never refreshes the time, so a heavy step stays skipped; STEP_TIMEOUT stays as backstop; direct pushes to main are paperwork and already skipped slow steps."
         },
         "G6_proven": {
-            "done": false,
-            "evidence": ""
+            "done": true,
+            "evidence": "After the change: push of land/r996-card from D:/Apps/_wt_rel083 took 1 m 3 s (before: 5+ min and refused on a 300 s timeout 3 times for R-952 and twice for R-996). My own push of R-997 took 2 m 33 s on a busy laptop with the four heavy steps skipped."
         },
         "G7_delivered": {
-            "done": false,
-            "evidence": ""
+            "done": true,
+            "evidence": "On main 7dc36a026 (12 Dec 2026); every worktree uses it after a rebase on main; helpers told."
         }
     },
     "gate_log": [],
