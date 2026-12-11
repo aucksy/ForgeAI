@@ -332,6 +332,7 @@ begin
   -- member_join (0020): after the same-join retry, before a new row, the signed-in reuse.
   select pg_get_functiondef(p.oid) into d from pg_proc p join pg_namespace s on s.oid = p.pronamespace
    where s.nspname = 'public' and p.proname = 'member_join' and pg_get_function_identity_arguments(p.oid) like '%uuid%';
+  d := replace(d, chr(13), '');  -- the same, for a body pasted with Windows line ends
   if position('_member_reuse' in d) = 0 then
     d := pg_temp.swap(d,
       E'  select count(*) into n from public.gym_members where gym_id = g.gym_id and joined_at > now() - interval ''1 hour'';\n',
@@ -350,6 +351,9 @@ begin
   -- gym_member_under18_delete (0144): also the sign-in link, and the rows left on entries joined into this one.
   select pg_get_functiondef(p.oid) into d from pg_proc p join pg_namespace s on s.oid = p.pronamespace
    where s.nspname = 'public' and p.proname = 'gym_member_under18_delete';
+  -- Live (11 Dec 2026): 0144 was pasted with Windows line ends, so its body holds CR characters and the checked swap
+  -- below found 0 hits. Line ends are only whitespace to PL/pgSQL; drop the CRs so the swap can match.
+  d := replace(d, chr(13), '');
   if position('_member_merged_forget' in d) = 0 then
     d := pg_temp.swap(d,
       E'  delete from public.gym_mate_profiles where member_id = m.member_id;\n',
