@@ -130,7 +130,64 @@ def row_problems(r):
         lock = str(r.get("lock", ""))
         if not (SHA_RE.match(lock) or re.match(r"^owed:R-\d+$", lock) or lock == "n/a: app bug"):
             p.append("lock must be a commit, 'owed:R-<card>', or 'n/a: app bug' for an app bug")
+        if lock == "n/a: app bug" and r.get("verdict") != "APP_BUG":
+            p.append("'n/a: app bug' is a lock only on an APP_BUG row (R-985): build the lock or write owed:R-<card>")
+    if "run_minutes" in r and not isinstance(r["run_minutes"], (int, float)):
+        p.append("run_minutes must be a number (filled by: test_faults.py minutes)")
     return p
+
+
+# ---------------------------------------------------------------- R-985: owed locks expire, weekly repeats
+# Owner, 11 Dec 2026 ("go with all 5 of your picks"): a lock may stay owed 7 days at most; then the landing robot
+# (land.py) holds other work until it is built. Rows logged before 11 Dec start their 7 days on 11 Dec.
+FAIR_START = "2026-12-11"
+OWED_DAYS = 7
+NOT_REPEATS = ("app-bug", "inherited-red", "cloud-machine", "unknown")
+# A lock commit must change a check: a CI script, a workflow, a git hook or a test (never only the log or a note).
+CHECK_PATH = re.compile(r"^(scripts/|\.github/|tools/.*test|apps/mobile/qa/)|(\.test|\.spec)\.[cm]?[jt]sx?$|"
+                        r"(^|/)test_[^/]+\.py$|(^|/)(test|e2e|e2e-live)/|Test\.kt$")
+
+
+def is_check_path(path):
+    return bool(CHECK_PATH.search(path)) and not path.endswith((".md", ".jsonl"))
+
+
+def owed_due(r):
+    """PURE. The last day an owed lock may stay owed (India dates)."""
+    start = max(str(r.get("date", "")), FAIR_START)
+    return (dt.date.fromisoformat(start) + dt.timedelta(days=OWED_DAYS)).isoformat()
+
+
+def overdue(rows, today):
+    """PURE. Rows whose lock is still owed after their due day."""
+    return [r for r in rows if str(r.get("lock", "")).startswith("owed:") and owed_due(r) < today]
+
+
+def today_ist():
+    return (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)).date().isoformat()
+
+
+def weekly(rows, today=None, lock_dates=None, days=7):
+    """PURE. {"repeats": N, "hours": total or None, "items": [{id, cause, date, lock_of, hours}]}: rows of the last
+    `days` days whose cause came back after an earlier row's lock was built (its commit date is before the row)."""
+    lock_dates = lock_dates or {}
+    today = today or today_ist()
+    since = (dt.date.fromisoformat(today) - dt.timedelta(days=days - 1)).isoformat()
+    items = []
+    for r in sorted(rows, key=lambda x: (x.get("date", ""), x.get("id", ""))):
+        if not (since <= r.get("date", "") <= today) or r.get("cause") in NOT_REPEATS:
+            continue
+        earlier = next((e for e in rows if e is not r and e.get("cause") == r.get("cause")
+                        and lock_dates.get(str(e.get("lock", ""))) and lock_dates[str(e["lock"])] < r.get("date", "")),
+                       None)
+        if earlier is None:
+            continue
+        m = r.get("run_minutes")
+        items.append({"id": r["id"], "cause": r["cause"], "date": r["date"], "lock_of": earlier["id"],
+                      "lock": earlier["lock"], "what": r.get("what", ""), "plain": CAUSES.get(r["cause"], ""),
+                      "hours": round(m / 60, 1) if isinstance(m, (int, float)) else None})
+    hours = None if any(i["hours"] is None for i in items) else round(sum(i["hours"] for i in items), 1)
+    return {"repeats": len(items), "hours": hours, "items": items, "since": since, "today": today}
 
 
 def report(rows, today=None, days=30, lock_dates=None):
@@ -164,7 +221,8 @@ def report(rows, today=None, days=30, lock_dates=None):
                              f"{earlier['lock']} ({d}): tighten that lock")
     for r in rs:
         if str(r.get("lock", "")).startswith("owed:"):
-            lines.append(f"OWED: {r['id']} ({r['cause']}) lock owed by {r['lock'][5:]}")
+            lines.append(f"OWED: {r['id']} ({r['cause']}) lock owed by {r['lock'][5:]}, due {owed_due(r)}"
+                         + (" OVERDUE: the landing robot holds other work" if owed_due(r) < today else ""))
     return lines
 
 
@@ -237,6 +295,37 @@ def lock_dates(rows):
     return out
 
 
+def lock_commit_problems(rows):
+    """R-985: a lock written as a commit must exist here and change a check (is_check_path). Impure (git)."""
+    out = []
+    for r in rows:
+        lock = str(r.get("lock", ""))
+        if not SHA_RE.match(lock) or r.get("verdict") == "CLOUD":
+            continue
+        p = subprocess.run(["git", "show", "--name-only", "--format=", lock], cwd=ROOT, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace")
+        if p.returncode != 0:
+            out.append(f"{r['id']}: lock {lock} is not a commit in this repo")
+        elif not any(is_check_path(f) for f in p.stdout.split()):
+            out.append(f"{r['id']}: lock {lock} changes no check (a CI script, workflow, hook or test); a lock is the "
+                       f"machine check that fails the mistake next time")
+    return out
+
+
+def run_minutes(run_ids):
+    """Wall-clock minutes of these runs from the GitHub runs API (run_started_at to updated_at)."""
+    pg = _setup()
+    total = 0.0
+    for rid in run_ids:
+        d = pg.api(f"/repos/{pg.REPO}/actions/runs/{rid}")
+        a, b = d.get("run_started_at"), d.get("updated_at")
+        if a and b:
+            ta = dt.datetime.fromisoformat(a.replace("Z", "+00:00"))
+            tb = dt.datetime.fromisoformat(b.replace("Z", "+00:00"))
+            total += max(0.0, (tb - ta).total_seconds() / 60)
+    return round(total, 1)
+
+
 def scan_lines(since, rows):
     """(ok, lines). ok False when unsorted incidents exist or the runs cannot be read."""
     try:
@@ -276,7 +365,8 @@ def main(argv=None):
     except Exception:  # noqa: BLE001
         pass
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["scan", "report", "check"])
+    ap.add_argument("cmd", choices=["scan", "report", "check", "overdue", "weekly", "minutes"])
+    ap.add_argument("--json", action="store_true")
     ap.add_argument("--since")
     ap.add_argument("--days", type=int, default=30)
     ap.add_argument("--ref", default="origin/main")
@@ -284,10 +374,45 @@ def main(argv=None):
     rows = log_rows(a.ref) if a.ref != "WORKTREE" else load(open(os.path.join(ROOT, LOG_PATH), encoding="utf-8").read())
     if a.cmd == "check":
         bad = [(r.get("id"), p) for r in rows for p in row_problems(r)]
+        bad += [("lock", p) for p in lock_commit_problems(rows)]
         for rid, p in bad:
             print(f"BAD ROW {rid}: {p}")
         print("ok" if not bad else f"{len(bad)} problems")
         return 1 if bad else 0
+    if a.cmd == "overdue":
+        late = overdue(rows, today_ist())
+        for r in late:
+            print(f"OVERDUE: {r['id']} ({r['cause']}) lock {r['lock']} was due {owed_due(r)}")
+        print("no lock is past its 7 days" if not late else f"{len(late)} locks past their 7 days")
+        return 1 if late else 0
+    if a.cmd == "weekly":
+        w = weekly(rows, lock_dates=lock_dates(rows))
+        if a.json:
+            print(json.dumps(w))
+        else:
+            print(f"Repeats this week: {w['repeats']}")
+            for i in w["items"]:
+                print(f"  {i['id']} {i['cause']} ({i['date']}), back after {i['lock_of']}'s lock {i['lock']}: "
+                      f"{'?' if i['hours'] is None else i['hours']} run hours")
+        return 0
+    if a.cmd == "minutes":
+        # Fills the missing run_minutes of the rows in the WORKING TREE log from GitHub (never typed by hand).
+        path = os.path.join(ROOT, LOG_PATH)
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        out, n = [], 0
+        for l in text.splitlines():
+            if not l.strip():
+                continue
+            r = json.loads(l)
+            if "run_minutes" not in r and r.get("runs"):
+                r["run_minutes"] = run_minutes(r["runs"])
+                n += 1
+            out.append(json.dumps(r, ensure_ascii=False))
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write("\n".join(out) + "\n")
+        print(f"filled run_minutes on {n} rows")
+        return 0
     if a.cmd == "report":
         for l in report(rows, days=a.days, lock_dates=lock_dates(rows)):
             print(l)

@@ -195,5 +195,34 @@ class PhoneGateAcceptsLandRuns(unittest.TestCase):
         self.assertEqual(pg.ci_verdict(runs), "pass")
 
 
+def frow(i, lock="owed:R-928", date="2026-12-05", cause="flow-scroll"):
+    return {"id": f"TF-{i:03d}", "date": date, "cause": cause, "lock": lock, "verdict": "WRONG_TEST"}
+
+
+class OwedLocksHoldLanding(unittest.TestCase):
+    """R-985 (owner, 11 Dec 2026): a lock owed past 7 days holds every other land branch until it is built."""
+    LATE = "2026-12-19"
+
+    def test_nothing_overdue_holds_nothing(self):
+        self.assertIsNone(land.owed_hold([frow(1)], [frow(1)], "land/x", "msg", "2026-12-18"))
+
+    def test_overdue_holds_other_work_and_names_the_row(self):
+        why = land.owed_hold([frow(1)], [frow(1)], "land/x", "msg", self.LATE)
+        self.assertIn("TF-001", why)
+        self.assertIn("R-928", why)
+        self.assertIn("2026-12-18", why)
+
+    def test_a_branch_that_builds_an_overdue_lock_lands(self):
+        self.assertIsNone(land.owed_hold([frow(1), frow(2)], [frow(1, lock="abc1234"), frow(2)], "land/x", "m",
+                                         self.LATE))
+
+    def test_a_branch_without_the_row_does_not_count_as_paying(self):
+        self.assertIsNotNone(land.owed_hold([frow(1)], [], "land/x", "m", self.LATE))
+
+    def test_release_and_red_main_fixes_are_never_held(self):
+        self.assertIsNone(land.owed_hold([frow(1)], [frow(1)], "land/release-0.84.0", "m", self.LATE))
+        self.assertIsNone(land.owed_hold([frow(1)], [frow(1)], "land/x", "fix\n\nFixes red: 4812345", self.LATE))
+
+
 if __name__ == "__main__":
     unittest.main()

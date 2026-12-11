@@ -19,6 +19,8 @@ every branch); .github/workflows/land.yml runs this script after every CI run an
   rebase conflict                      -> stop, say so, branch kept
   docs/LAND-PAUSED.md on main          -> nothing lands but land/release-* (a release between his approval and the
                                          tag: only its version bump lands)
+  a fault-log lock owed past 7 days    -> held (R-985): only a branch that builds an overdue lock, a release branch or
+                                         a "Fixes red:" tip lands (owed_hold)
 
 Every run looks at EVERY land/ branch, so a run that GitHub drops from the one-at-a-time queue loses nothing.
 
@@ -216,6 +218,36 @@ def emergency_reason(message):
     return bool(EMERGENCY_RE.search(message or ""))
 
 
+# R-985 (owner, 11 Dec 2026, "go with all 5 of your picks"): a fault-log lock may stay owed 7 days at most; after that
+# the robot lands nothing else until it is built. A branch that builds one of the overdue locks (its log gives that row
+# a lock commit) still lands, and so do release branches and red-main fixes ("Fixes red: <run>" on the tip).
+FAULT_LOG = "docs/qa/test-faults.jsonl"
+FIXES_RED_RE = re.compile(r"(?i)Fixes red:\s*#?\d+")
+
+
+def owed_hold(main_rows, branch_rows, branch, tip_message, today):
+    """None, or why this branch is held. PURE."""
+    import test_faults as tf
+    late = tf.overdue(main_rows, today)
+    if not late or is_release_branch(branch) or FIXES_RED_RE.search(tip_message or ""):
+        return None
+    built = {r.get("id") for r in branch_rows if tf.SHA_RE.match(str(r.get("lock", "")))}
+    if any(r["id"] in built for r in late):
+        return None
+    names = "; ".join(f"{r['id']} ({r['cause']}, owed by {r['lock'][5:]}, due {tf.owed_due(r)})" for r in late[:6])
+    return (f"held: {len(late)} fault-log lock(s) owed past 7 days: {names}{' ...' if len(late) > 6 else ''}. "
+            "Build one (the check, then its commit as the row's lock in docs/qa/test-faults.jsonl) on this branch or "
+            "on its own land branch; this branch lands once none is overdue.")
+
+
+def log_at(rev):
+    """The fault log at a commit ([] when it has none)."""
+    import test_faults as tf
+    p = subprocess.run(["git", "show", f"{rev}:{FAULT_LOG}"], capture_output=True, text=True, encoding="utf-8",
+                       errors="replace")
+    return tf.load(p.stdout) if p.returncode == 0 else []
+
+
 # ------------------------------------------------------------------------------------------------- git and GitHub
 def git(*args, check=True, capture=True):
     r = subprocess.run(["git", *args], capture_output=capture, text=True, encoding="utf-8", errors="replace")
@@ -285,8 +317,15 @@ def state(branch, head, main_sha, paused, now):
                     paused=paused and not is_release_branch(branch),
                     retries=retries, head_age_s=age)
     red_run = next((r for r in runs if r.get("conclusion") in RED), None)
+    hold = None
+    if action in ("land", "rebase", "rebase_land"):
+        import test_faults as tf
+        hold = owed_hold(log_at(main_sha), log_at(head), branch, git("log", "-1", "--format=%B", head, check=False),
+                         tf.today_ist())
+        if hold:
+            action = "held"
     return {"branch": branch, "head": head, "verdict": v, "action": action, "age": age, "retries": retries,
-            "red_run": red_run}
+            "red_run": red_run, "hold": hold}
 
 
 def say(lines, text):
@@ -374,10 +413,10 @@ def sweep(dry=False, only=None):
         say(lines, "**Stuck over 24 h:** " + ", ".join(s["branch"] for s in stuck))
     for st in sorted(states, key=lambda s: -s["age"]):
         a, b = st["action"], st["branch"]
-        if dry or a in ("wait", "paused"):
-            extra = ""
+        if dry or a in ("wait", "paused", "held"):
+            extra = f" ({st['hold']})" if st.get("hold") else ""
             if st["red_run"]:
-                extra = f" (red run {st['red_run']['id']}: {st['red_run'].get('html_url', '')})"
+                extra += f" (red run {st['red_run']['id']}: {st['red_run'].get('html_url', '')})"
             say(lines, f"- {b}: {a} (CI {st['verdict']} on {st['head'][:12]}){extra}")
             continue
         try:

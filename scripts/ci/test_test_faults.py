@@ -98,17 +98,86 @@ class Report(unittest.TestCase):
         self.assertTrue(any("APP_BUG 1" in l for l in lines))
 
 
+class OwedLocksExpire(unittest.TestCase):
+    """R-985 (owner, 11 Dec 2026): a lock may stay owed 7 days at most; rows from before 11 Dec start on 11 Dec."""
+
+    def test_due_is_seven_days_from_the_row_or_the_fair_start(self):
+        self.assertEqual(tf.owed_due(row(1, date="2026-12-05")), "2026-12-18")
+        self.assertEqual(tf.owed_due(row(1, date="2026-12-14")), "2026-12-21")
+
+    def test_overdue_only_after_the_due_day(self):
+        rows = [row(1, date="2026-12-05", lock="owed:R-928"), row(2, runs=[2], date="2026-12-05", lock="abc1234")]
+        self.assertEqual(tf.overdue(rows, "2026-12-18"), [])
+        self.assertEqual([r["id"] for r in tf.overdue(rows, "2026-12-19")], ["TF-001"])
+
+    def test_app_bug_lock_only_on_an_app_bug_row(self):
+        self.assertTrue(tf.row_problems(row(1, lock="n/a: app bug")))
+        self.assertEqual(tf.row_problems(row(1, verdict="APP_BUG", cause="app-bug", lock="n/a: app bug")), [])
+
+    def test_run_minutes_must_be_a_number(self):
+        r = row(1)
+        r["run_minutes"] = "lots"
+        self.assertTrue(tf.row_problems(r))
+        r["run_minutes"] = 42.5
+        self.assertEqual(tf.row_problems(r), [])
+
+    def test_a_lock_commit_must_touch_a_check(self):
+        self.assertTrue(tf.is_check_path("scripts/ci/tap_lint.py"))
+        self.assertTrue(tf.is_check_path("apps/mobile/test/x.test.ts"))
+        self.assertTrue(tf.is_check_path(".github/workflows/ci.yml"))
+        self.assertTrue(tf.is_check_path("scripts/githooks/pre-push"))
+        self.assertFalse(tf.is_check_path("docs/qa/test-faults.jsonl"))
+        self.assertFalse(tf.is_check_path("apps/mobile/src/app/index.tsx"))
+
+
+class Repeats(unittest.TestCase):
+    """R-985: the tracker's weekly line, "Repeats this week: N", and what each cost in run hours."""
+
+    def test_a_cause_back_after_its_built_lock_is_a_repeat(self):
+        rows = [row(1, date="2026-12-01", lock="deadbee"), row(2, runs=[2, 3], date="2026-12-09")]
+        rows[1]["run_minutes"] = 90
+        w = tf.weekly(rows, today="2026-12-11", lock_dates={"deadbee": "2026-12-02"})
+        self.assertEqual(w["repeats"], 1)
+        self.assertEqual(w["items"][0]["id"], "TF-002")
+        self.assertEqual(w["items"][0]["hours"], 1.5)
+
+    def test_older_than_a_week_or_no_built_lock_is_not_a_repeat(self):
+        rows = [row(1, date="2026-12-01", lock="owed:R-1"), row(2, runs=[2], date="2026-12-09"),
+                row(3, runs=[3], date="2026-12-01", cause="flow-scroll", lock="beef123"),
+                row(4, runs=[4], date="2026-12-03", cause="flow-scroll")]
+        w = tf.weekly(rows, today="2026-12-11", lock_dates={"beef123": "2026-12-02"})
+        self.assertEqual(w["repeats"], 0)
+
+    def test_unknown_run_time_is_not_zero(self):
+        rows = [row(1, date="2026-12-01", lock="deadbee"), row(2, runs=[2], date="2026-12-09")]
+        w = tf.weekly(rows, today="2026-12-11", lock_dates={"deadbee": "2026-12-02"})
+        self.assertIsNone(w["items"][0]["hours"])
+        self.assertIsNone(w["hours"])
+
+
 class CommittedLog(unittest.TestCase):
     """The log in the repo itself is valid: every row passes row_problems, ids are unique, no run twice."""
 
     def test_the_committed_log_is_valid(self):
-        rows = tf.load(open(LOG, encoding="utf-8").read())
+        with open(LOG, encoding="utf-8") as f:
+            rows = tf.load(f.read())
         self.assertTrue(rows)
         for r in rows:
             self.assertEqual(tf.row_problems(r), [], r.get("id"))
         self.assertEqual(len({r["id"] for r in rows}), len(rows))
         all_runs = [x for r in rows for x in r["runs"]]
         self.assertEqual(len(set(all_runs)), len(all_runs))
+
+    def test_every_lock_commit_is_a_real_check(self):
+        """R-985: a lock commit exists and changes a check. Needs history: runs before push (prepush_fast), and is
+        skipped in CI's one-commit checkout."""
+        import subprocess
+        have = subprocess.run(["git", "cat-file", "-e", "8f09c011d^{commit}"], cwd=os.path.dirname(LOG),
+                              capture_output=True).returncode == 0
+        if not have:
+            self.skipTest("no git history here (CI's shallow checkout)")
+        with open(LOG, encoding="utf-8") as f:
+            self.assertEqual(tf.lock_commit_problems(tf.load(f.read())), [])
 
 
 if __name__ == "__main__":
