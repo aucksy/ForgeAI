@@ -18,7 +18,7 @@
     "Coordinator brief, 11 Dec 2026: build the 7 owed locks before 18 Dec; start with the list tests in the hook (3 rows), then TF-001, TF-004, TF-033, TF-070; new card."
   ],
   "approved_by": "Owner target 11 Dec 2026 (R-993 findings): a fault is closed only when its lock is built and runs before push; coordinator brief 11 Dec 2026 orders these 7.",
-  "status": "active",
+  "status": "done",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "project_path": "",
@@ -69,31 +69,31 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Landed on main via land/owed-locks-2: 6559291d3 (flow_direction_lint.py + baseline, qa_nodes.py + six checkers, test_cloud_checks_guard_main.py, ci.yml quick steps) and 0e8e82144 (review fixes).",
       "checks": {
         "iphone_build": "n/a: iPhone tag none"
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Fresh code-review helper a20303bcf5a406291 on 6559291d3: nothing serious. B1 (--update could add a new file's count) fixed: only DOWN, new files never added. C2 (slow yaml re-serialise, crash on unknown tag) fixed: only runFlow/scroll values read, errors caught; duplicate full scan in the test removed. C3 ('# see below:' counted) fixed: mark must start the comment. C4-C6 accepted (fail safe; nested sub-flows and id-less bar roots in Maestro JSON written down as limits).",
       "checks": {
-        "pictures": "n/a: no app screen; CI tooling",
+        "pictures": "n/a: no app screen; CI and device-QA checker scripts",
         "screen_facts": "n/a: no app screen",
         "feel_review": "n/a: no app screen",
-        "words": "Owner-facing lines read in plain English: the robot's hold message names each TF id, cause, card and due date; the tracker line reads 'Repeats this week: N' with run hours or 'run time not counted yet'.",
+        "words": "n/a: no user-facing words (lint messages for developers only)",
         "iphone_pictures": "n/a: iPhone tag none",
         "design_match": "n/a: no board"
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Self-tests: test_flow_direction_lint 9, test_qa_system_ui 3 (red on the six checkers from origin/main), test_cloud_checks_guard_main 4 (red under in-memory mutation of ci_scope and land.decide); neighbours test_flow_tools 16, test_flow_fault_lint, test_phone_gate, test_r951_doing_now_labels, test_ci_scope, test_land, test_flows_gate all OK; ci_scope --guard 0 not covered. Pre-push hook clean; CI 48797315945 green on 0e8e82144; landed. test_faults.py: 0 owed.",
       "checks": {
         "life_events": "n/a: no phone screen",
-        "regression_30d": "Replayed the commits behind TF-016/028/034/060 and the moved-code commits of the last week through the words gate; only the real break is red.",
-        "untested_neighbours": "land.py sweep/rebase paths and the ci.yml check job are covered by test_land and the derived-step test; the large-text helper's files untouched.",
+        "regression_30d": "TF-033 and TF-070 pre-fix flow lines are lint tests and fail; TF-001 clock tree is a parser test and fails on the old checkers.",
+        "untested_neighbours": "Sibling scripts importing feel_facts/drag_check (r637_keyboard, r637_targets, r673_life, r690_boxes, r704_checks, r725_drag): signatures and return shapes unchanged (reviewed); they run on the next device-QA run on main.",
         "new_person": "n/a: no links",
         "paired": "n/a: no watch",
         "iphone_flows": "n/a: iPhone tag none",
@@ -101,8 +101,8 @@
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI and QA tooling: live on main since 0e8e82144 (CI 48797315945 green, landed 11 Dec 2026 20:03 IST); no app version carries it. Fault rows TF-001/004/019/033/039/058/070 point at 6559291d3."
     }
   },
   "gate_log": [
