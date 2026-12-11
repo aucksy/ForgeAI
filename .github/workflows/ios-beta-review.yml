@@ -1,0 +1,70 @@
+name: iPhone TestFlight group and Beta App Review
+# R-996 (11 Dec 2026): App Store Connect signed itself out in the browser and the owner could not sign in, so the
+# steps after an iPhone upload run here through Apple's API with the key already in the repo secrets:
+# the build's What to Test notes, the external group (default "Friends test", the public link), and Beta App Review.
+# Started by hand only, after the owner's yes for that release. It never touches the App Store version or production.
+# read_only = true only prints the build number and its review state.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "App version, e.g. 0.83.0"
+        required: true
+      notes:
+        description: "Notes file in the repo (the approved What's new lines), e.g. docs/release/whats-new-0.83.0.txt"
+        required: false
+        default: ''
+      group:
+        description: "External TestFlight group"
+        required: false
+        default: 'Friends test'
+      read_only:
+        description: "true = only read the build and its review state"
+        required: false
+        default: 'false'
+
+concurrency:
+  group: ios-beta-review
+  cancel-in-progress: false
+
+jobs:
+  beta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      APP_ID: '6836681097'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apple key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          python3 scripts/ci/asc_key.py "$KEY"
+          echo "ASC_KEY_PATH=$KEY" >> "$GITHUB_ENV"
+      # change-360 section 7: the iPhone release check runs on the release tag's commit before anything goes to
+      # Apple's review (the same check ios-release.yml runs before the upload). A refusal stops this job here.
+      - name: iPhone release check on v${{ inputs.version }} (R-924)
+        if: inputs.read_only != 'true'
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          git fetch --quiet --filter=blob:none --unshallow --tags origin 2>/dev/null || git fetch --quiet --tags origin
+          git fetch --quiet origin main
+          python3 scripts/ci/ios_gate.py --head "v$VERSION" --cards-ref origin/main --summary "$GITHUB_STEP_SUMMARY"
+      - name: Install the token library
+        run: python3 -m pip install --quiet "pyjwt[crypto]==2.9.0"
+      - name: Notes, group and Beta App Review
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          VERSION: ${{ inputs.version }}
+          NOTES: ${{ inputs.notes }}
+          GROUP: ${{ inputs.group }}
+          READ_ONLY: ${{ inputs.read_only }}
+        run: |
+          set -euo pipefail
+          args=(--app "$APP_ID" --version "$VERSION" --group "$GROUP")
+          if [ "$READ_ONLY" = "true" ]; then args+=(--read-only); else args+=(--notes "$NOTES"); fi
+          python3 scripts/ci/asc_beta.py "${args[@]}"

@@ -1,0 +1,182 @@
+"""R-996: put a TestFlight build in an external test group with its notes and send it for Beta App Review,
+through the App Store Connect API (no browser sign-in).
+
+Steps (each one is skipped when it is already done, so a re-run is safe):
+  1. find the build of <version> (newest upload), wait while Apple still processes it;
+  2. set its "What to Test" notes (betaBuildLocalizations) to the notes file;
+  3. add it to the external group (by name, default "Friends test");
+  4. submit it for Beta App Review (betaAppReviewSubmissions);
+  5. print the build number and the review state.
+It never touches the App Store version, production, or any other group.
+
+Env: ASC_KEY_ID, ASC_ISSUER_ID, and the key file path in ASC_KEY_PATH (scripts/ci/asc_key.py makes it).
+Use: python3 scripts/ci/asc_beta.py --app 6836681097 --version 0.83.0 --notes docs/release/whats-new-0.83.0.txt
+     [--group "Friends test"] [--read-only] [--wait-min 45]
+"""
+import argparse
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+API = "https://api.appstoreconnect.apple.com/v1"
+NOTES_MAX = 4000  # Apple's limit for What to Test
+
+
+def read_notes(text):
+    """PURE. The notes file -> the What to Test text: line ends made plain, outer blank lines gone. ValueError when
+    empty or longer than Apple allows."""
+    t = (text or "").replace("\r\n", "\n").replace("\r", "\n").strip("\n").strip()
+    if not t:
+        raise ValueError("the notes file is empty")
+    if len(t) > NOTES_MAX:
+        raise ValueError(f"the notes are {len(t)} characters; Apple allows {NOTES_MAX}")
+    return t
+
+
+def pick_build(builds):
+    """PURE. From /builds data (one version), the newest upload that is not expired, or None."""
+    live = [b for b in builds if not (b.get("attributes") or {}).get("expired")]
+    if not live:
+        return None
+    return max(live, key=lambda b: (b.get("attributes") or {}).get("uploadedDate") or "")
+
+
+def pick_group(groups, name):
+    """PURE. The external group with exactly this name, or None (an internal group never counts)."""
+    for g in groups:
+        a = g.get("attributes") or {}
+        if a.get("name") == name and not a.get("isInternalGroup"):
+            return g
+    return None
+
+
+def token():
+    import jwt  # PyJWT, installed by the workflow
+    key = open(os.environ["ASC_KEY_PATH"]).read()
+    now = int(time.time())
+    return jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": now, "exp": now + 15 * 60,
+                       "aud": "appstoreconnect-v1"}, key, algorithm="ES256",
+                      headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
+
+
+def call(method, path, body=None, params=None):
+    url = path if path.startswith("http") else API + path
+    if params:
+        url += "?" + urllib.parse.urlencode(params)
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(url, data=data, method=method,
+                                 headers={"Authorization": f"Bearer {token()}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            raw = r.read()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", "replace")[:1500]
+        raise SystemExit(f"::error::App Store Connect {method} {path} -> {e.code}: {detail}")
+
+
+def find_build(app, version, wait_min):
+    deadline = time.time() + wait_min * 60
+    while True:
+        res = call("GET", "/builds", params={"filter[app]": app, "filter[preReleaseVersion.version]": version,
+                                             "sort": "-uploadedDate", "limit": "20"})
+        b = pick_build(res.get("data") or [])
+        state = ((b or {}).get("attributes") or {}).get("processingState")
+        if b and state == "VALID":
+            return b
+        if b and state in ("FAILED", "INVALID"):
+            raise SystemExit(f"::error::build {b['attributes'].get('version')} of {version}: Apple says {state}")
+        if time.time() > deadline:
+            raise SystemExit(f"::error::no processed build of {version} after {wait_min} min (last state: {state})")
+        print(f"waiting: build of {version} is {state or 'not there yet'}")
+        time.sleep(60)
+
+
+def set_notes(build_id, notes, app):
+    locs = call("GET", f"/builds/{build_id}/betaBuildLocalizations").get("data") or []
+    if locs:
+        for loc in locs:
+            if (loc.get("attributes") or {}).get("whatsNew") == notes:
+                print(f"notes: already set ({loc['attributes'].get('locale')})")
+                continue
+            call("PATCH", f"/betaBuildLocalizations/{loc['id']}",
+                 {"data": {"type": "betaBuildLocalizations", "id": loc["id"], "attributes": {"whatsNew": notes}}})
+            print(f"notes: set ({loc['attributes'].get('locale')})")
+        return
+    app_locs = call("GET", f"/apps/{app}/betaAppLocalizations").get("data") or []
+    locale = ((app_locs[0].get("attributes") or {}).get("locale")) if app_locs else "en-US"
+    call("POST", "/betaBuildLocalizations",
+         {"data": {"type": "betaBuildLocalizations", "attributes": {"whatsNew": notes, "locale": locale},
+                   "relationships": {"build": {"data": {"type": "builds", "id": build_id}}}}})
+    print(f"notes: created ({locale})")
+
+
+def add_to_group(build_id, app, name):
+    groups = call("GET", "/betaGroups", params={"filter[app]": app, "limit": "200"}).get("data") or []
+    g = pick_group(groups, name)
+    if not g:
+        raise SystemExit(f"::error::no external TestFlight group named {name!r}")
+    have = call("GET", f"/builds/{build_id}/betaGroups").get("data") or []
+    if any(x.get("id") == g["id"] for x in have):
+        print(f"group: already in {name!r}")
+        return
+    call("POST", f"/betaGroups/{g['id']}/relationships/builds", {"data": [{"type": "builds", "id": build_id}]})
+    print(f"group: added to {name!r}")
+
+
+def review_state(build_id):
+    sub = call("GET", f"/builds/{build_id}/betaAppReviewSubmission").get("data")
+    detail = call("GET", f"/builds/{build_id}/buildBetaDetail").get("data") or {}
+    return ((sub or {}).get("attributes") or {}).get("betaReviewState"), \
+        (detail.get("attributes") or {}).get("externalBuildState"), sub
+
+
+def submit(build_id):
+    review, external, sub = review_state(build_id)
+    if sub:
+        print(f"review: already submitted ({review})")
+        return
+    call("POST", "/betaAppReviewSubmissions",
+         {"data": {"type": "betaAppReviewSubmissions",
+                   "relationships": {"build": {"data": {"type": "builds", "id": build_id}}}}})
+    print("review: submitted for Beta App Review")
+
+
+def main(argv):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--app", required=True)
+    ap.add_argument("--version", required=True)
+    ap.add_argument("--notes")
+    ap.add_argument("--group", default="Friends test")
+    ap.add_argument("--wait-min", type=int, default=45)
+    ap.add_argument("--read-only", action="store_true")
+    a = ap.parse_args(argv)
+    build = find_build(a.app, a.version, 0 if a.read_only else a.wait_min)
+    bid, num = build["id"], build["attributes"].get("version")
+    print(f"build: {a.version} ({num}), id {bid}, processing {build['attributes'].get('processingState')}")
+    if not a.read_only:
+        if not a.notes:
+            raise SystemExit("::error::--notes is needed unless --read-only")
+        notes = read_notes(open(a.notes, encoding="utf-8").read())
+        set_notes(bid, notes, a.app)
+        add_to_group(bid, a.app, a.group)
+        submit(bid)
+    review, external, _ = review_state(bid)
+    groups = [((g.get("attributes") or {}).get("name")) for g in
+              (call("GET", f"/builds/{bid}/betaGroups").get("data") or [])]
+    print(f"RESULT: {a.version} ({num}): Beta App Review = {review or 'not submitted'}; "
+          f"external state = {external}; groups = {groups}")
+    summ = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summ:
+        with open(summ, "a", encoding="utf-8") as f:
+            f.write(f"**{a.version} ({num})**: Beta App Review = {review or 'not submitted'}; external = {external}; "
+                    f"groups = {', '.join(g or '?' for g in groups)}\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

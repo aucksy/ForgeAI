@@ -1,0 +1,6 @@
+1. During a workout, the exercise you are doing now has an orange edge.
+2. During a workout, the target line under each exercise now fits on one line.
+3. Curls, pushdowns, flys and leg curls now aim for 8-12 reps, so the target never asks for too many.
+4. Is your number missing from your gym list? Tap "Become a member" or "Contact the front desk".
+5. When you install the app, it now opens on the welcome screen, not an old gym's join screen.
+6. Stability improvements.

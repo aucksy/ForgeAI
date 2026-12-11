@@ -1,0 +1,76 @@
+{
+  "id": "R-996",
+  "framework": 3,
+  "title": "A reusable cloud job puts a TestFlight build in the external test group with its notes and sends it for Beta App Review, through Apple's API (no browser sign-in)",
+  "lane": "light",
+  "family": "App Store Connect steps after an iPhone upload need a signed-in browser; Apple signs it out and the owner cannot always sign in",
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "iphone-only",
+    "why": "Only a CI workflow and its script change; no app code.",
+    "parity": "n/a",
+    "real_iphone": [
+      "none: CI only"
+    ]
+  },
+  "findings": [
+    "Main chat 11 Dec 2026: App Store Connect signed out in both Chrome windows (authResult=FAILED); owner on his phone, cannot sign in."
+  ],
+  "approved_by": "owner via main chat, 11 Dec 2026: \"Yes, public too\" (iPhone 0.83 to the public test link and Beta App Review); main chat asked for this API job the same day",
+  "status": "active",
+  "session_id": "70b71f32",
+  "also_sessions": [],
+  "project_path": "D:/Apps/_wt_rel083",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/ios-beta-review.yml",
+    "scripts/ci/asc_beta.py",
+    "scripts/ci/test_asc_beta.py",
+    "docs/release/whats-new-0.83.0.txt",
+    "docs/changes/R-996.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "grep 'appstoreconnect' .github/workflows scripts/ci: only ios-release.yml (upload) talks to Apple; nothing sets TestFlight notes, groups or Beta App Review. One job covers all four steps for every future release."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No screen: CI only. Hand-started workflow ios-beta-review.yml (inputs version, notes, group, read_only) runs scripts/ci/asc_beta.py with the existing ASC_* secrets: find the newest unexpired build of the version (wait while PROCESSING), set What to Test from the notes file, add to the external group by exact name, submit for Beta App Review, print the states. Each step is skipped when already done, so a re-run is safe."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Light lane self-check: never touches the App Store version, production or other groups; an internal group with the same name is never picked; an existing review submission is not sent twice; a FAILED/INVALID build or a missing group stops with an error; notes over Apple's 4000 characters are refused before any call; the key file is made by asc_key.py in RUNNER_TEMP and never printed."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/ci/test_asc_beta.py (6 tests: notes line ends, empty, too long, the 0.83.0 file has 6 lines ending 'Stability improvements.', newest unexpired build, external exact-name group) pass locally. Live proof is the 0.83.0 run in G6."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "n/a: CI only",
+        "screen_facts": "n/a",
+        "feel_review": "n/a",
+        "words": "n/a: the notes are his approved What's new lines",
+        "iphone_pictures": "n/a",
+        "design_match": "n/a"
+      }
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
