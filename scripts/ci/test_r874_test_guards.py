@@ -149,7 +149,8 @@ TRIAL = ["ios-r951", "ios-r942", "ios-first-screens", "ios-full-workout", "ios-s
          "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera", "ios-r866", "ios-r917", "ios-r899-plus",
          "ios-store-shots",  # R-902: the App Store pictures (trial only)
          "ios-r950", "ios-r791",  # R-950: the not-on-list card (trial only, alone)
-         "ios-r998"]  # R-998: the returning member's backup-file link (trial only)
+         "ios-r998",  # R-998: the returning member's backup-file link (trial only)
+         "ios-r985"]  # R-985: whole-word titles and tabs at large text (trial only)
 
 
 class Workflow(unittest.TestCase):

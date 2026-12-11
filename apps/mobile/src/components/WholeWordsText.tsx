@@ -4,7 +4,8 @@
  * At the largest phone text a long word can be wider than its box; Android and iPhone then break it between two
  * letters ("Exerci / ses", "Summar / y"). This Text measures the lines the phone really drew (onTextLayout) and,
  * only when a word was split, draws itself 10 % smaller, again, until the word fits, but never smaller than the
- * size a member on normal text sees. At normal text it never changes anything. The size it settles on is
+ * size a member on normal text sees (onNoFit then tells the caller, so the page title can move to its own line).
+ * At normal text it never changes anything. The size it settles on is
  * remembered (per words, font, width and text size), so the next open draws once.
  *
  * A row of tabs shares ONE size (useWholeWordsRow), so one label is never smaller than its neighbours.
@@ -29,9 +30,13 @@ export type WholeWordsTextProps = TextProps & {
   wordsFactor?: number;
   /** With wordsFactor: told when this label split a word at that factor. */
   onWordSplit?: (atFactor: number) => void;
+  /** Told when a word still splits at the smallest size allowed (the normal-text size): the caller can give it room. */
+  onNoFit?: () => void;
+  /** Tells apart two places that draw the same words (the page title beside the buttons, or on its own line). */
+  wordsKey?: string;
 };
 
-export function WholeWordsText({ wordsFactor, onWordSplit, ...props }: WholeWordsTextProps) {
+export function WholeWordsText({ wordsFactor, onWordSplit, onNoFit, wordsKey, ...props }: WholeWordsTextProps) {
   const { width, fontScale } = useWindowDimensions();
   const flat = (StyleSheet.flatten(props.style) ?? {}) as FlatStyle;
   const base = typeof flat.fontSize === 'number' ? flat.fontSize : 14;
@@ -39,7 +44,7 @@ export function WholeWordsText({ wordsFactor, onWordSplit, ...props }: WholeWord
   const cap = props.maxFontSizeMultiplier ?? textScaleCap(base);
   const growth = drawnGrowth(fontScale, cap);
   const words = plainTextOf(props.children);
-  const key = `${words ?? ''}|${flat.fontFamily ?? ''}|${base}|${Math.round(width)}|${fontScale}`;
+  const key = `${wordsKey ?? ''}|${words ?? ''}|${flat.fontFamily ?? ''}|${base}|${Math.round(width)}|${fontScale}`;
   const controlled = wordsFactor != null;
 
   const [own, setOwn] = useState(() => ({ key, f: settled.get(key) ?? 1 }));
@@ -60,10 +65,12 @@ export function WholeWordsText({ wordsFactor, onWordSplit, ...props }: WholeWord
         return;
       }
       const next = nextWholeWordsFactor(factor, growth);
-      if (next == null) remember(key, factor);
-      else setOwn((o) => (o.key === key && o.f === factor ? { key, f: next } : o));
+      if (next == null) {
+        remember(key, factor);
+        onNoFit?.();
+      } else setOwn((o) => (o.key === key && o.f === factor ? { key, f: next } : o));
     },
-    [userOnLayout, words, controlled, key, factor, growth, onWordSplit],
+    [userOnLayout, words, controlled, key, factor, growth, onWordSplit, onNoFit],
   );
 
   // Not plain words, or normal text: nothing to guard.

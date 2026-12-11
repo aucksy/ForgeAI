@@ -17,7 +17,8 @@
   ]
  },
  "findings": [
-  "Large-text run 48728757103 (release-0.83.0, owner profile, font 2.0, 360 dp): Profile > Exercises title shows 'Exerci / ses' (part c 20-library.png). Owner/coordinator report: exercise page tab 'Summar / y'."
+  "Large-text run 48728757103 (release-0.83.0, owner profile, font 2.0, 360 dp): Profile > Exercises title shows 'Exerci / ses' (part c 20-library.png). Owner/coordinator report: exercise page tab 'Summar / y'.",
+  "First after-run 48774615622 (font 2.0, 360 dp): the title shrank to the normal-text size and still read 'Exercise / s': beside the back arrow and a large-text '+ Create' there is no room even at 28 sp. Fix: a title that still splits at the floor moves under the buttons onto its own full-width line (iOS large-title pattern; critic C9), remembered per title, width and text size."
  ],
  "approved_by": "Owner via the main chat, 11 Dec 2026: fix it, in 0.84 (not the frozen 0.83 branch); plus a fast code check that fails the build when a title or tab can break mid-word, with a test-faults row.",
  "status": "active",
@@ -60,9 +61,12 @@
   "apps/mobile/test/a11y/r985TitlesKeepWholeWords.test.ts",
   "apps/mobile/test/a11y/wholeWordsLint.ts",
   "apps/mobile/test/lib/r985WholeWords.test.ts",
+  "apps/mobile/test/shop/r517GymHeader.test.ts",
   "docs/changes/R-985.json",
   "docs/designs/R-985.md",
-  "docs/qa/test-faults.jsonl"
+  "docs/qa/test-faults.jsonl",
+  "scripts/ci/test_r874_test_guards.py",
+  "scripts/ci/whole-run-allowlist.json"
  ],
  "gates": {
   "G0_family": {
@@ -115,6 +119,14 @@
    "A": 6,
    "B": 7,
    "C": 3
+  },
+  {
+   "time": "2026-12-11",
+   "gate": "G4",
+   "A": 1,
+   "B": 0,
+   "C": 0,
+   "note": "own-line fallback for the page title; CI guards: flow allowlist, trial name list, r517 regex, Calendar tab label"
   }
  ],
  "escapes": []

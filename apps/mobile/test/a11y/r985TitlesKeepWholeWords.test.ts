@@ -20,6 +20,9 @@ describe('R-985: titles and tabs keep whole words at the largest text', () => {
   it('the page frame title (Exercises and every titled page) uses WholeWordsText', () => {
     const s = readFileSync(resolve(SRC, 'components/ui/Screen.tsx'), 'utf8');
     expect(s).toMatch(/<WholeWordsText\s+accessibilityRole="header"[\s\S]{0,400}\{title\}\s*<\/WholeWordsText>/);
+    // A title that still splits at the normal-text size beside the buttons moves to its own full-width line.
+    expect(s).toContain("onNoFit={where === 'row' && sharesRow ? toOwnLine : undefined}");
+    expect(s).toMatch(/ownLine \? \(/);
   });
 
   it('the exercise page tabs (Summary, History, How to) share one whole-word size', () => {

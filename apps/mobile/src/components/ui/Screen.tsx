@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -58,15 +58,77 @@ export function usePinnedBarEnd(): number {
  * Page shell: backdrop gradient wash + ember glow, safe area, animated header, and a solid
  * strip behind the status bar so nothing scrolls under the clock.
  */
+/**
+ * R-985: page titles that could not keep a whole word beside the back arrow and the right-hand button, even at the
+ * normal-text size (per title, window width and phone text size). Those draw on their own full-width line.
+ */
+const titleOwnLine = new Set<string>();
+
 export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, children }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const held = useContext(ScreenBottomHeld);
   const reduced = useReduceMotion();
   // TF-030: a page that does not scroll keeps small top gaps in a short window (lib/screenBottom.ts).
-  const gaps = fixedPageGaps({ winH: useWindowDimensions().height, scroll });
+  const win = useWindowDimensions();
+  const gaps = fixedPageGaps({ winH: win.height, scroll });
   const hasHeader = Boolean(title || subtitle || right || onBack);
+  // R-985: at the largest text, a title that would split a word beside the buttons ("Exerci / ses") first shrinks to
+  // the normal-text size; if a word still does not fit, the title moves under the buttons, on its own line (the iOS
+  // large-title way). Normal text never gets here.
+  const [, redraw] = useState(0);
+  const lineKey = `${title ?? ''}|${Math.round(win.width)}|${win.fontScale}`;
+  const sharesRow = Boolean(onBack || right);
+  const ownLine = Boolean(title) && sharesRow && titleOwnLine.has(lineKey);
+  const toOwnLine = () => {
+    if (titleOwnLine.has(lineKey)) return;
+    if (titleOwnLine.size > 200) titleOwnLine.clear();
+    titleOwnLine.add(lineKey);
+    redraw((n) => n + 1);
+  };
+  const titleText = (where: 'row' | 'own') => (
+    // Phase 7: the page title is the first heading a screen reader can jump to.
+    <WholeWordsText
+      accessibilityRole="header"
+      wordsKey={where}
+      onNoFit={where === 'row' && sharesRow ? toOwnLine : undefined}
+      style={{
+        fontFamily: type.display,
+        fontSize: type.size.h1,
+        color: color.ink,
+        letterSpacing: -0.5,
+      }}
+    >
+      {title}
+    </WholeWordsText>
+  );
+  const subtitleText = subtitle ? (
+    <Text
+      style={{
+        fontFamily: type.bodyMedium,
+        fontSize: type.size.sub,
+        color: color.inkSecondary,
+        marginTop: 3,
+      }}
+    >
+      {subtitle}
+    </Text>
+  ) : null;
 
-  const header = hasHeader ? (
+  const header = !hasHeader ? null : ownLine ? (
+    <Animated.View
+      entering={reduced ? undefined : FadeInDown.duration(motion.slow)}
+      style={{ marginBottom: gaps.underHeader, paddingHorizontal: noPad ? space.screenX : 0 }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
+        {onBack ? <IconButton icon="chevron-left" onPress={onBack} accessibilityLabel="Go back" /> : <View />}
+        {right}
+      </View>
+      <View style={{ marginTop: space.sm }}>
+        {titleText('own')}
+        {subtitleText}
+      </View>
+    </Animated.View>
+  ) : (
     <Animated.View
       entering={reduced ? undefined : FadeInDown.duration(motion.slow)}
       style={{
@@ -81,37 +143,12 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
     >
       {onBack ? <IconButton icon="chevron-left" onPress={onBack} accessibilityLabel="Go back" /> : null}
       <View style={{ flex: 1, paddingRight: right ? space.md : 0, paddingTop: onBack ? 4 : 0 }}>
-        {title ? (
-          // Phase 7: the page title is the first heading a screen reader can jump to.
-          // R-985: at the largest text a word too wide for the row shrinks to fit, never "Exerci / ses".
-          <WholeWordsText
-            accessibilityRole="header"
-            style={{
-              fontFamily: type.display,
-              fontSize: type.size.h1,
-              color: color.ink,
-              letterSpacing: -0.5,
-            }}
-          >
-            {title}
-          </WholeWordsText>
-        ) : null}
-        {subtitle ? (
-          <Text
-            style={{
-              fontFamily: type.bodyMedium,
-              fontSize: type.size.sub,
-              color: color.inkSecondary,
-              marginTop: 3,
-            }}
-          >
-            {subtitle}
-          </Text>
-        ) : null}
+        {title ? titleText('row') : null}
+        {subtitleText}
       </View>
       {right}
     </Animated.View>
-  ) : null;
+  );
 
   const padTop = insets.top + gaps.top;
 
