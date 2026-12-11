@@ -295,6 +295,15 @@ class R985UnitTests(unittest.TestCase):
         other = {"apps/mobile/test/b.test.ts": "read('app/other.tsx'); expect(f).toContain('paddingTop: space.sm, old');"}
         self.assertEqual(F.source_pins(changed, other), [])
 
+    def test_code_that_moved_to_another_file_is_not_a_stale_pin(self):
+        # 9a76c3528 (R-957): BOX_TITLE.toUpperCase() moved from ExerciseLogCard.tsx to TotalHead.tsx; the test reads
+        # TotalHead.tsx and also names ExerciseLogCard.tsx elsewhere.
+        test = {"apps/mobile/test/r957.test.ts": "read('tracker/components/ExerciseLogCard.tsx');\n"
+                                                 "expect(read('x')).toContain('BOX_TITLE.toUpperCase()');"}
+        changed = {"apps/mobile/src/tracker/components/ExerciseLogCard.tsx": ("{BOX_TITLE.toUpperCase()}", "<TotalHead />")}
+        self.assertEqual(len(F.source_pins(changed, test)), 1)
+        self.assertEqual(F.source_pins(changed, test, everywhere="<Text>{BOX_TITLE.toUpperCase()}</Text>"), [])
+
     def test_unit_and_worker_tests_are_read(self):
         names = F.unit_test_paths()
         self.assertTrue(any(n.startswith("apps/mobile/test/") for n in names))

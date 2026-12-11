@@ -707,14 +707,16 @@ def positive_only(texts: dict[str, str]) -> dict[str, str]:
     return {k: "\n".join(l for l in v.splitlines() if not NEGATIVE.search(l)) for k, v in texts.items()}
 
 
-STR_LIT = re.compile(r"'((?:[^'\\\n]|\\.){12,})'|\"((?:[^\"\\\n]|\\.){12,})\"")
+# Every quoted string, read left to right (a length limit inside the pattern would pair the wrong quotes); 12+ kept.
+STR_LIT = re.compile(r"'((?:[^'\\\n]|\\.)*)'|\"((?:[^\"\\\n]|\\.)*)\"")
 RE_LIT = re.compile(r"toMatch\(\s*/((?:[^/\\\n]|\\.){12,})/[a-z]*\s*\)")
 
 
-def source_pins(changed: dict[str, tuple[str, str]], tests: dict[str, str]) -> list[str]:
+def source_pins(changed: dict[str, tuple[str, str]], tests: dict[str, str], everywhere: str = "") -> list[str]:
     """PURE. changed: app source path -> (removed lines, the whole file now). A test that names the file (its path
     after src/, or its last two parts) and holds a string or toMatch regex (12+ characters) that matched a removed
-    line and matches nothing in the file now still pins the old line."""
+    line and matches nothing in the file now, nor anywhere in the app now (`everywhere`: code that only MOVED to
+    another file is not removed), still pins the old line."""
     out = []
     for path, (removed, now) in sorted(changed.items()):
         tail = path.split("/src/", 1)[-1]
@@ -731,12 +733,14 @@ def source_pins(changed: dict[str, tuple[str, str]], tests: dict[str, str]) -> l
                         rx = re.compile(m.group(1))
                     except re.error:
                         continue
-                    if rx.search(removed) and not rx.search(now):
+                    if rx.search(removed) and not rx.search(now) and not rx.search(everywhere):
                         hit = m.group(1)
                 if hit is None:
                     for m in STR_LIT.finditer(line):
                         lit = (m.group(1) or m.group(2)).replace("\\'", "'").replace('\\"', '"')
-                        if lit in removed and lit not in now:
+                        if len(lit) < 12:
+                            continue
+                        if lit in removed and lit not in now and lit not in everywhere:
                             hit = lit
                 if hit:
                     out.append(f"{name}: pins a line removed from {tail}: {hit[:80]}")
@@ -787,7 +791,10 @@ def gate(base: str, head: str, rep: dict, messages: list[str], all_files: list[s
     for line in stale_checks(gone, fstr or {}, texts, current or set()):
         problems.append(f"these flows check words you changed: {line}")
     if base and unit_texts:
-        for line in source_pins(changed_sources(base, head, all_files), unit_texts):
+        changed = changed_sources(base, head, all_files)
+        everywhere = "\n".join(p.read_text(encoding="utf-8", errors="replace") for d in APP_DIRS + PANEL_DIRS
+                                for p in (ROOT / d).rglob("*") if p.suffix in (".ts", ".tsx") and p.is_file()) if changed else ""
+        for line in source_pins(changed, unit_texts, everywhere):
             problems.append(f"this test still pins a line you changed (update it in the same push): {line}")
     return problems
 
