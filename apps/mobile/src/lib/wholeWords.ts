@@ -5,17 +5,25 @@
  */
 
 /** One drawn line, as onTextLayout reports it (Android keeps the trailing space; iPhone may trim it). */
-export type DrawnLine = { readonly text: string };
+export type DrawnLine = { readonly text: string; readonly width?: number };
 
 const WORD_CHAR = /[\p{L}\p{M}\p{N}]/u;
+
+/** Rounding room (dp) when the reported lines are checked against the box (splitsAWord). */
+export const PHANTOM_SLACK = 1.5;
 
 /**
  * True when the phone broke a word between two letters: the end of one line and the start of the next, joined
  * with nothing between them, sit inside ONE word of the full text. A normal wrap at a space is never a split, even
  * when the phone trimmed the space (the joined piece then spans two words). A break after a hyphen, slash or dot
- * ("Pull- / up", "Push/ / Pull") is allowed, and so is a line the text itself ends with a newline. PURE.
+ * ("Pull- / up", "Push/ / Pull") is allowed, and so is a line the text itself ends with a newline.
+ *
+ * `boxWidth` (the width the text was really given, from onLayout): Android can REPORT "Summar / y" for a label sized
+ * to its own words (a rounding in its line measure) while it DRAWS "Summary" whole (owner text 1.3, run 48817102159:
+ * every tab shrank for nothing). A real split needs more room than the box: the two lines together are wider than
+ * it. When both lines together fit the box, the word fits and the report is ignored. PURE.
  */
-export function splitsAWord(lines: readonly DrawnLine[], full: string): boolean {
+export function splitsAWord(lines: readonly DrawnLine[], full: string, boxWidth?: number): boolean {
   if (lines.length < 2) return false;
   const words = full.split(/\s+/).filter(Boolean);
   for (let i = 0; i < lines.length - 1; i++) {
@@ -29,7 +37,12 @@ export function splitsAWord(lines: readonly DrawnLine[], full: string): boolean 
     const tail = a.split(/\s+/).pop() ?? '';
     const head = b.split(/\s+/)[0] ?? '';
     const joined = tail + head;
-    if (words.some((w) => w.includes(joined))) return true;
+    if (!words.some((w) => w.includes(joined))) continue;
+    const wa = lines[i].width;
+    const wb = lines[i + 1].width;
+    const fitsTheBox =
+      boxWidth != null && boxWidth > 0 && typeof wa === 'number' && typeof wb === 'number' && wa + wb <= boxWidth + PHANTOM_SLACK;
+    if (!fitsTheBox) return true;
   }
   return false;
 }

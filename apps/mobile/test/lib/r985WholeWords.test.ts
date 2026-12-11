@@ -37,6 +37,19 @@ describe('splitsAWord', () => {
   it('works for words in other scripts (Hindi)', () => {
     expect(splitsAWord(L('व्याया', 'म'), 'व्यायाम')).toBe(true);
   });
+
+  // Owner text 1.3, Android run 48817102159: the tabs shrank although "Summary" was drawn whole. Android reported
+  // "Summar / y" for a label sized to its own words; the two pieces together fit the box, so it is not a split.
+  it('a reported split whose pieces together fit the box is ignored (Android rounding)', () => {
+    const W = (...p: [string, number][]) => p.map(([text, width]) => ({ text, width }));
+    expect(splitsAWord(W(['Summar', 74.6], ['y', 10.2]), 'Summary', 84.5)).toBe(false);
+    expect(splitsAWord(W(['Summar', 74.6], ['y', 10.2]), 'Summary', 83.5)).toBe(false); // within 1.5 dp rounding
+    // A real split: the word needs more room than the box ("Exercise / s" beside the buttons).
+    expect(splitsAWord(W(['Exercise', 128], ['s', 16]), 'Exercises', 132)).toBe(true);
+    // No box or no widths yet: a reported split counts.
+    expect(splitsAWord(W(['Summar', 74.6], ['y', 10.2]), 'Summary')).toBe(true);
+    expect(splitsAWord(L('Summar', 'y'), 'Summary', 84.5)).toBe(true);
+  });
 });
 
 describe('shrink steps', () => {
