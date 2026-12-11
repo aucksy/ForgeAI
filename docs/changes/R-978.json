@@ -20,7 +20,7 @@
   },
   "findings": [],
   "approved_by": "He approved prototype v2 (https://claude.ai/artifact/PAd5tJdW2WAWs6CgtFzekt) on 10 Dec 2026 night: \"Yes, all 3\" (docs/CLAUDE-NOTES.md, '10 Dec 2026 night: he approved admin prototype v2 decisions')",
-  "status": "active",
+  "status": "done",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "project_path": "",
@@ -158,8 +158,8 @@
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live 12 Dec 2026 ~03:45 IST under the owner's 'Yes, go live' (11 Dec ~11:00 IST) and his 11 Dec ~23:30 'admin panel live when I wake up'. 0153 applied in his personal Chrome SQL editor (20 s limit, one step, no guard pop-up): _join_waiting now holds joinDeclined; anon and authenticated cannot run it. Panel forgeai-panel version 5b967a7d-182b-4a12-bfaf-47c90861591e from 84a26e1de (dist from CI 48870276428, same panel tree), gate PASS, tag deploy-panel-20261211T221012Z; rollback = 2bcb2959-02ac-4db9-a4db-0021a1d6fa32; live bundle index-CBf2F1Fz.js. Live UAT on his test gym Crispy Curves (app.mettleup.fit, his Chrome, pictures read): Add member = Number, Name, Plan, Payment, Check; Paid by UPI shows the QR inline, the bill says 'Waiting for UPI', Next is refused until 'I see Rs 1,700 in our UPI app' is ticked, then 'Paid'; closing on Check and save saved nothing (still 2 members); saving made QA Test R978 with receipt 2026-27/0003 Rs 1,700 'Went to <UPI ID>' (desk only); Renew = Plan, Payment, Check, button 'Renew QA', receipt 0004 Rs 1,200 cash, renewed till 11 Feb 2027; each payment once. Decline: proven in the cloud run, because that gym holds no join-page request to decline (the one open enquiry is a desk-typed referral of a real person: it shows 'Not interested' and no Decline, as designed); the decline steps are proven in r978-uat, run 48870276428. Test member QA Test R978 left in place for the owner's 'Remove test member'."
     }
   },
   "gate_log": [
