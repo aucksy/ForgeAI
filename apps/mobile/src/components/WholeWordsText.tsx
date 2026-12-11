@@ -34,9 +34,12 @@ export type WholeWordsTextProps = TextProps & {
   onNoFit?: () => void;
   /** Tells apart two places that draw the same words (the page title beside the buttons, or on its own line). */
   wordsKey?: string;
+  /** With onNoFit: give up at the FIRST split instead of shrinking (a page title beside buttons moves to its own line
+   * at once, at full size; on Android a chain of shrink steps stopped early and left "Exercise / s"). */
+  noFitAtOnce?: boolean;
 };
 
-export function WholeWordsText({ wordsFactor, onWordSplit, onNoFit, wordsKey, ...props }: WholeWordsTextProps) {
+export function WholeWordsText({ wordsFactor, onWordSplit, onNoFit, wordsKey, noFitAtOnce, ...props }: WholeWordsTextProps) {
   const { width, fontScale } = useWindowDimensions();
   const flat = (StyleSheet.flatten(props.style) ?? {}) as FlatStyle;
   const base = typeof flat.fontSize === 'number' ? flat.fontSize : 14;
@@ -64,13 +67,17 @@ export function WholeWordsText({ wordsFactor, onWordSplit, onNoFit, wordsKey, ..
         onWordSplit?.(factor);
         return;
       }
+      if (noFitAtOnce && onNoFit) {
+        onNoFit();
+        return;
+      }
       const next = nextWholeWordsFactor(factor, growth);
       if (next == null) {
         remember(key, factor);
         onNoFit?.();
       } else setOwn((o) => (o.key === key && o.f === factor ? { key, f: next } : o));
     },
-    [userOnLayout, words, controlled, key, factor, growth, onWordSplit, onNoFit],
+    [userOnLayout, words, controlled, key, factor, growth, onWordSplit, onNoFit, noFitAtOnce],
   );
 
   // Not plain words, or normal text: nothing to guard.

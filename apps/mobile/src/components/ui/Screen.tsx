@@ -72,9 +72,9 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
   const gaps = fixedPageGaps({ winH: useWindowDimensions().height, scroll });
   const win = useWindowDimensions();
   const hasHeader = Boolean(title || subtitle || right || onBack);
-  // R-985: at the largest text, a title that would split a word beside the buttons ("Exerci / ses") first shrinks to
-  // the normal-text size; if a word still does not fit, the title moves under the buttons, on its own line (the iOS
-  // large-title way). Normal text never gets here.
+  // R-985: at large text, a title that would split a word beside the buttons ("Exerci / ses") moves under the
+  // buttons, on its own line, at full size (the iOS large-title way); there it shrinks only if a word is still
+  // wider than the page. Normal text never gets here.
   const [, redraw] = useState(0);
   const lineKey = `${title ?? ''}|${Math.round(win.width)}|${win.fontScale}`;
   const sharesRow = Boolean(onBack || right);
@@ -91,6 +91,7 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
       accessibilityRole="header"
       wordsKey={where}
       onNoFit={where === 'row' && sharesRow ? toOwnLine : undefined}
+      noFitAtOnce={where === 'row' && sharesRow}
       style={{
         fontFamily: type.display,
         fontSize: type.size.h1,
