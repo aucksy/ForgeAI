@@ -7,7 +7,7 @@
  *
  * Core (R-350, owner, 5 Nov 2026, option A): only the rep range and the member's "Weight jumps"
  * choice decide. Each working set vs the same set last time: under the top of the range -> same
- * weight, one rep more; every set at the top -> the next weight by his jump % (about 2.5 / 5 / 10%,
+ * weight, one rep more; every set at the top (R-952: or sets that fade from past it, `fadedAt`) -> the next weight by his jump % (about 2.5 / 5 / 10%,
  * always at least the gym's smallest step — `jumpRungKg`), each set aiming for the reps that lift
  * about the kg it lifted, inside the range. Around it:
  *  - drop sets and lighter back-off sets never block progress (main-weight rule);
@@ -202,6 +202,15 @@ export interface ProgressionTarget extends OverloadTarget {
   otherRoutine?: boolean;
   /** R-660 (D): a machine or cable from another routine: the reps are planned, the member picks the weight. */
   pickWeight?: boolean;
+  /**
+   * R-952 / R-955 (11 Dec 2026): what earned a move up to the next weight (rule 2), so the box can say it ("You hit 12
+   * reps on every set, so you move up to 12.5 kg."). `past` empty = the routine's working sets reached `top`; else the
+   * set numbers (1 = the first working set) that went past `top` on a fading workout (20 kg x 18, 13, 11 in 8-12).
+   * `reached`: only when a set beyond the routine's own count fell short (12, 12, 12, 9 in a 3-set routine), the set
+   * numbers that reached `top`, so the box never says "every set".
+   * Absent on every other Target.
+   */
+  earned?: { top: number; past: number[]; reached?: number[] };
 }
 
 /** R-308: the lighter weight a stall offers, with each set's goal there (`stepBackGoals`). */
@@ -691,7 +700,7 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
   // cap at the top of the range never takes a set BELOW what it did. Incline Dumbbell Press, 8-12,
   // 40 kg x 13, 12, 10, 8 aimed 12, 12, 11, 9 (1,760 kg); now 13, 12, 11, 9 (1,800 kg). Bodyweight
   // reps (B1) take the same floor set for set. Unchanged: the weight still goes up only when every
-  // working set reaches the top (rule 2); weight steps (R2: a different weight), long breaks (R1 /
+  // working set reaches the top (rule 2; R-952, 11 Dec 2026: or the sets fade from past it, `fadedAt`); weight steps (R2: a different weight), long breaks (R1 /
   // R1b), the safety step back (R3) and easy weeks keep their own goals; RPE never changes numbers;
   // a set after a long rest (F73) is still never raised (it keeps its normal-rest reps, uncapped);
   // a set planned past last time's sets copies the last one, capped as before (no same set to
@@ -862,6 +871,42 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
         .slice(0, nSets),
     ) >= top;
   const best = (s: Summary) => Math.max(...s.mainSets.map((x) => x.reps));
+  /**
+   * R-952 (11 Dec 2026; numbers coach at R-791 G3: Dumbbell Curl 20 kg x 18, 13, 11 in 8-12 held 20 kg, a coach moves
+   * him up): sets that FADE also earn the next weight. The routine's own number of working sets (the best of them,
+   * as `allAt` counts them; a set after a long rest counts as one under `top`) add up to at least `top` a set, and
+   * the lowest is at least `fadeFloor`: FADE_GAP (2) under `top`, and in a short range (G2 review: 7, 5, 3 in 3-5
+   * moved up) at least the range bottom plus a third of the range. 18, 13, 11 in 8-12 -> 42 of 36, lowest 11: up.
+   * 12, 12, 11 -> 35 of 36: not yet (one more rep on set 3). 20, 10, 8 -> lowest 8 under 10: not yet. 15, 12, 10
+   * in 10-12 -> lowest 10 under 11: not yet.
+   * Returns the set numbers that went past `top` (in workout order), or null.
+   */
+  const fadedAt = (top: number): number[] | null => {
+    if (!enoughSets || nSets < 2 || allAt(top)) return null;
+    const counted = L.mainSets.map((s, i) => ({ i, reps: heldAt(L.mainSets, i) ? Math.min(s.reps, top - 1) : s.reps }));
+    const best = [...counted].sort((a, b) => b.reps - a.reps).slice(0, nSets);
+    if (best.length < nSets) return null;
+    const sum = best.reduce((a, x) => a + x.reps, 0);
+    const low = Math.min(...best.map((x) => x.reps));
+    if (sum < nSets * top || low < fadeFloor(top)) return null;
+    const past = best.filter((x) => x.reps > top).map((x) => x.i + 1).sort((a, b) => a - b);
+    return past.length > 0 ? past : null;
+  };
+  /** R-952: the lowest set a fading workout may have (`fadedAt`). */
+  const fadeFloor = (top: number): number => Math.max(top - FADE_GAP, Math.ceil(min + (top - min) / 3 - 1e-9), min);
+  /** R-952: rule 2's test. Every working set at `top`, or (`fadedAt`) sets that fade from past it. */
+  const reachedTop = (top: number): boolean => allAt(top) || fadedAt(top) != null;
+  /** R-952: the rule-2 words for what earned it: "All sets reached 12." / "Sets 1 and 2 went past 12." */
+  const earnedAt = (top: number): { top: number; past: number[]; reached?: number[] } => {
+    if (!allAt(top)) return { top, past: fadedAt(top) ?? [] };
+    // G2 review: an extra set past the routine's count may have fallen short; then name the sets that reached it.
+    const reached = L.mainSets.flatMap((s, i) => (s.reps >= top && !heldAt(L.mainSets, i) ? [i + 1] : []));
+    return reached.length === L.mainSets.length ? { top, past: [] } : { top, past: [], reached };
+  };
+  const earnedWords = (top: number): string => {
+    const past = earnedAt(top).past;
+    return past.length === 0 ? `All sets reached ${top}.` : `${capital(setsText(past))} went past ${top}.`;
+  };
 
   // B1 / B2cap — bodyweight the member has never loaded: reps only, never kilos. The same +1 rep a
   // set, up to the move's rep cap; then a harder version (its "one step").
@@ -869,7 +914,7 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
     // R-660 (G): the move's own cap or the range top, whichever is larger, with no extra 2 on top (a 20-30
     // range never aims 31 or 32).
     const cap = Math.max(input.repCap && input.repCap > 0 ? input.repCap : bodyweightCap(name), max);
-    if (allAt(cap)) {
+    if (reachedTop(cap)) {
       // R-698 (F227, owner 5 Dec 2026, H1 = a): at or past the move's top, each set still aims one more rep than
       // its own set last time (60, 40 -> 61, 41; never one low goal for every set, which put 30, 28, 26 at 26),
       // and the harder version is offered beside the numbers. A set planned past last time's sets copies the one
@@ -877,7 +922,10 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
       const goals = pastTopGoals(L);
       // R-698 G5 (6 Dec 2026, feel review): the note repeats no number and no name (the box, the set row and the
       // card title already show them; at the largest text the old four-line note pushed the set row under the bar).
-      const lead = lowestReps > cap ? 'You went past the top.' : 'You hit the top.';
+      // R-952: sets that fade from past the top went past it too (30, 22, 19 at a cap of 20).
+      // G2 review: only the sets that went past it are named ("Sets 1 and 2 went past the top.").
+      const faded = lowestReps > cap ? null : fadedAt(cap);
+      const lead = lowestReps > cap ? 'You went past the top.' : faded ? `${capital(setsText(faded))} went past the top.` : 'You hit the top.';
       if (input.harder) {
         return {
           ...out('B2cap', 0, Math.max(...goals), `${lead} Add a rep, or try ${input.harder.name}.`, { kind: 'harder', ...input.harder }, goals, Math.max(...goals)),
@@ -913,15 +961,16 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
   }
 
   // Rule 2 — every working set reached the top: the next weight (assisted: one step less help).
-  if (allAt(max)) {
-    const did = `All sets reached ${max}.`;
+  // R-952: or sets that fade from past the top (`fadedAt`).
+  if (reachedTop(max)) {
+    const did = earnedWords(max);
     if (assisted) {
       const harder = input.harder ? { kind: 'harder' as const, ...input.harder } : null;
       if (Math.abs(w) < 1e-6) {
         // R-698 (A1): already at no help (exactly 0; help is stored negative, a stray positive number is not "no help"), every set at the top: one more rep each (the body-weight rule up to the
         // move's top, then past it as B2cap does), never back to the bottom of the range (12 -> 8 was a cut).
         const cap = Math.max(input.repCap && input.repCap > 0 ? input.repCap : bodyweightCap(name), max);
-        const goals = allAt(cap) ? pastTopGoals(L) : plusOne(L, cap);
+        const goals = reachedTop(cap) ? pastTopGoals(L) : plusOne(L, cap);
         const t = out(
           'A2zero',
           0,
@@ -951,7 +1000,8 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
     // the bottom (and keeps R-576's top-up, as before).
     if (isBodyweight || !(next > 0)) {
       const b = beat(next, Array.from({ length: nSets }, () => min), max);
-      return marked(out('R2', next, Math.max(...b.goals), `${did} Move up to ${targetKgText(next)}: ${b.goals.join(', ')}.`, null, b.goals, max), {
+      // R-955 (G2 review): added weight on a body-weight move says what earned it too.
+      return marked({ ...out('R2', next, Math.max(...b.goals), `${did} Move up to ${targetKgText(next)}: ${b.goals.join(', ')}.`, null, b.goals, max), earned: earnedAt(max) }, {
         extra: b.extra,
       });
     }
@@ -968,7 +1018,11 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
           : ` Your range is ${min}-${max}, so no set aims past ${max}.`
         : '';
     const build = goals.some((g) => g < min) ? ` Add reps at this weight until you reach ${min}.` : '';
-    return out('R2', next, Math.max(...goals), `${did} Move up to ${targetKgText(next)}: ${goals.join(', ')}.${fewer}${above}${build}`, null, goals, max);
+    return {
+      ...out('R2', next, Math.max(...goals), `${did} Move up to ${targetKgText(next)}: ${goals.join(', ')}.${fewer}${above}${build}`, null, goals, max),
+      // R-955: the box names what earned the heavier weight (kgTarget `whyText`).
+      earned: earnedAt(max),
+    };
   }
 
   // R-660 (pre-mortem): the newest run of workouts at this weight (2 % counts as the same). Within 3 workouts
@@ -1115,6 +1169,8 @@ function marked(t: ProgressionTarget, m: { extra?: number[]; held?: number[]; ag
 export const LONG_BREAK_DAYS = 42;
 /** At most this many reps above a set's own goal, to beat last time (R-576 rule 3) or to catch up (R-304). */
 export const MAX_EXTRA_REPS = 2;
+/** R-952: on a fading workout, the lowest working set may sit at most this many reps under the range top. */
+export const FADE_GAP = 2;
 
 /** "set 2", "sets 2 and 3", "sets 1, 2 and 4". */
 function setsText(n: readonly number[]): string {

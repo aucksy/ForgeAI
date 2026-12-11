@@ -1,0 +1,127 @@
+# Part UAT, R-952 + R-955 (11 Dec 2026, one family: when a lift moves up a weight, and what its box says then).
+# From the demo (part u952 seeds it), qa-r952.csv brings in two "R952 Arms" workouts (newest 9 Dec: Dumbbell Curl
+# 20 kg x 18, 13, 11; Barbell Curl 30 kg x 12, 12, 12) and qa-r952.forgeai.json the routine "R952 Arms" (both curls,
+# 3 sets of 8-12). The routine is started:
+#  R-952 (fading sets): Dumbbell Curl moves up a weight (before: held 20 kg x 18, 13, 12 with no note); its box note
+#    names sets 1 and 2.
+#  R-955 (move-up words): Barbell Curl moves up; its box says "You reached 12 reps on every set, so you move up to
+#    ... Fewer reps at this weight lower the target total." (before: "The weight is heavier, so the target total is
+#    lower.").
+# Every picture is taken BEFORE its checks (sub-uat-r952-after-target.yaml), so the BEFORE run, with that file
+# emptied, photographs the old screens. Then the workout is discarded. Types (R-364): happy path (both moves up),
+# negative (never the old maths line), regression (the TOTAL OF ALL SETS head and the one-line Previous/Target).
+# Pictures rel-r952-*.png. Unit tests: test/tracker/r952FadeMoveUp.test.ts.
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- the history: an old routine record, a newer one elsewhere
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Bring in from Hevy or Strong"
+- extendedWaitUntil:
+    visible:
+      id: "import-from-hevy"
+    timeout: 15000
+- tapOn:
+    id: "import-from-hevy"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Choose Hevy file'
+- tapOn: "Choose Hevy file"
+- extendedWaitUntil:
+    visible: '(?i).*(recent|downloads|files|qa-r952).*'
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-picker-downloads.yaml
+    env:
+      FILE: "qa-r952\\.csv"
+- tapOn: "qa-r952\\.csv"
+- extendedWaitUntil:
+    visible: "^Date range$"
+    timeout: 30000
+    optional: true
+# Over the demo the import asks for the member's name first (the demo's name goes with the demo; run 48373978798
+# stopped here). The box is found by its hint.
+- scrollUntilVisible:
+    element: "First and last name"
+    centerElement: true
+    timeout: 15000
+- tapOn: "First and last name"
+- inputText: "Test Member"
+- hideKeyboard
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^(Import 2 workouts|Add 2 new workouts|Replace with 2 workouts)$'
+- tapOn: '^(Import 2 workouts|Add 2 new workouts|Replace with 2 workouts)$'
+- tapOn:
+    text: "^Replace$"
+    optional: true
+- extendedWaitUntil:
+    visible: "^2 workouts imported$"
+    timeout: 120000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^2 workouts imported$'
+- runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-uat-r729-import.yaml
+    env:
+      FILE: "qa-r952.*"
+# in-view: the app's notice sheet opens over the page
+- extendedWaitUntil:
+    visible: "Routines added"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Close$'
+- tapOn: "^Close$"
+- extendedWaitUntil:
+    notVisible: "Routines added"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "^R952 Arms$"
+    centerElement: true
+    timeout: 20000
+- tapOn: "^R952 Arms$"
+- scrollUntilVisible:
+    element:
+      id: "(routines|view)-start-routine"
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "(routines|view)-start-routine"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "More for Dumbbell Curl"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "target-box-Dumbbell Curl"
+    centerElement: true
+    timeout: 20000
+- takeScreenshot: rel-r952-01-fading-curl-box
+- scrollUntilVisible:
+    element:
+      id: "target-box-Barbell Curl"
+    centerElement: true
+    timeout: 20000
+- takeScreenshot: rel-r952-02-topped-curl-box
+# Regression: the box keeps R-951's heading and its one-line head.
+- assertVisible: '^Target .*\. Total of all sets: Previous [0-9,]+.kg · target [0-9,]+.kg\..*'
+- runFlow: sub-uat-r952-after-target.yaml
+- scrollUntilVisible:
+    element:
+      id: "target-box-Dumbbell Curl"
+    centerElement: true
+    timeout: 20000
+- takeScreenshot: rel-r952-03-fading-curl-checked
+- runFlow: sub-uat-r576-discard.yaml

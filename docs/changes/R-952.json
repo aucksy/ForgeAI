@@ -20,44 +20,58 @@
   "findings": [
     "Numbers coach at R-791 G3 (9 Dec 2026): H1, the owner's Dumbbell Curl 20 kg x 18, 13, 11, holds 20 kg (old: 18, 14, 12; new range 8-12: 18, 13, 12). A coach would move him up: set 1 is far past 12 and set 2 is above it.",
     "Out of scope for R-791 (range table only, D3 (a)); same family = the every-set-at-top rule, so the fix is one rule change with an example table, not a patch for curls.",
-    "WAITING: needs a G1 design (which fading patterns move up, and by how much) and the numbers-coach table before any code."
+    "WAITING: needs a G1 design (which fading patterns move up, and by how much) and the numbers-coach table before any code.",
+    "TAKEN OVER 11 Dec 2026 ~23:15 IST (night, owner asleep; his night rule: decide and build, his morning review is the approval, nothing goes live before it). No other session touched this card, progression.ts or a land/* branch for it in the last 24 h (git log origin/main --since 48h, every origin/land/* diff checked). Batched with R-955 (same family: what a move up to a heavier weight says and when it happens): one design note docs/designs/R-952.md, one goldfish round, one picture set."
   ],
-  "approved_by": "Not started. Filed by R-791 (9 Dec 2026 night, owner asleep, decided by me under his hard rule for tonight); build only after his yes on the target.",
-  "status": "waiting",
+  "approved_by": "Owner's night rule (11-12 Dec 2026, away until ~09:00 IST): decide everything and build; his morning review of the Release approval card is the approval; nothing ships before it. Decisions recorded in docs/designs/R-952.md.",
+  "status": "active",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
-  "project_path": "d:/apps/_wt_data",
+  "project_path": "c:/users/aakash pahuja/appdata/local/temp/claude/s/972504699865/scratchpad/wt952",
   "dark": false,
   "file_boundary": [
     "docs/changes/R-952.json",
     "apps/mobile/src/tracker/engine/progression.ts",
-    "apps/mobile/test/tracker/progression.test.ts"
+    "apps/mobile/test/tracker/progression.test.ts",
+    "docs/designs/R-952.md",
+    "apps/mobile/test/tracker/r952FadeMoveUp.test.ts",
+    "apps/mobile/test/tracker/r350SimpleRule.test.ts",
+    "apps/mobile/test/tracker/r660Pack.test.ts",
+    "apps/mobile/qa/run-device-qa.sh",
+    "scripts/ci/qa_shards.py",
+    ".github/workflows/qa-device.yml",
+    "apps/mobile/qa/uat-rel-r952-b-target.yaml",
+    "apps/mobile/qa/sub-uat-r952-after-target.yaml",
+    "apps/mobile/qa/fixtures/qa-r952.csv",
+    "apps/mobile/qa/fixtures/qa-r952.forgeai.json",
+    "docs/designs/R-952-examples.md",
+    "apps/mobile/src/tracker/lib/kgTarget.ts"
   ],
   "gates": {
     "G0_family": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Searched origin/main 120bc5c02 with git grep for allAt, 'every set', 'reach the top', 'All sets reached', 'target total is lower', 'heavier' across apps/mobile/src, android/wear, deploy, supabase, apps/dashboard, store text, help and intro slides (design note docs/designs/R-952.md, G0). Cause 1 (R-952): one test 'reached the top' (allAt) at 3 decision points: loaded lifts R2, assisted R2/A2zero, body-weight B2cap; now ONE test reachedTop = every set at the top OR fadedAt (sum >= top x sets, lowest >= max(top-2, bottom + a third of the range)). Cause 2 (R-955): the box's move-up note (whyText 'heavier') never knew what earned the move; the engine now hands it 'earned' (rule 2 on loaded lifts and on added weight to a body-weight move). Siblings: See exercises (ExerciseKgRow shows the same first reason: same words), coach chat reason (rule 2 words: 'Sets 1 and 2 went past 12.' on a fade), B2cap lead ('Sets 1 and 2 went past the top.'). Not siblings: frozen src/engine/overload.ts (numbers never on screen), R-143 lift-up (per set), timed holds, watch (computes no targets), old What's new line (history; a new What's new line is drafted). iPhone twin: the same shared TypeScript. Guard: test/tracker/r952FadeMoveUp.test.ts (23 histories x 3 jumps x 2 units + the words); R-660 pack contract rules unchanged."
     },
     "G1_design": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "docs/designs/R-952.md (target journey, rule, words, checks, not-changed list, risks) and docs/designs/R-952-examples.md. Words via member-words + Gemini gemini-4-argon (it replaced 'hit' with 'reached' and asked the second sentence to say why the Target is lower; merged). No Claude Design board: words only in an existing note line, no layout change. 'Previous' kept on move-up days (removing it is a removal: his question, not done).",
       "checks": {
-        "moment": "",
-        "picture": "",
-        "leader": ""
+        "moment": "A gym member between sets (60-90 s, sweaty hands, one glance) on the live workout screen, reading the first exercise card's target box the workout after he earned a heavier weight; also on See exercises just before starting.",
+        "picture": "Before: part u791 (curl 12 x 12, 12, 12: 'The weight is heavier, so the target total is lower.') and part u952 (fading curl held at 20 kg) on main + flows only; after: the same parts on this branch (run ids in G5).",
+        "leader": "Hevy and Strong set no automatic weight targets (no leader step to copy); the rule follows the common coach double progression by average (numbers-coach accepted it). No workout_flow difference to lock."
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh goldfish-critic (9: A4 B3 C2), goldfish-promises (7: A1 B4 C2), numbers-coach on the example table. Fixed: short ranges moved up too easily (scaled floor; F12/F19/F20 hold), weighted body-weight moves kept the old words, 'You went past the top.' on a fade, 'every set' when an extra set fell short, old-rule comments. Accepted: fading lifters see a bigger planned drop (the new note says why; removing Previous is his question); a 180-for-18 typo can move up (C: an impossible-reps check for every rule); old What's new line left as history, new line drafted for the release list. Written down (C): assisted note, pound-rack rounding on holds, holds aiming above the top (R-454), per-set goals not falling (R-660), 12 -> 12.5 kg racks. Full list: docs/designs/R-952.md, 'G2 round'."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "test/tracker/r952FadeMoveUp.test.ts written with the rule (22 cases incl. the printed table; run locally under Node 24 type stripping with a vitest shim: ALL PASSED; CI run on the branch commit). Old-word tests moved to the new words: r576TargetBox, r660Box. Flows: uat-rel-r952-b-target.yaml (part u952; pictures before its checks, after-checks in sub-uat-r952-after-target.yaml, emptied for the BEFORE run), sub-uat-r791-after-target.yaml and uat-rel-r576-b-normal-and-step.yaml moved to the new words.",
       "checks": {
-        "examples": "",
-        "item_kinds": "",
-        "platform_sides": ""
+        "examples": "docs/designs/R-952-examples.md: 23 histories x small/standard/large jumps x kg/lb, real engine + box words; numbers-coach (fresh) marked F12 (A, fixed: holds now), asked for F19-F23 (added; F23 failed move-up aims again 12, 9, 8 at 22.5 kg), the rest pre-existing (written down).",
+        "item_kinds": "n/a: no watch data (the watch computes no targets; touches has no watch)",
+        "platform_sides": "n/a: no Platform branch (tag shared)"
       }
     },
     "G4_build": {
@@ -97,6 +111,21 @@
       "evidence": ""
     }
   },
-  "gate_log": [],
+  "gate_log": [
+    {
+      "time": "2026-12-11 IST",
+      "gate": "G2",
+      "A": 5,
+      "B": 7,
+      "C": 4
+    },
+    {
+      "time": "2026-12-11 IST",
+      "gate": "G3",
+      "A": 1,
+      "B": 5,
+      "C": 0
+    }
+  ],
   "escapes": []
 }

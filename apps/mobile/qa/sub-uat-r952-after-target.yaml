@@ -1,0 +1,25 @@
+# Sub-flow (called with runFlow; not a part of its own): R-952 + R-955 UAT, the AFTER checks. Kept apart so the
+# BEFORE run (the app before R-952 / R-955) swaps this file for an empty one and still takes every picture.
+#  R-952: Dumbbell Curl 20 kg x 18, 13, 11 (8-12) moves up a weight; its box names sets 1 and 2.
+#  R-955: Barbell Curl 30 kg x 12, 12, 12 (8-12) moves up; its box says what earned it, never the old maths line.
+appId: com.mettleup.app
+---
+- scrollUntilVisible:
+    element:
+      id: "target-box-Dumbbell Curl"
+    centerElement: true
+    timeout: 20000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^You went past 12 reps on sets 1 and 2, so you move up to [0-9.]+.kg[.] Fewer reps at this weight lower the target total[.]$"
+- scrollUntilVisible:
+    element:
+      id: "target-box-Barbell Curl"
+    centerElement: true
+    timeout: 20000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^You reached 12 reps on every set, so you move up to [0-9.]+.kg[.] Fewer reps at this weight lower the target total[.]$"
+- assertNotVisible: "^The weight is heavier, so the target total is lower[.]$"

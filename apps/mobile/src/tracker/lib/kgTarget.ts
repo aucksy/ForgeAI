@@ -61,7 +61,7 @@ export interface KgPlanSet extends KgSet {
 export type Why =
   | { kind: 'break'; weeks: number; lighter: boolean }
   | { kind: 'stepBack'; text: string }
-  | { kind: 'heavier'; lower?: true }
+  | { kind: 'heavier'; lower?: true; earned?: { top: number; past: number[]; reached?: number[]; weightKg: number } }
   | { kind: 'liftUp'; sets: number[]; weightKg: number }
   | { kind: 'held'; sets: number[] }
   | { kind: 'again'; sets: number[]; goals: number[] }
@@ -99,7 +99,7 @@ type TargetIn = Pick<ProgressionTarget, 'action' | 'targetWeightKg' | 'targetSet
     Pick<
       ProgressionTarget,
       | 'easy' | 'free' | 'version' | 'last' | 'targetRepsMin' | 'targetRepsMax' | 'sameWeightKg' | 'countingChanged' | 'change'
-      | 'breakWeeks' | 'dropNote' | 'extraReps' | 'heldGoals' | 'againGoals' | 'rule' | 'reason' | 'tipNumbers'
+      | 'breakWeeks' | 'dropNote' | 'extraReps' | 'heldGoals' | 'againGoals' | 'rule' | 'reason' | 'tipNumbers' | 'earned'
     >
   >;
 
@@ -204,8 +204,13 @@ function planWhy(t: TargetIn, places: ReturnType<typeof planPlaces>, last: reado
   else if (t.dropNote) why.push({ kind: 'stepBack', text: t.dropNote });
   // R-698: every version tip with numbers keeps its own reason in the box (B2cap, B1easy).
   if ((t.rule === 'B2cap' || (t.version != null && t.tipNumbers)) && t.reason) why.push({ kind: 'said', text: t.reason });
-  if (p.lower === 'up') why.push({ kind: 'heavier', lower: true });
-  else if (t.change === 'up' && places.some((x, i) => x.kind === 'goal' && last[i] != null && x.reps < last[i].reps)) why.push({ kind: 'heavier' });
+  // R-955: a move up the member earned (rule 2) names what earned it and the new weight.
+  const earned =
+    t.earned && t.change === 'up' && t.logType !== 'assisted'
+      ? { earned: { ...t.earned, past: [...t.earned.past], ...(t.earned.reached ? { reached: [...t.earned.reached] } : {}), weightKg: t.targetWeightKg } }
+      : {};
+  if (p.lower === 'up') why.push({ kind: 'heavier', lower: true, ...earned });
+  else if (t.change === 'up' && places.some((x, i) => x.kind === 'goal' && last[i] != null && x.reps < last[i].reps)) why.push({ kind: 'heavier', ...earned });
   const lifted = places.flatMap((x, i) => (x.kind === 'liftUp' ? [i + 1] : []));
   if (lifted.length > 0) why.push({ kind: 'liftUp', sets: lifted, weightKg: places[lifted[0] - 1].weightKg });
   const held = at(t.heldGoals);
@@ -260,7 +265,16 @@ export function whyText(w: Why, weight: WeightFmt): string {
     case 'said':
       return w.text;
     case 'heavier':
-      // R-910: a full short sentence (the box already shows "Previous total" one line up).
+      // R-955 (11 Dec 2026, R-791 feel review: "Previous 432 kg · Target 375 kg" under "The weight is heavier, so the
+      // target total is lower." read as going backwards): an earned move up leads with what earned it and the new
+      // weight, then why the total is lower (member-words + Gemini pass). R-910: full short sentences otherwise.
+      if (w.earned) {
+        const lead =
+          w.earned.past.length === 0
+            ? `You reached ${w.earned.top} reps on ${w.earned.reached ? setsText(w.earned.reached) : 'every set'}, so you move up to ${weight(w.earned.weightKg)}.`
+            : `You went past ${w.earned.top} reps on ${setsText(w.earned.past)}, so you move up to ${weight(w.earned.weightKg)}.`;
+        return `${lead} ${w.lower ? 'Fewer reps at this weight lower the target total.' : 'Some sets aim for fewer reps at this heavier weight.'}`;
+      }
       return w.lower ? 'The weight is heavier, so the target total is lower.' : 'The weight is heavier, so some sets aim for fewer reps.';
     case 'liftUp':
       return w.sets.length === 1

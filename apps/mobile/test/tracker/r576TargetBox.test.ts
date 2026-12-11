@@ -183,7 +183,8 @@ describe('R-660 (was R-576 rule 3): a weight step aims fewer reps, and the box s
     const p = kgPlan(t, lastOf(h))!;
     expect(p.total).toBe(877.5);
     expect(p.lower).toBe('up');
-    expect(words(p.why)).toEqual(['The weight is heavier, so the target total is lower.']);
+    // R-955: an earned move up names what earned it and the new weight.
+    expect(words(p.why)).toEqual(['You reached 10 reps on every set, so you move up to 32.5 kg. Fewer reps at this weight lower the target total.']);
     expect(whySets(p.why!)).toEqual([]);
     expect(whyIcon(p.why!, null)).toBe('standout');
   });
@@ -193,7 +194,7 @@ describe('R-660 (was R-576 rule 3): a weight step aims fewer reps, and the box s
     expect(t.change).toBe('up');
     const p = kgPlan(t, lastOf(h))!;
     expect(p.total).toBeLessThan(p.last!);
-    expect(words(p.why)).toEqual(['The weight is heavier, so the target total is lower.']);
+    expect(words(p.why)).toEqual([`You reached 12 reps on every set, so you move up to ${t.targetWeightKg} kg. Fewer reps at this weight lower the target total.`]);
   });
 });
 
