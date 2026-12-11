@@ -460,7 +460,13 @@ appId: com.mettleup.app
     timeout: 10000
     optional: true
 - takeScreenshot: rel-f198-16c-go-link-opens-backup
-- back
+# TF-071: Back only when the link really opened Backup and restore. Once 0.80.0 left the last 3 updates (0.83.0's
+# entry), the optional tap found no link, and a blind Back left What's new, so the two Backs below landed on Workout.
+- runFlow:
+    when:
+      visible: "^Backup and restore$"
+    commands:
+      - back
 - extendedWaitUntil:
     visible: "^Version 0[.].*"
     timeout: 10000
