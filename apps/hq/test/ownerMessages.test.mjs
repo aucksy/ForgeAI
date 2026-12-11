@@ -14,8 +14,8 @@ test('the message names the gym, the code, the number, the 30 minutes, and ends 
   const m = codeMessage('Iron Gym', '123456', '9876543210');
   assert.equal(
     m,
-    'MettleUp: your sign-in code for Iron Gym is 123456.\n' +
-      'Open the link below and tap "Sign in". Type your mobile number 98765 43210 and this code. The code works once, for 30 minutes.\n' +
+    'Here is your MettleUp sign-in code for Iron Gym: 123456. Do not share it with anyone.\n' +
+      'To open the MettleUp admin app, tap the link below, then tap "Sign in". Type your mobile number 9876543210 and this code. It works once, for 30 minutes. If it stops working, reply to this message and we will send a new one.\n' +
       '\n' +
       'https://app.mettleup.fit',
   );

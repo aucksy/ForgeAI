@@ -354,10 +354,11 @@ export const ADMIN_APP_URL = 'https://app.mettleup.fit';
  */
 export function codeMessage(gymName, code, phone) {
   const d = String(phone ?? '').replace(/\D/g, '').slice(-10);
-  const number = d.length === 10 ? `your mobile number ${d.slice(0, 5)} ${d.slice(5)}` : 'your mobile number';
+  // One unbroken run of digits: at large text WhatsApp breaks a spaced number into what looks like two numbers.
+  const number = d.length === 10 ? `your mobile number ${d}` : 'your mobile number';
   return [
-    `MettleUp: your sign-in code for ${gymName} is ${code}.`,
-    `Open the link below and tap "Sign in". Type ${number} and this code. The code works once, for 30 minutes.`,
+    `Here is your MettleUp sign-in code for ${gymName}: ${code}. Do not share it with anyone.`,
+    `To open the MettleUp admin app, tap the link below, then tap "Sign in". Type ${number} and this code. It works once, for 30 minutes. If it stops working, reply to this message and we will send a new one.`,
     '',
     ADMIN_APP_URL,
   ].join('\n');
