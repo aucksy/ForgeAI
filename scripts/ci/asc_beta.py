@@ -115,13 +115,24 @@ def set_notes(build_id, notes, app):
     print(f"notes: created ({locale})")
 
 
-def add_to_group(build_id, app, name):
+def find_group(app, name):
     groups = call("GET", "/betaGroups", params={"filter[app]": app, "limit": "200"}).get("data") or []
     g = pick_group(groups, name)
     if not g:
         raise SystemExit(f"::error::no external TestFlight group named {name!r}")
-    have = call("GET", f"/builds/{build_id}/betaGroups").get("data") or []
-    if any(x.get("id") == g["id"] for x in have):
+    return g
+
+
+def in_group(build_id, group_id):
+    """Apple does not allow reading a build's groups (GET /builds/{id}/betaGroups -> 403, 'allowed: CREATE, DELETE'),
+    so read the group's build ids instead."""
+    ids = call("GET", f"/betaGroups/{group_id}/relationships/builds", params={"limit": "200"}).get("data") or []
+    return any(x.get("id") == build_id for x in ids)
+
+
+def add_to_group(build_id, app, name):
+    g = find_group(app, name)
+    if in_group(build_id, g["id"]):
         print(f"group: already in {name!r}")
         return
     call("POST", f"/betaGroups/{g['id']}/relationships/builds", {"data": [{"type": "builds", "id": build_id}]})
@@ -166,8 +177,7 @@ def main(argv):
         add_to_group(bid, a.app, a.group)
         submit(bid)
     review, external, _ = review_state(bid)
-    groups = [((g.get("attributes") or {}).get("name")) for g in
-              (call("GET", f"/builds/{bid}/betaGroups").get("data") or [])]
+    groups = [a.group] if in_group(bid, find_group(a.app, a.group)["id"]) else []
     print(f"RESULT: {a.version} ({num}): Beta App Review = {review or 'not submitted'}; "
           f"external state = {external}; groups = {groups}")
     summ = os.environ.get("GITHUB_STEP_SUMMARY")

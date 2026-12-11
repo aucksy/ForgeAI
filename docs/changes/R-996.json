@@ -15,7 +15,8 @@
     ]
   },
   "findings": [
-    "Main chat 11 Dec 2026: App Store Connect signed out in both Chrome windows (authResult=FAILED); owner on his phone, cannot sign in."
+    "Main chat 11 Dec 2026: App Store Connect signed out in both Chrome windows (authResult=FAILED); owner on his phone, cannot sign in.",
+    "Run 48836299506 (11 Dec): iPhone release check passed on v0.83.0, build 0.83.0 (1) found VALID, notes set (en-GB); then GET /builds/{id}/betaGroups -> 403 'does not allow GET_RELATED' (Apple endpoint rule, not the key's role). Fixed: membership read from GET /betaGroups/{id}/relationships/builds."
   ],
   "approved_by": "owner via main chat, 11 Dec 2026: \"Yes, public too\" (iPhone 0.83 to the public test link and Beta App Review); main chat asked for this API job the same day",
   "status": "active",
@@ -25,10 +26,10 @@
   "dark": false,
   "file_boundary": [
     ".github/workflows/ios-beta-review.yml",
-    "scripts/ci/asc_beta.py",
-    "scripts/ci/test_asc_beta.py",
+    "docs/changes/R-996.json",
     "docs/release/whats-new-0.83.0.txt",
-    "docs/changes/R-996.json"
+    "scripts/ci/asc_beta.py",
+    "scripts/ci/test_asc_beta.py"
   ],
   "gates": {
     "G0_family": {
