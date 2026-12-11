@@ -1,0 +1,121 @@
+{
+ "id": "R-985",
+ "framework": 3,
+ "title": "At the largest text, page titles and tabs never split a word in the middle (\"Exerci / ses\", \"Summar / y\"): the word shrinks to fit; normal text looks the same",
+ "lane": "full",
+ "family": "A page title or tab label whose longest word is wider than its box at large text: Android and iPhone then break the word between letters. Every big title (h1/h2 or larger) and every tab label row in the phone app.",
+ "touches": [
+  "screen"
+ ],
+ "iphone": {
+  "machine_tag": "check",
+  "tag": "check",
+  "why": "Shared TypeScript layout code, but it depends on text size and fonts, which the iPhone draws itself (onTextLayout lines, Dynamic Type).",
+  "parity": "same code both phones",
+  "real_iphone": [
+   "none: text layout at a given Dynamic Type size is the same on the simulator and a real iPhone; proven by the iPhone trial pictures at the largest text"
+  ]
+ },
+ "findings": [
+  "Large-text run 48728757103 (release-0.83.0, owner profile, font 2.0, 360 dp): Profile > Exercises title shows 'Exerci / ses' (part c 20-library.png). Owner/coordinator report: exercise page tab 'Summar / y'."
+ ],
+ "approved_by": "Owner via the main chat, 11 Dec 2026: fix it, in 0.84 (not the frozen 0.83 branch); plus a fast code check that fails the build when a title or tab can break mid-word, with a test-faults row.",
+ "status": "active",
+ "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+ "also_sessions": [],
+ "project_path": "",
+ "dark": false,
+ "file_boundary": [
+  ".github/workflows/ios.yml",
+  "apps/mobile/qa/ios-r985-whole-words.yaml",
+  "apps/mobile/src/app/calendar.tsx",
+  "apps/mobile/src/app/connect-gym.tsx",
+  "apps/mobile/src/app/exercise/[id].tsx",
+  "apps/mobile/src/app/import/index.tsx",
+  "apps/mobile/src/app/session/[id].tsx",
+  "apps/mobile/src/app/session/finish.tsx",
+  "apps/mobile/src/app/settings/gym.tsx",
+  "apps/mobile/src/app/today.tsx",
+  "apps/mobile/src/components/BrandOpening.tsx",
+  "apps/mobile/src/components/UpdatePrompt.tsx",
+  "apps/mobile/src/components/WatchUpdatePrompt.tsx",
+  "apps/mobile/src/components/WholeWordsText.tsx",
+  "apps/mobile/src/components/settings/JoinGymCard.tsx",
+  "apps/mobile/src/components/ui/Screen.tsx",
+  "apps/mobile/src/lib/wholeWords.ts",
+  "apps/mobile/src/onboarding/components/GymFirstJoin.tsx",
+  "apps/mobile/src/onboarding/components/IntroSlides.tsx",
+  "apps/mobile/src/onboarding/components/WelcomeParts.tsx",
+  "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
+  "apps/mobile/src/shop/CheckInScreen.tsx",
+  "apps/mobile/src/shop/GymHeaderMark.tsx",
+  "apps/mobile/src/shop/MembershipCard.tsx",
+  "apps/mobile/src/shop/ProductScreen.tsx",
+  "apps/mobile/src/shop/VerifyMembership.tsx",
+  "apps/mobile/src/tracker/components/MachineInUse.tsx",
+  "apps/mobile/src/tracker/components/RoutineImportSteps.tsx",
+  "apps/mobile/src/tracker/components/SegmentedTabs.tsx",
+  "apps/mobile/src/tracker/components/UpNextCard.tsx",
+  "apps/mobile/src/tracker/components/WorkoutRoutines.tsx",
+  "apps/mobile/test/a11y/r985TitlesKeepWholeWords.test.ts",
+  "apps/mobile/test/a11y/wholeWordsLint.ts",
+  "apps/mobile/test/lib/r985WholeWords.test.ts",
+  "docs/changes/R-985.json",
+  "docs/designs/R-985.md",
+  "docs/qa/test-faults.jsonl"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "Searched every <Text>/<Animated.Text> in apps/mobile/src (scanner, now test/a11y/wholeWordsLint.ts): headings (accessibilityRole=\"header\"/role=\"heading\") or title fonts (type.display/displaySemi/heading) at 20 sp or more, sizes read from the tag or a same-file style variable, unknown size = big; plus every Text inside a Pressable with accessibilityRole=\"tab\". On main 7aed3cc82: 36 unguarded sites = the page frame title (Screen.tsx, every titled page incl. Exercises), 2 tab rows (SegmentedTabs: exercise page, Gym tab, leaderboard; Calendar Month/Year) and 33 screen headings (connect gym, workout page, update prompts, gym join, intro/welcome, check-in, product, verify membership, Up next, routines, today, import, finish, gym name headers, exercise page name, routine import steps, membership card, join-gym card, machine in use). Not words, exempt with reasons: initials, big numbers, clock art, the year, the tab badge count; LoadError (frozen, h3 full width). Bottom tab bars already shrink to one line. iPhone twin: same shared code; iOS also breaks an over-long word by letters. Cause removed by one guard (WholeWordsText) + one check that guards the family (r985TitlesKeepWholeWords.test.ts). Not in this family (C, later card): exercise names in list rows (h3 body text, not titles; e.g. 'Hyperextension' in a narrow row)."
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "docs/designs/R-985.md (Full note) incl. round-1 changes.",
+   "checks": {
+    "moment": "A member with the largest phone text opens Profile > Exercises or an exercise page between sets: one glance, 60-90 s, sweaty hands; a split word makes them read twice.",
+    "picture": "Run 48728757103 part c 20-library.png ('Exerci / ses' beside the back arrow and + Create); goldfish reviewers saw it.",
+    "leader": "n/a: not workout_flow (iOS large titles and Hevy tab rows never split words)."
+   }
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "goldfish-critic a4a9a99ed999dd242 (10 findings: 5 A, 3 B, 2 C) and goldfish-promises a9a7e0135f8792159 (6: 1 A, 4 B, 1 C), 11 Dec. Fixed in the plan and code: A1 flicker loop -> resets only on words, font, size, window width and phone text size, never on its own width; A2 page jump on every open -> settled size remembered per key, next open draws once; A3/promises-A1 smaller than normal text -> floor = normal-text size (factor x growth >= 1), so normal text never changes; A4 tab labels of different sizes -> useWholeWordsRow, one size per row; A5 lint blind to non-plain children -> WholeWordsText with '<' inside fails the check; B6 sizes in variables/ternaries/unknown -> read from same-file style definitions, ternary takes the larger, unknown counts as big; B7 any punctuation break allowed; B8 a screen's own maxFontSizeMultiplier wins; promises-B2 boundary lists every converted file; B3 SegmentedTabs comment corrected; B5 redraw count. Accepted/written down: C9 (title on its own line under the arrow row, iOS-style) is a later design choice, shrink is the fallback the owner asked for; C10 exercise names in list rows: later card; promises-B4 What's new line drafted for the main chat ('Large text: page titles and tabs no longer break a word in two.'); promises-C6 Screen.tsx unlock (6 Dec) was for the page frame; the owner's 11 Dec 'fix it' names the Exercises title, which only the frame draws, so the change is the minimum there (title Text -> WholeWordsText) and is proven on every titled page by the pictures."
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "test/a11y/r985TitlesKeepWholeWords.test.ts (the fast build check, seconds) + test/a11y/wholeWordsLint.ts; test/lib/r985WholeWords.test.ts. Proven to fail before: the scanner on main 7aed3cc82's src finds 36 sites (Screen.tsx:85 title, SegmentedTabs:39, calendar:322 ...); on this branch 0. Pure rules checked locally with node strip-types (13/13: Exerci+ses, Summar+y, trimmed iPhone wrap, hyphen, newline, Hindi marks, floor, plain text). Vitest itself runs in CI (local node_modules are stale).",
+   "checks": {
+    "examples": "n/a: touches no numbers. Line cases: Android lines with trailing space, iPhone trimmed lines, split inside one word of a 3-word title, hyphen/slash, newline, Hindi.",
+    "item_kinds": "n/a: no watch.",
+    "platform_sides": "No Platform.OS branch: shared code; both phones report onTextLayout lines; the unit test covers kept (Android) and trimmed (iPhone) line ends."
+   }
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": ""
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "gate_log": [
+  {
+   "time": "2026-12-11",
+   "gate": "G2",
+   "A": 6,
+   "B": 7,
+   "C": 3
+  }
+ ],
+ "escapes": []
+}
