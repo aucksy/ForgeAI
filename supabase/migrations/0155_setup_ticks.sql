@@ -34,9 +34,9 @@ create or replace function public._setup_state_json(p jsonb) returns jsonb
                  where t in ('brand', 'staff', 'timings', 'poster')) x), '[]'::jsonb),
     'linkShared', coalesce(p->>'linkShared', '') = 'true',
     'hidden', coalesce(p->>'hidden', '') = 'true',
-    'hiddenAt', case when jsonb_typeof(p->'hiddenAt') = 'number' then (p->>'hiddenAt')::numeric::bigint else 0 end,
+    'hiddenAt', case when jsonb_typeof(p->'hiddenAt') = 'number' then least(greatest((p->>'hiddenAt')::numeric, 0), 9e15)::bigint else 0 end,
     'pageNotNow', coalesce(p->>'pageNotNow', '') = 'true',
-    'pageNotNowAt', case when jsonb_typeof(p->'pageNotNowAt') = 'number' then (p->>'pageNotNowAt')::numeric::bigint else 0 end)
+    'pageNotNowAt', case when jsonb_typeof(p->'pageNotNowAt') = 'number' then least(greatest((p->>'pageNotNowAt')::numeric, 0), 9e15)::bigint else 0 end)
 $$;
 
 create or replace function public.owner_setup_state(p_key text)

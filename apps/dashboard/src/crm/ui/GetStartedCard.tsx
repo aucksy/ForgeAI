@@ -57,14 +57,21 @@ let syncCtx: SyncCtx | null = null;
 let pulledKey: string | null = null;
 let lastPull = 0;
 let pulling = false;
+let pullAgain = false;
 /** The gym server has no 0155 yet: stop asking until the next app run. */
 let serverMissing = false;
 const PULL_GAP_MS = 60_000;
 
-/** Puts the gym's copy into this browser's; answers the merged copy. */
-function absorb(gymId: string, server: Saved): Saved {
+/**
+ * Puts the gym's copy into this browser's; answers the merged copy. `afterSave`: the server already merged this
+ * browser's copy (and capped a clock running ahead), so its two switches and their times are taken as they are.
+ */
+function absorb(gymId: string, server: Saved, afterSave = false): Saved {
   const local = readSaved(gymId);
-  const merged = mergeSetup(local, server);
+  const union = mergeSetup(local, server);
+  const merged = afterSave
+    ? { ...union, hidden: server.hidden, hiddenAt: server.hiddenAt, pageNotNow: server.pageNotNow, pageNotNowAt: server.pageNotNowAt }
+    : union;
   if (!sameSetup(merged, local)) writeLocal(gymId, merged);
   return merged;
 }
@@ -75,13 +82,18 @@ function send(gymId: string, v: Saved) {
   saveSetupState(c.key, v)
     .then((answer) => {
       if (answer === null) serverMissing = true;
-      else if (syncCtx === c) absorb(gymId, answer);
+      else if (syncCtx === c) absorb(gymId, answer, true);
     })
     .catch((e) => console.warn('[get started] could not keep the choices with the gym', e));
 }
 
 async function pull(c: SyncCtx) {
-  if (pulling || serverMissing) return;
+  if (serverMissing) return;
+  if (pulling) {
+    // R-1000 review: another sign-in (a branch switch) while a read is on its way: read it once that one ends.
+    pullAgain = true;
+    return;
+  }
   pulling = true;
   lastPull = Date.now();
   try {
@@ -98,6 +110,10 @@ async function pull(c: SyncCtx) {
     console.warn('[get started] could not read the choices kept with the gym', e);
   } finally {
     pulling = false;
+    if (pullAgain) {
+      pullAgain = false;
+      if (syncCtx && syncCtx !== c) void pull(syncCtx);
+    }
   }
 }
 
@@ -107,6 +123,7 @@ export function resetSetupSyncForTests() {
   pulledKey = null;
   lastPull = 0;
   pulling = false;
+  pullAgain = false;
   serverMissing = false;
 }
 
