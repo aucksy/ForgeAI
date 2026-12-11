@@ -50,6 +50,7 @@ import type { SessionSummaryData } from '@/tracker/services/finishSummary';
 import { workoutShareScene } from '@/tracker/share/workoutCard';
 import { workoutShareInput } from '@/tracker/share/workoutInput';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 const TICK = 24;
 
@@ -301,9 +302,9 @@ export default function FinishScreen() {
                 block); the lines below start where the title's words start. */}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
               <Icon name="check" size={TICK} color={color.onEmber} />
-              <Text style={{ flex: 1, fontFamily: type.displaySemi, fontSize: type.size.h2, color: color.onEmber }}>
+              <WholeWordsText style={{ flex: 1, fontFamily: type.displaySemi, fontSize: type.size.h2, color: color.onEmber }}>
                 {workoutName(data)} done
-              </Text>
+              </WholeWordsText>
             </View>
             <View style={{ marginLeft: TICK + space.sm, marginTop: 2 }}>
               {/* Audit Phase 9 (#4): "Your 100th workout" — 1st, 10th, 25th, 50th, 100th… */}

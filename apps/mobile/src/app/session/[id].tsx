@@ -39,6 +39,7 @@ import { workoutShareScene } from '@/tracker/share/workoutCard';
 import { workoutShareInput } from '@/tracker/share/workoutInput';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 /** Let one sheet slide away before the next slides up. */
 const SLIDE_MS = 260;
@@ -148,9 +149,9 @@ export default function SessionDetailScreen() {
       ) : data ? (
         <View style={{ gap: space.lg }}>
           <View style={{ marginTop: -space.sm }}>
-            <Text accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, letterSpacing: -0.5 }}>
+            <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, letterSpacing: -0.5 }}>
               {title}
-            </Text>
+            </WholeWordsText>
             {/* HI-15 / Hevy: the day and the time it started. HI-19: an easy-week workout says so. */}
             <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary, marginTop: 3 }}>
               {`${detailWhen(data.session.dateISO, data.session.startedAt)}${data.easyWeek ? ' · Easy week' : ''}`}

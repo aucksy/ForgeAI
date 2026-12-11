@@ -85,6 +85,7 @@ import { NameSheet } from './NameSheet';
 import { ShareRoutineSheet } from './ShareRoutineSheet';
 import { Glyph } from './TrackerGlyph';
 import { SheetRow, TrackerSheet } from './TrackerSheet';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 /**
  * At this text size and up, side-by-side buttons stack (200 % text never squeezes a label). UAT A-04 (30 Oct
@@ -519,9 +520,9 @@ export function WorkoutRoutines({
       {!active ? <TileButton label="Start empty workout" icon="plus" onPress={onStartEmpty} /> : null}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginTop: space.xs }}>
-        <Text accessibilityRole="header" style={{ flexShrink: 1, fontFamily: type.display, fontSize: type.size.h2, color: color.ink }}>
+        <WholeWordsText accessibilityRole="header" style={{ flexShrink: 1, fontFamily: type.display, fontSize: type.size.h2, color: color.ink }}>
           Routines
-        </Text>
+        </WholeWordsText>
         <Pressable
           onPress={() => {
             tap();

@@ -35,6 +35,7 @@ import { GYM_FIRST_WORDS } from '../gymFirst';
 import { noteJoined } from '../gymFirstApi';
 import { dropHiddenMachines } from '../phoneSignInApi';
 import { TextLink } from './WelcomeParts';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 /**
  * The features a join screen shows. Busy machines is the gym's own switch, known only after the join: it shows, and a
@@ -74,9 +75,9 @@ export function JoinHead({ gym, title }: { gym: GymPreview; title: string }) {
         )}
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h2, color: color.ink }} numberOfLines={3}>
+        <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h2, color: color.ink }} numberOfLines={3}>
           {title}
-        </Text>
+        </WholeWordsText>
         <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted }}>{GYM_FIRST_WORDS.codeLine(gym.joinCode)}</Text>
       </View>
     </View>

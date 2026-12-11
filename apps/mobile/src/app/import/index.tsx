@@ -60,6 +60,7 @@ import { RoutineImportSteps } from '@/tracker/components/RoutineImportSteps';
 import { removeWorkoutFromHealth, sendWorkoutsToHealth } from '@/tracker/phone/healthConnect';
 import { shareProblemText, sharedFileKind } from '@/tracker/phone/sharedImport';
 import { STORE_SAMPLE_NAME, storeSampleOn, storeSampleUri } from '@/tracker/services/storeSample';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 type Phase = 'idle' | 'preview' | 'importing' | 'done' | 'routines' | 'undone';
 
@@ -905,9 +906,9 @@ export default function ImportScreen() {
           ) : null}
           <Card style={{ alignItems: 'center', paddingVertical: space.xl, gap: space.sm }}>
             <Icon name="check" size={30} color={color.accent} />
-            <Text style={{ fontFamily: type.displaySemi, fontSize: type.size.h2, color: color.ink }}>
+            <WholeWordsText style={{ fontFamily: type.displaySemi, fontSize: type.size.h2, color: color.ink }}>
               {doneTitle(result.imported)}
-            </Text>
+            </WholeWordsText>
             <Text style={{ ...CAPTION(), textAlign: 'center' as const }}>
               {result.imported > 0 ? `Your ${appName} history is now in MettleUp.` : `Every workout in this file was already in MettleUp.`}
             </Text>
@@ -962,7 +963,7 @@ export default function ImportScreen() {
         <View style={{ gap: space.lg }}>
           <Card style={{ alignItems: 'center', paddingVertical: space.xl, gap: space.sm }}>
             <Icon name="check" size={30} color={color.accent} />
-            <Text style={{ fontFamily: type.displaySemi, fontSize: type.size.h2, color: color.ink }}>Import undone</Text>
+            <WholeWordsText style={{ fontFamily: type.displaySemi, fontSize: type.size.h2, color: color.ink }}>Import undone</WholeWordsText>
             <Text style={{ ...CAPTION(), textAlign: 'center' as const }}>Everything is back as it was before the import.</Text>
           </Card>
           <GhostButton label="Done" icon="check" onPress={close} />

@@ -4,6 +4,7 @@ import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { WholeWordsText } from '@/components/WholeWordsText';
 import { fixedPageGaps, pinnedBarEnd, screenEndRoom } from '@/lib/screenBottom';
 import { color, gradients, motion, space, type } from '@/theme/tokens';
 
@@ -82,7 +83,8 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
       <View style={{ flex: 1, paddingRight: right ? space.md : 0, paddingTop: onBack ? 4 : 0 }}>
         {title ? (
           // Phase 7: the page title is the first heading a screen reader can jump to.
-          <Text
+          // R-985: at the largest text a word too wide for the row shrinks to fit, never "Exerci / ses".
+          <WholeWordsText
             accessibilityRole="header"
             style={{
               fontFamily: type.display,
@@ -92,7 +94,7 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
             }}
           >
             {title}
-          </Text>
+          </WholeWordsText>
         ) : null}
         {subtitle ? (
           <Text

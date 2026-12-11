@@ -22,6 +22,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 import { FIND_GYM } from './findGym';
 import { FRONT_DESK_WORDS, notOnListButtons } from './frontDesk';
 import { shownNumber, verifyPrivacyLine, verifyView } from './verifyMembership';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 /** Read when drawn: gym branding repaints the tokens. */
 const inputStyle = () =>
@@ -98,9 +99,9 @@ export function VerifyMembership({ gymName, onLater }: { gymName: string; onLate
   return (
     <View style={{ gap: space.lg }} testID="verify-membership">
       <View style={{ gap: space.xs }}>
-        <Text accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, letterSpacing: -0.5 }}>
+        <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, letterSpacing: -0.5 }}>
           {GYM_FIRST_WORDS.verifyTitle}
-        </Text>
+        </WholeWordsText>
         {/* R-950: on the not-on-list card the sub line is the gym's name (approved prototype). */}
         <Text style={{ ...body, fontSize: type.size.body, lineHeight: 22 }}>
           {verifyView(step) === 'notOnList' ? gymName : GYM_FIRST_WORDS.verifyBody(gymName)}

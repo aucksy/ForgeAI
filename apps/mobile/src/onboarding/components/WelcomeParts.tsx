@@ -13,6 +13,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Icon, type IconName } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import { color, gradients, radius, shadow, space, type } from '@/theme/tokens';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 /** Google's "G", one colour (the design draws it in the button's ink: the ink on the accent). */
 export function GoogleG({ size = 20, fill: fillProp }: { size?: number; fill?: string }) {
@@ -189,9 +190,9 @@ export function BackRow({ onPress, testID = 'welcome-parts-back' }: { onPress: (
 export function SubHeading({ title, body }: { title: string; body: string }) {
   return (
     <View style={{ gap: space.sm }}>
-      <Text accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, lineHeight: 32 }}>
+      <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, lineHeight: 32 }}>
         {title}
-      </Text>
+      </WholeWordsText>
       <Text style={{ fontFamily: type.body, fontSize: 16, color: color.inkMuted, lineHeight: 23 }}>{body}</Text>
     </View>
   );

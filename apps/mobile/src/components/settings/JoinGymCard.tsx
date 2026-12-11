@@ -23,6 +23,7 @@ import { CONNECT_GYM } from '@/onboarding/connectGym';
 import { takeCodeBoxAsk } from '@/shop/scanPoster';
 import { shopInputStyle } from '@/shop/ShopParts';
 import { color, space, type } from '@/theme/tokens';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 /**
  * R-782: the line under "Join your gym". Android names Plus; iPhone does not while IPHONE_PAYMENTS_LIVE is off (Apple
@@ -118,9 +119,9 @@ export function JoinGymCard({ scan = false }: { scan?: boolean }) {
         >
           <Icon name="dumbbell" size={26} color={color.accent} />
         </View>
-        <Text accessibilityRole="header" style={{ flex: 1, fontFamily: type.heading, fontSize: 20, lineHeight: 26, color: color.ink }}>
+        <WholeWordsText accessibilityRole="header" style={{ flex: 1, fontFamily: type.heading, fontSize: 20, lineHeight: 26, color: color.ink }}>
           Join your gym
-        </Text>
+        </WholeWordsText>
       </View>
       <Text style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary, lineHeight: 22 }}>
         {joinGymLine(onIphone())}

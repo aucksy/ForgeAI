@@ -74,6 +74,7 @@ import {
   type CardStep,
   type Snooze,
 } from '@/tracker/services/watchUpdateCard';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 const RECHECK_MS = 6 * 60 * 60 * 1000;
 /** Let the phone's own update check speak first (it goes first, watchUpdateCard.ts). */
@@ -352,9 +353,9 @@ export function WatchUpdateScreen({ version, news, step, busy, onUpdate, onLater
           <View style={{ width: 40, height: 4, borderRadius: 4, backgroundColor: color.borderStrong, alignSelf: 'center', marginBottom: space.lg }} />
           {after ? (
             <>
-              <Text accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h2, lineHeight: 28, color: color.ink }}>
+              <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h2, lineHeight: 28, color: color.ink }}>
                 {after.title}
-              </Text>
+              </WholeWordsText>
               <Text
                 accessibilityLiveRegion="polite"
                 style={{ marginTop: space.md, fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary }}
@@ -379,9 +380,9 @@ export function WatchUpdateScreen({ version, news, step, busy, onUpdate, onLater
               >
                 {W.kicker(v)}
               </Text>
-              <Text accessibilityRole="header" style={{ marginTop: space.xs + 2, fontFamily: type.display, fontSize: type.size.h2, lineHeight: 28, color: color.ink }}>
+              <WholeWordsText accessibilityRole="header" style={{ marginTop: space.xs + 2, fontFamily: type.display, fontSize: type.size.h2, lineHeight: 28, color: color.ink }}>
                 {W.title}
-              </Text>
+              </WholeWordsText>
               {news.length > 0 ? (
                 <View style={{ marginTop: space.md + 2, gap: space.sm }}>
                   <Text style={{ fontFamily: type.bodyBold, fontSize: type.size.sub, color: color.ink }}>{W.newHeading}</Text>

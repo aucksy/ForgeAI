@@ -29,6 +29,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 import { IN_USE_WORDS, inUseAutoOn, inUseScreenLabel, type InUseEquipment, type InUseKit } from '../lib/inUse';
 import { useTrackerPrefs } from '../store/trackerPrefsStore';
 import { RecordToast } from './RecordToast';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 export { IN_USE_WORDS, machineName } from '../lib/inUse';
 
@@ -110,9 +111,9 @@ export function MachineInUse({
           </Text>
         </View>
         {machine ? (
-          <Text numberOfLines={2} maxFontSizeMultiplier={TEXT_MAX} style={{ fontFamily: type.displaySemi, fontSize: 26, color: color.ink, textAlign: 'center' }}>
+          <WholeWordsText numberOfLines={2} maxFontSizeMultiplier={TEXT_MAX} style={{ fontFamily: type.displaySemi, fontSize: 26, color: color.ink, textAlign: 'center' }}>
             {machine}
-          </Text>
+          </WholeWordsText>
         ) : null}
         {previous || next ? (
           <View style={{ alignItems: 'center', gap: space.xs }}>
