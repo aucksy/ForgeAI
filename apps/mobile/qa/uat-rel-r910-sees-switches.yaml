@@ -87,8 +87,11 @@ appId: com.mettleup.app
     env:
       FIND: "^Show my name on my gym's leaderboard$"
 # centred first: at his text size the row's title can sit off the top while its switch shows (run 47732640368)
+# UP: this row is ABOVE where the page sits (sub-see just looked up to it, so it is at the top edge). A downward
+# centring scrolls it off the top and the switch tap then finds one match, not two (TF-070, run 48696872058).
 - scrollUntilVisible:
     element: "^Show my name on my gym's leaderboard$"
+    direction: UP
     centerElement: true
     timeout: 20000
 - tapOn:
