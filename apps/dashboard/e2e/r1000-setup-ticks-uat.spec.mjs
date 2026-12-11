@@ -71,6 +71,7 @@ test.describe('R1000 set-up ticks follow the gym', () => {
 
   test('R1000-1 ticked on the laptop, the same on the phone; a newer change on the phone wins', async ({ page, browser }) => {
     const server = await openApp(page);
+    server.pinServer = true; // the owner signs in on the phone with his own PIN (0034)
     const setup = installSetupState(server);
     await startOnlineGym(page);
     await setupPage(page);
@@ -118,6 +119,7 @@ test.describe('R1000 set-up ticks follow the gym', () => {
 
   test('R1000-2 a gym server without 0155: ticks work in this browser, nothing breaks, asked once', async ({ page, browser }) => {
     const server = await openApp(page);
+    server.pinServer = true; // the owner signs in on the phone with his own PIN (0034)
     installSetupState(server, { on: false });
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));

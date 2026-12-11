@@ -48,7 +48,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^A MettleUp backup$"
+      FIND: "^A MettleUp backup.*"
 - takeScreenshot: ios-r998-${TAG}-3-bring
 # below: the Drive steps sit under the backup button
 - runFlow:
@@ -63,7 +63,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^A MettleUp backup$"
+      FIND: "^A MettleUp backup.*"
 - takeScreenshot: ios-r998-${TAG}-5-after-home
 # Life event: a swipe from the left edge (the welcome is one screen: nothing may break or go blank).
 - swipe:

@@ -329,7 +329,7 @@ export function restoredFrom(r: { kind: string; broughtBack?: number } | null | 
  * opens the app on the saved profile ("Continue") or asks the 3 questions ("Set up the app"). PURE.
  */
 export function notFoundCard(restored: Restored | null): { title: string; body: string; button: string } {
-  if (!restored) return { title: SIGN_IN.notFoundTitle, body: SIGN_IN.notFoundBody, button: SIGN_IN.setUp };
+  if (!restored || (restored.workouts <= 0 && !restored.profile)) return { title: SIGN_IN.notFoundTitle, body: SIGN_IN.notFoundBody, button: SIGN_IN.setUp };
   const back = restored.workouts > 0 ? 'Your workouts are back.' : 'Your profile is back.';
   return { title: SIGN_IN.welcomeBackTitle, body: `${back} ${SIGN_IN.welcomeBackNoGym}`, button: restored.profile ? SIGN_IN.continue : SIGN_IN.setUp };
 }

@@ -12,17 +12,20 @@ export interface GhostButtonProps {
   icon?: IconName;
   /** Spoken name when the label alone is not enough (default: the label). */
   accessibilityLabel?: string;
+  /** Hidden name for phone tests (R-874 part 7). */
+  testID?: string;
 }
 
 /**
  * Quiet secondary action: transparent surface + hairline pill.
  * Phase 7: at least 50 dp tall, and grows (never clips) when the label wraps at large text.
  */
-export function GhostButton({ label, onPress, icon, accessibilityLabel }: GhostButtonProps) {
+export function GhostButton({ label, onPress, icon, accessibilityLabel, testID }: GhostButtonProps) {
   return (
     <PressScale
       onPress={onPress}
       accessibilityLabel={accessibilityLabel}
+      testID={testID}
       style={{
         minHeight: 50,
         paddingVertical: space.sm,

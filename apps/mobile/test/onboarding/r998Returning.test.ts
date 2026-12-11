@@ -42,7 +42,7 @@ describe('the not-found card', () => {
   it('never uses a banned word, and every sentence ends', () => {
     for (const r of [null, { workouts: 1, profile: true }, { workouts: 0, profile: true }]) {
       const c = notFoundCard(r);
-      for (const w of BANNED_MEMBER_WORDS) expect(`${c.title} ${c.body}`.toLowerCase()).not.toContain(w.toLowerCase());
+      for (const w of BANNED_MEMBER_WORDS) expect(`${c.title} ${c.body}`, w.word).not.toMatch(w.re);
       expect(c.body).toMatch(/[.]$/);
     }
   });

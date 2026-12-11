@@ -44,7 +44,8 @@
     "apps/mobile/src/onboarding/phoneSignInApi.ts",
     "scripts/ci/test_r874_test_guards.py",
     "apps/mobile/test/onboarding/welcomeHero.test.ts",
-    "scripts/ci/whole-run-allowlist.json"
+    "scripts/ci/whole-run-allowlist.json",
+    "apps/mobile/src/components/ui/GhostButton.tsx"
   ],
   "gates": {
     "G0_family": {

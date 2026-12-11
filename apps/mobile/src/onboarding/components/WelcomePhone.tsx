@@ -519,14 +519,16 @@ function NotFound({
   onTryAgain: () => void;
 }) {
   return (
-    <Card style={{ gap: space.sm }} testID="welcome-phone-none">
-      <Text accessibilityRole="header" style={heading}>
-        {card.title}
-      </Text>
-      <Text style={body}>{card.body}</Text>
-      <PrimaryButton label={card.button} onPress={onSetUp} testID="welcome-phone-set-up" />
-      <GhostButton label={SIGN_IN.tryAgain} onPress={onTryAgain} testID="welcome-phone-try-another" />
-    </Card>
+    <View testID="welcome-phone-none">
+      <Card style={{ gap: space.sm }}>
+        <Text accessibilityRole="header" style={heading}>
+          {card.title}
+        </Text>
+        <Text style={body}>{card.body}</Text>
+        <PrimaryButton label={card.button} onPress={onSetUp} testID="welcome-phone-set-up" />
+        <GhostButton label={SIGN_IN.tryAgain} onPress={onTryAgain} testID="welcome-phone-try-another" />
+      </Card>
+    </View>
   );
 }
 
