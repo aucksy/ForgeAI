@@ -82,7 +82,7 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "Code review (G5): fresh helper a438263050a5989ed on 5cadf4082..0fac5cc02, 12 Dec 2026: 6 findings (2 A in the iPhone flow, 4 B), all 6 fixed in f0b71caca and ded7d5298 (flow scrolls and Back by name; \"Try another number\" clears \"Welcome back\"; server switches taken after a save; a second sign-in mid-read is read; 0155 clamps huge times). R-1001: no findings.",
       "checks": {
         "pictures": "",
         "screen_facts": "",
@@ -124,6 +124,13 @@
       "A": 4,
       "B": 1,
       "C": 2
+    },
+    {
+      "time": "2026-12-12",
+      "gate": "G5-code",
+      "A": 2,
+      "B": 1,
+      "C": 0
     }
   ],
   "escapes": []

@@ -69,15 +69,15 @@
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review (G5): fresh helper a438263050a5989ed on 5cadf4082..0fac5cc02, 12 Dec 2026: 6 findings (2 A in the iPhone flow, 4 B), all 6 fixed in f0b71caca and ded7d5298 (flow scrolls and Back by name; \"Try another number\" clears \"Welcome back\"; server switches taken after a save; a second sign-in mid-read is read; 0155 clamps huge times). R-1001: no findings.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": "",
-        "design_match": ""
+        "pictures": "4 pictures, local render of the real logic.js text at 390 px (HQ has no cloud browser test): C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/972504699865/scratchpad/r1001-pics/r1001-before-1.png, r1001-before-2.png (200 % text), r1001-after-1.png, r1001-after-2.png.",
+        "screen_facts": "n/a: no app screen changes (a WhatsApp text); checked by eye on the pictures: no repeated line, the link alone on the last line, the number not split.",
+        "feel_review": "fresh-eyes-screens a76e05233eb2b54a3 on the 4 pictures: 8 findings; fixed 4 (number split at large text, \"admin app\" named, reply for a new code, do-not-share) in 863690972; 2 written down (a code that fills itself in: separate card; the full stop after the code); 2 wording kept short.",
+        "words": "member-words: Gemini (gemini-4-argon) styled both lines, 12 Dec 2026 (r1001-words-brief.md); opening line and second line taken from Gemini, \"If it stops working\" kept over \"If it expires\" (a used code also stops); facts checked against logic.js and the admin app.",
+        "iphone_pictures": "n/a: iPhone tag none.",
+        "design_match": "n/a: no board."
       }
     },
     "G6_proven": {
@@ -112,6 +112,13 @@
       "A": 1,
       "B": 2,
       "C": 1
+    },
+    {
+      "time": "2026-12-12",
+      "gate": "G5",
+      "A": 2,
+      "B": 6,
+      "C": 0
     }
   ],
   "escapes": []
