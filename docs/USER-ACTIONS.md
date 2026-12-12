@@ -1,0 +1,32 @@
+# Every action a member can take (the "every way in" list) — No Gaps G0 `user_paths`
+
+Owner, 12 Dec 2026, after the doing-now highlight never moved to an exercise added at the bottom of the list:
+"We are building a functionality and we did not think of this different scenario that is directly connected to it."
+
+**How to use it.** Every card that touches a screen, numbers or the workout flow names the STATE it changes or reads
+(e.g. "which exercise is highlighted as doing now", "the target reps of set 2"). Walk this whole list. For each action
+that can change that state's inputs, write one line on the card's G0 `user_paths`: action -> what must happen. Each
+line becomes a test (G3) or a real run (G6). An action this list misses: add it here in the same card.
+
+## During a live workout
+1. Start: from a plan day, an empty workout, repeat a past workout, resume a minimised one.
+2. Tick a set: on the row, the rest card's Done, the notification, the watch, a tick queued while the app was closed.
+3. Tick out of order: set 3 before set 2; a set of another exercise before the current one is finished; an exercise
+   further down (or added at the bottom) before the ones above it.
+4. Untick a set; tick it again.
+5. Edit a ticked set's numbers; type over the grey hint; tick with the hint untouched.
+6. Add: an exercise (at the bottom), a set, a warm-up, a drop set.
+7. Remove: a set, an exercise (the current one, one above, one below).
+8. Reorder exercises; swap / replace an exercise; make or break a superset.
+9. Rest: change the rest time, -15 / +15, skip, let it run out; a long rest (phone call).
+10. Change a setting mid-workout: units, weight step, plates, rep range, suggestions switch, easy weeks.
+11. Leave and come back: minimise, another tab, background, screen off, phone call, app killed, offline, restart.
+12. Finish early with sets left; discard the workout; finish with nothing ticked.
+13. Exercise kinds: weight + reps, body weight, assisted, timed hold, cardio / distance, one-arm (each side).
+14. Look: smallest phone, largest text, dark and light, long exercise name, 1 exercise, 12+ exercises, 8+ sets.
+
+## Outside a live workout
+15. Edit a past workout; log a past workout after the fact; delete a past workout.
+16. A long break (6+ weeks), a step-up day, a step-back day, an easy week, the first time on an exercise.
+17. Plan changes: new plan, edit plan, a different day of the plan, a custom exercise.
+18. Second device: the watch alone, phone + watch, reinstall over the old version, sign in on a new phone.
