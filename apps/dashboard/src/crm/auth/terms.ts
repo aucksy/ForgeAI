@@ -20,7 +20,7 @@ import { isMissingFunction } from '../branches/api';
  * test/crm/legalPages.test.ts and terms.test.ts fail when they differ.
  * 2026-11-10 (R-445, owner "all as recommended", D3): the rewritten terms and data agreement (0067).
  * 2026-12-12 (R-861, owner 12 Dec 2026: "Do it, I approve the wording"): the data agreement names Claude's
- * assistant and help uses and Groq, and the import's new hiding rule (0155).
+ * assistant and help uses and Groq, and the import's new hiding rule (0156).
  */
 export const TERMS_VERSION = '2026-12-12';
 
