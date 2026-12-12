@@ -12,7 +12,7 @@
     "machine_tag": "shared",
     "tag": "shared",
     "why": "Shared TypeScript in the phone app (tracker engine / Target box words); no platform branch.",
-    "parity": "n/a",
+    "parity": "none: shared code, same on both phones",
     "real_iphone": [
       "none: shared logic and words"
     ]
@@ -78,15 +78,15 @@
       "evidence": "test/tracker/r952FadeMoveUp.test.ts written with the rule (22 cases incl. the printed table; run locally under Node 24 type stripping with a vitest shim: ALL PASSED; CI run on the branch commit). Old-word tests moved to the new words: r576TargetBox, r660Box. Flows: uat-rel-r952-b-target.yaml (part u952; pictures before its checks, after-checks in sub-uat-r952-after-target.yaml, emptied for the BEFORE run), sub-uat-r791-after-target.yaml and uat-rel-r576-b-normal-and-step.yaml moved to the new words.",
       "checks": {
         "examples": "docs/designs/R-952-examples.md: 23 histories x small/standard/large jumps x kg/lb, real engine + box words; numbers-coach (fresh) marked F12 (A, fixed: holds now), asked for F19-F23 (added; F23 failed move-up aims again 12, 9, 8 at 22.5 kg), the rest pre-existing (written down).",
-        "item_kinds": "n/a: no watch data (the watch computes no targets; touches has no watch)",
-        "platform_sides": "n/a: no Platform branch (tag shared)"
+        "item_kinds": "no watch data: the watch computes no targets; touches has no watch",
+        "platform_sides": "tag shared: no Platform branch in the box or engine"
       }
     },
     "G4_build": {
       "done": true,
       "evidence": "Branch CI 48890368258 green on 7e315dc11 (unit tests incl. r952FadeMoveUp, r307/r350 oracle/r791 moved to the fade rule; scroll and direction lints). Commits small, inside the file boundary.",
       "checks": {
-        "iphone_build": "iPhone trial 48864794055 (ios-r951, the box flow on the shared target code) success on 7c0aae335; later commits change only pure TypeScript rules and Android flows, no native code."
+        "iphone_build": "iPhone trial 48864794055 (ios-r951, the box flow on the shared target code) success on 7c0aae335; the commits after it change only pure TypeScript rules and Android flows, no native code. Built again in ios.yml run 49006895009 (build job green) on c6bbcdbef."
       }
     },
     "G5_review": {
@@ -97,21 +97,21 @@
         "screen_facts": "By eye (no script for this screen): note is 25-30 words on a busy card at largest text (finding 1); no text twice in one line; the weight appears in the note and in each KG box.",
         "feel_review": "1 reviewer (fresh-eyes-screens), 11 findings, 0 fixed on screen, all written down above.",
         "words": "member-words + Gemini at G1 (hit -> reached; second sentence explains the lower total).",
-        "iphone_pictures": "Not owed: iphone_runs switch; ios-r951 trial 48864794055 green.",
-        "design_match": "n/a: no board (words-only change in an existing box)."
+        "iphone_pictures": "ios-r951 trial 48864794055 green; again in run 49006895009 (ios-r951-01-box-and-doing-now pictures on four iPhone sizes)",
+        "design_match": "no board: words-only change in an existing box"
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Proven: r952FadeMoveUp failed rules before (owner curl held 20 kg, CI 48864485976 caught 3 old tests) and passes now (CI 48890368258); phone runs 48888270459 / 48888297490 drive the real workout to the new box words at normal and largest text. Open: life_events (turn, background) not run on this box; regression_30d covered only by u791 + u576 (48864742556).",
+      "done": true,
+      "evidence": "Proven by running: r955MoveUpWords (R-955's every-set words, carried over from r952FadeMoveUp by R-1024) green in CI 49007495560; phone part u952 drives a real workout to the move-up box (Barbell Curl 'You reached 12 reps on every set, so you move up to 32.5 kg') on the owner phone 49011876348 and default phone 49007512881, and through five life events with the box checked again after them.",
       "checks": {
-        "life_events": "open",
-        "regression_30d": "u791, u576 green 48864742556",
-        "untested_neighbours": "See exercises line test (target · heavier weight) in r952FadeMoveUp",
-        "new_person": "n/a",
-        "paired": "n/a: watch reads no rule-2 words",
-        "iphone_flows": "not owed (switch off)",
-        "iphone_life_events": "not owed"
+        "life_events": "Run 49011876348 (owner phone: 360 dp, font 1.3, Asia/Kolkata) and run 49007512881 (default phone), part u952 on 55fd5e824, both green, r952-life.txt 5 of 5 OK in each: turned sideways and back (sideways, upright), Home and back (home-back), screen off 20 s and on (screen-on), app killed and reopened (reopened: Workout in progress, Resume workout); each check looks for the curl card itself (More for Dumbbell/Barbell Curl or Target 860), then flow uat-rel-r952-c-after-life resumes the workout and checks both curl boxes again (Dumbbell Curl Previous 840 kg, Target 860 kg; Barbell Curl's every-set words) and discards it.",
+        "regression_30d": "u791 and u576 green in run 49006892605; earlier u791 + u576 green 48864742556",
+        "untested_neighbours": "See exercises line 'target · heavier weight' on a move-up day: case in r955MoveUpWords (CI 49007495560)",
+        "new_person": "no link, QR or share made: box words only",
+        "paired": "no watch change: the watch is sent numbers only, never the box reason words",
+        "iphone_flows": "iPhone trial ios.yml only=ios-r951 run 49006895009 on c6bbcdbef (same engine and box code as 55fd5e824; 55fd5e824 changed only the Android phone script): build job green both attempts; flow ios-r951-active (Target box and doing-now on an open workout, then Home and back) passed on all four sizes across the two attempts: attempt 1 bigxl, small, smallxl ok; attempt 2 big, bigxl, small ok. The two failures were in onboarding before the workout opened (big: the Skip step; smallxl: the 'load demo' step), never on the box.",
+        "iphone_life_events": "ios-r951-active Home and back on an open workout, run 49006895009 (ios-r951-02-after-home pictures)"
       }
     },
     "G7_delivered": {

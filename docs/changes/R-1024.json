@@ -88,36 +88,91 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Branch CI 49007495560 green on 55fd5e824 (wip/r1024-slice0): unit tests incl. r955MoveUpWords, r307PerSetGoals, r350OracleReplay, r791IsolationRanges; flow lints. Earlier CI 49006861580 green on c6bbcdbef. Code review by a fresh helper: A0 B1 C3; B (life check matched any 'Curl' word, Home's Up next list could pass it) fixed in 55fd5e824; C: earned.past is always empty now (field removed in R-1020 slice 2 with the box rewrite), rotation output and restore value fixed in 55fd5e824, flow b keeps no discard (flow c discards).",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "ios.yml run 49006895009: build job green (attempts 1 and 2), app installed on four iPhone simulators"
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Pictures: before = run 48888270459 (owner phone, fade rule in: Dumbbell Curl 25 kg x 11, 8, 8, 'You went past 12 reps on sets 1 and 2'); after = run 49011876348 (owner phone) and 49007512881 (default): Dumbbell Curl holds 20 kg x 18, 13, 12, Previous 840 kg, Target 860 kg, no note; Barbell Curl still moves up with R-955's words. Fresh-eyes reviewer: 12 findings over two rounds (3 withdrawn on the same-profile pair), every one sorted below.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": "",
+        "pictures": "rel-r952-hold-01-fading-curl-box, rel-r952-hold-03-fading-curl-checked, rel-r952-02-topped-curl-box, rel-r952-c-after-life in runs 49011876348 and 49007512881; before rel-r952-01/02/03 in run 48888270459",
+        "screen_facts": "Flow asserts on the real screen in both runs: '^Previous 840.kg · Target 860.kg$' on the Dumbbell Curl box, no 'went past' text, Barbell Curl box keeps 'Total of all sets: Previous ... target ...' head (sub-uat-r952-after-target)",
+        "feel_review": "fresh-eyes-screens, 2 rounds (default vs owner first, then owner vs owner): 12 findings, A0 B3 C7 kept, 3 withdrawn; rows in feel_findings",
+        "words": "Words removed only: the 'You went past N reps on sets ...' reason is gone; no new member words",
+        "iphone_pictures": "ios.yml run 49006895009 artifact iphone-screens: ios-r951-01-box-and-doing-now and ios-r951-02-after-home on small, smallxl, big, bigxl",
         "design_match": "no board: the layout is unchanged; words removed only"
       },
-      "feel_findings": []
+      "feel_findings": [
+        {
+          "screen": "Workout: an exercise card's Target box on a fading lift (Previous / Target and its note)",
+          "what": "Fading curl holds 20 kg and set 3 asks 12, with no line saying why (B)",
+          "status": "not_a_problem",
+          "why": "Owner's decisions D1 and D13 (12 Dec 2026): one rule, one more rep than last time, and no note for what the number already says. The released hold box has no note; the Previous column beside each set shows the +1."
+        },
+        {
+          "screen": "Workout: an exercise card's Target box on a fading lift (Previous / Target and its note)",
+          "what": "Name and photo sit under the solid header after the flow scrolls the box to the centre (C)",
+          "status": "not_a_problem",
+          "why": "A scroll position, not a layout fault: the flow centres the box; the first picture of the same run shows the full card with its name and photo."
+        },
+        {
+          "screen": "Workout: an exercise card's Target box on a fading lift (Previous / Target and its note)",
+          "what": "'Previous' appears three times in one card (C)",
+          "status": "not_a_problem",
+          "why": "Three different facts (last workout's date, last total, each set's last numbers), unchanged from the released card; the owner's D18 keeps 'Previous X · Target Y' in the box."
+        },
+        {
+          "screen": "Workout: an exercise card's Target box on a fading lift (Previous / Target and its note)",
+          "what": "Progress bar has no label; tick column is an icon only (C)",
+          "status": "not_a_problem",
+          "why": "The line under the bar labels it ('0 kg done · 860 kg to go'); a tick column is the standard set-logging pattern (Strong, Hevy). Unchanged released layout."
+        },
+        {
+          "screen": "Workout: an exercise card's Target box on a fading lift (Previous / Target and its note)",
+          "what": "'Log a set to finish' looks greyed but does not say why (C)",
+          "status": "not_a_problem",
+          "why": "The button's own words say what unlocks it: log a set."
+        },
+        {
+          "screen": "Workout: an exercise card's Target box on a fading lift (Previous / Target and its note)",
+          "what": "At larger text 'Previous: 9 Dec · R952 Arms' wraps to two lines (C)",
+          "status": "not_a_problem",
+          "why": "Wrapping instead of cutting is right at font 1.3; the before picture on the same phone wraps the same way."
+        },
+        {
+          "screen": "Workout: an exercise card's Target box on a move-up day (every set at the top)",
+          "what": "Move-up day: 'Target 878 kg' below 'Previous 1,080 kg' in the warning colour reads like going backwards; reason line is 3 lines (B)",
+          "status": "backlog",
+          "backlog_row": "F376"
+        },
+        {
+          "screen": "Workout: an exercise card's Target box on a move-up day (every set at the top)",
+          "what": "Move-up day: nothing says why reps drop to 9 at 32.5 kg (B)",
+          "status": "backlog",
+          "backlog_row": "F357"
+        },
+        {
+          "screen": "Workout: an exercise card's Target box on a move-up day (every set at the top)",
+          "what": "Red 'Discard workout' half hidden behind the finish button in a mid-scroll frame (C)",
+          "status": "not_a_problem",
+          "why": "Mid-scroll frame only: in the same run flow c scrolls to 'Discard workout' and taps it, so it is reachable."
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Proven by running: the new tests fail on main e0884658f (7 failed, fade rule in) and pass on this code (CI 49007495560). Phone: part u952 green on the owner phone (49011876348) and default phone (49007512881): the owner's curl 20 kg x 18, 13, 11 holds 20 kg x 18, 13, 12 (Previous 840, Target 860) and survives five life events. Regression parts u791 and u576 green in run 49006892605 (with u952) on c6bbcdbef.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
+        "life_events": "Run 49011876348 (owner phone: 360 dp, font 1.3, Asia/Kolkata) and run 49007512881 (default phone), part u952 on 55fd5e824, both green, r952-life.txt 5 of 5 OK in each: turned sideways and back (sideways, upright), Home and back (home-back), screen off 20 s and on (screen-on), app killed and reopened (reopened: Workout in progress, Resume workout); each check looks for the curl card itself (More for Dumbbell/Barbell Curl or Target 860), then flow uat-rel-r952-c-after-life resumes the workout and checks both curl boxes again (Dumbbell Curl Previous 840 kg, Target 860 kg; Barbell Curl's every-set words) and discards it.",
+        "regression_30d": "u791 (rep ranges) and u576 (top-up and totals) green in run 49006892605; unit oracle r350 and r307/r791 back to the released answers, green in CI 49007495560",
+        "untested_neighbours": "Move-up day box (Barbell Curl) pictured and asserted in the same runs; See exercises 'target · heavier weight' line covered by the r955MoveUpWords case",
         "new_person": "no link, QR or share made",
         "paired": "no watch change",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "iphone_flows": "iPhone trial ios.yml only=ios-r951 run 49006895009 on c6bbcdbef (same engine and box code as 55fd5e824; 55fd5e824 changed only the Android phone script): build job green both attempts; flow ios-r951-active (Target box and doing-now on an open workout, then Home and back) passed on all four sizes across the two attempts: attempt 1 bigxl, small, smallxl ok; attempt 2 big, bigxl, small ok. The two failures were in onboarding before the workout opened (big: the Skip step; smallxl: the 'load demo' step), never on the box.",
+        "iphone_life_events": "ios-r951-active sends the app Home and back on an open workout and checks the box again (ios-r951-02-after-home pictures, run 49006895009); Android covers the other four events (49011876348)"
       }
     },
     "G7_delivered": {
@@ -139,6 +194,13 @@
       "A": 4,
       "B": 2,
       "C": 3
+    },
+    {
+      "time": "2026-12-13",
+      "gate": "G5",
+      "A": 0,
+      "B": 3,
+      "C": 7
     }
   ],
   "escapes": []
