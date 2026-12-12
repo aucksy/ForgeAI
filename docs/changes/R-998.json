@@ -24,7 +24,7 @@
   ],
   "approved_by": "owner via main chat, 11-12 Dec 2026 night: \"Let's fix all these onboarding problems already known for a new GYM. Let's fix them carefully and accurately.\" and \"take all decisions yourself. I'll review them in the morning and approve them for release or not.\"",
   "status": "waiting",
- "waiting_reason": "Member-app part; the owner approved only the admin parts for live on 12 Dec 2026, so G6/G7 wait for the next app release plan. Parked to free the active-card cap; reopens when that release is planned.",
+  "waiting_reason": "Member-app part; the owner approved only the admin parts for live on 12 Dec 2026, so G6/G7 wait for the next app release plan. Parked to free the active-card cap; reopens when that release is planned.",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "project_path": "",
@@ -47,7 +47,10 @@
     "apps/mobile/test/onboarding/welcomeHero.test.ts",
     "apps/mobile/test/onboarding/welcomeIntro.test.ts",
     "scripts/ci/whole-run-allowlist.json",
-    "apps/mobile/src/components/ui/GhostButton.tsx"
+    "apps/mobile/src/components/ui/GhostButton.tsx",
+    "scripts/ci/flow_fault_lint.py",
+    "scripts/ci/test_flow_fault_lint.py",
+    "apps/mobile/qa/ios-store-a2.yaml"
   ],
   "gates": {
     "G0_family": {
@@ -96,16 +99,16 @@
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Driven runs on the R-998 code (head dd789f06c / 02ca15c15): iPhone run 48909818367 (ios-r998, head dd789f06c), job checks (join) 150433358313: 'ok ios-r998-returning (big)' (Pro Max, normal text) and 'ok ios-r998-returning (smallxl)' (small iPhone, the largest accessibility text); Android u203 48902232531 (owner text) and 48902251749 (font 2.0), both green; land CI 48909797947 green (r998Returning.test.ts, phoneSignIn.test.ts, welcome tests). Tests that fail without the fix: r998Returning.test.ts and the u203 5c Welcome back asserts.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "life_events": "iPhone, on the changed Bring screen, both sizes in 48909818367: Home then back (picture 5-after-home: the same screen), a swipe from the left edge (6-after-edge-swipe: nothing breaks), Back to the phone screen (7, 7a). Android u203 (both runs): the phone screen's leave button back to the first screen, 'Try another number' back to the boxes. Turning the phone, screen off and offline were outside these runs: the change adds a card and a link, no timer, no network call of its own (the link shows before any check).",
+        "regression_30d": "u203 48902232531 and 48902251749 drive every control on the phone sign-in screen: first screen, Other ways to start (Join my gym, Bring workouts, Use without an account, demo), the leave button back to the first screen, empty-number and no-tick errors, not found with Set up the app and Try another number, found at 2 gyms, Join, a member straight into the gym. All green.",
+        "untested_neighbours": "The Bring your workouts screen ('A MettleUp backup' and the Drive steps) had no iPhone test; ios-r998-returning now opens it from the new link in 48909818367 (pictures 3-bring, 4-bring-drive-steps, both sizes).",
+        "new_person": "ios-r998-returning starts from a clean install (launchApp, clearState): welcome -> 'Used MettleUp before?' -> phone screen -> the new 'Bring your workouts from a backup file' link -> Bring screen -> Back, green on both iPhone sizes. A real file picker with a real Drive backup is the real_iphone item (2-minute TestFlight check).",
+        "paired": "Not owed: no watch; the change is on the phone's sign-in screens only.",
+        "iphone_flows": "iPhone run 48909818367 (ios-r998, head dd789f06c), job checks (join) 150433358313: 'ok ios-r998-returning (big)' (Pro Max, normal text) and 'ok ios-r998-returning (smallxl)' (small iPhone, the largest accessibility text). Only these two looks ran for ios-r998 (no small iPhone at normal text, no Pro Max at the largest text).",
+        "iphone_life_events": "Same run 48909818367, both sizes: Home then back after the Bring screen, a left-edge swipe, Back by name at the largest text. Lock and unlock, 'Don't Allow', notifications, number pad, iPad and install-over were outside this flow: the change opens no permission, no notification and no number pad of its own."
       }
     },
     "G7_delivered": {
@@ -175,5 +178,11 @@
       "fault": "test",
       "why": "'Centre it' cannot centre a row at the top of a list; the flow now finds Back, pulls the list to its top, then taps."
     }
-  ]
+  ],
+  "test_fault_gate": {
+    "family_fix": "An iPhone flow matches a row's text by its start, '^X.*', never '^X$': iOS merges every text inside a pressable row into one label, so an exact match never finds it (run 48864549025, '^A MettleUp backup$'). The flow now uses '^A MettleUp backup.*'; the same fault found and fixed in ios-store-a2.yaml ('^Merge$' -> '^Merge.*', proven: ios-store-a2 ok in iPhone run 48953238067).",
+    "gate_file": "scripts/ci/flow_fault_lint.py",
+    "gate_proof": "rule merged-label, landed on main in 2406ac042. test_flow_fault_lint.py MergedLabel.test_the_old_r998_line_fails (the old ios-r998-returning.yaml line gives 2 findings); CI 48953223703 check job 150565148449: 17 lint tests ran, lint 0 findings with merged-label on.",
+    "covers": "run 48864549025 only. The other test faults on this card (48850764010 was already red on main; 48886593966 and 48902224180, the Back tap at the largest text) are a different family (a tap on a row at the top of a list under the status bar) with no lint rule yet."
+  }
 }
