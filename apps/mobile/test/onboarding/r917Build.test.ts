@@ -44,7 +44,8 @@ describe('R-917 A: a gym code waiting opens the join screen first', () => {
   });
   it('the verify step is drawn from the store, so a gym-colour redraw keeps it', () => {
     expect(welcome).toContain('const joined = useGymFirst((s) => s.joined);');
-    expect(welcome).toContain('!started && joined ? (');
+    // R-1023: the held Quiet list join shows the Quiet list's own waiting face instead.
+    expect(welcome).toContain("!started && joined && joinView !== 'quiet' ? (");
     expect(welcome).toContain('void resumeJoined();');
   });
 });

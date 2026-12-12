@@ -97,7 +97,8 @@ describe('R-917 iPhone smallxl (TF-032): "Join gym" opens the verify step at its
     expect(at).toBeGreaterThan(0);
     const effect = w.slice(at, at + 400);
     expect(effect).toContain('scrollRef.current?.scrollTo({ y: 0, animated: false })');
-    expect(effect).toContain('announceForAccessibility(GYM_FIRST_WORDS.verifyTitle)');
+    // R-1023: a held Quiet list join names its own screen; every other join the verify title.
+    expect(effect).toContain('announceForAccessibility(heldGym ? JOIN_QUIET_WORDS.title(heldGym) : GYM_FIRST_WORDS.verifyTitle)');
     expect(effect).toContain('[joinedCode]');
   });
 });

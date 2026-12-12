@@ -78,7 +78,7 @@ describe('R-630 3e: the sharing box at joining', () => {
     const at = (s: string, w: string) => s.indexOf(w);
     expect(at(invite, 'applyJoinSharing(')).toBeGreaterThan(0);
     expect(at(invite, 'applyJoinSharing(')).toBeLessThan(at(invite, 'void saveTermsAgreed(true)'));
-    expect(at(invite, 'applyJoinSharing(')).toBeLessThan(at(invite, 'joinFromInvite(code, name)'));
+    expect(at(invite, 'applyJoinSharing(')).toBeLessThan(at(invite, 'joinFromInvite(code, joinName)'));
     // R-917: the welcome's join screen and phone sign-in's straight-in join set it before their join too.
     const welcomeJoin = srcOf('onboarding/components/GymFirstJoin.tsx');
     expect(at(welcomeJoin, 'applyJoinSharing(')).toBeGreaterThan(0);
@@ -96,7 +96,9 @@ describe('R-630 3e: the sharing box at joining', () => {
     const invite = srcOf('shop/InviteScreen.tsx');
     expect(invite.indexOf('profileUnder18()')).toBeGreaterThan(0);
     expect(invite.indexOf('profileUnder18()')).toBeLessThan(invite.indexOf('applyJoinSharing('));
-    expect(invite).toContain('setError(UNDER18_JOIN_WORDS)');
+    // R-1023: the words go through show(): set on this screen, or handed back to the verified Quiet list that shows them.
+    expect(invite).toContain('return show(UNDER18_JOIN_WORDS)');
+    expect(invite).toMatch(/const show = \(w: string\): string \| null => \{\s*if \(quiet\) return w;\s*setError\(w\);/);
     // member-words fresh reader (29 Nov 2026): say the rule first, and name the exact place to change the age.
     expect(UNDER18_JOIN_WORDS).toBe('You must be 18 or older to join. Your profile says you are under 18. If that is wrong, change your age in Settings → Your profile.');
     expect(UNDER18_JOIN_WORDS.split(/\s+/).length).toBeLessThanOrEqual(30);
@@ -129,7 +131,8 @@ describe('R-630 3e / R-917: the invite screen shows the Optional features, not a
   it('shows the switches (R-908 join look) and applies the choice, a hidden switch saved off', () => {
     expect(src).toContain('<JoinChoices');
     expect(src).toContain('applyJoinSharing(');
-    expect(src).toContain('choiceToSave(sharing, joinFeatures(Platform.OS))');
+    // R-1023: the verified Quiet list hands in its own choice; this screen's switches otherwise.
+    expect(src).toContain('choiceToSave(quiet?.sharing ?? sharing, joinFeatures(Platform.OS))');
   });
 
   it('never turns the trainer summary on by itself any more', () => {
@@ -165,7 +168,8 @@ describe('R-630 G5: the join line, the share box and the privacy notice agree', 
 
   it('the notice says the same: leaderboard numbers always; R-917: the optional features start on, each can be switched off', () => {
     expect(notice).toMatch(/Leaderboard numbers: how many workouts you logged and kg you lifted, each day[^<]*<\/td><td>[^<]*<\/td><td>Always</);
-    expect(notice).toContain('start switched on. You can switch each one off before you tap "Join gym".');
+    // R-1023 (G2 promises A1): the Quiet list's button is not "Join gym", so the notice says "before you join".
+    expect(notice).toContain('start switched on. You can switch each one off before you join.');
     expect(notice).toContain('If the app does not show you one of these features, that feature is never switched on.');
     expect(notice).not.toMatch(/It is off unless you tick/);
   });

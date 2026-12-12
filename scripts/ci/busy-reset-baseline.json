@@ -26,7 +26,6 @@
     "apps/mobile/src/shop/GymIconOffer.tsx::add::Busy",
     "apps/mobile/src/shop/GymReportPanel.tsx::no::Busy",
     "apps/mobile/src/shop/GymTalkScreen.tsx::fetchAll::Pulling",
-    "apps/mobile/src/shop/InviteScreen.tsx::onJoin::Busy",
     "apps/mobile/src/shop/PayPanel.tsx::start::Busy",
     "apps/mobile/src/shop/PlanRequestPanel.tsx::send::Sending",
     "apps/mobile/src/shop/ShopScreen.tsx::refresh/inline::Pulling",

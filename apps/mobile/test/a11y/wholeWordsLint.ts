@@ -29,6 +29,8 @@ export const EXEMPT: readonly { file: string; has: string; why: string }[] = [
   { file: 'app/report/[period].tsx', has: '{big}', why: 'a big number' },
   { file: 'onboarding/components/GymFirstJoin.tsx', has: 'gymInitial(', why: 'one or two initials in a badge' },
   { file: 'onboarding/components/WelcomePhone.tsx', has: 'gymInitial(', why: 'one or two initials in a badge' },
+  { file: 'onboarding/components/JoinQuiet.tsx', has: 'gymInitial(', why: 'one or two initials in a badge' },
+  { file: 'onboarding/components/SignFirst.tsx', has: 'gymInitial(', why: 'one or two initials in a badge' },
   { file: 'onboarding/components/IntroSlides.tsx', has: 'WATCH_ART.time', why: 'a clock time in a drawing' },
   { file: 'onboarding/components/IntroSlides.tsx', has: 'GYM_ART.initials', why: 'initials in a drawing' },
   { file: 'shop/MateProfileScreen.tsx', has: 'initialsOf(', why: 'initials in a round picture' },

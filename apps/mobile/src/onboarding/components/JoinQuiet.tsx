@@ -162,12 +162,13 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
   }
   if (face === 'offline' || face === 'failed') {
     return (
-      <Card style={{ gap: space.md }} testID={face === 'offline' ? 'join-quiet-offline' : 'join-quiet-failed'}>
+      <View testID={face === 'offline' ? 'join-quiet-offline' : 'join-quiet-failed'}>
+      <Card style={{ gap: space.md }}>
         {face === 'offline' ? (
           <View style={{ gap: space.xs }}>
-            <Text accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h2, color: color.ink }}>
+            <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h2, color: color.ink }}>
               {W.offlineTitle}
-            </Text>
+            </WholeWordsText>
             <Text style={sheetText()}>{W.offlineBody}</Text>
           </View>
         ) : (
@@ -176,6 +177,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
         <PrimaryButton label={W.tryAgain} onPress={() => void ask()} testID="join-quiet-try-again" />
         <TextLink label={W.notYourGym} onPress={onOtherWays} testID="join-quiet-other-ways" />
       </Card>
+      </View>
     );
   }
   if (face === 'none' || look.state !== 'found') {

@@ -34,6 +34,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 import { afterSignIn, isOffline, SIGN_FIRST_WORDS, signFirstFace, type GymLook, type SignInAnswer, type SignInStep } from '../signFirst';
 import { ErasedNote } from './ErasedNote';
 import { GoogleG, OrangePill, OutlinePill, TextLink } from './WelcomeParts';
+import { WholeWordsText } from '@/components/WholeWordsText';
 
 /** Where SignFirst hands over. `name` = Google's name parts (null parts when Google gave none). */
 export type SignFirstDone = { kind: 'join'; name: NameParts } | { kind: 'setup'; skipName: boolean; name: NameParts };
@@ -206,12 +207,12 @@ export function SignFirst({
 
       <View style={{ paddingTop: face.gym ? space.xl : space.xxl, gap: space.sm }}>
         {face.gym && preview ? <GymFace gym={preview} codeLine={face.gym.codeLine} /> : null}
-        <Text
+        <WholeWordsText
           accessibilityRole="header"
           style={{ fontFamily: type.display, fontSize: 30, lineHeight: 36, color: color.ink, letterSpacing: -0.3, marginTop: face.gym ? space.lg : 0 }}
         >
           {face.title}
-        </Text>
+        </WholeWordsText>
         <Text style={{ fontFamily: type.body, fontSize: 16, color: color.inkMuted, lineHeight: 23 }}>{face.line}</Text>
         {face.finding ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }} testID="sign-first-finding">
@@ -229,7 +230,7 @@ export function SignFirst({
         {offline ? (
           <Card>
             <View style={{ gap: space.sm }} accessibilityRole="summary" accessibilityLiveRegion="polite" testID="sign-first-offline">
-              <Text style={{ fontFamily: type.display, fontSize: type.size.h2, color: color.ink }}>{SIGN_FIRST_WORDS.offlineTitle}</Text>
+              <WholeWordsText style={{ fontFamily: type.display, fontSize: type.size.h2, color: color.ink }}>{SIGN_FIRST_WORDS.offlineTitle}</WholeWordsText>
               <Text style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary, lineHeight: 22 }}>{SIGN_FIRST_WORDS.offlineBody}</Text>
               <View style={{ gap: space.sm, marginTop: space.sm }}>
                 <OrangePill label={SIGN_FIRST_WORDS.offlineGo} onPress={onOfflineStart} testID="sign-first-offline-go" />
