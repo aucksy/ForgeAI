@@ -1,5 +1,9 @@
 # R-952 / R-955 example table (G3 examples, No Gaps v3)
 
+**History only: the fading-sets rule (R-952) was dropped on 12 Dec 2026 before release (card R-1024).** The answers
+below that move a fading lift up are no longer what the app gives. The current table is printed by
+apps/mobile/test/tracker/r955MoveUpWords.test.ts.
+
 Made 11 Dec 2026 by running the real engine (apps/mobile/src/tracker/engine/progression.ts with the R-952 rule) and
 the box words (apps/mobile/src/tracker/lib/kgTarget.ts with the R-955 note) on every history below, under every
 "Weight jumps" choice (small 2.5 %, standard 5 %, large 10 %) and both units (kg, lb). Source:

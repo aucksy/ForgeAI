@@ -24,7 +24,7 @@
     "TAKEN OVER 11 Dec 2026 ~23:15 IST (night, owner asleep; his night rule: decide and build, his morning review is the approval, nothing goes live before it). No other session touched this card, progression.ts or a land/* branch for it in the last 24 h (git log origin/main --since 48h, every origin/land/* diff checked). Batched with R-955 (same family: what a move up to a heavier weight says and when it happens): one design note docs/designs/R-952.md, one goldfish round, one picture set."
   ],
   "approved_by": "Owner's night rule (11-12 Dec 2026, away until ~09:00 IST): decide everything and build; his morning review of the Release approval card is the approval; nothing ships before it. Decisions recorded in docs/designs/R-952.md.",
-  "status": "active",
+  "status": "skipped",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "project_path": "c:/users/aakash pahuja/appdata/local/temp/claude/s/972504699865/scratchpad/wt952",
@@ -151,5 +151,6 @@
       "fault": "test",
       "why": "Test fault, not app: the routine-file step picked by the pattern qa-r952.* which also matches qa-r952.csv in Downloads, so the picker opened the CSV and the app rightly said 'That file is not a routine file.' Fixed: the pattern is qa-r952\\.forgeai.* (after and before branches)."
     }
-  ]
+  ],
+  "skipped_by": "Owner, 12 Dec 2026: drop the fading-sets rule before the next release (decision D5 / OWNER-INBOX F369 \"Not doing\": \"No 'fading sets move up' rule (R-952).\"). Taken out of the code by card R-1024 before 0.84; never shipped."
 }
