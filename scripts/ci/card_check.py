@@ -975,7 +975,10 @@ def main(argv=None):
         except OSError:
             ledger_text = None
     ledger, ledger_problems = design_ledger.parse(ledger_text)
-    problems += ledger_problems + (design_ledger.shape_problems(ledger) if ledger else [])
+    if ledger_text is None:  # never had one (old history, test repos): a note; deleted since a release: blocks below
+        notes.append(ledger_problems[0])
+    else:
+        problems += ledger_problems + (design_ledger.shape_problems(ledger) if ledger else [])
     if a.release:
         platform = "web" if a.deploy else a.platform
         if a.deploy:
@@ -1017,9 +1020,12 @@ def main(argv=None):
         notes += release_notes(cards, code_ids, platform, dark_ok=sc["dark_ok"])
         notes.append(f"Platform: {platform}" + (" (iPhone proof the tag owes blocks)" if platform == "ios" else
                                                 " (an open item that is only iPhone proof does not block)"))
+        old = design_ledger.parse(git_reader(base)(design_ledger.LEDGER_FILE))[0] if base else None
+        if ledger_text is None and old:
+            problems.append(f"{design_ledger.LEDGER_FILE} was in the last release ({base}) and is gone now: "
+                            "put it back; the release cannot tell which approved screens it must carry")
         if ledger:
             history = release_commits(RULE_START_SHA, a.head, cap=10 ** 6)
-            old = design_ledger.parse(git_reader(base)(design_ledger.LEDGER_FILE))[0] if base else None
             lp, ln = design_ledger.release_problems(
                 ledger, cards, f"deploy/{a.deploy}" if a.deploy else a.platform,
                 release_code_ids(history, cards) if history is not None else None,
