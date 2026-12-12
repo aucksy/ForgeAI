@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { DECLINE_WORDS, declinePatch } from '../../src/crm/logic/decline';
 import { ENQUIRY_FILTERS, filterCounts, filterEnquiries } from '../../src/crm/logic/enquiries';
 import { SAVED_WORDS, savedView, type SavedLine } from '../../src/crm/logic/memberJourney';
-import { formTitle, joiningFeeOffered, referenceLabel } from '../../src/crm/logic/oneForm';
+import { formTitle, joiningFeeOffered, ONE_FORM_WORDS, referenceLabel } from '../../src/crm/logic/oneForm';
 import type { Enquiry } from '../../src/crm/types';
 
 const TODAY = '2026-12-12';
@@ -122,6 +122,15 @@ describe('item 6: a declined request has its own "Declined" chip', () => {
     expect(filterEnquiries(list, 'declined', TODAY).map((e) => e.id)).toEqual([list[3].id, list[2].id]);
     expect(filterEnquiries(list, 'lost', TODAY).map((e) => e.id)).toEqual([list[1].id]);
     expect(filterEnquiries(list, 'all', TODAY)).toHaveLength(5);
+  });
+});
+
+describe('item 2, owner decision 12 Dec: "Yes, this is {name}" asks once more before linking', () => {
+  it('the confirm names the person and the account; the buttons say what they do', () => {
+    expect(ONE_FORM_WORDS.confirmTitle).toBe('Add this plan to {name}’s account?');
+    expect(ONE_FORM_WORDS.confirmBody).toBe('The plan and payment you add next go on {name}’s account ({phone}). No new member is made.');
+    expect(ONE_FORM_WORDS.confirmYes).toBe('Add plan to {name}');
+    expect(ONE_FORM_WORDS.confirmBack).toBe('Go back');
   });
 });
 

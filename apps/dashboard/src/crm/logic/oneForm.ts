@@ -75,6 +75,12 @@ export const ONE_FORM_WORDS = {
   samePerson: 'Is the person in front of you {name}?', // member-words
   yesSame: 'Yes, this is {name}', // member-words
   noOther: 'No, this is someone else', // member-words
+  // R-995 owner decision 12 Dec ("Go with (a) but confirmation from admin user first"): Yes asks once more before the
+  // plan goes on the existing member's account. Nothing is linked until the desk taps "Add plan to {name}".
+  confirmTitle: 'Add this plan to {name}’s account?', // member-words
+  confirmBody: 'The plan and payment you add next go on {name}’s account ({phone}). No new member is made.', // member-words
+  confirmYes: 'Add plan to {name}', // member-words
+  confirmBack: 'Go back', // member-words
   activeTill: 'Active till {day}', // member-words
   ownNumber: 'Ask them for their own mobile number and type it here. Two members cannot share one number yet.', // member-words
   linked: 'The plan goes on {name}’s page. No second member is made, and their name is not changed.', // member-words

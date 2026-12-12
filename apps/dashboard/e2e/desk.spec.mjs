@@ -135,6 +135,8 @@ test('J6b enquiry from an archived member\'s number brings the member back', asy
   await formNext(back);
   await expect(back.getByTestId('r978-same-number')).toContainText('belongs to Farhan Ali, who is archived, so they are hidden from the list.');
   await back.getByTestId('r978-same-yes').tap();
+  // R-995 owner decision 12 Dec: the desk confirms before the plan goes on Farhan Ali's account.
+  await back.getByTestId('r995-same-confirm-yes').tap();
   await formNext(back);
   await formNext(back);
   await toCheck(back);

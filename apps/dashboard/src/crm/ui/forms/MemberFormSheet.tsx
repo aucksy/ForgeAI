@@ -43,6 +43,7 @@ import { noPlansWords, SalePaymentFields, SalePlanFields, useSale } from './Sell
 import { navigate } from '../router';
 import { DeskCameraSheet } from '../DeskCameraSheet';
 import { MemberAvatar, useDeskPhotoKey } from '../MemberPhoto';
+import { maskPhone } from '../../logic/memberCard';
 import { MemberPhotoError, saveMemberPhoto } from '../../shop/memberPhotoApi';
 import { photoServerWords } from '../../logic/memberPhoto';
 import { errorWords, sameNameOnList } from '../../shop/logic';
@@ -891,6 +892,36 @@ const moreButton: React.CSSProperties = { width: '100%', display: 'flex', alignI
  */
 function SameNumberAsk({ member, answer, coversUntil, onSame, onOther }: { member: Member; answer: 'open' | 'no'; coversUntil: string | null; onSame: () => void; onOther: () => void }) {
   const first = firstName(member.fullName);
+  // R-995 owner decision 12 Dec: "Yes, this is {first}" asks once more; only "Add plan to {first}" links. "Go back"
+  // returns to the question with nothing changed.
+  const [confirming, setConfirming] = useState(false);
+  if (answer === 'open' && confirming) {
+    return (
+      <div role="alertdialog" aria-labelledby="r995-same-confirm-title" data-testid="r995-same-confirm" style={{ display: 'grid', gap: space.md }}>
+        <h3 id="r995-same-confirm-title" style={{ margin: 0, fontFamily: font.display, fontSize: 20, fontWeight: 700, color: color.ink }}>
+          {t(ONE_FORM_WORDS.confirmTitle, { name: first })}
+        </h3>
+        <div style={{ ...noteBox, marginTop: 0, display: 'flex', alignItems: 'center', gap: space.md }}>
+          <MemberAvatar memberId={member.id} name={member.fullName} size={44} />
+          <div style={{ display: 'grid', gap: 2, minWidth: 0 }}>
+            <strong style={{ fontFamily: font.body, fontSize: 16, color: color.ink, overflowWrap: 'anywhere' }}>{member.fullName}</strong>
+            <span style={{ fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>{maskPhone(member.phone)}</span>
+          </div>
+        </div>
+        <span style={{ fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+          {t(ONE_FORM_WORDS.confirmBody, { name: member.fullName, phone: maskPhone(member.phone) })}
+        </span>
+        <div style={{ display: 'grid', gap: space.sm }}>
+          <Button full onClick={onSame} data-testid="r995-same-confirm-yes">
+            {t(ONE_FORM_WORDS.confirmYes, { name: first })}
+          </Button>
+          <Button variant="ghost" full onClick={() => setConfirming(false)} data-testid="r995-same-confirm-back">
+            {t(ONE_FORM_WORDS.confirmBack)}
+          </Button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div role="alert" data-testid="r978-same-number" style={{ display: 'grid', gap: space.md }}>
       <h3 style={{ margin: 0, fontFamily: font.display, fontSize: 20, fontWeight: 700, color: color.ink }}>{t(ONE_FORM_WORDS.onList)}</h3>
@@ -916,7 +947,7 @@ function SameNumberAsk({ member, answer, coversUntil, onSame, onOther }: { membe
         <span style={{ fontFamily: font.body, fontSize: 14, color: color.ink }}>{t(ONE_FORM_WORDS.ownNumber)}</span>
       ) : (
         <div style={{ display: 'grid', gap: space.sm }}>
-          <Button full onClick={onSame} data-testid="r978-same-yes">
+          <Button full onClick={() => setConfirming(true)} data-testid="r978-same-yes">
             {t(ONE_FORM_WORDS.yesSame, { name: first })}
           </Button>
           <Button variant="ghost" full onClick={onOther} data-testid="r978-same-no">

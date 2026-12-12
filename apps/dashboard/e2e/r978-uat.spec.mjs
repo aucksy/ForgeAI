@@ -330,6 +330,25 @@ for (const size of ['phone', 'computer']) {
       await add.getByLabel('Mobile number').fill('98290 41155');
       await tap(add.getByTestId('r978-next'));
       await tap(add.getByTestId('r978-same-yes'));
+      // R-995 owner decision 12 Dec: Yes asks once more before the plan goes on Rahul's account.
+      const confirm = add.getByTestId('r995-same-confirm');
+      await see(confirm);
+      await expect(confirm).toContainText('Add this plan to Rahul’s account?');
+      await expect(confirm).toContainText('The plan and payment you add next go on Rahul Sharma’s account (98XXX X1155). No new member is made.');
+      await expect(confirm.getByTestId('r995-same-confirm-yes')).toHaveText('Add plan to Rahul');
+      await expect(confirm.getByTestId('r995-same-confirm-back')).toHaveText('Go back');
+      await expect(add.getByTestId('r978-next')).toHaveCount(0);
+      await expectFitsPhone(page, 'in Add this plan to Rahul’s account?');
+      await shot(page, `r995-${size}-same-number-confirm`, false);
+      // Go back: the question again, nothing linked, nothing saved.
+      await tap(confirm.getByTestId('r995-same-confirm-back'));
+      await see(add.getByTestId('r978-same-number'));
+      await expect(add.getByTestId('r978-same-number')).toContainText('Is the person in front of you Rahul?');
+      await expect(add.getByTestId('r978-linked')).toHaveCount(0);
+      expect([...server.records.values()].filter((r) => r.k === 'member' && !r.x)).toHaveLength(1);
+      // Yes again, then confirm: now the form links to Rahul.
+      await tap(add.getByTestId('r978-same-yes'));
+      await tap(add.getByTestId('r995-same-confirm-yes'));
       await expect(add.getByTestId('r978-linked')).toContainText('No second member is made, and their name is not changed.');
       await tap(add.getByTestId('r978-next'));
       await add.getByLabel('Full name').fill('Rahul S');
