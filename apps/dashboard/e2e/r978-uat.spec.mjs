@@ -333,12 +333,12 @@ for (const size of ['phone', 'computer']) {
       // R-995 owner decision 12 Dec: Yes asks once more before the plan goes on Rahul's account.
       const confirm = add.getByTestId('r995-same-confirm');
       await see(confirm);
-      await expect(confirm).toContainText('Add this plan to Rahul’s account?');
+      await expect(confirm).toContainText('Add a plan to Rahul’s account?');
       await expect(confirm).toContainText('The plan and payment you add next go on Rahul Sharma’s account (98XXX X1155). No new member is made.');
       await expect(confirm.getByTestId('r995-same-confirm-yes')).toHaveText('Add plan to Rahul');
       await expect(confirm.getByTestId('r995-same-confirm-back')).toHaveText('Go back');
       await expect(add.getByTestId('r978-next')).toHaveCount(0);
-      await expectFitsPhone(page, 'in Add this plan to Rahul’s account?');
+      await expectFitsPhone(page, 'in Add a plan to Rahul’s account?');
       await shot(page, `r995-${size}-same-number-confirm`, false);
       // Go back: the question again, nothing linked, nothing saved.
       await tap(confirm.getByTestId('r995-same-confirm-back'));

@@ -89,16 +89,78 @@
       "evidence": "12 Dec 2026: apps/dashboard/test/crm/r995Steps.test.ts written before any screen code: Saved screen words and rules (member, renewed, back, sold, paid online, cash, other, part paid pill, nothing paid, no pay-by day, free plan), reference label per way (none for cash), Decline words (Yes, decline; tick names the person; after-Decline screen), Declined chip (order, counts, lists), joining fee on a first plan only, request title names the person. Pins updated in enquiries.test.ts (declined: 0) and r978OneForm.test.ts (title with a name, decline labels + body line). Runs in CI (this laptop has no esbuild binary; no install allowed)."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "12 Dec 2026: items 1-10 and nits built (see BUILD STATE lines), plus the owner's confirm step (abc7f4df4). CI fixes: 8703d1902 (new hidden names checked in r978-uat; Due-chip fixture; Journeys-checked J4 J5 unaffected), 1d05e9a11 + ee0b89d2b (renewal line keeps R-894's words for money.spec 243; r893-uat, boundary widened by the lead, checks the printed receipt and WhatsApp text never carry the discount reason, which sits only in the staff box). CI run 48955440043 on ee0b89d2b: all jobs green."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "12 Dec 2026: fresh-eyes-screens (25 rows) then screen-critic (15 rows), one round each, on board-vs-build pairs from dashboard-uat-pictures of run 48955440043 (scratchpad r995pairs). Fixed what hurts a person; rest triaged in feel_findings.",
+      "feel_findings": [
+        {
+          "screen": "Phone step bar (request, Renew, Add member)",
+          "what": "'Step N of M' and fields peeked out above the sticky bar when scrolled",
+          "status": "fixed: bar reaches over the sheet top padding (MemberSteps)"
+        },
+        {
+          "screen": "Same-number confirm",
+          "what": "'Add this plan to Rahul’s account?' asked on the Number step before any plan is picked",
+          "status": "fixed: 'Add a plan to {first}’s account?'"
+        },
+        {
+          "screen": "Saved screen",
+          "what": "'Add another member' was faint grey text, did not look tappable (board: orange underlined)",
+          "status": "fixed: orange underlined link, 44 px tall"
+        },
+        {
+          "screen": "Same-number confirm",
+          "what": "one more tap; full number then masked number; Go back plus Cancel",
+          "status": "kept: owner decision 12 Dec asked for the confirm with a masked number"
+        },
+        {
+          "screen": "Same-number question",
+          "what": "no plan status pill on the matched member",
+          "status": "not a bug: the pill shows Active till / Archived when there is one; the test member has no plan"
+        },
+        {
+          "screen": "Payment step",
+          "what": "green 'Paid ₹X' box reads as already received",
+          "status": "kept: R-978 live bill, it mirrors what the desk typed; backlog question for the lead"
+        },
+        {
+          "screen": "Request Payment footer",
+          "what": "red Decline next to Next: Check while taking money",
+          "status": "kept: card decision (request footer = Decline + main button); backlog question for the lead"
+        },
+        {
+          "screen": "Member page after Saved",
+          "what": "orange 'is a member now' note repeats the Saved screen",
+          "status": "backlog: the note is pinned by specs (support.mjs sell); lead call"
+        },
+        {
+          "screen": "Printed receipt",
+          "what": "'Received by {staff}' prints on the member copy (board kept it staff-only)",
+          "status": "backlog: older card (UAT U-A1), not this card"
+        },
+        {
+          "screen": "Receipt vs member page",
+          "what": "different phone, dates, receipt number",
+          "status": "not a bug: two different test records in two tests"
+        },
+        {
+          "screen": "By-hand UPI",
+          "what": "QR below the \"I see the money\" tick",
+          "status": "backlog: R-978 layout, not changed by this card"
+        },
+        {
+          "screen": "After decline",
+          "what": "title said twice (header and headline)",
+          "status": "low, kept (board shows the same)"
+        }
+      ]
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "Pending: CI on the G5 fix commit (step bar, confirm title, Add another link). Earlier proof: run 48955440043 green on ee0b89d2b; pictures r995-{phone,computer}-same-number-confirm and r995-*-saved-* in dashboard-uat-pictures."
     },
     "G7_delivered": {
       "done": false,
@@ -123,6 +185,12 @@
       "session": "5744c5d6-ce3c-4468-bdcb-0c916f637b1c",
       "gate": "G3_tests_first",
       "note": "r995Steps.test.ts + pure rules (oneForm referenceLabel/joiningFeeOffered/formTitle name, enquiries declined chip, memberJourney savedView, DECLINE_WORDS) committed with the card."
+    },
+    {
+      "at": "2026-12-12",
+      "session": "5744c5d6-ce3c-4468-bdcb-0c916f637b1c",
+      "gate": "G5_review",
+      "note": "fresh-eyes then screen-critic; 3 fixes; rest triaged."
     }
   ],
   "escapes": [],
@@ -164,7 +232,7 @@
     "BUILD STATE 12 Dec (helper memory full, handed over). BUILT: item 3 (cash hides reference + CollectOnline, cash saves no reference, label per way via referenceLabel), item 4 (decline order reason/note/tick, 'Yes, decline', tick names the person), item 5 (after-Decline screen in DeclineFlow: title, given-back pill, 'sees only this', orange 'Tell {n} on WhatsApp', 'Back to requests'), item 6 (Declined chip + empty line), item 7 (Receipt staff box under the receipt: Went to, Discount reason on the plan's first payment, Plan note; Send on WhatsApp + Print below; header keeps Back), item 8 (sticky phone step bar in MemberSteps), item 9 on Sell/Renew only (no compact bill on Check), item 10 (fee link only on a first plan; renewal shows 'No joining fee: it is charged once, on a member's first plan.' so money.spec 243 still reads its words), nits 'Received on: Today' and 'Add a note about this plan' link. Specs updated: r978-uat (decline, chip, cash, went-to), clock.spec 28, receipt.spec 29; unit pins in r978OneForm.test.ts (decline labels, staff box). LEFT: item 1 Saved view (JoinedNote.tsx -> SavedView using memberJourney.savedView; MemberDetail onSold sets it, keep the old toast sentence as its status line for support.mjs sell(); keep the exact strings pinned by r978Parity.test.ts 301 and r978OneForm '<JoinedNote' and 'rememberJoined(done)'); item 2 dup card in MemberFormSheet (FOUND: desk.spec.mjs 136-137, outside the boundary, needs Yes to LINK on an enquiry and the text 'belongs to Farhan Ali, who is archived, so they are hidden from the list.', and R-978 section 11 row 13 says Yes links: so Yes stays 'link' (words 'Yes, this is {first}'), not 'open page'; keep testids r978-same-number/-yes/-no and member-form-bring-back; footer only Cancel, StepNav summaries and bill hidden while asking); item 9 in MemberFormSheet (no compact bill on Check: there is none today, check line ~840 Payment only); nits: request title via formTitle(mode, form.fullName) in MemberFormSheet line ~692, request footer without Back, open a request at Payment/Check, MemberDetail header pill 'Starts {day}' for upcoming (line ~489); r978-uat updates for those (line ~400 waits for the toast; 'Membership request' title still matches by substring).",
     "LEAD DECISIONS 12 Dec: (a) Item 2 'Yes, this is {first}' LINKS the plan to the existing member, different from the board (board opened their page), lead's call 12 Dec, shown to the owner: linking keeps the field-parity rule and the Enquiries test (desk.spec 136-137) and saves the desk a step. Cancel stays below. (b) Item 1: the Saved screen is for the Add member form (every way in: Members, Enquiries, requests). Sell and Renew from the member page keep today's toast, no Saved stop: the desk's most common action keeps one tap fewer (lead decision 12 Dec). (c) Boundary widened by the lead 12 Dec: e2e/support.mjs (helper openPageAfterSave added at the END only, R-1007 also edits this file), joinpay-uat, jointrial-uat, selfjoin-uat, desk.spec, storage.spec, pass.spec: only lines that expect the member page right after a save with a plan now tap through the Saved screen.",
     "BUILD STATE 12 Dec, second helper: BUILT item 1 (SavedScreen + useJustJoined in JoinedNote.tsx, shown in place of MemberDetail after a form save that sold a plan; 'is back' for an archived member brought back, 'paid online' for a paid request; Add another member opens the form; no plan sold keeps the old note), item 2 (SameNumberAsk as the whole Number step: title, belongs line + 'Is the person in front of you {first}?', member card with avatar, phone, Active till / Archived pill, 'Yes, this is {first}' primary, 'No, this is someone else'; footer only Cancel; bill hidden), item 9 in MemberFormSheet (already true: the compact bill shows on Payment only, none on Check; nothing to change), nits: request title names the person (formTitle(mode, form.fullName)), request footer has no Back (Decline + main button; step bar goes back), member page header pill 'Starts {day}' for an upcoming plan. KEPT: 'open a request at Payment or Check' NOT built: jointrial-uat 198, selfjoin-uat 444, joinpay-uat 426 and r978-uat 577 walk a request from the Number step, and skipping Number and Name skips the desk's check of the number; needs a lead call and those spec lines. Specs: r978-uat (same-number words, Saved screen in sameEnd with pictures r995-*-saved-*, openPageAfterSave after the first journey), joinpay x3, jointrial x1, selfjoin x2.",
-    "OWNER DECISION 12 Dec 2026 (Aakash, in chat, relayed by the coordinator): \"Go with (a) but confirmation from admin user first\". Item 2: 'Yes, this is {first}' no longer links at once; it opens a confirm step in place of the question (role alertdialog, testid r995-same-confirm): title 'Add this plan to {first}’s account?', the member's avatar, full name and masked number (maskPhone, e.g. 98XXX X1155), line 'The plan and payment you add next go on {name}’s account ({phone}). No new member is made.', primary 'Add plan to {first}' (links, then the steps go on as before), ghost 'Go back' (the question again, nothing linked). Nothing is saved until the form's own save, as before. Tests: r995Steps.test pins the four lines; r978-uat walks Yes > confirm (picture r995-{size}-same-number-confirm) > Go back (question back, r978-linked absent, still one member) > Yes > Add plan (linked); desk.spec 137 taps the confirm.",
+    "OWNER DECISION 12 Dec 2026 (Aakash, in chat, relayed by the coordinator): \"Go with (a) but confirmation from admin user first\". Item 2: 'Yes, this is {first}' no longer links at once; it opens a confirm step in place of the question (role alertdialog, testid r995-same-confirm): title 'Add a plan to {first}’s account?' (G5 critic: no plan is picked yet on the Number step, so not 'this plan'), the member's avatar, full name and masked number (maskPhone, e.g. 98XXX X1155), line 'The plan and payment you add next go on {name}’s account ({phone}). No new member is made.', primary 'Add plan to {first}' (links, then the steps go on as before), ghost 'Go back' (the question again, nothing linked). Nothing is saved until the form's own save, as before. Tests: r995Steps.test pins the four lines; r978-uat walks Yes > confirm (picture r995-{size}-same-number-confirm) > Go back (question back, r978-linked absent, still one member) > Yes > Add plan (linked); desk.spec 137 taps the confirm.",
     "LEAD DECISION 12 Dec (widen): e2e/r893-uat.spec.mjs joins the boundary. Its receipt check (line 163) now checks what the member can get (the printed sheet and the receipt's WhatsApp text) never carries the discount reason, and that the reason sits only in the staff box (r995-staff-box, not printed). Renewal fee line reworded to 'No joining fee. Charged once, on a member’s first plan.' so money.spec 243 keeps reading R-894's words."
   ]
 }

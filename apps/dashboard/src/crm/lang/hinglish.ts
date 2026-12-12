@@ -1851,7 +1851,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Is the person in front of you {name}?': 'Kya aapke saamne {name} hi hain?',
   'Yes, this is {name}': 'Haan, yeh {name} hain',
   'No, this is someone else': 'Nahin, yeh koi aur hain',
-  'Add this plan to {name}’s account?': 'Yeh plan {name} ke account mein jodein?',
+  'Add a plan to {name}’s account?': '{name} ke account mein plan jodein?',
   'The plan and payment you add next go on {name}’s account ({phone}). No new member is made.': 'Aage jo plan aur payment aap jodenge, woh {name} ke account ({phone}) mein jayega. Koi naya member nahi banega.',
   'Add plan to {name}': '{name} ke account mein plan jodein',
   'Go back': 'Wapas jaayein',

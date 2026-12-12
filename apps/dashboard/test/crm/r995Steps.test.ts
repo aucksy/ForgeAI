@@ -127,7 +127,7 @@ describe('item 6: a declined request has its own "Declined" chip', () => {
 
 describe('item 2, owner decision 12 Dec: "Yes, this is {name}" asks once more before linking', () => {
   it('the confirm names the person and the account; the buttons say what they do', () => {
-    expect(ONE_FORM_WORDS.confirmTitle).toBe('Add this plan to {name}’s account?');
+    expect(ONE_FORM_WORDS.confirmTitle).toBe('Add a plan to {name}’s account?');
     expect(ONE_FORM_WORDS.confirmBody).toBe('The plan and payment you add next go on {name}’s account ({phone}). No new member is made.');
     expect(ONE_FORM_WORDS.confirmYes).toBe('Add plan to {name}');
     expect(ONE_FORM_WORDS.confirmBack).toBe('Go back');

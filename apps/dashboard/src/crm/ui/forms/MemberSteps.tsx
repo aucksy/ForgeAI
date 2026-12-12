@@ -91,10 +91,11 @@ export function StepNav({
     return (
       // R-995 item 8 (11 Dec board; G2 critic 8): on a phone the step bar stays at the top of the sheet while the
       // step scrolls, on a solid background so the fields never show through it.
+      // G5 feel review 12 Dec: it reaches up over the sheet's top padding too, so no line peeks out above it.
       <nav
         aria-label={t('Steps')}
         data-testid="r995-step-bar"
-        style={{ display: 'grid', gridTemplateColumns: `repeat(${items.length}, 1fr)`, gap: 4, marginBottom: space.md, position: 'sticky', top: 0, zIndex: 1, background: color.surfaceRaised, padding: `${space.xs}px 0` }}
+        style={{ display: 'grid', gridTemplateColumns: `repeat(${items.length}, 1fr)`, gap: 4, marginBottom: space.md, position: 'sticky', top: -space.md, marginTop: -space.md, zIndex: 1, background: color.surfaceRaised, padding: `${space.md + space.xs}px 0 ${space.xs}px` }}
       >
         {items.map((it) => {
           const i = STEP_KEYS.indexOf(it.key);

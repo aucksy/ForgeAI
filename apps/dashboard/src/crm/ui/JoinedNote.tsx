@@ -116,9 +116,15 @@ export function SavedScreen({ done, stillDueP, onOpenPage, onAddAnother }: { don
             )}
             <Row gap={space.sm}>
               <span style={{ margin: '0 auto' }}>
-                <Button variant="quiet" onClick={onAddAnother} data-testid="r995-saved-again">
+                {/* G5 feel review 12 Dec: the board's orange underlined link, so the desk's next action reads as tappable. */}
+                <button
+                  type="button"
+                  onClick={onAddAnother}
+                  data-testid="r995-saved-again"
+                  style={{ background: 'none', border: 0, padding: `0 ${space.md}px`, minHeight: 44, color: color.accentBright, fontFamily: font.body, fontSize: 15, fontWeight: 600, cursor: 'pointer', textDecoration: 'underline' }}
+                >
                   {t(SAVED_WORDS.again)}
-                </Button>
+                </button>
               </span>
             </Row>
           </div>
