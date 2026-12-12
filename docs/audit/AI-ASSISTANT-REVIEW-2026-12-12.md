@@ -127,7 +127,7 @@ HQ Worker deploy after his morning yes. No database change is needed (the new li
 table). Not built tonight, still on R-861: the skipped-rows file's ID numbers (Q4), the join page memory (Q5), every
 word change (Q3), and the Help no-sign-in limit (F13, needs his words).
 
-## 4. Words that need his yes (drafts, not applied)
+## 4. Words that need his yes (approved 12 Dec 2026 "Do it, I approve the wording"; applied, except the Help line below, which is not built)
 
 - Privacy notice, import line: "To work out which column is which, Google Gemini (or Anthropic's Claude if Gemini fails)
   sees the column names, simple counts and up to 5 example rows. In those rows names (also a guardian's or an

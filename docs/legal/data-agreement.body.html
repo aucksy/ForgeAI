@@ -1,5 +1,5 @@
 <h1>MettleUp data agreement for gyms</h1>
-<p><strong>Version 2026-11-10.</strong> This agreement is between MettleUp, run by Aakash Pahuja, Jaipur, India ("we"), and the gym whose owner ticks "I agree" ("you"). It is part of the <a href="/terms.html">MettleUp terms</a>.</p>
+<p><strong>Version 2026-12-12.</strong> This agreement is between MettleUp, run by Aakash Pahuja, Jaipur, India ("we"), and the gym whose owner ticks "I agree" ("you"). It is part of the <a href="/terms.html">MettleUp terms</a>.</p>
 
 <h2>1. Your records are yours</h2>
 <p>Your members' details are your gym's records. So are memberships, payments, receipts, check-ins, shop orders, staff, messages, member photos, trainer measurements, diet plans and bookings. The same goes for what members' apps send you (the list is in section 4B of our privacy notice). Under India's data law (the DPDP Act 2023), <strong>you are the Data Fiduciary</strong> for them and <strong>we are your Data Processor</strong>.</p>
@@ -12,7 +12,9 @@
 <li><strong>Supabase:</strong> our database, in Mumbai, India.</li>
 <li><strong>Cloudflare:</strong> runs the admin app and passes requests to the database. It keeps a backup copy of the database each night for 7 days.</li>
 <li><strong>Google Firebase:</strong> carries your messages, offers and trainers' replies to members' phones as pop-ups.</li>
-<li><strong>Google Gemini, then Anthropic Claude if Gemini fails:</strong> only when you import a member list. They see the column names, 5 example rows and simple counts. Names, addresses, mobile numbers, emails, PAN and ID numbers, and any run of 7 or more digits are hidden twice before they leave: in your browser and again on our server. Plan names, amounts and dates are not hidden. The AI only says which column is which, and we keep nothing from the file. These companies are outside India.</li>
+<li><strong>Google Gemini, then Anthropic Claude if Gemini fails:</strong> only when you import a member list. They see the column names, simple counts and up to 5 example rows. In those rows names (also a guardian's or an emergency contact's), addresses, notes, mobile numbers, emails, PAN and ID numbers, and any run of 7 or more digits are hidden before they leave; short entries such as plan names, amounts, dates and gender are shown. The AI only says which column is which, and we keep nothing from the file. These companies are outside India.</li>
+<li><strong>Anthropic Claude:</strong> when the owner uses the AI Assistant (requests, rewording a message, writing a workout plan) or asks Help a question. Mobile numbers, emails and ID numbers typed are hidden before Claude sees them. A member's name goes only if the owner types it. Anthropic does not use any of this to train its AI. Outside India.</li>
+<li><strong>Groq:</strong> turns the owner's spoken AI Assistant requests into text. We do not keep the recording. Outside India (USA).</li>
 <li><strong>Meta (WhatsApp):</strong> checks the mobile number of an owner or staff member who verifies by WhatsApp.</li>
 <li><strong>Your own payment company</strong> (if you connect one): makes payment links for your members, under your own agreement with it.</li>
 </ul>
@@ -62,7 +64,7 @@
 <h2>15. Law</h2>
 <p>Indian law applies; courts in Jaipur. Contact: Aakash Pahuja, <a href="mailto:contact@mettleup.fit">contact@mettleup.fit</a>.</p>
 
-<p>Last updated: 10 Nov 2026. What changed: we rewrote the agreement in simpler words. Newly listed: every company that handles your records, the nightly backup copy, support access, member photos, trainer records and bookings, getting your data out, and a short notice for your members. Corrected: staff sign in with their own PIN or a one-time code, and we keep the record of your acceptance while your gym uses MettleUp. The limit on responsibility is now in the terms (section B11). Before that: 24 Oct 2026, the first version.</p>
+<p>Last updated: 12 Dec 2026. What changed: section 3 now names Anthropic Claude for the AI Assistant and Help, and Groq for spoken requests, and says that a member-list import also hides notes and the names of a guardian or an emergency contact. Before that, 10 Nov 2026: we rewrote the agreement in simpler words. Newly listed: every company that handles your records, the nightly backup copy, support access, member photos, trainer records and bookings, getting your data out, and a short notice for your members. Corrected: staff sign in with their own PIN or a one-time code, and we keep the record of your acceptance while your gym uses MettleUp. The limit on responsibility is now in the terms (section B11). Before that: 24 Oct 2026, the first version.</p>
 
 <h2>Short notice for your members</h2>
 <p>Copy this, put in your gym's name and contact, and give it to your members (on the wall, at the desk or on WhatsApp):</p>

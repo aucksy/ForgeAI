@@ -35,12 +35,12 @@ describe('terms acceptance', () => {
   });
 
   it('R-445 D3: a gym that accepted the 24 Oct version is asked once more, and told why', () => {
-    expect(TERMS_VERSION).toBe('2026-11-10');
+    expect(TERMS_VERSION).toBe('2026-12-12');
     const old = { acceptedVersion: '2026-10-24', acceptedAt: Date.parse('2026-10-24T06:30:00Z'), acceptedByName: 'R', how: 'create', canAccept: true } as const;
     expect(needsTerms(old)).toBe(true);
     expect(needsTerms({ ...old, canAccept: false })).toBe(false); // the desk is still never asked
     expect(updatedTermsWords()).toBe(
-      'We updated the MettleUp terms and the data agreement on 10 Nov 2026. Please read them and accept the new version. Each page has a short "What changed" line near the bottom. Your staff are not asked.',
+      'We updated the MettleUp terms and the data agreement on 12 Dec 2026. Please read them and accept the new version. Each page has a short "What changed" line near the bottom. Your staff are not asked.',
     );
   });
 

@@ -102,6 +102,21 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // R-861 (owner, 12 Dec 2026 morning: "Do it, I approve the wording", and yes to putting the AI privacy fix live):
+    // the birthday idea skips members who get the automatic wish; the data agreement is version 2026-12-12 (0155 must be
+    // live first), so every owner is asked once more at sign-in (TermsGate), like the 2026-11-10 entry. Not listed: the
+    // shared AI privacy filter (nothing to see). If another deploy adds a 2026-12-12 entry, merge the lines into one.
+    id: '2026-12-12',
+    lines: [
+      {
+        text: 'Birthday wishes now skip members who already get the automatic wish.',
+      },
+      {
+        text: 'We updated the data agreement for gyms: it now names every AI company that sees your records. The next time you sign in as the owner, please read it and tick "I agree" again. Your staff are not asked.',
+      },
+    ],
+  },
+  {
     // Admin panel deploy 10 Dec 2026 (owner, 10 Dec 2026 midday IST: "Yes I approve all 4 live changes"): R-950 gym
     // phone step (moved from ADMIN_NEWS_PENDING; the app side is promised only for "the next app update") and the
     // Enquiries pay line; R-946 saves once; R-945 messages kept 180 days and Today paid online after 45 days. Not listed:
