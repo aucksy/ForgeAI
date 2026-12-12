@@ -32,7 +32,7 @@ import { endDateForPlan } from '../../logic/membership';
 import { discountPaise, DISCOUNT_REASON_MAX, DISCOUNT_REASONS, DUE_MAX_DAYS, PAID_UPFRONT,saleDefaults, saleWarning, validateSale, type SaleProblem } from '../../logic/selling';
 import { formatINR, parseRupeeInput } from '../../logic/money';
 import { DEFAULT_PAYMENT_METHOD, methodLabel, methodOptions } from '../../logic/payments';
-import { upiToFor } from '../../logic/oneForm';
+import { joiningFeeOffered, referenceLabel, upiToFor } from '../../logic/oneForm';
 import type { MemberView, PaymentMethod, Plan } from '../../types';
 import type { SellMembershipInput, SellMembershipResult } from '../../data/adapter';
 import { newRequestId } from '../../data/local';
@@ -67,8 +67,14 @@ export const SALE_WORDS = {
   // R-978 ask B (owner, 10 Dec 2026: "not all the columns laid out in one go"): the joining fee box and the day the
   // money came in open only when the desk wants to change them.
   changeFee: 'Change joining fee', // member-words
-  receivedToday: 'Received today.', // member-words
+  // R-995 nit (11 Dec board): "Received on" with its day, like every other fact on the Payment step.
+  receivedOn: 'Received on', // member-words
+  today: 'Today', // member-words
   changeDay: 'Change date', // member-words
+  // R-995 item 10: a renewal has no joining fee (R-894), so "Change joining fee" is not offered; this says why.
+  noFeeRenewal: 'No joining fee: it is charged once, on a member’s first plan.', // member-words
+  // R-995 nit (11 Dec board): the plan note opens from a link, like the other extra boxes.
+  addPlanNote: 'Add a note about this plan', // member-words
   reference: 'Payment reference (optional)', // member-words
   referencePlaceholder: 'UPI or card ref', // member-words
   planNotes: 'Notes about this plan (optional)', // member-words
@@ -234,7 +240,8 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
     notes: notes.trim() || null,
     collectNowP: collectP!,
     method,
-    reference: reference.trim() || null,
+    // R-995 item 3 (G2 critic 3): cash has no reference, so a ref typed before switching to cash is never saved.
+    reference: method === 'cash' ? null : reference.trim() || null,
     paidOn: collectP && collectP > 0 ? paidOn : today,
     soldBy: taker.id,
     soldByName: taker.name,
@@ -387,7 +394,13 @@ export function SalePaymentFields({
   // R-978 ask B: shown only when asked for (or when it already holds something to look at).
   const [feeOpen, setFeeOpen] = useState(false);
   const [dayOpen, setDayOpen] = useState(false);
-  const showFee = feeOpen || sale.joiningText.trim() !== '' || Boolean(errorFor('joiningFeeP'));
+  // R-995 item 10 (11 Dec board): the joining fee is offered on a member's first plan only (R-894).
+  const feeOffered = !stepped || joiningFeeOffered(sale.memberships.length);
+  const showFee = feeOffered && (feeOpen || sale.joiningText.trim() !== '' || Boolean(errorFor('joiningFeeP')));
+  const [notesOpen, setNotesOpen] = useState(false);
+  const showNotes = !stepped || notesOpen || sale.notes.trim() !== '';
+  // R-995 item 3 (11 Dec board): cash has no reference box and no online collect box.
+  const cashNow = stepped && sale.method === 'cash' && collectP !== null && collectP > 0;
   const showDay = dayOpen || sale.paidOn !== today || Boolean(errorFor('paidOn'));
   const [discountOpen, setDiscountOpen] = useState(false);
   const showDiscount = !stepped || discountOpen || ownLower || sale.discountText.trim() !== '' || Boolean(errorFor('priceP'));
@@ -401,7 +414,7 @@ export function SalePaymentFields({
               {t('Give a discount')}
             </button>
           )}
-          {!showFee && (
+          {!showFee && feeOffered && (
             <button type="button" data-testid="sale-change-fee" onClick={() => setFeeOpen(true)} style={textButton}>
               {t(SALE_WORDS.changeFee)}
             </button>
@@ -412,6 +425,11 @@ export function SalePaymentFields({
             </button>
           )}
         </Row>
+      )}
+      {stepped && !feeOffered && (plan?.joiningFeeP ?? 0) > 0 && (
+        <div data-testid="sale-no-fee" style={{ marginTop: 4, ...hintStyle }}>
+          {t(SALE_WORDS.noFeeRenewal)}
+        </div>
       )}
       {!stepped && (
       <Grid min={180}>
@@ -616,12 +634,14 @@ export function SalePaymentFields({
                   </CheckField>
                 </div>
               )}
-              <TextField
-                label={t(SALE_WORDS.reference)}
-                value={sale.reference}
-                onChange={sale.setReference}
-                placeholder={t(SALE_WORDS.referencePlaceholder)}
-              />
+              {!cashNow && (
+                <TextField
+                  label={t(referenceLabel(sale.method) ?? SALE_WORDS.reference)}
+                  value={sale.reference}
+                  onChange={sale.setReference}
+                  placeholder={t(SALE_WORDS.referencePlaceholder)}
+                />
+              )}
             </div>
           )}
         </>
@@ -660,6 +680,7 @@ export function SalePaymentFields({
 
       {/* F79 (R-328): a UPI QR for what they pay now (the whole total when nothing is typed). A payment
           link needs a saved membership: save with nothing received, then Collect payment makes one. */}
+      {!cashNow && (
       <CollectOnline
         amountP={collectP !== null && collectP > 0 ? collectP : totalP}
         kind="fee"
@@ -676,6 +697,7 @@ export function SalePaymentFields({
           sale.setProblem(null);
         }}
       />
+      )}
 
       {collectP !== null && collectP > 0 && (showDay ? (
         <DayField
@@ -686,7 +708,9 @@ export function SalePaymentFields({
         />
       ) : (
         <Row gap={space.sm}>
-          <span style={hintStyle}>{t(SALE_WORDS.receivedToday)}</span>
+          <span data-testid="sale-received-on" style={{ ...hintStyle, flex: 1 }}>
+            {t(SALE_WORDS.receivedOn)}: <strong style={{ color: color.ink }}>{t(SALE_WORDS.today)}</strong>
+          </span>
           <button type="button" data-testid="sale-change-day" onClick={() => setDayOpen(true)} style={textButton}>
             {t(SALE_WORDS.changeDay)}
           </button>
@@ -707,8 +731,15 @@ export function SalePaymentFields({
 
       {dueNeeded && <DueReminder sale={sale} appUser={appUser} />}
 
-      {/* R-978 parity (row 23): the plan's note, on Sell and in the one member form alike (saved on the membership). */}
-      <TextField label={t(SALE_WORDS.planNotes)} value={sale.notes} onChange={sale.setNotes} multiline />
+      {/* R-978 parity (row 23): the plan's note, on Sell and in the one member form alike (saved on the membership).
+          R-995 nit: behind "Add a note about this plan" until asked for (or when it holds a note). */}
+      {showNotes ? (
+        <TextField label={t(SALE_WORDS.planNotes)} value={sale.notes} onChange={sale.setNotes} multiline />
+      ) : (
+        <button type="button" data-testid="sale-add-note" onClick={() => setNotesOpen(true)} style={{ ...textButton, marginTop: space.md }}>
+          {t(SALE_WORDS.addPlanNote)}
+        </button>
+      )}
     </section>
   );
 }
@@ -917,7 +948,6 @@ export function SellMembershipSheet({
                 <CheckRow testId="r978-check-plan" label={t('Plan')} value={planLine} onChange={() => go('plan')} />
                 <CheckRow testId="r978-check-payment" label={t('Payment')} value={payLine} onChange={() => go('payment')} />
               </div>
-              {compact && <div style={{ marginTop: space.md }}>{bill}</div>}
             </>
           )}
         </div>

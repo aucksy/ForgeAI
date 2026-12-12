@@ -177,7 +177,9 @@ for (const size of ['phone', 'computer']) {
       await shot(page, `r978-${size}-2-member-page-went-to`);
 
       await go(page, `/receipts/${payment.id}`);
-      await expect(page.getByTestId('r978-went-to')).toContainText('Went to shaktigym@okhdfc · Not shown to the member', { timeout: 15_000 });
+      // R-995 item 7: "Went to" sits in the staff box under the receipt ("Only your staff see this part").
+      await expect(page.getByTestId('r995-staff-box')).toContainText('Only your staff see this part', { timeout: 15_000 });
+      await expect(page.getByTestId('r978-went-to')).toContainText('Went to shaktigym@okhdfc');
       // Must NOT see: the printed part never carries the UPI ID the money went to.
       await expect(page.locator('.print-sheet')).not.toContainText('shaktigym@okhdfc');
       await shot(page, `r978-${size}-3-receipt-went-to`);
@@ -229,20 +231,29 @@ for (const size of ['phone', 'computer']) {
       expect(server.records.get(`enquiry:${eid}`)?.d?.status).toBe('open');
       await tap(main.getByTestId('r978-row-decline'));
       await see(dec);
-      await expect(dec.getByTestId('r978-decline-message')).toHaveText('Shakti Gym could not accept your request. Talk to the front desk if this is a mistake.');
+      // R-995 item 4 (11 Dec board): the line, Reason, the note, then the money tick last; "Yes, decline".
+      await expect(dec).toContainText('Neha gets a kind message. Your reason and note stay inside your team.');
       await expect(dec).toContainText('Neha has paid ₹2,000. Declining does not give the money back. Give it back from your payment app first.');
       await tap(dec.getByRole('button', { name: 'Not a real request' }));
-      await dec.getByLabel('Note (only your team sees this)').fill('Number belongs to a staff member');
-      // The money tick comes first.
+      await dec.getByLabel('Note for your team (optional)').fill('Number belongs to a staff member');
+      await expect(dec.getByTestId('r978-decline-confirm')).toHaveText('Yes, decline');
       await expect(dec.getByTestId('r978-decline-confirm')).toBeDisabled();
-      await tap(dec.getByRole('checkbox', { name: 'I gave ₹2,000 back to the member' }));
+      const order = await dec.evaluate((el) => ['Reason', 'Note for your team', 'I gave'].map((w) => el.textContent.indexOf(w)));
+      expect(order[0]).toBeLessThan(order[1]);
+      expect(order[1]).toBeLessThan(order[2]);
+      await tap(dec.getByRole('checkbox', { name: 'I gave ₹2,000 back to Neha' }));
       await expectFitsPhone(page, 'in Decline');
       await shot(page, `r978-${size}-4-decline-sheet`, false);
       await tap(dec.getByTestId('r978-decline-confirm'));
 
-      const done = sheet(page, 'Declined');
-      await expect(done).toContainText('Declined. Your reason and note stay with your team. Tell Neha with the kind message on WhatsApp.', { timeout: 15_000 });
+      // R-995 item 5 (11 Dec board "declinedScreen"): its own screen, "Tell Neha on WhatsApp" as the main button.
+      const done = sheet(page, 'Neha’s request is declined');
+      await expect(done.getByTestId('r978-declined-gave-pill')).toHaveText('₹2,000 given back', { timeout: 15_000 });
+      await expect(done).toContainText('Neha sees only this:');
+      await expect(done.getByTestId('r978-decline-message')).toHaveText('Shakti Gym could not accept your request. Talk to the front desk if this is a mistake.');
       const wa = done.getByTestId('r978-decline-whatsapp');
+      await expect(wa).toHaveText('Tell Neha on WhatsApp');
+      await expect(done.getByTestId('r978-decline-done')).toHaveText('Back to requests');
       const href = await wa.getAttribute('href');
       expect(href).toContain('wa.me/919000077021');
       const sent = decodeURIComponent(href.split('text=')[1] ?? '');
@@ -258,14 +269,18 @@ for (const size of ['phone', 'computer']) {
       expect(saved.declined).toMatchObject({ reason: 'Not a real request', note: 'Number belongs to a staff member' });
       expect(saved).not.toHaveProperty('onlyIfOpen');
 
+      // R-995 item 6: a declined request has its own "Declined" chip; "Not interested" no longer lists it.
       await go(page, '/enquiries/lost');
+      await expect(main.getByTestId('r978-declined-line')).toHaveCount(0, { timeout: 15_000 });
+      await go(page, '/enquiries/declined');
       const line = main.getByTestId('r978-declined-line');
       await expect(line).toContainText('Declined: Not a real request', { timeout: 15_000 });
       await expect(line).toContainText('Number belongs to a staff member');
       // Feel review 11 Dec: the next desk sees that the money went back.
       await expect(main.getByTestId('r978-declined-gave-back')).toContainText('₹2,000 given back before declining');
       expect(saved.declined.gaveBackP).toBe(200000);
-      await see(main.getByText('Declined', { exact: true }));
+      // R-995: the chip is also called "Declined"; the row's pill comes after the chips.
+      await see(main.getByText('Declined', { exact: true }).last());
       await shot(page, `r978-${size}-6-lost-declined-row`);
 
       await tap(main.getByRole('button', { name: 'Reopen Neha Singh' }));
@@ -343,8 +358,9 @@ for (const size of ['phone', 'computer']) {
         await expect(form.getByLabel('Joining fee')).toHaveCount(0);
         await form.getByLabel('Received now').fill('2000');
         await tap(form.getByTestId('tile-sale-paid-by-cash'));
-        await see(form.getByLabel('Payment reference (optional)'));
-        await expect(form).toContainText('Received today.');
+        // R-995 item 3: cash has no reference box and no online collect box; nit: "Received on: Today".
+        await expect(form.getByLabel(/ref no|Payment number|Payment reference|Card: last 4/)).toHaveCount(0);
+        await expect(form.getByTestId('sale-received-on')).toHaveText('Received on: Today');
         await shot(page, shotName, false);
         await tap(form.getByTestId('r978-next'));
         await see(form.getByRole('heading', { name: 'Check and save' }));

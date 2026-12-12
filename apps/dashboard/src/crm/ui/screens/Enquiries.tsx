@@ -106,6 +106,9 @@ function filterLabel(f: EnquiryFilter): string {
       return 'Joined';
     case 'lost':
       return 'Not interested';
+    case 'declined':
+      // R-995 item 6 (10 Dec prototype): declined membership requests have their own chip.
+      return 'Declined';
     case 'all':
       return 'All';
   }
@@ -524,7 +527,9 @@ function EmptyEnquiries({ filter, total, action }: { filter: EnquiryFilter; tota
           ? ['Nobody has joined from an enquiry yet', undefined]
           : filter === 'lost'
             ? ['Nobody marked not interested', undefined]
-            : ['No enquiries', undefined];
+            : filter === 'declined'
+              ? ['No declined requests', undefined]
+              : ['No enquiries', undefined];
   return <EmptyState title={title} body={body} />;
 }
 

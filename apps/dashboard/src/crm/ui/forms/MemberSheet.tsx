@@ -25,7 +25,8 @@ import { cancelRequest, type JoinPay } from '../../pay/payApi';
 import { whatsAppHref } from '../../shop/invite';
 import { useCrm } from '../../store';
 import type { Enquiry, EnquirySelfJoin, Member } from '../../types';
-import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Row, Sheet, TextField, color, font, space } from '../kit';
+import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Pill, Row, Sheet, TextField, color, font, space } from '../kit';
+import { gradients } from '../../../theme';
 import { MemberFormSheet, type OneFormOptions } from './MemberFormSheet';
 
 /** The locked payment part's words (prototype v2 A1; "Paid online", G2 round 1). */
@@ -90,34 +91,40 @@ export function DeclineFlow({
   const amount = money ? formatINR(money.amountP) : '';
 
   if (done) {
+    // R-995 item 5 (11 Dec board "declinedScreen"): a screen of its own, the WhatsApp message as the main button.
+    const gave = money && gaveBack ? formatINR(money.amountP) : null;
     return (
-      <Sheet
-        title={t(DECLINE_WORDS.pill)}
-        onClose={onDone}
-        footer={
-          <>
-            <Button variant="ghost" onClick={onDone} data-testid="r978-decline-done">
-              {t(DECLINE_WORDS.close)}
-            </Button>
-            <a
-              href={whatsAppHref(message, enquiry.phone)}
-              target="_blank"
-              rel="noreferrer"
-              data-testid="r978-decline-whatsapp"
-              onClick={onDone}
-              style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 20px', borderRadius: 999, border: `1px solid ${color.borderStrong}`, color: color.ink, fontFamily: font.body, fontWeight: 700, fontSize: 14, textDecoration: 'none' }}
-            >
-              {t(DECLINE_WORDS.whatsApp)}
-            </a>
-          </>
-        }
-      >
-        <p role="status" style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.ink, overflowWrap: 'anywhere' }}>
-          {t(DECLINE_WORDS.done, { name })}
-        </p>
-        <blockquote data-testid="r978-decline-message" style={quote}>
+      <Sheet title={t(DECLINE_WORDS.doneTitle, { name })} onClose={onDone}>
+        <div role="status" data-testid="r978-declined-screen" style={{ display: 'grid', justifyItems: 'center', gap: space.sm, textAlign: 'center', padding: `${space.md}px 0` }}>
+          <span aria-hidden style={{ width: 56, height: 56, borderRadius: 999, display: 'grid', placeItems: 'center', background: color.surfaceSunken, color: color.inkSecondary, fontSize: 26, fontWeight: 700 }}>
+            ×
+          </span>
+          <h3 style={{ margin: 0, fontFamily: font.display, fontSize: 20, fontWeight: 700, color: color.ink, overflowWrap: 'anywhere' }}>{t(DECLINE_WORDS.doneTitle, { name })}</h3>
+          {gave && (
+            <span data-testid="r978-declined-gave-pill">
+              <Pill tone="good">{t(DECLINE_WORDS.gaveBackPill, { amount: gave })}</Pill>
+            </span>
+          )}
+        </div>
+        <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginTop: space.md }}>{t(DECLINE_WORDS.seesOnly, { name })}</div>
+        <blockquote data-testid="r978-decline-message" style={{ ...quote, marginTop: 5 }}>
           {message}
         </blockquote>
+        <div style={{ display: 'grid', gap: space.sm, marginTop: space.lg }}>
+          <a
+            href={whatsAppHref(message, enquiry.phone)}
+            target="_blank"
+            rel="noreferrer"
+            data-testid="r978-decline-whatsapp"
+            onClick={onDone}
+            style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 48, padding: '0 20px', borderRadius: 999, background: gradients.ember, color: '#1F0D05', fontFamily: font.body, fontWeight: 700, fontSize: 15, textDecoration: 'none' }}
+          >
+            {t(DECLINE_WORDS.whatsApp, { name })}
+          </a>
+          <Button variant="ghost" full onClick={onDone} data-testid="r978-decline-done">
+            {t(DECLINE_WORDS.backToRequests)}
+          </Button>
+        </div>
       </Sheet>
     );
   }
@@ -153,18 +160,8 @@ export function DeclineFlow({
       }
     >
       {error && <ErrorBanner>{error}</ErrorBanner>}
+      {/* R-995 item 4 (11 Dec board): the line, Reason, the note, then the money tick last. */}
       <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary, overflowWrap: 'anywhere' }}>{t(DECLINE_WORDS.body, { name })}</p>
-      <blockquote data-testid="r978-decline-message" style={quote}>
-        {message}
-      </blockquote>
-      {money && (
-        <div role="alert" style={{ marginTop: space.md, padding: `${space.md}px ${space.lg}px`, borderRadius: 14, border: `1px solid ${color.warning}`, fontFamily: font.body, fontSize: 14, color: color.ink }}>
-          <div style={{ overflowWrap: 'anywhere' }}>{t(DECLINE_WORDS.money, { name, amount })}</div>
-          <CheckField checked={gaveBack} onChange={setGaveBack}>
-            {t(DECLINE_WORDS.tick, { amount })}
-          </CheckField>
-        </div>
-      )}
       <div style={{ marginTop: space.md }}>
         <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginBottom: 5 }}>{t(DECLINE_WORDS.reason)}</div>
         <ChipToggle
@@ -176,6 +173,14 @@ export function DeclineFlow({
         />
       </div>
       <TextField label={t(DECLINE_WORDS.note)} value={note} onChange={setNote} multiline placeholder={t(DECLINE_WORDS.notePlaceholder)} />
+      {money && (
+        <div role="alert" style={{ marginTop: space.md, padding: `${space.md}px ${space.lg}px`, borderRadius: 14, border: `1px solid ${color.warning}`, fontFamily: font.body, fontSize: 14, color: color.ink }}>
+          <div style={{ overflowWrap: 'anywhere' }}>{t(DECLINE_WORDS.money, { name, amount })}</div>
+          <CheckField checked={gaveBack} onChange={setGaveBack}>
+            {t(DECLINE_WORDS.tick, { amount, name })}
+          </CheckField>
+        </div>
+      )}
     </Sheet>
   );
 }

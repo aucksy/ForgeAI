@@ -26,7 +26,7 @@ test('J12a receipt page: gym, number, date, member, plan and dates, amount in fi
   await s.getByTestId('tile-sale-paid-by-upi').tap();
   // R-978 redesign: UPI money counts once the desk sees it in the gym's UPI app.
   await s.getByRole('checkbox', { name: 'I see ₹1,00,000 in our UPI app' }).tap();
-  await s.getByLabel('Payment reference (optional)').fill('UPI-55501');
+  await s.getByLabel('UPI ref no. (optional)').fill('UPI-55501');
   await expect(s).toContainText('Still due₹25,000');
   await sellSave(s);
   await expect(page.getByText('Membership saved. Receipt 2026-27/0001.')).toBeVisible();

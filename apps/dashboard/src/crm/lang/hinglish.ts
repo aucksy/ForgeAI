@@ -1914,7 +1914,6 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Open receipt': 'Receipt kholiye',
   'Send receipt on WhatsApp': 'Receipt WhatsApp par bhejiye',
   'Change joining fee': 'Joining fee badliye',
-  'Received today.': 'Aaj mila.',
   'Change date': 'Tareekh badliye',
   'Payment reference (optional)': 'Payment reference (optional)',
   'UPI or card ref': 'UPI ya card ref',

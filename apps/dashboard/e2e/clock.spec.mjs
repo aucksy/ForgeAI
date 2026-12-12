@@ -25,7 +25,7 @@ test('J27a 31 March to 1 April at midnight: the receipt series restarts; two che
   await expect(s).toContainText('30 Apr 2026');
   await sellTo(s, 'payment');
   await s.getByLabel('Received now').fill('1000');
-  await expect(s).toContainText('Received today.');
+  await expect(s.getByTestId('sale-received-on')).toHaveText('Received on: Today');
   await openSaleBox(s, 'day');
   await expect(s.getByLabel('Received on')).toHaveValue('2026-03-31');
   await sellSave(s);

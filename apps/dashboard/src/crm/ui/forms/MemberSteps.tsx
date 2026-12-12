@@ -89,7 +89,13 @@ export function StepNav({
   const at = STEP_KEYS.indexOf(current);
   if (compact) {
     return (
-      <nav aria-label={t('Steps')} style={{ display: 'grid', gridTemplateColumns: `repeat(${items.length}, 1fr)`, gap: 4, marginBottom: space.md }}>
+      // R-995 item 8 (11 Dec board; G2 critic 8): on a phone the step bar stays at the top of the sheet while the
+      // step scrolls, on a solid background so the fields never show through it.
+      <nav
+        aria-label={t('Steps')}
+        data-testid="r995-step-bar"
+        style={{ display: 'grid', gridTemplateColumns: `repeat(${items.length}, 1fr)`, gap: 4, marginBottom: space.md, position: 'sticky', top: 0, zIndex: 1, background: color.surfaceRaised, padding: `${space.xs}px 0` }}
+      >
         {items.map((it) => {
           const i = STEP_KEYS.indexOf(it.key);
           const done = i < at && !it.skipped;

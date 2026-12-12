@@ -185,9 +185,13 @@ describe('Must NOT see: the UPI ID on anything the member gets', () => {
   });
   it('"Went to" sits only in the Receipt screen part that never prints', () => {
     const receipt = SRC('ui/screens/Receipt.tsx');
-    const screenOnly = receipt.slice(receipt.indexOf('className="no-print"'), receipt.indexOf('className="print-sheet"'));
-    expect(screenOnly).toContain('WENT_TO_WORDS.label');
-    expect(receipt.slice(receipt.indexOf('className="print-sheet"'))).not.toContain('upiTo');
+    // R-995 item 7: it moved into the staff box under the receipt ("Only your staff see this part"), still no-print.
+    const staffBox = receipt.slice(receipt.lastIndexOf('className="no-print"'), receipt.indexOf('const STAFF_WORDS'));
+    expect(staffBox).toContain('r995-staff-box');
+    expect(staffBox).toContain('WENT_TO_WORDS.label');
+    const printed = receipt.slice(receipt.indexOf('className="print-sheet"'), receipt.lastIndexOf('className="no-print"')) + receipt.slice(receipt.indexOf('function VoidBanner'));
+    expect(printed).not.toContain('upiTo');
+    expect(printed).not.toContain('discountReason');
   });
 });
 

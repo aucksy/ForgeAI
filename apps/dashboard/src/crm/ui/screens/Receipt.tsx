@@ -26,6 +26,7 @@ import { navigate } from '../router';
 import { receiptBackTo } from '../../logic/receiptDoc';
 import { WENT_TO_WORDS } from '../../logic/oneForm';
 import { t } from '../../lang/lang';
+import { gradients } from '../../../theme';
 
 // Every ink reads at 4.5:1 or better on the white paper (test/crm/receiptContrast.test.ts).
 // The old faint grey (3.9:1) failed axe on 16 Oct 2026; its text now uses inkSoft.
@@ -64,6 +65,19 @@ export function ReceiptScreen({ paymentId }: { paymentId: string }) {
 
   // R-978: the UPI ID this payment went to, for the desk only (screen part, never printed, never on WhatsApp).
   const upiTo = snapshot.payments.find((p) => p.id === paymentId)?.upiTo ?? null;
+  // R-995 item 7 (11 Dec board): the desk's own facts sit in a box under the receipt, "Only your staff see this
+  // part": where the money went, the discount reason (on the plan's first payment) and the plan's note.
+  const staff = useMemo(() => {
+    const payment = snapshot.payments.find((p) => p.id === paymentId);
+    const ms = payment?.membershipId ? snapshot.memberships.find((m) => m.id === payment.membershipId) : undefined;
+    const first = payment?.membershipId
+      ? snapshot.payments.filter((p) => p.membershipId === payment.membershipId && !p.voided).sort((a, b) => (a.paidOn < b.paidOn ? -1 : a.paidOn > b.paidOn ? 1 : 0))[0]
+      : undefined;
+    const reason = first?.id === paymentId ? (ms?.discountReason ?? '').trim() || null : null;
+    const note = (ms?.notes ?? '').trim() || null;
+    return { reason, note };
+  }, [snapshot, paymentId]);
+  const hasStaff = Boolean(upiTo || staff.reason || staff.note);
 
   const waHref = useMemo(() => {
     const payment = snapshot.payments.find((p) => p.id === paymentId);
@@ -102,28 +116,12 @@ export function ReceiptScreen({ paymentId }: { paymentId: string }) {
               >
                 Back
               </Button>
-              {/* Step 4: the receipt as a WhatsApp message to the member (the print stays the record). */}
-              {waHref && !offline && (
-                <a href={waHref} target="_blank" rel="noreferrer" style={waLink}>
-                  Send on WhatsApp
-                </a>
-              )}
-              <Button disabled={unconfirmed} onClick={() => window.print()}>
-                Print
-              </Button>
             </>
           }
         />
         {unconfirmed && (
           <p role="note" style={{ margin: `0 0 ${space.lg}px`, fontFamily: font.body, fontSize: 14, color: color.warning }}>
             Not confirmed yet: the internet dropped while this was saved. Its receipt number is sure once it is sent, so print it after that.
-          </p>
-        )}
-        {upiTo && (
-          <p data-testid="r978-went-to" style={{ margin: `0 0 ${space.lg}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary, overflowWrap: 'anywhere' }}>
-            {`${t(WENT_TO_WORDS.label)} `}
-            <span style={{ fontFamily: font.mono, color: color.ink }}>{upiTo}</span>
-            {` · ${t(WENT_TO_WORDS.private)}`}
           </p>
         )}
       </div>
@@ -173,9 +171,75 @@ export function ReceiptScreen({ paymentId }: { paymentId: string }) {
 
         <Footer doc={doc} />
       </div>
+
+      <div className="no-print" style={{ display: 'grid', gap: space.md, marginTop: space.lg }}>
+        {hasStaff && (
+          <section data-testid="r995-staff-box" aria-label={t(STAFF_WORDS.title)} style={staffBox}>
+            <div style={{ fontFamily: font.body, fontSize: 14, fontWeight: 700, color: color.ink }}>{t(STAFF_WORDS.title)}</div>
+            {upiTo && (
+              <div data-testid="r978-went-to" style={staffRow}>
+                <span>{t(WENT_TO_WORDS.label)}</span> <span style={{ fontFamily: font.mono, color: color.ink }}>{upiTo}</span>
+              </div>
+            )}
+            {staff.reason && (
+              <div data-testid="r995-staff-reason" style={staffRow}>
+                <span>{t(STAFF_WORDS.reason)}</span> <span style={{ color: color.ink }}>{staff.reason}</span>
+              </div>
+            )}
+            {staff.note && (
+              <div data-testid="r995-staff-note" style={staffRow}>
+                <span>{t(STAFF_WORDS.note)}</span> <span style={{ color: color.ink }}>{staff.note}</span>
+              </div>
+            )}
+          </section>
+        )}
+        <div style={{ display: 'flex', gap: space.sm, flexWrap: 'wrap' }}>
+          {/* Step 4: the receipt as a WhatsApp message to the member (the print stays the record). */}
+          {waHref && !offline && (
+            <a href={waHref} target="_blank" rel="noreferrer" style={waMain}>
+              Send on WhatsApp
+            </a>
+          )}
+          <Button variant={waHref && !offline ? 'ghost' : 'primary'} disabled={unconfirmed} onClick={() => window.print()}>
+            Print
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
+
+/** R-995 item 7: the staff box's words (11 Dec board). member-words */
+const STAFF_WORDS = {
+  title: 'Only your staff see this part',
+  reason: 'Discount reason',
+  note: 'Plan note',
+} as const;
+
+const staffBox: React.CSSProperties = {
+  display: 'grid',
+  gap: space.sm,
+  padding: `${space.md}px ${space.lg}px`,
+  borderRadius: 14,
+  border: `1px dashed ${color.borderStrong}`,
+  background: color.surfaceSunken,
+};
+const staffRow: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', gap: space.md, fontFamily: font.body, fontSize: 14, color: color.inkSecondary, overflowWrap: 'anywhere' };
+const waMain: React.CSSProperties = {
+  flex: 1,
+  display: 'inline-flex',
+  justifyContent: 'center',
+  alignItems: 'center',
+  minHeight: 44,
+  padding: '0 20px',
+  borderRadius: 999,
+  background: gradients.ember,
+  color: '#1F0D05',
+  fontFamily: font.body,
+  fontWeight: 700,
+  fontSize: 14,
+  textDecoration: 'none',
+};
 
 function VoidBanner({ reason }: { reason: string | null }) {
   return (
@@ -435,15 +499,3 @@ function Td({
   );
 }
 
-const waLink: React.CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  minHeight: 44,
-  padding: '0 18px',
-  borderRadius: 999,
-  background: '#25D366',
-  color: '#06280F',
-  fontWeight: 800,
-  fontSize: 14,
-  textDecoration: 'none',
-};
