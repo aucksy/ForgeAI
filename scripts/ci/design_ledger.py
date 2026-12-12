@@ -49,9 +49,16 @@ def shape_problems(led):
     out = []
     sources = led.get("sources") if isinstance(led.get("sources"), dict) else {}
     seen = set()
+    if not sources:
+        out.append(f"{LEDGER_FILE}: sources (each approved prototype, its link and his yes) is empty")
     for i, r in enumerate(led["screens"]):
         if not isinstance(r, dict):
             out.append(f"{LEDGER_FILE}: row {i + 1} is not an object")
+            continue
+        bad_type = [k for k in ("id", "prototype", "screen", "ships", "status", "already_built")
+                    if k in r and not isinstance(r[k], str)]
+        if bad_type:
+            out.append(f"{LEDGER_FILE}: row {i + 1} fields must be text: {', '.join(bad_type)}")
             continue
         rid = str(r.get("id", "")).strip()
         name = rid or f"row {i + 1}"
@@ -76,10 +83,25 @@ def shape_problems(led):
         if r.get("already_built") and r.get("status") != "built-same":
             out.append(f"{LEDGER_FILE}: {name} uses already_built but is {r.get('status')}; a file only counts "
                        "when it draws the screen as approved (built-same)")
+    if not isinstance(led.get("left_out", []), list):
+        return out + [f"{LEDGER_FILE}: left_out must be a list"]
     for x in led.get("left_out", []) or []:
         if not (isinstance(x, dict) and str(x.get("id", "")).strip() and str(x.get("why", "")).strip()):
             out.append(f"{LEDGER_FILE}: every left_out entry needs an id and why")
     return out
+
+
+def _tag(card):
+    """The card's iPhone tag; a card with none reads as "none", as card_check.iphone_gaps does."""
+    ip = card.get("iphone") if isinstance(card.get("iphone"), dict) else {}
+    return str(ip.get("tag") or "none").strip()
+
+
+def _builds_on(card, target):
+    """PURE. An Android-only card (tag none) never carries a row on the iPhone release; an iphone-only card never
+    carries one on the Android release. Worker deploys ignore the tag."""
+    tag = _tag(card)
+    return not ((target == "ios" and tag == "none") or (target == "android" and tag == "iphone-only"))
 
 
 def judged(row, target):
@@ -99,13 +121,14 @@ def release_problems(led, cards, target, built_ids, open_gaps, dark_ok=frozenset
     """PURE. (problems, notes) for one release or deploy.
     cards: {id: card}; built_ids: ids with code in the release commit's history (None = unknown: no card counts);
     open_gaps(card) -> gates before G7 not done; dark_ok: cards whose switch is proven off; paths: every file in the
-    release commit; version: X.Y.Z being released (for a not_now "for"); old_ids: row ids the ledger had at the last
-    release (None = unknown)."""
+    release commit; version: X.Y.Z being released (for a not_now "for"); old_ids: {row id: ships} (or a list of
+    ids) the ledger had at the last release (None = unknown)."""
     probs, notes = [], []
     paths = paths or set()
     here = target if target not in JUDGES else None
     for row in led["screens"]:
-        if not isinstance(row, dict) or not judged(row, target):
+        if not isinstance(row, dict) or not all(isinstance(row.get(k, ""), str) for k in ("ships", "already_built")) \
+                or not judged(row, target):
             continue
         label = _label(row, led)
         nn = row.get("not_now")
@@ -133,12 +156,11 @@ def release_problems(led, cards, target, built_ids, open_gaps, dark_ok=frozenset
             elif c.get("status") == "skipped":
                 why.append(f"{cid} is skipped")
             elif built_ids is None:
-                why.append(f"{cid}: the release history could not be read")
+                why.append(f"{cid}: the release history could not be read (a shallow clone? fetch the full history)")
             elif cid not in built_ids:
                 why.append(f"{cid} has no code in this release")
-            elif target == "ios" and row.get("ships") == "app" and \
-                    str((c.get("iphone") or {}).get("tag", "")).strip() == "none":
-                why.append(f"{cid} is Android only (iPhone tag none)")
+            elif not _builds_on(c, target):
+                why.append(f"{cid} does not build this screen on {target} (iPhone tag {_tag(c)})")
             elif cid in dark_ok:
                 notes.append(f"Approved screen NOT live (switch off): {label} ({cid})")
             elif c.get("status") != "done":
@@ -148,8 +170,17 @@ def release_problems(led, cards, target, built_ids, open_gaps, dark_ok=frozenset
         if why:
             probs.append(f"Approved screen not built: {label}: {'; '.join(why)}. To release: {FIX}")
     if old_ids is not None:
-        now = {r.get("id") for r in led["screens"] if isinstance(r, dict)}
+        rows_now = {r.get("id"): r for r in led["screens"] if isinstance(r, dict)}
+        now = set(rows_now)
         out = {x.get("id") for x in led.get("left_out", []) or [] if isinstance(x, dict)}
+        old_ships = old_ids if isinstance(old_ids, dict) else {}
+        for rid, was in sorted(old_ships.items()):
+            r = rows_now.get(rid)
+            if r and was and r.get("ships") != was and judged({"ships": was}, target) and not judged(r, target) \
+                    and not _not_now_ok(r.get("not_now")):
+                probs.append(f"Approved screen {rid} shipped in {was} at the last release and now ships in "
+                             f"{r.get('ships')}, so this release no longer judges it; put it back or write his "
+                             "'not now' on the row")
         for rid in sorted(set(old_ids) - now - out):
             probs.append(f"Approved screen {rid} was in the ledger at the last release and is gone now; put it back, "
                          "or move it to left_out with his words")

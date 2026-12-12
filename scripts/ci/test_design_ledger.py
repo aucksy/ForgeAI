@@ -142,7 +142,29 @@ class Release(unittest.TestCase):
     def test_android_only_card_does_not_carry_a_both_phones_row_on_iphone(self):
         cards = {"R-1": card("R-1", "done", tag="none")}
         self.assertEqual(judge(led(row(cards=["R-1"])), cards, target="android")[0], [])
-        self.assertIn("Android only", judge(led(row(cards=["R-1"])), cards, target="ios")[0][0])
+        self.assertIn("iPhone tag none", judge(led(row(cards=["R-1"])), cards, target="ios")[0][0])
+
+    def test_card_with_no_iphone_tag_counts_as_android_only(self):
+        cards = {"R-1": {"id": "R-1", "status": "done"}}
+        self.assertIn("iPhone tag none", judge(led(row(cards=["R-1"])), cards, target="ios")[0][0])
+        self.assertIn("iPhone tag none", judge(led(row(ships="iphone", cards=["R-1"])), cards, target="ios")[0][0])
+
+    def test_iphone_only_card_does_not_carry_an_android_row(self):
+        cards = {"R-1": card("R-1", "done", tag="iphone-only")}
+        self.assertIn("iphone-only", judge(led(row(cards=["R-1"])), cards, target="android")[0][0])
+        self.assertEqual(judge(led(row(cards=["R-1"])), cards, target="ios")[0], [])
+
+    def test_wrong_field_types_are_reported_not_crashed(self):
+        probs = dl.shape_problems(led(row(already_built=["a"]), row("M2", ships=["app"]), row("M3", prototype=[1])))
+        self.assertEqual(sum("must be text" in p for p in probs), 3)
+        self.assertTrue(dl.shape_problems({"sources": SRC, "screens": [], "left_out": 3}))
+        self.assertEqual(judge(led(row(already_built=["a"]), row("M2", ships=["app"])))[0], [])
+
+    def test_a_row_moved_off_this_target_since_the_last_release_blocks(self):
+        p, _ = judge(led(row("M1", ships="iphone")), old_ids={"M1": "app"})
+        self.assertIn("M1 shipped in app at the last release", p[0])
+        self.assertEqual(judge(led(row("M1", ships="iphone", not_now=NN)), old_ids={"M1": "app"})[0], [])
+        self.assertEqual(judge(led(row("M1", ships="android", not_now=NN)), old_ids={"M1": "app"})[0], [])
 
     def test_a_row_dropped_since_the_last_release_blocks(self):
         p, _ = judge(led(row("M1", not_now=NN)), old_ids=["M1", "M2"])

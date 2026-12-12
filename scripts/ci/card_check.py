@@ -1030,8 +1030,8 @@ def main(argv=None):
                 ledger, cards, f"deploy/{a.deploy}" if a.deploy else a.platform,
                 release_code_ids(history, cards) if history is not None else None,
                 lambda c: _open_before_store(c, platform), dark_ok=sc["dark_ok"], paths=git_paths(a.head),
-                version=head_version(a.head), old_ids=[r.get("id") for r in old["screens"] if isinstance(r, dict)]
-                if old else None)
+                version=head_version(a.head),
+                old_ids={r.get("id"): r.get("ships") for r in old["screens"] if isinstance(r, dict)} if old else None)
             problems += lp
             notes += ln
     open_cards = [c for c in cards.values() if isinstance(c, dict) and c.get("status") in ("active", "waiting")]
