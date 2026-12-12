@@ -41,7 +41,7 @@ check refuses the commit unless this file is updated in the same commit.
 20. On the join screen (R-1023 Quiet list): edit the first / last name rows, type the number, switch all additional
     benefits on or off, Review benefits and switch one, tap "Join and verify with WhatsApp" (check first, then join),
     "Join <gym>" when already verified, "Not your gym? Other ways to start", tick the 18+ box (shown only when
-    this phone has no tick yet).
+    this phone has no tick yet); on the "You're offline" card or the failed card: "Try again", "Not your gym?".
 21. During the check: send the WhatsApp message or not, Start again, Try another number, kill the app in WhatsApp and
     come back, go offline before or after the tap, tap twice fast, "Not your gym?" after Start again.
 22. After the check: found (Gym tab), not on the list (call the desk, Become a member, Skip for now), the join refused
