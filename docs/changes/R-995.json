@@ -30,13 +30,28 @@
   ],
   "approved_by": "",
   "status": "waiting",
-  "waiting_reason": "Not started. Slice 1b of R-978, opened 11 Dec 2026 by the deploy helper on the main chat's order (pick a: build the 2 serious differences in R-978, list the other 10 here).",
+  "waiting_reason": "Planned 12 Dec 2026 (helper, plan below in 'plan'); not built yet. Owner pick on item 1 given by the main chat 12 Dec: the Saved screen first (ledger C3, newer approved design wins). Board copy: C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/972504699865/scratchpad/r978-redesign/index.html (version 1796926077), pictures in its shots/ folder.",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "project_path": "",
   "dark": false,
   "file_boundary": [
-    "docs/changes/R-995.json"
+    "docs/changes/R-995.json",
+    "apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx",
+    "apps/dashboard/src/crm/ui/forms/MemberSheet.tsx",
+    "apps/dashboard/src/crm/ui/forms/MemberSteps.tsx",
+    "apps/dashboard/src/crm/ui/forms/SellMembershipSheet.tsx",
+    "apps/dashboard/src/crm/ui/JoinedNote.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/ui/screens/Receipt.tsx",
+    "apps/dashboard/src/crm/ui/screens/Enquiries.tsx",
+    "apps/dashboard/src/crm/logic/oneForm.ts",
+    "apps/dashboard/src/crm/logic/decline.ts",
+    "apps/dashboard/src/crm/logic/enquiries.ts",
+    "apps/dashboard/src/crm/logic/memberJourney.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/test/crm/r995Steps.test.ts",
+    "apps/dashboard/e2e/r978-uat.spec.mjs"
   ],
   "gates": {
     "G0_family": {
@@ -78,5 +93,21 @@
   "disowned_commits": [
     "50eb6e2f4",
     "a92b366ac"
+  ],
+  "plan": [
+    "Target: the 11 Dec step board is the one add/request/renew journey; this slice only closes its 10 gaps + nits; no data or server change (no migration).",
+    "1 Saved screen: MemberDetail shows a full 'Saved' view in place of the page when a join is pending (JoinedNote.tsx rememberJoined/takeJoined; turn JoinedNote into SavedView) or right after Sell/Renew (onSold sets it). Words from board doneScreen: '{n} is a member now' / '{n}'s plan is renewed' / '{n} is back'; big amount + 'received, <way>' or 'paid online'; nothing paid: due amount + 'to pay by <day>'; pill '<due> due by <day>' on part pay; primary 'Send receipt on WhatsApp' (when a payment), 'Open {n}'s page' (dismiss), 'Open receipt' (#/receipts/<id>), link 'Add another member' (#/members/new). Keep the offline 'saved on this device' line. Callers unchanged (they already navigate to /members/<id>); data side effects (enquiry joined) stay immediate.",
+    "2 Same number: MemberFormSheet number step: when ask/archivedClash is set, replace the step body with board stepNumber dup card (title 'This number is already on your list' / '<name> already has this number', line 'It belongs to X. Is the person in front of you X?', member card with Active till / Archived since pill, primary 'Yes, open X's page' (add/enquiry: close + navigate) or 'Bring X back' (archived), ghost 'No, this is someone else' -> keep build rule: ask for their own number (two members on one number = slice 3)); request mode keeps linking ('Yes, same person'). Footer only Cancel while asking; StepNav summaries and bill hidden while asking.",
+    "3 Cash: SalePaymentFields stepped + method cash + money received: hide the reference box and CollectOnline. Reference label per way (board): 'UPI ref no. (optional)', 'Card: last 4 digits (optional)', else 'Payment number (optional)'.",
+    "4 Decline (MemberSheet DeclineFlow): order = line '{n} gets a kind message. Your reason and note stay inside your team.', Reason chips, 'Note for your team (optional)', then tick 'I gave <amt> back to {n}'; button 'Yes, decline' (DECLINE_WORDS in logic/decline.ts + hinglish.ts). Keep button disabled until tick (stronger than board error).",
+    "5 After Decline: DeclineFlow done view = board declinedScreen: '{n}'s request is declined', pill '<amt> given back' when paid, '{n} sees only this:' quote, primary orange 'Tell {n} on WhatsApp', ghost 'Back to requests'.",
+    "6 Enquiries: new chip 'Declined' (logic/enquiries.ts EnquiryFilter 'declined' = lost with a declined block via declinedOf; 'lost' chip = lost without one). Filter level only, no new bucket (bell/home counts unchanged).",
+    "7 Receipt.tsx: move 'Went to' into a no-print box under the receipt titled 'Only your staff see this part': Went to, Taken by (payment.collectedByName), Discount reason (membership.discountReason, first payment), Plan note (membership.notes); below it a no-print row 'Send on WhatsApp' (primary) + Print; header keeps Back.",
+    "8 Phone: StepNav compact = position sticky top 0, surface background, zIndex 1 (both sheets).",
+    "9 Phone Check: SellMembershipSheet drop the compact bill on Check (line ~920); bill on Payment only.",
+    "10 Renew: hide 'Change joining fee' when the member already had a plan (sale.defaults joiningFeeP 0 because firstPlanDone; pass a flag from useSale) in SalePaymentFields.",
+    "Nits: request title '{n}'s request' (oneForm.formTitle takes the name); request footer = Decline left + primary (no Back; steps stay tappable); open a request at Payment (desk pays) or Check (paid online) like board open-req; 'Received on' + 'Today' row; 'Add a note about this plan' link opens the notes box; member page pill 'Starts <day>' for a future plan instead of 'Upcoming' (find in MemberDetail).",
+    "Tests (G3): apps/dashboard/test/crm/r995Steps.test.ts (pure: filter 'declined', reference label per way, savedLines words, formTitle with name, fee link rule) + extend e2e/r978-uat.spec.mjs pictures: saved screen, dup card, cash pay, decline order + after, Declined chip, receipt staff box phone, sticky bar scrolled, renew pay.",
+    "Files: MemberFormSheet.tsx, MemberSheet.tsx, MemberSteps.tsx, SellMembershipSheet.tsx, JoinedNote.tsx, screens/MemberDetail.tsx, screens/Receipt.tsx, screens/Enquiries.tsx, logic/{oneForm,decline,enquiries,memberJourney}.ts, lang/hinglish.ts, test/crm/r995*.ts, e2e/r978-uat.spec.mjs, docs/changes/R-995.json. Not bell files (R-1007), not apps/mobile."
   ]
 }
