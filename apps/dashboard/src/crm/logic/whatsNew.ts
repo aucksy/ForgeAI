@@ -103,7 +103,7 @@ export interface AdminNewsEntry {
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
     // R-861 (owner, 12 Dec 2026 morning: "Do it, I approve the wording", and yes to putting the AI privacy fix live):
-    // the birthday idea skips members who get the automatic wish; the data agreement is version 2026-12-12 (0156 must be
+    // the birthday idea skips members who get the automatic wish; the data agreement is version 2026-12-12 (0157 must be
     // live first), so every owner is asked once more at sign-in (TermsGate), like the 2026-11-10 entry. Not listed: the
     // shared AI privacy filter (nothing to see). If another deploy adds a 2026-12-12 entry, merge the lines into one.
     id: '2026-12-12',

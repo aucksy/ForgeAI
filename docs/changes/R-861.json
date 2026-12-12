@@ -70,8 +70,8 @@
     "apps/dashboard/src/crm/logic/whatsNew.ts",
     "apps/dashboard/test/crm/terms.test.ts",
     "apps/dashboard/e2e/terms.spec.mjs",
-    "supabase/migrations/0156_terms_version_2026_12_12.sql (new)",
-    "supabase/tests/0156_terms_version.sql (new)",
+    "supabase/migrations/0157_terms_version_2026_12_12.sql (new)",
+    "supabase/tests/0157_terms_version.sql (new)",
     "supabase/tests/0067_terms_version.sql",
     "docs/legal/privacy-hi.body.html",
     "apps/mobile/src/shop/joinTerms.ts",
@@ -109,7 +109,7 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "Code slice landed on main as fb06d12d1, a0fea8924, 17a4696cc (land/ai-guard-1212). Cloud CI run 48864590540 on e344bac91: scope, check (Panel Worker tests incl. aiPrivacy.test.mjs 13/13, HQ tests, dashboard vitest incl. awayIdea), database, razorpay-test-mode all green. Earlier reds were test faults, fixed: run 48849046103 (old aiMatch #59 expected a trainer's full name to be sent; promptFence T3 read a comment word as an AI call), run 48857800719 (quote in a test title). Wording slice (notice EN+HI, agreement 2026-12-12, home tag, What's new, 0156) proven by its own land run, recorded at landing.",
+      "evidence": "Code slice landed on main as fb06d12d1, a0fea8924, 17a4696cc (land/ai-guard-1212). Cloud CI run 48864590540 on e344bac91: scope, check (Panel Worker tests incl. aiPrivacy.test.mjs 13/13, HQ tests, dashboard vitest incl. awayIdea), database, razorpay-test-mode all green. Earlier reds were test faults, fixed: run 48849046103 (old aiMatch #59 expected a trainer's full name to be sent; promptFence T3 read a comment word as an AI call), run 48857800719 (quote in a test title). Wording slice (notice EN+HI, agreement 2026-12-12, home tag, What's new, 0157) proven by its own land run, recorded at landing.",
       "checks": {
         "iphone_build": "NOT done: tag shared (one version string in apps/mobile/src/shop/joinTerms.ts) owes an iPhone run (ios.yml) on this card's commit. The Worker, admin app and legal-page parts are proven by the CI runs in the evidence."
       }
@@ -142,7 +142,7 @@
     },
     "G7_delivered": {
       "done": false,
-      "evidence": "Live yes given (Owner, 12 Dec 2026 morning (relayed by the main chat 70b71f32): \"Do it, I approve the wording\", and yes to putting R-861 live.). Not live yet: needs 0156 applied on the gym server, then panel Worker, admin app (dashboard) and HQ Worker deploys, by the deploy helper after the 12-plans deploy."
+      "evidence": "Live yes given (Owner, 12 Dec 2026 morning (relayed by the main chat 70b71f32): \"Do it, I approve the wording\", and yes to putting R-861 live.). Not live yet: needs 0157 applied on the gym server, then panel Worker, admin app (dashboard) and HQ Worker deploys, by the deploy helper after the 12-plans deploy."
     }
   },
   "owner_question": "Q1 Birthday idea: A = send a fixed sentence with no names, the app fills names in on the device; B = keep sending names and say so on the card. My view: A. Q2 Import AI example rows: A = real text only for plan, fee, date, batch and gender columns, every other cell as its shape ([name], [number], [text]); B = keep 5 example rows and extend the heading words. My view: A. Q3 Home page tag: A = reword to 'AI never sees names, phone numbers or notes' (English and Hindi); B = send headings only so the old words become true. My view: A. Q4 Skipped-rows file: A = keep columns, blank ID cells and hide ID numbers inside other cells; B = drop the ID column. My view: A. Q5 Join page: A = keep the form while filling, forget name and number once sent; B = keep until the tab closes. My view: A. Q6 Phones and emails typed into Help, gym page chat and the HQ English helper: A = hide them before the AI and put them back after; B = leave as is. My view: A.",
@@ -189,7 +189,7 @@
       "A": 0,
       "B": 0,
       "C": 0,
-      "note": "approved drafts applied; agreement version 2026-12-12 + 0156"
+      "note": "approved drafts applied; agreement version 2026-12-12 + 0157"
     }
   ],
   "escapes": [],

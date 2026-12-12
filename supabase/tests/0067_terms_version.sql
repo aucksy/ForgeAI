@@ -22,7 +22,7 @@ declare
   r jsonb; g uuid; s uuid; k text := 't67-owner'; fails text := ''; checks int := 0;
 begin
   -- 1. The list: the old version stays valid, the new one is last (the admin app's TERMS_VERSION).
-  fails := fails || pg_temp.t67_is('1 the list', array_to_string((public._terms_versions())[1:2], ','), '2026-10-24,2026-11-10'); -- 0156 adds 2026-12-12 after them
+  fails := fails || pg_temp.t67_is('1 the list', array_to_string((public._terms_versions())[1:2], ','), '2026-10-24,2026-11-10'); -- 0157 adds 2026-12-12 after them
 
   -- 2. A gym that accepted the old version reads it back, then accepts the new one at sign-in.
   insert into public.gyms(name, join_code) values ('T67 Gym', 'T67GYM') returning gym_id into g;
