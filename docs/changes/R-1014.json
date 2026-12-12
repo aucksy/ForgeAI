@@ -14,7 +14,9 @@
     "tag": "check",
     "why": "Shared shop code that opens WhatsApp / the dialer (Linking), so check, not shared.",
     "parity": "",
-    "real_iphone": []
+    "real_iphone": [
+      "On a real iPhone (TestFlight), 2 minutes: as a person whose join the gym declined, open the Gym tab; tap 'Call the front desk': the iPhone's call screen opens with the gym's desk number. If the gym has a desk WhatsApp, tap it: WhatsApp opens the chat with that number (or the App Store page when WhatsApp is not installed). The simulator has no dialer and no WhatsApp, so this is not proven by trial 48953636676, which proves the card, words and the plan sheet on the big and small iPhone at the largest text."
+    ]
   },
   "findings": [],
   "approved_by": "Owner, 9 Dec 2026 ~23:35 IST, \"now you can get to building it\" on member prototype v2.6 (claude-artifacts ef9e5b51-e9e0-4e88-a59b-28d3bc1c096f: noplan \"Become a member\", Contact the front desk); owner, 10 Dec 2026, \"Yes, all 3\" on admin prototype v2, point 3: a declined member is not told the reason and gets a kind standard message (docs/CLAUDE-NOTES-ARCHIVE.md line 65). Owner, 12 Dec 2026 (chat), \"privacy line is fine\": the privacy notice line \"We use it only to link you to your gym automatically once the front desk adds it or accepts your request to join, and to tell you in the app if the gym could not accept your request.\" is approved.",
