@@ -143,4 +143,36 @@ test.describe('R1000 set-up ticks follow the gym', () => {
     await see(markDone(phone, POSTER));
     await shot(phone, '0-before-phone-steps-undone');
   });
+
+  // G6 life event "offline" (12 Dec 2026): a tick made with no internet stays on this browser, shows no error, and
+  // reaches the gym's copy the next time the admin app opens online; the phone then shows it too.
+  test('R1000-3 ticked with no internet: kept here, no error, sent when the app opens online again', async ({ page, browser }) => {
+    const server = await openApp(page);
+    server.pinServer = true;
+    const setup = installSetupState(server);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await startOnlineGym(page);
+    await setupPage(page);
+    await see(markDone(page, POSTER));
+
+    server.disconnect();
+    await markDone(page, POSTER).click();
+    await see(doneStep(page, POSTER));
+    await shot(page, '7-laptop-offline-ticked');
+    expect(setup.kept.ticked).toEqual([]);
+
+    server.reconnect();
+    await page.reload();
+    await setupPage(page);
+    await see(doneStep(page, POSTER));
+    await expect.poll(() => setup.kept.ticked).toEqual(['poster']);
+    expect(errors).toEqual([]);
+
+    const phone = await secondPhone(browser, server);
+    await signIn(phone, OWNER.phone, OWNER.pin);
+    await setupPage(phone);
+    await see(doneStep(phone, POSTER));
+    await shot(phone, '8-phone-after-offline-tick');
+  });
 });
