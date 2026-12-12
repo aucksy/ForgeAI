@@ -24,8 +24,8 @@
     "Owner 2 Dec 2026 on R-827 Q5 (owner_answers in docs/changes/R-827.json): \"yes, all your picks\" = Q5 b: 'joining fee only on a member's first plan, as the published words say; the Sell sheet rule changes too (in this card's family or a card before it)'."
   ],
   "approved_by": "",
-  "status": "waiting",
-  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "status": "active",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "project_path": "D:/Apps/ForgeAI/Codebase",
   "dark": false,
@@ -74,7 +74,8 @@
     "apps/dashboard/test/crm/assistant/todayApiVoice.test.ts",
     "apps/dashboard/src/crm/auth/WhatsAppVerify.tsx",
     "apps/dashboard/src/crm/logic/webPush.ts",
-    "apps/dashboard/src/crm/ui/AlertsCards.tsx"
+    "apps/dashboard/src/crm/ui/AlertsCards.tsx",
+    "apps/dashboard/e2e/r894-uat.spec.mjs"
   ],
   "gates": {
     "G0_family": {
@@ -165,9 +166,9 @@
       "meaning": "The gym sets the joining fee per plan on Plans (0 = no fee; already built). When the plan has a fee: a member whose only earlier purchase is a day pass/short trial, or only a PT pack, still pays it. Matches the code as built; nothing new to build."
     }
   ],
-  "waiting_reason": "Parked 5 Dec 2026 ~23:10 IST under the 15-card cap (owner 'Yes', 4 Dec 2026) to free slots for his 5 Dec picks: nobody is working on it now; it resumes from G4 when a slot is free.",
   "open": [
     "G5 pictures/screen_facts/feel_review: an admin e2e step that pictures (phone + computer, light + dark) the Sell membership sheet for a renewal (fee Rs 0 with its hint) and for a first plan (fee shown), and Today with 'Fees due: 1 member'; then one fresh-eyes-screens review.",
     "G6: a driven renewal on the live or e2e panel for a member whose first plan had no fee (expect Rs 0), plus regression_30d over the Sell sheet controls."
-  ]
+  ],
+  "resumed": "12 Dec 2026: main chat 70b71f32 owns the card (first chat gone); G5 pictures and G6 runs from a new admin journey, apps/dashboard/e2e/r894-uat.spec.mjs."
 }
