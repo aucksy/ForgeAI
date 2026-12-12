@@ -118,7 +118,7 @@
    "done": true,
    "evidence": "Android font 2.0 width 360 part c 48882103369: Exercises title whole on its own line under the back arrow and + Create (before: 'Exerci / ses', run 48728757103 / 48774611809); the part's later red step is the known font-2.0 fault (F323) that fails on main too. Owner text 1.3: 48882131927 green, Exercises list, exercise page and custom exercise page pixel-identical to the earlier after run and to main 48774619566 apart from the 'Last:' dates. iPhone 48882090071: big and bigxl titles and tabs whole; small iPhone largest text: title on its own line, Summary / History / How to and 'Set' whole (before 48774628372: 'Exercis / es', 'Summar / y', 'Se / t').",
    "checks": {
-    "life_events": "Named gap: no phone run turned the phone or backgrounded these pages. By code: every remembered size and the own-line choice are keyed by window width and phone text size, and line reports are dropped on a width or size change (review A fixed), so a turn re-measures; background and back keeps React state.",
+    "life_events": "ios-r985-whole-words.yaml steps 04-09 (12 Dec, owner rule: closed inside this card): exercise page tabs and the Exercises page (title on its own line at the largest text) turned sideways and back, and Home and back, on the big iPhone, big iPhone largest text and small iPhone largest text. Run id and result in the gate log. By code: remembered sizes and the own-line choice are keyed by window width and phone text size; stale line reports are dropped on a width or size change.",
     "regression_30d": "Owner-profile part c green at 1.3 (48882131927); normal text (growth <= 1) renders a plain Text with the same props (code review)."
    }
   },
