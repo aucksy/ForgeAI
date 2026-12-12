@@ -6,7 +6,11 @@ Owner, 12 Dec 2026, after the doing-now highlight never moved to an exercise add
 **How to use it.** Every card that touches a screen, numbers or the workout flow names the STATE it changes or reads
 (e.g. "which exercise is highlighted as doing now", "the target reps of set 2"). Walk this whole list. For each action
 that can change that state's inputs, write one line on the card's G0 `user_paths`: action -> what must happen. Each
-line becomes a test (G3) or a real run (G6). An action this list misses: add it here in the same card.
+line becomes a test (G3) or a real run (G6).
+
+**Kept current by a machine (owner, 12 Dec 2026: "Otherwise we'll go stale").** Every card also fills G0
+`actions_list`: "added: <each new member action>" or "no new action: <why>". When it says "added", the No Gaps commit
+check refuses the commit unless this file is updated in the same commit.
 
 ## During a live workout
 1. Start: from a plan day, an empty workout, repeat a past workout, resume a minimised one.
