@@ -159,8 +159,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Pending: CI on the G5 fix commit (step bar, confirm title, Add another link). Earlier proof: run 48955440043 green on ee0b89d2b; pictures r995-{phone,computer}-same-number-confirm and r995-*-saved-* in dashboard-uat-pictures."
+      "done": true,
+      "evidence": "12 Dec 2026: CI run 48959326732 on ca828b011 all green (check, database, razorpay-test-mode, scope), including admin journeys and the R-978/R-995 UAT; landed on main as ca828b011. Pictures read from dashboard-uat-pictures 16611753160: step bar no longer lets 'Step N of M' peek above it (r978-phone-10-request-form, r978-phone-12-renew-payment), confirm reads 'Add a plan to Rahul’s account?' with 'Add plan to Rahul' / 'Go back' (r995-phone-same-number-confirm), Saved screen 'Add another member' is the orange underlined link (r995-phone-saved-by-hand). r978-uat proves Go back saves nothing and returns to the question, and confirm links."
     },
     "G7_delivered": {
       "done": false,
@@ -191,6 +191,12 @@
       "session": "5744c5d6-ce3c-4468-bdcb-0c916f637b1c",
       "gate": "G5_review",
       "note": "fresh-eyes then screen-critic; 3 fixes; rest triaged."
+    },
+    {
+      "at": "2026-12-12",
+      "session": "5744c5d6-ce3c-4468-bdcb-0c916f637b1c",
+      "gate": "G6_proven",
+      "note": "run 48959326732 green on ca828b011; landed on main; pictures read."
     }
   ],
   "escapes": [],
