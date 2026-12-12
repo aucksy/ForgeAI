@@ -1,0 +1,203 @@
+# iPhone R-1014 (G5 iphone_pictures, G6 iphone_flows, 12 Dec 2026): the Gym tab's "My membership" card on an iPhone
+# for a person whose join request the gym declined, then "No plan yet" -> "Become a member". Run by
+# .github/workflows/ios.yml (trial name ios-r1014, alone: its test build carries the 'memberPlan' stand-in, as ios-r950)
+# on the big iPhone and the small iPhone at the largest text, with a fresh ONLINE test gym the workflow made
+# ("QA Invite Gym"): CODE, TGYM. TAG = big | smallxl. Built from ios-r950-not-on-list.yaml.
+#  1. a clean install; mettleup://qa-plan?find=found (QA builds only) makes the verify step's answer "found", so the
+#     app opens on the gym's Gym tab
+#  2. mettleup://qa-plan?mship=declined (QA builds only; the card says it is a test answer): "<gym> could not accept
+#     your request", the two kind lines, "Call the front desk" (the stand-in desk has no WhatsApp). NEGATIVE: no
+#     reason, no "different number", no "Verify your membership", no "Become a member". Home and back: the same card.
+#  3. mship=noplan: "No plan yet" with "Become a member" and "Call the front desk"; "Become a member" opens the app's
+#     own "Choose a plan" sheet with the test plan; Close shuts it.
+# The live server's answer, the offline kept copy and the dialer link are proven on Android (part u1014, same shared
+# code). Pictures ios-r1014-${TAG}-*.png.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week"
+    timeout: 120000
+# The test answer first (the app is open, so the link reaches it), then the gym's link.
+- openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
+- tapOn:
+    text: "^Open$"
+    optional: true
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 3000
+    optional: true
+- openLink: "forgeai://j/${CODE}"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the top of the welcome's join screen as it opens
+- extendedWaitUntil:
+    visible: "Gym code ${CODE}"
+    timeout: 60000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-first-name"
+- tapOn:
+    id: gym-first-name
+- eraseText: 70
+- inputText: "Asha QA"
+- hideKeyboard
+- runFlow: sub-agree.yaml
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-first-join-button"
+- tapOn:
+    id: gym-first-join-button
+# in-view: the verify screen's own box
+- extendedWaitUntil:
+    visible:
+      id: "verify-membership"
+    timeout: 45000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-number"
+- tapOn:
+    id: verify-membership-number
+- inputText: "9876501234"
+- runFlow:
+    file: step-ios-numpad-close.yaml
+    env:
+      AWAY: "^Verify your gym membership$"
+      NEXT: "^Verify with WhatsApp$"
+- tapOn:
+    id: verify-membership-go
+# found: "Opening <gym>..." then straight into the app, on the Gym tab
+- extendedWaitUntil:
+    notVisible:
+      id: "brand-opening"
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible: "^Verify your gym membership$"
+    timeout: 30000
+# in-view: the Gym tab's own sub-tab, where the found member lands
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- assertNotVisible: "^Your number is not on the list$"
+- takeScreenshot: ios-r1014-${TAG}-01-gym-tab
+# ================================================================ declined
+- openLink: "mettleup://qa-plan?mship=declined"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the top of the Gym tab, as the link brings the app back
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^${TGYM} could not accept your request$"
+- takeScreenshot: ios-r1014-${TAG}-02-declined
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Talk to the front desk if this is a mistake\\.$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^You can still log your workouts in the app\\.$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Test build: a made-up answer, not your gym's server\\.$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Call the front desk$"
+- takeScreenshot: ios-r1014-${TAG}-03-declined-desk
+# NEGATIVE: no reason, no "different number", no re-ask, no waiting line; the stand-in desk has no WhatsApp.
+- assertNotVisible: ".*different number.*"
+- assertNotVisible: "^Verify your membership$"
+- assertNotVisible:
+    id: membership-verify
+- assertNotVisible: "^Become a member$"
+- assertNotVisible: "^Waiting for .* to confirm$"
+- assertNotVisible: "^Contact the front desk$"
+# Home 8 s and back: the same card
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 8000
+    optional: true
+- launchApp:
+    stopApp: false
+# in-view: the top of the Gym tab, as the app comes back to the front
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^${TGYM} could not accept your request$"
+- assertNotVisible: ".*different number.*"
+- takeScreenshot: ios-r1014-${TAG}-04-home-back
+# ================================================================ no plan yet: Become a member
+- openLink: "mettleup://qa-plan?mship=noplan"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the top of the Gym tab, as the link brings the app back
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^No plan yet$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Become a member$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Call the front desk$"
+- assertNotVisible:
+    id: membership-verify
+- takeScreenshot: ios-r1014-${TAG}-05-noplan
+# R-994: "Become a member" sits ABOVE "Call the front desk" (the last look), so centre it UP before the tap.
+- scrollUntilVisible:
+    element: "^Become a member$"
+    direction: UP
+    centerElement: true
+    timeout: 15000
+- assertVisible: "^Become a member$"
+- tapOn: "^Become a member$"
+# in-view: the plan choice sheet opens over the tab
+- extendedWaitUntil:
+    visible: "^Choose a plan$"
+    timeout: 15000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*Monthly \\(test plan\\).*"
+# NEGATIVE: the app's own plan choice, not the gym's join web page.
+- assertNotVisible: ".*Join online.*"
+- takeScreenshot: ios-r1014-${TAG}-06-choose
+# in-view: the sheet's own close button, on its title row
+- tapOn: "^Close$"
+- extendedWaitUntil:
+    notVisible: "^Choose a plan$"
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^No plan yet$"
+# Leave the test answer off for whatever runs next on this simulator.
+- openLink: "mettleup://qa-plan?mship=off"
+- tapOn:
+    text: "^Open$"
+    optional: true

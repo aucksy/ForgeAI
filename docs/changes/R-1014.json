@@ -51,7 +51,11 @@
     "docs/legal/privacy.body.html",
     "docs/legal/privacy-hi.body.html",
     "apps/dashboard/public/privacy.html",
-    "apps/mobile/src/shop/gymPlans.ts"
+    "apps/mobile/src/shop/gymPlans.ts",
+    "apps/mobile/qa/ios-r1014-declined.yaml",
+    ".github/workflows/ios.yml",
+    "scripts/ci/whole-run-allowlist.json",
+    "scripts/ci/test_r874_test_guards.py"
   ],
   "screens": [
     "Gym tab, My membership card: declined (new), no plan yet (button words + desk), offline kept copy",
