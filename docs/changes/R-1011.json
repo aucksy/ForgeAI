@@ -86,13 +86,30 @@
    }
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Built in 4868b36d4..249526fca (gate_log), then fixes on 12 Dec 2026: CI 48943354333 red (pinned welcome line, Google button ink #1F1F1F listed with its reason, offline tap by id, r704 '# below' note, help article 125 -> 120 words) fixed in 2cbaccefe; phone run 48943621626 red (u1011, u917, u203: a QA build has no Google client id, so firstScreen() never showed SignFirst) fixed in 95f635cb9 (the 'googleSignIn' QA stand-in counts as able to sign in; pinned in test/onboarding/signFirst.test.ts) plus test names on SignFirst (CI 48951230413 tap lint); CI 48955794835 green on 95f635cb9; CI 48966914488 green on da0f18687. Branch since rebased onto main f56e4cc02 (R-1023 merged) as e909344e3 by the lead; CI 48974697864 on e909344e3 was running at hand-over.",
+   "checks": {
+    "iphone_build": "iPhone trial 48951357184 on 2cbaccefe green: 'Build for the iPhone simulator', ios-first-screens and ios-r917 (small/big, both text sizes). Picture ios-02-welcome shows today's first screen ('Get stronger every week', 'Join my gym'), ios-r917-big-01 today's gym join: no SignFirst, no Google. Trial 48966936190 on da0f18687 was cancelled by the newer trial 48974714919 on e909344e3 (running at hand-over)."
+   }
   },
   "G5_review": {
    "done": false,
-   "evidence": "",
-   "feel_findings": []
+   "evidence": "12 Dec 2026, one round each, read-only, medium: fresh-eyes-screens (agent a86d41c289dfc79aa, 13 findings) then screen-critic (agent a05da608844066988, 16 findings), on phone run 48955810826 pictures rel-r1011-a..e and rel-704-07/08 against before pictures ios-02-welcome and ios-r917-big-01. Compared with prototype ef9e5b51 R.signFirst: same order (logo, gym face, title, line, space, 18+ box, Google), offline card words and buttons the same; differences are the owner/lead decisions (phone button, R-910 account line, 'Other ways to start', D1-D8). Fixed: the grey strip over the logo in rel-r1011-a-1 was a passing overlay (flow now waits; run 48966918482 picture clean).",
+   "feel_findings": [
+    "A by decision: the 18+ box is asked again on the join screen (both reviewers). Note 3b line 158: two ticks on this path until ON-B (R-1023) removes the join box (prototype 'jointick'); R-1023 is now on main, so the next helper checks rel-r1011-a-2 on e909344e3.",
+    "A by decision: offline 'Start a workout' opens the setup questions first (both reviewers). Lead decision Q3 / D5. Raised to the lead for the owner.",
+    "A, not this card: optional features start ON on the join screen (screen-critic). R-917 owner-approved behaviour; raised to the lead (fix now or backlog).",
+    "B, not this card: join-screen switches look small; checkbox about 24 dp (shared JoinAgreement). Raised to the lead.",
+    "B by decision: two equal buttons (Google, phone) - the owner's decision 2 makes phone a quiet second button; the account line repeats 'come back on a new phone' (R-910 privacy line, kept).",
+    "C: error lines centred; gym name in the face and the title (prototype has both); phone example format differs; large empty gap on short pages (prototype has the flex space)."
+   ],
+   "checks": {
+    "pictures": "After: phone run 48955810826 (95f635cb9, artifact 16613470989, range reads) rel-r1011-a-1, a-1b, a-2, b-1, b-2, b-3, c-1, d-1, d-2, e-1, e-2, rel-704-07, rel-704-08 (13; that part ran at a larger system text size); re-take rel-r1011-a-1 at normal size from run 48966918482 (artifact 16615146387). Before: iPhone trial 48951357184 ios-02-welcome and ios-r917-big-01-join-opens (today's first screens, identical to the old Android ones).",
+    "screen_facts": "By eye only (no screen-facts script for these screens), by the two G5 reviewers and the helper.",
+    "feel_review": "fresh-eyes-screens agent a86d41c289dfc79aa (13 findings) then screen-critic agent a05da608844066988 (16 findings), one round each; sorted in feel_findings.",
+    "words": "Screen words are the owner-approved prototype lines plus the two lines he approved 12 Dec (approved_by); unit test 'SignFirst words' pins them. The one new sentence, help article join-your-gym ('New Android apps ask you to sign in first: Google, phone number or \"Other ways to start\".'), was cut to fit the 120-word limit and was NOT run through member-words or Gemini: the next helper runs it.",
+    "iphone_pictures": "iPhone trial 48951357184 (2cbaccefe, artifact 16611641376): ios-01-first-screen, ios-02-welcome and ios-r917-{big,bigxl,...}-01..16 read: today's first screen and gym join, no SignFirst, no Google."
+   }
   },
   "G6_proven": {
    "done": false,
@@ -129,6 +146,10 @@
   {
    "date": "2026-12-12",
    "note": "Build part 2: SignFirst wired into WelcomeScreen (one branch after the resume states, covering the gym-code join, Finding and start view), Google hidden under Other ways once signed in, qa-google link (layout + route, QA builds only), help article sentence, QA name fix, old Android flows moved past SignFirst. Owner approved the two added lines (words on approved_by)."
+  },
+  {
+   "date": "2026-12-12",
+   "note": "HAND-OVER (helper memory full). Done: G4; G5 reviews, pictures and findings recorded but G5 stays open until the help sentence passes member-words (check words). Tip e909344e3 (rebased by the lead onto main with R-1023). Running at hand-over on e909344e3: CI 48974697864, phone u1011 48974708938, phone u917 48974711797, iPhone trial 48974714919 (ios-first-screens, ios-r917). Earlier greens: u917 48966472305 on 334ec8c77, u1011 48966918482 on da0f18687, partial u1011,u917,u704,u203,uage,u709,a 48955810826 green except uatr917l2 (flow fixed in ae40c395e). Next: read those four runs; if green, fill G6_proven with their ids and pictures (check rel-r1011-a-2 now shows the R-1023 Quiet list with no second 18+ box), push, and confirm with git merge-base --is-ancestor <tip> origin/main."
   }
  ]
 }
