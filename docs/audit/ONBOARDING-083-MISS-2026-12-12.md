@@ -97,9 +97,9 @@ approval.
 Not in this family (honest states): F328 scenario G ("plan only, build later", Planned); R-978 admin onboarding v2
 (approved 10 Dec, in progress, member parts openly "out of 0.83").
 
-**Two more slips in the same release (other rules, noted only):** the 0.83.0 What's new top 5 was picked by the
-releaser while he slept (whatsNew.ts comment), against his rule that he picks the top 5; and on 12 Dec the main chat
-told him 0.83 matched his approval after checking only the 5 Dec R-917 design.
+**One more slip (noted only):** on 12 Dec the main chat told him 0.83 matched his approval after checking only the
+5 Dec R-917 design. (The 0.83.0 What's new top 5 was picked by the releaser while he slept, but he approved them on
+11 Dec ~11:30 IST: "Keep all 5", docs/CLAUDE-NOTES.md release record. Not a slip.)
 
 ## 6. Fix path (recommendation; he decides the release)
 
