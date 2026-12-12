@@ -20,7 +20,7 @@ import { dialMobileInput, mobileOrAsTyped } from '@forgeai/theme';
 import { useCrm } from '../../store';
 import type { Gender, Member, MemberDraft } from '../../types';
 import { journeyForm, journeySale, JourneyPlanError, saveMemberJourney, type JourneyResult } from '../../logic/memberJourney';
-import { rememberJoined } from '../JoinedNote';
+import { noteJoinedHow, rememberJoined } from '../JoinedNote';
 import {
   DIAL_CODES,
   memberToForm,
@@ -33,7 +33,7 @@ import {
 } from '../../logic/members';
 import { batchKey, BATCH_MAX, listBatches, resolveBatch, type BatchCount } from '../../logic/batches';
 import { DuplicatePhoneError } from '../../data/adapter';
-import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space, useIsCompact } from '../kit';
+import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Pill, Row, SelectField, Sheet, TextField, color, font, space, useIsCompact } from '../kit';
 import { useBranches } from '../../branches/context';
 import { useAuth, useCan } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
@@ -42,12 +42,12 @@ import { formatINR } from '../../logic/money';
 import { noPlansWords, SalePaymentFields, SalePlanFields, useSale } from './SellMembershipSheet';
 import { navigate } from '../router';
 import { DeskCameraSheet } from '../DeskCameraSheet';
-import { useDeskPhotoKey } from '../MemberPhoto';
+import { MemberAvatar, useDeskPhotoKey } from '../MemberPhoto';
 import { MemberPhotoError, saveMemberPhoto } from '../../shop/memberPhotoApi';
 import { photoServerWords } from '../../logic/memberPhoto';
 import { errorWords, sameNameOnList } from '../../shop/logic';
 import { t } from '../../lang/lang';
-import { DECLINE_WORDS, isAlreadyDone } from '../../logic/decline';
+import { DECLINE_WORDS, firstName, isAlreadyDone } from '../../logic/decline';
 import { isPassMember, normalizePassCompany, passCompanyChoices, passCompanyKey, passCompanyOf, passFields, PASS_COMPANY_MAX } from '../../logic/passMembers';
 import { DayField } from '../DayField';
 import { formatDay } from '../../logic/dates';
@@ -324,6 +324,8 @@ export function MemberFormSheet({
       }
       // Steps 5 and 6: the member's page opens with the same note for every way in (receipt, WhatsApp message).
       // (Nothing new saved, e.g. an Approve finished earlier on another press: no note.)
+      // R-995 item 1: the Saved screen says "is back" for an archived member brought back, "paid online" for a paid request.
+      noteJoinedHow({ back: !done.created && Boolean(link?.archived), online: Boolean(locked) });
       if (done.created || done.sold) rememberJoined(done);
       onSaved?.(done.member, done);
       onClose();
@@ -677,7 +679,24 @@ export function MemberFormSheet({
   const prev = prevStep(step);
   const next = step === 'check' ? null : nextStep(step);
   const total = withSale && sale.totalP !== null ? formatINR(sale.totalP) : '';
-  const bill = (
+  // R-995 item 2 (board "dup"): while the same-number question is open it is the whole step: no bill, footer only Cancel.
+  const asking = step === 'number' && ask?.answer === 'open';
+  const askProps = ask
+    ? {
+        member: ask.member,
+        answer: ask.answer,
+        coversUntil: memberViews.find((v) => v.member.id === ask.member.id)?.coversUntil ?? null,
+        onSame: () => {
+          setLinked(ask.member);
+          setAsk(null);
+        },
+        onOther: () => {
+          setAsk({ ...ask, answer: 'no' });
+          requestAnimationFrame(() => document.querySelector<HTMLElement>('input[inputmode="tel"]')?.focus());
+        },
+      }
+    : null;
+  const bill = asking ? null : (
     <JourneyBill
       name={form.fullName}
       phone={phoneShown}
@@ -689,13 +708,17 @@ export function MemberFormSheet({
 
   return (
     <Sheet
-      title={t(formTitle(mode))}
+      title={mode === 'request' ? formTitle(mode, form.fullName) : t(formTitle(mode))}
       onClose={close}
       wide
       steps
       footer={
         addedNoPhoto ? (
           <Button onClick={close} data-testid="member-form-photo-done">{FORM_PHOTO_WORDS.done}</Button>
+        ) : asking ? (
+          <Button variant="ghost" onClick={onClose} data-testid="member-form-close">
+            {t('Cancel')}
+          </Button>
         ) : (
           <>
             {oneForm?.footerLeft ? (
@@ -704,7 +727,8 @@ export function MemberFormSheet({
                 <span style={{ flex: 1 }} />
               </>
             ) : null}
-            {prev ? (
+            {/* R-995 nit (board): a request's footer is Decline and the main button; the step bar goes back. */}
+            {mode === 'request' && oneForm?.footerLeft ? null : prev ? (
               <Button variant="ghost" onClick={() => go(prev)} data-testid="r978-back">
                 {t('Back')}
               </Button>
@@ -733,7 +757,8 @@ export function MemberFormSheet({
           {withSale && sale.problem && sale.problem.field === 'plan' && <ErrorBanner>{sale.problem.message}</ErrorBanner>}
           {withSale && sale.warned && <ErrorBanner>{sale.warned}</ErrorBanner>}
 
-          {step === 'number' && (
+          {step === 'number' && asking && askProps && <SameNumberAsk {...askProps} />}
+          {step === 'number' && !asking && (
             <>
               {oneForm?.intro ? (
                 <p style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary, overflowWrap: 'anywhere' }}>{oneForm.intro}</p>
@@ -770,20 +795,7 @@ export function MemberFormSheet({
               )}
               {numberFields}
               {archivedBanner}
-              {ask && (
-                <SameNumberAsk
-                  member={ask.member}
-                  answer={ask.answer}
-                  onSame={() => {
-                    setLinked(ask.member);
-                    setAsk(null);
-                  }}
-                  onOther={() => {
-                    setAsk({ ...ask, answer: 'no' });
-                    requestAnimationFrame(() => document.querySelector<HTMLElement>('input[inputmode="tel"]')?.focus());
-                  }}
-                />
-              )}
+              {askProps && <SameNumberAsk {...askProps} />}
               {linked && !savedMember && (
                 <div role="note" data-testid="r978-linked" style={{ ...noteBox, background: color.accentSoft }}>
                   {t(ONE_FORM_WORDS.linked, { name: linked.fullName })}
@@ -877,27 +889,40 @@ const moreButton: React.CSSProperties = { width: '100%', display: 'flex', alignI
  * added after the request was sent). Yes = the plan goes on that member (no second member, nothing of theirs is
  * renamed). No = ask for the person's own number (two members on one number is a later step).
  */
-function SameNumberAsk({ member, answer, onSame, onOther }: { member: Member; answer: 'open' | 'no'; onSame: () => void; onOther: () => void }) {
+function SameNumberAsk({ member, answer, coversUntil, onSame, onOther }: { member: Member; answer: 'open' | 'no'; coversUntil: string | null; onSame: () => void; onOther: () => void }) {
+  const first = firstName(member.fullName);
   return (
-    <div role="alert" data-testid="r978-same-number" style={{ ...noteBox, borderColor: color.warning }}>
-      <strong>{t(ONE_FORM_WORDS.onList)}</strong>
-      <span style={{ color: color.inkSecondary }}>
+    <div role="alert" data-testid="r978-same-number" style={{ display: 'grid', gap: space.md }}>
+      <h3 style={{ margin: 0, fontFamily: font.display, fontSize: 20, fontWeight: 700, color: color.ink }}>{t(ONE_FORM_WORDS.onList)}</h3>
+      <span style={{ fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
         {t(member.archived ? ONE_FORM_WORDS.belongsArchived : ONE_FORM_WORDS.belongs, { phone: formatPhone(member.phone), name: member.fullName })}
+        {answer === 'open' ? ` ${t(ONE_FORM_WORDS.samePerson, { name: first })}` : ''}
       </span>
+      <div style={{ ...noteBox, marginTop: 0, display: 'flex', alignItems: 'center', gap: space.md }}>
+        <MemberAvatar memberId={member.id} name={member.fullName} size={52} />
+        <div style={{ display: 'grid', gap: 4, minWidth: 0 }}>
+          <strong style={{ fontFamily: font.body, fontSize: 17, color: color.ink, overflowWrap: 'anywhere' }}>{member.fullName}</strong>
+          <span style={{ fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>{formatPhone(member.phone)}</span>
+          <span>
+            {member.archived ? (
+              <Pill tone="muted">Archived</Pill>
+            ) : coversUntil ? (
+              <Pill tone="good">{t(ONE_FORM_WORDS.activeTill, { day: formatDay(coversUntil) })}</Pill>
+            ) : null}
+          </span>
+        </div>
+      </div>
       {answer === 'no' ? (
-        <span>{t(ONE_FORM_WORDS.ownNumber)}</span>
+        <span style={{ fontFamily: font.body, fontSize: 14, color: color.ink }}>{t(ONE_FORM_WORDS.ownNumber)}</span>
       ) : (
-        <>
-          <strong>{t(ONE_FORM_WORDS.samePerson)}</strong>
-          <Row gap={space.sm}>
-            <Button variant="ghost" onClick={onSame} data-testid="r978-same-yes">
-              {t(ONE_FORM_WORDS.yesSame, { name: member.fullName })}
-            </Button>
-            <Button variant="ghost" onClick={onOther} data-testid="r978-same-no">
-              {t(ONE_FORM_WORDS.noOther)}
-            </Button>
-          </Row>
-        </>
+        <div style={{ display: 'grid', gap: space.sm }}>
+          <Button full onClick={onSame} data-testid="r978-same-yes">
+            {t(ONE_FORM_WORDS.yesSame, { name: first })}
+          </Button>
+          <Button variant="ghost" full onClick={onOther} data-testid="r978-same-no">
+            {t(ONE_FORM_WORDS.noOther)}
+          </Button>
+        </div>
       )}
     </div>
   );

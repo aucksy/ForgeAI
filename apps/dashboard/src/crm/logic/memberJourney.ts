@@ -151,6 +151,7 @@ export function journeyDone(result: Pick<JourneyResult, 'member' | 'sold'>, gym:
  * receipt". `{name}` is the first name. member-words
  */
 export const SAVED_WORDS = {
+  screen: 'Saved',
   member: '{name} is a member now',
   back: '{name} is back',
   renewed: '{name}’s plan is renewed',

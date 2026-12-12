@@ -70,9 +70,12 @@ export const ONE_FORM_WORDS = {
   onList: 'This number is already on your list', // member-words
   belongs: '{phone} belongs to {name}. Families often share one phone.', // member-words
   belongsArchived: '{phone} belongs to {name}, who is archived, so they are hidden from the list. Families often share one phone.', // member-words
-  samePerson: 'Is this the same person?', // member-words
-  yesSame: 'Same person, link to {name}', // member-words
-  noOther: 'Different person', // member-words
+  // R-995 item 2 (11 Dec board "dup"): the question names the person; Yes links the plan to them (lead's call 12 Dec:
+  // the board's Yes opened their page; linking keeps the field-parity rule and saves the desk a step).
+  samePerson: 'Is the person in front of you {name}?', // member-words
+  yesSame: 'Yes, this is {name}', // member-words
+  noOther: 'No, this is someone else', // member-words
+  activeTill: 'Active till {day}', // member-words
   ownNumber: 'Ask them for their own mobile number and type it here. Two members cannot share one number yet.', // member-words
   linked: 'The plan goes on {name}’s page. No second member is made, and their name is not changed.', // member-words
   planNotSaved: '{name} is saved, but the plan was not. Check the plan and press the button again.', // member-words

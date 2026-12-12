@@ -37,6 +37,7 @@ import {
   addDeskPerson,
   signIn,
   DESK,
+  openPageAfterSave,
 } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
@@ -161,6 +162,7 @@ for (const size of ['phone', 'computer']) {
       await expect(add.getByTestId('member-form-save')).toHaveText('Add member and take ₹2,000');
       await tap(add.getByTestId('member-form-save'));
       await expect(add).toBeHidden({ timeout: 15_000 });
+      await openPageAfterSave(page, 'Riya Sharma');
       await see(page.getByRole('heading', { name: 'Riya Sharma', exact: true }), { timeout: 15_000 });
       // The UPI money is recorded once: one payment of ₹2,000.
       await expect.poll(() => [...server.records.values()].filter((r) => r.k === 'payment' && !r.x).length, { timeout: 15_000 }).toBe(moneyBefore + 1);
@@ -304,7 +306,12 @@ for (const size of ['phone', 'computer']) {
       const ask = add.getByTestId('r978-same-number');
       await expect(ask).toContainText('This number is already on your list');
       await expect(ask).toContainText('belongs to Rahul Sharma. Families often share one phone.');
-      await expect(ask).toContainText('Is this the same person?');
+      // R-995 item 2 (board "dup"): the question names the person; the card shows them; the footer is only Cancel.
+      await expect(ask).toContainText('Is the person in front of you Rahul?');
+      await expect(ask.getByTestId('r978-same-yes')).toHaveText('Yes, this is Rahul');
+      await expect(ask.getByTestId('r978-same-no')).toHaveText('No, this is someone else');
+      await expect(add.getByTestId('r978-next')).toHaveCount(0);
+      await see(add.getByTestId('member-form-close'));
       await expectFitsPhone(page, 'in Same person?');
       await shot(page, `r978-${size}-7-same-number-ask`, false);
       await tap(ask.getByTestId('r978-same-no'));
@@ -368,18 +375,25 @@ for (const size of ['phone', 'computer']) {
         await expect(form.getByTestId('r978-more-details')).toHaveAttribute('aria-expanded', 'false');
       }
 
-      /** Steps 5 and 6: the member page opens with the note; its WhatsApp message is the receipt. */
-      async function sameEnd(name) {
-        await see(page.getByRole('heading', { name, exact: true }), { timeout: 15_000 });
-        const note = page.getByTestId('r978-joined-note');
-        await expect(note).toContainText(`${name} is a member now.`);
-        await expect(note).toContainText('₹2,000.');
-        await see(note.getByTestId('r978-joined-receipt'));
-        const href = await note.getByTestId('r978-joined-whatsapp').getAttribute('href');
+      /** Steps 5 and 6 (R-995 item 1): the Saved screen first; its WhatsApp message is the receipt; then the page. */
+      async function sameEnd(name, shotName) {
+        const first = name.split(' ')[0];
+        const saved = page.getByTestId('r995-saved');
+        await see(saved, { timeout: 15_000 });
+        await expect(saved.getByTestId('r995-saved-title')).toHaveText(`${first} is a member now`);
+        await expect(saved.getByTestId('r995-saved-amount')).toHaveText('₹2,000');
+        await expect(saved).toContainText('received, cash');
+        await see(saved.getByTestId('r978-joined-receipt'));
+        await see(saved.getByTestId('r995-saved-again'));
+        const href = await saved.getByTestId('r978-joined-whatsapp').getAttribute('href');
         const text = decodeURIComponent(href.split('text=')[1] ?? '');
         expect(text).toContain('we received your ₹2,000');
         expect(text).toContain('Receipt no.');
-        return text.replace(name.split(' ')[0], 'NAME').replace(/Receipt no\. \S+/, 'Receipt no. N');
+        await shot(page, shotName, false);
+        await tap(saved.getByTestId('r995-saved-open-page'));
+        await see(page.getByRole('heading', { name, exact: true }));
+        await expect(page.getByTestId('r995-saved')).toHaveCount(0);
+        return text.replace(first, 'NAME').replace(/Receipt no\. \S+/, 'Receipt no. N');
       }
 
       // 1. By hand: Members > + Add member.
@@ -388,7 +402,7 @@ for (const size of ['phone', 'computer']) {
       const add = sheet(page, 'Add member');
       await sameSteps(add, { name: 'Kiran Rao', phone: '98290 41177' }, `r978-${size}-8-by-hand-form`);
       await tap(add.getByTestId('member-form-save'));
-      const byHand = await sameEnd('Kiran Rao');
+      const byHand = await sameEnd('Kiran Rao', `r995-${size}-saved-by-hand`);
       await shot(page, `r978-${size}-9-by-hand-done`, false);
 
       // 2. From a request (Enquiries > Add as member on a "Joined online" request): her boxes start filled in.
@@ -399,7 +413,7 @@ for (const size of ['phone', 'computer']) {
       await sameSteps(req, null, `r978-${size}-10-request-form`);
       await expect(req.getByTestId('r978-check-name')).toContainText('Riya Sharma');
       await tap(req.getByTestId('member-form-save'));
-      const fromRequest = await sameEnd('Riya Sharma');
+      const fromRequest = await sameEnd('Riya Sharma', `r995-${size}-saved-request`);
       await shot(page, `r978-${size}-11-request-done`, false);
 
       // The same message to the member, whichever way she joined (only the name and the receipt number differ).

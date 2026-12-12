@@ -25,6 +25,7 @@ import {
   startOnlineGym,
   formNext,
   toCheck,
+  openPageAfterSave,
 } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
@@ -456,6 +457,7 @@ test.describe('the gym side', () => {
     await expectFitsPhone(page, 'in the one member form from Joined online');
     await shot(page, 'phone-selfjoin-panel-2-add-member', false);
     await approveRequest(page);
+    await openPageAfterSave(page, 'Neha Singh');
     await expect(page.getByRole('heading', { name: 'Neha Singh', exact: true })).toBeVisible();
     await shot(page, 'phone-selfjoin-panel-4-member-page');
 
@@ -531,6 +533,7 @@ test.describe('the gym side', () => {
     await expect(thank).toContainText('Ravi Kumar joined. Asha Verma invited them from the MettleUp app.');
     await shot(page, 'computer-selfjoin-panel-3-thank-light', false);
     await thank.getByRole('button', { name: 'Not now' }).click();
+    await openPageAfterSave(page, 'Ravi Kumar');
     await expect(page.getByRole('heading', { name: 'Ravi Kumar', exact: true })).toBeVisible();
     await expect.poll(() => server.records.get(`enquiry:${prior.id}`)?.d?.status, { timeout: 15_000 }).toBe('joined');
     // One enquiry for Ravi, not two.

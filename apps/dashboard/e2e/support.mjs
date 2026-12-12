@@ -2111,3 +2111,15 @@ export async function themeByEvents(page, mode) {
   }
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(mode);
 }
+
+/**
+ * R-995 item 1: after the member form saves with a plan, the Saved screen comes first. Check it shows the
+ * person, then tap "Open {name}’s page". Nothing else is skipped or loosened.
+ */
+export async function openPageAfterSave(page, name) {
+  const saved = page.getByTestId('r995-saved');
+  await expect(saved).toBeVisible({ timeout: 15_000 });
+  await expect(saved.getByTestId('r995-saved-title')).toContainText(name.split(' ')[0]);
+  await saved.getByTestId('r995-saved-open-page').tap();
+  await expect(saved).toHaveCount(0);
+}

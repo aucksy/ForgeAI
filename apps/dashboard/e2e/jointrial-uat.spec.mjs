@@ -22,6 +22,7 @@ import {
   startOnlineGym,
   formNext,
   toCheck,
+  openPageAfterSave,
 } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
@@ -209,6 +210,7 @@ test.describe('the gym side', () => {
     await shot(page, 'phone-jointrial-5-sell-after-trial', false);
     await add.getByRole('button', { name: /^Approve, .+ still due$/ }).tap();
     await expect(add).toBeHidden({ timeout: 15_000 });
+    await openPageAfterSave(page, 'Neha Singh');
     await expect(page.getByRole('heading', { name: 'Neha Singh', exact: true })).toBeVisible();
     await shot(page, 'phone-jointrial-6-member-page');
 

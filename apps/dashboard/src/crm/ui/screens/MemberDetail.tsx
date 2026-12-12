@@ -22,7 +22,7 @@ import {
   riskReason,
   RHYTHM_WINDOW_DAYS,
 } from '../../logic/attendance';
-import { addDays, diffDays, formatDay, relativeDay } from '../../logic/dates';
+import { addDays, diffDays, formatDay, formatDayShort, relativeDay } from '../../logic/dates';
 import { daysLeftTile, historyLine, isChased, STATE_LABEL, stateTone, toMembershipView, unpaidForMembership } from '../../logic/membership';
 import { formatINR } from '../../logic/money';
 import { formatPhone } from '../../logic/members';
@@ -54,7 +54,7 @@ import { ExtendMembershipSheet } from '../forms/ExtendMembershipSheet';
 import { useAuth, useCan } from '../../auth/AuthProvider';
 import { MemberFormSheet } from '../forms/MemberFormSheet';
 import { AppNumberNote, appUnconfirmedPillText, useAppSplit } from '../AppMemberNote';
-import { JoinedNote } from '../JoinedNote';
+import { JoinedNote, SavedScreen, useJustJoined } from '../JoinedNote';
 import { SellMembershipSheet } from '../forms/SellMembershipSheet';
 import { VoidPaymentSheet } from '../forms/VoidPaymentSheet';
 import { MemberCardSheet } from '../MemberCardSheet';
@@ -161,6 +161,9 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
   const [rewardDays, setRewardDays] = useState<number | undefined>(undefined);
   const [voiding, setVoiding] = useState<Payment | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  // R-995 item 1: right after the one form sold a plan, the Saved screen shows first (until "Open {name}’s page").
+  const joined = useJustJoined(memberId);
+  const [addingAnother, setAddingAnother] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [whatsApp, setWhatsApp] = useState(false);
@@ -412,6 +415,15 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
     </div>
   );
 
+  if (joined.saved && joined.done) {
+    return (
+      <>
+        <SavedScreen done={joined.done} stillDueP={view.outstandingP} onOpenPage={joined.openPage} onAddAnother={() => setAddingAnother(true)} />
+        {addingAnother && <MemberFormSheet onClose={() => setAddingAnother(false)} onSaved={(m) => navigate(`/members/${m.id}`)} />}
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeader
@@ -469,7 +481,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
       )}
 
       {/* R-978: just joined (any way in): the same note, receipt and optional WhatsApp message. */}
-      <JoinedNote memberId={member.id} stillDueP={view.outstandingP} />
+      <JoinedNote done={joined.done} memberId={member.id} stillDueP={view.outstandingP} />
 
       {/* R-916: added from an app entry whose number is not confirmed yet: the next step, and "Separate them". */}
       <AppNumberNote member={member} split={appSplit} />
@@ -486,7 +498,10 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <Row gap={space.sm}>
-              <Pill tone={stateTone(view.state)}>{STATE_LABEL[view.state]}</Pill>
+              {/* R-995 nit (board): a plan that has not started says the day it starts; "Upcoming" stays elsewhere. */}
+              <Pill tone={stateTone(view.state)}>
+                {view.state === 'upcoming' && current ? `Starts ${formatDayShort(current.startsOn)}` : STATE_LABEL[view.state]}
+              </Pill>
               {member.archived && <Pill tone="muted">Archived</Pill>}
               {member.appUserId && <Pill tone="accent">Using the app</Pill>}
               {!member.appUserId && appSplit.unconfirmed.has(member.id) && <Pill tone="accent">{appUnconfirmedPillText()}</Pill>}

@@ -29,6 +29,7 @@ import {
   startOnlineGym,
   formNext,
   toCheck,
+  openPageAfterSave,
 } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
@@ -433,6 +434,7 @@ test.describe('the gym side', () => {
     await shot(page, 'phone-joinpay-panel-1b-approve-form', false);
     await toCheck(req);
     await req.getByRole('button', { name: 'Approve and make member' }).tap();
+    await openPageAfterSave(page, 'Neha Singh');
     await expect(page.getByRole('heading', { name: 'Neha Singh', exact: true })).toBeVisible({ timeout: 15_000 });
     await shot(page, 'phone-joinpay-panel-2-approved-member-page');
     const memberId = rosterIdOf(server, 'Neha Singh');
@@ -511,6 +513,7 @@ test.describe('the gym side', () => {
     // Approve after checking the bank: the receipt is the UPI payment, and the server is told it was paid by UPI.
     page.once('dialog', answer(true));
     await kavya.getByRole('button', { name: 'Approve and make member' }).tap({ timeout: 15_000 });
+    await openPageAfterSave(page, 'Kavya Rao');
     await expect(page.getByRole('heading', { name: 'Kavya Rao', exact: true })).toBeVisible({ timeout: 15_000 });
     expect(pay.recorded[0]).toMatchObject({ id: 'pr_bbbbbbbbbbbbbbbbbbbb', method: 'upi', amountP: 200000 });
     // R-978: the receipt keeps the UPI ID the money went to (desk only), and its reference is plain "UPI".
@@ -554,6 +557,7 @@ test.describe('the gym side', () => {
     await card.getByRole('button', { name: 'Approve Rohan Das' }).tap();
     await toCheck(sheet(page, 'Membership request'));
     await sheet(page, 'Membership request').getByRole('button', { name: 'Approve and make member' }).tap({ timeout: 15_000 });
+    await openPageAfterSave(page, 'Rohan Das');
     await expect(page.getByRole('heading', { name: 'Rohan Das', exact: true })).toBeVisible({ timeout: 15_000 });
     const memberId = rosterIdOf(server, 'Rohan Das');
     const sold = [...server.records.values()].filter((r) => r.k === 'membership' && !r.x && r.d.memberId === memberId);
