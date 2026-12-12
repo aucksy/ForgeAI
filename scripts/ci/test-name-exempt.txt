@@ -454,3 +454,5 @@ tile-sale-plan-*  # R-978 redesign: plan ids are made at run time; specs pick a 
 screen-go-back-own-line  # R-985: the page back arrow when a large-text title moves to its own line; flows press it by its words "Go back", the same as the row back arrow
 sign-first-continue  # R-1011: shows only after a real Google sign-in whose workouts did not come back; the QA stand-in makes no account, so no cloud phone reaches it (afterSignIn copy-failed is pinned in test/onboarding/signFirst.test.ts)
 sign-first-finding  # R-1011: shows only while the gym preview is still loading; the QA server answers before a flow can look (signFirstFace loading is pinned in test/onboarding/signFirst.test.ts)
+join-quiet-finding  # R-1023: shows only while the gym preview is still loading; the QA server answers before a flow can look (joinQuietFace loading is pinned in test/onboarding/joinQuiet.test.ts)
+join-quiet-phone-verified  # R-1023: shows only on the Quiet list opened from Find my gym after a found number (InviteScreen verified); no cloud flow reaches that path this release (joinQuietFace verified and verifiedFace are pinned in test/onboarding/joinQuiet.test.ts)

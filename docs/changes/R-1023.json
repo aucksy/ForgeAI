@@ -59,7 +59,8 @@
   "apps/mobile/test/lib/indianMobile.test.ts",
   "apps/mobile/src/backup/backupCoverage.ts",
   "apps/mobile/src/onboarding/components/SignFirst.tsx",
-  "scripts/ci/busy-reset-baseline.json"
+  "scripts/ci/busy-reset-baseline.json",
+  "scripts/ci/test-name-exempt.txt"
  ],
  "screens": [
   "Join your gym (welcome, Android, signed in): Quiet list",
@@ -144,7 +145,7 @@
   }
  },
  "escapes": [],
- "next_steps": "HAND-OVER 4 (12 Dec night). Branch land/onb-b-join rebased on origin/main a324f7562 and force-pushed (see gate_log). Flows, iPhone trial and note D5/D6 are done (hand-over 3 list). Next: (1) read CI for the new tip (python scratchpad/runs_for_sha.py <sha>, then r1023_jobs.py <run_id>) and fix; (2) the phone run 48955677205 (only=u1023) and iPhone trial 48955704811 ran on the OLD base 6aec8cd10: read their result for the flows; if CI is green on the new tip, start them again on it (scripts/ci/qa_dispatch.py --only u1023; ios.yml only=ios-r1023) and put the ids here; (3) pictures vs prototype joinW (D:/Brain/Lessons/tools/rangezip_curl.py; proto words checked: match, the phone error drops the verify-later clause by D1); (4) G5 fresh-eyes-screens then screen-critic (one at a time, medium, one round); (5) G6, land. NOTE: the branch carries the R-1011 commits (cbdd64ec5..9940ff022) plus its two fixes cherry-picked (d3d7cedb1, 293e38c22) and a SignFirst whole-words fix in the R-1023 fix commit; when R-1011 lands on main, rebase and drop duplicates.",
+ "next_steps": "HAND-OVER 5 (12 Dec night). Branch land/onb-b-join at 50b6e1cf4 + this card commit: rebased on origin/main a324f7562, R-1011 fixes cherry-picked, CI 48955659585 failures fixed (gate_log). Next, in order: (1) read CI for the tip (scratchpad runs_for_sha.py <sha>; r1023_jobs.py <run_id>) and fix. (2) Phone flow uatr1023a failed on the old base (run 48955677205): pull part-uatr1023a.log + uatr1023a-failed.png from its artifact with D:/Brain/Lessons/tools/rangezip_curl.py, find the failing step, fix the flow or the screen. (3) iPhone ios-r1023-join.yaml failed at its first check (run 48955704811, job 150579611459): Gym code <CODE> not visible after forgeai://j/<CODE>; read maestro-r1023-big.log + the tree in the iphone artifact; compare with ios-r917-join.yaml (same start) and with what main (R-1014) shows on the iPhone welcome now. (4) when CI is green, start phone only=u1023 via scripts/ci/qa_dispatch.py and iPhone only=ios-r1023 (scratchpad ios_dispatch.py land/onb-b-join ios-r1023); ids here. (5) pictures vs prototype joinW (words match; phone error drops the verify-later clause by D1). (6) G5 fresh-eyes-screens then screen-critic (one at a time, medium, one round). (7) G6, land. The branch carries the R-1011 commits plus its fixes and a SignFirst whole-words fix: when R-1011 lands on main, rebase and drop duplicates.",
  "gate_log": [
   {
    "date": "2026-12-12",
@@ -173,6 +174,14 @@
   {
    "date": "2026-12-12",
    "note": "Helper 3: CI 48955659585 on 6aec8cd10 failed. Fixed: branch rebased onto origin/main a324f7562 (main-side reds: iPhone parity, direction lint) with the R-1011 branch fixes 2cbaccefe + 95f635cb9 cherry-picked (Google ink, offline tap by id, pinned welcome line); typecheck (Card has no testID: wrapper View); R-985 whole words (JoinQuiet + SignFirst offline and page titles -> WholeWordsText; gym initials badges exempt like GymFirstJoin); backupCoverage classifies forgeai-gym-held-join; JoinQuiet phone box joins INDIA_ONLY; test pins moved to the new lines (InviteScreen show(), choiceToSave(quiet?.sharing ?? sharing), joinName; welcome joinView quiet, held announce; privacy notice before you join); busy-reset baseline updated (InviteScreen onJoin fixed). Runs 48955677205 (phone u1023) and 48955704811 (iPhone ios-r1023) were on the old base 6aec8cd10."
+  },
+  {
+   "date": "2026-12-12",
+   "note": "Old-base runs read: phone 48955677205 failed in flow uatr1023a after 2 min (artifact: part-uatr1023a.log, uatr1023a-failed.png, uatr1023a-hierarchy.json; b, c1-c3 skipped); iPhone trial 48955704811 failed at its first check: Gym code <CODE> not visible after the link opened the app (big and smallxl; job 150579611459). Both ran on 6aec8cd10, before the CI fixes and the rebase."
+  },
+  {
+   "date": "2026-12-12",
+   "note": "Helper 4: CI 48960505921 on 50b6e1cf4 failed only in the check job's tap lint step (button_names: 9 new JoinQuiet test names used by no test). Fixed: flow uatr1023a now also checks join-quiet-lead, -caption, -benefits-summary, -other-ways and -first by id next to their word checks; join-quiet-finding (loading only) and join-quiet-phone-verified (Find my gym path, no cloud flow) listed in test-name-exempt.txt with reasons (their faces pinned in joinQuiet.test.ts). Old-base reads: phone uatr1023a showed the old R-917 form (no QA Google stand-in on that base; fixed by R-1011 293e38c22). iPhone 48955704811: the R-917 join screen showed 'No internet. Try again when you're online.' (the preview failed) on both sizes although the simulator log shows gym_preview answered 200; R-1011's own ios-r917 trial 48951357184 passed the same first check, so it is re-run on the new tip. USER-ACTIONS item 20 now lists the iPhone / Other-ways join actions (R-917 screen kept this release)."
   }
  ],
  "lead_decisions": "Lead, 12 Dec 2026: (1) iPhone and 'Other ways to start' keep the old R-917 join screen this release; follow-up ON-B2 moves them; the owner hears this at the release review. (2) The Google-account vs old phone-account case (R-680 question, C15) goes to the one-account card ON-E. (3) GO for goldfish-promises now and for G5 later (fresh-eyes-screens then screen-critic), one at a time, effort medium, one round. Owner decision (Aakash, 12 Dec 2026, in chat, his words): \"Now this was my intentional decision. It will start with the toggle on and we are keeping that.\" G2 promises A2 is CLOSED: the benefits stay ON by default under one switch; no code change."

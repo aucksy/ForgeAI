@@ -58,6 +58,10 @@ appId: com.mettleup.app
     env:
       FIND: "^Verify your membership and get MettleUp Plus free while your plan is active.$"
 - runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-lead"
+- runFlow:
     file: sub-see.yaml
     env:
       FIND: "^Priya Sharma$"
@@ -73,6 +77,10 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Use the number you gave the gym. Your gym sees your name.$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-caption"
 - assertNotVisible: "(?i).*verify later.*"
 - assertNotVisible: "^Your name$"
 - assertNotVisible: "(?i)^optional features$"
@@ -89,11 +97,19 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see-id.yaml
     env:
+      FIND: "join-quiet-benefits-summary"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
       FIND: "join-quiet-benefits-all"
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: "^Not your gym\\? Other ways to start$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-other-ways"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -145,6 +161,10 @@ appId: com.mettleup.app
       FIND: "join-quiet-name-row"
 - tapOn:
     id: "join-quiet-name-row"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-first"
 - runFlow:
     file: sub-see-id.yaml
     env:

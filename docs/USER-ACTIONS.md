@@ -42,6 +42,8 @@ check refuses the commit unless this file is updated in the same commit.
     benefits on or off, Review benefits and switch one, tap "Join and verify with WhatsApp" (check first, then join),
     "Join <gym>" when already verified, "Not your gym? Other ways to start", tick the 18+ box (shown only when
     this phone has no tick yet); on the "You're offline" card or the failed card: "Try again", "Not your gym?".
+    On an iPhone, and after "Other ways to start", the R-917 join screen stays this release (ON-B2 moves it): type
+    your name, switch the 3 optional features, tick 18+, "Join gym", then "Verify with WhatsApp" or "Verify later".
 21. During the check: send the WhatsApp message or not, Start again, Try another number, kill the app in WhatsApp and
     come back, go offline before or after the tap, tap twice fast, "Not your gym?" after Start again.
 22. After the check: found (Gym tab), not on the list (call the desk, Become a member, Skip for now), the join refused
