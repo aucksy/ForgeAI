@@ -62,7 +62,7 @@
   },
   "G5_review": {
    "done": false,
-   "evidence": "",
+   "evidence": "Code review: fresh helper ac2b18f300d2da449 at the 'high' bar on origin/main...HEAD, 12 Dec 2026: 0 bugs, 2 nits; nit 1 fixed (r1003-uat.spec.mjs waits for the panel to close before resizing), nit 2 written (the guard's list regex stops at a ')' that no list holds today).",
    "checks": {
     "pictures": "",
     "screen_facts": "",

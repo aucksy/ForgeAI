@@ -73,6 +73,7 @@ test('R-1003 pictures: fees due leaves the bell number once seen; PIN changed st
   expect(box.list.filter((a) => a.handledAt).map((a) => a.id)).toEqual([]);
   await shot(page, '07-after-phone-open-again');
   await bell.tap();
+  await expect(panelOf(page)).toBeHidden();
 
   // A narrow phone (360): the same end state fits.
   await page.setViewportSize({ width: 360, height: 780 });
