@@ -22,6 +22,40 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Open$"
     optional: true
+# F382 (runs 48965186582, 48971166191, big iPhone only, both times): the fresh simulator's first server call got no
+# answer in 10 s (the TLS check stalled; the small iPhone in the same runs passed), so the join screen showed its own
+# offline card "No internet. Try again when you're online." with "Try again". A member on a slow network taps
+# "Try again"; the flow does the same, at most twice, 20 s apart. The join screen itself is still checked below.
+# in-view: the join screen's top, or its offline card in the same place
+- extendedWaitUntil:
+    visible: "Gym code ${CODE}|^Try again$"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "^Try again$"
+    commands:
+      - takeScreenshot: ios-r1023-${TAG}-00-offline-card
+      - extendedWaitUntil:
+          visible: "^__never__$"
+          timeout: 20000
+          optional: true
+      # in-view: the offline card's button sits where the join screen's top was
+      - tapOn: "^Try again$"
+      # in-view: the top of the join screen as the retry answers
+      - extendedWaitUntil:
+          visible: "Gym code ${CODE}"
+          timeout: 30000
+          optional: true
+- runFlow:
+    when:
+      visible: "^Try again$"
+    commands:
+      - extendedWaitUntil:
+          visible: "^__never__$"
+          timeout: 20000
+          optional: true
+      # in-view: the offline card's button sits where the join screen's top was
+      - tapOn: "^Try again$"
 # in-view: the top of the welcome's join screen as it opens
 - extendedWaitUntil:
     visible: "Gym code ${CODE}"

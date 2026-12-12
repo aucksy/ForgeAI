@@ -1,7 +1,7 @@
 # R-1023 (ledger ON-B, gap G7) the Quiet list with the phone offline AFTER sign-in. Part u1023 runs this file three
 # times with STEP (no in-flow airplane switch in Maestro here; the runner turns airplane mode on and off between):
 #  STEP=sign    new phone, gym code waiting, tick 18+, Google (stand-in) -> the Quiet list. Runner: airplane ON.
-#  STEP=offline the app closed and opened again (no clearing) -> "You're offline", "Joining your gym needs the
+#  STEP=offline the app left open on the Quiet list as the phone goes offline -> "You're offline", "Joining your gym needs the
 #               internet. Your workouts still work without it.", "Try again", "Not your gym? Other ways to start".
 #               NEGATIVE: no join button, no "Verify later". Runner: airplane OFF.
 #  STEP=back    "Try again" -> the Quiet list "Join <gym>" with the name kept.
@@ -50,13 +50,10 @@ appId: com.mettleup.app
     when:
       true: ${STEP == 'offline'}
     commands:
-      - stopApp
-      - launchApp:
-          clearState: false
-      - tapOn:
-          text: "Wait"
-          optional: true
-      # in-view: the welcome reopens on the join with the gym code kept; the preview cannot load offline
+      # The app stays open on the Quiet list (gap G7: offline AFTER the screen showed; JoinQuiet listens to NetInfo).
+      # Not closed and reopened: the QA Google stand-in saves no account, so a reopened app is rightly signed out
+      # (run 48971018635 showed R-1011's "You're offline" sign-in card); a real Google sign-in is kept.
+      # in-view: the open Quiet list turns into the offline card
       - extendedWaitUntil:
           visible:
             id: "join-quiet-offline"

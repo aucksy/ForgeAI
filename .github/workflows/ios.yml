@@ -1848,6 +1848,11 @@ jobs:
             tail -25 "$OUT/maestro-r1023-$2.log"
           }
           xcrun simctl ui "$UDID" content_size large || true
+          # F382 (runs 48965186582, 48971166191): alone in a trial the big iPhone's first server call stalled (no answer
+          # in 10 s) while the small one, opened once and left 30 s first, passed. The big one gets the same warm-up.
+          xcrun simctl launch "$UDID" com.mettleup.app || true
+          sleep 30
+          xcrun simctl terminate "$UDID" com.mettleup.app || true
           run_r1023 "$UDID" big
           pkill -f "maestro-driver-ios" 2>/dev/null || true
           xcrun simctl terminate "$UDID" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
