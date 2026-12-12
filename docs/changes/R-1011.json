@@ -46,7 +46,8 @@
   "apps/mobile/src/cloud/accountName.ts",
   "scripts/ci/qa_shards.py",
   "apps/mobile/test/onboarding/phoneSignIn.test.ts",
-  "apps/mobile/test/theme/noModuleColours.test.ts"
+  "apps/mobile/test/theme/noModuleColours.test.ts",
+  "scripts/ci/test-name-exempt.txt"
  ],
  "screens": [
   "Welcome first screen (Android): Sign in",

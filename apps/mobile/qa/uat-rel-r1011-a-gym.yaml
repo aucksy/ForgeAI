@@ -31,6 +31,8 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "Gym code ${TCODE}"
+- assertVisible:
+    id: "sign-first-gym"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -48,10 +50,14 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Signing in makes a MettleUp account.*"
+- assertVisible:
+    id: "sign-first-account-line"
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: "^Other ways to start$"
+- assertVisible:
+    id: "sign-first-other-ways"
 - takeScreenshot: ${SHOT}-1b-sign-first-bottom
 - runFlow:
     file: sub-see.yaml

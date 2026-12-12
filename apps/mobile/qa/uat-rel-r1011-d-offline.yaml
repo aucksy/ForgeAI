@@ -32,7 +32,8 @@ appId: com.mettleup.app
       FIND: "^Try again$"
 - assertNotVisible: "^Continue with Google$"
 - takeScreenshot: ${SHOT}-1-offline
-- tapOn: "^Try again$"
+- tapOn:
+    id: "sign-first-offline-retry"
 - runFlow:
     file: sub-see.yaml
     env:

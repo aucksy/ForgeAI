@@ -254,6 +254,7 @@ export function SignFirst({
               label={retry ? SIGN_FIRST_WORDS.retry : signing ? SIGN_FIRST_WORDS.signingIn : SIGN_FIRST_WORDS.google}
               loading={signing}
               onPress={() => void go()}
+              testID="sign-first-google"
             />
             {retry ? (
               <TextLink label={SIGN_FIRST_WORDS.continueAnyway} onPress={goOn} testID="sign-first-continue" />
@@ -309,12 +310,12 @@ function GymFace({ gym, codeLine }: { gym: GymPreview; codeLine: string }) {
 }
 
 /** The prototype's white Google button (white in dark mode too, as Google asks), with Google's G. */
-function GoogleButton({ label, loading, onPress }: { label: string; loading: boolean; onPress: () => void }) {
+function GoogleButton({ label, loading, onPress, testID }: { label: string; loading: boolean; onPress: () => void; testID: string }) {
   return (
     <PressScale
       onPress={onPress}
       disabled={loading}
-      testID="sign-first-google"
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={loading ? { busy: true } : undefined}

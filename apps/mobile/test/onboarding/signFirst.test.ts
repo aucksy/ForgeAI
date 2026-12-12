@@ -6,7 +6,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { googleNameParts } from '@/cloud/accountName';
-import { qaGoogleFromUrl } from '@/cloud/qaGoogle';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { hasQaGoogleStandIn, qaGoogleFromUrl } from '@/cloud/qaGoogle';
 import { afterSignIn, firstScreen, isOffline, SIGN_FIRST_WORDS, signFirstFace, type FirstScreenInput } from '@/onboarding/signFirst';
 import { START_WORDS } from '@/onboarding/welcomeStart';
 
@@ -229,5 +232,19 @@ describe('qaGoogleFromUrl: the QA stand-in link (QA builds only)', () => {
     expect(qaGoogleFromUrl('mettleup://qa-google?answer=maybe')).toBeNull();
     expect(qaGoogleFromUrl('mettleup://qa-google')).toBeNull();
     expect(qaGoogleFromUrl('https://mettleup.fit/qa-google?answer=ok')).toBeNull();
+  });
+});
+
+describe('the QA stand-in opens SignFirst only in a QA build (run 48943621626: the cloud phone never saw it)', () => {
+  it("only a build whose qaStandIns lists 'googleSignIn' carries it", () => {
+    expect(hasQaGoogleStandIn({ qaStandIns: ['phoneSignIn', 'googleSignIn'] })).toBe(true);
+    expect(hasQaGoogleStandIn({ qaStandIns: ['phoneSignIn'] })).toBe(false);
+    expect(hasQaGoogleStandIn({})).toBe(false);
+    expect(hasQaGoogleStandIn(undefined)).toBe(false);
+    expect(hasQaGoogleStandIn({ qaStandIns: 'googleSignIn' })).toBe(false);
+  });
+  it('the welcome counts a build with the stand-in as one that can sign in (a store build still needs configured)', () => {
+    const screen = readFileSync(resolve(__dirname, '../../src/onboarding/components/WelcomeScreen.tsx'), 'utf8');
+    expect(screen).toContain('canSignIn: configured || hasQaGoogleStandIn(qaGoogleExtra()),');
   });
 });

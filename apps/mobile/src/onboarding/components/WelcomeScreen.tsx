@@ -67,6 +67,7 @@ import NetInfo from '@react-native-community/netinfo';
 
 import { accountOffered } from '@/cloud/accountGate';
 import { googleSignInHere } from '@/cloud/googleHere';
+import { hasQaGoogleStandIn } from '@/cloud/qaGoogle';
 import { isDriveConfigured } from '@/cloud/drive';
 import { RestoreBackupPanel } from '@/components/settings/BackupFilePanels';
 import { useGymShop } from '@/shop/gymStore';
@@ -112,7 +113,7 @@ import { useWaitingGym, WelcomeGymCode } from './WelcomeGymCode';
 import { BackRow, OrangePill, OutlinePill, SubHeading, TextLink } from './WelcomeParts';
 import { WelcomePhone } from './WelcomePhone';
 import { GymFirstJoin } from './GymFirstJoin';
-import { SignFirst } from './SignFirst';
+import { qaGoogleExtra, SignFirst } from './SignFirst';
 import { JoinQuiet } from './JoinQuiet';
 import { JOIN_QUIET_WORDS, quietJoinShown, quietStartName, welcomeJoinView } from '../joinQuiet';
 import { firstScreen, isOffline } from '../signFirst';
@@ -632,7 +633,8 @@ export function WelcomeScreen() {
   // R-1011 (note 3a): Android signs in first where today's gym-code join, "Finding your gym" or start view shows.
   const firstView = firstScreen({
     iphone: !googleSignInHere(),
-    canSignIn: configured,
+    // A QA build has no Google client id; its 'googleSignIn' stand-in answers the Google tap, so the cloud phone sees SignFirst.
+    canSignIn: configured || hasQaGoogleStandIn(qaGoogleExtra()),
     signedIn: signedInAccount || signFirstPassed,
     othersChosen: othersOpen,
     keptWorkouts: kept,
