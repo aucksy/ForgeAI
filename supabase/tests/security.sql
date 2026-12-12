@@ -87,6 +87,9 @@ declare
     -- 0096: the member picks who reads a message (both check the member key; the choices answer only the names of
     -- their own gym's ticked trainers, nothing else; sending writes only that member's own thread, as member_talk_send).
     'member_talk_choices','member_talk_send_to',
+    -- 0158 (R-1008): the member picks a topic (both check the member key; topics = member_talk_choices + a flag; sending
+    -- writes only that member's own thread, as member_talk_send_to).
+    'member_talk_topics','member_talk_send_topic',
     -- 0075: the gym's alerts list (checks the key first: owner, desk or trainer; each sees only what they may, complaints for the owner only).
     'owner_alerts',
     -- 0098 (R-604): each person's bell (each checks the key first; reads, opens and removes only alerts that person may

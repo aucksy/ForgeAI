@@ -35,7 +35,7 @@ $$;
 
 -- The labels of the member-message alerts a person (null: the owner key) may see, from the alerts saved before the
 -- threads were deleted (so the same check runs with and without the thread).
-create temp table t158_al(label text, a public.gym_alerts) on commit drop;
+create temp table t158_al(label text, a public.gym_alerts);
 create or replace function pg_temp.t158_alerted(p_gym uuid, p_staff uuid) returns text
   language sql as $$
   select coalesce(string_agg(distinct x.label, ',' order by x.label), '-')

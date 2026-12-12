@@ -76,7 +76,8 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t87_is('2desk', pg_temp.t87_kinds(kd), 'feedback,feedback,question');
   checks := checks + 1; fails := fails || pg_temp.t87_is('2trainer', pg_temp.t87_kinds(kt), 'question');
   r := public.owner_talk_list(kt);
-  checks := checks + 1; fails := fails || pg_temp.t87_is('2trainerflags', (r->>'role') || '/' || (r->>'feedback') || '/' || (r->>'waiting'), 'staff/false/1');
+  -- R-1008 (0158): trainers read "My workout" feedback, so the flag is true; this test's topic-less feedback still stays hidden (2trainer).
+  checks := checks + 1; fails := fails || pg_temp.t87_is('2trainerflags', (r->>'role') || '/' || (r->>'feedback') || '/' || (r->>'waiting'), 'staff/true/1');
   r := public.owner_talk_list(kd);
   checks := checks + 1; fails := fails || pg_temp.t87_is('2deskflags', (r->>'role') || '/' || (r->>'feedback') || '/' || (r->>'waiting'), 'staff/true/3');
   r := public.owner_talk_list(kop);

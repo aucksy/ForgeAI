@@ -58,7 +58,10 @@
   "apps/dashboard/test/crm/talkTopics.test.ts",
   "apps/mobile/qa/uat_gym.py",
   "apps/mobile/qa/run-device-qa.sh",
-  "scripts/ci/whole-run-allowlist.json"
+  "scripts/ci/whole-run-allowlist.json",
+  "apps/mobile/src/shop/gymTalkSync.ts",
+  "supabase/tests/0087_feedback_owner_desk.sql",
+  "supabase/tests/security.sql"
  ],
  "screens": [
   "Member app: message the gym",
