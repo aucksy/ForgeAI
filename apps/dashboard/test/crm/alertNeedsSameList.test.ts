@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { HANDLED_BY } from '../../src/crm/logic/alertHandled';
+import * as BG from '../../src/crm/logic/bellGroups';
 import { GYM_ALERT_KINDS } from '../../src/crm/logic/gymAlerts';
 
 const MIGRATIONS = join(__dirname, '../../../../supabase/migrations');
@@ -78,5 +79,11 @@ describe('R-1003: server and admin app agree on which alerts are news', () => {
 
   it('both sides keep the friend_referred route rule', () => {
     expect(body).toMatch(/p_kind\s*=\s*'friend_referred'\s+and\s+coalesce\(p_route,\s*''\)\s*<>\s*'\/enquiries'/);
+  });
+
+  it('R-1007: the bell\'s kind table agrees: its news kinds plus fee_due (news for the count, Do now on the board) are the server\'s list', () => {
+    const band = (BG as unknown as { BELL_BAND?: Record<string, string> }).BELL_BAND ?? {};
+    const news = Object.keys(band).filter((k) => band[k] === 'info');
+    expect([...news, 'fee_due'].sort()).toEqual(server.filter((k) => k !== 'test_alert'));
   });
 });

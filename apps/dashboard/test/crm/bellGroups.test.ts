@@ -3,6 +3,8 @@
  * notices with their own tone, the bell's count of new gym alerts, the top bar's one Refresh for the whole panel, and
  * the Hinglish of every word these draw through t().
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import { HINGLISH } from '../../src/crm/lang/hinglish';
@@ -18,6 +20,8 @@ import {
   saveBellSeen,
   unseenAlerts,
 } from '../../src/crm/logic/bellGroups';
+import * as BG from '../../src/crm/logic/bellGroups';
+import { GYM_ALERT_KINDS } from '../../src/crm/logic/gymAlerts';
 import { FRESH_WORDS } from '../../src/crm/logic/freshness';
 import { onPanelRefresh, panelFreshAt, panelRefreshParts, runPanelRefresh, shortAge } from '../../src/crm/logic/panelRefresh';
 import { PUSH_WORDS } from '../../src/crm/logic/webPush';
@@ -27,11 +31,11 @@ describe('payment notices', () => {
     expect(paymentTone({ kind: 'paid_online', line: 'Asha paid online for 3 months. See it on Money.' })).toBe('paid');
   });
 
-  it('a failed or overdue payment is a problem; "said they paid" is to check; by the words, whatever the kind', () => {
-    expect(paymentTone({ kind: 'member_message', line: 'Ravi’s payment failed. Ask him to try again.' } as never)).toBe('problem');
-    expect(paymentTone({ kind: 'paid_online', line: 'The payment did not go through for Ravi.' })).toBe('problem');
-    expect(paymentTone({ kind: 'plan_request', line: 'Ravi’s fee is due since Monday and is overdue.' })).toBe('problem');
-    expect(paymentTone({ kind: 'member_message', line: 'Sunil said they paid by UPI. Check your bank.' } as never)).toBe('check');
+  it('R-1007: the colour comes from the kind only; words never guess it (plan: "the regex guess on the words goes")', () => {
+    expect(paymentTone({ kind: 'member_question', line: 'Ravi’s payment failed. Ask him to try again.' })).toBeNull();
+    expect(paymentTone({ kind: 'paid_online', line: 'The payment did not go through for Ravi.' })).toBe('paid');
+    expect(paymentTone({ kind: 'plan_request', line: 'Ravi’s fee is due since Monday and is overdue.' })).toBeNull();
+    expect(paymentTone({ kind: 'member_feedback', line: 'Sunil said they paid by UPI. Check your bank.' })).toBeNull();
   });
 
   it('everything else is not about money', () => {
@@ -185,5 +189,71 @@ describe('Hinglish', () => {
       PUSH_WORDS.notReady,
     ];
     expect(drawn.filter((k) => !(k in HINGLISH))).toEqual([]);
+  });
+});
+
+// ------------------------------------------------------------------ R-1007: the bell in groups (Design A)
+// Plan docs/plans/notifications-complaints-door.md slice 1; note docs/designs/R-1007.md. Owner, 12 Dec 2026:
+// "yes to all 5, start building".
+describe('R-1007: one kind table for the bell groups', () => {
+  // Read through the module, so this file runs (and fails plainly) before the table exists.
+  const g = BG as unknown as {
+    BELL_BAND?: Record<string, string>;
+    BELL_VERB?: Record<string, string | null>;
+    BELL_BAND_WORDS?: Record<string, string>;
+    bellBand?: (a: { kind: string; route: string }) => string;
+    splitBands?: <T extends { alert: { kind: string; route: string } }>(items: readonly T[]) => { band: string; items: T[] }[];
+  };
+
+  it('every alert kind has exactly one group: Do now, Today or For your info', () => {
+    expect(Object.keys(g.BELL_BAND ?? {}).sort()).toEqual([...GYM_ALERT_KINDS].sort());
+    for (const k of GYM_ALERT_KINDS) expect(['now', 'today', 'info']).toContain(g.BELL_BAND?.[k]);
+  });
+
+  it('as on the board: fees due and a number to check are Do now; a question is Today; a payment is news', () => {
+    expect(g.BELL_BAND?.fee_due).toBe('now');
+    expect(g.BELL_BAND?.phone_link).toBe('now');
+    expect(g.BELL_BAND?.pin_reset).toBe('now');
+    expect(g.BELL_BAND?.trainer_question).toBe('today');
+    expect(g.BELL_BAND?.plan_request).toBe('today');
+    expect(g.BELL_BAND?.paid_online).toBe('info');
+  });
+
+  it('a friend who is already a member (their member page) is news; one for Enquiries is a job for today', () => {
+    expect(g.bellBand?.({ kind: 'friend_referred', route: '/members/m1' })).toBe('info');
+    expect(g.bellBand?.({ kind: 'friend_referred', route: '/enquiries' })).toBe('today');
+  });
+
+  it('every job has one verb; news has none', () => {
+    for (const k of GYM_ALERT_KINDS) {
+      const verb = g.BELL_VERB?.[k];
+      if (g.BELL_BAND?.[k] === 'info') expect(verb ?? null).toBeNull();
+      else expect(typeof verb === 'string' && verb.length > 0 && verb.split(' ').length <= 2).toBe(true);
+    }
+    expect(g.BELL_VERB?.member_question).toBe('Reply');
+    expect(g.BELL_VERB?.online_join).toBe('Add member');
+  });
+
+  it('splits a list into the groups in board order, keeping each group in the list\'s order, leaving empty ones out', () => {
+    const it_ = (id: string, kind: string, route = '/') => ({ alert: { id, kind, route } });
+    const out = g.splitBands?.([it_('a', 'paid_online'), it_('b', 'trainer_question'), it_('c', 'phone_link'), it_('d', 'member_question'), it_('e', 'fee_due')]) ?? [];
+    expect(out.map((x) => [x.band, x.items.map((i) => i.alert.id)])).toEqual([
+      ['now', ['c', 'e']],
+      ['today', ['b', 'd']],
+      ['info', ['a']],
+    ]);
+    expect(g.splitBands?.([it_('x', 'paid_online')]).map((x) => x.band)).toEqual(['info']);
+  });
+
+  it('the headings, in words with Hinglish', () => {
+    expect(g.BELL_BAND_WORDS).toEqual({ now: 'Do now', today: 'Today', info: 'For your info' });
+    const words = [...Object.values(g.BELL_BAND_WORDS ?? {}), ...Object.values(g.BELL_VERB ?? {}).filter((v): v is string => !!v)];
+    expect(words.filter((w) => !(w in HINGLISH))).toEqual([]);
+  });
+
+  it('no regular expression is left in the bell groups (kind tables only)', () => {
+    const src = readFileSync(join(__dirname, '../../src/crm/logic/bellGroups.ts'), 'utf8');
+    expect(src.match(/=\s*\/[^/*\n][^\n]*\/[gimsuy]*\s*;/g) ?? []).toEqual([]);
+    expect(src).not.toMatch(/new RegExp/);
   });
 });
