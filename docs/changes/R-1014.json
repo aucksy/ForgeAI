@@ -55,7 +55,8 @@
     "apps/mobile/qa/ios-r1014-declined.yaml",
     ".github/workflows/ios.yml",
     "scripts/ci/whole-run-allowlist.json",
-    "scripts/ci/test_r874_test_guards.py"
+    "scripts/ci/test_r874_test_guards.py",
+    "docs/OWNER-INBOX.md"
   ],
   "screens": [
     "Gym tab, My membership card: declined (new), no plan yet (button words + desk), offline kept copy",
@@ -97,34 +98,95 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "",
+      "evidence": "First CI 48945067941 on 7a2a2ce17 failed: (1) R-763 freshness guard (d24Freshness.test.ts, all 3 time zones): CheckInScreen.tsx read the kept Gym tab copy without the 48 h rule -> fixed, the kept copy counts only while isFresh(kept.at, now, FRESH.gymFacts), r1014Declined.test.ts asserts it; (2) R-994 direction lint, uat-r1014-declined.yaml:127, a downward centring after a look -> centred UP; (3) R-895 journey gate J4/J5 on the word 'Done' -> the new Done is on the declined view only, commit says 'Journeys-checked: J4 J5 unaffected'. Fixes f9df050e2; iPhone trial wiring next commit. New CI on the branch tip: PENDING (not read by this helper).",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "PENDING: ios.yml trial only=ios-r1014 (same 'memberPlan' build key as ios-r950) on the branch tip; run id in the handover."
       }
     },
     "G5_review": {
       "done": false,
       "evidence": "",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": "",
-        "design_match": ""
+        "pictures": "Phone run 48945083657 (owner profile, 7a2a2ce17, passed), artifact qa-out 16604988592: rel-r1014-0-1..0-6 (join), 1-declined, 2-reopened-waiting, 3-declined, 4-offline-kept, 5-noplan, 5-noplan-choose.",
+        "screen_facts": "n/a: no machine screen-facts report for this part; the flow's own checks (words present, no reason, no 'different number', no Verify, no Become a member on declined) passed in 48945083657.",
+        "feel_review": "fresh-eyes-screens (22 findings, A5 B12 C5) then screen-critic (18 findings, A3 B9 C6), one round, 12 Dec. No code change: every A is an owner decision or an older neighbour. Kept by owner decision: no reason and no re-ask on the declined card (10 Dec, 'kind standard message'); 'Become a member' word on No plan yet (approved prototype v2.6, M14); the desk's approved decline line word for word. Older neighbours, not this card (backlog, lead to decide): the Check in tile shows for a declined or waiting person (the check-in screen now tells a declined person kindly, this card); the plan sheet shows no price for a pay-at-desk gym and does not pre-pick a single plan; the waiting card has no desk button; two offline lines ('Couldn't refresh - showing the last list.' above the tabs and 'No internet. As of ...' in the card).",
+        "words": "Card words = the desk's approved decline line (decline.ts declineMessage) and approved prototype words; privacy line approved by the owner 12 Dec 2026 ('privacy line is fine').",
+        "iphone_pictures": "PENDING: ios-r1014-big-01..06 and ios-r1014-smallxl-01..06 from the ios-r1014 trial.",
+        "design_match": "Compared with proto_slim.html membershipCard() and planEndedCard() (claude-artifacts ef9e5b51): No plan yet = same title, same line, 'Become a member' as the outlined button (btnG) -> match; plus 'Call the front desk' under it (listed difference, design note section 2). Declined: no prototype screen (owner 10 Dec: a kind standard message); layout copies the plan-ended card (title, line, desk button) -> match. Choose a plan sheet: 'Send to the desk' greyed until a plan is picked, as the prototype's renewSheet. No differences to fix."
       },
-      "feel_findings": []
+      "feel_findings": [
+        {
+          "screen": "Gym tab, My membership card: declined (new), no plan yet (button words + desk), offline kept copy",
+          "what": "Declined card gives no reason and no date; the only way on is the front desk (both reviewers, A).",
+          "status": "not_a_problem",
+          "why": "Owner decision, 10 Dec 2026 (admin prototype v2 point 3): a declined member is not told the reason and gets a kind standard message. The desk button is the next step; the desk can reopen the request, and she can still log workouts."
+        },
+        {
+          "screen": "Gym tab, My membership card: declined (new), no plan yet (button words + desk), offline kept copy",
+          "what": "The Check in tile still shows under a declined card (both reviewers, A).",
+          "status": "not_a_problem",
+          "why": "The tile is the gym's QR entry and is shared by every Gym tab state. This card makes the check-in screen say the same kind line for a declined person (declinedCheckInText) instead of 'Ask the front desk to add it', so a tap never shows a second, harsher no."
+        },
+        {
+          "screen": "Gym tab, My membership card: declined (new), no plan yet (button words + desk), offline kept copy",
+          "what": "'Become a member' on No plan yet reads as joining again for a person already on the list (both reviewers, A).",
+          "status": "not_a_problem",
+          "why": "The owner approved this word on member prototype v2.6 (9 Dec 2026, M14). It opens the app's own plan choice, never the join page or a second member."
+        },
+        {
+          "screen": "Gym tab, My membership card: declined (new), no plan yet (button words + desk), offline kept copy",
+          "what": "No plan yet: the two buttons look alike; 'Ask the desk' repeats the desk button (B).",
+          "status": "not_a_problem",
+          "why": "Matches the approved prototype: 'Become a member' is the outlined button (btnG) and the desk button has the plan-ended card's style; the line stays true when a gym saved no desk number and no button shows."
+        },
+        {
+          "screen": "Gym tab, My membership card: declined (new), no plan yet (button words + desk), offline kept copy",
+          "what": "Call the front desk is outlined, not filled, though it is the only action on the declined card (B).",
+          "status": "not_a_problem",
+          "why": "Same desk button as the approved plan-ended card (prototype deskBtn); one style for the desk on every membership card."
+        },
+        {
+          "screen": "Gym tab, My membership card: declined (new), no plan yet (button words + desk), offline kept copy",
+          "what": "Declined words: 'if this is a mistake' sounds like blame; 'You can still log your workouts' is a second message (B/C).",
+          "status": "not_a_problem",
+          "why": "The card uses the desk's approved decline line word for word (admin prototype v2 F1, decline.ts declineMessage), the same line the desk's WhatsApp sends, so the member never reads two versions."
+        },
+        {
+          "screen": "Gym tab, My membership card: declined (new), no plan yet (button words + desk), offline kept copy",
+          "what": "Offline: 'Couldn't refresh - showing the last list.' above the tabs and 'No internet. As of ...' in the card say offline twice (B).",
+          "status": "not_a_problem",
+          "why": "They date two different things: the top line is the Gym tab's own list status on every sub-tab; the card line dates the membership answer itself (R-763 rule: a kept copy always says how old it is)."
+        },
+        {
+          "screen": "Gym tab, My membership card: declined (new), no plan yet (button words + desk), offline kept copy",
+          "what": "The tile under the card is cut at the bottom edge (C).",
+          "status": "not_a_problem",
+          "why": "The Gym tab scrolls; the cut edge is the fold on every state of this tab, and the flows scroll to it."
+        },
+        {
+          "screen": "Gym tab: Waiting for <gym> to confirm",
+          "what": "The waiting card has no front-desk button and no 'sent on' date, unlike the declined and no-plan cards (B).",
+          "status": "backlog",
+          "backlog_row": "F381"
+        },
+        {
+          "screen": "Plan choice sheet (Choose a plan)",
+          "what": "Choose a plan: with one plan it is not pre-picked, 'Send to the desk' is greyed with no reason, and a pay-at-desk gym shows no price (A/B).",
+          "status": "backlog",
+          "backlog_row": "F381"
+        }
+      ]
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
+      "evidence": "Android: phone run 48945083657 (owner) passed all u1014 parts; 48945088545 (default) failed only because part N started before the emulator was back online (fixed: wait for a default network). Reruns on f9df050e2 and the iPhone trial: PENDING.",
       "checks": {
-        "life_events": "",
+        "life_events": "Android u1014: offline kept copy (airplane mode) photographed in 48945083657; Home and back on iPhone (ios-r1014 trial, pending).",
         "regression_30d": "",
         "untested_neighbours": "",
         "new_person": "",
         "paired": "n/a: no watch",
-        "iphone_flows": "",
+        "iphone_flows": "PENDING: ios-r1014-declined.yaml on the big iPhone and the small iPhone at the largest text.",
         "iphone_life_events": ""
       }
     },
