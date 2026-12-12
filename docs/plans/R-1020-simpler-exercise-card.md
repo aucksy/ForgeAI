@@ -520,3 +520,10 @@ G3–G7.
   reaches the top of the reps, the weight goes up and the box reads "New weight X · Target Y". The fading-sets rule
   is dropped before release, and easy weeks start off for new plans. In Settings, "Suggest my next weight and reps"
   (on by default) can be turned off to see only previous numbers, like Hevy.
+
+
+## Update 12 Dec 2026 (his answers to G0)
+- Yes to removals 1-3 and 5-9.
+- Removal 4 changes: R-300 goes, but the base of "one more rep" becomes **that set's best at this weight in the last 3 workouts** (D1b in docs/EXERCISE-CARD-DECISIONS.md, waits for his yes). Previous column still shows last time.
+- Open: totals under the columns instead of the box (O1); design board first.
+- Every decision and its reason: docs/EXERCISE-CARD-DECISIONS.md.
