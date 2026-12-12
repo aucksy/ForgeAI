@@ -98,7 +98,7 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "First CI 48945067941 on 7a2a2ce17 failed: (1) R-763 freshness guard (d24Freshness.test.ts, all 3 time zones): CheckInScreen.tsx read the kept Gym tab copy without the 48 h rule -> fixed, the kept copy counts only while isFresh(kept.at, now, FRESH.gymFacts), r1014Declined.test.ts asserts it; (2) R-994 direction lint, uat-r1014-declined.yaml:127, a downward centring after a look -> centred UP; (3) R-895 journey gate J4/J5 on the word 'Done' -> the new Done is on the declined view only, commit says 'Journeys-checked: J4 J5 unaffected'. Fixes f9df050e2; iPhone trial wiring next commit. New CI on the branch tip: PENDING (not read by this helper).",
+      "evidence": "First CI 48945067941 on 7a2a2ce17 failed: (1) R-763 freshness guard (d24Freshness.test.ts, all 3 time zones): CheckInScreen.tsx read the kept Gym tab copy without the 48 h rule -> fixed, the kept copy counts only while isFresh(kept.at, now, FRESH.gymFacts), r1014Declined.test.ts asserts it; (2) R-994 direction lint, uat-r1014-declined.yaml:127, a downward centring after a look -> centred UP; (3) R-895 journey gate J4/J5 on the word 'Done' -> the new Done is on the declined view only, commit says 'Journeys-checked: J4 J5 unaffected'. Fixes 656c2a22e (rebased onto main for the iPhone parity fix ed58d9b6c); iPhone trial wiring e59ff6934. New CI on the branch tip: PENDING (not read by this helper).",
       "checks": {
         "iphone_build": "PENDING: ios.yml trial only=ios-r1014 (same 'memberPlan' build key as ios-r950) on the branch tip; run id in the handover."
       }
@@ -179,7 +179,7 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": "Android: phone run 48945083657 (owner) passed all u1014 parts; 48945088545 (default) failed only because part N started before the emulator was back online (fixed: wait for a default network). Reruns on f9df050e2 and the iPhone trial: PENDING.",
+      "evidence": "Android: phone run 48945083657 (owner) passed all u1014 parts; 48945088545 (default) failed only because part N started before the emulator was back online (fixed: wait for a default network). Reruns on the rebased tip and the iPhone trial: PENDING.",
       "checks": {
         "life_events": "Android u1014: offline kept copy (airplane mode) photographed in 48945083657; Home and back on iPhone (ios-r1014 trial, pending).",
         "regression_30d": "",
@@ -212,5 +212,5 @@
     }
   ],
   "escapes": [],
-  "handover": "12 Dec, third helper: CI 48945067941 failed on 4 causes (freshness guard: CheckInScreen read the kept copy without the 48 h rule; R-994 scroll lint in uat-r1014-declined.yaml noplan; J4/J5 journey word gate on the new declined-only Done button; unit tests = the freshness guard). Phone run 48945088545 (default) failed: part N started before the emulator was back online. Fixed in the next commit; reruns pending."
+  "handover": "12 Dec, third helper (session 5744c5d6): CI 48945067941 causes fixed (freshness rule on the check-in screen, upward centring, J4/J5 unaffected line); phone part N now waits for the internet; G5 done in words: pictures from 48945083657 match the prototype, two reviewers one round, findings in feel_findings, F381 for the two neighbour findings; owner OK on the privacy line recorded. Branch rebased onto main (ed58d9b6c). NEXT HELPER: (1) read CI on the branch tip; (2) start phone runs only=u1014 profile default and owner on the tip with scripts/ci/qa_dispatch.py, read them (the default one started on the pre-rebase f9df050e2 also counts for the u1014 parts); (3) start the iPhone trial ios.yml only=ios-r1014 on the tip, read ios-r1014-big-01..06 and smallxl-01..06, fill G4 iphone_build, G5 iphone_pictures, G6 iphone_flows / iphone_life_events, set G4-G6 done; (4) confirm landing with git merge-base --is-ancestor <tip> origin/main. RELEASE RULE: migration 0161 is a file only. It needs the owner's yes before it goes live, and it must be live before the app that holds R-1014 reaches production (apply together with, or after, that release; never before)."
 }
