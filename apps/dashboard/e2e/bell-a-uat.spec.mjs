@@ -74,7 +74,7 @@ test('R-1007 pictures: Do now, Today and For your info, each job with one verb',
   await expect(page.locator('[data-alert-card="pr1"] [data-verb]')).toHaveText('Review');
 
   // One tap on the verb opens the page where the job is done.
-  await page.locator('[data-alert-card="tq1"] [data-verb]').tap();
+  await page.locator('[data-alert-card="tq1"]').getByTestId('bell-verb').tap();
   await expect(panelOf(page)).toBeHidden();
   await expect(page).toHaveURL(/\/questions/);
   await shot(page, '03-reply-opens-questions');
