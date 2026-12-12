@@ -4265,10 +4265,53 @@ part_u957() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
-# R-952 + R-955 (11 Dec 2026): when a lift moves up a weight, and what its box says then. From the demo, a Hevy file
+# R-955 + R-1024 (12 Dec 2026): when a lift moves up a weight, and what its box says then. From the demo, a Hevy file
 # (qa-r952.csv: Dumbbell Curl 20 kg x 18, 13, 11 and Barbell Curl 30 kg x 12, 12, 12) and the routine file
 # qa-r952.forgeai.json; the routine is started and both curls' boxes are photographed, then checked
-# (sub-uat-r952-after-target.yaml; the BEFORE run empties it). Also runs alone with only=u952. Pictures rel-r952-*.png.
+# (sub-uat-r952-after-target.yaml): the fading Dumbbell Curl holds 20 kg (the owner dropped R-952's fading-sets move
+# up, 12 Dec 2026), the Barbell Curl moves up with R-955's words. G6 life events on the open workout (R-955 / R-1024):
+# turned sideways and back, Home and back, screen off 20 s and on, the app killed and opened again, each photographed
+# and checked for the curl boxes; flow c checks both boxes again and discards. Also runs alone with only=u952.
+# Pictures rel-r952-*.png and qa-out/feel/r952-life-*.png; checks in r952-life.txt.
+# R-955 / R-1024 G6 life events on the open workout with both curl boxes (part u952, between flows b and c).
+part_u952_life() {
+  local rc=0 rot s
+  mkdir -p "$OUT/feel"
+  : > "$OUT/r952-life.txt"
+  rot=$(adb shell settings get system accelerometer_rotation 2>/dev/null | tr -d '\r')
+  adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+  adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
+  adb shell settings put system user_rotation 1; sleep 5; feel_shot r952-life-sideways
+  adb shell settings put system user_rotation 0; adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
+  sleep 5; feel_shot r952-life-upright
+  adb shell input keyevent 3 >/dev/null 2>&1; sleep 5
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+  sleep 6; feel_shot r952-life-home-back
+  adb shell input keyevent KEYCODE_SLEEP >/dev/null 2>&1; sleep 20
+  gate_wake >/dev/null 2>&1
+  sleep 4; feel_shot r952-life-screen-on
+  adb shell am force-stop "$PKG" >/dev/null 2>&1; sleep 2
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+  sleep 12
+  adb shell am start -W -a android.intent.action.VIEW -d "mettleup://workout" "$PKG" >/dev/null 2>&1 || true
+  sleep 6; feel_shot r952-life-reopened
+  # Killed and reopened, the app may open on "Workout in progress" with "Resume workout" (the workout is kept; flow c
+  # taps Resume and checks both boxes again), so "reopened" accepts that card too.
+  for s in sideways upright home-back screen-on reopened; do
+    if grep -q "Curl" "$(feel_tree "r952-life-$s")" 2>/dev/null; then
+      echo "OK $s: the open workout's curl cards are on screen" >> "$OUT/r952-life.txt"
+    elif [ "$s" = reopened ] && grep -q "Resume workout" "$(feel_tree "r952-life-$s")" 2>/dev/null; then
+      echo "OK $s: the workout is kept (Workout in progress, Resume workout)" >> "$OUT/r952-life.txt"
+    else
+      echo "FAIL $s: the curl cards are not on screen" >> "$OUT/r952-life.txt"; rc=1
+    fi
+  done
+  adb shell settings put system user_rotation 0 >/dev/null 2>&1 || true
+  adb shell settings put system accelerometer_rotation "${rot:-1}" >/dev/null 2>&1 || true
+  sed 's/^/[r952] /' "$OUT/r952-life.txt" | tee -a "$OUT/timeline.txt"
+  [ $rc = 0 ] || log "PART U952 FAILED: a life event lost the open workout (r952-life.txt)"
+  return $rc
+}
 part_u952() {
   local rc=0
   gate_flow u952_seed gate-demo.yaml || { status=1; return 1; }
@@ -4278,7 +4321,12 @@ part_u952() {
   adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
   log "UAT R952: downloads: $(wait_media qa-r952 2 20 downloads) files"
   mkdir -p "$OUT/uat-release"
-  uat_flow uatr952 uat-rel-r952-b-target.yaml || rc=1
+  if uat_flow uatr952 uat-rel-r952-b-target.yaml; then
+    part_u952_life || rc=1
+    uat_flow uatr952c uat-rel-r952-c-after-life.yaml || rc=1
+  else
+    rc=1
+  fi
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r952-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r952-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc

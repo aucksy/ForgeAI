@@ -1,16 +1,17 @@
-# Part UAT, R-952 + R-955 (11 Dec 2026, one family: when a lift moves up a weight, and what its box says then).
+# Part UAT, R-955 + R-1024 (12 Dec 2026, one family: when a lift moves up a weight, and what its box says then).
 # From the demo (part u952 seeds it), qa-r952.csv brings in two "R952 Arms" workouts (newest 9 Dec: Dumbbell Curl
 # 20 kg x 18, 13, 11; Barbell Curl 30 kg x 12, 12, 12) and qa-r952.forgeai.json the routine "R952 Arms" (both curls,
 # 3 sets of 8-12). The routine is started:
-#  R-952 (fading sets): Dumbbell Curl moves up a weight (before: held 20 kg x 18, 13, 12 with no note); its box note
-#    names sets 1 and 2.
+#  R-1024 (guard; the owner dropped R-952's fading-sets move up on 12 Dec 2026, decision D5): Dumbbell Curl holds
+#    20 kg, 18, 13, 12 (Previous 840 kg, Target 860 kg), with no "went past" note.
 #  R-955 (move-up words): Barbell Curl moves up; its box says "You reached 12 reps on every set, so you move up to
-#    ... Fewer reps at this weight lower the target total." (before: "The weight is heavier, so the target total is
+#    ... Fewer reps at this weight lower the target total." (never "The weight is heavier, so the target total is
 #    lower.").
-# Every picture is taken BEFORE its checks (sub-uat-r952-after-target.yaml), so the BEFORE run, with that file
-# emptied, photographs the old screens. Then the workout is discarded. Types (R-364): happy path (both moves up),
-# negative (never the old maths line), regression (the TOTAL OF ALL SETS head and the one-line Previous/Target).
-# Pictures rel-r952-*.png. Unit tests: test/tracker/r952FadeMoveUp.test.ts.
+# Every picture is taken BEFORE its checks (sub-uat-r952-after-target.yaml). The workout stays open: part u952 runs
+# the life events on it, then flow c (uat-rel-r952-c-after-life.yaml) checks both boxes again and discards it.
+# Types (R-364): happy path (the move up), negative (the fading curl never moves up; never the old maths line),
+# regression (the TOTAL OF ALL SETS head and the one-line Previous/Target).
+# Pictures rel-r952-*.png. Unit tests: test/tracker/r955MoveUpWords.test.ts.
 appId: com.mettleup.app
 ---
 - runFlow: sub-back-to-tabs.yaml
@@ -108,7 +109,7 @@ appId: com.mettleup.app
       id: "target-box-Dumbbell Curl"
     centerElement: true
     timeout: 20000
-- takeScreenshot: rel-r952-01-fading-curl-box
+- takeScreenshot: rel-r952-hold-01-fading-curl-box
 - scrollUntilVisible:
     element:
       id: "target-box-Barbell Curl"
@@ -124,5 +125,4 @@ appId: com.mettleup.app
     direction: UP
     centerElement: true
     timeout: 20000
-- takeScreenshot: rel-r952-03-fading-curl-checked
-- runFlow: sub-uat-r576-discard.yaml
+- takeScreenshot: rel-r952-hold-03-fading-curl-checked
