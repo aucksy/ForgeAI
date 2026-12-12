@@ -21,7 +21,8 @@
  },
  "findings": [],
  "approved_by": "Owner, 11 Dec 2026 (to main chat 70b71f32): \"it says 115 issues for the phone app waits for me. What does it mean that it waits for me? ... So is it not updated?\"",
- "status": "active",
+ "status": "waiting",
+ "waiting_reason": "Built and on main; only G7 (delivered to users) is open. Parked 12 Dec 2026 to free the active-card cap for the owner-approved bell plan; reopens for its G7 proof after its release.",
  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
  "also_sessions": [],
  "project_path": [

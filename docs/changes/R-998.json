@@ -23,7 +23,8 @@
     "Audit ONBOARDING-JOURNEY-2026-12-12 row 7 (blocks, iPhone) and row 5 (WhatsApp sign-up worded for gym members)."
   ],
   "approved_by": "owner via main chat, 11-12 Dec 2026 night: \"Let's fix all these onboarding problems already known for a new GYM. Let's fix them carefully and accurately.\" and \"take all decisions yourself. I'll review them in the morning and approve them for release or not.\"",
-  "status": "active",
+  "status": "waiting",
+ "waiting_reason": "Member-app part; the owner approved only the admin parts for live on 12 Dec 2026, so G6/G7 wait for the next app release plan. Parked to free the active-card cap; reopens when that release is planned.",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "project_path": "",

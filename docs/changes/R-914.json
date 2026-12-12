@@ -28,7 +28,8 @@
     "HIS YES, 10 Dec 2026 afternoon IST (chat 70b71f32, relayed by the main chat): \"Yes I approve the privacy sentence\" (the English line with the first-name check, Hindi to match). Put into docs/legal/privacy.body.html + privacy-hi.body.html section 4B and the change log (10 Dec 2026), public/privacy.html rebuilt. Live = 0151 applied AND the admin panel deploy that serves the notice, as one step. Owners' What's new line NOT approved: waiting."
   ],
   "approved_by": "Owner, main chat, 5 Dec 2026 ~15:50 IST: \"Yes, both\" (1: automatic merge when proven the same person, keeping the first join date; 2: a desk flag when there is no proof, with a way to remove the old row).",
-  "status": "active",
+  "status": "waiting",
+ "waiting_reason": "Built and on main; only G7 (delivered to users) is open. Parked 12 Dec 2026 to free the active-card cap for the owner-approved bell plan; reopens for its G7 proof after its release.",
   "waiting_reason": "",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [

@@ -27,7 +27,8 @@
   "Family of B1 (10 Dec 2026, coordinator: fix now, no question to the owner): 'Paid online, receipt not made' and money for a renewal taken back or declined both told the desk to save the payment by hand on the member page (a new id per sheet), so two desks, a double tap or a lost reply could save it twice."
  ],
  "approved_by": "Owner, 9 Dec 2026 ~23:35 IST: 'You can update the prototype but now you can get to building it on good with what we have.' (prototype ef9e5b51 version 1796836800-d909, scenarios D, D2, B)",
- "status": "active",
+ "status": "waiting",
+ "waiting_reason": "Built and on main; only G7 (delivered to users) is open. Parked 12 Dec 2026 to free the active-card cap for the owner-approved bell plan; reopens for its G7 proof after its release.",
  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
  "dark": false,
  "file_boundary": [

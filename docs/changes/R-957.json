@@ -21,7 +21,8 @@
   "Owner, 10 Dec 2026, Release approval item 96: \"I agree with the line total of all sets... But this is a change throughout the app then for all the exercises, right? So we have to ensure that it's not specific to one scenario... it's applied everywhere then, right? Wherever it is used.\""
  ],
  "approved_by": "Standard lane (no ask needed). His words above, 10 Dec 2026, on item 96.",
- "status": "active",
+ "status": "waiting",
+ "waiting_reason": "Built and on main; only G7 (delivered to users) is open. Parked 12 Dec 2026 to free the active-card cap for the owner-approved bell plan; reopens for its G7 proof after its release.",
  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
  "also_sessions": [],
  "project_path": "d:/apps/_wt_data",

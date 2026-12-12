@@ -25,7 +25,8 @@
     "F361 owner 10 Dec 2026: no Google sign-in (consequence of F358)."
   ],
   "approved_by": "Owner, 10 Dec 2026 afternoon (chat 70b71f32): 'So let's just fix and test everything that we've already done including the new ones.' (0.83.0 plan; these are the new onboarding bugs, F358-F361)",
-  "status": "active",
+  "status": "waiting",
+ "waiting_reason": "Built and on main; only G7 (delivered to users) is open. Parked 12 Dec 2026 to free the active-card cap for the owner-approved bell plan; reopens for its G7 proof after its release.",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "dark": false,
   "file_boundary": [

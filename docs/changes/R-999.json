@@ -21,7 +21,8 @@
     "12 Dec 2026: renumbered from R-997 (taken by the pre-push speed fix on land/r997-prepush-heavy) to R-999."
   ],
   "approved_by": "Night away mode 11-12 Dec 2026 (main chat brief): decide and build; his morning review is the approval; nothing live before it.",
-  "status": "active",
+  "status": "waiting",
+ "waiting_reason": "Built and on main; only G7 is open and waits for the approved panel deploy. Parked 12 Dec 2026 to free the active-card cap; reopened when the deploy writes its G7 evidence.",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "project_path": "",

@@ -37,7 +37,8 @@
     "FN-B-run-web-pages-a-04"
   ],
   "approved_by": "Owner, 9 Dec 2026 (chat 6380e5e8, docs/CLAUDE-NOTES.md R-944): \"start working on next set of issues that needs fixing\" with D-09 in the R-924 order, then \"no.. go ahead and keep working..\". Live database applies and user-facing words still wait for his own yes. Un-parked 10 Dec 2026 evening by the owner in chat 70b71f32: \"Yes, finish R-946\" (G5 and G6, so the deploy gate stops blocking the admin panel and HQ deploys).",
-  "status": "active",
+  "status": "waiting",
+ "waiting_reason": "Built and on main; only G7 (delivered to users) is open. Parked 12 Dec 2026 to free the active-card cap for the owner-approved bell plan; reopens for its G7 proof after its release.",
   "waiting_reason": "",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
