@@ -420,3 +420,5 @@ Chat compacts at 35% now; after it, read these notes before saying we never disc
 - Release lead finished; asked it for its final report (phone run 47626599069). Then: release_preflight PASS, quote
   "Release android and complete IPhone work" (6 Dec ~08:20 IST), bump, tag v0.82.0, tell iPhone helper + payments chat.
 - Fault-log helper (R-928 slices 2-3) still running.
+
+- 12 Dec 2026 ~14:30, HIS ANSWERS (onboarding lead): R-995 same phone number = "Go with (a) but confirmation from admin user first" (the plan goes onto the existing member only after the desk confirms in a dialog). R-1014 privacy notice line = "privacy line is fine".
