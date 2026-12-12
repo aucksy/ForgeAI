@@ -78,7 +78,9 @@
     "apps/mobile/test/shop/termsReask.test.ts",
     "apps/dashboard/test/crm/whatsNew.test.ts",
     "apps/dashboard/e2e/whatsnew.spec.mjs",
-    "apps/mobile/test/shop/joinAgreement.test.ts"
+    "apps/mobile/test/shop/joinAgreement.test.ts",
+    "apps/dashboard/e2e/r861-uat.spec.mjs",
+    "apps/dashboard/src/crm/ui/TermsGate.tsx"
   ],
   "gates": {
     "G0_family": {
@@ -96,48 +98,194 @@
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "12 Dec 2026 night, one round on docs/designs/R-861.md section '12 Dec night slice': goldfish-critic (agent a86504794055fc675) 13 findings = 8 A / 4 B / 1 C; goldfish-promises (agent aa8522fb55de52b2c) 7 findings = 2 A / 3 B / 2 C. Every A fixed in the plan before code (design note 'G2 revision'): Help no-sign-in limit dropped (bypassable, pollutes ALL_PER_DAY, Wi-Fi lockout, not in notice -> his words); unknown placeholders kept; one combined map; fee lists and date ranges kept; import keep-list replaced by other-person headings + [text] cells; birthday 'waiting' -> no idea, offers to all; guard walks only turns (cache stable); trial share skips HQ allowance, runs before the credit, fails closed. B written down (list cap 100, 'cap' words reused, agreement wording needs his yes); C to later cards (headerless names A7, IPv6 trial-pot rotation). No money/privacy/lock-out finding left open, so no second round."
+      "evidence": "12 Dec 2026 night, one round on docs/designs/R-861.md section '12 Dec night slice': goldfish-critic (agent a86504794055fc675) 13 findings = 8 A / 4 B / 1 C; goldfish-promises (agent aa8522fb55de52b2c) 7 findings = 2 A / 3 B / 2 C. Every A fixed in the plan before code (design note 'G2 revision'): Help no-sign-in limit dropped (bypassable, pollutes ALL_PER_DAY, Wi-Fi lockout, not in notice -> his words); unknown placeholders kept; one combined map; fee lists and date ranges kept; import keep-list replaced by other-person headings + [text] cells; birthday 'waiting' -> no idea, offers to all; guard walks only turns (cache stable); trial share leaves HQ allowance out, runs before the credit, fails closed. B written down (list cap 100, 'cap' words reused, agreement wording needs his yes); C to later cards (headerless names A7, IPv6 trial-pot rotation). No money/privacy/lock-out finding left open, so no second round."
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "deploy/panel/aiPrivacy.test.mjs (13 tests: P1 filter, P2 build check over every AI caller in apps/deploy/supabase/packages/tools/scripts + A-33 coach-off guard, P3 seeded made-up phone/+91/Devanagari/email/Aadhaar/PAN/card through assist, help, HQ English, import with a fake network = nothing leaves and the person gets their number back, P4 import guardian/remarks/trainer hidden and plan/fees/dates/gender/batch/UPI kept, P5 per-gym trial share + card field caps) and apps/dashboard/test/crm/assistant/awayIdea.test.ts (birthday idea sends no name; reach skips auto-wish members, waiting -> none, offers to all). Written with the build on a land branch (not on shared main, so no expected-to-fail stage); proof they bite: local mutation run 12 Dec, Help's guard swapped for a no-op -> P2 'help.js: 1 AI calls but only 0 guardAiRequest(' and P3 'help: \"9876501234\" reached the AI request' both red; restored -> 13/13 green locally (one file, Node 24). Cloud run: see G4.",
+      "evidence": "deploy/panel/aiPrivacy.test.mjs (13 tests: P1 filter, P2 build check over every AI caller in apps/deploy/supabase/packages/tools/scripts + A-33 coach-off guard, P3 seeded made-up phone/+91/Devanagari/email/Aadhaar/PAN/card through assist, help, HQ English, import with a fake network = nothing leaves and the person gets their number back, P4 import guardian/remarks/trainer hidden and plan/fees/dates/gender/batch/UPI kept, P5 per-gym trial share + card field caps) and apps/dashboard/test/crm/assistant/awayIdea.test.ts (birthday idea sends no name; reach leaves out auto-wish members, waiting -> none, offers to all). Written with the build on a land branch (not on shared main, so no expected-to-fail stage); proof they bite: local mutation run 12 Dec, Help's guard swapped for a no-op -> P2 'help.js: 1 AI calls but only 0 guardAiRequest(' and P3 'help: \"9876501234\" reached the AI request' both red; restored -> 13/13 green locally (one file, Node 24). Cloud run: see G4.",
       "checks": {
         "examples": "n/a: no number we work out changes (touches has no 'numbers'); amounts kept verbatim is tested in P1",
         "item_kinds": "n/a: no watch",
-        "platform_sides": "n/a: iphone tag none, no phone-app file changes (the coach files are only read by the test)"
+        "platform_sides": "Not owed: iPhone tag shared; the one phone-app change (joinTerms.ts) is a version string with no platform branch"
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Code slice landed on main as fb06d12d1, a0fea8924, 17a4696cc (land/ai-guard-1212). Cloud CI run 48864590540 on e344bac91: scope, check (Panel Worker tests incl. aiPrivacy.test.mjs 13/13, HQ tests, dashboard vitest incl. awayIdea), database, razorpay-test-mode all green. Earlier reds were test faults, fixed: run 48849046103 (old aiMatch #59 expected a trainer's full name to be sent; promptFence T3 read a comment word as an AI call), run 48857800719 (quote in a test title). Wording slice (notice EN+HI, agreement 2026-12-12, home tag, What's new, 0157) proven by its own land run, recorded at landing.",
+      "done": true,
+      "evidence": "Code slice landed on main as fb06d12d1, a0fea8924, 17a4696cc (land/ai-guard-1212); CI 48864590540 green. G5 review fixes on land/r861-g5-privacy: bb217a26f (A1 mobile/Aadhaar/card beside a short number, A2 one-word notes), 42785617b (trainer and staff names go as [name]; headerless first-row note as [text]), f4563413d (header hidden as [text] only over a notes column), 16a1a3354 and e21e5ecff (feel fixes). Cloud CI green on each push: 48945511181 (bb217a26f), 48947169975 (b57dc6358), 48953574106 (e21e5ecff: Panel Worker node tests 525 pass 0 fail, HQ 236/0, dashboard vitest 7892 passed, browser e2e 443 passed incl. r861-uat R861-1..4 and terms J71-J75). The land robot lands the branch on main after its rebased CI.",
       "checks": {
-        "iphone_build": "NOT done: tag shared (one version string in apps/mobile/src/shop/joinTerms.ts) owes an iPhone run (ios.yml) on this card's commit. The Worker, admin app and legal-page parts are proven by the CI runs in the evidence."
+        "iphone_build": "iPhone run 48945531728 (ios.yml only=ios-r862-help, ends with ios-r908-terms) on bb217a26f: jobs build 150540347097, checks (gym) 150546318724, screens 150550338258 all success. apps/mobile/src/shop/joinTerms.ts (the only phone-app file) is not changed after bb217a26f."
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "Words: section 4 drafts approved word for word; Hindi lines are translations of them (English wins, notice section 13). NOT yet done: a fresh code-review helper, pictures of the home Import card, the legal pages and the TermsGate card, and a feel review. Owed before G5 closes.",
+      "done": true,
+      "evidence": "Code review: fresh helper a82cf5daea36526d6 on all 8 R-861 commits (scratchpad r861.diff): 2 A, 4 B. A1 and A2 fixed in bb217a26f with tests aiPrivacy.test.mjs P1 and P4 (fail on the old source, pass now). B4 (trainer first names) and the headerless-import B fixed in 42785617b and f4563413d (P4b, P4c). B3, B5, B6 recorded, not fixed: B3 a price list like '4500 5000 6000' in one cell is hidden as an ID (the existing whole-run rule, no regression: the AI gets [number], the owner still checks every row); B5 build check P2 counts guard calls, not which body is sent (P1-P4 test the bodies themselves); B6 the What's new birthday line mostly describes old behaviour and the draft gives no note when members are dropped (words the owner approved on 12 Dec). Pictures, feel review, words and iPhone pictures in the checks.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
+        "pictures": "CI 48953574106 artifact dashboard-uat-pictures (e2e r861-uat.spec.mjs, 390 px, BEFORE = 8203a0258 bodies, AFTER = branch): 21 pictures: privacy section 4 before/after + big text, privacy 'What changed' before/after, privacy Hindi section after + big text, data agreement section 3 before/after + big text, gym page Import card before/after + big text + Hindi before/after, TermsGate card after + big text, What's new 12 Dec after. Re-taken after the feel fixes and read: r861-home-import-after-big-text (badge now wraps inside its pill; before it ran off the card), r861-home-import-after (chip 'AI · matches columns'), r861-terms-card-after (names the data agreement and why).",
+        "screen_facts": "By eye on the 21 pictures (no web screen-facts script for these pages): no text shown twice on one screen, no number without a label, no line over a glance on the busy Import card; the only box that changed size between before and after is the Import badge at big text (now wraps, fixed in e21e5ecff).",
+        "feel_review": "1 reviewer, fresh-eyes-screens a1f057145550dbc4d (gym owner at the desk, 1-2 minutes): 23 findings (24 rows, #5 has two parts), 4 fixed (#1, #5a, #7, #9 in 16a1a3354, e21e5ecff), the rest not a problem with the reason; every one is a row in feel_findings.",
         "words": "Approved by the owner (owner_ok). Lines: privacy notice import line, 'Mobile numbers, emails and ID numbers you type are hidden before any AI sees them.' on help, our replies, AI Assistant; home tag 'AI never sees names, phone numbers or notes'; data agreement section 3 (Claude assistant+help, Groq voice, import rule); What's new 'Birthday wishes now skip members who already get the automatic wish.' Not shipped: the Help no-sign-in limit line (not built) and a gym page chat line (never drafted; chat is off).",
-        "iphone_pictures": "n/a: iphone tag none",
-        "design_match": "n/a: no board (words only)"
+        "iphone_pictures": "iPhone run 48945531728 screens job 150550338258: 7 pictures ios-7t-1..7 of the ios-r908-terms 'We've updated our terms' sheet on the iPhone simulator (top, more, end, ticked, after Home, sideways, upright), read. The phone app changes only the agreed-version string.",
+        "design_match": "Not owed: no design board; words only, approved by the owner."
       },
-      "owner_ok": "Owner, 12 Dec 2026 morning (relayed by the main chat 70b71f32): \"Do it, I approve the wording\", and yes to putting R-861 live. Covers the words only, not the pictures or the code review."
+      "owner_ok": "Owner, 12 Dec 2026 morning (relayed by the main chat 70b71f32): \"Do it, I approve the wording\", and yes to putting R-861 live. Covers the words only; pictures, code review and feel review are in the checks.",
+      "feel_findings": [
+        {
+          "screen": "home Import card",
+          "what": "#1 chip 'AI · columns only' promised less than the 5 example rows the agreement names",
+          "status": "fixed",
+          "fix": "16a1a3354: chip reads 'AI · matches columns' (EN and HI pictures re-taken in 48953574106)"
+        },
+        {
+          "screen": "data agreement s3",
+          "what": "#2 'hidden twice ... browser and server' shortened to 'hidden before they leave'",
+          "status": "not_a_problem",
+          "why": "owner-approved legal words, kept word for word (owner, 12 Dec 2026: \"I approve the wording\")"
+        },
+        {
+          "screen": "data agreement s3",
+          "what": "#3 'short entries' not defined",
+          "status": "not_a_problem",
+          "why": "owner-approved legal words, kept word for word (owner, 12 Dec 2026: \"I approve the wording\"); the entries are named in the same line (plan names, amounts, dates, gender)"
+        },
+        {
+          "screen": "privacy s4 big text",
+          "what": "#4 text column a thin strip at big text (EN, HI)",
+          "status": "not_a_problem",
+          "why": "zoom 2 on a 390 px phone is 195 CSS px, below the 320 px floor WCAG reflow asks for; the before picture shows the same"
+        },
+        {
+          "screen": "home Import card big text",
+          "what": "#5 (a) badge cut off after 'AI never sees names,'",
+          "status": "fixed",
+          "fix": "e21e5ecff: .tag.only wraps inside the card; R861-3 checks it; re-taken picture read"
+        },
+        {
+          "screen": "home Import card big text",
+          "what": "#5 (b) top bar covers the title, two Start free buttons, bottom bar covers the sample",
+          "status": "not_a_problem",
+          "why": "zoom 2 on a 390 px phone is 195 CSS px, below the 320 px floor WCAG reflow asks for; the before picture shows the same"
+        },
+        {
+          "screen": "TermsGate card",
+          "what": "#6 Agree button bright while the box is unticked",
+          "status": "not_a_problem",
+          "why": "TermsGate agree() says 'Tick the box first' on an unticked tap; not changed by R-861; the before picture shows the same"
+        },
+        {
+          "screen": "TermsGate card",
+          "what": "#7 card did not say what changed or why",
+          "status": "fixed",
+          "fix": "16a1a3354: names the data agreement, the date and why (every AI company that sees your records)"
+        },
+        {
+          "screen": "TermsGate card big text",
+          "what": "#8 card's right edge ran off the screen",
+          "status": "not_a_problem",
+          "why": "re-taken picture r861-terms-card-after-big-text (48953574106) shows the card inside the screen"
+        },
+        {
+          "screen": "TermsGate card vs What's new",
+          "what": "#9 card said terms and agreement changed, What's new only the agreement",
+          "status": "fixed",
+          "fix": "16a1a3354: the card names only the data agreement"
+        },
+        {
+          "screen": "privacy What changed",
+          "what": "#10 the 4B reinstall line seemed gone",
+          "status": "not_a_problem",
+          "why": "kept under 'What changed on 11 December 2026', its own dated list"
+        },
+        {
+          "screen": "privacy What changed",
+          "what": "#11 two 'Section 4:' lines, no date",
+          "status": "not_a_problem",
+          "why": "the heading 'What changed on 12 December 2026' sits just above the cropped list"
+        },
+        {
+          "screen": "privacy s4",
+          "what": "#12 the hidden-numbers line repeats under Help and Our replies",
+          "status": "not_a_problem",
+          "why": "owner-approved legal words, kept word for word (owner, 12 Dec 2026: \"I approve the wording\")"
+        },
+        {
+          "screen": "data agreement s3",
+          "what": "#13 Claude in its own row and in the Gemini row",
+          "status": "not_a_problem",
+          "why": "owner-approved legal words, kept word for word (owner, 12 Dec 2026: \"I approve the wording\")"
+        },
+        {
+          "screen": "data agreement s3",
+          "what": "#14 switches between 'you' and 'the owner'",
+          "status": "not_a_problem",
+          "why": "owner-approved legal words, kept word for word (owner, 12 Dec 2026: \"I approve the wording\")"
+        },
+        {
+          "screen": "data agreement s3",
+          "what": "#15 country named unevenly per company",
+          "status": "not_a_problem",
+          "why": "owner-approved legal words, kept word for word (owner, 12 Dec 2026: \"I approve the wording\")"
+        },
+        {
+          "screen": "data agreement s3",
+          "what": "#16 Gemini row is one long paragraph",
+          "status": "not_a_problem",
+          "why": "owner-approved legal words, kept word for word (owner, 12 Dec 2026: \"I approve the wording\")"
+        },
+        {
+          "screen": "privacy s4",
+          "what": "#17 long items with few breaks",
+          "status": "not_a_problem",
+          "why": "not changed by R-861; the before picture shows the same"
+        },
+        {
+          "screen": "privacy s4",
+          "what": "#18 no link to turn off watch log or Speak",
+          "status": "not_a_problem",
+          "why": "not changed by R-861; the before picture shows the same (class C)"
+        },
+        {
+          "screen": "privacy s4 Hindi",
+          "what": "#19 'Add my watch's screen log' heading in English",
+          "status": "not_a_problem",
+          "why": "not changed by R-861; the before picture shows the same"
+        },
+        {
+          "screen": "home Import card Hindi",
+          "what": "#20 sample file card in English",
+          "status": "not_a_problem",
+          "why": "the sample is a picture of the English import screen (file name, column chips); same in the before picture"
+        },
+        {
+          "screen": "home Import card",
+          "what": "#21 'Mobile numbers shown to the AI: 0' repeats the badge; gap above the sample",
+          "status": "not_a_problem",
+          "why": "the sample line shows the badge's promise in action; not changed by R-861; the before picture shows the same"
+        },
+        {
+          "screen": "home Import card",
+          "what": "#22 badge names three things, not emails, PAN, ID numbers",
+          "status": "not_a_problem",
+          "why": "owner-approved legal words, kept word for word (owner, 12 Dec 2026: \"I approve the wording\")"
+        },
+        {
+          "screen": "home Import card",
+          "what": "#23 sample card has no button",
+          "status": "not_a_problem",
+          "why": "not changed by R-861; the before picture shows the same (class C)"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Proof so far: tests that fail without the fix and pass with it (12 Dec local mutation: Help's guard removed -> P2 and P3 red; restored -> green), cloud run 48864590540 green. NOT yet done: life events, regression pass and new-person run on the changed pages after deploy; checked after the live deploy.",
+      "done": true,
+      "evidence": "Tests that fail without the fix and pass with it: aiPrivacy.test.mjs P1-P4c (planted mobiles, Aadhaar, cards, notes, trainer names never reach any AI body; local mutation: old source turns P1, P4, P4b, P4c red), green in CI 48953574106 (Panel 525/0). Browser runs below. Nothing deployed by this card's helpers.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "n/a: no watch",
-        "iphone_flows": "n/a: iphone tag none",
-        "iphone_life_events": "n/a: iphone tag none"
+        "life_events": "CI 48953574106: r861-uat R861-1..3 reload each page, then big text (zoom 2) and Hindi; R861-4 the owner who accepted 11 Dec is asked once more after reload; terms.spec J73 server unreachable (desk still opens, owner asked next time), J75 old version re-asked once, desk never. All passed.",
+        "regression_30d": "CI 48953574106 check job 150566301135: browser e2e 443 passed (every admin journey incl. import, terms, What's new), dashboard vitest 7892 passed, Panel Worker 525/0, HQ 236/0.",
+        "untested_neighbours": "whatsnew.spec J148, J149, J149b, J150 and terms J74 (the data agreement link opens its own page) passed in 48953574106.",
+        "new_person": "terms.spec J74 in 48953574106: a new owner follows the data agreement link from the card and lands on its page with the version the box records. The live page after the deploy is the owner's 2-minute look.",
+        "paired": "Not owed: no watch.",
+        "iphone_flows": "Not owed: iPhone tag shared; build and pictures in G4 and G5 (run 48945531728).",
+        "iphone_life_events": "Not owed: iPhone tag shared (one version string)."
       }
     },
     "G7_delivered": {
@@ -193,5 +341,13 @@
     }
   ],
   "escapes": [],
-  "waits_for_him": "Answered 12 Dec 2026: Owner, 12 Dec 2026 morning (relayed by the main chat 70b71f32): \"Do it, I approve the wording\", and yes to putting R-861 live."
+  "waits_for_him": "Answered 12 Dec 2026: Owner, 12 Dec 2026 morning (relayed by the main chat 70b71f32): \"Do it, I approve the wording\", and yes to putting R-861 live.",
+  "screens": [
+    "privacy.html section 4 and What changed (EN, HI)",
+    "data-agreement section 3",
+    "home/index.html Import members card (EN, HI)",
+    "TermsGate card",
+    "What's new 12 Dec entry"
+  ],
+  "neighbour_screens": []
 }
