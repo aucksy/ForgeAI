@@ -184,7 +184,9 @@ for (const size of ['phone', 'computer']) {
       await see(s.getByLabel(/Discount/).first());
       await tap(s.getByRole('button', { name: 'Change price' }));
       await see(s.getByLabel('Plan price'));
-      await expect(s.getByLabel('Plan price')).toHaveValue('1500');
+      // Blank means "use the plan's price" (the box shows it as its placeholder).
+      await expect(s.getByLabel('Plan price')).toHaveValue('');
+      await expect(s.getByLabel('Plan price')).toHaveAttribute('placeholder', '₹1,500');
       await feeStaysOff(s);
       await tap(s.getByTestId('sale-full'));
       await expect(s.getByLabel('Received now')).toHaveValue('1500');
