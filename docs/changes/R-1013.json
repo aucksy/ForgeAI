@@ -4,13 +4,19 @@
   "title": "The gym's QR and WhatsApp link open Google Play straight away on Android (no gym web page in between); the gym code rides along",
   "lane": "full",
   "family": "approved prototype point never built: the /j/<CODE> link on Android still draws the gym page first (ledger ON-D, rows M3 and M2)",
-  "touches": ["links", "screen", "words"],
+  "touches": [
+    "links",
+    "screen",
+    "words"
+  ],
   "iphone": {
     "machine_tag": "",
     "tag": "none",
     "why": "Server only: deploy/panel/appLink.js, worker.js and their test. No phone-app file changes. iPhone visitors keep today's page (\"coming soon\") and the App Store switch (APP_STORE_URL) is untouched.",
     "parity": "",
-    "real_iphone": ["none: server only, the iPhone branch of /j/ is unchanged and covered by appLink.test.mjs"]
+    "real_iphone": [
+      "none: server only, the iPhone branch of /j/ is unchanged and covered by appLink.test.mjs"
+    ]
   },
   "findings": [],
   "approved_by": "Owner, 6 Dec 2026, \"Yes to all\" on member onboarding prototype v2.2, point 1: \"the QR and the WhatsApp link skip the web page. They open the app, or Google Play / the App Store, straight away. The page stays only as a back-up (scenarios I and O).\" (claude-artifacts ef9e5b51-e9e0-4e88-a59b-28d3bc1c096f)",
@@ -25,10 +31,21 @@
     "deploy/panel/appLink.js",
     "deploy/panel/appLink.test.mjs",
     "deploy/panel/worker.js",
-    "apps/dashboard/public/join.html"
+    "apps/dashboard/public/join.html",
+    "deploy/panel/wrangler.jsonc",
+    "apps/dashboard/src/crm/shop/invite.ts",
+    "apps/dashboard/src/crm/shop/InviteScreen.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/test/crm/invite.test.ts"
   ],
-  "screens": ["Gym link page (app.mettleup.fit/j/<CODE>) on Android: no longer shown in a phone browser; still shown in in-app browsers"],
-  "neighbour_screens": ["Gym link page on iPhone and on a computer (unchanged)", "Google Play listing (opened with the gym code)"],
+  "screens": [
+    "Gym link page (app.mettleup.fit/j/<CODE>) on Android: no longer shown in a phone browser; still shown in in-app browsers",
+    "Admin app, Settings > Invite members: the hint under the gym's link (words only)"
+  ],
+  "neighbour_screens": [
+    "Gym link page on iPhone and on a computer (unchanged)",
+    "Google Play listing (opened with the gym code)"
+  ],
   "gates": {
     "G0_family": {
       "done": true,
@@ -43,30 +60,66 @@
         "leader": "n/a: touches has no workout_flow. Industry pattern (Branch/Firebase-style smart links): Android without the app goes straight to the store with an install referrer."
       }
     },
-    "G2_goldfish": {"done": false, "evidence": ""},
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic (agent a487a9e2a3bc2ab8c): 11 findings, A3 B3 C5. goldfish-promises (agent a5fa48961f89d2a8d): 10 findings, A4 B4 C2. One round each (coordinator 'go', 12 Dec). Fixed in docs/designs/R-1013.md: a Worker switch JOIN_LINK_PLAY (off) so an unrelated panel deploy cannot ship it early; deploy order tied to app 0.83.0+ in production (Become a member moves into the app, R-950, scenario D, his 6 Dec yes); every WebView incl. the Google app's keeps the page (Play's web page can lose the referrer); 3-second limit on the gym lookup; desk hint words true with the switch off and on, prefixed 'On Android', no promise the app opens the gym; M2 corrected (appLinkMessage, not inviteMessage); old comments in appLink.js, worker.js, join.html, invite.ts, InviteScreen.tsx rewritten; AdsBot/Mediapartners added to bots; real-phone check says to use a clean install. Written down (C): code help no longer on screen in Android browsers (app's own code help later); 5-minute 'no such gym' cache; referrer of a looked-at link; app installed but App Link not handed over (Samsung/MIUI or links switched off) opens without the gym; help article line 432 still true. No money, privacy or lock-out finding: no second round."
+    },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "deploy/panel/appLink.test.mjs: 9 new or rewritten tests (switch pinned off in wrangler.jsonc; inAppBrowser for 8 in-app user agents and 6 real ones; joinSkipsPage only Android browser + exact 'on'; joinPlayTarget gym/undefined/null; Worker with switch on: 4 Android browsers x 2 hosts x 2 path forms -> 302 playForGym, no-store, Vary User-Agent, no cookie, page never fetched; in-app browsers, iPhone, iPad, computers and 6 bots keep the page; App Store still wins on iPhone; wrong code -> 404 page; server 500 -> Play; server hangs -> Play in 2.5-4.5 s; desk hint words and old comments; switch off -> page as before; AdsBot and Mediapartners are bots). Failed before: run against main's appLink.js/worker.js (12 Dec, local, one file): 'SyntaxError: ./appLink.js does not provide an export named inAppBrowser', 0 pass. After: 20 pass 0 fail; linkPages.test.mjs 10/10 and hosts.test.mjs 17/17 still pass (local, one file each, an SDK stub outside git for help.js's import, removed after).",
       "checks": {
         "examples": "n/a: touches has no numbers",
         "item_kinds": "n/a: touches has no watch",
         "platform_sides": "n/a: iPhone tag none (server only); the Worker test still runs each User-Agent kind (Android, iPhone, iPad, computer, bots, in-app browsers)"
       }
     },
-    "G4_build": {"done": false, "evidence": "", "checks": {"iphone_build": "n/a: iPhone tag none"}},
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
     "G5_review": {
       "done": false,
       "evidence": "",
-      "checks": {"pictures": "", "screen_facts": "", "feel_review": "", "words": "", "iphone_pictures": "n/a: iPhone tag none", "design_match": ""},
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "n/a: iPhone tag none",
+        "design_match": ""
+      },
       "feel_findings": []
     },
     "G6_proven": {
       "done": false,
       "evidence": "",
-      "checks": {"life_events": "", "regression_30d": "", "untested_neighbours": "", "new_person": "", "paired": "n/a: no watch", "iphone_flows": "n/a: iPhone tag none", "iphone_life_events": "n/a: iPhone tag none"}
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "n/a: no watch",
+        "iphone_flows": "n/a: iPhone tag none",
+        "iphone_life_events": "n/a: iPhone tag none"
+      }
     },
-    "G7_delivered": {"done": false, "evidence": ""}
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
   },
-  "gate_log": [],
+  "gate_log": [
+    {
+      "t": "2026-12-12",
+      "gate": "G2",
+      "A": 7,
+      "B": 7,
+      "C": 7,
+      "note": "critic + promises, one round"
+    }
+  ],
   "escapes": []
 }
