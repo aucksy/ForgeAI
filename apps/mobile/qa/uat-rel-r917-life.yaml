@@ -116,8 +116,11 @@ appId: com.mettleup.app
       - assertVisible:
           id: "terms-feature-messages"
           checked: true
+      # A 10 % look left the tick under the navigation bar when turned sideways (run 48955810826, uatr917l2
+      # twice), so centre it before reading its tick.
+      # below: the tick sits under the switches
       - runFlow:
-          file: sub-see.yaml
+          file: sub-find.yaml
           env:
             FIND: "I'm 18 or older.*"
       - assertVisible:
