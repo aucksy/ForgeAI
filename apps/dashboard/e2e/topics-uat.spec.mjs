@@ -9,7 +9,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, addMember, expectFitsPhone, installTalk, openApp, startOnlineGym } from './support.mjs';
+import { NOW, addMember, expectFitsPhone, installTalk, openApp, see, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -51,9 +51,9 @@ for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 780 }]) {
 
     // 1. Member messages: chips, and the old thread's "To:" line.
     await go(page, '/member-messages');
-    await expect(main.getByTestId('talk-topic-chip').filter({ hasText: 'Machines' })).toBeVisible();
-    await expect(main.getByTestId('talk-topic-chip').filter({ hasText: 'A trainer' })).toBeVisible();
-    await expect(main.getByText('To: Gym owner')).toBeVisible();
+    await see(main.getByTestId('talk-topic-chip').filter({ hasText: 'Machines' }));
+    await see(main.getByTestId('talk-topic-chip').filter({ hasText: 'A trainer' }));
+    await see(main.getByText('To: Gym owner'));
     await expect(main.getByTestId('talk-topic-chip')).toHaveCount(2);
     await expectFitsPhone(page, 'Member messages with topics');
     await page.screenshot({ path: `${DIR}/r1008-admin-messages-${vp.width}.png`, fullPage: true });
@@ -62,7 +62,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 780 }]) {
     await go(page, '/settings');
     const card = main.getByTestId('topic-routing-card');
     await card.scrollIntoViewIfNeeded();
-    await expect(card.getByRole('heading', { name: 'Who handles each topic' })).toBeVisible();
+    await see(card.getByRole('heading', { name: 'Who handles each topic' }));
     await expect(card).toContainText('You always see every message. A complaint about a trainer or the front desk goes only to you.');
     for (const row of ['My workoutTrainers, you', 'A trainerOnly you*', 'Front desk staffOnly you*', 'MachinesFront desk, you', 'Something elseFront desk, you†']) {
       await expect(card).toContainText(row);
