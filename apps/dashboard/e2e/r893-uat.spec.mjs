@@ -175,7 +175,15 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await page.goBack();
   await page.getByRole('main').getByRole('link', { name: '2026-27/0002' }).tap();
   await see(page.getByText('Price before discount ₹1,800, discount ₹300'));
-  await expect(page.getByRole('main')).not.toContainText('Festival offer');
+  // R-995 item 7: the reason sits only in the staff box; the printed sheet and the WhatsApp receipt never carry it.
+  await expect(page.getByTestId('r995-staff-box')).toContainText('Festival offer');
+  await expect(page.locator('.print-sheet')).toHaveCount(1);
+  await expect(page.locator('.print-sheet')).not.toContainText('Festival offer');
+  const waOwn = page.getByRole('main').getByRole('link', { name: 'Send on WhatsApp' });
+  await expect(waOwn).toHaveCount(1);
+  const waOwnText = decodeURIComponent((await waOwn.getAttribute('href')) ?? '');
+  expect(waOwnText).toContain('2026-27/0002');
+  expect(waOwnText).not.toContain('Festival offer');
   await shot(page, '09-phone-receipt-own-price');
   await page.setViewportSize(COMPUTER);
   await shot(page, '10-computer-receipt-own-price');
