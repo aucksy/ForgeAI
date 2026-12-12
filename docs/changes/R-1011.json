@@ -93,21 +93,129 @@
    }
   },
   "G5_review": {
-   "done": false,
-   "evidence": "12 Dec 2026, one round each, read-only, medium: fresh-eyes-screens (agent a86d41c289dfc79aa, 13 findings) then screen-critic (agent a05da608844066988, 16 findings), on phone run 48955810826 pictures rel-r1011-a..e and rel-704-07/08 against before pictures ios-02-welcome and ios-r917-big-01. Compared with prototype ef9e5b51 R.signFirst: same order (logo, gym face, title, line, space, 18+ box, Google), offline card words and buttons the same; differences are the owner/lead decisions (phone button, R-910 account line, 'Other ways to start', D1-D8). Fixed: the grey strip over the logo in rel-r1011-a-1 was a passing overlay (flow now waits; run 48966918482 picture clean).",
+   "done": true,
+   "evidence": "12 Dec 2026, one round each, read-only, medium: fresh-eyes-screens (agent a86d41c289dfc79aa, 13 findings) then screen-critic (agent a05da608844066988, 16 findings), on phone run 48955810826 pictures rel-r1011-a..e and rel-704-07/08 against before pictures ios-02-welcome and ios-r917-big-01. Compared with prototype ef9e5b51 R.signFirst: same order (logo, gym face, title, line, space, 18+ box, Google), offline card words and buttons the same; differences are the owner/lead decisions (phone button, R-910 account line, 'Other ways to start', D1-D8). Fixed: the grey strip over the logo in rel-r1011-a-1 was a passing overlay (flow now waits; run 48966918482 picture clean). Closer 12 Dec 2026: second review round and words check done; every finding has a status (feel_findings); neighbour points in OWNER-INBOX F386.",
    "feel_findings": [
-    "A by decision: the 18+ box is asked again on the join screen (both reviewers). Note 3b line 158: two ticks on this path until ON-B (R-1023) removes the join box (prototype 'jointick'); R-1023 is now on main, so the next helper checks rel-r1011-a-2 on e909344e3.",
-    "A by decision: offline 'Start a workout' opens the setup questions first (both reviewers). Lead decision Q3 / D5. Raised to the lead for the owner.",
-    "A, not this card: optional features start ON on the join screen (screen-critic). R-917 owner-approved behaviour; raised to the lead (fix now or backlog).",
-    "B, not this card: join-screen switches look small; checkbox about 24 dp (shared JoinAgreement). Raised to the lead.",
-    "B by decision: two equal buttons (Google, phone) - the owner's decision 2 makes phone a quiet second button; the account line repeats 'come back on a new phone' (R-910 privacy line, kept).",
-    "C: error lines centred; gym name in the face and the title (prototype has both); phone example format differs; large empty gap on short pages (prototype has the flex space)."
+    {
+     "screen": "Join your gym (R-917 GymFirstJoin, replaced by ON-B)",
+     "what": "The 18+ box is asked again on the join screen after it was ticked on SignFirst (both rounds, both reviewers).",
+     "status": "fixed",
+     "fix": "R-1023 (on main since f56e4cc02) replaced the join screen with the Quiet list: phone run 48974708938 on e909344e3, picture rel-r1011-a-2-join-named shows 'Join QA Test Gym' with 'Priya Sharma' filled, one benefits row and no 18+ box."
+    },
+    {
+     "screen": "Join your gym (R-917 GymFirstJoin, replaced by ON-B)",
+     "what": "Join-screen switches look small and the 18+ checkbox is about 24 dp.",
+     "status": "fixed",
+     "fix": "R-1023's Quiet list (on main) has one benefits row and no checkbox; rel-r1011-a-2-join-named on run 48974708938."
+    },
+    {
+     "screen": "Join your gym (R-917 GymFirstJoin, replaced by ON-B)",
+     "what": "Optional features start ON on the join screen.",
+     "status": "not_a_problem",
+     "why": "The owner's own R-917 decision, kept ON (lead, 12 Dec 2026)."
+    },
+    {
+     "screen": "Welcome first screen offline (Android)",
+     "what": "Offline 'Start a workout' opens the setup questions first, and no 18+ box is asked on that path.",
+     "status": "not_a_problem",
+     "why": "Lead decision Q3 / D5 for the owner. It is the same path as today's 'Use without an account' (startSteps): no account is made and nothing leaves the phone, so the account box is not asked there; it is asked when the member signs in."
+    },
+    {
+     "screen": "Welcome first screen (Android): Sign in",
+     "what": "Google and phone buttons look alike (two white buttons, no orange main button).",
+     "status": "not_a_problem",
+     "why": "Owner decision 2: phone is a quiet second button under Google; the white Google button with the G follows Google's own sign-in button rules and the approved prototype."
+    },
+    {
+     "screen": "Welcome first screen (Android): Sign in",
+     "what": "The line under the headline and the line under the buttons both say workouts come back on a new phone.",
+     "status": "not_a_problem",
+     "why": "D6: the lower line is the R-910 privacy line that lists what the account keeps (a privacy-notice promise); the upper line is the owner-approved prototype line (D8)."
+    },
+    {
+     "screen": "Welcome first screen (Android): Sign in",
+     "what": "The gym name shows in the gym face and again in the headline.",
+     "status": "not_a_problem",
+     "why": "The approved prototype has both: the face confirms the right gym, the headline is the action."
+    },
+    {
+     "screen": "Welcome first screen (Android): Sign in",
+     "what": "A large empty gap pushes the box and buttons to the bottom.",
+     "status": "not_a_problem",
+     "why": "Prototype layout: the buttons sit in thumb reach for a one-hand moment at the desk (note 3b)."
+    },
+    {
+     "screen": "Welcome first screen (Android): Sign in",
+     "what": "Error lines are centred while the rest is left-aligned.",
+     "status": "not_a_problem",
+     "why": "The message line is the shared InlineError, centred on every screen of the app; one look everywhere."
+    },
+    {
+     "screen": "Welcome first screen (Android): Sign in",
+     "what": "Both buttons look ready before the box is ticked; the box does not turn red.",
+     "status": "not_a_problem",
+     "why": "Deliberate (note 3d): a greyed button cannot say why; the tap answers right under the box with a buzz and the exact reason, as today's join box did (rel-r1011-e-1-tick-needed)."
+    },
+    {
+     "screen": "Welcome first screen (Android): Sign in",
+     "what": "'terms and privacy notice' is written in the box and again as two links below it.",
+     "status": "not_a_problem",
+     "why": "The shared JoinAgreement box used across the app; the separate links give two full-size tap targets."
+    },
+    {
+     "screen": "Welcome first screen (Android): Sign in",
+     "what": "'Could not sign in with Google. Check your internet' shows while the phone has signal, and does not offer the phone number.",
+     "status": "not_a_problem",
+     "why": "Today's ACCOUNT_WORDS line (note 3d) for a Google failure; 'Continue with phone number' sits directly under it, so the next step is on the screen (rel-r1011-e-2-error)."
+    },
+    {
+     "screen": "Welcome first screen (Android): Sign in",
+     "what": "'Other ways to start' does not say what the ways are.",
+     "status": "not_a_problem",
+     "why": "Same link and words as today's first screen (before picture rel-look-light-welcome-1); kept by Q1 (D3)."
+    },
+    {
+     "screen": "Welcome first screen (Android): Sign in",
+     "what": "'Used MettleUp before? Bring back your workouts' and the old 'see what you lifted' line are gone from the first screen.",
+     "status": "not_a_problem",
+     "why": "Signing in with Google itself brings workouts back; the bring-back link stays under 'Other ways to start' (flow sub-other-ways checks it); the line is the owner-approved prototype."
+    },
+    {
+     "screen": "Setup steps (kg or lb, goal)",
+     "what": "Setup says 'Step 1 of 2' after Google and 'Step 1 of 3' offline.",
+     "status": "not_a_problem",
+     "why": "Design 3e: Google gave the name, so the name step is skipped; offline asks the name too."
+    },
+    {
+     "screen": "Phone sign-in screen (WelcomePhone)",
+     "what": "The line under 'Verify with WhatsApp' runs under the gesture bar.",
+     "status": "not_a_problem",
+     "why": "The welcome page scrolls (WelcomeScreen ScrollView); the picture is the top of the page."
+    },
+    {
+     "screen": "Phone sign-in screen (WelcomePhone)",
+     "what": "'Learn more' under each of the three optional features: too much to read at the desk.",
+     "status": "backlog",
+     "backlog_row": "F386"
+    },
+    {
+     "screen": "Setup steps (kg or lb, goal)",
+     "what": "Orange 'Next' before kg or lb is picked; vague line 'Every number in here will be one you lifted'; long note under the mobile number.",
+     "status": "backlog",
+     "backlog_row": "F386"
+    },
+    {
+     "screen": "Phone sign-in screen (WelcomePhone)",
+     "what": "The phone example is written differently on the phone screen and in setup.",
+     "status": "backlog",
+     "backlog_row": "F386"
+    }
    ],
    "checks": {
-    "pictures": "After: phone run 48955810826 (95f635cb9, artifact 16613470989, range reads) rel-r1011-a-1, a-1b, a-2, b-1, b-2, b-3, c-1, d-1, d-2, e-1, e-2, rel-704-07, rel-704-08 (13; that part ran at a larger system text size); re-take rel-r1011-a-1 at normal size from run 48966918482 (artifact 16615146387). Before: iPhone trial 48951357184 ios-02-welcome and ios-r917-big-01-join-opens (today's first screens, identical to the old Android ones).",
+    "pictures": "After: phone run 48955810826 (95f635cb9, artifact 16613470989, range reads) rel-r1011-a-1, a-1b, a-2, b-1, b-2, b-3, c-1, d-1, d-2, e-1, e-2, rel-704-07, rel-704-08 (13; that part ran at a larger system text size); re-take rel-r1011-a-1 at normal size from run 48966918482 (artifact 16615146387). Before: iPhone trial 48951357184 ios-02-welcome and ios-r917-big-01-join-opens (today's first screens, identical to the old Android ones).; new tip: phone run 48974708938 on e909344e3 (artifact 16617069655): 11 rel-r1011-* pictures, a-1 and a-2 read.",
     "screen_facts": "By eye only (no screen-facts script for these screens), by the two G5 reviewers and the helper.",
-    "feel_review": "fresh-eyes-screens agent a86d41c289dfc79aa (13 findings) then screen-critic agent a05da608844066988 (16 findings), one round each; sorted in feel_findings.",
-    "words": "Screen words are the owner-approved prototype lines plus the two lines he approved 12 Dec (approved_by); unit test 'SignFirst words' pins them. The one new sentence, help article join-your-gym ('New Android apps ask you to sign in first: Google, phone number or \"Other ways to start\".'), was cut to fit the 120-word limit and was NOT run through member-words or Gemini: the next helper runs it.",
+    "feel_review": "fresh-eyes-screens agent a86d41c289dfc79aa (13 findings) then screen-critic agent a05da608844066988 (16 findings), one round each; sorted in feel_findings.; round on the new tip e909344e3 pictures (12 Dec 2026, closer): fresh-eyes-screens agent afdcb912fb7cf382a (14 findings) then screen-critic agent ae8451d11ac5e787d (14 findings), on run 48966918482 pictures rel-r1011-a..e against before pictures rel-r917-a-1-join-first and rel-look-light-welcome-1 (0.83.0 full run 48770411087). Both rounds merged into feel_findings (19 rows: 2 fixed, 14 not_a_problem, 3 backlog F386 on neighbour screens).",
+    "words": "Screen words: the owner-approved prototype lines plus the two lines he approved 12 Dec (approved_by), pinned by unit test 'SignFirst words'. Help article join-your-gym: member-words run 12 Dec 2026 (ux-copy pattern, Gemini gemini-4-argon style pass, facts checked): the old line 'New Android apps ask you to sign in first: Google, phone number or \"Other ways to start\".' (no exact button names) became 'On Android, first sign in: tap \"Continue with Google\" or \"Continue with phone number\".', moved to the start of the article (it happens first); article 116 of 120 words.",
     "iphone_pictures": "iPhone trial 48951357184 (2cbaccefe, artifact 16611641376): ios-01-first-screen, ios-02-welcome and ios-r917-{big,bigxl,...}-01..16 read: today's first screen and gym join, no SignFirst, no Google."
    }
   },
@@ -150,6 +258,10 @@
   {
    "date": "2026-12-12",
    "note": "HAND-OVER (helper memory full). Done: G4; G5 reviews, pictures and findings recorded but G5 stays open until the help sentence passes member-words (check words). Tip e909344e3 (rebased by the lead onto main with R-1023). Running at hand-over on e909344e3: CI 48974697864, phone u1011 48974708938, phone u917 48974711797, iPhone trial 48974714919 (ios-first-screens, ios-r917). Earlier greens: u917 48966472305 on 334ec8c77, u1011 48966918482 on da0f18687, partial u1011,u917,u704,u203,uage,u709,a 48955810826 green except uatr917l2 (flow fixed in ae40c395e). Next: read those four runs; if green, fill G6_proven with their ids and pictures (check rel-r1011-a-2 now shows the R-1023 Quiet list with no second 18+ box), push, and confirm with git merge-base --is-ancestor <tip> origin/main."
+  },
+  {
+   "date": "2026-12-12",
+   "note": "Closer: G5 done (two review rounds merged, 19 findings: 2 fixed by R-1023 on main, 14 not a problem with reasons, 3 neighbour points F386); help sentence through member-words. G6 gap found: no life events on SignFirst itself, so flow uat-rel-r1011-f-life (turned, Home and back, killed and opened) added to part u1011."
   }
  ]
 }

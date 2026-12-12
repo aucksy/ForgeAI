@@ -2759,6 +2759,31 @@ part_u1011() {
   mkdir -p "$OUT/uat-release"
   if qa_gym shop; then
     uat_flow uatr1011a uat-rel-r1011-a-gym.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e SHOT=rel-r1011-a || rc=1
+    # (f) life events (G6, 12 Dec 2026) on SignFirst: turned sideways and back, Home and back, killed and opened
+    # (uat-rel-r1011-f-life.yaml in stages; pictures rel-r1011-f-*). Portrait-only app: Android is told to ignore
+    # that while turned, as part u917's life events.
+    local rot1011 life1011=(-e TCODE="$TCODE" -e TGYM="$TGYM" -e SHOT=rel-r1011-f)
+    rot1011=$(adb shell settings get system accelerometer_rotation 2>/dev/null | tr -d '\r')
+    adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+    r1011_turn() {  # $1 = 1 sideways, 0 upright
+      if [ "$1" = 1 ]; then
+        adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
+        adb shell settings put system user_rotation 1 >/dev/null 2>&1
+      else
+        adb shell settings put system user_rotation 0 >/dev/null 2>&1
+        adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
+      fi
+      sleep 5
+    }
+    uat_flow uatr1011f1 uat-rel-r1011-f-life.yaml "${life1011[@]}" -e STAGE=open || rc=1
+    r1011_turn 1
+    uat_flow uatr1011f2 uat-rel-r1011-f-life.yaml "${life1011[@]}" -e STAGE=turned -e TURN=sideways || rc=1
+    r1011_turn 0
+    uat_flow uatr1011f3 uat-rel-r1011-f-life.yaml "${life1011[@]}" -e STAGE=turned -e TURN=upright || rc=1
+    uat_flow uatr1011f4 uat-rel-r1011-f-life.yaml "${life1011[@]}" -e STAGE=home || rc=1
+    adb shell settings put system user_rotation 0 >/dev/null 2>&1 || true
+    adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
+    [ -n "$rot1011" ] && adb shell settings put system accelerometer_rotation "$rot1011" >/dev/null 2>&1 || true
   else
     log "u1011: no shop gym, flow a skipped"; rc=1
   fi

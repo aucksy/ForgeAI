@@ -551,12 +551,12 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Join your gym in the app',
     text:
+      'On Android, first sign in: tap "Continue with Google" or "Continue with phone number". ' +
       '1. Open the Gym tab. ' +
       '2. Tap "Scan the poster" and scan the poster at the gym desk, or type the gym code and tap Next. ' +
       '3. Type your name. Switch off any "Optional features" you do not want. Tick the box: you are 18 or older and agree to the terms. ' +
       '4. Tap "Join gym". ' +
       '5. Type the phone number your gym has and tap "Verify with WhatsApp", so your plan shows in the app. Or tap "Verify later" and do it from the Gym tab. ' +
-      'New Android apps ask you to sign in first: Google, phone number or "Other ways to start". ' +
       'Gym not on MettleUp yet? Tap "Recommend MettleUp to my gym" in the Gym tab.',
     screens: [
       'apps/mobile/src/app/(tabs)/shop.tsx',

@@ -1,0 +1,118 @@
+# R-1011 life events (G6, 12 Dec 2026) on the new Android first screen "Sign in to join <gym>" (SignFirst). Run by
+# part u1011 in stages (STAGE), with the phone turned sideways and back by the script between stages (the app is
+# portrait-only: the script makes Android ignore that, as part u917's life events). TCODE / TGYM = the run's shop gym,
+# SHOT = picture prefix, TURN = sideways | upright (the turned stages only).
+#  open     fresh install, the gym's code -> SignFirst for the gym; the 18+ box ticked. Picture.
+#  turned   (after a turn) still SignFirst for the same gym, the box still ticked. Picture.
+#  home     Home and back: still SignFirst for the gym, the box still ticked. Then the app killed and opened again:
+#           the first screen is SignFirst again (never past it: no join screen, no Workout tab). Pictures.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# ================================================================ open: SignFirst for the gym, box ticked
+- runFlow:
+    when:
+      true: ${STAGE == 'open'}
+    commands:
+      - launchApp:
+          clearState: true
+      - tapOn:
+          text: "Wait"
+          optional: true
+      # in-view: the first screen of a fresh install
+      - extendedWaitUntil:
+          visible: "^Skip$|Get stronger every week|Sign in to join.*"
+          timeout: 60000
+      - tapOn:
+          text: "^Skip$"
+          optional: true
+      - openLink: "mettleup://qa-google?answer=ok&first=Riya&last=Life"
+      - openLink: "mettleup://j/${TCODE}"
+      # in-view: the top of SignFirst as the gym's preview arrives
+      - extendedWaitUntil:
+          visible: "^Sign in to join ${TGYM}$"
+          timeout: 60000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "I.m 18 or older.*"
+      - tapOn: "I.m 18 or older.*"
+      - assertVisible:
+          text: "I.m 18 or older.*"
+          checked: true
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${SHOT}-1-open
+# ================================================================ turned: after sideways / upright
+- runFlow:
+    when:
+      true: ${STAGE == 'turned'}
+    commands:
+      # in-view: SignFirst itself, whatever the scroll
+      - extendedWaitUntil:
+          visible:
+            id: "sign-first"
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Sign in to join ${TGYM}$"
+      - assertNotVisible: "^Join ${TGYM}$"
+      - takeScreenshot: ${SHOT}-2-${TURN}-top
+      # below: the box sits above the buttons
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "I.m 18 or older.*"
+      - assertVisible:
+          text: "I.m 18 or older.*"
+          checked: true
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "sign-first-google"
+      - takeScreenshot: ${SHOT}-3-${TURN}-bottom
+# ================================================================ home: Home and back, then killed and opened
+- runFlow:
+    when:
+      true: ${STAGE == 'home'}
+    commands:
+      - pressKey: Home
+      - launchApp:
+          stopApp: false
+      # in-view: back on SignFirst where the member left it
+      - extendedWaitUntil:
+          visible:
+            id: "sign-first"
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Sign in to join ${TGYM}$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "I.m 18 or older.*"
+      - assertVisible:
+          text: "I.m 18 or older.*"
+          checked: true
+      - takeScreenshot: ${SHOT}-4-home-back
+      - stopApp
+      - launchApp
+      - tapOn:
+          text: "Wait"
+          optional: true
+      # in-view: the first screen again after the kill; never past SignFirst
+      - extendedWaitUntil:
+          visible:
+            id: "sign-first"
+          timeout: 60000
+      - assertNotVisible: "^Join ${TGYM}$"
+      - assertNotVisible: "^Join and verify with WhatsApp$"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "sign-first-google"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${SHOT}-5-killed-reopened
