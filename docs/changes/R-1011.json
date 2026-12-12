@@ -1,0 +1,123 @@
+{
+ "id": "R-1011",
+ "framework": 3,
+ "title": "Sign in first on Android: the first screen is 'Sign in to join <gym>' (or 'Get stronger every week') with Continue with Google, a quiet phone-number button, an offline state and a Google-closed state (ledger ON-A; the Profile 'Ways back' block moves to ON-E; no under-18 link)",
+ "lane": "full",
+ "family": "the Android first screen was built from the 5 Dec R-917 design; the 6-9 Dec sign-in-first approval never got a card (docs/audit/ONBOARDING-083-MISS-2026-12-12.md)",
+ "touches": [
+  "screen",
+  "words",
+  "links"
+ ],
+ "iphone": {
+  "machine_tag": "",
+  "tag": "check",
+  "why": "Shared welcome code with a platform branch: the new first screen shows only where googleSignInHere() is true (Android); the iPhone must keep today's first screen (R-715, App Review 4.8). The Profile block is shared.",
+  "parity": "docs/ios/PARITY.yaml google-sign-in stays 'not on iPhone' until ON-F (Sign in with Apple).",
+  "real_iphone": []
+ },
+ "findings": [
+  "Owner 12 Dec 2026 on 0.83.0 (his father's phone, QR install): 'Why don't we have the screens we finalized on the prototype?'",
+  "Ledger docs/audit/ONBOARDING-LEDGER-2026-12-12.md: M6 signFirst MISSING, M7 offline MISSING, M36 two-keys block BUILT-DIFFERENT, gaps G2 (no Google account), G3 (no cloud Google test), G4 (under 18)."
+ ],
+ "approved_by": "Owner, 9 Dec 2026 22:47 IST, on the member prototype ef9e5b51 version 1796836800-d909: 'You can update the prototype but now you can get to building it on good with what we have.' Scenario paths A, D, N (screen signFirst). Newer decisions (12 Dec 2026, via the coordinator, from the owner's 10 Dec decisions and the ledger): (1) joining a gym needs a checked number, 'Verify later' only for no-gym browsing; (2) add 'Continue with phone number' as a quiet second button under Google for people who cannot use Google.",
+ "status": "active",
+ "session_id": "5744c5d6-ce3c-4468-bdcb-0c916f637b1c",
+ "dark": false,
+ "file_boundary": [
+  "docs/changes/R-1011.json",
+  "docs/designs/R-1011.md",
+  "apps/mobile/src/onboarding/signFirst.ts",
+  "apps/mobile/src/onboarding/components/SignFirst.tsx",
+  "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
+  "apps/mobile/src/onboarding/welcomeStart.ts",
+  "apps/mobile/src/cloud/account.ts",
+  "apps/mobile/src/cloud/accountMeta.ts",
+  "apps/mobile/src/cloud/qaGoogle.ts",
+  "apps/mobile/src/store/accountStore.ts",
+  "apps/mobile/test/onboarding/signFirst.test.ts",
+  "apps/mobile/test/cloud/qaGoogle.test.ts",
+  "apps/mobile/qa/**",
+  ".github/workflows/qa-device.yml",
+  "scripts/ci/flow-direction-baseline.json",
+  "apps/mobile/src/app/_layout.tsx",
+  "apps/mobile/src/app/qa-google.tsx",
+  "deploy/panel/helpArticles.js",
+  "apps/mobile/src/cloud/accountName.ts",
+  "scripts/ci/qa_shards.py"
+ ],
+ "screens": [
+  "Welcome first screen (Android): Sign in",
+  "Welcome first screen offline (Android)"
+ ],
+ "neighbour_screens": [
+  "Join your gym (R-917 GymFirstJoin, replaced by ON-B)",
+  "Phone sign-in screen (WelcomePhone)",
+  "Start view with every way open (Other ways to start)",
+  "Setup steps (kg or lb, goal)",
+  "iPhone welcome first screen (unchanged)"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "docs/designs/R-1011.md section 2: 8 siblings (gym-code first view, no-gym first view, offline, Google cancel/fail, no Google account, Profile two-keys block, iPhone twin, Settings AccountCard neighbour), searched with git grep 'Sign in to join|Continue with Google|accountOffered|googleSignInHere' in apps/mobile/src and the ledger tables 1 and 3. Guard: one pure firstScreen() with a full combination table + uat-rel-r1011 flows."
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "docs/designs/R-1011.md (target journey, slice, differences D1-D6, questions Q1-Q3).",
+   "checks": {
+    "moment": "A new member at the gym desk right after installing from the QR: standing, one hand, maybe weak signal, looks 5-10 seconds and wants to get in.",
+    "picture": "Prototype ef9e5b51 v1796836800-d909 screen signFirst (gym and no-gym, offline card); today's 0.83 first screen GymFirstJoin (audit 083-MISS section 1).",
+    "leader": "n/a: workout_flow not touched (first-run sign-in, not a workout step)."
+   }
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "docs/designs/R-1011.md v2 'G2 record': goldfish-critic (agent a2223bf7456f6204b, 8 A 2 B 2 C), goldfish-promises (agent acf3d909998c730f6, 3 A 5 B 2 C), goldfish-newcomer (agent afdfe7fb36bc24655, 5 A 6 B 2 C), one round each, all folded in. Lead decisions 12 Dec: Q1 yes, Q2 reversed (no under-18 link: terms and privacy notice say 18+), Q3 yes, Q4 yes (Profile block to ON-E); help article join-your-gym fixed in this card."
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "Written before the code, failing until G4: apps/mobile/test/onboarding/signFirst.test.ts (firstScreen full table incl. iPhone and every Android combination, signFirstFace found/plain/loading/unknown/failed, isOffline NetInfo shapes, afterSignIn closed/busy/error/offline/copy-failed/join/setup/app, prototype words + D1-D8, no under-18 or Apple words, googleNameParts, qaGoogleFromUrl). Maestro part u1011 (qa/run-device-qa.sh, qa_shards 6-uat-c): uat-rel-r1011-a-gym, -b-cancel, -c-plain, -d-offline (airplane mode), -e-u18 (tick needed, no under-18 link, Google error). Stand-in 'googleSignIn' added to qa-device.yml.",
+   "checks": {
+    "platform_sides": "test/onboarding/signFirst.test.ts: \"iPhone keeps today's first screen in every combination (R-715, App Review 4.8)\" (iphone=true -> 'today' over all 32 inputs) and \"the full Android table: SignFirst only with nothing else in the way\" (iphone=false, 32 inputs). Device: Android flows qa/uat-rel-r1011-*; the iPhone first screen stays on the existing ios-sub-welcome / ios-r917-join flows (no change expected there)."
+   }
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "feel_findings": []
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "also_sessions": [],
+ "gate_log": [
+  {
+   "date": "2026-12-12",
+   "note": "Opened by the onboarding helper (chat 5744c5d6) as ledger card ON-A. G0 and G1 written; G2 next (reviewers one at a time, coordinator's go)."
+  },
+  {
+   "date": "2026-12-12",
+   "note": "G2 round 1 part 1: goldfish-critic (agent a2223bf7456f6204b) 8 A, 2 B, 2 C, all folded into docs/designs/R-1011.md 'G2 round 1'. Still owed in G2: goldfish-promises, then goldfish-newcomer (new screen), one at a time."
+  },
+  {
+   "date": "2026-12-12",
+   "note": "G2 done: goldfish-promises and goldfish-newcomer folded in; note rewritten as v2. Q2 reversed by the lead (no under-18 link). Boundary: src/app paths fixed, deploy/panel/helpArticles.js added (join-your-gym sentence only), WelcomeGoogle.tsx dropped."
+  },
+  {
+   "date": "2026-12-12",
+   "note": "G3: tests first committed with the card and note (unit tests fail until signFirst.ts, accountName.ts and qaGoogle.ts exist)."
+  }
+ ]
+}

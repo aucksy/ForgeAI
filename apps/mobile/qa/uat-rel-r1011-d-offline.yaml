@@ -1,0 +1,49 @@
+# R-1011 (ledger ON-A) scenario N: first launch with the phone offline (part u1011 turns airplane mode on before
+# and off after). SHOT = picture prefix.
+#  1. "You're offline" card: the line, "Start a workout", "Try again". NEGATIVE: no Google button.
+#  2. "Try again" while still offline: the card stays.
+#  3. "Start a workout" -> today's setup (name first: D5).
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week|Sign in to join.*"
+    timeout: 60000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^You.re offline$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Start a workout now. When your phone is back online, sign in, and this workout is saved to your account.$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Try again$"
+- assertNotVisible: "^Continue with Google$"
+- takeScreenshot: ${SHOT}-1-offline
+- tapOn: "^Try again$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^You.re offline$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Start a workout$"
+- tapOn: "^Start a workout$"
+# in-view: the first setup step opens at its top
+- extendedWaitUntil:
+    visible: "^Welcome to MettleUp$"
+    timeout: 30000
+- takeScreenshot: ${SHOT}-2-setup

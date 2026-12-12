@@ -1,0 +1,56 @@
+# R-1011 (ledger ON-A): the 18+ box and a Google failure. SHOT = picture prefix.
+#  1. Google tapped with the box NOT ticked -> "Please tick the box above. You need to be 18 or older and agree to the
+#     terms and privacy notice." Nothing signs in. NEGATIVE: no under-18 link anywhere (terms: 18 or older; Q2).
+#  2. Tick, Google (QA stand-in answer=error) -> today's "Could not sign in with Google..." line; the screen stays.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week|Sign in to join.*"
+    timeout: 60000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- openLink: "mettleup://qa-google?answer=error"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Get stronger every week$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Continue with Google$"
+- tapOn: "^Continue with Google$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Please tick the box above. You need to be 18 or older and agree to the terms and privacy notice.$"
+- assertNotVisible: "(?i).*under 18.*"
+- assertNotVisible: ".*Apple.*"
+- assertNotVisible: "^Join my gym$"
+- takeScreenshot: ${SHOT}-1-tick-needed
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "I.m 18 or older.*"
+- tapOn: "I.m 18 or older.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Continue with Google$"
+- tapOn: "^Continue with Google$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Could not sign in with Google. Check your internet and try again.$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Continue with phone number$"
+- takeScreenshot: ${SHOT}-2-error

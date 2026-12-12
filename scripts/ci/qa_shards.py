@@ -65,7 +65,7 @@ UAT_SPLIT = {
     # u458 (staff sign-in card) is out of the chain while the card is hidden (owner R-493, 14 Nov 2026).
     "5-uat-b": "u725 u344 u439 u461 u203 u728 u704 uage u501 u782 u858 u878 u775 u862 u951",  # 131 + 61 = ~192 (u951: R-951)
     # u891 grew by R-891's life events (turn, Home, screen off, 10 min offline, app killed): ~6 -> ~20 min.
-    "6-uat-c": "u454 u482 u576 u436 u634 u630 u705 u444 u199 u781 u763 u891 u942 u952",  # 129 + 56 + 8 = ~193 (u952: R-952)
+    "6-uat-c": "u454 u482 u576 u436 u634 u630 u705 u444 u199 u781 u763 u891 u942 u952 u1011",  # 129 + 56 + 8 = ~193 (u952: R-952)
 }
 # R-932: parts every whole run adds that are NOT in the uat chain. u701 runs in shard 1 after the A..R chain and
 # seeds its own demo (TF-031: it leaned on part D's weigh-ins, which part I's lb units and import broke). dnd, longrest and
@@ -82,7 +82,7 @@ GATE_SPLIT = {
 PART_MINUTES = {
     "uatc": 72.0,
     "u355": 7.5, "u344": 19.8, "u358": 13.2, "u366": 9.9, "usel": 6.6, "u198": 4.6, "u194": 12.1, "upic": 4.4,
-    "u456": 6.8, "u461": 9.0, "u517": 4.8, "u239": 5.6, "u637": 13.7, "u634": 10.4, "u942": 2.5, "u632": 4.7, "u704": 4.7,
+    "u456": 6.8, "u461": 9.0, "u517": 4.8, "u239": 5.6, "u637": 13.7, "u634": 10.4, "u942": 2.5, "u1011": 6.0, "u632": 4.7, "u704": 4.7,
     "u709": 20.8, "u725": 62.5, "u728": 5.2, "u630": 7.1,
     "u401": 4.0, "u199": 4.3, "u404": 3.3, "u452": 4.9, "u501": 2.5, "u438": 8.2, "u444": 4.8, "u439": 15.4,
     "u436": 14.4, "u454": 35.0, "u576": 20.2, "ulook": 17.3, "uage": 4.2, "u482": 27.4, "u484": 2.4, "u203": 7.7,

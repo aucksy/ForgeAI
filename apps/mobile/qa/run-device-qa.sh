@@ -295,7 +295,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u791 utour feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u791 utour feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2352,6 +2352,7 @@ part_uat() {
   part_u704
   part_u709
   part_u942
+  part_u1011
   part_u791
   part_u438
   part_u444
@@ -2745,6 +2746,34 @@ part_u942() {
   mkdir -p "$OUT/feel"
   uat_flow uatr942 uat-rel-r942-backup-stopped.yaml && feel_shot r942-backup-screen || rc=1
   part_u942_life || rc=1
+  return $rc
+}
+
+# R-1011 (ledger ON-A, 12 Dec 2026): the Android first screen "Sign in to join <gym>" / "Get stronger every week" with
+# Continue with Google (the 'googleSignIn' stand-in answers it: mettleup://qa-google?answer=ok|cancel|error), the
+# phone button, the closed and failed lines, the 18+ box, and the offline card (airplane mode on for that one flow).
+# Also runs alone with only=u1011. Pictures rel-r1011-*.png.
+part_u1011() {
+  local rc=0
+  mkdir -p "$OUT/uat-release"
+  if qa_gym shop; then
+    uat_flow uatr1011a uat-rel-r1011-a-gym.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e SHOT=rel-r1011-a || rc=1
+  else
+    log "u1011: no shop gym, flow a skipped"; rc=1
+  fi
+  uat_flow uatr1011b uat-rel-r1011-b-cancel.yaml -e SHOT=rel-r1011-b || rc=1
+  uat_flow uatr1011c uat-rel-r1011-c-plain.yaml -e SHOT=rel-r1011-c || rc=1
+  uat_flow uatr1011e uat-rel-r1011-e-u18.yaml -e SHOT=rel-r1011-e || rc=1
+  adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || true
+  adb shell svc wifi disable >/dev/null 2>&1 || true
+  adb shell svc data disable >/dev/null 2>&1 || true
+  sleep 3
+  uat_flow uatr1011d uat-rel-r1011-d-offline.yaml -e SHOT=rel-r1011-d || rc=1
+  adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || true
+  adb shell svc wifi enable >/dev/null 2>&1 || true
+  adb shell svc data enable >/dev/null 2>&1 || true
+  sleep 5
+  [ $rc = 0 ] || log "PART U1011 FAILED (flows uatr1011a-e)"
   return $rc
 }
 
@@ -5574,6 +5603,7 @@ qa_runs u632 && ! qa_runs uat && { upart u632 part_u632; }
 qa_runs u704 && ! qa_runs uat && { upart u704 part_u704; }
 qa_runs u709 && ! qa_runs uat && { upart u709 part_u709; }
 qa_runs u942 && ! qa_runs uat && { upart u942 part_u942; }
+qa_runs u1011 && ! qa_runs uat && { upart u1011 part_u1011; }
 qa_runs u791 && ! qa_runs uat && { upart u791 part_u791; }
 qa_runs u438 && ! qa_runs uat && { upart u438 part_u438; }
 qa_runs u444 && ! qa_runs uat && { upart u444 part_u444; }
