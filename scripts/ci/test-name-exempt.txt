@@ -451,3 +451,4 @@ member-form-bring-back  # R-978 redesign: the archived-number "Bring them back" 
 member-form-edit-cancel  # R-978 redesign: Edit member's Cancel, split from the add form's; the edit sheet's specs close it by Escape
 member-form-photo-done  # R-978 redesign: shows only when a photo fails to upload, which the e2e server never does
 tile-sale-plan-*  # R-978 redesign: plan ids are made at run time; specs pick a plan tile by its name (role radio)
+screen-go-back-own-line  # R-985: the page back arrow when a large-text title moves to its own line; flows press it by its words "Go back", the same as the row back arrow
