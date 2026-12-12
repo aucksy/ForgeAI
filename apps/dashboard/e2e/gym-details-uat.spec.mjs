@@ -149,10 +149,24 @@ test('GYMDETAILS-3 Settings says the details moved; old addresses open the right
   await page.setViewportSize({ width: 360, height: 800 });
   await expectFitsPhone(page, 'on Settings with the moved card at 360');
   await shot(page, '360-settings-moved');
+  await expect(main.getByTestId('settings-open-gym-details')).toHaveText('Open Gym details');
   await main.getByRole('button', { name: 'Open Gym details' }).tap();
   await expect(sectionLink(page, 'Basics')).toHaveAttribute('aria-current', 'page');
   await expect(page).toHaveURL(/#\/gym\/basics$/);
   await page.setViewportSize({ width: 390, height: 844 });
+
+  // Settings -> Member app: "Open branding" leads to the Brand section.
+  await page.goto('./#/settings');
+  await page.getByRole('group', { name: 'Settings view' }).getByRole('button', { name: /^Member app/ }).tap();
+  await main.getByTestId('settings-open-branding').tap();
+  await expect(page).toHaveURL(/#\/gym\/brand$/);
+  await expect(sectionLink(page, 'Brand')).toHaveAttribute('aria-current', 'page');
+
+  // Set up your gym -> Join online: "Add UPI ID" leads to the Payments section (no UPI ID yet).
+  await page.goto('./#/setup/online');
+  await main.getByTestId('journey-add-upi').tap();
+  await expect(page).toHaveURL(/#\/gym\/payments$/);
+  await expect(sectionLink(page, 'Payments')).toHaveAttribute('aria-current', 'page');
 
   // Old addresses (Get started, What's new, bookmarks) open the matching section.
   for (const [from, to, label] of [
