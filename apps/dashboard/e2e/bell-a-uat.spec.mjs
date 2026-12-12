@@ -49,6 +49,11 @@ test('R-1007 pictures: Do now, Today and For your info, each job with one verb',
   box.list.push(...many);
   await page.reload();
   await expect(bell).toHaveAttribute('aria-label', /Notifications, \d+ waiting for you/, { timeout: 15_000 });
+  // One count everywhere (plan s1): 3 jobs + 3 unread news. The bell, Today's menu badge and the tab title say 6.
+  await shot(page, '00-one-count-390');
+  await expect(bell).toHaveAttribute('aria-label', 'Notifications, 6 waiting for you');
+  await expect(page).toHaveTitle(/^\(6\) /);
+  await expect(page.getByRole('link', { name: /^Today/ }).first()).toContainText('6');
   await bell.tap();
   await see(panelOf(page));
   await shot(page, '01-many-390-top');
@@ -78,6 +83,10 @@ test('R-1007 pictures: Do now, Today and For your info, each job with one verb',
   await expect(panelOf(page)).toBeHidden();
   await expect(page).toHaveURL(/\/questions/);
   await shot(page, '03-reply-opens-questions');
+  // The news was read when the panel opened: the jobs are left, and all three places still agree.
+  await expect(bell).toHaveAttribute('aria-label', 'Notifications, 3 waiting for you', { timeout: 15_000 });
+  await expect(page).toHaveTitle(/^\(3\) /);
+  await expect(page.getByRole('link', { name: /^Today/ }).first()).toContainText('3');
 
   // A narrow phone (360): the same groups fit, buttons on their own line.
   await page.setViewportSize({ width: 360, height: 780 });
