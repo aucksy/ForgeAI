@@ -13,7 +13,7 @@
  * The owner connects and disconnects; the front desk sees the state only.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { useCan } from '../auth/AuthProvider';
 import { useJoinPayOn } from '../gympage/pagesOpen';
@@ -54,7 +54,11 @@ function backCode(): string | null {
   }
 }
 
-export function PaymentsScreen() {
+/**
+ * R-1022: also the Payments section of Gym details (`embedded`): no "Back to settings", the section's own boxes (`top`)
+ * right under the title, and `joinOnlineOff` greys "Take payments when people join online" while Join online is off.
+ */
+export function PaymentsScreen({ embedded = false, top, joinOnlineOff = false }: { embedded?: boolean; top?: ReactNode; joinOnlineOff?: boolean } = {}) {
   const { gym } = useCrm().snapshot;
   const ownerCan = useCan()('manageGym');
   const { state, key, reload } = useDeskPay(true);
@@ -78,11 +82,14 @@ export function PaymentsScreen() {
         title={t('Payments')}
         subtitle={t('Let members pay you online. The money goes straight to your own account.')}
         actions={
-          <Button variant="ghost" onClick={() => navigate('/settings')}>
-            {t('Back to settings')}
-          </Button>
+          embedded ? undefined : (
+            <Button variant="ghost" onClick={() => navigate('/settings')}>
+              {t('Back to settings')}
+            </Button>
+          )
         }
       />
+      {top}
 
       {back && (back.ok ? <Toast message={back.text} /> : <ErrorBanner>{back.text}</ErrorBanner>)}
       {toast && <Toast message={toast} />}
@@ -147,6 +154,7 @@ export function PaymentsScreen() {
           deskKey={key}
           canManage={ownerCan}
           hasAccount={Boolean(upi) || (live?.providers ?? []).some((p) => p.connection?.on)}
+          joinOnlineOff={joinOnlineOff}
           onSaved={(next) => {
             if (key && live) setDeskPay(key, { ...live, switches: next });
             setToast(t('Saved.'));
@@ -185,12 +193,14 @@ function SwitchesCard({
   deskKey,
   canManage,
   hasAccount,
+  joinOnlineOff = false,
   onSaved,
 }: {
   live: DeskPay | null;
   deskKey: string | null;
   canManage: boolean;
   hasAccount: boolean;
+  joinOnlineOff?: boolean;
   onSaved: (s: { ready: boolean; app: boolean; web: boolean }) => void;
 }) {
   const sw = live?.on === true ? live.switches : undefined;
@@ -234,9 +244,9 @@ function SwitchesCard({
       {joinPay ? (
         <CheckField
           checked={webOn}
-          disabled={busy || blocked !== null}
+          disabled={busy || blocked !== null || joinOnlineOff}
           onChange={(v) => void save({ web: v })}
-          hint={t(SETTING_LINES.payOnJoin)}
+          hint={joinOnlineOff ? t('Join online is off, so nobody pays when joining. Turn Join online on to use this.') : t(SETTING_LINES.payOnJoin)}
         >
           {t('Take payments when people join online')}
         </CheckField>

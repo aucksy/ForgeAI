@@ -1,0 +1,158 @@
+{
+  "id": "R-1022",
+  "framework": 3,
+  "framework_rev": 3.3,
+  "title": "ADM-2: one Gym details page (Basics, Brand, Hours, Payments, Web page, Plans) and the owner's Join online switch",
+  "lane": "full",
+  "family": "the gym's own facts are typed on four separate pages (Settings > Gym details, Branding, Gym timings, Your web page) and Join online has no owner switch, so a gym with no plans or no phone leaves 'not on the list' members at a dead end (ledger D14, G6 owner side, section 5 row 8)",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Admin panel (apps/dashboard) and a server migration only. No apps/mobile file changes; the member app already reads joinOpen.",
+    "parity": "",
+    "real_iphone": [
+      "none: no phone-app change"
+    ]
+  },
+  "findings": [],
+  "approved_by": "Owner, 10 Dec 2026 (docs/CLAUDE-NOTES.md 'his admin prototype feedback'): ONE gym details experience; v2 decisions 'Yes, all 3' (docs/designs/R-978.md). Prototype v2 frames S1-Gym, S2-Pay, S3-Web (claude-artifacts b380fb6d-694d-43de-9f8f-77ea4b4f950d, version 1796923599-4758). 12 Dec order covers the admin onboarding prototype v2.",
+  "status": "active",
+  "session_id": "5744c5d6-ce3c-4468-bdcb-0c916f637b1c",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "migration": "0162_join_online_switch.sql (re-checked 12 Dec pm: origin/main highest 0157; no land/* branch has 0162+)",
+  "file_boundary": [
+    "docs/changes/R-1022.json",
+    "docs/designs/R-1022.md",
+    "supabase/migrations/0162_join_online_switch.sql",
+    "supabase/tests/0162_join_online_switch.sql",
+    "apps/dashboard/src/crm/gymdetails/",
+    "apps/dashboard/src/crm/CrmApp.tsx",
+    "apps/dashboard/src/crm/auth/permissions.ts",
+    "apps/dashboard/src/crm/ui/screens/Settings.tsx",
+    "apps/dashboard/src/crm/ui/screens/GymTimings.tsx",
+    "apps/dashboard/src/crm/ui/screens/WebPage.tsx",
+    "apps/dashboard/src/crm/brand/BrandingScreen.tsx",
+    "apps/dashboard/src/crm/pay/PaymentsScreen.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/test/crm/gymDetails.test.ts",
+    "apps/dashboard/test/crm/joinOnline.test.ts",
+    "apps/dashboard/e2e/gym-details-uat.spec.mjs",
+    "apps/dashboard/e2e/",
+    "apps/dashboard/src/crm/shop/selfJoinReady.ts",
+    "apps/dashboard/src/crm/demo/demoMode.tsx",
+    "apps/dashboard/src/crm/logic/getStarted.ts",
+    "apps/dashboard/src/crm/ui/screens/More.tsx",
+    "apps/dashboard/src/crm/logic/newDots.ts",
+    "apps/dashboard/test/crm/"
+  ],
+  "screens": [
+    "Admin panel: new Gym details page (/gym/basics, /gym/brand, /gym/hours, /gym/payments, /gym/web, /gym/plans)",
+    "Admin panel: menu (three rows become one 'Gym details' row)",
+    "Admin panel: Settings > Gym tab (the Gym details card becomes a 'moved' card)"
+  ],
+  "neighbour_screens": [
+    "Member app Gym tab 'not on the list' (reads joinOpen; owned by ON-C)",
+    "Gym web page join.mettleup.fit/<slug> (Join button follows join_open)",
+    "Get started list (links to the old addresses)"
+  ],
+  "next_steps": [
+    "1. DONE (12 Dec pm): card renamed R-1021 -> R-1022; G2 run and folded in; G3 unit + DB tests; build part 1 (0162, gymdetails/ screen + sections + joinOnline, /gym routes, old /settings/* redirects, one nav row, offline/demo/permission guards, PaymentsScreen embedded/top/joinOnlineOff, selfJoinReady forget) committed on land/adm2-gym-details.",
+    "2. Read CI for that push (GitHub REST + stored token): fix type/lint/unit/DB red without loosening tests.",
+    "3. Build part 2: Settings > Gym tab Gym details card -> short 'Gym details moved' card (button /gym/basics), its Payments and Gym timings buttons -> /gym/payments and /gym/hours; More.tsx: three rows -> one 'Gym details' row (/gym/hours for staff); logic/getStarted.ts paths -> /gym/brand, /gym/hours, alsoPaths add /gym/web, /gym/payments; logic/newDots.ts '/settings/payments' dot -> '/gym/payments' (check its tab/row use); hinglish.ts: add every new English line from gymdetails/*.ts(x) and the PaymentsScreen joinOnlineOff hint (own lines, at the end).",
+    "4. e2e: new e2e/gym-details-uat.spec.mjs (S1/S2/S3 at 1280 and 390, switch off/on with a mocked owner_join_online/owner_set_join_online, staff view, old routes); update the ~22 specs that click the old Branding/Gym timings/Your web page menu rows or type in the Settings gym card (paths only: open /gym/basics etc).",
+    "5. G5: read the prototype frames S1-Gym, S2-Pay, S3-Web (claude-artifacts b380fb6d-..., read only those sections) and compare with the CI pictures; known deviation: the Brand/Hours/Web sections keep their own page title (no embedded prop; avoids editing 3 big screens), 'Gym details' is the list's label. Send the lead one short message before G5 picture reviewers. Then G6, land via the landing robot."
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: gym facts split across 4 screens (crm/ui/screens/Settings.tsx gym card incl. upiId+GSTIN, brand/BrandingScreen.tsx, ui/screens/GymTimings.tsx, ui/screens/WebPage.tsx; plus pay/PaymentsScreen.tsx for the QR) and _self_join_closed (0077) checks only suspended/addMember. Searched: grep GymTimings|WebPage|GymPhoneFields|Branding in apps/dashboard/src (20 files: CrmApp nav+routes, permissions canOpen, getStarted, newDots, settingLines, whatsNew, InviteScreen [R-1013, not ours], ShopProvider, AppShell, GetStartedCard, demoMode); grep _self_join_closed in supabase/migrations: 0077, 0080, 0081, 0088, 0090, 0123, 0147. Siblings: every join path (self_join_preview/send, self_join_pay_gym, member_join_ticket, member_not_on_list.joinOpen, gym_page_public.join_open) closes with the switch; gym_page_ask_send and page_chat_contact (0123) must NOT close (question box), so they move to a new _self_join_blocked. UPI stored twice (gym.upiId and D1 pay_gyms.upi): useDeskPay re-sends on change, one box keeps both. e2e coupling: 14 specs type in Settings gym card, 16 open the old addresses (grep in note). Guard for the family: one route map test (old address -> section) and the DB test that every join path closes while the question box stays open.",
+      "checks": {
+        "user_paths": "State: 'this gym accepts online join requests' + 'where each gym fact is edited'. Switch off -> app joinOpen false, web Join hidden, /m/ CLOSED; on -> all back; request already waiting -> stays, desk can act; join page open then Send after off -> CLOSED; desk opens Gym details -> Hours and Web page only, switch read-only; old /settings/branding|timings|web-page|payments -> matching section; server without 0162 -> switch hidden with a plain line; suspended gym -> closed regardless; owner saves UPI in Payments -> D1 copy follows (useDeskPay). Each line is a G3 test or G6 run (note section 3)."
+      }
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-1022.md (target, slice, server 0162, user paths, tests, safe decisions).",
+      "checks": {
+        "moment": "Gym owner at a laptop or phone, setting up or changing one fact; unhurried, 1-3 minutes; reads the left list to see what is left.",
+        "picture": "Prototype v2 frames S1-Gym, S2-Pay, S3-Web (claude-artifacts b380fb6d-694d-43de-9f8f-77ea4b4f950d v1796923599-4758).",
+        "leader": "n/a: touches has no workout_flow"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "12 Dec: goldfish-critic (15 findings: A2 B10 C3) then goldfish-promises (8: A2 B4 C2), one round each, effort medium. Both A's fixed in the plan and build: page_chat_ask also moved to _self_join_blocked (all 3 question paths rewritten in place); the switch reports blocked/hasOnlinePlan so 'On' never hides a closed join page; the existing pay switches named, 'Take payments when people join online' greyed while Join online is off. Folded in as note section 6."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Written before the code: apps/dashboard/test/crm/gymDetails.test.ts (order, pills, staff sections, web hidden while pages closed, old address map), test/crm/joinOnline.test.ts (answer, lines, refusals), supabase/tests/0162_join_online_switch.sql (default on, desk OWNER_ONLY, BAD_KEY, off closes preview and gym_page_public joinCode, ask box and chat still open, other gym untouched, on again, suspended blocked). e2e picture spec gym-details-uat.spec.mjs is a next step (G5).",
+      "checks": {
+        "examples": "n/a: touches has no numbers",
+        "item_kinds": "n/a: touches has no watch",
+        "platform_sides": "n/a: iPhone tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "n/a: iPhone tag none",
+        "design_match": ""
+      },
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "n/a: no watch",
+        "iphone_flows": "n/a: iPhone tag none",
+        "iphone_life_events": "n/a: iPhone tag none"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "t": "2026-12-12",
+      "gate": "G0",
+      "A": 1,
+      "B": 0,
+      "C": 2,
+      "note": "A: question box would close with Join online (fixed in plan). C: map pin merge, pay-in-app switch (later slices)."
+    },
+    {
+      "t": "2026-12-12",
+      "gate": "G2",
+      "A": 4,
+      "B": 14,
+      "C": 5,
+      "note": "critic+promises; A: page_chat_ask, On-but-closed, existing pay switches (x2 overlap). All A fixed."
+    }
+  ]
+}
