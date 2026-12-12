@@ -76,12 +76,12 @@
    }
   },
   "G6_proven": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "CI 48921116071 (2fb0cd241) and CI 48925263848 (629fd6eb8), both green, read 12 Dec 2026. Database job 150474139607: migration 0156 applied on a fresh database, then 0156_alert_needs_info_kinds.sql RESULT PASS (15 checks), 0098_alerts_done_and_read PASS (58), 0121_number_is_not_identity PASS (23), 0126_fee_due_day PASS (56); 125 database files pass in all. Browser UAT r1003-uat.spec.mjs green in both runs; pictures r1003-01..08 (artifacts 16595720321 and 16597242120), 390 px and 360 px: before the fix the bell stays at 2 after the owner has seen both items; after it, the bell drops to 1, only the PIN card carries 'Waiting for you', and it stays 1 on reopen. Main e212f0f81 carries the same 0156 migration and test files (git diff empty against 629fd6eb8).",
    "checks": {
-    "life_events": "",
-    "regression_30d": "",
-    "untested_neighbours": ""
+    "life_events": "web, light: the bell number is counted by the server (_alert_pending_for) on every load and every open, so a reload, a second tab, or coming back after the laptop sleeps shows the same count; the UAT reopens the panel and checks 1 again, and resizes to 360 px and checks 1. No timer and no saved state on the page changed.",
+    "regression_30d": "files touched in 30 days: BellInbox.tsx (R-893 fee card, R-687 bell History), 0098 _alert_needs (R-604), 0126 fee_due (R-893), 0121 pin_reset. Their tests ran green in CI 48925263848: unit alertInbox.test.ts and alertNeedsSameList.test.ts (check job), database 0098 (58), 0121 (23), 0126 (56), 0156 (15).",
+    "untested_neighbours": "Live bell on a real gym is checked at G7 after 0156 is applied (Crispy Curves, open the bell once). The 'Due amount reminders' wording, the fee row's buttons and the 360 px button wrap are existing looks left to the approved Design A bell redesign (R-1007, not in this deploy). The guard's list pattern stops at a ')' that no list holds today (G5 nit 2)."
    }
   },
   "G7_delivered": {
