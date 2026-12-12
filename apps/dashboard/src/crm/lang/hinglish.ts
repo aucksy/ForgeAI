@@ -1740,8 +1740,18 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   Opened: 'Khol liya',
   'Removed · Not done yet': 'Hataya · Abhi hua nahi',
   'Not opened': 'Khola nahi gaya',
-  // R-1003 G5 (12 Dec 2026): the card that still counts in the bell number.
+  // R-1003 G5 (12 Dec 2026): the card that still counts in the bell number (R-1007: now the bell's groups).
   'Waiting for you': 'Aapke liye baaki',
+  // R-1007 (12 Dec 2026): the bell's groups (Design A) and each job's one verb.
+  'Do now': 'Abhi karo',
+  'For your info': 'Aapki jaankari ke liye',
+  Reply: 'Jawab do',
+  Review: 'Dekho aur faisla karo',
+  'Check number': 'Number check karo',
+  'Check staff': 'Staff check karo',
+  'See order': 'Order dekho',
+  'Open enquiry': 'Enquiry kholo',
+  '{verb}: {line}': '{verb}: {line}',
   'Done by {name}': '{name} ne kiya',
   // Code review 4 (30 Nov 2026): which time a History line shows.
   'Done {when}': 'Kiya gaya: {when}',

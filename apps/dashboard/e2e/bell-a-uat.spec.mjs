@@ -66,6 +66,7 @@ test('R-1007 pictures: Do now, Today and For your info, each job with one verb',
   await expect(page.locator('[data-band="today"] [data-alert-card="pr1"]')).toHaveCount(1);
   await expect(page.locator('[data-band="info"] [data-alert-card="po1"]')).toHaveCount(1);
   await expect(page.locator('[data-band="info"] [data-verb]')).toHaveCount(0);
+  await expect(page.getByTestId('bell-verb')).toHaveCount(3);
   await expect(page.locator('[data-alert-card="tq1"] [data-verb]')).toHaveText('Reply');
   await expect(page.locator('[data-alert-card="pl1"] [data-verb]')).toHaveText('Check number');
   await expect(page.locator('[data-alert-card="pr1"] [data-verb]')).toHaveText('Review');
