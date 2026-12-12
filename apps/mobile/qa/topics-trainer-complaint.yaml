@@ -1,0 +1,43 @@
+# R-1008 UAT, NEGATIVE: a complaint naming a trainer never reaches that trainer. The member picks Complaint, then
+# "A trainer": the line says only the owner reads it and trainers and front desk staff never see it; no trainer
+# chips are offered. Then "My workout" shows the nudge to pick "A trainer" for a complaint about one. Sent as
+# "A trainer". The server side (the trainer's and the desk's list, count and bell hold nothing of it) is checked
+# after by qa/uat_gym.py talk-topic <slot> complaint trainer, and in full by supabase/tests/0158_message_topics.sql.
+# Pictures r1008-05..07.
+appId: com.mettleup.app
+---
+- tapOn: "^Message your gym$"
+- extendedWaitUntil:
+    visible:
+      id: "talk-kind-hint-ready"
+    timeout: 30000
+- tapOn: "^Complaint$"
+- tapOn:
+    id: "talk-topic-workout"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Your trainers and the owner at ${GYM} read this\. About a trainer\? Pick A trainer\.$'
+- assertNotVisible: "^Any trainer$"
+- takeScreenshot: r1008-05-workout-complaint
+- tapOn:
+    id: "talk-topic-trainer"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Only the owner of ${GYM} reads this\. Trainers and front desk staff never see it\.$'
+- assertNotVisible: "^Any trainer$"
+- assertNotVisible: "^Send without my name$"
+- tapOn: 'For example: The treadmill near the window is not working\.'
+- inputText: "QA check: my trainer comes late every day."
+- hideKeyboard
+- takeScreenshot: r1008-06-trainer-complaint
+- tapOn: "^Send message$"
+- extendedWaitUntil:
+    visible: "^Sent\\. Your gym's reply will show here\\.$"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Complaint · A trainer$'
+- takeScreenshot: r1008-07-trainer-sent

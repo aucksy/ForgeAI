@@ -1,0 +1,50 @@
+# R-1008 UAT, happy path (owner 12 Dec 2026, "yes to all 5"). On "Message your gym" (server with 0158): pick
+# Complaint, then Machines; the readers line says the owner and the front desk read it; send; the sent card heads
+# "Complaint · Machines" and says it is not seen yet. No "Who should read it?" chips anywhere. Pictures r1008-01..04.
+# Starts on the Gym tab of a member of the QA gym (GYM = its name). Server side checked after by
+# qa/uat_gym.py talk-topic <slot> complaint machines (owner + desk read it; no trainer).
+appId: com.mettleup.app
+---
+- tapOn: "^Message your gym$"
+- extendedWaitUntil:
+    visible:
+      id: "talk-kind-hint-ready"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^What do you want to send\?$'
+- assertNotVisible: '^Who should read it\?$'
+- takeScreenshot: r1008-01-step1
+- tapOn: "^Complaint$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^What is your message about\?$'
+# NEGATIVE: Send stays off until a topic is picked
+- assertVisible:
+    id: "talk-send-off"
+- takeScreenshot: r1008-02-topics-none
+- tapOn:
+    id: "talk-topic-machines"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^The owner and the front desk staff at ${GYM} read this\.$'
+- tapOn: 'For example: The treadmill near the window is not working\.'
+- inputText: "QA check: the treadmill near the window is not working."
+- hideKeyboard
+- takeScreenshot: r1008-03-machines-picked
+- tapOn: "^Send message$"
+- extendedWaitUntil:
+    visible: "^Sent\\. Your gym's reply will show here\\.$"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Complaint · Machines$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Not seen by your gym yet\. Waiting for a reply\.$'
+- takeScreenshot: r1008-04-sent

@@ -12,21 +12,52 @@
  "iphone": {
   "machine_tag": "shared",
   "tag": "shared",
-  "why": "Member app message screen is shared code; plus server 0157 and admin panel.",
+  "why": "Member app message screen is shared code; plus server 0158 and admin panel.",
   "parity": "to answer at G1",
   "real_iphone": []
  },
  "findings": [
-  "Plan 9fd2817a0, slice 2."
+  "Plan 9fd2817a0, slice 2.",
+  "Board footnote differs; plan kept (safer), lead 12 Dec. Feedback about a trainer or the front desk goes to the owner only; only the footnote words change.",
+  "Lead 12 Dec: the 4 member talk files are this card's; bell row words wait for R-1007 to land."
  ],
  "approved_by": "Owner, 12 Dec 2026, to the 5 questions of docs/plans/notifications-complaints-door.md: \"yes to all 5, start building\". Bell Option A chosen on https://claude.ai/artifact/PRAK9vyk15t9P17fp1avDN.",
- "status": "waiting",
- "waiting_reason": "Waiting only because the in-progress cap (25) is full: 32 cards active on main on 12 Dec 2026. Opens as active when the cap has room; no design, test or code work before that.",
- "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+ "status": "active",
+ "session_id": "5744c5d6-ce3c-4468-bdcb-0c916f637b1c",
  "dark": false,
  "file_boundary": [
   "docs/changes/R-1008.json",
-  "docs/designs/R-1008.md"
+  "docs/designs/R-1008.md",
+  "supabase/migrations/0158_message_topics.sql",
+  "supabase/tests/0158_message_topics.sql",
+  "apps/mobile/src/shop/gymTalk.ts",
+  "apps/mobile/src/shop/gymMessages.ts",
+  "apps/mobile/src/shop/GymTalkScreen.tsx",
+  "apps/mobile/src/shop/gymApi.ts",
+  "apps/mobile/test/shop/gymTalk.test.ts",
+  "apps/mobile/test/shop/gymMessages.test.ts",
+  "apps/mobile/qa/topics-happy.yaml",
+  "apps/mobile/qa/topics-trainer-complaint.yaml",
+  "apps/mobile/qa/topics-offline.yaml",
+  "apps/dashboard/src/crm/logic/memberMessages.ts",
+  "apps/dashboard/src/crm/logic/talkTopics.ts",
+  "apps/dashboard/src/crm/ui/screens/MemberMessages.tsx",
+  "apps/dashboard/src/crm/ui/screens/Settings.tsx",
+  "apps/dashboard/test/crm/topicRoutingSameOnBoth.test.ts",
+  "apps/dashboard/test/crm/memberMessages.test.ts",
+  "apps/dashboard/e2e/topics-uat.spec.mjs",
+  "deploy/panel/helpArticles.js",
+  "docs/plans/notifications-complaints-door.md",
+  "deploy/panel/helpArticles.test.mjs",
+  "apps/dashboard/src/crm/logic/webPush.ts",
+  "docs/legal/privacy.body.html",
+  "docs/legal/privacy-hi.body.html",
+  "docs/legal/terms.body.html",
+  "apps/mobile/src/shop/talkTopics.ts",
+  "apps/mobile/test/shop/talkTopics.test.ts",
+  "apps/dashboard/test/crm/talkTopics.test.ts",
+  "apps/mobile/qa/uat_gym.py",
+  "apps/mobile/qa/run-device-qa.sh"
  ],
  "screens": [
   "Member app: message the gym",
@@ -38,20 +69,28 @@
  ],
  "gates": {
   "G0_family": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "docs/designs/R-1008.md section 2: 7 siblings (_talk_visible, _alert_visible, _alert_talk_line, member app readers words, admin To: line, help article member-messages-who-reads, old TALK_WORDS path); guard = one server _talk_readers + one app TOPIC_READERS with a 24-cell same-table test."
   },
   "G1_design": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Board PRAK9vyk15t9P17fp1avDN version 1797045518-eacd, Complaints frames read 12 Dec 2026; note sections 4, 6, 6a match them; one difference (feedback about a person stays owner-only per approved plan) listed in 6a.",
+   "checks": {
+    "moment": "Note section 3: a member between sets or at home, annoyed or curious, 30-60 s, one hand, wants to say it fast and know who reads it; the desk/owner glances at Member messages for 5-10 s at the counter.",
+    "picture": "Board https://claude.ai/artifact/PRAK9vyk15t9P17fp1avDN version 1797045518-eacd, Complaints frames (member 1-3, desk and owner bell, owner Settings); BEFORE = R-586 \"Who should read it?\" chips pictures.",
+    "leader": "n/a: not a workout flow (Hevy has no gym messaging)."
+   }
   },
   "G2_goldfish": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Lead go 12 Dec. goldfish-critic (9 findings: alert audience stored per routing cell so a deleted thread cannot widen it; migration numbers fixed in the plan; trainer feedback flag + note; bell files out of boundary until R-1007; member table tested too; My workout line steers trainer complaints; trainer B test; wording; owner sees every topic alert) and goldfish-promises (7: privacy + terms lines, member and owner help articles, ask-a-trainer articles, webPush staff words, owner-who-trains wording, anonymous preview) all folded into docs/designs/R-1008.md sections 2, 4, 7, 8, 12."
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Written before any code, expected to fail until the build: supabase/tests/0158_message_topics.sql (24 cells x owner/desk/trainer for list, count, bell; after-delete audiences; trainer B; once-key; refusals; lines with no text; 80-char preview only to readers; privileges), apps/mobile/test/shop/talkTopics.test.ts and apps/dashboard/test/crm/talkTopics.test.ts (app tables = migration, 24 cells; board words; readers lines; chips; Hinglish), apps/dashboard/e2e/topics-uat.spec.mjs (390/360 pictures; old-panel known kinds), Maestro apps/mobile/qa/topics-happy.yaml, topics-trainer-complaint.yaml, topics-offline.yaml.",
+   "checks": {
+    "examples": "The example table is the routing table itself (note section 6), written out by hand in the server test as who sees what: owner 25 threads, desk 16, trainer Tara 4, trainer Vikram 3, before and after the threads are deleted. The only numbers are these counts and the 80-character preview; no domain (training) numbers, so no coach review."
+   }
   },
   "G4_build": {
    "done": false,

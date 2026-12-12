@@ -1,0 +1,38 @@
+# R-1008 UAT, interruption: no internet. run-device-qa.sh turns airplane mode on before this flow and off at the
+# marked step (as uat-rel-r336-b-offline.yaml). The member writes a Timings question with no internet: the page says
+# it could not send and keeps the words, kind and topic; with the internet back, one tap sends it ONCE (the 0142
+# once-key: a retry never makes two). qa/uat_gym.py talk-topic <slot> question timings --once checks one thread.
+# Pictures r1008-08..09.
+appId: com.mettleup.app
+---
+- tapOn: "^Message your gym$"
+- extendedWaitUntil:
+    visible:
+      id: "talk-kind-hint-ready"
+    timeout: 30000
+- tapOn: "^Question$"
+- tapOn:
+    id: "talk-topic-timings"
+- tapOn: 'For example: The treadmill near the window is not working\.'
+- inputText: "QA check: is the gym open on Sunday?"
+- hideKeyboard
+- tapOn: "^Send message$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'internet'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^QA check: is the gym open on Sunday\?$'
+- takeScreenshot: r1008-08-offline-kept
+# ONLINE (run-device-qa.sh turns airplane mode off here)
+- tapOn: "^Send message$"
+- extendedWaitUntil:
+    visible: "^Sent\\. Your gym's reply will show here\\.$"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Question · Timings$'
+- takeScreenshot: r1008-09-online-sent

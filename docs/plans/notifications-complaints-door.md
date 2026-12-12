@@ -121,7 +121,7 @@ group.
 The highest number on main and every land/* branch on 12 Dec 2026 is 0156 (R-1003). Re-check before writing:
 `for b in origin/main $(git branch -r | grep origin/land/); do git ls-tree --name-only $b supabase/migrations/; done | sort | tail`.
 
-- **0157_message_topics.sql** (slice 2)
+- **0158_message_topics.sql** (slice 2)
   - `alter table gym_talk_threads add column topic text`, with a check constraint for the 8 topic keys (`workout`,
     `trainer`, `desk_staff`, `cleanliness`, `machines`, `fees`, `timings`, `other`), or null for old apps.
   - `_talk_readers(kind, topic)` returns the roles from the table in section 1. It is the only copy on the server.
@@ -129,7 +129,7 @@ The highest number on main and every land/* branch on 12 Dec 2026 is 0156 (R-100
     double tap never sends twice. It also keeps the 0069 rate limits.
   - `_talk_visible` / `_alert_visible` / `_alert_talk_line` use the topic when one is set, and 0096's `to_who` when not.
   - The alert line carries the first 80 characters. The push title has no message text.
-- **0158_door_rule.sql** (slice 3)
+- **0159_door_rule.sql** (slice 3)
   - `gyms.door_rule text not null default 'tell'`, with a check that it is `tell`, `grace` or `desk`.
   - `gyms.door_grace_days int not null default 3`, with a check that it is between 1 and 7.
   - `owner_door_rule_get(p_key)` and `owner_door_rule_set(p_key, p_rule, p_days)`. Owner only; staff are refused.
@@ -143,14 +143,14 @@ The highest number on main and every land/* branch on 12 Dec 2026 is 0156 (R-100
     the `door_held` alert.
   - `_alert_handle` hooks: renewing the plan or taking the fee handles that member's `door_held` and `door_late`.
     Day end clears the rest into History.
-- **0159_door_alert_kinds.sql** (slices 3-4)
+- **0160_door_alert_kinds.sql** (slices 3-4)
   - Adds `door_held`, `door_late`, `door_unknown` and `door_shut` to the gym_alerts kind check.
   - `_alert_needs`: `door_late` and `door_unknown` are news; `door_held` and `door_shut` are jobs.
   - The R-1003 guard test (`alertNeedsSameList.test.ts`) must pass: add the same kinds to `alertHandled.ts` and to
     the e2e fake (`support.mjs` `box.info`).
 - Slice 4 needs no new table. The machine's `validTo` is worked out in the admin app (`entryMachine.ts`
   `syncCommands`, line ~406: `m.coversUntil`), not on the server. The rule therefore has two copies: the server's
-  `_door_valid_to(member)` in 0158 (used by `member_check_in`) and the app's `doorValidTo()` in `entryMachine.ts`.
+  `_door_valid_to(member)` in 0159 (used by `member_check_in`) and the app's `doorValidTo()` in `entryMachine.ts`.
   Guard them the R-1003 way: a dashboard test reads the rule from the newest migration and runs the same table of
   examples through `doorValidTo()`. The examples are ended day 0/2/4/8 and fee late, for each rule. A drift fails CI.
   The app reads the gym's rule with `owner_door_rule_get`.
@@ -167,14 +167,14 @@ Slice 2, messages by topic:
   `GymTalkScreen.tsx`.
 - Dashboard: `apps/dashboard/src/crm/logic/memberMessages.ts`, `ui/screens/MemberMessages.tsx` (topic chip on each
   thread), `ui/screens/Settings.tsx` ("Who handles each topic", read-only), `lang/hinglish.ts`.
-- Server: 0157.
+- Server: 0158.
 
 Slice 3, door, poster:
 - Member side: `apps/mobile/src/shop/checkIn.ts`, `CheckInScreen.tsx`, `apps/dashboard/src/crm/shop/checkin.ts`,
   `shop/CheckInQrScreen.tsx` (the web poster page).
 - Desk side: `ui/screens/Today.tsx`, `logic/cameInToday.ts`, bell files from slice 1, `ui/screens/Settings.tsx`
   ("Gym door rule").
-- Server: 0158, 0159.
+- Server: 0159, 0160.
 
 Slice 4, door, machine:
 - `apps/dashboard/src/crm/machines/entryMachine.ts` (`allowedOn`, `syncCommands`, new `doorValidTo()`, "Let in today"
@@ -184,13 +184,13 @@ Slice 4, door, machine:
 
 ## 5. Tests to write first (each must fail before the fix, in the cloud run)
 
-- `supabase/tests/0157_message_topics.sql`
+- `supabase/tests/0158_message_topics.sql`
   - For every one of the 24 cells in the routing table, who can see the thread: owner, desk, trainer.
   - A complaint about the desk staff is never visible to desk logins.
   - An old-app send with no topic behaves as 0096.
   - The once-key blocks a double send.
   - Anonymous is refused on a complaint.
-- `supabase/tests/0158_door_rule.sql`, one gym per rule (tell, grace 3, desk):
+- `supabase/tests/0159_door_rule.sql`, one gym per rule (tell, grace 3, desk):
   - Ended plan on day 0, 2, 4 and 8.
   - Fee one day before its due day, on it, and 5 days late.
   - Fee paid: never held.
