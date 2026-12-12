@@ -12,7 +12,7 @@
  * apiClaimPhone(memberKey, proof) -> verifyOutcome. Shared code: Android and iPhone alike.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppState, Linking, type NativeEventSubscription } from 'react-native';
+import { AppState, Linking, Platform, type NativeEventSubscription } from 'react-native';
 import { create } from 'zustand';
 
 import { useRestoreAsk } from '@/cloud/restoreAsk';
@@ -21,13 +21,21 @@ import { checkProblemWords, firstNameOf, stateWords, whatsAppLink, type CheckSta
 import { checkStatus, noteQaFound, qaFindAnswer, setQaFind, startCheck } from '@/shop/findGymApi';
 import { deskLink, deskMessage, joinPageUrl, splitName, ticketErrorWords, type NotOnListAnswer } from '@/shop/frontDesk';
 import { apiClaimPhone, apiJoinTicket, apiMembership, apiNotOnList } from '@/shop/gymApi';
+import { joinGym } from '@/shop/gymActions';
 import { useGymShop } from '@/shop/gymStore';
+import { applyJoinSharing, type SharingChoice } from '@/shop/joinSharing';
+import { takePendingInvite } from '@/shop/pendingInvite';
+import { choiceToSave, shownFeatures } from '@/shop/termsReask';
+import { sendPendingTick } from '@/shop/termsTickRun';
 import { afterMembershipRead, shownNumber, verifyNumber, type VerifyStep } from '@/shop/verifyMembership';
 import { useAccount } from '@/store/accountStore';
+import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
+import { ensureAlertPermission } from '@/tracker/services/workoutAlerts';
 
 import { GYM_FIRST_WORDS, parseCheck, parseJoined, signInAfterVerify, verifyOutcome, type JoinedGym } from './gymFirst';
+import { heldNextStep, parseHeldJoin, type HeldJoin } from './joinQuiet';
 import { deviceProvenDeps, keepProvenPhone } from './provenPhone';
-import { finishStraightIn, useStraightIn } from './phoneSignInApi';
+import { dropHiddenMachines, finishStraightIn, useStraightIn } from './phoneSignInApi';
 
 export { parseJoined, type JoinedGym };
 
@@ -36,6 +44,12 @@ export type VerifyHost = 'welcome' | 'app';
 
 interface GymFirstState {
   joined: JoinedGym | null;
+  /**
+   * R-1023 (Quiet list, Android signed in): the join waiting for its checked number (check FIRST, then the join).
+   * Set with `joined` (the waiting cards and the claim read that); the welcome shows the Quiet list, never the old
+   * verify form, while this is set (joinQuiet.welcomeJoinView). Saved under GYM_HELD_KEY.
+   */
+  held: HeldJoin | null;
   host: VerifyHost;
   step: VerifyStep;
   start: CheckStart | null;
@@ -94,6 +108,7 @@ const QA_NOT_ON_LIST: NotOnListAnswer = { ok: true, gymName: '', onList: false, 
 
 export const useGymFirst = create<GymFirstState>(() => ({
   joined: null,
+  held: null,
   host: 'welcome',
   ...START,
   number: '',
@@ -150,6 +165,14 @@ function checkOnScreen(): string | null {
   return useGymFirst.getState().start?.id ?? null;
 }
 let verifyRun = 0;
+
+/** R-1023: the proof of the last check, memory only (never saved), for a join or claim retry while it lives (B9). */
+let heldProof: { proof: string; at: number } | null = null;
+/** R-950: the server takes a proof for about 20 minutes; 15 keeps a margin. */
+const HELD_PROOF_MS = 15 * 60 * 1000;
+function liveProof(): string | null {
+  return heldProof && Date.now() - heldProof.at < HELD_PROOF_MS ? heldProof.proof : null;
+}
 function dropStartingCheck(): void {
   verifyRun += 1;
   verifying = false;
@@ -239,8 +262,10 @@ export function clearJoined(): void {
   stopPoll();
   dropStartingCheck();
   const id = checkOnScreen();
-  useGymFirst.setState({ joined: null, ...START });
+  useGymFirst.setState({ joined: null, held: null, ...START });
   void saveJoined(null);
+  void saveHeld(null);
+  heldProof = null;
   void deleteSavedCheck(id);
 }
 
@@ -255,6 +280,8 @@ export function forgetGymFirst(): void {
   const id = checkOnScreen();
   useGymFirst.setState(useGymFirst.getInitialState(), true);
   void saveJoined(null);
+  void saveHeld(null);
+  heldProof = null;
   void deleteSavedCheck(id);
 }
 
@@ -267,6 +294,125 @@ export function openVerify(gymName: string, firstName: string, code: string): vo
   dropStartingCheck();
   useGymFirst.setState({ joined: { code, gymName, firstName }, host: 'app', ...START, number: '', triedNumber: '', attempt: 1 });
   void resumeCheck('app', code);
+}
+
+// ------------------------------------------------------------------ R-1023: the held join (check first, then join)
+
+/** R-1023: the held join (joinQuiet.HeldJoin), phone only, 24 h; its own key, so R-917's record keeps its meaning. */
+export const GYM_HELD_KEY = 'forgeai-gym-held-join';
+
+async function saveHeld(h: HeldJoin | null): Promise<void> {
+  try {
+    if (h) await AsyncStorage.setItem(GYM_HELD_KEY, JSON.stringify(h));
+    else await AsyncStorage.removeItem(GYM_HELD_KEY);
+  } catch (e) {
+    console.warn('[gym-first] could not save the held join', e);
+  }
+}
+
+/**
+ * The join itself, once (G2 A6: every side step here, for the screen and for a resumed join): the benefit choice,
+ * the 18+ tick, the join with "First Last", then the invite code is used up, the tick sent, the gym's hidden machines
+ * switch dropped and notifications asked for when gym news is on. Null when joined; else the words to show.
+ */
+async function joinHeldNow(): Promise<string | null> {
+  const h = useGymFirst.getState().held;
+  if (!h) return GYM_FIRST_WORDS.verifyError;
+  if (h.joined) return null;
+  try {
+    const saved = choiceToSave(h.choice, shownFeatures({ os: Platform.OS, machinesOn: true }));
+    applyJoinSharing(saved, usePhonePrefs.getState());
+    // The 18+ tick was kept by SignFirst or the Quiet list's own box (useTermsAgreement('join').check) before the check.
+    const words = await joinGym(h.code, `${h.first.trim()} ${h.last.trim()}`.trim());
+    if (words) return words;
+    const done: HeldJoin = { ...h, joined: true };
+    useGymFirst.setState({ held: done });
+    await saveHeld(done);
+    takePendingInvite();
+    void sendPendingTick();
+    void dropHiddenMachines();
+    if (saved.messages) {
+      void ensureAlertPermission().catch((e: unknown) => console.warn('[ForgeErr] gym notices: asking for notifications', e));
+    }
+    return null;
+  } catch (e) {
+    console.warn('[gym-first] the held join failed', e);
+    return 'That did not work. Try again.';
+  }
+}
+
+/**
+ * "Join and verify with WhatsApp" on the Quiet list: the name, number and choice are held (memory and phone), then the
+ * WhatsApp check starts; the join waits for the proof (onProof). A retry after a refused join or claim never joins
+ * twice (joinQuiet.heldNextStep). One at a time (R-972).
+ */
+export async function startJoinVerify(j: { code: string; gymName: string; first: string; last: string; choice: SharingChoice }): Promise<void> {
+  if (verifying) return;
+  const s = useGymFirst.getState();
+  if (s.step !== 'form') return;
+  const n = verifyNumber(s.number);
+  if (!n.ok) {
+    useGymFirst.setState({ error: n.error });
+    return;
+  }
+  const same = s.held != null && s.held.code.toUpperCase() === j.code.toUpperCase();
+  const held: HeldJoin = { v: 1, ...j, joined: same && s.held ? s.held.joined : false, at: Date.now() };
+  verifying = true;
+  const mine = verifyRun;
+  try {
+    useGymFirst.setState({ held, joined: { code: j.code, gymName: j.gymName, firstName: j.first.trim() }, host: 'welcome', error: null });
+    await saveHeld(held);
+    const next = heldNextStep({ joined: held.joined, proofLive: same && liveProof() != null && s.triedNumber === n.mobile });
+    if (next === 'join' || next === 'claim') {
+      useGymFirst.setState({ triedNumber: n.mobile });
+      await onProof(liveProof() as string);
+      return;
+    }
+    if (next === 'membership') {
+      const link = useGymShop.getState().link;
+      const m = link ? await apiMembership(link.memberKey) : null;
+      if (m && afterMembershipRead(m.ok ? m.data : null) === 'found') return onFound();
+    }
+    await startChecked(n.mobile, mine);
+  } finally {
+    if (mine === verifyRun) verifying = false;
+  }
+}
+
+/**
+ * The welcome opened: a held join saved before the app closed comes back (with its running check, resumeCheck).
+ * Dropped when another gym is linked meanwhile, or when it was joined but the gym link is gone. Never throws.
+ */
+export async function resumeHeld(): Promise<HeldJoin | null> {
+  try {
+    if (useGymFirst.getState().held) return useGymFirst.getState().held;
+    const raw = await AsyncStorage.getItem(GYM_HELD_KEY);
+    const h = parseHeldJoin(raw, Date.now());
+    const link = useGymShop.getState().link;
+    const linkCode = link?.joinCode.toUpperCase() ?? null;
+    if (!h || (h.joined ? linkCode !== h.code.toUpperCase() : linkCode != null)) {
+      if (raw) void saveHeld(null);
+      return null;
+    }
+    useGymFirst.setState({ held: h, joined: { code: h.code, gymName: link?.gymName || h.gymName, firstName: h.first }, host: 'welcome', ...START });
+    await resumeCheck('welcome', h.code);
+    return h;
+  } catch (e) {
+    console.warn('[gym-first] could not read the held join', e);
+    return null;
+  }
+}
+
+/** "Not your gym? Other ways to start" while a join is held: the held join, its check and its proof go. */
+export function dropHeldJoin(): void {
+  if (!useGymFirst.getState().held) return;
+  stopPoll();
+  dropStartingCheck();
+  const id = checkOnScreen();
+  useGymFirst.setState({ joined: null, held: null, ...START, number: '', triedNumber: '', attempt: 1 });
+  heldProof = null;
+  void saveHeld(null);
+  void deleteSavedCheck(id);
 }
 
 // ------------------------------------------------------------------ the check
@@ -302,6 +448,14 @@ async function startChecked(mobile: string, mine: number): Promise<void> {
     useGymFirst.setState({ qa: true });
     // R-966: the made-up answer stands in for the WhatsApp proof, so the device run proves Profile's number too.
     await keepProvenPhone(mobile, useGymFirst.getState().attempt, deviceProvenDeps());
+    // R-1023 (G2 A5): a held join joins here too, before the made-up answer, exactly like a real proof.
+    if (useGymFirst.getState().held) {
+      const words = await joinHeldNow();
+      if (words) {
+        useGymFirst.setState({ ...START, qa: true, error: words });
+        return;
+      }
+    }
     if (stand.gyms.length > 0) {
       noteQaFound();
       await onFound();
@@ -435,6 +589,17 @@ async function signInWithProof(proof: string, firstName: string, mobile: string)
 }
 
 async function onProof(proof: string): Promise<void> {
+  // R-1023: a held join (check first) joins now, once, before the claim (joinQuiet.heldNextStep).
+  if (useGymFirst.getState().held) {
+    if (heldProof?.proof !== proof) heldProof = { proof, at: Date.now() };
+    useGymFirst.setState({ step: 'checking' });
+    const words = await joinHeldNow();
+    if (words) {
+      // B9: back on the Quiet list with the join's own words; the button re-runs the join while the proof lives.
+      useGymFirst.setState({ ...START, error: words });
+      return;
+    }
+  }
   const s = useGymFirst.getState();
   // R-966 (F360): the number is proven now (found or not on the list): Profile's empty mobile box gets it.
   await keepProvenPhone(s.triedNumber, s.attempt, deviceProvenDeps());
@@ -446,6 +611,8 @@ async function onProof(proof: string): Promise<void> {
     useGymFirst.setState({ ...START, error: GYM_FIRST_WORDS.verifyError });
     return;
   }
+  // R-1023: the claim uses the proof now; a retry after this never sends it again (G2 A1, A3).
+  heldProof = null;
   let outcome = verifyOutcome(await apiClaimPhone(link.memberKey, proof));
   if (outcome === 'found') return onFound();
   if (outcome === 'notOnList') {

@@ -25,7 +25,7 @@ import {
 import type { SharingChoice } from '@/shop/joinSharing';
 
 // Flipped to true by the build commit (tests first: before it, each check is expected to fail).
-const BUILT = false;
+const BUILT = true;
 const itBuilt = BUILT ? it : it.fails;
 
 const ALL: SharingChoice = { trainers: true, machines: true, messages: true };

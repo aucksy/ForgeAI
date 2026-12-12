@@ -1,20 +1,126 @@
 /**
- * R-1023 (ledger ON-B): the Quiet list join screen's pure rules. Tests first (test/onboarding/joinQuiet.test.ts):
- * the build commit fills these in. PURE.
+ * R-1023 (ledger ON-B; owner-approved member prototype ef9e5b51 v1796836800-d909, screen joinW "Quiet list"; design
+ * note docs/designs/R-1023.md): "Join your gym" in one step on Android once signed in. Centred gym logo and "Join
+ * <gym>", a grouped Name / Phone card, one "Additional benefits" switch with "Review benefits", and one pinned button
+ * "Join and verify with WhatsApp". The WhatsApp check runs FIRST; the join happens only after the proof arrives
+ * (owner 10 Dec, decision 1: joining a gym needs a checked number, so no "verify later" here). From Find my gym with
+ * a fresh proof the same screen shows verified, with "Join <gym>". iPhone keeps today's R-917 join (ON-B2 / ON-F). PURE.
  */
 import type { SharingChoice } from '@/shop/joinSharing';
-import type { VerifyStep } from '@/shop/verifyMembership';
+import { shownNumber, type VerifyStep } from '@/shop/verifyMembership';
 
-const notBuilt = (): never => {
-  throw new Error('R-1023: not built yet');
-};
+import { GYM_FIRST_WORDS } from './gymFirst';
+import { SIGN_FIRST_WORDS } from './signFirst';
 
-export const JOIN_QUIET_WORDS = {} as Record<string, never> & {
-  title: (gym: string) => string;
-  buttonVerified: (gym: string) => string;
-  [k: string]: unknown;
-};
+/** The words, exactly as the approved prototype shows them (joinW), plus the offline card (gap G7, note 3e). */
+export const JOIN_QUIET_WORDS = {
+  title: (gym: string) => `Join ${gym}`,
+  leadPre: 'Verify your membership and get ',
+  leadPlus: 'MettleUp Plus free',
+  leadPost: ' while your plan is active.',
+  verifiedPre: '✓ Membership verified. ',
+  verifiedPlus: 'MettleUp Plus is free',
+  verifiedPost: ' while your plan is active.',
+  nameRow: 'Name',
+  addName: 'Add your name',
+  firstLabel: 'First name',
+  lastLabel: 'Last name',
+  firstHint: 'e.g. Rahul',
+  lastHint: 'e.g. Sharma',
+  nameNoteGoogle: 'From your Google account. One letter is fine for the last name.',
+  nameNote: 'One letter is fine for the last name.',
+  phoneRow: 'Phone',
+  prefix: '+91',
+  phoneHint: '10-digit mobile',
+  verified: '✓ Verified',
+  caption: 'Use the number you gave the gym. Your gym sees your name.',
+  captionVerified: 'Your gym sees your name.',
+  benefits: 'Additional benefits',
+  allSwitch: 'All additional benefits',
+  summaryAll: 'Trainer coaching, live gym crowd and gym news',
+  summaryOff: 'Off. Switch them on anytime in Settings.',
+  review: 'Review benefits',
+  hide: 'Hide benefits',
+  stay: 'You stay in your gym even if you switch these off. Change them anytime in Settings. Your gym’s leaderboard gets your daily workouts and weight lifted; your name shows only if you switch it on.',
+  notYourGym: GYM_FIRST_WORDS.notYourGym,
+  button: 'Join and verify with WhatsApp',
+  buttonVerified: (gym: string) => `Join ${gym}`,
+  firstMissing: 'Type your first name.',
+  lastMissing: 'Type your last name, or just its first letter.',
+  offlineTitle: SIGN_FIRST_WORDS.offlineTitle,
+  offlineBody: 'Joining your gym needs the internet. Your workouts still work without it.',
+  tryAgain: GYM_FIRST_WORDS.tryAgain,
+} as const;
 
+/** The Quiet list shows on the welcome: Android (googleSignInHere), an account signed in, a gym code waiting. PURE. */
+export function quietJoinShown(i: { android: boolean; signedIn: boolean; code: string | null }): boolean {
+  return i.android && i.signedIn && (i.code ?? '').trim().length > 0;
+}
+
+export type WelcomeJoinView = 'quiet' | 'progress' | 'verify' | 'old';
+
+/**
+ * Which join view the welcome draws (G2 A2). A held join (check first) shows the Quiet list on the form step (Start
+ * again, a failed check, a refused join land there with the message) and the waiting / checking / not-on-list cards
+ * otherwise, never the old verify form. An old R-917 join keeps its verify screen. PURE.
+ */
+export function welcomeJoinView(i: { held: boolean; joinedOld: boolean; step: VerifyStep; quiet: boolean }): WelcomeJoinView {
+  if (i.held) return i.step === 'form' ? 'quiet' : 'progress';
+  if (i.joinedOld) return 'verify';
+  return i.quiet ? 'quiet' : 'old';
+}
+
+export type JoinQuietFace = 'loading' | 'form' | 'verified' | 'offline' | 'failed' | 'none';
+
+/** The face of the Quiet list: offline wins over every look (gap G7), then the gym preview's state. PURE. */
+export function joinQuietFace(i: { look: 'loading' | 'found' | 'none' | 'failed'; offline: boolean; verified: boolean }): JoinQuietFace {
+  if (i.offline) return 'offline';
+  if (i.look === 'found') return i.verified ? 'verified' : 'form';
+  return i.look;
+}
+
+/** The prototype's nameOk: a first name, and a last name (one letter is fine). Null when both are there. PURE. */
+export function nameCheck(first: string, last: string): string | null {
+  if (!first.trim()) return JOIN_QUIET_WORDS.firstMissing;
+  if (!last.trim()) return JOIN_QUIET_WORDS.lastMissing;
+  return null;
+}
+
+/** The name row's start: Google's parts when Google gave a first name, else the draft name split at the first space. PURE. */
+export function quietStartName(i: { google: { first: string | null; last: string | null } | null; draft: string }): { first: string; last: string } {
+  const g = i.google;
+  if (g?.first?.trim()) return { first: g.first.trim(), last: (g.last ?? '').trim() };
+  const d = i.draft.trim().replace(/\s+/g, ' ');
+  const at = d.indexOf(' ');
+  return at < 0 ? { first: d, last: '' } : { first: d.slice(0, at), last: d.slice(at + 1) };
+}
+
+/** The line under "Additional benefits" (prototype benSummary), over the shown switches only. PURE. */
+export function benefitsSummary(c: SharingChoice, keys: (keyof SharingChoice)[]): string {
+  const on = keys.filter((k) => c[k]).length;
+  if (on === keys.length) return JOIN_QUIET_WORDS.summaryAll;
+  if (on === 0) return JOIN_QUIET_WORDS.summaryOff;
+  return `${on} of ${keys.length} on`;
+}
+
+/** The all-switch shows on while any shown benefit is on (prototype `any`). PURE. */
+export function allBenefitsOn(c: SharingChoice, keys: (keyof SharingChoice)[]): boolean {
+  return keys.some((k) => c[k]);
+}
+
+/** The all-switch sets every SHOWN benefit; a hidden one keeps its value (never saved on by accident). PURE. */
+export function setAllBenefits(c: SharingChoice, keys: (keyof SharingChoice)[], on: boolean): SharingChoice {
+  const next = { ...c };
+  for (const k of keys) next[k] = on;
+  return next;
+}
+
+// ------------------------------------------------------------------ the held join kept on the phone
+
+/**
+ * The join waiting for its checked number (G2 A1, A7): own key, version 1, 24 h at most, phone only (not in the
+ * Google backup). `joined` turns true once the join went through, so a retry only claims (G2 A3).
+ */
 export interface HeldJoin {
   v: 1;
   code: string;
@@ -26,42 +132,46 @@ export interface HeldJoin {
   at: number;
 }
 
-export function quietJoinShown(_i: { android: boolean; signedIn: boolean; code: string | null }): boolean {
-  return notBuilt();
+const HELD_MS = 24 * 60 * 60 * 1000;
+
+/** A saved held join, read back; null when none, another version, an old R-917 record, too old or unreadable. PURE. */
+export function parseHeldJoin(raw: string | null, nowMs: number): HeldJoin | null {
+  if (!raw) return null;
+  try {
+    const o = JSON.parse(raw) as Partial<HeldJoin> | null;
+    if (!o || o.v !== 1 || typeof o.code !== 'string' || typeof o.gymName !== 'string' || typeof o.at !== 'number') return null;
+    if (typeof o.first !== 'string' || typeof o.last !== 'string') return null;
+    if (!(nowMs - o.at >= 0 && nowMs - o.at < HELD_MS)) return null;
+    const c = (o.choice ?? {}) as Partial<Record<keyof SharingChoice, unknown>>;
+    const choice: SharingChoice = { trainers: c.trainers === true, machines: c.machines === true, messages: c.messages === true };
+    return { v: 1, code: o.code, gymName: o.gymName, first: o.first, last: o.last, choice, joined: o.joined === true, at: o.at };
+  } catch {
+    // quiet: a damaged record is the same as none (the Quiet list shows again)
+    return null;
+  }
 }
-export function welcomeJoinView(_i: { held: boolean; joinedOld: boolean; step: VerifyStep; quiet: boolean }): 'quiet' | 'progress' | 'verify' | 'old' {
-  return notBuilt();
+
+/**
+ * After a proof (G2 A3, B9): not joined yet = join (needs the proof alive, else a fresh check); joined already = never
+ * a second join: claim with the live proof, else one "My membership" read. PURE.
+ */
+export function heldNextStep(i: { joined: boolean; proofLive: boolean }): 'join' | 'check' | 'claim' | 'membership' {
+  if (!i.joined) return i.proofLive ? 'join' : 'check';
+  return i.proofLive ? 'claim' : 'membership';
 }
-export function joinQuietFace(_i: { look: 'loading' | 'found' | 'none' | 'failed'; offline: boolean; verified: boolean }): string {
-  return notBuilt();
-}
-export function nameCheck(_first: string, _last: string): string | null {
-  return notBuilt();
-}
-export function quietStartName(_i: { google: { first: string | null; last: string | null } | null; draft: string }): { first: string; last: string } {
-  return notBuilt();
-}
-export function benefitsSummary(_c: SharingChoice, _keys: (keyof SharingChoice)[]): string {
-  return notBuilt();
-}
-export function allBenefitsOn(_c: SharingChoice, _keys: (keyof SharingChoice)[]): boolean {
-  return notBuilt();
-}
-export function setAllBenefits(_c: SharingChoice, _keys: (keyof SharingChoice)[], _on: boolean): SharingChoice {
-  return notBuilt();
-}
-export function parseHeldJoin(_raw: string | null, _nowMs: number): HeldJoin | null {
-  return notBuilt();
-}
-export function heldNextStep(_i: { joined: boolean; proofLive: boolean }): 'join' | 'check' | 'claim' | 'membership' {
-  return notBuilt();
-}
-export function verifiedFace(_i: {
+
+/**
+ * The verified Quiet list (G2 A4, A8, B14): only with a fresh Find my gym proof for THIS gym, a number kept with it,
+ * and the phone in no gym. Stale proof: unverified, with that gym's number filled in. PURE.
+ */
+export function verifiedFace(i: {
   proofWaiting: boolean;
   foundCode: string | null;
   code: string;
   foundMobile: string | null;
   inGym: boolean;
 }): { verified: boolean; phone: string; shown: string } {
-  return notBuilt();
+  const sameGym = i.foundCode != null && i.foundCode.trim().toUpperCase() === i.code.trim().toUpperCase();
+  const phone = sameGym && i.foundMobile ? i.foundMobile : '';
+  return { verified: i.proofWaiting && sameGym && phone !== '' && !i.inGym, phone, shown: phone ? shownNumber(phone) : '' };
 }

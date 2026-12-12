@@ -213,7 +213,7 @@ function FindGymScreen() {
   }, [waiting, search]);
 
   const join = (proof: string, gym: FoundGym): void => {
-    if (proof !== 'qa') rememberFound(proof, gym);
+    if (proof !== 'qa') rememberFound(proof, gym, mobile10(phone));
     // R-782 review: `from=find` tells the Join screen this came from Find my gym, not the gate QR, so a member
     // already in this gym (the verify pop-up's usual case) is not offered "Check in now" from home.
     // R-891: from Connect your gym, the Join screen also clears that screen and this page after the join.

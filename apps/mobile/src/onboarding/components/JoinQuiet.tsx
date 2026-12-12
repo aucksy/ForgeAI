@@ -1,0 +1,384 @@
+/**
+ * R-1023 (ledger ON-B; owner-approved member prototype ef9e5b51 v1796836800-d909, screen joinW, his board pick
+ * "Quiet list" 6 Dec 12:09; design note docs/designs/R-1023.md section 3): "Join your gym" in one step on Android
+ * once signed in. Centred gym logo, "Join <gym>", the Plus line; one grouped card with the Name row (opens to First
+ * name / Last name) and the Phone row (+91, 10-digit mobile); the caption; one "Additional benefits" switch with
+ * "Review benefits"; "Not your gym? Other ways to start"; then "Join and verify with WhatsApp" at the bottom.
+ * The check runs FIRST and the join waits for its proof (gymFirstApi.startJoinVerify). No "verify later".
+ * Verified (from Find my gym with a fresh proof, InviteScreen): the phone row is locked "✓ Verified" and the button is
+ * "Join <gym>". iPhone never shows this screen this release (joinQuiet.quietJoinShown).
+ */
+import { mobileInput } from '@forgeai/theme';
+import NetInfo from '@react-native-community/netinfo';
+import { Image } from 'expo-image';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Platform, Pressable, Switch, Text, TextInput, View } from 'react-native';
+
+import { pictureUrl } from '@/cloud/picture';
+import { Card, PrimaryButton } from '@/components/ui';
+import { InlineError } from '@/components/ui/InlineError';
+import { WholeWordsText } from '@/components/WholeWordsText';
+import { tap } from '@/lib/haptics';
+import { gymInitial, previewErrorText, type GymPreview } from '@/shop/gym';
+import { apiPreview } from '@/shop/gymApi';
+import { GymNotFoundCard } from '@/shop/GymNotFoundCard';
+import { withSwitch, type SharingChoice } from '@/shop/joinSharing';
+import { AgreeBox, FeatureSwitch, sheetText } from '@/shop/TermsSheetParts';
+import { useTermsAgreement } from '@/shop/useTermsAgreement';
+import { isLightLook } from '@/theme/brandTokens';
+import { color, radius, space, type } from '@/theme/tokens';
+
+import { GYM_FIRST_WORDS } from '../gymFirst';
+import { setVerifyNumber, startJoinVerify, useGymFirst } from '../gymFirstApi';
+import { allBenefitsOn, benefitsSummary, JOIN_QUIET_WORDS as W, joinQuietFace, nameCheck, setAllBenefits } from '../joinQuiet';
+import { isOffline } from '../signFirst';
+import { joinFeatures, joinFeaturesStart } from './GymFirstJoin';
+import { TextLink } from './WelcomeParts';
+
+type Look = { state: 'loading' } | { state: 'found'; gym: GymPreview } | { state: 'none' } | { state: 'failed'; words: string };
+
+export interface JoinQuietProps {
+  code: string;
+  /** The name row's start (joinQuiet.quietStartName). */
+  start: { first: string; last: string };
+  /** The name came from Google: "From your Google account." before the one-letter line. */
+  fromGoogle: boolean;
+  onOtherWays: () => void;
+  /** Verified state (InviteScreen, from Find my gym): the number shown "98765 43210" and the join itself. */
+  verified?: { shown: string; onJoin: (name: string, choice: SharingChoice) => Promise<string | null> } | null;
+}
+
+/** Centred gym logo (64, rounded, the gym's own tone; first letter when no logo), as the prototype's qhead. */
+function QuietLogo({ gym }: { gym: GymPreview }) {
+  const [failed, setFailed] = useState(false);
+  const logo = gym.brand?.logoUrl && !failed ? gym.brand.logoUrl : null;
+  return (
+    <View
+      style={{ width: 64, height: 64, borderRadius: radius.lg, backgroundColor: gym.brand?.bg ?? color.surfaceSunken, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {logo ? (
+        <Image source={{ uri: pictureUrl(logo) }} contentFit="contain" style={{ width: 52, height: 52 }} onError={() => setFailed(true)} accessibilityIgnoresInvertColors />
+      ) : (
+        <Text style={{ fontFamily: type.display, fontSize: 28, color: gym.brand?.accent ?? color.accent }}>{gymInitial(gym.gymName)}</Text>
+      )}
+    </View>
+  );
+}
+
+export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = null }: JoinQuietProps) {
+  const held = useGymFirst((s) => s.held);
+  const number = useGymFirst((s) => s.number);
+  const storeError = useGymFirst((s) => s.error);
+  const keep = held && held.code.toUpperCase() === code.toUpperCase() ? held : null;
+
+  const [look, setLook] = useState<Look>({ state: 'loading' });
+  const [offline, setOffline] = useState(false);
+  const [first, setFirst] = useState(keep?.first ?? start.first);
+  const [last, setLast] = useState(keep?.last ?? start.last);
+  const [nameOpen, setNameOpen] = useState(() => !(keep?.first ?? start.first).trim() || !(keep?.last ?? start.last).trim());
+  const [choice, setChoice] = useState<SharingChoice>(() => keep?.choice ?? joinFeaturesStart(Platform.OS));
+  const [featOpen, setFeatOpen] = useState(false);
+  const [more, setMore] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const terms = useTermsAgreement('join');
+  const features = joinFeatures(Platform.OS);
+  const keys = features.map((f) => f.key);
+
+  const ask = useCallback(async () => {
+    setLook({ state: 'loading' });
+    const net = await NetInfo.fetch().catch(() => null);
+    if (isOffline(net)) {
+      setOffline(true);
+      return;
+    }
+    setOffline(false);
+    const r = await apiPreview(code);
+    if (!r.ok) {
+      // A preview that failed while the phone went offline is the offline card, not a server error (note 3e).
+      const now = await NetInfo.fetch().catch(() => null);
+      if (isOffline(now)) setOffline(true);
+      else setLook({ state: 'failed', words: previewErrorText(r.error) });
+    } else setLook(r.data ? { state: 'found', gym: r.data } : { state: 'none' });
+  }, [code]);
+
+  useEffect(() => {
+    void ask();
+  }, [ask]);
+
+  // Offline after the screen showed (gap G7): the offline card; back online, the member taps Try again.
+  useEffect(() => {
+    const stop = NetInfo.addEventListener((st) => {
+      if (isOffline(st)) setOffline(true);
+    });
+    return () => stop();
+  }, []);
+
+  const face = joinQuietFace({ look: look.state, offline, verified: verified != null });
+  const shownError = error ?? (verified ? null : storeError);
+
+  const join = async (): Promise<void> => {
+    if (busy || look.state !== 'found') return;
+    const nameWords = nameCheck(first, last);
+    if (nameWords) {
+      setNameOpen(true);
+      return setError(nameWords);
+    }
+    const tickWords = await terms.check();
+    if (tickWords) return setError(tickWords);
+    setError(null);
+    setBusy(true);
+    try {
+      if (verified) {
+        const words = await verified.onJoin(`${first.trim()} ${last.trim()}`, choice);
+        if (words) setError(words);
+        return;
+      }
+      await startJoinVerify({ code, gymName: look.gym.gymName, first: first.trim(), last: last.trim(), choice });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (face === 'loading') {
+    return (
+      <View style={{ alignItems: 'center', gap: space.md, paddingVertical: space.xxl }} testID="join-quiet-finding">
+        <ActivityIndicator color={color.accent} />
+        <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted }}>{GYM_FIRST_WORDS.finding}</Text>
+      </View>
+    );
+  }
+  if (face === 'offline' || face === 'failed') {
+    return (
+      <Card style={{ gap: space.md }} testID={face === 'offline' ? 'join-quiet-offline' : 'join-quiet-failed'}>
+        {face === 'offline' ? (
+          <View style={{ gap: space.xs }}>
+            <Text accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h2, color: color.ink }}>
+              {W.offlineTitle}
+            </Text>
+            <Text style={sheetText()}>{W.offlineBody}</Text>
+          </View>
+        ) : (
+          <InlineError message={look.state === 'failed' ? look.words : null} />
+        )}
+        <PrimaryButton label={W.tryAgain} onPress={() => void ask()} testID="join-quiet-try-again" />
+        <TextLink label={W.notYourGym} onPress={onOtherWays} testID="join-quiet-other-ways" />
+      </Card>
+    );
+  }
+  if (face === 'none' || look.state !== 'found') {
+    return (
+      <View style={{ gap: space.md }}>
+        <GymNotFoundCard code={code} onClose={onOtherWays} />
+        <TextLink label={W.notYourGym} onPress={onOtherWays} testID="join-quiet-other-ways" />
+      </View>
+    );
+  }
+
+  const gym = look.gym;
+  const light = isLightLook();
+  const fullName = [first.trim(), last.trim()].filter(Boolean).join(' ');
+  const group = { backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, overflow: 'hidden' } as const;
+  const row = { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 52, paddingHorizontal: space.md } as const;
+  const key = { fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink, width: 64 } as const;
+  const small = { fontFamily: type.body, fontSize: type.size.caption, lineHeight: 17, color: color.inkMuted } as const;
+  const sep = <View style={{ height: 1, backgroundColor: color.border, marginLeft: space.md }} />;
+  const box = {
+    backgroundColor: color.surfaceSunken,
+    borderWidth: 1,
+    borderColor: color.borderStrong,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: 10,
+    minHeight: 48,
+    color: color.ink,
+    fontFamily: type.body,
+    fontSize: type.size.body,
+  } as const;
+  const anyOn = allBenefitsOn(choice, keys);
+
+  return (
+    <View style={{ flexGrow: 1, gap: space.lg }} testID={verified ? 'join-quiet-verified' : 'join-quiet'}>
+      <View style={{ alignItems: 'center', gap: space.sm, paddingTop: space.sm }}>
+        <QuietLogo gym={gym} />
+        <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, textAlign: 'center', marginTop: space.sm }}>
+          {W.title(gym.gymName)}
+        </WholeWordsText>
+        <Text style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary, textAlign: 'center', maxWidth: 300 }} testID="join-quiet-lead">
+          {verified ? W.verifiedPre : W.leadPre}
+          <Text style={{ fontFamily: type.bodySemi, color: color.accent }}>{verified ? W.verifiedPlus : W.leadPlus}</Text>
+          {verified ? W.verifiedPost : W.leadPost}
+        </Text>
+      </View>
+
+      <View style={group}>
+        <Pressable
+          onPress={() => setNameOpen((o) => !o)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: nameOpen }}
+          accessibilityLabel={`${W.nameRow}, ${fullName || W.addName}`}
+          style={row}
+          testID="join-quiet-name-row"
+        >
+          <Text style={key}>{W.nameRow}</Text>
+          <Text style={{ flex: 1, fontFamily: fullName ? type.body : type.bodySemi, fontSize: type.size.body, color: fullName ? color.inkSecondary : color.accent, textAlign: 'right' }} numberOfLines={2}>
+            {fullName || W.addName}
+          </Text>
+          <Text style={{ color: color.inkFaint, fontSize: 18, transform: [{ rotate: nameOpen ? '90deg' : '0deg' }] }}>{'›'}</Text>
+        </Pressable>
+        {nameOpen ? (
+          <View style={{ paddingHorizontal: space.md, paddingBottom: space.md, gap: space.sm }}>
+            <View style={{ flexDirection: 'row', gap: space.sm }}>
+              <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
+                <Text style={small}>{W.firstLabel}</Text>
+                <TextInput
+                  value={first}
+                  onChangeText={(t) => {
+                    setFirst(t.slice(0, 40));
+                    setError(null);
+                  }}
+                  autoCapitalize="words"
+                  autoComplete="given-name"
+                  placeholder={W.firstHint}
+                  placeholderTextColor={color.inkFaint}
+                  accessibilityLabel={W.firstLabel}
+                  testID="join-quiet-first"
+                  style={box}
+                />
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
+                <Text style={small}>{W.lastLabel}</Text>
+                <TextInput
+                  value={last}
+                  onChangeText={(t) => {
+                    setLast(t.slice(0, 40));
+                    setError(null);
+                  }}
+                  autoCapitalize="words"
+                  autoComplete="family-name"
+                  placeholder={W.lastHint}
+                  placeholderTextColor={color.inkFaint}
+                  accessibilityLabel={W.lastLabel}
+                  testID="join-quiet-last"
+                  style={box}
+                />
+              </View>
+            </View>
+            <Text style={small}>{fromGoogle ? W.nameNoteGoogle : W.nameNote}</Text>
+          </View>
+        ) : null}
+        {sep}
+        {verified ? (
+          <View style={row} testID="join-quiet-phone-verified">
+            <Text style={key}>{W.phoneRow}</Text>
+            <Text style={{ flex: 1, fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary }}>{verified.shown}</Text>
+            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.goodText }}>{W.verified}</Text>
+          </View>
+        ) : (
+          <View style={row}>
+            <Text style={key}>{W.phoneRow}</Text>
+            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.inkMuted }}>{W.prefix}</Text>
+            <TextInput
+              value={number}
+              onChangeText={(t) => {
+                setVerifyNumber(mobileInput(number, t));
+                setError(null);
+              }}
+              keyboardType="phone-pad"
+              autoComplete="tel-national"
+              textContentType="telephoneNumber"
+              placeholder={W.phoneHint}
+              placeholderTextColor={color.inkFaint}
+              accessibilityLabel={`${W.phoneRow}, ${W.phoneHint}`}
+              testID="join-quiet-phone"
+              style={{ flex: 1, minHeight: 48, color: color.ink, fontFamily: type.body, fontSize: type.size.body }}
+            />
+          </View>
+        )}
+      </View>
+
+      <View style={{ gap: space.xs, marginTop: -space.sm }}>
+        <InlineError message={shownError} />
+        <Text style={small} testID="join-quiet-caption">
+          {verified ? W.captionVerified : W.caption}
+        </Text>
+      </View>
+
+      <View style={group}>
+        <View style={[row, { minHeight: 64, paddingVertical: 10 }]}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{W.benefits}</Text>
+            <Text style={[small, { marginTop: 2 }]} testID="join-quiet-benefits-summary">
+              {benefitsSummary(choice, keys)}
+            </Text>
+          </View>
+          <Switch
+            value={anyOn}
+            accessibilityLabel={W.allSwitch}
+            onValueChange={(v) => {
+              tap();
+              setChoice((c) => setAllBenefits(c, keys, v));
+            }}
+            trackColor={light ? { false: '#C4C7CE', true: color.accent } : { false: color.inkDisabled, true: color.accentDeep }}
+            thumbColor={light ? '#FAFAFA' : anyOn ? color.accentBright : color.inkSecondary}
+            ios_backgroundColor={light ? '#C4C7CE' : color.inkDisabled}
+            testID="join-quiet-benefits-all"
+          />
+        </View>
+        {sep}
+        <Pressable
+          onPress={() => setFeatOpen((o) => !o)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: featOpen }}
+          style={[row, { minHeight: 48 }]}
+          testID="join-quiet-review"
+        >
+          <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{`${featOpen ? W.hide : W.review} ${featOpen ? '▴' : '▾'}`}</Text>
+        </Pressable>
+        {featOpen ? (
+          <View style={{ paddingHorizontal: space.md, paddingBottom: space.md, gap: space.sm }}>
+            {features.map((f) => (
+              <FeatureSwitch
+                key={f.key}
+                id={f.key}
+                title={f.title}
+                more={f.more}
+                value={choice[f.key]}
+                onChange={(on) => setChoice((c) => withSwitch(c, f.key, on))}
+                open={more === f.key}
+                onToggle={() => setMore((m) => (m === f.key ? null : f.key))}
+              />
+            ))}
+            <Text style={[sheetText(), { color: color.inkMuted }]}>{W.stay}</Text>
+          </View>
+        ) : null}
+      </View>
+
+      {/* D3: the 18+ box only when this phone has no tick yet (SignFirst normally took it). */}
+      {terms.ask ? (
+        <AgreeBox
+          agreed={terms.ticked}
+          onChange={(v) => {
+            terms.tick(v);
+            setError(null);
+          }}
+        />
+      ) : null}
+
+      <View style={{ alignItems: 'center' }}>
+        <TextLink label={W.notYourGym} onPress={onOtherWays} testID="join-quiet-other-ways" />
+      </View>
+
+      <View style={{ marginTop: 'auto', paddingTop: space.sm }}>
+        <PrimaryButton
+          label={verified ? W.buttonVerified(gym.gymName) : W.button}
+          onPress={() => void join()}
+          loading={busy}
+          testID="join-quiet-go"
+        />
+      </View>
+    </View>
+  );
+}

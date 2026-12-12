@@ -48,7 +48,8 @@ export function NamedGhost({ testID, ...rest }: GhostButtonProps & { testID: str
   );
 }
 
-export function VerifyMembership({ gymName, onLater }: { gymName: string; onLater: () => void }) {
+/** `title`: R-1023 (G2 B10/B11): a held Quiet-list join shows its waiting cards under "Join <gym>", not the verify title. */
+export function VerifyMembership({ gymName, onLater, title }: { gymName: string; onLater: () => void; title?: string }) {
   const step = useGymFirst((s) => s.step);
   const start = useGymFirst((s) => s.start);
   const number = useGymFirst((s) => s.number);
@@ -100,7 +101,7 @@ export function VerifyMembership({ gymName, onLater }: { gymName: string; onLate
     <View style={{ gap: space.lg }} testID="verify-membership">
       <View style={{ gap: space.xs }}>
         <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, letterSpacing: -0.5 }}>
-          {GYM_FIRST_WORDS.verifyTitle}
+          {title ?? GYM_FIRST_WORDS.verifyTitle}
         </WholeWordsText>
         {/* R-950: on the not-on-list card the sub line is the gym's name (approved prototype). */}
         <Text style={{ ...body, fontSize: type.size.body, lineHeight: 22 }}>

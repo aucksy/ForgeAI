@@ -40,7 +40,11 @@ import { choiceToSave } from './termsReask';
 import { saveTermsAgreed } from './useTermsAgreement';
 import { askAndSwitchGym } from './leaveFlow';
 import { apiPreview } from './gymApi';
-import { claimIfJoined, proofWaiting } from './findGymApi';
+import { claimIfJoined, foundForJoin, proofWaiting } from './findGymApi';
+import { googleSignInHere } from '@/cloud/googleHere';
+import { JoinQuiet } from '@/onboarding/components/JoinQuiet';
+import { quietStartName, verifiedFace } from '@/onboarding/joinQuiet';
+import { useAccount } from '@/store/accountStore';
 import { useGymShop } from './gymStore';
 import { takePendingInvite } from './pendingInvite';
 import { sendPendingTick } from './termsTickRun';
@@ -120,40 +124,43 @@ export function InviteScreen() {
   // Release A (A2): the code box is the Gym tab's "Join your gym" screen.
   const toCodeBox = () => router.replace('/shop');
 
-  const onJoin = async () => {
-    if (busy || !code) return;
+  /**
+   * R-1023: `quiet` = the verified Quiet list's "Join <gym>": its own name and choice, its 18+ box already checked
+   * (useTermsAgreement), and its words shown by it (returned, not set here).
+   */
+  const onJoin = async (quiet?: { name: string; sharing: SharingChoice }): Promise<string | null> => {
+    if (busy || !code) return null;
+    const show = (w: string): string | null => {
+      if (quiet) return w;
+      setError(w);
+      return null;
+    };
     // Launch D5/D6: 18+ and the terms, ticked before anything is sent.
-    const notAgreed = agreementWords(agreed);
-    if (notAgreed) {
-      setError(notAgreed);
-      return;
-    }
+    const notAgreed = quiet ? null : agreementWords(agreed);
+    if (notAgreed) return show(notAgreed);
     setBusy(true);
     setError(null);
     // G5 code review (29 Nov 2026): a member whose saved age is under 18 does not join (nothing is sent).
     const { profileUnder18 } = await import('@/cloud/copySync');
     if (await profileUnder18()) {
       setBusy(false);
-      setError(UNDER18_JOIN_WORDS);
-      return;
+      return show(UNDER18_JOIN_WORDS);
     }
     // R-630 3e + G5 code review: the member's choice is set BEFORE the join, because the join itself starts the
     // pop-up code and the other sends; afterwards was too late for a "no".
-    const saved = choiceToSave(sharing, joinFeatures(Platform.OS));
+    const saved = choiceToSave(quiet?.sharing ?? sharing, joinFeatures(Platform.OS));
     applyJoinSharing(saved, usePhonePrefs.getState());
     // D7: the same tick as "Continue with Google": remembered, so a later sign-in does not ask again.
-    void saveTermsAgreed(true);
+    if (!quiet) void saveTermsAgreed(true);
     // UAT U-G1: a switch leaves the old gym, so its open orders are asked about and cancelled first.
     const gymName = look.state === 'found' ? look.gym.gymName : code;
     // R-782: read before the join, which hands a waiting Find my gym proof in (that member needs no pop-up).
     const hadProof = proofWaiting();
-    const words = standing === 'other' ? await askAndSwitchGym(code, name, gymName) : await joinFromInvite(code, name);
+    const joinName = quiet?.name ?? name;
+    const words = standing === 'other' ? await askAndSwitchGym(code, joinName, gymName) : await joinFromInvite(code, joinName);
     setBusy(false);
-    if (words === 'stayed') return;
-    if (words) {
-      setError(words);
-      return;
-    }
+    if (words === 'stayed') return null;
+    if (words) return show(words);
     // R-630 3d: the tick goes to the new gym's member record now (resent at the next open if this fails).
     void sendPendingTick();
     // R-917: busy machines is the new gym's own switch: saved off when that gym has it off.
@@ -168,20 +175,27 @@ export function InviteScreen() {
       router.dismissAll();
       // replace, not navigate: if Connect your gym was the first page (the app opened on it), it goes too.
       router.replace('/workout');
-      return;
+      return null;
     }
     // R-917: not linked yet (no Find my gym proof handed in): "Verify your gym membership" next, once, never the old
     // pop-up. It goes on to where a join went before (the check-in poster's check-in, or the Workout tab).
     if (!hadProof) {
       const then = Array.isArray(params.then) ? params.then[0] : params.then;
       router.replace((then === 'checkin' ? '/verify-gym?then=checkin' : '/verify-gym') as never);
-      return;
+      return null;
     }
     // C6-16: opened from the check-in poster → straight back to the check-in, not the Shop.
     router.replace(afterJoinPath(code, params.then));
+    return null;
   };
 
   const standing = code && hydrated ? inviteStanding(link, code) : null;
+  // R-1023 (note 3d, G2 A4, A8): from Find my gym on Android, signed in, a fresh proof for THIS gym, the phone in no
+  // gym: the verified Quiet list. Anything else keeps this screen's card (switch gym, same gym, iPhone: ON-B2).
+  const signedIn = useAccount((s) => s.account != null);
+  const found = foundForJoin();
+  const vFace = verifiedFace({ proofWaiting: proofWaiting(), foundCode: found?.joinCode ?? null, code: code ?? '', foundMobile: found?.mobile ?? null, inGym: link != null });
+  const quietVerified = googleSignInHere() && signedIn && fromFind && standing === 'fresh' && vFace.verified;
 
   // R-721 item 19: "Verify my number" (Find my gym) found the gym this phone is already in, joined with a code: the
   // number proof it kept is handed in here, as after a join, so the membership links and MettleUp Plus opens.
@@ -191,7 +205,7 @@ export function InviteScreen() {
   }, [standing, link]);
 
   return (
-    <Screen title="Join your gym" onBack={() => leave(router, '/shop')}>
+    <Screen title={quietVerified && look.state === 'found' ? undefined : 'Join your gym'} onBack={() => leave(router, '/shop')}>
       {look.state === 'loading' || !hydrated ? (
         <View style={{ alignItems: 'center', gap: space.md, paddingVertical: space.xxl }}>
           <ActivityIndicator color={color.accent} />
@@ -204,6 +218,14 @@ export function InviteScreen() {
         </Card>
       ) : look.state === 'none' ? (
         <GymNotFoundCard code={code} onClose={toCodeBox} />
+      ) : quietVerified && code ? (
+        <JoinQuiet
+          code={code}
+          start={quietStartName({ google: null, draft: name })}
+          fromGoogle={false}
+          onOtherWays={toCodeBox}
+          verified={{ shown: vFace.shown, onJoin: (n, c) => onJoin({ name: n, sharing: c }) }}
+        />
       ) : (
         <Card style={{ gap: space.lg }}>
           {standing === 'same' ? (

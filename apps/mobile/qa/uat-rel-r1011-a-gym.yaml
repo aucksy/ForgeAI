@@ -4,7 +4,8 @@
 #  1. The first screen is "Sign in to join <gym>": the gym face (name, "Gym code"), the line, the 18+ box,
 #     "Continue with Google", "Continue with phone number", the R-910 privacy line, "Other ways to start".
 #     NEGATIVE: no under-18 link, no Apple button, not today's join screen.
-#  2. Tick, Google (made-up ok, Priya Sharma) -> today's join screen "Join <gym>" with "Priya Sharma" in Your name.
+#  2. Tick, Google (made-up ok, Priya Sharma) -> R-1023 the Quiet list "Join <gym>" with "Priya Sharma" in the Name
+#     row and "Join and verify with WhatsApp"; NEGATIVE: no "Verify later", no "Join now, verify later".
 # No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -69,5 +70,10 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Priya Sharma$"
+      FIND: ".*Priya Sharma.*"
+- assertNotVisible: "(?i).*verify later.*"
 - takeScreenshot: ${SHOT}-2-join-named
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join and verify with WhatsApp$"

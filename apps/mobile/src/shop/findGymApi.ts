@@ -82,13 +82,20 @@ interface Pending {
   proof: string;
   gym: FoundGym;
   until: number;
+  /** R-1023 (G2 B14): the checked number, for the verified Quiet list's locked phone row. */
+  mobile: string | null;
 }
 let pending: Pending | null = null;
 const PROOF_MS = 15 * 60 * 1000;
 
 /** The member tapped "Join <gym>" on a found gym: keep the proof (memory only) for the link after the join. */
-export function rememberFound(proof: string, gym: FoundGym): void {
-  pending = { proof, gym, until: Date.now() + PROOF_MS };
+export function rememberFound(proof: string, gym: FoundGym, mobile: string | null = null): void {
+  pending = { proof, gym, until: Date.now() + PROOF_MS, mobile };
+}
+
+/** R-1023: the gym the waiting proof is for and its number (joinQuiet.verifiedFace decides; proofWaiting says fresh). */
+export function foundForJoin(): { joinCode: string; mobile: string | null } | null {
+  return pending ? { joinCode: pending.gym.joinCode, mobile: pending.mobile } : null;
 }
 
 /** For the tests and Erase all data. */

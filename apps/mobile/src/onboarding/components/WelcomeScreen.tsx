@@ -113,9 +113,11 @@ import { BackRow, OrangePill, OutlinePill, SubHeading, TextLink } from './Welcom
 import { WelcomePhone } from './WelcomePhone';
 import { GymFirstJoin } from './GymFirstJoin';
 import { SignFirst } from './SignFirst';
+import { JoinQuiet } from './JoinQuiet';
+import { JOIN_QUIET_WORDS, quietJoinShown, quietStartName, welcomeJoinView } from '../joinQuiet';
 import { firstScreen, isOffline } from '../signFirst';
 import { GYM_FIRST_WORDS } from '../gymFirst';
-import { clearJoined, resumeJoined, useGymFirst } from '../gymFirstApi';
+import { clearJoined, dropHeldJoin, resumeHeld, resumeJoined, useGymFirst } from '../gymFirstApi';
 import { NamedGhost, VerifyMembership } from '@/shop/VerifyMembership';
 import { phoneBackupWords } from '@/cloud/ageRule';
 import { WholeWordsText } from '@/components/WholeWordsText';
@@ -290,6 +292,8 @@ export function WelcomeScreen() {
   // R-1011: an account signed in on this phone (or SignFirst's sign-in finished: the QA stand-in makes no account).
   const signedInAccount = useAccount((s) => s.account != null);
   const [signFirstPassed, setSignFirstPassed] = useState(false);
+  // R-1023: Google's name parts from SignFirst (the Quiet list's name row starts with them).
+  const [googleName, setGoogleName] = useState<{ first: string | null; last: string | null } | null>(null);
   // R-1011: NetInfo's latest answer (isOffline: "unknown" counts as online).
   const [offline, setOffline] = useState(false);
   useEffect(() => {
@@ -309,6 +313,8 @@ export function WelcomeScreen() {
   const [bringBack, setBringBack] = useState<StartView>('main');
   // R-917: joined on this welcome, verify next (kept in the store and on the phone: a redraw or a killed app keeps it).
   const joined = useGymFirst((s) => s.joined);
+  const held = useGymFirst((s) => s.held);
+  const joinStep = useGymFirst((s) => s.step);
   // R-917: Play's install referrer is being read on the first start (at most 3 s): "Finding your gym…".
   const finding = useGymFirst((s) => s.finding);
   const playCode = useGymFirst((s) => s.playCode);
@@ -455,8 +461,11 @@ export function WelcomeScreen() {
   }
 
   // R-917: an app killed while in WhatsApp (or a redraw) opens on the verify step for the joined gym.
+  // R-1023: a held Quiet-list join (check first) comes back first; else R-917's "joined, verify next".
   useEffect(() => {
-    void resumeJoined();
+    void resumeHeld().then((h) => {
+      if (!h) void resumeJoined();
+    });
   }, []);
   // R-917 (iPhone trials 47681488808, 47690579465, TF-032): "Join gym" swaps the join form for "Verify your gym
   // membership" in the same scroll. On a small iPhone at the largest text the form was scrolled to its button, and
@@ -466,7 +475,8 @@ export function WelcomeScreen() {
   useEffect(() => {
     if (!joinedCode) return;
     scrollRef.current?.scrollTo({ y: 0, animated: false });
-    AccessibilityInfo.announceForAccessibility(GYM_FIRST_WORDS.verifyTitle);
+    const heldGym = useGymFirst.getState().held?.gymName;
+    AccessibilityInfo.announceForAccessibility(heldGym ? JOIN_QUIET_WORDS.title(heldGym) : GYM_FIRST_WORDS.verifyTitle);
   }, [joinedCode]);
   // R-917: a gym code Play's referrer kept during the welcome is kept like a link (the join screen opens).
   useEffect(() => {
@@ -629,6 +639,14 @@ export function WelcomeScreen() {
     offline,
   });
   const has = (b: StartButton): boolean => shown.includes(b);
+  // R-1023 (note 3a, G2 A2): the Quiet list on Android once signed in; a held join keeps it (also after a redraw).
+  const joinView = welcomeJoinView({
+    held: held != null,
+    joinedOld: joined != null,
+    step: joinStep,
+    quiet: quietJoinShown({ android: googleSignInHere(), signedIn: signedInAccount || signFirstPassed, code: gymCodeWaiting ?? null }),
+  });
+  const quietCode = held?.code ?? gymCodeWaiting ?? null;
   // R-910: say that signing in saves body weight (privacy notice), only under a button that signs in to an account.
   const accountLine = accountLineShown(shown, accountOffered({ configured, inGym, gymCodeWaiting: gymCodeWaiting != null }));
 
@@ -782,10 +800,27 @@ export function WelcomeScreen() {
                 <Text style={{ fontFamily: type.body, fontSize: 14, color: color.inkMuted, lineHeight: 21 }}>{START_WORDS.driveNoteIphone}</Text>
               ) : null}
             </Animated.View>
-          ) : !started && joined ? (
+          ) : !started && joined && joinView !== 'quiet' ? (
             <Animated.View key="verify" entering={FadeIn.duration(motion.base)} style={{ gap: space.xl, paddingTop: space.lg }}>
-              {/* ---------------------------------------------------------------- R-917 verify after the join */}
-              <VerifyMembership gymName={joined.gymName} onLater={verifyLater} />
+              {/* ---------------------------------------------------------------- R-917 verify after the join; R-1023
+                  a held join's waiting / checking / not-on-list cards under "Join <gym>" (G2 B10/B11) */}
+              <VerifyMembership gymName={joined.gymName} onLater={verifyLater} title={held ? JOIN_QUIET_WORDS.title(joined.gymName) : undefined} />
+            </Animated.View>
+          ) : !started && joinView === 'quiet' && quietCode ? (
+            <Animated.View key="quiet" entering={FadeIn.duration(motion.base)} style={{ flexGrow: 1, paddingTop: space.lg }}>
+              {/* ---------------------------------------------------------------- R-1023 the Quiet list (Android, signed in) */}
+              <JoinQuiet
+                key={quietCode}
+                code={quietCode}
+                start={quietStartName({ google: googleName, draft: draft.name })}
+                fromGoogle={googleName?.first != null}
+                onOtherWays={() => {
+                  // "Not your gym? Other ways to start": the held join, its check and the code go; every way in shows.
+                  dropHeldJoin();
+                  gym.clear();
+                  setOthersOpen(true);
+                }}
+              />
             </Animated.View>
           ) : !started && firstView !== 'today' ? (
             <Animated.View key="signFirst" entering={FadeIn.duration(motion.base)} style={{ flexGrow: 1 }}>
@@ -797,6 +832,7 @@ export function WelcomeScreen() {
                 onOffline={setOffline}
                 onDone={(d) => {
                   if (!draft.name.trim() && d.name.full) patch({ name: d.name.full });
+                  if (d.name.first) setGoogleName({ first: d.name.first, last: d.name.last });
                   setSignFirstPassed(true);
                   if (d.kind === 'setup') beginSteps(d.skipName);
                 }}
