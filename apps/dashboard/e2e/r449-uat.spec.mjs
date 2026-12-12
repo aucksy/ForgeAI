@@ -68,7 +68,7 @@ test.describe('R449 phone (375 px, Android Chrome)', () => {
     await expect(page.getByText('Gym details, opening times and the admin app', { exact: true })).toBeVisible();
     const install = heading(page, PHONE_INSTALL);
     await expect(install).toBeVisible();
-    expect(await top(install)).toBeGreaterThan(await top(heading(page, 'Gym details')));
+    expect(await top(install)).toBeGreaterThan(await top(heading(page, 'Gym details moved')));
     expect(await top(install)).toBeLessThan(await top(heading(page, 'Payments')));
     await centre(install);
     // Regression: the steps still open from here.

@@ -106,7 +106,7 @@ export function PaymentsScreen({ embedded = false, top, joinOnlineOff = false }:
         <p style={muted}>{t('The money comes to you directly. Tap Save payment when it shows in your UPI app or sound box.')}</p>
         {!upi && ownerCan && !embedded && (
           <div style={{ marginTop: space.md }}>
-            <Button variant="ghost" onClick={() => navigate('/gym/payments')}>
+            <Button data-testid="payments-add-upi" variant="ghost" onClick={() => navigate('/gym/payments')}>
               {t('Add UPI ID')}
             </Button>
           </div>

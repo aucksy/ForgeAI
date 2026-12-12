@@ -26,7 +26,7 @@ test('J148 What is new: never a card on Today, every update on the What is new p
   await expect(page.getByText('24 Oct 2026', { exact: true })).toBeVisible();
   // R-555: two updates now open Gym timings (31 Oct's new page, 14 Nov's new setup step); tap the 31 Oct one.
   await page.getByRole('listitem').filter({ hasText: 'New "Gym timings" page' }).getByRole('button', { name: 'Open Gym timings ›' }).tap();
-  await expect(page).toHaveURL(/#\/settings\/timings$/);
+  await expect(page).toHaveURL(/#\/gym\/hours$/);
 
   // R-239: not under Settings any more.
   await open(page, 'Settings');
@@ -94,7 +94,7 @@ test('J150 HQ messages: a new one counts in the bell, shows under From MettleUp 
   await expect(hq.getByText('New', { exact: true })).toHaveCount(1);
   await expectFitsPhone(page, 'with an HQ message in the bell');
   await hq.getByRole('button', { name: 'Open Gym timings ›' }).tap();
-  await expect(page).toHaveURL(/#\/settings\/timings$/);
+  await expect(page).toHaveURL(/#\/gym\/hours$/);
   await page.reload();
   await expect(page.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible();
 });

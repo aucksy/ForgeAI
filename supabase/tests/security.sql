@@ -169,7 +169,9 @@ declare
     -- 0132 (R-915): "Remove test member" on the owner's TEST gym (each checks the key itself via _owner_gym; owner only).
     'owner_test_gym_status','owner_remove_test_member','owner_test_removed_ids',
     -- 0146 (R-914): remove the older of a "Possible duplicate" pair, or keep both (checks the key itself: _owner_only_gym).
-    'owner_app_member_twin'];
+    'owner_app_member_twin',
+    -- 0162 (R-1022): the owner's Join online switch (each checks the key itself: _owner_gym / _owner_only_gym).
+    'owner_join_online','owner_set_join_online'];
   -- 0032: the member's own cloud copy and "Delete my account" (each acts on auth.uid() only).
   auth_only_ok text[] := array['create_gym','delete_my_cloud_data','join_gym_by_code',
     'member_account_delete','member_copy_count','member_copy_get','member_copy_put',
