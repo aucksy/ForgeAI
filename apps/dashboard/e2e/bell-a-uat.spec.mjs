@@ -19,7 +19,8 @@ async function shot(page, name, full = false) {
   await page.screenshot({ path: `${DIR}/bell-a-${name}.png`, fullPage: full });
 }
 
-const bellOf = (page) => page.getByRole('button', { name: /^Notifications/ });
+// The bell is mounted twice (desktop bar and phone bar); the role query keeps only the one on screen.
+const bellOf = (page) => page.getByTestId('bell-button').and(page.getByRole('button', { name: /^Notifications/ }));
 const panelOf = (page) => page.getByRole('dialog', { name: 'Notifications' });
 
 async function scrollPanelToEnd(page) {

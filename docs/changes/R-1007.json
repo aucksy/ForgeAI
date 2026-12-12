@@ -45,7 +45,10 @@
   "apps/dashboard/test/crm/bellGroups.test.ts",
   "apps/dashboard/test/crm/alertNeedsSameList.test.ts",
   "apps/dashboard/test/crm/alertInbox.test.ts",
-  "apps/dashboard/test/crm/needsYou.test.ts"
+  "apps/dashboard/test/crm/needsYou.test.ts",
+  "apps/dashboard/e2e/bell-a-life-uat.spec.mjs",
+  "scripts/ci/flows_to_check.py",
+  "scripts/ci/test_flows_gate.py"
  ],
  "screens": [
   "Bell panel (admin)",

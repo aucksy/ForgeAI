@@ -138,6 +138,22 @@ def changed(before, after):
     return F.L.words_in(minus) ^ F.L.words_in(plus), F.L.ids_in(minus) ^ F.L.ids_in(plus)
 
 
+class R1007SeparateBlocks(unittest.TestCase):
+    def test_code_between_two_changed_blocks_is_never_a_word(self):
+        # CI 48938952537: "</span>" ending one removed block and "return (" opening the next read as the word "return (".
+        before = ("function A() {\n  return (\n    <div>\n      <span style={s}>{shown.line}</span>\n    </div>\n  );\n}\n"
+                  "function B() {\n  const k = 1;\n  return (\n    <section>\n      <i />\n    </section>\n  );\n}\n")
+        after = "function A() {\n  return (\n    <div>\n    </div>\n  );\n}\nfunction B() {\n  const k = 1;\n  return null;\n}\n"
+        words, ids = changed(before, after)
+        self.assertEqual((words, ids), (set(), set()))
+
+    def test_real_words_in_a_removed_block_still_count(self):
+        before = "export function P() {\n  return <Text>Waiting for you</Text>;\n}\n"
+        after = "export function P() {\n  return null;\n}\n"
+        words, _ = changed(before, after)
+        self.assertEqual(words, {"Waiting for you"})
+
+
 class R930Comments(unittest.TestCase):
     def test_tf009_a_comment_only_push_changes_no_words(self):
         # 6f4c6cb86: two comment lines with apostrophes (join's ... welcome's) were read as one quoted string.
