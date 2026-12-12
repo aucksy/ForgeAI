@@ -5,7 +5,8 @@
   "family": "the cloud copy's state is not woken or not told the truth after the sign-in changes (restore, reinstall, re-sign-in)",
   "findings": [],
   "approved_by": "8 Dec 2026: 'Can you research the standard industry practice on this and then suggest most robust approach that considers all possible scenarios' then 'Okay build it'; privacy words and dropping Start fresh: his 'Yes', 8 Dec 2026 ~17:40 IST | 9 Dec 2026, owner: \"Yes, build it\" (Home card board https://claude.ai/artifact/2m9Rd7TTM1BBzsrk97MEBq, light and dark) | Owner, 9 Dec 2026 (chat, after the feel review): \"Yes build it\" = the board frame SignInAgain.dc.html: after a lost sign-in the Backup screen says 'Sign in again' and 'Use the same phone number or Google account you used before. Your saved workouts are still on your account, and the workouts on this phone stay safe.'",
-  "status": "active",
+  "status": "waiting",
+  "waiting_reason": "Built and proven (every gate before G7 has evidence); waits only for store delivery (G7, checked after the release). Parked 12 Dec 2026 to free the in-progress cap for the onboarding build (owner order 12 Dec: onboarding first). Release checks treat waiting the same as active.",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "dark": false,
   "file_boundary": [

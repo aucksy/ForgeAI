@@ -18,7 +18,7 @@
     "Main chat, 6 Dec 2026: the whole run 47626599069 (parts 0-canary .. 6-uat-c) never ran about 32 Maestro flows/checks, including R-917 (erase), R-878 and R-862; a release could pass without them."
   ],
   "approved_by": "Main chat brief, 6 Dec 2026 (owner: \"Just ensure you fix this for good without compromising on accuracy of releases\")",
-  "status": "active",
+  "status": "waiting",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "",
@@ -180,5 +180,5 @@
     "7 Dec 2026 ~12:45 IST: fault rows TF-035 (default 47740051953) and TF-036 (owner 47740074623). Owner U239 and U630 reds are the 'Joining as' family already fixed in 0f866f77b (proof re-run u239 owner dispatched). Owner U728 left open (unknown): the Charts page stops scrolling short of the Strength card's end on the owner phone, stop point differs per try; reproduced on owner re-run 47758661613 (1 of 2 tries got past it, then the relaunch pass stopped short); default phone passes. Two app bugs seen and NOT built here (rule 12: named for the owner): UR crash on opening a routine (Reanimated updating a removed view, likely Skeleton), and a start-up 'MettleUp could not start' after a kill (expo-sqlite prepareAsync cast error), flaky.",
     "7 Dec 2026 ~13:10 IST: owner whole run 47740074623 shard 1-history-routines, PART CLIP (gate-clip) twice: the search box read 'dumbbell front raisebell press'. The tap on the box put the cursor where the finger landed, mid-word at text 1.3, and eraseText only deletes before the cursor. Flow fault (flow-timing family of 'typing into a box that already has words'). Fix: back out and open a fresh Exercises page for each later search, no eraseText. Added to TF-036."
   ],
-  "waiting_reason": "Every gate before G7 is done with evidence; G7 = the main chat's next whole phone run (all parts green or labelled) and the release."
+  "waiting_reason": "Parked 12 Dec 2026 to free the in-progress cap for the onboarding build (owner order: onboarding first). Every gate before G7 is done with evidence; G7 = the main chat's next whole phone run (all parts green or labelled) and the release."
 }

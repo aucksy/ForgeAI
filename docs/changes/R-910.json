@@ -23,7 +23,8 @@
   ],
   "approved_by": "Owner, 5 Dec 2026 ~11:40 IST, main chat 7f322364: \"Yes to fixing 13 serious word problems\" (the 13 High rows of D:/Brain/Projects/mettleup-words-audit-2026-12-05.md). Owner, 5 Dec 2026 ~12:45 IST, main chat: \"Yes, approve all\" to the exact 12 privacy lines (before/after) in docs/designs/R-910.md section 3: keep-safe card, Hevy/Strong card, What my gym can see, Leave sheet, Settings line under Leave, phone sign-in line, WhatsApp line (2 places), delete-account message, its Google twin, Erase screen delete line, voice feedback line, welcome line. Shipped exactly as written. Held for the owner, not in this card: row 7 under-18 pop-up (server deletes in 0101/0112 not applied), row 32 record pop-up, row 31's (i) layout. Owner, Sat 5 Dec 2026 ~20:05 IST, main chat (via coordinator): \"Yes, use it\" to the gym-mates line: \"If you switch this off or leave the gym, MettleUp deletes what your gym mates can see as soon as your phone is online.\" (replaces \"Turn it off and what you shared is deleted at once.\"), with every other gym-mates \"deleted at once\" promise aligned. Owner, Sat 5 Dec 2026 ~21:10 IST, main chat (via coordinator): \"Yes, same wording\" for the 3 privacy rows that said \"deleted at once\" (Trainer summary, Questions to a trainer, Machine use): when you switch it off or leave the gym, MettleUp deletes it as soon as your phone is online. English + Hindi, data-flows record, public page rebuilt.",
   "design_board": "",
-  "status": "active",
+  "status": "waiting",
+  "waiting_reason": "Built and proven (every gate before G7 has evidence); waits only for store delivery (G7, checked after the release). Parked 12 Dec 2026 to free the in-progress cap for the onboarding build (owner order 12 Dec: onboarding first). Release checks treat waiting the same as active.",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "dark": false,
   "file_boundary": [

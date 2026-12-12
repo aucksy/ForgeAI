@@ -21,7 +21,8 @@
     "Trial 48426537054: 282 min in one job (Plus 96, gym join 80). Trial 48468637136: Plus step stuck 100+ min, gym join never ran."
   ],
   "approved_by": "owner, 10 Dec 2026 chat 7f322364: 'Yes, build it'",
-  "status": "active",
+  "status": "waiting",
+  "waiting_reason": "Built and proven (every gate before G7 has evidence); waits only for store delivery (G7, checked after the release). Parked 12 Dec 2026 to free the in-progress cap for the onboarding build (owner order 12 Dec: onboarding first). Release checks treat waiting the same as active.",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "D:/Apps/_wt_rel082",

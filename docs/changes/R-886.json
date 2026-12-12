@@ -21,7 +21,8 @@
     "Before: flow_scroll_lint.py --list = 353 bare checks (295 waits, 58 asserts) in 130 flows; 495 bare taps (warning only, not in scope: R-874 phase 2 owns taps)."
   ],
   "approved_by": "Standard lane: no yes needed (owner, 29 Nov 2026). Asked for by the owner 4 Dec 2026: 'I just don't want time wasted in incorrect test cases ... whatever works to save time.'",
-  "status": "active",
+  "status": "waiting",
+  "waiting_reason": "Built and proven (every gate before G7 has evidence); waits only for store delivery (G7, checked after the release). Parked 12 Dec 2026 to free the in-progress cap for the onboarding build (owner order 12 Dec: onboarding first). Release checks treat waiting the same as active.",
   "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
   "also_sessions": [],
   "project_path": "",
