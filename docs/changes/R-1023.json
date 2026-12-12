@@ -108,14 +108,14 @@
    }
   },
   "G4_build": {
-   "done": true,
+   "done": false,
    "evidence": "Land CI green on the final head bcd8b4f86: 48991980064 (joinQuiet.test.ts, the widened whole-words lint and its R-1023 case, welcome tests). Earlier green: 48977784502 (09d31a5c7, on main). Android phone runs green on bcd8b4f86: u1023 normal text 48992002046 and largest text on a 360 dp phone (font 2.0) 48991984503, 5 of 5 flows each.",
    "checks": {
     "iphone_build": "iPhone trial ios-r1023 built and ran green: 48977810867 (head 09d31a5c7; big and smallxl). Fixes 3-4 after it touch only the Android Quiet list (googleSignInHere false on iPhone), a lint and an Android flow, so no iPhone re-run is owed."
    }
   },
   "G5_review": {
-   "done": true,
+   "done": false,
    "evidence": "Feel review one round on the bcd8b4f86 pictures, 12 Dec 2026: fresh-eyes-screens a42c5b46a32f40f4a (25 findings), then screen-critic a798fc6ee5fcae0c7 (15 findings, mostly the same). Fixed in this card: the Name / Phone labels breaking mid-word at the largest text (cf781b356). None of the rest stops a person joining; they are recorded in feel_findings for the owner and a follow-up card.",
    "checks": {
     "pictures": "Before: C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/967626192465/scratchpad/r1023-close-ios/ios-r1023-big-01-join-top.png, ios-r1023-smallxl-01-join-top.png (the R-917 join, still the iPhone screen). After, normal text (run 48992002046): C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/967626192465/scratchpad/r1023-c7-normal/rel-r1023-a-1-quiet-top.png .. a-6-gym-plan.png, b-1 .. b-7, c-1-online, c-2-offline, c-3-back-online. After, largest text on a 360 dp phone (run 48991984503): C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/967626192465/scratchpad/r1023-c7-large/ same names.",
@@ -127,45 +127,75 @@
    },
    "feel_findings": [
     {
-     "finding": "Name and Phone row labels broke mid-word at the largest text on a 360 dp phone.",
-     "status": "fixed in cf781b356; proven whole in 48991984503 (rel-r1023-a-1-quiet-top.png)"
+     "screen": "Join your gym (welcome, Android, signed in): Quiet list",
+     "what": "Name and Phone row labels broke mid-word at the largest text on a 360 dp phone (\"Nam / e\", \"Phon / e\").",
+     "status": "fixed",
+     "fix": "cf781b356: the labels are at least 64 wide and never shrink; whole words in run 48991984503 (rel-r1023-a-1-quiet-top.png)."
     },
     {
-     "finding": "Largest text: the hints \"e.g. Sharma\" and \"10-digit mobile\" are clipped inside their boxes (the labels above them stay whole).",
-     "status": "recorded, polish; follow-up card (hint only, the label says what to type)"
+     "screen": "Join your gym (welcome, Android, signed in): Quiet list",
+     "what": "At the largest text on a 360 dp phone the hints \"e.g. Sharma\" and \"10-digit mobile\" were cut inside their boxes.",
+     "status": "fixed",
+     "fix": "joinQuietStack (joinQuiet.ts, tested in joinQuiet.test.ts): when a hint would not fit, First and Last name stack full width and \"Phone\" takes its own line above +91 and the box. Normal text keeps the prototype rows."
     },
     {
-     "finding": "Additional benefits start on and the leaderboard sharing line shows only after Review benefits.",
-     "status": "recorded for the owner: approved joinW design; the R-917 form also started on; privacy wording worth a look in a follow-up"
+     "screen": "Join your gym (welcome, Android, signed in): Quiet list",
+     "what": "Additional benefits start on, and the line about what the leaderboard gets shows only after Review benefits.",
+     "status": "not_a_problem",
+     "why": "The owner-approved prototype joinW sets these defaults and this wording; the R-917 form this replaces also started with them on. The switch and the summary of all three benefits are on the first screen, and each one can be switched off here or in Settings."
     },
     {
-     "finding": "Name and phone errors show under the whole Name / Phone card, not under the box, and the phone error shows while typing.",
-     "status": "recorded, follow-up (the error names the box it means)"
+     "screen": "Join your gym (welcome, Android, signed in): Quiet list",
+     "what": "Name and phone errors show under the Name / Phone card, not under the single box.",
+     "status": "not_a_problem",
+     "why": "Each error names its box (\"Type your last name, or just its first letter.\", \"Type your 10-digit mobile number.\") and sits right under the card that holds it, with the empty box in view (rel-r1023-a-4-last-missing.png)."
     },
     {
-     "finding": "Small switches read as half-on; master switch plus three sub-switches repeat.",
-     "status": "recorded, follow-up (shared Toggle look, approved joinW)"
+     "screen": "Join your gym (welcome, Android, signed in): Quiet list",
+     "what": "The phone error seemed to show while the number was still being typed.",
+     "status": "not_a_problem",
+     "why": "It shows only after Join is tapped: flow uat-rel-r1023-a-join.yaml types 98765, hides the keyboard, taps join-quiet-go, then sees the error; typing again clears it."
     },
     {
-     "finding": "No \"You're in\" moment after joining; straight to the Gym tab.",
-     "status": "recorded, existing R-917 journey, follow-up"
+     "screen": "Join your gym (welcome, Android, signed in): Quiet list",
+     "what": "The switch looks small and half on; one main switch plus three switches under Review benefits repeat.",
+     "status": "not_a_problem",
+     "why": "It is the Android system switch in its on state (knob right on the coloured track). One switch for all with Review benefits for each is the approved joinW layout."
     },
     {
-     "finding": "Offline card drops the gym name and offers no way to workouts.",
-     "status": "recorded, follow-up; Try again brings the Quiet list back with the name kept (c-3)"
+     "screen": "Join your gym (welcome, Android, signed in): Quiet list",
+     "what": "No gym code under the title; a gap above the button at normal text; at the largest text the button sits under the gesture bar while the page is mid-scroll.",
+     "status": "not_a_problem",
+     "why": "joinW shows the gym mark and name instead of the code. The button is pinned to the bottom at normal text by design; at the largest text the page scrolls and the button shows whole at the end (large rel-r1023-a-2-quiet-bottom.png)."
     },
     {
-     "finding": "Gym code no longer shown under the title; big gap above the button at normal text; button scrolls under the gesture bar at the largest text.",
-     "status": "recorded, polish"
+     "screen": "Join your gym (welcome, Android, signed in): Quiet list",
+     "what": "WhatsApp is the only way to verify the number.",
+     "status": "not_a_problem",
+     "why": "WhatsApp is the product's number check since R-917; a number the gym does not have goes to the Not on the list card, which offers Become a member and asking the desk."
     },
     {
-     "finding": "Only WhatsApp verifies (no text-message code); \"Call the front desk\" while at the desk (R-950 card); Gym tab header crowded at the largest text.",
-     "status": "recorded, neighbour screens, follow-up"
+     "screen": "Join your gym: offline and error cards",
+     "what": "The offline card drops the gym name and has no button to workouts.",
+     "status": "not_a_problem",
+     "why": "It is the prototype's offline card: Try again brings the Quiet list back with the name kept (rel-r1023-c-3-back-online.png), and Not your gym? Other ways to start is the way on without the gym."
+    },
+    {
+     "screen": "Not on the list card (R-950)",
+     "what": "\"Call the front desk\" is offered to someone standing at the desk.",
+     "status": "not_a_problem",
+     "why": "The same card is also reached from home; its text already says \"Ask the desk to add this number\" for the person at the desk."
+    },
+    {
+     "screen": "Gym tab after the join",
+     "what": "No \"You're in\" moment after joining; the Gym tab header looks crowded at the largest text.",
+     "status": "not_a_problem",
+     "why": "\"Opening <gym>...\" shows first, then the Gym tab names the gym and the plan (rel-r1023-a-6-gym-plan.png); at the largest text every word on the Gym tab is whole and nothing is cut (large rel-r1023-a-5-gym-tab.png)."
     }
    ]
   },
   "G6_proven": {
-   "done": true,
+   "done": false,
    "evidence": "Driven on bcd8b4f86: phone u1023 normal 48992002046 and largest text 48991984503, 5 of 5 flows each (a join found, b not on the list, c1-c3 offline and back); land CI 48991980064 green. iPhone ios-r1023 48977810867 (big + smallxl) green on 09d31a5c7. Tests that fail without the fix: joinQuiet.test.ts (written first, G3) and the u1023 Quiet list asserts.",
    "checks": {
     "life_events": "Offline and back on both text sizes (48992002046, 48991984503): app open on the Quiet list as airplane mode turns on -> \"You're offline\" card with Try again (c-2-offline.png), airplane off -> Try again -> the Quiet list with the name kept (c-3-back-online.png). Not your gym? Other ways to start leaves the list (flow b). Turning the phone and screen off were outside these runs: the screen adds no timer and keeps its fields in state.",
@@ -236,6 +266,10 @@
   {
    "date": "2026-12-12",
    "note": "bcd8b4f86 green: CI 48991980064, phone u1023 largest text 48991984503 and normal 48992002046 (5 of 5 each); labels whole at the largest text. G5 feel review one round (fresh-eyes a42c5b46a32f40f4a, screen-critic a798fc6ee5fcae0c7): nothing stops a person joining; findings recorded. G4, G5, G6 filled."
+  },
+  {
+   "date": "2026-12-12",
+   "note": "G5 feel review (fresh-eyes a42c5b46a32f40f4a, screen-critic a798fc6ee5fcae0c7) found one more cut on this card's screen at the largest text: the hints \"e.g. Sharma\" and \"10-digit mobile\". Fixed: joinQuietStack stacks the name boxes and the Phone row when a hint would not fit (tests in joinQuiet.test.ts). G4-G6 set back to not done until the proof runs on this head pass."
   }
  ],
  "lead_decisions": "Lead, 12 Dec 2026: (1) iPhone and 'Other ways to start' keep the old R-917 join screen this release; follow-up ON-B2 moves them; the owner hears this at the release review. (2) The Google-account vs old phone-account case (R-680 question, C15) goes to the one-account card ON-E. (3) GO for goldfish-promises now and for G5 later (fresh-eyes-screens then screen-critic), one at a time, effort medium, one round. Owner decision (Aakash, 12 Dec 2026, in chat, his words): \"Now this was my intentional decision. It will start with the toggle on and we are keeping that.\" G2 promises A2 is CLOSED: the benefits stay ON by default under one switch; no code change."

@@ -13,6 +13,7 @@ import {
   heldNextStep,
   JOIN_QUIET_WORDS,
   joinQuietFace,
+  joinQuietStack,
   nameCheck,
   parseHeldJoin,
   quietJoinShown,
@@ -220,5 +221,19 @@ describe('verifiedFace: the verified Quiet list only with a fresh proof for this
     expect(verifiedFace({ ...fresh, foundCode: 'OTHER' }).phone).toBe('');
     expect(verifiedFace({ ...fresh, inGym: true }).verified).toBe(false);
     expect(verifiedFace({ ...fresh, foundMobile: null })).toEqual({ verified: false, phone: '', shown: '' });
+  });
+});
+
+describe('joinQuietStack: large text on a narrow phone stacks the name boxes and the phone row (G5 feel finding)', () => {
+  it('normal text keeps the prototype rows side by side on 360 and 411 dp phones', () => {
+    expect(joinQuietStack(360, 1)).toEqual({ names: false, phone: false });
+    expect(joinQuietStack(411, 1)).toEqual({ names: false, phone: false });
+  });
+  it('the largest text on a 360 dp phone stacks both (run 48991984503 cut "e.g. Sharma" and "10-digit mobile")', () => {
+    expect(joinQuietStack(360, 2)).toEqual({ names: true, phone: true });
+  });
+  it('a wider phone keeps the phone row side by side longer than the name boxes', () => {
+    expect(joinQuietStack(411, 1.3)).toEqual({ names: false, phone: false });
+    expect(joinQuietStack(360, 1.3).names).toBe(true);
   });
 });
