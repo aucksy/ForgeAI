@@ -20,7 +20,7 @@ import { useAccount } from '@/store/accountStore';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { FIND_GYM } from './findGym';
-import { FRONT_DESK_WORDS, notOnListButtons } from './frontDesk';
+import { FRONT_DESK_WORDS, notOnListBody, notOnListButtons } from './frontDesk';
 import { shownNumber, verifyPrivacyLine, verifyView } from './verifyMembership';
 import { WholeWordsText } from '@/components/WholeWordsText';
 
@@ -221,7 +221,7 @@ function NotOnListCard({
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent }}>{FRONT_DESK_WORDS.change}</Text>
           </Pressable>
         </View>
-        <Text style={body}>{under18 ? FRONT_DESK_WORDS.bodyKid : FRONT_DESK_WORDS.bodyAdult}</Text>
+        <Text style={body}>{notOnListBody(buttons, under18)}</Text>
         {buttons.become ? (
           <PrimaryButton label={FRONT_DESK_WORDS.become} loading={busy} onPress={() => void becomeMember()} testID="verify-membership-become" />
         ) : null}

@@ -18,12 +18,13 @@ import { clockTime, todayISO } from '@/lib/date';
 import { color, space, type } from '@/theme/tokens';
 
 import { qaFoundStandIn } from './findGymApi';
-import { deskLink, deskMessage, FRONT_DESK_WORDS, type Desk } from './frontDesk';
+import { deskLink, deskMessage, FRONT_DESK_WORDS, type Desk, type DeskWhy } from './frontDesk';
 import { apiMembership, apiRelink } from './gymApi';
 import { refreshGymReminders } from './gymReminders';
 import { GymReportPanel } from './GymReportPanel';
 import { hasQaPassStandIn, keptLine, membershipView, staleAfterVerify, withQaFoundStandIn, withQaPassStandIn, type MembershipAnswer, type MembershipTone } from './membership';
 import { keepMembership, readKeptMembership } from './membershipKept';
+import { QA_MEMBERSHIP_NOTE, qaMembershipAnswer, qaMembershipOn } from './membershipQa';
 import { newestOnly, watchComeBack } from './membershipRecheck';
 import { PlanRequestPanel } from './PlanRequestPanel';
 import { isNoPlanYet } from './planRequest';
@@ -44,9 +45,12 @@ async function readMembership(key: string): ReturnType<typeof apiMembership> {
   return (await apiRelink(key)) ? apiMembership(key) : r;
 }
 
-/** R-950: "Contact the front desk" (WhatsApp, the renew message) or "Call the front desk" (the dialer). */
-function openDesk(desk: Desk, gymName: string, name: string): void {
-  Linking.openURL(deskLink(desk, deskMessage('renew', gymName, name, ''))).catch((e: unknown) => console.warn('[gym] the front desk link did not open', e));
+/**
+ * R-950: "Contact the front desk" (WhatsApp, the ready message) or "Call the front desk" (the dialer). R-1014: the
+ * message matches the card (plan ended: renew; declined; no plan yet: join).
+ */
+function openDesk(desk: Desk, gymName: string, name: string, why: DeskWhy): void {
+  Linking.openURL(deskLink(desk, deskMessage(why, gymName, name, ''))).catch((e: unknown) => console.warn('[gym] the front desk link did not open', e));
 }
 
 const toneColor = (t: MembershipTone): string => (t === 'good' ? color.goodText : t === 'soon' ? color.warning : t === 'ended' ? color.criticalText : color.inkSecondary);
@@ -86,6 +90,12 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
         if (live && keptOk) setShown((s) => s ?? { answer: keptOk.answer, keptAt: keptOk.at });
         const r = await readMembership(link.memberKey);
         if (!live || !latest.current.isNewest(mine)) return;
+        // R-1014, QA builds only: the phone tests' made-up answer (declined, waiting, no plan); never kept.
+        const qaAnswer = qaMembershipAnswer(link.gymName);
+        if (qaAnswer) {
+          setShown({ answer: qaAnswer, keptAt: null });
+          return;
+        }
         if (r.ok) {
           // F123: QA builds only - the device UAT's stand-in pass until the server has 0055 (membership.ts).
           // R-917: QA builds only - after the made-up "found" verify, a stand-in plan (the server never heard of it).
@@ -138,6 +148,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
             {line}
           </Text>
         ))}
+        {qaMembershipOn() ? <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted }}>{QA_MEMBERSHIP_NOTE}</Text> : null}
         {shown.keptAt != null ? (
           <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, marginTop: space.xs }}>{keptLine(shown.keptAt, Date.now(), clockTime)}</Text>
         ) : null}
@@ -158,7 +169,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
         <View style={{ marginTop: space.xs }}>
           <NamedGhost
             label={v.desk.whatsApp ? FRONT_DESK_WORDS.contact : FRONT_DESK_WORDS.call}
-            onPress={() => v.desk && openDesk(v.desk, shown.answer.gymName, link.name)}
+            onPress={() => v.desk && openDesk(v.desk, shown.answer.gymName, link.name, v.deskWhy ?? 'renew')}
             testID="membership-desk"
           />
         </View>

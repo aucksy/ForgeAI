@@ -7,7 +7,7 @@
  */
 import { addDays, daysBetween, tinyDateWithYear } from '@/lib/date';
 
-import { deskFrom, FRONT_DESK_WORDS, joinWaitingFrom, type Desk } from './frontDesk';
+import { deskFrom, FRONT_DESK_WORDS, joinWaitingFrom, type Desk, type DeskWhy } from './frontDesk';
 
 export type MembershipProblem = 'NO_PHONE' | 'NOT_ON_ROSTER' | 'GYM_NOT_ONLINE' | 'NAME_MISMATCH' | 'SHARED_NUMBER';
 const PROBLEMS: readonly MembershipProblem[] = ['NO_PHONE', 'NOT_ON_ROSTER', 'GYM_NOT_ONLINE', 'NAME_MISMATCH', 'SHARED_NUMBER'];
@@ -51,6 +51,10 @@ export type MembershipAnswer =
       gymName: string;
       /** R-950 (0147, 0150): her "Joined online" request waits at the desk. */
       joinWaiting?: { planName: string; startsOn: string | null } | null;
+      /** R-1014 (0153, 0161): the desk declined her newest join request (no reason, ever); `at` = epoch ms or null. */
+      joinDeclined?: { at: number | null } | null;
+      /** R-1014 (0161): the gym's front desk, sent with a declined request. */
+      desk?: Desk | null;
     };
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -74,7 +78,14 @@ export function membershipFromRow(raw: unknown): MembershipAnswer | null {
   const problem = PROBLEMS.find((p) => p === r.error);
   if (problem) {
     const joinWaiting = problem === 'NOT_ON_ROSTER' ? joinWaitingFrom(r.joinWaiting) : null;
-    return joinWaiting ? { ok: false, problem, gymName, joinWaiting } : { ok: false, problem, gymName };
+    if (joinWaiting) return { ok: false, problem, gymName, joinWaiting };
+    // R-1014: an open request wins (the desk reopened it); only a declined one with none open is read here.
+    if (problem === 'NOT_ON_ROSTER' && isObj(r.joinDeclined)) {
+      const at = typeof r.joinDeclined.at === 'number' && Number.isFinite(r.joinDeclined.at) ? r.joinDeclined.at : null;
+      const desk = deskFrom(r);
+      return desk ? { ok: false, problem, gymName, joinDeclined: { at }, desk } : { ok: false, problem, gymName, joinDeclined: { at } };
+    }
+    return { ok: false, problem, gymName };
   }
   if (r.ok !== true) return null;
   const today = day(r.day);
@@ -120,6 +131,8 @@ export interface MembershipView {
   action?: 'verify';
   /** R-950: "Contact the front desk" / "Call the front desk" under the plan-ended card (the renew message). */
   desk?: Desk;
+  /** R-1014: which ready message the desk button sends (plan ended, declined, no plan yet). Set with `desk`. */
+  deskWhy?: Extract<DeskWhy, 'renew' | 'declined' | 'join'>;
   /** R-950: the plan-ended card's big title ("Your plan has ended", larger than a plan name). */
   big?: boolean;
 }
@@ -160,6 +173,21 @@ export function membershipView(a: MembershipAnswer): MembershipView {
       const lines: string[] = [FRONT_DESK_WORDS.waitingLine];
       if (w.planName) lines.push(FRONT_DESK_WORDS.waitingPlan(w.planName, w.startsOn ? tinyDateWithYear(w.startsOn, w.startsOn) : null));
       return { tone: 'none', title: FRONT_DESK_WORDS.waitingTitle(a.gymName), when: null, lines };
+    }
+    if (a.problem === 'NOT_ON_ROSTER' && a.joinDeclined) {
+      // R-1014 (owner, 10 Dec 2026): the desk declined her request: the desk's kind standard line, never the reason,
+      // and the front desk as the next step (no "Become a member": no instant re-ask; the desk can reopen it).
+      const v: MembershipView = {
+        tone: 'none',
+        title: FRONT_DESK_WORDS.declinedTitle(a.gymName),
+        when: null,
+        lines: [FRONT_DESK_WORDS.declinedLine, FRONT_DESK_WORDS.declinedWorkouts],
+      };
+      if (a.desk) {
+        v.desk = a.desk;
+        v.deskWhy = 'declined';
+      }
+      return v;
     }
     if (a.problem === 'NOT_ON_ROSTER') {
       return { tone: 'none', title: 'Your gym has a different number', when: null, lines: [`${a.gymName}'s list doesn't have the number you checked in with. Ask the desk to update it.`] };
@@ -207,10 +235,48 @@ export function membershipView(a: MembershipAnswer): MembershipView {
       lines: [FRONT_DESK_WORDS.endedLine(tinyDateWithYear(a.lastEndedOn, a.day))],
       big: true,
     };
-    if (a.desk) v.desk = a.desk;
+    if (a.desk) {
+      v.desk = a.desk;
+      v.deskWhy = 'renew';
+    }
     return v;
   }
-  return { tone: 'none', title: 'No plan yet', when: null, lines: [`${a.gymName} has no plan for you on record. Ask the desk.`] };
+  // R-1014 (prototype noplan): "Become a member" (PlanRequestPanel's plan choice) and the front desk under it.
+  const none: MembershipView = { tone: 'none', title: 'No plan yet', when: null, lines: [`${a.gymName} has no plan for you on record. Ask the desk.`] };
+  if (a.desk) {
+    none.desk = a.desk;
+    none.deskWhy = 'join';
+  }
+  return none;
+}
+
+/**
+ * R-1014: an answer back in the server's own shape, so the copy kept for offline (membershipKept.ts) reads back the
+ * same through membershipFromRow: the waiting request, the decline and the desk too. PURE.
+ */
+export function membershipToRow(a: MembershipAnswer): Record<string, unknown> {
+  const desk = (d: Desk | null | undefined) => (d ? { deskPhone: d.phone, deskWhatsApp: d.whatsApp } : {});
+  if (!a.ok) {
+    return {
+      error: a.problem,
+      gymName: a.gymName,
+      ...(a.joinWaiting ? { joinWaiting: a.joinWaiting } : {}),
+      ...(a.joinDeclined ? { joinDeclined: a.joinDeclined } : {}),
+      ...desk(a.desk),
+    };
+  }
+  return {
+    ok: true,
+    gymName: a.gymName,
+    memberName: a.memberName,
+    day: a.day,
+    current: a.current,
+    next: a.next,
+    lastEndedOn: a.lastEndedOn,
+    visitsThisMonth: a.visitsThisMonth,
+    pass: a.pass ?? null,
+    ...desk(a.desk),
+  };
 }
 
 /** "Updated 6:42 pm" under an answer kept from before (offline). PURE. */

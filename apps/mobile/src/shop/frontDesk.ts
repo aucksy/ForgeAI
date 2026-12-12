@@ -95,12 +95,21 @@ export function notOnListButtons(a: NotOnListAnswer | null, under18: boolean): N
   };
 }
 
-/** The ready WhatsApp message (approved prototype words). `name` and `number` are left out when unknown. PURE. */
-export function deskMessage(why: 'add' | 'renew', gymName: string, name: string, number: string): string {
+export type DeskWhy = 'add' | 'renew' | 'declined' | 'join';
+
+/**
+ * The ready WhatsApp message (approved prototype words; R-1014 'declined' and 'join' are member-words, Gemini-styled
+ * 12 Dec 2026). `name` and `number` are left out when unknown. PURE.
+ */
+export function deskMessage(why: DeskWhy, gymName: string, name: string, number: string): string {
   const first =
     why === 'renew'
       ? `Hi ${gymName}, my plan has ended. I want to renew it.`
-      : `Hi ${gymName}, please add my number to your member list in the MettleUp app.`;
+      : why === 'declined'
+        ? `Hi ${gymName}, I asked to join your gym in the MettleUp app, and it shows that my membership was not confirmed. Could you help me with this?`
+        : why === 'join'
+          ? `Hi ${gymName}, the MettleUp app shows I have no plan with you yet. I would like to buy a plan.`
+          : `Hi ${gymName}, please add my number to your member list in the MettleUp app.`;
   const lines = [first];
   if (name.trim()) lines.push(`Name: ${name.trim()}`);
   if (number.trim()) lines.push(`Number: ${number.trim()}`);
@@ -148,6 +157,15 @@ export const FRONT_DESK_WORDS = {
   // member-words (R-950 B11): the app cannot know an online payment (the panel Worker does), so one line for both.
   waitingLine: 'The front desk confirms your membership soon.',
   waitingPlan: (plan: string, starts: string | null) => (starts ? `Your plan: ${plan}, starting ${starts}.` : `Your plan: ${plan}.`),
+  // R-1014: the desk declined her join request. The desk's approved decline line (admin prototype v2 F1, owner's
+  // 10 Dec 2026 decision; apps/dashboard declineMessage, the same words her WhatsApp gets). Never the reason.
+  declinedTitle: (gym: string) => `${gym} could not accept your request`,
+  declinedLine: 'Talk to the front desk if this is a mistake.',
+  declinedWorkouts: 'You can still log your workouts in the app.', // member-words (R-1014)
+  // R-1014 (G6): "Become a member" is hidden (the gym does not take members online, or an old record has the number).
+  bodyNoJoin: 'New here? Ask the front desk how to join. Already a member? Ask the desk to add this number.', // member-words
+  // R-1014, QA builds only: the phone tests' made-up Gym tab answer says so on the card.
+  qaTestAnswer: "Test build: a made-up answer, not your gym's server.",
   endedTitle: 'Your plan has ended',
   endedLine: (day: string) => `Your plan ended on ${day}. Renew it to keep checking in.`,
   // member-words (R-950 build): "Become a member" could not open the join page.
@@ -159,6 +177,12 @@ export const FRONT_DESK_WORDS = {
     OTHER: 'We could not open the join page. Please try again.',
   },
 } as const;
+
+/** R-1014 (G6): the "not on the list" body; it names "Become a member" only when that button shows. PURE. */
+export function notOnListBody(buttons: NotOnListButtons, under18: boolean): string {
+  if (under18) return FRONT_DESK_WORDS.bodyKid;
+  return buttons.become ? FRONT_DESK_WORDS.bodyAdult : FRONT_DESK_WORDS.bodyNoJoin;
+}
 
 /** The words under "Become a member" when it could not open the join page. PURE. */
 export function ticketErrorWords(problem: Exclude<JoinTicketAnswer, { ok: true }>['problem'], gymName: string): string {

@@ -117,12 +117,12 @@ describe('R-950 the Gym tab', () => {
   });
   it('the screens use these words and calls (no second WhatsApp: the Gym tab relinks by itself)', () => {
     const v = read('shop/VerifyMembership.tsx');
-    for (const w of ['FRONT_DESK_WORDS.title', 'FRONT_DESK_WORDS.change', 'FRONT_DESK_WORDS.bodyAdult', 'FRONT_DESK_WORDS.bodyKid', 'FRONT_DESK_WORDS.become', 'FRONT_DESK_WORDS.call', 'FRONT_DESK_WORDS.contact', 'FRONT_DESK_WORDS.skip', 'FRONT_DESK_WORDS.askAtDesk']) {
+    for (const w of ['FRONT_DESK_WORDS.title', 'FRONT_DESK_WORDS.change', 'notOnListBody(buttons, under18)', 'FRONT_DESK_WORDS.become', 'FRONT_DESK_WORDS.call', 'FRONT_DESK_WORDS.contact', 'FRONT_DESK_WORDS.skip', 'FRONT_DESK_WORDS.askAtDesk']) {
       expect(v).toContain(w);
     }
     const c = read('shop/MembershipCard.tsx');
     expect(c).toContain('apiRelink(key)');
-    expect(c).toContain("deskMessage('renew'");
+    expect(c).toContain('deskMessage(why'); // R-1014: the message follows the card (renew, declined, join)
     const g = read('onboarding/gymFirstApi.ts');
     expect(g).toContain('apiNotOnList(link.memberKey, proof, adult)');
     expect(g).toContain('joinPageUrl(t.joinCode, t.ticket)');

@@ -12,6 +12,7 @@ import { applyQaCoach } from '@/ai/qaCoach';
 import { applyQaPlan } from '@/plan/memberPlanStore';
 import { useChat } from '@/store/chatStore';
 import { setQaFind } from '@/shop/findGymApi';
+import { setQaMembership } from '@/shop/membershipQa';
 
 export default function QaPlan() {
   const router = useRouter();
@@ -37,6 +38,8 @@ export default function QaPlan() {
       console.log(`[QA] member plan: ${key}`);
       // "Find my gym": a made-up answer for the next check (find=found|none|off).
       if (p.find) setQaFind(p);
+      // R-1014: a made-up Gym tab answer (mship=declined|waiting|noplan|off) for the decline phone tests.
+      if (p.mship) setQaMembership(p, true);
     }
     if (router.canGoBack()) router.back();
     else router.replace('/workout');

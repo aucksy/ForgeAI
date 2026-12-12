@@ -163,7 +163,10 @@ export function lastStartDay(today: string): string {
 export const PLAN_REQUEST_WORDS = {
   pauseButton: 'Pause my plan', // member-words
   renewButton: 'Renew my plan', // member-words
-  chooseButton: 'Choose a plan', // member-words (R-917: the renew button on "No plan yet")
+  // R-1014: the approved member prototype v2.6 (noplan) names the button on "No plan yet" "Become a member"; it opens
+  // this plan choice (never the join web page: she is already on the gym's list). The sheet keeps "Choose a plan".
+  chooseButton: 'Become a member',
+  chooseTitle: 'Choose a plan', // member-words (R-917)
   pauseTitle: 'Pause my plan', // member-words
   pauseHelp: 'Tap the first day you will be away, then the last day. The desk adds those days to the end of your plan.', // member-words
   renewTitle: 'Renew my plan', // member-words
@@ -308,7 +311,7 @@ export function isNoPlanYet(a: { current: unknown; next: unknown; lastEndedOn: s
 /** The renew button's label and its sheet's title: "Choose a plan" on "No plan yet", else "Renew my plan". PURE. */
 export function renewWords(noPlanYet: boolean): { button: string; title: string } {
   return noPlanYet
-    ? { button: PLAN_REQUEST_WORDS.chooseButton, title: PLAN_REQUEST_WORDS.chooseButton }
+    ? { button: PLAN_REQUEST_WORDS.chooseButton, title: PLAN_REQUEST_WORDS.chooseTitle }
     : { button: PLAN_REQUEST_WORDS.renewButton, title: PLAN_REQUEST_WORDS.renewTitle };
 }
 

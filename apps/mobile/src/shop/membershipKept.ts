@@ -5,7 +5,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { MEMBERSHIP_STORAGE_KEY, membershipFromRow, type MembershipAnswer } from './membership';
+import { MEMBERSHIP_STORAGE_KEY, membershipFromRow, membershipToRow, type MembershipAnswer } from './membership';
 
 export async function readKeptMembership(memberId: string): Promise<{ answer: MembershipAnswer; at: number } | null> {
   try {
@@ -24,10 +24,9 @@ export async function readKeptMembership(memberId: string): Promise<{ answer: Me
 
 export async function keepMembership(memberId: string, answer: MembershipAnswer): Promise<void> {
   try {
-    // Kept in the server's own shape, so the same reader checks it when it is read back.
-    const raw = answer.ok
-      ? { ok: true, gymName: answer.gymName, memberName: answer.memberName, day: answer.day, current: answer.current, next: answer.next, lastEndedOn: answer.lastEndedOn, visitsThisMonth: answer.visitsThisMonth, pass: answer.pass ?? null }
-      : { error: answer.problem, gymName: answer.gymName };
+    // Kept in the server's own shape, so the same reader checks it when it is read back. R-1014: every field
+    // (waiting, declined, the desk), so the offline card says what the online one said.
+    const raw = membershipToRow(answer);
     await AsyncStorage.setItem(MEMBERSHIP_STORAGE_KEY, JSON.stringify({ memberId, answer: raw, at: Date.now() }));
     // F56 MettleUp Plus (R-461): a plan or pass on the gym's list gives every feature free.
     const { noteMembership } = await import('@/plan/memberPlanStore');

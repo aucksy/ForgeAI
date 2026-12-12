@@ -143,7 +143,7 @@ describe('the card', () => {
     expect(isNoPlanYet({ ...none, next: { planName: 'Gold', startsOn: '2026-11-05', endsOn: '2027-02-04' } })).toBe(false);
     expect(isNoPlanYet({ ...none, current: { planName: 'Gold' } })).toBe(false);
     expect(isNoPlanYet({ ...none, pass: 'FITPASS' })).toBe(false);
-    expect(renewWords(true)).toEqual({ button: 'Choose a plan', title: 'Choose a plan' });
+    expect(renewWords(true)).toEqual({ button: 'Become a member', title: 'Choose a plan' }); // R-1014: prototype noplan
     expect(renewWords(false)).toEqual({ button: 'Renew my plan', title: 'Renew my plan' });
     // The button still shows only when the gym has plans to pick (the no-plan member has no running plan).
     expect(planRequestButtons(answer([]), false).renew).toBe(true);

@@ -1,0 +1,143 @@
+{
+  "id": "R-1014",
+  "framework": 3,
+  "title": "Member app: a kind standard card when the gym declined the join request; \"No plan yet\" offers \"Become a member\" and the front desk (ledger ON-C)",
+  "lane": "full",
+  "family": "the member app never reads what the desk decided after a join request (0153 joinDeclined), and the kept offline copy drops server fields (joinWaiting, desk); ledger ON-C rows D9 member half, M14, G6, G9",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "Shared shop code that opens WhatsApp / the dialer (Linking), so check, not shared.",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [],
+  "approved_by": "Owner, 9 Dec 2026 ~23:35 IST, \"now you can get to building it\" on member prototype v2.6 (claude-artifacts ef9e5b51-e9e0-4e88-a59b-28d3bc1c096f: noplan \"Become a member\", Contact the front desk); owner, 10 Dec 2026, \"Yes, all 3\" on admin prototype v2, point 3: a declined member is not told the reason and gets a kind standard message (docs/CLAUDE-NOTES-ARCHIVE.md line 65).",
+  "status": "active",
+  "session_id": "5744c5d6-ce3c-4468-bdcb-0c916f637b1c",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1014.json",
+    "docs/designs/R-1014.md",
+    "apps/mobile/src/shop/membership.ts",
+    "apps/mobile/src/shop/MembershipCard.tsx",
+    "apps/mobile/src/shop/frontDesk.ts",
+    "apps/mobile/src/shop/membershipKept.ts",
+    "apps/mobile/src/shop/membershipQa.ts",
+    "apps/mobile/src/shop/planRequest.ts",
+    "apps/mobile/src/shop/PlanRequestPanel.tsx",
+    "apps/mobile/src/shop/VerifyMembership.tsx",
+    "apps/mobile/src/shop/gymBody.ts",
+    "apps/mobile/test/shop/gymBody.test.ts",
+    "apps/mobile/src/app/qa-plan.tsx",
+    "apps/mobile/test/shop/r1014Declined.test.ts",
+    "apps/mobile/test/shop/planRequest.test.ts",
+    "apps/mobile/test/shop/r950FrontDesk.test.ts",
+    "apps/mobile/test/shop/membership.test.ts",
+    "supabase/migrations/0161_join_declined_member.sql",
+    "supabase/tests/0161_join_declined_member.sql",
+    "apps/mobile/qa/uat-r1014-declined.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "scripts/ci/qa_shards.py"
+  ],
+  "screens": [
+    "Gym tab, My membership card: declined (new), no plan yet (button words + desk), offline kept copy",
+    "Verify screen: Your number is not on the list (body line when Become a member is hidden)",
+    "Diet plan page: not on the list"
+  ],
+  "neighbour_screens": [
+    "Gym tab: Waiting for <gym> to confirm",
+    "Gym tab: Your plan has ended",
+    "Plan choice sheet (Choose a plan)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: 0153 added joinDeclined to _join_waiting but no app code reads it (grep joinDeclined apps/mobile: 0 hits), and membershipKept.ts keeps only {error, gymName} for a problem answer and drops desk for an ok one. Siblings searched (grep NOT_ON_ROSTER, joinWaiting, joinDeclined, 'different number', _join_waiting over apps/mobile/src and supabase/migrations): (1) linked number NOT_ON_ROSTER + declined -> 'Your gym has a different number' (membership.ts): fixed; (2) PENDING number (the usual not-on-list path) + declined -> 0150 only maps joinWaiting, so NO_PHONE 'Verify your membership' and a re-ask loop: fixed by 0161 swap; (3) kept offline copy drops joinWaiting/joinDeclined/desk (membershipKept.ts): fixed; (4) No plan yet: no desk button though the server sends the desk (membership.ts): fixed, button word 'Become a member' (planRequest.ts renewWords); (5) not-on-list body names a hidden Become a member button (VerifyMembership.tsx + frontDesk.ts): fixed; (6) diet page dietProblemWords NOT_ON_ROSTER 'different number' (gymBody.ts) to anyone not on the list: fixed with words true in every case (lead, 12 Dec: fix now); (7) gymPlans.ts, gymWod.ts, offer.ts, checkIn.ts NOT_ON_ROSTER: check-in / WOD / offers for a person not on the list, never shown after a join request specifically; not siblings. iPhone twin: same shared code; Linking to wa.me / tel: as R-950 plan-ended card. Guard for the family: r1014Declined.test.ts keeps every server field through keep -> read and asserts no declined view ever holds the reason or 'different number'."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-1014.md (target journey, sees / must not see, differences from the prototype and why, server file, missed cases, tests, iPhone).",
+      "checks": {
+        "moment": "A person who asked to join a gym opens the Gym tab at home or at the gym entrance, a day or two later, wanting to know if she is in; one calm glance, then one tap to talk to the desk.",
+        "picture": "Prototype membershipCard() noplan and planEndedCard (proto_slim.html, claude-artifacts ef9e5b51-e9e0-4e88-a59b-28d3bc1c096f); today's card: membership.ts NOT_ON_ROSTER 'Your gym has a different number'. Declined layout copies the plan-ended card (title, line, desk button).",
+        "leader": "n/a: touches has no workout_flow."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "docs/designs/R-1014.md sections 8-9. goldfish-critic (12 Dec): 11 findings, A5 B4 C2; fixed: diet words (B7), desk button listed as a prototype difference (B9), live-apply rule for 0161 with the app release (A1); A2-A5 accepted with reasons; B6 check-in line asked to lead. goldfish-promises (12 Dec): 7 findings, A2 B3 C2; fixed: the card uses the desk's approved decline line word for word (B3); money (A1) covered by the desk's refund tick before Decline; privacy notice wording (B4) flagged to lead."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Written before the code: apps/mobile/test/shop/r1014Declined.test.ts (20 cases: server answer, card words, no reason / no 'different number', desk messages, no-plan desk + 'Become a member', kept round trip, not-on-list body, diet words, QA answer); it imported names that did not exist yet (membershipToRow, notOnListBody, membershipQa), so it failed before the build. supabase/tests/0161_join_declined_member.sql (13 checks; before 0161 pending+declined answers NO_PHONE). Updated: r950FrontDesk.test.ts, planRequest.test.ts. Pass proof: CI on land/onb-c-declined.",
+      "checks": {
+        "examples": "n/a: touches has no numbers",
+        "item_kinds": "n/a: touches has no watch",
+        "platform_sides": "n/a: no Platform.OS / Platform.select / .ios. / .android. branch in any changed file (grep Platform: 0 in all 9)"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      },
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "n/a: no watch",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-12-12",
+      "gate": "G0-G1",
+      "A": 0,
+      "B": 0,
+      "C": 1
+    },
+    {
+      "at": "2026-12-12",
+      "gate": "G2",
+      "A": 7,
+      "B": 7,
+      "C": 4
+    }
+  ],
+  "escapes": [],
+  "handover": "Helper memory full after G3 + code (12 Dec). Next: Maestro flow apps/mobile/qa/uat-r1014-declined.yaml (QA link mettleup://qa-plan?mship=declined|waiting|noplan|off after a found join, like uat-rel-r917-a-welcome-join.yaml FIND=found) + part u1014 in run-device-qa.sh (GATE_PARTS, upart line, qa_shards.py PART_MINUTES + UAT_SPLIT); read CI; G4-G6."
+}

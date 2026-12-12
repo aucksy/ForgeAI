@@ -258,7 +258,8 @@ export function dietProblemWords(problem: GymProblem, gymName: string): { title:
     case 'SHARED_NUMBER':
       return { title: 'Your number is shared', body: `More than one ${gymName} member has this mobile number. Ask the desk to give each person their own.` };
     case 'NOT_ON_ROSTER':
-      return { title: 'Your gym has a different number', body: `${gymName}'s list doesn't have the number you checked in with. Ask the desk to update it.` };
+      // R-1014: true for every person not on the list (waiting, declined, or an old number); never "different number".
+      return { title: "Your number is not on the gym's list yet", body: `Ask the front desk. Your trainer's diet plan shows here once your number is on ${gymName}'s list.` };
     default:
       return { title: 'Not available yet', body: `${gymName} doesn't send diet plans in MettleUp yet. Ask your trainer.` };
   }
