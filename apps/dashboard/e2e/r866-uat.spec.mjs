@@ -230,7 +230,7 @@ test.describe('R-1013 the hint under the gym’s link on a small iPhone', () => 
     const main = page.getByRole('main');
     const hint = main.locator('p', { hasText: 'A member taps it on their phone.' });
     await expect(hint).toHaveText(
-      'A member taps it on their phone. The MettleUp app opens on “Join Shakti Gym”. One more tap and they are in. On Android without the app, the link takes them to Google Play with your gym in it. Gym code, if the app asks: QA0002.',
+      'A member taps it on their phone. The MettleUp app opens on “Join Shakti Gym”. One more tap and they are in. No app yet: on Android the link gets it from Google Play, and your gym opens by itself after install. The iPhone app is coming soon, so add iPhone members at the desk for now. Gym not showing in their app? Give them code QA0002.',
     );
     await expect(main).not.toContainText('the link shows how to get it');
     await hint.scrollIntoViewIfNeeded();
@@ -242,7 +242,7 @@ test.describe('R-1013 the hint under the gym’s link on a small iPhone', () => 
     await see(page.getByRole('heading', { name: 'Members ko bulao', level: 1 }), { timeout: 15_000 });
     const hintHi = main.locator('p', { hasText: 'Member apne phone par ise tap karta hai.' });
     await expect(hintHi).toHaveText(
-      'Member apne phone par ise tap karta hai. MettleUp app “Join Shakti Gym” par khulti hai. Ek aur tap aur woh jud gaye. Android par app nahi hai, to link unhe Google Play par le jata hai, aapke gym ke saath. Gym code, agar app maange: QA0002.',
+      'Member apne phone par ise tap kare. MettleUp app “Join Shakti Gym” par khulegi. Ek aur tap aur woh jud jayenge. App nahi hai: Android par link Google Play se app dilata hai, aur install ke baad aapka gym apne aap khulta hai. iPhone app jaldi aa rahi hai, tab tak iPhone members ko desk par add karein. App mein gym nahi dikh raha? Unhe code QA0002 dein.',
     );
     await hintHi.scrollIntoViewIfNeeded();
     await expectFitsPhone(page, 'on Invite members, the hint, Hinglish');

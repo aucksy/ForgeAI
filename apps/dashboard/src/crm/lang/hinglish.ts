@@ -818,8 +818,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Back to Settings': 'Settings par wapas',
   'Turn on the member app first': 'Pehle member app chalu karo',
   'Your gym’s link': 'Aapke gym ka link',
-  'A member taps it on their phone. The MettleUp app opens on “Join {gym}”. One more tap and they are in. On Android without the app, the link takes them to Google Play with your gym in it. Gym code, if the app asks: {code}.':
-    'Member apne phone par ise tap karta hai. MettleUp app “Join {gym}” par khulti hai. Ek aur tap aur woh jud gaye. Android par app nahi hai, to link unhe Google Play par le jata hai, aapke gym ke saath. Gym code, agar app maange: {code}.',
+  'A member taps it on their phone. The MettleUp app opens on “Join {gym}”. One more tap and they are in. No app yet: on Android the link gets it from Google Play, and your gym opens by itself after install. The iPhone app is coming soon, so add iPhone members at the desk for now. Gym not showing in their app? Give them code {code}.':
+    'Member apne phone par ise tap kare. MettleUp app “Join {gym}” par khulegi. Ek aur tap aur woh jud jayenge. App nahi hai: Android par link Google Play se app dilata hai, aur install ke baad aapka gym apne aap khulta hai. iPhone app jaldi aa rahi hai, tab tak iPhone members ko desk par add karein. App mein gym nahi dikh raha? Unhe code {code} dein.',
   'Send on WhatsApp': 'WhatsApp par bhejo',
   'Message copied.': 'Message copy ho gaya.',
   'Copy message': 'Message copy karo',

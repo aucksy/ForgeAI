@@ -392,7 +392,7 @@ test('R-1013 the desk hint and the comments no longer promise a gym page on Andr
   const screen = readFileSync(new URL('../../apps/dashboard/src/crm/shop/InviteScreen.tsx', import.meta.url), 'utf8');
   const hinglish = readFileSync(new URL('../../apps/dashboard/src/crm/lang/hinglish.ts', import.meta.url), 'utf8');
   const invite = readFileSync(new URL('../../apps/dashboard/src/crm/shop/invite.ts', import.meta.url), 'utf8');
-  const line = 'On Android without the app, the link takes them to Google Play with your gym in it. Gym code, if the app asks: {code}.';
+  const line = 'No app yet: on Android the link gets it from Google Play, and your gym opens by itself after install. The iPhone app is coming soon, so add iPhone members at the desk for now. Gym not showing in their app? Give them code {code}.';
   assert.ok(screen.includes(line), 'the hint under the link');
   assert.ok(hinglish.includes(line), 'its Hinglish line exists under the same English key');
   for (const [name, text] of [['InviteScreen.tsx', screen], ['hinglish.ts', hinglish], ['invite.ts', invite]]) {
