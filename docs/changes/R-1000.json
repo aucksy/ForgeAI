@@ -75,22 +75,22 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Land CI green with the browser test r1000-setup-ticks-uat.spec.mjs and the 0155 database test: 48896640258 and 48909797947.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "n/a: iPhone tag none (admin app, Worker allow-list, database)."
       }
     },
     "G5_review": {
-      "done": false,
+      "done": true,
       "evidence": "Code review (G5): fresh helper a438263050a5989ed on 5cadf4082..0fac5cc02, 12 Dec 2026: 6 findings (2 A in the iPhone flow, 4 B), all 6 fixed in f0b71caca and ded7d5298 (flow scrolls and Back by name; \"Try another number\" clears \"Welcome back\"; server switches taken after a save; a second sign-in mid-read is read; 0155 clamps huge times). R-1001: no findings.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": "",
-        "design_match": ""
+        "pictures": "From the cloud browser test (CI 48896640258): C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/972504699865/scratchpad/onb-final/r1000-0-before-phone-steps-undone.png (before: the phone shows no ticks), r1000-1..5 (laptop ticks, the same ticks on the phone, big text, back on the laptop), r1000-6-laptop-old-server.png (database step 0155 not applied yet: ticks stay on this browser, as today).",
+        "screen_facts": "Playwright asserts in r1000-setup-ticks-uat.spec.mjs: the ticked count and each ticked step on the second device.",
+        "feel_review": "fresh-eyes-screens helper aa86cd9cc7f1b0288, 8 findings, all about the existing Get started card (not caused by this change), written down for a follow-up card.",
+        "words": "No new words on screen.",
+        "iphone_pictures": "n/a: iPhone tag none.",
+        "design_match": "No layout change: the same card, now with ticks shared across devices."
       }
     },
     "G6_proven": {
@@ -132,6 +132,13 @@
       "A": 0,
       "B": 3,
       "C": 0
+    },
+    {
+      "time": "2026-12-12",
+      "gate": "G5",
+      "A": 0,
+      "B": 0,
+      "C": 8
     }
   ],
   "escapes": []

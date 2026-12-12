@@ -15,7 +15,7 @@
     "why": "Shared phone-app code (WelcomeScreen.tsx, WelcomePhone.tsx, phoneSignIn.ts) on sign-in, with an iPhone-only branch (no Google on iPhone, R-715).",
     "parity": "n/a",
     "real_iphone": [
-      "A real WhatsApp message from a real iPhone signs in to a number that already has a MettleUp backup: the workouts come back and the not-found card says 'You're signed in' (2 minutes: install TestFlight build, Used MettleUp before?, your number, send the message, come back)."
+      "A real WhatsApp message from a real iPhone signs in to a number that already has a MettleUp backup: the card says 'Welcome back' with the workout count, and no 'Used MettleUp before?' link shows (2 minutes: install the TestFlight build, Continue with your phone number, send the message, come back)."
     ]
   },
   "findings": [
@@ -76,22 +76,22 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Land CI green: 48896640258 (round 3) and 48909797947 (round 4, head dd789f06c). Android phone runs green: u203 owner 48902232531 and largest text 48902251749.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "iPhone trial ios-r998 built and ran green: 48909818367 (head dd789f06c), earlier 48896653467."
       }
     },
     "G5_review": {
-      "done": false,
+      "done": true,
       "evidence": "Code review (G5): fresh helper a438263050a5989ed on 5cadf4082..0fac5cc02, 12 Dec 2026: 6 findings (2 A in the iPhone flow, 4 B), all 6 fixed in f0b71caca and ded7d5298 (flow scrolls and Back by name; \"Try another number\" clears \"Welcome back\"; server switches taken after a save; a second sign-in mid-read is read; 0155 clamps huge times). R-1001: no findings.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": "",
-        "design_match": ""
+        "pictures": "Before: C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/972504699865/scratchpad/onb-final/r998-before-android.png, r998-before-android-largest-text.png, r998-before-iphone.png. After (runs 48902232531, 48902251749): C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/972504699865/scratchpad/onb-final/r998-after-android.png, r998-after-android-largest-text.png.",
+        "screen_facts": "Maestro asserts in uat-rel-f203-phone-sign-in.yaml 5c: 'Welcome back' card, the workout count line, no 'Used MettleUp before' link and no backup-file link under it.",
+        "feel_review": "fresh-eyes-screens helper adcce2b9cdc6dbd7f, 9 findings: 2 fixed here (the workout count in the card; the Google link hidden under 'Welcome back'), 7 about the existing welcome journey written down for a follow-up card (heading after the check, order on Bring, Drive backup with no old phone, Back loses the place, large text, button word).",
+        "words": "member-words pass on 'Welcome back', 'Your N workouts are back.', 'Your 1 workout is back.', 'Your profile is back.' and the no-gym line; banned-word test in r998Returning.test.ts.",
+        "iphone_pictures": "Run 48909818367: C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/972504699865/scratchpad/onb-final/r998-after-iphone-backup-link.png, r998-after-iphone-bring.png, r998-after-iphone-small-largest-back.png (small iPhone, largest text).",
+        "design_match": "Same Card, buttons and text styles as the existing not-found card; only the words and the hidden link change."
       }
     },
     "G6_proven": {
@@ -133,7 +133,46 @@
       "A": 2,
       "B": 1,
       "C": 0
+    },
+    {
+      "time": "2026-12-12",
+      "gate": "G5",
+      "A": 0,
+      "B": 2,
+      "C": 7
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "run_faults": [
+    {
+      "run": "48864515361",
+      "flow": "land CI unit tests",
+      "fault": "app",
+      "why": "Card and GhostButton took no testID (TypeScript error); fixed in the components."
+    },
+    {
+      "run": "48864549025",
+      "flow": "ios-r998-returning",
+      "fault": "test",
+      "why": "iOS merges a row's text into one label, so '^A MettleUp backup$' never matched; now '^A MettleUp backup.*'."
+    },
+    {
+      "run": "48850764010",
+      "flow": "uat-rel-f203-phone-sign-in 5b",
+      "fault": "test",
+      "why": "Already red on main: the number box was found after a scroll; the flow now waits for it by id first."
+    },
+    {
+      "run": "48886593966",
+      "flow": "ios-r998-returning (smallxl)",
+      "fault": "test",
+      "why": "At the largest text the Back tap landed on the status bar before the list reached its top."
+    },
+    {
+      "run": "48902224180",
+      "flow": "ios-r998-returning (smallxl)",
+      "fault": "test",
+      "why": "'Centre it' cannot centre a row at the top of a list; the flow now finds Back, pulls the list to its top, then taps."
+    }
+  ]
 }
