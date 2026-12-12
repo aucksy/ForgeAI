@@ -175,3 +175,14 @@ class Release(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class R1021Hold(unittest.TestCase):
+    """Lead hold (12 Dec 2026): this check must not land while the onboarding
+    cards it would refuse are still being built, or it blocks the panel deploy
+    that ships approved work. Delete this class when the lead says so."""
+
+    def test_hold_until_onboarding_cards_land(self):
+        import os
+        if os.environ.get("CI"):
+            self.fail("R-1021 hold: lands only after the onboarding cards; delete R1021Hold to release")
