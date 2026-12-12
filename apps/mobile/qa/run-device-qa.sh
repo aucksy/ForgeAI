@@ -4281,8 +4281,9 @@ part_u952_life() {
   rot=$(adb shell settings get system accelerometer_rotation 2>/dev/null | tr -d '\r')
   adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
   adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
-  adb shell settings put system user_rotation 1; sleep 5; feel_shot r952-life-sideways
-  adb shell settings put system user_rotation 0; adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
+  case "$rot" in 0|1) ;; *) rot=1 ;; esac
+  adb shell settings put system user_rotation 1 >/dev/null 2>&1; sleep 5; feel_shot r952-life-sideways
+  adb shell settings put system user_rotation 0 >/dev/null 2>&1; adb shell wm set-ignore-orientation-request false >/dev/null 2>&1 || true
   sleep 5; feel_shot r952-life-upright
   adb shell input keyevent 3 >/dev/null 2>&1; sleep 5
   adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
@@ -4298,7 +4299,9 @@ part_u952_life() {
   # Killed and reopened, the app may open on "Workout in progress" with "Resume workout" (the workout is kept; flow c
   # taps Resume and checks both boxes again), so "reopened" accepts that card too.
   for s in sideways upright home-back screen-on reopened; do
-    if grep -q "Curl" "$(feel_tree "r952-life-$s")" 2>/dev/null; then
+    # The curl CARD itself (its menu button or the held box), never just a "Curl" word: Home's Up next list also
+    # names the curl, so a lost workout must not pass.
+    if grep -Eq "More for (Dumbbell|Barbell) Curl|Target 860" "$(feel_tree "r952-life-$s")" 2>/dev/null; then
       echo "OK $s: the open workout's curl cards are on screen" >> "$OUT/r952-life.txt"
     elif [ "$s" = reopened ] && grep -q "Resume workout" "$(feel_tree "r952-life-$s")" 2>/dev/null; then
       echo "OK $s: the workout is kept (Workout in progress, Resume workout)" >> "$OUT/r952-life.txt"
