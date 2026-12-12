@@ -1740,6 +1740,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   Opened: 'Khol liya',
   'Removed · Not done yet': 'Hataya · Abhi hua nahi',
   'Not opened': 'Khola nahi gaya',
+  // R-1003 G5 (12 Dec 2026): the card that still counts in the bell number.
+  'Waiting for you': 'Aapke liye baaki',
   'Done by {name}': '{name} ne kiya',
   // Code review 4 (30 Nov 2026): which time a History line shows.
   'Done {when}': 'Kiya gaya: {when}',

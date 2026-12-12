@@ -78,6 +78,8 @@ function InboxCard({
   const tone = paymentTone(a);
   const pay = tone ? paymentRowLook(tone) : null;
   const done = doneNow || shown.done;
+  // R-1003 G5 feel review: news stops counting once seen, so the card that still counts in the bell number says so.
+  const waiting = a.needs === 'action' && !done;
   return (
     <li
       className="bell-card"
@@ -117,10 +119,15 @@ function InboxCard({
         }}
       >
         <span style={{ display: 'grid', gap: 4, minWidth: 0, flex: '1 1 auto' }}>
-          {tone || isNew || done ? (
+          {tone || isNew || done || waiting ? (
             <span style={{ display: 'flex', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
               {tone ? <PaymentTag tone={tone} /> : null}
               {isNew ? <NewTag /> : null}
+              {waiting ? (
+                <span data-waiting-tag style={{ ...tagStyle, border: `1px solid ${color.border}`, color: color.ink }}>
+                  {t(W.waitingTag)}
+                </span>
+              ) : null}
               {done ? <QuietTag text={t(W.done)} testId="" /> : null}
             </span>
           ) : null}

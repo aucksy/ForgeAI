@@ -71,6 +71,9 @@ test('R-1003 pictures: fees due leaves the bell number once seen; PIN changed st
   await bell.tap();
   await see(panelOf(page));
   expect(box.list.filter((a) => a.handledAt).map((a) => a.id)).toEqual([]);
+  // G5 feel review: the panel shows WHICH card is the "1": only the PIN card carries "Waiting for you".
+  await expect(page.locator('[data-waiting-tag]')).toHaveCount(1);
+  await expect(page.locator('[data-alert-card="pr1"] [data-waiting-tag]')).toHaveText('Waiting for you');
   await shot(page, '07-after-phone-open-again');
   await bell.tap();
   await expect(panelOf(page)).toBeHidden();
