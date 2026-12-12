@@ -263,6 +263,47 @@ test('P4: a guardian, a remark, a health note or a full name in a "keep" column 
   assert.deepEqual(privateCells('टिप्पणी', ['बीपी की दवा लेते हैं']).examples, ['[text]']);
 });
 
+test('P4b: a trainer\'s or staff member\'s name, even a first name alone, goes as [name] like a member\'s; "Yes", "PT" and dates stay', () => {
+  // The home page promise "AI never sees names" (R-861 G5 review B4, main chat decision 12 Dec 2026).
+  const body = {
+    columns: [
+      { header: 'Trainer', examples: ['Ravi', 'Vikram Singh', 'Rohit sir', ''] },
+      { header: 'Coach', examples: ['Sunil'] },
+      { header: 'PT Trainer', examples: ['Yes', 'No', 'Neha'] },
+      { header: 'ट्रेनर', examples: ['राहुल'] },
+      { header: 'Instructor', examples: ['Pooja', '15-08-2026'] },
+      { header: 'Staff', examples: ['Amit'] },
+    ],
+  };
+  const cols = checkRequest(body).value.columns;
+  const sent = JSON.stringify(cols);
+  for (const who of ['Ravi', 'Vikram', 'Rohit', 'Sunil', 'Neha', 'राहुल', 'Pooja', 'Amit']) assert.ok(!sent.includes(who), `trainer name "${who}" would reach the AI`);
+  assert.deepEqual(cols[0].examples, ['[name]', '[name]', '[name]', '']);
+  assert.deepEqual(cols[1].examples, ['[name]']);
+  assert.deepEqual(cols[2].examples, ['Yes', 'No', '[name]']);
+  assert.deepEqual(cols[3].examples, ['[name]']);
+  assert.deepEqual(cols[4].examples, ['[name]', '15-08-2026']);
+  assert.deepEqual(cols[5].examples, ['[name]']);
+  // Headings still go (matching needs them).
+  assert.deepEqual(cols.map((c) => c.header), ['Trainer', 'Coach', 'PT Trainer', 'ट्रेनर', 'Instructor', 'Staff']);
+});
+
+test('P4c: a file with no header row: the first member\'s note sent as a "header" goes as [text]; real headings stay', () => {
+  const body = {
+    columns: [
+      { header: 'knee surgery, no squats', examples: ['Thyroid', 'BP patient since 2020'] },
+      { header: 'Gold Monthly', examples: ['Quarterly', 'Annual + PT'] },
+      { header: 'Mobile', examples: ['9829050001'] },
+      { header: 'Remarks', examples: ['ok'] },
+      { header: 'Age', examples: ['24', '31'] },
+    ],
+  };
+  const cols = checkRequest(body).value.columns;
+  const sent = JSON.stringify(cols);
+  for (const what of ['knee', 'squats', 'Thyroid', 'BP patient']) assert.ok(!sent.includes(what), `"${what}" would reach the AI`);
+  assert.deepEqual(cols.map((c) => c.header), ['[text]', 'Gold Monthly', 'Mobile', 'Remarks', 'Age']);
+});
+
 // ------------------------------------------------------------------ P5 per-caller limits and purpose
 
 test(`P5 (A-03): one trial gym may use only ${TRIAL_GYM_SHARE * 100}% of the trial pot a month; other gyms and HQ's own allowance are not held`, async () => {

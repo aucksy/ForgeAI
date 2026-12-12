@@ -316,8 +316,15 @@ function textCell(c) {
   return c !== '' && !PLACEHOLDER.test(c) && c !== TEXT_SHAPE && !numberish(c);
 }
 
+// R-861 G5 review B4 (main chat decision, 12 Dec 2026): the home page says "AI never sees names", but a Trainer column
+// keeps its cells for matching, so a first name alone ("Ravi") went out word for word. Now a column whose heading names
+// a trainer or a staff member sends every cell with a name-like word as "[name]", the same shape as a member's name.
+// "Yes", "No", "PT", dates and numbers stay (they hold no name).
+const STAFF_WORDS = ['trainer', 'trainers', 'coach', 'coaches', 'instructor', 'instructors', 'pt', 'staff', 'salesperson', 'counsellor', 'counselor', 'executive', 'handled', 'ट्रेनर', 'कोच'];
+
 export function privateCells(header, examples) {
   const otherPerson = hasWord(header, OTHER_PERSON_WORDS);
+  const staff = hasWord(header, STAFF_WORDS);
   const texts = examples.map((e) => String(e ?? '').trim()).filter(textCell);
   const notes = hasWord(header, NOTE_WORDS) || (texts.length > 0 && texts.filter((c) => unknownWords(c) >= 2).length * 2 >= texts.length);
   return {
@@ -326,9 +333,25 @@ export function privateCells(header, examples) {
       const c = String(e ?? '').trim();
       if (!textCell(c)) return e;
       if (otherPerson) return PEOPLE_SHAPE.name;
+      if (staff && unknownWords(c) >= 1) return PEOPLE_SHAPE.name;
       return notes || unknownWords(c) >= 2 ? TEXT_SHAPE : e;
     }),
   };
+}
+
+// R-861 G5 review (12 Dec 2026, import finding): a file with no header row sends its first member's row as the
+// "headers". hidePeople hides such a header only when it looks like a name or an address, so a first-row note
+// ("knee surgery, no squats") went out word for word. A header with no heading word at all is judged as one more cell
+// of its column (the same rule as an unheaded column's cells): a note becomes "[text]", a staff name "[name]".
+// Short words that also turn up inside a note ("no squats", "since 2020", "by doctor") do not make a heading.
+const WEAK_HEADING_WORDS = new Set(['no', 'from', 'till', 'since', 'by', 'of', 'other', 'time', 'mode', 'type']);
+const HEADING_WORDS = [...KEEP_HEADER_WORDS, ...ADDRESS_HEADER_WORDS, ...NAME_HEADER_WORDS, ...HEADER_HINT_WORDS, ...NOTE_WORDS, ...OTHER_PERSON_WORDS, ...STAFF_WORDS].filter((w) => !WEAK_HEADING_WORDS.has(w));
+
+/** The header the AI may see: kept when it holds a heading word, else judged like a cell of its column. PURE. */
+export function headerAsCell(header, examples) {
+  const h = String(header ?? '').trim();
+  if (!textCell(h) || hasWord(h, HEADING_WORDS)) return header;
+  return privateCells('', [h, ...examples]).examples[0];
 }
 
 /**
@@ -344,7 +367,8 @@ export function checkRequest(body) {
     const raw = c && Array.isArray(c.examples) ? c.examples : [];
     const cells = raw.slice(0, MAX_EXAMPLES).map((v) => maskCell(typeof v === 'string' || typeof v === 'number' ? v : ''));
     const people = hidePeople(masked, cells);
-    const { header, examples } = privateCells(people.header, people.examples);
+    const { header: kept, examples } = privateCells(people.header, people.examples);
+    const header = headerAsCell(kept, people.examples);
     const stats = checkStats(c && c.stats);
     return stats ? { column: i, header, examples, stats } : { column: i, header, examples };
   });
@@ -419,6 +443,8 @@ export const SYSTEM = [
   "People's names and addresses are shown only as [name] / [address]: such a column is the member's name or address (or a person such as \"referred by\").",
   // R-861 (Q2 A): free text and other people's details are never sent; only their shape.
   'Free text such as notes, remarks, a guardian or a staff member is shown only as [text]: judge such a column by its header (a trainer, remarks, guardian, emergency contact). [text] never means the member\'s own name.',
+  // R-861 G5 review B4: a trainer's name goes as [name] like a member's, so the header must decide.
+  'A trainer\'s or staff member\'s name is shown as [name] too: a column headed trainer, coach, instructor, PT or staff is never the member\'s name; make it extra:<its header>.',
   'For EVERY column give exactly one target:',
   '- a field name from the list, when the column holds that information;',
   '- "extra:<label>" for useful information about the member that fits no field (locker number, blood group, referred by, trainer, weight, occupation); <label> is a short English name in Title Case, at most 40 letters, e.g. "extra:Locker No.";',

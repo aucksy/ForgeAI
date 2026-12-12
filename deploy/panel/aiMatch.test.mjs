@@ -279,8 +279,9 @@ test("#59: plan names, amounts, dates, yes / no, gender and batch times are stil
     { header: '', examples: ['Monthly Plan', 'Quarterly', 'Half Yearly', 'Personal Training'] },
     { header: 'Locker', examples: ['12', 'B-3'] },
   ];
-  // R-861 (12 Dec 2026): a staff member's full name is a person's name too; the heading "Trainer" is enough to match.
-  const expected = cols.map((c) => (c.header === 'Trainer' ? { ...c, examples: ['[text]'] } : c));
+  // R-861 (12 Dec 2026): a staff member's name is a person's name too, shown like a member's ([name], G5 review B4);
+  // the heading "Trainer" is enough to match.
+  const expected = cols.map((c) => (c.header === 'Trainer' ? { ...c, examples: ['[name]'] } : c));
   assert.deepEqual(shown(cols), expected);
 });
 
