@@ -30,9 +30,10 @@
    "serious": [
     "Known gap: iPhone keeps today's first screen and \"Verify later\" (sign in first on iPhone is a later card).",
     "Not tested: a Google sign-in member may not get old workouts back from an older phone-number account.",
-    "The gym link opens Google Play only after Android production and your 2-minute phone check (switch JOIN_LINK_PLAY stays OFF until then)."
+    "The gym link opens Google Play only after Android production and your 2-minute phone check (switch JOIN_LINK_PLAY stays OFF until then).",
+    "Not yet proven on a real iPhone: on the Gym tab, \"Call the front desk\" opens the phone's call screen with the gym number, and the desk WhatsApp opens WhatsApp (R-1014). A simulator has no dialer or WhatsApp. A 2-minute check on your iPhone after TestFlight proves it."
    ],
-   "needs_yes": "1) Your top 5 from the list. 2) Your yes to release 0.84 (version bump, tag, Android internal track, iPhone TestFlight). 3) After your phone test, your word \"production\" for Google Play production. 4) The gym panel deploy with database change 0161 first.",
+   "needs_yes": "1) Your top 5 from the list. 2) Your yes to release 0.84 (version bump, tag, Android internal track, iPhone TestFlight). 3) After your phone test, your word \"production\" for Google Play production. 4) The gym panel deploy with database change 0161 first. 5) After TestFlight: the 2-minute iPhone check of \"Call the front desk\" and the desk WhatsApp.",
    "status": "In progress: waiting for the join screen (R-1023), one iPhone check on R-1014, and R-952 being taken out. Then the full tests run and this card fills in.",
    "reviewed": false,
    "html": ""
