@@ -10,11 +10,11 @@
   ],
   "iphone": {
     "machine_tag": "",
-    "tag": "none",
-    "why": "No file under apps/mobile/ changes, and the one new packages/ file (packages/theme/src/aiPrivacy.ts) is imported only by the deploy/ Workers: it is not exported from the theme index and no phone file imports it. The boundary is the admin app (apps/dashboard), the public web pages and the deploy/ servers. iPhone members meet only the web pages, which are not the phone app.",
+    "tag": "shared",
+    "why": "12 Dec words slice: apps/mobile/src/shop/joinTerms.ts changes ONE string, TERMS_AGREED_VERSION '2026-12-11' -> '2026-12-12' (the member app's 'I agree' follows the privacy notice date, a test ties them; same change as R-914/R-950/R-944). Shared code, no platform branch; members on iPhone and Android are asked once more after the next app release. Everything else: deploy/ Workers, the admin app and the legal pages (iPhone members meet only web pages there).",
     "parity": "",
     "real_iphone": [
-      "none: no phone-app change"
+      "none: one version string, no screen or platform code changes"
     ]
   },
   "findings": [
@@ -73,7 +73,11 @@
     "supabase/migrations/0155_terms_version_2026_12_12.sql (new)",
     "supabase/tests/0155_terms_version.sql (new)",
     "supabase/tests/0067_terms_version.sql",
-    "docs/legal/privacy-hi.body.html"
+    "docs/legal/privacy-hi.body.html",
+    "apps/mobile/src/shop/joinTerms.ts",
+    "apps/mobile/test/shop/termsReask.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/dashboard/e2e/whatsnew.spec.mjs"
   ],
   "gates": {
     "G0_family": {
@@ -103,10 +107,10 @@
       }
     },
     "G4_build": {
-      "done": true,
+      "done": false,
       "evidence": "Code slice landed on main as fb06d12d1, a0fea8924, 17a4696cc (land/ai-guard-1212). Cloud CI run 48864590540 on e344bac91: scope, check (Panel Worker tests incl. aiPrivacy.test.mjs 13/13, HQ tests, dashboard vitest incl. awayIdea), database, razorpay-test-mode all green. Earlier reds were test faults, fixed: run 48849046103 (old aiMatch #59 expected a trainer's full name to be sent; promptFence T3 read a comment word as an AI call), run 48857800719 (quote in a test title). Wording slice (notice EN+HI, agreement 2026-12-12, home tag, What's new, 0155) proven by its own land run, recorded at landing.",
       "checks": {
-        "iphone_build": "n/a: iphone tag none (no apps/mobile file; aiPrivacy.ts is imported only by deploy/ Workers)"
+        "iphone_build": "NOT done: tag shared (one version string in apps/mobile/src/shop/joinTerms.ts) owes an iPhone run (ios.yml) on this card's commit. The Worker, admin app and legal-page parts are proven by the CI runs in the evidence."
       }
     },
     "G5_review": {
