@@ -13,6 +13,7 @@
  * the colour and the group come from the alert's KIND only, never a guess from its words. Today only 'paid_online'
  * (0075 hq_paid_alerts) is about money. A future money kind adds a line to PAY_TONE_BY_KIND. PURE.
  */
+import { todayISO } from './dates';
 import type { GymAlert, GymAlertKind } from './gymAlerts';
 
 export type PayTone = 'paid' | 'check' | 'problem';
@@ -84,20 +85,27 @@ export const BELL_VERB: Readonly<Record<GymAlertKind, string | null>> = {
   ai_members_limit: null,
 };
 
-/** This alert's group: its kind's, except a friend who is already a member (their member page), which is news (0085). */
-export function bellBand(a: Pick<GymAlert, 'kind' | 'route'>): BellBand {
+type Placed = Pick<GymAlert, 'kind' | 'route'> & { at?: number };
+
+/**
+ * This alert's group: its kind's, except a friend who is already a member (their member page), which is news (0085),
+ * and an older day's "fees due" (code review, 12 Dec 2026: it stays up to 7 days as news; only TODAY's is a job, with
+ * its live card), which is news too. `now`: the time to judge "today" by (India day). PURE.
+ */
+export function bellBand(a: Placed, now: number = Date.now()): BellBand {
   if (a.kind === 'friend_referred' && a.route !== '/enquiries') return 'info';
+  if (a.kind === 'fee_due' && typeof a.at === 'number' && todayISO(new Date(a.at)) !== todayISO(new Date(now))) return 'info';
   return BELL_BAND[a.kind] ?? 'today';
 }
 
 /** This alert's verb, or null for news. PURE. */
-export function bellVerb(a: Pick<GymAlert, 'kind' | 'route'>): string | null {
-  return bellBand(a) === 'info' ? null : (BELL_VERB[a.kind] ?? null);
+export function bellVerb(a: Placed, now: number = Date.now()): string | null {
+  return bellBand(a, now) === 'info' ? null : (BELL_VERB[a.kind] ?? null);
 }
 
 /** The cards in their groups, in panel order; each group keeps the list's order; an empty group is left out. PURE. */
-export function splitBands<T extends { alert: Pick<GymAlert, 'kind' | 'route'> }>(items: readonly T[]): { band: BellBand; items: T[] }[] {
-  return BELL_BAND_ORDER.map((band) => ({ band, items: items.filter((i) => bellBand(i.alert) === band) })).filter((g) => g.items.length > 0);
+export function splitBands<T extends { alert: Placed }>(items: readonly T[], now: number = Date.now()): { band: BellBand; items: T[] }[] {
+  return BELL_BAND_ORDER.map((band) => ({ band, items: items.filter((i) => bellBand(i.alert, now) === band) })).filter((g) => g.items.length > 0);
 }
 
 /** The words: the label on every money notice, and the tone in words (said to a screen reader after the label). */

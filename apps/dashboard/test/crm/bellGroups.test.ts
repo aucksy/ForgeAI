@@ -201,7 +201,7 @@ describe('R-1007: one kind table for the bell groups', () => {
     BELL_BAND?: Record<string, string>;
     BELL_VERB?: Record<string, string | null>;
     BELL_BAND_WORDS?: Record<string, string>;
-    bellBand?: (a: { kind: string; route: string }) => string;
+    bellBand?: (a: { kind: string; route: string; at?: number }, now?: number) => string;
     splitBands?: <T extends { alert: { kind: string; route: string } }>(items: readonly T[]) => { band: string; items: T[] }[];
   };
 
@@ -222,6 +222,14 @@ describe('R-1007: one kind table for the bell groups', () => {
   it('a friend who is already a member (their member page) is news; one for Enquiries is a job for today', () => {
     expect(g.bellBand?.({ kind: 'friend_referred', route: '/members/m1' })).toBe('info');
     expect(g.bellBand?.({ kind: 'friend_referred', route: '/enquiries' })).toBe('today');
+  });
+
+  it("code review: only TODAY's fees due is a job; an older day's (kept up to 7 days) is news, with no button", () => {
+    const now = Date.UTC(2026, 11, 12, 6, 0); // 11:30 am in India
+    expect(g.bellBand?.({ kind: 'fee_due', route: '/money/dues', at: Date.UTC(2026, 11, 12, 4, 0) }, now)).toBe('now');
+    expect(g.bellBand?.({ kind: 'fee_due', route: '/money/dues', at: Date.UTC(2026, 11, 11, 4, 0) }, now)).toBe('info');
+    // 8:00 pm UTC on the 11th is 1:30 am on the 12th in India: today.
+    expect(g.bellBand?.({ kind: 'fee_due', route: '/money/dues', at: Date.UTC(2026, 11, 11, 20, 0) }, now)).toBe('now');
   });
 
   it('every job has one verb; news has none', () => {

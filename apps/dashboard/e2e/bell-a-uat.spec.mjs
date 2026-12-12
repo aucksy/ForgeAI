@@ -89,14 +89,18 @@ test('R-1007 pictures: Do now, Today and For your info, each job with one verb',
   await bell.tap();
   await expect(panelOf(page)).toBeHidden();
 
-  // One: only a payment (news).
+  // One group only: a payment and yesterday's fees (news).
   box.list.length = 0;
   box.marks.clear();
   box.list.push({ ...many[2], id: 'po2', at: t - 2 * MIN });
+  // Code review: yesterday's "fees due" is kept as news (7 days), never a job under Do now.
+  box.list.push({ ...many[3], id: 'fd0', at: t - 26 * 60 * MIN });
   await page.reload();
   await bell.tap();
   await see(panelOf(page));
-  await shot(page, '06-one-news-360');
+  await shot(page, '06-news-only-360');
+  await expect(page.locator('[data-band="info"] [data-alert-card="fd0"]')).toHaveCount(1);
+  await expect(page.getByTestId('bell-verb')).toHaveCount(0);
   await expect(panelOf(page).getByRole('heading', { level: 3 }).filter({ hasText: /^(Do now|Today|For your info)/ })).toHaveText([/^For your info/]);
   await bell.tap();
 

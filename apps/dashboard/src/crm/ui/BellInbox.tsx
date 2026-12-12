@@ -80,7 +80,7 @@ function InboxCard({
   const done = doneNow || shown.done;
   // R-1007: a job's one verb (opens the page where it is done); news has none. R-1003's "Waiting for you" tag is now
   // the group the card sits in.
-  const verb = bellVerb(a);
+  const verb = bellVerb(a, now);
   const route = cardRoute(a, shown.route);
   return (
     <li
@@ -187,7 +187,7 @@ export function BellInbox({
   onRemove: (a: InboxAlert, line: string) => void;
 }) {
   const now = Date.now();
-  const bands = splitBands(items);
+  const bands = splitBands(items, now);
   const card = ({ alert, doneNow }: { alert: InboxAlert; doneNow: boolean }) =>
     // R-893: today's "Due amount reminders" is a live card (rows from the gym's data, "Remind me later"); an older one
     // stays the plain line, so its rows are never another day's.
@@ -198,11 +198,11 @@ export function BellInbox({
     );
   if (bands.length === 0) {
     return (
-      <section aria-label={t(W.allDone)} style={{ display: 'grid', gap: space.xs }}>
+      <div style={{ display: 'grid', gap: space.xs }}>
         <p data-testid="bell-all-done" style={{ margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: 1.5, color: color.inkSecondary }}>
           {t(W.allDone)}
         </p>
-      </section>
+      </div>
     );
   }
   // R-1007 (Design A): the gym's alerts in groups, in the board's order; an empty group is left out. A card keeps its
