@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { DESK, addDeskPerson, expectFitsPhone, open, openApp, openGymDetails, secondPhone, signIn, startOnlineGym } from './support.mjs';
+import { DESK, addDeskPerson, expectFitsPhone, open, openApp, openGymDetails, secondPhone, see, signIn, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -78,14 +78,14 @@ test('GYMDETAILS-1 owner: every section opens from the one list, at 390, 360 and
   // The owner's More row opens Basics.
   await openGymDetails(page, 'Basics');
   await expect(page).toHaveURL(/#\/gym\/basics$/);
-  for (const [, label] of SECTIONS) await expect(sectionLink(page, label)).toBeVisible();
+  for (const [, label] of SECTIONS) await see(sectionLink(page, label));
 
   for (const width of [390, 360, 1280]) {
     await page.setViewportSize({ width, height: width > 400 ? 900 : 800 });
     for (const [id, label] of SECTIONS) {
       await page.goto(`./#/gym/${id}`);
       await expect(sectionLink(page, label)).toHaveAttribute('aria-current', 'page');
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await see(page.getByRole('heading', { level: 1 }));
       if (width <= 390) await expectFitsPhone(page, `on Gym details → ${label} at ${width}`);
       await shot(page, `${width}-${id}`);
     }
@@ -102,8 +102,8 @@ test('GYMDETAILS-2 Join online: off and on again, with the line saying what peop
 
   // On: the reason line says people can ask, and the owner approves each request.
   await expect(sw).toBeChecked();
-  await expect(main.getByText(/^On: people can ask to join from your web page, the app and your join link\./)).toBeVisible();
-  await expect(main.getByText('Your web page follows within a few minutes.')).toBeVisible();
+  await see(main.getByText(/^On: people can ask to join from your web page, the app and your join link\./));
+  await see(main.getByText('Your web page follows within a few minutes.'));
   await sw.scrollIntoViewIfNeeded();
   await shot(page, '390-join-on');
 
@@ -111,8 +111,8 @@ test('GYMDETAILS-2 Join online: off and on again, with the line saying what peop
   await sw.tap();
   await expect(sw).not.toBeChecked();
   await expect.poll(() => join.sets).toEqual([false]);
-  await expect(main.getByText(/^Off: people cannot ask to join from your web page, the app or your join link\./)).toBeVisible();
-  await expect(main.getByText(/Questions on your web page still reach you\./)).toBeVisible();
+  await see(main.getByText(/^Off: people cannot ask to join from your web page, the app or your join link\./));
+  await see(main.getByText(/Questions on your web page still reach you\./));
   await expectFitsPhone(page, 'on Payments with Join online off');
   await shot(page, '390-join-off');
   await page.setViewportSize({ width: 360, height: 800 });
@@ -123,7 +123,7 @@ test('GYMDETAILS-2 Join online: off and on again, with the line saying what peop
   await sw.tap();
   await expect(sw).toBeChecked();
   await expect.poll(() => join.sets).toEqual([false, true]);
-  await expect(main.getByText(/^On: people can ask to join/)).toBeVisible();
+  await see(main.getByText(/^On: people can ask to join/));
   await shot(page, '360-join-on-again');
 
   // After a reload the switch reads the server again: still on.
@@ -142,8 +142,8 @@ test('GYMDETAILS-3 Settings says the details moved; old addresses open the right
   // Settings -> Gym: one card says where the details went, with a button to them.
   await open(page, 'Settings');
   const main = page.getByRole('main');
-  await expect(page.getByRole('heading', { name: 'Gym details moved', exact: true })).toBeVisible();
-  await expect(main.getByText('Name, phone, address, UPI ID, logo, timings and your web page are now on one page.')).toBeVisible();
+  await see(page.getByRole('heading', { name: 'Gym details moved', exact: true }));
+  await see(main.getByText('Name, phone, address, UPI ID, logo, timings and your web page are now on one page.'));
   await page.getByRole('heading', { name: 'Gym details moved', exact: true }).scrollIntoViewIfNeeded();
   await shot(page, '390-settings-moved');
   await page.setViewportSize({ width: 360, height: 800 });
@@ -186,7 +186,7 @@ test('GYMDETAILS-3 Settings says the details moved; old addresses open the right
   await signIn(desk, DESK.phone);
   await openGymDetails(desk, 'Hours');
   await expect(desk).toHaveURL(/#\/gym\/hours$/);
-  await expect(sectionLink(desk, 'Web page')).toBeVisible();
+  await see(sectionLink(desk, 'Web page'));
   for (const hidden of ['Basics', 'Brand', 'Payments', 'Plans']) await expect(sectionLink(desk, hidden)).toHaveCount(0);
   // A typed owner-only address opens the desk's first section instead.
   await desk.goto('./#/gym/payments');
