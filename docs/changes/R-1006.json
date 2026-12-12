@@ -1,0 +1,100 @@
+{
+  "id": "R-1006",
+  "framework": 3,
+  "title": "Machine lock: a card cannot land while a fresh-eyes finding on a screen it changes is left for a next card",
+  "lane": "light",
+  "family": "G5 feel-review findings were free text, so a finding on the changed screen could be filed as 'a next card' and the card still landed (R-952, 12 Dec 2026)",
+  "touches": [],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "CI tooling only (scripts/ci); no app file changes",
+    "parity": "",
+    "real_iphone": [
+      "none: no app change"
+    ]
+  },
+  "findings": [
+    "Owner, 12 Dec 2026: \"you never get anything correct the first time so you always something to improve later... drives me crazy\". Rule: D:/Brain/How I Like Things/fresh-eyes-review-before-anything-ships.md point 5.",
+    "Opened as waiting: the in-progress cap (25) was full with 28 active cards owned by other chats; this card is CI tooling only and moves to active as soon as a slot frees."
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "scripts/ci/card_check.py",
+    "scripts/ci/test_card_check.py",
+    "docs/changes/_TEMPLATE.json",
+    "docs/changes/R-1006.json"
+  ],
+  "screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Family: G5 findings had no machine-readable screen or status, so 'next card' on a touched screen passed every check. Sweep: card_check.py card_problems is the one place every push and release reads cards; the skill text and both templates tell helpers the format."
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "moment": "",
+        "picture": "",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Tests first: test_card_check.FeelFindingsLock (13 tests) written before the check; ran red locally (9 failures, 1 error), then green with the whole file (87 tests). Every card on main still passes (no card numbered R-1004+ exists).",
+      "checks": {
+        "examples": "R-952's own escape (Workout screen, backlog F376) is refused; neighbour-screen backlog with F377 passes; 'next card', 'follow-up', 'later', open, empty status refused; renamed screen refused; old cards (R-952) untouched.",
+        "item_kinds": "fixed, not_a_problem, backlog; touched vs neighbour vs unlisted screen; G5 open vs done; no-screen card.",
+        "platform_sides": "n/a: tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "n/a: no screen",
+        "screen_facts": "n/a: no screen",
+        "feel_review": "n/a: no screen",
+        "words": "n/a",
+        "iphone_pictures": "n/a: tag none",
+        "design_match": "n/a: no board"
+      },
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

@@ -63,6 +63,92 @@ class CardProblems(unittest.TestCase):
         self.assertTrue(any("code reading" in p for p in cc.card_problems(c)))
 
 
+class FeelFindingsLock(unittest.TestCase):
+    """R-1006 (owner, 12 Dec 2026): a G5 feel-review finding on a screen the card touches is fixed inside the card,
+    never 'a next card'. Only a neighbour screen's finding may go to the backlog, with its backlog row id."""
+
+    def g5card(self, findings, cid="R-1006", screens=("Workout",), neighbours=("Workout summary",), g5_done=True,
+               touches=("screen",)):
+        c = card(cid=cid, lane="light", done=("G5_review",) if g5_done else (), touches=list(touches),
+                 screens=list(screens), neighbour_screens=list(neighbours))
+        c["gates"]["G5_review"]["feel_findings"] = findings
+        return c
+
+    def lock(self, c):
+        return [p for p in cc.card_problems(c) if "G5" in p]
+
+    def test_fixed_finding_on_touched_screen_passes(self):
+        f = [{"screen": "Workout", "what": "headline reads as a step back", "status": "fixed",
+              "fix": "headline shows the new weight, commit 7526eb3d3"}]
+        self.assertEqual(self.lock(self.g5card(f)), [])
+
+    def test_backlog_on_touched_screen_is_refused(self):
+        # The R-952 escape: the weight box headline, on the changed workout screen, filed as a next card.
+        f = [{"screen": "Workout", "what": "Previous 840 kg / Target 675 kg reads as a step back", "status": "backlog",
+              "backlog_row": "F376"}]
+        out = self.lock(self.g5card(f))
+        self.assertTrue(any("touches" in p and "Workout" in p for p in out), out)
+
+    def test_screen_name_match_ignores_case_and_spaces(self):
+        f = [{"screen": "  workout ", "what": "x", "status": "backlog", "backlog_row": "F376"}]
+        self.assertTrue(self.lock(self.g5card(f)))
+
+    def test_backlog_on_neighbour_screen_needs_a_row_id(self):
+        ok = [{"screen": "Workout summary", "what": "x", "status": "backlog", "backlog_row": "F377"}]
+        self.assertEqual(self.lock(self.g5card(ok)), [])
+        bad = [{"screen": "Workout summary", "what": "x", "status": "backlog", "backlog_row": "next card"}]
+        self.assertTrue(self.lock(self.g5card(bad)))
+
+    def test_open_or_deferred_status_is_refused(self):
+        for st in ("open", "next card", "follow-up", "later", "", None):
+            f = [{"screen": "Workout", "what": "x", "status": st}]
+            self.assertTrue(self.lock(self.g5card(f)), st)
+
+    def test_fixed_that_says_next_card_is_refused(self):
+        for words in ("a next card puts the weight in the headline", "follow-up card", "will fix later",
+                      "moved to backlog", ""):
+            f = [{"screen": "Workout", "what": "x", "status": "fixed", "fix": words}]
+            self.assertTrue(self.lock(self.g5card(f)), words)
+
+    def test_not_a_problem_needs_a_reason_without_deferral(self):
+        ok = [{"screen": "Workout", "what": "x", "status": "not_a_problem", "why": "the reviewer misread the label"}]
+        self.assertEqual(self.lock(self.g5card(ok)), [])
+        bad = [{"screen": "Workout", "what": "x", "status": "not_a_problem", "why": "fine for now, next card"}]
+        self.assertTrue(self.lock(self.g5card(bad)))
+
+    def test_finding_screen_must_be_listed(self):
+        # A new name for the changed screen must not dodge the lock.
+        f = [{"screen": "Weight box", "what": "x", "status": "backlog", "backlog_row": "F376"}]
+        out = self.lock(self.g5card(f))
+        self.assertTrue(any("not in" in p for p in out), out)
+
+    def test_screen_cannot_be_both_touched_and_neighbour(self):
+        c = self.g5card([], neighbours=("Workout",))
+        self.assertTrue(self.lock(c))
+
+    def test_screen_change_needs_screens_and_findings_list(self):
+        c = self.g5card([], screens=())
+        self.assertTrue(any("screens" in p for p in self.lock(c)))
+        c = self.g5card([])
+        del c["gates"]["G5_review"]["feel_findings"]
+        self.assertTrue(any("feel_findings" in p for p in self.lock(c)))
+
+    def test_no_screen_card_needs_nothing(self):
+        c = self.g5card([], screens=(), neighbours=(), touches=())
+        del c["gates"]["G5_review"]["feel_findings"]
+        self.assertEqual(self.lock(c), [])
+
+    def test_only_when_g5_done_or_card_done(self):
+        f = [{"screen": "Workout", "what": "x", "status": "open"}]
+        self.assertEqual(self.lock(self.g5card(f, g5_done=False)), [])
+
+    def test_old_cards_keep_working(self):
+        # R-952 and every card numbered before the lock keep their free-text G5 evidence.
+        f = [{"screen": "Workout", "what": "x", "status": "backlog", "backlog_row": "F376"}]
+        self.assertEqual(self.lock(self.g5card(f, cid="R-952")), [])
+        self.assertEqual(cc.G5_LOCK_START, 1004)
+
+
 class Commits(unittest.TestCase):
     def test_new_id_with_app_files_needs_card(self):
         out = cc.commits_needing_cards([("a" * 40, "R-631: fix dues", ["apps/mobile/x.ts"])], {})

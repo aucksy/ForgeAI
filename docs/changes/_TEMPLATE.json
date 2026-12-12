@@ -9,13 +9,15 @@
   "session_id": "",
   "dark": false,
   "file_boundary": [],
+  "screens": ["each screen this card changes, by its plain name (from R-1004: a G5 feel finding here is fixed in this card)"],
+  "neighbour_screens": ["each screen pictured next to it but not changed (only these may send a finding to the backlog)"],
   "gates": {
     "G0_family": {"done": false, "evidence": ""},
     "G1_design": {"done": false, "evidence": ""},
     "G2_goldfish": {"done": false, "evidence": ""},
     "G3_tests_first": {"done": false, "evidence": ""},
     "G4_build": {"done": false, "evidence": ""},
-    "G5_review": {"done": false, "evidence": ""},
+    "G5_review": {"done": false, "evidence": "", "feel_findings": [{"screen": "a name from screens or neighbour_screens", "what": "the finding", "status": "fixed | not_a_problem | backlog (neighbour screens only)", "fix": "fixed: what changed", "why": "not_a_problem: why the reviewer was wrong", "backlog_row": "backlog: the OWNER-INBOX row id, e.g. F376"}]},
     "G6_proven": {"done": false, "evidence": ""},
     "G7_delivered": {"done": false, "evidence": ""}
   },

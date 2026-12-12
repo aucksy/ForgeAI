@@ -24,6 +24,9 @@ This check refuses:
           commits changed reads NAME), and this version's What's new names it nowhere. Every What's new line of this
           version must have its card id in a comment just above it; the cards it names are in the release, and a
           named "skipped" card blocks. Push check: dark needs a well-formed switch_proof.
+  R-1006  (owner 12 Dec 2026, fresh-eyes rule point 5): from R-1004 on, G5 (or the card) cannot be done while a
+          G5 feel finding (gates.G5_review.feel_findings) is open or deferred, or is "backlog" on a screen the card
+          lists in "screens". Backlog is only for neighbour_screens, with a row id like F376.
 
   R-898 (owner 4 Dec 2026: "optimize everything", every gate kept):
           --cards-ref REF reads the cards (and the files their checks name) from REF, a commit holding the release
@@ -148,6 +151,92 @@ def card_problems(card, root=".", files=None):
     if card.get("dark") or "switch_proof" in card:
         for gap in proof_shape_gaps(card.get("switch_proof")):
             out.append(f"{cid}: dark (switched off) needs a well-formed switch_proof: {gap}")
+    if g5_lock_applies(card) and (gates["G5_review"].get("done") or status == "done"):
+        for gap in feel_findings_gaps(card):
+            out.append(f"{cid}: G5 cannot be done: {gap}")
+    return out
+
+
+# R-1006 (owner, 12 Dec 2026, fresh-eyes-review-before-anything-ships.md point 5): "you never get anything correct
+# the first time so you always something to improve later... drives me crazy". R-952's fresh-eyes review found the
+# changed weight box still read as a step back; the helper wrote "a next card should..." and landed the card. Now a
+# card lists the screens it changes ("screens") and the neighbours it pictured ("neighbour_screens"), and every G5
+# feel-review finding is a row in gates.G5_review.feel_findings: {screen, what, status} where status is
+#   fixed          + "fix": what changed (a commit or the change itself), never a deferral
+#   not_a_problem  + "why": why the reviewer was wrong, never a deferral
+#   backlog        + "backlog_row": the OWNER-INBOX row id (F<n>); ONLY for a screen in neighbour_screens
+# Anything else (open, next card, later) is refused. Matching is on the listed names, never on guessing words.
+# Cards numbered from G5_LOCK_START on (the first free number when the lock was built) carry it; older cards keep
+# their free-text G5 evidence.
+G5_LOCK_START = 1004
+SCREEN_TOUCHES = {"screen", "words", "numbers", "watch", "workout_flow"}
+FEEL_STATUSES = ("fixed", "not_a_problem", "backlog")
+BACKLOG_ROW = re.compile(r"^F\d+$")
+DEFERRAL = re.compile(r"next card|follow[- ]?up|\blater\b|backlog|another card|separate card|new card|future|"
+                      r"\bto ?do\b|\btbd\b|\bpending\b|not yet", re.I)
+
+
+def g5_lock_applies(card):
+    m = R_ID.fullmatch(str(card.get("id", "")))
+    return bool(m) and int(m.group(1)) >= G5_LOCK_START
+
+
+def _screen_key(name):
+    return " ".join(str(name).split()).casefold()
+
+
+def feel_findings_gaps(card):
+    """R-1006. PURE. Why a card's G5 feel findings do not let G5 count as done. Empty = fine."""
+    out = []
+    screens, neighbours = card.get("screens"), card.get("neighbour_screens", [])
+    for key, val in (("screens", screens), ("neighbour_screens", neighbours)):
+        if not isinstance(val, list) or any(not isinstance(s, str) or not s.strip() for s in val):
+            out.append(f"\"{key}\" must be a list of screen names")
+    if out:
+        return out
+    touched = {_screen_key(s) for s in screens}
+    near = {_screen_key(s) for s in neighbours}
+    both = sorted(touched & near)
+    if both:
+        out.append(f"{', '.join(both)} is in both screens and neighbour_screens; a screen the card changes is "
+                   "never a neighbour")
+    if not touched and SCREEN_TOUCHES & set(card.get("touches") or []):
+        out.append("the card touches what people see (" + ", ".join(sorted(SCREEN_TOUCHES & set(card["touches"])))
+                   + ") but \"screens\" names no screen it changes")
+    findings = card["gates"]["G5_review"].get("feel_findings")
+    if findings is None and not touched:
+        return out
+    if not isinstance(findings, list):
+        return out + ["gates.G5_review.feel_findings must list every feel-review finding as {screen, what, status} "
+                      "(an empty list when the reviewers found nothing)"]
+    for n, f in enumerate(findings, 1):
+        if not isinstance(f, dict):
+            out.append(f"feel finding {n} is not {{screen, what, status}}")
+            continue
+        scr = _screen_key(f.get("screen", ""))
+        label = f"feel finding {n} ({str(f.get('screen', '')).strip() or 'no screen'})"
+        if not str(f.get("what", "")).strip():
+            out.append(f"{label} has no \"what\"")
+        if scr not in touched and scr not in near:
+            out.append(f"{label}: its screen is not in screens or neighbour_screens; name it exactly as listed")
+        st = f.get("status")
+        if st not in FEEL_STATUSES:
+            out.append(f"{label} is left open (status {st!r}); a finding is fixed, not_a_problem, or (neighbour "
+                       "screens only) backlog")
+        elif st == "backlog":
+            if scr in touched:
+                out.append(f"{label} is on a screen this card touches, so it is fixed inside this card, never a "
+                           "next card or backlog (owner, 12 Dec 2026)")
+            if not BACKLOG_ROW.match(str(f.get("backlog_row", "")).strip()):
+                out.append(f"{label} is backlog but has no backlog_row id like F376")
+        else:
+            key = "fix" if st == "fixed" else "why"
+            text = str(f.get(key, "")).strip()
+            if not text:
+                out.append(f"{label} is {st} but \"{key}\" is empty")
+            elif DEFERRAL.search(text):
+                out.append(f"{label} is {st} but its \"{key}\" defers the work ({DEFERRAL.search(text).group(0)!r}); "
+                           "fix it inside this card")
     return out
 
 
