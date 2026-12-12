@@ -115,6 +115,23 @@ export function setAllBenefits(c: SharingChoice, keys: (keyof SharingChoice)[], 
   return next;
 }
 
+/**
+ * Large text on a narrow phone (G5 feel finding, run 48991984503): side by side, the last-name hint "e.g. Sharma" wrapped
+ * and was cut inside its half-width box, and "10-digit mobile" was cut at the row's edge. Stack instead when the hint
+ * would not fit: names = First above Last (each full width); phone = "Phone" on its own line, +91 and the box below.
+ * Widths in dp: 16 screen padding and 12 row padding each side, 8 gap, 26 box padding and border; Manrope 15 sp is
+ * about 92 dp for "e.g. Sharma", 144 dp for "+91" + "10-digit mobile" (gaps in), 47 dp for "Phone"; 10% to spare.
+ * PURE.
+ */
+export function joinQuietStack(widthDp: number, fontScale: number): { names: boolean; phone: boolean } {
+  const inner = widthDp - 2 * 16 - 2 * 12;
+  const halfBox = (inner - 8) / 2 - 26;
+  return {
+    names: 92 * fontScale * 1.1 > halfBox,
+    phone: Math.max(64, 47 * fontScale) + 8 + 144 * fontScale * 1.1 > inner,
+  };
+}
+
 // ------------------------------------------------------------------ the held join kept on the phone
 
 /**

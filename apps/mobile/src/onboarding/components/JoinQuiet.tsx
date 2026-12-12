@@ -12,7 +12,7 @@ import { mobileInput } from '@forgeai/theme';
 import NetInfo from '@react-native-community/netinfo';
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { pictureUrl } from '@/cloud/picture';
 import { Card, PrimaryButton } from '@/components/ui';
@@ -30,7 +30,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 
 import { GYM_FIRST_WORDS } from '../gymFirst';
 import { setVerifyNumber, startJoinVerify, useGymFirst } from '../gymFirstApi';
-import { allBenefitsOn, benefitsSummary, JOIN_QUIET_WORDS as W, joinQuietFace, nameCheck, setAllBenefits } from '../joinQuiet';
+import { allBenefitsOn, benefitsSummary, JOIN_QUIET_WORDS as W, joinQuietFace, joinQuietStack, nameCheck, setAllBenefits } from '../joinQuiet';
 import { isOffline } from '../signFirst';
 import { joinFeatures, joinFeaturesStart } from './GymFirstJoin';
 import { TextLink } from './WelcomeParts';
@@ -82,6 +82,8 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
   const number = useGymFirst((s) => s.number);
   const storeError = useGymFirst((s) => s.error);
   const keep = held && held.code.toUpperCase() === code.toUpperCase() ? held : null;
+  const win = useWindowDimensions();
+  const stack = joinQuietStack(win.width, win.fontScale);
 
   const [look, setLook] = useState<Look>({ state: 'loading' });
   const [offline, setOffline] = useState(false);
@@ -244,8 +246,8 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
         </Pressable>
         {nameOpen ? (
           <View style={{ paddingHorizontal: space.md, paddingBottom: space.md, gap: space.sm }}>
-            <View style={{ flexDirection: 'row', gap: space.sm }}>
-              <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
+            <View style={{ flexDirection: stack.names ? 'column' : 'row', gap: space.sm }}>
+              <View style={{ flex: stack.names ? 0 : 1, minWidth: 0, gap: space.xs }}>
                 <Text style={small}>{W.firstLabel}</Text>
                 <TextInput
                   value={first}
@@ -262,7 +264,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
                   style={box}
                 />
               </View>
-              <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
+              <View style={{ flex: stack.names ? 0 : 1, minWidth: 0, gap: space.xs }}>
                 <Text style={small}>{W.lastLabel}</Text>
                 <TextInput
                   value={last}
@@ -291,24 +293,27 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.goodText }}>{W.verified}</Text>
           </View>
         ) : (
-          <View style={row}>
+          <View style={stack.phone ? { paddingHorizontal: space.md, paddingTop: space.sm } : row}>
+            {/* Large text on a narrow phone: "Phone" on its own line so "10-digit mobile" is never cut (joinQuietStack) */}
             <Text style={key}>{W.phoneRow}</Text>
-            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.inkMuted }}>{W.prefix}</Text>
-            <TextInput
-              value={number}
-              onChangeText={(t) => {
-                setVerifyNumber(mobileInput(number, t));
-                setError(null);
-              }}
-              keyboardType="phone-pad"
-              autoComplete="tel-national"
-              textContentType="telephoneNumber"
-              placeholder={W.phoneHint}
-              placeholderTextColor={color.inkFaint}
-              accessibilityLabel={`${W.phoneRow}, ${W.phoneHint}`}
-              testID="join-quiet-phone"
-              style={{ flex: 1, minHeight: 48, color: color.ink, fontFamily: type.body, fontSize: type.size.body }}
-            />
+            <View style={{ flex: stack.phone ? 0 : 1, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.inkMuted }}>{W.prefix}</Text>
+              <TextInput
+                value={number}
+                onChangeText={(t) => {
+                  setVerifyNumber(mobileInput(number, t));
+                  setError(null);
+                }}
+                keyboardType="phone-pad"
+                autoComplete="tel-national"
+                textContentType="telephoneNumber"
+                placeholder={W.phoneHint}
+                placeholderTextColor={color.inkFaint}
+                accessibilityLabel={`${W.phoneRow}, ${W.phoneHint}`}
+                testID="join-quiet-phone"
+                style={{ flex: 1, minHeight: 48, color: color.ink, fontFamily: type.body, fontSize: type.size.body }}
+              />
+            </View>
           </View>
         )}
       </View>
