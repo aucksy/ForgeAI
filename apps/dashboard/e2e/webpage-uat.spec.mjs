@@ -13,7 +13,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { DESK, NOW, TODAY, addDeskPerson, addPlan, bottomBar, expectFitsPhone, open, openApp, secondPhone, sheet, signIn, startOnlineGym, toast } from './support.mjs';
+import { DESK, NOW, TODAY, addDeskPerson, addPlan, bottomBar, expectFitsPhone, open, openApp, openGymDetails, secondPhone, sheet, signIn, startOnlineGym, toast } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -131,9 +131,9 @@ async function gymPhoto(page, fill, words) {
   return Buffer.from(b64, 'base64');
 }
 
-/** Settings -> Gym details: the phone and address the page shows, typed the way the owner does. */
+/** Gym details -> Basics (R-1022): the phone and address the page shows, typed the way the owner does. */
 async function gymDetails(page) {
-  await page.goto('./#/settings');
+  await page.goto('./#/gym/basics');
   const main = page.getByRole('main');
   await main.getByLabel('Phone', { exact: true }).fill('98290 12345');
   await main.getByLabel('Address', { exact: true }).fill('Plot 4, near Durga Mandir, Sector 12, Jaipur');
@@ -144,7 +144,7 @@ async function gymDetails(page) {
 const editor = (page) => page.getByRole('main');
 
 async function openWebPage(page) {
-  await open(page, 'Your web page');
+  await openGymDetails(page, 'Web page');
   await expect(page.getByRole('heading', { name: 'Your web page', level: 1 })).toBeVisible();
 }
 
@@ -159,11 +159,14 @@ test('WEBPAGE-0 every web page part is hidden while gym web pages are off, and a
   expect(sw.asked).toBeGreaterThan(0);
   const main = page.getByRole('main');
 
-  // OFF. More: no "Your web page" row (Gym timings is there, so the group is drawn).
+  // OFF. More -> Gym details (R-1022: the web page is a section there): no "Web page" in its list.
+  const gymList = page.getByRole('navigation', { name: 'Gym details' });
   await bottomBar(page).getByRole('link', { name: /^More/ }).tap();
-  await expect(main.getByRole('link', { name: /^Gym timings/ })).toBeVisible();
-  await expect(main.getByRole('link', { name: /^Your web page/ })).toHaveCount(0);
+  await expect(main.getByRole('link', { name: /^Gym details/ })).toBeVisible();
   await shot(page, 'off-more');
+  await main.getByRole('link', { name: /^Gym details/ }).tap();
+  await expect(gymList.getByRole('link', { name: /^Hours/ })).toBeVisible();
+  await expect(gymList.getByRole('link', { name: /^Web page/ })).toHaveCount(0);
   // Set up your gym: no web page part (R-571: its one journey step is about the join link only).
   await page.goto('./#/setup');
   await expect(main.getByText('Add your plans', { exact: false }).first()).toBeVisible();
@@ -175,9 +178,10 @@ test('WEBPAGE-0 every web page part is hidden while gym web pages are off, and a
   await expect(main.getByText('Pooja Meena').first()).toBeVisible({ timeout: 15_000 });
   await expect(main.getByText(/Asked on your web page/)).toHaveCount(0);
   await shot(page, 'off-enquiry');
-  // A typed address goes to Settings; the gym's page was never asked for.
+  // A typed address opens Basics instead; the gym's page was never asked for.
   await page.goto('./#/settings/web-page');
-  await expect(page).toHaveURL(/#\/settings$/);
+  await expect(gymList.getByRole('link', { name: /^Basics/ })).toHaveAttribute('aria-current', 'page');
+  await expect(gymList.getByRole('link', { name: /^Web page/ })).toHaveCount(0);
   expect(server.calls).not.toContain('owner_gym_page');
 
   // ON: the Worker says so; the panel hears it when it comes back to the front. No reload.
@@ -191,19 +195,19 @@ test('WEBPAGE-0 every web page part is hidden while gym web pages are off, and a
   await expect(main.getByText('Let people find and join your gym online')).toBeVisible({ timeout: 10_000 });
   await shot(page, 'on-setup');
   await bottomBar(page).getByRole('link', { name: /^More/ }).tap();
-  await expect(main.getByRole('link', { name: /^Your web page/ })).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('link', { name: /^Gym details/ }).tap();
+  await expect(gymList.getByRole('link', { name: /^Web page/ })).toBeVisible({ timeout: 10_000 });
   await shot(page, 'on-more');
-  await main.getByRole('link', { name: /^Your web page/ }).tap();
+  await gymList.getByRole('link', { name: /^Web page/ }).tap();
   await expect(page.getByRole('heading', { name: 'Your web page', level: 1 })).toBeVisible();
   await expect(main.getByText('Not made yet. Fill in the parts below, then publish.')).toBeVisible();
 
   // OFF again (MettleUp closes pages): everything goes away together, again with no reload.
   sw.on = false;
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(page).toHaveURL(/#\/settings$/, { timeout: 10_000 });
-  await bottomBar(page).getByRole('link', { name: /^More/ }).tap();
-  await expect(main.getByRole('link', { name: /^Gym timings/ })).toBeVisible();
-  await expect(main.getByRole('link', { name: /^Your web page/ })).toHaveCount(0);
+  await expect(gymList.getByRole('link', { name: /^Web page/ })).toHaveCount(0, { timeout: 10_000 });
+  await expect(gymList.getByRole('link', { name: /^Basics/ })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('heading', { name: 'Your web page', level: 1 })).toHaveCount(0);
 });
 
 test('WEBPAGE-1 owner on a phone: empty, every error, refused without the tick, photos, published and locked', async ({ page }) => {
@@ -334,7 +338,7 @@ test('WEBPAGE-1 owner on a phone: empty, every error, refused without the tick, 
   await shot(page, 'setup-step-done');
 
   // After a reload: the saved photos come back from the bucket.
-  await page.goto('./#/settings/web-page');
+  await page.goto('./#/gym/web');
   await page.reload();
   await expect(main.getByRole('img', { name: 'Cardio corner' })).toBeVisible({ timeout: 15_000 });
 });
@@ -366,7 +370,7 @@ test('WEBPAGE-2 owner on a computer, the front desk reading it, and a page Mettl
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Your web page', level: 1 })).toBeVisible();
   await expect(main.getByText(/^Published\./)).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Your web page' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Gym details' }).getByRole('link', { name: /^Web page/ })).toHaveAttribute('aria-current', 'page');
   await shot(page, 'computer-published');
   await page.setViewportSize({ width: 390, height: 844 });
 
@@ -374,7 +378,7 @@ test('WEBPAGE-2 owner on a computer, the front desk reading it, and a page Mettl
   await addDeskPerson(page);
   const desk = await secondPhone(browser, server);
   await signIn(desk, DESK.phone);
-  await open(desk, 'Your web page');
+  await openGymDetails(desk, 'Web page');
   const deskMain = desk.getByRole('main');
   await expect(deskMain.getByText('Only the owner can change the web page.')).toBeVisible();
   await expect(deskMain.getByText('join.mettleup.fit/shakti-gym-sector-12')).toBeVisible();

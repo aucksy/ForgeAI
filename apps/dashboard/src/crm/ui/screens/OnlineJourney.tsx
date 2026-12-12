@@ -250,7 +250,7 @@ function UpiRow({ upiId }: { upiId: string | null }) {
         : t('Add your gym’s UPI ID in Gym details, under Payments. Then the desk can show a UPI QR with the amount when people pay.')}
       {!upiId && (
         <div style={buttons}>
-          <Button variant="ghost" onClick={() => navigate('/gym/payments')}>
+          <Button data-testid="journey-add-upi" variant="ghost" onClick={() => navigate('/gym/payments')}>
             {t('Add UPI ID')}
           </Button>
         </div>

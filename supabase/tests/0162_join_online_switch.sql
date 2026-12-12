@@ -87,7 +87,9 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t162_is('6on', (r->>'joinOnline') || '/' || (public.self_join_preview('T162GA')->>'closed'), 'true/false');
 
   -- 7. Suspended: closed whatever the switch says; the read says blocked.
+  perform set_config('forgeai.hq', 'on', true);
   update public.gyms set status = 'suspended' where gym_id = ga;
+  perform set_config('forgeai.hq', 'off', true);
   checks := checks + 1; fails := fails || pg_temp.t162_is('7blocked', (public.owner_join_online(ka)->>'blocked') || '/' || (public.self_join_preview('T162GA')->>'closed'), 'true/true');
 
   if fails = '' then raise exception 'RESULT PASS (% checks)', checks;

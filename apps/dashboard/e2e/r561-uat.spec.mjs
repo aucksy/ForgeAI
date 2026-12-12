@@ -200,7 +200,9 @@ test.describe('R561 on a computer', () => {
     await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
     await expect(page.getByRole('radiogroup', { name: 'Language' }), 'only the top bar has one').toHaveCount(1);
 
-    // 5. A line under each setting: Gym details.
+    // 5. A line under each setting: Gym details (R-1022: its own page now, Basics).
+    await menu.getByRole('link', { name: /^Gym details/ }).click();
+    await expect(page.getByRole('navigation', { name: 'Gym details' }).getByRole('link', { name: /^Basics/ })).toHaveAttribute('aria-current', 'page');
     await expect(main.getByText('This name shows in your members’ MettleUp app and on your receipts.')).toBeVisible();
     // Fresh-eyes review (15 Nov 2026): gym web pages are off here (no GYM_PAGES answer), so no line names a web page.
     // R-950: the number also reaches people from the member app (no web page named while pages are off).

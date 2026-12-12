@@ -50,7 +50,7 @@ test.describe('R526 on a computer', () => {
     await expect(setupLink.locator('[data-new-dot]')).toHaveCount(0);
     for (const g of GROUPS) await expect(menu.getByRole('button', { name: g, exact: true })).toHaveAttribute('aria-expanded', 'true');
     // Every row and every condition as before: the owner still has all of these.
-    for (const r of ['Members', 'Visits', 'Enquiries', 'Invite members', 'Money', 'Plans', 'Shop', 'Expenses', 'Your growth', 'Trainers', 'Workout plans', 'Diet plans', 'Challenges', 'Messages & offers', 'Branding', 'Gym timings', 'Settings', 'Help and feedback']) {
+    for (const r of ['Members', 'Visits', 'Enquiries', 'Invite members', 'Money', 'Plans', 'Shop', 'Expenses', 'Your growth', 'Trainers', 'Workout plans', 'Diet plans', 'Challenges', 'Messages & offers', 'Gym details', 'Settings', 'Help and feedback']) {
       expect(rows, `the owner's menu has ${r}`).toContain(r);
     }
     console.log(`[r526] owner menu: ${rows.join(', ')}`);
@@ -140,7 +140,7 @@ test.describe('R526 on a computer', () => {
     console.log(`[r526] desk menu: ${rows.join(', ')}`);
     expect(rows).not.toContain('Set up your gym');
     for (const hidden of ['Expenses', 'Your growth', 'Messages & offers', 'Branding']) expect(rows, `the desk has no ${hidden}`).not.toContain(hidden);
-    for (const kept of ['Today', 'Members', 'Visits', 'Money', 'Plans', 'Shop', 'Workout offer', 'Gym timings', 'Settings']) expect(rows, `the desk has ${kept}`).toContain(kept);
+    for (const kept of ['Today', 'Members', 'Visits', 'Money', 'Plans', 'Shop', 'Workout offer', 'Gym details', 'Settings']) expect(rows, `the desk has ${kept}`).toContain(kept);
     for (const g of GROUPS) await expect(menu.getByRole('button', { name: g, exact: true })).toBeVisible();
     await menuShot(page, 'computer-menu-desk');
     // A typed address is refused plainly.

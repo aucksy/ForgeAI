@@ -6,7 +6,7 @@
 // 17 Oct 2026, 10:00 am India time.
 import { expect, test } from '@playwright/test';
 
-import { DESK, addDeskPerson, expectFitsPhone, open, openApp, secondPhone, sheet, signIn, startOnlineGym, toast } from './support.mjs';
+import { DESK, addDeskPerson, expectFitsPhone, open, openApp, openGymDetails, secondPhone, sheet, signIn, startOnlineGym, toast } from './support.mjs';
 
 test.use({ viewport: { width: 360, height: 780 } });
 
@@ -20,7 +20,7 @@ test('J70 gym timings: the owner sets morning and evening, a closed Sunday, a ho
   server.timingsServer = true;
   await startOnlineGym(page);
 
-  await open(page, 'Gym timings');
+  await openGymDetails(page, 'Hours');
   const main = page.getByRole('main');
   await expect(page.getByRole('heading', { name: 'Gym timings', exact: true })).toBeVisible();
   await expect(main).toContainText('Start from');
@@ -109,7 +109,7 @@ test('J71 gym timings: the front desk sees them but cannot change them; Settings
   await addDeskPerson(page);
   const desk = await secondPhone(browser, server);
   await signIn(desk, DESK.phone);
-  await open(desk, 'Gym timings');
+  await openGymDetails(desk, 'Hours');
   const main = desk.getByRole('main');
   await expect(main).toContainText('Your gym’s timings');
   await expect(main).toContainText('Right now members see: Open now · closes 10:00 pm');
@@ -123,7 +123,7 @@ test('J71 gym timings: the front desk sees them but cannot change them; Settings
 test('J72 a server before 0036 says gym timings are not switched on yet', async ({ page }) => {
   await openApp(page);
   await startOnlineGym(page);
-  await open(page, 'Gym timings');
+  await openGymDetails(page, 'Hours');
   await expect(page.getByRole('main')).toContainText('Gym timings are not switched on for your gym yet');
   await expect(page.getByRole('button', { name: /^Morning and evening/ })).toHaveCount(0);
 });

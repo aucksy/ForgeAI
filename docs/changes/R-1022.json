@@ -51,7 +51,8 @@
     "apps/dashboard/src/crm/ui/screens/More.tsx",
     "apps/dashboard/src/crm/logic/newDots.ts",
     "apps/dashboard/test/crm/",
-    "apps/dashboard/src/crm/ui/screens/OnlineJourney.tsx"
+    "apps/dashboard/src/crm/ui/screens/OnlineJourney.tsx",
+    "supabase/tests/security.sql"
   ],
   "screens": [
     "Admin panel: new Gym details page (/gym/basics, /gym/brand, /gym/hours, /gym/payments, /gym/web, /gym/plans)",

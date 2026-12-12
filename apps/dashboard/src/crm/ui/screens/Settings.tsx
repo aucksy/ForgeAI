@@ -168,7 +168,7 @@ export function SettingsScreen({ section }: { section?: string }) {
           {t('Name, phone, address, UPI ID, logo, timings and your web page are now on one page.')}
         </p>
         <div style={{ marginTop: space.lg }}>
-          <Button variant="ghost" onClick={() => navigate('/gym/basics')}>
+          <Button data-testid="settings-open-gym-details" variant="ghost" onClick={() => navigate('/gym/basics')}>
             {t('Open Gym details')}
           </Button>
         </div>
@@ -237,7 +237,7 @@ export function SettingsScreen({ section }: { section?: string }) {
             : 'First turn on the member app above. Then you can add your logo and colour.'}
         </p>
         <div style={{ marginTop: space.lg }}>
-          <Button variant="ghost" disabled={!cloud} needsInternet onClick={() => navigate('/gym/brand')}>
+          <Button data-testid="settings-open-branding" variant="ghost" disabled={!cloud} needsInternet onClick={() => navigate('/gym/brand')}>
             Open branding
           </Button>
         </div>

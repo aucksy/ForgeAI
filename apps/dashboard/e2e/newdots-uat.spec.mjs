@@ -67,11 +67,11 @@ test('F198 phone: follow the dots to Pay MettleUp; they clear on the way back; t
   await expectFitsPhone(page, 'on Today with dots');
   await shot(page, 'phone-1-today');
 
-  // More: the Settings row and the Branding row; nothing else.
+  // More: the Settings row and the Gym details row (Branding moved there, R-1022); nothing else.
   await barItem(page, 'More').tap();
   await expect(page.getByRole('heading', { name: 'More', exact: true })).toBeVisible();
   await expect(dot(moreRow(page, 'Settings'))).toHaveCount(1);
-  await expect(dot(moreRow(page, 'Branding'))).toHaveCount(1);
+  await expect(dot(moreRow(page, 'Gym details'))).toHaveCount(1);
   await expect(dot(moreRow(page, 'Plans'))).toHaveCount(0);
   await expect(dot(moreRow(page, 'Staff & sign-in'))).toHaveCount(0);
   await expect(dot(main)).toHaveCount(2);
@@ -103,7 +103,7 @@ test('F198 phone: follow the dots to Pay MettleUp; they clear on the way back; t
   // Back on More: the Settings row's dot is gone; Branding's stays (another unseen feature).
   await barItem(page, 'More').tap();
   await expect(dot(moreRow(page, 'Settings'))).toHaveCount(0);
-  await expect(dot(moreRow(page, 'Branding'))).toHaveCount(1);
+  await expect(dot(moreRow(page, 'Gym details'))).toHaveCount(1);
   await moreRow(page, 'Settings').tap();
   await expect(dot(tab(page, 'Gym'))).toHaveCount(0);
   await expect(dot(payRow(page))).toHaveCount(0);
@@ -120,7 +120,9 @@ test('F198 phone: follow the dots to Pay MettleUp; they clear on the way back; t
 
   // Branding: its own row on More; opening it clears it, and More on the bar goes dark (nothing else behind it).
   await barItem(page, 'More').tap();
-  await moreRow(page, 'Branding').tap();
+  await moreRow(page, 'Gym details').tap();
+  // R-1022: Branding is now the Brand section of Gym details.
+  await page.getByRole('navigation', { name: 'Gym details' }).getByRole('link', { name: /^Brand/ }).tap();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(headingDot(page)).toHaveCount(1);
   await expect(dot(barItem(page, 'More'))).toHaveCount(0);
@@ -149,10 +151,9 @@ test('F198 computer: dots in the left menu, on the Settings row and beside the h
   const item = (label) => menu.getByRole('link', { name: new RegExp(`^${label}`) });
 
   await expect(dot(item('Settings'))).toHaveCount(1);
-  await expect(dot(item('Branding'))).toHaveCount(1);
+  await expect(dot(item('Gym details'))).toHaveCount(1);
   await expect(dot(item('Members'))).toHaveCount(1);
   await expect(dot(item('Today'))).toHaveCount(0);
-  await expect(dot(item('Gym timings'))).toHaveCount(0);
   await expect(dot(menu)).toHaveCount(3);
   await expectFitsPhone(page, 'on Today, computer');
   await shot(page, 'computer-1-menu');
@@ -168,7 +169,7 @@ test('F198 computer: dots in the left menu, on the Settings row and beside the h
   await expect(headingDot(page)).toHaveCount(1);
   // The menu's Settings dot goes at once; Branding and Members keep theirs.
   await expect(dot(item('Settings'))).toHaveCount(0);
-  await expect(dot(item('Branding'))).toHaveCount(1);
+  await expect(dot(item('Gym details'))).toHaveCount(1);
   await expect(dot(item('Members'))).toHaveCount(1);
   await shot(page, 'computer-3-pay-heading');
 
@@ -201,7 +202,7 @@ test('F198 time: 5 Nov features end on 5 Dec, the 6 Nov ones on 6 Dec, Trainers 
   // The 6 Nov features (Bring a friend, on the Member app tab) are gone; only the 14 Nov one (the Gym tab) is left.
   await expect(dot(tab(page, 'Member app'))).toHaveCount(0);
   await expect(dot(tab(page, 'Sign-in & data'))).toHaveCount(0);
-  await go(page, '/settings/branding');
+  await go(page, '/gym/brand');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(headingDot(page)).toHaveCount(0);
   await shot(page, 'time-2-day31-only-trainers');
@@ -223,7 +224,7 @@ test('F198 before the day, the desk and the demo gym: no dots', async ({ page, b
   await startOnlineGym(page);
   await expect(dot(barItem(page, 'Members'))).toHaveCount(1);
   await barItem(page, 'More').tap();
-  await expect(dot(moreRow(page, 'Branding'))).toHaveCount(0);
+  await expect(dot(moreRow(page, 'Gym details'))).toHaveCount(0);
   await expect(dot(moreRow(page, 'Settings'))).toHaveCount(1);
   await moreRow(page, 'Settings').tap();
   await expect(dot(tab(page, 'Member app'))).toHaveCount(1);
@@ -274,7 +275,7 @@ test('F198 + F105, 7 Nov: the dots lead to Trainers; pass members is pushed out 
   await expect(page.getByRole('heading', { name: 'More', exact: true })).toBeVisible();
   await expect(dot(moreRow(page, 'Trainers'))).toHaveCount(1);
   await expect(dot(moreRow(page, 'Settings'))).toHaveCount(1);
-  await expect(dot(moreRow(page, 'Branding'))).toHaveCount(1);
+  await expect(dot(moreRow(page, 'Gym details'))).toHaveCount(1);
   await expect(dot(page.getByRole('main'))).toHaveCount(3);
   await expectFitsPhone(page, 'on More with the Trainers dot');
   await shot(page, 'phone-9-more-trainers', true);
@@ -289,5 +290,5 @@ test('F198 + F105, 7 Nov: the dots lead to Trainers; pass members is pushed out 
   await barItem(page, 'More').tap();
   await expect(dot(moreRow(page, 'Trainers'))).toHaveCount(0);
   await expect(dot(moreRow(page, 'Settings'))).toHaveCount(1);
-  await expect(dot(moreRow(page, 'Branding'))).toHaveCount(1);
+  await expect(dot(moreRow(page, 'Gym details'))).toHaveCount(1);
 });
