@@ -5,7 +5,7 @@
    "ui": false,
    "before": "0.83 carries the 5 What's new lines you picked (orange edge on the current exercise, one-line target, 8-12 reps for curls and similar, help when your number is missing from the gym list, a fresh install opens on the welcome screen).",
    "problem": "The first phone tests failed in 3 runs, so nothing could upload until each red was understood.",
-   "fix": "None of the reds was an app bug: 2 broken tests (fixed), 2 test-machine faults, and the large-text test's old failures. A new full phone test passed. Phone and watch 0.83 are on Play internal testing (Play shows both as completed). iPhone 0.83 is uploaded to TestFlight. A new cloud job adds it to your public link and sends it to Apple's review, so nobody needs to sign in to App Store Connect again.",
+   "fix": "Android phone (version code 83000) and watch (1000083000) are on Play internal testing. iPhone 0.83.0 (build 1) is in the TestFlight group \"Friends test\" (public link https://testflight.apple.com/join/g6kf32E3) and waits for Apple's beta review. A new reusable cloud job adds each iPhone build to that link and sends it to Apple's review (R-996), so nobody signs in to App Store Connect by hand.",
    "links": [],
    "decisions": [
     {
@@ -19,24 +19,30 @@
     {
      "date": "11 Dec 2026",
      "text": "The two broken words at the largest text size (\"Exerci/ses\", \"Summar/y\") are old, not new in 0.83. They are fixed for 0.84 (your \"go ahead and fix it\")."
+    },
+    {
+     "date": "12 Dec 2026",
+     "text": "The iPhone job is kept as a reusable step for every future iPhone release (R-996)."
     }
    ],
    "serious": [
-    "Apple refused one request in the new job (a 403 rule). Fixed and running again. Apple's review usually takes about a day."
+    "Not tested: updating the app in the middle of a workout.",
+    "Not tested: a paired watch. The cloud has no real watch to pair; this needs a real phone and watch.",
+    "Apple will require the iOS 27 tools from April 2027. Before then the iPhone build must move to them, or uploads stop."
    ],
    "needs_yes": "",
    "num": 106,
-   "status": "Android: on internal testing. iPhone: going to Apple's review tonight. Release to everyone: Sunday 13 Dec after your Saturday yes.",
+   "status": "Android phone and watch: on internal testing. iPhone: in TestFlight \"Friends test\", waiting for Apple's beta review. Release to everyone: Sunday 13 Dec, only after your Saturday yes.",
    "reviewed": false,
    "imgs": [],
    "html": ""
   },
   {
-   "title": "New member form at the desk (R-978): your design, going live tonight",
+   "title": "New member form at the desk (R-978): LIVE since 12 Dec, about 3:45 am",
    "ui": true,
    "before": "Adding a person and taking their money used 5 different forms. A join request had no way to say no. UPI money kept no record of which UPI ID got it.",
    "problem": "Desk staff in the morning rush had to learn several forms, and money records were incomplete.",
-   "fix": "One step-by-step form everywhere, Decline that asks first with a team-only reason, and the UPI ID saved with each UPI payment. While checking the pictures against your approved design, 2 parts were missing; both are now built: the UPI QR shows on the form and the desk must tick \"I see Rs 2,000 in our UPI app\" before saving, and the renew button says \"Renew Kavya\" (the member's name). Also fixed: two desks acting on one request (the second is now stopped before anything saves), and a declined paid request now shows the money given back.",
+   "fix": "Live on the admin panel since 12 Dec, about 3:45 am IST (panel version 5b967a7d; rollback ready: 2bcb2959). The database change 0153 is applied. QA on Crispy Curves: 7 of 7 live checks passed. The \"Saving...\" hang did not happen: 32 of 32 runs with the internet dropped mid-save passed. Pictures: none in tonight's picture folder for this card, so none are shown here.",
    "links": [],
    "decisions": [
     {
@@ -50,14 +56,22 @@
     {
      "date": "11 Dec 2026",
      "text": "A test found \"Saving...\" can hang 20+ seconds after the internet drops. I did not let the test simply wait longer. An 8-times test on the old and new forms decides: if only the new form hangs, it is fixed before going live."
+    },
+    {
+     "date": "12 Dec 2026",
+     "text": "Went live on your \"Yes, go live\" (11 Dec) and \"admin panel live when I wake up\"."
+    },
+    {
+     "date": "12 Dec 2026",
+     "text": "Decline was tested only in the cloud, not on the live panel, so no real join request was refused."
     }
    ],
    "serious": [
-    "Goes live tonight after that test, with your \"Yes, go live\" (11 Dec) and \"admin panel live when I wake up\". Rollback ready: 2bcb2959."
+    "Decline is proven only in the cloud test, not on the live panel."
    ],
-   "needs_yes": "",
+   "needs_yes": "Remove the test member \"QA Test R978\" (2 receipts) from Crispy Curves, or keep it? I recommend remove.",
    "num": 107,
-   "status": "Going live tonight. Then a QA-gym test with pictures.",
+   "status": "LIVE since 12 Dec, about 3:45 am. One question for you: the test member.",
    "reviewed": false,
    "imgs": [],
    "html": ""
@@ -67,7 +81,7 @@
    "ui": false,
    "before": "Every failed test had a row in a fault log with a planned check (a \"lock\") so the mistake would not come back. 40 of those checks were written down but never built.",
    "problem": "The same mistakes kept coming back and wasting cloud hours (the top one, 14 times).",
-   "fix": "All 40 owed checks are built and live. Your PC now runs the quick checks before every push (about 2.5 minutes for a code push). A check may stay owed 7 days at most; after that the landing robot stops other work until it is built. The tracker's Home tab shows \"Repeats this week\" and what each cost.",
+   "fix": "All 40 owed checks are built and live. Your PC now runs the quick checks before every push (about 2.5 minutes for a code push). A check may stay owed 7 days at most; after that the landing robot stops other work until it is built. The tracker's Home tab shows \"Repeats this week\" and what each cost. Tonight: 0 checks owed. Two more fixes to the check that runs before every push: steps that take over 60 seconds moved to the cloud, so a push now takes about 1 minute (R-997, done, on main); and a commit message in Hindi is no longer refused (R-1002, landing).",
    "links": [],
    "decisions": [
     {
@@ -77,12 +91,16 @@
     {
      "date": "11 Dec 2026",
      "text": "A test briefly broke a shared code setting during the build; it was repaired and the push check now cannot do it again."
+    },
+    {
+     "date": "12 Dec 2026",
+     "text": "Slow push checks moved to the cloud: they still run on every change, just not on your PC."
     }
    ],
    "serious": [],
    "needs_yes": "",
    "num": 108,
-   "status": "Done 11 Dec. Live on main.",
+   "status": "Done. Live on main. R-1002 is landing.",
    "reviewed": false,
    "imgs": [],
    "html": ""
@@ -92,7 +110,7 @@
    "ui": true,
    "before": "At the largest text, \"Exercises\" showed as \"Exerci / ses\" and the \"Summary\" tab as \"Summar / y\".",
    "problem": "About 1 in 4 people make their phone text bigger; a broken word looks careless.",
-   "fix": "A title that would break a word now moves to its own full-width line at full size. A quick code check now fails the build when a title or tab can break mid-word. It also found and fixed a false alarm at your own text size.",
+   "fix": "A title that would break a word now moves to its own full-width line. Titles, tabs and column labels no longer break mid-word. Proven on Android and iPhone at the largest text; at your own text size (1.3) the screens are the same as before. Pictures, in pairs (before, then after): 1) Android, largest text, Exercises title; 2) small iPhone, largest text, Exercises title; 3) Android at your 1.3 text, unchanged.",
    "links": [],
    "decisions": [
     {
@@ -102,54 +120,190 @@
     {
      "date": "11 Dec 2026",
      "text": "Normal-size screens stay exactly the same (checked picture by picture)."
+    },
+    {
+     "date": "12 Dec 2026",
+     "text": "What's new line drafted for 0.84: \"Large text: page titles and tabs no longer break a word in two.\""
+    },
+    {
+     "date": "12 Dec 2026",
+     "text": "4 smaller large-text problems found on the way go to a later card: the Start and End pictures push \"Previous\" below the screen; the same drawing shows 3 times on How to; list rows show only a date; filter chips stack."
     }
    ],
    "serious": [],
    "needs_yes": "",
    "num": 109,
-   "status": "Building tonight. Cloud picture tests running.",
+   "status": "Built; landing on main now (branch land/r985-whole-words). Goes out in 0.84.",
    "reviewed": false,
-   "imgs": [],
+   "imgs": [
+    "img/109-android-largest-before.jpg",
+    "img/109-android-largest-after.jpg",
+    "img/109-iphone-small-largest-before.jpg",
+    "img/109-iphone-small-largest-after.jpg",
+    "img/109-android-your-1-3-before.jpg",
+    "img/109-android-your-1-3-after.jpg"
+   ],
    "html": ""
   },
   {
-   "title": "Workout weight target (R-952, R-955, R-957): tonight's work",
+   "title": "Workout weight target (R-952, R-955): fading sets now move up a weight",
    "ui": true,
    "before": "Sets that fade (20 kg x 18, 13, 11) never move up a weight. Moving up a weight reads like going backwards (\"Previous 432 kg -> Target 375 kg\"). Every exercise total says \"Total of all sets\".",
    "problem": "Members meet this every workout. It makes progress look wrong.",
-   "fix": "Started tonight by a helper. I will add the decisions and before/after pictures here before you wake up.",
+   "fix": "Your Dumbbell Curl 20 kg x 18, 13, 11 now moves up a weight, and the box says why: \"You went past 12 reps on sets 1 and 2, so you move up to 25 kg.\" On main (956d3da04), for 0.84. R-957 (the \"Total of all sets\" heading) already went out in 0.83. Why the phone shows 25 kg but the test says 22.5 kg: a Dumbbell Curl uses two dumbbells, and the app reads your 20 kg as two 10 kg dumbbells (the way your Hevy history counts it). 22.5 kg would mean 11.25 kg in each hand, which no dumbbell rack has, so the phone moves to 12.5 kg a hand, 25 kg in all. The test uses a one-dumbbell curl, so it moves to the next single dumbbell, 22.5 kg. Both follow the rules. Pictures, in pairs (before, then after): 1) Dumbbell Curl; 2) Barbell Curl; 3) Dumbbell Curl at the largest text; 4) Barbell Curl at the largest text.",
    "links": [],
    "decisions": [
     {
      "date": "11 Dec 2026",
      "text": "Picked tonight because it is the top of the fix list and members see it every workout."
+    },
+    {
+     "date": "12 Dec 2026",
+     "text": "One rule for both cards: sets that start past the top of the range and fade still earn the next weight, as long as no set drops more than 2 reps under the top."
+    },
+    {
+     "date": "12 Dec 2026",
+     "text": "My view on the fresh-eyes review: the next card should put the new weight in the orange headline, with a design board for your yes first."
     }
    ],
-   "serious": [],
+   "serious": [
+    "Not done yet: the life-event checks (turn the phone, leave the app and come back).",
+    "At the largest text the new note pushes the set rows down the screen.",
+    "The orange \"Previous 840 kg / Target 675 kg\" headline still reads like a step back, even though you moved up.",
+    "20 kg to 25 kg is a 25% jump, much more than the \"Standard, about 5%\" setting suggests. It follows the dumbbell rack, but a coach may call it too big. I check this on the next card."
+   ],
    "needs_yes": "",
    "num": 110,
-   "status": "Building tonight. Nothing goes out before your morning yes.",
+   "status": "On main, for 0.84. Life-event checks still open.",
    "reviewed": false,
-   "imgs": [],
+   "imgs": [
+    "img/110-curl-before.jpg",
+    "img/110-curl-after.jpg",
+    "img/110-barbell-curl-before.jpg",
+    "img/110-barbell-curl-after.jpg",
+    "img/110-curl-largest-before.jpg",
+    "img/110-curl-largest-after.jpg",
+    "img/110-barbell-curl-largest-before.jpg",
+    "img/110-barbell-curl-largest-after.jpg"
+   ],
    "html": ""
   },
   {
-   "title": "A gym's public page shows only 12 plans (your find F332): tonight's work",
+   "title": "A gym's plans: every list now shows up to 100 (R-999, your find F332)",
    "ui": true,
    "before": "A gym with more than 12 plans shows only 12 on its public page, and its helper will not mention the rest.",
    "problem": "A person cannot see or buy a plan the gym sells.",
-   "fix": "Started tonight by a helper. It also checks every other list with a hidden limit. I will add the decisions and pictures here before you wake up.",
+   "fix": "Every list of a gym's plans now shows up to 100, and says when there are more. On main. Pictures, in pairs (before, then after): 1) public page fees with 15 plans (only 12 showed before); 2) join form with 101 plans, end of the list, English; 3) the same in Hindi.",
    "links": [],
    "decisions": [
     {
      "date": "11 Dec 2026",
      "text": "Picked tonight because you found it and it is broken today."
+    },
+    {
+     "date": "12 Dec 2026",
+     "text": "Your yes to go live: 12 Dec, morning."
+    },
+    {
+     "date": "12 Dec 2026",
+     "text": "It goes live in ONE deploy together with R-861 (AI privacy, card 112), after R-861's wording lands, so the panel is changed once."
     }
    ],
    "serious": [],
    "needs_yes": "",
    "num": 111,
-   "status": "Building tonight. Nothing goes live before your morning yes.",
+   "status": "On main. Your yes given 12 Dec. Goes live with R-861: database change 0154, panel Worker, admin dashboard, and a What's new line.",
+   "reviewed": false,
+   "imgs": [
+    "img/111-fees-15-before.jpg",
+    "img/111-fees-15-after.jpg",
+    "img/111-join-101-en-before.jpg",
+    "img/111-join-101-en-after.jpg",
+    "img/111-join-101-hi-before.jpg",
+    "img/111-join-101-hi-after.jpg"
+   ],
+   "html": ""
+  },
+  {
+   "num": 112,
+   "title": "AI privacy (R-861): the AI no longer sees members' personal details",
+   "ui": false,
+   "before": "The member import sent guardian names, emergency contacts and health notes to Google's AI. The birthday idea sent full names to Claude. One trial gym could use up the whole shared $15 trial AI budget.",
+   "problem": "Members' private details left our system without need, and one gym could stop AI for every other trial gym.",
+   "fix": "One shared filter now cleans every AI request, and a build check fails if a new AI call skips it. A trial gym's share is capped at $1.50.",
+   "links": [],
+   "decisions": [
+    {
+     "date": "12 Dec 2026",
+     "text": "Your wording approved 12 Dec, morning: \"Do it, I approve the wording\"."
+    },
+    {
+     "date": "12 Dec 2026",
+     "text": "Goes live in the same deploy as R-999 (card 111)."
+    }
+   ],
+   "serious": [
+    "Not built yet: a limit on the Help chat for people who are not signed in."
+   ],
+   "needs_yes": "",
+   "status": "On main. Your yes given 12 Dec. Deploy pending, together with R-999.",
+   "reviewed": false,
+   "imgs": [],
+   "html": ""
+  },
+  {
+   "num": 113,
+   "title": "Getting started (R-998, R-1000, R-1001): welcome back, a clearer code message, set-up ticks",
+   "ui": true,
+   "before": "A returning iPhone member saw \"Not found\". The WhatsApp sign-in code message did not say where to type it. Set-up ticks were not kept for each gym.",
+   "problem": "A returning member thinks their workouts are gone, and a new gym owner gets stuck at the first steps.",
+   "fix": "R-998: a returning member now sees \"Welcome back. Your 12 workouts are back.\" R-1001: the WhatsApp code message has the admin link, says which number to type, and that the code lasts 30 minutes. R-1000: set-up ticks are saved for each gym, so the laptop and phone show the same ticks. All cloud checks passed. Pictures, in pairs (before, then after): 1) Android welcome; 2) iPhone welcome; 3) WhatsApp code message at large text; 4) set-up ticks on the phone.",
+   "links": [],
+   "decisions": [
+    {
+     "date": "12 Dec 2026",
+     "text": "Built during the night under your night rule; nothing goes live before your yes."
+    },
+    {
+     "date": "12 Dec 2026",
+     "text": "The 7 older problems reviewers found on the welcome screens and the 8 on the admin set-up card go to a follow-up card."
+    }
+   ],
+   "serious": [
+    "R-998's feel check (G6) is blocked by 4 faults in the test scripts; each needs a guard before it can run."
+   ],
+   "needs_yes": "Go live: database change 0155, admin panel and Worker deploy, HQ page deploy, and R-998 in a phone release. Yes?",
+   "status": "On branches land/onb-r998-r1000-r1001 and land/r998-welcome-count. Waits for your yes.",
+   "reviewed": false,
+   "imgs": [
+    "img/113-r998-android-before.jpg",
+    "img/113-r998-android-after.jpg",
+    "img/113-r998-iphone-before.jpg",
+    "img/113-r998-iphone-after.jpg",
+    "img/113-r1001-whatsapp-before.jpg",
+    "img/113-r1001-whatsapp-after.jpg",
+    "img/113-r1000-ticks-before.jpg",
+    "img/113-r1000-ticks-after.jpg"
+   ],
+   "html": ""
+  },
+  {
+   "num": 114,
+   "title": "Notifications panel: new design, in progress",
+   "ui": true,
+   "before": "The notifications panel is hard to use on a phone, and \"Done today\" sits apart from History.",
+   "problem": "Staff on a phone miss or cannot find notifications.",
+   "fix": "In design: a design helper is making 3 options, all phone-friendly, with \"Done today\" merged into History. No link yet; the board comes to you before anything is built.",
+   "links": [],
+   "decisions": [
+    {
+     "date": "12 Dec 2026",
+     "text": "Design first, for your yes, before any build."
+    }
+   ],
+   "serious": [],
+   "needs_yes": "",
+   "status": "In design. No link yet.",
    "reviewed": false,
    "imgs": [],
    "html": ""

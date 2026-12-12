@@ -384,14 +384,3 @@ Chat compacts at 35% now; after it, read these notes before saying we never disc
 - Release lead finished; asked it for its final report (phone run 47626599069). Then: release_preflight PASS, quote
   "Release android and complete IPhone work" (6 Dec ~08:20 IST), bump, tag v0.82.0, tell iPhone helper + payments chat.
 - Fault-log helper (R-928 slices 2-3) still running.
-
-## STATE 6 Dec 2026 ~17:00 IST main chat 7f322364
-- RELEASE 0.82.0: waiting only on whole phone run 47626599069 (4f082390e). CI 4f082390e green, journeys 47626601423 green. Commits after it are paperwork (scripts/ci, .github non-shipping, docs, .maestro/ios now paperwork via 5e51250a8). Android lead a269a5b3be9ac4797 sends the final report when it is green; then main chat gives the go: bump + tag v0.82.0 quoting 'Release android and complete IPhone work' (6 Dec ~08:20 IST). Then tell iPhone helper ad414ef5e292750fc (parked) and the payments chat local_0b443f69 (holds pushes until the tag).
-- Owner said 'Fix it permanently' (wrong tests for months). Built R-927: qa_dispatch.py refuses a whole run that cancels a running one when only tests changed (exit 4, --whole-because); hook ~/.claude/hooks/qa_dispatch_guard.py denies phone-run dispatch outside qa_dispatch.py; qa-autostart.yml no longer cancels on a version bump; .maestro/ios/** is paperwork for the phone gate. Owed after the tag (lead): one shared skip-system-UI helper for every screen check; gate that a new test passes alone before a release depends on it.
-- Owner asked: track and analyse every wrong-test fault so the framework keeps tightening. Built R-928 (d9034e235): scripts/ci/test_faults.py scan/report/check, log docs/qa/test-faults.jsonl. Helper a629ef0c661332435 sorts the 21 incidents since 6 Dec 00:00 IST (slice 2) and wires the release preflight stop (slice 3). Rule note a-red-test-must-mean-a-real-bug updated.
-- Medical-device declaration DONE (owner, checked live). Usage weekly 82%.
-
-## 6 Dec 2026 ~15:05 IST main chat: release status
-- Android lead: CI 47619356038 failed only on its new R-917 test (typecheck + stand-in threw). Test-only fix fa10a1ad7; CI running. Journeys 47616318052 PASSED; phone 47616316001 still running. R-792 coach: 3 table faults fixed in 72edb2420; 3 extra histories proposed, owner to confirm (not blockers).
-- iPhone helper parked until the v0.82.0 tag (state in 73d09c9c1).
-- App Store Connect medical-device declaration (EU/UK/US): I opened it to answer No; the safety check blocked saving a legal declaration. DONE by owner ~15:10 IST (checked live: 'declared not a regulated medical device'). Never list it again.
