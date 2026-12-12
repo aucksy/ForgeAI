@@ -36,7 +36,8 @@
     "apps/dashboard/src/crm/shop/invite.ts",
     "apps/dashboard/src/crm/shop/InviteScreen.tsx",
     "apps/dashboard/src/crm/lang/hinglish.ts",
-    "apps/dashboard/test/crm/invite.test.ts"
+    "apps/dashboard/test/crm/invite.test.ts",
+    "apps/dashboard/e2e/r866-uat.spec.mjs"
   ],
   "screens": [
     "Gym link page (app.mettleup.fit/j/<CODE>) on Android: no longer shown in a phone browser; still shown in in-app browsers",

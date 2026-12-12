@@ -217,6 +217,39 @@ test.describe('R866 Invite members on a small iPhone', () => {
   });
 });
 
+// ---------------------------------------------------------------- R-1013 the hint under the gym's link
+
+test.describe('R-1013 the hint under the gym’s link on a small iPhone', () => {
+  test.use({ viewport: SE, userAgent: UA.iphone, isMobile: true, hasTouch: true });
+
+  test('R-1013 the hint says where Android goes without the app, in English and Hinglish', async ({ page }) => {
+    test.setTimeout(120_000);
+    await gymReady(page);
+    await page.reload();
+    await openInvite(page);
+    const main = page.getByRole('main');
+    const hint = main.locator('p', { hasText: 'A member taps it on their phone.' });
+    await expect(hint).toHaveText(
+      'A member taps it on their phone. The MettleUp app opens on “Join Shakti Gym”. One more tap and they are in. On Android without the app, the link takes them to Google Play with your gym in it. Gym code, if the app asks: QA0002.',
+    );
+    await expect(main).not.toContainText('the link shows how to get it');
+    await hint.scrollIntoViewIfNeeded();
+    await expectFitsPhone(page, 'on Invite members, the hint');
+    await shot(page, 'r1013-hint-english');
+
+    await page.evaluate(() => localStorage.setItem('forgeai.lang.v1', 'hinglish'));
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Members ko bulao', level: 1 })).toBeVisible({ timeout: 15_000 });
+    const hintHi = main.locator('p', { hasText: 'Member apne phone par ise tap karta hai.' });
+    await expect(hintHi).toHaveText(
+      'Member apne phone par ise tap karta hai. MettleUp app “Join Shakti Gym” par khulti hai. Ek aur tap aur woh jud gaye. Android par app nahi hai, to link unhe Google Play par le jata hai, aapke gym ke saath. Gym code, agar app maange: QA0002.',
+    );
+    await hintHi.scrollIntoViewIfNeeded();
+    await expectFitsPhone(page, 'on Invite members, the hint, Hinglish');
+    await shot(page, 'r1013-hint-hinglish');
+  });
+});
+
 // ---------------------------------------------------------------- R866-3 the new person and the link
 
 const JOIN_GYM = { gymName: 'Shakti Gym', joinCode: 'QA0002', brand: { accent: '#0E7C66' } };
