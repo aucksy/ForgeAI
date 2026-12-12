@@ -154,6 +154,11 @@ Written 9 Dec 2026 ~23:30 IST by chat 6380e5e8 on handover (owner wants a new ch
 - Next after R-944 slice 1: open cards for D-20 (fixed windows drop items, 6 findings), D-09 (no once-only request id,
   16 findings), D-14 (device storage no budget, 9 findings) from docs/system-map/FAMILIES.json.
 
+## R-1020. Simpler exercise card: review, his 5 yeses, build plan in the backlog — 12 Dec 2026
+**He said (12 Dec):** an independent reviewer (Opus, high effort) should review every message on the exercise card and make it "simpler, minimalistic, remove the clutter"; keep "one extra rep all the time" and the weight going up past the rep range, keep the Previous/Target total with its bar, and give members a way to turn suggestions on or off; he doubted many separate switches. Review page: https://claude.ai/artifact/G7XcFTiFeNW3e1CfrqVSbf . Then: "I want the same helper on high thinking effort to create a detailed plan of implementation and put it in backlog to be built later. And yes to all five of your recommendations."
+**His 5 yeses (12 Dec 2026):** (1) "one more rep" = the same set in the previous workout; (2) step-up day box reads "New weight X · Target Y", step-back "Lighter weight X · Target Y" (fixes F376/R-955); (3) one switch "Suggest my next weight and reps", on by default, Plus only; off = like Hevy (Previous numbers, Previous total and bar); (4) drop the fading-sets rule R-952 before release; (5) easy weeks off by default for new members.
+**Done:** plan written by the same reviewer: docs/plans/R-1020-simpler-exercise-card.md (slice 0 undo R-952 before 0.84; slice 1 cut the extra maths and the "i", waits for his yes on 9 named removals; slice 2 switch + weight head; slice 3 easy weeks off; slice 4 grey hints). Backlog: F357 now Planned under the new name, F369 Not doing, F376 Planned inside F357. Checked: R-952 is on main but not in the v0.83.0 tag.
+
 ## R-970. Project Tracker leaves MettleUp — 10 Dec 2026
 **He said:** "A project tracker is not part of MettleUp business. That's just a project tracker we can use for any
 app." Then "Yes, separate it" (a red app test had blocked a tracker fix for hours).
