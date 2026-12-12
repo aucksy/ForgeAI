@@ -424,3 +424,11 @@ Chat compacts at 35% now; after it, read these notes before saying we never disc
 - Fault-log helper (R-928 slices 2-3) still running.
 
 - 12 Dec 2026 ~14:30, HIS ANSWERS (onboarding lead): R-995 same phone number = "Go with (a) but confirmation from admin user first" (the plan goes onto the existing member only after the desk confirms in a dialog). R-1014 privacy notice line = "privacy line is fine".
+
+### UPDATE 12 Dec ~14:30 IST (main chat 70b71f32): MONDAY GOAL + RELEASE OWNER
+- Owner, 12 Dec: "My goal is for the Android app ready in production by Monday morning and the iPhone app ready for test flight by Monday morning."
+- Plan agreed with the onboarding lead (local_db201889): cut-off Sun 10:00 for apps/mobile; MAIN CHAT runs the release (change list, UAT of all types, his top 5, quoted approval, bump+tag, internal track, his "production" word, Play production, TestFlight). Lead sends landed cards, onboarding UAT lines, and screen-vs-prototype pairs by Sun 10:00.
+- Live steps for his ONE yes at the release review: migration 0161 (R-1014), plus any ON-B migration.
+- My mobile cards in the app: R-985 (029b06366), R-998, R-861 member parts.
+- Panel deploy: DB 0154-0157 LIVE. Panel/admin/HQ wait on card gates (helper closing R-861/R-1000/R-1001/R-998; notes in scratchpad gates-resume.md). Rollback panel 5b967a7d. After deploy: tell the lead so R-1007 lands.
+- Backlog added: F378 watch rest screen, F379 wrist raise, F380 gym music idea.
