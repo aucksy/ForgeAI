@@ -64,7 +64,10 @@
   "supabase/tests/security.sql",
   "apps/dashboard/test/crm/webPush.test.ts",
   "apps/dashboard/public/privacy.html",
-  "apps/dashboard/public/terms.html"
+  "apps/dashboard/public/terms.html",
+  "apps/mobile/src/components/ui/Chip.tsx",
+  "scripts/ci/test-name-exempt.txt",
+  "scripts/ci/button-names-baseline.json"
  ],
  "screens": [
   "Member app: message the gym",

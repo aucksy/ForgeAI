@@ -17,7 +17,8 @@ appId: com.mettleup.app
       FIND: '^What do you want to send\?$'
 - assertNotVisible: '^Who should read it\?$'
 - takeScreenshot: r1008-01-step1
-- tapOn: "^Complaint$"
+- tapOn:
+    id: "talk-topic-kind-complaint"
 - runFlow:
     file: sub-see.yaml
     env:

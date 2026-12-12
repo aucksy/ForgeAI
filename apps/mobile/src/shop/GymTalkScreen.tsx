@@ -321,6 +321,7 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
                       role="radio"
                       label={TALK_WORDS.kind[k]}
                       selected={tKind === k}
+                      testID={`talk-topic-kind-${k}`}
                       onPress={() => {
                         setTKind(k);
                         if (!canSendAnonymous(k)) setAnonymous(false);
@@ -337,18 +338,18 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
                     </Text>
                     <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                       {TALK_TOPICS.map((tp) => (
-                        <View key={tp} testID={`talk-topic-${tp}`} collapsable={false}>
-                          <Chip
-                            role="radio"
-                            icon={TOPIC_ICONS[tp]}
-                            label={TOPIC_WORDS[tp]}
-                            selected={topic === tp}
-                            onPress={() => {
-                              setTopic(tp);
-                              if (note) setNote(null);
-                            }}
-                          />
-                        </View>
+                        <Chip
+                          key={tp}
+                          role="radio"
+                          icon={TOPIC_ICONS[tp]}
+                          label={TOPIC_WORDS[tp]}
+                          selected={topic === tp}
+                          testID={`talk-topic-${tp}`}
+                          onPress={() => {
+                            setTopic(tp);
+                            if (note) setNote(null);
+                          }}
+                        />
                       ))}
                     </View>
                     {topic && topicNeedsTrainerPick(tKind, topic) && topicChoices.trainers.length > 0 ? (
@@ -357,7 +358,7 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
                           {TOPIC_UI.trainerLabel}
                         </Text>
                         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-                          <Chip role="radio" label={TOPIC_UI.anyTrainer} selected={topicTrainer === null} onPress={() => setTopicTrainer(null)} />
+                          <Chip role="radio" label={TOPIC_UI.anyTrainer} selected={topicTrainer === null} testID="talk-pick-any-trainer" onPress={() => setTopicTrainer(null)} />
                           {[...topicChoices.trainers]
                             .sort((a, b) => Number(b.id === topicChoices.mine) - Number(a.id === topicChoices.mine))
                             .map((tr) => (
@@ -366,6 +367,7 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
                                 role="radio"
                                 label={tr.id === topicChoices.mine ? TOPIC_UI.yours(tr.name) : tr.name}
                                 selected={topicTrainer === tr.id}
+                                testID={`talk-pick-trainer-${tr.id}`}
                                 onPress={() => setTopicTrainer(tr.id)}
                               />
                             ))}

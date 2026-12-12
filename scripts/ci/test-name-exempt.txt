@@ -452,3 +452,6 @@ member-form-edit-cancel  # R-978 redesign: Edit member's Cancel, split from the 
 member-form-photo-done  # R-978 redesign: shows only when a photo fails to upload, which the e2e server never does
 tile-sale-plan-*  # R-978 redesign: plan ids are made at run time; specs pick a plan tile by its name (role radio)
 screen-go-back-own-line  # R-985: the page back arrow when a large-text title moves to its own line; flows press it by its words "Go back", the same as the row back arrow
+
+# R-1008 (12 Dec 2026): a My workout question to one named trainer
+talk-pick-trainer-*  # R-1008: the trainer ids are made per run; uat_gym.py talk-topic checks who reads a picked-trainer question on the server, and a phone flow picks one when 0158 is live

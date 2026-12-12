@@ -20,6 +20,8 @@ export interface ChipProps {
   role?: 'button' | 'radio' | 'checkbox';
   /** Spoken name when the label alone is not enough (default: the label). */
   accessibilityLabel?: string;
+  /** Hidden test name (R-874 part 7): phone tests find the chip by it, not by its words. */
+  testID?: string;
 }
 
 /**
@@ -40,7 +42,7 @@ const CHIP_SLOP = { top: CHIP_TOUCH_SLOP, bottom: CHIP_TOUCH_SLOP, left: 0, righ
  * Pill chip for filters + suggested prompts.
  * Phase 7: says "selected"/"checked" and "dimmed", 48 dp to the finger, and grows with text.
  */
-export function Chip({ label, selected, onPress, icon, disabled, role = 'button', accessibilityLabel }: ChipProps) {
+export function Chip({ label, selected, onPress, icon, disabled, role = 'button', accessibilityLabel, testID }: ChipProps) {
   const fg = disabled ? color.inkDisabled : selected ? color.accent : color.inkSecondary;
   const body = (
     <View
@@ -73,6 +75,7 @@ export function Chip({ label, selected, onPress, icon, disabled, role = 'button'
       disabled={disabled}
       scaleTo={0.95}
       hitSlop={CHIP_SLOP}
+      testID={testID}
       accessibilityRole={role}
       accessibilityState={state}
       accessibilityLabel={accessibilityLabel ?? label}

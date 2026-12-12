@@ -12,14 +12,16 @@ appId: com.mettleup.app
     visible:
       id: "talk-kind-hint-ready"
     timeout: 30000
-- tapOn: "^Complaint$"
+- tapOn:
+    id: "talk-topic-kind-complaint"
 - tapOn:
     id: "talk-topic-workout"
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: '^Your trainers and the owner at ${GYM} read this\. About a trainer\? Pick A trainer\.$'
-- assertNotVisible: "^Any trainer$"
+- assertNotVisible:
+    id: "talk-pick-any-trainer"
 - takeScreenshot: r1008-05-workout-complaint
 - tapOn:
     id: "talk-topic-trainer"
@@ -27,7 +29,12 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '^Only the owner of ${GYM} reads this\. Trainers and front desk staff never see it\.$'
-- assertNotVisible: "^Any trainer$"
+# in-view: sub-see just brought the readers line into view; it is the ONE readers line (its hidden name)
+- assertVisible:
+    id: "talk-topic-readers"
+    text: '^Only the owner of ${GYM} reads this\. Trainers and front desk staff never see it\.$'
+- assertNotVisible:
+    id: "talk-pick-any-trainer"
 - assertNotVisible: "^Send without my name$"
 - tapOn: 'For example: The treadmill near the window is not working\.'
 - inputText: "QA check: my trainer comes late every day."

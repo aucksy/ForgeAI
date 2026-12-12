@@ -12,7 +12,8 @@ appId: com.mettleup.app
       id: "talk-kind-hint-ready"
     timeout: 30000
 - setAirplaneMode: enabled
-- tapOn: "^Question$"
+- tapOn:
+    id: "talk-topic-kind-question"
 - tapOn:
     id: "talk-topic-timings"
 - tapOn: 'For example: The treadmill near the window is not working\.'
