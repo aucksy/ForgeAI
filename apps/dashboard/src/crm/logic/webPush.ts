@@ -104,10 +104,11 @@ export const PUSH_WORDS = {
   // Fresh eyes (14 Nov 2026): plain words (no "check-in numbers", no "plan ends in 3 days or less"), and the desk's
   // own line: complaints go to the owner only (0069), so the desk is never told they come. R-586 (0096): a member may
   // now send a complaint to "Gym admin" (the owner and the front desk), so the desk's line names only those.
+  // R-1008 (0158): the desk also reads complaints about cleanliness, machines, fees and timings, so: "complaints you can read".
   urgentOwner:
     'These always come at once: complaints, new shop orders, a member waiting at the check-in poster, a friend who wants to join, and a pause or renew request when the plan is about to end.',
   urgentStaff:
-    'These always come at once: new shop orders, a member waiting at the check-in poster, a friend who wants to join, a pause or renew request when the plan is about to end, and complaints sent to "Gym admin".',
+    'These always come at once: new shop orders, a member waiting at the check-in poster, a friend who wants to join, a pause or renew request when the plan is about to end, and complaints you can read.',
   rest: 'The rest (questions, messages, feedback, online payments, new members, workout reports):',
   modeLabel: 'Send the rest',
   instant: 'Instantly',

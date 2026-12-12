@@ -61,7 +61,10 @@
   "scripts/ci/whole-run-allowlist.json",
   "apps/mobile/src/shop/gymTalkSync.ts",
   "supabase/tests/0087_feedback_owner_desk.sql",
-  "supabase/tests/security.sql"
+  "supabase/tests/security.sql",
+  "apps/dashboard/test/crm/webPush.test.ts",
+  "apps/dashboard/public/privacy.html",
+  "apps/dashboard/public/terms.html"
  ],
  "screens": [
   "Member app: message the gym",

@@ -38,9 +38,10 @@ appId: com.mettleup.app
     commands:
       - tapOn:
           id: "gym-talk-screen-send"
-      - extendedWaitUntil:
-          visible: "^Sent\\. Your gym's reply will show here\\.$"
-          timeout: 15000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Sent\. Your gym''s reply will show here\.$'
 - runFlow:
     file: sub-find.yaml
     env:

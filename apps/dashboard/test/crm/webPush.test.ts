@@ -83,7 +83,8 @@ describe('alerts with the admin app closed: the words and checks', () => {
     }
     expect(PUSH_WORDS.urgentOwner).toMatch(/^These always come at once: complaints,/);
     expect(PUSH_WORDS.urgentStaff).not.toMatch(/come at once: complaints/i);
-    expect(PUSH_WORDS.urgentStaff).toMatch(/and complaints sent to "Gym admin"\.$/);
+    // R-1008: the desk reads the complaints its topics (0158) or "Gym admin" (0096) send it, and only those.
+    expect(PUSH_WORDS.urgentStaff).toMatch(/and complaints you can read\.$/);
     // Everything else is gathered once a day by default (R-506), not once a week.
     expect(DEFAULT_ALERT_SETTINGS.mode).toBe('daily');
   });

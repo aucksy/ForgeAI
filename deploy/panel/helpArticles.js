@@ -381,11 +381,27 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Members write from "Message your gym" in the MettleUp app. The owner reads every message. ' +
       'If a member\'s app asks "Who should read it?", a question goes to "Gym owner" or one trainer by name (only that trainer is alerted). ' +
-      'Feedback and complaints go to "Gym owner" or "Gym admin" (owner and front desk). Trainers never see feedback or complaints. ' +
+      'Feedback and complaints go to "Gym owner" or "Gym admin" (owner and front desk); trainers never see them. ' +
       'Each such message says who it went to, like "To: Gym owner". ' +
       'With no "To:" line, the older rule applies. The front desk reads questions and feedback. Trainers read only questions. Only the owner reads complaints. ' +
       'Workout questions sent to "A trainer" go to "Member questions". ' +
       'Messages are deleted 180 days after the last one, or when the member leaves.',
+  },
+  {
+    // R-1008 (owner, 12 Dec 2026): topics (0158). The routing is the server's fixed table (_talk_readers), the same
+    // table as talkTopics.ts and Settings "Who handles each topic". At release, also mark the two articles above
+    // and message-your-gym, ask-a-trainer, answer-member-questions as the older apps' way.
+    id: 'member-message-topics',
+    unreleased: 'R-1008: message topics show once 0158 is live and the app version that asks for a topic is out.',
+    who: 'owner',
+    title: 'Who reads member messages when a member picks a topic',
+    text:
+      'In the newest MettleUp app, members pick what a message is about, like "Machines" or "A trainer". ' +
+      'The topic shows on the message in "Member messages". The owner reads every message. ' +
+      'Trainers read messages about "My workout". A "My workout" question can go to one trainer, and the owner reads it too. ' +
+      'The front desk reads messages about cleanliness, machines, fees and payments, timings and something else. It also reads questions about a trainer or the front desk staff. ' +
+      'Only the owner reads feedback or a complaint about a trainer or the front desk staff, and a complaint about "Something else". ' +
+      'To see who reads each topic, open Settings, then "Who handles each topic".',
   },
   {
     id: 'member-progress-card',
@@ -656,11 +672,26 @@ export const ALL_HELP_ARTICLES = [
       'On the Gym tab, tap "Message your gym". ' +
       '1. If asked "Who is it for?", pick "The gym". ' +
       '2. Under "What is it about?", pick Question, Feedback or Complaint. ' +
-      'If asked "Who should read it?", a question goes to "Gym owner" or a named trainer. Feedback or a complaint goes to "Gym owner" or "Gym admin" (owner and front desk). Trainers never see feedback or a complaint. ' +
+      'If asked "Who should read it?", a question goes to "Gym owner" or a named trainer. Feedback or a complaint goes to "Gym owner" or "Gym admin" (owner and front desk); trainers never see it. ' +
       'If not asked, the owner and front desk read feedback; only the owner reads a complaint. ' +
       '3. Type it and tap "Send message". Feedback can be sent with "Send without my name". ' +
       'Replies show under "Your messages", with "Write back" to answer. For alerts, turn on "Messages from my gym" under Settings, Reminders.',
     screens: ['apps/mobile/src/app/shop/message.tsx'],
+  },
+  {
+    // R-1008 (owner, 12 Dec 2026): topics (0158); words from shop/talkTopics.ts and GymTalkScreen.tsx.
+    id: 'message-your-gym-topics',
+    unreleased: 'R-1008: message topics show once 0158 is live and the app version that asks for a topic is out.',
+    who: 'member',
+    title: 'Message your gym: pick what your message is about',
+    text:
+      'On the Gym tab, tap "Message your gym". ' +
+      '1. Under "What do you want to send?", pick Question, Feedback or Complaint. ' +
+      '2. Under "What is your message about?", pick a topic, like "Machines". A line under the topics tells you who at your gym reads your message. ' +
+      'For a question about your workout, pick "My workout", and then pick one trainer or "Any trainer". ' +
+      '3. Type your message and tap "Send message". You can send feedback with "Send without my name". ' +
+      'The owner reads every message. Feedback or a complaint about a trainer or the front desk staff, or a complaint about "Something else", goes only to the owner. ' +
+      'Replies show under "Your messages", with "Write back" to answer.',
   },
   {
     id: 'ask-a-trainer',

@@ -149,7 +149,36 @@ test('F220: the messaging articles name the real screens and buttons, and the ru
     assert.ok(member.includes(w), `member article misses ${w}`);
   }
   assert.match(who, /"To: Gym owner"/);
-  assert.match(who, /Trainers never see feedback or complaints\./);
-  assert.match(member, /Trainers never see feedback or a complaint\./);
+  // R-1008: "never to trainers" holds only for the "Who should read it?" way ("My workout" goes to trainers).
+  assert.match(who, /"Gym admin" \(owner and front desk\); trainers never see them\./);
+  assert.match(member, /"Gym admin" \(owner and front desk\); trainers never see it\./);
   assert.doesNotMatch(who, /no Complaints button/);
+});
+
+// R-1008 (owner, 12 Dec 2026): members pick a topic (0158); the gym's fixed table decides who reads it. The two
+// articles stay out of the live help until 0158 and the app that asks are out, and they say the table's promises.
+test('R-1008: the topic articles say the routing table and the real words, and wait for the release', () => {
+  const art = (id) => ALL_HELP_ARTICLES.find((a) => a.id === id);
+  const live = new Set(HELP_ARTICLES.map((a) => a.id));
+  for (const id of ['member-message-topics', 'message-your-gym-topics']) {
+    assert.ok(art(id), `${id} is missing`);
+    assert.match(art(id).unreleased ?? '', /R-1008/, `${id} must wait for the release`);
+    assert.ok(!live.has(id), `${id} is live before 0158`);
+  }
+  const owner = art('member-message-topics').text;
+  for (const s of [
+    /The owner reads every message\./,
+    /Trainers read messages about "My workout"\./,
+    /The front desk reads messages about cleanliness, machines, fees and payments, timings and something else\./,
+    /It also reads questions about a trainer or the front desk staff\./,
+    /Only the owner reads feedback or a complaint about a trainer or the front desk staff, and a complaint about "Something else"\./,
+    /"Who handles each topic"/,
+    /"Member messages"/,
+  ]) assert.match(owner, s);
+  const member = art('message-your-gym-topics').text;
+  for (const w of ['"Message your gym"', '"What do you want to send?"', '"What is your message about?"', '"My workout"', '"Any trainer"', '"Send message"', '"Send without my name"', '"Your messages"', '"Write back"']) {
+    assert.ok(member.includes(w), `member topic article misses ${w}`);
+  }
+  assert.match(member, /The owner reads every message\. Feedback or a complaint about a trainer or the front desk staff, or a complaint about "Something else", goes only to the owner\./);
+  assert.doesNotMatch(member + owner, /Who should read it/);
 });
