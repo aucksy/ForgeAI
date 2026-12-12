@@ -269,10 +269,7 @@ export function whyText(w: Why, weight: WeightFmt): string {
       // target total is lower." read as going backwards): an earned move up leads with what earned it and the new
       // weight, then why the total is lower (member-words + Gemini pass). R-910: full short sentences otherwise.
       if (w.earned) {
-        const lead =
-          w.earned.past.length === 0
-            ? `You reached ${w.earned.top} reps on ${w.earned.reached ? setsText(w.earned.reached) : 'every set'}, so you move up to ${weight(w.earned.weightKg)}.`
-            : `You went past ${w.earned.top} reps on ${setsText(w.earned.past)}, so you move up to ${weight(w.earned.weightKg)}.`;
+        const lead = `You reached ${w.earned.top} reps on ${w.earned.reached ? setsText(w.earned.reached) : 'every set'}, so you move up to ${weight(w.earned.weightKg)}.`;
         return `${lead} ${w.lower ? 'Fewer reps at this weight lower the target total.' : 'Some sets aim for fewer reps at this heavier weight.'}`;
       }
       return w.lower ? 'The weight is heavier, so the target total is lower.' : 'The weight is heavier, so some sets aim for fewer reps.';

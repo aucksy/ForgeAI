@@ -1,6 +1,6 @@
-# Sub-flow (called with runFlow; not a part of its own): R-952 + R-955 UAT, the AFTER checks. Kept apart so the
-# BEFORE run (the app before R-952 / R-955) swaps this file for an empty one and still takes every picture.
-#  R-952: Dumbbell Curl 20 kg x 18, 13, 11 (8-12) moves up a weight; its box names sets 1 and 2.
+# Sub-flow (called with runFlow; not a part of its own): R-955 + R-1024 UAT, the AFTER checks (flows b and c).
+#  R-1024: Dumbbell Curl 20 kg x 18, 13, 11 (8-12) holds 20 kg: 18, 13, 12, so Previous 840 kg and Target 860 kg;
+#    no "went past" note (the owner dropped R-952's fading-sets move up, 12 Dec 2026).
 #  R-955: Barbell Curl 30 kg x 12, 12, 12 (8-12) moves up; its box says what earned it, never the old maths line.
 appId: com.mettleup.app
 ---
@@ -10,12 +10,13 @@ appId: com.mettleup.app
     direction: UP
     centerElement: true
     timeout: 20000
-# The note sits inside the box just centred from below, so it is looked for upward too (R-994 lint).
+# The head sits inside the box just centred from below, so it is looked for upward too (R-994 lint).
 - scrollUntilVisible:
-    element: "^You went past 12 reps on sets 1 and 2, so you move up to [0-9.]+.kg[.] Fewer reps at this weight lower the target total[.]$"
+    element: "^Previous 840.kg · Target 860.kg$"
     direction: UP
     centerElement: true
     timeout: 20000
+- assertNotVisible: ".*went past.*"
 # below: the Barbell Curl card comes after the Dumbbell Curl card
 - scrollUntilVisible:
     element:

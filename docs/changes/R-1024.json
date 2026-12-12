@@ -1,0 +1,145 @@
+{
+  "id": "R-1024",
+  "framework": 3,
+  "framework_rev": 3.3,
+  "title": "A fading lift (20 kg x 18, 13, 11 in 8-12) keeps its weight again; it moves up only when every set reaches the top of the range",
+  "lane": "standard",
+  "family": "R-952's second way to move up (fadedAt / reachedTop in progression.ts rule 2, B2cap, A2zero) and its \"went past\" words; owner decision D5 (12 Dec 2026) drops it before release",
+  "touches": [
+    "numbers",
+    "words",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "Shared TypeScript only (tracker engine and Target box words); no platform branch, no native code.",
+    "parity": "none: shared code, same on both phones",
+    "real_iphone": [
+      "none: shared pure logic and words; no sound, buzz, timer or permission"
+    ]
+  },
+  "findings": [
+    "Owner, 12 Dec 2026 (docs/EXERCISE-CARD-DECISIONS.md D5, OWNER-INBOX F369 'Not doing'): \"No 'fading sets move up' rule (R-952).\" Drop it before the next release (0.84). Plan: docs/plans/R-1020-simpler-exercise-card.md, Slice 0.",
+    "R-952 is on main (19db1c7fe, f24c017ce, 0f0eb2141, a1b981947, 9637a4faf), not in v0.83.0. 19db1c7fe also holds R-955's every-set words, which stay, so the undo is by hand, not git revert."
+  ],
+  "approved_by": "Owner, 12 Dec 2026: yes to all five decisions of the exercise-card review, decision 4 \"Drop the fading-sets rule (R-952) before it is released\" (docs/plans/R-1020-simpler-exercise-card.md; OWNER-INBOX F369 Not doing).",
+  "status": "active",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+  "also_sessions": [],
+  "project_path": "c:/users/aakash pahuja/appdata/local/temp/claude/s/972504699865/scratchpad/wt-slice0",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1024.json",
+    "docs/changes/R-952.json",
+    "docs/changes/R-955.json",
+    "apps/mobile/src/tracker/engine/progression.ts",
+    "apps/mobile/src/tracker/lib/kgTarget.ts",
+    "apps/mobile/test/tracker/r952FadeMoveUp.test.ts",
+    "apps/mobile/test/tracker/r955MoveUpWords.test.ts",
+    "apps/mobile/test/tracker/r307PerSetGoals.test.ts",
+    "apps/mobile/test/tracker/r350OracleReplay.test.ts",
+    "apps/mobile/test/tracker/r791IsolationRanges.test.ts",
+    "apps/mobile/qa/uat-rel-r952-b-target.yaml",
+    "apps/mobile/qa/sub-uat-r952-after-target.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    ".github/workflows/qa-device.yml",
+    "scripts/ci/qa_shards.py",
+    "docs/designs/R-952.md",
+    "docs/designs/R-952-examples.md",
+    "docs/designs/R-791.md",
+    "docs/system-map/FIX-QUEUE.md"
+  ],
+  "screens": [
+    "Workout: an exercise card's Target box on a fading lift (Previous / Target and its note)"
+  ],
+  "neighbour_screens": [
+    "Workout: an exercise card's Target box on a move-up day (every set at the top)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: R-952 added a second rule-2 test, reachedTop = allAt || fadedAt, in computeAt (progression.ts). git grep on origin/main e0884658f for FADE_GAP, fadedAt, fadeFloor, reachedTop, 'went past', r952FadeMoveUp, R-952 across apps, packages, scripts, .github, deploy: siblings = 4 call sites (B2cap if, B2cap lead words, rule 2 if, A2zero goals), earnedAt/earnedWords past branch, ProgressionTarget.earned comment, header and line ~707 comments, kgTarget whyText 'You went past' branch, 4 test files (r952FadeMoveUp, r307, r350 oracle, r791 H1), phone flows uat-rel-r952-b + sub-uat-r952-after, design notes R-952.md / R-952-examples.md / R-791.md, FIX-QUEUE row. Help articles and whatsNew: no fade words (grep). r698Repeats 'You went past the top' is the released past-the-cap rule (lowest > cap), not the fade rule: kept. Guard for the family: negative tests (fading lifts hold under every jump, kg and lb; no 'went past' reason on a fade) plus the r350 oracle back to 'up only when every set reached the top'.",
+      "checks": {
+        "user_paths": "State: the next workout's weight and per-set reps (and the box note) for a lift after a workout whose sets fade from past the top. Actions (docs/USER-ACTIONS.md): 1 start from a plan day / repeat a past workout -> fading lift holds its weight, +1 rep per set up to the top (test r955MoveUpWords guards + u952 run); 5/15 edit a past workout's reps so every set reaches the top -> it moves up with 'You reached 12 reps on every set' (test every-set case); 6 an extra set beyond the routine's count -> holds (guard row 10); 10 change units kg/lb or the weight step -> still holds (guard runs kg and lb x small/standard/large); 13 body weight past the cap with a fading set -> no 'went past the top' words for the fade (guard air squat); assisted -> same help (guard); 16 step-up day after an earned move -> every-set words unchanged (R-955 cases); 18 the watch reads the same engine targets -> no change in what it is sent beyond the numbers (shared engine).",
+        "actions_list": "no new action: this removes a rule; no member action is added or changed"
+      }
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Plan: docs/plans/R-1020-simpler-exercise-card.md, Slice 0 (code list, 13-row example table, done-when). Fixed from the critic: keep and flip the real-engine table test instead of deleting it; rewrite the R-955 'went past' word tests as every-set cases (keep the 'Some sets aim for fewer reps' branch and the mainPlaces numbering tested); leave r698's released past-the-cap words alone; also rewrite progression.ts lines ~206 and ~973 comments, R-791.md and FIX-QUEUE lines; guards run in kg and lb; row 10 is answered by the engine, not the plan's guess (released R-576 top-up, decision D8 slice 1).",
+      "checks": {
+        "moment": "A member between sets, 60-90 seconds, sweaty hands, one glance at the curl's Target box before the next set.",
+        "picture": "Before: u952 picture rel-r952-01-fading-curl-box (run 48888270459) shows Dumbbell Curl moving to 22.5 kg x 12, 9, 8 with 'You went past 12 reps on sets 1 and 2...'. After: the same box holds 20 kg with +1 rep a set and no note (u952 rerun on this card's branch).",
+        "leader": "Hevy: no automatic weight increase; it shows the previous set numbers only (help page 'Previous workout values'). Us after this card: the released rule, move up only when every set reaches the range top. No new difference from the leader; the owner's D3 switch (slice 2) adds the Hevy-like off mode."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Fresh goldfish-critic on the slice 0 plan (12 Dec 2026): 12 findings, A2 B10 C0. A1 row 10's 'after' (12 x 14, 12, 11) is wrong: the engine's released R-576 top-up compares with all 4 sets; written down, the engine value is the truth and D8 (slice 1) removes the top-up. A2 card 110 in Release approval bundles R-952: told the main chat. B3-B12 fixed in the plan applied here (see G1)."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Tests first: apps/mobile/test/tracker/r955MoveUpWords.test.ts (renamed from r952FadeMoveUp; F rows flipped to hold, plan rows P1-P13, guards in kg and lb across small/standard/large jumps, R-955 every-set word cases kept) plus r307PerSetGoals, r350OracleReplay (oracle back to 'up only when every set reached the top') and r791IsolationRanges H1. Run on main's code e0884658f (fade rule in): 7 FAILED (scratchpad s0/run-before.txt). Run on this card's code: r955 ALL PASSED, r307 passes; r350/r791 locked answers pass here and fail on main (local shim lacks toBeGreaterThanOrEqual; the full files run in land CI).",
+      "checks": {
+        "examples": "Real-engine table from the first r955MoveUpWords test, 216 rows (F1-F23, P1-P13 x kg/lb x 3 jumps), read by a fresh numbers-coach (12 Dec 2026): 9 findings, A4 B2 C3 over 65 rows. None comes from this change: git diff v0.83.0 on progression.ts and kgTarget.ts now holds only R-955's move-up words, so every flagged answer is what released v0.83.0 already gives; the fade rule itself never shipped. A1 kg->lb rounding up (44.1 lb -> 45 lb drops reps, F1/F10/F11/F13/F14/F20/P1/P3/P4 lb) and A2 rounding up 17.6 -> 20 lb (F9 lb): released rack rounding R5, backlog for the R-1020 plan (lb rounding row). A3/A4 extra-set top-up (F11 kg 20, 15, 14; P10 kg 16, 14, 13): released R-576 top-up, removed by decision D8 in R-1020 slice 1. B1 F23 holds a failed move-up under the range; B2 F5/P4 keep a 20-rep first set: released hold rule, R-1020 slice 1/2 backlog. C1 assisted help in lb not stack-rounded (F16, P9), C2 'not above previous' note wording (F3, P10 lb), C3 small jump 22.5 kg (P2, P13): backlog. Owner's own row F1 kg now reads 20 kg x 18, 13, 12 (Previous 840, Target 860), the held answer he asked for.",
+        "item_kinds": "no watch change: the watch reads the same engine output; touches has no watch",
+        "platform_sides": "tag shared: no platform branch touched"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": "no board: the layout is unchanged; words removed only"
+      },
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "no link, QR or share made",
+        "paired": "no watch change",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-12",
+      "gate": "G2",
+      "A": 2,
+      "B": 10,
+      "C": 0
+    },
+    {
+      "time": "2026-12-12",
+      "gate": "G3",
+      "A": 4,
+      "B": 2,
+      "C": 3
+    }
+  ],
+  "escapes": []
+}

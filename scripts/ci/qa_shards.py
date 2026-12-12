@@ -65,7 +65,7 @@ UAT_SPLIT = {
     # u458 (staff sign-in card) is out of the chain while the card is hidden (owner R-493, 14 Nov 2026).
     "5-uat-b": "u725 u344 u439 u461 u203 u728 u704 uage u501 u782 u858 u878 u775 u862 u951",  # 131 + 61 = ~192 (u951: R-951)
     # u891 grew by R-891's life events (turn, Home, screen off, 10 min offline, app killed): ~6 -> ~20 min.
-    "6-uat-c": "u454 u482 u576 u436 u634 u630 u705 u444 u199 u781 u763 u891 u942 u952 u1011",  # 129 + 56 + 8 = ~193 (u952: R-952)
+    "6-uat-c": "u454 u482 u576 u436 u634 u630 u705 u444 u199 u781 u763 u891 u942 u952 u1011",  # 129 + 56 + 8 = ~193 (u952: R-955 + R-1024)
 }
 # R-932: parts every whole run adds that are NOT in the uat chain. u701 runs in shard 1 after the A..R chain and
 # seeds its own demo (TF-031: it leaned on part D's weigh-ins, which part I's lb units and import broke). dnd, longrest and
