@@ -27,12 +27,14 @@
   "docs/designs/R-1003.md",
   "supabase/migrations/0156_alert_needs_info_kinds.sql",
   "supabase/tests/0156_alert_needs_info_kinds.sql",
-  "apps/dashboard/test/crm/alertNeedsSameList.test.ts"
+  "apps/dashboard/test/crm/alertNeedsSameList.test.ts",
+  "apps/dashboard/e2e/support.mjs",
+  "apps/dashboard/e2e/r1003-uat.spec.mjs"
  ],
  "gates": {
   "G0_family": {
    "done": true,
-   "evidence": "Cause: the news list is typed twice (supabase/migrations/0098 _alert_needs; apps/dashboard/src/crm/logic/alertHandled.ts HANDLED_BY). Searched: grep '_alert_needs' over supabase (only 0098 defines it; used by _alert_handle, _alert_pending_for, owner_alert_list, the enquiry clean-up); every kind in GYM_ALERT_KINDS (17) compared with the server list: only pin_reset and fee_due differ; grep '_alert_handle(' shows neither kind has a done rule. Siblings: pin_reset (same drift) kept a job on the server on purpose after G2 (as news it could leave the bell unseen after 7 days); written in the guard's known list for the redesign. friend_referred route rule matches on both sides. Guard: apps/dashboard/test/crm/alertNeedsSameList.test.ts holds the newest server list equal to the app's info kinds."
+   "evidence": "Cause: the news list is typed twice (supabase/migrations/0098 _alert_needs; apps/dashboard/src/crm/logic/alertHandled.ts HANDLED_BY). Searched: grep '_alert_needs' over supabase (only 0098 defines it; used by _alert_handle, _alert_pending_for, owner_alert_list, the enquiry clean-up); every kind in GYM_ALERT_KINDS (17) compared with the server list: only pin_reset and fee_due differ; grep '_alert_handle(' shows neither kind has a done rule. Siblings: pin_reset (same drift) kept a job on the server on purpose after G2 (as news it could leave the bell unseen after 7 days); written in the guard's known list for the redesign. friend_referred route rule matches on both sides. Guard: apps/dashboard/test/crm/alertNeedsSameList.test.ts holds the newest server list equal to the app's info kinds. Third copy found at G5 (12 Dec 2026): the browser tests' fake server (apps/dashboard/e2e/support.mjs installAlertInbox INFO) had pin_reset as news and lacked fee_due; now box.info equals the server list, and the guard checks it too."
   },
   "G1_design": {
    "done": true,

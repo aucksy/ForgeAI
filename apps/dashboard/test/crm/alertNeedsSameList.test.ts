@@ -63,6 +63,14 @@ describe('R-1003: server and admin app agree on which alerts are news', () => {
     }
   });
 
+  it("the browser tests' fake server (e2e/support.mjs) uses the server's list exactly", () => {
+    const fake = readFileSync(join(__dirname, '../../e2e/support.mjs'), 'utf8');
+    const m = fake.match(/box\.info\s*=\s*\[([^\]]*)\]/);
+    expect(m, 'box.info = [...] in e2e/support.mjs').not.toBeNull();
+    const kinds = [...(m?.[1] ?? '').matchAll(/'([a-z_]+)'/g)].map((x) => x[1]).sort();
+    expect(kinds).toEqual(server);
+  });
+
   it('fees due is news on both sides', () => {
     expect(server).toContain('fee_due');
     expect(app).toContain('fee_due');

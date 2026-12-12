@@ -1944,10 +1944,12 @@ export function installAlertInbox(server) {
       { fn: 'owner_answer_question', arg: 'p_id' },
     ],
   };
-  const INFO = ['paid_online', 'report_sent', 'member_joined', 'ai_credits_low', 'ai_members_limit', 'test_alert', 'pin_reset'];
+  // The server's news kinds, as the newest _alert_needs says (0156, R-1003). apps/dashboard/test/crm/alertNeedsSameList.test.ts
+  // holds this list equal to the server's. A test may swap box.info to show an older server (R-1003 before pictures).
+  box.info = ['paid_online', 'report_sent', 'member_joined', 'ai_credits_low', 'ai_members_limit', 'test_alert', 'fee_due'];
   const DAY = 24 * 60 * 60 * 1000;
   const clock = () => box.now ?? NOW.getTime() + (Date.now() - started);
-  const needs = (a) => (INFO.includes(a.kind) || (a.kind === 'friend_referred' && a.route !== '/enquiries') ? 'info' : 'action');
+  const needs = (a) => (box.info.includes(a.kind) || (a.kind === 'friend_referred' && a.route !== '/enquiries') ? 'info' : 'action');
   const readerOf = (p) => (p.staffId ? String(p.staffId) : 'owner');
   const visible = (p, a) => p.role === 'owner' || (a.kind !== 'member_complaint' && (!a.onlyFor || a.onlyFor === p.name));
   const mark = (reader, id) => {
