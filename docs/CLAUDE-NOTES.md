@@ -436,3 +436,12 @@ Chat compacts at 35% now; after it, read these notes before saying we never disc
 - 12 Dec 2026 ~15:30, HIS DECISION (onboarding lead): when a member joins a gym, the gym benefits start ON under one switch, on purpose. His words: "Now this was my intentional decision. It will start with the toggle on and we are keeping that." Do not raise it again as a consent problem.
 
 - Live yeses for the next panel deploy (owner, 12 Dec 2026, main chat): "yes R-995 live", "yes R-1013 live" (JOIN_LINK_PLAY stays OFF).
+
+### 12 Dec 2026 ~19:00 IST: ONBOARDING LEAD state (Monday goal)
+- His goal (via main chat): Android in production + iPhone on TestFlight by Mon 14 Dec morning, without losing accuracy. Cut-off for member-app code: Sun 13 Dec 10:00 IST. Main chat runs the release from then; I send it landed cards + commits, onboarding UAT lines, each changed screen + its prototype frame.
+- LANDED: R-995 admin Add member (with his confirm step; panel, he said "yes R-995 live" to main chat). R-1014 declined card + No plan yet (needs migration 0161 live before production; on main chat's live list).
+- GREEN, robot landing: R-1013 gym link skips gym page (panel; JOIN_LINK_PLAY stays OFF until the new app is on production Android).
+- IN PROGRESS: R-1011 sign-in first (Android only; iPhone keeps today's first screen), last runs pending. R-1023 join screen (Android Google path; verify BEFORE join), phone + iPhone runs failing -> fixer working; deadline risk; fallback = release without it (his call).
+- HELD on purpose: R-1021 design ledger (R1021Hold test marker; landing now would refuse the release). DEFERRED to next week: R-1008 topics (red marker, needs 0158 + R-1007), R-1022 Gym details (0162), ON-E, ON-F, ON-G, ADM-3, R-1009/1010.
+- His decisions today: R-995 same number = (a) with confirm first; R-1014 privacy line fine; join benefits switch starts ON (keep).
+- Full state: side-session notes folder local_115cbe37-.../onboarding-build-lead-RESUME.md.
