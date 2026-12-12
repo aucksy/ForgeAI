@@ -201,7 +201,7 @@ describe('R-1007: one kind table for the bell groups', () => {
     BELL_BAND?: Record<string, string>;
     BELL_VERB?: Record<string, string | null>;
     BELL_BAND_WORDS?: Record<string, string>;
-    bellBand?: (a: { kind: string; route: string; at?: number }, now?: number) => string;
+    bellBand?: (a: { kind: string; route: string; at?: number }, now?: number, feesClear?: boolean) => string;
     splitBands?: <T extends { alert: { kind: string; route: string } }>(items: readonly T[]) => { band: string; items: T[] }[];
   };
 
@@ -230,6 +230,8 @@ describe('R-1007: one kind table for the bell groups', () => {
     expect(g.bellBand?.({ kind: 'fee_due', route: '/money/dues', at: Date.UTC(2026, 11, 11, 4, 0) }, now)).toBe('info');
     // 8:00 pm UTC on the 11th is 1:30 am on the 12th in India: today.
     expect(g.bellBand?.({ kind: 'fee_due', route: '/money/dues', at: Date.UTC(2026, 11, 11, 20, 0) }, now)).toBe('now');
+    // Own pictures: today's card with nobody left to pay ("Everyone due today has paid") is news, not Do now.
+    expect(g.bellBand?.({ kind: 'fee_due', route: '/money/dues', at: Date.UTC(2026, 11, 12, 4, 0) }, now, true)).toBe('info');
   });
 
   it('every job has one verb; news has none', () => {

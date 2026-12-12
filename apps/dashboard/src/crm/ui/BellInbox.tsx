@@ -17,6 +17,8 @@ import { cardRoute, historyLine, historyTag, historyWhen, INBOX_WORDS as W, type
 import { BELL_BAND_WORDS, bellVerb, paymentTone, splitBands, type BellBand } from '../logic/bellGroups';
 import { alertAge, alertShown, type AlertOrder } from '../logic/gymAlerts';
 import { todayISO } from '../logic/dates';
+import { feeDueRows } from '../logic/feeDue';
+import { useCrm } from '../store';
 import { FeeDueCard } from './FeeDueCard';
 import { GroupCount, GroupLabel, groupLabelText } from './GroupLabel';
 import { Button, color, font, radius, space, TOUCH } from './kit';
@@ -187,7 +189,13 @@ export function BellInbox({
   onRemove: (a: InboxAlert, line: string) => void;
 }) {
   const now = Date.now();
-  const bands = splitBands(items, now);
+  const { snapshot, today } = useCrm();
+  // Today's fees card is a job only while someone is still due; read once when the panel opens, so the card never
+  // jumps between groups under the finger when the last member pays.
+  const [feesClear] = useState(
+    () => feeDueRows({ members: snapshot.members, memberships: snapshot.memberships, payments: snapshot.payments, today, max: 1 }).total === 0,
+  );
+  const bands = splitBands(items, now, feesClear);
   const card = ({ alert, doneNow }: { alert: InboxAlert; doneNow: boolean }) =>
     // R-893: today's "Due amount reminders" is a live card (rows from the gym's data, "Remind me later"); an older one
     // stays the plain line, so its rows are never another day's.
