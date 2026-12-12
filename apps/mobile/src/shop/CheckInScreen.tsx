@@ -23,6 +23,7 @@ import { ActivityIndicator, Text, TextInput, View } from 'react-native';
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { todayISO } from '@/lib/date';
+import { FRESH, isFresh } from '@/lib/freshness';
 import { runGuarded } from '@/lib/guardedAction';
 import { tell } from '@/lib/tell';
 import { color, space, type } from '@/theme/tokens';
@@ -151,8 +152,9 @@ export function CheckInScreen() {
       if (qa) return isJoinDeclined(qa);
       const live = await apiMembership(link.memberKey);
       if (live.ok) return isJoinDeclined(live.data);
+      // R-763: a kept copy counts only while it is fresh (48 h); an older one = today's words.
       const kept = await readKeptMembership(link.memberId);
-      return isJoinDeclined(kept?.answer);
+      return !!kept && isFresh(kept.at, Date.now(), FRESH.gymFacts) && isJoinDeclined(kept.answer);
     } catch (e) {
       console.warn('[ForgeErr] check-in: reading the join answer', e);
       return false;

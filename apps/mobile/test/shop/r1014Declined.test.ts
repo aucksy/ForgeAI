@@ -183,5 +183,7 @@ describe('R-1014 QA builds only: a made-up Gym tab answer for the phone tests', 
     const screen = read('shop/CheckInScreen.tsx');
     expect(screen).toContain('declinedCheckInText(');
     expect(screen).toMatch(/typed === null && \(await joinDeclinedNow\(\)\)/);
+    // R-763: an old kept copy (over 48 h) never turns the check-in words into the declined line.
+    expect(screen).toMatch(/isFresh\(kept\.at, Date\.now\(\), FRESH\.gymFacts\) && isJoinDeclined\(kept\.answer\)/);
   });
 });

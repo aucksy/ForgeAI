@@ -124,10 +124,13 @@ appId: com.mettleup.app
       - assertNotVisible:
           id: membership-verify
       - takeScreenshot: ${SHOT}-noplan
-      - runFlow:
-          file: sub-find.yaml
-          env:
-            FIND: "^Become a member$"
+      # R-994: "Become a member" sits ABOVE "Call the front desk" (the last look), so centre it UP before the tap.
+      - scrollUntilVisible:
+          element: "^Become a member$"
+          direction: UP
+          centerElement: true
+          timeout: 15000
+      - assertVisible: "^Become a member$"
       - tapOn: "^Become a member$"
       # in-view: the plan choice sheet opens over the tab
       - extendedWaitUntil:

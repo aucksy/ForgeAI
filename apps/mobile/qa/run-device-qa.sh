@@ -4612,7 +4612,17 @@ part_u1014() {
     adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 0
     adb shell svc wifi enable >/dev/null 2>&1 || true
     adb shell svc data enable >/dev/null 2>&1 || true
-    sleep 8
+    # Run 48945088545: 8 s was not enough; part N's first server calls went out before the emulator's internet was
+    # back and timed out ("our server address ... failed (no answer)"). Wait until Android has a default network
+    # again (up to 60 s), then let it settle, so part N runs online as a member would after the signal returns.
+    local net_i net_now=""
+    for net_i in $(seq 1 30); do
+      net_now=$(adb shell dumpsys connectivity 2>/dev/null | tr -d '\r' | grep -m1 -E '^ *Active default network:' || true)
+      echo "$net_now" | grep -q -E 'Active default network: *[0-9]' && break
+      sleep 2
+    done
+    log "UAT R1014: back online after offline part: '${net_now:-no answer}' (try $net_i)"
+    sleep 10
     uat_flow uatr1014n uat-r1014-declined.yaml -e TGYM="$TGYM" -e STAGE=noplan -e SHOT=rel-r1014-5 || rc=1
     inv_open "'mettleup://qa-plan?mship=off&find=off'"
   else

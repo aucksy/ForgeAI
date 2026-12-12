@@ -17,7 +17,7 @@
     "real_iphone": []
   },
   "findings": [],
-  "approved_by": "Owner, 9 Dec 2026 ~23:35 IST, \"now you can get to building it\" on member prototype v2.6 (claude-artifacts ef9e5b51-e9e0-4e88-a59b-28d3bc1c096f: noplan \"Become a member\", Contact the front desk); owner, 10 Dec 2026, \"Yes, all 3\" on admin prototype v2, point 3: a declined member is not told the reason and gets a kind standard message (docs/CLAUDE-NOTES-ARCHIVE.md line 65).",
+  "approved_by": "Owner, 9 Dec 2026 ~23:35 IST, \"now you can get to building it\" on member prototype v2.6 (claude-artifacts ef9e5b51-e9e0-4e88-a59b-28d3bc1c096f: noplan \"Become a member\", Contact the front desk); owner, 10 Dec 2026, \"Yes, all 3\" on admin prototype v2, point 3: a declined member is not told the reason and gets a kind standard message (docs/CLAUDE-NOTES-ARCHIVE.md line 65). Owner, 12 Dec 2026 (chat), \"privacy line is fine\": the privacy notice line \"We use it only to link you to your gym automatically once the front desk adds it or accepts your request to join, and to tell you in the app if the gym could not accept your request.\" is approved.",
   "status": "active",
   "session_id": "5744c5d6-ce3c-4468-bdcb-0c916f637b1c",
   "also_sessions": [],
@@ -146,5 +146,5 @@
     }
   ],
   "escapes": [],
-  "handover": "12 Dec, second helper: lead decisions 1-4 done (privacy notice, check-in line, no money line, 0161 release rule). Phone test part u1014 (uat-r1014-declined.yaml, shard 4-workout, 7 min) + QA plan list for 'noplan'. Next: read CI + the u1014 phone run, G4-G6, G5 reviewers, landing robot."
+  "handover": "12 Dec, third helper: CI 48945067941 failed on 4 causes (freshness guard: CheckInScreen read the kept copy without the 48 h rule; R-994 scroll lint in uat-r1014-declined.yaml noplan; J4/J5 journey word gate on the new declined-only Done button; unit tests = the freshness guard). Phone run 48945088545 (default) failed: part N started before the emulator was back online. Fixed in the next commit; reruns pending."
 }
