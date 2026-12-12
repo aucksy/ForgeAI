@@ -3,7 +3,7 @@
  "framework": 3,
  "title": "The bell sorts every item into Do now, Today and History, with one-verb buttons and one count everywhere (Design A)",
  "lane": "full",
- "family": "Plan docs/plans/notifications-complaints-door.md slice 1; G0 family search runs when the card opens.",
+ "family": "The bell's groups and payment colour are guessed from the alert line's words (bellGroups.ts regexes), and the 'what waits' count is shown differently on the bell, Today's Needs you and the tab title; a kind added later lands in the wrong place.",
  "touches": [
   "screen",
   "words",
@@ -20,37 +20,64 @@
   "Plan 9fd2817a0, slice 1."
  ],
  "approved_by": "Owner, 12 Dec 2026, to the 5 questions of docs/plans/notifications-complaints-door.md: \"yes to all 5, start building\". Bell Option A chosen on https://claude.ai/artifact/PRAK9vyk15t9P17fp1avDN.",
- "status": "waiting",
- "waiting_reason": "Waiting only because the in-progress cap (25) is full: 32 cards active on main on 12 Dec 2026. Opens as active when the cap has room; no design, test or code work before that.",
+ "status": "active",
  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
  "dark": false,
  "file_boundary": [
   "docs/changes/R-1007.json",
-  "docs/designs/R-1007.md"
+  "docs/designs/R-1007.md",
+  "apps/dashboard/src/crm/logic/bellGroups.ts",
+  "apps/dashboard/src/crm/logic/alertInbox.ts",
+  "apps/dashboard/src/crm/logic/gymAlerts.ts",
+  "apps/dashboard/src/crm/logic/alertHandled.ts",
+  "apps/dashboard/src/crm/logic/needsYou.ts",
+  "apps/dashboard/src/crm/ui/BellInbox.tsx",
+  "apps/dashboard/src/crm/ui/WhatsNew.tsx",
+  "apps/dashboard/src/crm/ui/NeedsYou.tsx",
+  "apps/dashboard/src/crm/ui/FeeDueCard.tsx",
+  "apps/dashboard/src/crm/ui/PaymentTag.tsx",
+  "apps/dashboard/src/crm/lang/hinglish.ts",
+  "apps/dashboard/e2e/support.mjs",
+  "apps/dashboard/e2e/bell-a-uat.spec.mjs",
+  "apps/dashboard/e2e/r1003-uat.spec.mjs",
+  "apps/dashboard/e2e/bell-inbox-uat.spec.mjs",
+  "apps/dashboard/test/crm/bellGroups.test.ts",
+  "apps/dashboard/test/crm/alertNeedsSameList.test.ts",
+  "apps/dashboard/test/crm/alertInbox.test.ts",
+  "apps/dashboard/test/crm/needsYou.test.ts"
  ],
  "screens": [
   "Bell panel (admin)",
-  "Today: Needs you"
+  "Today: Needs you card"
  ],
  "neighbour_screens": [
-  "Today page"
+  "Today page (Latest from your members)",
+  "Due amount reminders card"
  ],
  "gates": {
   "G0_family": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Cause: the bell decides a card's place and colour from words (bellGroups.ts FAILED/OVERDUE/SAID_PAID/PAID regexes) and has one flat 'Your gym' list, so a new kind has no place of its own. Searched: grep 'paymentTone' (BellInbox.tsx, WhatsNew.tsx GymAlerts, NeedsYou.tsx Today list, PaymentTag.tsx): every user goes through bellGroups.ts, so the kind table fixes all three surfaces; grep of every migration's gym_alerts lines: no live kind writes 'failed', 'overdue' or 'said they paid' words, only paid_online is a money kind. Siblings: HANDLED_BY (alertHandled.ts) and the server's _alert_needs are the other kind tables; R-1003's guard (alertNeedsSameList.test.ts) now also holds BELL_BAND's news kinds equal to the server's list. Count siblings (bell, Needs you, tab title) are a different family: raised to the main chat (design note s8)."
   },
   "G1_design": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "docs/designs/R-1007.md (target journey s1, kind table s3, verbs, count, must/must-not s4).",
+   "checks": {
+    "moment": "Gym owner or desk at the counter, between members, glances at the bell on a 360-390 px phone or a desktop for 5-10 seconds: what must I do now, and one tap to do it.",
+    "picture": "Board https://claude.ai/artifact/PRAK9vyk15t9P17fp1avDN frames A-desk and A-phone (Option A, chosen 12 Dec 2026); before pictures bell-a-01..08 from the tests-first CI run.",
+    "leader": "n/a: not a workout flow"
+   }
   },
   "G2_goldfish": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "goldfish-critic a26db2d089bdc1ba9 (5 A, 5 B, 1 C) and goldfish-promises a3d880b22843f02ed (3 A, 2 B, 1 C) on docs/designs/R-1007.md, 12 Dec 2026. Fixed in the note (s8): done jobs stay in place; verbs match each card's own words (Add member, Reply, Open enquiry, no 'Call'); news under 'For your info' (the board's heading), fee_due under Do now (board); guard ignores test_alert; the false 'unknown kinds fall back' claim removed. Taken out of this slice: Needs you number (three different counts; raised to main chat). C: unknown kinds dropped by the parser (for R-1008/R-1009 to ship kinds with the server); What's new trainers line (raised)."
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Tests written before the fix: apps/dashboard/test/crm/bellGroups.test.ts (R-1007 block: one group per kind, board placements, friend_referred route rule, one verb per job and none on news, split keeps order, headings with Hinglish, no regex left; colour by kind only), apps/dashboard/test/crm/alertNeedsSameList.test.ts (BELL_BAND news + fee_due = server list), apps/dashboard/e2e/bell-a-uat.spec.mjs (groups, verbs, no 'Your gym', no 'Waiting for you', verb opens its page; 390, 360, desktop; none/one/many). Red-before CI run id: added after push.",
+   "checks": {
+    "examples": "bellGroups.test.ts R-1007 block: table of every GYM_ALERT_KINDS kind -> group and verb; splitBands on a 5-card list (expected now [c,e], today [b,d], info [a])."
+   }
   },
   "G4_build": {
    "done": false,
