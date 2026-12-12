@@ -245,7 +245,7 @@ members, then what the trial needs, then marketing; owner, 21 Oct: "you can deci
 On the page: the "Claude's tasks" tab. Status: Done / Doing / To do / Blocked (waits for you).
 
 <!-- fix-queue:start -->
-**Fix queue: the next 15 to fix of 315 open items** (38 more are in progress or waiting; worked out 2026-12-12 from the audit's fix plan, your list of finds, your backlog rows marked [Fix] and the change cards; the full list is the Fix queue page, and the iPhone list is the iPhone checklist page next to it). Order: the phone app first, then the watch, then the admin app, server and website; inside each, the problems members meet every workout first, then weekly, then at setup; rare problems, behind-the-scenes work and your features come after. Claude takes the top row.
+**Fix queue: the next 15 to fix of 315 open items** (38 more are in progress or waiting; worked out 2026-12-13 from the audit's fix plan, your list of finds, your backlog rows marked [Fix] and the change cards; the full list is the Fix queue page, and the iPhone list is the iPhone checklist page next to it). Order: the phone app first, then the watch, then the admin app, server and website; inside each, the problems members meet every workout first, then weekly, then at setup; rare problems, behind-the-scenes work and your features come after. Claude takes the top row.
 
 | Task | Status | Details |
 |---|---|---|
