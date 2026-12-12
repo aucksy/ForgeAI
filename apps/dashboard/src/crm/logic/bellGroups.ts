@@ -104,8 +104,8 @@ export function bellBand(a: Placed, now: number = Date.now(), feesClear = false)
 }
 
 /** This alert's verb, or null for news. PURE. */
-export function bellVerb(a: Placed, now: number = Date.now()): string | null {
-  return bellBand(a, now) === 'info' ? null : (BELL_VERB[a.kind] ?? null);
+export function bellVerb(a: Placed, now: number = Date.now(), feesClear = false): string | null {
+  return bellBand(a, now, feesClear) === 'info' ? null : (BELL_VERB[a.kind] ?? null);
 }
 
 /** The cards in their groups, in panel order; each group keeps the list's order; an empty group is left out. PURE. */

@@ -609,6 +609,7 @@ export function NewsBell() {
     <div ref={box} style={{ position: 'relative' }}>
       <button
         type="button"
+        data-testid="bell-button"
         aria-label={
           count > 0
             ? serverTruth

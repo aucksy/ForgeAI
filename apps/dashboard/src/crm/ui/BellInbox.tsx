@@ -75,8 +75,11 @@ function InboxCard({
   onGo,
   onRemove,
   line,
+  feesClear = false,
 }: {
   a: InboxAlert;
+  /** Nobody is left to pay today: today's fees card is news (no verb), as in its group. */
+  feesClear?: boolean;
   /** Fresh eyes (12 Dec 2026): the app's own line for this kind, when the server's would no longer be true. */
   line?: string;
   isNew: boolean;
@@ -92,7 +95,7 @@ function InboxCard({
   const done = doneNow || shown.done;
   // R-1007: a job's one verb (opens the page where it is done); news has none. R-1003's "Waiting for you" tag is now
   // the group the card sits in.
-  const verb = bellVerb(a, now);
+  const verb = bellVerb(a, now, feesClear);
   const route = cardRoute(a, shown.route);
   return (
     <li
@@ -218,6 +221,7 @@ export function BellInbox({
         key={alert.id}
         a={alert}
         line={alert.kind === 'fee_due' ? feeNewsLine(alert.at, now) : undefined}
+        feesClear={feesClear}
         isNew={fresh.has(`alert-${alert.id}`)}
         doneNow={doneNow}
         orders={orders}
@@ -227,8 +231,8 @@ export function BellInbox({
       />
     );
   if (bands.length === 0) {
+    // Fresh eyes (12 Dec 2026): room under the sentence, so it does not touch the next group's line.
     return (
-      // Fresh eyes (12 Dec 2026): room under the sentence, so it does not touch the next group's line.
       <div style={{ display: 'grid', gap: space.xs, paddingBottom: space.sm }}>
         <p data-testid="bell-all-done" style={{ margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: 1.5, color: color.inkSecondary }}>
           {t(W.allDone)}
