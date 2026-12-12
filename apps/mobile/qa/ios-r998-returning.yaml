@@ -79,13 +79,25 @@ appId: com.mettleup.app
     env:
       FIND: "^Bring your workouts$"
 # Back from Bring returns to the phone screen (not the first screen). At the largest text the Back row sits at the very
-# top: centre it first, or the tap lands on the status bar and nothing happens (TF-031; trial 48886593966 smallxl).
+# top, half under the status bar until the list is fully at its top: a half-scrolled tap lands on the status bar
+# (trial 48886593966 smallxl), and "centre it" cannot centre a row at the top of a list (trial 48902224180 smallxl).
+# So: find it, then pull the list fully down to its top, then tap.
 - scrollUntilVisible:
     element:
       id: "welcome-bring-back"
     direction: UP
-    centerElement: true
-    timeout: 15000
+    visibilityPercentage: 30
+    timeout: 20000
+- swipe:
+    start: "50%, 30%"
+    end: "50%, 85%"
+    duration: 400
+- swipe:
+    start: "50%, 30%"
+    end: "50%, 85%"
+    duration: 400
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn:
     id: "welcome-bring-back"
 - takeScreenshot: ios-r998-${TAG}-7a-after-back

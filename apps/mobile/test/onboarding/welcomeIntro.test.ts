@@ -299,7 +299,7 @@ describe('fresh-eyes review fixes (R-587, 15 Nov 2026)', () => {
     const link = screen.indexOf('<TextLink label={SIGN_IN.returning}');
     expect(phoneView).toBeGreaterThan(-1);
     expect(link).toBeGreaterThan(phoneView);
-    expect(screen).toContain('{googleShown ? (');
+    expect(screen).toContain('{googleShown && !phoneCameBack ? (');
   });
   it('labels above the boxes; the hints are short examples', () => {
     const phone = read('onboarding/components/WelcomePhone.tsx');
