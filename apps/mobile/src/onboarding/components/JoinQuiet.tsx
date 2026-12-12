@@ -194,7 +194,9 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
   const fullName = [first.trim(), last.trim()].filter(Boolean).join(' ');
   const group = { backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, overflow: 'hidden' } as const;
   const row = { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 52, paddingHorizontal: space.md } as const;
-  const key = { fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink, width: 64 } as const;
+  // At least 64 wide (the rows line up), never narrower than its word: a fixed 64 broke "Name" and "Phone" mid-word
+  // at the largest text on a 360 dp phone (run 48984323076).
+  const key = { fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink, minWidth: 64, flexShrink: 0 } as const;
   const small = { fontFamily: type.body, fontSize: type.size.caption, lineHeight: 17, color: color.inkMuted } as const;
   const sep = <View style={{ height: 1, backgroundColor: color.border, marginLeft: space.md }} />;
   const box = {

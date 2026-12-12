@@ -73,6 +73,15 @@ describe('R-985: titles and tabs keep whole words at the largest text', () => {
       expect(scanFile('x.tsx', `<WholeWordsText style={[label(), { width: 28 }]}>Set</WholeWordsText>`)).toEqual([]);
     });
 
+    it('R-1023: a fixed width from a style constant and words from a words object count too ("Nam / e")', () => {
+      const bad = `const key = { fontSize: type.size.body, width: 64 } as const;\n<Text style={key}>{W.nameRow}</Text>`;
+      expect(scanFile('x.tsx', bad).map((f) => f.why)[0]).toMatch(/column label/);
+      const ok = `const key = { fontSize: type.size.body, minWidth: 64, flexShrink: 0 } as const;\n<Text style={key}>{W.nameRow}</Text>`;
+      expect(scanFile('x.tsx', ok)).toEqual([]);
+      const num = `const cell = { width: 40 } as const;\n<Text style={cell}>{i + 1}</Text>`;
+      expect(scanFile('x.tsx', num)).toEqual([]);
+    });
+
     it('a heading whose size it cannot read counts as big; a style variable is read', () => {
       expect(scanFile('x.tsx', `<Text accessibilityRole="header" style={{ fontSize: size }}>{a}</Text>`)).toHaveLength(1);
       const viaVar = `const heading = { fontFamily: type.display, fontSize: type.size.h2 };\n<Text accessibilityRole="header" style={heading}>{a}</Text>`;

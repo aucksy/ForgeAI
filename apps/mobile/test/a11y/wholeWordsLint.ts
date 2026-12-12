@@ -97,6 +97,8 @@ export function scanFile(rel: string, s: string): Finding[] {
   const out: Finding[] = [];
   const lineOf = (i: number) => s.slice(0, i).split('\n').length;
   const exempt = (body: string) => EXEMPT.some((e) => e.file === rel && body.includes(e.has));
+  // Style constants with a fixed width (`const key = { ..., width: 64 }`); minWidth / maxWidth do not count.
+  const fixedWidthStyles = [...s.matchAll(/const (\w+)\s*=\s*\{[^{}]*\bwidth:\s*\d+[^{}]*\}/g)].map((m) => m[1]);
 
   // Tab rows: every Text inside a Pressable that is a tab.
   const tabRanges: [number, number][] = [];
@@ -119,7 +121,13 @@ export function scanFile(rel: string, s: string): Finding[] {
       const size = sizeOf(tag, s);
       title = size == null || size >= TITLE_MIN_SP;
     }
-    const column = /\bwidth:\s*\d+/.test(tag) && literalWords(body) != null;
+    // R-1023 (run 48984323076): "Nam / e" and "Phon / e" at the largest text came from a style constant
+    // (`const key = { ..., width: 64 }`, `<Text style={key}>{W.nameRow}</Text>`), which the inline check could not see.
+    // So a fixed width also counts when the Text's style names such a constant in the same file, and the words also
+    // count when they come from a words object (`{W.nameRow}`, `{WORDS.title}`).
+    const namedWidth = fixedWidthStyles.some((c) => new RegExp(`style=\\{\\[?\\s*${c}\\b`).test(tag));
+    const wordsRef = /^\{\s*[A-Z]\w*\.\w+\s*\}$/.test(body.trim());
+    const column = (/\bwidth:\s*\d+/.test(tag) || namedWidth) && (literalWords(body) != null || wordsRef);
     if (!inTab && !title && !column && name !== 'WholeWordsText') continue;
     if (exempt(body)) continue;
     const snippet = (tag.split('\n')[0] + ' ' + body.trim().split('\n')[0]).slice(0, 120);

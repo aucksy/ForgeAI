@@ -60,7 +60,8 @@
   "apps/mobile/src/backup/backupCoverage.ts",
   "apps/mobile/src/onboarding/components/SignFirst.tsx",
   "scripts/ci/busy-reset-baseline.json",
-  "scripts/ci/test-name-exempt.txt"
+  "scripts/ci/test-name-exempt.txt",
+  "apps/mobile/test/a11y/r985TitlesKeepWholeWords.test.ts"
  ],
  "screens": [
   "Join your gym (welcome, Android, signed in): Quiet list",
@@ -186,6 +187,10 @@
   {
    "date": "2026-12-12",
    "note": "Closer: proof runs on 9535e0582 read. Phone 48971018635: flows a, b, c1 pass; c2 failed = TEST FAULT: it closed and reopened the app offline, and the QA Google stand-in saves no account, so the reopened app was rightly signed out (R-1011 offline sign-in card). Fix: uat-rel-r1023-c-offline.yaml keeps the app open on the Quiet list while airplane mode turns on (gap G7 'offline after the screen showed'; JoinQuiet listens to NetInfo); every word check kept. iPhone 48971166191 (and 48965186582): smallxl passes every check; big failed the first check both times = TEST ENVIRONMENT (F382): the fresh big simulator's first server call got no answer in 10 s (simulator log: FetchRequestCanceled on app.mettleup.fit and forgeai.aakashpahuja.in), so the join screen showed its offline card. Fix: ios.yml gives the big iPhone the same 30 s warm-up launch the small one gets; ios-r1023-join.yaml taps the screen's own 'Try again' at most twice (a member's way out), then checks the join screen as before. Not app code. Branch land/onb-b-join-2 from origin/main c410b1260."
+  },
+  {
+   "date": "2026-12-12",
+   "note": "Closer: 03482df19 landed on main as 09d31a5c7 after CI 48977784502, phone u1023 48977799699 (5 of 5 flows) and iPhone ios-r1023 48977810867 (big and smallxl; the big warm-up alone fixed F382, the Try again retry was skipped) all passed. Then u1023 at the largest text on a 360 dp phone (env font=2.0,width=360, run 48984323076) failed: (1) APP BUG on this card's screen: the Name and Phone row labels had a fixed width of 64 and broke mid-word ('Nam / e', 'Phon / e'). Fixed: minWidth 64 + flexShrink 0. Family guard: the R-985 whole-words lint now also reads fixed widths from a style constant and words from a words object (it missed this site); its test has the R-1023 case; app-wide scan finds no other site. (2) TEST FAULT: the tap on the full last-name box landed mid-word ('Shar|ma'), so the erase left 'ma'. Fixed: uat-rel-r1023-a-join.yaml long-presses each box before the erase (3 sites)."
   }
  ],
  "lead_decisions": "Lead, 12 Dec 2026: (1) iPhone and 'Other ways to start' keep the old R-917 join screen this release; follow-up ON-B2 moves them; the owner hears this at the release review. (2) The Google-account vs old phone-account case (R-680 question, C15) goes to the one-account card ON-E. (3) GO for goldfish-promises now and for G5 later (fresh-eyes-screens then screen-critic), one at a time, effort medium, one round. Owner decision (Aakash, 12 Dec 2026, in chat, his words): \"Now this was my intentional decision. It will start with the toggle on and we are keeping that.\" G2 promises A2 is CLOSED: the benefits stay ON by default under one switch; no code change."
