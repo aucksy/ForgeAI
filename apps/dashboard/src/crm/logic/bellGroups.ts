@@ -93,11 +93,12 @@ type Placed = Pick<GymAlert, 'kind' | 'route'> & { at?: number };
 /**
  * This alert's group: its kind's, except a friend who is already a member (their member page), which is news (0085),
  * and an older day's "fees due" (code review, 12 Dec 2026: it stays up to 7 days as news; only TODAY's is a job, with
- * its live card), which is news too. `now`: the time to judge "today" by (India day). PURE.
+ * its live card), which is news too; so is today's when nobody is left to pay (`feesClear`, own pictures 12 Dec 2026:
+ * "Everyone due today has paid" sat under Do now). `now`: the time to judge "today" by (India day). PURE.
  */
-export function bellBand(a: Placed, now: number = Date.now()): BellBand {
+export function bellBand(a: Placed, now: number = Date.now(), feesClear = false): BellBand {
   if (a.kind === 'friend_referred' && a.route !== '/enquiries') return 'info';
-  if (a.kind === 'fee_due' && typeof a.at === 'number' && todayISO(new Date(a.at)) !== todayISO(new Date(now))) return 'info';
+  if (a.kind === 'fee_due' && (feesClear || (typeof a.at === 'number' && todayISO(new Date(a.at)) !== todayISO(new Date(now))))) return 'info';
   return BELL_BAND[a.kind] ?? 'today';
 }
 
@@ -107,8 +108,8 @@ export function bellVerb(a: Placed, now: number = Date.now()): string | null {
 }
 
 /** The cards in their groups, in panel order; each group keeps the list's order; an empty group is left out. PURE. */
-export function splitBands<T extends { alert: Placed }>(items: readonly T[], now: number = Date.now()): { band: BellBand; items: T[] }[] {
-  return BELL_BAND_ORDER.map((band) => ({ band, items: items.filter((i) => bellBand(i.alert, now) === band) })).filter((g) => g.items.length > 0);
+export function splitBands<T extends { alert: Placed }>(items: readonly T[], now: number = Date.now(), feesClear = false): { band: BellBand; items: T[] }[] {
+  return BELL_BAND_ORDER.map((band) => ({ band, items: items.filter((i) => bellBand(i.alert, now, feesClear) === band) })).filter((g) => g.items.length > 0);
 }
 
 /** The words: the label on every money notice, and the tone in words (said to a screen reader after the label). */
