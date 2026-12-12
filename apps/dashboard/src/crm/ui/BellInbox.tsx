@@ -101,6 +101,7 @@ function InboxCard({
       <button
         type="button"
         className="tap-row"
+        data-testid="bell-card-open"
         data-pay-row={tone ?? undefined}
         // R-687 G5: a card that knows its person opens the page at them (a payment: Money on that day, searched).
         onClick={() => onGo(a, route)}
