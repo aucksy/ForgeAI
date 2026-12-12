@@ -12,6 +12,7 @@ One line why.
 | Cross-role journeys (both apps + live server) | | |
 | Phone conditions (offline, kill, upgrade, Doze) — advisory | | |
 | Server tests on the LIVE database | | |
+| Built screens next to their prototype pictures (every row of docs/designs/APPROVED-SCREENS.json this release ships; list each difference) | | |
 
 ## Coverage (from `python coverage.py --md`, never typed)
 <paste>

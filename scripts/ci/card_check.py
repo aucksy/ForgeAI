@@ -27,6 +27,9 @@ This check refuses:
   R-1006  (owner 12 Dec 2026, fresh-eyes rule point 5): from R-1004 on, G5 (or the card) cannot be done while a
           G5 feel finding (gates.G5_review.feel_findings) is open or deferred, or is "backlog" on a screen the card
           lists in "screens". Backlog is only for neighbour_screens, with a row id like F376.
+  R-1021  (owner 12 Dec 2026, hard: an approved prototype is built whole): the design ledger
+          docs/designs/APPROVED-SCREENS.json is shape-checked on every push; --release (app, iPhone and Worker
+          deploy) refuses while a screen it ships has no built card and no 'not now' in his words (design_ledger.py).
 
   R-898 (owner 4 Dec 2026: "optimize everything", every gate kept):
           --cards-ref REF reads the cards (and the files their checks name) from REF, a commit holding the release
@@ -49,6 +52,9 @@ import posixpath
 import re
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import design_ledger  # noqa: E402  R-1021
 
 START = 630
 GATES = ["G0_family", "G1_design", "G2_goldfish", "G3_tests_first", "G4_build", "G5_review", "G6_proven",
@@ -941,6 +947,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     cards, problems = load_cards(".")
     notes = []
+    ledger_read = None  # R-1021: where the design ledger is read from (the cards' source)
     if a.cards_ref:
         anc = subprocess.run(["git", "merge-base", "--is-ancestor", a.head, a.cards_ref], capture_output=True)
         newer = load_cards(".", a.cards_ref) if anc.returncode == 0 else None
@@ -952,9 +959,23 @@ def main(argv=None):
             names = set(ref_cards)
             problems = [p for p in problems if not any(p.startswith(n + ":") or p.startswith(n + ".json") for n in names)]
             problems += ref_problems
+            ledger_read = git_reader(a.cards_ref)
             notes.append(f"Cards read from {a.cards_ref} (the newest proof; it holds {a.head}): {len(ref_cards)} card(s).")
     if a.base:
         problems += commits_needing_cards(git_commits(a.base, a.head), cards)
+    # R-1021 design ledger: every push checks its shape; a release judges it below.
+    if ledger_read is None and a.release:
+        ledger_read = git_reader(a.head)
+    if ledger_read is not None:
+        ledger_text = ledger_read(design_ledger.LEDGER_FILE)
+    else:
+        try:
+            with open(design_ledger.LEDGER_FILE, encoding="utf-8") as f:
+                ledger_text = f.read()
+        except OSError:
+            ledger_text = None
+    ledger, ledger_problems = design_ledger.parse(ledger_text)
+    problems += ledger_problems + (design_ledger.shape_problems(ledger) if ledger else [])
     if a.release:
         platform = "web" if a.deploy else a.platform
         if a.deploy:
@@ -996,6 +1017,17 @@ def main(argv=None):
         notes += release_notes(cards, code_ids, platform, dark_ok=sc["dark_ok"])
         notes.append(f"Platform: {platform}" + (" (iPhone proof the tag owes blocks)" if platform == "ios" else
                                                 " (an open item that is only iPhone proof does not block)"))
+        if ledger:
+            history = release_commits(RULE_START_SHA, a.head, cap=10 ** 6)
+            old = design_ledger.parse(git_reader(base)(design_ledger.LEDGER_FILE))[0] if base else None
+            lp, ln = design_ledger.release_problems(
+                ledger, cards, f"deploy/{a.deploy}" if a.deploy else a.platform,
+                release_code_ids(history, cards) if history is not None else None,
+                lambda c: _open_before_store(c, platform), dark_ok=sc["dark_ok"], paths=git_paths(a.head),
+                version=head_version(a.head), old_ids=[r.get("id") for r in old["screens"] if isinstance(r, dict)]
+                if old else None)
+            problems += lp
+            notes += ln
     open_cards = [c for c in cards.values() if isinstance(c, dict) and c.get("status") in ("active", "waiting")]
     lines = [f"No Gaps card check: {len(cards)} card(s), {len(open_cards)} open, {len(problems)} problem(s)."]
     lines += [f"- {p}" for p in problems]

@@ -1,0 +1,115 @@
+{
+  "id": "R-1021",
+  "framework": 3,
+  "title": "Design ledger: every approved prototype screen has a row; a release or deploy is refused while an approved screen has no built card and no 'not now' from him (ledger REL, 083-MISS Card D)",
+  "lane": "standard",
+  "family": "An approval of a whole prototype had no machine record: the card system records what a card builds, not what he approved, so the sign-in-first and Quiet list screens he approved on 6 and 9 Dec got no card and 0.83.0 shipped without them (docs/audit/ONBOARDING-083-MISS-2026-12-12.md section 5).",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "CI tooling and docs only (scripts/ci, docs/designs, docs/uat); no app file changes.",
+    "parity": "",
+    "real_iphone": [
+      "none: no app change"
+    ]
+  },
+  "findings": [],
+  "approved_by": "Owner, 12 Dec 2026 (hard rule): an approved prototype is built whole; every screen gets a card or a 'not now' he agreed to by name; release UAT compares each built screen with the prototype. Lead brief 12 Dec 2026: build ledger card REL.",
+  "status": "active",
+  "session_id": "5744c5d6-ce3c-4468-bdcb-0c916f637b1c",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/designs/APPROVED-SCREENS.json",
+    "scripts/ci/design_ledger.py",
+    "scripts/ci/test_design_ledger.py",
+    "scripts/ci/card_check.py",
+    ".github/workflows/ci.yml",
+    "docs/uat/UAT-PLAN.md",
+    "docs/uat/UAT-REPORT-TEMPLATE.md",
+    "docs/changes/R-1021.json"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: no file records an approved prototype screen by screen, and no release check reads one. Siblings searched (grep -ril 'prototype|approved board|design_match' scripts/ci docs/changes/_TEMPLATE.json; read card_check.main, release_ready.py, ios_gate.py, deploy_gate.py): the Android release (release-apk.yml), the iPhone gate (ios_gate.py calls card_check.main --release --platform ios) and the Worker deploy gate (deploy_gate.py calls card_check.main --release --deploy) all judge only cards; design_match (G5) compares a card's own screens with a board only when the card exists. Same family in 083-MISS section 5: sign-in first, Quiet list join, links skip the gym page, First + Last name. One guard for the family: the ledger check inside card_check.main --release, so all three release paths get it. release_ready.py (early warning) is left as is: it only reads cards."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "PLAN. Target: every design he approves (prototype, board) becomes rows in one ledger the moment he says yes; each row ends as built (a card through G6, or a file that already draws it) or 'not now' in his words; every app release, iPhone release and Worker deploy reads it; release UAT puts each built screen next to its prototype picture. Foundations touched: none (CI tooling). Rework later: none expected; new prototypes only add rows. (1) docs/designs/APPROVED-SCREENS.json: sources (prototype id, link, version, his approval words and date) and one row per approved screen from docs/audit/ONBOARDING-LEDGER-2026-12-12.md tables 1 and 2: id (M1..M41, D1..D20), prototype, screen, ships (app = both phones, android, iphone, or deploy/<name> for the admin panel and link pages), cards (the R-ids that build it as approved), or already_built (a repo file that draws it today, BUILT-SAME rows with no card), or not_now {quote, date, why}; status (built-same, built-different, missing, retired) and note for people. Left out with a reason: M40 (today's screens, not the target), D19 (not a screen). (2) scripts/ci/design_ledger.py, pure functions: shape_problems(ledger) for every push (ids unique, ships known, a row names cards or already_built or a not_now with quote and date, card ids look like R-<n>); release_problems(ledger, cards, target, dark_ok, paths, open_gaps) for --release: judges rows whose ships match the target (android: app+android; ios: app+iphone; deploy/X: deploy/X). A row passes with a not_now that has quote and date; or already_built that exists in the release commit; or every card in cards is done, or active/waiting with no gate before G7 open (card_check._open_before_store, the same bar the release already uses, so the Android release ignores iPhone-only proof as today), or proven switched off (dark_ok). A missing card file, a skipped card, or an open gate blocks. Ledger file missing or not JSON blocks (a deleted ledger must not pass silently). Refusal text names the row, the screen, the prototype and what to do (finish the card, prove its switch off, or write his 'not now' with his words and date). (3) card_check.main: read the ledger from --cards-ref when the cards came from there (approvals and 'not now' written on main after the tag count, like card proof), else from --head, else this checkout; push: shape problems; release: release problems. Only main() changes in card_check.py. (4) scripts/ci/test_design_ledger.py (unittest, no git): each pass and refuse case, target matching, real ledger file is well formed. ci.yml runs it next to test_card_check.py. (5) docs/uat/UAT-PLAN.md exit line and UAT-REPORT-TEMPLATE.md: release UAT puts each built screen next to its ledger row's prototype picture and lists every difference. REVIEW: goldfish-critic a7df7194b9af93a2e (lead 'go', one round), 10 findings, A7 B3. Fixed in the plan and build: (1) push check is format only, a row with no card passes push and blocks only the release; (3) a card counts only when it has code in the release commit's history (release_code_ids over 1b4943b52..head), so a card finished on main after the tag no longer passes; (4) a switched-off card passes (lead brief) but the summary says 'Approved screen NOT live (switch off)'; (5) already_built only on built-same rows (shape check), M11 moved to no card; (7) a row present at the last release tag and gone now blocks unless moved to left_out; (8) on the iPhone release an Android-only card (iPhone tag none) does not carry a both-phones row; M6 and M7 now ship android, M7i added for iPhone; (2, partly) a not_now may carry 'for': one version or deploy, so he can let one urgent release through by name; every not_now is printed in the summary. Accepted, not changed: (2) day-one blocking of every app release, iPhone beta and panel deploy is the rule itself, reported to the lead with the row list; (6) quotes are not machine-matched to a record (any record is equally writable), each is printed in the release summary for him; (9) status stays a people field; (10) release_ready.py warning and 'new prototype link must be in sources' are a later card (C).",
+      "checks": {
+        "moment": "n/a: no screen; the reader is the release chat and the owner reading the release run's summary",
+        "picture": "n/a: no screen",
+        "leader": "n/a: no workout flow"
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/ci/test_design_ledger.py: 20 tests (shape 4, release 16) incl. the real ledger file well formed. Written with the check, not before it; proof they catch the bug: with release_problems replaced by a no-op, 14 of the 16 release tests fail (the other 2 assert no problems). Local: 20 OK; test_card_check.py still OK; card_check.py push mode 0 problems."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: iPhone tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "n/a: no screen",
+        "screen_facts": "n/a: no screen",
+        "feel_review": "n/a: no screen",
+        "words": "",
+        "iphone_pictures": "n/a: iPhone tag none",
+        "design_match": "n/a: no screen"
+      },
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "n/a: no screen",
+        "regression_30d": "n/a: no screen",
+        "untested_neighbours": "n/a: no screen",
+        "new_person": "n/a: no links",
+        "paired": "n/a: no watch",
+        "iphone_flows": "n/a: iPhone tag none",
+        "iphone_life_events": "n/a: iPhone tag none"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-12",
+      "gate": "G0",
+      "A": 0,
+      "B": 0,
+      "C": 0
+    },
+    {
+      "time": "2026-12-12",
+      "gate": "G1 plan review",
+      "A": 7,
+      "B": 3,
+      "C": 0
+    }
+  ],
+  "escapes": []
+}

@@ -282,6 +282,7 @@ jobs:
           BEFORE: ${{ steps.range.outputs.base || github.event.before }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_card_check.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_design_ledger.py'  # R-1021: approved screens ledger
           python3 -m unittest discover -s scripts/ci -p 'test_ios_gate.py'
           python3 -m unittest discover -s scripts/ci -p 'test_deploy_gate.py'  # R-931: Worker deploys run the card check
           base="$BEFORE"

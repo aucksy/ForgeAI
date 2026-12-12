@@ -33,6 +33,8 @@ sub-reports summarised in FINDINGS.md). Live progress: STATUS.md.
 - Entry to UAT: CI green, full phone runs green on both profiles (release gate, phone_gate.py).
 - Exit (Go): every H-risk scenario passes or has a written workaround; no open S1; S2 only with
   workaround + date; owner checklist signed. Report: Go / Go with conditions / No-go.
+- Design match (R-1021, owner 12 Dec 2026): release UAT puts each built screen next to its approved prototype
+  picture (rows in docs/designs/APPROVED-SCREENS.json) and lists every difference; each is fixed or he approves it by name.
 
 ## 4. How scenarios are derived (so "full" is provable)
 1. Task inventory per actor (INVENTORY.md): every goal-level task, its states (empty, 0/1/many,

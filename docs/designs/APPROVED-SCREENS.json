@@ -1,0 +1,654 @@
+{
+  "about": "R-1021. Every screen of every prototype or board the owner approved, one row each. A release (card_check.py --release) and a Worker deploy are refused while a row they ship has no built card and no 'not now' in his words. Owner rule, 12 Dec 2026 (hard): an approved prototype is built whole; every screen gets a card or a 'not now' he agreed to by name; release UAT compares each built screen with the prototype. Row fields: id, prototype (a key of sources), screen, ships (app = both phones, android, iphone, or deploy/<name>), then ONE way to pass: cards (R-ids that build it as approved; each done, or every gate before G7 done, or proven switched off), already_built (a repo file that draws it as approved today), or not_now {quote, date, why} (his words). status and note are for people. A new approved design adds its rows the same day.",
+  "sources": {
+    "member-v2.3": {
+      "what": "Member onboarding prototype v2.3 (sign in first)",
+      "link": "https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan",
+      "version": "1796836800-d909 (9 Dec 2026 22:50 IST)",
+      "approved": "9 Dec 2026 22:47 IST: \"You can update the prototype but now you can get to building it on good with what we have.\" (and 6 Dec 11:20 / 11:38 \"Yes to all\")"
+    },
+    "quiet-list": {
+      "what": "Join screen board, Quiet list (with the iPhone board)",
+      "link": "https://claude.ai/artifact/6Zbu6QLj7Qc8EdMXGBv5ju",
+      "version": "Quiet.dc.html + QuietIphone.dc.html",
+      "approved": "6 Dec 2026 12:09 IST: \"I will go with Quiet list .. just ensure it works on iPhone too\""
+    },
+    "admin-v2": {
+      "what": "Admin onboarding prototype v2 (bell, Today, Enquiries, decline, renew, Gym details)",
+      "link": "https://claude.ai/artifact/PAd5tJdW2WAWs6CgtFzekt",
+      "version": "1796923599-4758 (10 Dec 2026 17:26 UTC)",
+      "approved": "10 Dec 2026 night: \"Yes, all 3\" (docs/CLAUDE-NOTES-ARCHIVE.md)"
+    },
+    "add-member-11dec": {
+      "what": "Add member: redesign (11 Dec), the step form",
+      "link": "https://claude.ai/artifact/QYEyDKkuCn2yVWExTL9DPc",
+      "version": "1796926077-5d22",
+      "approved": "11 Dec 2026: \"I'm good with it\" + \"Yes, go live\""
+    }
+  },
+  "left_out": [
+    {
+      "id": "M40",
+      "why": "intro1 / intro2 / welcomeToday / todayPhone / todayNotFound / joinToday / connect / camera are today's app, drawn in the prototype only for comparison (scenario Z); not part of the target."
+    },
+    {
+      "id": "D19",
+      "why": "The prototype's audit card / Gaps section is not a screen; its gaps are rows D14-D17."
+    }
+  ],
+  "screens": [
+    {
+      "id": "M1",
+      "prototype": "member-v2.3",
+      "screen": "desk: gym poster, Scan with your phone camera / Get the MettleUp app / Tap Join, Or type gym code",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-782"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "M2",
+      "prototype": "member-v2.3",
+      "screen": "waInvite: the desk's WhatsApp invite with the 'verify this number' line",
+      "ships": "deploy/panel",
+      "cards": [],
+      "status": "built-different",
+      "note": "Message text is the older one. Ledger ON-D lists the invite words; no card yet."
+    },
+    {
+      "id": "M3",
+      "prototype": "member-v2.3",
+      "screen": "QR or invite link opens Google Play straight away (no gym web page)",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-1013"
+      ],
+      "status": "built-different"
+    },
+    {
+      "id": "M4",
+      "prototype": "member-v2.3",
+      "screen": "appStore: QR on iPhone opens the App Store straight away",
+      "ships": "deploy/panel",
+      "cards": [],
+      "status": "missing",
+      "note": "Waits for the public iPhone app (ledger ON-F)."
+    },
+    {
+      "id": "M5",
+      "prototype": "member-v2.3",
+      "screen": "link: back-up gym page, Join in the app; iPhone: iPhone app coming soon",
+      "ships": "deploy/panel",
+      "already_built": "deploy/panel/gymPage.js",
+      "status": "built-same",
+      "note": "Built under R-911 (skipped card, his 7 Dec backlog words); the page itself matches."
+    },
+    {
+      "id": "M6",
+      "prototype": "member-v2.3",
+      "screen": "signFirst: Sign in to join <gym>, Continue with Google, 18+ and terms, Lost access link",
+      "ships": "android",
+      "cards": [
+        "R-1011"
+      ],
+      "status": "missing",
+      "note": "Android (R-1011, ON-A). The iPhone sign-in screen is row M41."
+    },
+    {
+      "id": "M7",
+      "prototype": "member-v2.3",
+      "screen": "signFirst offline: You're offline, Start a workout now, Try again",
+      "ships": "android",
+      "cards": [
+        "R-1011"
+      ],
+      "status": "missing"
+    },
+    {
+      "id": "M7i",
+      "prototype": "member-v2.3",
+      "screen": "signFirst offline on iPhone: You're offline, Start a workout now, Try again",
+      "ships": "iphone",
+      "cards": [],
+      "status": "missing",
+      "note": "R-1011 is Android only. Ledger ON-F."
+    },
+    {
+      "id": "M8",
+      "prototype": "quiet-list",
+      "screen": "joinW (Quiet list): First + Last name, phone, Additional benefits + Review benefits, Join and verify with WhatsApp",
+      "ships": "app",
+      "cards": [],
+      "status": "built-different",
+      "note": "Today the 5 Dec R-917 screen. Ledger ON-B; no card yet."
+    },
+    {
+      "id": "M8a",
+      "prototype": "member-v2.3",
+      "screen": "joinW verified state: Membership verified, phone row locked, Join <gym>",
+      "ships": "app",
+      "cards": [],
+      "status": "built-different",
+      "note": "Ledger ON-B."
+    },
+    {
+      "id": "M8b",
+      "prototype": "member-v2.3",
+      "screen": "joinW link: Join now, verify later",
+      "ships": "app",
+      "not_now": {
+        "quote": "Yes, all 3",
+        "date": "10 Dec 2026 night",
+        "why": "His decision 1: joining a gym from the app needs a checked phone number; 'Verify later' only for non-gym browsing. The prototype link is retired (docs/CLAUDE-NOTES-ARCHIVE.md, 10 Dec night)."
+      },
+      "status": "retired"
+    },
+    {
+      "id": "M9",
+      "prototype": "member-v2.3",
+      "screen": "joinSwitch: Joining as <name>, Switch to <gym> / Stay at <old gym>",
+      "ships": "app",
+      "cards": [],
+      "status": "built-different",
+      "note": "Old R-917 terms block. Ledger ON-B; tracker F324."
+    },
+    {
+      "id": "M10",
+      "prototype": "member-v2.3",
+      "screen": "wa: WhatsApp to MettleUp with the code",
+      "ships": "app",
+      "cards": [
+        "R-658"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "M11",
+      "prototype": "member-v2.3",
+      "screen": "checking: Checking your number, Start again",
+      "ships": "app",
+      "status": "built-different",
+      "note": "Adds a slow state ('We have not got your message yet') to the approved screen; the audit judged it fine, but it is not his decision yet. His 'keep it' as a not_now, or a card.",
+      "cards": []
+    },
+    {
+      "id": "M12",
+      "prototype": "member-v2.3",
+      "screen": "opening: Opening <gym>, then the Gym tab",
+      "ships": "app",
+      "already_built": "apps/mobile/src/components/BrandOpening.tsx",
+      "status": "built-same"
+    },
+    {
+      "id": "M13",
+      "prototype": "member-v2.3",
+      "screen": "gym (active plan): My membership, Pause, Check in, Message your gym, Bring a friend",
+      "ships": "app",
+      "already_built": "apps/mobile/src/shop/MembershipCard.tsx",
+      "status": "built-same"
+    },
+    {
+      "id": "M14",
+      "prototype": "member-v2.3",
+      "screen": "gym (no plan): No plan yet, Ask the desk, Become a member",
+      "ships": "app",
+      "cards": [
+        "R-1014"
+      ],
+      "status": "built-different"
+    },
+    {
+      "id": "M15",
+      "prototype": "member-v2.3",
+      "screen": "gym (not verified): Unlock MettleUp Plus free, Verify with WhatsApp",
+      "ships": "app",
+      "cards": [],
+      "status": "built-different",
+      "note": "Older words. Ledger ON-B."
+    },
+    {
+      "id": "M16",
+      "prototype": "member-v2.3",
+      "screen": "notOnList: Your number is not on the list, Become a member, Contact the front desk, Skip for now",
+      "ships": "app",
+      "cards": [
+        "R-950"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "M17",
+      "prototype": "member-v2.3",
+      "screen": "waDesk: WhatsApp to the gym, please add my number",
+      "ships": "app",
+      "cards": [
+        "R-950"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "M18",
+      "prototype": "member-v2.3",
+      "screen": "jp1 join page: First, Last, Number verified, Gender",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-950"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "M19",
+      "prototype": "member-v2.3",
+      "screen": "jp2 join page: plan and start date, joining fee",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-950"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "M20",
+      "prototype": "member-v2.3",
+      "screen": "jpPhoto: Add a photo of your face",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-950"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "M21",
+      "prototype": "member-v2.3",
+      "screen": "jp3: summary, how you pay, 18 or older confirmed, Send / Send and pay",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-950"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "M22",
+      "prototype": "member-v2.3",
+      "screen": "jpDone + payPage: Sent to <gym>, pay now / UPI / pay at desk",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-950"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "M23",
+      "prototype": "member-v2.3",
+      "screen": "gym, waiting: Waiting for <gym> to confirm",
+      "ships": "app",
+      "cards": [
+        "R-950"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "M24",
+      "prototype": "member-v2.3",
+      "screen": "notif: Welcome! You are a member now",
+      "ships": "app",
+      "cards": [
+        "R-950"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "M25",
+      "prototype": "member-v2.3",
+      "screen": "gym, plan ended: Renew my plan sheet, Take back my request",
+      "ships": "app",
+      "cards": [
+        "R-950"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "M26",
+      "prototype": "member-v2.3",
+      "screen": "gym door (no gym): Join your gym, Verify with my phone number, Scan QR, Type a gym code, 3 perks, Recommend",
+      "ships": "app",
+      "cards": [],
+      "status": "built-different",
+      "note": "Ledger ON-B."
+    },
+    {
+      "id": "M27",
+      "prototype": "member-v2.3",
+      "screen": "setup1 / setup2: kilograms or pounds; goal and experience; Start training",
+      "ships": "app",
+      "cards": [
+        "R-696"
+      ],
+      "status": "built-different",
+      "note": "3 steps today with a name step; ON-B absorbs R-696."
+    },
+    {
+      "id": "M28",
+      "prototype": "member-v2.3",
+      "screen": "findNone: Your gym is not on MettleUp yet, Recommend, Try another number, Not now",
+      "ships": "app",
+      "cards": [],
+      "status": "built-different",
+      "note": "Ledger ON-B."
+    },
+    {
+      "id": "M29",
+      "prototype": "member-v2.3",
+      "screen": "accountFound: Welcome back, <name>, Bring back my workouts / Not now",
+      "ships": "app",
+      "cards": [],
+      "status": "built-different",
+      "note": "Reached only from Other ways to start; tracker F325 (photo)."
+    },
+    {
+      "id": "M30",
+      "prototype": "member-v2.3",
+      "screen": "restoring: Bringing back your backup",
+      "ships": "app",
+      "already_built": "apps/mobile/src/onboarding/welcomeStart.ts",
+      "status": "built-same"
+    },
+    {
+      "id": "M31",
+      "prototype": "member-v2.3",
+      "screen": "verify (recover mode): Use your phone number, from the sign-in screen's Lost access link",
+      "ships": "app",
+      "cards": [],
+      "status": "built-different",
+      "note": "R-998 is the iPhone returning member only. Ledger ON-E."
+    },
+    {
+      "id": "M32",
+      "prototype": "member-v2.3",
+      "screen": "recoverAsk: Check it's you, first name, 3 tries a day, email to the old address",
+      "ships": "app",
+      "cards": [],
+      "status": "missing",
+      "note": "Ledger ON-E."
+    },
+    {
+      "id": "M33",
+      "prototype": "member-v2.3",
+      "screen": "recoverPick: Pick your new sign-in",
+      "ships": "app",
+      "cards": [],
+      "status": "missing",
+      "note": "Ledger ON-E."
+    },
+    {
+      "id": "M34",
+      "prototype": "member-v2.3",
+      "screen": "numberTaken: This number is on another account",
+      "ships": "app",
+      "cards": [],
+      "status": "missing",
+      "note": "R-808 (server rule, on hold) does not draw this screen. Ledger ON-E."
+    },
+    {
+      "id": "M35",
+      "prototype": "member-v2.3",
+      "screen": "workout tab: We set you up as ... Open Profile / Got it; Start empty workout",
+      "ships": "app",
+      "cards": [
+        "R-934"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "M36",
+      "prototype": "member-v2.3",
+      "screen": "profile: Ways back into your account (Google, phone), two keys",
+      "ships": "app",
+      "cards": [],
+      "status": "built-different",
+      "note": "R-1011 moved this block to ON-E."
+    },
+    {
+      "id": "M37",
+      "prototype": "member-v2.3",
+      "screen": "gymSees: What your gym sees, 3 rows",
+      "ships": "app",
+      "cards": [
+        "R-908"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "M38",
+      "prototype": "member-v2.3",
+      "screen": "signin: Keep your workouts safe (backup sign-in) + Profile Back up your workouts card",
+      "ships": "app",
+      "cards": [
+        "R-942"
+      ],
+      "status": "built-different",
+      "note": "Sign in first makes it mostly unneeded; kept for offline starts."
+    },
+    {
+      "id": "M39",
+      "prototype": "member-v2.3",
+      "screen": "start: How do you want to use MettleUp?",
+      "ships": "app",
+      "not_now": {
+        "quote": "You can update the prototype but now you can get to building it on good with what we have.",
+        "date": "9 Dec 2026 22:47 IST",
+        "why": "The prototype he approved marks this screen LATER itself."
+      },
+      "status": "missing"
+    },
+    {
+      "id": "M41",
+      "prototype": "member-v2.3",
+      "screen": "iPhone sign-in: Sign in with Apple first; Apple hides the name, so a name sheet",
+      "ships": "iphone",
+      "cards": [],
+      "status": "missing",
+      "note": "Apple requires it when Google sign-in is offered. Ledger ON-F."
+    },
+    {
+      "id": "D1",
+      "prototype": "admin-v2",
+      "screen": "bell panel Your gym: asked to become a member, paid online, joined with no membership, dues paid",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-1007"
+      ],
+      "status": "built-different"
+    },
+    {
+      "id": "D2",
+      "prototype": "admin-v2",
+      "screen": "Today: Joined online, Requests from the app",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-950",
+        "R-978"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "D3",
+      "prototype": "admin-v2",
+      "screen": "Enquiries: Waiting / Done / Declined tabs",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-978"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "D4",
+      "prototype": "add-member-11dec",
+      "screen": "request paid in the app: checked mobile, plan, payment locked, Add member",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-978",
+        "R-995"
+      ],
+      "status": "built-different"
+    },
+    {
+      "id": "D5",
+      "prototype": "admin-v2",
+      "screen": "member page after approve: toast, Went to <UPI ID>, receipt in her app, Send receipt",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-995"
+      ],
+      "status": "built-different",
+      "note": "'Receipt in her app' needs the member-app receipt (ledger ON-G), no card yet."
+    },
+    {
+      "id": "D6",
+      "prototype": "admin-v2",
+      "screen": "receipt WhatsApp: thank you for joining, receipt link, no UPI ID",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-978"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "D7",
+      "prototype": "add-member-11dec",
+      "screen": "request not paid: discount, received now, pay the rest by, Still due",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-978"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "D8",
+      "prototype": "add-member-11dec",
+      "screen": "cash / UPI / part payment / nothing paid",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-995"
+      ],
+      "status": "built-different"
+    },
+    {
+      "id": "D9",
+      "prototype": "admin-v2",
+      "screen": "Decline (desk): confirm, 3 reasons, team-only note, money tick",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-978"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "D9m",
+      "prototype": "admin-v2",
+      "screen": "Decline (member side): the member gets a kind standard line",
+      "ships": "app",
+      "cards": [
+        "R-1014"
+      ],
+      "status": "missing"
+    },
+    {
+      "id": "D10",
+      "prototype": "add-member-11dec",
+      "screen": "same person: already has this number, Same person, link them",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-995"
+      ],
+      "status": "built-different"
+    },
+    {
+      "id": "D11",
+      "prototype": "add-member-11dec",
+      "screen": "Members list + Add to list for an app member with no membership",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-978"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "D12",
+      "prototype": "admin-v2",
+      "screen": "renew request paid online, approve",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-950"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "D13",
+      "prototype": "admin-v2",
+      "screen": "dues paid in the app: receipt made, nothing to do",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-950"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "D14",
+      "prototype": "admin-v2",
+      "screen": "one Gym details page: name, logo, phone, address, map pin, timings, UPI ID, Join online switch, web page",
+      "ships": "deploy/panel",
+      "cards": [],
+      "status": "missing",
+      "note": "Admin slice 2 (ledger ADM-2)."
+    },
+    {
+      "id": "D15",
+      "prototype": "admin-v2",
+      "screen": "The money has not come (said UPI paid, not in the bank)",
+      "ships": "deploy/panel",
+      "cards": [],
+      "status": "missing",
+      "note": "Admin slice 3 (ledger ADM-3)."
+    },
+    {
+      "id": "D16",
+      "prototype": "admin-v2",
+      "screen": "walk-in / join link bell",
+      "ships": "deploy/panel",
+      "cards": [],
+      "status": "missing",
+      "note": "Admin slice 3 (ledger ADM-3)."
+    },
+    {
+      "id": "D17",
+      "prototype": "admin-v2",
+      "screen": "family on one phone (two members, one number)",
+      "ships": "deploy/panel",
+      "cards": [],
+      "status": "missing",
+      "note": "Admin slice 3 (ledger ADM-3); needs its own design check."
+    },
+    {
+      "id": "D18",
+      "prototype": "admin-v2",
+      "screen": "staff rights: desk may Decline, owner voids",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-978"
+      ],
+      "status": "built-same"
+    },
+    {
+      "id": "D20",
+      "prototype": "admin-v2",
+      "screen": "Set up your gym ticks (new gym)",
+      "ships": "deploy/panel",
+      "cards": [
+        "R-1000",
+        "R-1001"
+      ],
+      "status": "built-same"
+    }
+  ]
+}
