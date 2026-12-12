@@ -79,11 +79,23 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Barbell Bench Press"
     timeout: 15000
-# The row's own label: "Barbell Bench Press" alone also matches the typed search text (big text, run 48865926909).
-- tapOn:
-    text: "^View Barbell Bench Press$"
-    # The page opens on the first tap; a retry found no row and failed the small iPhone (run 48882090071).
-    retryTapIfNoChange: false
+# Open the row. Big iPhones: its own label ("Barbell Bench Press" alone also matches the typed search text, run
+# 48865926909). Small iPhone at the largest text: that label is not exposed (run 48893168758), so tap the first
+# "Barbell Bench Press" there, which is the row (run 48865926909 passed this way).
+- runFlow:
+    when:
+      visible: "^View Barbell Bench Press$"
+    commands:
+      - tapOn:
+          text: "^View Barbell Bench Press$"
+          retryTapIfNoChange: false
+- runFlow:
+    when:
+      notVisible: "^History$"
+    commands:
+      - tapOn:
+          text: "Barbell Bench Press"
+          index: 0
 # in-view: the exercise page opens at its top with its three tabs under the name.
 - extendedWaitUntil:
     visible: "^History$"
