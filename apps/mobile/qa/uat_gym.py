@@ -37,13 +37,19 @@ yes to a typed number), the way qa-journeys and qa-conditions make their own gym
                                own Member messages list holds exactly <n> messages, each a question sent to them by
                                name; with <reply text> they reply to the newest (owner_talk_reply). Signed out after.
                                Neither the code nor the session key is ever printed.
-  machines <slot> on|off       R-910: the gym's Busy machines switched on (one machine) or off, as the admin panel saves it.
+  talk-topic <slot> <kind> <topic> [--once]
+                               R-1008 (0158): the newest <kind> about <topic> ('machines', 'trainer', ...) is in the owner's
+                               Member messages; a front desk login ("Dev Desk", made once) and each trainer made by this run
+                               see it exactly when the server's table (_talk_readers in 0158) says so. --once: exactly one
+                               such message reached the gym. CHECK OK / CHECK FAILED.
+  machines <slot> on|off      R-910: the gym's Busy machines switched on (one machine) or off, as the admin panel saves it.
   sign-out <slot>              end the owner session
 
 Security (WP6 rules, unchanged): the gym is made by this run; never FORGE1 / RAMS01; the owner session
 key lives only in the state file under $XJ_STATE_DIR and is never printed.
 """
 import datetime
+import re
 import sys
 import time
 import uuid
@@ -170,6 +176,87 @@ def check_talk_to(st, kind, to, name=None, anon=False):
     return True, f"the newest {kind} went {got}"
 
 
+DESK = ("Dev Desk", "+919876501008")
+TOPIC_SQL = Path(__file__).resolve().parents[3] / "supabase" / "migrations" / "0158_message_topics.sql"
+TOPIC_CELL = re.compile(r"\('(question|feedback|complaint)', '([a-z_]+)', array\[([^\]]*)\]\)")
+
+
+def topic_table():
+    """R-1008: who reads each (kind, topic), read from the server's own table (_talk_readers in 0158), so this check
+    can never say other than the server does. {('complaint', 'machines'): {'owner', 'desk'}, ...}"""
+    cells = {}
+    for kind, topic, who in TOPIC_CELL.findall(TOPIC_SQL.read_text(encoding="utf-8")):
+        cells[(kind, topic)] = {w.strip().strip("'") for w in who.split(",") if w.strip()}
+    return cells
+
+
+def staff_threads(st, sid, phone, who):
+    """Sign that staff member in (a one-time code the owner makes), read their own Member messages, sign out.
+    Neither the code nor the session key is printed."""
+    code = str((xj.rpc("owner_make_signin_code", {"p_key": st["key"], "p_staff": sid}) or {}).get("code") or "")
+    if len(code) != 6:
+        raise RuntimeError(f"no sign-in code for {who}")
+    signed = xj.rpc("staff_sign_in", {"p_phone": phone, "p_code": code, "p_device": "QA UAT (uat_gym.py, R-1008)"}) or {}
+    key = signed.get("sessionKey") or ""
+    if len(key) < 16:
+        raise RuntimeError(f"{who} could not sign in: {signed.get('error')}")
+    try:
+        return (xj.rpc("owner_talk_list", {"p_key": key}) or {}).get("threads") or []
+    finally:
+        try:
+            xj.rpc("staff_sign_out", {"p_key": key})
+        except RuntimeError:
+            pass
+
+
+def desk_person(slot, st):
+    """R-1008: one front desk login, "Dev Desk": staff NOT ticked Trainer (0087's desk), made once per run."""
+    if st.get("desk"):
+        return st["desk"]
+    person = xj.rpc("owner_add_person", {"p_key": st["key"], "p_name": DESK[0], "p_phone": DESK[1], "p_role": "staff"}) or {}
+    sid = person.get("staffId")
+    if not sid:
+        raise RuntimeError(f"'{DESK[0]}' was not added")
+    xj.rpc("owner_set_trainer", {"p_key": st["key"], "p_staff": sid, "p_on": False})
+    st["desk"] = sid
+    xj.save(slot, st)
+    return sid
+
+
+def check_talk_topic(slot, st, kind, topic, once):
+    """R-1008: the newest <kind> about <topic> is in the owner's Member messages (the owner reads every message);
+    the desk login sees it only when the server's table gives that cell to the desk; each trainer made by this run
+    sees it only when the cell gives it to trainers (a "My workout" question to one trainer: only that one).
+    With once: exactly one such message (the offline flow taps Send again after the internet returns; the
+    once-key must keep it to one)."""
+    readers = topic_table().get((kind, topic))
+    if not readers:
+        return False, f"'{kind}' about '{topic}' is not a cell of the server's table ({TOPIC_SQL.name})"
+    threads = (xj.rpc("owner_talk_list", {"p_key": st["key"]}) or {}).get("threads") or []
+    mine = [t for t in threads if t.get("kind") == kind and t.get("topic") == topic]
+    if not mine:
+        return False, f"no {kind} about {topic} in the owner's Member messages ({len(threads)} message(s))"
+    if once and len(mine) != 1:
+        return False, f"{len(mine)} messages of {kind} about {topic} reached the gym, not 1"
+    t = mine[0]
+    picked = t.get("toStaff") if t.get("to") == "trainer" else None
+    said = [f"owner sees it ({kind} about {topic}, readers {sorted(readers)})"]
+    desk_sees = any(x.get("id") == t["id"] for x in staff_threads(st, desk_person(slot, st), DESK[1], f"'{DESK[0]}'"))
+    if desk_sees != ("desk" in readers):
+        return False, f"the front desk {'sees' if desk_sees else 'does not see'} it; the table says {sorted(readers)}"
+    said.append(f"desk {'sees' if desk_sees else 'does not see'} it")
+    for name, sid in (st.get("trainers") or {}).items():
+        sees = any(x.get("id") == t["id"] for x in staff_threads(st, sid, dict(TRAINERS)[name], f"'{name}'"))
+        want = "trainers" in readers and (picked is None or picked == sid)
+        if sees != want:
+            return False, f"trainer '{name}' {'sees' if sees else 'does not see'} it; the table says {sorted(readers)}" + (
+                ", sent to one trainer only" if picked else "")
+        said.append(f"{name} {'sees' if sees else 'does not see'} it")
+    if once:
+        said.append("sent once")
+    return True, "; ".join(said)
+
+
 def trainer_view(st, name, n, reply):
     sid = (st.get("trainers") or {}).get(name)
     if not sid:
@@ -267,10 +354,15 @@ def main(argv):
         xj.rpc("owner_set_trainer", {"p_key": st["key"], "p_staff": sid, "p_on": False})
         print(f"UNTICKED: '{argv[2]}' is no longer ticked Trainer")
         return 0
-    if cmd in ("talk-to", "trainer"):
+    if cmd in ("talk-to", "trainer", "talk-topic"):
         st = xj.load(slot)
         try:
-            if cmd == "talk-to":
+            if cmd == "talk-topic":
+                if len(argv) < 4:
+                    print(__doc__)
+                    return 2
+                ok, said = check_talk_topic(slot, st, argv[2], argv[3], "--once" in argv[4:])
+            elif cmd == "talk-to":
                 rest = argv[4:]
                 anon = "anon" in rest
                 name = next((a for a in rest if a != "anon"), None)
