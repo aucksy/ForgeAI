@@ -160,6 +160,84 @@ class OldMistakesFail(unittest.TestCase):
         self.assertEqual(F.killers(sh), {"r78_kill"})
 
 
+# R-998 (run 48864549025): ios-r998-returning.yaml before 3ea92ad11 looked for the backup row's title exactly; the row
+# (BringRow: a Pressable with a label and a hint) reads on iPhone as ONE label "A MettleUp backup, <hint>".
+R998_WORDS = """export const START_WORDS = {
+  fromBackup: 'A MettleUp backup',
+  fromBackupHint: 'The file you saved from Settings',
+  skip: 'Skip',
+};
+"""
+R998_SCREEN = """export function Start() {
+  return (
+    <View>
+      {/* R-123: the backup file. */}
+      <BringRow
+        tile="backup"
+        label={START_WORDS.fromBackup}
+        hint={START_WORDS.fromBackupHint}
+        onPress={() => setRestoring(true)}
+      />
+      <GhostButton label={START_WORDS.skip} onPress={skip} />
+      <Pressable onPress={go}>
+        <Text>Bring your workouts</Text>
+        <Text>From Hevy or Strong</Text>
+      </Pressable>
+    </View>
+  );
+}
+"""
+OLD_R998 = HEAD + """- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^A MettleUp backup$"
+"""
+NEW_R998 = OLD_R998.replace("^A MettleUp backup$", "^A MettleUp backup.*")
+
+
+class MergedLabel(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        src = Path(self.tmp.name) / "src"
+        (src / "onboarding").mkdir(parents=True)
+        (src / "onboarding" / "welcomeStart.ts").write_text(R998_WORDS, encoding="utf-8")
+        (src / "onboarding" / "Start.tsx").write_text(R998_SCREEN, encoding="utf-8")
+        self.rows = F.merged_rows(src)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def found(self, flow, file="ios-r998-returning.yaml"):
+        return F.merged_labels(flow, file, self.rows)
+
+    def test_the_old_r998_line_fails(self):
+        out = self.found(OLD_R998)
+        self.assertEqual(len(out), 1)
+        self.assertIn("merged-label", out[0])
+        self.assertIn("Start.tsx", out[0])
+
+    def test_its_fix_passes(self):
+        self.assertEqual(self.found(NEW_R998), [])
+
+    def test_a_bare_exact_text_also_fails(self):
+        self.assertEqual(len(self.found(HEAD + '- tapOn: "A MettleUp backup"\n')), 1)
+
+    def test_a_pressable_with_two_texts_is_a_row_too(self):
+        self.assertEqual(len(self.found(HEAD + '- tapOn: "^Bring your workouts$"\n')), 1)
+
+    def test_a_text_shown_alone_is_never_flagged(self):
+        self.assertEqual(self.found(HEAD + '- tapOn: "^Skip$"\n'), [])
+
+    def test_only_iphone_flows(self):
+        self.assertEqual(self.found(OLD_R998, "uat-rel-r998.yaml"), [])
+
+    def test_a_reasoned_waiver_passes(self):
+        flow = HEAD + '# merged-ok: this sheet sets its own short label\n- tapOn: "^A MettleUp backup$"\n'
+        self.assertEqual(self.found(flow), [])
+        short = HEAD + '# merged-ok: ok\n- tapOn: "^A MettleUp backup$"\n'
+        self.assertEqual(len(self.found(short)), 1)
+
+
 class RepoPasses(unittest.TestCase):
     def test_the_repo_flows_pass(self):
         self.assertEqual(F.all_faults(), [])

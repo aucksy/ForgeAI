@@ -17,7 +17,7 @@ appId: com.mettleup.app
     visible: "^Date range$"
     timeout: 120000
 - tapOn:
-    text: "^Merge$"
+    text: "^Merge.*"
     optional: true
 - scrollUntilVisible:
     element: 'Import [\d,]+ workouts'

@@ -28,6 +28,14 @@ apps/mobile/qa/*.yaml (and run-device-qa.sh for the last rule) and fails CI on:
                    clearState in a flow or its sub-flows, or a kill in run-device-qa.sh) drops it, and Verify then
                    opens a real WhatsApp check. Set the answer after the restart.
 
+  merged-label     (R-998, run 48864549025) an iPhone flow (ios-*.yaml) matches one text of a tappable row EXACTLY
+                   ('^A MettleUp backup$' or a bare "A MettleUp backup"), while the row also shows other text (a
+                   hint, a subtitle). iPhone reads a tappable row as ONE label, "A MettleUp backup, <hint>", so the
+                   exact match never finds it while the app is right. The rows come from the app code: a tag with
+                   onPress and two or more text props (label, title, hint, subtitle, ...), or a Pressable /
+                   Touchable with two or more <Text> inside. Match the start ('^A MettleUp backup.*'), or say why
+                   this element is read alone in '# merged-ok: <reason>'.
+
 A waiver comment sits on the comment lines right above the command (or above the first swipe of a group) and must
 give a reason of at least three words.
 
@@ -45,6 +53,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 QA = ROOT / "apps" / "mobile" / "qa"
+SRC = ROOT / "apps" / "mobile" / "src"
 SHELL = QA / "run-device-qa.sh"
 SKIP = {"scrollable-screens.yaml"}
 
@@ -504,6 +513,185 @@ def standin_in_shell(sh: str, qa: Path, file="run-device-qa.sh"):
     return out
 
 
+# ------------------------------------------------------------------ merged-label (R-998)
+
+TEXT_PROPS = ("label", "title", "hint", "subtitle", "sub", "description", "detail", "caption", "body", "note")
+_PROP = re.compile(r"\b(" + "|".join(TEXT_PROPS) + r")=(\{[^{}]*\}|\"[^\"]*\"|'[^']*')")
+_LIT = re.compile(r"""^\{?\s*(['"`])([^'"`$]+)\1\s*\}?$""")
+_KEYREF = re.compile(r"^\{\s*([A-Z][A-Z0-9_]*)\.(\w+)\s*\}$")
+_KEYDEF = re.compile(r"""^\s*(\w+)\s*:\s*(['"`])([^'"`$\n]+)\2\s*,?\s*(?://.*)?$""", re.M)
+_OBJDEF = re.compile(r"\bconst\s+([A-Z][A-Z0-9_]*)\b[^=\n]*=\s*\{")
+_TAG = re.compile(r"<([A-Z][\w.]*)\b")
+_TOUCH = ("Pressable", "TouchableOpacity", "TouchableHighlight", "TouchableWithoutFeedback")
+_TEXT_CHILD = re.compile(r"<Text\b[^>]*>\s*(\{[^{}]*\}|[^<{]+?)\s*</Text>")
+
+
+def _tag_end(src: str, start: int) -> int:
+    """Index just past the '>' that closes the opening tag starting at src[start] ('<'), braces respected."""
+    depth, i, q = 0, start, None
+    while i < len(src):
+        ch = src[i]
+        if q:
+            if ch == q and src[i - 1] != "\\":
+                q = None
+        elif src.startswith("//", i) and depth > 0:
+            i = src.find("\n", i)
+            if i == -1:
+                return len(src)
+            continue
+        elif src.startswith("/*", i):
+            i = src.find("*/", i)
+            if i == -1:
+                return len(src)
+            i += 2
+            continue
+        elif ch in "'\"`":
+            q = ch
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+        elif ch == ">" and depth == 0:
+            return i + 1
+        i += 1
+    return len(src)
+
+
+def _top_level(head: str) -> str:
+    """The opening tag with every {...} that holds JSX or nested braces blanked to {}: only the tag's OWN props stay
+    (a Screen's right={<HeaderButton label=... onPress=... />} is not the Screen's label)."""
+    out, i = [], 0
+    while i < len(head):
+        if head[i] == "{":
+            depth, j = 0, i
+            while j < len(head):
+                if head[j] == "{":
+                    depth += 1
+                elif head[j] == "}":
+                    depth -= 1
+                    if depth == 0:
+                        break
+                j += 1
+            group = head[i:j + 1]
+            inner = group[1:-1]
+            out.append(group if ("<" not in inner and "{" not in inner and "=>" not in inner) else "{}")
+            i = j + 1
+            continue
+        out.append(head[i])
+        i += 1
+    return "".join(out)
+
+
+def _words(val: str, objs: dict[str, dict[str, str]]) -> set[str]:
+    val = val.strip()
+    m = _LIT.match(val)
+    if m:
+        return {m.group(2).strip()}
+    m = _KEYREF.match(val)
+    if m and m.group(2) in objs.get(m.group(1), {}):
+        return {objs[m.group(1)][m.group(2)]}
+    return set()
+
+
+def _word_objects(texts) -> dict[str, dict[str, str]]:
+    """Words objects in UPPER_CASE (const START_WORDS = { fromBackup: 'A MettleUp backup', ... }): name -> key -> text."""
+    objs: dict[str, dict[str, str]] = {}
+    for t in texts:
+        for m in _OBJDEF.finditer(t):
+            depth, i = 0, m.end() - 1
+            while i < len(t):
+                if t[i] == "{":
+                    depth += 1
+                elif t[i] == "}":
+                    depth -= 1
+                    if depth == 0:
+                        break
+                i += 1
+            block = objs.setdefault(m.group(1), {})
+            for k, _q, v in _KEYDEF.findall(t[m.end():i]):
+                block.setdefault(k, v.strip())
+    return objs
+
+
+def merged_rows(src_dir: Path = SRC) -> dict[str, str]:
+    """Texts iPhone can only read as part of a longer label: text -> 'file:line'. From two kinds of rows in the app
+    code: a tag with onPress and two or more text props, and a Pressable/Touchable with two or more <Text> inside.
+    A text that the app ALSO shows on its own somewhere (a button, a page title, a lone <Text>) is left out: the
+    flow may mean that one, and the lint must never cry wolf."""
+    files = [p for p in src_dir.rglob("*") if p.suffix in (".ts", ".tsx") and p.is_file()]
+    texts = {p: p.read_text(encoding="utf-8", errors="replace") for p in files}
+    keys = _word_objects(texts.values())
+    rows: dict[str, str] = {}
+    alone: set[str] = set()
+    for p, t in texts.items():
+        if p.suffix != ".tsx":
+            continue
+        rel = p.relative_to(src_dir).as_posix()
+        in_rows: list[tuple[int, int]] = []
+        for m in _TAG.finditer(t):
+            end = _tag_end(t, m.start())
+            head = t[m.start():end]
+            if len(head) > 6000:  # an opening tag this long = a parse slip, not a row
+                continue
+            flat = _top_level(head)
+            props = _PROP.findall(flat)
+            said: set[str] = set()
+            for _name, val in props:
+                said |= _words(val, keys)
+            pressable = bool(re.search(r"\bonPress=", flat))
+            line = t.count("\n", 0, m.start()) + 1
+            if pressable and len(props) >= 2:
+                for w in said:
+                    rows.setdefault(w, f"{rel}:{line}")
+            else:
+                alone |= said
+            name = m.group(1).split(".")[-1]
+            if pressable and name in _TOUCH and not head.rstrip().endswith("/>"):
+                close = t.find("</" + m.group(1) + ">", end)
+                body = t[end:close if close != -1 else end]
+                if len(re.findall(r"<Text\b", body)) >= 2:
+                    in_rows.append((end, end + len(body)))
+                    for k in _TEXT_CHILD.findall(body):
+                        for w in _words(k if k.startswith("{") else "'" + k.replace("'", "") + "'", keys):
+                            rows.setdefault(w, f"{rel}:{line}")
+        for k in _TEXT_CHILD.finditer(t):
+            if any(a <= k.start() < b for a, b in in_rows):
+                continue
+            v = k.group(1)
+            alone |= _words(v if v.startswith("{") else "'" + v.replace("'", "") + "'", keys)
+    return {w: where for w, where in rows.items() if len(w) >= 3 and w not in alone}
+
+
+_POSITIVE_KEYS = re.compile(r"""^\s*(?:-\s*)?(tapOn|assertVisible|text|FIND|visible|element|scrollUntilVisible)\s*:\s*(['"])(.+)\2\s*$""")
+_META = re.compile(r"[.*+?()\[\]{}|\\]")
+
+
+def exact_words(pat: str) -> str | None:
+    """The plain words an exact text match needs ('^Skip$', 'Skip'), or None when the pattern can match more."""
+    w = pat[1:] if pat.startswith("^") else pat
+    w = w[:-1] if w.endswith("$") else w
+    return None if not w or _META.search(w) else w
+
+
+def merged_labels(text: str, file: str, rows: dict[str, str]) -> list[str]:
+    if not file.startswith("ios-"):
+        return []
+    out, lines = [], text.splitlines()
+    for n, raw in enumerate(lines, 1):
+        if raw.lstrip().startswith("#"):
+            continue
+        m = _POSITIVE_KEYS.match(raw)
+        if not m:
+            continue
+        w = exact_words(m.group(3))
+        if w is None or w not in rows or waived(lines, n, "merged-ok"):
+            continue
+        out.append(f"{file}:{n}: merged-label: \"{m.group(3)}\" matches one text of a row that also shows other "
+                   f"text ({rows[w]}); iPhone reads the row as one label \"{w}, ...\", so this never matches. Use "
+                   f"'^{w}.*', or say why it is read alone in '# merged-ok: <reason>'.")
+    return out
+
+
 # ------------------------------------------------------------------ all
 
 def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
@@ -517,12 +705,15 @@ def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
     return out
 
 
-def all_faults(qa: Path = QA) -> list[str]:
+def all_faults(qa: Path = QA, src: Path = SRC) -> list[str]:
     out = []
+    rows = merged_rows(src) if src.is_dir() else {}
     for p in sorted(qa.glob("*.yaml")):
         if p.name in SKIP:
             continue
-        out += flow_faults(p.read_text(encoding="utf-8"), p.name, qa)
+        body = p.read_text(encoding="utf-8")
+        out += flow_faults(body, p.name, qa)
+        out += merged_labels(body, p.name, rows)
     sh = qa / SHELL.name
     if sh.is_file():
         out += standin_in_shell(sh.read_text(encoding="utf-8"), qa)
@@ -542,7 +733,7 @@ def main(argv) -> int:
               f"release run red while the app was right (see the top of scripts/ci/flow_fault_lint.py).")
         return 1
     print("phone-test fault lint: 0 findings (loose-negative, blind-swipe, neighbour-in-view, second-record, "
-          "standin-restart)")
+          "standin-restart, merged-label)")
     return 0
 
 
