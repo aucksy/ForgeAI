@@ -49,14 +49,14 @@
   },
   "G3_tests_first": {
    "done": true,
-   "evidence": "Tests committed before the migration on land/r1003-alert-needs-info: supabase/tests/0156_alert_needs_info_kinds.sql (fails before 0156: 1fee and 2ownerAfter/2deskStill counts) and apps/dashboard/test/crm/alertNeedsSameList.test.ts (fails before 0156: fee_due missing from the server list). CI run ids on G4.",
+   "evidence": "Tests committed before the fix (2c5b69618): CI 48916427168 red as expected on exactly these: database 'RESULT FAIL: 1fee:action 2ownerAfter:2 2ownerList:fee_due:action,pin_reset:action'; unit alertNeedsSameList.test.ts:56 and :67 (fee_due missing from the server list).",
    "checks": {
     "examples": "supabase/tests/0156_alert_needs_info_kinds.sql: needs table for fee_due, pin_reset, paid_online, member_question, shop_order, friend_referred x2; owner and desk counts before and after the owner reads."
    }
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Fix 07652235d (supabase/migrations/0156_alert_needs_info_kinds.sql): CI 48916674352 green; database job: 0098 PASS (58 checks), 0126 PASS (56), 0156 PASS (15). Not applied live; not on main."
   },
   "G5_review": {
    "done": false,
