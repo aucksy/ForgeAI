@@ -1,0 +1,78 @@
+{
+ "id": "R-1009",
+ "framework": 3,
+ "title": "One door rule per gym for the check-in poster: let in and tell the desk (default), a few extra days, or send to the desk first; ended plans and late fees alike",
+ "lane": "full",
+ "family": "Plan docs/plans/notifications-complaints-door.md slice 3; G0 family search runs when the card opens.",
+ "touches": [
+  "screen",
+  "words",
+  "numbers",
+  "links"
+ ],
+ "iphone": {
+  "machine_tag": "shared",
+  "tag": "shared",
+  "why": "Member check-in screen is shared code; plus server 0158/0159, web poster and admin panel.",
+  "parity": "to answer at G1",
+  "real_iphone": []
+ },
+ "findings": [
+  "Plan 9fd2817a0, slice 3."
+ ],
+ "approved_by": "Owner, 12 Dec 2026, to the 5 questions of docs/plans/notifications-complaints-door.md: \"yes to all 5, start building\". Bell Option A chosen on https://claude.ai/artifact/PRAK9vyk15t9P17fp1avDN.",
+ "status": "waiting",
+ "waiting_reason": "Waiting only because the in-progress cap (25) is full: 32 cards active on main on 12 Dec 2026. Opens as active when the cap has room; no design, test or code work before that.",
+ "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+ "dark": false,
+ "file_boundary": [
+  "docs/changes/R-1009.json",
+  "docs/designs/R-1009.md"
+ ],
+ "screens": [
+  "Member app: check in",
+  "Web check-in poster",
+  "Admin: Today",
+  "Admin: Settings, Gym door rule",
+  "Bell panel (admin)"
+ ],
+ "neighbour_screens": [
+  "Admin: Numbers to confirm"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": false,
+   "evidence": ""
+  },
+  "G1_design": {
+   "done": false,
+   "evidence": ""
+  },
+  "G2_goldfish": {
+   "done": false,
+   "evidence": ""
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "feel_findings": []
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}

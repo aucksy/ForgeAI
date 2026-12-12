@@ -1,0 +1,72 @@
+{
+ "id": "R-1010",
+ "framework": 3,
+ "title": "The entry machine follows the same door rule (7-day cap under tell; one-day pass), logic and tests only, gate worker not deployed",
+ "lane": "full",
+ "family": "Plan docs/plans/notifications-complaints-door.md slice 4; G0 family search runs when the card opens.",
+ "touches": [
+  "numbers",
+  "screen"
+ ],
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "Admin panel machine code only; no phone-app files.",
+  "parity": "n/a",
+  "real_iphone": []
+ },
+ "findings": [
+  "Plan 9fd2817a0, slice 4."
+ ],
+ "approved_by": "Owner, 12 Dec 2026, to the 5 questions of docs/plans/notifications-complaints-door.md: \"yes to all 5, start building\". Bell Option A chosen on https://claude.ai/artifact/PRAK9vyk15t9P17fp1avDN.",
+ "status": "waiting",
+ "waiting_reason": "Waiting only because the in-progress cap (25) is full: 32 cards active on main on 12 Dec 2026. Opens as active when the cap has room; no design, test or code work before that.",
+ "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+ "dark": false,
+ "file_boundary": [
+  "docs/changes/R-1010.json",
+  "docs/designs/R-1010.md"
+ ],
+ "screens": [
+  "Admin: entry machine job"
+ ],
+ "neighbour_screens": [
+  "Bell panel (admin)"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": false,
+   "evidence": ""
+  },
+  "G1_design": {
+   "done": false,
+   "evidence": ""
+  },
+  "G2_goldfish": {
+   "done": false,
+   "evidence": ""
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "feel_findings": []
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}

@@ -312,6 +312,9 @@ Every line also needs its Hinglish in `lang/hinglish.ts` (dashboard) and the mem
 
 ## 9. Owner questions (the target needs his yes before slice 2 starts)
 
+**Answered, 12 Dec 2026. Owner, verbatim: "yes to all 5, start building".** All five recommended answers below
+stand. Cards R-1007 to R-1010 carry the same quote.
+
 1. Members pick the topic, not the person. Recommended: yes.
 2. Routing is fixed in v1, and he can edit it later. Recommended: yes.
 3. The default door rule is "Let them in and tell the front desk". Recommended: yes.
