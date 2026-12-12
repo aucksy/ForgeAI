@@ -3,7 +3,7 @@
 // a new one shows the CGST/SGST split at 5%; a receipt dated before 22 Sep 2025 shows 18%.
 import { expect, test } from '@playwright/test';
 
-import { addMember, addPlan, expectFitsPhone, freshGym, open, openMember, openSaleBox, sheet } from './support.mjs';
+import { addMember, addPlan, expectFitsPhone, freshGym, open, openGymDetails, openMember, openSaleBox, sheet } from './support.mjs';
 import { sellSave, sellTo } from './support.mjs';
 
 /** A real-shaped Rajasthan GSTIN whose 15th letter is its check letter (mod-36). */
@@ -44,24 +44,24 @@ test('J16 GST: set a GSTIN later; old receipts keep no GST; new ones split CGST/
   expect(await sellPaidOn(page)).toBe('2026-27/0001');
 
   // A GSTIN with the wrong check letter is refused on its field, and nothing is saved.
-  await open(page, 'Settings');
+  await openGymDetails(page, 'Payments');
   const gstField = page.getByLabel('GSTIN (optional)');
   await gstField.fill(GSTIN_WRONG);
-  await page.getByRole('button', { name: 'Save details' }).tap();
+  await page.getByRole('button', { name: 'Save payment details' }).tap();
   await expect(page.getByRole('main')).toContainText(
     'This GSTIN looks wrong. It has 15 letters and numbers. Check your GST certificate, or leave it empty.',
   );
   await expect(page.getByText('Saved.', { exact: true })).toHaveCount(0);
   await page.reload();
-  await open(page, 'Settings');
+  await openGymDetails(page, 'Payments');
   await expect(gstField).toHaveValue('');
 
   // The right one, typed in small letters, is saved (in capitals).
   await gstField.fill(GSTIN.toLowerCase());
-  await page.getByRole('button', { name: 'Save details' }).tap();
+  await page.getByRole('button', { name: 'Save payment details' }).tap();
   await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
   await page.reload();
-  await open(page, 'Settings');
+  await openGymDetails(page, 'Payments');
   await expect(gstField).toHaveValue(GSTIN);
 
   // Asha's receipt was issued without GST, and stays that way.

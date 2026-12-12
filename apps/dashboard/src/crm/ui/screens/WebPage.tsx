@@ -420,7 +420,7 @@ function PageEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: Sav
           checked={draft.showPhone}
           onChange={(v) => set({ showPhone: v, whatsapp: v ? draft.whatsapp : false })}
           disabled={!phone}
-          hint={phone ? `Your gym’s number: ${formatPhone(phone)} (from Settings → Gym details).` : 'Add your gym’s phone number in Settings → Gym details first.'}
+          hint={phone ? `Your gym’s number: ${formatPhone(phone)} (from Gym details → Basics).` : 'Add your gym’s phone number in Gym details → Basics first.'}
         >
           Show my gym’s phone number, with a Call button
         </CheckField>
@@ -448,9 +448,9 @@ function PageEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: Sav
         <SectionTitle>Also on your page, from your other screens</SectionTitle>
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid' }}>
           <FromRow what="Fees" from={`${countOf(snapshot.plans.filter((p) => p.active).length, 'plan')} from Plans`} to="/plans" open="Open Plans" />
-          <FromRow what="Timings" from="From Gym timings" to="/settings/timings" open="Open Gym timings" />
-          <FromRow what="Name, logo and colours" from="From Branding" to="/settings/branding" open="Open Branding" />
-          <FromRow what="Address" from={gym.address ? gym.address : 'Not added yet: Settings → Gym details'} to="/settings" open="Open Settings" />
+          <FromRow what="Timings" from="From Gym timings" to="/gym/hours" open="Open Gym timings" />
+          <FromRow what="Name, logo and colours" from="From Branding" to="/gym/brand" open="Open Branding" />
+          <FromRow what="Address" from={gym.address ? gym.address : 'Not added yet: Gym details → Basics'} to="/gym/basics" open="Open Basics" />
         </ul>
         <p style={{ ...small, marginTop: space.sm }}>Change them there and your page changes too. Members, money and staff never show on the page.</p>
       </Card>

@@ -20,8 +20,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth, useCan } from '../../auth/AuthProvider';
 import { SignInCard } from '../../auth/GoOnlineCard';
 import { InstallCard } from '../InstallCard';
-import { GymPhoneFields, useGymPhoneDraft } from '../GymPhoneFields';
-import { gymPhonePatch } from '../../logic/deskPhone';
 import { ThemeToggle } from '../ThemeToggle';
 import { t } from '../../lang/lang';
 import { JoinCodeCard } from '../../shop/JoinCode';
@@ -30,10 +28,7 @@ import { useShop } from '../../shop/ShopProvider';
 import { useCrm } from '../../store';
 import { Link, navigate } from '../router';
 import { dateISOFromEpoch, formatDay } from '../../logic/dates';
-import { checkGymDetails } from '../../logic/gst';
 import { countOf, recordsLine } from '../../logic/plural';
-import { SETTING_LINES } from '../../logic/settingLines';
-import { usePagesOpen } from '../../gympage/pagesOpen';
 import { unreadableCopy } from '../../data/local';
 import { isDemoGym } from '../../data/demo';
 import { downloadSavedData } from '../../store';
@@ -42,24 +37,20 @@ import {
   Card,
   ChipToggle,
   ErrorBanner,
-  Grid,
   NewDot,
   PageHeader,
   Row,
   SectionTitle,
   Sheet,
-  TextField,
   Toast,
   color,
   font,
   space,
 } from '../kit';
 import { BranchesCard } from '../../branches/BranchesCard';
-import { useBranches } from '../../branches/context';
 import { useTerms } from '../../auth/TermsGate';
 import { acceptedLine } from '../../auth/terms';
 import { DownloadDataCard, GymDataActions } from '../GymDataActions';
-import { cleanUpiId, gymDetailsForm, gymFormKey, upiIdError } from '../../logic/upiPay';
 import { ClearDeviceCard } from '../offline';
 import { BusyMachinesCard } from './BusyMachines';
 import { BringAFriendCard } from './BringAFriend';
@@ -88,9 +79,9 @@ const GO_ONLINE = 'First put your gym online in Settings → Sign-in & data.';
 
 export function SettingsScreen({ section }: { section?: string }) {
   const tab = settingsTabFor(section);
-  const { snapshot, updateGym, loadDemoGym, startEmptyGym } = useCrm();
+  const { snapshot, loadDemoGym, startEmptyGym } = useCrm();
   const { gym } = snapshot;
-  const { cloud, startOver, disconnectShop, renameCloudGym } = useShop();
+  const { cloud, startOver, disconnectShop } = useShop();
   // Online records are never wiped, replaced with the demo, or cut off from here.
   const online = useAuth().session?.online === true;
   // Staff (front desk) sees only the screen colours, the app install and their own sign-in card;
@@ -98,41 +89,13 @@ export function SettingsScreen({ section }: { section?: string }) {
   const allowed = useCan();
   const canManage = allowed('manageGym');
   const canErase = allowed('eraseOrDemo');
-  // #41: with branches, these details are the OPEN branch's (each branch has its own address and GST).
-  const { multi } = useBranches();
   // #38: when the gym's owner accepted the terms (null for a browser-only gym or an older server).
   const termsLine = acceptedLine(useTerms());
   // F198: dots on the tab and the row that lead to a new feature.
   const lit = useNewFeatures();
-  // Fresh-eyes review (15 Nov 2026): the phone and address lines name the web page only while gym web pages are open.
-  const pagesOpen = usePagesOpen();
 
-  const [name, setName] = useState(gym.name);
-  // R-950: the phone box and its "This number is on WhatsApp" switch (the switch is saved only once touched).
-  const [phoneDraft, setPhoneDraft] = useGymPhoneDraft(gym);
-  const [address, setAddress] = useState(gym.address ?? '');
-  const [gstin, setGstin] = useState(gym.gstin ?? '');
-  // Launch audit 3 Nov 2026: the gym's UPI ID, for the pay link in fee and renewal messages.
-  const [upiId, setUpiId] = useState(gym.upiId ?? '');
-  const [upiError, setUpiError] = useState<string | null>(null);
-  // UAT 5 Nov 2026 (money): another gym opened under this screen (Load demo gym, Erase and start
-  // fresh): its boxes start again from that gym, so Save never gives it the old gym's UPI ID.
-  const formKey = gymFormKey(gym);
-  const [formFor, setFormFor] = useState(formKey);
-  if (formFor !== formKey) {
-    const f = gymDetailsForm(gym);
-    setFormFor(formKey);
-    setName(f.name);
-    setPhoneDraft({ phone: f.phone, whatsApp: false, touched: false });
-    setAddress(f.address);
-    setGstin(f.gstin);
-    setUpiId(f.upiId);
-    setUpiError(null);
-  }
-  const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [fieldError, setFieldError] = useState<{ field: 'name' | 'gstin'; message: string } | null>(null);
   const [confirming, setConfirming] = useState<'demo' | 'fresh' | 'over' | 'disconnect' | null>(null);
   // Stable, because the sheet re-focuses itself whenever its onClose changes.
   const closeConfirm = useCallback(() => setConfirming(null), []);
@@ -144,36 +107,6 @@ export function SettingsScreen({ section }: { section?: string }) {
     setToast(msg);
     window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(null), 2600);
-  };
-
-  const save = async () => {
-    // C7-11 / C7-41: a wrong GSTIN or a blank name is said on its field, never saved with "Saved.".
-    const problem = checkGymDetails({ name, gstin });
-    setFieldError(problem);
-    const upiProblem = upiIdError(upiId);
-    setUpiError(upiProblem);
-    if (problem || upiProblem) return;
-    setSaving(true);
-    setError(null);
-    try {
-      await updateGym({
-        name: name.trim(),
-        ...gymPhonePatch(phoneDraft),
-        address: address.trim() || null,
-        gstin: gstin.trim().toUpperCase() || null,
-        upiId: cleanUpiId(upiId),
-      });
-      // The app shows members the gym's name, so a rename goes to the cloud too.
-      await renameCloudGym(name.trim());
-      setPhoneDraft({ ...phoneDraft, touched: false });
-      flash('Saved.');
-    } catch (e) {
-      // Without this, a failed write (storage full) just stopped the spinner and
-      // said nothing — the owner would assume it saved.
-      setError(e instanceof Error ? e.message : 'Could not save your gym details.');
-    } finally {
-      setSaving(false);
-    }
   };
 
   // Read once per visit to Settings: it only changes when a damaged gym is found at start-up.
@@ -228,45 +161,15 @@ export function SettingsScreen({ section }: { section?: string }) {
       {/* T79: the owner pays MettleUp for the plan (online owners only; the screen says if it is not ready). */}
       <PayMettleUpCard />
 
+      {/* R-1022 (ADM-2): the gym's name, phone, address, UPI ID and GSTIN moved to the one Gym details page. */}
       <Card style={{ marginBottom: space.lg }}>
-        <SectionTitle>{multi ? 'This branch’s details' : 'Gym details'}</SectionTitle>
-        <TextField
-          label={multi ? 'Branch name' : 'Gym name'}
-          value={name}
-          onChange={setName}
-          error={fieldError?.field === 'name' ? fieldError.message : null}
-          hint={t(multi ? SETTING_LINES.branchName : SETTING_LINES.gymName)}
-        />
-        <Grid min={220}>
-          <GymPhoneFields
-            draft={phoneDraft}
-            onChange={setPhoneDraft}
-            hint={t(pagesOpen ? SETTING_LINES.phone : SETTING_LINES.phoneNoPage)}
-            switchLabel={t('This number is on WhatsApp')}
-          />
-          <TextField
-            label="GSTIN (optional)"
-            value={gstin}
-            onChange={setGstin}
-            error={fieldError?.field === 'gstin' ? fieldError.message : null}
-            hint={t(multi ? SETTING_LINES.gstinBranch : SETTING_LINES.gstin)}
-          />
-        </Grid>
-        <TextField label="Address" value={address} onChange={setAddress} multiline hint={t(pagesOpen ? SETTING_LINES.address : SETTING_LINES.addressNoPage)} />
-        <TextField
-          label="Gym UPI ID (optional)"
-          value={upiId}
-          onChange={(v) => {
-            setUpiId(v);
-            setUpiError(null);
-          }}
-          placeholder="irontemple@okhdfc"
-          error={upiError}
-          hint={t(SETTING_LINES.upiId)}
-        />
+        <SectionTitle>{t('Gym details moved')}</SectionTitle>
+        <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+          {t('Name, phone, address, UPI ID, logo, timings and your web page are now on one page.')}
+        </p>
         <div style={{ marginTop: space.lg }}>
-          <Button onClick={save} disabled={saving} needsInternet>
-            {saving ? 'Saving…' : 'Save details'}
+          <Button variant="ghost" onClick={() => navigate('/gym/basics')}>
+            {t('Open Gym details')}
           </Button>
         </div>
       </Card>
@@ -285,10 +188,10 @@ export function SettingsScreen({ section }: { section?: string }) {
           Show a UPI QR with the amount at the desk, or connect your own payment company so members can pay by link and the receipt is made by itself.
         </p>
         <div style={{ marginTop: space.lg, display: 'flex', alignItems: 'center', gap: space.sm }}>
-          <Button variant="ghost" onClick={() => navigate('/settings/payments')}>
+          <Button variant="ghost" onClick={() => navigate('/gym/payments')}>
             Open payments
           </Button>
-          {settingsRowLit(lit, '/settings/payments') ? <NewDot /> : null}
+          {settingsRowLit(lit, '/gym/payments') ? <NewDot /> : null}
         </div>
       </Card>
 
@@ -307,7 +210,7 @@ export function SettingsScreen({ section }: { section?: string }) {
             : `${GO_ONLINE} Then you can add your timings for members to see.`}
         </p>
         <div style={{ marginTop: space.lg }}>
-          <Button variant="ghost" disabled={!online} needsInternet onClick={() => navigate('/settings/timings')}>
+          <Button variant="ghost" disabled={!online} needsInternet onClick={() => navigate('/gym/hours')}>
             Open gym timings
           </Button>
         </div>
@@ -334,7 +237,7 @@ export function SettingsScreen({ section }: { section?: string }) {
             : 'First turn on the member app above. Then you can add your logo and colour.'}
         </p>
         <div style={{ marginTop: space.lg }}>
-          <Button variant="ghost" disabled={!cloud} needsInternet onClick={() => navigate('/settings/branding')}>
+          <Button variant="ghost" disabled={!cloud} needsInternet onClick={() => navigate('/gym/brand')}>
             Open branding
           </Button>
         </div>

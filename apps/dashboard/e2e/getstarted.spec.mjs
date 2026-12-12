@@ -96,8 +96,8 @@ test('J33 Set up your gym: the phone step saves the number and the WhatsApp swit
   await see(page.getByRole('button', { name: 'Add your gym’s phone number (done). Open' }));
   await see(doneLine(page, 1));
 
-  // Settings -> Gym details shows the same number and the switch, ticked (without "(recommended)").
-  await page.goto('./#/settings');
+  // Gym details -> Basics (R-1022) shows the same number and the switch, ticked (without "(recommended)").
+  await page.goto('./#/gym/basics');
   await expect(page.getByRole('main').getByLabel('Phone', { exact: true })).toHaveValue('98290 11111');
   await expect(page.getByRole('main').getByRole('checkbox', { name: 'This number is on WhatsApp', exact: true })).toBeChecked();
 });

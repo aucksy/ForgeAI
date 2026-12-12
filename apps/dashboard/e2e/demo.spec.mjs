@@ -5,7 +5,7 @@
 // the same, and nothing ever went to the gym server.
 import { expect, test } from '@playwright/test';
 
-import { addMember, bottomBar, expectFitsPhone, open } from './support.mjs';
+import { addMember, bottomBar, expectFitsPhone, open, see } from './support.mjs';
 
 const REAL_SESSION = {
   gymId: '6f1c2d9e-3b7a-4c58-9a10-5d2e8b0c7f41',
@@ -76,9 +76,13 @@ test('J-DEMO the demo link opens the made-up gym, never the signed-in one, and l
   await addMember(page, { name: 'Demo Visitor', phone: '98290 11111' });
   await expect(banner).toBeVisible();
 
-  // A page that needs a real gym says so (Branding is the owner's own item in the menu).
+  // A page that needs a real gym says so (Branding: the Brand section of the owner's Gym details, R-1022).
   await bottomBar(page).getByRole('link', { name: /^More/ }).tap();
-  await page.getByRole('main').getByRole('link', { name: /^Branding/ }).tap();
+  await page.getByRole('main').getByRole('link', { name: /^Gym details/ }).tap();
+  await see(page.getByText('This works in your own gym'));
+  await page.evaluate(() => {
+    window.location.hash = '/gym/brand';
+  });
   await expect(page.getByRole('heading', { name: 'Branding', exact: true })).toBeVisible();
   await expect(page.getByText('This works in your own gym')).toBeVisible();
   await expectFitsPhone(page, 'on the demo Branding page');

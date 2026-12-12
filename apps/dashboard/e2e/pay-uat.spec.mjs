@@ -148,15 +148,15 @@ for (const size of ['phone', 'computer']) {
         window.location.hash = p;
       }, path);
 
-      // The gym's UPI ID (Settings -> Gym details).
-      await go('/settings');
+      // The gym's UPI ID (Gym details -> Payments, R-1022).
+      await go('/gym/payments');
       await expect(page.getByLabel('Gym UPI ID (optional)')).toBeVisible();
       await page.getByLabel('Gym UPI ID (optional)').fill('shaktigym@okhdfc');
-      await page.getByRole('button', { name: 'Save details' }).tap();
+      await page.getByRole('button', { name: 'Save payment details' }).tap();
       await expect(page.getByText('Saved.')).toBeVisible();
 
       // 1. Settings -> Payments, server part not live: says so, no connect buttons.
-      await main.getByRole('button', { name: 'Open payments' }).tap();
+      // R-1022: the UPI box sits on the Payments section itself, so there is no "Open payments" step.
       await expect(page.getByRole('heading', { name: 'Payments', exact: true })).toBeVisible();
       await expect(main).toContainText('Your UPI ID shaktigym@okhdfc is ready.');
       await expect(main.getByRole('status').filter({ hasText: 'Online payments are not switched on yet.' })).toBeVisible();

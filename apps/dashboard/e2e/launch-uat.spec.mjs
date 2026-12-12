@@ -20,6 +20,7 @@ import {
   gymWithMonthlyPlan,
   open,
   openApp,
+  openGymDetails,
   openSettings,
   runClock,
   sell,
@@ -116,13 +117,13 @@ test('U2 phone: UPI ID in Settings; fee, renewal and receipt messages carry the 
   await gymWithMonthlyPlan(page);
 
   // The UPI ID is checked before it is kept.
-  await openSettings(page, 'Gym');
+  await openGymDetails(page, 'Payments');
   const upi = page.getByLabel('Gym UPI ID (optional)');
   await upi.fill('irontemple');
-  await page.getByRole('button', { name: 'Save details' }).tap();
+  await page.getByRole('button', { name: 'Save payment details' }).tap();
   await expect(page.getByText('A UPI ID has an @ in it, like irontemple@okhdfc.')).toBeVisible();
   await upi.fill('IronTemple@okhdfc');
-  await page.getByRole('button', { name: 'Save details' }).tap();
+  await page.getByRole('button', { name: 'Save payment details' }).tap();
   await expect(page.getByText('Saved.')).toBeVisible();
   await shot(page, 'phone-3-settings-upi');
 

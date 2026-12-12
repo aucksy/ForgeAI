@@ -19,7 +19,7 @@ describe('Get started (I5)', () => {
 
   it('logo and colours: ticked by the owner or the Branding screen, opens Branding', () => {
     const brand = getStartedSteps({ plans: [], members: [] }, new Set(['brand'])).find((s) => s.key === 'brand')!;
-    expect(brand).toMatchObject({ done: true, manual: true, path: '/settings/branding' });
+    expect(brand).toMatchObject({ done: true, manual: true, path: '/gym/brand' });
   });
 
   it('a stopped plan or an archived member does not count', () => {
@@ -77,7 +77,7 @@ describe('Get started (I5)', () => {
   it('R-571: the screens the journey sends the owner to offer "Back to" it (exact paths only)', () => {
     const steps = getStartedSteps({ plans: [], members: [] }, new Set(), { pagePart: true, published: false, takenDown: false, pageNotNow: false, linkShared: false });
     const online = steps.find((s) => s.key === 'online')!;
-    for (const p of ['/settings/web-page', '/settings/payments', '/settings']) {
+    for (const p of ['/gym/web', '/gym/payments', '/settings']) {
       expect(stepForPath(steps, p)?.key).toBe('online');
       expect(isAlsoPath(online, p)).toBe(true);
     }
@@ -85,13 +85,13 @@ describe('Get started (I5)', () => {
     expect(isAlsoPath(online, '/setup/online')).toBe(false);
     // Other Settings screens keep their own step (or none).
     expect(stepForPath(steps, '/settings/invite')?.key).toBe('app');
-    expect(stepForPath(steps, '/settings/branding')?.key).toBe('brand');
+    expect(stepForPath(steps, '/gym/brand')?.key).toBe('brand');
     expect(stepForPath(steps, '/settings/machines')).toBeNull();
   });
 
   it('R-525: gym timings ticks itself (never by hand), opens Gym timings; no hint names the web page while it is hidden', () => {
     const steps = getStartedSteps({ plans: [], members: [] }, new Set());
-    expect(steps.find((s) => s.key === 'timings')).toMatchObject({ done: false, manual: false, path: '/settings/timings', title: 'Set your gym timings' });
+    expect(steps.find((s) => s.key === 'timings')).toMatchObject({ done: false, manual: false, path: '/gym/hours', title: 'Set your gym timings' });
     expect(getStartedSteps({ plans: [], members: [] }, new Set(['timings'])).find((s) => s.key === 'timings')!.done).toBe(true);
     for (const s of steps) expect(s.hint).not.toMatch(/web page/);
   });
@@ -153,7 +153,7 @@ describe('Get started (I5)', () => {
       expect(stepForPath(steps, '/setup/phone')?.key).toBe('phone');
       expect(stepForPath(steps, '/settings')?.key).toBe('online');
       expect(stepForPath(steps, '/settings/people')?.key).toBe('staff');
-      expect(stepForPath(steps, '/settings/timings')?.key).toBe('timings');
+      expect(stepForPath(steps, '/gym/hours')?.key).toBe('timings');
       expect(stepForPath(steps, '/setup/online')?.key).toBe('online');
       // From the logo, the next step is the phone; from the phone, staff.
       expect(nextStepAfter(steps, 'brand')?.key).toBe('phone');

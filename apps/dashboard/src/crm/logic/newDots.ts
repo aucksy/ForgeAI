@@ -19,6 +19,7 @@
  * Everything here is PURE except readSeen/saveSeen (which never throw).
  */
 
+import { oldSettingsSection } from '../gymdetails/sections';
 import { ADMIN_NEWS, type AdminNewsEntry, type NewsStore } from './whatsNew';
 
 export const DOT_DAYS = 30;
@@ -70,7 +71,7 @@ export function dotFeatures(
     if (joined !== null && from <= joined) continue; // already there when this gym joined
     for (const line of entry.lines) {
       if (line.feature !== true || !line.go) continue;
-      const path = cleanPath(line.go.path);
+      const path = destinationOf(line.go.path);
       if (menuPaths && linkFor(menuPaths, path) === null) continue; // not on this person's menu
       out.push({ key: `${entry.id}|${path}`, id: entry.id, path });
       if (out.length >= max) return out;
@@ -91,6 +92,18 @@ export function featuresAt(features: readonly NewFeature[], routePath: string): 
 }
 
 /**
+ * R-1022: a news line's destination today. Branding, Gym timings, Your web page and Payments moved into Gym details
+ * (`/settings/branding` -> `/gym/brand`), so an older line's dot leads to, and is cleared on, the page that is
+ * really there. PURE.
+ */
+export function destinationOf(path: string): string {
+  const p = cleanPath(path);
+  const m = /^\/settings\/([^/]+)$/.exec(p);
+  const moved = m ? oldSettingsSection(m[1]) : null;
+  return moved ? `/gym/${moved}` : p;
+}
+
+/**
  * Which of a list of links leads to `dest`: the longest path that `dest` is, or starts with
  * (`/settings/mettleup` -> `/settings`; `/settings/branding` -> `/settings/branding` when that is in the
  * list). `/` only matches itself. Null when none does. PURE.
@@ -98,10 +111,18 @@ export function featuresAt(features: readonly NewFeature[], routePath: string): 
 export function linkFor(paths: readonly string[], dest: string): string | null {
   const d = cleanPath(dest);
   let best: string | null = null;
+  let bestScore = -1;
   for (const raw of paths) {
     const p = cleanPath(raw);
     const hit = p === '/' ? d === '/' : d === p || d.startsWith(`${p}/`);
-    if (hit && (best === null || p.length > best.length)) best = p;
+    // R-1022: the one Gym details row (/gym/basics, or /gym/hours for the desk) leads to every /gym/<section>; an
+    // exact or longer link still wins.
+    const gymRow = !hit && p.startsWith('/gym/') && d.startsWith('/gym/');
+    const score = hit ? p.length + 1 : gymRow ? 0 : -1;
+    if (score > bestScore) {
+      best = p;
+      bestScore = score;
+    }
   }
   return best;
 }
@@ -134,7 +155,7 @@ export type SettingsTabId = 'gym' | 'app' | 'data';
 
 /**
  * Where a destination sits on the Settings page: its tab, and whether that tab has a row (a card with a
- * button) that opens it. Pages with their own menu entry (Branding, Gym timings) are not here: the
+ * button) that opens it. Pages with their own menu entry (Gym details sections) are not here: the
  * menu leads to them directly.
  */
 export const SETTINGS_SPOTS: Readonly<Record<string, { tab: SettingsTabId; row: boolean }>> = {
@@ -142,7 +163,8 @@ export const SETTINGS_SPOTS: Readonly<Record<string, { tab: SettingsTabId; row: 
   '/settings/app': { tab: 'app', row: false },
   '/settings/data': { tab: 'data', row: false },
   '/settings/mettleup': { tab: 'gym', row: true },
-  '/settings/payments': { tab: 'gym', row: true },
+  // R-1022: Payments moved to Gym details; the Settings > Gym tab keeps a Payments card that opens it.
+  '/gym/payments': { tab: 'gym', row: true },
   '/settings/people': { tab: 'data', row: true },
 };
 
@@ -175,7 +197,7 @@ export function readSeen(store: NewsStore | null): Set<string> {
 export function saveSeen(store: NewsStore | null, seen: ReadonlySet<string>, log: readonly AdminNewsEntry[] = ADMIN_NEWS): void {
   if (!store) return;
   const known = new Set(
-    log.flatMap((e) => e.lines.filter((l) => l.feature === true && l.go).map((l) => `${e.id}|${cleanPath(l.go!.path)}`)),
+    log.flatMap((e) => e.lines.filter((l) => l.feature === true && l.go).map((l) => `${e.id}|${destinationOf(l.go!.path)}`)),
   );
   try {
     store.setItem(DOTS_SEEN_KEY, JSON.stringify([...seen].filter((k) => known.has(k))));

@@ -71,7 +71,7 @@ async function fakeBranding(page, png) {
 
 /** Branding -> Upload logo. `keepBox`: the logo sits on a white square, and the owner keeps it as it is (R-573). */
 async function upload(page, png, name, { keepBox = false } = {}) {
-  await page.goto('./#/settings/branding');
+  await page.goto('./#/gym/brand');
   await expect(page.getByRole('heading', { name: 'Branding', exact: true })).toBeVisible();
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Upload logo' }).tap();

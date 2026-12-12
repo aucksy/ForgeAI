@@ -247,7 +247,7 @@ test('PAGECHAT-3 owner: the "AI helper on your page" switch shows only with the 
     return base(fn, args);
   };
   await startOnlineGym(page);
-  await page.goto('./#/settings/web-page');
+  await page.goto('./#/gym/web');
   const main = page.getByRole('main');
   await expect(page.getByRole('heading', { name: 'Your web page', level: 1 })).toBeVisible({ timeout: 15_000 });
   await expect(main.getByText('Phone and WhatsApp')).toBeVisible();

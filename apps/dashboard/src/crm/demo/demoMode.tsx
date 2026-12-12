@@ -92,6 +92,7 @@ const NEEDS_A_REAL_GYM: Record<string, { title: string; body: string }> = {
   branches: { title: 'All branches', body: 'If you run more than one gym, see every branch’s numbers together.' },
   'members/import': { title: 'Importing members', body: 'Bring your members in from an Excel or CSV file in one go.' },
   'settings': { title: 'Settings', body: 'Your gym’s details, the member app switch, staff sign-in and your data.' },
+  gym: { title: 'Gym details', body: 'Your gym’s name, phone, address, UPI ID, logo and web page, typed once. Members see them in the app and on receipts.' },
   'settings/branding': { title: 'Branding', body: 'Add your gym’s logo and colours. Members see them in the MettleUp app.' },
   'settings/entry': { title: 'Entry machines', body: 'Connect your eSSL or ZKTeco finger or face machine. Members come in with a finger or face, and MettleUp keeps the register.' },
   'settings/machines': { title: 'Busy machines', body: 'Tell members when a machine is usually busy, so they can pick a quieter day.' },
@@ -105,7 +106,7 @@ export function demoNeedsRealGym(head: string | undefined, id: string | undefine
   // R-540: Staff & sign-in and Gym timings are answered by the demo's pretend server (demoServer.ts).
   if (head === 'settings') return id === 'people' || id === 'timings' ? null : (NEEDS_A_REAL_GYM[`settings/${id ?? ''}`] ?? NEEDS_A_REAL_GYM.settings!);
   // R-1022: Gym details as before: Hours works in the demo; Brand and the gym's own details need a real gym.
-  if (head === 'gym') return id === 'hours' ? null : id === 'brand' ? NEEDS_A_REAL_GYM['settings/branding']! : NEEDS_A_REAL_GYM.settings!;
+  if (head === 'gym') return id === 'hours' ? null : id === 'brand' ? NEEDS_A_REAL_GYM['settings/branding']! : NEEDS_A_REAL_GYM.gym!;
   if (head === 'members') return id === 'import' ? NEEDS_A_REAL_GYM['members/import']! : null;
   return NEEDS_A_REAL_GYM[head] ?? null;
 }

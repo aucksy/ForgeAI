@@ -23,7 +23,6 @@ import { useShop } from '../shop/ShopProvider';
 import { useCrm } from '../store';
 import { tickGetStarted } from '../ui/GetStartedCard';
 import { Button, Card, ErrorBanner, PageHeader, SectionTitle, Sheet, Toast, color, font, radius, space, useIsCompact } from '../ui/kit';
-import { navigate } from '../ui/router';
 import { CLEAR_ARGS, LOGO_WORDS, brandErrorWords, logoSuggestionLines, draftChanged, draftFromBrand, hexError, previewPalette, saveArgs, shortcutColoursOf, type BrandDraft } from './brandLogic';
 import { LogoError, prepareLogo, readLogoColours, readSavedLogoColours, uploadGymLogo, type LogoPrep } from './logoUpload';
 import { gymLogos } from './GymLogo';
@@ -46,11 +45,7 @@ export function BrandingScreen() {
         title="Branding"
         // Fresh eyes (14 Nov 2026): the logo also shows at the top of this admin app (R-495).
         subtitle="Your gym's logo and colours in the MettleUp app. Your logo also shows at the top of this admin app."
-        actions={
-          <Button variant="ghost" onClick={() => navigate('/settings')}>
-            Back to Settings
-          </Button>
-        }
+        // R-1022: no "Back to Settings": Branding is the Brand section of Gym details; its section list is the way out.
       />
       {cloud ? (
         <BrandingForm ownerKey={cloud.ownerKey} cloudGymId={cloud.gymId} gymName={cloud.name} />

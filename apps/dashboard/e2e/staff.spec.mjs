@@ -76,7 +76,7 @@ test('J11 front desk: what staff cannot see or do', async ({ page }) => {
   await page.goto('./#/money/today');
   await expect(page.getByRole('main')).toContainText('Who still has fees to pay');
   await expect(page.getByText('Collected', { exact: true })).toHaveCount(0);
-  await page.goto('./#/settings/branding');
+  await page.goto('./#/gym/brand');
   await expect(page.getByText('Only an owner can see this')).toBeVisible();
 
   // No Expenses anywhere; a typed link to it says owner only.

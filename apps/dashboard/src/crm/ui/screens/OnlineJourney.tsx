@@ -247,10 +247,10 @@ function UpiRow({ upiId }: { upiId: string | null }) {
     <PayRow title={t('UPI at the desk')}>
       {upiId
         ? t('Your UPI ID {upi} is saved. When the desk collects a payment, it can show a UPI QR with the amount, and people scan it with any UPI app.', { upi: upiId })
-        : t('Add your gym’s UPI ID in Settings, under Gym details. Then the desk can show a UPI QR with the amount when people pay.')}
+        : t('Add your gym’s UPI ID in Gym details, under Payments. Then the desk can show a UPI QR with the amount when people pay.')}
       {!upiId && (
         <div style={buttons}>
-          <Button variant="ghost" onClick={() => navigate('/settings')}>
+          <Button variant="ghost" onClick={() => navigate('/gym/payments')}>
             {t('Add UPI ID')}
           </Button>
         </div>

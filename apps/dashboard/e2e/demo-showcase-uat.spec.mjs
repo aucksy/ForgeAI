@@ -57,7 +57,7 @@ const SCREENS = [
   ['15-trainers', '/trainers', /Trainers/],
   ['16-challenges', '/challenges', /Challenges/],
   ['17-staff', '/settings/people', /Staff/],
-  ['18-timings', '/settings/timings', /timings/i],
+  ['18-timings', '/gym/hours', /timings/i],
   ['19-visits', '/attendance', /Visits|Attendance/],
   ['20-expenses', '/expenses', /Expenses/],
   ['21-growth', '/growth', /growth/i],
@@ -109,7 +109,7 @@ test.describe('the sales demo, as the owner', () => {
     await shot(page, 'r540-phone-25-shop-orders');
 
     // A page that still needs a real gym says so.
-    await go(page, '/settings/branding');
+    await go(page, '/gym/brand');
     await expect(main.getByText('This works in your own gym')).toBeVisible();
 
     expect(seen.errors, 'no screen may throw').toEqual([]);
