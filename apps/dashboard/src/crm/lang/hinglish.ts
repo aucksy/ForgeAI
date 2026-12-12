@@ -578,6 +578,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Price (₹)': 'Plan ka daam (₹)',
   'Joining fee (₹)': 'Joining fee (₹)',
   'Charged once, on a member’s first plan.': 'Member ke pehle plan par sirf ek baar lagti hai.',
+  'No joining fee. Charged once, on a member’s first plan.': 'Joining fee nahi. Member ke pehle plan par sirf ek baar lagti hai.',
   'PT sessions': 'PT sessions',
   'How many sessions this plan includes.': 'Is plan mein kitne sessions hain.',
   'Trainer (optional)': 'Trainer (zaroori nahi)',

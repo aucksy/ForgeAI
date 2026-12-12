@@ -160,7 +160,17 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await page.getByRole('main').getByRole('link', { name: '2026-27/0001' }).tap();
   await see(page.getByText('Plan price ₹1,500, discount ₹300'));
   await see(page.getByText('Pay the rest by Tue, 20 Oct 2026', { exact: true }));
-  await expect(page.getByRole('main')).not.toContainText('Friend or family');
+  // R-995 item 7: the reason shows only in the staff box under the receipt ("Only your staff see this part", not printed).
+  // R-893's promise stays: nothing the member can get carries it: not the printed sheet, not the WhatsApp receipt.
+  await expect(page.getByTestId('r995-staff-reason')).toContainText('Friend or family');
+  await expect(page.getByTestId('r995-staff-box')).toContainText('Friend or family');
+  await expect(page.locator('.print-sheet')).toHaveCount(1);
+  await expect(page.locator('.print-sheet')).not.toContainText('Friend or family');
+  const waReceipt = page.getByRole('main').getByRole('link', { name: 'Send on WhatsApp' });
+  await expect(waReceipt).toHaveCount(1);
+  const waText = decodeURIComponent((await waReceipt.getAttribute('href')) ?? '');
+  expect(waText).toContain('2026-27/0001');
+  expect(waText).not.toContain('Friend or family');
   await shot(page, '08-phone-receipt-plan-price');
   await page.goBack();
   await page.getByRole('main').getByRole('link', { name: '2026-27/0002' }).tap();

@@ -72,7 +72,7 @@ export const SALE_WORDS = {
   today: 'Today', // member-words
   changeDay: 'Change date', // member-words
   // R-995 item 10: a renewal has no joining fee (R-894), so "Change joining fee" is not offered; this says why.
-  noFeeRenewal: 'No joining fee: it is charged once, on a member’s first plan.', // member-words
+  noFeeRenewal: 'No joining fee. Charged once, on a member’s first plan.', // member-words
   // R-995 nit (11 Dec board): the plan note opens from a link, like the other extra boxes.
   addPlanNote: 'Add a note about this plan', // member-words
   reference: 'Payment reference (optional)', // member-words

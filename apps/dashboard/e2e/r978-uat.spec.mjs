@@ -475,7 +475,7 @@ for (const size of ['phone', 'computer']) {
       await expect(s.getByTestId('r978-bill')).toContainText('₹1,500');
       await expect(s.getByTestId('r978-bill')).not.toContainText('Joining fee');
       // R-995 item 10: a renewal says why there is no joining fee, and offers no "Change joining fee".
-      await expect(s.getByTestId('sale-no-fee')).toHaveText('No joining fee: it is charged once, on a member’s first plan.');
+      await expect(s.getByTestId('sale-no-fee')).toHaveText('No joining fee. Charged once, on a member’s first plan.');
       // R-995 nit: the plan note waits behind a link until asked for.
       await expect(s.getByTestId('sale-add-note')).toHaveText('Add a note about this plan');
       // R-995 item 8: the phone keeps its own step bar at the top; a computer shows the steps its own way.
