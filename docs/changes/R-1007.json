@@ -17,7 +17,8 @@
   "real_iphone": []
  },
  "findings": [
-  "Plan 9fd2817a0, slice 1."
+  "Plan 9fd2817a0, slice 1.",
+  "Main chat, 12 Dec 2026: the 3 board differences are APPROVED (History as a folded row at the top; small-caps panel headings with a coloured icon; labels 'Do today' and 'See request'). The count mismatch (bell vs Today's badge vs tab title) is fixed inside this card: one per-person number from owner_alert_list, no server change (design note s3 item 5, s10)."
  ],
  "approved_by": "Owner, 12 Dec 2026, to the 5 questions of docs/plans/notifications-complaints-door.md: \"yes to all 5, start building\". Bell Option A chosen on https://claude.ai/artifact/PRAK9vyk15t9P17fp1avDN.",
  "status": "active",
@@ -57,7 +58,7 @@
  "gates": {
   "G0_family": {
    "done": true,
-   "evidence": "Cause: the bell decides a card's place and colour from words (bellGroups.ts FAILED/OVERDUE/SAID_PAID/PAID regexes) and has one flat 'Your gym' list, so a new kind has no place of its own. Searched: grep 'paymentTone' (BellInbox.tsx, WhatsNew.tsx GymAlerts, NeedsYou.tsx Today list, PaymentTag.tsx): every user goes through bellGroups.ts, so the kind table fixes all three surfaces; grep of every migration's gym_alerts lines: no live kind writes 'failed', 'overdue' or 'said they paid' words, only paid_online is a money kind. Siblings: HANDLED_BY (alertHandled.ts) and the server's _alert_needs are the other kind tables; R-1003's guard (alertNeedsSameList.test.ts) now also holds BELL_BAND's news kinds equal to the server's list. Count siblings (bell, Needs you, tab title) are a different family: raised to the main chat (design note s8)."
+   "evidence": "Cause: the bell decides a card's place and colour from words (bellGroups.ts FAILED/OVERDUE/SAID_PAID/PAID regexes) and has one flat 'Your gym' list, so a new kind has no place of its own. Searched: grep 'paymentTone' (BellInbox.tsx, WhatsNew.tsx GymAlerts, NeedsYou.tsx Today list, PaymentTag.tsx): every user goes through bellGroups.ts, so the kind table fixes all three surfaces; grep of every migration's gym_alerts lines: no live kind writes 'failed', 'overdue' or 'said they paid' words, only paid_online is a money kind. Siblings: HANDLED_BY (alertHandled.ts) and the server's _alert_needs are the other kind tables; R-1003's guard (alertNeedsSameList.test.ts) now also holds BELL_BAND's news kinds equal to the server's list. Count siblings (bell, Today's menu badge, tab title): fixed in this card on the main chat's decision (one per-person number; design note s3 item 5)."
   },
   "G1_design": {
    "done": true,

@@ -459,7 +459,10 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
     if (fresh.length) ringAlerts(fresh);
   }, [mine]);
 
-  const total = items.length;
+  // R-1007 (one count everywhere, plan s1 "Bell: Design A only"): with the server's list (0098) the number is this
+  // person's open jobs plus unread gym news (owner_alert_list's rule, the same one the bell shows), so the bell, Today's
+  // menu badge and the tab title never disagree. Without it, the lists' count as before.
+  const total = inboxMine ? inboxMine.count : items.length;
   useEffect(() => {
     document.title = titleWithCount(BASE_TITLE, total);
     return () => {

@@ -468,8 +468,13 @@ export function NewsBell() {
     };
   }, [open, compact]);
   if (demo) return null;
-  const gymCount = serverTruth && inbox ? inbox.count : newAlerts.length;
-  const count = unread.length + hq.unread.length + gymCount;
+  // R-1007 (one count everywhere): with the server's list the bell's number IS the gym's number (this person's open jobs
+  // plus unread gym news, owner_alert_list's rule), the same one Today's menu badge and the tab title show
+  // (NeedsYou.tsx total). MettleUp's own news (What's new, From MettleUp) no longer adds to it: when nothing from the
+  // gym waits, it shows as a dot. Without the server's list, everything counts in one number, as before.
+  const productNews = unread.length + hq.unread.length;
+  const count = serverTruth && inbox ? inbox.count : productNews + newAlerts.length;
+  const newsDot = count === 0 && productNews > 0;
   const newest = ADMIN_NEWS.find((e) => e.lines.length > 0);
   const newUpdates = ADMIN_NEWS.filter((e) => fresh.has(e.id)).length;
   const gymShown = alerts.slice(0, BELL_ALERTS);
@@ -604,7 +609,15 @@ export function NewsBell() {
     <div ref={box} style={{ position: 'relative' }}>
       <button
         type="button"
-        aria-label={count > 0 ? (serverTruth ? `Notifications, ${count} waiting for you` : `Notifications, ${count} new`) : 'Notifications'}
+        aria-label={
+          count > 0
+            ? serverTruth
+              ? `Notifications, ${count} waiting for you`
+              : `Notifications, ${count} new`
+            : newsDot
+              ? 'Notifications, news from MettleUp'
+              : 'Notifications'
+        }
         aria-expanded={open}
         onClick={toggle}
         style={{
@@ -645,6 +658,12 @@ export function NewsBell() {
             {/* R-604: a busy morning reads "99+" (the full number is in the bell's name). */}
             {count > 99 ? '99+' : count}
           </span>
+        ) : newsDot ? (
+          <span
+            aria-hidden
+            data-bell-news-dot
+            style={{ position: 'absolute', top: 2, right: 2, width: 10, height: 10, borderRadius: radius.pill, background: color.accent }}
+          />
         ) : null}
       </button>
       {open && !compact ? panel : null}
