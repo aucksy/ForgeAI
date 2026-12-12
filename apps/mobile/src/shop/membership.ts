@@ -112,6 +112,11 @@ export function membershipFromRow(raw: unknown): MembershipAnswer | null {
 }
 
 /** The last answer, kept on the phone per member: { memberId, answer, at }. Erase all data removes it. */
+/** R-1014: the desk declined her newest join request and none is open (waiting wins). PURE. */
+export function isJoinDeclined(a: MembershipAnswer | null | undefined): boolean {
+  return !!a && !a.ok && a.problem === 'NOT_ON_ROSTER' && !!a.joinDeclined && !a.joinWaiting;
+}
+
 export const MEMBERSHIP_STORAGE_KEY = 'forgeai-membership';
 
 /** Within this many days of the end, the card asks the member to renew (with nothing paid after it). */

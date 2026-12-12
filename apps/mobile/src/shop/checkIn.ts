@@ -7,6 +7,7 @@
  * (gymApi.ts makes the call); test/shop/checkIn.test.ts holds it.
  */
 import { cleanJoinCode, GYM_PAUSED_TEXT, JOIN_CODE_LENGTH, type GymError } from './gym';
+import { FRONT_DESK_WORDS } from './frontDesk';
 import { INVITE_HOST, isInviteHost } from './pendingInvite';
 
 // ------------------------------------------------------------------ the link
@@ -148,6 +149,14 @@ export function checkInTitle(gymName: string | null): string {
 }
 
 export const ASK_PHONE_TEXT = 'Type the mobile number your gym has for you. The app asks only once.';
+
+/**
+ * R-1014 (lead, 12 Dec 2026): "not on the list" for a person whose join request the desk declined. The same kind
+ * standard words as her Gym tab card (never the reason), and no "Ask the front desk to add it, then tap Check in". PURE.
+ */
+export function declinedCheckInText(gymName: string | null): string {
+  return `${FRONT_DESK_WORDS.declinedTitle(gymName ?? 'Your gym')}. ${FRONT_DESK_WORDS.declinedLine}`;
+}
 
 /** Words for a problem the server answered. `typed` is the number just typed, if any. PURE. */
 export function problemText(p: { problem: CheckInProblem; gymName: string | null; phone: string | null }, typed?: string | null): string {

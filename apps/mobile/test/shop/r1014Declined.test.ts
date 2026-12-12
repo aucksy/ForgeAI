@@ -9,9 +9,10 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { declinedCheckInText, problemText } from '@/shop/checkIn';
 import { deskMessage, FRONT_DESK_WORDS, notOnListBody } from '@/shop/frontDesk';
 import { dietProblemWords } from '@/shop/gymBody';
-import { membershipFromRow, membershipToRow, membershipView, type MembershipAnswer } from '@/shop/membership';
+import { isJoinDeclined, membershipFromRow, membershipToRow, membershipView, type MembershipAnswer } from '@/shop/membership';
 import { qaMembershipAnswer, qaMembershipOn, setQaMembership } from '@/shop/membershipQa';
 import { renewWords } from '@/shop/planRequest';
 
@@ -151,5 +152,21 @@ describe('R-1014 QA builds only: a made-up Gym tab answer for the phone tests', 
     // NEGATIVE: a store or GitHub build (QA off) never takes a made-up answer.
     setQaMembership({ mship: 'declined' }, false);
     expect(qaMembershipAnswer('QA Gym')).toBeNull();
+  });
+
+  it('check-in (lead, 12 Dec 2026): a declined person is told kindly, never "Ask the front desk to add it"', () => {
+    const t = declinedCheckInText('Rams Gym');
+    expect(t).toBe('Rams Gym could not accept your request. Talk to the front desk if this is a mistake.');
+    expect(t).not.toMatch(/add it|tap Check in|different number/);
+    expect(declinedCheckInText(null)).toBe('Your gym could not accept your request. Talk to the front desk if this is a mistake.');
+    // Only a declined answer with no open request switches the words; waiting wins; others keep today's line.
+    expect(isJoinDeclined(membershipFromRow(declinedRow))).toBe(true);
+    expect(isJoinDeclined(membershipFromRow({ ...declinedRow, joinWaiting: { planName: 'Monthly', startsOn: null } }))).toBe(false);
+    expect(isJoinDeclined(membershipFromRow({ error: 'NOT_ON_ROSTER', gymName: 'Rams Gym' }))).toBe(false);
+    expect(isJoinDeclined(null)).toBe(false);
+    expect(problemText({ problem: 'NOT_ON_ROSTER', gymName: 'G', phone: null })).toContain('Ask the front desk to add it');
+    const screen = read('shop/CheckInScreen.tsx');
+    expect(screen).toContain('declinedCheckInText(');
+    expect(screen).toMatch(/typed === null && \(await joinDeclinedNow\(\)\)/);
   });
 });

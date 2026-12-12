@@ -38,6 +38,7 @@ import {
   checkInErrorText,
   checkInStanding,
   checkInTitle,
+  declinedCheckInText,
   doneDetail,
   doneHeadline,
   isRealFailure,
@@ -51,7 +52,10 @@ import {
 } from './checkIn';
 import { joinPathFromCheckIn, previewErrorText, UNLINKED_TEXT, type GymPreview } from './gym';
 import { checkInAtGym } from './gymActions';
-import { apiPreview } from './gymApi';
+import { apiMembership, apiPreview } from './gymApi';
+import { isJoinDeclined } from './membership';
+import { readKeptMembership } from './membershipKept';
+import { qaMembershipAnswer } from './membershipQa';
 import { useGymShop } from './gymStore';
 import { GymNotFoundCard } from './GymNotFoundCard';
 import { takePendingCheckIn } from './pendingInvite';
@@ -69,7 +73,7 @@ type View_ =
   | { state: 'working' }
   | { state: 'done'; done: Done }
   | { state: 'ask-phone'; error: string | null }
-  | { state: 'problem'; problem: Problem; typed: string | null }
+  | { state: 'problem'; problem: Problem; typed: string | null; declined?: boolean }
   | { state: 'unlinked' }
   | { state: 'failed'; words: string };
 
@@ -137,6 +141,24 @@ export function CheckInScreen() {
     takePendingCheckIn();
   }, []);
 
+  // R-1014 (lead, 12 Dec 2026): "not on the list" for a person whose join request this gym declined. Her Gym tab's
+  // answer (live, else the kept copy; the QA answer in QA builds) says so; then the screen says it kindly, never "Ask the
+  // front desk to add it, then tap Check in". Any failure = today's words.
+  const joinDeclinedNow = useCallback(async (): Promise<boolean> => {
+    if (!link) return false;
+    try {
+      const qa = qaMembershipAnswer(link.gymName);
+      if (qa) return isJoinDeclined(qa);
+      const live = await apiMembership(link.memberKey);
+      if (live.ok) return isJoinDeclined(live.data);
+      const kept = await readKeptMembership(link.memberId);
+      return isJoinDeclined(kept?.answer);
+    } catch (e) {
+      console.warn('[ForgeErr] check-in: reading the join answer', e);
+      return false;
+    }
+  }, [link]);
+
   const run = useCallback(
     async (typed: string | null) => {
       if (!code) return;
@@ -156,9 +178,10 @@ export function CheckInScreen() {
       else if (a.problem === 'NO_PHONE') setView({ state: 'ask-phone', error: null });
       else if (a.problem === 'BAD_PHONE') setView({ state: 'ask-phone', error: problemText(a) });
       else if (a.problem === 'TOO_MANY_NUMBERS' && typed !== null) setView({ state: 'ask-phone', error: problemText(a) });
+      else if (a.problem === 'NOT_ON_ROSTER' && typed === null && (await joinDeclinedNow())) setView({ state: 'problem', problem: a, typed, declined: true });
       else setView({ state: 'problem', problem: a, typed });
     },
-    [code],
+    [code, joinDeclinedNow],
   );
 
   // R-781: opened by the join screen's "Check in now" (go=1 plus the one-time ticket that tap armed): that tap was the
@@ -303,8 +326,10 @@ export function CheckInScreen() {
         <Text accessibilityRole="header" style={heading()}>
           {checkInTitle(p.gymName ?? gymName)}
         </Text>
-        <Text style={bodyText()}>{problemText(p, view.typed)}</Text>
-        {p.problem === 'NOT_ON_ROSTER' ? (
+        <Text style={bodyText()}>{view.declined ? declinedCheckInText(p.gymName ?? gymName) : problemText(p, view.typed)}</Text>
+        {view.declined ? (
+          <PrimaryButton label="Done" onPress={done} testID="check-in-screen-done-2" />
+        ) : p.problem === 'NOT_ON_ROSTER' ? (
           <>
             <PrimaryButton testID="check-in" label="Check in" onPress={() => void run(view.typed)} />
             <GhostButton label="Change my number" onPress={() => setView({ state: 'ask-phone', error: null })} />

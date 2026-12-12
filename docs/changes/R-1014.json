@@ -45,7 +45,13 @@
     "supabase/tests/0161_join_declined_member.sql",
     "apps/mobile/qa/uat-r1014-declined.yaml",
     "apps/mobile/qa/run-device-qa.sh",
-    "scripts/ci/qa_shards.py"
+    "scripts/ci/qa_shards.py",
+    "apps/mobile/src/shop/checkIn.ts",
+    "apps/mobile/src/shop/CheckInScreen.tsx",
+    "docs/legal/privacy.body.html",
+    "docs/legal/privacy-hi.body.html",
+    "apps/dashboard/public/privacy.html",
+    "apps/mobile/src/shop/gymPlans.ts"
   ],
   "screens": [
     "Gym tab, My membership card: declined (new), no plan yet (button words + desk), offline kept copy",
@@ -77,11 +83,11 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "Written before the code: apps/mobile/test/shop/r1014Declined.test.ts (20 cases: server answer, card words, no reason / no 'different number', desk messages, no-plan desk + 'Become a member', kept round trip, not-on-list body, diet words, QA answer); it imported names that did not exist yet (membershipToRow, notOnListBody, membershipQa), so it failed before the build. supabase/tests/0161_join_declined_member.sql (13 checks; before 0161 pending+declined answers NO_PHONE). Updated: r950FrontDesk.test.ts, planRequest.test.ts. Pass proof: CI on land/onb-c-declined.",
+      "evidence": "Written before the code: apps/mobile/test/shop/r1014Declined.test.ts (20 cases: server answer, card words, no reason / no 'different number', desk messages, no-plan desk + 'Become a member', kept round trip, not-on-list body, diet words, QA answer); it imported names that did not exist yet (membershipToRow, notOnListBody, membershipQa), so it failed before the build. supabase/tests/0161_join_declined_member.sql (13 checks; before 0161 a declined person whose number is only waiting to be linked answers NO_PHONE). Updated: r950FrontDesk.test.ts, planRequest.test.ts. Pass proof: CI on land/onb-c-declined. Added 12 Dec (lead decision 2): a check-in case in r1014Declined.test.ts (declinedCheckInText words, isJoinDeclined: waiting wins, today's line for everyone else).",
       "checks": {
         "examples": "n/a: touches has no numbers",
         "item_kinds": "n/a: touches has no watch",
-        "platform_sides": "n/a: no Platform.OS / Platform.select / .ios. / .android. branch in any changed file (grep Platform: 0 in all 9)"
+        "platform_sides": "None of the 11 changed app files branches by platform: grep 'Platform.' = 0 hits in each (12 Dec)."
       }
     },
     "G4_build": {
