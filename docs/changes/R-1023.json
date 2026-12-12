@@ -157,6 +157,10 @@
   {
    "date": "2026-12-12",
    "note": "G2 promises record A2 (benefits on by default under one switch) closed by the owner's decision in chat, 12 Dec 2026: \"It will start with the toggle on and we are keeping that.\" Recorded in docs/designs/R-1023.md G2 record. No code change."
+  },
+  {
+   "date": "2026-12-12",
+   "note": "Helper 3: flows pushed at 6aec8cd10. Runs started: CI 48955659585; phone run only=u1023 48955677205 (scripts/ci/qa_dispatch.py); iPhone trial only=ios-r1023 48955704811. Shard 6 ran over its time with u1023 (pre-push test_qa_shards), so u1023 sits in 4-workout."
   }
  ],
  "lead_decisions": "Lead, 12 Dec 2026: (1) iPhone and 'Other ways to start' keep the old R-917 join screen this release; follow-up ON-B2 moves them; the owner hears this at the release review. (2) The Google-account vs old phone-account case (R-680 question, C15) goes to the one-account card ON-E. (3) GO for goldfish-promises now and for G5 later (fresh-eyes-screens then screen-critic), one at a time, effort medium, one round. Owner decision (Aakash, 12 Dec 2026, in chat, his words): \"Now this was my intentional decision. It will start with the toggle on and we are keeping that.\" G2 promises A2 is CLOSED: the benefits stay ON by default under one switch; no code change."
