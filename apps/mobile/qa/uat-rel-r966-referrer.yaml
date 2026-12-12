@@ -4,7 +4,7 @@
 # mettleup://qa-referrer?gym=CODE&clickAgoH=N&installAgoH=0 stands in for Play's answer (installReferrer.ts,
 # qaReferrerFromUrl; store builds ignore it). Run by part u917 with the run's shop gym (TCODE / TGYM):
 #   EXPECT=welcome, AGO=500 (the link tapped ~3 weeks before the install): the normal welcome ("Get stronger every
-#     week", Join my gym, Other ways to start), NEVER the gym's join screen.
+#     week", Join my gym, Other ways to start; R-1011: SignFirst on Android), NEVER the gym's join screen.
 #   EXPECT=join, AGO=1 (tapped an hour before the install, the real poster path): the gym's join screen first.
 # SHOT = picture prefix. No `env:` default here (trap 22).
 appId: com.mettleup.app
@@ -37,15 +37,17 @@ appId: com.mettleup.app
       # Play answers within 3 s; wait past that, then the welcome must still be the welcome.
       - waitForAnimationToEnd:
           timeout: 5000
+      # R-1011: on Android the normal welcome is SignFirst ("Get stronger every week", Google, phone, Other ways).
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: "^Join my gym$"
+            FIND: "^Continue with phone number$"
       - runFlow:
           file: sub-see.yaml
           env:
             FIND: "^Other ways to start$"
       # NEGATIVE (F358): no gym join screen, no stale gym code.
+      - assertNotVisible: "^Sign in to join .*"
       - assertNotVisible: "Gym code .*"
       - assertNotVisible: "^Join ${TGYM}$"
       - assertNotVisible: "^Join gym$"
@@ -62,6 +64,16 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: "Gym code ${TCODE}"
           timeout: 60000
+      # R-1011: Android signs in first: SignFirst ("Sign in to join <gym>") comes before the join screen;
+      # "Other ways to start" opens today's join screen for the waiting code.
+      - extendedWaitUntil:
+          visible: "^Sign in to join ${TGYM}$"
+          timeout: 60000
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Other ways to start$"
+      - tapOn: "^Other ways to start$"
       - runFlow:
           file: sub-see.yaml
           env:

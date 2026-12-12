@@ -16,7 +16,7 @@ appId: com.mettleup.app
 - runFlow:
     when:
       visible: "Get stronger every week"
-      notVisible: "^Continue with Google$|^Bring workouts$|^Use without an account$|^Load demo data instead$"
+      notVisible: "^Bring workouts$|^Use without an account$|^Load demo data instead$"
     commands:
       - scrollUntilVisible:
           element: "^Other ways to start$"

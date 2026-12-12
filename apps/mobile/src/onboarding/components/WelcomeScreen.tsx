@@ -63,6 +63,7 @@ import {
   View,
 } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
+import NetInfo from '@react-native-community/netinfo';
 
 import { accountOffered } from '@/cloud/accountGate';
 import { googleSignInHere } from '@/cloud/googleHere';
@@ -111,6 +112,8 @@ import { useWaitingGym, WelcomeGymCode } from './WelcomeGymCode';
 import { BackRow, OrangePill, OutlinePill, SubHeading, TextLink } from './WelcomeParts';
 import { WelcomePhone } from './WelcomePhone';
 import { GymFirstJoin } from './GymFirstJoin';
+import { SignFirst } from './SignFirst';
+import { firstScreen, isOffline } from '../signFirst';
 import { GYM_FIRST_WORDS } from '../gymFirst';
 import { clearJoined, resumeJoined, useGymFirst } from '../gymFirstApi';
 import { NamedGhost, VerifyMembership } from '@/shop/VerifyMembership';
@@ -284,6 +287,15 @@ export function WelcomeScreen() {
   const phoneOn = usePhoneSignInShown();
   // R-587: "Other ways to start" opened (every other way in shows under the phone button).
   const [othersOpen, setOthersOpen] = useState(false);
+  // R-1011: an account signed in on this phone (or SignFirst's sign-in finished: the QA stand-in makes no account).
+  const signedInAccount = useAccount((s) => s.account != null);
+  const [signFirstPassed, setSignFirstPassed] = useState(false);
+  // R-1011: NetInfo's latest answer (isOffline: "unknown" counts as online).
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const stop = NetInfo.addEventListener((st) => setOffline(isOffline(st)));
+    return () => stop();
+  }, []);
   // R-587: a found member is being taken straight into the gym.
   const entering = useStraightIn((s) => s.gymName);
   // R-587 review (G1): joined straight in, but the setup was not saved: the 3 questions, with why.
@@ -605,7 +617,17 @@ export function WelcomeScreen() {
 
   const text = STEP_TEXT[step];
   // R-587: the ways in this first screen shows (only the phone and "Other ways to start" until that is opened).
-  const shown = startButtons({ phoneOn, others: othersOpen || kept > 0, googleShown });
+  // R-1011 (note 3f): no Google button under "Other ways to start" once an account is signed in.
+  const shown = startButtons({ phoneOn, others: othersOpen || kept > 0, googleShown: googleShown && !signedInAccount });
+  // R-1011 (note 3a): Android signs in first where today's gym-code join, "Finding your gym" or start view shows.
+  const firstView = firstScreen({
+    iphone: !googleSignInHere(),
+    canSignIn: configured,
+    signedIn: signedInAccount || signFirstPassed,
+    othersChosen: othersOpen,
+    keptWorkouts: kept,
+    offline,
+  });
   const has = (b: StartButton): boolean => shown.includes(b);
   // R-910: say that signing in saves body weight (privacy notice), only under a button that signs in to an account.
   const accountLine = accountLineShown(shown, accountOffered({ configured, inGym, gymCodeWaiting: gymCodeWaiting != null }));
@@ -764,6 +786,24 @@ export function WelcomeScreen() {
             <Animated.View key="verify" entering={FadeIn.duration(motion.base)} style={{ gap: space.xl, paddingTop: space.lg }}>
               {/* ---------------------------------------------------------------- R-917 verify after the join */}
               <VerifyMembership gymName={joined.gymName} onLater={verifyLater} />
+            </Animated.View>
+          ) : !started && firstView !== 'today' ? (
+            <Animated.View key="signFirst" entering={FadeIn.duration(motion.base)} style={{ flexGrow: 1 }}>
+              {/* ---------------------------------------------------------------- R-1011 sign in first (Android) */}
+              <SignFirst
+                code={gymCodeWaiting ?? null}
+                finding={finding}
+                offline={firstView === 'offline'}
+                onOffline={setOffline}
+                onDone={(d) => {
+                  if (!draft.name.trim() && d.name.full) patch({ name: d.name.full });
+                  setSignFirstPassed(true);
+                  if (d.kind === 'setup') beginSteps(d.skipName);
+                }}
+                onPhone={() => goView('phone')}
+                onOtherWays={() => setOthersOpen(true)}
+                onOfflineStart={startSteps}
+              />
             </Animated.View>
           ) : !started && gymCodeWaiting ? (
             <Animated.View key="join" entering={FadeIn.duration(motion.base)} style={{ gap: space.xl, paddingTop: space.lg }}>

@@ -62,7 +62,7 @@ appId: com.mettleup.app
 # in-view: the words of the bar just waited for
 - assertVisible: 'Everything erased\.'
 - assertVisible:
-    id: "welcome-main"
+    id: "welcome-main|sign-first"
 - takeScreenshot: rel-704-03-bar-intro
 # Life event: Home and back while the bar shows. The bar's clock started at the erase, so it is gone within
 # 5 seconds of it whatever happens in between.
@@ -77,5 +77,5 @@ appId: com.mettleup.app
 - assertNotVisible: 'Everything erased\.'
 # in-view: the welcome is still the screen (nothing was tapped; R-917: no intro without a watch)
 - assertVisible:
-    id: "welcome-main"
+    id: "welcome-main|sign-first"
 - takeScreenshot: rel-704-04-bar-gone

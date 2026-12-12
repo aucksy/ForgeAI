@@ -8,7 +8,7 @@
 # run-device-qa.sh part u203 makes a FRESH "QA UAT Gym" (qa/uat_gym.py slot P) and passes its code as CODE and its
 # name as GYM, so the found gym's own join screen after setup is the live one.
 # Types (R-364):
-#  1. R-587: a fresh install's first screen shows only "Used MettleUp before? Bring back your workouts" and "Other ways to start"
+#  1. R-1011: a fresh Android install's first screen is SignFirst: Continue with Google, "Continue with phone number" and "Other ways to start"
 #     (negative: no Join my gym, no Use without an account, no demo link).
 #  2. R-587: "Other ways to start" opens Join my gym, Bring workouts, Use without an account and the demo (regression:
 #     every old way in is still there).
@@ -52,23 +52,20 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "Get stronger every week"
-# ---------------------------------------------------------------- 1. R-917: "Join my gym", then the phone sign-in link
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Join my gym$"
+# ---------------------------------------------------------------- 1. R-1011: Android signs in first (SignFirst):
+# Continue with Google, "Continue with phone number" and "Other ways to start"; today's start view sits under the link.
 - runFlow:
     file: sub-see-id.yaml
     env:
-      FIND: "welcome-join-gym"
+      FIND: "sign-first-google"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Used MettleUp before. Bring back your workouts$"
+      FIND: "^Continue with phone number$"
 - runFlow:
     file: sub-see-id.yaml
     env:
-      FIND: "welcome-returning"
+      FIND: "sign-first-phone"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -444,6 +441,8 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Skip$"
     optional: true
+# R-1011: the start view (with "Used MettleUp before?") sits under SignFirst's "Other ways to start".
+- runFlow: sub-other-ways.yaml
 - runFlow:
     file: sub-see.yaml
     env:

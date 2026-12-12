@@ -50,6 +50,8 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Skip$"
     optional: true
+# R-1011: on Android the first screen signs in first (SignFirst); the start view sits under "Other ways to start".
+- runFlow: sub-other-ways.yaml
 - runFlow:
     file: sub-see.yaml
     env:

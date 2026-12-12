@@ -148,7 +148,7 @@ export function SignFirst({
       setQaSaid(SIGN_FIRST_WORDS.qaSaid(qa.answer));
       if (qa.answer === 'cancel') return { kind: 'closed' };
       if (qa.answer === 'error') return { kind: 'error', words: 'Could not sign in with Google. Check your internet and try again.' };
-      lastName.current = googleNameParts({ givenName: qa.first, familyName: qa.last });
+      lastName.current = googleNameParts({ givenName: qa.first, familyName: qa.last, name: [qa.first, qa.last].filter(Boolean).join(' ') });
       return { kind: 'signed-in', setUp: true, copyFailed: false, note: null };
     }
     if (useAccount.getState().busy) return { kind: 'busy' };

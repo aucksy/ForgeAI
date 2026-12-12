@@ -35,6 +35,7 @@ import { BootErrorScreen } from '@/onboarding/components/BootErrorScreen';
 import { IntroGate } from '@/onboarding/components/IntroSlides';
 import { WelcomeScreen } from '@/onboarding/components/WelcomeScreen';
 import { applyQaSignInLink } from '@/onboarding/phoneSignInApi';
+import { keepQaGoogle, qaGoogleFromUrl } from '@/cloud/qaGoogle';
 import { applyQaIntroLink } from '@/onboarding/qaIntro';
 import { useOnboarding, type BootStatus } from '@/onboarding/store/onboardingStore';
 import { refreshGymIfDue, refreshGymNow } from '@/shop/gymActions';
@@ -363,6 +364,8 @@ export default function RootLayout() {
       // F203, QA builds only: mettleup://qa-signin switches "Continue with phone number" on for this run.
       // R-587, QA builds only: mettleup://qa-intro?watch=... stands in for Wear OS on the welcome's watch screen.
       if (applyQaIntroLink(url)) return;
+      // R-1011, QA builds only: mettleup://qa-google?answer=ok|cancel|error sets SignFirst's made-up Google answer.
+      if (keepQaGoogle(qaGoogleFromUrl(url), Constants.expoConfig?.extra)) return;
       if (applyQaSignInLink(url)) return;
       // R-917, QA builds only: mettleup://qa-plan?find=found|none sets the verify step's made-up answer on the welcome.
       if (applyQaFindLink(url)) return;

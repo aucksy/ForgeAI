@@ -1,6 +1,7 @@
 # Part U704, flow 3 of 3 (after uat-rel-r704-b-erase.yaml, on the intro). R-704:
 #  P4. The welcome's words with the phone sign-in on (the QA link, as F203 does): "Used MettleUp before? Bring back your workouts"
 #      and "Other ways to start"; the link still opens every other way in. The old words are gone.
+#      R-1011: on Android the first screen is SignFirst; "Used MettleUp before?" sits under "Other ways to start".
 appId: com.mettleup.app
 ---
 - tapOn:
@@ -10,10 +11,7 @@ appId: com.mettleup.app
     visible: "Get stronger every week"
     timeout: 60000
 - openLink: "mettleup://qa-signin?on=1&none=1"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Used MettleUp before. Bring back your workouts$"
+# R-1011: the Android first screen is now "sign in first" (SignFirst): Google, phone, "Other ways to start".
 - runFlow:
     file: sub-see.yaml
     env:
@@ -23,6 +21,11 @@ appId: com.mettleup.app
 - assertNotVisible: 'Everything erased\.'
 - takeScreenshot: rel-704-07-welcome
 - tapOn: "^Other ways to start$"
+# The ways under the link: today's start view, every way open (the phone way back is one of them).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Used MettleUp before. Bring back your workouts$"
 - runFlow:
     file: sub-find.yaml
     env:

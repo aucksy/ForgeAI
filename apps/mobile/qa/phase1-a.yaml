@@ -37,13 +37,13 @@ appId: com.mettleup.app
 # R-587 (owner, 15 Nov 2026, "drop the sign-in card"): no example bench press card here any more; the one orange
 # button is "Used MettleUp before? Bring back your workouts".
 - assertVisible: "Get stronger every week"
+# R-1011: on Android the first screen signs in first (SignFirst); the start view sits under "Other ways to start".
+- runFlow: sub-other-ways.yaml
 - runFlow:
     file: sub-find.yaml
     env:
       FIND: "^Used MettleUp before. Bring back your workouts$"
 - assertNotVisible: "Example of a logged bench press"
-# R-587: the first screen shows only the phone number; the other ways in sit under "Other ways to start".
-- runFlow: sub-other-ways.yaml
 # Audit Phase 4 (point 6): switchers are met where they arrive. R-277: "Bring workouts" opens its own
 # screen with "From Hevy" / "From Strong" / "A MettleUp backup". Not tapped here: a pick goes on to
 # step 1 and opens the import on the Workout tab after Start training.
