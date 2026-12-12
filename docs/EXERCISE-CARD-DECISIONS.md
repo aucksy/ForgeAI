@@ -43,4 +43,4 @@ of sentences, and a note only when the numbers alone cannot say it.**
 
 | # | Idea | Status |
 |---|---|---|
-| O1 | **Totals at the bottom of the columns** (his idea, 12 Dec 2026): Previous total under the Previous column, today's target total under the kg/reps columns, with its own bar, instead of the box at the top. | Design board being drawn, both layouts side by side. Decide on the picture. |
+| O1 | **Totals at the bottom of the columns** (his idea, 12 Dec 2026): Previous total under the Previous column, today's target total under the kg/reps columns, with its own bar, instead of the box at the top. | Board (12 Dec 2026): https://claude.ai/artifact/6S3UDp1wGC2SNkSmt5ZSbh . A = box at top, B = totals under the columns, C = recommended hybrid: totals under the columns, plus one slim top line only on step-up/step-back days. Waits for his pick. |
