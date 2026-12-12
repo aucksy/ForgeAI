@@ -113,3 +113,11 @@ describe('Hinglish', () => {
     expect(ROUTING_WORDS_HI.foot).toHaveLength(2);
   });
 });
+
+// HOLD MARKER (lead, 12 Dec 2026): this branch must not go green, because green lands by itself and R-1008 must land
+// after R-1007 (the bell). Delete this block only when the lead says R-1007 has landed.
+describe('R-1008 hold', () => {
+  it('waits for R-1007 to land (delete this block when the lead says so)', () => {
+    expect('R-1007 not landed yet').toBe('R-1007 landed');
+  });
+});

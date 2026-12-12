@@ -123,7 +123,8 @@ describe('the page', () => {
     expect(talkFilters('owner', false)).toEqual(['all', 'question', 'feedback', 'complaint']);
     expect(talkFilterFrom('feedback', 'staff', false)).toBe('all');
     expect(talkFilterFrom('question', 'staff', false)).toBe('question');
-    expect(W.trainerNote).toBe(
+    // R-1008: on a server with 0158 a trainer reads "My workout" (W.trainerNote, test/crm/talkTopics.test.ts).
+    expect(W.trainerNoteOld).toBe(
       'Feedback and complaints never go to trainers, so they are not shown here. Neither are questions a member sent only to the owner or another trainer.',
     );
   });

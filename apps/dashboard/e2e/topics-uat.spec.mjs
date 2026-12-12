@@ -25,6 +25,8 @@ function withTopics(server) {
   const base = server.answer.bind(server);
   const add = (r) => {
     if (r && Array.isArray(r.threads)) r.threads = r.threads.map((t) => (TOPIC[t.id] ? { ...t, topic: TOPIC[t.id] } : t));
+    // 0158's owner_talk_list says the server routes by topic (the Settings card shows only then).
+    if (r && Array.isArray(r.threads)) r.topics = true;
     return r;
   };
   server.answer = (...a) => {

@@ -16,7 +16,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePanelRefresh } from '../usePanelRefresh';
 
 import { useAuth } from '../../auth/AuthProvider';
-import { t } from '../../lang/lang';
+import { getLang, t } from '../../lang/lang';
+import { STAFF_NOTE_WORDS_HI, topicChip } from '../../logic/talkTopics';
 import {
   MEMBER_MESSAGE_WORDS as W,
   TALK_REPLY_MAX,
@@ -98,6 +99,10 @@ export function MemberMessagesScreen({ startWith }: { startWith?: string } = {})
 
   const role = load.state === 'ready' ? load.data.role : 'owner';
   const seesFeedback = load.state === 'ready' ? load.data.seesFeedback : true;
+  // R-1008: which note a staff login reads (a trainer or the desk, on a server with topics or without).
+  const isTrainer = load.state === 'ready' && load.data.isTrainer;
+  const topicServer = load.state === 'ready' && load.data.topics;
+  const hi = getLang() === 'hinglish';
   const hasComplaints = load.state === 'ready' && load.data.threads.some((x) => x.kind === 'complaint');
   const filters = talkFilters(role, seesFeedback, hasComplaints);
   const shown = filters.includes(filter) ? filter : 'all';
@@ -159,7 +164,17 @@ export function MemberMessagesScreen({ startWith }: { startWith?: string } = {})
         <p style={quiet}>Loading…</p>
       ) : (
         <div style={{ display: 'grid', gap: space.lg }}>
-          {role === 'staff' ? <p style={quiet}>{seesFeedback ? W.staffNote : t(W.trainerNote)}</p> : null}
+          {role === 'staff' ? (
+            <p style={quiet}>
+              {isTrainer
+                ? hi ? STAFF_NOTE_WORDS_HI.trainerNote : W.trainerNote
+                : topicServer
+                  ? hi ? STAFF_NOTE_WORDS_HI.deskTopicNote : W.deskTopicNote
+                  : seesFeedback
+                    ? W.staffNote
+                    : t(W.trainerNoteOld)}
+            </p>
+          ) : null}
           {note && note.id === null ? <ErrorBanner>{note.words}</ErrorBanner> : null}
           {load.data.threads.length === 0 ? (
             <Card>
@@ -288,6 +303,12 @@ function ThreadCard({
             )}
           </strong>
           <Pill tone={KIND_TONE[t.kind]}>{W.kind[t.kind]}</Pill>
+          {/* R-1008: what the member said it is about (an old thread keeps its "To:" line below). */}
+          {topicChip(t.topic) ? (
+            <span data-testid="talk-topic-chip">
+              <Pill tone="muted">{topicChip(t.topic, getLang() === 'hinglish')}</Pill>
+            </span>
+          ) : null}
           {/* R-586: who the member sent it to. */}
           {talkToLine(t) ? (
             <span data-testid="member-message-to" style={{ ...small, fontWeight: 600, color: color.ink }}>

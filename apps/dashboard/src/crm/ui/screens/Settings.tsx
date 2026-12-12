@@ -23,7 +23,7 @@ import { InstallCard } from '../InstallCard';
 import { GymPhoneFields, useGymPhoneDraft } from '../GymPhoneFields';
 import { gymPhonePatch } from '../../logic/deskPhone';
 import { ThemeToggle } from '../ThemeToggle';
-import { t } from '../../lang/lang';
+import { getLang, t } from '../../lang/lang';
 import { JoinCodeCard } from '../../shop/JoinCode';
 import { JoinTrialCard } from '../../shop/JoinTrialCard';
 import { useShop } from '../../shop/ShopProvider';
@@ -62,6 +62,8 @@ import { DownloadDataCard, GymDataActions } from '../GymDataActions';
 import { cleanUpiId, gymDetailsForm, gymFormKey, upiIdError } from '../../logic/upiPay';
 import { ClearDeviceCard } from '../offline';
 import { BusyMachinesCard } from './BusyMachines';
+import { ROUTING_ROWS, ROUTING_WORDS, ROUTING_WORDS_HI, TOPIC_WORDS_HI } from '../../logic/talkTopics';
+import { getTalkList } from '../../shop/memberMessagesApi';
 import { BringAFriendCard } from './BringAFriend';
 import { PlusLockCard } from './PlusLock';
 import { EntryMachinesCard } from './EntryMachines';
@@ -357,6 +359,7 @@ export function SettingsScreen({ section }: { section?: string }) {
 
       {/* F137: busy machines for members (shown only once the gym's server has 0049). */}
       <BusyMachinesCard />
+      <TopicRoutingCard />
 
       {/* F147: bring a friend (shown only once the gym's server has 0056). */}
       <BringAFriendCard />
@@ -582,5 +585,50 @@ function StaffSettings() {
       {/* R-506 (0076): the desk turns alerts on for their own device too. */}
       <AlertsSettingsCard />
     </>
+  );
+}
+
+/**
+ * R-1008 (owner, 12 Dec 2026): Settings "Who handles each topic", read-only, from the same table as the server
+ * (logic/talkTopics.ts). Shown to the owner only, and only once the gym server routes by topic (0158's
+ * owner_talk_list says topics: true), so it never describes rules that are not live yet.
+ */
+function TopicRoutingCard() {
+  const { session } = useAuth();
+  const key = session?.online ? (session.ownerKey ?? null) : null;
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    let gone = false;
+    if (!key) return;
+    getTalkList(key)
+      .then((r) => {
+        if (!gone && r !== 'missing' && r.role === 'owner' && r.topics) setLive(true);
+      })
+      .catch((e) => console.warn('[settings] could not check message topics', e));
+    return () => {
+      gone = true;
+    };
+  }, [key]);
+  if (!live) return null;
+  const hi = getLang() === 'hinglish';
+  const w = hi ? ROUTING_WORDS_HI : ROUTING_WORDS;
+  return (
+    <div data-testid="topic-routing-card">
+      <Card style={{ marginBottom: space.lg }}>
+        <SectionTitle>{w.title}</SectionTitle>
+        <p style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>{w.intro}</p>
+        {ROUTING_ROWS.map((r) => (
+          <div key={r.topic} style={{ display: 'flex', justifyContent: 'space-between', gap: space.md, padding: '4px 0', fontFamily: font.body, fontSize: 14 }}>
+            <span>{hi ? TOPIC_WORDS_HI[r.topic] : r.label}</span>
+            <strong>{hi ? r.whoHi : r.who}</strong>
+          </div>
+        ))}
+        {w.foot.map((f) => (
+          <p key={f} style={{ margin: `${space.sm}px 0 0`, fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>
+            {f}
+          </p>
+        ))}
+      </Card>
+    </div>
   );
 }

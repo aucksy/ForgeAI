@@ -369,6 +369,9 @@ begin
     -- Does this person see feedback? Trainers now read My workout feedback (the table), so everyone does.
     'feedback', (v->>'owner')::boolean or not coalesce((v->>'trainer')::boolean, false)
                 or 'trainers' = any(public._talk_readers('feedback', 'workout')),
+    -- R-1008: the page's note for a trainer (they read My workout only) and the proof this server has topics.
+    'trainer', not (v->>'owner')::boolean and coalesce((v->>'trainer')::boolean, false),
+    'topics', true,
     'waiting', n, 'threads', list);
 end $$;
 

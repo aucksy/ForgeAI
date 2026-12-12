@@ -22,6 +22,7 @@ import { isStillSaving, ONCE_NOT_CONFIRMED_WORDS, ONCE_STILL_SAVING_WORDS } from
 import { errorCode, errorWords } from '../shop/logic';
 import { whenText } from './askQuestions';
 import type { DateISO } from './dates';
+import { isTalkTopic, type TalkTopic } from './talkTopics';
 
 /** Longest reply (the server's limit). */
 export const TALK_REPLY_MAX = 1000;
@@ -65,6 +66,8 @@ export interface TalkThread {
   to: TalkTo | null;
   /** The trainer's name ('trainer' only). */
   toName: string | null;
+  /** R-1008 (0158): what the member said it is about; null = an older message (it keeps its "To:" line). */
+  topic: TalkTopic | null;
   /** Oldest first. */
   messages: TalkLine[];
 }
@@ -73,6 +76,10 @@ export interface TalkList {
   role: 'owner' | 'staff';
   /** This person sees feedback (0087's 'feedback'; false for a trainer). A server without 0087: true, as before. */
   seesFeedback: boolean;
+  /** R-1008 (0158): a staff login ticked Trainer (not the owner); false on an older server. */
+  isTrainer: boolean;
+  /** R-1008: the server routes by topic (0158). */
+  topics: boolean;
   waiting: number;
   threads: TalkThread[];
 }
@@ -133,6 +140,7 @@ export function talkThreadFrom(v: unknown): TalkThread | null {
     readByMember: v.readByMember === true,
     to,
     toName: to === 'trainer' ? str(v.toName, 80).replace(/\s+/g, ' ') || null : null,
+    topic: isTalkTopic(v.topic) ? v.topic : null,
     messages,
   };
 }
@@ -151,6 +159,8 @@ export function talkListFrom(raw: unknown): TalkList | null {
     role: r.role === 'staff' ? 'staff' : 'owner',
     // Only a staff answer can hide feedback: the owner always sees it, whatever a server says.
     seesFeedback: r.role !== 'staff' || r.feedback !== false,
+    isTrainer: r.role === 'staff' && r.trainer === true,
+    topics: r.topics === true,
     waiting: waiting != null ? Math.max(0, Math.floor(waiting)) : threads.filter((t) => t.waiting).length,
     threads,
   };
@@ -235,7 +245,9 @@ export function talkName(t: Pick<TalkThread, 'anonymous' | 'name'>): string {
 }
 
 /** R-586: who the member sent it to, for the card; null for a message from an older app. PURE. */
-export function talkToLine(t: Pick<TalkThread, 'to' | 'toName'>): string | null {
+export function talkToLine(t: Pick<TalkThread, 'to' | 'toName'> & { topic?: TalkTopic | null }): string | null {
+  // R-1008: a topic thread shows its topic chip instead; the gym's table decided who reads it.
+  if (t.topic) return null;
   if (t.to === 'owner') return MEMBER_MESSAGE_WORDS.toOwner;
   if (t.to === 'desk') return MEMBER_MESSAGE_WORDS.toDesk;
   if (t.to === 'trainer') return MEMBER_MESSAGE_WORDS.toTrainer(t.toName);
@@ -264,7 +276,11 @@ export const MEMBER_MESSAGE_WORDS = {
   // R-586: members now pick who reads a message; older messages follow the old rule (complaints: the owner only).
   staffNote: 'Messages a member sent only to the owner or to a trainer are not shown here. Complaints show here only when the member picked "Gym admin".',
   /** A trainer's note (R-552): no feedback and no complaints on their page; R-600: nor questions sent to someone else. */
-  trainerNote: 'Feedback and complaints never go to trainers, so they are not shown here. Neither are questions a member sent only to the owner or another trainer.',
+  trainerNote: 'You see messages about "My workout". Messages about a trainer, the front desk and other topics go to the owner and the front desk.',
+  /** A trainer on a server without 0158 (the 0087 rule). */
+  trainerNoteOld: 'Feedback and complaints never go to trainers, so they are not shown here. Neither are questions a member sent only to the owner or another trainer.',
+  /** R-1008: the front desk on a server with 0158. */
+  deskTopicNote: 'Feedback and complaints about a trainer or the front desk go only to the owner, so they are not shown here. Neither are messages about "My workout".',
   keptNote: 'Messages are deleted 180 days after the last one in a conversation, or as soon as the member leaves the gym.',
   filterLabel: 'Show',
   waitingCount: (n: number): string => `${n} waiting`,
