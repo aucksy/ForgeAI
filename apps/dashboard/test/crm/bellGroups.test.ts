@@ -239,7 +239,7 @@ describe('R-1007: one kind table for the bell groups', () => {
       else expect(typeof verb === 'string' && verb.length > 0 && verb.split(' ').length <= 2).toBe(true);
     }
     expect(g.BELL_VERB?.member_question).toBe('Reply');
-    expect(g.BELL_VERB?.online_join).toBe('Add member');
+    expect(g.BELL_VERB?.online_join).toBe('See request');
   });
 
   it('splits a list into the groups in board order, keeping each group in the list\'s order, leaving empty ones out', () => {
@@ -254,7 +254,7 @@ describe('R-1007: one kind table for the bell groups', () => {
   });
 
   it('the headings, in words with Hinglish', () => {
-    expect(g.BELL_BAND_WORDS).toEqual({ now: 'Do now', today: 'Today', info: 'For your info' });
+    expect(g.BELL_BAND_WORDS).toEqual({ now: 'Do now', today: 'Do today', info: 'For your info' });
     const words = [...Object.values(g.BELL_BAND_WORDS ?? {}), ...Object.values(g.BELL_VERB ?? {}).filter((v): v is string => !!v)];
     expect(words.filter((w) => !(w in HINGLISH))).toEqual([]);
   });
