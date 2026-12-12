@@ -35,6 +35,16 @@ import { isOffline } from '../signFirst';
 import { joinFeatures, joinFeaturesStart } from './GymFirstJoin';
 import { TextLink } from './WelcomeParts';
 
+/** NetInfo's answer; null when it could not be read (then the phone counts as online: isOffline). */
+async function readNet() {
+  try {
+    return await NetInfo.fetch();
+  } catch (e) {
+    console.warn('[join-quiet] could not read the network state', e);
+    return null;
+  }
+}
+
 type Look = { state: 'loading' } | { state: 'found'; gym: GymPreview } | { state: 'none' } | { state: 'failed'; words: string };
 
 export interface JoinQuietProps {
@@ -89,7 +99,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
 
   const ask = useCallback(async () => {
     setLook({ state: 'loading' });
-    const net = await NetInfo.fetch().catch(() => null);
+    const net = await readNet();
     if (isOffline(net)) {
       setOffline(true);
       return;
@@ -98,7 +108,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
     const r = await apiPreview(code);
     if (!r.ok) {
       // A preview that failed while the phone went offline is the offline card, not a server error (note 3e).
-      const now = await NetInfo.fetch().catch(() => null);
+      const now = await readNet();
       if (isOffline(now)) setOffline(true);
       else setLook({ state: 'failed', words: previewErrorText(r.error) });
     } else setLook(r.data ? { state: 'found', gym: r.data } : { state: 'none' });

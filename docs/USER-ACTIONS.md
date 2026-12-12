@@ -43,6 +43,6 @@ check refuses the commit unless this file is updated in the same commit.
     "Join <gym>" when already verified, "Not your gym? Other ways to start", tick the 18+ box (shown only when
     this phone has no tick yet).
 21. During the check: send the WhatsApp message or not, Start again, Try another number, kill the app in WhatsApp and
-    come back, go offline before or after the tap, tap twice fast.
+    come back, go offline before or after the tap, tap twice fast, "Not your gym?" after Start again.
 22. After the check: found (Gym tab), not on the list (call the desk, Become a member, Skip for now), the join refused
     (code changed, gym closed), Leave gym or Erase everything while the check waits, switch to another gym.
