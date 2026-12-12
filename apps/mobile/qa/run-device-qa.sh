@@ -295,7 +295,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u791 utour feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u791 utour feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2353,6 +2353,7 @@ part_uat() {
   part_u709
   part_u942
   part_u1011
+  part_u1023
   part_u791
   part_u438
   part_u444
@@ -2774,6 +2775,34 @@ part_u1011() {
   adb shell svc data enable >/dev/null 2>&1 || true
   sleep 5
   [ $rc = 0 ] || log "PART U1011 FAILED (flows uatr1011a-e)"
+  return $rc
+}
+
+# R-1023 (ledger ON-B, 12 Dec 2026): the Quiet list join on Android once signed in ("Join <gym>", Name and Phone rows,
+# one benefits switch, "Join and verify with WhatsApp"), its refusals, the made-up WhatsApp answers found and not on
+# the list, and the offline card after sign-in (airplane mode on between flow c's steps). Also runs alone with
+# only=u1023. Pictures rel-r1023-*.png.
+part_u1023() {
+  local rc=0
+  mkdir -p "$OUT/uat-release"
+  if qa_gym shop; then
+    uat_flow uatr1023a uat-rel-r1023-a-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=found -e SHOT=rel-r1023-a || rc=1
+    uat_flow uatr1023b uat-rel-r1023-a-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=none -e SHOT=rel-r1023-b || rc=1
+    uat_flow uatr1023c1 uat-rel-r1023-c-offline.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e STEP=sign -e SHOT=rel-r1023-c || rc=1
+    adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || true
+    adb shell svc wifi disable >/dev/null 2>&1 || true
+    adb shell svc data disable >/dev/null 2>&1 || true
+    sleep 3
+    uat_flow uatr1023c2 uat-rel-r1023-c-offline.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e STEP=offline -e SHOT=rel-r1023-c || rc=1
+    adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || true
+    adb shell svc wifi enable >/dev/null 2>&1 || true
+    adb shell svc data enable >/dev/null 2>&1 || true
+    sleep 5
+    uat_flow uatr1023c3 uat-rel-r1023-c-offline.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e STEP=back -e SHOT=rel-r1023-c || rc=1
+  else
+    log "u1023: no shop gym, flows skipped"; rc=1
+  fi
+  [ $rc = 0 ] || log "PART U1023 FAILED (flows uatr1023a-c3)"
   return $rc
 }
 
@@ -5604,6 +5633,7 @@ qa_runs u704 && ! qa_runs uat && { upart u704 part_u704; }
 qa_runs u709 && ! qa_runs uat && { upart u709 part_u709; }
 qa_runs u942 && ! qa_runs uat && { upart u942 part_u942; }
 qa_runs u1011 && ! qa_runs uat && { upart u1011 part_u1011; }
+qa_runs u1023 && ! qa_runs uat && { upart u1023 part_u1023; }
 qa_runs u791 && ! qa_runs uat && { upart u791 part_u791; }
 qa_runs u438 && ! qa_runs uat && { upart u438 part_u438; }
 qa_runs u444 && ! qa_runs uat && { upart u444 part_u444; }

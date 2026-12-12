@@ -1,0 +1,50 @@
+# Sub-flow of uat-rel-r1023-a-join.yaml (R-1023 with the made-up answer "not on the list"): the Quiet list's join
+# was checked and the gym joined with the checked number, then R-950's card "Your number is not on the list" under
+# "Join <gym>" ("Become a member", the QA stand-in desk's "Call the front desk", "Skip for now").
+# NEGATIVE: no "Verify later"; no "Skip backup?" (the member is signed in). "Skip for now" -> the setup questions
+# with the name already known (no name box). Called with TGYM and SHOT from the caller.
+# uat-rel-r917-not-on-list.yaml is not reused: its "Change" step expects the old R-917 form.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# in-view: the answer card replaces the Quiet list at the top
+- extendedWaitUntil:
+    visible: '^Your number is not on the list$'
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join ${TGYM}$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^New here\? Become a member\. Already a member\? Ask the desk to add this number\.$'
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-become"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-desk"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Test build: no WhatsApp message\. This answer is made up\.'
+- assertNotVisible: "(?i).*verify later.*"
+- assertNotVisible:
+    id: "join-quiet-go"
+- takeScreenshot: ${SHOT}-6-not-on-list
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-skip"
+- tapOn:
+    id: verify-membership-skip
+# The setup questions; signed in, so no "Skip backup?"; the name is known, so no name box.
+- extendedWaitUntil:
+    visible: 'Kilograms or pounds[?]'
+    timeout: 20000
+- assertNotVisible: '^Skip backup.$'
+- assertNotVisible: 'e.g. Rahul Sharma'
+- takeScreenshot: ${SHOT}-7-setup-units

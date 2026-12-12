@@ -151,7 +151,8 @@ TRIAL = ["ios-r951", "ios-r942", "ios-first-screens", "ios-full-workout", "ios-s
          "ios-r950", "ios-r791",  # R-950: the not-on-list card (trial only, alone)
          "ios-r1014",  # R-1014: the declined and no-plan cards (trial only, alone)
          "ios-r998",  # R-998: the returning member's backup-file link (trial only)
-         "ios-r985"]  # R-985: whole-word titles and tabs at large text (trial only)
+         "ios-r985",  # R-985: whole-word titles and tabs at large text (trial only)
+         "ios-r1023"]  # R-1023: the iPhone keeps today's gym join, no Quiet list (trial only)
 
 
 class Workflow(unittest.TestCase):

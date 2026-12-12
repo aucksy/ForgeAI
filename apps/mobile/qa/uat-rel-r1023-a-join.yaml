@@ -1,0 +1,220 @@
+# R-1023 (ledger ON-B) the Quiet list join, Android, signed in. Run by part u1023 with the run's shop gym (TCODE /
+# TGYM). FIND = found | none (the QA build's made-up WhatsApp answer, said on screen). SHOT = picture prefix.
+# The QA stand-in 'googleSignIn' answers Google (Priya Sharma); no real Google in the cloud phone.
+#  1. New phone, gym code waiting -> "Sign in to join <gym>"; tick 18+, Continue with Google.
+#  2. The Quiet list "Join <gym>": the Plus line, Name row "Priya Sharma", Phone row (+91, 10-digit mobile), the
+#     caption, "Additional benefits" with its summary and one switch, "Review benefits", "Not your gym? Other ways
+#     to start", "Join and verify with WhatsApp". NEGATIVE: no "Verify later", no "Join now, verify later", no
+#     second 18+ box (SignFirst took the tick), no old "Your name" / "Optional features" form.
+#  3. "Review benefits" opens the 3 switches and the stay line; "Hide benefits" closes them.
+#  4. NEGATIVE taps: last name cleared -> "Type your last name, or just its first letter."; number 98765 ->
+#     "Type your 10-digit mobile number."; nothing joined (still on the Quiet list).
+#  5. Last name "S", number 9876500002, "Join and verify with WhatsApp":
+#     FIND=found -> "Opening <gym>…", the Gym tab (uat-rel-r917-found.yaml); FIND=none -> uat-rel-r1023-b-none.yaml.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week|Sign in to join.*"
+    timeout: 60000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma"
+- openLink: "mettleup://qa-plan?find=${FIND}&findGym=QA&findCode=${TCODE}"
+- openLink: "mettleup://j/${TCODE}"
+# in-view: the top of SignFirst as the gym's preview arrives
+- extendedWaitUntil:
+    visible: "^Sign in to join ${TGYM}$"
+    timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "I.m 18 or older.*"
+- tapOn: "I.m 18 or older.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Continue with Google$"
+- tapOn: "^Continue with Google$"
+# ---------------------------------------------------------------- 2. the Quiet list
+# in-view: the Quiet list opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join ${TGYM}$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Verify your membership and get MettleUp Plus free while your plan is active.$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Priya Sharma$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^\\+91$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-phone"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Use the number you gave the gym. Your gym sees your name.$"
+- assertNotVisible: "(?i).*verify later.*"
+- assertNotVisible: "^Your name$"
+- assertNotVisible: "(?i)^optional features$"
+- assertNotVisible: "I.m 18 or older.*"
+- takeScreenshot: ${SHOT}-1-quiet-top
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Additional benefits$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Trainer coaching, live gym crowd and gym news$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-benefits-all"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Not your gym\\? Other ways to start$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join and verify with WhatsApp$"
+- assertNotVisible: "(?i).*verify later.*"
+- assertNotVisible: "I.m 18 or older.*"
+- takeScreenshot: ${SHOT}-2-quiet-bottom
+# ---------------------------------------------------------------- 3. Review benefits
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-review"
+- tapOn:
+    id: "join-quiet-review"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "terms-feature-trainers"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "terms-feature-machines"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "terms-feature-messages"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^You stay in your gym even if you switch these off.*"
+- takeScreenshot: ${SHOT}-3-benefits-open
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Hide benefits.*"
+- tapOn: "^Hide benefits.*"
+- extendedWaitUntil:
+    notVisible:
+      id: "terms-feature-trainers"
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Review benefits.*"
+# ---------------------------------------------------------------- 4. negative taps
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-name-row"
+- tapOn:
+    id: "join-quiet-name-row"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-last"
+- tapOn:
+    id: "join-quiet-last"
+- eraseText: 20
+- hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- tapOn:
+    id: "join-quiet-go"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Type your last name, or just its first letter.$"
+- takeScreenshot: ${SHOT}-4-last-missing
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-last"
+- tapOn:
+    id: "join-quiet-last"
+- inputText: "S"
+- hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-phone"
+- tapOn:
+    id: "join-quiet-phone"
+- eraseText: 20
+- inputText: "98765"
+- hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- tapOn:
+    id: "join-quiet-go"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Type your 10-digit mobile number.$"
+- assertVisible:
+    id: "join-quiet"
+- takeScreenshot: ${SHOT}-5-phone-short
+# ---------------------------------------------------------------- 5. the join
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-phone"
+- tapOn:
+    id: "join-quiet-phone"
+- eraseText: 20
+- inputText: "9876500002"
+- hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- tapOn:
+    id: "join-quiet-go"
+- runFlow:
+    when:
+      true: ${FIND == 'found'}
+    file: uat-rel-r917-found.yaml
+- runFlow:
+    when:
+      true: ${FIND == 'none'}
+    file: uat-rel-r1023-b-none.yaml

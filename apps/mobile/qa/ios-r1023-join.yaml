@@ -1,0 +1,51 @@
+# iPhone R-1023 (ledger ON-B, 12 Dec 2026, iPhone tag "check"): the new Android "Quiet list" join must NOT reach the
+# iPhone this release (no Google sign-in on iPhone, R-715; ON-B2 moves the iPhone later). Run by
+# .github/workflows/ios.yml (trial name ios-r1023) on the big iPhone at normal text and the small iPhone at the
+# largest text, with a fresh ONLINE test gym the workflow made ("QA Invite Gym"): CODE. TAG = big | smallxl.
+#  1. a clean install, closed; the gym's link opens it on today's join screen "Join QA Invite Gym" with the name box
+#     and the "Join gym" button (R-917, unchanged).
+#  2. NEGATIVE: no Quiet list (no "Join and verify with WhatsApp", no "Additional benefits", no "Review benefits"),
+#     no "Continue with Google", no "Sign in to join".
+# Nothing is tapped past the join screen: ios-r917-join.yaml proves the rest of the iPhone join. Pictures
+# ios-r1023-${TAG}-*.png. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week"
+    timeout: 120000
+- stopApp
+# The gym's link opens the closed app (the iPhone may ask "Open in MettleUp?").
+- openLink: "forgeai://j/${CODE}"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the top of the welcome's join screen as it opens
+- extendedWaitUntil:
+    visible: "Gym code ${CODE}"
+    timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join QA Invite Gym$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-first-name"
+- assertNotVisible:
+    id: "join-quiet"
+- assertNotVisible: "^Sign in to join.*"
+- assertNotVisible: "^Continue with Google$"
+- takeScreenshot: ios-r1023-${TAG}-01-join-top
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-first-join-button"
+- assertNotVisible: "^Join and verify with WhatsApp$"
+- assertNotVisible: "^Additional benefits$"
+- assertNotVisible: "^Review benefits.*"
+- assertNotVisible:
+    id: "join-quiet-go"
+- takeScreenshot: ios-r1023-${TAG}-02-join-button

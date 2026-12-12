@@ -1,0 +1,108 @@
+# R-1023 (ledger ON-B, gap G7) the Quiet list with the phone offline AFTER sign-in. Part u1023 runs this file three
+# times with STEP (no in-flow airplane switch in Maestro here; the runner turns airplane mode on and off between):
+#  STEP=sign    new phone, gym code waiting, tick 18+, Google (stand-in) -> the Quiet list. Runner: airplane ON.
+#  STEP=offline the app closed and opened again (no clearing) -> "You're offline", "Joining your gym needs the
+#               internet. Your workouts still work without it.", "Try again", "Not your gym? Other ways to start".
+#               NEGATIVE: no join button, no "Verify later". Runner: airplane OFF.
+#  STEP=back    "Try again" -> the Quiet list "Join <gym>" with the name kept.
+# TCODE / TGYM = the run's shop gym; SHOT = picture prefix. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow:
+    when:
+      true: ${STEP == 'sign'}
+    commands:
+      - launchApp:
+          clearState: true
+      - tapOn:
+          text: "Wait"
+          optional: true
+      # in-view: the first screen of a fresh install
+      - extendedWaitUntil:
+          visible: "^Skip$|Get stronger every week|Sign in to join.*"
+          timeout: 60000
+      - tapOn:
+          text: "^Skip$"
+          optional: true
+      - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma"
+      - openLink: "mettleup://j/${TCODE}"
+      # in-view: the top of SignFirst as the gym's preview arrives
+      - extendedWaitUntil:
+          visible: "^Sign in to join ${TGYM}$"
+          timeout: 60000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "I.m 18 or older.*"
+      - tapOn: "I.m 18 or older.*"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Continue with Google$"
+      - tapOn: "^Continue with Google$"
+      # in-view: the Quiet list opens at its top
+      - extendedWaitUntil:
+          visible:
+            id: "join-quiet"
+          timeout: 60000
+      - takeScreenshot: ${SHOT}-1-online
+- runFlow:
+    when:
+      true: ${STEP == 'offline'}
+    commands:
+      - stopApp
+      - launchApp:
+          clearState: false
+      - tapOn:
+          text: "Wait"
+          optional: true
+      # in-view: the welcome reopens on the join with the gym code kept; the preview cannot load offline
+      - extendedWaitUntil:
+          visible:
+            id: "join-quiet-offline"
+          timeout: 60000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^You.re offline$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Joining your gym needs the internet. Your workouts still work without it.$"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "join-quiet-try-again"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Not your gym\\? Other ways to start$"
+      - assertNotVisible:
+          id: "join-quiet-go"
+      - assertNotVisible: "(?i).*verify later.*"
+      - takeScreenshot: ${SHOT}-2-offline
+- runFlow:
+    when:
+      true: ${STEP == 'back'}
+    commands:
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "join-quiet-try-again"
+      - tapOn:
+          id: "join-quiet-try-again"
+      # in-view: the Quiet list replaces the offline card at the top
+      - extendedWaitUntil:
+          visible:
+            id: "join-quiet"
+          timeout: 60000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Join ${TGYM}$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Priya Sharma$"
+      - assertNotVisible: "(?i).*verify later.*"
+      - takeScreenshot: ${SHOT}-3-back-online
