@@ -240,7 +240,7 @@ test.describe('R-1013 the hint under the gym’s link on a small iPhone', () => 
     await page.evaluate(() => localStorage.setItem('forgeai.lang.v1', 'hinglish'));
     await page.reload();
     await see(page.getByRole('heading', { name: 'Members ko bulao', level: 1 }), { timeout: 15_000 });
-    const hintHi = main.locator('p', { hasText: 'Member apne phone par ise tap karta hai.' });
+    const hintHi = main.locator('p', { hasText: 'Member apne phone par ise tap kare.' });
     await expect(hintHi).toHaveText(
       'Member apne phone par ise tap kare. MettleUp app “Join Shakti Gym” par khulegi. Ek aur tap aur woh jud jayenge. App nahi hai: Android par link Google Play se app dilata hai, aur install ke baad aapka gym apne aap khulta hai. iPhone app jaldi aa rahi hai, tab tak iPhone members ko desk par add karein. App mein gym nahi dikh raha? Unhe code QA0002 dein.',
     );
