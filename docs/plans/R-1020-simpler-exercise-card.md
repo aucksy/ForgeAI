@@ -524,6 +524,6 @@ G3–G7.
 
 ## Update 12 Dec 2026 (his answers to G0)
 - Yes to removals 1-3 and 5-9.
-- Removal 4 changes: R-300 goes, but the base of "one more rep" becomes **that set's best at this weight in the last 3 workouts** (D1b in docs/EXERCISE-CARD-DECISIONS.md, waits for his yes). Previous column still shows last time.
+- Removal 4 changes: R-300 goes, but the base of "one more rep" becomes **that set's best at this weight in the last 3 workouts** (D1b in docs/EXERCISE-CARD-DECISIONS.md, his yes 12 Dec 2026: "Yes, best of 3"). Previous column still shows last time.
 - Open: totals under the columns instead of the box (O1); design board first.
 - Every decision and its reason: docs/EXERCISE-CARD-DECISIONS.md.
