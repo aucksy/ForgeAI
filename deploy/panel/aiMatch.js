@@ -305,15 +305,28 @@ function unknownWords(cell) {
     .filter((w) => w.length >= 2 && !/\p{N}/u.test(w) && !NOT_NAME_WORDS.has(w) && !KEEP_HEADER_WORDS.includes(w)).length;
 }
 
+// R-861 G5 review (12 Dec 2026, finding A2): a one-word note ("Diabetic", "Asthma", "BP 140/90") has fewer than 2
+// unknown words, so it went out word for word. Now a column is a NOTES column when its heading names a note or health
+// (these words), or when most of its filled text cells are free text; then every cell that is not a number or a date
+// goes as "[text]".
+const NOTE_WORDS = ['note', 'notes', 'remark', 'remarks', 'medical', 'health', 'injury', 'injuries', 'comment', 'comments', 'allergy', 'allergies', 'disease', 'illness', 'नोट', 'टिप्पणी', 'बीमारी'];
+
+/** A cell that may hold words a person wrote (not empty, not a shape, not a number or date). PURE. */
+function textCell(c) {
+  return c !== '' && !PLACEHOLDER.test(c) && c !== TEXT_SHAPE && !numberish(c);
+}
+
 export function privateCells(header, examples) {
   const otherPerson = hasWord(header, OTHER_PERSON_WORDS);
+  const texts = examples.map((e) => String(e ?? '').trim()).filter(textCell);
+  const notes = hasWord(header, NOTE_WORDS) || (texts.length > 0 && texts.filter((c) => unknownWords(c) >= 2).length * 2 >= texts.length);
   return {
     header,
     examples: examples.map((e) => {
       const c = String(e ?? '').trim();
-      if (c === '' || PLACEHOLDER.test(c) || c === TEXT_SHAPE || numberish(c)) return e;
+      if (!textCell(c)) return e;
       if (otherPerson) return PEOPLE_SHAPE.name;
-      return unknownWords(c) >= 2 ? TEXT_SHAPE : e;
+      return notes || unknownWords(c) >= 2 ? TEXT_SHAPE : e;
     }),
   };
 }

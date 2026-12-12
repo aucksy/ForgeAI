@@ -59,6 +59,28 @@ test('P1: amounts, dates, date ranges, times and masked digits stay as written',
   }
 });
 
+test('P1 (R-861 G5 A1): a mobile, an Aadhaar or a card next to a short number or a date is still hidden', () => {
+  for (const [s, gone] of [
+    [`Add Riya ${PHONE} 3 months`, PHONE],
+    [`Riya ${PHONE} 500 cash`, PHONE],
+    [`joined 15-08-2026 ${PHONE}`, PHONE],
+    [`${PHONE_SPACED} 2 PT`, PHONE_SPACED],
+    ['call 98765 01234 12 sessions', '98765 01234'],
+    [`Aadhaar ${AADHAAR} 3 months`, AADHAAR],
+    [`card ${CARD} 12 months`, CARD],
+  ]) {
+    const h = hideForAi(s);
+    assert.ok(!h.text.includes(gone), `${s} -> ${h.text}`);
+    assert.equal(putBack(h.text, h.map), s);
+  }
+  // The amounts and dates around it stay as written.
+  assert.equal(hideForAi(`Add Riya ${PHONE} 3 months`).text, 'Add Riya [PHONE_1] 3 months');
+  assert.equal(hideForAi(`joined 15-08-2026 ${PHONE}`).text, 'joined 15-08-2026 [PHONE_1]');
+  for (const s of ['fees 700 1000 1500 2000', 'from 6-08-2026 9-11-2026', 'plans 1500 2000 3000 12 months']) {
+    assert.equal(hideForAi(s).text, s, s);
+  }
+});
+
 test('P1: numbering goes on after the browser, the same number gets one placeholder, an unknown one stays', () => {
   const h = hideForAi(`[PHONE_1] aur ${PHONE}, phir ${PHONE}`, { '[PHONE_1]': '9000000001' });
   assert.equal(h.text, '[PHONE_1] aur [PHONE_2], phir [PHONE_2]');
@@ -222,7 +244,7 @@ test('P4: a guardian, a remark, a health note or a full name in a "keep" column 
   const sent = JSON.stringify(cols);
   for (const who of ['Ramesh', 'Sita', 'Mohan', 'BP patient', 'knee', 'Vikram Singh']) assert.ok(!sent.includes(who), `"${who}" would reach the AI`);
   assert.deepEqual(cols[0].examples, ['[name]', '[name]']);
-  assert.deepEqual(cols[2].examples, ['[text]', '[text]', 'ok']);
+  assert.deepEqual(cols[2].examples, ['[text]', '[text]', '[text]']);
   assert.deepEqual(cols[4].examples, ['Gold Monthly', 'Annual + PT', 'Quarterly']);
   assert.deepEqual(cols[5].examples, ['1500', 'Rs. 12,000']);
   assert.deepEqual(cols[6].examples, ['15-08-2026', '01/09/2026']);
@@ -231,6 +253,12 @@ test('P4: a guardian, a remark, a health note or a full name in a "keep" column 
   assert.deepEqual(cols[9].examples, ['UPI', 'Cash']);
   // Headings still go (matching needs them).
   assert.deepEqual(cols.map((c) => c.header).slice(2, 5), ['Remarks', 'Trainer', 'Plan']);
+  // R-861 G5 A2: one-word health notes under a notes heading, and short notes beside longer ones.
+  assert.deepEqual(privateCells('Medical', ['Diabetic', 'BP 140/90', 'Asthma', '']).examples, ['[text]', '[text]', '[text]', '']);
+  assert.deepEqual(privateCells('Remarks', ['Pregnant', '15-08-2026', '1500']).examples, ['[text]', '15-08-2026', '1500']);
+  assert.deepEqual(privateCells('Column 7', ['knee surgery, no squats', 'Thyroid', 'BP patient']).examples, ['[text]', '[text]', '[text]']);
+  // A plan column with one odd cell keeps its plan names (matching needs them).
+  assert.deepEqual(privateCells('Plan', ['Gold Monthly', 'Quarterly', 'Annual + PT', 'Diwali offer special']).examples.slice(0, 3), ['Gold Monthly', 'Quarterly', 'Annual + PT']);
   // Hindi remarks too.
   assert.deepEqual(privateCells('टिप्पणी', ['बीपी की दवा लेते हैं']).examples, ['[text]']);
 });

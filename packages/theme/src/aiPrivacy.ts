@@ -81,6 +81,83 @@ export function digitKind(run: string): HideKind | null {
   return null;
 }
 
+/** Card numbers carry a Luhn check digit; a list of prices almost never does. PURE. */
+function luhn(digits: string): boolean {
+  let sum = 0;
+  for (let i = 0; i < digits.length; i += 1) {
+    let d = Number(digits[digits.length - 1 - i]);
+    if (i % 2 === 1) {
+      d *= 2;
+      if (d > 9) d -= 9;
+    }
+    sum += d;
+  }
+  return sum % 10 === 0;
+}
+
+/** How a mobile is written after an optional +91 / 91 / 0 part: 98765 43210, 987 654 3210, 9876 543 210. */
+const PHONE_SPLITS = new Set(['10', '5,5', '3,3,4', '4,3,3']);
+
+/**
+ * R-861 G5 review (12 Dec 2026, finding A1): what a few space-separated pieces of a longer digit run are, when the
+ * whole run is kept. "9876543210 3 months" or "9876543210 500 cash" ran into one 11- or 13-digit run that looked like
+ * an amount list, so the mobile went out as typed. Only strict shapes count here, so amount lists stay as written:
+ *  - a mobile: 10 digits from 6-9, written as one piece or 5+5, 3+3+4, 4+3+3, after an optional +91 / 91 / 0 piece;
+ *  - an Aadhaar: 12 digits from 2-9, as one piece or 4+4+4;
+ *  - a card: 13 to 19 digits, one piece or groups of 4, with a valid Luhn check digit.
+ * A piece that is a date never counts. PURE.
+ */
+function piecesKind(pieces: string[]): HideKind | null {
+  if (pieces.length === 0 || pieces.some((p) => isDate(p))) return null;
+  const lens = pieces.map((p) => asciiDigits(p).length);
+  const d = asciiDigits(pieces.join(''));
+  if (pieces.length === 1 && /^(?:0|91)?[6-9]\d{9}$/.test(d)) return 'PHONE';
+  const lead = asciiDigits(pieces[0] ?? '');
+  const local = pieces.length > 1 && (lead === '0' || lead === '91') ? lens.slice(1) : lens;
+  const localDigits = local === lens ? d : d.slice(lead.length);
+  if (/^[6-9]\d{9}$/.test(localDigits) && PHONE_SPLITS.has(local.join(','))) return 'PHONE';
+  if (/^[2-9]\d{11}$/.test(d) && (lens.join(',') === '12' || lens.join(',') === '4,4,4')) return 'ID';
+  if (/^\d{13,19}$/.test(d) && (lens.length === 1 || lens.every((l) => l === 4)) && luhn(d)) return 'ID';
+  return null;
+}
+
+/**
+ * One digit run with every personal number in it hidden: the whole run by digitKind first; when the whole run is kept,
+ * the longest strict piece-window from the left (piecesKind), then on after it. PURE.
+ */
+function hideRun(run: string, put: (kind: HideKind, original: string) => string): string {
+  const whole = digitKind(run);
+  if (whole) return put(whole, run.trim());
+  const pieces = [...run.matchAll(/\S+/g)].map((m) => ({ s: m[0], at: m.index ?? 0 }));
+  if (pieces.length < 2) return run;
+  let out = '';
+  let pos = 0;
+  let i = 0;
+  while (i < pieces.length) {
+    let hit = -1;
+    let kind: HideKind | null = null;
+    for (let j = pieces.length - 1; j >= i; j -= 1) {
+      if (i === 0 && j === pieces.length - 1) continue; // the whole run: judged above
+      kind = piecesKind(pieces.slice(i, j + 1).map((p) => p.s));
+      if (kind) {
+        hit = j;
+        break;
+      }
+    }
+    const first = pieces[i];
+    const last = pieces[hit];
+    if (kind && first && last) {
+      const end = last.at + last.s.length;
+      out += run.slice(pos, first.at) + put(kind, run.slice(first.at, end));
+      pos = end;
+      i = hit + 1;
+    } else {
+      i += 1;
+    }
+  }
+  return out + run.slice(pos);
+}
+
 /** The highest number already used for each kind, in the text and the map. PURE. */
 function usedNumbers(text: string, map: HideMap): Record<HideKind, number> {
   const used: Record<HideKind, number> = { PHONE: 0, EMAIL: 0, ID: 0 };
@@ -114,11 +191,7 @@ export function hideForAi(text: string, map: HideMap = {}): { text: string; map:
   };
   let t = src.replace(EMAIL, (m) => put('EMAIL', m));
   t = t.replace(PAN, (m) => put('ID', m));
-  t = t.replace(DIGIT_RUN, (m) => {
-    const kind = digitKind(m);
-    if (!kind) return m;
-    return put(kind, m.trim());
-  });
+  t = t.replace(DIGIT_RUN, (m) => hideRun(m, put));
   return { text: t, map: out };
 }
 
