@@ -123,7 +123,7 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
       style={{ marginBottom: gaps.underHeader, paddingHorizontal: noPad ? space.screenX : 0 }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
-        {onBack ? <IconButton icon="chevron-left" onPress={onBack} accessibilityLabel="Go back" /> : <View />}
+        {onBack ? <IconButton icon="chevron-left" onPress={onBack} accessibilityLabel="Go back" testID="screen-go-back-own-line" /> : <View />}
         {right}
       </View>
       <View style={{ marginTop: space.sm }}>
