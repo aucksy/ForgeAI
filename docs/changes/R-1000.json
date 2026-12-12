@@ -94,16 +94,16 @@
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Browser tests R1000-1, R1000-2 (main CI 48923339905) and R1000-3 offline (CI 48947169975) green, database job 150467688099 applied 0155. R-1000 files unchanged 023e28649..main.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "life_events": "Browser test r1000-setup-ticks-uat.spec.mjs, all green: R1000-1 (two devices with separate storage, reload, double text size; a newer change on the phone wins) and R1000-2 (a gym server without 0155: ticks still work in this browser, reload, no errors, asked at most twice) in main CI 48923339905 (job 150467688115); R1000-3 offline (ticked with no internet: kept in this browser, no error shown, sent when the app opens online again) in CI 48947169975 (job 150545706796, test 229, pictures r1000-7-laptop-offline-ticked.png and r1000-8-phone-after-offline-tick.png in artifact dashboard-uat-pictures).",
+        "regression_30d": "Main CI 48923339905 job 150467688115 step 'Admin journeys' green: getstarted.spec J32/J33 (the Set up your gym card), onelink-uat, journey-uat and R1000-1/2; dashboard unit tests incl. setupState.test (8 tests); panel Worker tests 522 pass 0 fail. Again in CI 48947169975: 443 browser tests passed, panel Worker tests 525 pass 0 fail, dashboard unit tests 7868 passed.",
+        "untested_neighbours": "The other switched-on parts of the Set up your gym card run for real in the same jobs: getstarted.spec J32/J33 (each step's own button and its tick) and journey-uat (owner's first-day path); database job 150467688099 applied 0155 and ran its test.",
+        "new_person": "R1000-1 opens the gym in a second browser with empty storage (a new device) and sees the ticks the laptop made; R1000-3 does the same after an offline tick. No link, QR or share is made by this change.",
+        "paired": "Not owed: no watch.",
+        "iphone_flows": "Not owed: iPhone tag none (admin app, Worker allow-list, database).",
+        "iphone_life_events": "Not owed: iPhone tag none."
       }
     },
     "G7_delivered": {

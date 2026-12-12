@@ -62,10 +62,10 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Main CI 48923339905 (023e28649) green: check job 150467688115 ran `node --test deploy/hq/*.test.mjs apps/hq/test/*.test.mjs` = pass 236, fail 0, including 'family guard: every exported HQ message with a sign-in code carries the admin app address'. Also land CI 48909797947 (dd789f06c), same result. apps/hq unchanged 023e28649..main. Again in CI 48947169975: HQ tests pass 236, fail 0.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "Not owed: iPhone tag none (only the HQ page, apps/hq)."
       }
     },
     "G5_review": {
@@ -81,16 +81,16 @@
       }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "HQ tests 236/236 in main CI 48923339905; https://app.mettleup.fit/ returns 200, title 'MettleUp for Gyms' (12 Dec 2026).",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "life_events": "Not owed: touches words and links only, no screen.",
+        "regression_30d": "Not owed: no screen; the HQ tests (236 pass, 0 fail, main CI 48923339905) cover every HQ message builder.",
+        "untested_neighbours": "Not owed: no screen.",
+        "new_person": "The link the change adds is the admin app address in the sign-in code message. 12 Dec 2026, as a new visitor with no cookies: https://app.mettleup.fit/ answers 200 and opens 'MettleUp for Gyms' (curl -L, checked again by helper 3). HQ test ownerMessages.test.mjs 'the address is the admin app's own' pins the address. What only a person can check: the message arriving on a real phone and the tap opening the sign-in screen (2 minutes, after the HQ deploy).",
+        "paired": "Not owed: no watch.",
+        "iphone_flows": "Not owed: iPhone tag none.",
+        "iphone_life_events": "Not owed: iPhone tag none."
       }
     },
     "G7_delivered": {
