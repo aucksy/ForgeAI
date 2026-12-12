@@ -111,7 +111,8 @@
    "evidence": "Code review by a helper that did not write it (12 Dec, a0c62b290218afd2a): 1 A (stale line reports could shrink a tab one step too far or move a title after a turn, and remember it) fixed in 27e05b821; 1 B (own-line choice shared by pages with different buttons) fixed, key now holds back/right; 1 C (own-line pages: the right button is read before the title by a screen reader, large text only) accepted. Feel review fresh-eyes-screens a2298363155cb6ca2 on before/after pairs: title and tabs better on Android and iPhone, 1.3 unchanged; blocker 'Se / t' on the small iPhone fixed (iPhone picture of 48882090071 shows 'Set' whole). Out-of-family notes logged for a later card: Start/End pictures push Previous below the fold, the same drawing three times on How to, list rows show only a date, filter chips stack at the largest text.",
    "checks": {
     "feel": "fresh-eyes-screens a2298363155cb6ca2",
-    "code": "a0c62b290218afd2a"
+    "code": "a0c62b290218afd2a",
+    "iphone_pictures": "iPhone trial ios-r985 run 48920695807 (land/r985-whole-words dc438ef66, green) and 48904017961 (1daca564b, green): pictures on the big iPhone, big iPhone largest text and small iPhone largest text; Exercises title on its own line, Summary / History / How to tabs and 'Set' whole (before: 48774628372 'Exercis / es', 'Summar / y', 'Se / t'). Earlier red 48882090071 was the Maestro tap retry, fixed with retryTapIfNoChange: false."
    }
   },
   "G6_proven": {
@@ -119,7 +120,9 @@
    "evidence": "Android font 2.0 width 360 part c 48882103369: Exercises title whole on its own line under the back arrow and + Create (before: 'Exerci / ses', run 48728757103 / 48774611809); the part's later red step is the known font-2.0 fault (F323) that fails on main too. Owner text 1.3: 48882131927 green, Exercises list, exercise page and custom exercise page pixel-identical to the earlier after run and to main 48774619566 apart from the 'Last:' dates. iPhone 48882090071: big and bigxl titles and tabs whole; small iPhone largest text: title on its own line, Summary / History / How to and 'Set' whole (before 48774628372: 'Exercis / es', 'Summar / y', 'Se / t').",
    "checks": {
     "life_events": "ios-r985-whole-words.yaml steps 04-09 (12 Dec, owner rule: closed inside this card): exercise page tabs and the Exercises page (title on its own line at the largest text) turned sideways and back, and Home and back, on the big iPhone, big iPhone largest text and small iPhone largest text. Run id and result in the gate log. By code: remembered sizes and the own-line choice are keyed by window width and phone text size; stale line reports are dropped on a width or size change.",
-    "regression_30d": "Owner-profile part c green at 1.3 (48882131927); normal text (growth <= 1) renders a plain Text with the same props (code review)."
+    "regression_30d": "Owner-profile part c green at 1.3 (48882131927); normal text (growth <= 1) renders a plain Text with the same props (code review).",
+    "iphone_flows": "ios-r985 trial flows green on 48904017961 and 48920695807 (all three iPhone set-ups); the code landed on main as 029b06366.",
+    "iphone_life_events": "ios-r985-whole-words.yaml steps 04-09 green on 48920695807: exercise page tabs and the Exercises page turned sideways and back, and Home and back, on the big iPhone, big iPhone largest text and small iPhone largest text; titles and tabs stay whole after each."
    }
   },
   "G7_delivered": {
