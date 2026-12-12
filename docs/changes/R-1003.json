@@ -1,0 +1,103 @@
+{
+ "id": "R-1003",
+ "framework": 3,
+ "title": "\"Fees due today\" leaves the bell number once seen, as the admin app already shows it; a guard keeps the server and app news lists in step",
+ "lane": "full",
+ "family": "Two hand-typed lists of news alert kinds (server _alert_needs in 0098, admin app HANDLED_BY in alertHandled.ts) drifted: kinds added later (pin_reset 0121, fee_due 0126) went into the app list only.",
+ "touches": [
+  "numbers",
+  "screen"
+ ],
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "No phone-app file changes: one supabase migration, one database test, one admin-panel test.",
+  "parity": "n/a",
+  "real_iphone": []
+ },
+ "findings": [
+  "Notifications redesign audit, 12 Dec 2026: _alert_needs (0098:114) lacks pin_reset and fee_due; no _alert_handle rule exists for either, so they count as open jobs for 30 days; with 0126 on, one more every day per gym."
+ ],
+ "approved_by": "Helper brief from the main chat, 12 Dec 2026, relaying his notifications-redesign ask (\"if there are any gaps identified, let's correct them\"): fix a bug outside the screens on a land/ branch, tests first, nothing live.",
+ "status": "active",
+ "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+ "dark": false,
+ "file_boundary": [
+  "docs/changes/R-1003.json",
+  "docs/designs/R-1003.md",
+  "supabase/migrations/0156_alert_needs_info_kinds.sql",
+  "supabase/tests/0156_alert_needs_info_kinds.sql",
+  "apps/dashboard/test/crm/alertNeedsSameList.test.ts"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "Cause: the news list is typed twice (supabase/migrations/0098 _alert_needs; apps/dashboard/src/crm/logic/alertHandled.ts HANDLED_BY). Searched: grep '_alert_needs' over supabase (only 0098 defines it; used by _alert_handle, _alert_pending_for, owner_alert_list, the enquiry clean-up); every kind in GYM_ALERT_KINDS (17) compared with the server list: only pin_reset and fee_due differ; grep '_alert_handle(' shows neither kind has a done rule. Siblings: pin_reset (same drift) kept a job on the server on purpose after G2 (as news it could leave the bell unseen after 7 days); written in the guard's known list for the redesign. friend_referred route rule matches on both sides. Guard: apps/dashboard/test/crm/alertNeedsSameList.test.ts holds the newest server list equal to the app's info kinds."
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "docs/designs/R-1003.md (target journey: every item has a clear end; this slice makes fee_due news on the server as the app already says, keeps pin_reset a job (s4), and adds the drift guard with a written known list).",
+   "checks": {
+    "moment": "Gym owner or desk at the counter glances at the bell number between customers; it should reach zero when nothing waits.",
+    "picture": "Note section 6 (bell number before/after); the redesign board https://claude.ai/artifact/PRAK9vyk15t9P17fp1avDN shows the panel these counts feed.",
+    "leader": "n/a: not a workout flow"
+   }
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "goldfish-critic a07c9ad0bf684ec5c (3 A, 2 B, 1 C) and goldfish-promises abc2456ed661123eb (1 A + 1 suspected, 2 B, 1 C) on docs/designs/R-1003.md, 12 Dec 2026. Fixed: both A1 (an unread PIN changed would leave the bell after 7 days and show as done): pin_reset now stays a job on the server, note s4, test 1pin/2ownerAfter, guard known list. Critic A2 (CI red until applied) is not so: CI builds a fresh database from the migration files, and 0156 ships in the same branch. Critic A3 (files vs live) and promises B3-B4/C5 written in note s6 (screen words go to the redesign). Critic C6: 0156 free on every origin branch 12 Dec 2026 (0155 used twice elsewhere)."
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "Tests committed before the migration on land/r1003-alert-needs-info: supabase/tests/0156_alert_needs_info_kinds.sql (fails before 0156: 1fee and 2ownerAfter/2deskStill counts) and apps/dashboard/test/crm/alertNeedsSameList.test.ts (fails before 0156: fee_due missing from the server list). CI run ids on G4.",
+   "checks": {
+    "examples": "supabase/tests/0156_alert_needs_info_kinds.sql: needs table for fee_due, pin_reset, paid_online, member_question, shop_order, friend_referred x2; owner and desk counts before and after the owner reads."
+   }
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "pictures": "",
+    "screen_facts": "",
+    "feel_review": "",
+    "design_match": "n/a: no board approved yet",
+    "words": "n/a: no words change"
+   }
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "life_events": "",
+    "regression_30d": "",
+    "untested_neighbours": ""
+   }
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "gate_log": [
+  {
+   "at": "2026-12-12",
+   "gate": "G0-G1",
+   "A": 0,
+   "B": 0,
+   "C": 0
+  },
+  {
+   "at": "2026-12-12",
+   "gate": "G2",
+   "A": 2,
+   "B": 4,
+   "C": 2
+  }
+ ],
+ "escapes": []
+}
