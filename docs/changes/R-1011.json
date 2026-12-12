@@ -118,6 +118,10 @@
   {
    "date": "2026-12-12",
    "note": "G3: tests first committed with the card and note (unit tests fail until signFirst.ts, accountName.ts and qaGoogle.ts exist)."
+  },
+  {
+   "date": "2026-12-12",
+   "note": "Build part 1 committed (pure rules, SignFirst screen, name parts, QA stand-in parser, accountStore outcome). Not wired into WelcomeScreen yet; hand-over steps in the note, section \"Build state and hand-over\"."
   }
  ]
 }

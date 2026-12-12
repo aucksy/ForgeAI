@@ -15,6 +15,7 @@ import { create } from 'zustand';
 
 import { AccountError, ACCOUNT_WORDS, copyFailureWords } from '@/cloud/accountWords';
 import { getStoredAccount, MERGE_PENDING_KEY, type StoredAccount } from '@/cloud/accountMeta';
+import type { NameParts } from '@/cloud/accountName';
 import { wakeWaitingCopies } from '@/cloud/copyLocal';
 import type { ServerItem } from '@/cloud/copyPlan';
 import {
@@ -38,7 +39,17 @@ export type SignInOutcome =
   | { kind: 'cancelled' }
   | { kind: 'error'; words: string }
   /** Signed in. `broughtBack` workouts came back; `setUp`: the welcome steps are still to do. */
-  | { kind: 'signed-in'; broughtBack: number; setUp: boolean; name: string | null; note: string | null };
+  | {
+      kind: 'signed-in';
+      broughtBack: number;
+      setUp: boolean;
+      name: string | null;
+      note: string | null;
+      /** R-1011: the workouts did not come back (the copy keeps "bring back first"); SignFirst stays and offers Try again. */
+      copyFailed?: boolean;
+      /** R-1011: Google's first and last name (Google sign-in only). */
+      nameParts?: NameParts | null;
+    };
 
 interface AccountState {
   ready: boolean;
@@ -185,6 +196,8 @@ export const useAccount = create<AccountState>()((set, get) => ({
         ? await signInWithPhoneProof(opts.phone.proof, opts.phone.firstName, opts.phone.mobile10)
         : await signInWithGoogle();
       if (!account) return { kind: 'cancelled' };
+      const { lastGoogleNameParts } = await import('@/cloud/account');
+      const googleParts = (): NameParts | null => (opts.phone ? null : lastGoogleNameParts());
       set({ account });
       // R-680: a restore mark left by another account is dropped now, never acted on for this one.
       await restoreMarks(account.userId);
@@ -196,20 +209,20 @@ export const useAccount = create<AccountState>()((set, get) => ({
         // Signed in; the bring-back is still pending, so the copy tries it again before sending anything.
         const note = copyFailureWords(pulled.failure);
         set({ note });
-        return { kind: 'signed-in', broughtBack: 0, setUp: Boolean(opts.fromWelcome), name: account.name, note };
+        return { kind: 'signed-in', broughtBack: 0, setUp: Boolean(opts.fromWelcome), name: account.name, note, copyFailed: true, nameParts: googleParts() };
       }
       // R-680: an empty phone asks before anything comes back (the copy stays paused while the member decides).
       const { askRestoreIfNeeded } = await import('@/cloud/restoreAsk');
       if ((await askRestoreIfNeeded(account.userId, pulled.data, account.name ?? null)) === 'fresh') {
         const { hasMemberProfile } = await import('@/onboarding/db/dataActions');
         await refreshScreens();
-        return { kind: 'signed-in', broughtBack: 0, setUp: !(await hasMemberProfile()), name: account.name, note: null };
+        return { kind: 'signed-in', broughtBack: 0, setUp: !(await hasMemberProfile()), name: account.name, note: null, nameParts: googleParts() };
       }
       const first = await bringBackCopy(Date.now, pulled.data);
       if (!first.ok) {
         const note = copyFailureWords(first.failure);
         set({ note });
-        return { kind: 'signed-in', broughtBack: 0, setUp: Boolean(opts.fromWelcome), name: account.name, note };
+        return { kind: 'signed-in', broughtBack: 0, setUp: Boolean(opts.fromWelcome), name: account.name, note, copyFailed: true, nameParts: googleParts() };
       }
       let broughtBack = first.result.workouts;
       let setUp = false;
@@ -238,7 +251,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
       await refreshScreens();
       const note = setUp && broughtBack === 0 ? ACCOUNT_WORDS.welcomeNothing : ACCOUNT_WORDS.broughtBack(broughtBack);
       set({ note });
-      return { kind: 'signed-in', broughtBack, setUp, name: account.name, note };
+      return { kind: 'signed-in', broughtBack, setUp, name: account.name, note, nameParts: googleParts() };
     } catch (e) {
       const words = e instanceof AccountError ? e.message : ACCOUNT_WORDS.couldNotSignIn;
       console.warn('[account] sign-in failed:', e instanceof AccountError ? e.detail : e);

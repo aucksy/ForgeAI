@@ -28,6 +28,7 @@ import { getSupabase } from './client';
 import { isAccountBuild, isCloudConfigured } from './config';
 import { clearCopyTables, wakeWaitingCopies } from './copyLocal';
 import { forgetDriveConfigure } from './drive';
+import { googleNameParts, type NameParts } from './accountName';
 import { signInStateOf, type SignInState } from './signInState';
 import { onIphone } from '@/lib/onIphone';
 
@@ -39,10 +40,17 @@ export function isAccountConfigured(): boolean {
 }
 
 /** The Google answer's ID token and name, whatever shape this google-signin version returns. */
-function googleOf(res: unknown): { idToken: string | null; email: string | null; name: string | null } {
-  const r = res as { data?: { idToken?: string | null; user?: { email?: string; name?: string | null } }; idToken?: string | null; user?: { email?: string; name?: string | null } } | null;
+type GoogleUser = { email?: string; name?: string | null; givenName?: string | null; familyName?: string | null };
+function googleOf(res: unknown): { idToken: string | null; email: string | null; name: string | null; parts: NameParts } {
+  const r = res as { data?: { idToken?: string | null; user?: GoogleUser }; idToken?: string | null; user?: GoogleUser } | null;
   const user = r?.data?.user ?? r?.user;
-  return { idToken: r?.data?.idToken ?? r?.idToken ?? null, email: user?.email ?? null, name: user?.name ?? null };
+  return { idToken: r?.data?.idToken ?? r?.idToken ?? null, email: user?.email ?? null, name: user?.name ?? null, parts: googleNameParts(user) };
+}
+
+/** R-1011: the last Google sign-in's first and last name on this run (never stored), for the join screen. */
+let lastNameParts: NameParts | null = null;
+export function lastGoogleNameParts(): NameParts | null {
+  return lastNameParts;
 }
 
 /**
@@ -73,6 +81,7 @@ export async function signInWithGoogle(): Promise<StoredAccount | null> {
   }
   if ((res as { type?: string })?.type === 'cancelled') return null;
   const g = googleOf(res);
+  lastNameParts = g.parts;
   if (!g.idToken) throw new AccountError(ACCOUNT_WORDS.notInThisVersion, 'Google returned no ID token: googleWebClientId is not the project’s WEB client id');
 
   const { data, error } = await getSupabase().auth.signInWithIdToken({ provider: 'google', token: g.idToken });
