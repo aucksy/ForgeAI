@@ -432,3 +432,5 @@ Chat compacts at 35% now; after it, read these notes before saying we never disc
 - My mobile cards in the app: R-985 (029b06366), R-998, R-861 member parts.
 - Panel deploy: DB 0154-0157 LIVE. Panel/admin/HQ wait on card gates (helper closing R-861/R-1000/R-1001/R-998; notes in scratchpad gates-resume.md). Rollback panel 5b967a7d. After deploy: tell the lead so R-1007 lands.
 - Backlog added: F378 watch rest screen, F379 wrist raise, F380 gym music idea.
+
+- 12 Dec 2026 ~15:30, HIS DECISION (onboarding lead): when a member joins a gym, the gym benefits start ON under one switch, on purpose. His words: "Now this was my intentional decision. It will start with the toggle on and we are keeping that." Do not raise it again as a consent problem.
