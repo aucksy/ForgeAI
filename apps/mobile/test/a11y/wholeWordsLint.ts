@@ -33,6 +33,7 @@ export const EXEMPT: readonly { file: string; has: string; why: string }[] = [
   { file: 'onboarding/components/SignFirst.tsx', has: 'gymInitial(', why: 'one or two initials in a badge' },
   { file: 'onboarding/components/IntroSlides.tsx', has: 'WATCH_ART.time', why: 'a clock time in a drawing' },
   { file: 'onboarding/components/IntroSlides.tsx', has: 'GYM_ART.initials', why: 'initials in a drawing' },
+  { file: 'onboarding/components/IntroSlides.tsx', has: 'BEAT_CARD.setHead', why: "'SET' in a drawing whose text is capped at 1.2x (ART_CAP): fits its 34 wide column" },
   { file: 'shop/MateProfileScreen.tsx', has: 'initialsOf(', why: 'initials in a round picture' },
   { file: 'tracker/components/profile/Avatar.tsx', has: 'initialOf(', why: 'one initial in a round picture' },
   { file: 'tracker/components/progress/TodayGoalCard.tsx', has: '{t.big}', why: 'a big number' },
