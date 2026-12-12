@@ -458,3 +458,9 @@ Chat compacts at 35% now; after it, read these notes before saying we never disc
     Then tell the lead (R-1007 can land). Rollback panel 5b967a7d.
   - R-985 record (G6/G7, TF-085, worktree D:\Apps\_wt_r985wrap cleanup) still owed; landed 029b06366.
   - Usage guard cron at 21:23 (weekly 70%).
+- RESUME ~19:30 IST 12 Dec (main chat 70b71f32). Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
+  - Owner, 12 Dec: "Why do you have a timer set for release testing... Why wouldn't you do that if it's possible to do it early?" Saved as rule start-work-as-soon-as-it-can-start. Release prep starts NOW on main (draft change list since 0.83.0, cloud UAT Android + iPhone sim, What's new draft); re-run only what R-1011/R-1023 touch. I asked the lead for a helper slot (cap 6: lead 5, me 1 = R-894 helper).
+  - My gates are ALL closed (R-861, R-998, R-1000, R-1001, R-1003). Panel check still blocked by R-1011 and R-1023 (lead, G4-G6, ETA tonight) and R-894 (I took it over; helper running, picture CI 48974346376).
+  - Deploy when the checks pass: 0161 (yes given), then panel/admin/HQ incl. R-995 and R-1013 (yes given, JOIN_LINK_PLAY OFF); QA on Crispy Curves; then tell the lead so R-1007 lands.
+  - Release review items for him: iPhone + "Other ways to start" still offer "Verify later" (R-1023 gap); Google sign-in may miss an old phone-number account (untested). The consent toggle is ALREADY DECIDED by him (stays on), do not ask. Two new public lines from R-861: "AI · matches columns" and the terms pop-up sentence.
+  - iPhone store-pictures run 48953238067: red from an Apple XCTest crash, logged TF-074; never green on main.
