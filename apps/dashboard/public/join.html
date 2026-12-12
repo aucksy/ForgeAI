@@ -13,7 +13,9 @@
   The gym's link page (14 Oct 2026): https://app.mettleup.fit/j/<CODE> (and the old https://forgeai.aakashpahuja.in/j/<CODE>,
   kept for good), served by the panel's Worker (deploy/panel/worker.js), which fills in the gym (window.__GYM__), the visitor's
   kind and the stores (window.__APP__, deploy/panel/appLink.js) and the WhatsApp preview before sending it. On an Android phone
-  WITH the app, Android opens the app instead and this page is never seen.
+  WITH the app, Android opens the app instead and this page is never seen. R-1013: once the Worker var JOIN_LINK_PLAY is on,
+  an Android phone's real browser never sees it either (straight to Google Play with the gym code); on Android it stays for
+  in-app browsers (Instagram, Facebook, the Google app), a wrong code, and while the switch is off.
   R-911 (5 Dec 2026), the owner's minimal design (board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx, "Yes, build it"):
   ONE language at a time (the button top right; the member site's saved choice 'mettleup.site.lang'; with none, Hinglish when
   the phone's language is Hindi). Android: one button "Join in the app": the app's "Join <gym>" screen, or without the app

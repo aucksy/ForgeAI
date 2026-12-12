@@ -75,6 +75,8 @@
   // Secrets (keys, tokens) are separate (`npx wrangler secret put`) and are never written here.
   //   GYM_PAGES          "live" opens gym web pages (switches.js). Off.
   //   PAGE_AI            "live" opens the AI helper chat on gym web pages (F208, pageChat.js; needs GYM_PAGES too). Off.
+  //   JOIN_LINK_PLAY     "on" sends an Android browser from the gym link /j/<CODE> straight to Google Play with the gym code
+  //                      (R-1013, appLink.js). Off until app 0.83.0+ is the production Android app (in-app Become a member).
   //   JOIN_PAY           "live" offers pay online on the join page (joinPay.js). Off: owner's hold until the payment sweep passes.
   //   PAY_LIVE           "on" = real money; anything else = test mode (pay.js payMode). Off.
   //   PAY_OAUTH_RAZORPAY, PAY_OAUTH_CASHFREE  "on" shows "Connect <company>" (needs the partner secrets). Off.
@@ -92,6 +94,7 @@
     "PHONE_CODES": "on",
     "WHATSAPP_HOOK_VERIFY": "mettleup-wa-hook-7nov",
     "GYM_PAGES": "off",
+    "JOIN_LINK_PLAY": "off",
     "PAGE_AI": "off",
     "JOIN_PAY": "live",
     "PAY_LIVE": "off",

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { PLAY_URL, appBoot, appStoreUrl, deviceOf, joinRedirect } from './appLink.js';
+import { PLAY_URL, appBoot, appStoreUrl, deviceOf, inAppBrowser, joinPlayTarget, joinRedirect, joinSkipsPage, playForGym } from './appLink.js';
 import worker from './worker.js';
 
 const UA = {
@@ -26,6 +26,17 @@ const UA = {
   imessage: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) AppleWebKit/601.2.4 (KHTML, like Gecko) Version/9.0.1 Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0',
   telegram: 'TelegramBot (like TwitterBot)',
   googlebotPhone: 'Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+  // R-1013: Google's ad crawlers: "bot" comes after letters, so the plain word rule misses them.
+  adsbotPhone: 'Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36 (compatible; AdsBot-Google-Mobile; +http://www.google.com/mobile/adsbot.html)',
+  mediapartners: 'Mediapartners-Google',
+  // R-1013: in-app browsers on Android (they cannot be trusted to hand Google Play the gym code).
+  instagram: 'Mozilla/5.0 (Linux; Android 14; SM-A546E Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/130.0.6723.102 Mobile Safari/537.36 Instagram 356.0.0.41.101 Android (34/14; 450dpi; 1080x2340; samsung; SM-A546E; a54x; s5e8835; en_IN; 655000000)',
+  googleApp: 'Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP2A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/129.0.6668.100 Mobile Safari/537.36 GSA/15.40.36.29.arm64',
+  anyWebView: 'Mozilla/5.0 (Linux; Android 13; RMX3630 Build/TP1A.220905.001; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/128.0.6613.146 Mobile Safari/537.36',
+  facebookOld: 'Mozilla/5.0 (Linux; Android 12; M2101K6P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36 [FBAN/EMA;FBLC/en_US;FBAV/400.0.0.10.100;]',
+  snapchat: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36 Snapchat/13.10.0.44 (like Safari/604.1)',
+  line: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36 Line/14.19.1',
+  tiktok: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36 musical_ly_2023709030 BytedanceWebview/d8a21c6',
 };
 const STORE = 'https://apps.apple.com/in/app/mettleup/id6700000000';
 
@@ -33,7 +44,7 @@ test('deviceOf: each kind of visitor', () => {
   for (const k of ['androidChrome', 'samsung', 'oppo', 'cubot', 'facebookInApp']) assert.equal(deviceOf(UA[k]), 'android', k);
   for (const k of ['iphoneSafari', 'iphoneChrome', 'ipad']) assert.equal(deviceOf(UA[k]), 'ios', k);
   for (const k of ['windows', 'mac']) assert.equal(deviceOf(UA[k]), 'other', k);
-  for (const k of ['whatsappAndroid', 'whatsappIphone', 'facebook', 'imessage', 'telegram', 'googlebotPhone']) assert.equal(deviceOf(UA[k]), 'bot', k);
+  for (const k of ['whatsappAndroid', 'whatsappIphone', 'facebook', 'imessage', 'telegram', 'googlebotPhone', 'adsbotPhone', 'mediapartners']) assert.equal(deviceOf(UA[k]), 'bot', k);
   assert.equal(deviceOf(''), 'other');
   assert.equal(deviceOf(null), 'other');
 });
@@ -219,10 +230,10 @@ test('/j/<CODE> on an iPhone: the gym page ("coming soon") today; straight to th
   }
 });
 
-test('/j/<CODE> on Android, a computer and a link preview: always the gym page (Android opens the app from it)', async () => {
+test('/j/<CODE> with the R-1013 switch off (main today): Android, a computer and a link preview get the gym page', async () => {
   const rt = workersRuntime();
   try {
-    for (const vars of [{}, { APP_STORE_URL: STORE }]) {
+    for (const vars of [{}, { APP_STORE_URL: STORE }, { JOIN_LINK_PLAY: 'off' }, { JOIN_LINK_PLAY: 'yes' }]) {
       for (const [k, device] of [['androidChrome', 'android'], ['samsung', 'android'], ['windows', 'other'], ['mac', 'other'], ['whatsappAndroid', 'bot'], ['facebook', 'bot']]) {
         rt.appended.length = 0;
         const { env, seen } = fakeEnv(vars);
@@ -238,6 +249,152 @@ test('/j/<CODE> on Android, a computer and a link preview: always the gym page (
   } finally {
     rt.restore();
   }
+});
+
+// ---------------------------------------------------------------- R-1013: the gym link skips the page on Android
+
+test('R-1013 the switch JOIN_LINK_PLAY stays "off" on main until app 0.83.0+ is the production Android app', () => {
+  const wr = readFileSync(new URL('./wrangler.jsonc', import.meta.url), 'utf8');
+  const vars = JSON.parse(/"vars": (\{[^}]*\})/.exec(wr)[1]);
+  assert.equal(vars.JOIN_LINK_PLAY, 'off', 'turned on in one commit, with the deploy, once the app with the not-on-list journey (R-950) is in production');
+});
+
+test('R-1013 in-app browsers: every Android WebView (Instagram, Facebook, the Google app, any app) keeps the page; real browsers do not', () => {
+  for (const k of ['facebookInApp', 'instagram', 'googleApp', 'anyWebView', 'facebookOld', 'snapchat', 'line', 'tiktok']) assert.equal(inAppBrowser(UA[k]), true, k);
+  for (const k of ['androidChrome', 'samsung', 'oppo', 'cubot', 'iphoneSafari', 'windows']) assert.equal(inAppBrowser(UA[k]), false, k);
+  assert.equal(inAppBrowser(''), false);
+  assert.equal(inAppBrowser(null), false);
+});
+
+test('R-1013 joinSkipsPage: only an Android browser, and only with the switch "on"', () => {
+  const on = { JOIN_LINK_PLAY: 'on' };
+  for (const k of ['androidChrome', 'samsung', 'oppo', 'cubot']) {
+    assert.equal(joinSkipsPage(on, UA[k]), true, k);
+    assert.equal(joinSkipsPage({}, UA[k]), false, `${k}: switch missing = off`);
+    assert.equal(joinSkipsPage({ JOIN_LINK_PLAY: 'off' }, UA[k]), false, k);
+    assert.equal(joinSkipsPage({ JOIN_LINK_PLAY: 'On ' }, UA[k]), false, `${k}: only the exact word "on"`);
+  }
+  for (const k of ['facebookInApp', 'instagram', 'googleApp', 'anyWebView', 'iphoneSafari', 'iphoneChrome', 'ipad', 'windows', 'mac', 'whatsappAndroid', 'googlebotPhone', 'adsbotPhone']) {
+    assert.equal(joinSkipsPage(on, UA[k]), false, k);
+  }
+});
+
+test('R-1013 joinPlayTarget: a known gym or a server that did not answer -> Google Play with the code; a wrong code -> the page', () => {
+  assert.equal(joinPlayTarget('QA0002', { gymName: 'Shakti Gym', joinCode: 'QA0002' }), playForGym('QA0002'));
+  assert.equal(joinPlayTarget('QA0002', undefined), playForGym('QA0002'), 'server down: the app checks the code itself');
+  assert.equal(joinPlayTarget('NOPE00', null), null, 'no such gym: the page says the link does not work');
+  assert.equal(playForGym('QA0002'), 'https://play.google.com/store/apps/details?id=com.mettleup.app&referrer=gym%3DQA0002');
+});
+
+/** workersRuntime with the gym server answering `answer` (a gym, null = no such gym, 'fail' = 500, 'hang' = never). */
+function serverSays(answer) {
+  const rt = workersRuntime();
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push(String(url));
+    if (answer === 'fail') return new Response('down', { status: 500 });
+    if (answer === 'hang') {
+      return new Promise((_, reject) => {
+        const s = init && init.signal;
+        if (s) s.addEventListener('abort', () => reject(s.reason || new Error('aborted')));
+      });
+    }
+    return new Response(JSON.stringify(answer), { headers: { 'Content-Type': 'application/json' } });
+  };
+  return { ...rt, calls };
+}
+
+test('R-1013 /j/<CODE> with the switch on: an Android browser goes straight to Google Play with the gym code, no page', async () => {
+  const rt = serverSays({ gymName: 'Shakti Gym', joinCode: 'QA0002' });
+  try {
+    for (const host of ['app.mettleup.fit', 'forgeai.aakashpahuja.in']) {
+      for (const k of ['androidChrome', 'samsung', 'oppo', 'cubot']) {
+        for (const path of ['/j/QA0002', '/j/qa0002/']) {
+          const { env, seen } = fakeEnv({ JOIN_LINK_PLAY: 'on' });
+          const res = await worker.fetch(new Request(`https://${host}${path}`, { headers: { 'User-Agent': UA[k] } }), env, ctx);
+          assert.equal(res.status, 302, `${host} ${k} ${path}`);
+          assert.equal(res.headers.get('Location'), playForGym('QA0002'), `${k}: the code rides in the install referrer, upper case`);
+          assert.equal(res.headers.get('Cache-Control'), 'no-store');
+          assert.equal(res.headers.get('Vary'), 'User-Agent', 'no cache may hand another phone this answer');
+          assert.equal(res.headers.get('Set-Cookie'), null, 'no cookie');
+          assert.deepEqual(seen, [], `${k}: the gym page is never drawn`);
+        }
+      }
+    }
+  } finally {
+    rt.restore();
+  }
+});
+
+test('R-1013 /j/<CODE> with the switch on: in-app browsers, iPhones, computers and link previews still get the gym page', async () => {
+  const rt = serverSays({ gymName: 'Shakti Gym', joinCode: 'QA0002' });
+  try {
+    for (const [k, device] of [['facebookInApp', 'android'], ['instagram', 'android'], ['googleApp', 'android'], ['anyWebView', 'android'], ['iphoneSafari', 'ios'], ['ipad', 'ios'], ['windows', 'other'], ['mac', 'other'], ['whatsappAndroid', 'bot'], ['whatsappIphone', 'bot'], ['facebook', 'bot'], ['googlebotPhone', 'bot'], ['adsbotPhone', 'bot']]) {
+      rt.appended.length = 0;
+      const vars = { JOIN_LINK_PLAY: 'on' };
+      const { env, seen } = fakeEnv(vars);
+      const res = await ask(env, '/j/QA0002', UA[k]);
+      assert.equal(res.status, 200, k);
+      assert.deepEqual(seen, ['/join'], k);
+      assert.ok(rt.appended.includes(appBoot(vars, device)), `${k} is told it is "${device}"`);
+    }
+    // Once the App Store app is out, an iPhone still goes to the App Store (R-579), switch or not.
+    const ios = await ask(fakeEnv({ JOIN_LINK_PLAY: 'on', APP_STORE_URL: STORE }).env, '/j/QA0002', UA.iphoneSafari);
+    assert.equal(ios.status, 302);
+    assert.equal(ios.headers.get('Location'), STORE);
+  } finally {
+    rt.restore();
+  }
+});
+
+test('R-1013 /j/<CODE> with the switch on, Android: a wrong code shows the page that says so; a server that fails still goes to Play', async () => {
+  let rt = serverSays(null);
+  try {
+    const { env, seen } = fakeEnv({ JOIN_LINK_PLAY: 'on' });
+    const res = await ask(env, '/j/NOPE00', UA.androidChrome);
+    assert.equal(res.status, 404, 'no such gym: never sent to Google Play');
+    assert.deepEqual(seen, ['/join']);
+    const short = await ask(env, '/j/NOPE', UA.androidChrome);
+    assert.equal(short.status, 404, 'a code of the wrong length is never a gym');
+  } finally {
+    rt.restore();
+  }
+  rt = serverSays('fail');
+  try {
+    const res = await ask(fakeEnv({ JOIN_LINK_PLAY: 'on' }).env, '/j/QA0002', UA.androidChrome);
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get('Location'), playForGym('QA0002'), 'the gym server is down: Play with the code; the app checks it');
+  } finally {
+    rt.restore();
+  }
+});
+
+test('R-1013 a gym server that never answers: Android gets Google Play within about 3 seconds, not a blank wait', async () => {
+  const rt = serverSays('hang');
+  try {
+    const t0 = Date.now();
+    const res = await ask(fakeEnv({ JOIN_LINK_PLAY: 'on' }).env, '/j/QA0002', UA.androidChrome);
+    const took = Date.now() - t0;
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get('Location'), playForGym('QA0002'));
+    assert.ok(took >= 2500 && took < 4500, `took ${took} ms`);
+  } finally {
+    rt.restore();
+  }
+});
+
+test('R-1013 the desk hint and the comments no longer promise a gym page on Android', () => {
+  const screen = readFileSync(new URL('../../apps/dashboard/src/crm/shop/InviteScreen.tsx', import.meta.url), 'utf8');
+  const hinglish = readFileSync(new URL('../../apps/dashboard/src/crm/lang/hinglish.ts', import.meta.url), 'utf8');
+  const invite = readFileSync(new URL('../../apps/dashboard/src/crm/shop/invite.ts', import.meta.url), 'utf8');
+  const line = 'On Android without the app, the link takes them to Google Play with your gym in it. Gym code, if the app asks: {code}.';
+  assert.ok(screen.includes(line), 'the hint under the link');
+  assert.ok(hinglish.includes(line), 'its Hinglish line exists under the same English key');
+  for (const [name, text] of [['InviteScreen.tsx', screen], ['hinglish.ts', hinglish], ['invite.ts', invite]]) {
+    assert.doesNotMatch(text, /the link shows how to get it|link's web page \(deploy\/panel\/join\.html\) shows the gym/, name);
+  }
+  const app = readFileSync(new URL('./appLink.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(app, /\/j\/<CODE>: the gym page, whose one button/, 'appLink.js header still describes the old Android page');
 });
 
 test('the gym page and the app page: what each kind of phone is shown, and the QR drawer only on a computer', () => {

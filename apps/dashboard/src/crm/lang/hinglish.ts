@@ -818,8 +818,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Back to Settings': 'Settings par wapas',
   'Turn on the member app first': 'Pehle member app chalu karo',
   'Your gym’s link': 'Aapke gym ka link',
-  'A member taps it on their phone. The MettleUp app opens on “Join {gym}”. One more tap and they are in. If they don’t have the app, the link shows how to get it, and your gym code {code}.':
-    'Member apne phone par ise tap karta hai. MettleUp app “Join {gym}” par khulti hai. Ek aur tap aur woh jud gaye. Agar app nahi hai, to link batata hai ki app kaise milegi, aur aapka gym code {code} dikhata hai.',
+  'A member taps it on their phone. The MettleUp app opens on “Join {gym}”. One more tap and they are in. On Android without the app, the link takes them to Google Play with your gym in it. Gym code, if the app asks: {code}.':
+    'Member apne phone par ise tap karta hai. MettleUp app “Join {gym}” par khulti hai. Ek aur tap aur woh jud gaye. Android par app nahi hai, to link unhe Google Play par le jata hai, aapke gym ke saath. Gym code, agar app maange: {code}.',
   'Send on WhatsApp': 'WhatsApp par bhejo',
   'Message copied.': 'Message copy ho gaya.',
   'Copy message': 'Message copy karo',

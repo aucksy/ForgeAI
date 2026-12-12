@@ -7,9 +7,16 @@
 //                 a redirect from another address would not.
 // The device rules (deviceOf, from the User-Agent only; no cookie, nothing kept, nothing personal in the address):
 //   bot (WhatsApp, Facebook, Telegram... link previews)  a page with a proper preview (title, picture), never a redirect.
-//   android      /app: straight to Google Play (one 302, no page). /j/<CODE>: the gym page, whose one button opens the app,
-//                or without it goes straight to Google Play with the gym in the install referrer (R-911, playForGym): the
-//                app reads it once after install (apps/mobile/src/shop/installReferrer.ts, 0.81.0 on) and opens the gym.
+//   android      /app: straight to Google Play (one 302, no page). /j/<CODE> with the app installed: Android opens the app
+//                itself (App Link) and this Worker is never asked. /j/<CODE> without it, R-1013 (owner, 6 Dec 2026, "Yes to
+//                all", member onboarding prototype v2.2 point 1, "the QR and the WhatsApp link skip the web page"): straight
+//                to Google Play with the gym in the install referrer (playForGym), no page; the app reads it once after
+//                install (apps/mobile/src/shop/installReferrer.ts, 0.81.0 on) and opens the gym. Behind the Worker var
+//                JOIN_LINK_PLAY ("on"), off until app 0.83.0+ (the in-app Become a member, R-950) is in production; while
+//                off, and for a wrong code, the gym page (R-911) as before.
+//   android in-app browser (Instagram, Facebook, the Google app, any app's WebView)  the gym page, always: a WebView may
+//                load Play's web page, which can lose the gym code, so the page's own button is the safer way (prototype
+//                scenario O).
 //   ios (iPhone, iPad, iPod)  APP_STORE_URL empty (today): a "coming soon" page, with the gym when the code is known.
 //                APP_STORE_URL set (the day the iPhone app is out, wrangler.jsonc vars): straight to the App Store, no code
 //                change. An iPad that asks for the computer site says "Macintosh"; the page itself spots it by touch.
@@ -34,7 +41,7 @@ export function joinIntent(code, fallback) {
 
 /** Link-preview fetchers and search crawlers, by name. Checked before the phone kinds (Googlebot says "Android"). */
 const BOT =
-  /facebookexternalhit|facebookcatalog|facebot|meta-externalagent|^whatsapp\/|twitterbot|slackbot|telegrambot|linkedinbot|discordbot|skypeuripreview|pinterestbot|redditbot|applebot|googlebot|google-inspectiontool|googleother|bingbot|duckduckbot|yandexbot|baiduspider|embedly|iframely|vkshare|petalbot|(^|[^a-z])(bot|crawler|spider|preview)([^a-z]|$)/i;
+  /facebookexternalhit|facebookcatalog|facebot|meta-externalagent|^whatsapp\/|adsbot-google|mediapartners-google|twitterbot|slackbot|telegrambot|linkedinbot|discordbot|skypeuripreview|pinterestbot|redditbot|applebot|googlebot|google-inspectiontool|googleother|bingbot|duckduckbot|yandexbot|baiduspider|embedly|iframely|vkshare|petalbot|(^|[^a-z])(bot|crawler|spider|preview)([^a-z]|$)/i;
 
 /** Which kind of visitor: 'bot' | 'android' | 'ios' | 'other'. PURE. */
 export function deviceOf(userAgent) {
@@ -43,6 +50,32 @@ export function deviceOf(userAgent) {
   if (/Android/i.test(ua)) return 'android';
   if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
   return 'other';
+}
+
+/**
+ * R-1013: an Android app's own browser (a WebView) rather than a real browser: "; wv)" is Android's WebView mark (Instagram,
+ * Facebook, the Google app, Line...); the named apps are caught even when they leave it out. PURE.
+ */
+export function inAppBrowser(userAgent) {
+  const ua = String(userAgent ?? '');
+  return /;\s*wv\)|FB_IAB|FBAN\/|FBAV\/|Instagram|Snapchat|\bLine\/|musical_ly|BytedanceWebview|TikTok|LinkedInApp/i.test(ua);
+}
+
+/**
+ * R-1013: does /j/<CODE> skip the gym page for this visitor? Only an Android phone's real browser, and only while the Worker
+ * var JOIN_LINK_PLAY is exactly "on". PURE.
+ */
+export function joinSkipsPage(env, userAgent) {
+  return env?.JOIN_LINK_PLAY === 'on' && deviceOf(userAgent) === 'android' && !inAppBrowser(userAgent);
+}
+
+/**
+ * R-1013: where an Android browser goes from /j/<CODE> once the gym lookup has answered: a gym (or no answer from the gym
+ * server: undefined) -> Google Play with the code in the install referrer (the app checks the code itself); no such gym
+ * (null) -> null, the page that says the link does not work. PURE.
+ */
+export function joinPlayTarget(code, gym) {
+  return gym === null ? null : playForGym(code);
 }
 
 /**

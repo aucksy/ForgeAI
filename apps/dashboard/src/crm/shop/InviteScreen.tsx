@@ -5,8 +5,9 @@
  *  - "Copy link" / "Copy message": for anywhere else (Instagram bio, SMS, the gym's status).
  *  - The front-desk QR poster: printed (A4, from the browser's print — "Save as PDF" works on a
  *    phone too) or downloaded as a picture to send to a print shop.
- * The link and words are built in invite.ts; the member's side is the app's "Join <gym>" screen
- * and, without the app, the link's web page (deploy/panel/join.html).
+ * The link and words are built in invite.ts; the member's side is the app's "Join <gym>" screen.
+ * Without the app: Android goes to Google Play with the gym code (R-1013, once the Worker var JOIN_LINK_PLAY is on);
+ * an iPhone, a computer or an in-app browser gets the link's web page (deploy/panel/join.html).
  */
 
 import qrcode from 'qrcode-generator';
@@ -140,7 +141,7 @@ function InviteBody({ ownerKey, gymName, joinCode }: { ownerKey: string; gymName
           {link}
         </div>
         <p style={{ margin: `${space.sm}px 0 0`, fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>
-          {t('A member taps it on their phone. The MettleUp app opens on “Join {gym}”. One more tap and they are in. If they don’t have the app, the link shows how to get it, and your gym code {code}.', { gym: gymName, code: joinCode })}
+          {t('A member taps it on their phone. The MettleUp app opens on “Join {gym}”. One more tap and they are in. On Android without the app, the link takes them to Google Play with your gym in it. Gym code, if the app asks: {code}.', { gym: gymName, code: joinCode })}
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm, marginTop: space.lg }}>
           <Button onClick={() => window.open(whatsAppHref(message), '_blank', 'noopener')}>{t('Send on WhatsApp')}</Button>

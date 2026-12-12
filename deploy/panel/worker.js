@@ -5,7 +5,9 @@
 //  - /api/moved, /api/move  the old address's admin app moving a desk to app.mettleup.fit (hosts.js).
 //  - /j/<CODE>  the gym's invite link page (join.html), with the gym filled in before it is sent —
 //               so WhatsApp's link preview shows "Join <gym>" and the gym's logo, and the page
-//               draws at once. On a phone with the app, Android opens the app instead.
+//               draws at once. On a phone with the app, Android opens the app instead. R-1013: an Android
+//               browser without the app goes straight to Google Play with the gym code (no page) once the
+//               var JOIN_LINK_PLAY is "on" (appLink.js); in-app browsers, iPhones and computers keep the page.
 //  - /c/<CODE>  the gym's check-in poster link (checkin.html), filled in the same way: on a phone
 //               with the app, Android opens the app's "Check in at <gym>" screen instead; this page
 //               is for phones without it ("Open this in the MettleUp app to check in" + get the app).
@@ -73,7 +75,7 @@ import { deleteOldOnceKeys } from './once.js';
 import { handleWhatsAppHook } from './whatsappHook.js';
 import { handleProxy, isProxyPath, pushAfter } from './proxy.js';
 import { APP_HOST, APP_ORIGIN, handleMove, linksAnswer, routeFor } from './hosts.js';
-import { appBoot, deviceOf, goTo, handleAppLink, joinRedirect } from './appLink.js';
+import { appBoot, deviceOf, goTo, handleAppLink, joinPlayTarget, joinRedirect, joinSkipsPage } from './appLink.js';
 
 const SUPABASE = 'https://hdxzqbdiokjklnypfisq.supabase.co';
 // The public, read-only app key (the same one in the panel and the app).
@@ -113,6 +115,12 @@ export default {
     // R-579: the gym's link is the smart app link with a gym: an iPhone goes straight to the App Store once it is set.
     const toStore = invite ? joinRedirect(env, request.headers.get('User-Agent')) : null;
     if (toStore) return goTo(toStore);
+    // R-1013: an Android browser skips the page: Google Play with the gym code, unless the code is no gym (then the page says so).
+    if (invite && joinSkipsPage(env, request.headers.get('User-Agent'))) {
+      const code = invite[1].toUpperCase();
+      const toPlay = joinPlayTarget(code, await preview(code, ctx));
+      if (toPlay) return goTo(toPlay);
+    }
     if (invite) return joinPage(request, env, ctx, url, invite[1].toUpperCase());
     if (url.pathname.startsWith('/j/')) return joinPage(request, env, ctx, url, null);
     const checkIn = /^\/c\/([A-Za-z0-9]{6})\/?$/.exec(url.pathname);
@@ -254,16 +262,20 @@ async function rpc(fn, args) {
  * gym_preview (migration 0007), or another kind's preview function (F147: friend_invite_preview, 0056),
  * kept 5 minutes per code. undefined = could not ask.
  */
+const PREVIEW_MS = 3000;
+
 async function preview(code, ctx, fn = 'gym_preview') {
   const cache = caches.default;
   const cacheKey = new Request(`https://cache.forgeai/${fn === 'gym_preview' ? 'preview' : fn}/${code}`);
   const hit = await cache.match(cacheKey);
   if (hit) return hit.json();
   try {
+    // R-1013: at most 3 seconds; no answer = undefined (the page's "could not load", or Google Play with the code on Android).
     const r = await fetch(`${SUPABASE}/rest/v1/rpc/${fn}`, {
       method: 'POST',
       headers: { apikey: KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_code: code }),
+      signal: AbortSignal.timeout(PREVIEW_MS),
     });
     if (!r.ok) return undefined;
     const gym = await r.json();
