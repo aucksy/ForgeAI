@@ -1,22 +1,25 @@
-# R-1008 UAT, interruption: no internet. run-device-qa.sh turns airplane mode on before this flow and off at the
-# marked step (as uat-rel-r336-b-offline.yaml). The member writes a Timings question with no internet: the page says
+# R-1008 UAT, interruption: no internet. The page loads online first; this flow then turns airplane mode on itself
+# (Maestro setAirplaneMode) and off again at the ONLINE step. The member writes a Timings question with no internet: the page says
 # it could not send and keeps the words, kind and topic; with the internet back, one tap sends it ONCE (the 0142
 # once-key: a retry never makes two). qa/uat_gym.py talk-topic <slot> question timings --once checks one thread.
 # Pictures r1008-08..09.
 appId: com.mettleup.app
 ---
 - tapOn: "^Message your gym$"
+# in-view: the first heading of the page (step 1), at the top before any scroll.
 - extendedWaitUntil:
     visible:
       id: "talk-kind-hint-ready"
     timeout: 30000
+- setAirplaneMode: enabled
 - tapOn: "^Question$"
 - tapOn:
     id: "talk-topic-timings"
 - tapOn: 'For example: The treadmill near the window is not working\.'
 - inputText: "QA check: is the gym open on Sunday?"
 - hideKeyboard
-- tapOn: "^Send message$"
+- tapOn:
+    id: "gym-talk-screen-send"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -26,11 +29,18 @@ appId: com.mettleup.app
     env:
       FIND: '^QA check: is the gym open on Sunday\?$'
 - takeScreenshot: r1008-08-offline-kept
-# ONLINE (run-device-qa.sh turns airplane mode off here)
-- tapOn: "^Send message$"
-- extendedWaitUntil:
-    visible: "^Sent\\. Your gym's reply will show here\\.$"
-    timeout: 30000
+# ONLINE: the internet comes back; give the phone a few seconds to reconnect.
+- setAirplaneMode: disabled
+# The phone may need a few seconds to reconnect: a tap that still fails keeps the words, so tap again (at most 3
+# times). The once-key makes sure the gym still gets ONE message (uat_gym.py talk-topic ... --once).
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          id: "gym-talk-screen-send"
+      - extendedWaitUntil:
+          visible: "^Sent\\. Your gym's reply will show here\\.$"
+          timeout: 15000
 - runFlow:
     file: sub-find.yaml
     env:

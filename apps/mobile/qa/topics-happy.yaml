@@ -6,6 +6,7 @@
 appId: com.mettleup.app
 ---
 - tapOn: "^Message your gym$"
+# in-view: the first heading of the page (step 1), at the top before any scroll.
 - extendedWaitUntil:
     visible:
       id: "talk-kind-hint-ready"
@@ -35,7 +36,8 @@ appId: com.mettleup.app
 - inputText: "QA check: the treadmill near the window is not working."
 - hideKeyboard
 - takeScreenshot: r1008-03-machines-picked
-- tapOn: "^Send message$"
+- tapOn:
+    id: "gym-talk-screen-send"
 - extendedWaitUntil:
     visible: "^Sent\\. Your gym's reply will show here\\.$"
     timeout: 30000

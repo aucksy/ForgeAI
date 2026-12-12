@@ -30,6 +30,7 @@ import { reportAnswerFromRow, reportRequestsFromRow, type ReportRequest, type Re
 import { trainerHelpFrom, trainerStatusFrom, type TrainerStatus, type TrainerSummary } from './trainerShare';
 import { askChoicesFrom, askQuestionsFrom, askSentFrom, type AskChoices, type AskQuestion } from './askTrainer';
 import { talkChoicesFrom, talkSentFrom, talkThreadsFrom, talkUnreadFrom, type TalkChoices, type TalkKind, type TalkThread, type TalkTo } from './gymTalk';
+import type { TalkTopic } from './talkTopics';
 import { friendInviteFrom, type FriendInvite } from './bringFriend';
 import { staffDoorFromRow, type StaffDoorAnswer } from './staffDoor';
 import { claimAnswerFrom, findAnswerFrom, type ClaimAnswer, type FindAnswer } from './findGym';
@@ -694,6 +695,29 @@ export async function apiTalkSendTo(key: string, kind: TalkKind, anonymous: bool
   // R-946: same once id for the same message until it goes through (0142).
   const content = JSON.stringify([onceHash(key), 'sendTo', kind, anonymous, text, to, staffId]);
   const r = await callWithNewer('member_talk_send_to', { p_key: key, p_kind: kind, p_anonymous: anonymous, p_text: text, p_to: to, p_staff: staffId }, { p_once: talkOnce.id(content) }, WRITE_MS);
+  if (!r.ok) return askFail(r);
+  talkOnce.done(content);
+  const t = talkSentFrom(r.data);
+  return t ? { ok: true, data: t } : { ok: false, error: { kind: 'other' } };
+}
+
+/**
+ * R-1008 (0158): the server takes a topic (member_talk_topics: member_talk_choices + topics: true). `missing`: 0158 is
+ * not on the server: the page stays as it was.
+ */
+export async function apiTalkTopics(key: string): Promise<AskCall<TalkChoices>> {
+  const r = await call('member_talk_topics', { p_key: key }, READ_MS);
+  if (!r.ok) return askFail(r);
+  const first = Array.isArray(r.data) ? r.data[0] : r.data;
+  const c = first && typeof first === 'object' && (first as { topics?: unknown }).topics === true ? talkChoicesFrom(r.data) : null;
+  return c ? { ok: true, data: c } : { ok: false, error: { kind: 'other' } };
+}
+
+/** R-1008 (0158): start a thread about a topic; `staffId` only for a "My workout" question to one picked trainer. */
+export async function apiTalkSendTopic(key: string, kind: TalkKind, anonymous: boolean, text: string, topic: TalkTopic, staffId: string | null): Promise<AskCall<TalkThread>> {
+  // R-946: same once id for the same message until it goes through (0142's once-key, kept by 0158).
+  const content = JSON.stringify([onceHash(key), 'sendTopic', kind, anonymous, text, topic, staffId]);
+  const r = await call('member_talk_send_topic', { p_key: key, p_kind: kind, p_anonymous: anonymous, p_text: text, p_topic: topic, p_staff: staffId, p_once: talkOnce.id(content) }, WRITE_MS);
   if (!r.ok) return askFail(r);
   talkOnce.done(content);
   const t = talkSentFrom(r.data);

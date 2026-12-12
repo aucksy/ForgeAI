@@ -16,6 +16,8 @@
 
 import { ONCE_STILL_SAVING_WORDS } from '../lib/onceId';
 
+import { isTalkTopic, type TalkTopic } from './talkTopics';
+
 /** Longest message (the server's limit). */
 export const TALK_MAX = 1000;
 /** Lines in one thread (the server's limit). */
@@ -68,6 +70,8 @@ export interface TalkThread {
   messages: TalkLine[];
   /** R-586: who it was sent to; null or missing = sent before the member could pick (0069's readers). */
   to?: TalkRecipient | null;
+  /** R-1008 (0158): what the message is about; null = sent before topics (read as before). */
+  topic?: TalkTopic | null;
 }
 
 /** Every word a member reads here. New (12 Nov 2026): the owner checks them at UAT. */
@@ -214,6 +218,7 @@ export function talkThreadFrom(v: unknown): TalkThread | null {
     unread: v.unread === true,
     messages,
     to: talkRecipientFrom(v.to, v.toName, v.kind),
+    topic: isTalkTopic(v.topic) ? v.topic : null,
   };
 }
 

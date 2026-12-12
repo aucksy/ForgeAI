@@ -20,6 +20,9 @@
  * a Question goes to "Gym owner" or ONE trainer by name (their own trainer first); Feedback and a Complaint to "Gym
  * owner" or "Gym admin" (the owner and the front desk, never trainers). There is no "The gym" / "A trainer" choice then;
  * old workout questions stay in the list. A server without 0096: everything above, exactly as before.
+ * R-1008 (owner, 12 Dec 2026; 0158): on a server with 0158 the member picks the type, then WHAT it is about (8 topic
+ * tiles, talkTopics.ts); the gym's fixed table decides who reads it, one line under the tiles says so, and a "My
+ * workout" question may name a trainer. No "Who should read it?" chips then. Send stays off until a topic is picked.
  */
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
@@ -51,7 +54,8 @@ import {
   type RecipientKey,
 } from './gymMessages';
 import { TALK_MAX, TALK_WORDS, canSendAnonymous, talkReaders, talkStatus, type TalkChoices, type TalkKind, type TalkThread } from './gymTalk';
-import { readTalkChoices, readTalkThreads, replyTalk, sendTalk, sendTalkTo, talkIsStandIn, talkKnownMissing } from './gymTalkSync';
+import { readTalkChoices, readTalkThreads, readTalkTopics, replyTalk, sendTalk, sendTalkTo, sendTalkTopic, talkIsStandIn, talkKnownMissing } from './gymTalkSync';
+import { TALK_TOPICS, TOPIC_ICONS, TOPIC_UI, TOPIC_WORDS, canSendTopic, topicHeading, topicNeedsTrainerPick, topicReadersLine, type TalkTopic } from './talkTopics';
 import { useGymShop } from './gymStore';
 import { useGymHydrated } from './shopSource';
 import { askServerKnownMissing, readAskChoices, readAskQuestions, sendAskQuestion, withdrawAskQuestion } from './trainerSync';
@@ -107,21 +111,29 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
   // R-586: the trainers to pick by name (0096); null = this server cannot take a recipient (the page as before).
   const [toChoices, setToChoices] = useState<TalkChoices | null>(null);
   const [toKey, setToKey] = useState<RecipientKey>('owner');
+  // R-1008 (0158): the trainers for a "My workout" question; null = this server takes no topic (the page as before).
+  const [topicChoices, setTopicChoices] = useState<TalkChoices | null>(null);
+  const [tKind, setTKind] = useState<TalkKind | null>(null);
+  const [topic, setTopic] = useState<TalkTopic | null>(null);
+  // null = "Any trainer".
+  const [topicTrainer, setTopicTrainer] = useState<string | null>(null);
 
   const fetchAll = useCallback(
     async (byPull: boolean) => {
       if (byPull) setPulling(true);
-      const [talk, choices, questions, a, to] = await Promise.all([
+      const [talk, choices, questions, a, to, tp] = await Promise.all([
         readTalkThreads(link),
         readAskChoices(link),
         readAskQuestions(link),
         readAskAccess(link),
         readTalkChoices(link),
+        readTalkTopics(link),
       ]);
       setPulling(false);
       if (a) setAccess(a);
       // Offline: keep the trainers shown before.
       if (to) setToChoices(to);
+      if (tp) setTopicChoices(tp);
       const ask = choices && questions ? { choices, list: questions } : null;
       if (!talk && !ask) {
         const missing = talkKnownMissing() && askServerKnownMissing();
@@ -157,9 +169,11 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
 
   const ready = load.state === 'ready' ? load : null;
   // R-586: with 0096 the member picks who reads it; the "A trainer" side (0053) is then not offered.
-  const toMode = !!ready?.talk && toChoices !== null;
+  // R-1008: with 0158 the member picks a topic; the 0096 recipient chips are then not offered.
+  const topicMode = !!ready?.talk && topicChoices !== null;
+  const toMode = !topicMode && !!ready?.talk && toChoices !== null;
   const recipient = toMode && toChoices ? sendRecipient(kind, toChoices, toKey) : null;
-  const trainerOpen = !toMode && !refused && !!ready?.ask && askShown(true, access)?.kind === 'open';
+  const trainerOpen = !toMode && !topicMode && !refused && !!ready?.ask && askShown(true, access)?.kind === 'open';
   const sides = messageSides(!!ready?.talk, trainerOpen);
   const side = startSide(sides, picked ?? start);
 
@@ -175,6 +189,8 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
       setNote({ ok: false, words: side === 'trainer' ? ASK_WORDS.errEmpty : TALK_WORDS.errEmpty });
       return;
     }
+    // R-1008: Send is off until a type and a topic are picked; a stray tap does nothing.
+    if (topicMode && (!tKind || !topic)) return;
     busy.current = true;
     setSending(true);
     setNote(null);
@@ -196,6 +212,25 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
         setNote({ ok: false, words: r.words });
       }
       void fetchAll(false);
+      return;
+    }
+    if (topicMode && tKind && topic) {
+      const staff = topicNeedsTrainerPick(tKind, topic) ? topicTrainer : null;
+      const r = await sendTalkTopic(link, tKind, anonymous && canSendAnonymous(tKind), t, topic, staff);
+      busy.current = false;
+      setSending(false);
+      if (r.ok) {
+        setText('');
+        setAnonymous(false);
+        setTKind(null);
+        setTopic(null);
+        setTopicTrainer(null);
+        setNote({ ok: true, words: TOPIC_UI.sent });
+        setLoad((l) => (l.state === 'ready' ? { ...l, talk: [r.thread, ...(l.talk ?? []).filter((x) => x.id !== r.thread.id)] } : l));
+      } else {
+        setNote({ ok: false, words: r.words });
+        if (staff) void fetchAll(false);
+      }
       return;
     }
     const r = recipient
@@ -273,7 +308,120 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
                 </Text>
               </>
             ) : null}
-            {side === 'gym' ? (
+            {side === 'gym' && topicMode && topicChoices ? (
+              <>
+                {/* R-1008 step 1: the type. testID: the phone test waits for it (the page has loaded). */}
+                <Text testID="talk-kind-hint-ready" accessibilityRole="header" style={headStyle()}>
+                  {TOPIC_UI.step1}
+                </Text>
+                <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                  {kindsFor('gym').map((k) => (
+                    <Chip
+                      key={k}
+                      role="radio"
+                      label={TALK_WORDS.kind[k]}
+                      selected={tKind === k}
+                      onPress={() => {
+                        setTKind(k);
+                        if (!canSendAnonymous(k)) setAnonymous(false);
+                        if (note) setNote(null);
+                      }}
+                    />
+                  ))}
+                </View>
+                {tKind ? (
+                  <>
+                    {/* R-1008 step 2: what it is about. Nothing picked at first. */}
+                    <Text accessibilityRole="header" style={headStyle()}>
+                      {TOPIC_UI.step2}
+                    </Text>
+                    <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                      {TALK_TOPICS.map((tp) => (
+                        <View key={tp} testID={`talk-topic-${tp}`} collapsable={false}>
+                          <Chip
+                            role="radio"
+                            icon={TOPIC_ICONS[tp]}
+                            label={TOPIC_WORDS[tp]}
+                            selected={topic === tp}
+                            onPress={() => {
+                              setTopic(tp);
+                              if (note) setNote(null);
+                            }}
+                          />
+                        </View>
+                      ))}
+                    </View>
+                    {topic && topicNeedsTrainerPick(tKind, topic) && topicChoices.trainers.length > 0 ? (
+                      <>
+                        <Text accessibilityRole="header" style={headStyle()}>
+                          {TOPIC_UI.trainerLabel}
+                        </Text>
+                        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                          <Chip role="radio" label={TOPIC_UI.anyTrainer} selected={topicTrainer === null} onPress={() => setTopicTrainer(null)} />
+                          {[...topicChoices.trainers]
+                            .sort((a, b) => Number(b.id === topicChoices.mine) - Number(a.id === topicChoices.mine))
+                            .map((tr) => (
+                              <Chip
+                                key={tr.id}
+                                role="radio"
+                                label={tr.id === topicChoices.mine ? TOPIC_UI.yours(tr.name) : tr.name}
+                                selected={topicTrainer === tr.id}
+                                onPress={() => setTopicTrainer(tr.id)}
+                              />
+                            ))}
+                        </View>
+                      </>
+                    ) : null}
+                    {topic ? (
+                      <Text testID="talk-topic-readers" style={{ ...smallStyle(), fontFamily: type.bodySemi, color: color.ink }}>
+                        {topicReadersLine(tKind, topic, link.gymName, {
+                          hasTrainers: topicChoices.trainers.length > 0,
+                          trainerName: topicNeedsTrainerPick(tKind, topic) ? (topicChoices.trainers.find((x) => x.id === topicTrainer)?.name ?? null) : null,
+                        })}
+                      </Text>
+                    ) : null}
+                  </>
+                ) : null}
+                {tKind && canSendAnonymous(tKind) ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={headStyle()}>{TALK_WORDS.anonLabel}</Text>
+                      <Text style={smallStyle()}>{TALK_WORDS.anonHint}</Text>
+                    </View>
+                    <Switch
+                      testID="gym-talk-anon"
+                      value={anonymous}
+                      accessibilityLabel={TALK_WORDS.anonLabel}
+                      onValueChange={setAnonymous}
+                      trackColor={{ false: color.inkDisabled, true: color.accent }}
+                    />
+                  </View>
+                ) : null}
+                <TextInput
+                  value={text}
+                  onChangeText={(v) => {
+                    setText(v);
+                    if (note) setNote(null);
+                  }}
+                  placeholder={TOPIC_UI.hint}
+                  placeholderTextColor={color.inkMuted}
+                  accessibilityLabel="Your message"
+                  multiline
+                  maxLength={TALK_MAX}
+                  textAlignVertical="top"
+                  style={{ ...inputStyleOf(), minHeight: 120 }}
+                />
+                <Text style={{ ...smallStyle(), color: color.inkMuted, alignSelf: 'flex-end' }}>{TALK_WORDS.counter(text.length)}</Text>
+                <PrimaryButton
+                  label={TOPIC_UI.send}
+                  icon="send"
+                  loading={sending}
+                  disabled={!canSendTopic(tKind, topic, text)}
+                  onPress={() => void send()}
+                  testID={canSendTopic(tKind, topic, text) ? 'gym-talk-screen-send' : 'talk-send-off'}
+                />
+              </>
+            ) : side === 'gym' ? (
               <>
                 <Text accessibilityRole="header" style={headStyle()}>
                   {TALK_WORDS.kindLabel}
@@ -487,9 +635,17 @@ function ThreadCard({ t, now, link, onChanged }: { t: TalkThread; now: number; l
   return (
     <View testID="gym-talk-thread">
       <Card style={{ gap: space.sm }}>
-        <Text style={{ ...smallStyle(), color: color.inkMuted }}>
-          {`${TALK_WORDS.kind[t.kind]}${t.to ? ` · ${TO_WORDS.toLine(t.to)}` : ''} · ${askWhen(t.createdAt, now)}${t.anonymous ? ` · ${TALK_WORDS.anonTag}` : ''}`}
-        </Text>
+        {t.topic ? (
+          <>
+            {/* R-1008: "Complaint · Machines" heads the card; when, on its own line under it (board member frame 3). */}
+            <Text style={headStyle()}>{topicHeading(t.kind, t.topic)}</Text>
+            <Text style={{ ...smallStyle(), color: color.inkMuted }}>{`${askWhen(t.createdAt, now)}${t.anonymous ? ` · ${TALK_WORDS.anonTag}` : ''}`}</Text>
+          </>
+        ) : (
+          <Text style={{ ...smallStyle(), color: color.inkMuted }}>
+            {`${TALK_WORDS.kind[t.kind]}${t.to ? ` · ${TO_WORDS.toLine(t.to)}` : ''} · ${askWhen(t.createdAt, now)}${t.anonymous ? ` · ${TALK_WORDS.anonTag}` : ''}`}
+          </Text>
+        )}
         {t.messages.map((m) =>
           m.fromGym ? (
             <View key={m.id} style={{ gap: 4, borderLeftWidth: 3, borderLeftColor: color.accent, paddingLeft: space.md, marginTop: space.xs }}>

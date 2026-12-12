@@ -10,10 +10,11 @@
  */
 import Constants from 'expo-constants';
 
-import { apiTalkChoices, apiTalkList, apiTalkReply, apiTalkSend, apiTalkSendTo, apiTalkUnread } from './gymApi';
+import { apiTalkChoices, apiTalkList, apiTalkReply, apiTalkSend, apiTalkSendTo, apiTalkSendTopic, apiTalkTopics, apiTalkUnread } from './gymApi';
 import { PretendRefusal, createPretendTalk, hasTalkStandIn, talkErrorWords, type TalkChoices, type TalkKind, type TalkThread, type TalkTo } from './gymTalk';
 import { useGymShop } from './gymStore';
 import { useGymTalk } from './gymTalkStore';
+import type { TalkTopic } from './talkTopics';
 import type { GymLink } from './types';
 
 export { talkUnreadFor, useGymTalk } from './gymTalkStore';
@@ -24,6 +25,8 @@ const UNREAD_EVERY_MS = 5 * 60 * 1000;
 let missing = false;
 /** R-586: the server has no 0096 (member_talk_choices): the page keeps its old choice of side. */
 let choicesMissing = false;
+/** R-1008: the server has no 0158 (member_talk_topics): the page keeps the 0096 / 0069 choice. */
+let topicsMissing = false;
 let lastAsked = 0;
 const standInBuild = hasTalkStandIn(Constants.expoConfig?.extra);
 let pretend: ReturnType<typeof createPretendTalk> | null = null;
@@ -214,6 +217,49 @@ export async function sendTalkTo(link: GymLink, kind: TalkKind, anonymous: boole
   }
 }
 
+/**
+ * R-1008 (0158): the trainers to pick for a "My workout" question, and the proof that the server takes a topic.
+ * null = no 0158 (remembered for this run), the pretend gym, offline or unknown: the page then works as before.
+ * Never throws.
+ */
+export async function readTalkTopics(link: GymLink): Promise<TalkChoices | null> {
+  if (pretendGym() || missing || topicsMissing) return null;
+  try {
+    const r = await apiTalkTopics(link.memberKey);
+    if (r.ok) return r.data;
+    if ('missing' in r) {
+      if (!topicsMissing) console.log('[talk] the gym server cannot take a topic yet (0158 not live); the page stays as before');
+      topicsMissing = true;
+      return null;
+    }
+    if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') console.warn('[talk] could not read the topics', r.error.kind, r.message ?? '');
+    return null;
+  } catch (e) {
+    console.warn('[talk] reading the topics failed', e);
+    return null;
+  }
+}
+
+/**
+ * R-1008 (0158): start a thread about a topic (the gym's table decides who reads it). Never falls back to an older
+ * send (that could reach other people than the readers line said). Never throws.
+ */
+export async function sendTalkTopic(link: GymLink, kind: TalkKind, anonymous: boolean, text: string, topic: TalkTopic, staffId: string | null): Promise<TalkSend> {
+  try {
+    const r = await apiTalkSendTopic(link.memberKey, kind, anonymous, text, topic, staffId);
+    if (r.ok) return { ok: true, thread: r.data };
+    if ('missing' in r) {
+      console.warn('[talk] the message with a topic was refused: 0158 is not on the server');
+      return { ok: false, words: talkErrorWords(undefined) };
+    }
+    if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') console.warn('[talk] the message was not accepted', r.error.kind, r.message ?? '');
+    return { ok: false, words: talkErrorWords(r.message) };
+  } catch (e) {
+    console.warn('[talk] sending failed', e);
+    return { ok: false, words: talkErrorWords(undefined) };
+  }
+}
+
 /** Write back in a thread. Never throws. */
 export async function replyTalk(link: GymLink, threadId: string, text: string): Promise<TalkSend> {
   const p = pretendGym();
@@ -234,6 +280,7 @@ export async function replyTalk(link: GymLink, threadId: string, text: string): 
 export function resetGymTalkForTests(): void {
   missing = false;
   choicesMissing = false;
+  topicsMissing = false;
   lastAsked = 0;
   pretend = null;
   useGymTalk.setState({ memberId: null, unread: 0, mode: null });
