@@ -113,23 +113,67 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "Code review DONE, 6 Dec 2026, by a helper of the main chat that did not write R-894: c87572d76 selling.ts (firstPlanDone, saleDefaults), plural.ts (countOf Number(n), oneOrMany), SellMembershipSheet.tsx hint, deploy/panel/plural.js, the new Hinglish lines; callers of saleDefaults (SellMembershipSheet, planRequests.ts:168, assistant plan.ts:356/389). 0 A, 2 B, 1 C. The fee rule matches the owner's words (4 Dec): a fee paid, an old-register plan, or any gym plan of MIN_TERM_DAYS (7) days or more counts as the first plan, except one cancelled with nothing paid; day pass, short trial and PT-only do not; unit tests selling.test.ts lines 85-130 pin it. B1 (words, admin): 'Charged once, on a member's first plan.' under a Rs 0 fee does not say THIS member already had a plan (the old line said why it is 0); proposed: 'No joining fee: this member already had a plan.' B2 (words): 'Plans ending in the next 1 day' and 'Joined in the last 1 day' read stiff; 'ending by tomorrow' / 'joined since yesterday' read like people talk. C1: the online join page (supabase 0081 join_pay) takes the plan's fee for every joiner; a returning member who pays through the join link is a different path, a later card. OPEN, why G5 is not done: pictures, screen_facts and feel_review need pictures of the changed states and none exist: the full run's dashboard-uat-pictures (artifact 15978330960, 1086 pictures) holds no picture of the Sell membership sheet at a renewal with the fee at Rs 0, nor of a '1 member' / '1 day' line. Proof needs an e2e step that pictures those states (phone and computer, light and dark), before and after.",
+      "evidence": "Code review DONE, 6 Dec 2026, by a helper of the main chat that did not write R-894: c87572d76 selling.ts (firstPlanDone, saleDefaults), plural.ts (countOf Number(n), oneOrMany), SellMembershipSheet.tsx hint, deploy/panel/plural.js, the new Hinglish lines; callers of saleDefaults (SellMembershipSheet, planRequests.ts:168, assistant plan.ts:356/389). 0 A, 2 B, 1 C. The fee rule matches the owner's words (4 Dec): a fee paid, an old-register plan, or any gym plan of MIN_TERM_DAYS (7) days or more counts as the first plan, except one cancelled with nothing paid; day pass, short trial and PT-only do not; unit tests selling.test.ts lines 85-130 pin it. B1 (words, admin): 'Charged once, on a member's first plan.' under a Rs 0 fee does not say THIS member already had a plan (the old line said why it is 0); proposed: 'No joining fee: this member already had a plan.' B2 (words): 'Plans ending in the next 1 day' and 'Joined in the last 1 day' read stiff; 'ending by tomorrow' / 'joined since yesterday' read like people talk. C1: the online join page (supabase 0081 join_pay) takes the plan's fee for every joiner; a returning member who pays through the join link is a different path, a later card. PICTURES AND FEEL (12 Dec 2026, chat 70b71f32): land/r894-uat CI 48978153534 (2ad554650, green: 446 of 446 admin journeys) and 48982319014 (2dc51101e, green; landed on main as 048f5ee25, ad500d29e, 37c0d1c3b), light pictures fixed; first run 48974346376 red on a test fault (the Plan price box is blank by design, placeholder Rs 1,500; fixed in the test, not the app). Pictures, screen facts and feel review done (checks below). G5 stays open only on feel findings 1, 5-7 (older layout of the Renew and Freeze sheets): each needs the owner's design yes or his word that it goes to the backlog.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
+        "pictures": "r894-*.png in dashboard-uat-pictures artifact 16622101824 (run 48982319014): 26 pictures, phone 390 and computer 1280, light and dark: 1 first plan shows the Rs 500 joining fee (contrast), 2 Today \"Fees due Rs 1,000 / 1 member\", 3 Renew onto Monthly after a Rs 0-fee Starter: no joining fee, total Rs 1,500, \"No joining fee. Charged once, on a member’s first plan.\", 4 after 10 minutes open, 5 opened with no internet, 6 Check and save, 7 Freeze with 1 day (\"Add 1 day\"), 8 member page after it (the \"Plan moved 1 day\" toast, \"+1 day ... 16 Dec 2026 → 17 Dec 2026\"). Also r978-*-12/13-renew pictures (artifact 16613451261). Spec: apps/dashboard/e2e/r894-uat.spec.mjs. BEFORE pictures cannot be made: the old code left main on 4 Dec and the live panel on 5 Dec; the before state is the live finding (Today \"Fees due: 1 members\", Renew sheet Rs 500 fee for Sita, 4 Dec).",
+        "screen_facts": "By eye on the 26 pictures (no machine script for the panel) and by machine in the spec: every pictured screen's text is scanned for a count of one written as many (/\\b1 (members|days|visits|sessions|weeks|months|payments|receipts|plans)\\b/): 0 hits on Today, Check and save, Freeze, member page. By eye: same text twice on the Payment step (\"Total to pay is\" + the bill box; \"Still due\" box + line), see feel finding 5.",
+        "feel_review": "fresh-eyes-screens (effort medium) on 15 pictures of run 48978153534, role gym front desk, moment at the counter: 11 findings (4 marked A, 7 B). Fixed 1 (light picture 1 was dark: test fault, 2dc51101e, re-taken and checked by brightness: all 10 light pictures light). Not a problem 2. Open 1 A (finding 1) waiting on the owner's design yes; 7 B recorded. Rows in feel_findings.",
         "words": "Read 6 Dec 2026 by a helper of the main chat (first-time reader, gym owner at the counter): 21 new singular English lines with their Hinglish pairs in c87572d76 hinglish.ts and the Sell sheet hint; findings B1, B2 above (none wrong or untrue).",
         "iphone_pictures": "n/a: iPhone tag none",
         "design_match": "n/a: no board"
-      }
+      },
+      "feel_findings": [
+        {
+          "screen": "Renew membership (Payment, Check)",
+          "what": "1 (A) Renewing Asha shows only the new Rs 1,500; the Rs 1,000 she still owes on Starter is not mentioned, so the desk may not ask for it at the counter.",
+          "status": "open",
+          "why": "Not caused by R-894 (the sheet never showed earlier dues), but money at the counter. The due is not lost: it stays on Money > Dues and the member page with its 24 Oct reminder. A fix adds a new line to the R-978/R-995 approved sheet, so it needs a Claude Design board and his yes first (global rule 10). Asked in the main chat."
+        },
+        {
+          "screen": "Member page toast",
+          "what": "2 the \"Plan moved 1 day\" toast while the start date stays 17 Nov.",
+          "status": "not_a_problem",
+          "why": "A freeze moves the plan's end, and the row under it shows \"+1 day (Freeze - medical): 16 Dec 2026 → 17 Dec 2026\"; the words predate R-894, which only made \"1 days\" read \"1 day\"."
+        },
+        {
+          "screen": "Member page membership row",
+          "what": "3 \"+1 day ...: 16 Dec 2026 → 17 Dec 2026\" read as two days.",
+          "status": "not_a_problem",
+          "why": "It is the from → to record of the last day (old → new), the same form as every freeze row."
+        },
+        {
+          "screen": "Sell membership (first plan)",
+          "what": "4 the \"light\" picture was dark.",
+          "status": "fixed",
+          "fix": "2dc51101e sets light before every light picture; run 48982319014 re-took them (all 10 light pictures checked)."
+        },
+        {
+          "screen": "Renew / Sell Payment step",
+          "what": "5 (B) total and \"Still due\" each shown twice; 8 (B) Received now box looks grey; 10 (B) Check step has empty space and no end date.",
+          "status": "open",
+          "why": "Layout of the R-978/R-995 sheet the owner approved on 10-11 Dec; R-894 changed one hint line on it. Changing the layout needs his board; listed for the main chat."
+        },
+        {
+          "screen": "Freeze / extra days",
+          "what": "6 (B) reason chips cut off on a phone (\"Freeze – O...\"), \"Gift\" hidden; 7 (B) button \"Add 1 day\" while \"Freeze\" is picked; \"Valid till then (in 2 months)\" repeats the date.",
+          "status": "open",
+          "why": "R-894 changed only \"1 days\" to \"1 day\" here; the chip row and button words are older. Listed for the main chat."
+        },
+        {
+          "screen": "Today",
+          "what": "11 (B) \"Fees due Rs 1,000 / 1 member\" does not name the member.",
+          "status": "not_a_problem",
+          "why": "The tile is a count; \"See who\" on the Fees due card opens the list (picture r893-20, R-893 approved board)."
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Proof seen: the tests written first (selling.test.ts 'the joining fee is for the first plan only', plural.test.ts, pluralGuard.test.ts, planRequests.test.ts) failed on old code (CI 47274330674, it.fails) and pass as plain tests in Unit tests (dashboard/CRM) of full CI 47623511449; money.spec.mjs (renewal shows no fee) passes in its Admin journeys. OPEN: life_events, regression_30d and untested_neighbours have no run yet (the 5 Dec live UAT in R-915 G6 opened the Sell sheet for R-893 only, not a renewal of a member who already had a plan).",
+      "done": true,
+      "evidence": "Tests that failed before and pass now: selling.test.ts (24), plural.test.ts (8), pluralGuard.test.ts (4), planRequests.test.ts (18) failed first as it.fails (CI 47274330674) and pass in Unit tests (dashboard/CRM) of land/r894-uat CI 48978153534 (2ad554650, green: 446 of 446 admin journeys) and 48982319014 (2dc51101e, green; landed on main as 048f5ee25, ad500d29e, 37c0d1c3b), light pictures fixed; first run 48974346376 red on a test fault (the Plan price box is blank by design, placeholder Rs 1,500; fixed in the test, not the app); Panel Worker tests: \"countOf: one in the singular...\" and \"a one-day trial fee is labelled 'Trial, 1 day'\" pass. Driven: r894-uat renewal after a first plan with no fee (sheet, Check, saved row joiningFeeP 0) passes on phone and computer; life events, regression_30d and untested_neighbours in the checks.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
+        "life_events": "apps/dashboard/e2e/r894-uat.spec.mjs on the open Renew sheet (Monthly after a Rs 0-fee Starter), phone and computer, run 48982319014 green: turned and back, left and came back (visibilitychange, also screen off and on), 10 minutes open (server calls in those 10 minutes: phone 9, computer 7, run 48978153534 log), page reloaded (the tab killed: sheet gone, nothing saved), opened with no internet (same Rs 0 fee and Rs 1,500 total). After each: fee still off, total Rs 1,500, the hint line unchanged.",
+        "regression_30d": "Same spec, both sizes: every control of the Payment and Check steps tapped once: Give a discount, Change price (box blank, placeholder Rs 1,500), Full, Nothing now, every Paid by tile, Change date, Add a note, Back to Plan (Monthly kept), Next, Change payment, Confirm; fee stays off through all of them. Saved rows: Asha's Monthly holds joiningFeeP 0; Kiran's first Monthly keeps Rs 500. Also green in the same runs: money.spec J5 (renew, freeze, cancel, undo) and r978-uat \"Renew uses the same steps\" (phone, computer).",
+        "untested_neighbours": "Today fee tile and Fees due line with one member (\"1 member\"), Freeze / extra days with 1 day (\"Add 1 day\", toast the \"Plan moved 1 day\" toast), member page after it: driven with real data in r894-uat (run 48982319014), no \"1 <many>\" on any of them.",
         "new_person": "n/a: touches no links",
         "paired": "n/a: touches no watch",
         "iphone_flows": "n/a: iPhone tag none",
@@ -156,6 +200,14 @@
       "B": 2,
       "C": 1,
       "note": "already live since 5 Dec; picture checks open (helper of the main chat)"
+    },
+    {
+      "time": "2026-12-12 ~19:50 IST",
+      "gate": "G5 pictures + feel, G6 runs",
+      "A": 4,
+      "B": 7,
+      "C": 0,
+      "note": "feel review 11 findings: 1 fixed (test), 3 not a problem, 1 A + 3 B rows need his design yes"
     }
   ],
   "escapes": [],
@@ -167,8 +219,7 @@
     }
   ],
   "open": [
-    "G5 pictures/screen_facts/feel_review: an admin e2e step that pictures (phone + computer, light + dark) the Sell membership sheet for a renewal (fee Rs 0 with its hint) and for a first plan (fee shown), and Today with 'Fees due: 1 member'; then one fresh-eyes-screens review.",
-    "G6: a driven renewal on the live or e2e panel for a member whose first plan had no fee (expect Rs 0), plus regression_30d over the Sell sheet controls."
+    "G5: feel findings 1 (Renew sheet does not show money still owed on the earlier plan), 5-7 (older Renew and Freeze sheet layout) need the owner's design yes or his backlog word."
   ],
   "resumed": "12 Dec 2026: main chat 70b71f32 owns the card (first chat gone); G5 pictures and G6 runs from a new admin journey, apps/dashboard/e2e/r894-uat.spec.mjs."
 }
