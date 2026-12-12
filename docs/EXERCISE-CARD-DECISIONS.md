@@ -37,10 +37,10 @@ of sentences, and a note only when the numbers alone cannot say it.**
 | D14 | **No "no previous total to beat" note**; the box simply does not show that day. | 12 Dec 2026 | Explaining an absence is clutter. |
 | D15 | **The unused "Stuck at a weight" offer and its hidden setting are deleted.** | 12 Dec 2026 | Dead since 5 Nov (R-350); members never saw it. |
 | D16 | **RPE (effort) never changes the numbers.** | before 12 Dec 2026, kept | Beginners rate effort badly; the rep rule is enough. |
+| D17 | **Bounce-back day line.** When a set's target is 2+ reps above what it did last time (because it aims from its best of 3, D1b), the box shows one short line naming the day it aims from, e.g. "Aiming for your best from 5 Dec". No line on other days. Final words go through member-words at build time. | 12 Dec 2026 (his "Yes") | Without it, a target 3 reps above "Previous" looks like a bug; one line explains the only number the member cannot predict from the Previous column. |
 
 ## Open (not decided)
 
 | # | Idea | Status |
 |---|---|---|
 | O1 | **Totals at the bottom of the columns** (his idea, 12 Dec 2026): Previous total under the Previous column, today's target total under the kg/reps columns, with its own bar, instead of the box at the top. | Design board being drawn, both layouts side by side. Decide on the picture. |
-| O2 | On a bounce-back day (target built from an older best, see D1b) the gap can be 3+ reps over last time. One short line in the box ("Aiming for your best from 5 Dec") vs no line. | My pick: the one line, only when the gap is 2+ reps. Waits for his yes. |

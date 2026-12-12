@@ -527,3 +527,5 @@ G3–G7.
 - Removal 4 changes: R-300 goes, but the base of "one more rep" becomes **that set's best at this weight in the last 3 workouts** (D1b in docs/EXERCISE-CARD-DECISIONS.md, his yes 12 Dec 2026: "Yes, best of 3"). Previous column still shows last time.
 - Open: totals under the columns instead of the box (O1); design board first.
 - Every decision and its reason: docs/EXERCISE-CARD-DECISIONS.md.
+
+- Bounce-back line decided (D17, his "Yes", 12 Dec 2026): one line in the box when a target is 2+ reps above last time.
