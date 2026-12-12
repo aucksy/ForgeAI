@@ -37,6 +37,7 @@ import {
   tapPauseDay,
   type PlanRequestsAnswer,
 } from './planRequest';
+import { qaPlanRequestsAnswer } from './membershipQa';
 import { renewPayFor, renewPayNext, withRenewPay, type RenewInfo, type RenewPay } from './renewPay';
 import { takeRenewRequest, useRenewRequest } from './renewRequest';
 import type { GymLink } from './types';
@@ -76,6 +77,13 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
   const [payProblem, setPayProblem] = useState<{ id: string; text: string } | null>(null);
 
   const load = useCallback(async (isLive: () => boolean) => {
+    // R-1014, QA builds only: the "noplan" phone test's made-up plan list (membershipQa); never in a store build.
+    const qa = qaPlanRequestsAnswer();
+    if (qa) {
+      setRenewInfo(null);
+      setAnswer(qa);
+      return;
+    }
     const [r, info] = await Promise.all([apiPlanRequests(link.memberKey), apiRenewInfo(link.memberKey)]);
     if (!isLive()) return;
     setRenewInfo(info);

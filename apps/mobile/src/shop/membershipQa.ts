@@ -6,6 +6,7 @@
  */
 import { FRONT_DESK_WORDS } from './frontDesk';
 import type { MembershipAnswer } from './membership';
+import { planRequestsFromRow, type PlanRequestsAnswer } from './planRequest';
 
 type QaKind = 'declined' | 'waiting' | 'noplan';
 let qa: QaKind | null = null;
@@ -28,6 +29,17 @@ export function qaMembershipAnswer(gymName: string): MembershipAnswer | null {
     return { ok: true, gymName, memberName: '', day: new Date().toISOString().slice(0, 10), current: null, next: null, lastEndedOn: null, visitsThisMonth: 0, pass: null, desk: QA_DESK, qaStandIn: true };
   }
   return null;
+}
+
+/**
+ * The plan panel's made-up answer for "noplan" (one test plan, nothing asked yet), so the phone test proves "Become a
+ * member" opens the plan choice (the real server has no plan for the QA member). Null otherwise. Sending a request
+ * from it still asks the real server (the flow never sends one).
+ */
+export function qaPlanRequestsAnswer(): PlanRequestsAnswer | null {
+  if (qa !== 'noplan') return null;
+  const day = new Date().toISOString().slice(0, 10);
+  return planRequestsFromRow({ ok: true, day, plans: [{ id: 'qa-monthly', name: 'Monthly (test plan)', priceP: 150000, durationUnit: 'month', durationCount: 1 }], requests: [] });
 }
 
 /** True while a made-up answer is set (the card adds FRONT_DESK_WORDS.qaTestAnswer). */

@@ -1,0 +1,150 @@
+# R-1014 (ledger ON-C): the Gym tab's "My membership" card for a person whose join request the desk declined, then
+# reopened, then offline, and "No plan yet" -> "Become a member". Run by part u1014 after uat-rel-r917-a-welcome-join.yaml
+# (FIND=found) left the phone linked to the run's shop gym, on the Gym tab. QA builds only: the made-up answer comes
+# from mettleup://qa-plan?mship=... (membershipQa.ts) and the card says so on screen ("Test build: a made-up answer").
+# Called with TGYM, STAGE and SHOT. STAGE:
+#   declined  - from the home screen, the link opens the app: "<gym> could not accept your request", the desk's kind
+#               line, "You can still log your workouts in the app.", "Call the front desk". NEGATIVE: no reason, no
+#               "different number", no "Verify your membership", no "Become a member".
+#   reopened  - the desk reopened it: "Waiting for <gym> to confirm" again; NEGATIVE: no declined title.
+#   offline   - (the part turned the phone's internet off) the kept declined card with "No internet. As of ...".
+#   noplan    - "No plan yet" with "Become a member" and "Call the front desk"; "Become a member" opens "Choose a plan"
+#               with the made-up test plan; Back closes it. NEGATIVE: the sheet is not the gym's join web page.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- pressKey: Home
+- runFlow:
+    when:
+      true: ${STAGE == 'declined'}
+    commands:
+      - openLink: "mettleup://qa-plan?mship=declined"
+- runFlow:
+    when:
+      true: ${STAGE == 'reopened'}
+    commands:
+      - openLink: "mettleup://qa-plan?mship=waiting"
+- runFlow:
+    when:
+      true: ${STAGE == 'noplan'}
+    commands:
+      - openLink: "mettleup://qa-plan?mship=noplan"
+- runFlow:
+    when:
+      true: ${STAGE == 'offline'}
+    commands:
+      - launchApp:
+          stopApp: false
+# in-view: the top of the Gym tab, as the app comes back to the front
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^My membership$"
+# ---------------------------------------------------------------- declined (online, or kept offline)
+- runFlow:
+    when:
+      true: ${STAGE == 'declined' || STAGE == 'offline'}
+    commands:
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^${TGYM} could not accept your request$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Talk to the front desk if this is a mistake\\.$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^You can still log your workouts in the app\\.$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Call the front desk$"
+      - assertNotVisible: ".*different number.*"
+      - assertNotVisible: "^Verify your membership$"
+      - assertNotVisible:
+          id: membership-verify
+      - assertNotVisible: "^Become a member$"
+      - assertNotVisible: "^Waiting for .* to confirm$"
+- runFlow:
+    when:
+      true: ${STAGE == 'declined'}
+    commands:
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Test build: a made-up answer, not your gym's server\\.$"
+      - assertNotVisible: "^No internet\\..*"
+      - takeScreenshot: ${SHOT}-declined
+- runFlow:
+    when:
+      true: ${STAGE == 'offline'}
+    commands:
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^No internet\\..*"
+      - takeScreenshot: ${SHOT}-offline-kept
+# ---------------------------------------------------------------- reopened: waiting again
+- runFlow:
+    when:
+      true: ${STAGE == 'reopened'}
+    commands:
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Waiting for ${TGYM} to confirm$"
+      - assertNotVisible: "^${TGYM} could not accept your request$"
+      - assertNotVisible: ".*different number.*"
+      - assertNotVisible:
+          id: membership-verify
+      - takeScreenshot: ${SHOT}-reopened-waiting
+# ---------------------------------------------------------------- no plan yet: Become a member
+- runFlow:
+    when:
+      true: ${STAGE == 'noplan'}
+    commands:
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^No plan yet$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Become a member$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Call the front desk$"
+      - assertNotVisible: "^Choose a plan$"
+      - assertNotVisible:
+          id: membership-verify
+      - takeScreenshot: ${SHOT}-noplan
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Become a member$"
+      - tapOn: "^Become a member$"
+      # in-view: the plan choice sheet opens over the tab
+      - extendedWaitUntil:
+          visible: "^Choose a plan$"
+          timeout: 15000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: ".*Monthly \\(test plan\\).*"
+      # NEGATIVE: the app's own plan choice, not the gym's join web page (Chrome).
+      - assertNotVisible: ".*Join online.*"
+      - takeScreenshot: ${SHOT}-noplan-choose
+      - back
+      - extendedWaitUntil:
+          notVisible: "^Choose a plan$"
+          timeout: 10000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^No plan yet$"

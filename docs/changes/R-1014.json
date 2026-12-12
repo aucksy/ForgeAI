@@ -5,9 +5,9 @@
   "lane": "full",
   "family": "the member app never reads what the desk decided after a join request (0153 joinDeclined), and the kept offline copy drops server fields (joinWaiting, desk); ledger ON-C rows D9 member half, M14, G6, G9",
   "touches": [
+    "links",
     "screen",
-    "words",
-    "links"
+    "words"
   ],
   "iphone": {
     "machine_tag": "",
@@ -56,7 +56,8 @@
   "screens": [
     "Gym tab, My membership card: declined (new), no plan yet (button words + desk), offline kept copy",
     "Verify screen: Your number is not on the list (body line when Become a member is hidden)",
-    "Diet plan page: not on the list"
+    "Diet plan page: not on the list",
+    "Check-in screen: not on the list, for a person whose join request was declined"
   ],
   "neighbour_screens": [
     "Gym tab: Waiting for <gym> to confirm",
@@ -79,7 +80,7 @@
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "docs/designs/R-1014.md sections 8-9. goldfish-critic (12 Dec): 11 findings, A5 B4 C2; fixed: diet words (B7), desk button listed as a prototype difference (B9), live-apply rule for 0161 with the app release (A1); A2-A5 accepted with reasons; B6 check-in line asked to lead. goldfish-promises (12 Dec): 7 findings, A2 B3 C2; fixed: the card uses the desk's approved decline line word for word (B3); money (A1) covered by the desk's refund tick before Decline; privacy notice wording (B4) flagged to lead."
+      "evidence": "docs/designs/R-1014.md sections 8-9. goldfish-critic (12 Dec): 11 findings, A5 B4 C2; fixed: diet words (B7), desk button listed as a prototype difference (B9), live-apply rule for 0161 with the app release (A1); A2-A5 accepted with reasons; B6 check-in line asked to lead. goldfish-promises (12 Dec): 7 findings, A2 B3 C2; fixed: the card uses the desk's approved decline line word for word (B3); money (A1) covered by the desk's refund tick before Decline; privacy notice wording (B4) flagged to lead. Lead decisions, 12 Dec 2026 (design note section 10): (1) privacy notice section 2 + change list + Hindi now say the checked number also tells her if the gym could not accept her request (FOR THE OWNER'S REVIEW at release); (2) check-in line for a declined person fixed in this card; (3) no money line on the declined card; (4) RELEASE RULE: apply 0161 live only together with, or after, the app release that holds R-1014."
     },
     "G3_tests_first": {
       "done": true,
@@ -145,5 +146,5 @@
     }
   ],
   "escapes": [],
-  "handover": "Helper memory full after G3 + code (12 Dec). Next: Maestro flow apps/mobile/qa/uat-r1014-declined.yaml (QA link mettleup://qa-plan?mship=declined|waiting|noplan|off after a found join, like uat-rel-r917-a-welcome-join.yaml FIND=found) + part u1014 in run-device-qa.sh (GATE_PARTS, upart line, qa_shards.py PART_MINUTES + UAT_SPLIT); read CI; G4-G6."
+  "handover": "12 Dec, second helper: lead decisions 1-4 done (privacy notice, check-in line, no money line, 0161 release rule). Phone test part u1014 (uat-r1014-declined.yaml, shard 4-workout, 7 min) + QA plan list for 'noplan'. Next: read CI + the u1014 phone run, G4-G6, G5 reviewers, landing robot."
 }

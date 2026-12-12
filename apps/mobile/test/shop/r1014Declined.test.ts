@@ -13,8 +13,8 @@ import { declinedCheckInText, problemText } from '@/shop/checkIn';
 import { deskMessage, FRONT_DESK_WORDS, notOnListBody } from '@/shop/frontDesk';
 import { dietProblemWords } from '@/shop/gymBody';
 import { isJoinDeclined, membershipFromRow, membershipToRow, membershipView, type MembershipAnswer } from '@/shop/membership';
-import { qaMembershipAnswer, qaMembershipOn, setQaMembership } from '@/shop/membershipQa';
-import { renewWords } from '@/shop/planRequest';
+import { qaMembershipAnswer, qaMembershipOn, qaPlanRequestsAnswer, setQaMembership } from '@/shop/membershipQa';
+import { planRequestButtons, renewWords } from '@/shop/planRequest';
 
 const read = (rel: string): string => readFileSync(path.join(__dirname, '../../src', rel), 'utf8');
 const DESK = { deskPhone: '+919820012345', deskWhatsApp: true };
@@ -154,11 +154,26 @@ describe('R-1014 QA builds only: a made-up Gym tab answer for the phone tests', 
     expect(qaMembershipAnswer('QA Gym')).toBeNull();
   });
 
+  it('QA "noplan" gives the plan panel one test plan, so the phone test can open "Become a member"', () => {
+    setQaMembership({ mship: 'noplan' }, true);
+    const a = qaPlanRequestsAnswer();
+    expect(a && a.ok ? a.plans.map((p) => p.name) : null).toEqual(['Monthly (test plan)']);
+    expect(planRequestButtons(a, false).renew).toBe(true);
+    expect(read('shop/PlanRequestPanel.tsx')).toContain('qaPlanRequestsAnswer()');
+    setQaMembership({ mship: 'declined' }, true);
+    expect(qaPlanRequestsAnswer()).toBeNull();
+    setQaMembership({ mship: 'off' }, true);
+    expect(qaPlanRequestsAnswer()).toBeNull();
+    // NEGATIVE: a store build never sets it.
+    setQaMembership({ mship: 'noplan' }, false);
+    expect(qaPlanRequestsAnswer()).toBeNull();
+  });
+
   it('check-in (lead, 12 Dec 2026): a declined person is told kindly, never "Ask the front desk to add it"', () => {
     const t = declinedCheckInText('Rams Gym');
-    expect(t).toBe('Rams Gym could not accept your request. Talk to the front desk if this is a mistake.');
+    expect(t).toBe('Rams Gym could not accept your request to join. Talk to the front desk if this is a mistake.');
     expect(t).not.toMatch(/add it|tap Check in|different number/);
-    expect(declinedCheckInText(null)).toBe('Your gym could not accept your request. Talk to the front desk if this is a mistake.');
+    expect(declinedCheckInText(null)).toBe('Your gym could not accept your request to join. Talk to the front desk if this is a mistake.');
     // Only a declined answer with no open request switches the words; waiting wins; others keep today's line.
     expect(isJoinDeclined(membershipFromRow(declinedRow))).toBe(true);
     expect(isJoinDeclined(membershipFromRow({ ...declinedRow, joinWaiting: { planName: 'Monthly', startsOn: null } }))).toBe(false);

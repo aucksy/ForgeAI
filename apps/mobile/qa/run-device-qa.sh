@@ -295,7 +295,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u791 utour feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u791 utour feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2395,6 +2395,7 @@ part_uat() {
   part_u878
   part_u891
   part_u917
+  part_u1014
   part_u673
   part_u698
   part_u76
@@ -4588,6 +4589,40 @@ part_u917() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-1014 (ledger ON-C): the Gym tab card for a person whose join request the desk declined. From a fresh install
+# linked by the made-up "found" answer (uat-rel-r917-a-welcome-join.yaml), then the QA link's made-up Gym tab answer
+# (mettleup://qa-plan?mship=..., QA builds only): (1) declined, the app opened from the home screen; (2) the desk
+# reopened it: waiting again; (3) declined again, then offline: the kept card with "No internet"; (4) online, no plan
+# yet: "Become a member" opens the app's plan choice. Runs alone with only=u1014. Pictures rel-r1014-*.png.
+part_u1014() {
+  local rc=0
+  mkdir -p "$OUT/uat-release"
+  if qa_gym shop; then
+    uat_flow uatr1014j uat-rel-r917-a-welcome-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=found -e SHOT=rel-r1014-0 || rc=1
+    uat_flow uatr1014d uat-r1014-declined.yaml -e TGYM="$TGYM" -e STAGE=declined -e SHOT=rel-r1014-1 || rc=1
+    uat_flow uatr1014w uat-r1014-declined.yaml -e TGYM="$TGYM" -e STAGE=reopened -e SHOT=rel-r1014-2 || rc=1
+    uat_flow uatr1014d2 uat-r1014-declined.yaml -e TGYM="$TGYM" -e STAGE=declined -e SHOT=rel-r1014-3 || rc=1
+    # Offline on purpose: the app's "our server address ... failed" line is expected in this flow's own log only.
+    printf '%s\t%s\n' UATR1014O 'our server address .* failed' >> "$OUT/expected-errors.txt"
+    adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 1
+    adb shell svc wifi disable >/dev/null 2>&1 || true
+    adb shell svc data disable >/dev/null 2>&1 || true
+    sleep 5
+    uat_flow uatr1014o uat-r1014-declined.yaml -e TGYM="$TGYM" -e STAGE=offline -e SHOT=rel-r1014-4 || rc=1
+    adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 0
+    adb shell svc wifi enable >/dev/null 2>&1 || true
+    adb shell svc data enable >/dev/null 2>&1 || true
+    sleep 8
+    uat_flow uatr1014n uat-r1014-declined.yaml -e TGYM="$TGYM" -e STAGE=noplan -e SHOT=rel-r1014-5 || rc=1
+    inv_open "'mettleup://qa-plan?mship=off&find=off'"
+  else
+    rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1014-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1014-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R1014: $(find "$OUT/uat-release" -name 'rel-r1014-*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-795 G5 (5 Dec 2026): the coach's "Delete this?" card on the QA build (the coach is off for members; the link
 # mettleup://qa-plan?coach=cards opens it here only, src/ai/qaCoach.ts). From the demo data: the card waiting, after
 # Delete, Remove on a card whose routine is gone ("Already deleted"), after Keep, a long name written like an order,
@@ -5561,6 +5596,7 @@ qa_runs u782 && ! qa_runs uat && { upart u782 part_u782; }
 qa_runs u782b && ! qa_runs uat && { upart u782b part_u782b; }
 qa_runs u891 && ! qa_runs uat && { upart u891 part_u891; }
 qa_runs u917 && ! qa_runs uat && { upart u917 part_u917; }
+qa_runs u1014 && ! qa_runs uat && { upart u1014 part_u1014; }
 qa_runs u795 && ! qa_runs uat && { upart u795 part_u795; }
 qa_runs u878 && ! qa_runs uat && { upart u878 part_u878; }
 qa_runs u788 && ! qa_runs uat && { upart u788 part_u788; }

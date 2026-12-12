@@ -90,10 +90,14 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
         if (live && keptOk) setShown((s) => s ?? { answer: keptOk.answer, keptAt: keptOk.at });
         const r = await readMembership(link.memberKey);
         if (!live || !latest.current.isNewest(mine)) return;
-        // R-1014, QA builds only: the phone tests' made-up answer (declined, waiting, no plan); never kept.
+        // R-1014, QA builds only: the phone tests' made-up answer (declined, waiting, no plan). Kept like a real one,
+        // so the offline test sees the real kept path ("No internet. As of ..."); with no signal the kept copy shows.
+        // The next real answer online (after mship=off) replaces it.
         const qaAnswer = qaMembershipAnswer(link.gymName);
-        if (qaAnswer) {
+        const noSignal = !r.ok && !('missing' in r) && (r.error.kind === 'offline' || r.error.kind === 'timeout');
+        if (qaAnswer && !noSignal) {
           setShown({ answer: qaAnswer, keptAt: null });
+          void keepMembership(link.memberId, qaAnswer);
           return;
         }
         if (r.ok) {
