@@ -41,6 +41,10 @@ appId: com.mettleup.app
 - assertNotVisible: "(?i).*under 18.*"
 - assertNotVisible: ".*Apple.*"
 - assertNotVisible: "^Join my gym$"
+# G5 (12 Dec 2026): one picture of run 48955810826 caught a grey strip over the logo row; let anything passing settle
+# first, so the picture shows what stays.
+- waitForAnimationToEnd:
+    timeout: 3000
 - takeScreenshot: ${SHOT}-1-sign-first
 - runFlow:
     file: sub-see.yaml
