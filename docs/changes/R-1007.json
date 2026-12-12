@@ -74,7 +74,7 @@
   },
   "G3_tests_first": {
    "done": true,
-   "evidence": "Tests written before the fix: apps/dashboard/test/crm/bellGroups.test.ts (R-1007 block: one group per kind, board placements, friend_referred route rule, one verb per job and none on news, split keeps order, headings with Hinglish, no regex left; colour by kind only), apps/dashboard/test/crm/alertNeedsSameList.test.ts (BELL_BAND news + fee_due = server list), apps/dashboard/e2e/bell-a-uat.spec.mjs (groups, verbs, no 'Your gym', no 'Waiting for you', verb opens its page; 390, 360, desktop; none/one/many). Red-before CI run id: added after push.",
+   "evidence": "Tests written before the fix: apps/dashboard/test/crm/bellGroups.test.ts (R-1007 block: one group per kind, board placements, friend_referred route rule, one verb per job and none on news, split keeps order, headings with Hinglish, no regex left; colour by kind only), apps/dashboard/test/crm/alertNeedsSameList.test.ts (BELL_BAND news + fee_due = server list), apps/dashboard/e2e/bell-a-uat.spec.mjs (groups, verbs, no 'Your gym', no 'Waiting for you', verb opens its page; 390, 360, desktop; none/one/many). Red before the fix: CI 48927336823 on 44e283fc7 failed on exactly these: unit bellGroups.test.ts 'R-1007: the colour comes from the kind only' and the R-1007 kind-table tests (one group per kind, board placements, ...), and the picture test; before pictures bell-a-01/02 read (one 'YOUR GYM 6' list, 'Waiting for you' tags).",
    "checks": {
     "examples": "bellGroups.test.ts R-1007 block: table of every GYM_ALERT_KINDS kind -> group and verb; splitBands on a 5-card list (expected now [c,e], today [b,d], info [a])."
    }
@@ -97,5 +97,21 @@
    "evidence": ""
   }
  },
- "escapes": []
+ "escapes": [],
+ "gate_log": [
+  {
+   "at": "2026-12-12",
+   "gate": "G2",
+   "A": 5,
+   "B": 4,
+   "C": 3
+  },
+  {
+   "at": "2026-12-12",
+   "gate": "G5 code review",
+   "A": 1,
+   "B": 2,
+   "C": 0
+  }
+ ]
 }
