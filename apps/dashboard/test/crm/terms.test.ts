@@ -40,7 +40,7 @@ describe('terms acceptance', () => {
     expect(needsTerms(old)).toBe(true);
     expect(needsTerms({ ...old, canAccept: false })).toBe(false); // the desk is still never asked
     expect(updatedTermsWords()).toBe(
-      'We updated the MettleUp terms and the data agreement on 12 Dec 2026. Please read them and accept the new version. Each page has a short "What changed" line near the bottom. Your staff are not asked.',
+      'We updated the MettleUp data agreement on 12 Dec 2026: it now names every AI company that sees your records. Please read it and accept the new version. Its short "What changed" line is near the bottom. Your staff are not asked.',
     );
   });
 

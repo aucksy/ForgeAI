@@ -134,7 +134,7 @@ test('J75 a gym that accepted the old version is asked once more, and told why; 
 
   await expect(page.getByRole('heading', { name: 'Before you go on' })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('main')).toContainText(
-    'We updated the MettleUp terms and the data agreement on 12 Dec 2026. Please read them and accept the new version. Each page has a short "What changed" line near the bottom. Your staff are not asked.',
+    'We updated the MettleUp data agreement on 12 Dec 2026: it now names every AI company that sees your records. Please read it and accept the new version. Its short "What changed" line is near the bottom. Your staff are not asked.',
   );
   await expect(page.getByRole('main')).not.toContainText('You do this once.');
   await expectFitsPhone(page, 'on the updated terms card');

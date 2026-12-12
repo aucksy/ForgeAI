@@ -65,6 +65,11 @@ export function needsTerms(state: TermsState | null, current: string = TERMS_VER
  */
 export function updatedTermsWords(version: string = TERMS_VERSION): string {
   const day = new Date(`${version}T12:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+  // R-861 G5 feel review (12 Dec 2026): on 12 Dec only the data agreement changed (terms.html did not), so the card
+  // names that page and why, in the owner-approved What's new words, instead of saying both pages changed.
+  if (version === '2026-12-12') {
+    return `We updated the MettleUp data agreement on ${day}: it now names every AI company that sees your records. Please read it and accept the new version. Its short "What changed" line is near the bottom. Your staff are not asked.`;
+  }
   return `We updated the MettleUp terms and the data agreement on ${day}. Please read them and accept the new version. Each page has a short "What changed" line near the bottom. Your staff are not asked.`;
 }
 
