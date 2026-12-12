@@ -169,7 +169,9 @@ appId: com.mettleup.app
     file: sub-see-id.yaml
     env:
       FIND: "join-quiet-last"
-- tapOn:
+# A tap lands mid-word when the text fills the box (largest text, 360 dp: "Shar|ma" kept "ma", run 48984323076);
+# a long press selects the whole word, so the erase clears the box wherever the finger lands.
+- longPressOn:
     id: "join-quiet-last"
 - eraseText: 20
 - hideKeyboard
@@ -196,7 +198,9 @@ appId: com.mettleup.app
     file: sub-see-id.yaml
     env:
       FIND: "join-quiet-phone"
-- tapOn:
+# A tap lands mid-word when the text fills the box (largest text, 360 dp: "Shar|ma" kept "ma", run 48984323076);
+# a long press selects the whole word, so the erase clears the box wherever the finger lands.
+- longPressOn:
     id: "join-quiet-phone"
 - eraseText: 20
 - inputText: "98765"
@@ -219,7 +223,9 @@ appId: com.mettleup.app
     file: sub-see-id.yaml
     env:
       FIND: "join-quiet-phone"
-- tapOn:
+# A tap lands mid-word when the text fills the box (largest text, 360 dp: "Shar|ma" kept "ma", run 48984323076);
+# a long press selects the whole word, so the erase clears the box wherever the finger lands.
+- longPressOn:
     id: "join-quiet-phone"
 - eraseText: 20
 - inputText: "9876500002"
