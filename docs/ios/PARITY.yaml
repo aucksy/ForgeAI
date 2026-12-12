@@ -238,6 +238,15 @@ features:
     covers:
       files: [src/components/KeyboardRoom.tsx]
 
+  - id: whole-words-text
+    name: Titles and tab labels never split a word in two at large text (R-985)
+    android: done
+    ios: done
+    reason: The same component runs on both phones. Only the measuring box passed to splitsAWord is Android-specific (Android reports line widths against the box; iPhone does not need it). iPhone trials 48904017961 and 48920695807 passed on all three iPhone set-ups.
+    blocking: false
+    covers:
+      files: [src/components/WholeWordsText.tsx]
+
   - id: back-button
     name: Android back-button intercepts (live workout, plan builder, first routine, intro, welcome, erase card while erasing) [2a]
     android: done
