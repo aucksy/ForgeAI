@@ -21,7 +21,7 @@
         "12 Dec 2026 night: helper aaa62337c88f7c108 (R-999) reported the push check crashed on Hindi text in a commit message, then refused the push for no card id; it worked around it by keeping Hindi out of the message. Member-facing Hindi words are normal in this repo (join form), so commit messages naming them are expected."
     ],
     "approved_by": "Light lane, no owner yes needed (29 Nov 2026 rule). Owner asleep, 11 Dec night rule: decide everything yourself.",
-    "status": "active",
+    "status": "done",
     "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
     "file_boundary": [
         "docs/changes/R-1002.json",
@@ -55,16 +55,16 @@
             "evidence": "scripts/githooks/pre-push exports PYTHONUTF8=1 before exec python. Owed: land CI green."
         },
         "G5_review": {
-            "done": false,
-            "evidence": ""
+            "done": true,
+            "evidence": "Main chat read the whole diff (5317b861b): 4 lines in scripts/githooks/pre-push set and export PYTHONUTF8=1 before the python loop; 2 Wiring tests. No other behaviour changes; a non-UTF-8 user setting is overridden only for this hook's child."
         },
         "G6_proven": {
-            "done": false,
-            "evidence": ""
+            "done": true,
+            "evidence": "Land CI 48919381038 green on e59a6ab3e, including test_utf8_mode_child_reads_hindi_git_style_output (real temp git repo, Hindi message). Reproduced first: PYTHONUTF8=0 gave None (charmap 0x8d), 1 read it whole. After landing, push 4a1bd5e3c ran the new hook: prepush_fast clean."
         },
         "G7_delivered": {
-            "done": false,
-            "evidence": ""
+            "done": true,
+            "evidence": "On main as 5317b861b (12 Dec 2026). Delivered to every chat and helper that pushes from a checkout of main; no app, store or server part."
         }
     },
     "gate_log": [],

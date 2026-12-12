@@ -19,7 +19,7 @@
     "Opened as waiting: the in-progress cap (25) was full with 28 active cards owned by other chats; this card is CI tooling only and moves to active as soon as a slot frees."
   ],
   "approved_by": "",
-  "status": "waiting",
+  "status": "done",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "project_path": "",
@@ -37,8 +37,8 @@
       "evidence": "Family: G5 findings had no machine-readable screen or status, so 'next card' on a touched screen passed every check. Sweep: card_check.py card_problems is the one place every push and release reads cards; the skill text and both templates tell helpers the format."
     },
     "G1_design": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Design in the card and card_check.py header (R-1006 block): from R-1004 on, each card lists changed and pictured screens; each G5 feel finding has screen, finding and one outcome (fixed with change, not a problem with why, backlog with an F row id only for a pictured neighbour screen).",
       "checks": {
         "moment": "",
         "picture": "",
@@ -59,15 +59,15 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "scripts/ci/card_check.py: g5_lock_applies plus the refusal when G5 or the card is done with an open, deferred or own-screen backlog finding; templates updated (docs/changes/_TEMPLATE.json and the change-360 skill template). Tooling only, no app code.",
       "checks": {
         "iphone_build": ""
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Main chat read the landed diff (6edb2a6ea): 89 lines of check plus 86 lines of tests; old cards before R-1004 keep free text, so every existing card still passes; renaming a screen away from the card's own list is refused.",
       "checks": {
         "pictures": "n/a: no screen",
         "screen_facts": "n/a: no screen",
@@ -79,8 +79,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Land CI 48919868506 green on 8886cbbf2, including test_card_check.FeelFindingsLock (13 tests, red before the check existed). R-952's own case is refused under the new format. Every card on main passed the card-check step in that run.",
       "checks": {
         "life_events": "",
         "regression_30d": "",
@@ -92,8 +92,8 @@
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On main as 6edb2a6ea (12 Dec 2026). Every card from R-1004 on is held by it in land CI."
     }
   },
   "escapes": []
