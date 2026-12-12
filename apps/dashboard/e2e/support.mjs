@@ -2118,7 +2118,7 @@ export async function themeByEvents(page, mode) {
  */
 export async function openPageAfterSave(page, name) {
   const saved = page.getByTestId('r995-saved');
-  await expect(saved).toBeVisible({ timeout: 15_000 });
+  await see(saved, { timeout: 15_000 });
   await expect(saved.getByTestId('r995-saved-title')).toContainText(name.split(' ')[0]);
   await saved.getByTestId('r995-saved-open-page').tap();
   await expect(saved).toHaveCount(0);
