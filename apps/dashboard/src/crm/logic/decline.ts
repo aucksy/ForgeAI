@@ -95,17 +95,21 @@ export function declineMessage(gymName: string, lang: 'en' | 'hi' = 'en'): strin
 export const DECLINE_WORDS = {
   button: 'Decline', // member-words
   title: 'Decline {name}’s request?', // member-words
-  body: 'Your reason and note stay with your team. {name} only gets this kind message:', // member-words
-  reason: 'Reason (only your team sees this)', // member-words
-  note: 'Note (only your team sees this)', // member-words
+  // R-995 item 4 (11 Dec board): the line, Reason, the note, then the money tick last; "Yes, decline".
+  body: '{name} gets a kind message. Your reason and note stay inside your team.', // member-words
+  reason: 'Reason', // member-words
+  note: 'Note for your team (optional)', // member-words
   notePlaceholder: 'Anything to remember about this request', // member-words
   money: '{name} has paid {amount}. Declining does not give the money back. Give it back from your payment app first.', // member-words
-  tick: 'I gave {amount} back to the member', // member-words
+  tick: 'I gave {amount} back to {name}', // member-words
   keep: 'Keep request', // member-words
-  decline: 'Decline request', // member-words
-  done: 'Declined. Your reason and note stay with your team. Tell {name} with the kind message on WhatsApp.', // member-words
-  whatsApp: 'Tell them on WhatsApp', // member-words
-  close: 'Done', // member-words
+  decline: 'Yes, decline', // member-words
+  // R-995 item 5 (11 Dec board "declinedScreen"): the screen after a Decline.
+  doneTitle: '{name}’s request is declined', // member-words
+  gaveBackPill: '{amount} given back', // member-words
+  seesOnly: '{name} sees only this:', // member-words
+  whatsApp: 'Tell {name} on WhatsApp', // member-words
+  backToRequests: 'Back to requests', // member-words
   already: 'Another desk already approved or declined this request.', // member-words
   declinedElsewhere: 'This request was declined at another desk.', // member-words
   paidJustNow: '{name} has just paid online. Check the payment before you decline.', // member-words

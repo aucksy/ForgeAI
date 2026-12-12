@@ -13,8 +13,9 @@
  */
 
 import type { SellMembershipInput, SellMembershipResult } from '../data/adapter';
-import type { Gender, Member, MemberDraft } from '../types';
-import type { DateISO } from './dates';
+import type { Gender, Member, MemberDraft, PaymentMethod } from '../types';
+import { formatDayShort, isValidDateISO, type DateISO } from './dates';
+import { firstName } from './decline';
 import { emptyMemberForm, splitE164, type MemberFormDraft } from './members';
 import { formatINR } from './money';
 import { receiptMessage, type GymWords } from './whatsapp';
@@ -141,5 +142,93 @@ export function journeyDone(result: Pick<JourneyResult, 'member' | 'sold'>, gym:
     lines,
     paymentId: p?.id ?? null,
     message: p ? receiptMessage(p, name, gym, dueP) : null,
+  };
+}
+
+/**
+ * R-995 item 1 (owner's pick, 11 Dec board "doneScreen"): after a save that sold a plan (add, request, renew, sell),
+ * a "Saved" screen comes first: who, the big amount, then "Send receipt on WhatsApp", "Open {name}’s page", "Open
+ * receipt". `{name}` is the first name. member-words
+ */
+export const SAVED_WORDS = {
+  member: '{name} is a member now',
+  back: '{name} is back',
+  renewed: '{name}’s plan is renewed',
+  sold: '{name}’s new plan is saved',
+  received: 'received, {way}',
+  receivedPlain: 'received',
+  paidOnline: 'paid online',
+  toPay: 'to pay by {day}',
+  stillDue: 'still due',
+  duePill: '{amount} due by {day}',
+  duePillNoDay: '{amount} still due',
+  sendReceipt: 'Send receipt on WhatsApp',
+  openPage: 'Open {name}’s page',
+  openReceipt: 'Open receipt',
+  again: 'Add another member',
+} as const;
+
+export type SavedKind = 'member' | 'back' | 'renewed' | 'sold';
+export interface SavedLine {
+  key: keyof typeof SAVED_WORDS;
+  values: Record<string, string>;
+}
+export interface SavedView {
+  title: SavedLine;
+  /** The big amount: money received, or (nothing paid) the money to pay. null: nothing to show. */
+  amount: string | null;
+  /** due = nothing received yet, the big amount is what they owe (drawn in the warning colour). */
+  tone: 'paid' | 'due';
+  amountLine: SavedLine | null;
+  /** Part paid: the pill "₹2,000 due by 20 Oct". */
+  duePill: SavedLine | null;
+  openPage: SavedLine;
+  /** A payment was saved: "Send receipt on WhatsApp" and "Open receipt" can show. */
+  receipt: boolean;
+}
+
+/** The way, as the Saved screen says it after "received, " (the board: "received, UPI"). */
+const SAVED_WAY: Record<PaymentMethod, string | null> = { cash: 'cash', upi: 'UPI', card: 'card', bank: 'bank transfer', other: null };
+
+/** R-995 item 1: the Saved screen's words and rules, the same for every way in. PURE. */
+export function savedView(o: {
+  kind: SavedKind;
+  name: string;
+  receivedP: number;
+  method: PaymentMethod | null;
+  /** Paid online (a request paid in the app or on the web page). */
+  online: boolean;
+  /** Money left to pay after this save. */
+  dueP: number;
+  dueOn: DateISO | null;
+  /** A payment row was saved (the receipt exists). */
+  hasPayment: boolean;
+}): SavedView {
+  const name = firstName(o.name);
+  const got = Math.max(0, o.receivedP);
+  const due = Math.max(0, o.dueP);
+  const day = o.dueOn && isValidDateISO(o.dueOn) ? formatDayShort(o.dueOn) : null;
+  let amount: string | null = null;
+  let tone: SavedView['tone'] = 'paid';
+  let amountLine: SavedLine | null = null;
+  if (got > 0) {
+    amount = formatINR(got);
+    const way = o.method ? SAVED_WAY[o.method] : null;
+    amountLine = o.online ? { key: 'paidOnline', values: {} } : way ? { key: 'received', values: { way } } : { key: 'receivedPlain', values: {} };
+  } else if (due > 0) {
+    amount = formatINR(due);
+    tone = 'due';
+    amountLine = day ? { key: 'toPay', values: { day } } : { key: 'stillDue', values: {} };
+  }
+  const duePill: SavedLine | null =
+    got > 0 && due > 0 ? (day ? { key: 'duePill', values: { amount: formatINR(due), day } } : { key: 'duePillNoDay', values: { amount: formatINR(due) } }) : null;
+  return {
+    title: { key: o.kind, values: { name } },
+    amount,
+    tone,
+    amountLine,
+    duePill,
+    openPage: { key: 'openPage', values: { name } },
+    receipt: o.hasPayment,
   };
 }

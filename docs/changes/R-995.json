@@ -29,8 +29,8 @@
     "Nits from the same check (C): request form title \"Membership request\" (design: \"Riya's request\"); extra Back button in the request footer; \"Received today\" vs \"Received on: Today\"; open notes box vs \"Add a note about this plan\" link; \"Payment reference\" vs \"UPI ref no.\" for UPI; badge \"Upcoming\" vs \"Starts 20 Oct\"."
   ],
   "approved_by": "",
-  "status": "waiting",
-  "waiting_reason": "Handed over 12 Dec 2026 (helper memory full) after the G2 critic; no code yet. A fresh helper sets status active + its own session_id, then follows plan_decisions_12dec (last line = next step). Owner pick on item 1: the Saved screen first. Open item for the owner: 'No, this is someone else' keeps asking for their own number until he says yes by name.",
+  "status": "active",
+  "waiting_reason": "",
   "session_id": "5744c5d6-ce3c-4468-bdcb-0c916f637b1c",
   "also_sessions": [
     "70b71f32-174b-404f-975e-ef9fcc603b66"
@@ -61,20 +61,24 @@
   ],
   "gates": {
     "G0_family": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "12 Dec 2026: family = every gap between the built R-978 step form and the step board approved 11 Dec (findings 1-10 + nits), all on the member step form, Decline, Enquiries chips, the member page and the receipt; swept as one card, no data or server change. Field parity kept per docs/designs/R-978.md section 11 (joining fee first plan only = row 16; reference stays the same field, label per way = row 22)."
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "12 Dec 2026: design = the board the owner approved on 11 Dec (r978-redesign index.html: doneScreen, stepNumber dup card, stepPay, declinedScreen, decline modal, receiptScreen, open-req) + this card's plan and plan_decisions_12dec. Lead decisions 12 Dec: item 1 Saved screen first (owner pick); item 2 CLOSED by the lead: 'No, this is someone else' keeps asking for their own number (agrees with R-808 one-person-one-account, approved today); two members on one number waits for ADM-3 'family on one phone'.",
+      "checks": {
+        "moment": "A front-desk person at a busy gym counter, member standing in front of them, phone or laptop: adds a walk-in, approves or declines an app request, renews a plan, then hands over the receipt on WhatsApp. The Saved screen, the dup card, cash, Decline and the receipt are the moments where the desk talks to the member.",
+        "picture": "The owner's approved 11 Dec board pictures (r978-redesign/shots): L06-done (Saved screen), L10-dup and P09-dup (same number), P03-pay and P03b-pay-scroll (Payment, cash/UPI), L09-decline and P06-decline (Decline check), L08-receipt and P07-receipt (staff box under the receipt), P04-check (no bill on Check), P05-req (request title and footer), P08-member (Starts pill). The build pictures are compared with these at G5."
+      }
     },
     "G2_goldfish": {
       "done": true,
       "evidence": "12 Dec 2026: one goldfish-critic (medium, read-only, one round) on this plan, lead said go. 8 findings, all answered in plan_decisions_12dec: 1 Saved screen must hide Send receipt when offline or the receipt number is unconfirmed (as Receipt.tsx does); 2 drop 'Taken by' from the staff box (the printed receipt and WhatsApp text already say 'Received by'); 3 cash must not save an old typed reference; 4 'Upcoming' comes from logic/membership.ts STATE_LABEL (shared) so change only the member page header pill locally; 5 Declined chip needs its own empty line; 6 reopenPatch already clears declined (no gap); 7 Saved view is memory-only like the old note (accepted); 8 sticky bar must sit under the sheet header with a solid background."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "12 Dec 2026: apps/dashboard/test/crm/r995Steps.test.ts written before any screen code: Saved screen words and rules (member, renewed, back, sold, paid online, cash, other, part paid pill, nothing paid, no pay-by day, free plan), reference label per way (none for cash), Decline words (Yes, decline; tick names the person; after-Decline screen), Declined chip (order, counts, lists), joining fee on a first plan only, request title names the person. Pins updated in enquiries.test.ts (declined: 0) and r978OneForm.test.ts (title with a name, decline labels + body line). Runs in CI (this laptop has no esbuild binary; no install allowed)."
     },
     "G4_build": {
       "done": false,
@@ -99,6 +103,18 @@
       "session": "5744c5d6-ce3c-4468-bdcb-0c916f637b1c",
       "gate": "G2_goldfish",
       "note": "critic run, plan amended (plan_decisions_12dec). No code written yet. Helper memory full: handed over before G3."
+    },
+    {
+      "at": "2026-12-12",
+      "session": "5744c5d6-ce3c-4468-bdcb-0c916f637b1c",
+      "gate": "G0_family",
+      "note": "card active; G0 + G1 filled from the card; item 2 closed by the lead; G3 test file written next."
+    },
+    {
+      "at": "2026-12-12",
+      "session": "5744c5d6-ce3c-4468-bdcb-0c916f637b1c",
+      "gate": "G3_tests_first",
+      "note": "r995Steps.test.ts + pure rules (oneForm referenceLabel/joiningFeeOffered/formTitle name, enquiries declined chip, memberJourney savedView, DECLINE_WORDS) committed with the card."
     }
   ],
   "escapes": [],
@@ -127,7 +143,7 @@
     "Board copy (read only): C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/972504699865/scratchpad/r978-redesign/index.html version 1796926077; doneScreen line 747, receiptScreen 781, declinedScreen 807, decline modal 820, stepNumber dup 541, stepPay 590, flowFooter 685, open-req 476 (paid online -> Check, desk pays -> Payment).",
     "Item 1 shape (keeps ~30 e2e specs that use support.mjs sell/addMember working): the Saved view is a full-first-screen block at the TOP of the member page (replaces JoinedNote's card; page stays below it); 'Open {n}'s page' hides it. Shown after a one-form save that sold a plan or a pass and after Sell/Renew (MemberDetail onSold sets it, replacing the toast). 'No plan now' adds keep the small note. Its small status line keeps the old toast sentence for Sell/Renew ('Membership saved. Receipt X.' / offline / 'No money taken yet.') so support.mjs sell() still finds /^Membership saved\\./. Pure words + rules: memberJourney.ts savedView() + SAVED_WORDS; kind member|back|renewed|sold, online flag from MemberFormSheet locked.",
     "Item 1 WhatsApp: hide 'Send receipt on WhatsApp' when offline (useOffline) or desk.unconfirmedIds has the payment, same as Receipt.tsx.",
-    "Item 2: when ask/archivedClash is set the Number step body is the board dup card; footer only Cancel; StepNav summaries and the bill hidden. 'No, this is someone else' KEEPS today's rule (ask for their own number). OPEN ITEM, waits for the owner's yes by name: board says 'No' goes on to Name with the shared number (two members on one number = slice 3, must agree with R-808 one-person-one-account).",
+    "Item 2: when ask/archivedClash is set the Number step body is the board dup card; footer only Cancel; StepNav summaries and the bill hidden. 'No, this is someone else' KEEPS today's rule (ask for their own number). CLOSED 12 Dec by the lead while the owner is away: agrees with R-808 one-person-one-account (approved by the owner 12 Dec); two members on one number waits for ADM-3 'family on one phone'.",
     "Item 3: stepped + cash + money received: no reference box, no CollectOnline; useSale.input() saves reference null for cash. Labels via oneForm.referenceLabel(method): upi 'UPI ref no. (optional)', card 'Card: last 4 digits (optional)', bank/other 'Payment number (optional)', cash null.",
     "Item 7: staff box under the receipt (no-print), title 'Only your staff see this part': Went to, Discount reason, Plan note. NO 'Taken by' (critic 2). Hide the box when empty. Send on WhatsApp + Print move below it (no-print); 'Not confirmed yet' note stays on top.",
     "Item 10: 'Change joining fee' only on a member's first plan (sale.memberships.length === 0), pure rule oneForm.joiningFeeOffered(count).",
@@ -135,6 +151,7 @@
     "Nit pill: MemberDetail.tsx header pill (line ~489) only: 'Starts {formatDayShort(view.current.startsOn)}' when view.state is upcoming; the membership row pill (line ~1325) keeps 'Upcoming' (money.spec 252/284 read it).",
     "Item 6: EnquiryFilter gains 'declined' (chip 'Declined', after 'Not interested'); 'lost' = lost without a declined block; empty line 'No declined requests'. Bell and home counts unchanged.",
     "Boundary additions needed (tests that pin words or shapes this card changes): apps/dashboard/test/crm/enquiries.test.ts (filterCounts toEqual gains declined:0), apps/dashboard/test/crm/r978OneForm.test.ts line 81 (formTitle), apps/dashboard/e2e/receipt.spec.mjs line 29 ('Payment reference (optional)' -> 'UPI ref no. (optional)'), apps/dashboard/e2e/clock.spec.mjs line 28 ('Received today.' -> new Received on row). Also check r978Parity.test.ts 168/173 (planNotes TextField source string, journeyDone keys) if those lines change. Hinglish: test/crm/hinglish.test.ts fails on any dictionary key no longer in the app; remove retired keys.",
-    "NEXT STEP for the fresh helper: set session_id to its own; write apps/dashboard/test/crm/r995Steps.test.ts (filter 'declined' + counts, referenceLabel, joiningFeeOffered, formTitle, savedView words for member/renewed/back/paid online/nothing paid/part paid) ; then build items 1-10 + nits per plan + these decisions; update e2e/r978-uat.spec.mjs (line ~400 waits for the toast to go; decline testids; same-number ask; Membership request title); run only r995Steps.test.ts locally; push land/r995-form-1b in the background; read CI."
+    "NEXT STEP for the fresh helper: set session_id to its own; write apps/dashboard/test/crm/r995Steps.test.ts (filter 'declined' + counts, referenceLabel, joiningFeeOffered, formTitle, savedView words for member/renewed/back/paid online/nothing paid/part paid) ; then build items 1-10 + nits per plan + these decisions; update e2e/r978-uat.spec.mjs (line ~400 waits for the toast to go; decline testids; same-number ask; Membership request title); run only r995Steps.test.ts locally; push land/r995-form-1b in the background; read CI.",
+    "12 Dec, lead: the 4 extra test files (enquiries.test.ts, r978OneForm.test.ts, e2e/receipt.spec.mjs, e2e/clock.spec.mjs) are approved inside the boundary; change only lines that pin words or counts this card changes, never loosen a test."
   ]
 }

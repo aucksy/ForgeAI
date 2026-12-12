@@ -11,6 +11,7 @@ import { firstName } from '../shop/invite';
 import { addDays, isValidDateISO, type DateISO } from './dates';
 import { DEFAULT_DIAL_CODE, normalizeName, normalizePhone } from './members';
 import type { Enquiry, EnquiryDraft, EnquiryLostReason, EnquirySource } from '../types';
+import { declinedOf } from './decline';
 
 // ---------------------------------------------------------------- where they heard, why lost
 
@@ -109,9 +110,14 @@ export function dueCount(list: readonly Enquiry[], today: DateISO): number {
 
 // ---------------------------------------------------------------- the chips
 
-export type EnquiryFilter = 'due' | 'later' | 'joined' | 'lost' | 'all';
+/**
+ * R-995 item 6 (10 Dec prototype): a declined membership request has its own "Declined" chip; "Not interested" (lost)
+ * keeps the people who said no themselves. A chip only: both stay in the one "lost" bucket, so the bell and Home
+ * counts do not move.
+ */
+export type EnquiryFilter = 'due' | 'later' | 'joined' | 'lost' | 'declined' | 'all';
 
-export const ENQUIRY_FILTERS: readonly EnquiryFilter[] = ['due', 'later', 'joined', 'lost', 'all'];
+export const ENQUIRY_FILTERS: readonly EnquiryFilter[] = ['due', 'later', 'joined', 'lost', 'declined', 'all'];
 
 /**
  * R-687 (code review 30 Nov): the chip an address asks for (/enquiries/<chip>); anything else is no chip, and the
@@ -166,16 +172,27 @@ const FILTER_BUCKETS: Record<EnquiryFilter, readonly EnquiryBucket[]> = {
   later: ['later'],
   joined: ['joined'],
   lost: ['lost'],
+  declined: ['lost'],
   all: ['overdue', 'today', 'later', 'joined', 'lost'],
 };
 
+/** R-995 item 6: a lost enquiry is on "Declined" when the desk declined it as a request, else on "Not interested". */
+function inFilter(e: Pick<Enquiry, 'status' | 'followUpOn' | 'declined'>, filter: EnquiryFilter, today: DateISO): boolean {
+  if (!FILTER_BUCKETS[filter].includes(enquiryBucket(e, today))) return false;
+  if (filter === 'lost') return !declinedOf(e);
+  if (filter === 'declined') return !!declinedOf(e);
+  return true;
+}
+
 export function filterCounts(list: readonly Enquiry[], today: DateISO): Record<EnquiryFilter, number> {
   const c = bucketCounts(list, today);
+  const declined = list.filter((e) => inFilter(e, 'declined', today)).length;
   return {
     due: c.overdue + c.today,
     later: c.later,
     joined: c.joined,
-    lost: c.lost,
+    lost: c.lost - declined,
+    declined,
     all: list.length,
   };
 }
@@ -187,9 +204,8 @@ const BUCKET_ORDER: Record<EnquiryBucket, number> = { overdue: 0, today: 1, late
  * first, no date last), closed ones newest first. Ties go to whoever asked first.
  */
 export function filterEnquiries(list: readonly Enquiry[], filter: EnquiryFilter, today: DateISO): Enquiry[] {
-  const wanted = FILTER_BUCKETS[filter];
   return list
-    .filter((e) => wanted.includes(enquiryBucket(e, today)))
+    .filter((e) => inFilter(e, filter, today))
     .sort((a, b) => {
       const ba = enquiryBucket(a, today);
       const bb = enquiryBucket(b, today);

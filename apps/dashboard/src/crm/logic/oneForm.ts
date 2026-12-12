@@ -14,10 +14,35 @@ import { validUpiId } from './upiPay';
 /** request = sent from the app or the web page (Decline shows); enquiry = typed at the desk; add = Members. */
 export type FormMode = 'request' | 'enquiry' | 'add';
 
-/** The form's title: a request says so; every other way in is "Add member" (the same form). PURE. */
-export function formTitle(mode: FormMode): string {
-  if (mode === 'request') return 'Membership request'; // member-words
+/**
+ * The form's title: a request names the person ("Riya’s membership request", R-995 nit: the 11 Dec board names
+ * them); every other way in is "Add member" (the same form). No name yet: "Membership request". PURE.
+ */
+export function formTitle(mode: FormMode, name?: string | null): string {
+  if (mode === 'request') {
+    const first = String(name ?? '').replace(/\s+/g, ' ').trim().split(' ')[0];
+    return first ? `${first}’s membership request` : 'Membership request'; // member-words
+  }
   return 'Add member'; // member-words
+}
+
+/**
+ * R-995 item 3 (11 Dec board, stepPay): the reference box's label names what to type for the way they paid. Cash
+ * has no reference (null: no box, and nothing old is saved). PURE.
+ */
+export function referenceLabel(method: PaymentMethod | null | undefined): string | null {
+  if (method === 'cash') return null;
+  if (method === 'upi') return 'UPI ref no. (optional)'; // member-words
+  if (method === 'card') return 'Card: last 4 digits (optional)'; // member-words
+  return 'Payment number (optional)'; // member-words
+}
+
+/**
+ * R-995 item 10 (11 Dec board; R-894; R-978 section 11 row 16): "Change joining fee" is offered only on a member's
+ * first plan. A renewal has no joining fee, so there is nothing to change. `plansBefore`: their plans so far. PURE.
+ */
+export function joiningFeeOffered(plansBefore: number): boolean {
+  return plansBefore === 0;
 }
 
 /**

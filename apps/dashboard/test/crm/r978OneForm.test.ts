@@ -79,6 +79,7 @@ async function memberWithPlan(db: LocalCrmData) {
 describe('the one form: title and the main button say what happens', () => {
   it('a request from the app or the web page is a "Membership request"; everything else is "Add member"', () => {
     expect(formTitle('request')).toBe('Membership request');
+    expect(formTitle('request', 'Riya Sharma')).toBe('Riya’s membership request');
     expect(formTitle('add')).toBe('Add member');
     expect(formTitle('enquiry')).toBe('Add member');
   });
@@ -212,8 +213,9 @@ describe('Decline asks first and keeps the reason with the gym', () => {
   });
   it('three reasons; the boxes say only the team sees them', () => {
     expect(DECLINE_REASONS).toEqual(['Already a member here', 'Changed their mind or chose another gym', 'Not a real request']);
-    expect(DECLINE_WORDS.reason).toBe('Reason (only your team sees this)');
-    expect(DECLINE_WORDS.note).toBe('Note (only your team sees this)');
+    expect(DECLINE_WORDS.reason).toBe('Reason');
+    expect(DECLINE_WORDS.note).toBe('Note for your team (optional)');
+    expect(DECLINE_WORDS.body).toContain('Your reason and note stay inside your team.');
   });
   it('Must NOT see: the kind line never carries the reason or the note, in English and Hindi', () => {
     const en = declineMessage('Iron Temple Gym', 'en');

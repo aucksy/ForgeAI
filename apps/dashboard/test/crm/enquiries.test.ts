@@ -68,7 +68,7 @@ describe('counts', () => {
 
   it('the home tile and the default chip both count overdue + today', () => {
     expect(dueCount(list, TODAY)).toBe(3);
-    expect(filterCounts(list, TODAY)).toEqual({ due: 3, later: 2, joined: 1, lost: 1, all: 7 });
+    expect(filterCounts(list, TODAY)).toEqual({ due: 3, later: 2, joined: 1, lost: 1, declined: 0, all: 7 });
   });
 
   it('an empty gym counts zero', () => {
