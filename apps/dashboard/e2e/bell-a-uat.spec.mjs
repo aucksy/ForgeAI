@@ -57,7 +57,7 @@ test('R-1007 pictures: Do now, Today and For your info, each job with one verb',
 
   const panel = panelOf(page);
   const headings = panel.getByRole('heading', { level: 3 });
-  await expect(headings.filter({ hasText: /^(Do now|Today|For your info)/ })).toHaveText([/^Do now/, /^Today/, /^For your info/]);
+  await expect(headings.filter({ hasText: /^(Do now|Do today|For your info)/ })).toHaveText([/^Do now/, /^Do today/, /^For your info/]);
   await expect(panel.getByRole('heading', { name: /^Your gym/ })).toHaveCount(0);
   await expect(page.locator('[data-waiting-tag]')).toHaveCount(0);
   // Do now: the number to check (and the live fees card); Today: the question and the plan request; news: no button.
@@ -101,7 +101,7 @@ test('R-1007 pictures: Do now, Today and For your info, each job with one verb',
   await shot(page, '06-news-only-360');
   await expect(page.locator('[data-band="info"] [data-alert-card="fd0"]')).toHaveCount(1);
   await expect(page.getByTestId('bell-verb')).toHaveCount(0);
-  await expect(panelOf(page).getByRole('heading', { level: 3 }).filter({ hasText: /^(Do now|Today|For your info)/ })).toHaveText([/^For your info/]);
+  await expect(panelOf(page).getByRole('heading', { level: 3 }).filter({ hasText: /^(Do now|Do today|For your info)/ })).toHaveText([/^For your info/]);
   await bell.tap();
 
   // None: all done.

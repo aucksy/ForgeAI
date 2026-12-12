@@ -1744,7 +1744,9 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Waiting for you': 'Aapke liye baaki',
   // R-1007 (12 Dec 2026): the bell's groups (Design A) and each job's one verb.
   'Do now': 'Abhi karo',
+  'Do today': 'Aaj karo',
   'For your info': 'Aapki jaankari ke liye',
+  'See request': 'Request dekho',
   Reply: 'Jawab do',
   Review: 'Dekho aur faisla karo',
   'Check number': 'Number check karo',

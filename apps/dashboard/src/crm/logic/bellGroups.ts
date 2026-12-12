@@ -59,7 +59,9 @@ export const BELL_BAND: Readonly<Record<GymAlertKind, BellBand>> = {
 
 /** The groups in panel order, with their headings (English; drawn through t()). */
 export const BELL_BAND_ORDER: readonly BellBand[] = ['now', 'today', 'info'];
-export const BELL_BAND_WORDS: Readonly<Record<BellBand, string>> = { now: 'Do now', today: 'Today', info: 'For your info' };
+// member-words pass (Gemini, 12 Dec 2026): "Do today", not "Today", which is also the name of the Today page the cards
+// point to ("Confirm it on Today").
+export const BELL_BAND_WORDS: Readonly<Record<BellBand, string>> = { now: 'Do now', today: 'Do today', info: 'For your info' };
 
 /**
  * One verb per job: a button under the card's line that opens the page where that job is done (the card's own page).
@@ -69,7 +71,8 @@ export const BELL_VERB: Readonly<Record<GymAlertKind, string | null>> = {
   phone_link: 'Check number',
   pin_reset: 'Check staff',
   shop_order: 'See order',
-  online_join: 'Add member',
+  // member-words pass: "Add member" sounded as if the tap adds them; it opens the join request on Today.
+  online_join: 'See request',
   member_complaint: 'Reply',
   fee_due: 'See who',
   trainer_question: 'Reply',
