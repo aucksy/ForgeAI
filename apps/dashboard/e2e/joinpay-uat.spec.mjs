@@ -635,7 +635,7 @@ test.describe('the gym side', () => {
 
     // No payment account (no UPI ID, nothing connected): both off and greyed, with the reason.
     const off = await payServer(page, { connected: false });
-    await go('/settings/payments');
+    await go('/gym/payments');
     await expect(main).toContainText('Where members can pay online', { timeout: 15_000 });
     await expect(app).not.toBeChecked();
     await expect(app).toBeDisabled();
@@ -706,7 +706,7 @@ test.describe('R-555 held: join payments off', () => {
     await shot(page, 'phone-joinpay-held-1-today');
 
     const main = page.getByRole('main');
-    await go('/settings/payments');
+    await go('/gym/payments');
     await expect(main).toContainText('Where members can pay online', { timeout: 15_000 });
     const app = main.getByRole('checkbox', { name: /^Take payments in the member app/ });
     await expect(app).toBeChecked();

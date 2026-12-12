@@ -1334,6 +1334,19 @@ export async function open(page, label) {
   await expectFitsPhone(page, `on ${label}`);
 }
 
+/**
+ * R-1022: More -> Gym details, then one section from its list (Basics, Brand, Hours, Payments, Web page, Plans).
+ * The owner's row opens Basics; the desk's opens Hours.
+ */
+export async function openGymDetails(page, section = 'Basics') {
+  await open(page, 'Gym details');
+  const list = page.getByRole('navigation', { name: 'Gym details' });
+  const link = list.getByRole('link', { name: new RegExp(`^${section}`) });
+  if ((await link.getAttribute('aria-current')) !== 'page') await link.tap();
+  await expect(link).toHaveAttribute('aria-current', 'page');
+  await see(page.getByRole('heading', { level: 1 }));
+}
+
 /** A sheet (dialog) by its title. */
 export function sheet(page, title) {
   return page.getByRole('dialog', { name: title });

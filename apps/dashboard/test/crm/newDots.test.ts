@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { canOpen } from '../../src/crm/auth/permissions';
 import {
+  destinationOf,
   DOTS_SEEN_KEY,
   DOT_DAYS,
   MAX_DOTS,
@@ -27,17 +28,17 @@ const at = (iso: string) => new Date(iso).getTime();
 
 // The admin sidebar of an owner (CrmApp.tsx), the phone bar and the More rows (More.tsx).
 const SIDEBAR = ['/', '/members', '/shop', '/messages', '/attendance', '/money', '/growth', '/plans', '/enquiries', '/expenses',
-  '/workouts', '/diet', '/challenges', '/settings/branding', '/settings/timings', '/settings', '/feedback'];
+  '/workouts', '/diet', '/challenges', '/gym/brand', '/gym/hours', '/settings', '/feedback'];
 const BAR = ['/', '/members', '/money', '/attendance', '/more'];
-const MORE = ['/growth', '/plans', '/enquiries', '/expenses', '/workouts', '/diet', '/shop', '/messages', '/settings/branding',
-  '/settings/timings', '/challenges', '/settings/people', '/settings/invite', '/settings', '/news', '/feedback'];
+const MORE = ['/growth', '/plans', '/enquiries', '/expenses', '/workouts', '/diet', '/shop', '/messages', '/gym/brand',
+  '/gym/hours', '/challenges', '/settings/people', '/settings/invite', '/settings', '/news', '/feedback'];
 
 const LOG: AdminNewsEntry[] = [
-  { id: '2026-11-07', lines: [{ text: 'A fix.', go: { label: 'Open Branding', path: '/settings/branding' } }] },
+  { id: '2026-11-07', lines: [{ text: 'A fix.', go: { label: 'Open Branding', path: '/gym/brand' } }] },
   {
     id: '2026-11-06',
     lines: [
-      { text: 'Icon preview.', go: { label: 'Open Branding', path: '/settings/branding' }, feature: true },
+      { text: 'Icon preview.', go: { label: 'Open Branding', path: '/gym/brand' }, feature: true },
       { text: 'Pay MettleUp.', go: { label: 'Open Pay MettleUp', path: '/settings/mettleup' }, feature: true },
     ],
   },
@@ -63,7 +64,7 @@ describe('the trail from a path', () => {
   it('Pay MettleUp: Settings in the menu, More then Settings on a phone, the Gym tab and its row, the heading', () => {
     expect(pay).toHaveLength(1);
     expect(linkLit(pay, SIDEBAR, '/settings')).toBe(true);
-    expect(linkLit(pay, SIDEBAR, '/settings/branding')).toBe(false);
+    expect(linkLit(pay, SIDEBAR, '/gym/brand')).toBe(false);
     expect(barLit(pay, BAR, '/more')).toBe(true);
     expect(barLit(pay, BAR, '/members')).toBe(false);
     expect(linkLit(pay, MORE, '/settings')).toBe(true);
@@ -71,17 +72,17 @@ describe('the trail from a path', () => {
     expect(settingsTabLit(pay, 'gym')).toBe(true);
     expect(settingsTabLit(pay, 'app')).toBe(false);
     expect(settingsRowLit(pay, '/settings/mettleup')).toBe(true);
-    expect(settingsRowLit(pay, '/settings/payments')).toBe(false);
+    expect(settingsRowLit(pay, '/gym/payments')).toBe(false);
     expect(featuresAt(pay, '/settings/mettleup')).toHaveLength(1);
     expect(featuresAt(pay, '/settings/mettleup/')).toHaveLength(1);
     expect(featuresAt(pay, '/settings')).toHaveLength(0);
   });
 
   it('Branding has its own menu entry: that lights, not Settings, and no Settings tab', () => {
-    const brand = dotFeatures(at('2026-11-07T12:00:00+05:30'), LOG).filter((f) => f.path === '/settings/branding');
-    expect(linkLit(brand, SIDEBAR, '/settings/branding')).toBe(true);
+    const brand = dotFeatures(at('2026-11-07T12:00:00+05:30'), LOG).filter((f) => f.path === '/gym/brand');
+    expect(linkLit(brand, SIDEBAR, '/gym/brand')).toBe(true);
     expect(linkLit(brand, SIDEBAR, '/settings')).toBe(false);
-    expect(linkLit(brand, MORE, '/settings/branding')).toBe(true);
+    expect(linkLit(brand, MORE, '/gym/brand')).toBe(true);
     expect(barLit(brand, BAR, '/more')).toBe(true);
     expect(settingsTabLit(brand, 'app')).toBe(false);
   });
@@ -103,7 +104,7 @@ describe('the trail from a path', () => {
   });
 
   it('paths: the longest link wins, / matches only itself, the query is ignored', () => {
-    expect(linkFor(SIDEBAR, '/settings/branding?x=1')).toBe('/settings/branding');
+    expect(linkFor(SIDEBAR, '/gym/brand?x=1')).toBe('/gym/brand');
     expect(linkFor(SIDEBAR, '/settings/mettleup')).toBe('/settings');
     expect(linkFor(SIDEBAR, '/members/abc')).toBe('/members');
     expect(linkFor(['/'], '/members')).toBeNull();
@@ -116,16 +117,16 @@ describe('the trail from a path', () => {
 describe('which features light', () => {
   it('fixes never light, nor a feature with no button', () => {
     const f = dotFeatures(at('2026-11-07T12:00:00+05:30'), LOG, 99);
-    expect(f.map((x) => x.key)).toEqual(['2026-11-06|/settings/branding', '2026-11-06|/settings/mettleup', '2026-11-05|/members', '2026-11-05|/settings/app']);
+    expect(f.map((x) => x.key)).toEqual(['2026-11-06|/gym/brand', '2026-11-06|/settings/mettleup', '2026-11-05|/members', '2026-11-05|/settings/app']);
     expect(f.some((x) => x.id === '2026-11-07')).toBe(false);
   });
 
   it('at most 3, newest first; seeing one does not pull an older one in', () => {
     const f = dotFeatures(at('2026-11-07T12:00:00+05:30'), LOG);
     expect(MAX_DOTS).toBe(3);
-    expect(f.map((x) => x.path)).toEqual(['/settings/branding', '/settings/mettleup', '/members']);
+    expect(f.map((x) => x.path)).toEqual(['/gym/brand', '/settings/mettleup', '/members']);
     const left = unseen(f, new Set(['2026-11-06|/settings/mettleup']));
-    expect(left.map((x) => x.path)).toEqual(['/settings/branding', '/members']);
+    expect(left.map((x) => x.path)).toEqual(['/gym/brand', '/members']);
   });
 
   it('30 days from the entry day, India time: the last minute of day 30 lights, day 31 does not', () => {
@@ -148,9 +149,9 @@ describe('which features light', () => {
       ...LOG,
     ];
     const now = at('2026-11-14T12:00:00+05:30');
-    expect(dotFeatures(now, log).map((x) => x.path)).toEqual(['/assistant', '/questions', '/settings/branding']);
-    expect(dotFeatures(now, log, MAX_DOTS, null, SIDEBAR).map((x) => x.path)).toEqual(['/settings/branding', '/settings/mettleup', '/members']);
-    expect(dotFeatures(now, log, MAX_DOTS, null, [...SIDEBAR, '/assistant']).map((x) => x.path)).toEqual(['/assistant', '/settings/branding', '/settings/mettleup']);
+    expect(dotFeatures(now, log).map((x) => x.path)).toEqual(['/assistant', '/questions', '/gym/brand']);
+    expect(dotFeatures(now, log, MAX_DOTS, null, SIDEBAR).map((x) => x.path)).toEqual(['/gym/brand', '/settings/mettleup', '/members']);
+    expect(dotFeatures(now, log, MAX_DOTS, null, [...SIDEBAR, '/assistant']).map((x) => x.path)).toEqual(['/assistant', '/gym/brand', '/settings/mettleup']);
     expect(dotFeatures(now, log, MAX_DOTS, null, [])).toEqual([]);
   });
 
@@ -222,12 +223,12 @@ describe('the real list', () => {
   it('on 7 Nov the three dots are Trainers, the icon preview and Pay MettleUp (MAX_DOTS pushes pass members out)', () => {
     expect(dotFeatures(at('2026-11-07T12:00:00+05:30')).map((f) => f.key)).toEqual([
       '2026-11-07|/trainers',
-      '2026-11-06|/settings/branding',
+      '2026-11-06|/gym/brand',
       '2026-11-06|/settings/mettleup',
     ]);
     // On 6 Nov (before the Trainers day) the old three still hold.
     expect(dotFeatures(at('2026-11-06T12:00:00+05:30')).map((f) => f.key)).toEqual([
-      '2026-11-06|/settings/branding',
+      '2026-11-06|/gym/brand',
       '2026-11-06|/settings/mettleup',
       '2026-11-05|/members',
     ]);
@@ -274,5 +275,22 @@ describe('only news for this gym', () => {
     expect(dotFeatures(now, log, MAX_DOTS, at('2026-10-01T09:00:00+05:30')).length).toBe(2);
     expect(dotFeatures(now, log, MAX_DOTS, null).length).toBe(2);
     expect(dotFeatures(now, log, MAX_DOTS, 0).length).toBe(2);
+  });
+});
+
+describe('R-1022: Gym details', () => {
+  it('an old news address leads to its Gym details section; others stay', () => {
+    expect(destinationOf('/settings/branding')).toBe('/gym/brand');
+    expect(destinationOf('/settings/timings/')).toBe('/gym/hours');
+    expect(destinationOf('/settings/web-page')).toBe('/gym/web');
+    expect(destinationOf('/settings/payments')).toBe('/gym/payments');
+    expect(destinationOf('/settings/mettleup')).toBe('/settings/mettleup');
+    expect(destinationOf('/settings')).toBe('/settings');
+  });
+  it('the one Gym details row leads to every section; an exact link still wins', () => {
+    const menu = ['/', '/gym/basics', '/settings'];
+    expect(linkFor(menu, '/gym/payments')).toBe('/gym/basics');
+    expect(linkFor(['/gym/hours', '/gym/web'], '/gym/web')).toBe('/gym/web');
+    expect(linkFor(menu, '/settings/people')).toBe('/settings');
   });
 });

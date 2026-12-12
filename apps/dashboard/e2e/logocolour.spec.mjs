@@ -64,7 +64,7 @@ test('J-LOGO-a a new logo suggests its colour; one press uses it and Save sends 
   await startOnlineGym(page);
   const png = await logoPng(page);
   const saved = await fakeBranding(page, png);
-  await page.goto('./#/settings/branding');
+  await page.goto('./#/gym/brand');
   await expect(page.getByRole('heading', { name: 'Branding', exact: true })).toBeVisible();
 
   const chooser = page.waitForEvent('filechooser');
@@ -114,7 +114,7 @@ test('J-LOGO-b a black-and-white logo says there is no colour to suggest', async
     'base64',
   );
   await fakeBranding(page, png);
-  await page.goto('./#/settings/branding');
+  await page.goto('./#/gym/brand');
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Upload logo' }).tap();
   await (await chooser).setFiles({ name: 'mono.png', mimeType: 'image/png', buffer: png });
@@ -136,7 +136,7 @@ test('J-LOGO-d an unsaved colour survives the window getting focus back and the 
   page.on('request', (r) => {
     if (/\/rest\/v1\/rpc\/owner_gym$/.test(r.url())) loads += 1;
   });
-  await page.goto('./#/settings/branding');
+  await page.goto('./#/gym/brand');
   const field = page.getByLabel('Your brand colour', { exact: true });
   await expect(field).toBeVisible();
   await expect.poll(() => loads).toBeGreaterThan(0);

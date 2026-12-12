@@ -86,7 +86,7 @@ async function fakeLogoBucket(context, logos) {
 
 /** Branding -> Upload logo -> Save. Stays on Branding. */
 async function saveLogo(page, png, name) {
-  await page.goto('./#/settings/branding');
+  await page.goto('./#/gym/brand');
   await expect(page.getByRole('heading', { name: 'Branding', exact: true })).toBeVisible();
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: /^(Upload logo|Change logo)$/ }).tap();
@@ -275,7 +275,7 @@ test('R495-b a new logo replaces the old one at once; a removed logo leaves the 
   await desk.context().close();
 
   // Negative: Remove logo + Save -> no box, the name alone.
-  await page.goto('./#/settings/branding');
+  await page.goto('./#/gym/brand');
   await page.getByRole('button', { name: 'Remove logo' }).tap();
   await page.getByRole('button', { name: 'Save', exact: true }).tap();
   await expect(page.getByText('Saved.', { exact: false }).first()).toBeVisible();

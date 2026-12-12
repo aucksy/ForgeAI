@@ -99,12 +99,14 @@ export function PaymentsScreen({ embedded = false, top, joinOnlineOff = false }:
         <p style={para}>
           {upi
             ? t('Your UPI ID {upi} is ready. Collect payment shows a QR with the amount; the member scans it with any UPI app.', { upi })
-            : t('Add your gym’s UPI ID in Gym details. Then Collect payment can show a QR with the amount.')}
+            : embedded
+              ? t('Add your gym’s UPI ID above. Then Collect payment can show a QR with the amount.')
+              : t('Add your gym’s UPI ID in Gym details. Then Collect payment can show a QR with the amount.')}
         </p>
         <p style={muted}>{t('The money comes to you directly. Tap Save payment when it shows in your UPI app or sound box.')}</p>
-        {!upi && ownerCan && (
+        {!upi && ownerCan && !embedded && (
           <div style={{ marginTop: space.md }}>
-            <Button variant="ghost" onClick={() => navigate('/settings')}>
+            <Button variant="ghost" onClick={() => navigate('/gym/payments')}>
               {t('Add UPI ID')}
             </Button>
           </div>

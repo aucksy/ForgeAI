@@ -75,7 +75,7 @@ function onlineStep(o: OnlineState | null): Step[] {
       path: ONLINE_PATH,
       done: onlineDone(o),
       manual: false,
-      alsoPaths: ['/settings/web-page', '/settings/payments', '/settings'],
+      alsoPaths: ['/gym/web', '/gym/payments', '/settings'],
     },
   ];
 }
@@ -108,12 +108,12 @@ export function getStartedSteps(
     { key: 'plans', title: 'Add your plans', hint: plansHint, path: '/plans', done: s.plans.some((p) => p.active), manual: false },
     { key: 'members', title: 'Bring in your members', hint: 'Add them one by one, or bring in an Excel list, like one saved from your old gym software.', path: '/members', done: active.length > 0, manual: false },
     // R-190 (owner, 30 Oct 2026): before the app link, so members first see the gym's own look.
-    { key: 'brand', title: 'Add your logo and colours', hint: 'Members see your logo and colours in their app.', path: '/settings/branding', done: ticked.has('brand'), manual: true },
+    { key: 'brand', title: 'Add your logo and colours', hint: 'Members see your logo and colours in their app.', path: '/gym/brand', done: ticked.has('brand'), manual: true },
     { key: 'phone', title: PHONE_TITLE, hint: PHONE_HINT, path: PHONE_PATH, done: deskPhone(s.gym?.phone).kind === 'dialable', manual: false },
     { key: 'staff', title: 'Add your staff and trainers', hint: 'They sign in with their own mobile number and a code. A trainer sees only their own members.', path: '/settings/people', done: ticked.has('staff'), manual: true },
     // R-525 (owner, 14 Nov 2026): the gym page needs plans AND timings, so timings sit just before it. Ticks itself when
     // the Gym timings screen reads or saves the gym's real timings (it cannot be ticked by hand).
-    { key: 'timings', title: 'Set your gym timings', hint: timingsHint, path: '/settings/timings', done: ticked.has('timings'), manual: false },
+    { key: 'timings', title: 'Set your gym timings', hint: timingsHint, path: '/gym/hours', done: ticked.has('timings'), manual: false },
     ...onlineStep(online),
     { key: 'poster', title: 'Print the check-in poster', hint: 'Members scan it at the desk to check themselves in.', path: '/attendance/qr', done: ticked.has('poster'), manual: true },
     { key: 'app', title: 'Send members the app link', hint: 'This ticks itself when your first member joins in the app.', path: '/settings/invite', done: active.some((m) => Boolean(m.appUserId)), manual: false },

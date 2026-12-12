@@ -1,6 +1,6 @@
 /**
  * More (phone only, Gym Panel step 3): the pages that are not on the five-item bottom bar, as big
- * rows with their own badges — Plans, Shop, Messages & offers (the owner's), Branding (the owner's), Settings, and the two
+ * rows with their own badges — Plans, Shop, Messages & offers (the owner's), Gym details, Settings, and the two
  * Settings pages owners look for most (Staff & sign-in, Invite members). On a computer the sidebar
  * shows them all instead.
  * R-526 (owner, 14 Nov 2026): the same groups and headings as the computer's side menu (logic/navGroups.ts), and Set
@@ -28,7 +28,6 @@ import { t } from '../../lang/lang';
 import { navSections, type NavGroupId, type SetupProgress } from '../../logic/navGroups';
 import { GroupLabel } from '../GroupLabel';
 import { ProgressRing, progressWords, useGetStarted } from '../GetStartedCard';
-import { useWebPage } from '../../gympage/pageState';
 
 interface Row {
   path: string;
@@ -59,8 +58,6 @@ export function MoreScreen() {
   // R-526: Set up your gym, on top while steps are left; under Your gym once done or moved down. R-561: its ring and
   // "3 of 7" stay on the row wherever it sits, until every step is done.
   const getStarted = useGetStarted();
-  // F207: the gym's web page, once its server has the web page part (0080).
-  const webPageOn = Boolean(useWebPage());
   const setupRow: Row = {
     path: '/setup',
     label: 'Set up your gym',
@@ -118,11 +115,13 @@ export function MoreScreen() {
     // #49 step 2: the desk's workout offer list, as in the side menu (the owner reaches it in Messages & offers).
     ...(role === 'staff' ? [{ path: '/messages/offer', group: 'reach', label: 'Workout offer', hint: 'Give members the rewards they earned', icon: 'messages' } as Row] : []),
 
-    { path: '/settings/branding', group: 'gym', label: 'Branding', hint: 'Your logo and colours in the member app', icon: 'brand' },
-    { path: '/settings/timings', group: 'gym', label: 'Gym timings', hint: owner ? 'When you are open, for members to see' : 'When the gym is open', icon: 'clock' },
-    ...(webPageOn
-      ? [{ path: '/settings/web-page', group: 'gym', label: 'Your web page', hint: owner ? 'Your gym’s free page: fees, timings and photos' : 'The gym’s free web page', icon: 'globe' } as Row]
-      : []),
+    // R-1022 (ADM-2): Branding, Gym timings and Your web page are one Gym details page; the desk's row opens Hours.
+    {
+      path: role === 'staff' ? '/gym/hours' : '/gym/basics', group: 'gym',
+      label: 'Gym details',
+      hint: owner ? 'Name, logo, timings, payments and your web page' : 'When the gym is open, and its web page',
+      icon: 'brand',
+    },
     {
       path: '/settings/people', group: 'gym',
       label: 'Staff & sign-in',
@@ -141,7 +140,7 @@ export function MoreScreen() {
     { path: '/feedback', group: 'gym', label: 'Help and feedback', hint: 'Ask a question, or tell MettleUp a problem or an idea', icon: 'feedback' },
     ...(getStarted.pending ? [] : [setupRow]),
   ]);
-  // F198: a dot on the row that leads to a new feature (Settings for Pay MettleUp, Branding for its icon preview).
+  // F198: a dot on the row that leads to a new feature (Settings for Pay MettleUp, Gym details for its icon preview).
   const lit = useNewFeatures();
   const rowPaths = rows.map((r) => r.path);
   return (

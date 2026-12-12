@@ -3,13 +3,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-import { addMember, addPlan, expectFitsPhone, freshGym, open, openApp, sell } from './support.mjs';
+import { addMember, addPlan, expectFitsPhone, freshGym, open, openApp, openGymDetails, sell } from './support.mjs';
 import { sellSave, sellTo } from './support.mjs';
 
 test('J12a receipt page: gym, number, date, member, plan and dates, amount in figures and words, method', async ({ page }) => {
   await freshGym(page);
   // Gym details that a receipt prints.
-  await open(page, 'Settings');
+  await openGymDetails(page, 'Basics');
   await page.getByLabel('Phone', { exact: true }).fill('98290 99999');
   await page.getByLabel('Address').fill('MI Road, Jaipur');
   await page.getByRole('button', { name: 'Save details' }).tap();

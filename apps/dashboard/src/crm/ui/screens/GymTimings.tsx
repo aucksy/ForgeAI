@@ -56,7 +56,6 @@ import { isNoSuchFunction } from '../../logic/workoutOffer';
 import * as timingsApi from '../../shop/timingsApi';
 import { errorWords } from '../../shop/logic';
 import { Button, Card, ChipToggle, EmptyState, ErrorBanner, PageHeader, SectionTitle, Sheet, TextField, Toast, color, font, radius, space } from '../kit';
-import { navigate } from '../router';
 import { tickGetStarted } from '../GetStartedCard';
 import { useCrm } from '../../store';
 import { ChoiceRow } from './WorkoutPlans';
@@ -117,11 +116,7 @@ export function GymTimingsScreen() {
       <PageHeader
         title="Gym timings"
         subtitle={branchName ? `When ${branchName} is open. Each branch has its own timings.` : 'When your gym is open, for members to see'}
-        actions={
-          <Button variant="ghost" onClick={() => navigate('/settings')}>
-            Back to Settings
-          </Button>
-        }
+        // R-1022: no "Back to Settings": Gym timings is the Hours section of Gym details; its section list is the way out.
       />
       {!online || !key ? (
         <Card>

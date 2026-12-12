@@ -99,7 +99,7 @@ test.describe('R573 on a computer', () => {
     await openApp(page);
     await startOnlineGym(page);
     const { uploads, saved } = await fakeBranding(page);
-    await page.goto('./#/settings/branding');
+    await page.goto('./#/gym/brand');
     await expect(page.getByRole('heading', { name: 'Branding', exact: true })).toBeVisible({ timeout: 15_000 });
     await setTheme(page, 'dark');
     const tip = page.getByTestId('logo-tip');
@@ -177,7 +177,7 @@ test.describe('R573 on a computer', () => {
     await openApp(page);
     await startOnlineGym(page);
     const { uploads } = await fakeBranding(page);
-    await page.goto('./#/settings/branding');
+    await page.goto('./#/gym/brand');
     await expect(page.getByRole('heading', { name: 'Branding', exact: true })).toBeVisible({ timeout: 15_000 });
     await setTheme(page, 'dark');
     await pick(page, PHOTO_BACK, 'photo-logo.png');
@@ -199,7 +199,7 @@ test('R573-3 on a phone: the before/after choice fits the screen', async ({ page
   await openApp(page);
   await startOnlineGym(page);
   await fakeBranding(page);
-  await page.goto('./#/settings/branding');
+  await page.goto('./#/gym/brand');
   await expect(page.getByRole('heading', { name: 'Branding', exact: true })).toBeVisible({ timeout: 15_000 });
   await pick(page, WHITE_BOX, 'iron-gym.png');
   const panel = page.getByTestId('logo-choice');

@@ -323,8 +323,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'UPI at the desk': 'Desk par UPI',
   'Your UPI ID {upi} is saved. When the desk collects a payment, it can show a UPI QR with the amount, and people scan it with any UPI app.':
     'Aapka UPI ID {upi} save hai. Jab desk payment leta hai, tab woh amount ke saath UPI QR dikha sakta hai, aur log use kisi bhi UPI app se scan karte hain.',
-  'Add your gym’s UPI ID in Settings, under Gym details. Then the desk can show a UPI QR with the amount when people pay.':
-    'Settings mein Gym details ke neeche apne gym ka UPI ID daalo. Phir log jab pay karenge, tab desk amount ke saath UPI QR dikha sakta hai.',
+  'Add your gym’s UPI ID in Gym details, under Payments. Then the desk can show a UPI QR with the amount when people pay.':
+    'Gym ki details mein Payments ke neeche apne gym ka UPI ID daalo. Phir log jab pay karenge, tab desk amount ke saath UPI QR dikha sakta hai.',
   'Pay online when they join': 'Join karte waqt online paise dena',
   'Connect your Razorpay or Cashfree account in Payments, then switch on “Take payments when people join online”. The money goes straight to your own account.':
     'Payments mein apna Razorpay ya Cashfree account jodo, phir “Online join karne walon se payment lo” chalu karo. Paisa seedha aapke apne account mein aata hai.',
@@ -1950,4 +1950,49 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '{amount} by {method}': '{amount}, {method} se',
   '{due} still due': '{due} abhi baaki',
   '{plan}, from {day}': '{plan}, {day} se',
+  // R-1022 (ADM-2): the one Gym details page, its Join online switch, and the Settings and More rows that lead to it.
+  'Gym details': 'Gym ki details',
+  'Type each fact once. Members see the same details in the app, on receipts and on your web page.':
+    'Har baat ek hi baar likhiye. Members app mein, receipt par aur aapke web page par wahi details dekhenge.',
+  Basics: 'Basic details',
+  Brand: 'Logo aur rang',
+  Hours: 'Timings',
+  'Web page': 'Web page',
+  Live: 'Live hai',
+  'Not live': 'Live nahi hai',
+  Address: 'Pata',
+  'Save details': 'Details save karo',
+  'How members pay you': 'Members aapko kaise pay karte hain',
+  'Gym UPI ID (optional)': 'Gym ka UPI ID (zaroori nahi)',
+  'GSTIN (optional)': 'GSTIN (zaroori nahi)',
+  'Save payment details': 'Payment details save karo',
+  'Join online': 'Online join',
+  'People can ask to join online': 'Log online join ki request bhej sakte hain',
+  'The Join online switch is not ready yet. People can still ask to join, as now.':
+    'Online join ka switch abhi taiyaar nahi hai. Log pehle ki tarah join ki request bhej sakte hain.',
+  'Your web page follows within a few minutes.': 'Aapka web page kuch minute mein badal jayega.',
+  'Off: people cannot ask to join from your web page, the app or your join link. Free trial bookings stop too. Questions on your web page still reach you.':
+    'Off: log aapke web page, app ya join link se join ki request nahi bhej sakte. Free trial booking bhi band. Web page par sawaal phir bhi aap tak aayenge.',
+  'On, but joining is closed for this gym right now. Talk to MettleUp support.':
+    'On hai, par abhi is gym mein joining band hai. MettleUp support se baat kijiye.',
+  'On, but none of your plans can be picked online yet. Open Plans to check them.':
+    'On hai, par abhi koi plan online chuna nahi ja sakta. Plans kholkar dekhiye.',
+  'On: people can ask to join from your web page, the app and your join link. You approve each request.':
+    'On: log aapke web page, app aur join link se join ki request bhej sakte hain. Har request aap approve karenge.',
+  'Sign in again, then try once more.': 'Dobara sign in kijiye, phir ek baar aur try kijiye.',
+  'Could not change Join online. Check the internet and try again.': 'Online join badal nahi paaye. Internet check karke dobara try kijiye.',
+  'The plans you sell. They show on your web page and when people join online.':
+    'Aap jo plans bechte hain. Ye aapke web page par aur online join karte waqt dikhte hain.',
+  'No plans yet. Add your first plan so members can join.': 'Abhi koi plan nahi. Pehla plan add kijiye, taaki members join kar sakein.',
+  'You sell 1 plan.': 'Aap 1 plan bechte hain.',
+  'You sell {n} plans.': 'Aap {n} plans bechte hain.',
+  'Gym details moved': 'Gym ki details nayi jagah par',
+  'Name, phone, address, UPI ID, logo, timings and your web page are now on one page.':
+    'Naam, phone, pata, UPI ID, logo, timings aur aapka web page ab ek hi page par hain.',
+  'Open Gym details': 'Gym ki details kholo',
+  'Name, logo, timings, payments and your web page': 'Naam, logo, timings, payments aur aapka web page',
+  'When the gym is open, and its web page': 'Gym kab khula hai, aur uska web page',
+  'Join online is off, so nobody pays when joining. Turn Join online on to use this.':
+    'Online join off hai, isliye join karte waqt koi pay nahi karega. Ise use karne ke liye Online join on kijiye.',
+  'Add your gym’s UPI ID above. Then Collect payment can show a QR with the amount.': 'Upar apne gym ka UPI ID daalo. Phir Collect payment mein amount ke saath QR dikhega.',
 };

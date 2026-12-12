@@ -74,10 +74,10 @@ const go = (page, path) =>
   }, path);
 
 async function setGymUpi(page, upi) {
-  await go(page, '/settings');
+  await go(page, '/gym/payments');
   await see(page.getByLabel('Gym UPI ID (optional)'), { timeout: 15_000 });
   await page.getByLabel('Gym UPI ID (optional)').fill(upi);
-  await page.getByRole('button', { name: 'Save details' }).tap();
+  await page.getByRole('button', { name: 'Save payment details' }).tap();
   await see(page.getByText('Saved.'));
 }
 

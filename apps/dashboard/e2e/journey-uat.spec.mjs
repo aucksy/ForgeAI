@@ -129,7 +129,7 @@ test('JOURNEY-1 pages off: "Let people join your gym online": join link, poster,
   // How people pay: only what is on.
   await expect(main.getByRole('heading', { name: 'Pay at the gym desk' })).toBeVisible();
   await expect(main).toContainText('People who ask to join online pay at your desk on their first visit. Then you make them a member on Today.');
-  await expect(main).toContainText('Add your gym’s UPI ID in Settings, under Gym details.');
+  await expect(main).toContainText('Add your gym’s UPI ID in Gym details, under Payments.');
   await expect(main.getByRole('heading', { name: 'Pay online when they join' })).toHaveCount(0);
   await expect(main).not.toContainText(/Razorpay|Cashfree|coming soon/i);
   expect(server.calls).not.toContain('owner_gym_page');
