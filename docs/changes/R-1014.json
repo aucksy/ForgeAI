@@ -97,21 +97,21 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "First CI 48945067941 on 7a2a2ce17 failed: (1) R-763 freshness guard (d24Freshness.test.ts, all 3 time zones): CheckInScreen.tsx read the kept Gym tab copy without the 48 h rule -> fixed, the kept copy counts only while isFresh(kept.at, now, FRESH.gymFacts), r1014Declined.test.ts asserts it; (2) R-994 direction lint, uat-r1014-declined.yaml:127, a downward centring after a look -> centred UP; (3) R-895 journey gate J4/J5 on the word 'Done' -> the new Done is on the declined view only, commit says 'Journeys-checked: J4 J5 unaffected'. Fixes 656c2a22e (rebased onto main for the iPhone parity fix ed58d9b6c); iPhone trial wiring e59ff6934. New CI on the branch tip: PENDING (not read by this helper).",
+      "done": true,
+      "evidence": "First CI 48945067941 on 7a2a2ce17 failed: (1) R-763 freshness guard (d24Freshness.test.ts, all 3 time zones): CheckInScreen.tsx read the kept Gym tab copy without the 48 h rule -> fixed, the kept copy counts only while isFresh(kept.at, now, FRESH.gymFacts), r1014Declined.test.ts asserts it; (2) R-994 direction lint, uat-r1014-declined.yaml:127, a downward centring after a look -> centred UP; (3) R-895 journey gate J4/J5 on the word 'Done' -> the new Done is on the declined view only, commit says 'Journeys-checked: J4 J5 unaffected'. Fixes 656c2a22e (rebased onto main for the iPhone parity fix ed58d9b6c); iPhone trial wiring e59ff6934. CI 48953586856 on the branch tip 5cb1ae87a: success (read 12 Dec).",
       "checks": {
-        "iphone_build": "PENDING: ios.yml trial only=ios-r1014 (same 'memberPlan' build key as ios-r950) on the branch tip; run id in the handover."
+        "iphone_build": "iPhone trial 48953636676 (ios.yml only=ios-r1014, memberPlan build key) on 5cb1ae87a: success; artifact iphone-screens 16610098965 holds all 12 ios-r1014 pictures."
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Android pictures 48945083657 match the prototype; two fresh reviewers, one round (feel_review); iPhone pictures from trial 48953636676 read on both phones (iphone_pictures); phone runs 48953605897 and 48953620309 green on the tip.",
       "checks": {
         "pictures": "Phone run 48945083657 (owner profile, 7a2a2ce17, passed), artifact qa-out 16604988592: rel-r1014-0-1..0-6 (join), 1-declined, 2-reopened-waiting, 3-declined, 4-offline-kept, 5-noplan, 5-noplan-choose.",
-        "screen_facts": "n/a: no machine screen-facts report for this part; the flow's own checks (words present, no reason, no 'different number', no Verify, no Become a member on declined) passed in 48945083657.",
+        "screen_facts": "No machine screen-facts report exists for this part; the flow's own checks (words present, no reason, no 'different number', no Verify, no Become a member on declined) passed in 48945083657, and again in phone runs 48953605897 (default) and 48953620309 (owner) on 5cb1ae87a, both success.",
         "feel_review": "fresh-eyes-screens (22 findings, A5 B12 C5) then screen-critic (18 findings, A3 B9 C6), one round, 12 Dec. No code change: every A is an owner decision or an older neighbour. Kept by owner decision: no reason and no re-ask on the declined card (10 Dec, 'kind standard message'); 'Become a member' word on No plan yet (approved prototype v2.6, M14); the desk's approved decline line word for word. Older neighbours, not this card (backlog, lead to decide): the Check in tile shows for a declined or waiting person (the check-in screen now tells a declined person kindly, this card); the plan sheet shows no price for a pay-at-desk gym and does not pre-pick a single plan; the waiting card has no desk button; two offline lines ('Couldn't refresh - showing the last list.' above the tabs and 'No internet. As of ...' in the card).",
         "words": "Card words = the desk's approved decline line (decline.ts declineMessage) and approved prototype words; privacy line approved by the owner 12 Dec 2026 ('privacy line is fine').",
-        "iphone_pictures": "PENDING: ios-r1014-big-01..06 and ios-r1014-smallxl-01..06 from the ios-r1014 trial.",
+        "iphone_pictures": "iPhone trial 48953636676 (5cb1ae87a, success), artifact 16610098965: ios-r1014-big-01..06 and ios-r1014-smallxl-01..06 read one by one, 12 Dec. Big iPhone: 01 Gym tab with the stand-in plan; 02/03 declined card, title '<gym> could not accept your request' on two lines with whole words, both kind lines, test line, 'Call the front desk' fully visible; 04 Home and back shows the same card; 05 'No plan yet' with 'Become a member' over 'Call the front desk'; 06 'Choose a plan' sheet with 'Monthly (test plan) 1 month', close cross and 'Send to the desk' greyed until a plan is picked (as designed). Small iPhone, largest text: every title and line wraps on whole words, nothing clipped inside a card; Help bubble sits in its clear strip, never on a card; 05 both buttons fully visible; 06 sheet title, plan row (wrapped on whole words), close cross and 'Send to the desk' all visible. Gap noted: on the small iPhone at the largest text the declined card is taller than the screen, so 02/03/04 show the top of the card and 'Call the front desk' sits below the fold (reached by scrolling; Maestro found it, but no picture shows it there). Not a product fault; the flow could centre on the button before 03 next time.",
         "design_match": "Compared with proto_slim.html membershipCard() and planEndedCard() (claude-artifacts ef9e5b51): No plan yet = same title, same line, 'Become a member' as the outlined button (btnG) -> match; plus 'Call the front desk' under it (listed difference, design note section 2). Declined: no prototype screen (owner 10 Dec: a kind standard message); layout copies the plan-ended card (title, line, desk button) -> match. Choose a plan sheet: 'Send to the desk' greyed until a plan is picked, as the prototype's renewSheet. No differences to fix."
       },
       "feel_findings": [
@@ -178,16 +178,16 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Android: phone run 48945083657 (owner) passed all u1014 parts; 48945088545 (default) failed only because part N started before the emulator was back online (fixed: wait for a default network). Reruns on the rebased tip and the iPhone trial: PENDING.",
+      "done": true,
+      "evidence": "Android: phone run 48945083657 (owner) passed all u1014 parts; 48945088545 (default) failed only because part N started before the emulator was back online (fixed: wait for a default network). On the rebased tip 5cb1ae87a: CI 48953586856, phone runs 48953605897 (default) and 48953620309 (owner) and iPhone trial 48953636676 all success.",
       "checks": {
-        "life_events": "Android u1014: offline kept copy (airplane mode) photographed in 48945083657; Home and back on iPhone (ios-r1014 trial, pending).",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
+        "life_events": "Android u1014: offline kept copy (airplane mode) photographed in 48945083657; Home and back on the iPhone in trial 48953636676 (ios-r1014-*-04-home-back, same declined card on both phones).",
+        "regression_30d": "Gym tab changes in the last 30 days re-seen in the iPhone pictures of 48953636676: R-985 (titles never split a word at the largest text: smallxl-02 title wraps on whole words), R-872 (Help bubble in its clear strip, never on a card: all 12), R-917 (a found member sees the plan: 01-gym-tab), R-950 (waiting and plan-ended cards: r950FrontDesk.test.ts and r1014Declined.test.ts in CI 48953586856, success).",
+        "untested_neighbours": "Waiting card: Android 2-reopened-waiting picture (48945083657). Choose a plan sheet: Android 5-noplan-choose and iPhone ios-r1014-*-06-choose. Plan-ended card: not photographed here; its words and choice are asserted by test/shop/membership.test.ts and test/shop/planEnds.test.ts in CI 48953586856 (success).",
+        "new_person": "A brand-new install opens the gym's invite link, joins and verifies, and lands on the Gym tab: iPhone trial 48953636676 (ios-r1014-*-01-gym-tab) and Android part 0 (rel-r1014-0-1..0-6, 48945083657; rerun green in 48953620309).",
         "paired": "n/a: no watch",
-        "iphone_flows": "PENDING: ios-r1014-declined.yaml on the big iPhone and the small iPhone at the largest text.",
-        "iphone_life_events": ""
+        "iphone_flows": "ios-r1014-declined.yaml passed on the big iPhone and the small iPhone at the largest text in trial 48953636676 (5cb1ae87a): fresh install, gym invite link, verify 'found', declined card with its negatives (no reason, no 'different number', no Verify, no Become a member, no waiting line), No plan yet, Become a member opens the app's own plan sheet, Close shuts it.",
+        "iphone_life_events": "Home for 8 s and back in trial 48953636676 on both iPhones: the declined card comes back unchanged (ios-r1014-big-04 and ios-r1014-smallxl-04); largest text on the small iPhone (smallxl-01..06)."
       }
     },
     "G7_delivered": {
@@ -212,5 +212,5 @@
     }
   ],
   "escapes": [],
-  "handover": "12 Dec, third helper (session 5744c5d6): CI 48945067941 causes fixed (freshness rule on the check-in screen, upward centring, J4/J5 unaffected line); phone part N now waits for the internet; G5 done in words: pictures from 48945083657 match the prototype, two reviewers one round, findings in feel_findings, F381 for the two neighbour findings; owner OK on the privacy line recorded. Branch rebased onto main (ed58d9b6c). NEXT HELPER: (1) read CI on the branch tip; (2) start phone runs only=u1014 profile default and owner on the tip with scripts/ci/qa_dispatch.py, read them (the default one started on the pre-rebase f9df050e2 also counts for the u1014 parts); (3) start the iPhone trial ios.yml only=ios-r1014 on the tip, read ios-r1014-big-01..06 and smallxl-01..06, fill G4 iphone_build, G5 iphone_pictures, G6 iphone_flows / iphone_life_events, set G4-G6 done; (4) confirm landing with git merge-base --is-ancestor <tip> origin/main. RELEASE RULE: migration 0161 is a file only. It needs the owner's yes before it goes live, and it must be live before the app that holds R-1014 reaches production (apply together with, or after, that release; never before)."
+  "handover": "12 Dec, fourth helper (session 5744c5d6): all runs on 5cb1ae87a green (CI 48953586856, phone 48953605897 default and 48953620309 owner, iPhone trial 48953636676). iPhone pictures big-01..06 and smallxl-01..06 read: no fault; one evidence gap (small iPhone largest text: the declined card's desk button is below the fold in 02-04). G4, G5, G6 done. NEXT: confirm landing with git merge-base --is-ancestor <tip> origin/main. RELEASE RULE: migration 0161 is a file only. It needs the owner's yes before it goes live, and it must be live before the app that holds R-1014 reaches production (apply together with, or after, that release; never before)."
 }
