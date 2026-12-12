@@ -15,8 +15,8 @@
      "text": "The release starts only when every item is ready, never at a clock time and never on part of the set (your words, saved as a rule)."
     },
     {
-     "date": "12 Dec 2026",
-     "text": "R-952 (fading sets move up a weight) comes out of the app before 0.84, as you decided. R-955's every-set note stays. A helper is doing this now."
+     "date": "13 Dec 2026",
+     "text": "R-952 (fading sets move up a weight) is out of the app, as you decided on 12 Dec (main e269faf83, card R-1024). Your Dumbbell Curl 20 kg x 18, 13, 11 now stays at 20 kg and aims 18, 13, 12, the same rule as 0.83. Phone runs 49011876348 (your phone settings) and 49007512881 passed, including turning the phone, Home and back, screen off and app killed. R-955's every-set move-up note stays."
     },
     {
      "date": "12 Dec 2026",
@@ -25,6 +25,14 @@
     {
      "date": "12 Dec 2026",
      "text": "The 9 older cards in this tab were archived at the start of the night (your rule)."
+    },
+    {
+     "date": "13 Dec 2026",
+     "text": "The gym panel update also carries 2 small text lines from the sign-up work: a help line (\"On Android, first sign in...\") and the privacy line now says \"before you join\" instead of \"before you tap Join gym\". I did not put them live at night: they need your yes, and they should go live with the Android release so the help matches the app."
+    },
+    {
+     "date": "13 Dec 2026",
+     "text": "Backlog F387: in pounds view a 20 kg lift shows as 45 lb with fewer reps (already in the released app, not from this release)."
     }
    ],
    "serious": [
@@ -34,7 +42,7 @@
     "Not yet proven on a real iPhone: on the Gym tab, \"Call the front desk\" opens the phone's call screen with the gym number, and the desk WhatsApp opens WhatsApp (R-1014). A simulator has no dialer or WhatsApp. A 2-minute check on your iPhone after TestFlight proves it."
    ],
    "needs_yes": "1) Your top 5 from the list. 2) Your yes to release 0.84 (version bump, tag, Android internal track, iPhone TestFlight). 3) After your phone test, your word \"production\" for Google Play production. 4) The gym panel deploy with database change 0161 first. 5) After TestFlight: the 2-minute iPhone check of \"Call the front desk\" and the desk WhatsApp.",
-   "status": "In progress: waiting for the join screen (R-1023), one iPhone check on R-1014, and R-952 being taken out. Then the full tests run and this card fills in.",
+   "status": "Full release tests running on main e269faf83 (13 Dec, ~01:00): Android whole phone run at default settings 49024087908/49024090248 (one default, one your phone settings), cross-role journeys 49024092402, iPhone full trial 49024094520. Results fill in here.",
    "reviewed": false,
    "html": ""
   }
