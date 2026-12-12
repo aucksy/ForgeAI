@@ -112,8 +112,8 @@
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "Code review DONE, 6 Dec 2026, by a helper of the main chat that did not write R-894: c87572d76 selling.ts (firstPlanDone, saleDefaults), plural.ts (countOf Number(n), oneOrMany), SellMembershipSheet.tsx hint, deploy/panel/plural.js, the new Hinglish lines; callers of saleDefaults (SellMembershipSheet, planRequests.ts:168, assistant plan.ts:356/389). 0 A, 2 B, 1 C. The fee rule matches the owner's words (4 Dec): a fee paid, an old-register plan, or any gym plan of MIN_TERM_DAYS (7) days or more counts as the first plan, except one cancelled with nothing paid; day pass, short trial and PT-only do not; unit tests selling.test.ts lines 85-130 pin it. B1 (words, admin): 'Charged once, on a member's first plan.' under a Rs 0 fee does not say THIS member already had a plan (the old line said why it is 0); proposed: 'No joining fee: this member already had a plan.' B2 (words): 'Plans ending in the next 1 day' and 'Joined in the last 1 day' read stiff; 'ending by tomorrow' / 'joined since yesterday' read like people talk. C1: the online join page (supabase 0081 join_pay) takes the plan's fee for every joiner; a returning member who pays through the join link is a different path, a later card. PICTURES AND FEEL (12 Dec 2026, chat 70b71f32): land/r894-uat CI 48978153534 (2ad554650, green: 446 of 446 admin journeys) and 48982319014 (2dc51101e, green; landed on main as 048f5ee25, ad500d29e, 37c0d1c3b), light pictures fixed; first run 48974346376 red on a test fault (the Plan price box is blank by design, placeholder Rs 1,500; fixed in the test, not the app). Pictures, screen facts and feel review done (checks below). G5 stays open only on feel findings 1, 5-7 (older layout of the Renew and Freeze sheets): each needs the owner's design yes or his word that it goes to the backlog.",
+      "done": true,
+      "evidence": "Code review DONE, 6 Dec 2026, by a helper of the main chat that did not write R-894: c87572d76 selling.ts (firstPlanDone, saleDefaults), plural.ts (countOf Number(n), oneOrMany), SellMembershipSheet.tsx hint, deploy/panel/plural.js, the new Hinglish lines; callers of saleDefaults (SellMembershipSheet, planRequests.ts:168, assistant plan.ts:356/389). 0 A, 2 B, 1 C. The fee rule matches the owner's words (4 Dec): a fee paid, an old-register plan, or any gym plan of MIN_TERM_DAYS (7) days or more counts as the first plan, except one cancelled with nothing paid; day pass, short trial and PT-only do not; unit tests selling.test.ts lines 85-130 pin it. B1 (words, admin): 'Charged once, on a member's first plan.' under a Rs 0 fee does not say THIS member already had a plan (the old line said why it is 0); proposed: 'No joining fee: this member already had a plan.' B2 (words): 'Plans ending in the next 1 day' and 'Joined in the last 1 day' read stiff; 'ending by tomorrow' / 'joined since yesterday' read like people talk. C1: the online join page (supabase 0081 join_pay) takes the plan's fee for every joiner; a returning member who pays through the join link is a different path, a later card. PICTURES AND FEEL (12 Dec 2026, chat 70b71f32): land/r894-uat CI 48978153534 (2ad554650, green: 446 of 446 admin journeys) and 48982319014 (2dc51101e, green; landed on main as 048f5ee25, ad500d29e, 37c0d1c3b), light pictures fixed; first run 48974346376 red on a test fault (the Plan price box is blank by design, placeholder Rs 1,500; fixed in the test, not the app). Pictures, screen facts and feel review done (checks below). G5 stays open only on feel findings 1, 5-7 (older layout of the Renew and Freeze sheets): each needs the owner's design yes or his word that it goes to the backlog. CLOSED 12 Dec 2026 ~21:40 IST: the owner put the 3 open findings (1 Renew sheet does not show old dues; 5 Payment step shows total and Still due twice; 6-7 Freeze reason chips cut off and \"Add 1 day\" while Freeze is picked) on the backlog as F384 and F385 (\"Backlog them\", main chat). All older layout, not caused by R-894.",
       "checks": {
         "pictures": "r894-*.png in dashboard-uat-pictures artifact 16622101824 (run 48982319014): 26 pictures, phone 390 and computer 1280, light and dark: 1 first plan shows the Rs 500 joining fee (contrast), 2 Today \"Fees due Rs 1,000 / 1 member\", 3 Renew onto Monthly after a Rs 0-fee Starter: no joining fee, total Rs 1,500, \"No joining fee. Charged once, on a member’s first plan.\", 4 after 10 minutes open, 5 opened with no internet, 6 Check and save, 7 Freeze with 1 day (\"Add 1 day\"), 8 member page after it (the \"Plan moved 1 day\" toast, \"+1 day ... 16 Dec 2026 → 17 Dec 2026\"). Also r978-*-12/13-renew pictures (artifact 16613451261). Spec: apps/dashboard/e2e/r894-uat.spec.mjs. BEFORE pictures cannot be made: the old code left main on 4 Dec and the live panel on 5 Dec; the before state is the live finding (Today \"Fees due: 1 members\", Renew sheet Rs 500 fee for Sita, 4 Dec).",
         "screen_facts": "By eye on the 26 pictures (no machine script for the panel) and by machine in the spec: every pictured screen's text is scanned for a count of one written as many (/\\b1 (members|days|visits|sessions|weeks|months|payments|receipts|plans)\\b/): 0 hits on Today, Check and save, Freeze, member page. By eye: same text twice on the Payment step (\"Total to pay is\" + the bill box; \"Still due\" box + line), see feel finding 5.",
@@ -126,8 +126,9 @@
         {
           "screen": "Renew membership (Payment, Check)",
           "what": "1 (A) Renewing Asha shows only the new Rs 1,500; the Rs 1,000 she still owes on Starter is not mentioned, so the desk may not ask for it at the counter.",
-          "status": "open",
-          "why": "Not caused by R-894 (the sheet never showed earlier dues), but money at the counter. The due is not lost: it stays on Money > Dues and the member page with its 24 Oct reminder. A fix adds a new line to the R-978/R-995 approved sheet, so it needs a Claude Design board and his yes first (global rule 10). Asked in the main chat."
+          "status": "backlog",
+          "why": "Not caused by R-894 (the sheet never showed earlier dues), but money at the counter. The due is not lost: it stays on Money > Dues and the member page with its 24 Oct reminder. A fix adds a new line to the R-978/R-995 approved sheet, so it needs a Claude Design board and his yes first (global rule 10). Asked in the main chat. Owner, 12 Dec 2026, in the main chat: \"Backlog them\".",
+          "backlog_row": "F384"
         },
         {
           "screen": "Member page toast",
@@ -150,14 +151,16 @@
         {
           "screen": "Renew / Sell Payment step",
           "what": "5 (B) total and \"Still due\" each shown twice; 8 (B) Received now box looks grey; 10 (B) Check step has empty space and no end date.",
-          "status": "open",
-          "why": "Layout of the R-978/R-995 sheet the owner approved on 10-11 Dec; R-894 changed one hint line on it. Changing the layout needs his board; listed for the main chat."
+          "status": "backlog",
+          "why": "Layout of the R-978/R-995 sheet the owner approved on 10-11 Dec; R-894 changed one hint line on it. Changing the layout needs his board; listed for the main chat. Owner, 12 Dec 2026, in the main chat: \"Backlog them\".",
+          "backlog_row": "F385"
         },
         {
           "screen": "Freeze / extra days",
           "what": "6 (B) reason chips cut off on a phone (\"Freeze – O...\"), \"Gift\" hidden; 7 (B) button \"Add 1 day\" while \"Freeze\" is picked; \"Valid till then (in 2 months)\" repeats the date.",
-          "status": "open",
-          "why": "R-894 changed only \"1 days\" to \"1 day\" here; the chip row and button words are older. Listed for the main chat."
+          "status": "backlog",
+          "why": "R-894 changed only \"1 days\" to \"1 day\" here; the chip row and button words are older. Listed for the main chat. Owner, 12 Dec 2026, in the main chat: \"Backlog them\".",
+          "backlog_row": "F385"
         },
         {
           "screen": "Today",
