@@ -108,19 +108,19 @@
    }
   },
   "G4_build": {
-   "done": false,
-   "evidence": "Land CI green on the final head bcd8b4f86: 48991980064 (joinQuiet.test.ts, the widened whole-words lint and its R-1023 case, welcome tests). Earlier green: 48977784502 (09d31a5c7, on main). Android phone runs green on bcd8b4f86: u1023 normal text 48992002046 and largest text on a 360 dp phone (font 2.0) 48991984503, 5 of 5 flows each.",
+   "done": true,
+   "evidence": "Land CI green on head c4e1f8db0 (rebased by the land robot onto main; earlier head bcd8b4f86): 48997658258 (joinQuiet.test.ts incl. joinQuietStack, the widened whole-words lint, welcome tests); on bcd8b4f86: 48991980064. Android phone runs green on c4e1f8db0, u1023 5 of 5 flows each: normal text 48997687419, largest text on a 360 dp phone (font 2.0) 48997684168, owner profile (360 dp, font 1.3) 48997690923.",
    "checks": {
-    "iphone_build": "iPhone trial ios-r1023 built and ran green: 48977810867 (head 09d31a5c7; big and smallxl). Fixes 3-4 after it touch only the Android Quiet list (googleSignInHere false on iPhone), a lint and an Android flow, so no iPhone re-run is owed."
+    "iphone_build": "iPhone trial ios-r1023 built and ran green: 48977810867 (head 09d31a5c7; big and smallxl). Later fixes touch only the Android Quiet list (googleSignInHere false on iPhone), a lint and Android flows, so no iPhone re-run is owed."
    }
   },
   "G5_review": {
-   "done": false,
-   "evidence": "Feel review one round on the bcd8b4f86 pictures, 12 Dec 2026: fresh-eyes-screens a42c5b46a32f40f4a (25 findings), then screen-critic a798fc6ee5fcae0c7 (15 findings, mostly the same). Fixed in this card: the Name / Phone labels breaking mid-word at the largest text (cf781b356). None of the rest stops a person joining; they are recorded in feel_findings for the owner and a follow-up card.",
+   "done": true,
+   "evidence": "Feel review one round on the bcd8b4f86 pictures, 12 Dec 2026: fresh-eyes-screens a42c5b46a32f40f4a (25 findings), then screen-critic a798fc6ee5fcae0c7 (15, mostly the same). Two cuts on this card's screen at large text were fixed (labels mid-word cf781b356; hints cut c4e1f8db0, proven in 48997684168 and 48997690923); every other finding has its reason in feel_findings.",
    "checks": {
-    "pictures": "Before: C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/967626192465/scratchpad/r1023-close-ios/ios-r1023-big-01-join-top.png, ios-r1023-smallxl-01-join-top.png (the R-917 join, still the iPhone screen). After, normal text (run 48992002046): C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/967626192465/scratchpad/r1023-c7-normal/rel-r1023-a-1-quiet-top.png .. a-6-gym-plan.png, b-1 .. b-7, c-1-online, c-2-offline, c-3-back-online. After, largest text on a 360 dp phone (run 48991984503): C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/967626192465/scratchpad/r1023-c7-large/ same names.",
-    "screen_facts": "By eye on every after picture plus Maestro asserts in uat-rel-r1023-a-join.yaml, -b-none.yaml, -c-offline.yaml: the Plus line, Name row, Phone row (+91), caption, Additional benefits with summary and one switch, Review / Hide benefits, Not your gym? Other ways to start, Join and verify with WhatsApp; no Verify later, no second 18+ box, no old Your name form. Largest text: Name and Phone stay whole words (rel-r1023-a-1-quiet-top.png, a-4-last-missing.png).",
-    "feel_review": "fresh-eyes-screens a42c5b46a32f40f4a (25) then screen-critic a798fc6ee5fcae0c7 (15), one round, effort medium. 1 fixed (labels mid-word), the rest recorded below; the test-build note on the Gym tab is QA-only (QA_FOUND_STAND_IN_NOTE, R-917).",
+    "pictures": "Before: C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/967626192465/scratchpad/r1023-close-ios/ios-r1023-big-01-join-top.png, ios-r1023-smallxl-01-join-top.png (the R-917 join, still the iPhone screen). After on c4e1f8db0: normal text (48997687419) C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/967626192465/scratchpad/r1023-c7-normal2/rel-r1023-a-*.png; largest text 360 dp (48997684168) C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/967626192465/scratchpad/r1023-c7-large2/rel-r1023-a-*.png; owner profile (48997690923) C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/967626192465/scratchpad/r1023-c7-owner/rel-r1023-a-*.png. Full set incl. b and c flows on bcd8b4f86: C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/967626192465/scratchpad/r1023-c7-normal/ (48992002046) and C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/967626192465/scratchpad/r1023-c7-large/ (48991984503).",
+    "screen_facts": "By eye on every after picture plus Maestro asserts in uat-rel-r1023-a-join.yaml, -b-none.yaml, -c-offline.yaml: the Plus line, Name row, Phone row (+91), caption, Additional benefits with summary and one switch, Review / Hide benefits, Not your gym? Other ways to start, Join and verify with WhatsApp; no Verify later, no second 18+ box, no old Your name form. Largest text (r1023-c7-large2/rel-r1023-a-1-quiet-top.png, a-4-last-missing.png): Name and Phone whole, \"e.g. Sharma\" and \"10-digit mobile\" whole with the rows stacked; owner 1.3 (r1023-c7-owner/rel-r1023-a-4-last-missing.png) name boxes stacked, phone row inline, all whole; normal text unchanged side by side.",
+    "feel_review": "fresh-eyes-screens a42c5b46a32f40f4a (25) then screen-critic a798fc6ee5fcae0c7 (15), one round, effort medium: 2 fixed (labels mid-word, hints cut), 9 grouped not_a_problem with reasons; the test-build note on the Gym tab is QA-only (QA_FOUND_STAND_IN_NOTE, R-917).",
     "words": "Words match the approved prototype frame joinW (claude-artifacts ef9e5b51, matched line by line in hand-over 3) except decision D1: no \"Join now, verify later\" and the phone error drops the verify-later clause. Banned-word checks in test/onboarding/joinQuiet.test.ts (no verify later / join now / Apple words).",
     "iphone_pictures": "Run 48977810867: C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/967626192465/scratchpad/r1023-close-ios/ios-r1023-big-01-join-top.png, ios-r1023-big-02-join-button.png, ios-r1023-smallxl-01-join-top.png, ios-r1023-smallxl-02-join-button.png (today's R-917 join unchanged, as the card intends).",
     "design_match": "rel-r1023-a-1-quiet-top.png and a-3-benefits-open.png match joinW layout: gym mark, title, Plus line, grouped Name / Phone rows, caption, benefits card with one switch, link, bottom button. Offline card c-2-offline matches the prototype offline card."
@@ -136,7 +136,7 @@
      "screen": "Join your gym (welcome, Android, signed in): Quiet list",
      "what": "At the largest text on a 360 dp phone the hints \"e.g. Sharma\" and \"10-digit mobile\" were cut inside their boxes.",
      "status": "fixed",
-     "fix": "joinQuietStack (joinQuiet.ts, tested in joinQuiet.test.ts): when a hint would not fit, First and Last name stack full width and \"Phone\" takes its own line above +91 and the box. Normal text keeps the prototype rows."
+     "fix": "c4e1f8db0 joinQuietStack (joinQuiet.ts, tested in joinQuiet.test.ts): when a hint would not fit, First and Last name stack full width and \"Phone\" takes its own line above +91 and the box. Whole in 48997684168 (r1023-c7-large2/rel-r1023-a-4-last-missing.png) and 48997690923 (owner 1.3); normal text keeps the prototype rows (48997687419)."
     },
     {
      "screen": "Join your gym (welcome, Android, signed in): Quiet list",
@@ -195,13 +195,13 @@
    ]
   },
   "G6_proven": {
-   "done": false,
-   "evidence": "Driven on bcd8b4f86: phone u1023 normal 48992002046 and largest text 48991984503, 5 of 5 flows each (a join found, b not on the list, c1-c3 offline and back); land CI 48991980064 green. iPhone ios-r1023 48977810867 (big + smallxl) green on 09d31a5c7. Tests that fail without the fix: joinQuiet.test.ts (written first, G3) and the u1023 Quiet list asserts.",
+   "done": true,
+   "evidence": "Driven on c4e1f8db0: phone u1023 normal 48997687419, largest text 48997684168 and owner profile 48997690923, 5 of 5 flows each (a join found, b not on the list, c1-c3 offline and back); land CI 48997658258 green. Same flows green on bcd8b4f86 (48992002046, 48991984503). iPhone ios-r1023 48977810867 (big + smallxl) green on 09d31a5c7. Tests that fail without the fix: joinQuiet.test.ts (written first, G3; joinQuietStack cases) and the u1023 Quiet list asserts.",
    "checks": {
-    "life_events": "Offline and back on both text sizes (48992002046, 48991984503): app open on the Quiet list as airplane mode turns on -> \"You're offline\" card with Try again (c-2-offline.png), airplane off -> Try again -> the Quiet list with the name kept (c-3-back-online.png). Not your gym? Other ways to start leaves the list (flow b). Turning the phone and screen off were outside these runs: the screen adds no timer and keeps its fields in state.",
-    "regression_30d": "u1023 a and b drive every control on the Quiet list on both text sizes: Name row open and edit, last name missing error, short number error, Review / Hide benefits, the switch, Join and verify with WhatsApp to found (Gym tab) and not on the list (R-950 card, Set up the app). Land CI 48991980064 runs the welcome and invite tests. All green.",
+    "life_events": "Offline and back on three phone set-ups (48997687419 normal, 48997684168 largest text, 48997690923 owner 360 dp / 1.3): app open on the Quiet list as airplane mode turns on -> \"You're offline\" card with Try again (c-2-offline.png), airplane off -> Try again -> the Quiet list with the name kept (c-3-back-online.png). Not your gym? Other ways to start leaves the list (flow b). Turning the phone and screen off were outside these runs: the screen adds no timer and keeps its fields in state.",
+    "regression_30d": "u1023 a and b drive every control on the Quiet list on all three set-ups (48997687419, 48997684168, 48997690923): Name row open and edit, last name missing error, short number error, Review / Hide benefits, the switch, Join and verify with WhatsApp to found (Gym tab) and not on the list (R-950 card, Set up the app). Land CI 48997658258 runs the welcome and invite tests. All green.",
     "untested_neighbours": "The verified state (Find my gym -> join, locked number, Join <gym>) is unit-tested only (test/onboarding/joinQuiet.test.ts): the QA find stand-in proof qa is never remembered (R-782), so no device flow reaches it. iPhone and Other ways to start keep the R-917 screen (ON-B2).",
-    "new_person": "Flows a and b start from a fresh install with a gym code waiting: Sign in to join <gym> (18+ tick, Google stand-in) -> the Quiet list -> join -> the Gym tab with the plan (rel-r1023-a-5-gym-tab.png, a-6-gym-plan.png) or the not-on-the-list card (b-6) -> Set up the app (b-7). Green in 48992002046 and 48991984503.",
+    "new_person": "Flows a and b start from a fresh install with a gym code waiting: Sign in to join <gym> (18+ tick, Google stand-in) -> the Quiet list -> join -> the Gym tab with the plan (rel-r1023-a-5-gym-tab.png, a-6-gym-plan.png) or the not-on-the-list card (b-6) -> Set up the app (b-7). Green in 48997687419, 48997684168 and 48997690923.",
     "paired": "n/a: no watch",
     "iphone_flows": "iPhone run 48977810867 (ios-r1023, head 09d31a5c7): ios-r1023-join green on big (Pro Max, normal text) and smallxl (small iPhone, largest text): today's R-917 join still shows and joins.",
     "iphone_life_events": "Not owed beyond the join flow: the iPhone screens do not change in this card (Quiet list is Android-only until ON-B2 / ON-F). iPhone run 48977810867: the join flow passed on big and smallxl; the big iPhone first-call stall (F382) is covered by its warm-up launch."
@@ -270,6 +270,10 @@
   {
    "date": "2026-12-12",
    "note": "G5 feel review (fresh-eyes a42c5b46a32f40f4a, screen-critic a798fc6ee5fcae0c7) found one more cut on this card's screen at the largest text: the hints \"e.g. Sharma\" and \"10-digit mobile\". Fixed: joinQuietStack stacks the name boxes and the Phone row when a hint would not fit (tests in joinQuiet.test.ts). G4-G6 set back to not done until the proof runs on this head pass."
+  },
+  {
+   "date": "2026-12-12",
+   "note": "c4e1f8db0 green: CI 48997658258, phone u1023 normal 48997687419, largest text 48997684168, owner profile 48997690923 (5 of 5 each). Hints and labels whole at large text; normal unchanged. G4, G5, G6 done."
   }
  ],
  "lead_decisions": "Lead, 12 Dec 2026: (1) iPhone and 'Other ways to start' keep the old R-917 join screen this release; follow-up ON-B2 moves them; the owner hears this at the release review. (2) The Google-account vs old phone-account case (R-680 question, C15) goes to the one-account card ON-E. (3) GO for goldfish-promises now and for G5 later (fresh-eyes-screens then screen-critic), one at a time, effort medium, one round. Owner decision (Aakash, 12 Dec 2026, in chat, his words): \"Now this was my intentional decision. It will start with the toggle on and we are keeping that.\" G2 promises A2 is CLOSED: the benefits stay ON by default under one switch; no code change."
