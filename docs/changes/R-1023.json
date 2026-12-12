@@ -1,0 +1,152 @@
+{
+ "id": "R-1023",
+ "framework": 3,
+ "framework_rev": 3.3,
+ "title": "Join your gym in one step on Android (signed in): the Quiet list join screen with 'Join and verify with WhatsApp', no 'verify later', the verified state from Find my gym, and offline and error states (ledger ON-B)",
+ "lane": "full",
+ "family": "join and number check were built as two screens and two steps (R-917, 5 Dec) before the 9 Dec one-step design and the 10 Dec 'no verify later for a gym' decision; no card carried them over",
+ "touches": [
+  "screen",
+  "words",
+  "links"
+ ],
+ "iphone": {
+  "machine_tag": "",
+  "tag": "check",
+  "why": "Shared welcome and InviteScreen code with a platform branch: the Quiet list shows only where googleSignInHere() is true (Android) and an account is signed in; the iPhone keeps today's R-917 join (no sign-in first on iPhone until ON-F).",
+  "parity": "docs/ios/PARITY.yaml: the Quiet list join comes to iPhone with ON-B2 / ON-F (Sign in with Apple).",
+  "real_iphone": [
+   "none: the iPhone screens do not change in this card; the iPhone flow ios-r1023-join proves today's iPhone join still shows"
+  ]
+ },
+ "findings": [
+  "Owner 12 Dec 2026 on 0.83.0: 'Why don't we have the screens we finalized on the prototype?'",
+  "Ledger docs/audit/ONBOARDING-LEDGER-2026-12-12.md: M8 joinW BUILT-DIFFERENT, M8a verified state BUILT-DIFFERENT, M8b 'Join now, verify later' CONFLICT (owner 10 Dec decision 1), gaps G7 (offline before join), G13 (button above the keyboard)."
+ ],
+ "approved_by": "Owner, 9 Dec 2026 22:47 IST, on the member prototype ef9e5b51 version 1796836800-d909: 'You can update the prototype but now you can get to building it on good with what we have.' Screen joinW (Quiet list; his board pick 6 Dec 12:09 'Quiet list'). Owner 10 Dec night decision 1 (docs/CLAUDE-NOTES-ARCHIVE.md): joining a gym needs a checked number, 'Verify later' only for non-gym browsing. Lead 12 Dec: no 'verify later' on gym join; 'Continue with phone number' stays a quiet second button (R-1011); under-18s as today (R-630), no under-18 link.",
+ "status": "active",
+ "session_id": "5744c5d6-ce3c-4468-bdcb-0c916f637b1c",
+ "also_sessions": [],
+ "dark": false,
+ "file_boundary": [
+  "docs/changes/R-1023.json",
+  "docs/designs/R-1023.md",
+  "docs/USER-ACTIONS.md",
+  "apps/mobile/src/onboarding/joinQuiet.ts",
+  "apps/mobile/src/onboarding/components/JoinQuiet.tsx",
+  "apps/mobile/src/onboarding/gymFirst.ts",
+  "apps/mobile/src/onboarding/gymFirstApi.ts",
+  "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
+  "apps/mobile/src/shop/InviteScreen.tsx",
+  "apps/mobile/src/shop/findGymApi.ts",
+  "apps/mobile/src/app/find-gym.tsx",
+  "apps/mobile/test/onboarding/joinQuiet.test.ts",
+  "apps/mobile/qa/**",
+  "scripts/ci/qa_shards.py",
+  ".github/workflows/ios.yml",
+  "docs/legal/privacy.body.html",
+  "docs/legal/privacy-hi.body.html",
+  "apps/dashboard/public/privacy.html",
+  "apps/mobile/src/shop/VerifyMembership.tsx",
+  "apps/mobile/src/onboarding/eraseList.ts"
+ ],
+ "screens": [
+  "Join your gym (welcome, Android, signed in): Quiet list",
+  "Join your gym: verified (set-up app, after Find my gym, Android)",
+  "Join your gym: offline and error cards"
+ ],
+ "neighbour_screens": [
+  "Sign in to join <gym> (R-1011 SignFirst)",
+  "WhatsApp waiting card (WaCheckWaiting)",
+  "Not on the list card (R-950)",
+  "Gym tab after the join",
+  "iPhone welcome join (R-917, unchanged)",
+  "Find my gym 'You are a member of <gym>'"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "docs/designs/R-1023.md section 2: 6 siblings (welcome signed in = fixed; welcome not signed in / iPhone = ON-B2; Find my gym verified = fixed; Gym tab code box + /verify-gym = ON-B2; Gym tab verify card M15 = ON-B2; switch gym M9 = unchanged), searched with git grep 'verifyLater|Verify later|GymFirstJoin|joinPathFromFind|proofWaiting' in apps/mobile/src and ledger table 1 rows M8-M9, M15, M26 and table 3 G7, G13, G17. Guard: pure quietJoinShown() full table on both platforms + joinQuietFace().",
+   "checks": {
+    "user_paths": "STATE: 'the gym join waiting for a checked number' (held join: code, name, benefit choice) and the join screen's face. Actions -> must happen: (1) tap Join and verify with an empty last name -> message, nothing sent; (2) short number -> message, no check; (3) tap twice fast -> one check (R-972 lock); (4) Start again on the waiting card -> back to the Quiet list, nothing joined; (5) app killed while in WhatsApp -> reopens on the waiting card, join happens when the proof arrives; (6) offline before the tap -> offline card, Try again works when back; (7) offline after the tap -> check words, nothing joined; (8) Not your gym -> code and held join dropped, other ways open; (9) Erase everything / Leave gym during the wait -> held join dropped (forgetGymFirst); (10) proof arrives, join refused -> Quiet list with the join's words; (11) not on the list -> R-950 card, joined with a checked number, its not-now button goes on; (12) benefits all-switch off then Review -> 3 switches off, saved off at the join; (13) edit name while waiting -> the name typed at the tap is used; (14) rotate / background on the Quiet list -> typed values kept; (15) Find my gym found -> verified Quiet list, Join <gym> -> proof handed in once; (16) iPhone with a code -> today's join, unchanged.",
+    "actions_list": "added: 'Join a gym: Join and verify with WhatsApp (check first, then join); the benefits all-switch; Review benefits; edit first/last name rows' (docs/USER-ACTIONS.md section 'Joining a gym' in the same commit)"
+   }
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "docs/designs/R-1023.md (target journey, foundation change check-before-join, slice, states 3a-3f, differences D1-D4, questions Q1-Q3).",
+   "checks": {
+    "moment": "A new member at the gym desk right after Google sign-in: standing, one hand, maybe weak signal, wants to be in her gym in under a minute; glances 5-10 seconds.",
+    "picture": "Prototype ef9e5b51 v1796836800-d909 screen joinW (unverified and verified) and the current R-917 GymFirstJoin + VerifyMembership pair (ledger M8, M8a).",
+    "leader": "n/a: workout_flow not touched (joining a gym, not a workout step)."
+   }
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "Round 1 (one round, review stopping rule): goldfish-critic agent a49dcda845464e09b 8 A, 6 B, 1 C; goldfish-promises agent a0aa6b617cff0dd52 2 A, 7 B, 3 C. All folded into docs/designs/R-1023.md 'G2 record' (v2 plan): own held-join key, welcomeJoinView, heldNextStep, verifiedFace, privacy notice 4B 'Join gym' words fixed here (A1), A2 consent layout = owner's own picks, raised at the release review; help articles -> ON-B2; C15/R-680 -> ON-E."
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "Written before the code, failing until G4 (BUILT=false, it.fails): apps/mobile/test/onboarding/joinQuiet.test.ts with a stub src/onboarding/joinQuiet.ts that throws: quietJoinShown full table both platforms, welcomeJoinView (held/old/quiet), joinQuietFace incl. offline over every look, prototype joinW words exact + offline card, no 'verify later'/'join now'/Apple words, nameCheck, quietStartName, benefitsSummary + all-switch, parseHeldJoin (v1, 24 h, old R-917 record, bad choice = off), heldNextStep, verifiedFace (stale proof, other gym, in a gym). Device flows (Maestro part u1023: uat-rel-r1023-a-join, -b-none, -c-offline; iPhone ios-r1023-join) are written with the build commit because they need the new screen's test ids.",
+   "checks": {
+    "examples": "n/a: touches no numbers",
+    "item_kinds": "n/a: touches no watch",
+    "platform_sides": "test/onboarding/joinQuiet.test.ts: 'full table, both platforms' and \"iPhone never shows it (today's R-917 join stays until ON-B2 / ON-F)\"; iPhone flow ios-r1023-join (today's iPhone join still shows)."
+   }
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "iphone_build": ""
+   }
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "pictures": "",
+    "screen_facts": "",
+    "feel_review": "",
+    "words": "",
+    "iphone_pictures": "",
+    "design_match": ""
+   },
+   "feel_findings": []
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": "",
+   "checks": {
+    "life_events": "",
+    "regression_30d": "",
+    "untested_neighbours": "",
+    "new_person": "",
+    "paired": "n/a: no watch",
+    "iphone_flows": "",
+    "iphone_life_events": ""
+   }
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "next_steps": "G0-G3 done, committed and pushed (second helper, 12 Dec). Next: (3) build per note section 3 + G2 record v2 plan: fill src/onboarding/joinQuiet.ts, flip BUILT=true; components/JoinQuiet.tsx; gymFirstApi held join (own key forgeai-gym-held-join, startJoinVerify, joinHeldNow, resumeHeld, onProof joins before the claim, QA stand-in joins too); WelcomeScreen welcomeJoinView; InviteScreen verified mode (findGymApi rememberFound keeps the mobile); privacy 4B words + legal_pages.py; device flows part u1023 + iOS ios-r1023-join. (4) push, read CI + phone runs, pictures vs prototype joinW. (5) G5 fresh-eyes-screens then screen-critic; G6; land.",
+ "gate_log": [
+  {
+   "date": "2026-12-12",
+   "note": "Opened by the ON-B helper (chat 5744c5d6). G0 and G1 written; G2 next (goldfish-critic then goldfish-promises, one at a time)."
+  },
+  {
+   "date": "2026-12-12",
+   "note": "G2 round 1 part 1: goldfish-critic (agent a49dcda845464e09b) 8 A, 6 B, 1 C, folded into docs/designs/R-1023.md 'G2 record' (v2 plan). Still owed in G2: goldfish-promises (one at a time). C15 -> later card (two accounts for one person)."
+  },
+  {
+   "date": "2026-12-12",
+   "note": "Second helper: G2 round 1 part 2 goldfish-promises (a0aa6b617cff0dd52) 2 A, 7 B, 3 C folded; G2 done. G3 tests written first (it.fails) + USER-ACTIONS \"Joining a gym\". Lead decisions written on the card."
+  }
+ ],
+ "lead_decisions": "Lead, 12 Dec 2026: (1) iPhone and 'Other ways to start' keep the old R-917 join screen this release; follow-up ON-B2 moves them; the owner hears this at the release review. (2) The Google-account vs old phone-account case (R-680 question, C15) goes to the one-account card ON-E. (3) GO for goldfish-promises now and for G5 later (fresh-eyes-screens then screen-critic), one at a time, effort medium, one round."
+}
