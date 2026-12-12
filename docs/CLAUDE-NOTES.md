@@ -446,3 +446,15 @@ Chat compacts at 35% now; after it, read these notes before saying we never disc
 - His decisions today: R-995 same number = (a) with confirm first; R-1014 privacy line fine; join benefits switch starts ON (keep).
 - Full state: side-session notes folder local_115cbe37-.../onboarding-build-lead-RESUME.md.
 - Live yes (owner, 12 Dec 2026, main chat): "yes 0161 live" (R-1014 declined-request words). Apply with the next panel deploy after checking it is safe for the live app.
+- RESUME ~17:00 IST 12 Dec (main chat 70b71f32):
+  - Running: proof helper 4 (gates-resume.md "NEXT (helper 4)"): it fixes the failed iPhone store-pictures run 48953238067 (land/r998-merged-label), then writes R-861 G4-G6 and R-998 G6 plus test-fault note, then runs card_check --release --deploy panel/hq.
+  - Done: R-1000 and R-1001 gates closed (7906e36a7). The R-861 trainer-name fix landed (CI 48953574106 green). Main red fixed (ed58d9b6c, CI 48952994896 green).
+  - When both checks pass: a general-purpose deploy helper (needs Chrome) does:
+    1. migration 0161 (his yes; check first that it is safe for the live app);
+    2. panel Worker, admin app and site, HQ Worker from main (includes R-999, R-861, R-1003, R-1000, R-1001, R-995, R-1013 with JOIN_LINK_PLAY off);
+    3. "What's new" lines;
+    4. QA on Crispy Curves (plans form, AI notice, set-up ticks, bell once, Add member, Invite hint);
+    5. G7 on the cards.
+    Then tell the lead (R-1007 can land). Rollback panel 5b967a7d.
+  - R-985 record (G6/G7, TF-085, worktree D:\Apps\_wt_r985wrap cleanup) still owed; landed 029b06366.
+  - Usage guard cron at 21:23 (weekly 70%).
