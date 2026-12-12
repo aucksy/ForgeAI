@@ -445,3 +445,4 @@ Chat compacts at 35% now; after it, read these notes before saying we never disc
 - HELD on purpose: R-1021 design ledger (R1021Hold test marker; landing now would refuse the release). DEFERRED to next week: R-1008 topics (red marker, needs 0158 + R-1007), R-1022 Gym details (0162), ON-E, ON-F, ON-G, ADM-3, R-1009/1010.
 - His decisions today: R-995 same number = (a) with confirm first; R-1014 privacy line fine; join benefits switch starts ON (keep).
 - Full state: side-session notes folder local_115cbe37-.../onboarding-build-lead-RESUME.md.
+- Live yes (owner, 12 Dec 2026, main chat): "yes 0161 live" (R-1014 declined-request words). Apply with the next panel deploy after checking it is safe for the live app.
