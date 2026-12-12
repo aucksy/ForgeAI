@@ -37,7 +37,8 @@
     "apps/dashboard/src/crm/shop/InviteScreen.tsx",
     "apps/dashboard/src/crm/lang/hinglish.ts",
     "apps/dashboard/test/crm/invite.test.ts",
-    "apps/dashboard/e2e/r866-uat.spec.mjs"
+    "apps/dashboard/e2e/r866-uat.spec.mjs",
+    "deploy/panel/hangFake.test.mjs"
   ],
   "screens": [
     "Gym link page (app.mettleup.fit/j/<CODE>) on Android: no longer shown in a phone browser; still shown in in-app browsers",
@@ -75,33 +76,106 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Land CI run 48953155329 on 1fe0c8a66 (rebased on main ed58d9b6c), all jobs green: https://github.com/aucksy/ForgeAI/actions/runs/48953155329. check job 150564928589: node --test deploy/panel + scripts/watch + scripts/backup 531 pass 0 fail 0 cancelled (all 10 R-1013 appLink tests ok, incl. 'a gym server that never answers: Android gets Google Play within about 3 seconds'); deploy/hq + apps/hq 236 pass; dashboard Playwright 436 passed; mobile vitest green; e2e lint 0 problems. Earlier reds: 48941654952 (test fault, fake hang, fixed) and 48949559252 (test fault, finder; main's parity line, fixed on main). No deploy, no app build: server words and Worker code only; JOIN_LINK_PLAY stays \"off\" in deploy/panel/wrangler.jsonc (test 'the switch JOIN_LINK_PLAY stays \"off\" on main' passes).",
       "checks": {
         "iphone_build": "n/a: iPhone tag none"
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Pictures, two feel reviewers one round each, every finding fixed or answered below; final pictures from run 48953155329.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
+        "pictures": "dashboard-uat-pictures artifact 16609271406 (run 48953155329): r866-r1013-hint-english.png and r866-r1013-hint-hinglish.png (new R-1013 test in apps/dashboard/e2e/r866-uat.spec.mjs, iPhone SE 375x667, exact words asserted); before: main artifact 16604482284 r866-iphone-se-1-top.png; neighbours r866-new-2-no-app-android.png and r866-new-3-link-iphone-se.png.",
+        "screen_facts": "n/a: no screen-facts report exists for the admin web app; expectFitsPhone passes on both pictures (nothing off the screen on an iPhone SE).",
+        "feel_review": "fresh-eyes-screens (agent a6163445c53f61d3a, 20 findings) then screen-critic (agent aa2238c1a82461932, 11 findings), one round each, medium, read-only, coordinator go 12 Dec. Same three real problems from both: iPhone not covered, Hinglish 'Android par app nahi hai' misread, the code line never said when. Fixed in 190e5a041 and re-pictured in run 48953155329.",
+        "words": "English: \"No app yet: on Android the link gets it from Google Play, and your gym opens by itself after install. The iPhone app is coming soon, so add iPhone members at the desk for now. Gym not showing in their app? Give them code {code}.\" True with the switch off (the Android page's one button opens Play) and on (Play at once); 'opens by itself after install' and 'Gym not showing in the app?' reuse the Android page's own words. Hinglish to match. Every dead end has a next step (iPhone: the desk; gym missing: the code).",
         "iphone_pictures": "n/a: iPhone tag none",
-        "design_match": ""
+        "design_match": "docs/designs/R-1013.md 'Words' section rewritten to these words with the G5 reason; the pictures show exactly the asserted text."
       },
-      "feel_findings": []
+      "feel_findings": [
+        {
+          "screen": "Admin app, Settings > Invite members: the hint under the gym's link (words only)",
+          "what": "iPhone members not covered: the line named Android only, an owner could not tell iPhone visitors see 'iPhone app coming soon' (both reviewers, high)",
+          "status": "fixed",
+          "fix": "190e5a041: 'The iPhone app is coming soon, so add iPhone members at the desk for now.' (Hinglish to match)"
+        },
+        {
+          "screen": "Admin app, Settings > Invite members: the hint under the gym's link (words only)",
+          "what": "Hinglish 'Android par app nahi hai' reads as 'there is no Android app'; 'aapke gym ke saath' word-for-word (both, high/medium)",
+          "status": "fixed",
+          "fix": "190e5a041: 'App nahi hai: Android par link Google Play se app dilata hai, aur install ke baad aapka gym apne aap khulta hai.'"
+        },
+        {
+          "screen": "Admin app, Settings > Invite members: the hint under the gym's link (words only)",
+          "what": "'Gym code, if the app asks: QA0002' is a fragment and never says when to give it (both, medium)",
+          "status": "fixed",
+          "fix": "190e5a041: 'Gym not showing in their app? Give them code QA0002.' (the Android page's own help link words)"
+        },
+        {
+          "screen": "Admin app, Settings > Invite members: the hint under the gym's link (words only)",
+          "what": "'Google Play with your gym in it' is vague (both, medium/low)",
+          "status": "fixed",
+          "fix": "190e5a041: 'and your gym opens by itself after install', the promise the Android page already makes"
+        },
+        {
+          "screen": "Admin app, Settings > Invite members: the hint under the gym's link (words only)",
+          "what": "'Takes them to Google Play' vs the Android page's button: one more step with the switch off (both)",
+          "status": "fixed",
+          "fix": "190e5a041: 'the link gets it from Google Play' is true with the switch off (page button) and on (Play at once)"
+        },
+        {
+          "screen": "Admin app, Settings > Invite members: the hint under the gym's link (words only)",
+          "what": "Too long for one look: five to seven grey lines (both, medium)",
+          "status": "not_a_problem",
+          "why": "Each sentence answers one case the owner is asked about at the desk (has the app, Android, iPhone, gym missing); cutting any leaves a dead end, which the reviewers ranked higher. Grey 13 px is the screen's existing hint style, unchanged."
+        },
+        {
+          "screen": "Admin app, Settings > Invite members: the hint under the gym's link (words only)",
+          "what": "Code shown twice (in the link and the line) (both, low)",
+          "status": "not_a_problem",
+          "why": "Staff read the code aloud to a member who cannot find the gym; picking it out of a URL is harder. One short sentence."
+        },
+        {
+          "screen": "Admin app, Settings > Invite members: the hint under the gym's link (words only)",
+          "what": "Buttons and 'The message members get' moved one or two lines down (both, low)",
+          "status": "not_a_problem",
+          "why": "Result of the needed words; expectFitsPhone passes and the message card is one short scroll away, as before on this phone size."
+        },
+        {
+          "screen": "Admin app, Settings > Invite members: the hint under the gym's link (words only)",
+          "what": "Hinglish buttons stack in uneven rows; grey text contrast may be low (screen-critic, low)",
+          "status": "not_a_problem",
+          "why": "Not changed by this card: the button row and the hint colour are the screen's existing design (same in main's pictures); no word length here changes the buttons."
+        },
+        {
+          "screen": "Admin app, Settings > Invite members: the hint under the gym's link (words only)",
+          "what": "No 'preview what members see' (fresh-eyes, medium)",
+          "status": "not_a_problem",
+          "why": "The line now names what each phone sees in words; a live preview is a new feature, not a fix of these words, and the owner's prototype did not ask for one."
+        },
+        {
+          "screen": "Gym link page on iPhone and on a computer (unchanged)",
+          "what": "iPhone page shows only 'coming soon' and the desk (fresh-eyes, high)",
+          "status": "not_a_problem",
+          "why": "Unchanged and correct: the iPhone app is not out; the page gives the next step (front desk), which the admin hint now matches."
+        },
+        {
+          "screen": "Gym link page (app.mettleup.fit/j/<CODE>) on Android: no longer shown in a phone browser; still shown in in-app browsers",
+          "what": "Android page: big gap above the button; 'Gym not showing in the app?' gives no hint where it leads (fresh-eyes, low)",
+          "status": "not_a_problem",
+          "why": "With the switch on, Android phone browsers skip this page entirely; it stays only for in-app browsers and the switch-off period. join.html layout unchanged by this card."
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Proven by run 48953155329 (all green). The Play redirect itself is proven with the switch on in the Worker tests (4 Android browsers x 2 hosts x 2 path forms -> 302 Play with code; in-app browsers, iPhones, computers, bots keep the page; wrong code -> page; server down or silent -> Play in 2.5-4.5 s). SWITCH STAYS OFF on main. Turn JOIN_LINK_PLAY on only in the same panel deploy that follows an app version with the new sign-in-first and join screens (cards R-1011 and ON-B) reaching production Android; the owner's 2-minute real-phone check (scan the gym QR on an Android phone without the app: Play opens with the app; install; it opens on Join <gym>) follows that deploy.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
+        "life_events": "Server redirect, no app state: the R-866 life-event tests on Invite members (turn the phone, home and back) pass in run 48953155329 with the new hint; the Worker answers are no-store with Vary User-Agent (appLink tests), so a back press or reload asks again.",
+        "regression_30d": "Run 48953155329: every /j/ test from R-866 (Android page, Play with gym code, iPhone no code) and onelink-uat (ONELINK-1..4) passes; test '/j/<CODE> with the R-1013 switch off (main today): Android, a computer and a link preview get the gym page' passes, so main behaves exactly as before.",
+        "untested_neighbours": "Google Play listing itself is Google's page: the test checks the exact Location (play.google.com/...&referrer=gym%3D<CODE>); the app reading the referrer is R-1011/ON-B's proof, not this card's.",
+        "new_person": "R866-3 in run 48953155329: a new person on Android without the app taps the link and reaches Play with the gym code; on iPhone sees 'iPhone app coming soon' and no code; the admin hint now says both.",
         "paired": "n/a: no watch",
         "iphone_flows": "n/a: iPhone tag none",
         "iphone_life_events": "n/a: iPhone tag none"
@@ -109,7 +183,7 @@
     },
     "G7_delivered": {
       "done": false,
-      "evidence": ""
+      "evidence": "Open until the switch deploy: JOIN_LINK_PLAY on in the panel deploy right after R-1011 and ON-B's app version is on production Android, then the owner's 2-minute real-phone check."
     }
   },
   "gate_log": [
@@ -120,7 +194,47 @@
       "B": 7,
       "C": 7,
       "note": "critic + promises, one round"
+    },
+    {
+      "t": "2026-12-12",
+      "gate": "G4",
+      "note": "CI 48953155329 green after two test faults fixed (fake hang keep-alive; finder words) and main's parity line"
+    },
+    {
+      "t": "2026-12-12",
+      "gate": "G5",
+      "note": "fresh-eyes 20 + screen-critic 11 findings, one round each; 5 fixed in words, rest answered"
+    },
+    {
+      "t": "2026-12-12",
+      "gate": "G6",
+      "note": "run 48953155329; switch off; test-fault gate deploy/panel/hangFake.test.mjs"
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "run_faults": [
+    {
+      "run": "48941654952",
+      "flow": "land CI: node --test deploy/panel (R-1013 server-never-answers test)",
+      "fault": "test",
+      "why": "The fake gym server that hangs until AbortSignal.timeout had nothing keeping Node 22.23 alive (that timer is unref'd); node:test cancelled 3 tests while the Worker was right. The fake now holds a setInterval until the abort."
+    },
+    {
+      "run": "48949559252",
+      "flow": "land CI: r866-uat.spec.mjs R-1013 hint test",
+      "fault": "test",
+      "why": "After the G5 word change the Hinglish finder still used the old first sentence and found nothing; the screen was right. The finder now reads the same string as the check."
+    },
+    {
+      "run": "48949559252",
+      "flow": "land CI: scripts/ci/test_ios_parity.py",
+      "fault": "app",
+      "why": "Not this card: main lacked the PARITY line for WholeWordsText.tsx (R-985); fixed on main as ed58d9b6c, branch rebased."
+    }
+  ],
+  "test_fault_gate": {
+    "family_fix": "Fake hangs: every Node test file CI runs (deploy/panel, scripts/watch, scripts/backup, deploy/hq, apps/hq/test) is scanned; a promise waiting for 'abort' must hold a ref'd setInterval (or say '// keepalive-ok: <reason>'). Today aiMatch.test.mjs and appLink.test.mjs both do. Stale finders: the R-1013 hint test builds its finder from the same string it checks (HINT_EN / HINT_HI), so new words cannot leave the finder on old ones.",
+    "gate_file": "deploy/panel/hangFake.test.mjs",
+    "gate_proof": "Test 'R-1013 gate: the old mistake (a fake hang waiting only for the abort) is caught' asserts the old snippet is flagged; run locally 12 Dec on the old file (git show b4875f8d2:deploy/panel/appLink.test.mjs): unkeptAbortWaits = [299], the old hang line; the current repo: 2 pass 0 fail. The mistake itself reproduced on node 22.23.5: 2 cancelled before the keep-alive, 2 passed after."
+  }
 }

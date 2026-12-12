@@ -228,10 +228,9 @@ test.describe('R-1013 the hint under the gym’s link on a small iPhone', () => 
     await page.reload();
     await openInvite(page);
     const main = page.getByRole('main');
-    const hint = main.locator('p', { hasText: 'A member taps it on their phone.' });
-    await expect(hint).toHaveText(
-      'A member taps it on their phone. The MettleUp app opens on “Join Shakti Gym”. One more tap and they are in. No app yet: on Android the link gets it from Google Play, and your gym opens by itself after install. The iPhone app is coming soon, so add iPhone members at the desk for now. Gym not showing in their app? Give them code QA0002.',
-    );
+    const HINT_EN = 'A member taps it on their phone. The MettleUp app opens on “Join Shakti Gym”. One more tap and they are in. No app yet: on Android the link gets it from Google Play, and your gym opens by itself after install. The iPhone app is coming soon, so add iPhone members at the desk for now. Gym not showing in their app? Give them code QA0002.';
+    const hint = main.locator('p', { hasText: HINT_EN.split('. ')[0] });
+    await expect(hint).toHaveText(HINT_EN);
     await expect(main).not.toContainText('the link shows how to get it');
     await hint.scrollIntoViewIfNeeded();
     await expectFitsPhone(page, 'on Invite members, the hint');
@@ -240,10 +239,11 @@ test.describe('R-1013 the hint under the gym’s link on a small iPhone', () => 
     await page.evaluate(() => localStorage.setItem('forgeai.lang.v1', 'hinglish'));
     await page.reload();
     await see(page.getByRole('heading', { name: 'Members ko bulao', level: 1 }), { timeout: 15_000 });
-    const hintHi = main.locator('p', { hasText: 'Member apne phone par ise tap kare.' });
-    await expect(hintHi).toHaveText(
-      'Member apne phone par ise tap kare. MettleUp app “Join Shakti Gym” par khulegi. Ek aur tap aur woh jud jayenge. App nahi hai: Android par link Google Play se app dilata hai, aur install ke baad aapka gym apne aap khulta hai. iPhone app jaldi aa rahi hai, tab tak iPhone members ko desk par add karein. App mein gym nahi dikh raha? Unhe code QA0002 dein.',
-    );
+    const HINT_HI = 'Member apne phone par ise tap kare. MettleUp app “Join Shakti Gym” par khulegi. Ek aur tap aur woh jud jayenge. App nahi hai: Android par link Google Play se app dilata hai, aur install ke baad aapka gym apne aap khulta hai. iPhone app jaldi aa rahi hai, tab tak iPhone members ko desk par add karein. App mein gym nahi dikh raha? Unhe code QA0002 dein.';
+    // The finder and the check read one string, so new words can never leave the finder on the old ones
+    // (CI run 48949559252: the finder kept the old first sentence and found nothing).
+    const hintHi = main.locator('p', { hasText: HINT_HI.split('. ')[0] });
+    await expect(hintHi).toHaveText(HINT_HI);
     await hintHi.scrollIntoViewIfNeeded();
     await expectFitsPhone(page, 'on Invite members, the hint, Hinglish');
     await shot(page, 'r1013-hint-hinglish');
