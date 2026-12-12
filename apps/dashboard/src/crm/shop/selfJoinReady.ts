@@ -25,6 +25,25 @@ export function joinTrialServer(answer: unknown): boolean {
 
 const asked = new Map<string, Promise<unknown>>();
 
+// R-1022 G2: the owner's Join online switch changes the answer, so the share button, poster, join link and trial card
+// ask again at once instead of on the next page load.
+const forgetListeners = new Set<() => void>();
+export function forgetSelfJoin(): void {
+  asked.clear();
+  forgetListeners.forEach((f) => f());
+}
+function useForgetTick(): number {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const f = () => setTick((n) => n + 1);
+    forgetListeners.add(f);
+    return () => {
+      forgetListeners.delete(f);
+    };
+  }, []);
+  return tick;
+}
+
 /** The server's preview for this gym code (null when it cannot be read): asked once per code per page load. */
 function previewFor(joinCode: string): Promise<unknown> {
   const code = joinCode.trim().toUpperCase();
@@ -55,6 +74,7 @@ export function joinTrialReady(joinCode: string): Promise<boolean> {
 
 export function useJoinTrialReady(joinCode: string | null | undefined): boolean {
   const [ready, setReady] = useState(false);
+  const tick = useForgetTick();
   useEffect(() => {
     let live = true;
     setReady(false);
@@ -62,12 +82,13 @@ export function useJoinTrialReady(joinCode: string | null | undefined): boolean 
     return () => {
       live = false;
     };
-  }, [joinCode]);
+  }, [joinCode, tick]);
   return ready;
 }
 
 export function useSelfJoinReady(joinCode: string | null | undefined): boolean {
   const [ready, setReady] = useState(false);
+  const tick = useForgetTick();
   useEffect(() => {
     let live = true;
     setReady(false);
@@ -75,6 +96,6 @@ export function useSelfJoinReady(joinCode: string | null | undefined): boolean {
     return () => {
       live = false;
     };
-  }, [joinCode]);
+  }, [joinCode, tick]);
   return ready;
 }

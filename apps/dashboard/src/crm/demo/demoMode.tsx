@@ -104,6 +104,8 @@ export function demoNeedsRealGym(head: string | undefined, id: string | undefine
   if (!head) return null;
   // R-540: Staff & sign-in and Gym timings are answered by the demo's pretend server (demoServer.ts).
   if (head === 'settings') return id === 'people' || id === 'timings' ? null : (NEEDS_A_REAL_GYM[`settings/${id ?? ''}`] ?? NEEDS_A_REAL_GYM.settings!);
+  // R-1022: Gym details as before: Hours works in the demo; Brand and the gym's own details need a real gym.
+  if (head === 'gym') return id === 'hours' ? null : id === 'brand' ? NEEDS_A_REAL_GYM['settings/branding']! : NEEDS_A_REAL_GYM.settings!;
   if (head === 'members') return id === 'import' ? NEEDS_A_REAL_GYM['members/import']! : null;
   return NEEDS_A_REAL_GYM[head] ?? null;
 }

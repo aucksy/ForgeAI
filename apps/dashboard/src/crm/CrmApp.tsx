@@ -30,7 +30,6 @@ import { browserOutbox } from './data/outbox';
 import { NeedsInternetPage } from './ui/offline';
 import { useOffline } from './ui/offlineContext';
 
-import { BrandingScreen } from './brand/BrandingScreen';
 import { atRiskList } from './logic/attendance';
 import { lateMemberCount } from './logic/collections';
 import { needsAttentionToday } from './logic/membership';
@@ -52,8 +51,6 @@ import { SettingsScreen } from './ui/screens/Settings';
 import { TodayScreen } from './ui/screens/Today';
 import { WorkoutPlansScreen } from './ui/screens/WorkoutPlans';
 import { DietPlansScreen } from './ui/screens/DietPlans';
-import { GymTimingsScreen } from './ui/screens/GymTimings';
-import { PaymentsScreen } from './pay/PaymentsScreen';
 import { BusyMachinesScreen } from './ui/screens/BusyMachines';
 import { EntryMachinesScreen } from './ui/screens/EntryMachines';
 import { PayMettleUpScreen } from './ui/screens/PayMettleUp';
@@ -94,9 +91,8 @@ import { ProPage } from './plan/ProNote';
 import { AssistantWatch, useAssistant } from './assistant/useAssistant';
 import { AssistantFab } from './assistant/ui/AssistantFab';
 import { AssistantScreen } from './ui/screens/Assistant';
-import { WebPageScreen } from './ui/screens/WebPage';
-import { useWebPage } from './gympage/pageState';
-import { usePagesOpenState } from './gympage/pagesOpen';
+import { GymDetailsScreen } from './gymdetails/GymDetailsScreen';
+import { oldSettingsSection } from './gymdetails/sections';
 
 export function CrmApp() {
   // English | Hinglish (1 Nov 2026): a switch draws the whole panel again in the new words.
@@ -183,8 +179,6 @@ export function Routes({ online }: { online: boolean }) {
   const talkWaiting = useMemberMessageCount();
   // F201: the AI Assistant, for the owner of a real online gym, once the server's wallet answers (0071).
   const assistantOn = useAssistant().on;
-  // F207: "Your web page", once the gym's server has the web page part (0080) and the gym is online (pageState.ts).
-  const webPageOn = Boolean(useWebPage());
   // R-526: Set up your gym, for the owner: its place in the menu and its ring (ui/GetStartedCard.tsx). At the top while
   // steps are left and it was not moved down (`setupAtTop`). R-561 (owner, 15 Nov 2026): the ring's numbers stay on the
   // row wherever it sits, until every step is done; undefined then.
@@ -292,13 +286,9 @@ export function Routes({ online }: { online: boolean }) {
       ...(role === 'staff' ? [{ path: '/messages/offer', label: t('Workout offer'), icon: 'messages', group: 'reach' } as NavItem] : []),
 
       // -- Your gym --
-      // R-119 (owner, 24 Oct 2026): the gym's logo and colours, one tap from the menu instead of
-      // Settings -> Open branding. The owner's (permissions.ts canOpen hides it from the front desk).
-      { path: '/settings/branding', label: t('Branding'), icon: 'brand', group: 'gym' },
-      // R-124 (25 Oct 2026): when the gym is open, for members to see. The owner edits; the desk reads.
-      { path: '/settings/timings', label: t('Gym timings'), icon: 'clock', group: 'gym' },
-      // F207 (R-519): the gym's own free web page. The owner edits; the desk sees the address (ui/screens/WebPage.tsx).
-      ...(webPageOn ? [{ path: '/settings/web-page', label: t('Your web page'), icon: 'globe', group: 'gym' } as NavItem] : []),
+      // R-1022 (ADM-2): Branding, Gym timings and Your web page are one "Gym details" page (gymdetails/). The front
+      // desk's row opens Hours (the sections it may see: Hours and Web page).
+      { path: role === 'staff' ? '/gym/hours' : '/gym/basics', label: t('Gym details'), icon: 'brand', group: 'gym' },
       { path: '/settings', label: t('Settings'), icon: 'settings', group: 'gym' },
       // Launch H7 (21 Oct 2026): write to MettleUp (problems, ideas). Owner and Staff. Not in the demo
       // gym, which sends nothing to anyone.
@@ -306,7 +296,7 @@ export function Routes({ online }: { online: boolean }) {
       ...(setupAtTop ? [] : [setup]),
     ]);
     // `lang`: the labels are words, so a language switch makes them again.
-  }, [memberViews, snapshot, today, newCount, role, allBranches, demo, lang, trainerNav, questionsOpen, talkWaiting, needsTotal, assistantOn, setupAtTop, setupProgress, webPageOn]);
+  }, [memberViews, snapshot, today, newCount, role, allBranches, demo, lang, trainerNav, questionsOpen, talkWaiting, needsTotal, assistantOn, setupAtTop, setupProgress]);
   // Step 3 (15 Oct 2026): five on a phone's bottom bar, like GoGym4U and GymBook — Aaj, Members,
   // Hisaab, Hazri and More (Plans, Shop, Settings). Six or seven icons were too small to read.
   const phoneNav = useMemo<NavItem[]>(() => {
@@ -366,6 +356,10 @@ function offlinePage(head: string | undefined, id: string | undefined): string |
   if (head === 'settings' && id === 'branding') return 'Branding';
   if (head === 'settings' && id === 'timings') return 'Gym timings';
   if (head === 'settings' && id === 'web-page') return 'Your web page';
+  // R-1022: the same three, as sections of Gym details (Basics, Payments and Plans read fine offline).
+  if (head === 'gym' && id === 'brand') return 'Branding';
+  if (head === 'gym' && id === 'hours') return 'Gym timings';
+  if (head === 'gym' && id === 'web') return 'Your web page';
   if (head === 'settings' && id === 'machines') return 'Busy machines';
   if (head === 'settings' && id === 'entry') return 'Entry machines';
   if (head === 'settings' && id === 'mettleup') return 'Paying MettleUp';
@@ -378,8 +372,6 @@ function Screen({ segments, role }: { segments: string[]; role: Role }) {
   const [head, id] = segments;
   const { offline } = useOffline();
   const proOn = useFeatureCheck();
-  // F207: gym web pages open to visitors (the Worker's GYM_PAGES switch); undefined until it has answered.
-  const pagesOpen = usePagesOpenState();
   // R-119: the demo gym shows a plain card in place of any page that only works in a real gym.
   const demoPage = useDemo() ? demoNeedsRealGym(head, id) : null;
   if (demoPage) return <DemoNeedsRealGym page={demoPage} />;
@@ -483,16 +475,14 @@ function Screen({ segments, role }: { segments: string[]; role: Role }) {
     case 'numbers':
       // R-168: `/numbers/<tile>/<range>`, the list behind a "Your numbers" tile on Today.
       return <NumbersScreen key={id} which={id} rangeSeg={segments[2]} />;
-    case 'settings':
-      // Gym branding: Settings -> Branding (the gym's look in the member app).
-      if (id === 'branding') return <BrandingScreen />;
-      // R-124: Settings -> Gym timings (when the gym is open, shown in the member app).
-      if (id === 'timings') return <GymTimingsScreen />;
-      // F207 (R-519): Settings -> Your web page (join.mettleup.fit/<gym>). Only while gym web pages are open to visitors
-      // (gympage/pagesOpen.ts); a typed address waits for the answer, then goes to Settings while they are not.
-      if (id === 'web-page') return pagesOpen ? <WebPageScreen /> : pagesOpen === false ? <Redirect to="/settings" /> : null;
-      // F79 (R-328): Settings -> Payments (UPI QR and the gym's own payment company).
-      if (id === 'payments') return <PaymentsScreen />;
+    case 'gym':
+      // R-1022 (ADM-2): one Gym details page, /gym/<section> (basics, brand, hours, payments, web, plans).
+      return <GymDetailsScreen section={id} />;
+    case 'settings': {
+      // R-1022: the old addresses of Branding, Gym timings, Your web page and Payments (Get started, What's new,
+      // bookmarks) open the matching section of Gym details.
+      const moved = oldSettingsSection(id);
+      if (moved) return <Redirect to={`/gym/${moved}`} />;
       // F137: Settings -> Member app -> Busy machines (hidden until the gym's server has 0049).
       if (id === 'machines') return <BusyMachinesScreen />;
       // F103 step 2: Settings -> Entry machines (says plainly when the gym's server is not ready, 0059).
@@ -510,6 +500,7 @@ function Screen({ segments, role }: { segments: string[]; role: Role }) {
       if (id === 'news') return <WhatsNewScreen />;
       // R-247: the Gym, Member app (/settings/app) and Sign-in & data (/settings/data) tabs.
       return <SettingsScreen section={id} />;
+    }
     default:
       return <TodayScreen />;
   }
