@@ -18,7 +18,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { addPlan, expectFitsPhone, openApp, startOnlineGym, TODAY } from './support.mjs';
+import { addPlan, expectFitsPhone, openApp, see, startOnlineGym, TODAY } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -239,7 +239,7 @@ test.describe('R-1013 the hint under the gym’s link on a small iPhone', () => 
 
     await page.evaluate(() => localStorage.setItem('forgeai.lang.v1', 'hinglish'));
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Members ko bulao', level: 1 })).toBeVisible({ timeout: 15_000 });
+    await see(page.getByRole('heading', { name: 'Members ko bulao', level: 1 }), { timeout: 15_000 });
     const hintHi = main.locator('p', { hasText: 'Member apne phone par ise tap karta hai.' });
     await expect(hintHi).toHaveText(
       'Member apne phone par ise tap karta hai. MettleUp app “Join Shakti Gym” par khulti hai. Ek aur tap aur woh jud gaye. Android par app nahi hai, to link unhe Google Play par le jata hai, aapke gym ke saath. Gym code, agar app maange: QA0002.',
