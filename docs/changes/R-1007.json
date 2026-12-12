@@ -87,7 +87,14 @@
   "G5_review": {
    "done": false,
    "evidence": "",
-   "feel_findings": []
+   "feel_findings": [
+    "A Reply opened an error page (fixture had no questions): fixed in the picture test",
+    "A button verb differed from the card's verb (Check number vs Confirm): now Confirm number",
+    "B fees news card looked like a job and said 'due today' a day later: plain news card, true words",
+    "B desktop panel cut a card at 560 px: taller panel",
+    "C all-done sentence touched the next line: spacing",
+    "Kept by design (reasons in design note s11): New tags at 360, bell vs New tags, empty History row, 44 px buttons, X undo, dimmed page text, What's new lines"
+   ]
   },
   "G6_proven": {
    "done": false,
@@ -113,6 +120,13 @@
    "A": 1,
    "B": 2,
    "C": 0
+  },
+  {
+   "at": "2026-12-12",
+   "gate": "G5 feel",
+   "A": 2,
+   "B": 2,
+   "C": 1
   }
  ]
 }
