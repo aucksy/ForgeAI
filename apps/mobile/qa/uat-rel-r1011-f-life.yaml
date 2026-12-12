@@ -37,6 +37,7 @@ appId: com.mettleup.app
           env:
             FIND: "I.m 18 or older.*"
       - tapOn: "I.m 18 or older.*"
+      # in-view: the box was just tapped, so it is on the screen
       - assertVisible:
           text: "I.m 18 or older.*"
           checked: true

@@ -14,7 +14,9 @@
   "tag": "check",
   "why": "Shared welcome code with a platform branch: the new first screen shows only where googleSignInHere() is true (Android); the iPhone must keep today's first screen (R-715, App Review 4.8). The Profile block is shared.",
   "parity": "docs/ios/PARITY.yaml google-sign-in stays 'not on iPhone' until ON-F (Sign in with Apple).",
-  "real_iphone": []
+  "real_iphone": [
+   "none: nothing on the iPhone changes (the iPhone keeps today's first screen; trial 48974714919 ios-02-welcome, unit test over all 32 inputs). Google sign-in on iPhone waits for ON-F."
+  ]
  },
  "findings": [
   "Owner 12 Dec 2026 on 0.83.0 (his father's phone, QR install): 'Why don't we have the screens we finalized on the prototype?'",
@@ -220,8 +222,17 @@
    }
   },
   "G6_proven": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Driven runs on the cloud phone and the iPhone simulator, 12 Dec 2026. Android: phone run 48974708938 (u1011, e909344e3) green, flows uatr1011a-e: SignFirst for a gym and with no gym, Google closed, Google failed, box not ticked, offline card -> setup, Google ok -> R-1023 join with the name filled (pictures rel-r1011-a..e); phone run 48983750525 (u1011, 715a89791) green incl. the new life flow uatr1011f1-f4 (4 of 4 passed); u917 48974711797 green (gym join after SignFirst, its life events); earlier partial 48955810826 (u704, u203, uage, u709, a). Unit tests test/onboarding/signFirst.test.ts (failed before the build, green in CI 48974697864): the full firstScreen table, words, afterSignIn outcomes. iPhone: trial 48974714919 (e909344e3) green: build, checks (launch), checks (join), screens; ios-02-welcome is today's first screen (no SignFirst, no Google).",
+   "checks": {
+    "life_events": "Phone run 48983750525, flow uat-rel-r1011-f-life.yaml (part u1011): SignFirst for the gym with the box ticked, turned sideways and back (rel-r1011-f-2/3-sideways/upright: same gym, box still ticked), Home and back (rel-r1011-f-4-home-back: same), app killed and opened (rel-r1011-f-5-killed-reopened: SignFirst for the same gym, the tick remembered so the box is gone, never past SignFirst). Offline: flow uatr1011d in airplane mode (rel-r1011-d-1-offline -> 'Start a workout' -> setup). 4 of 4 life stages passed; pictures read.",
+    "regression_30d": "Every control on SignFirst driven once in runs 48974708938 and 48983750525: the 18+ box (unticked refusal, tick), Terms and Privacy notice links present, Continue with Google (ok, closed, failed), Continue with phone number (opens the phone screen), Other ways to start (sub-other-ways in u917/u704/u203 runs 48974711797 and 48955810826, old Join my gym and Bring back your workouts still there), offline Start a workout and Try again. Neighbours touched in the last 30 days (R-917 join, R-704 erase note, R-203 phone sign-in, R-1023 Quiet list) re-ran green in the same runs.",
+    "untested_neighbours": "Switched-on features on the screen with no own test before this card: the erased note on SignFirst (R-704, run 48955810826 rel-704-07/08), the 18+ tick remembered across a kill (run 48983750525 rel-r1011-f-5), the gym face from the gym's real preview (TGYM/TCODE of the run's shop gym, rel-r1011-a-1).",
+    "new_person": "A clean phone (clearState) opening the gym's link mettleup://j/<code> reaches 'Sign in to join <gym>' and, after Google, the gym's join with the name filled (run 48974708938, flow uatr1011a). The cloud cannot sign in to a real Google account or read a real Play install referrer: 2-minute check for the owner on a clean Android phone before release: scan the gym's QR, install, open; the first screen says 'Sign in to join <gym>'; tick, Continue with Google, pick an account; the gym's join screen opens with your name.",
+    "paired": "Watch untouched: touches holds no watch (screen, words, links).",
+    "iphone_flows": "iPhone trial 48974714919 (e909344e3): ios-first-screens and ios-r917 flows green (jobs checks (launch), checks (join), screens; 4 of 4 jobs passed). Earlier trial 48951357184 on 2cbaccefe green on the small and big iPhone at both text sizes.",
+    "iphone_life_events": "iPhone trial 48974714919 (e909344e3), flow ios-r917 (job checks (join) green) on the iPhone twin of the changed screen: the gym's link opening a clean install, which on iPhone keeps today's 'Join <gym>' first screen (SignFirst is Android-only: firstScreen gives 'today' for iphone=true over all 32 inputs, test/onboarding/signFirst.test.ts, CI 48974697864). On that screen, small and big iPhone at normal and largest text: Home and back, a left-edge swipe, lock and unlock, then on verify the same plus the app killed and opened (ios-r917-<tag>-02..08). Permission pop-ups, notifications, the number pad and install-over are not opened by this change."
+   }
   },
   "G7_delivered": {
    "done": false,
@@ -262,6 +273,10 @@
   {
    "date": "2026-12-12",
    "note": "Closer: G5 done (two review rounds merged, 19 findings: 2 fixed by R-1023 on main, 14 not a problem with reasons, 3 neighbour points F386); help sentence through member-words. G6 gap found: no life events on SignFirst itself, so flow uat-rel-r1011-f-life (turned, Home and back, killed and opened) added to part u1011."
+  },
+  {
+   "date": "2026-12-12",
+   "note": "Closer: G6 done. Life flow f green 4 of 4 on phone run 48983750525 (pictures read); CI 48983750513 was red only on the flow scroll lint (a bare check right after a tap; test fault, fixed with an in-view note); iPhone trial 48974714919 green."
   }
  ]
 }
