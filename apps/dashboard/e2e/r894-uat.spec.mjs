@@ -30,6 +30,8 @@ async function shot(page, name) {
 
 /** Light, then dark, then back to light. */
 async function shotBoth(page, name) {
+  // The panel can open dark (the first run's "light" picture 1 was dark): set light first, never assume it.
+  await themeByEvents(page, 'light');
   await shot(page, `${name}-light`);
   await themeByEvents(page, 'dark');
   await shot(page, `${name}-dark`);
