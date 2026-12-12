@@ -1,0 +1,72 @@
+{
+  "id": "R-1013",
+  "framework": 3,
+  "title": "The gym's QR and WhatsApp link open Google Play straight away on Android (no gym web page in between); the gym code rides along",
+  "lane": "full",
+  "family": "approved prototype point never built: the /j/<CODE> link on Android still draws the gym page first (ledger ON-D, rows M3 and M2)",
+  "touches": ["links", "screen", "words"],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Server only: deploy/panel/appLink.js, worker.js and their test. No phone-app file changes. iPhone visitors keep today's page (\"coming soon\") and the App Store switch (APP_STORE_URL) is untouched.",
+    "parity": "",
+    "real_iphone": ["none: server only, the iPhone branch of /j/ is unchanged and covered by appLink.test.mjs"]
+  },
+  "findings": [],
+  "approved_by": "Owner, 6 Dec 2026, \"Yes to all\" on member onboarding prototype v2.2, point 1: \"the QR and the WhatsApp link skip the web page. They open the app, or Google Play / the App Store, straight away. The page stays only as a back-up (scenarios I and O).\" (claude-artifacts ef9e5b51-e9e0-4e88-a59b-28d3bc1c096f)",
+  "status": "active",
+  "session_id": "5744c5d6-ce3c-4468-bdcb-0c916f637b1c",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1013.json",
+    "docs/designs/R-1013.md",
+    "deploy/panel/appLink.js",
+    "deploy/panel/appLink.test.mjs",
+    "deploy/panel/worker.js",
+    "apps/dashboard/public/join.html"
+  ],
+  "screens": ["Gym link page (app.mettleup.fit/j/<CODE>) on Android: no longer shown in a phone browser; still shown in in-app browsers"],
+  "neighbour_screens": ["Gym link page on iPhone and on a computer (unchanged)", "Google Play listing (opened with the gym code)"],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: the 6 Dec prototype approval had no card (docs/audit/ONBOARDING-083-MISS-2026-12-12.md section 5); the Worker draws join.html for every Android /j/ visit (worker.js joinPage; appLink.js joinRedirect sends only iPhones away). Siblings searched (grep '/j/', joinRedirect, handleAppLink, INVITE_GYM_FIRST, playForGym in deploy/panel, apps/dashboard/src, apps/dashboard/public): (1) /j/<CODE> on app.mettleup.fit: fixed here; (2) the same /j/ on the old host forgeai.aakashpahuja.in (old posters): same handler, fixed here; (3) /app without a gym: already straight to Play (R-579); (4) the desk WhatsApp invite: INVITE_GYM_FIRST=false sends /app (no gym); the true message is the prototype's word for word and carries /j/; it flips in the release commit of the app that asks for the WhatsApp check (5 Dec coordinator rule; ledger M2), no word change here; (5) /c/ check-in, /f/ friend, /m/ become-a-member: pages by design (need the app already, or are web forms): not siblings; (6) the gym page's own Join button (intent:// + Play fallback): kept for in-app browsers. iPhone twin: no install referrer on iPhone; the App Store switch already exists (APP_STORE_URL), unchanged. Guard for the family: the Worker test asserts every visitor kind's answer for /j/ in one table (appLink.test.mjs)."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-1013.md (target journey, the visitor x code table, words, missed cases, tests, proof).",
+      "checks": {
+        "moment": "A member at home or at the desk taps the gym's WhatsApp link or scans the poster QR with the phone camera; she wants the app, not a web page; one glance, one tap.",
+        "picture": "Prototype scenarios F and A (waInvite -> play) and O (link page as back-up), claude-artifacts ef9e5b51-e9e0-4e88-a59b-28d3bc1c096f; today's page: 12 Dec audit picture r911-link-android-en.png. After = Google Play's own listing (no screen of ours).",
+        "leader": "n/a: touches has no workout_flow. Industry pattern (Branch/Firebase-style smart links): Android without the app goes straight to the store with an install referrer."
+      }
+    },
+    "G2_goldfish": {"done": false, "evidence": ""},
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "n/a: touches has no numbers",
+        "item_kinds": "n/a: touches has no watch",
+        "platform_sides": "n/a: iPhone tag none (server only); the Worker test still runs each User-Agent kind (Android, iPhone, iPad, computer, bots, in-app browsers)"
+      }
+    },
+    "G4_build": {"done": false, "evidence": "", "checks": {"iphone_build": "n/a: iPhone tag none"}},
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {"pictures": "", "screen_facts": "", "feel_review": "", "words": "", "iphone_pictures": "n/a: iPhone tag none", "design_match": ""},
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {"life_events": "", "regression_30d": "", "untested_neighbours": "", "new_person": "", "paired": "n/a: no watch", "iphone_flows": "n/a: iPhone tag none", "iphone_life_events": "n/a: iPhone tag none"}
+    },
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "gate_log": [],
+  "escapes": []
+}
