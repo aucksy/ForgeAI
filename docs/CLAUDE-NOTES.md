@@ -434,3 +434,5 @@ Chat compacts at 35% now; after it, read these notes before saying we never disc
 - Backlog added: F378 watch rest screen, F379 wrist raise, F380 gym music idea.
 
 - 12 Dec 2026 ~15:30, HIS DECISION (onboarding lead): when a member joins a gym, the gym benefits start ON under one switch, on purpose. His words: "Now this was my intentional decision. It will start with the toggle on and we are keeping that." Do not raise it again as a consent problem.
+
+- Live yeses for the next panel deploy (owner, 12 Dec 2026, main chat): "yes R-995 live", "yes R-1013 live" (JOIN_LINK_PLAY stays OFF).
