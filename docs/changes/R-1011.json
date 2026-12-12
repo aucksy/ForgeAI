@@ -44,7 +44,9 @@
   "apps/mobile/src/app/qa-google.tsx",
   "deploy/panel/helpArticles.js",
   "apps/mobile/src/cloud/accountName.ts",
-  "scripts/ci/qa_shards.py"
+  "scripts/ci/qa_shards.py",
+  "apps/mobile/test/onboarding/phoneSignIn.test.ts",
+  "apps/mobile/test/theme/noModuleColours.test.ts"
  ],
  "screens": [
   "Welcome first screen (Android): Sign in",

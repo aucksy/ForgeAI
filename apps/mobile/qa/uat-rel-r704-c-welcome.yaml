@@ -26,6 +26,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Used MettleUp before. Bring back your workouts$"
+# below: "Load demo data instead" is the last line of the start view
 - runFlow:
     file: sub-find.yaml
     env:

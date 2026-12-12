@@ -556,7 +556,7 @@ export const ALL_HELP_ARTICLES = [
       '3. Type your name. Switch off any "Optional features" you do not want. Tick the box: you are 18 or older and agree to the terms. ' +
       '4. Tap "Join gym". ' +
       '5. Type the phone number your gym has and tap "Verify with WhatsApp", so your plan shows in the app. Or tap "Verify later" and do it from the Gym tab. ' +
-      'A new Android app asks you to sign in first, with Google or your phone number. "Other ways to start" has the rest. ' +
+      'New Android apps ask you to sign in first: Google, phone number or "Other ways to start". ' +
       'Gym not on MettleUp yet? Tap "Recommend MettleUp to my gym" in the Gym tab.',
     screens: [
       'apps/mobile/src/app/(tabs)/shop.tsx',

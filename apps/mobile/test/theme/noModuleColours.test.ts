@@ -143,7 +143,9 @@ describe('no token colour is copied at load time (gym branding repaints the app)
         '"Delete" on the coach card\'s red button: white reads 5.3:1 (light) and 4.8:1 (dark) on color.critical; onAccent is 4.0:1 in dark and flips with gym branding (R-795)',
       'tracker/components/DoneSheet.tsx #1A0F08': 'fixed in its own change (out of this one)',
       'components/brand/mettleUpMark.ts #FFFFFF': 'a stop in the MettleUp steel-shine gradient (the brand name), not an ink colour (R-426)',
-      'components/brand/mettleUpMark.ts #16191F': 'the darkest stop of the steel name on light pages (a brand gradient, not an ink colour; 9 Nov 2026)',
+      'onboarding/components/SignFirst.tsx #1F1F1F':
+        '"Continue with Google" words and spinner on the fixed white Google button (Google sign-in branding: #1F1F1F on #FFFFFF; no gym changes it, and a theme ink would go white-on-white in dark) (R-1011)',
+      'components/brand/mettleUpMark.ts #16191F':'the darkest stop of the steel name on light pages (a brand gradient, not an ink colour; 9 Nov 2026)',
     };
     const lum = (hex: string) => {
       const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((s) => (s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4));

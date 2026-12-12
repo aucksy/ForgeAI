@@ -41,7 +41,8 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Start a workout$"
-- tapOn: "^Start a workout$"
+- tapOn:
+    id: "sign-first-offline-go"
 # in-view: the first setup step opens at its top
 - extendedWaitUntil:
     visible: "^Welcome to MettleUp$"

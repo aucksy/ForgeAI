@@ -228,7 +228,7 @@ describe('[source-text check] the welcome wiring', () => {
   const layout = read('app/_layout.tsx');
   it('the big button and the phone screen only while the switch is on (R-587: welcomeStart.startButtons decides)', () => {
     expect(screen).toContain('const phoneOn = usePhoneSignInShown();');
-    expect(screen).toContain('const shown = startButtons({ phoneOn, others: othersOpen || kept > 0, googleShown });');
+    expect(screen).toContain('const shown = startButtons({ phoneOn, others: othersOpen || kept > 0, googleShown: googleShown && !signedInAccount });');
     // R-917 (approved prototype): the phone sign-in moved behind "Used MettleUp before? Bring back your workouts".
     expect(screen).toContain("{has('returning') ? <TextLink label={SIGN_IN.returning} onPress={() => goView('phone')}");
     expect(screen).not.toContain('<OrangePill label={SIGN_IN.button}');
