@@ -294,9 +294,14 @@ function serverSays(answer) {
     calls.push(String(url));
     if (answer === 'fail') return new Response('down', { status: 500 });
     if (answer === 'hang') {
+      // AbortSignal.timeout's timer is unref'd: on Node 22 nothing else keeps the test alive while the real
+      // Worker would wait, so the test was cancelled ("event loop has already resolved"). Hold a ref'd timer
+      // until the abort (or a 10 s safety stop) settles the fake call.
       return new Promise((_, reject) => {
+        const keepAlive = setInterval(() => {}, 1000);
+        const stop = setTimeout(() => { clearInterval(keepAlive); reject(new Error('never aborted within 10 s')); }, 10000);
         const s = init && init.signal;
-        if (s) s.addEventListener('abort', () => reject(s.reason || new Error('aborted')));
+        if (s) s.addEventListener('abort', () => { clearInterval(keepAlive); clearTimeout(stop); reject(s.reason || new Error('aborted')); });
       });
     }
     return new Response(JSON.stringify(answer), { headers: { 'Content-Type': 'application/json' } });
