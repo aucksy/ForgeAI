@@ -109,8 +109,9 @@ describe('items 4 and 5: Decline words follow the board', () => {
 });
 
 describe('item 6: a declined request has its own "Declined" chip', () => {
-  const declined = (): Partial<Enquiry> => ({ status: 'lost', ...declinePatch({ reason: 'Not a real request', note: null, at: 1, byName: 'Asha' }) });
-  const list = [enq(), enq({ status: 'lost' }), enq(declined()), enq(declined()), enq({ status: 'joined' })];
+  const declined = (): Partial<Enquiry> => declinePatch({ reason: 'Not a real request', note: null, at: 1, byName: 'Asha' });
+  // The open one has a follow-up today, so it is on "Due" (an open enquiry with no follow-up date sits on "Later").
+  const list = [enq({ followUpOn: TODAY }),enq({ status: 'lost' }), enq(declined()), enq(declined()), enq({ status: 'joined' })];
   it('the chip comes after "Not interested" and before "All"', () => {
     expect(ENQUIRY_FILTERS).toEqual(['due', 'later', 'joined', 'lost', 'declined', 'all']);
   });

@@ -182,6 +182,9 @@ for (const size of ['phone', 'computer']) {
       // R-995 item 7: "Went to" sits in the staff box under the receipt ("Only your staff see this part").
       await expect(page.getByTestId('r995-staff-box')).toContainText('Only your staff see this part', { timeout: 15_000 });
       await expect(page.getByTestId('r978-went-to')).toContainText('Went to shaktigym@okhdfc');
+      // No discount and no plan note on this sale: the staff box shows no empty "Discount reason" or "Plan note" row.
+      await expect(page.getByTestId('r995-staff-reason')).toHaveCount(0);
+      await expect(page.getByTestId('r995-staff-note')).toHaveCount(0);
       // Must NOT see: the printed part never carries the UPI ID the money went to.
       await expect(page.locator('.print-sheet')).not.toContainText('shaktigym@okhdfc');
       await shot(page, `r978-${size}-3-receipt-went-to`);
@@ -250,6 +253,7 @@ for (const size of ['phone', 'computer']) {
 
       // R-995 item 5 (11 Dec board "declinedScreen"): its own screen, "Tell Neha on WhatsApp" as the main button.
       const done = sheet(page, 'Neha’s request is declined');
+      await see(done.getByTestId('r978-declined-screen'), { timeout: 15_000 });
       await expect(done.getByTestId('r978-declined-gave-pill')).toHaveText('₹2,000 given back', { timeout: 15_000 });
       await expect(done).toContainText('Neha sees only this:');
       await expect(done.getByTestId('r978-decline-message')).toHaveText('Shakti Gym could not accept your request. Talk to the front desk if this is a mistake.');
@@ -385,6 +389,8 @@ for (const size of ['phone', 'computer']) {
         await expect(saved).toContainText('received, cash');
         await see(saved.getByTestId('r978-joined-receipt'));
         await see(saved.getByTestId('r995-saved-again'));
+        // Paid in full: no "due" pill.
+        await expect(saved.getByTestId('r995-saved-due')).toHaveCount(0);
         const href = await saved.getByTestId('r978-joined-whatsapp').getAttribute('href');
         const text = decodeURIComponent(href.split('text=')[1] ?? '');
         expect(text).toContain('we received your ₹2,000');
@@ -449,6 +455,12 @@ for (const size of ['phone', 'computer']) {
       await expect(s.getByTestId('sale-total')).toContainText('₹1,500');
       await expect(s.getByTestId('r978-bill')).toContainText('₹1,500');
       await expect(s.getByTestId('r978-bill')).not.toContainText('Joining fee');
+      // R-995 item 10: a renewal says why there is no joining fee, and offers no "Change joining fee".
+      await expect(s.getByTestId('sale-no-fee')).toHaveText('No joining fee: it is charged once, on a member’s first plan.');
+      // R-995 nit: the plan note waits behind a link until asked for.
+      await expect(s.getByTestId('sale-add-note')).toHaveText('Add a note about this plan');
+      // R-995 item 8: the phone keeps its own step bar at the top; a computer shows the steps its own way.
+      await expect(s.getByTestId('r995-step-bar')).toHaveCount(size === 'phone' ? 1 : 0);
       await tap(s.getByTestId('sale-full'));
       await expect(s.getByLabel('Received now')).toHaveValue('1500');
       await tap(s.getByTestId('tile-sale-paid-by-cash'));
