@@ -1,5 +1,43 @@
 {
- "items": [],
+ "items": [
+  {
+   "num": 115,
+   "title": "Release 0.84 (Android production + iPhone TestFlight by Monday morning) and the gym panel update",
+   "ui": false,
+   "before": "Members on 0.83 get the old sign-up: no sign in first on Android, a two-step gym join with \"Verify later\", no kind message when a gym declines them, and words that break in two at the largest text.",
+   "problem": "Your goal, 12 Dec 2026: \"the Android app ready in production by Monday morning and the iPhone app ready for test flight by Monday morning.\" And: \"I want the release to start when we have everything that we are building ready to release.\"",
+   "fix": "Full change list for 0.84 (pick your top 5; line 6 is always \"Stability improvements.\"):\n1. Android: new here? You sign in first, with Google or your phone number, then join your gym. (R-1011)\n2. Android: joining your gym is now one step: \"Join and verify with WhatsApp\". (R-1023)\n3. If your gym could not accept your join request, the Gym tab tells you kindly and shows how to reach the front desk. (R-1014)\n4. No plan yet? The Gym tab offers \"Become a member\" and \"Call the front desk\". (R-1014)\n5. New phone? MettleUp says \"Welcome back\" and brings your workouts back. (R-998)\n6. Large text: page titles and tabs no longer break a word in two. (R-985)\n7. On a day you move up a weight, the weight box says what earned it. (R-955)\n8. Privacy: the AI coach never sees your name, phone number or other personal details. (R-861)\n9. Stability improvements.\n\nGym panel update (separate, your yes given per item on 12 Dec): R-999 every plan list shows up to 100; R-861 AI privacy filter; R-1003; R-1000 set-up ticks per gym; R-1001 clearer WhatsApp code message; R-995 Add member step form; R-1013 Invite hint words (Play link switch stays OFF); R-894 \"1 member\" words; database change 0161 (declined join card) first.",
+   "links": [],
+   "imgs": [],
+   "decisions": [
+    {
+     "date": "12 Dec 2026",
+     "text": "The release starts only when every item is ready, never at a clock time and never on part of the set (your words, saved as a rule)."
+    },
+    {
+     "date": "12 Dec 2026",
+     "text": "R-952 (fading sets move up a weight) comes out of the app before 0.84, as you decided. R-955's every-set note stays. A helper is doing this now."
+    },
+    {
+     "date": "12 Dec 2026",
+     "text": "R-894: the 3 older Renew and Freeze points went to the backlog as F384 (old money owed not shown on Renew, do first next release) and F385 (layout), your word \"Backlog them\"."
+    },
+    {
+     "date": "12 Dec 2026",
+     "text": "The 9 older cards in this tab were archived at the start of the night (your rule)."
+    }
+   ],
+   "serious": [
+    "Known gap: iPhone keeps today's first screen and \"Verify later\" (sign in first on iPhone is a later card).",
+    "Not tested: a Google sign-in member may not get old workouts back from an older phone-number account.",
+    "The gym link opens Google Play only after Android production and your 2-minute phone check (switch JOIN_LINK_PLAY stays OFF until then)."
+   ],
+   "needs_yes": "1) Your top 5 from the list. 2) Your yes to release 0.84 (version bump, tag, Android internal track, iPhone TestFlight). 3) After your phone test, your word \"production\" for Google Play production. 4) The gym panel deploy with database change 0161 first.",
+   "status": "In progress: waiting for the join screen (R-1023), one iPhone check on R-1014, and R-952 being taken out. Then the full tests run and this card fills in.",
+   "reviewed": false,
+   "html": ""
+  }
+ ],
  "order_html": "<p>Claude ranked all 368 open problems by how often members meet them, on 30 Nov at 10:43. Phone first, then watch, then the rest. Rare problems come last.</p><p><b>Being fixed now (met every workout):</b></p><ol><li>The rest time button must look like a button.</li><li>Show the \"i\" only where it explains something.</li><li>Shorter text behind the \"i\".</li><li>Completed sets do not repeat the same line.</li><li>The \"i\" shows that it is open.</li></ol><p><b>Next:</b> drag an exercise and the list scrolls; a new exercise in a routine shows your last numbers; the suggestion box says each thing once; one clear line on the finish screen after a weak day; the same number gets the same answer on every screen.</p><p class=\"note\">iPhone: 264 fixes come free from shared code, 28 must be rebuilt, 76 need a check on the iPhone.</p>",
  "approvals": {
   "36": {
