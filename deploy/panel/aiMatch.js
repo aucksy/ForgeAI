@@ -341,17 +341,20 @@ export function privateCells(header, examples) {
 
 // R-861 G5 review (12 Dec 2026, import finding): a file with no header row sends its first member's row as the
 // "headers". hidePeople hides such a header only when it looks like a name or an address, so a first-row note
-// ("knee surgery, no squats") went out word for word. A header with no heading word at all is judged as one more cell
-// of its column (the same rule as an unheaded column's cells): a note becomes "[text]", a staff name "[name]".
+// ("knee surgery, no squats") went out word for word. Now a header with no heading word, in a column whose own cells
+// are mostly free text (a notes column by its cells), goes as "[text]" too. A real heading such as "Cell phone" over
+// numbers stays (matching needs it).
 // Short words that also turn up inside a note ("no squats", "since 2020", "by doctor") do not make a heading.
 const WEAK_HEADING_WORDS = new Set(['no', 'from', 'till', 'since', 'by', 'of', 'other', 'time', 'mode', 'type']);
 const HEADING_WORDS = [...KEEP_HEADER_WORDS, ...ADDRESS_HEADER_WORDS, ...NAME_HEADER_WORDS, ...HEADER_HINT_WORDS, ...NOTE_WORDS, ...OTHER_PERSON_WORDS, ...STAFF_WORDS].filter((w) => !WEAK_HEADING_WORDS.has(w));
 
-/** The header the AI may see: kept when it holds a heading word, else judged like a cell of its column. PURE. */
+/** The header the AI may see: "[text]" when it is no heading and its column's cells are notes. PURE. */
 export function headerAsCell(header, examples) {
   const h = String(header ?? '').trim();
-  if (!textCell(h) || hasWord(h, HEADING_WORDS)) return header;
-  return privateCells('', [h, ...examples]).examples[0];
+  if (!textCell(h) || hasWord(h, HEADING_WORDS) || unknownWords(h) === 0) return header;
+  const texts = examples.map((e) => String(e ?? '').trim()).filter(textCell);
+  const notesByCells = texts.length > 0 && texts.filter((c) => unknownWords(c) >= 2).length * 2 >= texts.length;
+  return notesByCells ? TEXT_SHAPE : header;
 }
 
 /**
