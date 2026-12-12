@@ -120,6 +120,22 @@ for (const when of ['before', 'after']) {
     const card = page.locator('.hd', { hasText: 'Import members with AI' }).first().locator('xpath=..');
     await shots(page, card, `home-import-${when}`);
     if (when === 'after') await expect(card).toContainText('AI never sees names, phone numbers or notes');
+    if (when === 'after') {
+      // R-861 G5 feel review: at double text size the privacy badge wrapped off the card ("AI never sees names, |").
+      // It now wraps inside the card, so the whole promise is always readable.
+      await page.evaluate(() => {
+        document.documentElement.style.zoom = '2';
+      });
+      const cut = await card.locator('.tag.only').evaluate((tag) => {
+        const t = tag.getBoundingClientRect();
+        const c = tag.closest('.hd').parentElement.getBoundingClientRect();
+        return Math.round(t.right - c.right);
+      });
+      await page.evaluate(() => {
+        document.documentElement.style.zoom = '';
+      });
+      expect(cut).toBeLessThanOrEqual(0);
+    }
     await page.locator('#lang').click();
     const hi = page.locator('.hd', { hasText: 'AI से मेंबर्स इम्पोर्ट करें' }).first().locator('xpath=..');
     await see(hi);
