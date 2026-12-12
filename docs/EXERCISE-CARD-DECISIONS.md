@@ -38,9 +38,10 @@ of sentences, and a note only when the numbers alone cannot say it.**
 | D15 | **The unused "Stuck at a weight" offer and its hidden setting are deleted.** | 12 Dec 2026 | Dead since 5 Nov (R-350); members never saw it. |
 | D16 | **RPE (effort) never changes the numbers.** | before 12 Dec 2026, kept | Beginners rate effort badly; the rep rule is enough. |
 | D17 | **Bounce-back day line.** When a set's target is 2+ reps above what it did last time (because it aims from its best of 3, D1b), the box shows one short line naming the day it aims from, e.g. "Aiming for your best from 5 Dec". No line on other days. Final words go through member-words at build time. | 12 Dec 2026 (his "Yes") | Without it, a target 3 reps above "Previous" looks like a bug; one line explains the only number the member cannot predict from the Previous column. |
+| D18 | **Totals stay in the box at the top** ("Previous X · Target Y" with its bar), not a sum row under the columns. Board compared both: https://claude.ai/artifact/6S3UDp1wGC2SNkSmt5ZSbh | 12 Dec 2026 (his words: "let's keep the original idea and discard what I said") | The top box is the first thing seen before set 1, holds the step-up head (D3), and needs no new layout or sticky bottom row. If a sum row under the columns comes up again: it was drawn and set aside on this date.  |
+| D19 | **The exercise you are doing now is shown by a thin accent border only** (about 1-1.5 dp), on the normal card background. No ember tint, no thick border. Replaces the R-951 look (accentSoft fill + 2 dp accent border). | 12 Dec 2026 | His words: the full ember tint is "completely covering the whole card"; a thin border is "not too much in the face, just subtle enough, noticeable enough to know the difference." Brain rule: highlights-are-a-thin-border-not-a-fill. |
 
 ## Open (not decided)
 
 | # | Idea | Status |
 |---|---|---|
-| O1 | **Totals at the bottom of the columns** (his idea, 12 Dec 2026): Previous total under the Previous column, today's target total under the kg/reps columns, with its own bar, instead of the box at the top. | Board (12 Dec 2026): https://claude.ai/artifact/6S3UDp1wGC2SNkSmt5ZSbh . A = box at top, B = totals under the columns, C = recommended hybrid: totals under the columns, plus one slim top line only on step-up/step-back days. Waits for his pick. |

@@ -529,3 +529,6 @@ G3–G7.
 - Every decision and its reason: docs/EXERCISE-CARD-DECISIONS.md.
 
 - Bounce-back line decided (D17, his "Yes", 12 Dec 2026): one line in the box when a target is 2+ reps above last time.
+
+- Totals: keep the box at the top (D18, 12 Dec 2026); the bottom-row idea is dropped.
+- NEW slice 5 (small, design board first): the exercise being done now gets a thin accent border (about 1-1.5 dp) on the normal card background; remove the accentSoft tint and the 2 dp border + padding jump (ExerciseLogCard.tsx, the isCurrent style block, R-951). Check it next to a superset card (its 3 dp accent left edge must still read as "superset", not "doing now"), in light and dark, and on the watch if it mirrors the state. D19.
