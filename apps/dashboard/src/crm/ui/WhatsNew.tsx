@@ -547,7 +547,7 @@ export function NewsBell() {
         right: compact ? space.lg : 0,
         width: compact ? undefined : 380,
         // A phone: it ends above the bottom tab bar, so its last line can always be scrolled to and tapped.
-        maxHeight: compact ? (edges ? Math.max(160, edges.bottom - edges.top - space.xs - space.sm) : 'calc(100vh - var(--demo-bar, 0px) - 160px)') : 'min(70vh, 560px)',
+        maxHeight: compact ? (edges ? Math.max(160, edges.bottom - edges.top - space.xs - space.sm) : 'calc(100vh - var(--demo-bar, 0px) - 160px)') : 'min(calc(100vh - 120px), 760px)', // Fresh eyes (12 Dec 2026): a desktop used half its height and cut a card mid-line
         overscrollBehavior: 'contain',
         overflowY: 'auto',
         zIndex: 50,

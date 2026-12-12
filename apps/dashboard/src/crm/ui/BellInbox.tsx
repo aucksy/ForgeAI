@@ -16,8 +16,8 @@ import { t } from '../lang/lang';
 import { cardRoute, historyLine, historyTag, historyWhen, INBOX_WORDS as W, type HistoryFacts, type InboxAlert } from '../logic/alertInbox';
 import { BELL_BAND_WORDS, bellVerb, paymentTone, splitBands, type BellBand } from '../logic/bellGroups';
 import { alertAge, alertShown, type AlertOrder } from '../logic/gymAlerts';
-import { todayISO } from '../logic/dates';
-import { feeDueRows } from '../logic/feeDue';
+import { formatDayShort, todayISO } from '../logic/dates';
+import { FEE_DUE_WORDS, feeDueRows } from '../logic/feeDue';
 import { useCrm } from '../store';
 import { FeeDueCard } from './FeeDueCard';
 import { GroupCount, GroupLabel, groupLabelText } from './GroupLabel';
@@ -58,6 +58,13 @@ function CrossMark() {
 
 const lineStyle = { fontSize: 14, lineHeight: 1.45, overflowWrap: 'anywhere' } as const;
 
+/** The fees card as news: today's with nobody left to pay, or an older day's (whose list may have changed since). */
+function feeNewsLine(at: number, now: number): string {
+  const day = todayISO(new Date(at));
+  if (day === todayISO(new Date(now))) return t(FEE_DUE_WORDS.empty);
+  return t('Fees were due on {day}. Open Dues on Money to see who still has to pay.', { day: formatDayShort(day) });
+}
+
 /** One card of the main list: the card opens its page, the X beside it removes it from this person's list. */
 function InboxCard({
   a,
@@ -67,8 +74,11 @@ function InboxCard({
   now,
   onGo,
   onRemove,
+  line,
 }: {
   a: InboxAlert;
+  /** Fresh eyes (12 Dec 2026): the app's own line for this kind, when the server's would no longer be true. */
+  line?: string;
   isNew: boolean;
   doneNow: boolean;
   orders: readonly AlertOrder[];
@@ -132,7 +142,7 @@ function InboxCard({
               {done ? <QuietTag text={t(W.done)} testId="" /> : null}
             </span>
           ) : null}
-          <span style={{ ...lineStyle, fontWeight: a.urgent && !done ? 600 : 400 }}>{shown.line}</span>
+          <span style={{ ...lineStyle, fontWeight: a.urgent && !done ? 600 : 400 }}>{line ?? shown.line}</span>
           <span style={{ fontSize: 12, color: color.inkSecondary }}>{alertAge(a.at, now)}</span>
         </span>
         <Chevron />
@@ -199,14 +209,27 @@ export function BellInbox({
   const card = ({ alert, doneNow }: { alert: InboxAlert; doneNow: boolean }) =>
     // R-893: today's "Due amount reminders" is a live card (rows from the gym's data, "Remind me later"); an older one
     // stays the plain line, so its rows are never another day's.
-    alert.kind === 'fee_due' && todayISO(new Date(alert.at)) === todayISO(new Date(now)) ? (
+    // Fresh eyes (12 Dec 2026): a fees card with nobody left to pay, or from another day, is a plain news card like the
+    // rest (age, open, X), with words that are true now: the server's "3 members have a fee due today" was not.
+    alert.kind === 'fee_due' && todayISO(new Date(alert.at)) === todayISO(new Date(now)) && !feesClear ? (
       <FeeDueCard key={alert.id} day={todayISO(new Date(alert.at))} />
     ) : (
-      <InboxCard key={alert.id} a={alert} isNew={fresh.has(`alert-${alert.id}`)} doneNow={doneNow} orders={orders} now={now} onGo={onGo} onRemove={onRemove} />
+      <InboxCard
+        key={alert.id}
+        a={alert}
+        line={alert.kind === 'fee_due' ? feeNewsLine(alert.at, now) : undefined}
+        isNew={fresh.has(`alert-${alert.id}`)}
+        doneNow={doneNow}
+        orders={orders}
+        now={now}
+        onGo={onGo}
+        onRemove={onRemove}
+      />
     );
   if (bands.length === 0) {
     return (
-      <div style={{ display: 'grid', gap: space.xs }}>
+      // Fresh eyes (12 Dec 2026): room under the sentence, so it does not touch the next group's line.
+      <div style={{ display: 'grid', gap: space.xs, paddingBottom: space.sm }}>
         <p data-testid="bell-all-done" style={{ margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: 1.5, color: color.inkSecondary }}>
           {t(W.allDone)}
         </p>

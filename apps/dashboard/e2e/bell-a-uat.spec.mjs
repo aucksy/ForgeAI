@@ -7,7 +7,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { installAlertInbox, openApp, see, startOnlineGym } from './support.mjs';
+import { installAlertInbox, installQuestions, openApp, see, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -31,10 +31,15 @@ async function scrollPanelToEnd(page) {
 test('R-1007 pictures: Do now, Today and For your info, each job with one verb', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const server = await openApp(page);
+  // Fresh eyes (12 Dec 2026): Reply opened a page that said "Something went wrong" (no questions on the fake server).
+  const qs = installQuestions(server);
+  qs.on = true;
+  // Installed last: it sees the answers the others take, the way 0098's triggers do.
   const box = installAlertInbox(server);
   box.on = true;
   await startOnlineGym(page);
   const t = await page.evaluate(() => Date.now());
+  qs.list.push({ id: 'q1', name: 'Asha Verma', question: 'Can I swap squats for leg press this week?', askedAt: t - 20 * MIN });
   const many = [
     { id: 'pl1', kind: 'phone_link', line: 'Ravi typed his number at the check-in poster. Confirm it on Today.', route: '/', at: t - 5 * MIN, urgent: true },
     { id: 'tq1', kind: 'trainer_question', line: 'Asha asked a workout question. Open Member questions to reply.', route: '/questions', at: t - 20 * MIN },
@@ -72,16 +77,19 @@ test('R-1007 pictures: Do now, Today and For your info, each job with one verb',
   await expect(page.locator('[data-band="info"] [data-alert-card="po1"]')).toHaveCount(1);
   await expect(page.locator('[data-band="info"] [data-verb]')).toHaveCount(0);
   await expect(page.getByTestId('bell-verb')).toHaveCount(3);
-  // Every card still opens with a tap on its line (the fees card is its own live list).
-  await expect(panel.getByTestId('bell-card-open')).toHaveCount(5);
+  // Every card opens with a tap on its line. Nobody is left to pay today, so the fees card is plain news with true words.
+  await expect(panel.getByTestId('bell-card-open')).toHaveCount(6);
+  await expect(page.locator('[data-band="info"] [data-alert-card="fd1"]')).toContainText('Everyone due today has paid');
   await expect(page.locator('[data-alert-card="tq1"] [data-verb]')).toHaveText('Reply');
-  await expect(page.locator('[data-alert-card="pl1"] [data-verb]')).toHaveText('Check number');
+  await expect(page.locator('[data-alert-card="pl1"] [data-verb]')).toHaveText('Confirm number');
   await expect(page.locator('[data-alert-card="pr1"] [data-verb]')).toHaveText('Review');
 
   // One tap on the verb opens the page where the job is done.
   await page.locator('[data-alert-card="tq1"]').getByTestId('bell-verb').tap();
   await expect(panelOf(page)).toBeHidden();
   await expect(page).toHaveURL(/\/questions/);
+  await see(page.getByText('Can I swap squats for leg press this week?'));
+  await expect(page.getByText('Something went wrong')).toHaveCount(0);
   await shot(page, '03-reply-opens-questions');
   // The news was read when the panel opened: the jobs are left, and all three places still agree.
   await expect(bell).toHaveAttribute('aria-label', 'Notifications, 3 waiting for you', { timeout: 15_000 });
@@ -109,6 +117,9 @@ test('R-1007 pictures: Do now, Today and For your info, each job with one verb',
   await see(panelOf(page));
   await shot(page, '06-news-only-360');
   await expect(page.locator('[data-band="info"] [data-alert-card="fd0"]')).toHaveCount(1);
+  // Fresh eyes: yesterday's card no longer says "due today".
+  await expect(page.locator('[data-alert-card="fd0"]')).toContainText('Fees were due on');
+  await expect(page.locator('[data-alert-card="fd0"]')).not.toContainText('due today');
   await expect(page.getByTestId('bell-verb')).toHaveCount(0);
   await expect(panelOf(page).getByRole('heading', { level: 3 }).filter({ hasText: /^(Do now|Do today|For your info)/ })).toHaveText([/^For your info/]);
   await bell.tap();

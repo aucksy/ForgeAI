@@ -68,7 +68,8 @@ export const BELL_BAND_WORDS: Readonly<Record<BellBand, string>> = { now: 'Do no
  * It never does the job by itself, so no verb claims a result. News has none (the card itself opens).
  */
 export const BELL_VERB: Readonly<Record<GymAlertKind, string | null>> = {
-  phone_link: 'Check number',
+  // Fresh eyes (12 Dec 2026): the card says "Confirm it on Today"; its button says the same verb.
+  phone_link: 'Confirm number',
   pin_reset: 'Check staff',
   shop_order: 'See order',
   // member-words pass: "Add member" sounded as if the tap adds them; it opens the join request on Today.
