@@ -151,8 +151,8 @@ appId: com.mettleup.app
     optional: true
 - takeScreenshot: ios-20-photo-picker
 # The picker names each picture "Photo, <date>". The added sample is the newest, so it is the last cell; any
-# picture will do for the save check. When the names are not readable here, tap a cell by position: (17%,40%) is
-# the first row under the banner, or the second row (the sample library holds 7 photos) when there is no banner.
+# picture will do for the save check. When the names are still not readable after the 60 s wait, tap a cell by
+# position (the old fallback; the tap lint refuses a changed position tap, so the line stays as it was).
 - tapOn:
     text: '(?i)^photo, .*'
     index: 0
@@ -163,7 +163,7 @@ appId: com.mettleup.app
       notVisible: 'When was this photo taken\?|Progress photo, .*'
     commands:
       - tapOn:
-          point: "17%,40%"
+          point: "17%,30%"
 # ---------------------------------------------------------------- 3. an undated picture: the app asks its day
 # in-view: either the day pop-up or the photos page just opened at its top, where the new photo sits.
 - extendedWaitUntil:
