@@ -1,0 +1,122 @@
+{
+  "id": "R-1042",
+  "framework": 3,
+  "framework_rev": 3.3,
+  "title": "Release tests for 0.84: five phone-test flows fixed (u198, W3, u1014, u454, u709) after the 12 Dec whole runs; two of them were fixed on the 0.83.0 release branch and never came back to main",
+  "lane": "light",
+  "family": "Phone-test flows out of step with the app or with the emulator's timing: (1) fixes made on the release-0.83.0 branch (3513f10ef: u198 Back only after the What's new link opened, W3 closes a Rest timer sheet the Skip rest tap opened) never reached main, so u198 failed again on both profiles; (2) a negative check banned the word 'reached' anywhere, and R-955's approved move-up line now says 'You reached 15 reps on every set'; (3) waits and scrolls that are too short or land on the wrong place: u1014 offline waits 35 s for a line that takes ~30 s offline and its UP scroll pulls the Gym tab to refresh, u1014 reopened waits for a tab title the earlier stage scrolled off, u709 centring swipe lands on the plate calculator's backdrop and closes it.",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "test files only: Android phone-test flows under apps/mobile/qa (uat-rel-f198-dots, real-workout-w3, uat-r1014-declined, uat-rel-r454-b/c, uat-rel-r709-plates); no app code changes.",
+    "parity": "",
+    "real_iphone": [
+      "none: no app change"
+    ]
+  },
+  "findings": [
+    "Default whole run 49024087908 and owner whole run 49024090248 on e269faf83 (12 Dec). u198 (3-uat-a, both profiles): 'Edit profile' not visible, screen on Workout; picture rel-f198-16c shows What's new with no 'Open Backup and restore' link (0.80.0 left the last 3 updates when app.json went to 0.83.0 in 6e8e9a617, after the 11 Dec green run c01c21699), the blind Back left What's new and the two later Backs reached Workout. Same fault as TF-071; its fix 3513f10ef sits only on origin/release-0.83.0 (git merge-base: not on main), together with the W3 Rest timer fix.",
+    "u1014 (4-workout, default + owner try 1, stage offline): 'No internet. As of ...' not seen in sub-see's 35 s; offline, each server call hangs ~28 s before UnknownHost (logcat), and sub-see's UP scroll at the top of the Gym tab pulls to refresh, restarting the read. Owner try 2, stage reopened: the first wait for '^My gym$' failed because the offline stage left the Gym tab scrolled.",
+    "u454 b (6-uat-c, default): negative '(?is).*(reached|...)' matched the Lateral Raise move-up note 'You reached 15 reps on every set, so you move up to 22.5 kg.' (R-955 words). The ban was for the retired finished line 'Today's 1,420 kg reached' (R-146, retired in R-454 4387d4fa9). Same pattern in uat-rel-r454-c-dip-first.yaml.",
+    "u709 c (2-gym-backup, default): after hideKeyboard, sub-find's centring swipe from (540,1200) landed on the plate calculator's dimmed backdrop (onPress closes the sheet); R-985 797f53066 made the sheet 102 px shorter so its top moved below y 1200. Logcat: sheet window torn down 31 ms after the swipe.",
+    "u728 a (5-uat-b, owner only): NOT a test fault. The Charts page stopped scrolling short of the Strength score card's 'Down from ...' line (two tries stopped at different places: 'Strength score' title at y 1659 and y 1912 after 7 swipes). This is the known app bug F345 / TF-036 (Charts page stops scrolling early at text 1.3; owner 7 Dec: fix next release), still not built. Not changed here."
+  ],
+  "approved_by": "",
+  "status": "active",
+  "session_id": "",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/qa/uat-rel-f198-dots.yaml",
+    "apps/mobile/qa/real-workout-w3.yaml",
+    "apps/mobile/qa/uat-r1014-declined.yaml",
+    "apps/mobile/qa/uat-rel-r454-b-incline-lateral.yaml",
+    "apps/mobile/qa/uat-rel-r454-c-dip-first.yaml",
+    "apps/mobile/qa/uat-rel-r709-plates.yaml",
+    "docs/changes/R-1042.json",
+    "docs/qa/test-faults.jsonl"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause 1 (release-branch fixes not on main): git log origin/main..origin/release-0.83.0 lists 4 commits; 3513f10ef (u198 + W3 flows) is the only test fix missing from main (e9bfb7a17's u858 change reached main as 810aeebfb; 1b874600a is a card note; c3b035d4f the release record). Brought back by cherry-pick. Cause 2 (negative bans a common word): grep 'reached' in apps/mobile/qa/*.yaml assertNotVisible lines: only the 4 u454 lines; narrowed to the retired line's own shape. Cause 3 (waits and swipes): u1014 offline line now waited for in place (no swipe, so no pull-to-refresh) for 90 s; reopened stage first waits for the fixed header (the gym's name) then finds 'My gym' by scrolling; u709 the 1-rep max link is waited for in place while the sheet is open (the sheet does not scroll); rest of that file checked: the other sub-find/sub-see calls run with no sheet open or on the 1-rep max page.",
+      "user_paths": "State: none a member or owner sees (tests only). Test paths: What's new go link and Back to Profile (u198); skip rest during a real workout (W3); declined, reopened, offline and no-plan membership card on the Gym tab (u1014); move-up note on Lateral Raise and Chest Dip (u454); plate calculator then 1-rep max calculator (u709).",
+      "actions_list": "no new action: tests only; no member or owner action is added or changed"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Plan: (1) cherry-pick 3513f10ef: u198 presses Back only when '^Backup and restore$' shows, and picture rel-f198-16c is taken only then (the go link left the page with 0.80.0; no picture named for a check that skipped); W3 closes a stray Rest timer sheet and skips again. (2) u454 b/c negative narrowed to the retired shapes: '(?is).*(today.s .{0,30}reached|[0-9] ?(kg|lb)( each)? reached|total reached|target reached|beaten \\\\(|done · Previous:).*' (checked in Python: matches \"Today's 1,420 kg reached\", '... kg each reached', 'Target reached!'; does not match 'You reached 15 reps on every set, so you move up to 22.5 kg.', 'Set 1 reached the top of its range ...', 'All sets reached 15.'). (3) u1014: every stage first waits for the Gym tab title '^${TGYM}$' (ShopScreen: an unbranded gym's name is the Screen title, scroll=false, so fixed; QA Test Gym is unbranded), then sub-see '^My gym$'; offline: extendedWaitUntil '^No internet\\\\..*' 90 s in place (the kept line sits just above 'Call the front desk', found just before; MembershipCard order). (4) u709: extendedWaitUntil 'Open the 1-rep max and percent calculator' 10 s with an in-view note instead of sub-find (PlateCalcSheet has no scroll area).",
+      "checks": {
+        "moment": "",
+        "picture": "",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Light lane plan review: one goldfish-critic (13 Dec 2026), 8 findings: A 2, B 4, C 2. Fixed: A1 the narrowed 'reached' ban missed 'kg each reached' and 'Target reached!' (now in the pattern); B4 picture 16c moved inside the when-block. Answered: A2 the offline stage's earlier sub-see calls find lines already on screen (scrollUntilVisible swipes only when the line is not visible), the kept line sits directly above 'Call the front desk' in the same card, and a pull-to-refresh at most restarts the ~30 s read inside the 90 s wait; B3 the title is the gym's name on every stage for an unbranded gym (ShopScreen Screen title, fixed), QA gym names are 'QA Test Gym' (no regex marks); B6 owner text 1.3 passed u709 in this round (owner 2-gym-backup green), so the close-button wait holds at his size; C7 the cherry-pick applied cleanly; C8 u728 owner stays red: app bug F345 (TF-036), not this card. Not built here: B5 a release-step check that every release-branch commit is on main (lock owed:R-1042)."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "The failing runs are the failing tests: default 49024087908 (u198, u1014, u454, u709) and owner 49024090248 (u198, u1014). Partial device runs on the branch commit, both profiles, cover the failed parts and every part fail-fast skipped.",
+      "checks": {
+        "examples": "n/a: no numbers",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": "n/a: tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "n/a: no screen",
+        "screen_facts": "n/a: no screen",
+        "feel_review": "n/a: no screen",
+        "words": "n/a",
+        "iphone_pictures": "n/a: tag none",
+        "design_match": "n/a: no board"
+      },
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-13T09:30:00+05:30",
+      "gate": "G2",
+      "A": 2,
+      "B": 4,
+      "C": 2
+    }
+  ],
+  "escapes": []
+}

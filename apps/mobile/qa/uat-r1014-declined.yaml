@@ -35,10 +35,16 @@ appId: com.mettleup.app
     commands:
       - launchApp:
           stopApp: false
-# in-view: the top of the Gym tab, as the app comes back to the front
+# R-1042: wait for the tab's fixed header (the gym's name), then find "My gym": an earlier stage can leave the Gym
+# tab scrolled, so "My gym" sat above the top (owner run 49024090248, stage reopened).
+# in-view: the Gym tab's header is fixed, as the app comes back to the front
 - extendedWaitUntil:
-    visible: "^My gym$"
+    visible: "^${TGYM}$"
     timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^My gym$"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -84,10 +90,12 @@ appId: com.mettleup.app
     when:
       true: ${STAGE == 'offline'}
     commands:
-      - runFlow:
-          file: sub-see.yaml
-          env:
-            FIND: "^No internet\\..*"
+      # R-1042: offline, the card's server read hangs ~30 s on the emulator before it gives up and shows the kept
+      # line; a scrolling search pulled the tab to refresh and started the read again (runs 49024087908, 49024090248).
+      # in-view: the kept line sits just above "Call the front desk", found above; wait in place, no swipe.
+      - extendedWaitUntil:
+          visible: "^No internet\\..*"
+          timeout: 90000
       - takeScreenshot: ${SHOT}-offline-kept
 # ---------------------------------------------------------------- reopened: waiting again
 - runFlow:

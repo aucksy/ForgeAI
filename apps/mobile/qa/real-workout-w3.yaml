@@ -80,6 +80,21 @@ appId: com.mettleup.app
     # countdown never goes still, so it waited ~6 s and the rest could end first: the tap then hit
     # the next exercise's menu (owner phone, run 43219573265, phase1-a). Tap at once instead.
     waitToSettleTimeoutMs: 300
+# TF-071 (default whole run 48728160545): the tap at the rest bar's place opened the next exercise's Rest timer
+# sheet instead (the bar had moved as the tap landed; the header already read "540 kg lifted, 1 set"). Close
+# that sheet and skip the rest again, so the check below sees the workout.
+- runFlow:
+    when:
+      visible: "^Rest timer$"
+    commands:
+      - back
+      - extendedWaitUntil:
+          notVisible: "^Rest timer$"
+          timeout: 5000
+      - tapOn:
+          text: "Skip rest"
+          optional: true
+          waitToSettleTimeoutMs: 300
 # R-688: set 1 is the first working set, so the line under the clock now shows "<n> kg lifted · 1 set"
 # (the two warm-ups never count).
 - runFlow:

@@ -52,10 +52,12 @@ appId: com.mettleup.app
     rightOf: "^Target$"
 - takeScreenshot: rel-709-c2-target-100
 - hideKeyboard
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "Open the 1-rep max and percent calculator"
+# R-1042: no centring swipe while the sheet is open: since R-985 the sheet's top sits below the swipe's start, so
+# the swipe landed on the dimmed backdrop and closed the sheet (default run 49024087908).
+# in-view: the plate calculator does not scroll; its "1-rep max and %" link is in its bottom row.
+- extendedWaitUntil:
+    visible: "Open the 1-rep max and percent calculator"
+    timeout: 10000
 - tapOn: "Open the 1-rep max and percent calculator"
 - runFlow:
     file: sub-see.yaml

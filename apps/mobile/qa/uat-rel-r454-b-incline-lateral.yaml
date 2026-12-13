@@ -132,7 +132,9 @@ appId: com.mettleup.app
     env:
       EX: "Incline Dumbbell Press"
       WANT: "Previous total beaten! +80 kg / Done 1,800 kg · Previous 1,720 kg"
-- assertNotVisible: "(?is).*(reached|beaten \\(|done · Previous:).*"
+# R-1042: the ban is for the retired finished line ("Today's 1,420 kg reached", R-146); the R-955 move-up note
+# ("You reached 15 reps on every set, so you move up ...") and "... reached the top of its range" are right.
+- assertNotVisible: "(?is).*(today.s .{0,30}reached|[0-9] ?(kg|lb)( each)? reached|total reached|target reached|beaten \\(|done · Previous:).*"
 - assertNotVisible: ".*kg each done.*|.*Previous: [0-9,]+ kg each.*|.*of (today.s )?[0-9,]+ kg each.*"
 - takeScreenshot: rel-r454-e-incline-done
 # ---------------------------------------------------------------- (b) Lateral Raise: set 1 at 20 kg, the rest follow 20 kg
@@ -215,7 +217,7 @@ appId: com.mettleup.app
     env:
       EX: "Lateral Raise"
       WANT: "Previous total matched / Done 1,420 kg · Previous 1,420 kg"
-- assertNotVisible: "(?is).*(reached|beaten \\(|done · Previous:).*"
+- assertNotVisible: "(?is).*(today.s .{0,30}reached|[0-9] ?(kg|lb)( each)? reached|total reached|target reached|beaten \\(|done · Previous:).*"
 - assertNotVisible: ".*kg each done.*|.*Previous: [0-9,]+ kg each.*|.*of (today.s )?[0-9,]+ kg each.*"
 - takeScreenshot: rel-r454-h-lateral-same
 # Edit after the tick: 20, 19, 16, 16 is 1,420 kg too (his own day).
@@ -247,6 +249,6 @@ appId: com.mettleup.app
     env:
       EX: "Lateral Raise"
       WANT: "Previous total matched / Done 1,420 kg · Previous 1,420 kg"
-- assertNotVisible: "(?is).*(reached|beaten \\(|done · Previous:).*"
+- assertNotVisible: "(?is).*(today.s .{0,30}reached|[0-9] ?(kg|lb)( each)? reached|total reached|target reached|beaten \\(|done · Previous:).*"
 - assertNotVisible: ".*kg each done.*|.*Previous: [0-9,]+ kg each.*|.*of (today.s )?[0-9,]+ kg each.*"
 - takeScreenshot: rel-r454-i-lateral-edited-same

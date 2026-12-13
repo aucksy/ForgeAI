@@ -74,7 +74,9 @@ appId: com.mettleup.app
       EX: "Dips"
       WANT: "Previous reps beaten! +1 / Done 40 reps · Previous 39 reps"
 - assertNotVisible: "(?i).*keep the same weight.*"
-- assertNotVisible: "(?is).*(reached|beaten \\(|done · Previous:).*"
+# R-1042: the ban is for the retired finished line ("Today's 1,420 kg reached", R-146); the R-955 move-up note
+# ("You reached 15 reps on every set, so you move up ...") and "... reached the top of its range" are right.
+- assertNotVisible: "(?is).*(today.s .{0,30}reached|[0-9] ?(kg|lb)( each)? reached|total reached|target reached|beaten \\(|done · Previous:).*"
 - takeScreenshot: rel-r454-l-dip-done
 # ---------------------------------------------------------------- (e) first time ever: Dumbbell Pullover
 - runFlow:
