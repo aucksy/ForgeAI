@@ -92,3 +92,17 @@ A fresh critic read this plan. Ten accuracy holes (A) and one tidy-up (B). Each 
 | A10 | Deleting a test hides its old reds | Only deletions listed in docs/qa/large-text-removed.json count; old app-bug reds are re-checked on the owner phone |
 | A11 | A blanket fixed-date ban kills Monday, 1st-of-month and midnight tests | A fixed date is allowed when the test also sets the clock |
 | B12 | The pre-push hook can be skipped | Every new guard also runs in CI on land branches and on main |
+
+## Build status (14 Dec 2026, night): what is built and the real numbers
+
+| Piece | Branch | Proof |
+|---|---|---|
+| Large-text tests removed (phone, iPhone, web, watch) | landed on main (bfb124a27); watch: land/r1050-watch-no-large-text | CI 49139238606 green; watch CI running |
+| Old-words and fixed-dates guards before every push | land/r1050-stale-test-guards | 26 tests; ~4 s per push; 400-commit replay: 1 false alarm |
+| Release gate (nightly-green base + changed parts), fix-me list | land/r1050-gate-shards-fixme | CI 49140153083 green on the first build; review fixes in progress |
+| One release command (dry run by default, `--go`, pause, plain errors) | land/r1050-release-command | 28 tests; CI 49143585371 |
+| Whole phone run in 9 shards | land/r1050-shards-9 | longest shard estimate ~190 -> ~130 min; same parts, none dropped |
+
+Whole phone run (nightly, and a release that touches workout logging): ~3 h 20 min -> about 2 h 30 min
+(build ~10 min + the A..R chain ~130-140 min, now the longest shard). First real number: the next nightly.
+Release with nothing red and no workout-logging change: only the changed parts run, about 45 min.
