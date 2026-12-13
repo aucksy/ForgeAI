@@ -23,8 +23,7 @@
     "Owner 13 Dec 2026: \"Stop doing large text test starting today. No large text test. Make it a hard rule.\""
   ],
   "approved_by": "Owner, 13 Dec 2026 ~22:40 IST, in chat: \"Yes, build it\" (plan + 5 recommended answers)",
-  "status": "waiting",
-  "waiting_reason": "25-card active cap. Asked the 0.84 release chat to close its delivered cards R-1041/1042/1043/1045; then this card goes active.",
+  "status": "active",
   "session_id": "74b03b8c-30f9-48af-ad4d-649c7664c91f",
   "also_sessions": [],
   "project_path": "",
