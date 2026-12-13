@@ -12,7 +12,7 @@ appId: com.mettleup.app
     timeout: 20000
 # The head sits inside the box just centred from below, so it is looked for upward too (R-994 lint).
 - scrollUntilVisible:
-    element: "^Previous 840.kg · Target 860.kg$"
+    element: "^(TOTAL OF ALL SETS: )?Previous.840.kg.· Target.860.kg$"
     direction: UP
     centerElement: true
     timeout: 20000

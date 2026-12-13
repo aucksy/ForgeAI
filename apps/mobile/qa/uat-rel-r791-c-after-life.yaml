@@ -20,7 +20,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Previous [0-9,]+.kg · Target [0-9,]+.kg$"
+      FIND: "^(TOTAL OF ALL SETS: )?Previous.[0-9,]+.kg.· Target.[0-9,]+.kg$"
 - runFlow: sub-uat-r791-after-target.yaml
 - takeScreenshot: rel-r791-c-after-life
 - runFlow: sub-uat-r576-discard.yaml

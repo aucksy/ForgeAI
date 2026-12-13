@@ -24,7 +24,7 @@ appId: com.mettleup.app
     env:
       FIND: "^Back after 7 weeks, so an easier start[.]$"
 - assertNotVisible: "^Previous 360.kg.*"
-- assertNotVisible: "^Previous [0-9,]+.kg · Target [0-9,]+.kg$"
+- assertNotVisible: "^(TOTAL OF ALL SETS: )?Previous.[0-9,]+.kg.· Target.[0-9,]+.kg$"
 - assertNotVisible:
     id: "target-why-.*-Hip Thrust Machine"
 - assertNotVisible:
