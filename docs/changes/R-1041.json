@@ -5,13 +5,17 @@
   "title": "Release tests for 0.84: the live J4 journey drives the new 5-step Add member and Sell forms; the iPhone gallery check waits for the photo picker to load",
   "lane": "light",
   "family": "Release tests out of step with the screen they drive: (1) the live journeys' own copy of the Add member and Sell steps was never moved to the R-978/R-995 step-by-step forms (the mocked suite's copy was); (2) the iPhone gallery flow tapped the iPhone photo picker while it still said Loading..., and its fallback tap point sat on iOS's 'Private Access to Photos' banner",
-  "touches": ["none"],
+  "touches": [
+    "none"
+  ],
   "iphone": {
     "machine_tag": "none",
     "tag": "none",
     "why": "test files only: apps/dashboard/e2e-live/support.mjs (admin app journeys) and apps/mobile/qa/ios-save-to-gallery.yaml (an iPhone test flow); no app code changes. The iPhone flow is still proven on the iPhone simulator (G6).",
     "parity": "",
-    "real_iphone": ["none: no app change"]
+    "real_iphone": [
+      "none: no app change"
+    ]
   },
   "findings": [
     "Journeys run 49024092402 (e269faf83), J4 step 1: Playwright waited 180 s for 'Full name' in Add member; the form now opens on step 1 of 5 'What is their mobile number?' (error-context.md of XJ4a). Last green journeys run 48728208510 (c3b035d4f) was before R-978/R-995 landed the step-by-step form. J1-J3, J5-J7 passed.",
@@ -20,7 +24,9 @@
   "approved_by": "",
   "status": "active",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
-  "also_sessions": [],
+  "also_sessions": [
+    "3d193cdd-d42d-455c-90a0-73776e97101d"
+  ],
   "project_path": "",
   "dark": false,
   "file_boundary": [
@@ -41,30 +47,71 @@
     "G1_design": {
       "done": true,
       "evidence": "Plan: (1) e2e-live/support.mjs: import personSteps, toCheck, sellTo, sellSave from ../e2e/support.mjs; addMember = open Members, + Add member, personSteps(name, phone), 'No plan now' (r978-no-plan), toCheck, member-form-save, sheet hidden, her page heading; sell = Sell membership/Renew, sellTo payment, fill Received now, sellSave, sheet hidden, toast 'Membership saved.' returned. The journey keeps its two owner paths (add, then sell from her page). (2) ios-save-to-gallery.yaml: after the picker opens, extendedWaitUntil '(?i)^photo, .*' (60 s) before the picture and the tap; keep the text tap; fallback point (17%,40%).",
-      "checks": {"moment": "", "picture": "", "leader": ""}
+      "checks": {
+        "moment": "",
+        "picture": "",
+        "leader": ""
+      }
     },
-    "G2_goldfish": {"done": true, "evidence": "Light lane plan review: one goldfish-critic (13 Dec 2026), 9 findings: A 2 (picker wait must be optional so the position fallback still runs; fallback point fits one layout), B 4, C 3. Fixed: the wait is optional (60 s); the fallback runs only while the picker is open and no photo was picked (when visible Collections/Albums AND not visible the date ask or a Progress photo), point (17%,40%) = row 1 under the banner or row 2 without it (7 sample photos); the 30 s sheet-closed waits kept in both live helpers; 'No plan now' is a plain tap (fails loudly when absent) and the main button is checked to read 'Add member'. Not a problem: finding 6 (flows_to_check.admin_steps reads only helpers in the spec file itself, so support.mjs words were never seen by it, before or after). Importing ../e2e/support.mjs: no top-level side effects (constants only), only the four step helpers imported."},
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Light lane plan review: one goldfish-critic (13 Dec 2026), 9 findings: A 2 (picker wait must be optional so the position fallback still runs; fallback point fits one layout), B 4, C 3. Fixed: the wait is optional (60 s); the fallback runs only while the picker is open and no photo was picked (when visible Collections/Albums AND not visible the date ask or a Progress photo), point (17%,40%) = row 1 under the banner or row 2 without it (7 sample photos); the 30 s sheet-closed waits kept in both live helpers; 'No plan now' is a plain tap (fails loudly when absent) and the main button is checked to read 'Add member'. Not a problem: finding 6 (flows_to_check.admin_steps reads only helpers in the spec file itself, so support.mjs words were never seen by it, before or after). Importing ../e2e/support.mjs: no top-level side effects (constants only), only the four step helpers imported."
+    },
     "G3_tests_first": {
       "done": true,
       "evidence": "The failing runs are the failing tests: journeys 49024092402 (J4 step 1) and iPhone 49024094520 (ios-save-to-gallery). Both must turn green on the fix.",
-      "checks": {"examples": "n/a: no numbers", "item_kinds": "n/a: no watch", "platform_sides": "n/a: tag none"}
+      "checks": {
+        "examples": "n/a: no numbers",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": "n/a: tag none"
+      }
     },
-    "G4_build": {"done": false, "evidence": "", "checks": {"iphone_build": ""}},
+    "G4_build": {
+      "done": true,
+      "evidence": "Landed on main (ca3cb77fb..f96c46bc5), in v0.84.0 commit 704a7ac7f; main CI 49088165969 green.",
+      "checks": {
+        "iphone_build": "iPhone run 49088398841 build job green on 704a7ac7f"
+      }
+    },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "checks": {"pictures": "n/a: no screen", "screen_facts": "n/a: no screen", "feel_review": "n/a: no screen", "words": "n/a", "iphone_pictures": "n/a: tag none", "design_match": "n/a: no board"},
+      "done": true,
+      "evidence": "No screen, no member words: live journey helpers and the iPhone picker wait. Diff re-read against TF-081/TF-082.",
+      "checks": {
+        "pictures": "n/a: no screen (test files only)",
+        "screen_facts": "n/a: no screen",
+        "feel_review": "n/a: no screen",
+        "words": "n/a: no member words",
+        "iphone_pictures": "n/a: test files only",
+        "design_match": "n/a: no board"
+      },
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
-      "checks": {"life_events": "", "regression_30d": "", "untested_neighbours": "", "new_person": "", "paired": "", "iphone_flows": "", "iphone_life_events": ""}
+      "done": true,
+      "evidence": "Cross-role journeys 49088210661 GREEN on the release commit 704a7ac7f (J4 drives the 5-step Add member and Sell). iPhone run 49088398841 on 704a7ac7f: save-to-gallery pictures ios-22..ios-26 all made.",
+      "checks": {
+        "life_events": "n/a: test files only",
+        "regression_30d": "the earlier reds (TF-081, TF-082) stay tests in every journeys and iPhone run",
+        "untested_neighbours": "n/a: no app code",
+        "new_person": "n/a: no screen",
+        "paired": "n/a: no watch",
+        "iphone_flows": "ios-save-to-gallery pictures ios-22..ios-26 all present in iPhone run 49088398841 (launch job red only on the rest-alert pictures, TF-098)",
+        "iphone_life_events": "n/a: test files only"
+      }
     },
-    "G7_delivered": {"done": false, "evidence": ""}
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
   },
   "gate_log": [
-    {"time": "2026-12-13T07:10:00+05:30", "gate": "G2", "A": 2, "B": 4, "C": 3}
+    {
+      "time": "2026-12-13T07:10:00+05:30",
+      "gate": "G2",
+      "A": 2,
+      "B": 4,
+      "C": 3
+    }
   ],
   "escapes": []
 }

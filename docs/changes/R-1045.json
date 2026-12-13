@@ -60,16 +60,37 @@
       "evidence": "Existing whatsNew tests and release_notes_check cover the entry shape (picked max, stability flag, androidOnly filter on iPhone); no new behaviour."
     },
     "G4_build": {
-      "done": false,
-      "evidence": "0.84.0 entry added to WHATS_NEW_LOG in apps/mobile/src/lib/whatsNew.ts; the two Android sign-in lines carry androidOnly. Waits: iphone_build (the full iPhone run on main after this lands)."
+      "done": true,
+      "evidence": "0.84.0 entry in apps/mobile/src/lib/whatsNew.ts on main; main CI 49088165969 green on 704a7ac7f (release notes check in it).",
+      "checks": {
+        "iphone_build": "iPhone run 49088398841 build job green on 704a7ac7f"
+      }
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Words: his own 4 picked lines (13 Dec) + Stability improvements, unchanged; androidOnly on the two Android sign-in lines so the iPhone shows only the Gym tab lines.",
+      "checks": {
+        "pictures": "n/a: What's new text only",
+        "screen_facts": "n/a",
+        "feel_review": "n/a: his own words",
+        "words": "his own picked lines, 13 Dec 2026",
+        "iphone_pictures": "n/a: text only",
+        "design_match": "n/a: no board"
+      },
+      "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Shipped in the v0.84.0 commit 704a7ac7f; iPhone build 49088398841 green on it; Android default and owner whole runs 49088205412 / 49088208127 on the same commit.",
+      "checks": {
+        "life_events": "n/a: text only",
+        "regression_30d": "release_notes_check.py runs on every release",
+        "untested_neighbours": "n/a",
+        "new_person": "his own words",
+        "paired": "n/a: no watch line owed (no watch code since v0.83.0)",
+        "iphone_flows": "build green 49088398841",
+        "iphone_life_events": "n/a: text only"
+      }
     },
     "G7_delivered": {
       "done": false,
