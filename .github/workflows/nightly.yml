@@ -14,6 +14,9 @@ name: Nightly release tests (start)
 on:
   schedule:
     - cron: '11 20 * * *' # 01:41 IST
+    # R-1050 (14 Dec 2026): GitHub skipped the 01:41 start on its first night (no run at all). A second start at
+    # 03:47 IST picks it up; it is safe to repeat: a phone whose run is going or done on this commit is skipped.
+    - cron: '17 22 * * *' # 03:47 IST
   workflow_dispatch:
 
 permissions:
