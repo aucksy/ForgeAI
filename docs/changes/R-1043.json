@@ -27,7 +27,9 @@
   "approved_by": "",
   "status": "active",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
-  "also_sessions": [],
+  "also_sessions": [
+    "3d193cdd-d42d-455c-90a0-73776e97101d"
+  ],
   "project_path": "C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/972504699865/scratchpad/wt-uatC",
   "dark": false,
   "file_boundary": [
@@ -72,36 +74,36 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "CI green on land/rel084-final e2a50d512 (49084389121); landed on main (in 704a7ac7f, v0.84.0 commit).",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "n/a: tag none (Android phone-test files only)"
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "No screen and no member words: phone-test flows and QA fixtures only. Diff re-read against the fault entries (TF-084..TF-088): each flow now waits for or reads what the app really shows.",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": "",
-        "design_match": ""
+        "pictures": "n/a: no screen (phone-test files only)",
+        "screen_facts": "n/a: no screen",
+        "feel_review": "n/a: no screen",
+        "words": "n/a: no member words",
+        "iphone_pictures": "n/a: tag none",
+        "design_match": "n/a: no board"
       },
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Owner-profile fixes green: partial 49071331726 (u957, u952, u454) and 49071336106 (u1014, u517, u795, u862m, u439, u461, u203, u704, uage, u782) success on f5448f47c. Whole owner run on the release commit 704a7ac7f: 49088208127.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
-        "iphone_flows": "",
-        "iphone_life_events": ""
+        "life_events": "n/a: test files only, no app behaviour change",
+        "regression_30d": "the earlier reds stay tests: the same flows run in every whole run",
+        "untested_neighbours": "n/a: no app code",
+        "new_person": "n/a: no screen",
+        "paired": "n/a: no watch",
+        "iphone_flows": "n/a: tag none",
+        "iphone_life_events": "n/a: tag none"
       }
     },
     "G7_delivered": {
