@@ -38,13 +38,6 @@ mkdirSync(DIR, { recursive: true });
 const COMPUTER = { width: 1280, height: 900 };
 const DAY = 24 * 60 * 60_000;
 
-/** The phone's largest text, as Chrome's text scaling at 150 % lays it out (the whole page grows; pictures only). */
-async function bigText(page, on) {
-  await page.evaluate((z) => {
-    document.documentElement.style.zoom = z;
-  }, on ? '1.5' : '');
-}
-
 /** Close the bell (the calendar first, then the panel); the theme switch and other taps are blocked while it is open. */
 async function closeBell(page) {
   await page.keyboard.press('Escape');
@@ -102,10 +95,6 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await s.getByRole('button', { name: 'Friend or family' }).tap();
   await s.getByText('Reason for discount', { exact: true }).first().scrollIntoViewIfNeeded();
   await shot(page, '01b-phone-sell-lower-price-reason', false);
-  await bigText(page, true);
-  await s.getByText('Reason for discount', { exact: true }).first().scrollIntoViewIfNeeded();
-  await shot(page, '01c-phone-sell-lower-price-reason-largest-text', false);
-  await bigText(page, false);
   await s.getByRole('button', { name: 'In 3 days' }).tap();
   await see(s.getByText('Due amount reminder', { exact: true }));
   await shot(page, '02-phone-sell-lower-price-reason-and-day');
@@ -127,9 +116,6 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await expect(move).toContainText('Monthly: ₹700 still due, now by Tue, 20 Oct.');
   await expect(move.getByLabel('Pay the rest by')).toHaveCount(1);
   await shot(page, '05b-phone-change-pay-by-day', false);
-  await bigText(page, true);
-  await shot(page, '05c-phone-change-pay-by-day-largest-text', false);
-  await bigText(page, false);
   await move.getByRole('button', { name: 'Cancel' }).tap(); // the day stays Tue, 20 Oct for step 5
   await expect(move).toBeHidden();
 
@@ -224,9 +210,6 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await owner.getByTestId('fee-due-remind-later').first().tap();
   await expect(owner.getByTestId('fee-due-calendar')).toContainText('Remind me again on');
   await shot(owner, '12-phone-owner-remind-later-calendar', false);
-  await bigText(owner, true);
-  await shot(owner, '12b-phone-owner-due-card-largest-text', false);
-  await bigText(owner, false);
   await owner.setViewportSize(COMPUTER);
   await reopenBell(owner); // the phone's bell panel does not carry over to the computer layout (CI 47339682747 shot 13)
   await shot(owner, '13-computer-owner-due-card-dark', false);

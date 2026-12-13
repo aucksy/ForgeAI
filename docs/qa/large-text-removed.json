@@ -1,0 +1,106 @@
+{
+ "card": "R-1050",
+ "why": "Owner hard rule 13 Dec 2026: no large-text tests (D:/Brain/How I Like Things/no-large-text-tests.md)",
+ "recheck_on_owner_phone_font_1_3": [
+  "TF-032",
+  "TF-083"
+ ],
+ "deleted_files": [
+  {
+   "path": "apps/mobile/qa/phase7-bigtext.yaml",
+   "part": "p7 (P7BIG, P7NAV3)",
+   "runner": "apps/mobile/qa/run-device-qa.sh",
+   "test_faults": []
+  },
+  {
+   "path": "apps/mobile/qa/uat-rel-f198-b-big-text.yaml",
+   "part": "u198 flow b (uatf198b)",
+   "runner": "apps/mobile/qa/run-device-qa.sh",
+   "test_faults": []
+  },
+  {
+   "path": "apps/mobile/qa/uat-rel-r517-c-big-text.yaml",
+   "part": "u517 flow c (uatr517c)",
+   "runner": "apps/mobile/qa/run-device-qa.sh",
+   "test_faults": []
+  },
+  {
+   "path": "apps/mobile/qa/uat-rel-r750-big-text.yaml",
+   "part": "u750 flow b (uatr750b)",
+   "runner": "apps/mobile/qa/run-device-qa.sh",
+   "note": "deleted earlier by R-1043 (0b6d3d506)",
+   "test_faults": [
+    "TF-096 (WRONG_TEST)"
+   ]
+  },
+  {
+   "path": ".maestro/ios/plus-plan.yaml",
+   "part": "ios.yml R-899 step, small iPhone largest text (smallxl)",
+   "runner": ".github/workflows/ios.yml",
+   "test_faults": []
+  },
+  {
+   "path": "scripts/ci/watch_font_scale_uat.sh",
+   "part": "wear-build.yml uat job, 'The largest text on the small watch'",
+   "runner": ".github/workflows/wear-build.yml",
+   "test_faults": []
+  },
+  {
+   "path": "apps/mobile/test/a11y/r985TitlesKeepWholeWords.test.ts",
+   "part": "unit lint (with wholeWordsLint.ts), lock of TF-085",
+   "runner": "vitest",
+   "test_faults": [
+    "TF-085"
+   ]
+  },
+  {
+   "path": "apps/mobile/test/a11y/wholeWordsLint.ts",
+   "part": "helper of the R-985 lint",
+   "runner": "vitest",
+   "test_faults": []
+  }
+ ],
+ "removed_rounds": [
+  {
+   "what": "run-device-qa.sh: forced font 2.0 rounds dropped (flows kept at the run's own font)",
+   "parts": [
+    "u637 keyboard (uatr637k)",
+    "u709 b-e (uatr709a removed: duplicate of uatr709n)",
+    "u630 short phone (uatr630big -> uatr630short)",
+    "u862m",
+    "u891 a (font 2.0 loop)",
+    "feel (now W_FONT 1.3)"
+   ]
+  },
+  {
+   "what": "run-device-qa.sh env font=2.0 and pairwise.py font 2.0 removed"
+  },
+  {
+   "what": "ios.yml: every bigxl/xl run removed; smallxl-only steps now run the small iPhone at normal text (tag small)",
+   "steps": [
+    "r731",
+    "r878 camera-b",
+    "r899",
+    "r917",
+    "r942",
+    "r951",
+    "r791",
+    "r985",
+    "r950",
+    "r1014",
+    "r1023",
+    "r998"
+   ],
+   "test_faults": [
+    "TF-032 (APP_BUG, fixed 4d55b4e17: ios-r917 smallxl)",
+    "TF-083 (UNKNOWN: R-731 largest-text full workout timeout)"
+   ]
+  },
+  {
+   "what": "watch: watch_feel.sh B5, watch_lock_watch.sh 2e picture"
+  },
+  {
+   "what": "dashboard e2e: largest-text pictures/checks in r861, r893, r911, r1000 (r447 and iphone-install zoom 1.3 = owner profile, kept)"
+  }
+ ]
+}

@@ -1,7 +1,7 @@
 """Pairwise phone-setting matrix (UAT WP14, 17 Oct 2026).
 
 NIST: most field failures need at most two settings to line up, so every PAIR of setting values
-is covered once instead of every combination (3x3x2x3x2x2 = 216 phones -> about 10 runs). This
+is covered once instead of every combination (3x2x2x3x2x2 = 144 phones -> about 10 runs). This
 is the PICT idea in a few lines of Python, deterministic (same rows every time), no download.
 
 Each row becomes one partial `qa-device.yml` run: api = the Android version, env = the rest
@@ -18,7 +18,7 @@ import sys
 # Order matters only for ties; the first value of each is the phone every release is proven on.
 FACTORS: dict[str, list[str]] = {
     "api": ["34", "35", "36"],
-    "font": ["1.0", "1.3", "2.0"],
+    "font": ["1.0", "1.3"],  # R-1050: no 2.0 (owner hard rule 13 Dec 2026: no large-text tests)
     "width": ["411", "360"],
     "net": ["online", "offline", "flaky"],
     "tz": ["utc", "ist"],

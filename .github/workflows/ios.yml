@@ -20,7 +20,7 @@ on:
     # whole run, unchanged. A trial never stands in for a whole run (its name says "iPhone trial").
     inputs:
       only:
-        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone, both text sizes), ios-r942 (R-942 backup card and Sign in again, small and big iPhone, both text sizes), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone, both text sizes), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big iPhone normal text and small iPhone largest text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big normal light, big largest dark, small largest light), ios-r1023 (R-1023 the iPhone keeps today's gym join, no Quiet list: big normal, small largest). Empty = the whole run."
+        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023 the iPhone keeps today's gym join, no Quiet list: big and small iPhone, normal text). Empty = the whole run."
         required: false
         default: ''
       store_wait_min:
@@ -743,10 +743,10 @@ jobs:
           exit $rc
 
       # R-731 G5/G6 iPhone sizes (5 Dec 2026, tag check): the same full workout (the shared idle-pause check runs before
-      # every tick) at the LARGEST text on this big iPhone, then on a small iPhone (SE, 16e or mini) at normal and
-      # largest text. Runs with the whole run and the ios-full-workout trial. Pictures shots/r731-<size>-ios-1*.png.
+      # every tick) on a small iPhone (SE, 16e or mini) at normal text (R-1050: no largest-text runs, owner hard rule
+      # 13 Dec 2026). Runs with the whole run and the ios-full-workout trial. Pictures shots/r731-<size>-ios-1*.png.
       # Its own result shows in the step; it never stops later steps or the whole run's gates.
-      - name: R-731 full workout at the largest text and on a small iPhone (Maestro)
+      - name: R-731 full workout on a small iPhone (Maestro)
         id: r731
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-full-workout,')
         continue-on-error: true
@@ -769,8 +769,6 @@ jobs:
               cp "$f" "$OUT/shots/r731-$2-$(basename "$f")"
             done
           }
-          xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large || true
-          run_r731 "$UDID" bigxl
           xcrun simctl ui "$UDID" content_size large || true
           rt=$(xcrun simctl list runtimes -j | python3 -c "
           import json, sys
@@ -792,8 +790,6 @@ jobs:
             xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true
             xcrun simctl install "$SMALL" "$APP"
             run_r731 "$SMALL" small
-            xcrun simctl ui "$SMALL" content_size accessibility-extra-extra-extra-large || true
-            run_r731 "$SMALL" smallxl
             pkill -f "maestro-driver-ios" 2>/dev/null || true
             xcrun simctl shutdown "$SMALL" || true
             xcrun simctl delete "$SMALL" || true
@@ -1153,7 +1149,7 @@ jobs:
       # Android's no-camera emulator). ios-r878-camera.yaml: a clean install, the Gym tab's scanner, the iPhone's camera
       # question answered "Don't Allow"; then the camera is allowed (simctl privacy) and ios-r878-camera-b.yaml: the
       # no-camera card, Home 90 s and back, a left-edge swipe, "Type a gym code", Progress photos and the profile photo.
-      # b runs again at the largest text size. The small iPhone runs both in the R-866 step. Pictures ios-9*.png.
+      # The small iPhone runs both in the R-866 step. Pictures ios-9*.png.
       - name: Scanner and photos with no camera on iPhone (Maestro, R-878)
         id: r878_camera
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r878-camera,')
@@ -1170,7 +1166,7 @@ jobs:
           rc=$?; save_tree ios-r878-camera $rc; [ $rc -eq 0 ] || { echo "::error::ios-r878-camera (big) failed"; bad=1; }
           tail -20 "$OUT/maestro-r878-a-big.log"
           xcrun simctl privacy "$UDID" grant camera com.mettleup.app; echo "camera allowed: exit $?"
-          for size in big:large bigxl:accessibility-extra-extra-extra-large; do
+          for size in big:large; do
             tag=${size%%:*}; cs=${size#*:}
             xcrun simctl ui "$UDID" content_size "$cs" || true
             maestro --device "$UDID" test -e TAG="$tag" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r878-camera-b.yaml" \
@@ -1197,7 +1193,7 @@ jobs:
         id: r899_plus
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r899-plus,')
         continue-on-error: true
-        # 80 ran out in run 47559125743 during the small iPhone at the largest text (8 flows on 2 phones).
+        # 80 ran out in run 47559125743 (8 flows on 2 phones, when the largest-text runs were still here).
         # 120 ran out in run 47595186275 (8 flows on the big iPhone, then the small iPhone boot took 6 minutes).
         timeout-minutes: 150
         working-directory: ${{ env.OUT }}/shots
@@ -1246,10 +1242,10 @@ jobs:
             cp "$f" "$OUT/shots/light-$(basename "$f")"
           done
           xcrun simctl ui "$UDID" appearance dark || true
-          # R-899 G5/G6 iPhone sizes (tag check): the buy and Restore flows at the LARGEST text on the big iPhone,
-          # and on a small iPhone (SE, 16e or mini) at normal and largest text. Pictures <prefix>-plus-*.png:
-          # xl- (big, largest), small- (small, normal), smallxl- (small, largest). Only pictures newer than each
-          # run's start mark are kept, so no other run's pictures can pose as these.
+          # R-899 G5/G6 iPhone sizes (tag check): the buy flow on a small iPhone (SE, 16e or mini) at normal text
+          # (R-1050: no largest-text runs, owner hard rule 13 Dec 2026). Pictures <prefix>-plus-*.png: small- (small,
+          # normal), life- (big, life events). Only pictures newer than each run's start mark are kept, so no other
+          # run's pictures can pose as these.
           run_r899() { # $1 device, $2 flow, $3 picture prefix
             pkill -f "maestro-driver-ios" 2>/dev/null || true
             xcrun simctl terminate "$1" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
@@ -1282,9 +1278,6 @@ jobs:
               cp "$f" "$OUT/shots/$3-$(basename "$f")"
             done
           }
-          xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large || true
-          run_r899 "$UDID" plus-monthly xl
-          run_r899 "$UDID" plus-restore xl
           xcrun simctl ui "$UDID" content_size large || true
           # R-899 G6: life events on the Plan page (Home 90 s, lock, leave during Apple's window, swipe back).
           run_r899 "$UDID" plus-life life
@@ -1321,10 +1314,6 @@ jobs:
             sleep 30
             xcrun simctl terminate "$SMALL" com.mettleup.app || true
             run_r899 "$SMALL" plus-monthly small
-            xcrun simctl ui "$SMALL" content_size accessibility-extra-extra-extra-large || true
-            # Run 47615156005: at the largest text Apple's own sign-in box is taller than the SE screen and its keyboard
-            # covers its Cancel, so the buy and restore taps cannot finish here; the Plan page itself is checked in full.
-            run_r899 "$SMALL" plus-plan smallxl
             pkill -f "maestro-driver-ios" 2>/dev/null || true
             xcrun simctl shutdown "$SMALL" || true
             xcrun simctl delete "$SMALL" || true
@@ -1335,7 +1324,7 @@ jobs:
       # R-917 G6 (6 Dec 2026, iPhone 0.81.1): the new gym-first join on the iPhone, ios-r917-join.yaml, from the gym's
       # link to the Gym tab with the iPhone life events (Home, edge swipe, lock, app killed) on the join and verify
       # screens and the live WhatsApp check start. On the small iPhone (SE, 16e or mini) and this big iPhone, each at
-      # normal and the largest text. Trials only (about 35 min; the whole run is already near its 200-minute ceiling).
+      # at normal text (R-1050: no largest-text runs). Trials only (about 35 min; the whole run is already near its 200-minute ceiling).
       # F5 (runs 47544069286, 47569207117): on a freshly made simulator the app's first call to app.mettleup.fit got
       # no answer in 15 s ("No internet"). The simulator log shows why: the TLS handshake waited on trustd, which was
       # busy for minutes checking thousands of signatures (its revocation list update after first boot), so the
@@ -1394,11 +1383,9 @@ jobs:
             if [ $? -eq 0 ]; then echo "ok      ios-r917-join ($2)"; else echo "::error::ios-r917-join ($2) failed, see maestro-r917-$2.log"; bad=1; fi
             tail -25 "$OUT/maestro-r917-$2.log"
           }
-          # The big iPhone first (already booted, the app installed), normal then the largest text.
+          # The big iPhone first (already booted, the app installed), at normal text.
           xcrun simctl ui "$UDID" content_size large || true
           run_r917 "$UDID" big
-          xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large || true
-          run_r917 "$UDID" bigxl
           xcrun simctl ui "$UDID" content_size large || true
           # The small iPhone: the big one's Maestro driver stopped and the big iPhone shut first (run 47122703945).
           pkill -f "maestro-driver-ios" 2>/dev/null || true
@@ -1414,8 +1401,6 @@ jobs:
           sleep 30
           xcrun simctl terminate "$SMALL" com.mettleup.app || true
           run_r917 "$SMALL" small
-          xcrun simctl ui "$SMALL" content_size accessibility-extra-extra-extra-large || true
-          run_r917 "$SMALL" smallxl
           set -e
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-r917-* -name 'ios-r917-*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
@@ -1428,7 +1413,7 @@ jobs:
 
       # R-942 G5/G6 (9 Dec 2026): the Home card "Your workouts are not being backed up", Home and back with it on
       # screen (L15), Not now, and Sign in again opening the "Sign in again" Backup screen. ios-r942-backup.yaml on
-      # this big iPhone and a small one, each at normal and the largest text. Trials only. No server call.
+      # this big iPhone and a small one, each at normal text (R-1050). Trials only. No server call.
       - name: R-942 backup card on the small and big iPhone (Maestro)
         id: r942
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r942,')
@@ -1459,8 +1444,6 @@ jobs:
           }
           xcrun simctl ui "$UDID" content_size large || true
           run_r942 "$UDID" big
-          xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large || true
-          run_r942 "$UDID" bigxl
           xcrun simctl ui "$UDID" content_size large || true
           pkill -f "maestro-driver-ios" 2>/dev/null || true
           xcrun simctl terminate "$UDID" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
@@ -1471,8 +1454,6 @@ jobs:
           xcrun simctl ui "$SMALL" content_size large || true
           xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true
           run_r942 "$SMALL" small
-          xcrun simctl ui "$SMALL" content_size accessibility-extra-extra-extra-large || true
-          run_r942 "$SMALL" smallxl
           set -e
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-r942-* -name 'ios-r942-*.png'             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           ls -la "$OUT/shots" | grep "ios-r942" || true
@@ -1483,7 +1464,7 @@ jobs:
 
       # R-951 G5/G6 (9 Dec 2026): the active workout from the demo: the exercise doing now (F230) and the live box
       # by its own name target-box-<exercise> on one line (F349; the font shrink is iPhone only), Home and back.
-      # ios-r951-active.yaml on this big iPhone and a small one, each at normal and the largest text. Trials only.
+      # ios-r951-active.yaml on this big iPhone and a small one, each at normal text (R-1050). Trials only.
       - name: R-951 active workout on the small and big iPhone (Maestro)
         id: r951
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r951,')
@@ -1514,8 +1495,6 @@ jobs:
           }
           xcrun simctl ui "$UDID" content_size large || true
           run_r951 "$UDID" big
-          xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large || true
-          run_r951 "$UDID" bigxl
           xcrun simctl ui "$UDID" content_size large || true
           pkill -f "maestro-driver-ios" 2>/dev/null || true
           xcrun simctl terminate "$UDID" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
@@ -1526,8 +1505,6 @@ jobs:
           xcrun simctl ui "$SMALL" content_size large || true
           xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true
           run_r951 "$SMALL" small
-          xcrun simctl ui "$SMALL" content_size accessibility-extra-extra-extra-large || true
-          run_r951 "$SMALL" smallxl
           set -e
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-r951-* -name 'ios-r951-*.png'             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           ls -la "$OUT/shots" | grep "ios-r951" || true
@@ -1537,7 +1514,7 @@ jobs:
           exit $bad
 
       # R-791 G5 (11 Dec 2026): a new routine's Dumbbell Curl reads 8 to 12 and its Lateral Raise 10 to 15 on the big
-      # iPhone and the small iPhone at the largest text, ios-r791-ranges.yaml. No server call. Trial only.
+      # iPhone and the small iPhone at normal text (R-1050), ios-r791-ranges.yaml. No server call. Trial only.
       - name: R-791 rep ranges on the small and big iPhone (Maestro)
         id: r791
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r791,')
@@ -1573,10 +1550,10 @@ jobs:
           xcrun simctl boot "$SMALL"
           xcrun simctl bootstatus "$SMALL" -b
           xcrun simctl ui "$SMALL" appearance light || true
-          xcrun simctl ui "$SMALL" content_size accessibility-extra-extra-extra-large || true
+          xcrun simctl ui "$SMALL" content_size large || true
           xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true
           xcrun simctl install "$SMALL" "$APP"
-          run_r791 "$SMALL" smallxl
+          run_r791 "$SMALL" small
           set -e
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-r791-* -name 'ios-r791-*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
@@ -1587,7 +1564,7 @@ jobs:
           exit $bad
 
       # R-985 G5 (11 Dec 2026): the Exercises title and an exercise page's tabs keep whole words, on the big iPhone at
-      # normal text (light), the big iPhone at the largest text (dark) and the small iPhone at the largest text (light),
+      # normal text and the small iPhone at normal text, both light (R-1050: no largest-text runs),
       # ios-r985-whole-words.yaml. No server call. Trial only.
       - name: R-985 whole-word titles and tabs on the small and big iPhone (Maestro)
         id: r985
@@ -1620,8 +1597,6 @@ jobs:
           xcrun simctl ui "$UDID" content_size large || true
           run_r985 "$UDID" big
           xcrun simctl ui "$UDID" appearance dark || true
-          xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large || true
-          run_r985 "$UDID" bigxl
           xcrun simctl ui "$UDID" appearance light || true
           xcrun simctl ui "$UDID" content_size large || true
           pkill -f "maestro-driver-ios" 2>/dev/null || true
@@ -1630,10 +1605,10 @@ jobs:
           xcrun simctl boot "$SMALL"
           xcrun simctl bootstatus "$SMALL" -b
           xcrun simctl ui "$SMALL" appearance light || true
-          xcrun simctl ui "$SMALL" content_size accessibility-extra-extra-extra-large || true
+          xcrun simctl ui "$SMALL" content_size large || true
           xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true
           xcrun simctl install "$SMALL" "$APP"
-          run_r985 "$SMALL" smallxl
+          run_r985 "$SMALL" small
           set -e
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-r985-* -name 'ios-r985-*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
@@ -1643,8 +1618,8 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b || true
           exit $bad
 
-      # R-950 G5 (11 Dec 2026): the "Your number is not on the list" card on the big iPhone and the small iPhone at the
-      # largest text, ios-r950-not-on-list.yaml. The QA answer (mettleup://qa-plan?find=none, the 'memberPlan' stand-in
+      # R-950 G5 (11 Dec 2026): the "Your number is not on the list" card on the big iPhone and the small iPhone at
+      # normal text (R-1050), ios-r950-not-on-list.yaml. The QA answer (mettleup://qa-plan?find=none, the 'memberPlan' stand-in
       # this trial's build alone carries) shows the card at once, with no server; the gym's link is a fresh online
       # test gym's, as for R-917. Trial only, alone.
       - name: R-950 not-on-list card on the small and big iPhone (Maestro)
@@ -1703,13 +1678,13 @@ jobs:
           xcrun simctl boot "$SMALL"
           xcrun simctl bootstatus "$SMALL" -b
           xcrun simctl ui "$SMALL" appearance light || true
-          xcrun simctl ui "$SMALL" content_size accessibility-extra-extra-extra-large || true
+          xcrun simctl ui "$SMALL" content_size large || true
           xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true
           xcrun simctl install "$SMALL" "$APP"
           xcrun simctl launch "$SMALL" com.mettleup.app || true
           sleep 30
           xcrun simctl terminate "$SMALL" com.mettleup.app || true
-          run_r950 "$SMALL" smallxl
+          run_r950 "$SMALL" small
           set -e
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-r950-* -name 'ios-r950-*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
@@ -1720,7 +1695,7 @@ jobs:
           exit $bad
 
       # R-1014 G5/G6 (12 Dec 2026): the declined join request card and "No plan yet" -> "Become a member" on the big
-      # iPhone and the small iPhone at the largest text, ios-r1014-declined.yaml (built from the R-950 step). The QA
+      # iPhone and the small iPhone at normal text (R-1050), ios-r1014-declined.yaml (built from the R-950 step). The QA
       # answers (mettleup://qa-plan?find=found and ?mship=declined|noplan, the 'memberPlan' stand-in) need no server
       # for the card; the gym's link is a fresh online test gym's, as for R-950. Trial only, alone.
       - name: R-1014 declined and no-plan cards on the small and big iPhone (Maestro)
@@ -1779,13 +1754,13 @@ jobs:
           xcrun simctl boot "$SMALL"
           xcrun simctl bootstatus "$SMALL" -b
           xcrun simctl ui "$SMALL" appearance light || true
-          xcrun simctl ui "$SMALL" content_size accessibility-extra-extra-extra-large || true
+          xcrun simctl ui "$SMALL" content_size large || true
           xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true
           xcrun simctl install "$SMALL" "$APP"
           xcrun simctl launch "$SMALL" com.mettleup.app || true
           sleep 30
           xcrun simctl terminate "$SMALL" com.mettleup.app || true
-          run_r1014 "$SMALL" smallxl
+          run_r1014 "$SMALL" small
           set -e
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-r1014-* -name 'ios-r1014-*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
@@ -1797,7 +1772,7 @@ jobs:
 
       # R-1023 (ledger ON-B, 12 Dec 2026, iPhone tag "check"): the Android Quiet list join must not reach the iPhone
       # this release; ios-r1023-join.yaml opens a fresh online test gym's link and sees today's R-917 join screen with
-      # no Quiet list and no Google button. The big iPhone at normal text, then a small iPhone at the largest text.
+      # no Quiet list and no Google button. The big iPhone, then a small iPhone, both at normal text (R-1050).
       # Trial only.
       - name: R-1023 iPhone keeps today's gym join on the small and big iPhone (Maestro)
         id: r1023
@@ -1860,13 +1835,13 @@ jobs:
           xcrun simctl boot "$SMALL"
           xcrun simctl bootstatus "$SMALL" -b
           xcrun simctl ui "$SMALL" appearance light || true
-          xcrun simctl ui "$SMALL" content_size accessibility-extra-extra-extra-large || true
+          xcrun simctl ui "$SMALL" content_size large || true
           xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true
           xcrun simctl install "$SMALL" "$APP"
           xcrun simctl launch "$SMALL" com.mettleup.app || true
           sleep 30
           xcrun simctl terminate "$SMALL" com.mettleup.app || true
-          run_r1023 "$SMALL" smallxl
+          run_r1023 "$SMALL" small
           set -e
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-r1023-* -name 'ios-r1023-*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
@@ -1879,7 +1854,7 @@ jobs:
       # R-998 (F335, 12 Dec 2026): a returning member's way back on iPhone, ios-r998-returning.yaml: the phone sign-in
       # screen's "Used Google on your old phone? Bring your workouts from a backup file" (iPhone only: no Google there,
       # R-715), the Bring screen it opens, Home and back, a left-edge swipe, and Back to the phone screen. No server call.
-      # The big iPhone at normal text, then a small iPhone at the largest text. Trial only.
+      # The big iPhone, then a small iPhone, both at normal text (R-1050). Trial only.
       - name: R-998 returning member on the small and big iPhone (Maestro)
         id: r998
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r998,')
@@ -1915,13 +1890,13 @@ jobs:
           xcrun simctl boot "$SMALL"
           xcrun simctl bootstatus "$SMALL" -b
           xcrun simctl ui "$SMALL" appearance light || true
-          xcrun simctl ui "$SMALL" content_size accessibility-extra-extra-extra-large || true
+          xcrun simctl ui "$SMALL" content_size large || true
           xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true
           xcrun simctl install "$SMALL" "$APP"
           xcrun simctl launch "$SMALL" com.mettleup.app || true
           sleep 30
           xcrun simctl terminate "$SMALL" com.mettleup.app || true
-          run_r998 "$SMALL" smallxl
+          run_r998 "$SMALL" small
           set -e
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-r998-* -name 'ios-r998-*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
@@ -2085,7 +2060,7 @@ jobs:
           O_FIRST: ${{ steps.first_screens.outcome }}
           O_WORKOUT: ${{ steps.full_workout.outcome }}
           # R-943 (9 Dec 2026): a trial of the full workout counts the other sizes too; run 48246499600 showed green
-          # while the small iPhone at the largest text failed.
+          # while the small iPhone failed.
           O_R731: ${{ steps.r731.outcome }}
           O_GALLERY: ${{ steps.gallery.outcome }}
           O_REST: ${{ steps.rest_alert_flows.outcome }}

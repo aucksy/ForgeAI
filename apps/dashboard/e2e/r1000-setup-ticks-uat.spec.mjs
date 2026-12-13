@@ -96,13 +96,6 @@ test.describe('R1000 set-up ticks follow the gym', () => {
     await see(phone.getByRole('button', { name: 'Show this page at the top of the menu again' }));
     await expectFitsPhone(phone, 'on Set up your gym');
     await shot(phone, '3-phone-same-ticks');
-    await phone.evaluate(() => {
-      document.documentElement.style.zoom = '2';
-    });
-    await shot(phone, '4-phone-same-ticks-big-text');
-    await phone.evaluate(() => {
-      document.documentElement.style.zoom = '';
-    });
 
     // The phone puts the page back on top: newer than the laptop's "move down".
     await phone.getByRole('button', { name: 'Show this page at the top of the menu again' }).click();

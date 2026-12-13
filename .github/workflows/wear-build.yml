@@ -31,7 +31,6 @@ on:
       - 'scripts/ci/watch_keep_screen_uat.sh'
       - 'scripts/ci/watch_dim_uat.sh'
       - 'scripts/ci/watch_dim_aod_off_uat.sh'
-      - 'scripts/ci/watch_font_scale_uat.sh'
       # R-723: the "New on your watch" lines.
       - 'scripts/ci/watch_news.py'
 
@@ -275,8 +274,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 70
     # R-577 (15 Nov 2026): also the SMALL round watch (wearos_small_round, 384 px) on API 34, so every
-    # UAT below also runs on the smallest screen; that leg adds the largest-text pictures
-    # (watch_font_scale_uat.sh). Legs run side by side: wall time stays that of one leg.
+    # UAT below also runs on the smallest screen (R-1050: no largest-text leg any more). Legs run side by side:
+    # wall time stays that of one leg.
     strategy:
       fail-fast: false
       matrix:
@@ -339,19 +338,6 @@ jobs:
           profile: ${{ matrix.profile }}
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash scripts/ci/watch_dim_aod_off_uat.sh "$(ls $GITHUB_WORKSPACE/apk/*.apk | head -1)" "$GITHUB_WORKSPACE/watch-uat/dim-aod-off"
-
-      # R-577: the largest text a watch offers (read from the watch's own Settings app), on the real app,
-      # with nothing open and with a workout open; small watch only.
-      - name: The largest text on the small watch (real app)
-        if: always() && matrix.profile == 'wearos_small_round'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ matrix.api }}
-          target: android-wear
-          arch: x86_64
-          profile: ${{ matrix.profile }}
-          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/ci/watch_font_scale_uat.sh "$(ls $GITHUB_WORKSPACE/apk/*.apk | head -1)" "$GITHUB_WORKSPACE/watch-uat/font-scale"
 
       - name: Upload the UAT pictures and dumps
         if: always()

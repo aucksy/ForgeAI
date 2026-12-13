@@ -2,7 +2,7 @@ name: Watch feel round (R-663, test only)
 
 # R-663: drives the MettleUp watch app on a Wear OS emulator through real workout moments (rest timer,
 # leaving the app, the dim screen, the rest running out, next set, weight and reps on the crown, Done,
-# effort, a warm-up, largest text) and keeps a picture, screen tree and saved state of each step for
+# effort, a warm-up) and keeps a picture, screen tree and saved state of each step for
 # fresh reviewers (scripts/ci/watch_feel.sh). Uses the watch APK built by the wear-build run named in the
 # wear_run input (default 46114742749, from before R-674 / R-689): one run on an old APK (before) and one on a
 # new one (after) give the before and after pictures (R-674 / R-689 G6). Manual only. Builds nothing, releases

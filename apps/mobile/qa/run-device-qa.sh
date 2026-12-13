@@ -281,7 +281,7 @@ log "exact alarms: USE_EXACT_ALARM $(adb shell dumpsys package $PKG | tr -d '\r'
 #                       owner's phone for EVERY part: ~360 dp wide (density 480), font 1.3,
 #                       Asia/Kolkata. Part W always sets these itself.
 # b = B0 + B; h = H1, H1D, H2; h3 = H3A..C; link = the two widget links; inv = INV-a..e; invf = INV-f1..f3.
-OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p7 p0 m"
+OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p0 m"
 # UAT work package 4 (17 Oct 2026, U-M3 / U-M4): the member app's risky, never-pressed actions,
 # pressed and checked on the screen. Part of every whole run, after part M (they delete and erase,
 # so nothing after them leans on their state; each starts from a fresh install + demo or from the
@@ -398,7 +398,7 @@ elif [ "$QA_PROFILE" != "default" ]; then
   status=1
 fi
 # UAT WP14 (17 Oct 2026): QA_ENV (`env`) = one row of the pairwise phone-setting matrix
-# (scripts/ci/pairwise.py, docs/uat/ENV-MATRIX.md), e.g. "font=2.0,width=360,net=flaky,tz=ist,
+# (scripts/ci/pairwise.py, docs/uat/ENV-MATRIX.md), e.g. "font=1.3,width=360,net=flaky,tz=ist,
 # saver=on", set for EVERY part, on top of the profile. Only with `only` (a partial run: it never
 # opens the release gate). font = font_scale; width 360 = density 480 (411 = the emulator's own);
 # net offline = Wi-Fi and data off, flaky = the emulator's slowest link (GPRS speed and delay);
@@ -418,7 +418,7 @@ if [ -n "$QA_ENV" ]; then
   for env_kv in $(echo "$QA_ENV" | tr ',;' '  '); do
     env_v=${env_kv#*=}
     case "$env_kv" in
-      font=1.0|font=1.3|font=2.0)
+      font=1.0|font=1.3)
         BASE_FONT=$env_v; adb shell settings put system font_scale "$env_v" >/dev/null 2>&1 || true ;;
       width=360) adb shell wm density 480 >/dev/null 2>&1 || true ;;
       width=411) adb shell wm density reset >/dev/null 2>&1 || true ;;
@@ -436,7 +436,7 @@ if [ -n "$QA_ENV" ]; then
         adb shell cmd alarm set-timezone "$env_z" >/dev/null 2>&1 || adb shell setprop persist.sys.timezone "$env_z" >/dev/null 2>&1 || true ;;
       saver=off) adb shell settings put global low_power 0 >/dev/null 2>&1 || true ;;
       saver=on) ENV_SAVER=on; env_saver_on ;;
-      *) log "ENV FAILED: unknown setting '$env_kv' (font=1.0|1.3|2.0 width=360|411 net=online|offline|flaky tz=utc|ist saver=off|on)"; status=1 ;;
+      *) log "ENV FAILED: unknown setting '$env_kv' (font=1.0|1.3 width=360|411 net=online|offline|flaky tz=utc|ist saver=off|on)"; status=1 ;;
     esac
   done
   sleep 3
@@ -1406,101 +1406,6 @@ print(json.dumps({'p_key': key, 'p_base': 0, 'p_records': [{'k': 'member', 'id':
   fi
 fi
 
-# ---------------------------------------------------------------- part P7 (audit Phase 7: large text)
-# The phone's font size at its largest step (font_scale 2.0, Android 14's top setting) and the app
-# restarted, then a screen tour (phase7-bigtext.yaml): the Workout tab (top, folders), an open
-# workout with a set row (an empty workout with one exercise, then discarded: nothing saved), the
-# Profile page (top, chart, feed), Calendar, Statistics, Settings, and Settings → Your gym's join
-# card, each photographed (p7-big-<nav>-*.png, also gathered in qa-out/p7-big/). R-77: no gym, no
-# shop tab (sample shop removed): the Shop grid and product page photos are gone, and the tour
-# checks the third tab is absent instead.
-# Run once with the emulator's gesture navigation (part P7BIG) and once with Android's 3-button
-# bar (part P7NAV3) when this image can switch to it by adb. Font size and navigation are put
-# back before part M. Saves nothing, so part M's workout count is not changed by this part.
-P7_SHOTS=10  # screenshots every tour takes, whichever way its workout step goes (12 when it starts one); R-77: was 12 with the sample shop's 2
-p7_font() { adb shell settings get system font_scale 2>/dev/null | tr -d '\r'; }
-# 0 = 3-button, 1 = 2-button, 2 = gestures (Android's own setting, kept in step with the overlay).
-p7_nav() { adb shell settings get secure navigation_mode 2>/dev/null | tr -d '\r'; }
-p7_overlay_on() { adb shell cmd overlay list 2>/dev/null | tr -d '\r' | grep -q "\[x\] *com.android.internal.systemui.navbar.$1\$"; }
-p7_nav_to() {  # $1 = threebutton | twobutton | gestural
-  adb shell cmd overlay enable-exclusive --category "com.android.internal.systemui.navbar.$1" >/dev/null 2>&1 \
-    || adb shell cmd overlay enable "com.android.internal.systemui.navbar.$1" >/dev/null 2>&1 || true
-  sleep 8
-  p7_overlay_on "$1"
-}
-p7_tour() {  # $1 = part name (p7big / p7nav3), $2 = navigation label for the screenshot names
-  local n up
-  up=$(echo "$1" | tr '[:lower:]' '[:upper:]')
-  free_maestro
-  adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
-  log "part $1 start"
-  maestro test -e NAV="$2" --format junit --output "$OUT/part-$1.xml" --test-output-dir "$OUT/part-$1" "$QA_DIR/phase7-bigtext.yaml" \
-    > "$OUT/part-$1.log" 2>&1 || {
-      status=1
-      adb exec-out screencap -p > "$OUT/$1-failed.png"
-      log "PART $up FAILED (large-text tour, $2 navigation, font scale $(p7_font)): part-$1.log, $1-failed.png"
-    }
-  # Maestro writes screenshots into the part's output folder (or, on an older Maestro, the
-  # working folder): gather this tour's into qa-out/p7-big/ so they sit together in the artifact.
-  mkdir -p "$OUT/p7-big"
-  { find "$OUT/part-$1" -name "p7-big-$2-*.png" 2>/dev/null; find "$PWD" -maxdepth 1 -name "p7-big-$2-*.png" 2>/dev/null; } \
-    | while read -r f; do cp "$f" "$OUT/p7-big/" 2>/dev/null; done
-  n=$(find "$OUT/p7-big" -name "p7-big-$2-*.png" 2>/dev/null | wc -l | tr -d ' ')
-  if [ "$n" -ge "$P7_SHOTS" ]; then
-    log "BIG TEXT ($2 navigation): $n screenshots in qa-out/p7-big/"
-  else
-    log "BIG TEXT ($2 navigation): screenshots MISSING, $n of at least $P7_SHOTS in qa-out/p7-big/ (part-$1.log)"
-  fi
-}
-if qa_runs p7; then
-p7_font_before=$(p7_font)
-adb shell settings put system font_scale 2.0
-sleep 3
-if [ "$(p7_font)" = "2.0" ]; then
-  log "BIG TEXT: font scale set to 2.0 (was '$p7_font_before')"
-  p7_tour p7big gesture
-  # 3-button navigation: an overlay on the emulator image; switched only when it is there.
-  p7_nav_before=$(p7_nav)
-  adb shell cmd overlay list 2>/dev/null | tr -d '\r' | grep -i "navbar" > "$OUT/p7-nav-overlays.txt" || true
-  if grep -q "com.android.internal.systemui.navbar.threebutton" "$OUT/p7-nav-overlays.txt"; then
-    if p7_nav_to threebutton; then
-      log "THREE-BUTTON NAV: on (navigation_mode $(p7_nav), was '$p7_nav_before')"
-      adb exec-out screencap -p > "$OUT/p7-nav3-bar.png"
-      p7_tour p7nav3 3button
-    else
-      log "THREE-BUTTON NAV FAILED: the overlay would not switch on (navigation_mode $(p7_nav)); see p7-nav-overlays.txt"
-      status=1
-    fi
-    # Back to what the phone had (gestures on this emulator; 2-button or 3-button if it said so).
-    case "$p7_nav_before" in
-      0) p7_back=threebutton ;;
-      1) p7_back=twobutton ;;
-      *) p7_back=gestural ;;
-    esac
-    if p7_nav_to "$p7_back"; then
-      log "THREE-BUTTON NAV: put back to $p7_back (navigation_mode $(p7_nav))"
-    else
-      log "THREE-BUTTON NAV FAILED: could not put navigation back to $p7_back (navigation_mode $(p7_nav))"
-      status=1
-    fi
-  else
-    log "THREE-BUTTON NAV: this emulator image has no 3-button navigation overlay; that tour was not run (p7-nav-overlays.txt)"
-  fi
-else
-  log "BIG TEXT FAILED: font scale did not change (reads '$(p7_font)'); the large-text tour was not run"
-  status=1
-fi
-adb shell settings put system font_scale "$BASE_FONT"
-sleep 3
-if [ "$(p7_font)" = "$BASE_FONT" ]; then
-  log "BIG TEXT: font scale put back to $BASE_FONT"
-else
-  log "BIG TEXT FAILED: font scale could not be put back to $BASE_FONT (reads '$(p7_font)')"
-  status=1
-fi
-adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
-fi  # part p7
-
 # ---------------------------------------------------------------- part P0 (audit toolkit: permission off)
 # The camera permission is taken away in the flow's own launchApp; Android's camera question must
 # appear and the app must explain a refusal. Runs before part M, whose reinstall could leave the
@@ -2455,18 +2360,12 @@ part_usel() {
 }
 # F198 (owner R-389/R-390, 7 Nov 2026): new-feature dots. Flow a walks the Sleep and workouts trail (Profile tab,
 # Settings button, Health apps row, beside the switch), clears it, keeps Ask an AI's parents, restarts, and
-# checks India midnight on day 30 (the QA build's 'newDots' stand-in, mettleup://qa-dots). Flow b repeats the
-# trail at the largest text size (font 2.0), then puts the font back. Also runs alone with only=u198 (a fresh
-# install with the demo). Pictures rel-f198-*.png.
+# checks India midnight on day 30 (the QA build's 'newDots' stand-in, mettleup://qa-dots). R-1050: the old flow b
+# (the same trail at the largest text) is gone (owner hard rule 13 Dec 2026: no large-text tests). Also runs alone
+# with only=u198 (a fresh install with the demo). Pictures rel-f198-*.png.
 part_u198() {
-  local rc=0 font
+  local rc=0
   uat_flow uatf198 uat-rel-f198-dots.yaml || rc=1
-  font=$(adb shell settings get system font_scale | tr -d '\r')
-  adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
-  log "UAT F198 b: font scale $(adb shell settings get system font_scale | tr -d '\r') (was ${font:-1.0})"
-  uat_flow uatf198b uat-rel-f198-b-big-text.yaml || rc=1
-  adb shell settings put system font_scale "${font:-1.0}" >/dev/null 2>&1 || true
-  log "UAT F198: font scale back to $(adb shell settings get system font_scale | tr -d '\r')"
   [ "$rc" = 0 ] || status=1
   return $rc
 }
@@ -2899,7 +2798,7 @@ part_u632() {
 # question; P1 the "Everything erased." bar on the intro, Home and back, gone by itself) and uat-rel-r704-c-welcome
 # (P4 the welcome words). Between them the shell reads screen trees (qa/r704_checks.py): the three look choices on
 # one row before and after the phone turns sideways, the whole round button 16 dp from the right edge, and the bar
-# gone and staying gone after a turn. Also runs alone with only=u704 (profile owner; largest text: env font=2.0).
+# gone and staying gone after a turn. Also runs alone with only=u704 (profile owner).
 # Pictures rel-704-*.png (qa-out/uat-release/), trees in qa-out/feel/r704-*.
 part_u704() {
   local rc=0 dpi rot t
@@ -3016,7 +2915,7 @@ part_u634() {
 # R-637 (owner, 28 Nov 2026, approved design v5): the row under an exercise's name in a live workout,
 # "Previous: <day> · <workout>" on the left and the rest button ("Rest 2:00") on the right; the rest button opens
 # the rest picker; the ••• menu has no "Body part" line (G5) and no "Rest timer" row. Starts afresh itself (demo).
-# Also runs alone with only=u637 (his phone: profile owner; largest text: env font=2.0). Pictures rel-637-*.png.
+# Also runs alone with only=u637 (his phone: profile owner). Pictures rel-637-*.png.
 # Round 3 (C5, 30 Nov 2026): the card flow ends on a superset; its screen tree (feel/r637-targets) is measured by
 # qa/r637_targets.py: the name link, the "Superset A" chip and the rest button must each be 48 dp or more both
 # ways on the real screen (r637-targets.txt). Then the routine flow (uat-rel-r637-routine-row) starts afresh.
@@ -3067,12 +2966,8 @@ part_u637() {
   else
     rc=1
   fi
-  # Round 4 (19d): the custom entry with the keyboard up, measured, then its button tapped as it stands. Always at
-  # the largest text (review: the bug shows only there), whatever the run's own font; set back after.
-  local kfont
-  kfont=$(adb shell settings get system font_scale | tr -d '\r')
-  adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
-  log "UAT R637 keyboard: font scale $(adb shell settings get system font_scale | tr -d '\r') (was ${kfont:-1.0})"
+  # Round 4 (19d): the custom entry with the keyboard up, measured, then its button tapped as it stands, at the
+  # run's own font (R-1050: no longer forced to the largest text; owner hard rule 13 Dec 2026).
   if uat_flow uatr637k uat-rel-r637-keyboard.yaml; then
     feel_shot r637-keyboard
     { adb shell dumpsys input_method; adb shell dumpsys window InputMethod; } 2>/dev/null | tr -d '\r' > "$OUT/r637-keyboard-ime.txt"
@@ -3082,8 +2977,6 @@ part_u637() {
   else
     rc=1
   fi
-  adb shell settings put system font_scale "${kfont:-1.0}" >/dev/null 2>&1 || true
-  log "UAT R637 keyboard: font scale back to $(adb shell settings get system font_scale | tr -d '\r')"
   { find "$OUT" -path "$OUT/uat-release" -prune -o \( -name "rel-637-*.png" -o -name "rel-700-*.png" \) -print 2>/dev/null; find "$PWD" -maxdepth 1 \( -name "rel-637-*.png" -o -name "rel-700-*.png" \) 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc
@@ -3094,14 +2987,14 @@ part_u637() {
 # treadmill's speed and incline (b), the plate calculator's Target and the 1-rep max boxes (c), logging a past
 # workout and its editor's start time and minutes (d), the welcome's gym code (e). The set rows once at the run's
 # own font (pictures renamed rel-709-own-*), then life events between two keys at that font (life-a, life-b:
-# Home and back, turned sideways and back, screen off and on; 64.5 typed one key at a time), then all five at
-# the largest text (font 2.0, set back after). Also runs alone with only=u709. Pictures rel-709-*.png.
+# Home and back, turned sideways and back, screen off and on; 64.5 typed one key at a time), then the other four
+# at the same font (R-1050: the largest-text round is gone). Also runs alone with only=u709. Pictures rel-709-*.png.
 part_u709() {
-  local rc=0 kfont f
+  local rc=0 f
   mkdir -p "$OUT/uat-release"
   uat_flow uatr709n uat-rel-r709-set-row.yaml || rc=1
-  # Maestro may save the pictures under the part's output folder or the working folder: rename them in both, or
-  # the font 2.0 round's pictures of the same names replace them (run 46371756988 kept only one set).
+  # Maestro may save the pictures under the part's output folder or the working folder: rename them in both
+  # (run 46371756988 kept only one set when two rounds shared the names).
   { find "$PWD" -maxdepth 1 -name 'rel-709-a*.png'; find "$OUT/part-uatr709n" -name 'rel-709-a*.png'; } 2>/dev/null | while read -r f; do
     mv "$f" "$(dirname "$f")/rel-709-own-$(basename "$f" | sed 's/^rel-709-//')"
   done
@@ -3122,16 +3015,10 @@ part_u709() {
   else
     rc=1
   fi
-  kfont=$(adb shell settings get system font_scale | tr -d '\r')
-  adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
-  log "UAT R709: font scale $(adb shell settings get system font_scale | tr -d '\r') (was ${kfont:-1.0})"
-  uat_flow uatr709a uat-rel-r709-set-row.yaml || rc=1
   uat_flow uatr709b uat-rel-r709-machine.yaml || rc=1
   uat_flow uatr709c uat-rel-r709-plates.yaml || rc=1
   uat_flow uatr709d uat-rel-r709-past.yaml || rc=1
   uat_flow uatr709e uat-rel-r709-gym-code.yaml || rc=1
-  adb shell settings put system font_scale "${kfont:-1.0}" >/dev/null 2>&1 || true
-  log "UAT R709: font scale back to $(adb shell settings get system font_scale | tr -d '\r')"
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-709-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-709-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc
@@ -3143,7 +3030,7 @@ part_u709() {
 # T2 a landscape-shaped screen (wm size 2400x1080) and back, T3 back from Settings held sideways, then
 # upright. qa/r690_boxes.py fails the part when a KG / REPS box changes width or height in ANY of the 7 trees
 # (the ones during the turns too) or is under 44 dp wide.
-# Also runs alone with only=u690 (his phone: profile owner; largest text: env font=2.0). Pictures
+# Also runs alone with only=u690 (his phone: profile owner). Pictures
 # feel/r690-*.png (+ tree) and uat-release/rel-690-*.png. The turn commands are written out here: the
 # feel part's feel_rotate is read only after the gate parts have run.
 part_u690() {
@@ -3187,7 +3074,7 @@ part_u690() {
   return $rc
 }
 # R-705 (approval item 19, 30 Nov 2026): the workout screen in a narrow window and at large text. Also runs alone
-# with only=u705 (profile owner; largest text: env font=2.0). The flow sets the scene and checks 19b (no total
+# with only=u705 (profile owner). The flow sets the scene and checks 19b (no total
 # line before the first tick) and 19c (the caption goes once the line shows). Then the shell forces the screen
 # sideways (Android's big-screen mode turns an app that asks for upright: a 252 dp window on a 360 dp phone) and
 # takes a picture and tree of the workout, the Finish sheet and the exercise picker, then upright again.
@@ -3206,7 +3093,7 @@ part_u705() {
   adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
   adb shell wm set-letterbox-style --isEducationEnabled false >/dev/null 2>&1 || true
   adb shell settings put system user_rotation 1; sleep 6
-  # The moment right after the turn. At text 2.0 the list may show the card's top with the sets one swipe below
+  # The moment right after the turn. At a large text size the list may show the card's top with the sets one swipe below
   # (run 46362059347: nothing pulled the ticked row into view once its box lost the cursor). A member swipes the
   # list to the sets, so the check does too (inside the list, up to 3 swipes), then measures the boxes.
   feel_shot r705-side-turned
@@ -3903,11 +3790,11 @@ part_u458() {
 # R-517 (owner, 14 Nov 2026: "let the logo of the gym and the name of the gym be bigger, and the logo can be
 # tappable"): the Gym tab's header. A FRESH "QA UAT Gym" (slot L; never FORGE1 / RAMS01) with no logo: (a) joined,
 # its name is the page title, no logo to tap; then its owner gives it a 2:1 logo (uat_logo.py logo L): (b) the big
-# logo and name, a tap opens the logo full size, closed by the X, by Back and by a tap on the dark area; (c) the
-# same at the largest text size (font 2.0, put back after). Starts from the demo. Also runs alone with only=u517.
+# logo and name, a tap opens the logo full size, closed by the X, by Back and by a tap on the dark area. R-1050:
+# the old (c), the same at the largest text, is gone. Starts from the demo. Also runs alone with only=u517.
 # Pictures rel-r517-*.png.
 part_u517() {
-  local setup code out font rc=0
+  local setup code out rc=0
   export XJ_STATE_DIR="${XJ_STATE_DIR:-${RUNNER_TEMP:-/tmp}/xj-state}"
   mkdir -p "$XJ_STATE_DIR"
   chmod 700 "$XJ_STATE_DIR" 2>/dev/null || true
@@ -3926,12 +3813,6 @@ part_u517() {
     echo "$out" | sed 's/^/[u517 logo] /' | tee -a "$OUT/timeline.txt"
     if echo "$out" | grep -q '^LOGO='; then
       uat_flow uatr517b uat-rel-r517-b-logo.yaml -e "GYM=QA UAT Gym" || rc=1
-      font=$(adb shell settings get system font_scale | tr -d '\r')
-      adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
-      log "UAT R517 c: font scale $(adb shell settings get system font_scale | tr -d '\r') (was ${font:-1.0})"
-      uat_flow uatr517c uat-rel-r517-c-big-text.yaml -e "GYM=QA UAT Gym" || rc=1
-      adb shell settings put system font_scale "${font:-1.0}" >/dev/null 2>&1 || true
-      log "UAT R517: font scale back to $(adb shell settings get system font_scale | tr -d '\r')"
     else
       log "PART U517 FAILED: the test gym's logo could not be set (uat_logo.py logo L)"
       rc=1
@@ -4018,8 +3899,8 @@ part_u239() {
 }
 # R-630 (29 Nov 2026, privacy: the notice matches what the app really sends). a: the join screen's sharing box starts
 # empty, its "i" and "Choose one by one", then a join with all shared. b: the "terms changed" sheet, twice: at the
-# run's own font size, then on a SHORT phone (1080x1920 at density 480 = 360x640 dp) at Android's largest text (font
-# scale 2.0), so its bottom buttons are photographed scrolled into view. Screen size and font are put back after.
+# run's own font size, then on a SHORT phone (1080x1920 at density 480 = 360x640 dp) at the same font, so its bottom
+# buttons are photographed scrolled into view (R-1050: no longer at the largest text). Screen size is put back after.
 # A fresh test gym (qa/uat_gym.py slot R). Starts from the demo (no gym). Also runs alone with only=u630.
 # Pictures rel-r630-*.png.
 part_u630() {
@@ -4067,12 +3948,10 @@ part_u630() {
     fi
     uat_flow uatr630b uat-rel-r630-b-terms-sheet.yaml -e "BIG=base" || rc=1
     adb shell wm size 1080x1920 >/dev/null 2>&1 || true
-    adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
     adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
     log "u630 short phone: screen $(adb shell wm size | tr -d '\r' | tail -1), font scale $(adb shell settings get system font_scale | tr -d '\r')"
-    uat_flow uatr630big uat-rel-r630-b-terms-sheet.yaml -e "BIG=big" || rc=1
+    uat_flow uatr630short uat-rel-r630-b-terms-sheet.yaml -e "BIG=short" || rc=1
     adb shell wm size reset >/dev/null 2>&1 || true
-    adb shell settings put system font_scale "$BASE_FONT" >/dev/null 2>&1 || true
     adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
   else
     rc=1
@@ -4368,8 +4247,8 @@ part_u729() {
 }
 # R-750 (F249, 30 Nov 2026): a swap during a workout offers "Use my <old exercise> numbers" (ON). Lateral Raise ->
 # Seated Lateral Raise shows the old numbers and grey starting weights; the switch off leaves a blank card; Bench
-# Press -> Dumbbell Bench Press names the reps only. Then the same sheet and line at the largest text (font 2.0, put
-# back after). Also runs alone with only=u750. Pictures rel-r750-*.png.
+# Press -> Dumbbell Bench Press names the reps only (R-1043/R-1050: no largest-text pass). Also runs alone with
+# only=u750. Pictures rel-r750-*.png.
 part_u750() {
   local rc=0
   gate_flow u750_seed gate-demo.yaml || { status=1; return 1; }
@@ -4618,7 +4497,7 @@ part_u782b() {
   return $rc
 }
 # R-891 (owner, 4 Dec 2026: "Yes, build it", board E2anxCCi6PSEDqVoHzd4Yo): "Connect with my phone number" on
-# Connect your gym. (a) the screen photographed light and dark at font 1.0 and 2.0 (top, the new button, the
+# Connect your gym. (a) the screen photographed light and dark at font 1.0 (R-1050: no 2.0) (top, the new button, the
 # bottom); (b) the button opens Find my gym, back returns; "not on the list" shows "Not on your gym's list yet" and
 # Skip returns; a found gym's Join, Back keeps the answer, the join lands on the Workout tab and Back from it never
 # shows Connect your gym or Find my gym again. Runs alone with only=u891. Pictures rel-r891-*.png.
@@ -4628,7 +4507,7 @@ part_u891() {
   mkdir -p "$OUT/uat-release"
   was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
   font=$(adb shell settings get system font_scale | tr -d '\r')
-  for size in 1.0 2.0; do
+  for size in 1.0; do
     adb shell settings put system font_scale "$size" >/dev/null 2>&1 || true
     for look in light dark; do
       if [ "$look" = dark ]; then adb shell cmd uimode night yes >/dev/null 2>&1 || true; else adb shell cmd uimode night no >/dev/null 2>&1 || true; fi
@@ -4785,7 +4664,7 @@ part_u1014() {
 # mettleup://qa-plan?coach=cards opens it here only, src/ai/qaCoach.ts). From the demo data: the card waiting, after
 # Delete, Remove on a card whose routine is gone ("Already deleted"), after Keep, a long name written like an order,
 # a meal gone before the card opened. Then life events on the open chat: sideways and back, Home and back (the coach
-# line must stay). Runs alone with only=u795 (owner profile; env font=2.0 for the largest text). Pictures rel-r795-*
+# line must stay). Runs alone with only=u795 (owner profile). Pictures rel-r795-*
 # and qa-out/feel/r795-* (with screen trees for the screen facts pass).
 part_u795() {
   local rc=0 s
@@ -4928,22 +4807,17 @@ part_u862() {
 # R-862 G5 mate_no_bio (3 Dec 2026, Apple rule 1.2): the real gym mate page, pictured. No test gym has a second
 # member who shares, so the QA build's 'mateSample' stand-in (src/shop/mateQaSample.ts) answers ONE made-up mate id
 # with a bio, photos, body weight, workout notes and a phone number in the data, read by the live parser. The phone
-# joins the run's own shop gym (the page opens only with a gym joined), then at the largest text (font 2.0) flow
-# uat-rel-r862-mate opens the page, checks it is the made-up mate, scrolls to the very bottom and FAILS if any of
-# those private fields shows. Font put back after. Runs alone with only=u862m (profile owner: the small phone).
+# joins the run's own shop gym (the page opens only with a gym joined), then at the run's own font (R-1050: no longer
+# the largest text) flow uat-rel-r862-mate opens the page, checks it is the made-up mate, scrolls to the very bottom
+# and FAILS if any of those private fields shows. Runs alone with only=u862m (profile owner: the small phone).
 # Pictures rel-r862-m*.png.
 part_u862m() {
-  local rc=0 mfont
+  local rc=0
   gate_flow u862m_seed gate-demo.yaml || { status=1; return 1; }
   mkdir -p "$OUT/uat-release"
   if qa_gym shop && uat_flow uatr862m0 sub-join-gym.yaml -e "CODE=$TCODE" -e "NAME=QA Member" -e "GYM=$TGYM"; then
-    mfont=$(adb shell settings get system font_scale | tr -d '\r')
-    adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
-    sleep 3
-    log "UAT R862 mate: font scale $(adb shell settings get system font_scale | tr -d '\r') (was ${mfont:-1.0}), density $(adb shell wm density | tr -d '\r' | tail -1)"
+    log "UAT R862 mate: font scale $(adb shell settings get system font_scale | tr -d '\r'), density $(adb shell wm density | tr -d '\r' | tail -1)"
     uat_flow uatr862m uat-rel-r862-mate.yaml || rc=1
-    adb shell settings put system font_scale "${mfont:-1.0}" >/dev/null 2>&1 || true
-    log "UAT R862 mate: font scale back to $(adb shell settings get system font_scale | tr -d '\r')"
   else
     rc=1
   fi
@@ -5437,7 +5311,7 @@ part_u792() {
 # R-698 (F227, 5 Dec 2026): the suggestion beats last time on cards that used to repeat it. Flow (fresh install +
 # demo): an empty workout's remembered bench card shows "60 kg · aim for 9" (H2: no routine row), and Push-Up after
 # 25 reps (its top) shows "Bodyweight · aim for 26 · or try a harder version". Runs alone with only=u698 (also on
-# the owner profile and with env font=2.0). Pictures rel-r698-*.png.
+# the owner profile). Pictures rel-r698-*.png.
 part_u698() {
   uat_flow uatr698 uat-rel-r698-repeats.yaml || return 1
   # G6 life events on the open workout with the new suggestion: turned sideways and back (auto-rotate off, the turn
@@ -6062,7 +5936,8 @@ fi
 
 # ---------------------------------------------------------------- part FEEL (R-654, audit v2 pilot)
 # Pictures for the feel audit (docs/system-map/AUDIT-METHOD-V2.md P1 + P3): the live workout screen
-# as a member sees it, on his phone size (360 dp) at the LARGEST text (font 2.0), after part W's
+# as a member sees it, on his phone size (360 dp) at his phone's text size (W_FONT, 1.3; R-1050: no longer
+# the largest text), after part W's
 # ~500-workout history (run only=w,feel). Every step saves a picture AND its view tree in qa-out/feel/:
 # the screen top to bottom; every kind of control tapped once (never Finish, Discard, Delete...);
 # the life events (turn the phone and back, back from a sideways app, background and back, screen
@@ -6104,7 +5979,7 @@ part_feel() {
   local i prev cur n line xy k label t0 row
   mkdir -p "$OUT/feel"
   adb shell wm density "$W_DENSITY" >/dev/null 2>&1 || true
-  adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
+  adb shell settings put system font_scale "$W_FONT" >/dev/null 2>&1 || true
   sleep 3
   log "FEEL: screen $(adb shell wm size | tr -d '\r' | tail -1), density $(adb shell wm density | tr -d '\r' | tail -1), font scale $(adb shell settings get system font_scale | tr -d '\r')"
   free_maestro

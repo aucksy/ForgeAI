@@ -10,8 +10,8 @@ Quality rules this file keeps:
   - Parts that lean on the parts before them stay in the same shard, in the script's order:
     A..R is one chain (shard 1). First split runs 39015325103 / 39015326627: J..R started from the
     demo failed on both phones (J expects the demo already removed by an earlier part; K..R lean on
-    J and L), so they stay after I2. BR, INV, INV-f, P7, P0 and M passed from the demo alone
-    (shard 2). The UAT parts and W each start from a fresh install (proven alone), so they split.
+    J and L), so they stay after I2. BR, INV, INV-f, P0 and M passed from the demo alone
+    (shard 2; P7, the large-text tours, removed by R-1050). The UAT parts and W each start from a fresh install (proven alone), so they split.
   - R-932: every whole run holds the uat chain (UAT_SPLIT) and the gate parts (GATE_SPLIT: u701, dnd, longrest,
     anim, clip), asked for or not; only `extra` mk stays opt-in and goes to the shard that holds W (mk runs after W).
   - A partial run (`only`) stays ONE piece, exactly as before (it never opens the release gate).
@@ -36,7 +36,7 @@ SCRIPT = os.path.join(ROOT, "apps", "mobile", "qa", "run-device-qa.sh")
 # Minutes from the runs above: shard 1 ~95 (A..I2 ~60 + J..R ~35, the floor), the rest ~35-50.
 SHARDS = [
     ("1-history-routines", "a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r"),
-    ("2-gym-backup", "br inv invf p7 p0 m uh ur"),
+    ("2-gym-backup", "br inv invf p0 m uh ur"),
     ("3-uat-a", "un ud ue ubk ub uf ua uv ug uk"),
     # 11 Nov 2026 (gate run 43020416051): with the 0.77.0 UAT parts the opt-in "uat" chain alone runs ~3 h 25 min
     # in the W shard; with ua..uk (~26 min) before it the shard hit the 240-min limit inside W. ua..uk start

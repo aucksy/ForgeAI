@@ -9,7 +9,7 @@
 # "Phone not connected" within 3 s). Nothing can reach a phone, so a set ends at "Not saved": that end
 # comes from this test, not from the app. Two parts:
 #  A. Rest timer, leaving the app, the dim screen, heart rate, the rest running out, the workout left alone.
-#  B. Next set, weight and reps on the crown, Done, effort, a warm-up, an empty warm-up, largest text,
+#  B. Next set, weight and reps on the crown, Done, effort, a warm-up, an empty warm-up,
 #     every button once.
 #  C. (R-674 / R-689 G6) The crown pick after a wait, the screen dim for 2 minutes with a box picked, leaving
 #     the app with a box picked, the effort tapped at once, the grey Done naming what is missing, and the
@@ -386,14 +386,7 @@ tapw b4 '^[-—–]$|^0$|reps' && { sleep 1; crown 5; sleep 1; snap b4-reps-crow
 sleep 4
 tapw b4 "$DONE_RE" && { sleep 1; snap b4-done-after-typing-1s; sleep 12; snap b4-done-after-typing-13s; }
 
-log "B5 largest text"
-adb shell settings put system font_scale 1.24 || true
-main_set; ENDS_IN=0; OPEN_WAIT=7 load b5
-snap b5-next-set-largest-text
-tapw b5 "$DONE_RE" && { sleep 1; snap b5-effort-largest-text; }
-rest_set; ENDS_IN=60; load b5r
-snap b5-rest-largest-text
-adb shell settings put system font_scale 1.0 || true
+# B5 (largest text) removed by R-1050: no large-text tests (owner hard rule 13 Dec 2026).
 
 log "B6 every button once (fresh moment before each tap)"
 for moment in main_set warm_set; do

@@ -13,7 +13,6 @@
 #   watchlock-2b-finished-idle.png            P3: 6 s later
 #   watchlock-2c-next-workout-locked.png      P4: the next workout on Basic -> the lock screen, "MettleUp Plus"
 #   watchlock-2d-small-watch-locked.png       P4 on a small round watch (384 px)          (R-730)
-#   watchlock-2e-small-watch-largest-text.png P4 on a small round watch at the largest text (R-730)
 #   watchlock-3-gym-plus-open.png             P5: gym Plus -> the exercise again, no lock
 #
 # R-730: on each lock picture the title and every sentence must be drawn on the round glass (on-glass: their
@@ -235,14 +234,9 @@ if load p4; then
     done
     echo
   } >> "$FACTS"
-  # R-730: a small round watch (384 px, as the small Wear OS emulator), then the same at the largest text.
+  # R-730: a small round watch (384 px, as the small Wear OS emulator). R-1050: no largest-text picture any more.
   adb shell wm size 384x384
   if load p4; then sleep 6; look watchlock-2d-small-watch-locked "$LINES" "$EX"; glass watchlock-2d-small-watch-locked 384; else rc=1; fi
-  FS=$(adb shell settings get system font_scale | tr -d '\r')
-  adb shell settings put system font_scale 1.3
-  if load p4; then sleep 6; look watchlock-2e-small-watch-largest-text "$LINES" "$EX"; glass watchlock-2e-small-watch-largest-text 384; else rc=1; fi
-  adb shell settings put system font_scale "${FS:-1.0}"
-  case "$FS" in ""|null) adb shell settings put system font_scale 1.0 ;; esac
   adb shell wm size reset
   sleep 2
 else rc=1; fi

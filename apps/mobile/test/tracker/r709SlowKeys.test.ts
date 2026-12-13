@@ -240,14 +240,15 @@ describe('R-709: part u709', () => {
     expect(allSrc().some(({ src }) => src.includes('R709 pause between two keys'))).toBe(false);
   }, 60_000);
 
-  it('the part runs every flow, the set rows at the run font and all five at font 2.0, and runs alone', () => {
+  it('the part runs every flow at the run font (R-1050: never the largest text), and runs alone', () => {
     const sh = read('qa/run-device-qa.sh');
     const part = sh.slice(sh.indexOf('part_u709() {'), sh.indexOf('\n}\n', sh.indexOf('part_u709() {')));
     for (const f of [...FLOWS, ...LIFE]) expect(part).toContain(f.replace('qa/', ''));
     for (const ev of ['user_rotation 1', 'user_rotation 0', 'KEYCODE_SLEEP', 'gate_wake']) expect(part).toContain(ev);
     expect(part.indexOf('uatr709la')).toBeLessThan(part.indexOf('uatr709lb'));
-    expect(part).toContain('font_scale 2.0');
-    expect(part.indexOf('uatr709n')).toBeLessThan(part.indexOf('font_scale 2.0'));
+    // R-1050 (owner hard rule 13 Dec 2026): no large-text tests, so the part never changes the font.
+    expect(part).not.toContain('font_scale');
+    expect(part.indexOf('uatr709n')).toBeLessThan(part.indexOf('uatr709b'));
     expect(sh).toMatch(/^GATE_PARTS="[^"]* u709 [^"]*"$/m);
     // R-884: a u-part is dispatched through upart (it logs "gate part U709 begins" and reruns once if red).
     expect(sh).toContain('qa_runs u709 && ! qa_runs uat && { upart u709 part_u709; }');

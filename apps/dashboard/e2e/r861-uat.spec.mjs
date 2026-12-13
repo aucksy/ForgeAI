@@ -60,20 +60,11 @@ async function noSideways(page) {
   expect(over).toBeLessThanOrEqual(1);
 }
 
-/** A picture of `block`, then the same block at double text size, then back to normal. */
+/** A picture of `block` (R-1050: no double-text-size picture any more; owner hard rule 13 Dec 2026). */
 async function shots(page, block, name) {
   await see(block);
   await page.waitForTimeout(300);
   await block.screenshot({ path: `${DIR}/r861-${name}.png` });
-  await page.evaluate(() => {
-    document.documentElement.style.zoom = '2';
-  });
-  await see(block);
-  await page.waitForTimeout(300);
-  await block.screenshot({ path: `${DIR}/r861-${name}-big-text.png` });
-  await page.evaluate(() => {
-    document.documentElement.style.zoom = '';
-  });
 }
 
 for (const when of ['before', 'after']) {
@@ -120,22 +111,6 @@ for (const when of ['before', 'after']) {
     const card = page.locator('.hd', { hasText: 'Import members with AI' }).first().locator('xpath=..');
     await shots(page, card, `home-import-${when}`);
     if (when === 'after') await expect(card).toContainText('AI never sees names, phone numbers or notes');
-    if (when === 'after') {
-      // R-861 G5 feel review: at double text size the privacy badge wrapped off the card ("AI never sees names, |").
-      // It now wraps inside the card, so the whole promise is always readable.
-      await page.evaluate(() => {
-        document.documentElement.style.zoom = '2';
-      });
-      const cut = await card.locator('.tag.only').evaluate((tag) => {
-        const t = tag.getBoundingClientRect();
-        const c = tag.closest('.hd').parentElement.getBoundingClientRect();
-        return Math.round(t.right - c.right);
-      });
-      await page.evaluate(() => {
-        document.documentElement.style.zoom = '';
-      });
-      expect(cut).toBeLessThanOrEqual(0);
-    }
     await page.locator('#lang').click();
     const hi = page.locator('.hd', { hasText: 'AI से मेंबर्स इम्पोर्ट करें' }).first().locator('xpath=..');
     await see(hi);
@@ -159,14 +134,6 @@ test('R861-4 the owner who accepted 11 Dec is asked once more; What is new says 
   await expectFitsPhone(page, 'on the updated terms card');
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${DIR}/r861-terms-card-after.png`, fullPage: true });
-  await page.evaluate(() => {
-    document.documentElement.style.zoom = '2';
-  });
-  await page.waitForTimeout(300);
-  await page.screenshot({ path: `${DIR}/r861-terms-card-after-big-text.png`, fullPage: true });
-  await page.evaluate(() => {
-    document.documentElement.style.zoom = '';
-  });
   // Life event: a reload before agreeing asks again (nothing was saved).
   await page.reload();
   await see(page.getByRole('heading', { name: 'Before you go on' }), { timeout: 15_000 });

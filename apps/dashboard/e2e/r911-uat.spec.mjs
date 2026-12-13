@@ -7,7 +7,7 @@
 //         phone, no gym code until "Gym not showing in the app?" is tapped, Join's no-app way = Google Play with the gym,
 //         the Google Play link 2 s after a tap that left the page in front, "Become a member" only for an open gym.
 //  R911-2 the other states: iPhone ("iPhone app coming soon"), computer (QR + Google Play with the gym), wrong link, the gym
-//         server not answering (Join still works), each in English and Hinglish, at 390 px, at the largest text and on a computer.
+//         server not answering (Join still works), each in English and Hinglish, at 390 px and on a computer.
 //  R911-3 the check-in poster page and the app page: one language, the switch, the check-in Play link carries the gym.
 // The page words and links are pinned word for word in deploy/panel/linkPages.test.mjs.
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -29,8 +29,6 @@ const UA = {
   windows: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
 };
 const PHONE = { width: 390, height: 844 };
-// The largest text: Android's biggest font size draws a 390 px phone's page like a 195 px one (200 %).
-const BIG_TEXT = { width: 195, height: 422 };
 const COMPUTER = { width: 1280, height: 900 };
 const GYM = { gymName: 'Shakti Gym', joinCode: 'QA0002', brand: { accent: '#0E7C66' } };
 const OPEN = { ...GYM, closed: false, plans: [{ id: 'p1', name: 'Monthly', durationUnit: 'month', durationCount: 1, priceP: 150000, joiningFeeP: 0, totalP: 150000 }] };
@@ -175,18 +173,6 @@ test('R911-1 the gym link on Android: one language, the switch, no gym code unti
   await expect(p.locator('#title')).toHaveText('Join Shakti Gym on MettleUp');
   expect(stores.filter((s) => !s.startsWith(PLAY_QA))).toEqual([]);
   await c.close();
-
-  // The largest text, both languages.
-  const big = await as(browser, UA.android, { viewport: BIG_TEXT });
-  await serve(big, { device: 'android' });
-  const b = await big.newPage();
-  await b.goto(LINK);
-  await expectFitsPhone(b, 'gym link, largest text');
-  await shot(b, 'link-android-en-big-text');
-  await b.locator('#lang').tap();
-  await expectFitsPhone(b, 'gym link, largest text, Hinglish');
-  await shot(b, 'link-android-hinglish-big-text');
-  await big.close();
 
   // A phone set to Hindi, nothing chosen yet: Hinglish first.
   const hi = await as(browser, UA.android, { locale: 'hi-IN' });

@@ -16,7 +16,8 @@ describe('a typed number fits its box (A1)', () => {
   });
 
   for (const width of [320, 340, 360, 393, 411]) {
-    for (const fs of [1, 1.15, 1.3, 1.5, 2]) {
+    // R-1050 (owner hard rule 13 Dec 2026): no large-text cases; his phone's 1.3 is the largest checked.
+    for (const fs of [1, 1.15, 1.3]) {
       it(`${width} dp at text ${fs}× with Track RPE on: decimals, big weights and times fit`, () => {
         const L = rowLayout(width, true, { fontScale: fs });
         for (const t of ['22.5', '102.5', '142.5', '1,000', '0.25', '8']) expect(fits(t, L.inputW, fs)).toBe(true);
@@ -38,6 +39,6 @@ describe('a typed number fits its box (A1)', () => {
     const s = boxFontSize('102.5', L.inputW, 1.3);
     expect(s).toBeLessThan(19.5);
     expect(s).toBeGreaterThanOrEqual(BOX_FONT_MIN);
-    expect(boxFontSize('123456789.25', 30, 2)).toBe(BOX_FONT_MIN);
+    expect(boxFontSize('123456789.25', 30, 1.3)).toBe(BOX_FONT_MIN);
   });
 });

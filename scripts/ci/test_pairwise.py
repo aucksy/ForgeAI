@@ -28,8 +28,13 @@ class PairwiseTest(unittest.TestCase):
                 self.assertIn(v, pairwise.FACTORS[k])
 
     def test_env_input_leaves_out_the_android_version(self):
-        row = {"api": "35", "font": "2.0", "width": "360", "net": "flaky", "tz": "ist", "saver": "on"}
-        self.assertEqual(pairwise.env_input(row), "font=2.0,width=360,net=flaky,tz=ist,saver=on")
+        row = {"api": "35", "font": "1.3", "width": "360", "net": "flaky", "tz": "ist", "saver": "on"}
+        self.assertEqual(pairwise.env_input(row), "font=1.3,width=360,net=flaky,tz=ist,saver=on")
+
+    def test_no_largest_text_row(self):
+        # R-1050 (owner hard rule 13 Dec 2026): no large-text tests, so no row asks for font 2.0.
+        self.assertNotIn("2.0", pairwise.FACTORS["font"])
+        self.assertFalse(any(r["font"] == "2.0" for r in pairwise.generate()))
 
     def test_a_tiny_case_by_hand(self):
         rows = pairwise.generate({"a": ["1", "2"], "b": ["x", "y"], "c": ["p", "q"]})
