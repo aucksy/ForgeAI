@@ -24,8 +24,7 @@
     "Owner, 13 Dec 2026 (this chat), to 'Shall I change the turn-the-phone test to check the app stays upright?': \"Yes, change it\"."
   ],
   "approved_by": "Owner in this chat, 13 Dec 2026: \"Yes, change it\" (the turn-the-phone test checks the app stays upright).",
-  "status": "waiting",
-  "waiting_reason": "In-progress cap: 28 cards active on main (cap 25). Opens as active when the finished 0.84 cards (R-1041, R-1042, R-1043, R-1045) are closed by their owner chat.",
+  "status": "active",
   "session_id": "8ee9e67f-00d7-4e6b-8968-4cb383fb7d36",
   "also_sessions": [],
   "dark": false,
