@@ -1,0 +1,38 @@
+{
+  "about": "R-1050 ratchet: fixed-date hits that were in the repo on 13 Dec 2026. fixtures: file -> fixed date count allowed; tests: file -> why it is listed. Only remove entries (fix the file); never add new ones.",
+  "fixtures": {
+    "apps/mobile/qa/fixtures/qa-hevy.csv": 136,
+    "apps/mobile/qa/fixtures/qa-jaipur.csv": 104,
+    "apps/mobile/qa/fixtures/qa-strong.csv": 9
+  },
+  "tests": {
+    "apps/dashboard/test/crm/sheets.test.ts": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "apps/mobile/test/backup/driveBackup.test.ts": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "apps/mobile/test/cloud/cloudCopy.test.ts": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "apps/mobile/test/db/auditC3RoutinesReal.test.ts": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "apps/mobile/test/db/cardioMachineReal.test.ts": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "apps/mobile/test/db/editPast.test.ts": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "apps/mobile/test/db/previousSourceReal.test.ts": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "apps/mobile/test/lib/helpHistoryStore.test.ts": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "apps/mobile/test/onboarding/importSafetyCarry.test.ts": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "apps/mobile/test/shop/c6S3.test.ts": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "apps/mobile/test/shop/gymWod.test.ts": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "apps/mobile/test/shop/trainerSince.test.ts": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "apps/mobile/test/shop/ug1LeaveWithOrders.test.ts": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "apps/mobile/test/tracker/f194MachineSteps.test.ts": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "apps/mobile/test/tracker/idlePause.test.ts": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "apps/mobile/test/tracker/phase8Records.test.ts": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "deploy/hq/hq.test.mjs": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "deploy/hq/payFeed.test.mjs": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "deploy/hq/readLogAlert.test.mjs": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "deploy/panel/aiMatch.test.mjs": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "deploy/panel/crash.test.mjs": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "deploy/panel/feedback.test.mjs": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "deploy/panel/help.test.mjs": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "deploy/panel/helpOnce.test.mjs": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "deploy/panel/pay.test.mjs": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "deploy/panel/payShopOnce.test.mjs": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "deploy/panel/promptFence.test.mjs": "existing on 13 Dec 2026 (R-1050 baseline)",
+    "deploy/panel/selfJoin.test.mjs": "existing on 13 Dec 2026 (R-1050 baseline)"
+  }
+}

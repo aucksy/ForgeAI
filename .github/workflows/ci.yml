@@ -357,6 +357,26 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_ios_parity.py'
           python3 scripts/ci/ios_parity.py
 
+      # R-1050 (owner 13 Dec 2026: "every time you change the code, you will update the test cases right then and
+      # there"): test-expects-old-words (TF-016/028/031/034/060/094) and fixture-fixed-date (TF-087/095/096/097) were
+      # found red in the cloud hours after the push. Changed-words: a positive test check (unit, browser, phone flow)
+      # that still expects text this push removed from the app fails here. Fixed-dates: QA data with calendar dates
+      # not passed through the date shifter, or a unit test with a fixed date that reads the real clock without
+      # setting it, fails here (docs/qa/fixed-dates-allow.json holds the 13 Dec ones; it may only shrink). Seconds.
+      - name: Stale-test guards (R-1050)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          BEFORE: ${{ steps.range.outputs.base || github.event.before }}
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_changed_words_guard.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_fixed_dates_guard.py'
+          base="$BEFORE"
+          if [ -z "$base" ] || [ "$base" = 0000000000000000000000000000000000000000 ]; then base=HEAD~1; fi
+          git fetch --quiet --depth=200 origin "${{ github.sha }}" || true
+          git cat-file -e "$base^{commit}" 2>/dev/null || git fetch --quiet --depth=200 origin "$base" || true
+          python3 scripts/ci/changed_words_guard.py --base "$base"
+          python3 scripts/ci/fixed_dates_guard.py --base "$base"
+
       - name: Set up Node
         id: node
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
