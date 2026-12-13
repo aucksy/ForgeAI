@@ -192,6 +192,14 @@ Written 9 Dec 2026 ~23:30 IST by chat 6380e5e8 on handover (owner wants a new ch
 - Next after R-944 slice 1: open cards for D-20 (fixed windows drop items, 6 findings), D-09 (no once-only request id,
   16 findings), D-14 (device storage no budget, 9 findings) from docs/system-map/FAMILIES.json.
 
+## R-1020 build start for 0.85 - 13 Dec 2026
+
+He said: "Lets start working on this for version 85. Show me the designs first".
+- Design board (2 shorter-card options, thin border, highlight bug fix, new words, switch): https://claude.ai/artifact/BmDqUv3xp4GSQY45zWGVG9 . WAITS for his pick of option 1 or option 2 (my pick: option 2). Screen work of slices 1, 2, 4, 5, 7 waits for that pick.
+- Slice 0 (drop R-952) was already done by R-1024.
+- Slice 3 built as R-1046: easy weeks start off for new plans; an added program's switch starts from its own saved setting (critic gap 1).
+- Slice 6 (highlight does not follow the tick): the pure rule (currentExerciseKey) already passes his exact steps in r951ActiveWorkout.test.ts. Asked him if Barbell and Dumbbell Incline Press were a superset (in a superset the highlight goes back to the first member on purpose). WAITS for his answer.
+
 ## R-1020. Simpler exercise card: review, his 5 yeses, build plan in the backlog — 12 Dec 2026
 **He said (12 Dec):** an independent reviewer (Opus, high effort) should review every message on the exercise card and make it "simpler, minimalistic, remove the clutter"; keep "one extra rep all the time" and the weight going up past the rep range, keep the Previous/Target total with its bar, and give members a way to turn suggestions on or off; he doubted many separate switches. Review page: https://claude.ai/artifact/G7XcFTiFeNW3e1CfrqVSbf . Then: "I want the same helper on high thinking effort to create a detailed plan of implementation and put it in backlog to be built later. And yes to all five of your recommendations."
 **His 5 yeses (12 Dec 2026):** (1) "one more rep" = the same set in the previous workout; (2) step-up day box reads "New weight X · Target Y", step-back "Lighter weight X · Target Y" (fixes F376/R-955); (3) one switch "Suggest my next weight and reps", on by default, Plus only; off = like Hevy (Previous numbers, Previous total and bar); (4) drop the fading-sets rule R-952 before release; (5) easy weeks off by default for new members.

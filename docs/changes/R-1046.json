@@ -1,0 +1,106 @@
+{
+  "id": "R-1046",
+  "framework": 3,
+  "framework_rev": 3.3,
+  "title": "Easy weeks start off when a member follows a program or builds a plan (R-1020 slice 3); a plan already followed keeps its own setting",
+  "lane": "standard",
+  "family": "One default (EASY_WEEKS_DEFAULT) read by the program screen and the plan builder; its owner decision is now made (off), so the constant, its comment, its test and the one phone flow that read the old default move together.",
+  "touches": [
+    "numbers",
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "one shared TypeScript constant with no platform branch; the program screen and plan builder draw the same switch on both phones.",
+    "parity": "same default on Android and iPhone",
+    "real_iphone": [
+      "the iPhone build run for the release that carries it"
+    ]
+  },
+  "findings": [
+    "Owner decision 5 of R-1020 (12 Dec 2026, yes to all five): easy weeks start off by default for new plans.",
+    "src/tracker/plans/easyWeek.ts still says EASY_WEEKS_DEFAULT = true with the comment 'OPEN OWNER DECISION'; read by app/programs/[key].tsx (switch's first state) and store/planBuilderStore.ts (builder's easyWeeks, twice).",
+    "Test phase4Plans.test.ts l.302 asserts the default is true; phone flow qa/v0260-g.yaml l.90 asserts 'Week 1 · easy week in week 6' right after following Dumbbell Full Body from the program screen.",
+    "Goldfish critic (13 Dec 2026): an added-but-not-followed program page started its switch from the default, so with the default now off, \"Follow it\" (addProgram existing=update, plansService l.80) would save easy=null over a plan that had easy weeks on. Fixed: the page starts the switch from the folder's own saved setting (easyWeeksStart)."
+  ],
+  "approved_by": "Owner, 12 Dec 2026, R-1020 decision 5 (yes to all five recommendations): 'Easy weeks start off by default for new members (new plans).' 13 Dec 2026: 'Lets start working on this for version 85'.",
+  "status": "active",
+  "session_id": "8ee9e67f-00d7-4e6b-8968-4cb383fb7d36",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/plans/easyWeek.ts",
+    "apps/mobile/test/tracker/phase4Plans.test.ts",
+    "apps/mobile/qa/v0260-g.yaml",
+    "docs/changes/R-1046.json",
+    "docs/CLAUDE-NOTES.md",
+    "apps/mobile/src/app/programs/[key].tsx",
+    "CONTEXT.md"
+  ],
+  "screens": [
+    "Program page (Follow this plan, 'Easy week every 6 weeks' switch)",
+    "Plan builder step 5 (time and easy weeks)"
+  ],
+  "neighbour_screens": [
+    "Workout tab Up next card (its week line)",
+    "Folder menu Easy weeks sheet"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "git grep EASY_WEEKS_DEFAULT (origin/main f96c46bc5): easyWeek.ts (definition), app/programs/[key].tsx l.32 (useState start), store/planBuilderStore.ts l.55 and l.62 (builder start and reset), test phase4Plans l.28/302/465. Every reader takes the constant, so one change moves all of them. Plans already followed keep plan.settings.easy (saved per plan), so nothing saved changes. Phone flows: grep 'easy week in week' and 'Easy week every 6 weeks, On' in qa/: only v0260-g (l.90 after following from the program screen; l.487 already expects the demo plan's sheet to read Off and turns it on before 'Take an easy week now').",
+      "checks": {
+        "user_paths": "Follow a program from its page (switch starts off; can turn on before Follow) -> Up next week line reads 'Week 1' with no easy-week tail. Build a plan in the builder (step 5 switch starts off). Turn easy weeks on later from the folder's '...' -> Easy weeks sheet (unchanged). Take an easy week now (only offered in that sheet once on; unchanged). Restore a backup with a plan that had easy on: keeps on (plan.settings.easy). A plan followed before this change: keeps its setting.",
+        "actions_list": "no new action: the same switch on the same screens, only its first position changes"
+      }
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No layout change, so no design board (plan slice 3). Change: EASY_WEEKS_DEFAULT = false and its comment records the decision; test expects false; v0260-g l.90 expects the week line 'Week 1' and asserts no 'easy week in week' text. Words: none new.",
+      "checks": {
+        "moment": "a member taps Follow this plan on a program page",
+        "picture": "v0260-g 84-workout-today-program (week line without the easy tail)",
+        "leader": "Hevy and Strong have no easy weeks at all; off by default matches them"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Standard lane: one goldfish-critic on this card (13 Dec 2026), 10 findings. Fixed: (1) Follow it wiped a saved easy rhythm -> easyWeeksStart(folder) on the program page + test; (2) the page showed Off for a followed plan with easy on -> same fix, the switch shows the folder's setting; (3) test did not reach the real path -> source check that the page calls easyWeeksStart, pure test of every saved shape; (5) What's new draft added (G7); (7) CONTEXT.md line said default ON -> rewritten; (8) v0260-g comment rewritten. Answered: (4) with easy weeks off the effort block becomes the 4-week cycle and the early easy-week offer (3 stalled lifts) is the only lighter week: this is what the owner chose (decision 5), recorded here; (6) MettleUp has no real members yet (owner rule 6 Dec 2026), so \"new plans\" = every plan made from now on; (9) Take an easy week now stays inside the Easy weeks sheet, shown only when the switch is on (WorkoutRoutines l.696): decided, no change; (10) file list widened."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "phase4Plans.test.ts changed before the code: default expected false; builder starts off; a saved plan keeps its week line; easyWeeksStart cases (null, on, null easy, missing) and the page uses it. These fail on f96c46bc5 (default true, no easyWeeksStart export).",
+      "checks": {
+        "examples": "The rule (engine, effort, easy-week Target) is unchanged; only the switch's first position moves, so the table is the plan's 6 rows of who gets easy weeks (each a test or a flow): 1 new plan followed from a program page, week 6 -> normal week, +1 rep per set (phase4Plans default false; v0260-g 'Week 1' line). 2 plan followed before, easy on, week 6 -> easy week, half the sets, same weights (saved settings.easy kept; planLine test 'Week 3 · easy week in week 6'). 3 new plan, member turns the switch on before Follow -> easy in week 6 (unchanged path, v0260-g l.487-516 turns it on from the sheet). 4 builder plan -> starts off (builder test). 5 restored backup with easy on -> on (settings.easy travels in the folder row, unchanged). 6 program already added with easy on, then Follow it -> stays on (easyWeeksStart test + page source check). Effort with easy off: the 4-week cycle (effort.ts l.38-43), the owner's chosen trade-off (critic finding 4)."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": "What's new draft (he picks the top 5 at release): \"Easy weeks now start off when you follow a new plan. Turn them on from the plan's menu, under Easy weeks.\""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-12-13",
+      "gate": "G0-G3",
+      "by": "side session 8ee9e67f"
+    }
+  ],
+  "escapes": []
+}
