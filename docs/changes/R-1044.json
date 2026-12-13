@@ -1,0 +1,112 @@
+{
+  "id": "R-1044",
+  "framework": 3,
+  "framework_rev": 3.3,
+  "title": "Nightly release tests: the two whole phone runs (default and owner phone, Android 14) and the cross-role journeys start by themselves at 01:37 IST on main; the 08:00 IST daily run shows last night's results and turns red when any was red",
+  "lane": "light",
+  "family": "Long release tests ran only on release day, so app changes that broke tests piled up unseen (13 Dec: 9 faulty tests found at release time). Cause: qa-device.yml and qa-journeys.yml are manual only.",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "CI files only (.github/workflows, scripts/ci); no app code. ios.yml already runs its whole run daily at 03:17 UTC and is left as it is.",
+    "parity": "",
+    "real_iphone": [
+      "none: no app change"
+    ]
+  },
+  "findings": [
+    "Owner 13 Dec 2026: \"yes to nightly tests\". qa-device.yml and qa-journeys.yml have no schedule; ios.yml has cron 17 3 * * * (whole run, no inputs)."
+  ],
+  "approved_by": "Light lane; owner 13 Dec 2026: \"yes to nightly tests\"",
+  "status": "active",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/nightly.yml",
+    ".github/workflows/red-flows.yml",
+    ".github/workflows/qa-device.yml",
+    ".github/workflows/qa-journeys.yml",
+    ".github/workflows/ci.yml",
+    "scripts/ci/nightly.py",
+    "scripts/ci/test_nightly.py",
+    "scripts/ci/qa_dispatch.py",
+    "scripts/ci/test_faults.py",
+    "docs/changes/R-1044.json"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "One cause: the long release tests (qa-device.yml whole runs on both phones, qa-journeys.yml) were manual only, so nothing ran them between releases. Every way a nightly start could do harm was listed: (1) cancel a running whole run (qa-device.yml concurrency group qa-device-whole-<ref>-<profile>-<api>, cancel-in-progress) -> qa_dispatch.py --nightly refuses with exit 5 when any whole run of that phone is queued or running on main; (2) a second red run of the same commit = a second fault-log incident for nothing -> exit 6 when a whole run already finished on the commit (cancelled ones do not count); (3) two nightly starts at once -> nightly.yml concurrency group nightly-start, no cancel; (4) counting as a release proof: allowed by design, a nightly whole run is the same whole run on the same commit (phone_gate.py run_kind reads the run name only); (5) the journeys have no concurrency group, so nightly.py applies rules 1 and 2 to them itself. ios.yml already runs its whole run daily (cron 17 3 * * *, no inputs = whole run): left as it is.",
+      "user_paths": "State: none a member or owner sees (CI schedule only).",
+      "actions_list": "no new action: CI only"
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "nightly.yml (cron 11 20 * * * = 01:41 IST, off-minute; also by hand) runs scripts/ci/nightly.py start: qa_dispatch.py --nightly for profile default and owner (API 34, whole), then the journeys dispatch. Morning: red-flows.yml (08:00 IST, already the daily red report) gets a last step, nightly.py report: a table of the newest whole run on main of the default phone, owner phone, journeys and iPhone, with result, commit, IST time and link; the step exits 1 when any is red, so the 08:00 run is red in the Actions list. A red nightly on main is a guarding run (test_faults.py GUARD_FILES: qa-device.yml whole runs and qa-journeys.yml on main), so it needs its docs/qa/test-faults.jsonl row before the next release, as the summary says.",
+      "checks": {
+        "moment": "",
+        "picture": "",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "scripts/ci/test_nightly.py (7 tests, added to ci.yml next to test_release_speed.py): lane of each run name (partials, API 35 and iPhone trials excluded), the red and green morning tables, journeys wait for a running one and skip a tested commit but not a cancelled one, qa_dispatch.already_ran. Local: 7 OK; test_release_speed.py 43 OK; test_test_faults.py OK.",
+      "checks": {
+        "examples": "n/a: no numbers",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": "n/a: tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Light lane self-review: no screen, no member words (CI files only). Re-read the diff: qa_dispatch.py without --nightly takes exactly the old path (the two new checks sit behind a.nightly); the twin check (exit 3) still runs first; the morning step is placed after red-flows' own step and upload with if: !cancelled(), so a red red-flows step still shows last night's table; nightly.yml has actions: write only for the dispatches, contents: read.",
+      "checks": {
+        "pictures": "n/a: no screen",
+        "screen_facts": "n/a: no screen",
+        "feel_review": "n/a: no screen",
+        "words": "n/a",
+        "iphone_pictures": "n/a: tag none",
+        "design_match": "n/a: no board"
+      },
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "Live read-only runs on 13 Dec 2026 against the real repository: nightly.py report listed default 49062045374 and owner 49062047107 still running, journeys 49062048905 red, iPhone 49062051243 still running, and exited 1 (red shows). qa_dispatch.py --ref main --nightly --check for profile default and owner both answered exit 5 'a new whole run would cancel run ... A nightly run never cancels one' while today's release whole runs were going, so tonight's start yields to them. The dispatch itself is the same qa_dispatch.py path release_preflight uses; the first nightly start run is its live proof.",
+      "checks": {
+        "life_events": "n/a: CI schedule only, no app change",
+        "regression_30d": "qa_dispatch.py without --nightly is unchanged (test_release_speed.py 43 OK); red-flows.yml's own step runs first and its artifact upload is unchanged",
+        "untested_neighbours": "n/a: CI schedule only, no app change",
+        "new_person": "n/a: CI schedule only, no app change",
+        "paired": "n/a: CI schedule only, no app change",
+        "iphone_flows": "n/a: CI schedule only, no app change",
+        "iphone_life_events": "n/a: CI schedule only, no app change"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [],
+  "escapes": []
+}

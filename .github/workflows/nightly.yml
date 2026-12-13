@@ -1,0 +1,37 @@
+name: Nightly release tests (start)
+
+# R-1044 (owner, 13 Dec 2026: "yes to nightly tests"). On 13 Dec nine faulty phone tests were only found on release
+# day. Every night at 20:11 UTC (01:41 IST, an off-minute) this starts the long release tests on main's head:
+# the whole phone run on the default phone and on the owner's phone (qa-device.yml, API 34) and the cross-role
+# journeys (qa-journeys.yml). It only STARTS them (seconds); each runs as its own run, with its own name.
+#   - It never cancels a running whole run: a phone whose whole run is still going is skipped for the night
+#     (scripts/ci/qa_dispatch.py --nightly, exit 5), and so are the journeys.
+#   - It never repeats a commit whose whole run already finished (exit 6): same code, same answer.
+#   - A green nightly whole run counts for the release gate like one started by hand on that commit; a red one needs
+#     its row in docs/qa/test-faults.jsonl before the next release, like any red run on main.
+# Morning: the 08:00 IST run of red-flows.yml shows last night's results in its summary and turns red if any is red.
+# The iPhone whole run already runs every day by itself (ios.yml, 03:17 UTC) and is not started here.
+on:
+  schedule:
+    - cron: '11 20 * * *' # 01:41 IST
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: nightly-start
+  cancel-in-progress: false
+
+jobs:
+  start:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Start the whole phone runs and the journeys on main
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/nightly.py start --ref main

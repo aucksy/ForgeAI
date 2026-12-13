@@ -1,0 +1,87 @@
+"""R-1044 nightly release tests: which runs belong to which lane, the morning table, and the never-cancel and
+never-repeat rules of the nightly start (scripts/ci/nightly.py, scripts/ci/qa_dispatch.py --nightly)."""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import nightly as n  # noqa: E402
+import qa_dispatch as qd  # noqa: E402
+
+DEV = ".github/workflows/qa-device.yml"
+JRN = ".github/workflows/qa-journeys.yml"
+IOS = ".github/workflows/ios.yml"
+
+
+def run(i, path, title, sha="a" * 40, status="completed", conclusion="success", created="2026-12-13T20:11:00Z"):
+    return {"id": i, "path": path, "display_title": title, "head_sha": sha, "status": status,
+            "conclusion": conclusion, "created_at": created, "html_url": f"https://x/{i}", "head_branch": "main"}
+
+
+class Lanes(unittest.TestCase):
+    def test_lane_of(self):
+        self.assertEqual(n.lane_of(run(1, DEV, "Device QA (Android emulator)")), "default")
+        self.assertEqual(n.lane_of(run(1, DEV, "Device QA (Android emulator, + mk)")), "default")
+        self.assertEqual(n.lane_of(run(1, DEV, "Device QA (owner phone, api 34)")), "owner")
+        self.assertIsNone(n.lane_of(run(1, DEV, "Device QA (partial u198, api 34, profile owner)")))
+        self.assertIsNone(n.lane_of(run(1, DEV, "Device QA (partial whole run, api 35, profile default)")))
+        self.assertEqual(n.lane_of(run(1, JRN, "Cross-role journeys (owner phone, api 34)")), "journeys")
+        self.assertEqual(n.lane_of(run(1, IOS, "iPhone build (simulator)")), "iphone")
+        self.assertIsNone(n.lane_of(run(1, IOS, "iPhone trial only=ios-r951")))
+        self.assertIsNone(n.lane_of(run(1, ".github/workflows/ci.yml", "CI")))
+
+    def test_ist(self):
+        self.assertEqual(n.ist("2026-12-13T20:11:04Z"), "14 Dec 01:41 IST")
+        self.assertEqual(n.ist(None), "?")
+
+
+class Report(unittest.TestCase):
+    def test_red_night_turns_red_and_names_the_fault_log(self):
+        runs = [run(1, DEV, "Device QA (Android emulator)", conclusion="failure"),
+                run(2, DEV, "Device QA (Android emulator)", created="2026-12-12T20:11:00Z"),
+                run(3, DEV, "Device QA (owner phone, api 34)", status="in_progress", conclusion=None),
+                run(4, JRN, "Cross-role journeys (owner phone, api 34)", sha="b" * 40)]
+        lines, red = n.report_rows(runs, "a" * 40)
+        text = "\n".join(lines)
+        self.assertTrue(red)
+        self.assertIn("| Phone tests, default phone (Android 14) | **RED** |", text)
+        self.assertIn("still running", text)
+        self.assertIn("main has moved on since", text)
+        self.assertIn("no run found", text)  # no iPhone run in the list
+        self.assertIn("test-faults.jsonl", text)
+
+    def test_green_night_is_green(self):
+        runs = [run(1, DEV, "Device QA (Android emulator)"), run(2, DEV, "Device QA (owner phone, api 34)"),
+                run(3, JRN, "Cross-role journeys (owner phone, api 34)"), run(4, IOS, "iPhone build (simulator)"),
+                run(5, DEV, "Device QA (partial u1, api 34, profile default)", conclusion="failure",
+                    created="2026-12-14T00:00:00Z")]
+        lines, red = n.report_rows(runs, "a" * 40)
+        self.assertFalse(red)
+        self.assertNotIn("test-faults", "\n".join(lines))
+
+
+class NeverCancelNeverRepeat(unittest.TestCase):
+    def test_journeys_wait_for_a_running_one(self):
+        go, why = n.journeys_decision([run(9, JRN, "Cross-role journeys (owner phone, api 34)", sha="c" * 40,
+                                           status="in_progress", conclusion=None)], "a" * 40)
+        self.assertFalse(go)
+        self.assertIn("still running", why)
+
+    def test_journeys_skip_a_tested_commit_but_not_a_cancelled_one(self):
+        j = "Cross-role journeys (owner phone, api 34)"
+        self.assertFalse(n.journeys_decision([run(9, JRN, j, conclusion="failure")], "a" * 40)[0])
+        self.assertTrue(n.journeys_decision([run(9, JRN, j, conclusion="cancelled")], "a" * 40)[0])
+        self.assertTrue(n.journeys_decision([run(9, JRN, j, sha="d" * 40)], "a" * 40)[0])
+
+    def test_dispatch_already_ran(self):
+        key = qd.want_key("", "owner")
+        rs = [run(1, DEV, "Device QA (owner phone, api 34)", conclusion="failure"),
+              run(2, DEV, "Device QA (owner phone, api 34)", conclusion="cancelled"),
+              run(3, DEV, "Device QA (Android emulator)"),
+              run(4, DEV, "Device QA (owner phone, api 34)", sha="e" * 40)]
+        self.assertEqual([r["id"] for r in qd.already_ran(rs, "a" * 40, key)], [1])
+        self.assertEqual(qd.already_ran(rs[1:], "a" * 40, key), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

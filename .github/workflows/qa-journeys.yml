@@ -13,7 +13,8 @@ name: Cross-role journeys (phone + admin app + server)
 #  - The server: the run makes its OWN two fresh online gyms; checks read them through the owner's
 #    own functions (apps/mobile/qa/xj_server.py). The owner sessions are signed out at the end.
 #
-# Manual only (about an hour a run). Evidence: the `qa-journeys` artifact (screenshots of both apps,
+# By hand, and every night on main (R-1044: nightly.yml starts it at 01:41 IST unless one is running or this
+# commit was already tested). About an hour a run. Evidence: the `qa-journeys` artifact (screenshots of both apps,
 # each journey's log, the timeline, the summary on the run page).
 on:
   workflow_dispatch:

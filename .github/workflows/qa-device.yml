@@ -6,7 +6,8 @@ name: Device QA (Android emulator)
 # puts the phone to sleep during a rest to prove the "Rest is over" alert fires, and
 # uploads every screenshot, the notification list and logcat as the `qa-out` artifact.
 #
-# Manual only. Owner decision 17 Oct 2026 (docs/OWNER-INBOX.md #14): a WHOLE run is split into 4
+# By hand, and every night on main (R-1044, owner 13 Dec 2026: nightly.yml starts the whole run on both phones
+# at 01:41 IST through scripts/ci/qa_dispatch.py --nightly; it never cancels a running whole run). Owner decision 17 Oct 2026 (docs/OWNER-INBOX.md #14): a WHOLE run is split into 4
 # shards on 4 emulators AT THE SAME TIME (scripts/ci/qa_shards.py), so it takes ~2 h, not
 # ~3 h 30 min: the app is built ONCE (job build) and every shard tests that same file (its sha256 is
 # checked); the run is green only when every shard is green AND job report proves the shards

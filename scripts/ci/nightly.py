@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Nightly release tests (R-1044, owner 13 Dec 2026: "yes to nightly tests").
+
+On 13 Dec 2026 nine faulty phone tests had piled up unseen and were only found on release day. Now the long release
+tests run every night on main, so a test broken by an app change shows up the next morning:
+
+  start   (.github/workflows/nightly.yml, 20:11 UTC = 01:41 IST): starts on main's head
+            - the whole phone run, profile default (qa-device.yml, API 34),
+            - the whole phone run, profile owner (qa-device.yml, API 34),
+            - the cross-role journeys (qa-journeys.yml).
+          Phone runs start only through qa_dispatch.py --nightly, so a nightly run NEVER cancels a running whole run
+          (it skips that phone for the night) and never repeats a commit whose whole run already finished. The
+          journeys follow the same two rules here. The iPhone whole run already runs daily by itself (ios.yml,
+          03:17 UTC = 08:47 IST) and is not started here.
+  report  (a step of .github/workflows/red-flows.yml, 02:30 UTC = 08:00 IST): one table in that run's summary with
+          the newest whole run on main of each of the four, its result, commit and start time (IST). The step (and so
+          the 08:00 run) turns RED when any of them is red, so a red night is visible in the Actions list.
+
+A nightly run is a normal whole run on main: a green one counts for the release gate exactly like a whole run
+started by hand on that commit (phone_gate.py reads the run name, not who started it). A red one guards main like
+any other (test_faults.py GUARD_FILES), so before the next release it needs its row in docs/qa/test-faults.jsonl
+(`python3 scripts/ci/test_faults.py scan` prints it ready to fill).
+
+Run: GITHUB_TOKEN=... GITHUB_REPOSITORY=owner/name python3 scripts/ci/nightly.py start|report [--ref main]
+Self-test: python3 -m unittest discover -s scripts/ci -p 'test_nightly.py'
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import os
+import sys
+import urllib.parse
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+RED = ("failure", "timed_out", "startup_failure")
+IOS_WORKFLOW = "ios.yml"
+IOS_WHOLE_TITLE = "iPhone build (simulator)"
+# lane -> (plain name, workflow file)
+LANES = (
+    ("default", "Phone tests, default phone (Android 14)", "qa-device.yml"),
+    ("owner", "Phone tests, owner's phone (Android 14)", "qa-device.yml"),
+    ("journeys", "Cross-role journeys", "qa-journeys.yml"),
+    ("iphone", "iPhone whole run (daily 08:47 IST)", IOS_WORKFLOW),
+)
+# qa_dispatch.py exit codes that are a normal night: started, twin running, would cancel, already ran.
+DISPATCH_OK = {0: "started", 3: "already running on this commit", 5: "skipped: a whole run is still running",
+               6: "skipped: this commit was already tested"}
+
+
+# ---------------------------------------------------------------- pure
+
+def lane_of(run):
+    """PURE. Which nightly lane a run belongs to, or None (partial runs, trials and other workflows)."""
+    import qa_dispatch as qd
+    path = (run.get("path") or "").rsplit("/", 1)[-1]
+    title = run.get("display_title") or ""
+    if path == "qa-device.yml":
+        key = qd.run_key(title)
+        if key is None or key[0] or key[2] != "34" or key[3]:
+            return None
+        return key[1]
+    if path == "qa-journeys.yml":
+        return "journeys" if title.startswith("Cross-role journeys") else None
+    if path == IOS_WORKFLOW:
+        return "iphone" if title == IOS_WHOLE_TITLE else None
+    return None
+
+
+def newest(runs, lane):
+    """PURE. The newest run of `lane` (by created_at), or None."""
+    mine = [r for r in runs if lane_of(r) == lane]
+    return max(mine, key=lambda r: r.get("created_at") or "") if mine else None
+
+
+def journeys_decision(runs, sha):
+    """PURE. (start?, why) for the journeys on `sha`, from qa-journeys.yml runs on the branch."""
+    import qa_dispatch as qd
+    for r in runs:
+        if lane_of(r) == "journeys" and r.get("status") in qd.RUNNING:
+            return False, f"skipped: run {r['id']} is still running"
+    for r in runs:
+        if (lane_of(r) == "journeys" and r.get("head_sha") == sha and r.get("status") == "completed"
+                and r.get("conclusion") not in ("cancelled", "skipped")):
+            return False, f"skipped: this commit was already tested (run {r['id']}, {r.get('conclusion')})"
+    return True, "started"
+
+
+def ist(stamp):
+    """PURE. '2026-12-13T20:11:04Z' -> '14 Dec 01:41 IST'."""
+    try:
+        t = dt.datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ") + dt.timedelta(hours=5, minutes=30)
+    except (TypeError, ValueError):
+        return "?"
+    return f"{t.day} {t.strftime('%b %H:%M')} IST"
+
+
+def report_rows(runs, head):
+    """PURE. (markdown lines, any_red) for the newest run of each lane. `head` = the branch's head commit now."""
+    lines = ["| Test | Result | Commit | Started | Run |", "|---|---|---|---|---|"]
+    red = False
+    for lane, name, _ in LANES:
+        r = newest(runs, lane)
+        if not r:
+            lines.append(f"| {name} | no run found | | | |")
+            continue
+        if r.get("status") != "completed":
+            res = "still running"
+        elif r.get("conclusion") in RED:
+            res, red = "**RED**", True
+        else:
+            res = r.get("conclusion") or "?"
+        sha = (r.get("head_sha") or "")[:9]
+        note = "" if r.get("head_sha") == head else " (main has moved on since)"
+        lines.append(f"| {name} | {res} | {sha}{note} | {ist(r.get('created_at'))} | [{r['id']}]({r.get('html_url')}) |")
+    if red:
+        lines += ["", "A red run on main needs its row in docs/qa/test-faults.jsonl before the next release "
+                      "(`python3 scripts/ci/test_faults.py scan` prints it ready to fill; the iPhone run is not in "
+                      "that log). Fix the test or the app on main; the next night tests it again."]
+    return lines, red
+
+
+# ---------------------------------------------------------------- GitHub
+
+def _setup():
+    import phone_gate as pg
+    import release_preflight as rp
+    rp.cert_env(os.environ)
+    pg.TOKEN = pg.TOKEN or rp.token()
+    pg.REPO = pg.REPO or rp.repo_of(rp.git("remote", "get-url", "origin"))
+    if not pg.TOKEN or not pg.REPO:
+        raise SystemExit("ERROR: no GitHub token or repository")
+    return pg
+
+
+def _summary(lines):
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if path:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+
+
+def start(ref):
+    import qa_dispatch as qd
+    pg = _setup()
+    head = pg.api(f"/repos/{pg.REPO}/commits/{urllib.parse.quote(ref, safe='')}")["sha"]
+    out = [f"## Nightly release tests started on {ref} ({head[:9]}) (R-1044)", ""]
+    bad = False
+    for profile in ("default", "owner"):
+        try:
+            rc = qd.main(["--ref", ref, "--profile", profile, "--nightly"])
+        except Exception as e:  # noqa: BLE001 one phone's error must not stop the other runs
+            print(f"ERROR starting profile {profile}: {e}")
+            rc = 1
+        what = DISPATCH_OK.get(rc, f"ERROR (exit {rc})")
+        bad |= rc not in DISPATCH_OK
+        out.append(f"- Whole phone run, profile {profile}: {what}")
+    runs = pg.api(f"/repos/{pg.REPO}/actions/workflows/{pg.JOURNEY_WORKFLOW}/runs?branch="
+                  f"{urllib.parse.quote(ref, safe='')}&per_page=30").get("workflow_runs", [])
+    go, why = journeys_decision(runs, head)
+    if go:
+        pg.api_post(f"/repos/{pg.REPO}/actions/workflows/{pg.JOURNEY_WORKFLOW}/dispatches", {"ref": ref})
+    out.append(f"- Cross-role journeys: {why}")
+    out += ["", "Results: the 08:00 IST run of 'Red phone flows (daily)' lists them and turns red if any is red."]
+    print("\n".join(out))
+    _summary(out)
+    return 1 if bad else 0
+
+
+def report(ref):
+    pg = _setup()
+    head = pg.api(f"/repos/{pg.REPO}/commits/{urllib.parse.quote(ref, safe='')}")["sha"]
+    b = urllib.parse.quote(ref, safe="")
+    runs = []
+    for wf in sorted({w for _, _, w in LANES}):
+        runs += pg.api(f"/repos/{pg.REPO}/actions/workflows/{wf}/runs?branch={b}&per_page=60").get("workflow_runs", [])
+    lines, red = report_rows(runs, head)
+    out = [f"## Last night's release tests on {ref} (R-1044)", ""] + lines
+    print("\n".join(out))
+    _summary(out)
+    return 1 if red else 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=["start", "report"])
+    ap.add_argument("--ref", default="main")
+    a = ap.parse_args(argv)
+    return start(a.ref) if a.cmd == "start" else report(a.ref)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

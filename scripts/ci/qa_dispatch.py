@@ -14,6 +14,9 @@ head). --sha, when given, must equal it (so a helper never starts a run on a com
 a whole run. Exit 0 = started (or, with --check, no twin), 3 = a twin is queued or running, 1 = error,
 4 = R-927: a whole run would cancel a running whole run on the branch while only paperwork or phone-test files
 changed since its commit (re-run the fixed parts as a partial instead; --whole-because '<reason>' overrides).
+--nightly (R-1044, the nightly start in scripts/ci/nightly.py): never cancel anything and never repeat a finished run:
+5 = a whole run of this phone is queued or running on the branch at another commit (the nightly yields to it),
+6 = a whole run of this phone already finished on this commit (nothing new to test since).
 Token: GITHUB_TOKEN, else `git credential fill`. Self-test: test_release_speed.py.
 """
 from __future__ import annotations
@@ -68,6 +71,13 @@ def would_cancel(runs, sha, key, branch):
             and r.get("head_sha") != sha and run_key(r.get("display_title")) == key]
 
 
+def already_ran(runs, sha, key):
+    """PURE. R-1044. Runs that FINISHED on `sha` with key `key` (any result but cancelled or skipped): the nightly
+    start skips, since the same code was already tested and a second red would only repeat the first."""
+    return [r for r in runs if r.get("head_sha") == sha and r.get("status") == "completed"
+            and r.get("conclusion") not in ("cancelled", "skipped") and run_key(r.get("display_title")) == key]
+
+
 def cancel_refusal(victims, paper):
     """R-927. The first victim whose commit -> head changes only paperwork or phone-test files (paper(base) truthy),
     else None. A failed compare (GitHub down, a long line of commits) allows the run: never block a needed one."""
@@ -93,6 +103,8 @@ def main(argv=None):
     ap.add_argument("--extra", default="")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--whole-because", default="", help="R-927: reason to start a whole run that cancels a running one")
+    ap.add_argument("--nightly", action="store_true", help="R-1044: never cancel a running whole run; skip a commit "
+                                                           "whose whole run already finished")
     a = ap.parse_args(argv)
     rp.cert_env(os.environ)
     pg.TOKEN = pg.TOKEN or rp.token()
@@ -113,9 +125,20 @@ def main(argv=None):
         print(f"REFUSED: run {r['id']} ({r.get('status')}) already runs {what} on {head[:12]}: {r.get('html_url')}. "
               f"Write that run id on the card; do not start another.")
         return 3
+    done = already_ran(runs.get("workflow_runs", []), head, key) if a.nightly else []
+    if done:
+        r = done[0]
+        print(f"SKIPPED (nightly): run {r['id']} ({r.get('conclusion')}) already ran {what} on {head[:12]}: "
+              f"{r.get('html_url')}")
+        return 6
     victims = would_cancel(pg.api(f"/repos/{pg.REPO}/actions/workflows/{pg.QA_WORKFLOW}/runs?branch="
                                   f"{urllib.parse.quote(a.ref, safe='')}&per_page=50").get("workflow_runs", []),
                            head, key, a.ref)
+    if victims and a.nightly:
+        r = victims[0]
+        print(f"SKIPPED (nightly): a new whole run would cancel run {r['id']} ({r.get('status')}) on "
+              f"{str(r.get('head_sha'))[:12]}: {r.get('html_url')}. A nightly run never cancels one.")
+        return 5
     v = cancel_refusal(victims, lambda base: pg.only_paperwork(base, head)) if victims else None
     if v and not a.whole_because:
         print(f"REFUSED (R-927): a new whole run would cancel run {v['id']} ({v.get('status')}) on "

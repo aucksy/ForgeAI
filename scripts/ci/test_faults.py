@@ -61,6 +61,8 @@ CAUSES = {
     "unknown": "not found yet: look again before the next release",
 }
 
+# R-1044: the nightly whole runs (nightly.yml) are qa-device.yml / qa-journeys.yml runs on main, so a red night is
+# an incident here like any other (scan prints its row ready to fill).
 GUARD_FILES = ("ci.yml", "qa-device.yml", "qa-journeys.yml", "ios-release.yml", "release-apk.yml")
 RED = ("failure", "timed_out", "startup_failure")
 SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")

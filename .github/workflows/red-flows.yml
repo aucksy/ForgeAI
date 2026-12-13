@@ -31,3 +31,10 @@ jobs:
           name: red-flows
           path: red-flows.json
           retention-days: 14
+      # R-1044: last night's release tests (started by nightly.yml at 01:41 IST): one table in this run's summary,
+      # and this run turns RED when any of them is red, so a red night shows in the Actions list each morning.
+      - name: Last night's release tests
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/nightly.py report --ref main
