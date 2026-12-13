@@ -36,8 +36,14 @@ export const LiveTotal = memo(function LiveTotal({
   exercises,
   dateISO,
   correcting,
+  inBar = false,
 }: {
   exercises: readonly DraftExercise[];
+  /**
+   * R-1047 (approved card layout, 13 Dec 2026): it sits in the top bar's centre column, under the clock, with no
+   * margins of its own and one line in the small size (the bar keeps its height). Off: the old row under the bar.
+   */
+  inBar?: boolean;
   /** The workout's day (its start day, or a corrected workout's date): whose body weight counts. */
   dateISO: string;
   /** An edit of a saved workout or a past workout being logged: count what Save keeps. */
@@ -79,14 +85,22 @@ export const LiveTotal = memo(function LiveTotal({
   // Hidden until the first working set is ticked (G5: a ticked warm-up beside "0 sets" looked wrong).
   // Its row is kept while hidden (same font, one blank line), so nothing below it moves.
   const shown = liveTotalShown(total);
-  const style = {
-    textAlign: 'center' as const,
-    fontFamily: type.bodyMedium,
-    fontSize: type.size.sub,
-    color: color.inkSecondary,
-    marginTop: -space.sm,
-    marginBottom: space.md,
-  };
+  const style = inBar
+    ? {
+        textAlign: 'center' as const,
+        fontFamily: type.bodyMedium,
+        fontSize: type.size.caption + 1,
+        lineHeight: 16,
+        color: color.inkSecondary,
+      }
+    : {
+        textAlign: 'center' as const,
+        fontFamily: type.bodyMedium,
+        fontSize: type.size.sub,
+        color: color.inkSecondary,
+        marginTop: -space.sm,
+        marginBottom: space.md,
+      };
   if (!shown) {
     return (
       <Text

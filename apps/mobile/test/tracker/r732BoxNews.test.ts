@@ -124,8 +124,8 @@ describe('R-732 the card draws the box only with something to say', () => {
 
   it('a note on top is drawn as a note: ink, never cut', () => {
     expect(card).toMatch(/headIsNote \? color\.ink : color\.accentBright/);
-    // R-951 (F349): the live box head is one line (`oneLineHead`, never with a note on top); a note stays uncut.
-    expect(card).toMatch(/numberOfLines=\{oneLineHead \? 1 : kgLine\?\.box \|\| headIsNote \? undefined/);
+    // R-1047 (replaces R-951 F349's one-line shrink): the live box head wraps at its "·" and is never cut; a note stays uncut.
+    expect(card).toMatch(/numberOfLines=\{kgLine\?\.box \|\| headIsNote \? undefined/);
     expect(card).toMatch(/const oneLineHead = kgLine\?\.box != null && !headIsNote;/)
   });
 

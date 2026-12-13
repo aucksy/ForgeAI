@@ -78,7 +78,8 @@ function NotYetButton({ label }: { label: string }) {
       accessibilityState={{ disabled: true }}
       accessibilityLabel={label}
       style={{
-        minHeight: 54,
+        // R-1047: 56 dp, as the Finish button it stands in for at the end of the list.
+        minHeight: 56,
         paddingVertical: space.sm,
         paddingHorizontal: space.xxl,
         borderRadius: radius.pill,
@@ -179,6 +180,8 @@ export default function ActiveWorkoutScreen() {
   const entry = useEntryBar();
   const loadRestDefault = useRestTimer((s) => s.loadDefault);
   const defaultRestSec = useRestTimer((s) => s.defaultSec);
+  // R-1047: the bottom bar keeps its top gap only while something is in it (a rest, an undo line, the entry bar).
+  const resting = useRestTimer((s) => s.endsAt != null);
 
   // Phase 2 (LW-02): Finish opens a calm sheet first; nothing is saved until it says so.
   const [finishOpen, setFinishOpen] = useState(false);
@@ -772,8 +775,8 @@ export default function ActiveWorkoutScreen() {
               accessibilityRole="button"
               accessibilityLabel="Minimise workout. It keeps running."
               style={{
-                width: 42,
-                height: 42,
+                width: 44,
+                height: 44,
                 borderRadius: radius.pill,
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -787,25 +790,34 @@ export default function ActiveWorkoutScreen() {
             </Pressable>
           )}
         </View>
-        {/* Owns its own 1 Hz tick — the rest of this tree no longer re-renders per second. */}
-        {isEditing ? (
-          // v0.28.1: an old workout being edited has no running clock (it counted from its start, days ago).
-          <Text style={{ fontFamily: type.mono, fontSize: type.size.caption, color: color.inkMuted, letterSpacing: 1.2 }}>
-            {pastLog ? 'PAST WORKOUT' : 'EDITING'}
-          </Text>
-        ) : (
-          // R-705 (19c): its caption steps aside once the running total shows under it. (19g): keyed on the window
-          // width, so its shrink-to-fit words fit again after a turn (Android fits them once).
-          <ElapsedClock key={winW} startedAt={startedAt} pause={pause} onPress={() => setTimerMenu(true)} caption={!totalShown} />
-        )}
+        {/* R-1047 (approved card layout, 13 Dec 2026): the clock and, under it, the running total share the centre
+            column, so the top bar is one row and the list starts higher. */}
+        <View style={{ flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' }}>
+          {/* Owns its own 1 Hz tick — the rest of this tree no longer re-renders per second. */}
+          {isEditing ? (
+            // v0.28.1: an old workout being edited has no running clock (it counted from its start, days ago).
+            <Text style={{ fontFamily: type.mono, fontSize: type.size.caption, color: color.inkMuted, letterSpacing: 1.2 }}>
+              {pastLog ? 'PAST WORKOUT' : 'EDITING'}
+            </Text>
+          ) : (
+            // R-705 (19c): its caption steps aside once the running total shows under it. (19g): keyed on the window
+            // width, so its shrink-to-fit words fit again after a turn (Android fits them once).
+            <ElapsedClock key={winW} startedAt={startedAt} pause={pause} onPress={() => setTimerMenu(true)} caption={!totalShown} />
+          )}
+          {/* R-688 (F225): the running total, as Hevy (kg lifted and sets of the working sets Save keeps). */}
+          <LiveTotal
+            exercises={exercises}
+            dateISO={liveTotalDateISO(startedAt ?? Date.now(), editDateISO)}
+            correcting={isEditing}
+            inBar
+          />
+        </View>
         {/* LW-02: no second ✓ up here — the one Finish button sits at the bottom. Keeps the clock centred.
             R-149: the feedback button lives in that 42 dp slot here (clear of ticks, rest timer, Finish). */}
         <View style={{ flexShrink: 0 }}>
           <FeedbackHeaderButton screen="session/active" />
         </View>
       </View>
-      {/* R-688 (F225): the running total, as Hevy (kg lifted and sets of the working sets Save keeps). */}
-      <LiveTotal exercises={exercises} dateISO={liveTotalDateISO(startedAt ?? Date.now(), editDateISO)} correcting={isEditing} />
     </View>
   );
 
@@ -971,6 +983,31 @@ export default function ActiveWorkoutScreen() {
               router.push('/session/add-exercise');
             }}
           />
+          {/* R-1047 (approved card layout, 13 Dec 2026): Finish (or Save) sits at the end of the list, after Add
+              exercise, full width and 56 dp tall, as Hevy and Strong place it. It no longer takes a pinned row under
+              every set; the "left out" line stays right above it. */}
+          {leftOut ? (
+            <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, textAlign: 'center' }}>
+              {leftOut}
+            </Text>
+          ) : null}
+          {canFinish || committing ? (
+            <PrimaryButton
+              // R-705 (19g): "Finish" when "Finish workout" cannot fit one line (a narrow window); the long words are spoken.
+              label={buttonLabel(primaryLong, barW, fontScale)}
+              testID="finish-workout"
+              accessibilityLabel={primaryLong}
+              icon="check"
+              loading={committing}
+              disabled={committing}
+              onPress={onPrimary}
+              minHeight={56}
+            />
+          ) : (
+            <NotYetButton
+              label={isEditing ? (pastLog ? 'Type a set to save' : 'Keep at least one set') : 'Log a set to finish'}
+            />
+          )}
           {!isEditing ? (
             <View style={{ paddingVertical: space.xs }}>
               <DangerLink label="Discard workout" onPress={onDiscard} />
@@ -979,11 +1016,14 @@ export default function ActiveWorkoutScreen() {
         </ScrollView>
         <RecordToast />
 
-        {/* rest timer · undo · finish (the entry bar while typing in a set) */}
+        {/* rest timer · undo lines (the entry bar while typing in a set). R-1047: Finish is at the end of the list. */}
         {/* With the keyboard open the screen already ends at its top: no room for the nav bar. */}
         <View
           onLayout={(e) => setBarW(Math.round(e.nativeEvent.layout.width))}
-          style={{ paddingTop: space.md, paddingBottom: entry ? space.sm : barEnd }}
+          style={{
+            paddingTop: resting || lastDeleted || lastCopy || lastRest || entry ? space.md : 0,
+            paddingBottom: entry ? space.sm : barEnd,
+          }}
         >
           <RestTimerBar />
           {lastDeleted ? (
@@ -1024,29 +1064,7 @@ export default function ActiveWorkoutScreen() {
               <UndoBarSpot key={lastRest.id} message={lastRest.text} onAction={undoRest} onDismiss={() => dismissRest(lastRest.id)} />
             </View>
           ) : null}
-          {leftOut && !entry ? (
-            <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, marginBottom: space.sm, textAlign: 'center' }}>
-              {leftOut}
-            </Text>
-          ) : null}
-          {entry ? (
-            <EntryBar model={entry} />
-          ) : canFinish || committing ? (
-            <PrimaryButton
-              // R-705 (19g): "Finish" when "Finish workout" cannot fit one line (a narrow window); the long words are spoken.
-              label={buttonLabel(primaryLong, barW, fontScale)}
-              testID="finish-workout"
-              accessibilityLabel={primaryLong}
-              icon="check"
-              loading={committing}
-              disabled={committing}
-              onPress={onPrimary}
-            />
-          ) : (
-            <NotYetButton
-              label={isEditing ? (pastLog ? 'Type a set to save' : 'Keep at least one set') : 'Log a set to finish'}
-            />
-          )}
+          {entry ? <EntryBar model={entry} /> : null}
         </View>
       </KeyboardAvoidingView>
       {!isEditing && startedAt != null ? (

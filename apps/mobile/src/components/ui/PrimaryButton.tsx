@@ -17,6 +17,8 @@ export interface PrimaryButtonProps {
   accessibilityLabel?: string;
   /** Hidden test name (R-874): tests find the button by it, never by its words. */
   testID?: string;
+  /** Least height in dp (default 54). R-1047: the workout screen's Finish at the end of the list is 56. */
+  minHeight?: number;
 }
 
 /** Ink color on the ember gradient — near-black for a forged, high-contrast look. */
@@ -27,7 +29,7 @@ const INK_ON_EMBER = '#1F0D05';
  * Phase 7 (SH-21): at least 54 dp tall and grows when the label wraps at large text — it used
  * to be a fixed 54 dp that cut "Start training" in half. Says "busy" while loading.
  */
-export function PrimaryButton({ label, onPress, loading, disabled, icon, accessibilityLabel, testID }: PrimaryButtonProps) {
+export function PrimaryButton({ label, onPress, loading, disabled, icon, accessibilityLabel, testID, minHeight = 54 }: PrimaryButtonProps) {
   const inactive = Boolean(disabled || loading);
   return (
     <PressScale
@@ -47,7 +49,7 @@ export function PrimaryButton({ label, onPress, loading, disabled, icon, accessi
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={{
-          minHeight: 54,
+          minHeight,
           paddingVertical: space.sm,
           borderRadius: radius.pill,
           flexDirection: 'row',

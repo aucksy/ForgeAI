@@ -77,6 +77,7 @@ import {
   kgTickKey,
   lineGreen,
   liveBox,
+  liveBoxLine,
   spokenBox,
   liveBoxShows,
   liveWhy,
@@ -439,7 +440,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   const boxNotes = plainHead?.head != null ? plainHead.notes : boxed.notes;
   // A note on top reads as a note (ink, never cut), as it did under the plan line.
   const headIsNote = plainHead?.head != null && plainHead.note;
-  // R-951 (F349): the live box's head is drawn on one line (see the Text below); never a note on top.
+  // The live box's head (R-1047: one sentence with its heading, see the Text below); never a note on top.
   const oneLineHead = kgLine?.box != null && !headIsNote;
   // The "i" stands out until its reasons are opened; a new reason (a set came up short) stands out again.
   const iconState = boxed.state;
@@ -575,16 +576,17 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     <View
       onLayout={onCardLayout}
       style={{
-        // R-951 (F230): the current card: a 2 dp accent edge and the soft accent tint. The padding takes back the
-        // extra border so nothing inside moves; a superset keeps its 3 dp left bar.
-        backgroundColor: isCurrent ? color.accentSoft : color.surface,
+        // R-951 (F230): the current card has an accent edge. R-1047 (approved card layout, 13 Dec 2026): a 1.5 dp
+        // accent edge on the normal card surface (no tint). The padding takes back the extra border so nothing
+        // inside moves; a superset keeps its 3 dp left bar.
+        backgroundColor: color.surface,
         borderRadius: 20,
-        borderWidth: isCurrent ? 2 : 1,
+        borderWidth: isCurrent ? CURRENT_EDGE : 1,
         borderColor: isCurrent ? color.accent : color.border,
-        borderLeftWidth: group != null ? 3 : isCurrent ? 2 : 1,
+        borderLeftWidth: group != null ? 3 : isCurrent ? CURRENT_EDGE : 1,
         borderLeftColor: group != null || isCurrent ? color.accent : color.border,
-        padding: isCurrent ? space.lg - 1 : space.lg,
-        paddingLeft: space.lg + (group != null ? 3 : 1) - (group != null ? 3 : isCurrent ? 2 : 1),
+        padding: isCurrent ? space.lg + 1 - CURRENT_EDGE : space.lg,
+        paddingLeft: space.lg + (group != null ? 3 : 1) - (group != null ? 3 : isCurrent ? CURRENT_EDGE : 1),
         gap: space.sm,
       }}
     >
@@ -597,7 +599,8 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
         <ExerciseThumb
           catalogKey={exercise.catalogKey ?? null}
           name={exercise.name}
-          size={44}
+          // R-1047 (approved card layout, 13 Dec 2026): 48 dp, the height of the name link beside it.
+          size={48}
           media={{ uri: exercise.mediaUri ?? null, type: exercise.mediaType ?? null }}
           onPress={() => setSheet('demo')}
         />
@@ -647,8 +650,10 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           the name, from the card's left edge: [Superset chip] "Previous: 21 Nov · Push 1A" ... [Rest 2:00 pencil].
           The source text takes up to two lines (R-673 7g: one line cut "Previous: 29 Nov · Eveni…"), then ends
           in "…"; the rest button keeps its size and never wraps under it. */}
+      {/* R-1047 (approved card layout, 13 Dec 2026): the row tucks 4 dp under the name row and gives 8 dp back to the
+          card's gap below it, so it reads as a 24 dp line while the rest button keeps its 48 dp tall target. */}
       {group == null && !(sourceLine && !compact) && editing ? null : (
-      <View onLayout={onRowLayout} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
+      <View onLayout={onRowLayout} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, marginTop: -space.xs, marginBottom: compact ? 0 : -space.sm }}>
         {group != null ? (
           <Pressable
             onPress={() => setSheet('superset')}
@@ -704,12 +709,10 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
               flexDirection: 'row',
               alignItems: 'center',
               gap: 4,
-              paddingHorizontal: space.sm,
-              borderRadius: radius.pill,
-              // R-707 (F223): filled like the card's round More button, a firm edge, dark words: a button.
-              backgroundColor: color[restLook.fill],
-              borderWidth: 1,
-              borderColor: color[restLook.border],
+              paddingHorizontal: space.xs,
+              // R-1047 (approved card layout, 13 Dec 2026): no fill and no border (R-707's filled pill is gone); the
+              // clock icon, the pencil and the 48 dp target say "button". The colour keeps its meaning: accent only
+              // when the member chose this rest, the default rest in normal text.
             }}
           >
             <Icon name="clock" size={13} color={color[restLook.ink]} />
@@ -801,7 +804,8 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
               of the SET / PREVIOUS heads; the spoken label opens with the same words (spokenBox). R-957 (owner, 10 Dec
               2026: "applied everywhere"): in every state of the box, also after the last set ("Done: 850 of 990 kg",
               "Previous total beaten!"), never only while a set is open. A kg or reps line never has a note on top. */}
-          {kgLine != null ? <TotalHead /> : null}
+          {/* R-1047 (approved card layout, 13 Dec 2026): in the live box the heading opens the head's own sentence. */}
+          {kgLine != null && !oneLineHead ? <TotalHead /> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <Icon name={kgLine?.beaten ? 'check' : 'target'} size={14} color={kgLine?.beaten ? color.goodText : color.accentBright} />
             <Text
@@ -813,17 +817,23 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
                 color: kgLine?.beaten ? color.goodText : headIsNote ? color.ink : color.accentBright,
               }}
               // R-516: line 1 may wrap at 360 dp and a large text size; never cut. R-732: nor a note on top.
-              // R-951 (F349, owner 8 Dec 2026): the live box's "Previous 980 kg · Target 1,000 kg" stays on ONE line:
-              // short words, and at the largest text it shrinks a little instead of wrapping (a note never does).
-              numberOfLines={oneLineHead ? 1 : kgLine?.box || headIsNote ? undefined : greenHead != null ? 5 : 3}
-              adjustsFontSizeToFit={oneLineHead}
-              minimumFontScale={oneLineHead ? 0.6 : undefined}
+              // R-1047 (approved card layout, 13 Dec 2026; replaces R-951 F349's one-line shrink): the live box's line
+              // is "TOTAL OF ALL SETS: Previous 980 kg · Target 1,000 kg" at full size; it wraps only after the colon or
+              // at the "·" (liveBoxLine), never shrinks and is never cut.
+              numberOfLines={kgLine?.box || headIsNote ? undefined : greenHead != null ? 5 : 3}
               // UAT u454: the phone test reads the line's words by this id (a text search missed the
               // green line on the owner-sized phone although it was on screen). R-498: the green line's two
               // lines are spans of this one text, so the id still reads both, joined by a line break.
               testID={`target-line-${exercise.name}`}
             >
-              {kgLine?.box ? (
+              {oneLineHead && kgLine?.box ? (
+                <>
+                  <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkMuted, letterSpacing: 0.4 }}>
+                    {liveBoxLine(kgLine.box.head).title}
+                  </Text>{' '}
+                  <Text style={{ fontFamily: type.bodyBold }}>{liveBoxLine(kgLine.box.head).words}</Text>
+                </>
+              ) : kgLine?.box ? (
                 kgLine.box.head
               ) : greenHead != null ? (
                 <>
@@ -846,8 +856,15 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           </View>
           {/* R-516: the progress bar (orange on a darker track, thin, rounded) and what is done / to go. Full once
               the target is passed ("+40 kg over target"). The words wrap at a large text size, never cut. */}
+          {/* R-1047 (approved card layout, 13 Dec 2026): what is done / to go first, then the bar under it. */}
           {kgLine?.box ? (
-            <View style={{ gap: 4 }}>
+            <View style={{ gap: 6 }}>
+              <Text
+                testID={`target-progress-${exercise.name}`}
+                style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}
+              >
+                {kgLine.box.done}
+              </Text>
               <View
                 accessibilityElementsHidden
                 importantForAccessibility="no-hide-descendants"
@@ -858,12 +875,6 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
                   style={{ width: `${Math.round(kgLine.box.share * 1000) / 10}%`, height: 6, borderRadius: radius.pill, backgroundColor: color.accentBright }}
                 />
               </View>
-              <Text
-                testID={`target-progress-${exercise.name}`}
-                style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}
-              >
-                {kgLine.box.done}
-              </Text>
             </View>
           ) : null}
           {/* R-576 / R-707: why the target is unusual, in the box itself. A reason about the whole exercise is always
@@ -969,8 +980,9 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
         </Text>
       ) : null}
 
-      {/* the set table; on a phone under 400 dp it reaches into the card's padding (rowLayout.bleed) */}
-      <View style={{ gap: space.sm, marginHorizontal: -rowLayout.bleed }}>
+      {/* the set table; on a phone under 400 dp it reaches into the card's padding (rowLayout.bleed).
+          R-1047 (approved card layout, 13 Dec 2026): rows 4 dp apart (they were 8). */}
+      <View style={{ gap: space.xs, marginHorizontal: -rowLayout.bleed }}>
         {/* column header — the words say what to type ("KG EACH" = one dumbbell); the same widths
             and gaps as the set rows (useRowLayout). Two lines rather than cut off at a large text size.
             R-705 (19g, run 46353337796): Android fits a shrink-to-fit text once, so after the phone turned the
@@ -1386,3 +1398,5 @@ const colFlex = { flex: 1, textAlign: 'center' } as const;
 const headFit = { numberOfLines: 2, adjustsFontSizeToFit: true, minimumFontScale: 0.75 } as const;
 /** R-637: the least room the source text keeps beside the superset chip, in letters ("Previous: 22 Feb"). */
 const SOURCE_MIN_EM = 9;
+/** R-1047 (approved card layout, 13 Dec 2026): the doing-now card's accent edge, in dp (it was 2 with a tint). */
+const CURRENT_EDGE = 1.5;

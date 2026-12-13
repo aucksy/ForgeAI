@@ -509,7 +509,8 @@ export const SetRow = memo(function SetRow({
             alignItems: 'center',
             gap: L.gap,
             // The boxes carry their own 48 dp touch height, so the row needs no padding of its own.
-            minHeight: SET_ROW.touch,
+            // R-1047: the row itself is 50 dp (SET_ROW.row).
+            minHeight: SET_ROW.row,
             paddingHorizontal: L.padX,
             transform: [{ translateX: shakeX }],
           }}

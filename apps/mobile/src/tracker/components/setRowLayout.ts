@@ -30,6 +30,11 @@ export const SET_ROW = {
   height: 44,
   /** The row's touch height: every box and button is at least 48 dp to the finger. */
   touch: 48,
+  /**
+   * R-1047 (approved card layout, 13 Dec 2026): a set row's own least height, 50 dp, so the two-line PREVIOUS
+   * ("20 × 15" over "@ 9.5") fits beside a 44 dp box; the rows stand 4 dp apart (they were 48 dp, 8 dp apart).
+   */
+  row: 50,
   /** PREVIOUS at its widest (at the phone's normal text size). */
   prevWide: 70,
 } as const;

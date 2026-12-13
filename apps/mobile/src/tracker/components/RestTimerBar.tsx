@@ -42,9 +42,13 @@ import { useWorkoutUi } from '../store/workoutUiStore';
 
 /**
  * The three pills share one width, so the row reads as a set. Fresh-eyes review (5 Nov 2026): at
- * 52 dp "Skip" filled its pill edge to edge at large text and looked crowded; 58 dp gives it air.
+ * 52 dp "Skip" filled its pill edge to edge at large text and looked crowded; 58 dp gave it air.
+ * R-1047 (approved card layout, 13 Dec 2026): 56 dp, with a 6 dp gap and padding, so the clock between the
+ * pills has room for its In use line under it.
  */
-const PILL_W = 58;
+const PILL_W = 56;
+/** R-1047: the gap between the bar's parts and its inner padding. */
+const BAR_GAP = 6;
 
 export function fmtClock(sec: number): string {
   const m = Math.floor(sec / 60);
@@ -295,6 +299,28 @@ export function RestTimerBar() {
         <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>Resting </Text>
         {fmtClock(remaining)}
       </Text>
+      {/* R-299 (owner, 3 Nov 2026): say the clock opens In use. R-345 (owner, 5 Nov 2026: the line
+          "went away" after a touch on In use, because the tick there turned In use on for this
+          exercise and the line was then hidden): it always shows and says what is true now,
+          "Tap to show In use" or "In use opens after each set".
+          R-637 G5 (f, feel review 30 Nov 2026): never shrunk to fit; it wraps to a second line instead.
+          R-1047 (approved card layout, 13 Dec 2026): it sits under "Resting 1:14", inside the clock's own tap
+          target (one row for the whole bar), so a tap on it does what a tap on the clock does.
+          R-705 (19g): the stacked bar (a very narrow window) has no room for it; the clock still speaks it. */}
+      {stacked ? null : (
+        <Text
+          accessible={false}
+          numberOfLines={2}
+          style={{
+            fontFamily: type.bodyMedium,
+            fontSize: type.size.sub,
+            color: autoInUse ? color.inkSecondary : color.accent,
+            textAlign: 'center',
+          }}
+        >
+          {inUseClockHint(autoInUse, kit)}
+        </Text>
+      )}
     </Pressable>
   );
 
@@ -325,35 +351,12 @@ export function RestTimerBar() {
             pills got 0 dp and vanished. A bar that narrow stacks: the countdown on its own line, the three pills
             under it. The "In use opens after each set" line gives way to it there (no room for both; still spoken). */}
         {stacked ? clock : null}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, padding: space.sm, paddingTop: stacked ? 0 : space.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: BAR_GAP, padding: BAR_GAP, paddingTop: stacked ? 0 : BAR_GAP }}>
           <TimerBtn label="−15" a11y="15 seconds less" onPress={() => addSec(-15)} />
           {stacked ? null : clock}
           <TimerBtn label="+15" a11y="15 seconds more" onPress={() => addSec(15)} />
           <TimerBtn label="Skip" a11y="Skip rest" onPress={() => skip()} />
         </View>
-        {/* R-299 (owner, 3 Nov 2026): say the clock opens In use. R-345 (owner, 5 Nov 2026: the line
-            "went away" after a touch on In use, because the tick there turned In use on for this
-            exercise and the line was then hidden): it always shows and says what is true now,
-            "Tap to show In use" or "In use opens after each set".
-            R-637 G5 (f, feel review 30 Nov 2026): squeezed between the buttons it shrank until it could not be
-            read. It now has the bar's full width under the buttons, at the normal small-text size, never shrunk;
-            it wraps to a second line rather than shrink. A tap on it does what a tap on the clock does.
-            R-705 (19g): the one exception is the stacked bar above, where the countdown takes this line. */}
-        {stacked ? null : (
-          <Pressable
-            onPress={openInUse}
-            accessible={false}
-            style={{ paddingHorizontal: space.md, paddingBottom: space.sm, marginTop: -space.xs }}
-            testID="rest-timer-bar-open-in-use"
-          >
-            <Text
-              numberOfLines={2}
-              style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: autoInUse ? color.inkSecondary : color.accent, textAlign: 'center' }}
-            >
-              {inUseClockHint(autoInUse, kit)}
-            </Text>
-          </Pressable>
-        )}
       </View>
       {checks.alertsOff ? (
         <Pressable

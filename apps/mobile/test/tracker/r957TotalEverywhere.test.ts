@@ -51,7 +51,9 @@ describe('R-957: "Total of all sets" wherever an exercise total is shown', () =>
 
   it('the workout card keeps the heading after the last set (every box state, not only while a set is open)', () => {
     const card = read('src/tracker/components/ExerciseLogCard.tsx');
-    expect(card).toMatch(/\{kgLine != null \? <TotalHead \/> : null\}/);
+    // R-1047: the live box draws the same heading inside its head's sentence (liveBoxLine, from BOX_TITLE).
+    expect(card).toMatch(/\{kgLine != null && !oneLineHead \? <TotalHead \/> : null\}/);
+    expect(card).toContain('{liveBoxLine(kgLine.box.head).title}');
     expect(card).not.toMatch(/kgLine\?\.box != null && !headIsNote \? \(\s*<Text/);
     // and a screen reader hears the heading first in every state
     expect(card).toMatch(/spokenBox\(kgLine\.text\.split\(GREEN_LINE_BREAK\)\.join\('\. '\), true\)/);

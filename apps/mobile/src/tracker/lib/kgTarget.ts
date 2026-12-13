@@ -820,6 +820,21 @@ export function liveBox(p: KgPlan, g: KgProgress, total: TotalFmt): LiveBox {
 export const BOX_TITLE = 'Total of all sets';
 
 /**
+ * R-1047 (approved card layout, 13 Dec 2026): the live box's first line is ONE sentence, "TOTAL OF ALL SETS:" (small,
+ * muted) then the head ("Previous 980 kg · Target 1,000 kg", bold accent). It never shrinks; it wraps, but only after
+ * the colon or at a "·": every space inside a part is non-breaking, and so is the one before each "·". PURE.
+ */
+export function liveBoxLine(head: string): { title: string; words: string } {
+  return {
+    title: `${BOX_TITLE.toUpperCase()}:`,
+    words: head
+      .split(' · ')
+      .map((part) => part.replace(/ /g, NBSP))
+      .join(`${NBSP}· `),
+  };
+}
+
+/**
  * R-951 (family fix): the live box's words as a screen reader says them after "Target 60 kg · 10, 9, 7": the box
  * opens with its heading and its "Target" is lower-case ("Total of all sets: Previous 980 kg · target 1,000 kg"),
  * so "Target" is never said twice for two different things. Anything that is not the live box is spoken as written.
