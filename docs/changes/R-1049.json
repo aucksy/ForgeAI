@@ -56,8 +56,8 @@
       "evidence": "Risk: a check that expected a wide screen. Read every turn step: none fails when the app stays upright (the feel part only logs 'did NOT turn'). Negative: if the app ever turns sideways on a turn (someone drops the upright setting), feel_shot now fails the run on any '*sideways*' picture wider than tall."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "Waits: phone run with the turn parts. Before: the sideways pictures are wide (forced). After: every sideways picture is upright and the new check passes.",
+      "done": true,
+      "evidence": "Before: the turn steps forced the app sideways (R-1047 phone run 49083795977: the *-sideways pictures were wide, the green box cut). After, local test scratchpad r1049t/t.sh with the real wrapper and check cut from run-device-qa.sh and a fake adb: 'wm set-ignore-orientation-request true' and 'wm set-fix-to-user-rotation enabled' never reach adb; 'settings put system user_rotation 1' and 'command adb ...' do. feel_upright: 1080x2400 picture -> 'TURN OK', status 0; 2400x1080 picture -> 'TURN FAILED', status 1 (negative test: a turned app fails the run). Phone run follows in G6.",
       "checks": {
         "examples": "r783/r791/r942/r952 life parts: '*-sideways' picture taller than wide; the screen words still found",
         "item_kinds": "n/a: no watch",
