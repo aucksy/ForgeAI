@@ -175,8 +175,8 @@ export default function ActiveWorkoutScreen() {
   const lastRest = useActiveWorkout((s) => s.lastRest);
   const undoRest = useActiveWorkout((s) => s.undoRest);
   const dismissRest = useActiveWorkout((s) => s.dismissRest);
-  // The entry bar on the keyboard (a set box has the cursor). It takes Finish's place only
-  // while the keyboard is open; Finish is back the moment it closes.
+  // The entry bar on the keyboard (a set box has the cursor). It shows only while the keyboard is open.
+  // R-1047 (13 Dec 2026): Finish is no longer in a bottom bar; it sits at the end of the list.
   const entry = useEntryBar();
   const loadRestDefault = useRestTimer((s) => s.loadDefault);
   const defaultRestSec = useRestTimer((s) => s.defaultSec);
@@ -812,7 +812,7 @@ export default function ActiveWorkoutScreen() {
             inBar
           />
         </View>
-        {/* LW-02: no second ✓ up here — the one Finish button sits at the bottom. Keeps the clock centred.
+        {/* LW-02: no second ✓ up here — the one Finish button sits at the end of the list (R-1047). Keeps the clock centred.
             R-149: the feedback button lives in that 42 dp slot here (clear of ticks, rest timer, Finish). */}
         <View style={{ flexShrink: 0 }}>
           <FeedbackHeaderButton screen="session/active" />

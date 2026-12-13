@@ -6,8 +6,8 @@
  *   time:     [− 15 s] [+ 15 s]    [Copy to sets below]
  *   distance:                      [Copy to sets below]
  *
- * It takes the Finish button's place only while the keyboard is open (the workout screen puts
- * Finish back the moment it closes), so it never covers a tick or Finish. It sits outside the
+ * It shows only while the keyboard is open, so it never covers a tick. (R-1047, 13 Dec 2026: Finish
+ * now sits at the end of the workout list, not in a bottom bar.) It sits outside the
  * scrolling list, so a tap on it never closes the keyboard or moves the cursor.
  *
  * Every step starts from what the box shows (typed, or its grey hint); the rules are pure and

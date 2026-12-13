@@ -808,7 +808,11 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           {/* R-1047 (approved card layout, 13 Dec 2026): in the live box the heading opens the head's own sentence. */}
           {kgLine != null && !oneLineHead ? <TotalHead /> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            <Icon name={kgLine?.beaten ? 'check' : 'target'} size={14} color={kgLine?.beaten ? color.goodText : color.accentBright} />
+            {/* R-1047 G5 (feel review 14 Dec 2026): the approved live box has no ◎ before its one sentence, so
+                "TOTAL OF ALL SETS:" starts on the same edge as "0 kg done" under it. Other states keep ◎ / ✓. */}
+            {oneLineHead ? null : (
+              <Icon name={kgLine?.beaten ? 'check' : 'target'} size={14} color={kgLine?.beaten ? color.goodText : color.accentBright} />
+            )}
             <Text
               style={{
                 flex: 1,

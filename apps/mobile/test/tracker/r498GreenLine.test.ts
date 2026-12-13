@@ -135,4 +135,10 @@ describe('R-498: the card draws two lines, the info button stays', () => {
     expect(card).toContain('<WhyIcon state={iconState} open={showWhy}');
     expect(card).toContain("kgLine.text.split(GREEN_LINE_BREAK).join('. ')");
   });
+  // R-1047 G5 (feel review 14 Dec 2026): the approved live box draws no target mark before its one sentence, so
+  // "TOTAL OF ALL SETS:" lines up with "0 kg done" under it; every other state keeps its target or tick mark.
+  it('the live one-sentence box has no target mark; the other states keep it', () => {
+    expect(card).toMatch(/\{oneLineHead \? null : \(\s*<Icon name=\{kgLine\?\.beaten \? 'check' : 'target'\}/);
+    expect(card).not.toMatch(/\n\s*<Icon name=\{kgLine\?\.beaten \? 'check' : 'target'\} size=\{14\}[^\n]*\/>\n\s*<Text\n/);
+  });
 });

@@ -43,7 +43,8 @@
     "scripts/ci/",
     "apps/mobile/src/tracker/components/LiveTotal.tsx",
     "apps/mobile/src/tracker/lib/narrowWindow.ts",
-    "apps/mobile/src/components/ui/PrimaryButton.tsx"
+    "apps/mobile/src/components/ui/PrimaryButton.tsx",
+    "apps/mobile/src/tracker/components/EntryBar.tsx"
   ],
   "screens": [
     "Live workout screen (top bar, exercise cards, totals box, set rows, rest bar, Finish at the list end)"
@@ -73,8 +74,8 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "goldfish-critic 14 Dec 2026, 14 findings. Handled: (1) lane: workout_flow is Full under the 13 Dec core rules; card keeps its lane field, Full-lane extras owed in G6 (dark pictures, largest text 360 dp, u15 In use journey). (2) members may forget Finish now it sits at the end of the list: approved place (D23); a nudge after the last tick is new behaviour, asked of the owner. (3) In use tests find the hint by its words inside the clock button: phone run 49176955957 (only=u15, owner) checks it. (4)(5) In use hint wraps to 2 lines and the bar grows: R-637 says never cut and never shrink; backlog to shorten the words. (6) phase6-link: not a problem, the check scrolls to 'Start empty workout', which cannot show while a workout is open. (7) dark: owed, G6. (8) 1.5 dp edge: approved D19; pictures show an even edge. (9) rest-button overlap with the box: backlog, low. (10)(11) LiveTotal and box parts at largest text: wrap, never cut; owed check at largest text. (12) old Finish comments: fixed in active.tsx and EntryBar.tsx. (13) system-map journeys name the old Finish place: backlog (docs). (14) Discard under Finish: approved D23; Discard opens a confirm sheet."
     },
     "G3_tests_first": {
       "done": true,
@@ -94,7 +95,68 @@
     "G5_review": {
       "done": false,
       "evidence": "",
-      "feel_findings": []
+      "feel_findings": [
+        {
+          "screen": "live workout, totals box",
+          "what": "heading starts ~30 px right of '0 kg done' (a target mark the board does not draw)",
+          "status": "fixed",
+          "fix": "live one-sentence box drops the mark (ExerciseLogCard); test r498GreenLine fails before, passes after"
+        },
+        {
+          "screen": "live workout, set rows",
+          "what": "orange 'i' under set 3 (R-576 why-mark); D7 (12 Dec) says no marks on set numbers and no 'i' on the box",
+          "status": "backlog",
+          "fix": "D7 not built by any card yet; removal of a visible part, asked of the owner"
+        },
+        {
+          "screen": "live workout, bottom",
+          "what": "Finish only at the end of the list; no 'Log a set to finish' hint while nothing is logged elsewhere",
+          "status": "not_a_problem",
+          "why": "approved D23 (owner 13 Dec); hint still shows on the Finish button when no set is logged"
+        },
+        {
+          "screen": "rest bar",
+          "what": "'In use opens after each set' wraps to 2-3 lines between -15 and +15",
+          "status": "backlog",
+          "why": "R-637: never shrink, never cut; shorter words to be chosen"
+        },
+        {
+          "screen": "exercise card",
+          "what": "Rest button has no outline",
+          "status": "not_a_problem",
+          "why": "approved (parity table: no outline, owner's call)"
+        },
+        {
+          "screen": "exercise card",
+          "what": "doing-now card only a thin accent edge",
+          "status": "not_a_problem",
+          "why": "approved D19"
+        },
+        {
+          "screen": "top bar",
+          "what": "feedback button has an accent ring",
+          "status": "not_a_problem",
+          "why": "approved round 3 item 2"
+        },
+        {
+          "screen": "bottom",
+          "what": "Discard workout under Finish, near the gesture bar",
+          "status": "not_a_problem",
+          "why": "approved D23; it opens a confirm sheet"
+        },
+        {
+          "screen": "superset card",
+          "what": "'Previous: 22 Feb · Push A' wraps beside 'Round rest 0:30'",
+          "status": "backlog",
+          "why": "low; the longer superset rest label; never cut"
+        },
+        {
+          "screen": "rest",
+          "what": "two rest times show (0:30 setting, 0:14 countdown)",
+          "status": "not_a_problem",
+          "why": "one is the lift's setting, one is the live countdown, as before"
+        }
+      ]
     },
     "G6_proven": {
       "done": false,
