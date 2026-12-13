@@ -198,7 +198,9 @@ class Shards(unittest.TestCase):
         self.assertIn("if: failure() && matrix.shard == '0-canary'", wf)
         self.assertIn("actions/runs/${{ github.run_id }}/cancel", wf)
         self.assertNotIn("re-run the failed (and cancelled) jobs", wf)
-        self.assertIn("cancel-in-progress: true", wf)
+        # R-1050 (plan review A5): a newer whole run waits; it never cancels a running one (a nightly).
+        self.assertIn("cancel-in-progress: false", wf)
+        self.assertNotIn("cancel-in-progress: true", wf)
         self.assertIn("QA_FAILFAST=", wf)
         self.assertIn("needs.build.outputs.sha256", wf)
         self.assertIn('python3 scripts/ci/qa_shards.py check qa-out "${{ inputs.extra }}"', wf)

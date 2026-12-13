@@ -186,10 +186,12 @@ class Waits(unittest.TestCase):
     def setUp(self):
         self.fake = FakeApi()
         self.saved = {k: getattr(pg, k) for k in ("api", "api_post", "only_paperwork", "say", "CI_WAIT_SECONDS",
-                                                  "CI_DISPATCH_REF", "PHONE_WAIT_SECONDS", "PHONE_POLL_SECONDS")}
+                                                  "CI_DISPATCH_REF", "PHONE_WAIT_SECONDS", "PHONE_POLL_SECONDS",
+                                                  "lane_runs")}
         self.sleep = pg.time.sleep
         pg.api, pg.api_post = self.fake.api, self.fake.post
         pg.say = lambda m: pg.lines.append(m)
+        pg.lane_runs = lambda lane: []  # R-1050: no nightly runs here, so the older paths decide
         self.paper = True
         pg.only_paperwork = lambda base, head, build_check=False: self.paper
         pg.CI_WAIT_SECONDS, pg.CI_DISPATCH_REF, pg.PHONE_WAIT_SECONDS, pg.PHONE_POLL_SECONDS = 0, "", 0, 1
