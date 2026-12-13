@@ -4209,6 +4209,19 @@ part_u727() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-1043 (13 Dec 2026): a hand-written Hevy fixture dated from the PHONE's day ($1 = fixture name, $2 = the day its
+# gaps were meant for; tools/shift_hevy_dates.py). qa-r951.csv's fixed 1 Nov 2026 turned 42 days old on 13 Dec: the
+# 6-week break rule (R-576) set a lighter start and the box u951/u957 check was gone (owner runs 49051912514,
+# 49051917125). Writes $OUT/<name>; R951DAY = the app's short date of the moved 1 Nov workout ("29.Nov"), for the flows.
+R951DAY=""
+dated_hevy() {
+  local today
+  today=$(adb shell date +%Y-%m-%d 2>/dev/null | tr -d '\r')
+  echo "$today" | grep -q -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' || today=$(date +%Y-%m-%d)
+  R951DAY=$(python3 "$QA_DIR/tools/shift_hevy_dates.py" "$QA_DIR/fixtures/$1" "$OUT/$1" --ref "$2" --today "$today" --say 2026-11-01) \
+    || { log "FIXTURE DATES FAILED: $1"; cp "$QA_DIR/fixtures/$1" "$OUT/$1"; R951DAY="1.Nov"; }
+  log "fixture $1 dated from the phone's day $today (gaps as on $2; 1 Nov 2026 -> ${R951DAY})"
+}
 # Part UAT, R-951 (9 Dec 2026): F350 (HELD BACK by R-961 on 10 Dec: flow a checks Same routine keeps its own record; was: Previous from the newer workout when over 8 weeks
 # old), F349 (the live box on one line, its own name target-box-<exercise>), F230 (the exercise you are doing now is
 # marked, and the mark moves on after its last set). Flow a imports qa-r951.csv (Hevy) and the R727 routine file;
@@ -4220,11 +4233,12 @@ part_u951() {
   gate_flow u951_seed gate-demo.yaml || { status=1; return 1; }
   adb shell rm -f /sdcard/Download/qa-r727.forgeai.json /sdcard/Download/qa-r951.csv >/dev/null 2>&1 || true
   push_fixture "$QA_DIR/fixtures/qa-r727.forgeai.json" /sdcard/Download/qa-r727.forgeai.json
-  push_fixture "$QA_DIR/fixtures/qa-r951.csv" /sdcard/Download/qa-r951.csv
+  dated_hevy qa-r951.csv 2026-11-15
+  push_fixture "$OUT/qa-r951.csv" /sdcard/Download/qa-r951.csv
   adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
   log "UAT R951: downloads: $(wait_media qa-r951 1 20 downloads) history file, $(wait_media qa-r727 1 20 downloads) routine file"
   mkdir -p "$OUT/uat-release" "$OUT/feel"
-  if uat_flow uatr951 uat-rel-r951.yaml; then
+  if uat_flow uatr951 uat-rel-r951.yaml -e R951DAY="$R951DAY"; then
     adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
     adb shell wm set-fix-to-user-rotation enabled >/dev/null 2>&1 || true
     adb shell settings put system user_rotation 1; sleep 5; feel_shot r951-l-sideways
@@ -4239,7 +4253,7 @@ part_u951() {
     adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
     feel_shot r951-l-reopened
     for f in sideways upright wake reopened; do cp "$OUT/feel/r951-l-$f.png" "$OUT/uat-release/rel-r951-l-$f.png" 2>/dev/null || true; done
-    uat_flow uatr951b uat-rel-r951-b.yaml || rc=1
+    uat_flow uatr951b uat-rel-r951-b.yaml -e R951DAY="$R951DAY" || rc=1
   else
     rc=1
   fi
@@ -4256,7 +4270,8 @@ part_u957() {
   gate_flow u957_seed gate-demo.yaml || { status=1; return 1; }
   adb shell rm -f /sdcard/Download/qa-r727.forgeai.json /sdcard/Download/qa-r951.csv >/dev/null 2>&1 || true
   push_fixture "$QA_DIR/fixtures/qa-r727.forgeai.json" /sdcard/Download/qa-r727.forgeai.json
-  push_fixture "$QA_DIR/fixtures/qa-r951.csv" /sdcard/Download/qa-r951.csv
+  dated_hevy qa-r951.csv 2026-11-15
+  push_fixture "$OUT/qa-r951.csv" /sdcard/Download/qa-r951.csv
   adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
   log "UAT R957: downloads: $(wait_media qa-r951 1 20 downloads) history file, $(wait_media qa-r727 1 20 downloads) routine file"
   mkdir -p "$OUT/uat-release"
@@ -4320,7 +4335,8 @@ part_u952() {
   gate_flow u952_seed gate-demo.yaml || { status=1; return 1; }
   adb shell rm -f /sdcard/Download/qa-r952.forgeai.json /sdcard/Download/qa-r952.csv >/dev/null 2>&1 || true
   push_fixture "$QA_DIR/fixtures/qa-r952.forgeai.json" /sdcard/Download/qa-r952.forgeai.json
-  push_fixture "$QA_DIR/fixtures/qa-r952.csv" /sdcard/Download/qa-r952.csv
+  dated_hevy qa-r952.csv 2026-12-12
+  push_fixture "$OUT/qa-r952.csv" /sdcard/Download/qa-r952.csv
   adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
   log "UAT R952: downloads: $(wait_media qa-r952 2 20 downloads) files"
   mkdir -p "$OUT/uat-release"
@@ -4741,7 +4757,10 @@ part_u1014() {
     adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 1
     adb shell svc wifi disable >/dev/null 2>&1 || true
     adb shell svc data disable >/dev/null 2>&1 || true
-    sleep 5
+    # R-1043: a come-back re-reads the card at most once a minute (membershipRecheck.ts FOREGROUND_RECHECK_MS). The
+    # offline stage's come-back came 40 s after the second declined stage's, so no read ran and the kept line never
+    # showed (owner run 49051917125: a pull in the after-failure look brought it at once). Wait past that minute.
+    sleep 65
     uat_flow uatr1014o uat-r1014-declined.yaml -e TGYM="$TGYM" -e STAGE=offline -e SHOT=rel-r1014-4 || rc=1
     adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 0
     adb shell svc wifi enable >/dev/null 2>&1 || true

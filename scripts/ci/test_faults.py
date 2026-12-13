@@ -53,6 +53,8 @@ CAUSES = {
                             "passed on the next run with no change; lock: retry that one call once and print both answers",
     "flow-timing": "a phone flow tapped or read before the screen settled",
     "flow-scroll": "a phone flow looked for something off screen without scrolling to it",
+    "fixture-fixed-date": "a phone-test fixture with a fixed date aged into a day-based app rule (the 6-week break, the "
+                          "Previous date); lock: date the fixture from the phone's day (qa/tools/shift_hevy_dates.py)",
     "whole-run-cancelled": "a new whole run cancelled a running one that only needed a partial re-run",
     "inherited-red": "red only because main was already red from an earlier incident (same failure)",
     "cloud-machine": "the cloud emulator, simulator or runner failed (no app or test fault)",

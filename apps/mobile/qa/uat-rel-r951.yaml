@@ -7,7 +7,9 @@
 #  F230: the exercise you are doing now has an orange edge, and its name is read as "<name>, doing now"; after
 #        its last set the next exercise takes it.
 # Fixture qa/fixtures/qa-r951.csv (Hevy, pushed to Downloads by part u951): "R727 Arms" on 26 Dec 2024 (curl 40 kg
-# x 12, 9, 8, the routine's own, stale record) and "R951 Pull Day" on 1 Nov 2026 (curl 30 kg x 10, 10, 10, newer).
+# x 12, 9, 8, the routine's own, stale record) and "R951 Pull Day" on 1 Nov 2026 (curl 30 kg x 10, 10, 10, newer). R-1043: part u951 moves that 1 Nov to 14 days
+# before the phone's day (tools/shift_hevy_dates.py; a fixed 1 Nov turned 42 days old on 13 Dec and the 6-week break
+# rule took the box away) and passes its short date as R951DAY ("29.Nov"). Called with R951DAY.
 # The import replaces the demo, so these two are the curl's whole history. Then the routine file qa-r727.forgeai.json
 # ("R727 Arms": Barbell Curl + R727 Band Pull).
 # Types (R-364): setting change (Same routine), happy path (Previous = 1 Nov Pull Day, one-line box, the curl is
@@ -127,7 +129,7 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: '^Previous: 26.Dec.*R727.Arms$'
-- assertNotVisible: "^Previous: 1.Nov.*"
+- assertNotVisible: "^Previous: ${R951DAY}.*"
 - takeScreenshot: rel-r951-02-same-routine-keeps-its-record
 - runFlow: sub-uat-r576-discard.yaml
 # ---------------------------------------------------------------- Any workout: the newest workout (1 Nov) for F349 and F230
@@ -165,7 +167,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^Previous: 1.Nov(.·.R951.Pull.Day)?$'
+      FIND: '^Previous: ${R951DAY}(.·.R951.Pull.Day)?$'
 - assertNotVisible: "^Previous: .*2024.*"
 # ---------------------------------------------------------------- F349: the box on one line, and its own name
 - runFlow:

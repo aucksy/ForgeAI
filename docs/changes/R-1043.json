@@ -1,0 +1,114 @@
+{
+  "id": "R-1043",
+  "framework": 3,
+  "framework_rev": 3.3,
+  "title": "Release tests for 0.84, round 2: owner-profile phone tests u957, u951, u1014, u439 b fixed (a fixture date that aged into the 6-week break rule, the app's once-a-minute come-back re-read, a tap on a sliver of Add set)",
+  "lane": "light",
+  "family": "Phone tests that depend on the day or the clock: (1) Hevy fixtures with fixed dates (qa-r951.csv and qa-r952.csv: 1 Nov 2026, 9 Dec 2026) age into the app's 6-week break rule (R-576, 42+ days) and the Previous line's date changes, so they must be dated from the phone's day like make_uat_hevy.py / make_r482_backups.py; (2) a test stage that starts less than 60 s after the last come-back gets no re-read (membershipRecheck.ts FOREGROUND_RECHECK_MS); (3) a tap on a button only a few pixels of which show at the screen's edge.",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "test files only: Android phone-test flows and the device-QA script under apps/mobile/qa; no app code changes.",
+    "parity": "",
+    "real_iphone": [
+      "none: no app change"
+    ]
+  },
+  "findings": [
+    "Owner partial run 49051912514 (R-1042 branch 0ad65eafb, 13 Dec 03:24 UTC): u957 failed at '^Target .*Total of all sets: Previous 900.kg · target ...'. Picture: Barbell Curl with 'Previous: 1 Nov · R951 Pull Day', the note 'Back after 6 weeks, so a lighter start.' and 27.5 kg x 8, no target box. qa-r951.csv has the R951 Pull Day on a fixed '1 Nov 2026, 6:10'; on 13 Dec it is 42 days old, the app's break rule (R-576, 42+ days: progression.ts breakWeeks, kgTarget.ts 'Back after N weeks') sets a lighter start and the box is not drawn. App right (R-576, in 0.83). Not caused by slice 0 (R-952 removal).",
+    "Owner partial run 49051917125: u951 failed on the same screen and cause (sub-find '^Previous 900.kg · Target [0-9,]+.kg$'). Same fixed-date pattern in qa-r952.csv (newest 9 Dec 2026: breaks on 20 Jan 2027); now dated from the phone too. Other raw-pushed csv fixtures (qa-hevy, qa-strong, qa-jaipur) are not changed here.",
+    "Same run, u1014 stage offline: '^No internet\\..*' never showed in the 90 s in-place wait; the after-failure look's pull brought it at once (probe.txt lists it last). Come-backs in the part: 03:54:05 (stage d), 03:54:40 (w), 03:55:11 (d2), 03:55:51 (offline). The card re-reads on a come-back at most once a minute (membershipRecheck.ts FOREGROUND_RECHECK_MS = 60 s), so the offline come-back 40 s after d2's did not read at all; the card kept the online answer with no kept line. App as designed (R-966). Cause: the part started the offline stage 5 s after going offline.",
+    "Same run, u439 b try 1 (try 2 passed): the tap on '^Add set$' below the card's last set row (reps-only card, set 2) hit an element whose bounds were [111,2116][969,2130], a 14 px strip at the bottom edge over the Finish bar; nothing happened and set 3 never appeared. Flow-scroll: the row was centred, the button was not.",
+    "Default partial runs 49051894284 and 49051899423: the APK build failed (Gradle plugin portal), no test ran: cloud fault."
+  ],
+  "approved_by": "",
+  "status": "active",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+  "also_sessions": [],
+  "project_path": "C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/972504699865/scratchpad/wt-uatC",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/tools/shift_hevy_dates.py",
+    "apps/mobile/qa/uat-rel-r951.yaml",
+    "apps/mobile/qa/uat-rel-r951-b.yaml",
+    "apps/mobile/qa/sub-uat-r439-addset.yaml",
+    "scripts/ci/test_faults.py",
+    "docs/changes/R-1043.json",
+    "docs/qa/test-faults.jsonl"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Family 1 (fixed-date fixtures): grep of push_fixture lines in run-device-qa.sh: the hand-written Hevy csv files with dates near the run day are qa-r951.csv (u951, u957) and qa-r952.csv (u952); both now go through dated_hevy (tools/shift_hevy_dates.py, phone's day). Flows that print the moved date: uat-rel-r951.yaml (2 lines), uat-rel-r951-b.yaml (2 lines) now use R951DAY; uat-rel-r957 and the r952 flows check no date. Family 2 (come-back throttle): only part u1014 runs stages back to back on the Gym card come-back; the offline stage now starts 65 s after the last one. Family 3 (sliver tap): sub-uat-r439-addset.yaml is the shared Add set step (r439 a, r439 b, r454 row); fixed once there.",
+      "user_paths": "State: none a member or owner sees (tests only).",
+      "actions_list": "no new action: tests only"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Plan: (1) dated_hevy <csv> <ref>: tools/shift_hevy_dates.py moves every 2026+ 'D Mon YYYY' by (phone today - ref), keeps the 2024 record, prints the app's tiny date of the moved 1 Nov ('29.Nov', with the year when not this year, as lib/date.ts tinyDateWithYear) as R951DAY; qa-r951 ref 2026-11-15 (1 Nov -> 14 days ago), qa-r952 ref 2026-12-12 (gaps as on the day it passed). Tried locally: 13 Dec -> '29 Nov 2026' and '29.Nov'; 5 Jan 2027 -> '22.Dec.2026'. (2) u1014: sleep 65 instead of 5 before the offline stage. (3) addset: scrollUntilVisible the card's own Add set (below the row, 100% visible, centred) before the tap. Local lints: flow_direction, tap, flow_fault, e2e, alarm_wait clean.",
+      "checks": {
+        "moment": "",
+        "picture": "",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Light lane, tests only: self-review against the failure evidence (pictures, maestro logs, logcat, probe.txt); no app path changes."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "The failing runs are the failing tests: owner 49051912514 (u957), 49051917125 (u1014, u951, u439 b try 1). Partial device runs on the branch commit cover the fixed parts and the parts after them in their shards.",
+      "checks": {
+        "examples": "n/a: no numbers",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": "n/a: tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      },
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [],
+  "escapes": []
+}

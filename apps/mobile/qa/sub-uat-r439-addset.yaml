@@ -7,6 +7,17 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "${EX} set ${PREV} reps"
+# R-1043 (owner run 49051917125, u439 b try 1): the row was in view but its "Add set" showed only a 14 px strip at
+# the bottom edge, above the Finish bar; the tap there did nothing. Bring the card's own "Add set" fully into view.
+# below: the card's "Add set" sits under its last row, found just above
+- scrollUntilVisible:
+    element:
+      text: "^Add set$"
+      below:
+        text: "${EX} set ${PREV} reps"
+    visibilityPercentage: 100
+    centerElement: true
+    timeout: 15000
 - tapOn:
     text: "^Add set$"
     below:
