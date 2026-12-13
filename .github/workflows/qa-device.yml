@@ -25,7 +25,7 @@ name: Device QA (Android emulator)
 #   1..6       the shards (no shard over ~2 h; the opt-in "uat" chain is split over 4-6).
 # Fail fast (R-884, 4 Dec 2026): a red canary cancels the whole round; a red part anywhere else stops only
 # its own piece (the emulator stops before its next part, QA_FAILFAST) and the other shards run on.
-# A newer whole run on the same branch and phone cancels an older one still running (concurrency below).
+# A newer whole run on the same branch and phone waits for an older one still running (R-1050; concurrency below).
 # After fixing a phone-test file, do NOT re-run the failed jobs: a re-run uses the OLD commit's test files.
 # Start a new partial run (input only=<the red parts>) on the new commit; the release gate decides
 # what that proves (scripts/ci/phone_gate.py, R-885).
@@ -70,11 +70,12 @@ run-name: >-
   || (inputs.profile == 'owner' && format('Device QA (owner phone, api 34{0})', (inputs.extra != '' && inputs.extra != null) && format(', + {0}', inputs.extra) || ''))
   || ((inputs.extra != '' && inputs.extra != null) && format('Device QA (Android emulator, + {0})', inputs.extra) || 'Device QA (Android emulator)') }}
 
-# One whole round per branch, phone, API and extras at a time: a new one cancels the older one still
-# running (its result is stale). Partial runs never cancel each other (their own group each).
+# One whole round per branch, phone, API and extras at a time. Partial runs never cancel each other (their own group each).
 concurrency:
   group: ${{ ((inputs.only == '' || inputs.only == null) && (inputs.env == '' || inputs.env == null)) && format('qa-device-whole-{0}-{1}-{2}', github.ref, inputs.profile || 'default', inputs.api || '34') || format('qa-device-partial-{0}', github.run_id) }}
-  cancel-in-progress: true
+  # R-1050 (plan review A5): a running whole run (a nightly) is never cancelled by a newer one; the newer one waits.
+  # Partial runs (release runs) have their own group each, so nothing cancels them either.
+  cancel-in-progress: false
 
 # R-653 (C-01): the test runs' secret that MARKS each gym they make on the live server as a test gym
 # (apps/mobile/qa/xj_server.py mark_test_gym). Missing = gyms are not marked and stay (the safe side).

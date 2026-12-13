@@ -65,6 +65,10 @@ class Gate(unittest.TestCase):
         pg.only_paperwork = lambda base, head: self.paper
         pg.ci_ok = lambda sha: True
         pg.say = lambda m: pg.lines.append(m)
+        # R-1050: no nightly whole runs on main in these older cases, so the older paths decide.
+        saved_lanes = pg.lane_runs
+        pg.lane_runs = lambda lane: []
+        self.addCleanup(setattr, pg, "lane_runs", saved_lanes)
         env = {"GITHUB_SHA": "B", "GITHUB_REF_TYPE": "branch", "GITHUB_EVENT_NAME": "push", "SKIP_PHONE_GATE": "false"}
         self.env_before = {k: os.environ.get(k) for k in env}
         os.environ.update(env)
@@ -275,9 +279,17 @@ class T13Pure(unittest.TestCase):
 
     def test_a_deleted_flow_counts_as_reached_but_a_kept_one_does_not(self):
         paper = ["apps/mobile/qa/uat-rel-r750-big-text.yaml", "apps/mobile/qa/uat-kept.yaml", "apps/mobile/qa/run-device-qa.sh"]
-        got = pg.removed_flows(paper, lambda p: p.endswith("uat-kept.yaml"))
+        rec = {"uat-rel-r750-big-text.yaml"}
+        got = pg.removed_flows(paper, lambda p: p.endswith("uat-kept.yaml"), rec)
         self.assertEqual(got, {"uat-rel-r750-big-text.yaml"})
-        self.assertEqual(pg.removed_flows(paper, lambda p: True), set())
+        self.assertEqual(pg.removed_flows(paper, lambda p: True, rec), set())
+
+    def test_a_deleted_flow_not_on_record_explains_nothing(self):
+        # R-1050 plan review A10: deleting a red flow hides a bug unless the removal list or a card names it.
+        paper = ["apps/mobile/qa/uat-rel-r999-money.yaml"]
+        self.assertEqual(pg.removed_flows(paper, lambda p: False, {"uat-rel-r750-big-text.yaml"}), set())
+        self.assertEqual(pg.yaml_names('{"path": "apps/mobile/qa/phase7-bigtext.yaml", "part": "p7"}'),
+                         {"phase7-bigtext.yaml"})
 
     def test_a_red_piece_reruns_only_the_failed_part_and_after(self):
         # Owner 13 Dec 2026: re-run the failed test and the ones fail-fast skipped, never the passed ones before it.
@@ -377,6 +389,10 @@ class T13Gate(unittest.TestCase):
         pg.only_paperwork = lambda base, head: self.paper
         pg.ci_ok = lambda sha: True
         pg.say = lambda m: pg.lines.append(m)
+        # R-1050: no nightly whole runs on main in these older cases, so the older paths decide.
+        saved_lanes = pg.lane_runs
+        pg.lane_runs = lambda lane: []
+        self.addCleanup(setattr, pg, "lane_runs", saved_lanes)
         env = {"GITHUB_SHA": "B", "GITHUB_REF_TYPE": "branch", "GITHUB_EVENT_NAME": "push", "SKIP_PHONE_GATE": "false"}
         self.env_before = {k: os.environ.get(k) for k in env}
         os.environ.update(env)
@@ -463,3 +479,147 @@ class T13Gate(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NightlyPath(unittest.TestCase):
+    """R-1050 (owner 13 Dec 2026): release = nightly-green commit + the parts the later changes touch."""
+
+    def setUp(self):
+        import release_scope as rs
+        self.cfg = rs.load_areas()
+
+    def run_(self, i, sha, conclusion="success", attempt=1, status="completed"):
+        return {"id": i, "head_sha": sha, "conclusion": conclusion, "run_attempt": attempt, "status": status,
+                "html_url": f"u{i}"}
+
+    def test_base_is_the_newest_plain_green_ancestor_and_reds_after_it_are_listed(self):
+        runs = [self.run_(3, "C", "failure"), self.run_(2, "B"), self.run_(1, "A")]
+        base, reds = pg.nightly_base(runs, "D", lambda a, b: True)
+        self.assertEqual(base["id"], 2)
+        self.assertEqual([r["id"] for r in reds], [3])
+
+    def test_a_rerun_green_is_never_plain_green(self):
+        # Plan review A8: green after "Re-run failed jobs" is red then green.
+        runs = [self.run_(3, "C", "success", attempt=2), self.run_(2, "B")]
+        base, reds = pg.nightly_base(runs, "D", lambda a, b: True)
+        self.assertEqual(base["id"], 2)
+        self.assertEqual([r["id"] for r in reds], [3])
+
+    def test_cancelled_running_and_non_ancestor_runs_say_nothing(self):
+        runs = [self.run_(4, "X"), self.run_(3, "C", "cancelled"), self.run_(5, "C", None, status="in_progress"),
+                self.run_(2, "B")]
+        base, reds = pg.nightly_base(runs, "D", lambda a, b: a != "X")
+        self.assertEqual((base["id"], reds), (2, []))
+        # Negative: no green at all = no base (the gate falls back to the older paths).
+        self.assertEqual(pg.nightly_base([self.run_(1, "A", "failure")], "D", lambda a, b: True)[0], None)
+
+    def test_red_fixme_flow_outside_protected_areas_is_reported_not_required(self):
+        pmap = {"uat-rel-look.yaml": {"ulook"}, "phase1-a.yaml": {"a"}}
+        parts, rep = pg.need_from_reds({"uat-rel-look.yaml"}, pmap, {"uat-rel-look.yaml": {}}, self.cfg)
+        self.assertEqual((parts, rep), (set(), ["uat-rel-look.yaml"]))
+        # Negative: a protected flow is required even if someone put it on the list by hand.
+        parts, rep = pg.need_from_reds({"phase1-a.yaml"}, pmap, {"phase1-a.yaml": {}}, self.cfg)
+        self.assertEqual((parts, rep), ({"a"}, []))
+
+    def test_a_red_flow_no_part_runs_can_never_be_covered(self):
+        parts, _ = pg.need_from_reds({"zz-orphan.yaml"}, {}, {}, self.cfg)
+        self.assertEqual(pg.covered_by(parts, [{"display_title": "Device QA (partial a, api 34, profile default)"}]),
+                         ["?zz-orphan.yaml"])
+
+    def test_partials_cover_parts_but_env_rows_do_not(self):
+        ok = {"display_title": "Device QA (partial a,ulook, api 34, profile owner)"}
+        env = {"display_title": "Device QA (partial u401, api 34, profile owner, env monday)"}
+        self.assertEqual(pg.covered_by({"a", "ulook", "u401"}, [ok, env]), ["u401"])
+
+    def test_a_protected_flow_red_in_two_runs_blocks_one_retry_is_fine(self):
+        self.assertEqual(pg.protected_repeat([{"phase1-a.yaml"}], self.cfg), [])
+        self.assertEqual(pg.protected_repeat([{"phase1-a.yaml"}, {"phase1-a.yaml"}], self.cfg), ["phase1-a.yaml"])
+        # Negative: an unprotected flow red twice is the fix-me list's business, not this block.
+        self.assertEqual(pg.protected_repeat([{"brand-theme.yaml"}, {"brand-theme.yaml"}], self.cfg), [])
+
+    def test_large_text_parts_are_never_asked_for(self):
+        parts, _ = pg.need_from_reds({"phase7-bigtext.yaml"}, {"phase7-bigtext.yaml": {"p7"}}, {}, self.cfg)
+        self.assertEqual(parts, set())
+
+
+class NightlyLane(unittest.TestCase):
+    """nightly_lane() against a fake API and a fake scope."""
+
+    def setUp(self):
+        import release_scope as rs
+        self.cfg = rs.load_areas()
+        self.lanes = {"default": [], "owner": [], "journeys": []}
+        self.green_partials = []
+        self.scope = {"whole": [], "parts": ["ulook"], "areas": ["screens"], "protected": [], "journeys": [],
+                      "flows": ["uat-rel-look.yaml"]}
+        self.red_flows = {}
+        saved = {n: getattr(pg, n) for n in ("lane_runs", "is_ancestor", "release_scope_of", "green_partials",
+                                             "failed_partials", "run_red_flows", "say", "green_runs")}
+        self.addCleanup(lambda: [setattr(pg, n, v) for n, v in saved.items()])
+        pg.lane_runs = lambda lane: self.lanes[lane]
+        pg.is_ancestor = lambda a, b: True
+        pg.release_scope_of = lambda base, sha: self.scope
+        pg.green_partials = lambda sha, kind: self.green_partials
+        pg.failed_partials = lambda sha, kind: []
+        pg.run_red_flows = lambda run: self.red_flows.get(run["id"])
+        pg.green_runs = lambda sha, kind: []
+        pg.say = lambda m: None
+        pg.NIGHT_BLOCK.clear()
+        pg.REPORT["partial"] = {}
+        pg.PARTIAL_NEEDED.clear()
+
+    def green(self, i, sha="A"):
+        return {"id": i, "head_sha": sha, "conclusion": "success", "run_attempt": 1, "status": "completed"}
+
+    def test_green_base_and_a_partial_of_the_touched_part_passes(self):
+        self.lanes["default"] = [self.green(1)]
+        self.green_partials = [{"display_title": "Device QA (partial ulook, api 34, profile default)"}]
+        ok, _ = pg.nightly_lane("B", "default", {}, self.cfg)
+        self.assertTrue(ok)
+
+    def test_no_partial_of_the_touched_part_asks_for_it(self):
+        self.lanes["default"] = [self.green(1)]
+        ok, why = pg.nightly_lane("B", "default", {}, self.cfg)
+        self.assertFalse(ok)
+        self.assertEqual(pg.REPORT["partial"]["default"], "ulook")
+
+    def test_shared_code_needs_the_whole_run(self):
+        self.lanes["owner"] = [self.green(1)]
+        self.scope = dict(self.scope, whole=["apps/mobile/src/db/x.ts is shared or native code"])
+        ok, why = pg.nightly_lane("B", "owner", {}, self.cfg)
+        self.assertFalse(ok)
+        self.assertIn("whole run", why)
+
+    def test_a_red_nightly_after_the_base_blocks_until_its_flows_rerun_green(self):
+        self.lanes["default"] = [dict(self.green(2, "C"), conclusion="failure"), self.green(1)]
+        self.red_flows = {2: {"phase1-a.yaml"}}
+        ok, _ = pg.nightly_lane("D", "default", {}, self.cfg)
+        self.assertFalse(ok)
+        self.assertTrue(any("red nightly" in b for b in pg.NIGHT_BLOCK))
+        pg.NIGHT_BLOCK.clear()
+        self.green_partials = [{"display_title": "Device QA (partial a,ulook, api 34, profile default)"}]
+        ok, _ = pg.nightly_lane("D", "default", {}, self.cfg)
+        self.assertTrue(ok)
+        self.assertEqual(pg.NIGHT_BLOCK, [])
+
+    def test_an_unreadable_red_nightly_blocks_naming_the_run(self):
+        self.lanes["default"] = [dict(self.green(7, "C"), conclusion="failure"), self.green(1)]
+        pg.nightly_lane("D", "default", {}, self.cfg)
+        self.assertTrue(any("red run 7" in b for b in pg.NIGHT_BLOCK))
+
+    def test_a_touched_fixme_flow_must_still_run(self):
+        self.lanes["default"] = [self.green(1)]
+        self.scope = dict(self.scope, parts=[], flows=["uat-rel-look.yaml"])
+        import flows_to_check as ftc
+        saved = ftc.part_map
+        ftc.part_map = lambda: {"uat-rel-look.yaml": {"ulook"}}
+        self.addCleanup(setattr, ftc, "part_map", saved)
+        ok, _ = pg.nightly_lane("B", "default", {"uat-rel-look.yaml": {}}, self.cfg)
+        self.assertFalse(ok)
+        self.assertEqual(pg.REPORT["partial"]["default"], "ulook")
+
+    def test_journeys_lane_needs_a_journeys_run_when_the_changes_reach_one(self):
+        self.lanes["journeys"] = [self.green(1)]
+        self.assertTrue(pg.nightly_lane("B", "journeys", {}, self.cfg)[0])
+        self.scope = dict(self.scope, journeys=["journey J4: admin step uses 'Sell membership'"])
+        self.assertFalse(pg.nightly_lane("B", "journeys", {}, self.cfg)[0])

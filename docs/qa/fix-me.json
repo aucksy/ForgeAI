@@ -1,0 +1,6 @@
+{
+ "_about": "Flaky phone-test flows (R-1050). Written by scripts/ci/fix_me.py from finished qa-device runs (fix-me.yml); read by scripts/ci/phone_gate.py. Remove an entry by hand only when its test is fixed.",
+ "entries": [],
+ "protected_reds": [],
+ "nights": []
+}

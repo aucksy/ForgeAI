@@ -563,11 +563,41 @@ def t13_pieces(jobs, matrix):
     return None, red
 
 
-def removed_flows(paper, exists):
+def removed_flows(paper, exists, allowed=None):
     """PURE (13 Dec 2026, owner: no large-text tests). Phone-test flows the change deleted: a deleted flow never
-    runs again, so its old failure is explained by the change (the parts it was in still re-run green)."""
+    runs again, so its old failure is explained by the change (the parts it was in still re-run green).
+    R-1050 (plan review A10): ONLY when the deletion is on record (`allowed`: names listed in
+    docs/qa/large-text-removed.json or named by a change card); deleting any other red flow explains nothing.
+    allowed=None reads that record (removal_record())."""
+    allowed = removal_record() if allowed is None else allowed
     return {p.rsplit("/", 1)[-1] for p in paper
-            if p.startswith(QA_DIR) and p.endswith(".yaml") and not exists(p)}
+            if p.startswith(QA_DIR) and p.endswith(".yaml") and not exists(p) and p.rsplit("/", 1)[-1] in allowed}
+
+
+REMOVED_RECORD = "docs/qa/large-text-removed.json"
+CARDS_DIR = "docs/changes"
+
+
+def yaml_names(text):
+    """PURE. Every flow file name (*.yaml, base name) a text mentions."""
+    return {m.rsplit("/", 1)[-1] for m in re.findall(r"[A-Za-z0-9_./-]+\.yaml", text or "")}
+
+
+def removal_record(root=None):
+    """The flow names whose deletion is on record: docs/qa/large-text-removed.json and every change card."""
+    root = root or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    out = set()
+    paths = [os.path.join(root, REMOVED_RECORD)]
+    cards = os.path.join(root, CARDS_DIR)
+    if os.path.isdir(cards):
+        paths += [os.path.join(cards, n) for n in os.listdir(cards) if n.endswith(".json")]
+    for p in paths:
+        try:
+            with open(p, encoding="utf-8") as f:
+                out |= yaml_names(f.read())
+        except OSError:
+            continue
+    return out
 
 
 def t13_failures(red, logs, reached):
@@ -700,6 +730,260 @@ def t13_cover(cur, sha, kind, run):
     return cur, run
 
 
+# ------------------------------------------------------------------ R-1050: nightly-green commit + the changed parts
+# Owner, 13 Dec 2026 ("Yes, build it"): (1) release from the last NIGHTLY-GREEN commit plus tests for the changes
+# after it; (2) a red nightly blocks the next release until fixed; (3) a flaky test in a protected area retries once on
+# a fresh phone, then blocks. Plan review (A3-A8) made it strict:
+#   - per lane (default phone, owner phone, journeys) the base is the newest WHOLE run on main, green on its first
+#     attempt (a run made green by "Re-run failed jobs" is red then green, never plain green), on an ancestor;
+#   - every finished whole run of that lane on main after the base that is red needs, on the release commit, a green
+#     partial run (same phone) of the parts of exactly its red flows (journeys: a green journeys run); flows on the
+#     fix-me list outside the protected areas are reported, not required; an unreadable red run blocks;
+#   - the changes base..release (release_scope.py, area map release_areas.json) must be covered by green partial runs
+#     on the release commit for BOTH phones; shared or native code, a file off the map, a common file, a flow no part
+#     runs = this path does not apply (a whole run is needed, the older paths below still count);
+#   - a protected flow red in two runs on the release commit blocks; the fix-me list's own blockers block.
+NIGHTLY_LANES = ("default", "owner", "journeys")
+RED_END = ("failure", "timed_out", "startup_failure")
+LANE_PAGES = int(os.environ.get("LANE_PAGES", "5"))
+NIGHT_BLOCK = []  # red nightly runs not fixed on the release commit (block every path)
+FIXME_BLOCK = []  # the fix-me list's own blockers (block every path)
+
+
+def lane_runs(lane):
+    """Whole runs of this lane on main, newest first, read page by page (plan review A3: not just the newest 100)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import nightly
+    out = []
+    for page in range(1, LANE_PAGES + 1):
+        rs = api(f"/repos/{REPO}/actions/workflows/{workflow_of(lane)}/runs?branch=main&per_page=100&page={page}"
+                 ).get("workflow_runs", [])
+        out += [r for r in rs if nightly.lane_of(r) == lane and r.get("head_branch") == "main"]
+        if len(rs) < 100:
+            break
+    return sorted(out, key=lambda r: r.get("created_at") or "", reverse=True)
+
+
+_ANC = {}
+
+
+def is_ancestor(a, b):
+    """True when commit a is b or an ancestor of b (the compare API: b is 'ahead' of a or 'identical')."""
+    if a == b:
+        return True
+    if (a, b) not in _ANC:
+        try:
+            _ANC[(a, b)] = api(f"/repos/{REPO}/compare/{a}...{b}").get("status") in ("ahead", "identical")
+        except urllib.error.HTTPError:
+            _ANC[(a, b)] = False
+    return _ANC[(a, b)]
+
+
+def plain_green(run):
+    """PURE. Green on its first attempt (plan review A8)."""
+    return run.get("conclusion") == "success" and int(run.get("run_attempt") or 1) == 1
+
+
+def nightly_base(runs, sha, anc):
+    """PURE. (base run or None, [runs after it that are red, or green only after a re-run]) among the FINISHED runs of
+    one lane (newest first) on ancestors of `sha`. Cancelled and running runs say nothing."""
+    reds = []
+    for r in runs:
+        if r.get("status") != "completed" or r.get("conclusion") not in ("success",) + RED_END:
+            continue
+        if not anc(r.get("head_sha"), sha):
+            continue
+        if plain_green(r):
+            return r, reds
+        reds.append(r)
+    return None, reds
+
+
+def need_from_reds(red_flows, pmap, fixme, cfg):
+    """PURE. (parts to re-run, fix-me flows only reported) for a red nightly's red flows. A flow on the fix-me list
+    outside the protected areas does not need fixing for the release; a protected flow always does. A red flow no part
+    runs is '?<flow>', which no partial run can cover (the gate blocks)."""
+    import release_scope as rs
+    parts, reported = set(), []
+    for f in sorted(red_flows):
+        if f in fixme and not rs.is_protected_flow(f, cfg):
+            reported.append(f)
+            continue
+        parts |= set(pmap.get(f) or {f"?{f}"})
+    return parts - rs.RETIRED_PARTS, reported
+
+
+def covered_by(parts, partials):
+    """PURE. The parts no usable green partial run ran (sorted). '?flow' = a flow no part runs: never covered."""
+    ran = set()
+    for r in partials:
+        if t13_ok_partial(r):
+            ran |= {p.lower() for p in partial_parts(r.get("display_title"))}
+    return sorted(p for p in parts if p.lower() not in ran)
+
+
+def protected_repeat(red_runs_flows, cfg):
+    """PURE. Protected flows red in two or more runs on the release commit (owner answer 3: one retry, then block)."""
+    import release_scope as rs
+    count = {}
+    for flows in red_runs_flows:
+        for f in set(flows):
+            if rs.is_protected_flow(f, cfg):
+                count[f] = count.get(f, 0) + 1
+    return sorted(f for f, n in count.items() if n >= 2)
+
+
+def run_red_flows(run):
+    """The red flows of a finished red run (its qa-labels artifact; for a run green only after a re-run, its earlier
+    attempts' failed pieces). None = cannot tell (the gate then blocks, naming the run)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import fix_me
+    import qa_label
+    if run.get("conclusion") == "success":
+        flows = set()
+        try:
+            for a in range(1, int(run.get("run_attempt") or 1)):
+                flows |= {r["flow"] for r in fix_me.attempt_red_rows(sys.modules[__name__], run["id"], a) if r["flow"]}
+        except Exception:  # noqa: BLE001 unreadable = cannot tell
+            return None
+        return flows or None
+    lab = qa_label.labels_of_run(REPO, run["id"], TOKEN)
+    if not lab:
+        return None
+    flows = fix_me.red_rows_flows(lab.get("rows", []))
+    if not flows and any(r.get("label") != fix_me.CLOUD for r in lab.get("rows", [])):
+        return None
+    return flows
+
+
+_SCOPE = {}
+
+
+def release_scope_of(base, sha):
+    if (base, sha) not in _SCOPE:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import release_scope as rs
+        _SCOPE[(base, sha)] = rs.scope(base, sha)
+    return _SCOPE[(base, sha)]
+
+
+def failed_partials(sha, kind):
+    data = api(f"/repos/{REPO}/actions/workflows/{QA_WORKFLOW}/runs?head_sha={sha}&status=failure&per_page=50")
+    return [r for r in data.get("workflow_runs", []) if r.get("conclusion") == "failure" and r.get("head_sha") == sha
+            and partial_kind(r.get("display_title")) == kind]
+
+
+def nightly_lane(sha, lane, fixme, cfg):
+    """R-1050. (True, run) when this lane is covered by its nightly-green base and the release's partial runs, else
+    (False, why). Adds unfixed red nightlies to NIGHT_BLOCK."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import flows_to_check as ftc
+    base, reds = nightly_base(lane_runs(lane), sha, is_ancestor)
+    if not base:
+        return False, f"{lane}: no whole run on main green on its first attempt covers this commit"
+    say(f"{lane}: nightly-green base {base['head_sha'][:12]}: run {base['id']} ({base.get('html_url')})")
+    sc = release_scope_of(base["head_sha"], sha)
+    if lane == "journeys":
+        if reds or sc["journeys"]:
+            js = green_runs(sha, "journeys")
+            if reds and not js:
+                NIGHT_BLOCK.append(f"journeys: red run {reds[0]['id']} on main after the nightly-green base; a green "
+                                   f"journeys run on {sha[:12]} fixes it")
+            if not js:
+                return False, "journeys: " + ("; ".join(sc["journeys"][:3]) or "red nightly") + ": run them on this commit"
+            return True, js[0]
+        return True, base
+    pmap = ftc.part_map()
+    need, reported = set(), []
+    for r in reds:
+        rf = run_red_flows(r)
+        if rf is None:
+            NIGHT_BLOCK.append(f"{lane}: red run {r['id']} ({r.get('html_url')}) on main after the nightly-green base; "
+                               f"its red flows could not be read")
+            continue
+        p, rep = need_from_reds(rf, pmap, fixme, cfg)
+        reported += rep
+        say(f"{lane}: red run {r['id']} after the base: flows {', '.join(sorted(rf)[:8]) or 'none (machine only)'}")
+        need |= p
+    if reported:
+        say(f"{lane}: red only on fix-me flows (reported, not required): {', '.join(sorted(set(reported)))}")
+    partials = green_partials(sha, lane)
+    red_left = covered_by(need, partials)
+    if red_left:
+        NIGHT_BLOCK.append(f"{lane}: the red nightly flows need a green partial run on {sha[:12]} (profile {lane}) "
+                           f"of parts {','.join(sorted(red_left))}")
+    if sc["whole"]:
+        return False, f"{lane}: the changes since {base['head_sha'][:12]} need a whole run: " + "; ".join(sc["whole"][:4])
+    touched_fixme = [f for f in sc["flows"] if f in fixme]
+    want = set(sc["parts"]) | need | {p for f in touched_fixme for p in pmap.get(f, set())}
+    left = covered_by(want, partials)
+    reds_here = []
+    for fp in failed_partials(sha, lane):
+        rf = run_red_flows(fp)
+        if rf:
+            reds_here.append(rf)
+    twice = protected_repeat(reds_here, cfg)
+    if twice:
+        NIGHT_BLOCK.append(f"{lane}: protected flow(s) red in two runs on {sha[:12]}: {', '.join(twice)}")
+        return False, f"{lane}: protected flow(s) red twice on this commit: {', '.join(twice)}"
+    if left:
+        REPORT["partial"][lane] = ",".join(sorted(left, key=_part_order))
+        PARTIAL_NEEDED[lane] = (f"R-1050: run '{QA_WORKFLOW}' on {sha[:12]} with `profile` = {lane}, `only` = "
+                                f"{REPORT['partial'][lane]} (the parts the changes since the nightly-green "
+                                f"{base['head_sha'][:12]} touch, and any red nightly flows)")
+        return False, f"{lane}: no green partial run on this commit ran {', '.join(left[:8])}"
+    say(f"{lane}: the changes since {base['head_sha'][:12]} touch parts {', '.join(sorted(want)) or 'none'}"
+        f" (areas {', '.join(sc['areas']) or 'none'}; protected {', '.join(sc['protected']) or 'none'}); "
+        + ("green partial runs on this commit ran them" if want else "nothing to re-run"))
+    return True, base
+
+
+def nightly_path(sha):
+    """R-1050. True when every nightly lane covers the release commit. Fills NIGHT_BLOCK / FIXME_BLOCK."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import fix_me
+    import release_scope as rs
+    NIGHT_BLOCK.clear()
+    FIXME_BLOCK.clear()
+    data = fix_me.load()
+    for l in fix_me.report_lines(data, fix_me.today_ist()):
+        say(l)
+    FIXME_BLOCK.extend(fix_me.blockers(data, fix_me.today_ist()))
+    cfg = rs.load_areas()
+    fixme = fix_me.listed(data)
+    ok = True
+    for lane in NIGHTLY_LANES:
+        good, what = nightly_lane(sha, lane, fixme, cfg)
+        if not good:
+            say(f"R-1050 path: {what}")
+            ok = False
+    return ok and not NIGHT_BLOCK and not FIXME_BLOCK
+
+
+def ios_gate(sha):
+    """R-1050 (plan review A4), before TestFlight: an iPhone whole run (ios.yml) green on its first attempt on an
+    ancestor on main, and no finished iPhone whole run red after it. Exit 0 = pass."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import nightly
+    runs = []
+    for page in range(1, LANE_PAGES + 1):
+        got = api(f"/repos/{REPO}/actions/workflows/{nightly.IOS_WORKFLOW}/runs?branch=main&per_page=100&page={page}"
+                  ).get("workflow_runs", [])
+        runs += [r for r in got if nightly.lane_of(r) == "iphone"]
+        if len(got) < 100:
+            break
+    runs.sort(key=lambda r: r.get("created_at") or "", reverse=True)
+    base, reds = nightly_base(runs, sha, is_ancestor)
+    if not base:
+        say(f"::error::iPhone: no whole run on main green on its first attempt covers {sha[:12]}")
+        return 1
+    if reds:
+        say(f"::error::iPhone: whole run {reds[0]['id']} on main after the green run {base['id']} is red: fix it first")
+        return 1
+    say(f"iPhone: whole run {base['id']} green on {base['head_sha'][:12]}, nothing red after it")
+    return 0
+
+
 def _part_order(p):
     """The whole run's own order of parts, for the `only` lists the gate prints."""
     try:
@@ -729,6 +1013,8 @@ def main():
         sha = tag_commit(ref_name, sha)
     say(f"commit under release: {sha[:12]} ({ref_type} {ref_name})")
 
+    if "--ios" in sys.argv[1:]:
+        return ios_gate(sha)
     rc = gate(sha)
     write_report(sha)
     return rc
@@ -737,6 +1023,26 @@ def main():
 def gate(sha):
     if not (ci_runs(sha) or ci_ancestor(sha)):
         ci_dispatch(sha)  # R-898: start the build check now, so it runs while the phone runs are waited for
+    # R-1050: the nightly-green path first; a red nightly not fixed and the fix-me list's blockers stop every path.
+    PARTIAL_NEEDED.clear()
+    REPORT["partial"] = {}
+    if nightly_path(sha):
+        if not ci_ok(sha):
+            summary(False, "**Blocked.** The nightly-green path passed, but the build check did not pass on this commit.")
+            return 1
+        summary(True, "Phone test **passed** (R-1050): the newest nightly whole runs (default phone, owner phone, "
+                      "journeys) are green on an ancestor, and green partial runs on this commit ran every part the "
+                      "changes after them touch. Build check passed too.")
+        return 0
+    if NIGHT_BLOCK or FIXME_BLOCK:
+        msg = "R-1050: " + "; ".join(NIGHT_BLOCK + FIXME_BLOCK)
+        print("::error::" + msg, flush=True)
+        lines.append(msg)
+        REPORT["missing"] = ["nightly"]
+        summary(False, "**Blocked.** " + msg)
+        return 1
+    nightly_partial = dict(REPORT["partial"])
+    nightly_needed = dict(PARTIAL_NEEDED)
     deadline = time.time() + PHONE_WAIT_SECONDS
     while True:
         PARTIAL_NEEDED.clear()
@@ -784,6 +1090,10 @@ def gate(sha):
     for k in phones:
         if k in PARTIAL_NEEDED:
             parts.append(f"Or, quicker: {PARTIAL_NEEDED[k]}.")
+    for k, v in nightly_needed.items():
+        if v != PARTIAL_NEEDED.get(k):
+            parts.append(f"Or (R-1050, nightly-green path): {v}.")
+        REPORT["partial"].setdefault(k, nightly_partial.get(k, ""))
     msg = " ".join(parts) + " Then re-run this release."
     print("::error::" + msg, flush=True)
     lines.append(msg)

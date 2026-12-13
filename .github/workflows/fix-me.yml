@@ -1,0 +1,51 @@
+name: Fix-me list (flaky phone tests)
+# R-1050 (owner 13 Dec 2026, plan part C): after every finished phone-test run, scripts/ci/fix_me.py adds each flow
+# that was red then green on the same commit (the runner's own second try, a later run on that commit, or a run made
+# green by "Re-run failed jobs") to docs/qa/fix-me.json, keeps every first-try red of a protected flow, and counts the
+# nightly whole runs (5 green nights in a row: the entry leaves). phone_gate.py reads the list at release.
+# The list is paperwork (docs/), so this job commits it straight to main (docs/LANDING.md), like store-truth.yml.
+on:
+  workflow_run:
+    workflows: ["Device QA (Android emulator)"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'A finished qa-device.yml run to read'
+        required: true
+
+concurrency:
+  group: fix-me-list
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  record:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Record the run on the fix-me list
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python3 scripts/ci/fix_me.py record --run "$RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
+            python3 scripts/ci/fix_me.py report >> "$GITHUB_STEP_SUMMARY" || true
+            git diff --quiet -- docs/qa/fix-me.json && exit 0
+            git add docs/qa/fix-me.json
+            git commit -q -m "R-1050: fix-me list after run $RUN_ID"
+            if git push -q origin HEAD:main; then exit 0; fi
+          done
+          echo "::error::Could not push the fix-me list after 3 tries."
+          exit 1

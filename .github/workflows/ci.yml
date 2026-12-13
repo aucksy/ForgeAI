@@ -301,6 +301,8 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_release_cmd.py'
           # R-1044: the nightly release tests: never cancel a running whole run, never repeat a tested commit.
           python3 -m unittest discover -s scripts/ci -p 'test_nightly.py'
+          # R-1050: the fix-me list, the release scope (area map) and the nightly-green gate path.
+          python3 -m unittest discover -s scripts/ci -p 'test_fix_me.py' && python3 -m unittest discover -s scripts/ci -p 'test_phone_gate.py'
           # R-928: the test-fault log's tool, and every committed row valid (fixed verdicts and causes, fix + lock).
           python3 -m unittest discover -s scripts/ci -p 'test_test_faults.py'
           # R-993: the pre-push hook runs every quick step of this job, read from this file.

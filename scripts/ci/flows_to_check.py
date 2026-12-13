@@ -825,17 +825,25 @@ def green_base(profile: str, head: str) -> str | None:
         return None
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from phone_gate import run_kind  # the gate's own reading of a run name
-    url = f"https://api.github.com/repos/{repo}/actions/workflows/qa-device.yml/runs?status=success&per_page=100"
-    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json",
-                                               **({"Authorization": f"Bearer {token}"} if token else {})})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            runs = json.load(r).get("workflow_runs", [])
-    except Exception as e:
-        print(f"::warning::could not read the phone-test runs ({e}); comparing with HEAD~1", file=sys.stderr)
-        return None
+    # R-1050 (plan review A3): every page, only WHOLE runs on main that passed; an API error is an error (the caller
+    # stops), never a quiet fallback to HEAD~1.
+    runs = []
+    for page in range(1, 6):
+        url = (f"https://api.github.com/repos/{repo}/actions/workflows/qa-device.yml/runs?branch=main&status=success"
+               f"&per_page=100&page={page}")
+        req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json",
+                                                   **({"Authorization": f"Bearer {token}"} if token else {})})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                got = json.load(r).get("workflow_runs", [])
+        except Exception as e:
+            raise SystemExit(f"::error::could not read the phone-test runs ({e}); no green base")
+        runs += got
+        if len(got) < 100:
+            break
     for r in runs:
-        if r.get("conclusion") != "success" or run_kind(r.get("display_title")) != profile:
+        if (r.get("conclusion") != "success" or r.get("head_branch") != "main"
+                or "(partial" in (r.get("display_title") or "") or run_kind(r.get("display_title")) != profile):
             continue
         sha = r.get("head_sha")
         if subprocess.run(["git", "merge-base", "--is-ancestor", sha, head], cwd=ROOT).returncode == 0:
@@ -898,7 +906,10 @@ def main(argv):
         base = base or ""
     elif base and base.startswith("green:"):
         found = green_base(base.split(":", 1)[1], head)
-        base = found or git("rev-parse", f"{head}~1").strip()
+        if not found:  # R-1050 (plan review A3): no green whole run on main covers this commit = no base, no guess
+            print(f"::error::no green whole phone run on main ({base}) is an ancestor of {head[:12]}", file=sys.stderr)
+            return 2
+        base = found
     elif not base or set(base) == {"0"}:
         base = git("rev-parse", f"{head}~1").strip()
     rep = report(base, head, files)
