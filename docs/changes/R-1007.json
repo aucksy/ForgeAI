@@ -22,7 +22,7 @@
  ],
  "approved_by": "Owner, 12 Dec 2026, to the 5 questions of docs/plans/notifications-complaints-door.md: \"yes to all 5, start building\". Bell Option A chosen on https://claude.ai/artifact/PRAK9vyk15t9P17fp1avDN.",
  "status": "active",
- "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+ "session_id": "3d193cdd-d42d-455c-90a0-73776e97101d",
  "dark": false,
  "file_boundary": [
   "docs/changes/R-1007.json",
@@ -48,7 +48,10 @@
   "apps/dashboard/test/crm/needsYou.test.ts",
   "apps/dashboard/e2e/bell-a-life-uat.spec.mjs",
   "scripts/ci/flows_to_check.py",
-  "scripts/ci/test_flows_gate.py", "apps/dashboard/src/crm/logic/whatsNew.ts", "apps/dashboard/test/crm/whatsNew.test.ts", "apps/dashboard/e2e/whatsnew.spec.mjs"
+  "scripts/ci/test_flows_gate.py",
+  "apps/dashboard/src/crm/logic/whatsNew.ts",
+  "apps/dashboard/test/crm/whatsNew.test.ts",
+  "apps/dashboard/e2e/whatsnew.spec.mjs"
  ],
  "screens": [
   "Bell panel (admin)",
@@ -84,24 +87,144 @@
    }
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Rebased on main 14 Dec 2026 (12 commits replayed clean, no clash). CI 49149484344 on land/r1007-bell 5603386bc: success (dashboard unit tests, typecheck, vite build, panel crawl 390/1280 dark, 451 admin journeys). First run 49145461893 failed only on the What's new order tests (whatsNew.test.ts, J149 pinned 12 Dec as newest); fixed in 5603386bc."
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "12 Dec 2026: fresh eyes + feel review, fixes in 0010f6de6, 4a71a285a, 9c22f5feb. 14 Dec 2026 ~00:55 IST, on main + bell (CI 49145461893 dashboard-uat-pictures bell-a-00..08, bell-a-life-1..6, read by Claude): fresh-eyes-screens (owner + desk) 11 findings, screen-critic 14 findings; each one is in feel_findings: none needed a change (fixture clock, fixture lists, approved board points).",
    "feel_findings": [
-    "A Reply opened an error page (fixture had no questions): fixed in the picture test",
-    "A button verb differed from the card's verb (Check number vs Confirm): now Confirm number",
-    "B fees news card looked like a job and said 'due today' a day later: plain news card, true words",
-    "B desktop panel cut a card at 560 px: taller panel",
-    "C all-done sentence touched the next line: spacing",
-    "Kept by design (reasons in design note s11): New tags at 360, bell vs New tags, empty History row, 44 px buttons, X undo, dimmed page text, What's new lines"
+    {
+     "screen": "Bell panel (admin)",
+     "what": "Reply opened an error page (fixture had no questions)",
+     "status": "fixed",
+     "fix": "picture test now has a question (fe8a1108e)"
+    },
+    {
+     "screen": "Bell panel (admin)",
+     "what": "Button verb differed from the card's verb (Check number vs Confirm)",
+     "status": "fixed",
+     "fix": "verb is now Confirm number (0010f6de6)"
+    },
+    {
+     "screen": "Bell panel (admin)",
+     "what": "Fees news card looked like a job and said due today a day later",
+     "status": "fixed",
+     "fix": "plain news card with true words (9c22f5feb, ad300b6dc)"
+    },
+    {
+     "screen": "Bell panel (admin)",
+     "what": "Desktop panel cut a card at 560 px",
+     "status": "fixed",
+     "fix": "taller panel (0010f6de6)"
+    },
+    {
+     "screen": "Bell panel (admin)",
+     "what": "All-done sentence touched the next line",
+     "status": "fixed",
+     "fix": "spacing (0010f6de6)"
+    },
+    {
+     "screen": "Today: Needs you card",
+     "what": "Needs you lists 1 job while the bell shows 3 jobs (fresh eyes A1)",
+     "status": "not_a_problem",
+     "why": "Fixture only: the fake server fed the phone link and the pause request to the alert list, not to the phone-link and plan-request lists the card reads; on the real server those rows are in both, so the card lists all 3."
+    },
+    {
+     "screen": "Today: Needs you card",
+     "what": "Bell badge 6 before opening and 3 after; Needs you card count differs (fresh eyes A2, critic 10, 14)",
+     "status": "not_a_problem",
+     "why": "Approved count rule (design note s3 item 5, main chat 12 Dec 2026): one number = this person's open jobs plus unread gym news, the same on the bell, Today's badge and the tab title; opening the bell reads the 3 news items, so 3 jobs stay, as every app bell does. The card lists jobs only."
+    },
+    {
+     "screen": "Today: Needs you card",
+     "what": "Turn on alerts paragraph is larger than the job above it (critic 11)",
+     "status": "not_a_problem",
+     "why": "Existing R-319 prompt, shown only until alerts are on; one tap removes it for good."
+    },
+    {
+     "screen": "Today: Needs you card",
+     "what": "Today date 17 Oct 2026 vs bell Version 14 Dec 2026 (critic 13, fresh eyes 6)",
+     "status": "not_a_problem",
+     "why": "The picture test fixes the clock at 17 Oct 2026; on a real day both read the same date."
+    },
+    {
+     "screen": "Today page (Latest from your members)",
+     "what": "Latest from your members repeats the bell's events (critic 12, fresh eyes 3)",
+     "status": "not_a_problem",
+     "why": "Today's list is the page's timeline and the bell is the quick look from any page; both were approved in the bell plan (docs/plans/notifications-complaints-door.md)."
+    },
+    {
+     "screen": "Bell panel (admin)",
+     "what": "Card line repeats the button (Open Member questions to reply / Confirm it on Today) and 'Approve it on Today' vs 'Review' (critic 9, fresh eyes 11)",
+     "status": "not_a_problem",
+     "why": "The line is the server's one line, also shown in Today's list and in the push where there is no button, so it must say where the job is done; Review and See request were the approved labels (main chat 12 Dec 2026)."
+    },
+    {
+     "screen": "Bell panel (admin)",
+     "what": "Chevron and button open the same page; news rows have only a chevron (critic 4, fresh eyes 4)",
+     "status": "not_a_problem",
+     "why": "Approved board Option A: the whole card opens its page and the button names the job; news has no button by design (design note s3 item 4)."
+    },
+    {
+     "screen": "Bell panel (admin)",
+     "what": "X removes a request with no undo (critic 5)",
+     "status": "not_a_problem",
+     "why": "X moves the card to History for this person only, so it is never lost; History is one tap away at the top."
+    },
+    {
+     "screen": "Bell panel (admin)",
+     "what": "History row with 0 items sits on top (critic 7, fresh eyes 5)",
+     "status": "not_a_problem",
+     "why": "Approved board difference (main chat 12 Dec 2026): History stays one folded row at the top, also with 0, so people always know where done items go."
+    },
+    {
+     "screen": "Bell panel (admin)",
+     "what": "Version 14 Dec 2026 in the header (critic 6, fresh eyes 6)",
+     "status": "not_a_problem",
+     "why": "Existing What's new version mark, unchanged by this card; it tells the owner which panel update they have."
+    },
+    {
+     "screen": "Bell panel (admin)",
+     "what": "What's new preview cut with ... and indented (critic 8, fresh eyes 7, 9)",
+     "status": "not_a_problem",
+     "why": "A two-line preview last in the panel, under every job, with See what's new to read it in full."
+    },
+    {
+     "screen": "Bell panel (admin)",
+     "what": "Item at the fold half hidden; no scroll sign at 360 (critic 1)",
+     "status": "not_a_problem",
+     "why": "The half-shown card is the scroll sign; Do now always sits first, above the fold, at 360 and 390 px."
+    },
+    {
+     "screen": "Bell panel (admin)",
+     "what": "Offline panel shows no offline sign (critic 2)",
+     "status": "not_a_problem",
+     "why": "The top bar's Updated chip is the panel's one stale sign on every page; L3 proves the last number stays and new jobs arrive within a minute back online."
+    },
+    {
+     "screen": "Bell panel (admin)",
+     "what": "Yesterday's fees due sits under For your info without a button (critic 3)",
+     "status": "not_a_problem",
+     "why": "Code review decision ad300b6dc: a past day's fees line is news; today's dues sit in Do now with See who."
+    },
+    {
+     "screen": "Bell panel (admin)",
+     "what": "New pill and edge colours give no clear read state (fresh eyes 8)",
+     "status": "not_a_problem",
+     "why": "New marks what arrived since the last look; the edge colour is the kind (payment green), as the board shows."
+    },
+    {
+     "screen": "Bell panel (admin)",
+     "what": "Panel does not say who a job is for (fresh eyes 10)",
+     "status": "not_a_problem",
+     "why": "The list is role-filtered by the server (owner_alert_list): the desk sees only jobs the desk can do (approved plan pick 1)."
+    }
    ]
   },
   "G6_proven": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "CI 49149484344 (and 49145461893 for the same bell code), real panel in Chromium with the fake 0098 server: happy path bell-a-uat (groups, one verb per job, one count 6 on bell + Today badge + tab title, Reply opens Member questions); negative (no verb on news rows, no 'Your gym' heading, no Waiting tag, no button on a cleared fees card); regression r1003-uat (fees due leaves the number once seen) and whatsnew J149; phone sizes 360 and 390 px plus desktop 1280; edge: none (All done), news only, many; life events bell-a-life L1 sideways and back, L2 2 min in background, L3 offline 3 min, L4 open 10 min. Pictures read by Claude: dashboard-uat-pictures bell-a-00..08, bell-a-life-1..6."
   },
   "G7_delivered": {
    "done": false,
