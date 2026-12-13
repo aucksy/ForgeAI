@@ -2,6 +2,89 @@
 
 Older entries moved out of docs/CLAUDE-NOTES.md by scripts/trim_notes.py. Newest on top.
 
+## STATE 6 Dec 2026 night IST main chat 7f322364
+- Landing robot R-929 live (land.yml + scripts/ci/land.py). Red trial refused (47640006068); trial 1 landed d74ccc8 via paperwork path. Branches land/r929-fixes (wake-up job) + trial 2 still open; push-lock hook is a tested copy, NOT swapped in. After v0.82.0 tag: land both, swap hook in. Lock works only on this laptop (server-side branch rule = later).
+- R-932: whole phone run skipped ~231 flows (uat was opt-in); now every flow is in a part or allow-listed; check whole_run_flows.py in CI. Parts ~3 h. 10 parts never green solo.
+- R-872 chat-button strip (64 dp on every screen) needs OWNER yes before release; helper fixing scroll-lint red (47650208184).
+- R-915 fixed (8ef11b79c); migration 0134 NOT live: owner yes needed (live data). R-917 helper finishing.
+- Then ONE whole phone run via qa_dispatch.py; then lead a269a5b bumps/tags (approval quoted).
+- Owner choices: chat strip; R-915 red Remove/Archive stacking; R-911 gym-code removals; R-881 OQ2; apply 0134 live.
+
+## STATE 6 Dec 2026 late evening IST main chat 7f322364 
+- 0.82.0 still untagged on purpose. Card proof: R-884, R-887, R-895, R-896, R-903, R-913, R-918, R-922, R-912, R-899 cleared.
+- 6 helpers running: landing robot R-929 (trial 2); R-915 shared-phone remove bug (dashboard); R-931 preflight trust gaps (switch_proof, What's-new card can't be "off", dashboard cards gated at their deploy not Android, per-platform not-built flag) + R-917 proof; R-932 whole phone run leaves out ~32 flows (add + CI check); R-910+R-872 chat-button overlap family + life events; R-886+R-891+R-926+R-881 (R-881 split: OQ2 waits on owner).
+- After all land: ONE new whole phone run via qa_dispatch.py, then lead (a269a5b) bumps/tags. Owner choices waiting: R-915 red Remove/Archive stacking; R-911 gym-code removals; R-881 OQ2.
+
+## STATE 6 Dec 2026 ~evening IST main chat 7f322364 
+- 0.82.0: phone run 47626599069 all 7 parts green; journeys + CI green on 4f082390e. Go given (approval "Release android and complete IPhone work", 6 Dec ~08:20 IST).
+- Preflight FAILED: 21 cards lack gate evidence. Two evidence helpers (batch A: R-872..R-911; batch B: R-912, R-915, R-918, R-922, R-926, R-891, R-899, R-903, R-913) fill them from real runs only.
+- Then the release lead builds the bump on top of 4f082390e + main's card files, hand-starts CI, tags, merges into main.
+- Landing robot R-929: red trial refused (land run 47640006068); push block stays OFF until tag. Word-checker fix R-930 helper running. Fault log R-928 done: 21 incidents sorted, preflight fails on unsorted reds.
+
+## STATE 6 Dec 2026 ~17:30 IST main chat 7f322364 
+Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
+- Owner (6 Dec): "Just ensure you fix this for good without compromising on accuracy of releases" = build option A
+  (test first, then land on main; Bors-lite). Builder helper started (card R-929): land/<topic> branches, land.yml
+  fast-forwards main only to a commit CI already passed; push-to-main block switches on ONLY after the v0.82.0 tag.
+- Release lead finished; asked it for its final report (phone run 47626599069). Then: release_preflight PASS, quote
+  "Release android and complete IPhone work" (6 Dec ~08:20 IST), bump, tag v0.82.0, tell iPhone helper + payments chat.
+- Fault-log helper (R-928 slices 2-3) still running.
+
+- 12 Dec 2026 ~14:30, HIS ANSWERS (onboarding lead): R-995 same phone number = "Go with (a) but confirmation from admin user first" (the plan goes onto the existing member only after the desk confirms in a dialog). R-1014 privacy notice line = "privacy line is fine".
+
+### UPDATE 12 Dec ~14:30 IST (main chat 70b71f32): MONDAY GOAL + RELEASE OWNER
+- Owner, 12 Dec: "My goal is for the Android app ready in production by Monday morning and the iPhone app ready for test flight by Monday morning."
+- Plan agreed with the onboarding lead (local_db201889): cut-off Sun 10:00 for apps/mobile; MAIN CHAT runs the release (change list, UAT of all types, his top 5, quoted approval, bump+tag, internal track, his "production" word, Play production, TestFlight). Lead sends landed cards, onboarding UAT lines, and screen-vs-prototype pairs by Sun 10:00.
+- Live steps for his ONE yes at the release review: migration 0161 (R-1014), plus any ON-B migration.
+- My mobile cards in the app: R-985 (029b06366), R-998, R-861 member parts.
+- Panel deploy: DB 0154-0157 LIVE. Panel/admin/HQ wait on card gates (helper closing R-861/R-1000/R-1001/R-998; notes in scratchpad gates-resume.md). Rollback panel 5b967a7d. After deploy: tell the lead so R-1007 lands.
+- Backlog added: F378 watch rest screen, F379 wrist raise, F380 gym music idea.
+
+- 12 Dec 2026 ~15:30, HIS DECISION (onboarding lead): when a member joins a gym, the gym benefits start ON under one switch, on purpose. His words: "Now this was my intentional decision. It will start with the toggle on and we are keeping that." Do not raise it again as a consent problem.
+
+- Live yeses for the next panel deploy (owner, 12 Dec 2026, main chat): "yes R-995 live", "yes R-1013 live" (JOIN_LINK_PLAY stays OFF).
+
+### 12 Dec 2026 ~19:00 IST: ONBOARDING LEAD state (Monday goal)
+- His goal (via main chat): Android in production + iPhone on TestFlight by Mon 14 Dec morning, without losing accuracy. Cut-off for member-app code: Sun 13 Dec 10:00 IST. Main chat runs the release from then; I send it landed cards + commits, onboarding UAT lines, each changed screen + its prototype frame.
+- LANDED: R-995 admin Add member (with his confirm step; panel, he said "yes R-995 live" to main chat). R-1014 declined card + No plan yet (needs migration 0161 live before production; on main chat's live list).
+- GREEN, robot landing: R-1013 gym link skips gym page (panel; JOIN_LINK_PLAY stays OFF until the new app is on production Android).
+- IN PROGRESS: R-1011 sign-in first (Android only; iPhone keeps today's first screen), last runs pending. R-1023 join screen (Android Google path; verify BEFORE join), phone + iPhone runs failing -> fixer working; deadline risk; fallback = release without it (his call).
+- HELD on purpose: R-1021 design ledger (R1021Hold test marker; landing now would refuse the release). DEFERRED to next week: R-1008 topics (red marker, needs 0158 + R-1007), R-1022 Gym details (0162), ON-E, ON-F, ON-G, ADM-3, R-1009/1010.
+- His decisions today: R-995 same number = (a) with confirm first; R-1014 privacy line fine; join benefits switch starts ON (keep).
+- Full state: side-session notes folder local_115cbe37-.../onboarding-build-lead-RESUME.md.
+- Live yes (owner, 12 Dec 2026, main chat): "yes 0161 live" (R-1014 declined-request words). Apply with the next panel deploy after checking it is safe for the live app.
+- RESUME ~17:00 IST 12 Dec (main chat 70b71f32):
+  - Running: proof helper 4 (gates-resume.md "NEXT (helper 4)"): it fixes the failed iPhone store-pictures run 48953238067 (land/r998-merged-label), then writes R-861 G4-G6 and R-998 G6 plus test-fault note, then runs card_check --release --deploy panel/hq.
+  - Done: R-1000 and R-1001 gates closed (7906e36a7). The R-861 trainer-name fix landed (CI 48953574106 green). Main red fixed (ed58d9b6c, CI 48952994896 green).
+  - When both checks pass: a general-purpose deploy helper (needs Chrome) does:
+    1. migration 0161 (his yes; check first that it is safe for the live app);
+    2. panel Worker, admin app and site, HQ Worker from main (includes R-999, R-861, R-1003, R-1000, R-1001, R-995, R-1013 with JOIN_LINK_PLAY off);
+    3. "What's new" lines;
+    4. QA on Crispy Curves (plans form, AI notice, set-up ticks, bell once, Add member, Invite hint);
+    5. G7 on the cards.
+    Then tell the lead (R-1007 can land). Rollback panel 5b967a7d.
+  - R-985 record (G6/G7, TF-085, worktree D:\Apps\_wt_r985wrap cleanup) still owed; landed 029b06366.
+  - Usage guard cron at 21:23 (weekly 70%).
+- RESUME ~19:30 IST 12 Dec (main chat 70b71f32). Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
+  - Owner, 12 Dec: "Why do you have a timer set for release testing... Why wouldn't you do that if it's possible to do it early?" Saved as rule start-work-as-soon-as-it-can-start. Release prep starts NOW on main (draft change list since 0.83.0, cloud UAT Android + iPhone sim, What's new draft); re-run only what R-1011/R-1023 touch. I asked the lead for a helper slot (cap 6: lead 5, me 1 = R-894 helper).
+  - My gates are ALL closed (R-861, R-998, R-1000, R-1001, R-1003). Panel check still blocked by R-1011 and R-1023 (lead, G4-G6, ETA tonight) and R-894 (I took it over; helper running, picture CI 48974346376).
+  - Deploy when the checks pass: 0161 (yes given), then panel/admin/HQ incl. R-995 and R-1013 (yes given, JOIN_LINK_PLAY OFF); QA on Crispy Curves; then tell the lead so R-1007 lands.
+  - Release review items for him: iPhone + "Other ways to start" still offer "Verify later" (R-1023 gap); Google sign-in may miss an old phone-number account (untested). The consent toggle is ALREADY DECIDED by him (stays on), do not ask. Two new public lines from R-861: "AI · matches columns" and the terms pop-up sentence.
+  - iPhone store-pictures run 48953238067: red from an Apple XCTest crash, logged TF-074; never green on main.
+- UPDATE ~20:00 IST 12 Dec (main chat). Owner corrected the plan: "I want the release to start when we have everything that we are building ready to release." So NO partial release testing. The full release (change list, all UAT, his top 5, tag, stores) starts the moment R-1011 AND R-1023 have gates closed on main, any hour. The lead messages me then.
+  - Lead's release pack (UAT lines, screen-vs-prototype pairs, 0161 note): C:\Users\Aakash Pahuja\AppData\Roaming\Claude\side-session-notes\local_115cbe37-4bf9-4bcf-b0db-36e88927a782\onboarding-release-pack.md
+- UPDATE ~21:45 IST 12 Dec (main chat): R-894 closed (G5/G6; 3 older Renew/Freeze findings backlogged as F384, F385 on his "Backlog them"). Panel + HQ release checks on b5cf43824 now refuse ONLY R-1011 and R-1023 (lead). Usage 73%; next guard e1f12447 at 03:23 13 Dec.
+- NIGHT 12->13 Dec (he said "going to sleep", nightly rules): Release approval tab cleared (9 cards archived); card 115 = 0.84 release + panel update (draft change list, his top 5 + yes needed). FOUND BLOCKER: R-952 (fading sets, his "drop it") still on main; slice 0 helper (worker) removing it + closing R-955 G6, hand-over scratchpad/slice0-resume.md. R-985 iPhone proof recorded (passes ios check). iOS check also refuses R-1014 real_iphone (told the lead). Release starts when R-1023 + R-1014 iPhone + slice 0 close. Tracker page NOT yet rebuilt: absorb live page first (README in D:/Apps/project-tracker), publish once at night end. Panel deploy waits his morning yes if R-1023 server parts ship in it (no live yes for R-1023).
+- 13 Dec ~01:00 IST: slice 0 on main (e269faf83; R-952 skipped, R-955 G6, R-1024). Onboarding start signal received (R-1023 535b0490e). Release checks Android+iOS+panel+hq: 0 problems. FULL UAT started on e269faf83: qa-device 49024087908 + 49024090248 (default + owner profile), qa-journeys 49024092402, ios 49024094520; watcher bfzcoaflc. Next: read results -> card 115 -> rebuild tracker. Bump/tag waits his top 5 + quoted approval.
+
+- 13 Dec ~06:35 IST: FULL UAT on e269faf83 RED (7 places): qa-device default 49024087908 (U1014, U454b, U709, U198), owner 49024090248 (U1014, U198, U728a), journeys 49024092402 (J4 step 1 desk adds member), ios 49024094520 (checks launch: ios-22..26 photo viewer pictures missing; also red in scheduled 49008336823). Helper A (Android parts, worktree scratchpad/wt-uatA, resume uatA-resume.md) and helper B (J4 + iOS, wt-uatB, uatB-resume.md) fixing. Next: when both green -> rerun the 4 FULL runs -> card 115 -> tracker. Release waits all green + his top 5 + quoted yes.
+
+- 13 Dec ~08:40 IST: fixes on main: R-1042 (343df59f5, Android flows u198/W3 cherry-pick from release-0.83.0, u1014, u454, u709) and R-1041 (journeys J4 new forms + iOS gallery wait; tap kept at 17%,30% for tap lint). U728 owner = known app bug F345 (charts stop scrolling at text 1.3), left in backlog, owner run will show it red. FULL UAT #2 on 01026c1a7: qa-device default 49062045374, owner 49062047107, journeys 49062048905, ios 49062051243. Android partials on the R-1042 branch: 49051894284 49051899423 49051904661 (default) 49051912514 49051917125 (owner). Next: read results -> card 115 -> tracker. Release waits all green + his top 5 + quoted yes.
+
+- 13 Dec 2026 ~11:05 IST OWNER APPROVAL (main chat, his words): "yes to all... do whatever to get these ready by tomorrow morning 8am". Asked just before: (1) "yes release 0.84 when all tests are green" -> tag v0.84.0 when the final full runs on main are green; (2) "yes panel deploy" -> 0161 (safety-checked) then panel/admin/HQ deploy incl. the 2 held text lines (helpArticles "On Android, first sign in...", privacy.html "before you join"); (3) production after his phone test (he said yes to all: if he has not tested by ~22:00 IST, send to Play production anyway so it is live by 08:00 Mon). What's new 0.84 = his 4 lines + Stability (R-1045). Welcome back (R-998) stays in 0.84, redesign F390. Nightly tests yes (R-1044). Target: Android production + iPhone TestFlight by Mon 14 Dec 08:00 IST. One approval = one version (0.84.0).
+
+- 13 Dec ~11:40 IST PANEL DEPLOY DONE (deploy helper, owner's 13 Dec ~11:05 "yes to all" to "yes panel deploy"): 0161 applied live (SQL editor, personal Chrome, text = git LF sha fad7399b, recorded schema_migrations 20261213063000; checks: _join_waiting carries desk contact, member_membership answers joinDeclined, anon cannot run it). Panel 9882e823-4208-45d0-986b-f0fe5bcd5eb4 (rollback 5b967a7d-182b-4a12-bfaf-47c90861591e), HQ 6c733006-ba81-4046-893c-c4039c78b494 (rollback b7f92f27-8286-4f21-a7f5-46bec76fcbe7), from main 03db61e17, dist CI 49072519804. JOIN_LINK_PLAY off (Android /j/3A9DE2 = page). Privacy "before you join" live; help article ships in the Worker (AI help only, no public page). Click-through QA on Crispy Curves BLOCKED: the panel opens on the new data-agreement pop-up (R-861, 12 Dec) which only he may accept; after his tick run the QA list (Add member form, Invite hint, plan list up to 100). G7 closed: R-995, R-999, R-1003, R-1000, R-1001, R-894 (status left as it was). G7 NOT written on R-995 and R-1013: the commit guard refuses them for older missing G5/G6 checks (R-995 pictures, screen_facts, feel_review, words, life_events, regression_30d, untested_neighbours; R-1013 screen_facts n/a); drafts in scratchpad/R-995.g7.json and R-1013.g7.json. Partial G7 notes (stay open), R-861 and R-1014 (app parts wait for 0.84). Pictures: scratchpad/qa-deploy-1213.
+
 ## STATE 6 Dec 2026 ~17:00 IST main chat 7f322364
 - RELEASE 0.82.0: waiting only on whole phone run 47626599069 (4f082390e). CI 4f082390e green, journeys 47626601423 green. Commits after it are paperwork (scripts/ci, .github non-shipping, docs, .maestro/ios now paperwork via 5e51250a8). Android lead a269a5b3be9ac4797 sends the final report when it is green; then main chat gives the go: bump + tag v0.82.0 quoting 'Release android and complete IPhone work' (6 Dec ~08:20 IST). Then tell iPhone helper ad414ef5e292750fc (parked) and the payments chat local_0b443f69 (holds pushes until the tag).
 - Owner said 'Fix it permanently' (wrong tests for months). Built R-927: qa_dispatch.py refuses a whole run that cancels a running one when only tests changed (exit 4, --whole-because); hook ~/.claude/hooks/qa_dispatch_guard.py denies phone-run dispatch outside qa_dispatch.py; qa-autostart.yml no longer cancels on a version bump; .maestro/ios/** is paperwork for the phone gate. Owed after the tag (lead): one shared skip-system-UI helper for every screen check; gate that a new test passes alone before a release depends on it.
