@@ -86,7 +86,10 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": ""
+      "evidence": "CI 49105401615 green on 584cb2df4; after the rebase past main's R-1050 (kept its removal of phase7-bigtext.yaml), CI green on land/r1047-card-layout and the landing robot put it on main (522d44d70..bc5a8e6f3, 13 Dec 2026 ~23:30 UTC). iPhone: waits for the nightly iPhone build (ios.yml, 14 Dec 03:17 UTC).",
+      "checks": {
+        "iphone_build": "waits: nightly ios.yml on main, 14 Dec 2026 03:17 UTC"
+      }
     },
     "G5_review": {
       "done": false,
@@ -95,7 +98,7 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "Android: phone runs 49083795977 (only=w,u952,u576, owner) and 49083811439 (same, default) SUCCESS; 49105412316 (only=u454,u576, owner) SUCCESS with all 5 target-box reads checked (u454b x3, u454c, r673). iPhone: waits for the nightly iPhone build."
     },
     "G7_delivered": {
       "done": false,
