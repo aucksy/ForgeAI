@@ -79,16 +79,19 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": ""
+      "evidence": "Android: CI 49145621886 green on land/r1046-easy-weeks-off f967a40da (after a rebase past main's payBudget R4-13 fix); landed on main f7ac2c332 (14 Dec 2026 ~00:30 IST). iPhone: waits for the nightly iPhone build (ios.yml, 14 Dec 03:17 UTC), the first one on a main that has this change.",
+      "checks": {
+        "iphone_build": "waits: nightly ios.yml on main, 14 Dec 2026 03:17 UTC (the last two nightly runs 49088398841 and 49141857285 failed before this change landed)"
+      }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Read the pictures of phone run 49167533576 (main d7467c6ea, part g, profile owner): 82-program-dumbbell shows the 'Easy week every 6 weeks' switch OFF above 'Follow this plan', words unchanged; 84-workout-today-program shows 'Up next: Full Body A ... Week 1' with no easy-week tail. Nothing cut, nothing else changed.",
       "feel_findings": []
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "Android: phone run 49167533576 (only=g, owner, API 34) on main d7467c6ea: SUCCESS; v0260-g checks the switch starts off and the week line reads 'Week 1'. iPhone: waits for the nightly iPhone build (real_iphone)."
     },
     "G7_delivered": {
       "done": false,
