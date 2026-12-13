@@ -203,6 +203,26 @@ export function entryHeading(e: Pick<WhatsNewEntry, 'version' | 'date'>): string
  */
 export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStability([
   {
+    // 0.84.0 (R-1045). The owner picked these 4 himself from the full list of 8 (13 Dec 2026): "let's choose
+    // number 1, number 2, number 3, but remove the word kindly from it. And then number 4, and then just do
+    // stability improvements." Left out: Welcome back (R-998, back to design review as F390), large text (R-985),
+    // move-up note (R-955), AI privacy (R-861). No watch code changed since v0.83.0, so no watch line is owed.
+    // The date is the planned release day; the release record updates it if the day moves.
+    version: '0.84.0',
+    date: '14 Dec 2026',
+    stability: true,
+    lines: [
+      // R-1011: sign in first on Android.
+      { text: 'Android: new here? You sign in first, with Google or your phone number, then join your gym.', androidOnly: true },
+      // R-1023: one-step join.
+      { text: 'Android: joining your gym is now one step: "Join and verify with WhatsApp".', androidOnly: true },
+      // R-1014: the declined join request card.
+      { text: 'If your gym could not accept your join request, the Gym tab tells you and shows how to reach the front desk.' },
+      // R-1014: No plan yet.
+      { text: 'No plan yet? The Gym tab offers "Become a member" and "Call the front desk".' },
+    ],
+  },
+  {
     // 0.83.0 (owner 10 Dec 2026: "let's try to release the version 83 as soon as possible on the internal testing
     // track"; feature freeze). He was asleep at the release, so the coordinator asked the releaser to pick the top 5
     // (his 5 Dec 2026 rule for when he hands decisions over); he can swap any line on his morning Release approval

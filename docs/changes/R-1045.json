@@ -1,0 +1,77 @@
+{
+  "id": "R-1045",
+  "framework": 3,
+  "title": "The 0.84 What's new shows the owner's own 4 lines plus Stability improvements",
+  "lane": "light",
+  "family": "release words: the owner picks the What's new lines (rule release-notes-top-5-he-reviews)",
+  "touches": [
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "shared",
+    "why": "whatsNew.ts is shared; the two Android sign-in lines carry androidOnly so an iPhone never shows them (R-1011 and R-1023 are Android only).",
+    "parity": "iPhone shows lines 3 and 4 plus Stability improvements.",
+    "real_iphone": [
+      "none: words only, shared code"
+    ]
+  },
+  "findings": [],
+  "approved_by": "Owner in the main chat, 13 Dec 2026: \"let's choose number 1, number 2, number 3, but remove the word kindly from it. And then number 4, and then just do stability improvements.\" and \"Keep it in 0.84\" (Welcome back stays in the app, not in What's new).",
+  "status": "active",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1045.json",
+    "apps/mobile/src/lib/whatsNew.ts",
+    "apps/mobile/test/**"
+  ],
+  "screens": [
+    "What's new (Workout card, Settings, update pop-up)"
+  ],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "One family: the release's What's new lines. The owner picked lines 1-4 from the full list of 8 on 13 Dec 2026 (card 115); line 5 Welcome back left out (F390 redesign).",
+      "user_paths": [
+        "Workout card after updating to 0.84",
+        "Settings > What's new",
+        "the update pop-up on first open of 0.84",
+        "Play Store What's new (Android only)",
+        "whats-new.json feed"
+      ]
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Words only, no screen change: the lines are the owner's own picks from card 115 (13 Dec 2026)."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Light lane, words the owner wrote and approved himself; release_notes_check.py 0.84.0 --strict: Release notes OK (5 lines, Play 500 letters, no watch line owed: watch app unchanged since v0.83.0)."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Existing whatsNew tests and release_notes_check cover the entry shape (picked max, stability flag, androidOnly filter on iPhone); no new behaviour."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "0.84.0 entry added to WHATS_NEW_LOG in apps/mobile/src/lib/whatsNew.ts; the two Android sign-in lines carry androidOnly. Waits: iphone_build (the full iPhone run on main after this lands)."
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "framework_rev": 3.3
+}
