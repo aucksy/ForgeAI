@@ -25,7 +25,7 @@
     "u728 a (5-uat-b, owner only): NOT a test fault. The Charts page stopped scrolling short of the Strength score card's 'Down from ...' line (two tries stopped at different places: 'Strength score' title at y 1659 and y 1912 after 7 swipes). This is the known app bug F345 / TF-036 (Charts page stops scrolling early at text 1.3; owner 7 Dec: fix next release), still not built. Not changed here."
   ],
   "approved_by": "",
-  "status": "active",
+  "status": "done",
   "session_id": "",
   "also_sessions": [
     "3d193cdd-d42d-455c-90a0-73776e97101d"
@@ -107,8 +107,8 @@
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Delivered 13 Dec 2026 in v0.84.0 (tag on 2d8f40366, release run 49126692727): Play internal + closed + open testing live, production (100%) in Google review since ~22:15 IST; TestFlight 0.84.0 (1) VALID."
     }
   },
   "gate_log": [

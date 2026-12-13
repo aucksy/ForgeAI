@@ -22,7 +22,7 @@
     "iPhone run 49024094520 (e269faf83), checks (launch), ios-save-to-gallery: ios-20-photo-picker shows the picker still 'Loading...'; the optional tap on 'Photo, <date>' found nothing; the fallback tap at (17%,30%) = y 287 of 956 landed on iOS's 'Private Access to Photos' banner (y 154-316 in the failure tree), so no photo was picked and 'When was this photo taken?' never came. The scheduled run 49008336823 (fa81c7386) passed this step (its text tap COMPLETED); its red was a different job (checks (workout)): see the test-fault log."
   ],
   "approved_by": "",
-  "status": "active",
+  "status": "done",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [
     "3d193cdd-d42d-455c-90a0-73776e97101d"
@@ -100,8 +100,8 @@
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Delivered 13 Dec 2026: v0.84.0 (tag on 2d8f40366, release run 49126692727) on Play internal + closed + open testing (phone) and wear:internal; production (100%) sent to Google review ~22:15 IST on his 'Release to production for Android'. iPhone 0.84.0 (1) VALID in TestFlight (ios-release 49098264410), Beta App Review submitted 49126749599 (WAITING_FOR_REVIEW)."
     }
   },
   "gate_log": [

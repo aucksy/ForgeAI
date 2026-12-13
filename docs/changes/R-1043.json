@@ -26,7 +26,7 @@
     "13 Dec 2026 default whole run 49088205412 on 704a7ac7f: U750 (uatr750b) failed twice at the largest text; the saved screen shows the line 'Your Overhead Press · 10 Dec: 8, 8, 8' the flow looks for, so the app is right and the final sub-find gave up on a line that sat partly off the screen edge. Fix: the last look accepts a line 60% in view, then asserts it."
   ],
   "approved_by": "",
-  "status": "active",
+  "status": "done",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [
     "3d193cdd-d42d-455c-90a0-73776e97101d"
@@ -111,8 +111,8 @@
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Delivered 13 Dec 2026: test and gate changes on main and inside v0.84.0 (tag 2d8f40366); partial run 49114556780 green on it and release preflight PASS used them; release run 49126692727 phone-gate passed."
     }
   },
   "gate_log": [],
