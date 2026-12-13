@@ -78,7 +78,7 @@ RUNNING = ("queued", "in_progress", "waiting", "requested", "pending")
 # R-898: what release_preflight.py --dispatch needs to start ({"missing": [...], "partial": {kind: only}, "ci": ...}).
 REPORT = {"missing": [], "partial": {}, "ci": ""}
 
-PAPERWORK_FILES = {"PROGRESS.md", "CONTEXT.md"}
+PAPERWORK_FILES = {"PROGRESS.md", "CONTEXT.md", "CLAUDE.md"}  # CLAUDE.md: working rules, never in the APK
 # None of these is built into the APK: notes, unit tests (vitest only), the CI check scripts and the
 # journey tests (Playwright for the admin app). R-407: HQ (the owner's own web panel, apps/hq + its Worker
 # deploy/hq) is never built into the APK either.
