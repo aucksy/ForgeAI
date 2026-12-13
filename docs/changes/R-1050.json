@@ -1,0 +1,116 @@
+{
+  "id": "R-1050",
+  "framework": 3,
+  "framework_rev": 3.3,
+  "title": "Release 100x faster, end faulty tests: pre-push guards for old words and fixed dates, automatic fix-me list for flaky tests, no large-text tests, release gate = nightly-green commit + changed parts, cards fill their own proof, one release command",
+  "lane": "standard",
+  "lane_why": "tooling only; not Light because it changes jobs that run by themselves",
+  "family": "0.84.0 took 3 days of final tests. 30 days: 209 red runs; whole Android run 3h20m; test faults found only in the cloud (old words, fixed dates, timing, large text, card paperwork). Plan: docs/qa/release-speed-plan.md",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "CI scripts, workflows and test flows only; no app code.",
+    "parity": "",
+    "real_iphone": [
+      "none: no app change"
+    ]
+  },
+  "findings": [
+    "Owner 13 Dec 2026: \"I want the release process 100 times faster without fucking compromising the accuracy.\"",
+    "Owner 13 Dec 2026: \"Stop doing large text test starting today. No large text test. Make it a hard rule.\""
+  ],
+  "approved_by": "Owner, 13 Dec 2026 ~22:40 IST, in chat: \"Yes, build it\" (plan + 5 recommended answers)",
+  "status": "waiting",
+  "waiting_reason": "25-card active cap. Asked the 0.84 release chat to close its delivered cards R-1041/1042/1043/1045; then this card goes active.",
+  "session_id": "74b03b8c-30f9-48af-ad4d-649c7664c91f",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1050.json",
+    "docs/qa/",
+    "scripts/ci/",
+    "scripts/release.py",
+    "scripts/githooks/",
+    "apps/mobile/qa/",
+    ".maestro/ios/",
+    ".github/workflows/",
+    "apps/dashboard/e2e/",
+    "apps/dashboard/e2e-live/",
+    "apps/mobile/test/",
+    "docs/uat/",
+    "docs/LANDING.md",
+    "docs/RELEASE.md"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched docs/qa/test-faults.jsonl (91 incidents) by cause. Old words: TF-016, 028, 031, 034, 060, 071, 081, 084, 094. Fixed dates: TF-087, 095, 096, 097. Timing: TF-082, 088, 098, 042, 091, 092. Cards: TF-099, 100. Large text: apps/mobile/qa P7/P7BIG/P7NAV3 + font=2.0 env, ios-*.yaml largest-text rows, .maestro/ios 4 flows, ios.yml/qa-device.yml/watch-feel.yml/wear-build.yml, dashboard e2e r447/r861/r893/r911/r1000/iphone-install, unit lints, phone_gate.py, change-360 skill. Each family gets one guard, not one fix per test.",
+      "user_paths": "State: none a member or owner sees (CI and tests only).",
+      "actions_list": "no new action: CI only"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Plan: docs/qa/release-speed-plan.md (parts A-F, hours now vs after).",
+      "checks": {
+        "moment": "n/a: no screen",
+        "picture": "n/a: no screen",
+        "leader": "n/a: no workout flow",
+        "design_yes": "no new design: tooling only"
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Each guard has a self-test that replays the fault-log rows it must catch (old words, fixed dates) and the ones it honestly cannot (TF-071, 081, 084 layout).",
+      "checks": {
+        "examples": "n/a: no numbers",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": "n/a: tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n/a: tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "n/a: no screen",
+        "screen_facts": "n/a: no screen",
+        "feel_review": "n/a: no screen",
+        "words": "n/a: no member words",
+        "iphone_pictures": "n/a: tag none"
+      },
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "n/a: no screen",
+        "regression_30d": "n/a: no screen",
+        "untested_neighbours": "n/a: no screen",
+        "iphone_flows": "n/a: tag none"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [],
+  "escapes": []
+}
