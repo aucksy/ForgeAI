@@ -19,8 +19,11 @@ What it does:
      longPressOn, scrollUntilVisible, extendedWaitUntil visible, copyTextFrom, and runFlow env values handed to
      sub-flows). Negative checks (assertNotVisible, extendedWaitUntil notVisible, .not., toHaveCount(0), queryBy,
      toBeNull, toBeFalsy, doesNotMatch, notEqual ...) are allowed: they are how a test proves old words are gone.
+     A removed line that is only words (JSX text wrapped onto its own line) is old text too.
   4. Fails when a positive check's text is part of (or holds) old text AND that text is found nowhere in the app
-     source now (text that only moved to another file is not old).
+     source now (text that only moved to another file is not old). For a regex check, the WHOLE regex decides as
+     well: when its pieces are no longer found together, in order, in the app source, it fails even if one short
+     piece still appears somewhere else (G5 review, 13 Dec 2026).
 
 Run:  python3 scripts/ci/changed_words_guard.py [--base <sha>]     exit 1 lists file:line and the old text
 Test: python3 -m unittest discover -s scripts/ci -p 'test_changed_words_guard.py'
@@ -86,12 +89,107 @@ def literals(line: str) -> list[str]:
 
 
 def regex_pieces(text: str) -> list[str]:
-    """The literal runs of a regex (Maestro texts and /.../ literals): escapes undone, anchors and wildcards cut."""
-    t = re.sub(r"\(\?[a-z]+\)", "", text)
-    t = re.sub(r"\$\{[^}]*\}", "\x00", t)
-    t = re.sub(r"\[[^\]]*\]|\\[sSdDwWbB]|\.\*|\.\+|\.\?|[.^$|()?*+{}]", "\x00", t)
-    t = re.sub(r"\\(.)", r"\1", t)
-    return [p.strip() for p in t.split("\x00") if p.strip()]
+    """The literal runs of a regex (Maestro texts and /.../ literals), read left to right: an escaped character is
+    literal (\\. is a dot), a class, wildcard, group, anchor, alternation or ${VAR} cuts a run, and a letter made
+    optional (s?, x*, x{0,1}) is dropped from its run."""
+    out, cur, i, n = [], [], 0, len(text)
+
+    def cut():
+        if cur:
+            out.append("".join(cur))
+            cur.clear()
+
+    while i < n:
+        ch = text[i]
+        if text.startswith("(?", i) and re.match(r"\(\?[a-z]+\)", text[i:]):
+            i = text.index(")", i) + 1
+            continue
+        if re.match(r"\(\?(?:<?[=!])", text[i:]):  # a look-around holds no text to see: skip it
+            cut()
+            j = text.find(")", i)
+            i = n if j < 0 else j + 1
+            continue
+        if text.startswith("(?:", i):
+            cut()
+            i += 3
+            continue
+        if text.startswith("${", i) and "}" in text[i:]:
+            cut()
+            i = text.index("}", i) + 1
+            continue
+        if ch == "\\" and i + 1 < n:
+            nx = text[i + 1]
+            if nx in "sSdDwWbBnrtfv":
+                cut()
+            else:
+                cur.append(nx)
+            i += 2
+            continue
+        if ch == "[":
+            cut()
+            j = i + 1
+            while j < n and text[j] != "]":
+                j += 2 if text[j] == "\\" else 1
+            i = j + 1
+            continue
+        if ch in "?*" or (ch == "{" and re.match(r"\{0?,", text[i:])):
+            if cur:
+                cur.pop()  # the letter before it may be missing
+            cut()
+            i = (text.index("}", i) + 1) if ch == "{" else i + 1
+            continue
+        if ch in ".+^$|(){}":
+            cut()
+            if ch == "{" and re.match(r"\{\d+(,\d*)?\}", text[i:]):
+                i = text.index("}", i)
+            i += 1
+            continue
+        cur.append(ch)
+        i += 1
+    cut()
+    return [p.strip() for p in out if p.strip()]
+
+
+BARE_TEXT = re.compile(r"^[^<>{}=;()\[\]`\"]+$")
+NOT_TEXT = re.compile(r"^(?:import|export|from|return|case|default|const|let|var|type|interface|async|await|"
+                      r"else|break|continue|throw|new|typeof|extends|implements)\b|[,:]$|^[.?&|+*/%!-]|^'|'$")
+
+
+def top_alternatives(rx: str) -> list[str]:
+    """A regex split at its top-level | (not inside brackets or a class, not escaped)."""
+    out, cur, depth, cls, esc = [], [], 0, False, False
+    for ch in rx:
+        if esc:
+            cur.append(ch)
+            esc = False
+            continue
+        if ch == "\\":
+            esc = True
+        elif cls:
+            cls = ch != "]"
+        elif ch == "[":
+            cls = True
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        elif ch == "|" and depth == 0:
+            out.append("".join(cur))
+            cur = []
+            continue
+        cur.append(ch)
+    out.append("".join(cur))
+    return out
+
+
+CODEISH = re.compile(r"//|[:,]\s*'|'\s*[:,]|^\w+\s*:\s|&&|\|\||=>")
+
+
+def is_bare_text(line: str) -> bool:
+    """A removed source line that is only words (JSX text on its own line), e.g. "No workouts yet. Each one you
+    finish shows here." No code characters, 4+ characters, a letter, more than one bare identifier."""
+    return bool(len(line) >= MIN_WORDS and re.search(r"[A-Za-z]", line) and BARE_TEXT.match(line)
+                and not NOT_TEXT.search(line) and not CODEISH.search(line) and is_words(line) and " " in line)
 
 
 def removed_old_text(diff: str) -> tuple[list[str], str]:
@@ -105,6 +203,8 @@ def removed_old_text(diff: str) -> tuple[list[str], str]:
                 continue  # a comment is not app text
             code.append(body)
             words.extend(s for s in literals(body) if is_words(s))
+            if is_bare_text(stripped):  # JSX text wrapped onto its own line (G5 review): words, not code
+                words.append(stripped)
     return sorted(set(words)), "\n".join(code)
 
 
@@ -150,8 +250,8 @@ def js_assertions(text: str):
         i = j + 1
 
 
-def js_checks(text: str) -> list[tuple[int, str]]:
-    """(line, text) of every literal inside a positive check of a JS/TS test file."""
+def js_checks(text: str) -> list[tuple[int, str, str | None]]:
+    """(line, text, the whole regex or None) of every literal inside a positive check of a JS/TS test file."""
     out = []
     for start, part in js_assertions(text):
         if JS_NEG.search("\n".join(part)):
@@ -160,9 +260,9 @@ def js_checks(text: str) -> list[tuple[int, str]]:
             if ln.strip().startswith("//"):
                 continue
             for s in literals(ln):
-                out.append((start + k, s))
+                out.append((start + k, s, None))
             for m in REGEX_LIT.finditer(ln):
-                out.extend((start + k, p) for p in regex_pieces(m.group(1)))
+                out.extend((start + k, p, m.group(1)) for p in regex_pieces(m.group(1)))
     return out
 
 
@@ -173,14 +273,20 @@ YAML_KEY = re.compile(r"^(\s*)(?:-\s+)?([A-Za-z_][\w]*)\s*:\s*(.*)$")
 
 
 def unquote(v: str) -> str:
-    v = re.sub(r"\s+#.*$", "", v.strip()) if not v.strip().startswith(("'", '"')) else v.strip()
-    if len(v) >= 2 and v[0] == v[-1] and v[0] in "'\"":
-        v = v[1:-1].replace("''", "'") if v[0] == "'" else v[1:-1]
-    return v
+    """A yaml scalar's text: quotes taken off (a comment after the closing quote dropped), or a plain scalar with
+    its trailing comment cut."""
+    v = v.strip()
+    if v[:1] == '"':
+        m = re.match(r'"((?:[^"\\]|\\.)*)"', v)
+        return re.sub(r'\\(["\\\\/])', r"\1", m.group(1)) if m else v[1:]
+    if v[:1] == "'":
+        m = re.match(r"'((?:[^']|'')*)'", v)
+        return m.group(1).replace("''", "'") if m else v[1:]
+    return re.sub(r"\s+#.*$", "", v)
 
 
-def maestro_checks(text: str) -> list[tuple[int, str]]:
-    """(line, text) of every positive text check of a Maestro flow (line based; no yaml library needed)."""
+def maestro_checks(text: str) -> list[tuple[int, str, str]]:
+    """(line, text, the whole regex) of every positive text check of a Maestro flow (line based; no yaml library needed)."""
     out = []
     stack: list[tuple[int, str]] = []  # (indent, key) of the keys above this line
     for i, ln in enumerate(text.splitlines(), 1):
@@ -209,8 +315,8 @@ def maestro_checks(text: str) -> list[tuple[int, str]]:
         if not (wanted or under_env):
             continue
         v = unquote(val)
-        out.append((i, v))
-        out.extend((i, p) for p in regex_pieces(v))
+        out.append((i, v, v))  # every Maestro text is a regex (matched against the whole element text)
+        out.extend((i, p, v) for p in regex_pieces(v))
     return out
 
 
@@ -260,6 +366,29 @@ def stale_hits(old_words: list[str], removed_code: str, tests: dict[str, str], c
             gone_cache[n] = n not in app_text()
         return gone_cache[n]
 
+    alive_cache: dict[str, bool] = {}
+
+    def alive(rx: str) -> bool:
+        """The whole regex may still match what the app says now: for one of its top-level alternatives (an inner
+        (a|b) group counts as a gap), its literal pieces that the app has anywhere are found in the app source in
+        order, each within 200 characters of the one before. Pieces the app has nowhere are run-time data (a name,
+        a count) and are skipped; a template such as `Renewed by ${name}: ...` fills such gaps."""
+        if rx not in alive_cache:
+            ok = False
+            for alt in top_alternatives(rx):
+                while True:
+                    alt2 = re.sub(r"\((?:\?:)?[^()]*\|[^()]*\)", ".*", alt)
+                    if alt2 == alt:
+                        break
+                    alt = alt2
+                pieces = [norm(p) for p in regex_pieces(alt) if norm(p)]
+                pieces = [p for p in pieces if p in app_text()]
+                if not pieces or re.search(".{0,200}".join(re.escape(p) for p in pieces), app_text()):
+                    ok = True
+                    break
+            alive_cache[rx] = ok
+        return alive_cache[rx]
+
     olds = [(o, norm(o)) for o in old_words]
     olds_text = "\x00".join(on for _, on in olds)
     code_now = norm(removed_code)
@@ -280,7 +409,7 @@ def stale_hits(old_words: list[str], removed_code: str, tests: dict[str, str], c
         else:
             continue
         checks = maestro_checks(body) if name.endswith((".yaml", ".yml")) else js_checks(body)
-        for line, s in checks:
+        for line, s, rx in checks:
             if not s or len(s.strip()) < MIN_WORDS:
                 continue
             n = norm(s)
@@ -290,7 +419,9 @@ def stale_hits(old_words: list[str], removed_code: str, tests: dict[str, str], c
                     hit = next((o for o, on in olds if n in on and gone(on)), None)
                 else:
                     hit = next((o for o, on in olds if on in n and gone(on)), None)
-                if hit is not None and not gone(n):
+                # A piece of a regex touches removed words: the WHOLE regex decides (its short piece may still be
+                # in the app elsewhere while the regex matches nothing the app says now). Plain text: the text.
+                if hit is not None and not gone(n) and (rx is None or alive(rx)):
                     hit = None
             if hit is None and reads_source and len(n) >= MIN_CODE_PIN and n in code_now \
                     and not IDENT.match(s.strip()) and gone(n):

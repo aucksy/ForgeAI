@@ -106,6 +106,56 @@ class FaultRows(unittest.TestCase):
         self.assertEqual(len(h), 1, h)
 
 
+class ReviewHoles(unittest.TestCase):
+    """G5 code review (13 Dec 2026): two shapes the first build missed."""
+
+    def test_jsx_text_wrapped_onto_its_own_line_is_old_text(self):
+        h = hits(["        <Text style={s.empty}>",
+                  "          No workouts yet. Each one you finish shows here.",
+                  "        </Text>"],
+                 ["        <Text style={s.empty}>{t('empty')}</Text>"],
+                 {"apps/mobile/qa/uat-history-empty.yaml": """
+                     - assertVisible: "No workouts yet. Each one you finish shows here."
+                  """},
+                 "export const empty = 'Start a workout to see it here.';")
+        self.assertEqual(len(h), 1, h)
+        self.assertIn("uat-history-empty.yaml:2", h[0])
+
+    def test_bare_text_reader_skips_code_lines(self):
+        for code in ("import Foo from 'bar'", "export default Screen", "  label,", "case 'warmup':", "  ? a",
+                     "Monthly", "  ...props"):
+            self.assertFalse(G.is_bare_text(code.strip()), code)
+        self.assertTrue(G.is_bare_text("No workouts yet. Each one you finish shows here."))
+
+    def test_regex_check_whose_short_piece_is_still_in_the_app(self):
+        # "Your first" and "workout" still appear in the app, but never together: the whole regex matches nothing
+        # the app says now.
+        app_now = ("export const gym = 'Your first gym is ready';\n" + "// filler\n" * 40
+                   + "export const go = 'Start a workout';")
+        h = hits(["  title: 'Your first ever workout',"], ["  title: 'Welcome back',"],
+                 {"apps/mobile/qa/uat-first.yaml": '- assertVisible: "^Your first.*workout$"\n',
+                  "apps/mobile/test/first.test.ts": "expect(title).toMatch(/Your first.*workout/);\n"},
+                 app_now)
+        self.assertEqual(len(h), 2, h)
+
+    def test_regex_with_run_time_data_still_in_the_app_passes(self):
+        # The name is filled in at run time; the rest of the regex is the app's words now (r950 renew-pay shape).
+        h = hits(["  note: 'Check your bank or UPI app first. After Approve, save the payment on their member page.',"],
+                 ["  note: `Renewed by ${name}: ${plan}. Check your bank or UPI app. If the money is there, tap Save "
+                  "payment.`,"],
+                 {"r950.spec.mjs": "await expect(card(page)).toContainText(/Renewed by Ramesh Sharma: .+\\. Check "
+                                   "your bank or UPI app\\. If the money is there, tap Save payment\\./);\n"},
+                 "note: `Renewed by ${name}: ${plan}. Check your bank or UPI app. If the money is there, tap Save "
+                 "payment.`")
+        self.assertEqual(h, [])
+
+    def test_regex_check_that_still_matches_the_app_passes(self):
+        h = hits(["  title: 'Your first ever workout',"], ["  title: 'Your first proper workout',"],
+                 {"apps/mobile/qa/uat-first.yaml": '- assertVisible: "^Your first.*workout$"\n'},
+                 "export const t = 'Your first proper workout';")
+        self.assertEqual(h, [])
+
+
 class Allowed(unittest.TestCase):
     def test_negative_checks_of_old_words_pass(self):
         h = hits(["  const t = 'Send feedback about this screen';"], [],
