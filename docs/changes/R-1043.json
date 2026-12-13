@@ -22,7 +22,8 @@
     "Owner partial run 49051917125: u951 failed on the same screen and cause (sub-find '^Previous 900.kg · Target [0-9,]+.kg$'). Same fixed-date pattern in qa-r952.csv (newest 9 Dec 2026: breaks on 20 Jan 2027); now dated from the phone too. Other raw-pushed csv fixtures (qa-hevy, qa-strong, qa-jaipur) are not changed here.",
     "Same run, u1014 stage offline: '^No internet\\..*' never showed in the 90 s in-place wait; the after-failure look's pull brought it at once (probe.txt lists it last). Come-backs in the part: 03:54:05 (stage d), 03:54:40 (w), 03:55:11 (d2), 03:55:51 (offline). The card re-reads on a come-back at most once a minute (membershipRecheck.ts FOREGROUND_RECHECK_MS = 60 s), so the offline come-back 40 s after d2's did not read at all; the card kept the online answer with no kept line. App as designed (R-966). Cause: the part started the offline stage 5 s after going offline.",
     "Same run, u439 b try 1 (try 2 passed): the tap on '^Add set$' below the card's last set row (reps-only card, set 2) hit an element whose bounds were [111,2116][969,2130], a 14 px strip at the bottom edge over the Finish bar; nothing happened and set 3 never appeared. Flow-scroll: the row was centred, the button was not.",
-    "Default partial runs 49051894284 and 49051899423: the APK build failed (Gradle plugin portal), no test ran: cloud fault."
+    "Default partial runs 49051894284 and 49051899423: the APK build failed (Gradle plugin portal), no test ran: cloud fault.",
+    "13 Dec 2026 default whole run 49088205412 on 704a7ac7f: U750 (uatr750b) failed twice at the largest text; the saved screen shows the line 'Your Overhead Press · 10 Dec: 8, 8, 8' the flow looks for, so the app is right and the final sub-find gave up on a line that sat partly off the screen edge. Fix: the last look accepts a line 60% in view, then asserts it."
   ],
   "approved_by": "",
   "status": "active",
@@ -40,7 +41,8 @@
     "apps/mobile/qa/sub-uat-r439-addset.yaml",
     "scripts/ci/test_faults.py",
     "docs/changes/R-1043.json",
-    "docs/qa/test-faults.jsonl"
+    "docs/qa/test-faults.jsonl",
+    "apps/mobile/qa/uat-rel-r750-big-text.yaml"
   ],
   "screens": [],
   "neighbour_screens": [],
