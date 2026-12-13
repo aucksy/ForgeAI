@@ -66,13 +66,13 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "Waits: CI on the land branch."
+      "evidence": "Waits: CI on land/r1049-upright-turn (the landing robot lands it only when green)."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "Waits: read the sideways pictures of the phone run.",
+      "done": true,
+      "evidence": "Read the sideways pictures of phone run 49136794433: e.g. r791-life-sideways shows the live workout (Lateral Raise card, totals box, sets) upright and whole, nothing cut. All 15 *sideways* pictures are 1080 x 2400.",
       "checks": {
-        "pictures": "",
+        "pictures": "qa-out of run 49136794433: r690-t1/t3, r704-look/intro, r791/r942/r952-life, rel-r917-life-2/3/10/11 sideways: all upright 1080 x 2400",
         "screen_facts": "n/a: no screen change",
         "feel_review": "n/a: no screen change",
         "words": "n/a",
@@ -82,8 +82,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Waits: phone run."
+      "done": true,
+      "evidence": "Phone run 49136794433 (only=u690,u791,u942,u952,u704,u917, profile owner, API 34) on a0085d32a: SUCCESS. Timeline: 7 'TURN OK ... the app stayed upright' lines, no 'TURN FAILED'; the parts' own checks (r690 box sizes, r704 no bar, r917 typed name survives the turn) still pass."
     },
     "G7_delivered": {
       "done": false,
