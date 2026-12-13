@@ -42,7 +42,8 @@
     "apps/mobile/test/",
     "docs/uat/",
     "docs/LANDING.md",
-    "docs/RELEASE.md"
+    "docs/RELEASE.md",
+    "apps/mobile/android/wear/src/test/"
   ],
   "screens": [],
   "neighbour_screens": [],
