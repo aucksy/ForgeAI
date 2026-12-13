@@ -38,8 +38,9 @@ const SHORT: Readonly<Record<string, string>> = {
  * gaps and 8 dp padding each side take 214 dp, and the countdown gets what is left. Forced sideways the bar is
  * about 211 dp wide, so the countdown got nothing and vanished (R-705 run 46353334825). Below this much room the
  * bar stacks instead: the countdown on its own line above the three pills.
+ * R-1047 (approved card layout, 13 Dec 2026): 56 dp pills, 6 dp gaps and 6 dp padding (198 dp).
  */
-const REST_ROW_FIXED = 3 * 58 + 3 * 8 + 2 * 8;
+const REST_ROW_FIXED = 3 * 56 + 3 * 6 + 2 * 6;
 /** "Resting 1:48" at half size, the least its shrink-to-fit allows, is about 48 dp at text 1.0; kept a little wide. */
 const REST_CLOCK_MIN = 64;
 

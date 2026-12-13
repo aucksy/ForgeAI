@@ -13,7 +13,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { preferAnywhere, scopeIsStale, STALE_SCOPE_DAYS, STALE_SCOPE_RULE, PREVIOUS_FROM_CHOICES } from '@/tracker/db/historyScope';
-import { BOX_TITLE, kgProgress, liveBox, spokenBox, type KgPlan, type KgRow } from '@/tracker/lib/kgTarget';
+import { BOX_TITLE, kgProgress, liveBox, liveBoxLine, spokenBox, type KgPlan, type KgRow } from '@/tracker/lib/kgTarget';
 import { currentExerciseKey, liveCardContent } from '@/tracker/services/liveCard';
 import type { DraftExercise, DraftSet } from '@/tracker/store/activeWorkoutStore';
 
@@ -107,10 +107,17 @@ describe('F349: the Previous / Target line is short enough for one line', () => 
     const p = plan();
     expect(liveBox(p, kgProgress(p, [row(null, null)]), total).head.length).toBeLessThanOrEqual(34);
   });
-  it('the card draws the box head on one line, shrinking before it wraps (never for a note)', () => {
+  it('R-1047: the card draws the box head at full size, never shrunk; it wraps only after the colon or at the "·"', () => {
     const card = read('src/tracker/components/ExerciseLogCard.tsx');
-    expect(card).toMatch(/R-951 \(F349\)/);
-    expect(card).toMatch(/adjustsFontSizeToFit=\{oneLineHead\}/);
+    expect(card).not.toMatch(/adjustsFontSizeToFit=\{oneLineHead\}/);
+    expect(card).toContain('liveBoxLine(kgLine.box.head).words');
+    const NB = String.fromCharCode(160);
+    const l = liveBoxLine('Previous 980 kg · Target 1,000 kg');
+    expect(l.title).toBe('TOTAL OF ALL SETS:');
+    expect(l.words).toBe(`Previous${NB}980${NB}kg${NB}· Target${NB}1,000${NB}kg`);
+    // The only ordinary space left is the one after the "·", so a line can break there and nowhere else.
+    expect(l.words.split(' ')).toHaveLength(2);
+    expect(liveBoxLine('Target 40 reps').words).toBe(`Target${NB}40${NB}reps`);
   });
 });
 
@@ -167,8 +174,10 @@ describe('R-951 family fix: the spoken box and the box name an iPhone test can r
   it('the box says its numbers are every set added up (feel review, 10 Dec 2026)', () => {
     expect(BOX_TITLE).toBe('Total of all sets');
     const card = read('src/tracker/components/ExerciseLogCard.tsx');
-    // R-957: the heading is the shared TotalHead (BOX_TITLE), drawn in every state of the box.
-    expect(card).toMatch(/\{kgLine != null \? <TotalHead \/> : null\}/);
+    // R-957: the heading is the shared TotalHead (BOX_TITLE), drawn in every state of the box. R-1047: in the live
+    // box it opens the head's own sentence ("TOTAL OF ALL SETS: Previous ..."), from the same BOX_TITLE.
+    expect(card).toMatch(/\{kgLine != null && !oneLineHead \? <TotalHead \/> : null\}/);
+    expect(card).toContain('{liveBoxLine(kgLine.box.head).title}');
     expect(read('src/tracker/components/TotalHead.tsx')).toContain('BOX_TITLE.toUpperCase()');
   });
 });

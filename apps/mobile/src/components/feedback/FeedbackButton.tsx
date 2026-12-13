@@ -242,14 +242,17 @@ function FloatingButton({
   );
 }
 
-/** The live workout screen's top-bar button (42 dp, like the Minimise button beside it). */
+/**
+ * The live workout screen's top-bar button (44 dp, like the Minimise button beside it). R-1047 (approved card
+ * layout, 13 Dec 2026): an accent ring, soft accent fill and accent chat icon, like the floating button.
+ */
 export function FeedbackHeaderButton({ screen }: { screen: string }) {
   // Launch audit 3 Nov 2026: the top-bar button stays for everyone (it covers nothing); only the
   // floating one follows the Settings switch (on by default).
   const loaded = useFeedbackButton((s) => s.loaded);
   // R-452: the same red dot as the round button.
   const unread = useHelpHistory((s) => unreadReplies(s.items));
-  if (!loaded) return <View style={{ width: 42 }} />;
+  if (!loaded) return <View style={{ width: 44 }} />;
   return (
     <Pressable
       onPress={() => useFeedbackButton.getState().open(screen)}
@@ -258,18 +261,18 @@ export function FeedbackHeaderButton({ screen }: { screen: string }) {
       testID="feedback-button"
       accessibilityLabel={buttonLabel(unread)}
       style={{
-        width: 42,
-        height: 42,
+        width: 44,
+        height: 44,
         borderRadius: radius.pill,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: color.surfaceRaised,
-        borderWidth: 1,
-        borderColor: color.border,
+        backgroundColor: color.accentSoft,
+        borderWidth: 1.5,
+        borderColor: color.accent,
         overflow: 'visible',
       }}
     >
-      <Icon name="chat" size={20} color={color.inkSecondary} />
+      <Icon name="chat" size={20} color={color.accent} />
       <UnreadDot count={unread} at={{ right: -4, top: -4 }} />
     </Pressable>
   );

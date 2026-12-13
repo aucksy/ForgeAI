@@ -134,18 +134,22 @@ describe('R-637 G5 (f): the countdown reads differently from the card\'s setting
     expect(bar).toContain(`>Resting${EN}</Text>`);
     expect(bar).not.toContain(`>Rest${EN}</Text>`);
   });
-  it('the hint line has the full width under the buttons, the small-text size, never shrunk', () => {
+  it('the hint line sits under the countdown inside the clock button, the small-text size, never shrunk', () => {
     // The drawn line (the clock's spoken hint, earlier in the file, uses the same words).
     const at = bar.lastIndexOf('{inUseClockHint(autoInUse, kit)}');
     expect(at).toBeGreaterThan(bar.indexOf('accessibilityHint={inUseClockHint(autoInUse, kit)}'));
-    const hint = bar.slice(bar.lastIndexOf('<Pressable', at), at);
-    expect(hint).toContain('onPress={openInUse}');
+    // R-1047 (approved card layout, 13 Dec 2026): one row for the bar; the line is under "Resting 1:14", inside the
+    // clock's own tap target, so a tap on it opens In use as the clock does.
+    const clock = bar.slice(bar.indexOf('const clock = ('), bar.indexOf('</Pressable>', at));
+    expect(clock).toContain('onPress={openInUse}');
+    expect(at).toBeGreaterThan(bar.indexOf('{fmtClock(remaining)}', bar.indexOf('const clock = (')));
+    const hint = bar.slice(bar.lastIndexOf('<Text', at), at);
     expect(hint).toContain('numberOfLines={2}');
     expect(hint).toContain('fontSize: type.size.sub');
     expect(hint).not.toContain('adjustsFontSizeToFit');
     expect(hint).not.toContain('type.size.caption');
-    // It sits after the row of buttons ("Skip"), not squeezed between them.
-    expect(at).toBeGreaterThan(bar.indexOf('a11y="Skip rest"'));
+    // The separate full-width line under the buttons is gone.
+    expect(bar).not.toContain('rest-timer-bar-open-in-use');
   });
 });
 
@@ -156,7 +160,10 @@ describe('R-637 G5 (g): the accent colour on the rest button means one thing', (
     const button = card.slice(card.lastIndexOf('<Pressable', at), card.indexOf('</Pressable>', at));
     // R-707: every colour of the button comes from restButtonLook(restIsCustom) (accent only for a chosen rest).
     expect(button).not.toMatch(/\? color\.accent/);
-    expect(button).toContain('color[restLook.border]');
+    // R-1047 (approved card layout, 13 Dec 2026): no fill and no border any more; the words and icons keep the colour.
+    expect(button).toContain('color[restLook.ink]');
+    expect(button).not.toContain('restLook.fill');
+    expect(button).not.toContain('restLook.border');
     expect(card).toContain('const restLook = restButtonLook(restIsCustom);');
     // The card reads no running-timer state for the button.
     expect(card).not.toMatch(/useRestTimer\(\(s\) => s\.(endsAt|remaining|source)/);
