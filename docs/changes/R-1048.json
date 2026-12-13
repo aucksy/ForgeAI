@@ -23,7 +23,9 @@
   "approved_by": "Owner in the main chat, 13 Dec 2026 ~11:05 IST: \"yes to all... do whatever to get these ready by tomorrow morning 8am\" (release 0.84 when all tests are green); this fixes a red test blocking that release.",
   "status": "active",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
-  "also_sessions": [],
+  "also_sessions": [
+    "3d193cdd-d42d-455c-90a0-73776e97101d"
+  ],
   "dark": false,
   "file_boundary": [
     "docs/changes/R-1048.json",
@@ -59,8 +61,8 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Waits: CI check on land/rel084-final with this commit (Panel Worker tests)."
+      "done": true,
+      "evidence": "CI 49084389121 green on land/rel084-final e2a50d512 (check incl. Panel Worker tests, database, razorpay-test-mode); landed on main as e2a50d512 (13 Dec ~13:45 IST)."
     },
     "G5_review": {
       "done": true,

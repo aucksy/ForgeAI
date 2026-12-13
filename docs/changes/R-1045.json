@@ -17,15 +17,19 @@
     ]
   },
   "findings": [],
-  "approved_by": "Owner in the main chat, 13 Dec 2026: \"let's choose number 1, number 2, number 3, but remove the word kindly from it. And then number 4, and then just do stability improvements.\" and \"Keep it in 0.84\" (Welcome back stays in the app, not in What's new).",
+  "approved_by": "Owner in the main chat, 13 Dec 2026: \"let's choose number 1, number 2, number 3, but remove the word kindly from it. And then number 4, and then just do stability improvements.\" and \"Keep it in 0.84\" (Welcome back stays in the app, not in What's new). Release 0.84.0 (version number in apps/mobile/app.json, joined here 13 Dec because the active-card cap is full): owner 13 Dec 2026 ~13:25 IST in chat 3d193cdd: \"continue: watch land/rel084-final (e2a50d512) land, final full runs, tag v0.84.0, Play internal + TestFlight.\"",
   "status": "active",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
-  "also_sessions": [],
+  "also_sessions": [
+    "3d193cdd-d42d-455c-90a0-73776e97101d"
+  ],
   "dark": false,
   "file_boundary": [
     "docs/changes/R-1045.json",
     "apps/mobile/src/lib/whatsNew.ts",
-    "apps/mobile/test/**"
+    "apps/mobile/test/**",
+    "apps/mobile/app.json",
+    "docs/CLAUDE-NOTES.md"
   ],
   "screens": [
     "What's new (Workout card, Settings, update pop-up)"
