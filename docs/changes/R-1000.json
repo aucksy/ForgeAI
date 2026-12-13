@@ -107,8 +107,8 @@
       }
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live 13 Dec 2026 ~11:40 IST under the owner's 13 Dec ~11:05 IST 'yes to all... do whatever to get these ready by tomorrow morning 8am' (reply to 'yes panel deploy'). Panel forgeai-panel version 9882e823-4208-45d0-986b-f0fe5bcd5eb4 from main 03db61e17 (dist = CI 49072519804 artifact dashboard-dist, no app/deploy/supabase change since 343df59f5), gate PASS tag deploy-panel-20261213T060441Z; rollback panel = 5b967a7d-182b-4a12-bfaf-47c90861591e. HQ forgeai-hq version 6c733006-ba81-4046-893c-c4039c78b494, gate PASS deploy-hq-20261213T060459Z; rollback HQ = b7f92f27-8286-4f21-a7f5-46bec76fcbe7. 0161 applied first (SQL editor, his personal Chrome, text sha256 = git LF fad7399b..., recorded schema_migrations 20261213063000). JOIN_LINK_PLAY = off (deploy output; Android UA on /j/3A9DE2 -> 200 page, no Play redirect). Live bundle index-B_HQxDmm.js. Checks: app.mettleup.fit 200, hq.mettleup.fit 302 to sign-in, privacy page shows 'before you join'. Click-through QA on Crispy Curves is owed: the panel opens on the new data-agreement pop-up (R-861, 'Before you go on', updated 12 Dec), which only the owner may accept. Pictures: C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/972504699865/scratchpad/qa-deploy-1213. Set-up ticks (0155 live 12 Dec) now read by the live admin app and HQ page."
     }
   },
   "gate_log": [
