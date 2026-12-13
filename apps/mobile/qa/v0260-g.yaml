@@ -77,9 +77,8 @@ appId: com.mettleup.app
     env:
       FIND: 'Follow this plan'
 - tapOn: "Follow this plan"
-# Following lands back on the Workout tab. Easy weeks start on (the open owner decision's
-# default): the Up next card names the plan's routine with its week line, week 1 with the easy
-# one in week 6.
+# Following lands back on the Workout tab. R-1046 (owner, 12 Dec 2026): easy weeks start OFF for a new
+# plan, so the Up next card's week line is "Week 1" with no easy-week tail.
 # 0.72.0: the "Muscles ready today" card (F59) under Up next makes the tab come back scrolled
 # below the Up next card on the owner profile (run 41960153708): look up for it.
 - scrollUntilVisible:
@@ -87,7 +86,8 @@ appId: com.mettleup.app
     direction: UP
     centerElement: true
     timeout: 20000
-- assertVisible: "Week 1 · easy week in week 6"
+- assertVisible: "Week 1"
+- assertNotVisible: ".*easy week in week.*"
 - takeScreenshot: 84-workout-today-program
 # The program is a folder on the Workout tab, open, tagged "Following".
 - scrollUntilVisible:

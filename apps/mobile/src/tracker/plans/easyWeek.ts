@@ -26,10 +26,20 @@ export const EASY_EVERY = 6;
 
 /**
  * Whether the easy-week switch starts on when a member follows a program or builds a plan.
- * OPEN OWNER DECISION (research v3 §12, decision 2): on — Option A, the research's
- * recommendation — until the owner chooses. One line to flip.
+ * Owner, 12 Dec 2026 (R-1020 decision 5, built in R-1046): off by default; members turn it on per plan
+ * (the program page, the builder's last step, or the folder's Easy weeks sheet). A plan already followed
+ * keeps its own saved setting (`settings.easy`).
  */
-export const EASY_WEEKS_DEFAULT = true;
+export const EASY_WEEKS_DEFAULT = false;
+
+/**
+ * R-1046 (critic gap 1): where the program page's easy-week switch starts. A program already in the member's
+ * routines starts from ITS saved setting, so "Follow it" never wipes an easy-week rhythm the plan already has;
+ * a program not added yet starts from the default. PURE.
+ */
+export function easyWeeksStart(saved: { settings: { easy?: unknown } } | null | undefined): boolean {
+  return saved ? saved.settings.easy != null : EASY_WEEKS_DEFAULT;
+}
 
 /** Shown behind the i on the Target line and the Today card. */
 export const EASY_REASON =

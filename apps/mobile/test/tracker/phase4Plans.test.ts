@@ -5,6 +5,9 @@
  * and the builder's in-memory answers. Every module here is new in Phase 4, so each test
  * fails on v0.25.1 (the import does not exist there).
  */
+import fs from 'node:fs';
+import path from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
@@ -27,6 +30,7 @@ import {
   EASY_REASON,
   EASY_WEEKS_DEFAULT,
   easySets,
+  easyWeeksStart,
   isEasyWeek,
   nextEasyWeek,
   planWeek,
@@ -297,9 +301,26 @@ describe('plan builder: swap', () => {
 describe('easy weeks (research v3 §6.4)', () => {
   const every6 = { every: EASY_EVERY, base: 0 };
 
-  it('the default is every 6 weeks, on (an open owner decision)', () => {
+  it('the default is every 6 weeks, off (R-1046, owner 12 Dec 2026: easy weeks start off for new plans)', () => {
     expect(EASY_EVERY).toBe(6);
-    expect(EASY_WEEKS_DEFAULT).toBe(true);
+    expect(EASY_WEEKS_DEFAULT).toBe(false);
+  });
+
+  it('R-1046: the builder starts with easy weeks off, and a plan already followed keeps its own setting', () => {
+    usePlanBuilder.getState().start({ goal: null, level: null });
+    expect(usePlanBuilder.getState().easyWeeks).toBe(false);
+    // A saved plan carries its own switch; the default never rewrites it.
+    const saved = { id: 'f', name: 'Plan', following: true, settings: { startISO: '2026-10-01', easy: { every: EASY_EVERY, base: 0 } } };
+    expect(planLine(planNowOf(saved, '2026-10-15'))).toBe('Week 3 · easy week in week 6');
+  });
+
+  it('R-1046 critic gap 1: an added program\'s switch starts from its OWN saved setting, so "Follow it" keeps it', () => {
+    expect(easyWeeksStart(null)).toBe(false);
+    expect(easyWeeksStart({ settings: { easy: { every: 6, base: 0 } } })).toBe(true);
+    expect(easyWeeksStart({ settings: { easy: null } })).toBe(false);
+    expect(easyWeeksStart({ settings: {} })).toBe(false);
+    const page = fs.readFileSync(path.join(__dirname, '../../src/app/programs/[key].tsx'), 'utf8');
+    expect(page).toContain('if (f) setEasy(easyWeeksStart(f));');
   });
 
   it('weeks count from the day the plan was followed', () => {

@@ -14,7 +14,7 @@ import { countWord } from '@/lib/words';
 import { goBack } from '@/lib/goBack';
 import { color, space, type } from '@/theme/tokens';
 
-import { EASY_EVERY, EASY_WEEKS_DEFAULT } from '@/tracker/plans/easyWeek';
+import { EASY_EVERY, EASY_WEEKS_DEFAULT, easyWeeksStart } from '@/tracker/plans/easyWeek';
 import { EQUIPMENT_LABEL, programByKey, programMeta, programRoutines, setsAndReps } from '@/tracker/plans/programs';
 import { dayTypeLabel } from '@/tracker/services/finishSummary';
 import { addProgram, existingProgramFolder, type ExistingChoice } from '@/tracker/services/plansService';
@@ -41,7 +41,10 @@ export default function ProgramScreen() {
       if (key) {
         existingProgramFolder(key)
           .then((f) => {
-            if (alive) setAlready(f ? { name: f.name, following: f.following } : null);
+            if (!alive) return;
+            setAlready(f ? { name: f.name, following: f.following } : null);
+            // R-1043: an added program's switch shows its own saved setting, so "Follow it" keeps it.
+            if (f) setEasy(easyWeeksStart(f));
           })
           .catch(() => undefined);
       }
