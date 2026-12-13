@@ -195,12 +195,6 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   @Test fun heartOffWristRest() =
     both("18c-heart-off-wrist-rest", Shot(resting(), ring = true, bpm = null, hrStatus = HeartRate.Status.OFF_WRIST, present = listOf("heart"), whole = listOf("heart")))
 
-  @Test fun heartOffWristLargestText() =
-    both("18d-heart-off-wrist-largest-text", Shot(workout("Bench Press", betweenSet), ring = true, bpm = null, hrStatus = HeartRate.Status.OFF_WRIST, fontScale = 1.3f, present = listOf("heart"), whole = listOf("heart")))
-
-  @Test fun heartOffWristRestLargestText() =
-    both("18e-heart-off-wrist-rest-largest-text", Shot(resting(), ring = true, bpm = null, hrStatus = HeartRate.Status.OFF_WRIST, fontScale = 1.3f, present = listOf("heart"), whole = listOf("heart")))
-
   @Test fun dimHeartUnavailable() =
     shot("18b-dim-heart-unavailable-ambient", Shot(resting(), ring = true, bpm = 128.0, hrStatus = HeartRate.Status.UNAVAILABLE, absent = listOf("heart")), ambient = true)
 
@@ -281,22 +275,6 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
 
   @Test fun allSetsDone() = both("x7-all-sets-done", Shot(workout("Push 1", NextSet.NONE, text = "All sets done · Finish"), ring = true))
 
-  @Test fun largerText() = both("x8-larger-text", Shot(resting(), ring = true, fontScale = 1.3f))
-
-  /**
-   * R-577 (15 Nov 2026): the largest text must not SHRINK the big numbers. Android 14+ (Wear OS 5+)
-   * grows big text less than the setting, and the old divide-by-font-scale made the countdown 23 %
-   * smaller at 1.3 (60 px tall at 384 px became 46). Same rest, normal vs largest text: the tallest
-   * text line (the countdown) must be the same height within 2 px.
-   */
-  @Test fun largestTextKeepsTheCountdownSize() {
-    shot("x14-countdown-text-1.0", Shot(resting(), ring = true, fontScale = 1f), ambient = false)
-    shot("x14-countdown-text-1.3", Shot(resting(), ring = true, fontScale = WatchSizes.LARGEST_FONT), ambient = false)
-    val normal = tallestTextLine(File(out, "${size.name}-x14-countdown-text-1.0.png"))
-    val largest = tallestTextLine(File(out, "${size.name}-x14-countdown-text-1.3.png"))
-    assertTrue("${size.name}: the countdown is $normal px tall at the normal text, $largest px at the largest", kotlin.math.abs(normal - largest) <= 2)
-  }
-
   // "Watch in the gym's colour" (29 Oct 2026): a gym green as sent, and a navy too dark for black
   // (made lighter by BrandColour.readable, as the watch does with the phone's "accent").
   private val green = BrandColour.accentFor("#16A34A")
@@ -321,11 +299,6 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   @Test fun newOnYourWatch() =
     both("17-new-on-your-watch", Shot(idle, ring = false, bpm = null, news = news90, present = newsTags, whole = newsTags))
 
-  @Test fun newOnYourWatchLargestText() = both(
-    "17b-new-on-your-watch-largest-text",
-    Shot(idle, ring = false, bpm = null, news = news90, fontScale = WatchSizes.LARGEST_FONT, present = newsTags, whole = newsTags),
-  )
-
   @Test fun newOnYourWatchOneLine() = both(
     "17c-new-on-your-watch-one-line",
     Shot(idle, ring = false, bpm = null, news = listOf("Bigger -15s and +15s buttons."), present = listOf("newsTitle", "news1"), absent = listOf("news2")),
@@ -340,12 +313,6 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   @Test
   fun needsMettleUpPlus() =
     both("20-needs-mettleup-plus", Shot(locked, ring = false, present = lockTags, whole = lockTags, onGlass = lockTags, absent = listOf("heart")))
-
-  @Test
-  fun needsMettleUpPlusLargestText() = both(
-    "20b-needs-mettleup-plus-largest-text",
-    Shot(locked, ring = false, fontScale = WatchSizes.LARGEST_FONT, present = lockTags, whole = lockTags, onGlass = lockTags, absent = listOf("heart")),
-  )
 
   // Even with the permission asks still open and no phone in reach, the lock shows (it needs neither).
   @Test
@@ -398,19 +365,6 @@ class WatchScreensGalaxy44NewTest : WatchScreensRenderBase(WatchSizes.GALAXY_44_
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w233dp-h233dp-round-watch-xhdpi")
 class WatchScreensWideRoundTest : WatchScreensRenderBase(WatchSizes.WIDE)
-
-// The largest text the watch offers, set as the watch sets it (the whole configuration), on the
-// smallest and the widest size.
-
-@RunWith(AndroidJUnit4::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w192dp-h192dp-round-watch-xhdpi", fontScale = WatchSizes.LARGEST_FONT)
-class WatchScreensSmallLargestTextTest : WatchScreensRenderBase(WatchSizes.SMALL_LARGEST_TEXT)
-
-@RunWith(AndroidJUnit4::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w233dp-h233dp-round-watch-xhdpi", fontScale = WatchSizes.LARGEST_FONT)
-class WatchScreensWideLargestTextTest : WatchScreensRenderBase(WatchSizes.WIDE_LARGEST_TEXT)
 
 /** The height in px of the tallest run of white text rows (the middle 70 % of the width, below the clock). */
 internal fun tallestTextLine(file: File): Int {

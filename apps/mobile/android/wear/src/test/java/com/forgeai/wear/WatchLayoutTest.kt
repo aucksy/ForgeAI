@@ -182,22 +182,15 @@ class WatchLayoutTest {
   }
 
   @Test
-  fun smallLinesGrowAtNormalTextAndStayPutAtTheLargest() {
+  fun smallLinesGrowAtNormalText() {
+    // R-1050 (owner, 13 Dec 2026): no large-text tests; his watch is at the normal text size.
     assertEquals(20f, LogLayout.grown(20f, 18f, 1f), 0f)
     assertEquals(22f, LogLayout.topBarText(1f), 0f)
-    // The largest text size: exactly the old size x 1.24 (no room left on the round screen).
-    assertEquals(18f * Px.LABEL_SCALE_MAX, LogLayout.grown(20f, 18f, Px.LABEL_SCALE_MAX), 0.001f)
-    assertEquals(20f * Px.LABEL_SCALE_MAX, LogLayout.topBarText(Px.LABEL_SCALE_MAX), 0.001f)
   }
 
   @Test
-  fun largestTextTightensTheNextSetStack() {
+  fun theNextSetStackIsNotTightAtNormalText() {
     assertFalse(LogLayout.tight(1f))
-    assertTrue(LogLayout.tight(Px.LABEL_SCALE_MAX))
-    // The stack's reserved height at the largest text is no taller than before R-354 (it was 129 px), so the
-    // 22 px lower time row does not push the pills into Done. The render test checks the real gap
-    // (WatchLogRenderTest.checkClearAboveButton).
-    assertTrue(LogLayout.nextSetStack(Px.LABEL_SCALE_MAX) <= 129f)
     assertTrue(LogLayout.nextSetTop(1f) >= LogLayout.topBarBottom(1f))
   }
 
@@ -487,8 +480,7 @@ class WatchLayoutTest {
   @Test
   fun theTopRowClockNeverGoesBelowTheNormalSize() {
     val normal = LogLayout.topBarText(1f)
-    val largest = LogLayout.topBarText(Px.LABEL_SCALE_MAX)
-    for (ring in listOf(true, false)) for (full in listOf(normal, largest)) {
+    for (ring in listOf(true, false)) for (full in listOf(normal)) {
       val fit = LogLayout.topRowFit(full, ring, lead = { s -> 4f * s }) { 1_000f }
       assertEquals("ring=$ring full=$full words", normal * 0.7f, fit.words, 0.01f)
       assertEquals("ring=$ring full=$full clock", normal, fit.clock, 0.01f)
@@ -502,7 +494,7 @@ class WatchLayoutTest {
    */
   @Test
   fun theTopRowWordsGetTheRowsRealRoom() {
-    val full = LogLayout.topBarText(Px.LABEL_SCALE_MAX)
+    val full = LogLayout.topBarText(1f)
     val room = LogLayout.topRowRoom(full, ring = true)
     val lead = { s: Float -> 3f * s }
     val want = full - 2f

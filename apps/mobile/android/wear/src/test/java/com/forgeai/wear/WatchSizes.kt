@@ -44,11 +44,4 @@ object WatchSizes {
   /** 233 dp, 466 px xhdpi: TicWatch Pro 5 / Pro 5 Enduro, OnePlus Watch 2 / 2R / 3 (the widest). */
   val WIDE = WatchSize("233dp", 233, 466)
 
-  /**
-   * The largest text a watch offers (Settings > Accessibility > Font size, "Largest"): 1.3 on Galaxy
-   * watches (One UI Watch), 1.24 on Pixel. Rendered on the smallest and the widest size.
-   */
-  const val LARGEST_FONT = 1.3f
-  val SMALL_LARGEST_TEXT = WatchSize("small-largest-text", 192, 384)
-  val WIDE_LARGEST_TEXT = WatchSize("233dp-largest-text", 233, 466)
 }

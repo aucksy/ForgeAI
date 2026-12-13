@@ -252,15 +252,6 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     Shot(nextSet(e = entry.copy(w = 102.5, r = 100), n = NextSet("Set 2 of 4", "102.5 kg × 100", "102.5 kg × 100")), clear = true),
   )
 
-  @Test fun largestText() = both("L14-largest-text", Shot(nextSet("Single-Arm Dumbbell Row"), fontScale = 1.3f, clear = true))
-
-  @Test fun largestTextRest() = both("L15-largest-text-rest", Shot(resting(), LogUi(savedAt = now - 600L), ring = true, fontScale = 1.3f))
-
-  @Test fun largestTextEffort() = both(
-    "L16-largest-text-effort",
-    Shot(nextSet(), LogUi(phase = LogPhase.EFFORT, phaseAt = now - 1_600L), edgeRing = true, fontScale = 1.3f),
-  )
-
   @Test fun repsOnly() = both(
     "L17-reps-only",
     Shot(nextSet("Push-up", entry.copy(wOn = false, w = null, r = 20), NextSet("Set 2 of 3", "20", "20"))),
@@ -294,12 +285,6 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
   @Test fun heartRateOffWrist() =
     both("L36-heart-rate-off-wrist", Shot(nextSet(), bpm = null, status = HeartRate.Status.OFF_WRIST, present = listOf("heart"), greyHeart = true, whole = listOf("heart")))
 
-  @Test fun heartRateOffWristLargestText() =
-    both("L37-heart-rate-off-wrist-largest-text", Shot(nextSet(), bpm = null, status = HeartRate.Status.OFF_WRIST, fontScale = 1.3f, present = listOf("heart"), greyHeart = true, whole = listOf("heart")))
-
-  @Test fun heartRateRestOffWristLargestText() =
-    both("L38-heart-rate-rest-off-wrist-largest-text", Shot(resting(), bpm = null, ring = true, status = HeartRate.Status.OFF_WRIST, fontScale = 1.3f, present = listOf("heart"), greyHeart = true, whole = listOf("heart")))
-
   // Round 4 (30 Nov 2026, code review): a one-second sensor drop keeps the last number, grey, for 10 s (never
   // "Reading…" flicking in and out, never the live colour).
   @Test fun heartRateHeldThroughADrop() =
@@ -323,7 +308,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
       Triple("searching", HeartRate.Status.WAITING, null),
       Triple("check-strap", HeartRate.Status.OFF_WRIST, null),
     )
-    for (rest in listOf(false, true)) for (scale in listOf(1f, 1.3f)) for ((name, status, bpm) in states) {
+    for (rest in listOf(false, true)) for (scale in listOf(1f)) for ((name, status, bpm) in states) {
       val snap = if (rest) resting() else nextSet()
       val tag = "L41-top-row-${if (rest) "rest" else "set"}-$name${if (scale > 1f) "-largest-text" else ""}"
       both(tag, Shot(snap, bpm = bpm, ring = rest, status = status, fontScale = scale, present = listOf("heart", "clock"), whole = listOf("heart"), steadyRow = true, fullHeart = status == HeartRate.Status.READING, clockMayGive = rest && status == HeartRate.Status.OFF_WRIST))
@@ -348,21 +333,9 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     shot("L33-dim-heart-rate-unavailable-ambient", Shot(nextSet(), bpm = 128.0, status = HeartRate.Status.UNAVAILABLE, absent = listOf("heart")), ambient = true)
 
   // R-354: the lower time row leaves less room here; the largest text must still fit above Go.
-  @Test fun largestTextExerciseDone() = both(
-    "L19-largest-text-exercise-done",
-    Shot(
-      nextSet("Incline Dumbbell Press", entry.copy(w = 22.5, r = 10), NextSet("Set 1 of 3", "22.5 kg × 10", "22.5 kg × 11")),
-      LogUi(exDone = true, doneExercise = "Bench Press", doneSets = 4),
-      fontScale = 1.3f,
-      clear = true,
-    ),
-  )
-
   // R-368 (owner, 5 Nov 2026: "make sure a long exercise name works on this screen"): the longest name at the
   // largest text and on exercise done: shrunk to fit, never cut with "…". The rest screen has one line for the
   // name above the countdown: it shrinks to 16 px and only a name longer than that line still ends in "…".
-  @Test fun largestTextLongName() = both("L20-largest-text-long-name", Shot(nextSet("Single-Arm Dumbbell Bulgarian Split Squat (Rear Foot Elevated)"), fontScale = 1.3f, clear = true, whole = listOf("exercise")))
-
   @Test fun longNameRest() = both("L21-long-name-rest", Shot(resting("Single-Arm Dumbbell Bulgarian Split Squat (Rear Foot Elevated)"), ring = true))
 
   // R-455 (owner, 12 Nov 2026: make it clear the numbers can be changed with the dial): the one-time tip in place
@@ -371,16 +344,6 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
   private val firstSet = NextSet("Set 1 of 4", "20 kg × 15", "20 kg × 16")
 
   @Test fun dialTip() = both("L23-dial-tip", Shot(nextSet(n = firstSet), tip = true, clear = true, whole = listOf("exercise", "dialTip"), absent = listOf("previous")))
-
-  @Test fun largestTextDialTip() = both(
-    "L24-largest-text-dial-tip",
-    Shot(nextSet("Single-Arm Dumbbell Row", n = firstSet), fontScale = 1.3f, tip = true, clear = true, whole = listOf("exercise", "dialTip")),
-  )
-
-  @Test fun largestTextLongNameDialTip() = both(
-    "L25-largest-text-long-name-dial-tip",
-    Shot(nextSet("Single-Arm Dumbbell Bulgarian Split Squat (Rear Foot Elevated)", n = firstSet), fontScale = 1.3f, tip = true, clear = true, whole = listOf("exercise", "dialTip")),
-  )
 
   // The tip waits while a number is being changed (the dial's own line shows), and is gone after set 1.
   @Test fun dialTipGivesWayToTheDial() = both("L26-dial-tip-reps-selected", Shot(nextSet(n = firstSet), editing.copy(reps = 16, adjust = Adjust.REPS), tip = true, absent = listOf("dialTip")))
@@ -435,15 +398,3 @@ class WatchLogGalaxy44NewTest : WatchLogRenderBase(WatchSizes.GALAXY_44_NEW)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w233dp-h233dp-round-watch-xhdpi")
 class WatchLogWideRoundTest : WatchLogRenderBase(WatchSizes.WIDE)
-
-// The largest text the watch offers, set as the watch sets it (the whole configuration).
-
-@RunWith(AndroidJUnit4::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w192dp-h192dp-round-watch-xhdpi", fontScale = WatchSizes.LARGEST_FONT)
-class WatchLogSmallLargestTextTest : WatchLogRenderBase(WatchSizes.SMALL_LARGEST_TEXT)
-
-@RunWith(AndroidJUnit4::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w233dp-h233dp-round-watch-xhdpi", fontScale = WatchSizes.LARGEST_FONT)
-class WatchLogWideLargestTextTest : WatchLogRenderBase(WatchSizes.WIDE_LARGEST_TEXT)
