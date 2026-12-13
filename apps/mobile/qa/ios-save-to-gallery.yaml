@@ -142,9 +142,17 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: '(?i)^photos$|^collections$|^albums$|^cancel$|photo, .*'
     timeout: 20000
+# R-1041 (iPhone run 49024094520): the picker opens on "Loading..." and can stay there for many seconds on a busy
+# cloud Mac; the tap below then found no photo, and the old fallback point (17%,30%) landed on iOS's "Private Access
+# to Photos" banner (y 154-316 of 956 on the first open), so nothing was picked. Wait for a named photo first.
+- extendedWaitUntil:
+    visible: '(?i)^photo, .*'
+    timeout: 60000
+    optional: true
 - takeScreenshot: ios-20-photo-picker
 # The picker names each picture "Photo, <date>". The added sample is the newest, so it is the last cell; any
-# picture will do for the save check. When the names are not readable here, tap the first cell by position.
+# picture will do for the save check. When the names are not readable here, tap a cell by position: (17%,40%) is
+# the first row under the banner, or the second row (the sample library holds 7 photos) when there is no banner.
 - tapOn:
     text: '(?i)^photo, .*'
     index: 0
@@ -152,9 +160,10 @@ appId: com.mettleup.app
 - runFlow:
     when:
       visible: '(?i)^collections$|^albums$'
+      notVisible: 'When was this photo taken\?|Progress photo, .*'
     commands:
       - tapOn:
-          point: "17%,30%"
+          point: "17%,40%"
 # ---------------------------------------------------------------- 3. an undated picture: the app asks its day
 # in-view: either the day pop-up or the photos page just opened at its top, where the new photo sits.
 - extendedWaitUntil:

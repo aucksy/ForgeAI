@@ -11,6 +11,10 @@ import { join } from 'node:path';
 
 import { expect } from '@playwright/test';
 
+// R-1041: the step-by-step Add member and Sell forms (R-978, R-995) are driven by the SAME step helpers as the mocked
+// journeys, which every push proves; this file kept its own one-page copy and J4 broke on 12 Dec (run 49024092402).
+import { personSteps, sellSave, sellTo, toCheck } from '../e2e/support.mjs';
+
 const CLOUD_GYM_KEY = 'forgeai.cloudGym.v1';
 
 /** The fresh gym of this run (apps/mobile/qa/xj_server.py new-gym). Never logged: it holds the key. */
@@ -120,7 +124,10 @@ export async function addPlan(page, { name, price, joining = '0', months = '1' }
   await expect(s).toBeHidden({ timeout: 30_000 });
 }
 
-/** Members -> + Add member -> name + mobile -> Add member. Ends on the member's own page. */
+/**
+ * Members -> + Add member -> Number (mobile) -> Name -> Plan: "No plan now" -> Check and save -> Add member.
+ * Ends on the member's own page. The plan is sold next from her page (sell), the owner's other real path.
+ */
 export async function addMember(page, { name, phone }) {
   await open(page, 'Members');
   await expect(page.getByRole('heading', { name: 'Members', exact: true })).toBeVisible();
@@ -128,21 +135,28 @@ export async function addMember(page, { name, phone }) {
   const s = sheet(page, 'Add member');
   await expect(s).toBeVisible();
   await expectFitsPhone(page, 'in Add member');
-  await s.getByLabel('Full name').fill(name);
-  await s.getByLabel('Mobile number').fill(phone);
-  await s.getByRole('button', { name: 'Add member' }).tap();
+  await personSteps(s, { name, phone });
+  // The gym has a plan (addPlan ran first), so "No plan now" must be there: a plain tap, so its absence fails here.
+  await s.getByTestId('r978-no-plan').tap();
+  await toCheck(s);
+  await expect(s.getByTestId('member-form-save')).toHaveText('Add member');
+  await s.getByTestId('member-form-save').tap();
   await expect(s).toBeHidden({ timeout: 30_000 });
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
 }
 
-/** On a member's page: Sell membership -> the first plan -> "Received now" -> Confirm. Returns the toast. */
+/**
+ * On a member's page: Sell membership -> Plan (the first plan) -> Payment ("Received now") -> Check and save ->
+ * Confirm. Returns the toast.
+ */
 export async function sell(page, { received }) {
   await page.getByRole('button', { name: /^(Sell membership|Renew)$/ }).first().tap();
   const s = sheet(page, 'Sell membership');
   await expect(s).toBeVisible();
   await expectFitsPhone(page, 'in Sell membership');
+  await sellTo(s, 'payment');
   if (received !== undefined) await s.getByLabel('Received now').fill(received);
-  await s.getByRole('button', { name: 'Confirm' }).tap();
+  await sellSave(s);
   await expect(s).toBeHidden({ timeout: 30_000 });
   const t = page.getByText(/^Membership saved\./);
   await expect(t).toBeVisible();
