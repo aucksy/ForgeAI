@@ -802,7 +802,7 @@ export default function ActiveWorkoutScreen() {
           ) : (
             // R-705 (19c): its caption steps aside once the running total shows under it. (19g): keyed on the window
             // width, so its shrink-to-fit words fit again after a turn (Android fits them once).
-            <ElapsedClock key={winW} startedAt={startedAt} pause={pause} onPress={() => setTimerMenu(true)} caption={!totalShown} />
+            <ElapsedClock key={winW} startedAt={startedAt} pause={pause} onPress={() => setTimerMenu(true)} caption={!totalShown} testID="elapsed-clock-press" />
           )}
           {/* R-688 (F225): the running total, as Hevy (kg lifted and sets of the working sets Save keeps). */}
           <LiveTotal

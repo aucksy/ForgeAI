@@ -123,7 +123,10 @@ describe('R-498: the card draws two lines, the info button stays', () => {
   it('line 1 bold from the theme tokens, line 2 small; both spans of the one text the phone test reads', () => {
     expect(card).toMatch(/fontFamily: type\.bodyBold, fontSize: type\.size\.body \}\}>\{greenHead\}/);
     expect(card).toMatch(/fontFamily: type\.bodyMedium, fontSize: type\.size\.sub, color: color\.inkSecondary \}\}>\{greenSub\}/);
-    expect(card).toContain('testID={`target-line-${exercise.name}`}');
+    // R-1047 (tap lint R-874): the phone test reads the box by its own name (its spoken label holds both lines);
+    // the words inside carry no name the iPhone could not see.
+    expect(card).toContain('testID={`target-box-${exercise.name}`}');
+    expect(card).not.toContain('testID={`target-line-${exercise.name}`}');
   });
   // R-707 (F255): the finished (green) box has no "i" and no tap; while sets are open the "i" and its tap stay
   // whenever something waits behind it.

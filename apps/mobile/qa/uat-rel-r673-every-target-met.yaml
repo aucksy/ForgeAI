@@ -90,23 +90,23 @@ appId: com.mettleup.app
 # but only logged: the finish card below is the check.
 - scrollUntilVisible:
     element:
-      id: "target-line-Lateral Raise"
+      id: "target-box-Lateral Raise"
     timeout: 15000
     optional: true
 - runFlow:
     when:
       notVisible:
-        id: "target-line-Lateral Raise"
+        id: "target-box-Lateral Raise"
     commands:
       - scrollUntilVisible:
           element:
-            id: "target-line-Lateral Raise"
+            id: "target-box-Lateral Raise"
           direction: UP
           timeout: 20000
           optional: true
 - copyTextFrom:
-    id: "target-line-Lateral Raise"
-- evalScript: "${console.log('R-673 target-line Lateral Raise reads ' + maestro.copiedText)}"
+    id: "target-box-Lateral Raise"
+- evalScript: "${console.log('R-673 target-box Lateral Raise reads ' + maestro.copiedText)}"
 - takeScreenshot: rel-r673-a-lateral-raise-met
 # ---------------------------------------------------------------- (c) finish: every target met
 - runFlow: sub-uat-r439-clear.yaml
