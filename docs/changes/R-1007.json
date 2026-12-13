@@ -48,7 +48,7 @@
   "apps/dashboard/test/crm/needsYou.test.ts",
   "apps/dashboard/e2e/bell-a-life-uat.spec.mjs",
   "scripts/ci/flows_to_check.py",
-  "scripts/ci/test_flows_gate.py", "apps/dashboard/src/crm/logic/whatsNew.ts"
+  "scripts/ci/test_flows_gate.py", "apps/dashboard/src/crm/logic/whatsNew.ts", "apps/dashboard/test/crm/whatsNew.test.ts", "apps/dashboard/e2e/whatsnew.spec.mjs"
  ],
  "screens": [
   "Bell panel (admin)",
