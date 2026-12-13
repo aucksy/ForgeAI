@@ -26,7 +26,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Previous [0-9,]+.kg · Target [0-9,]+.kg$"
+      FIND: "^(TOTAL OF ALL SETS: )?Previous.[0-9,]+.kg.· Target.[0-9,]+.kg$"
 - takeScreenshot: rel-r791-b-curl-target
 - runFlow: sub-uat-r791-after-target.yaml
 - takeScreenshot: rel-r791-b2-curl-reason
