@@ -42,7 +42,7 @@
     "Not yet proven on a real iPhone: on the Gym tab, \"Call the front desk\" opens the phone's call screen with the gym number, and the desk WhatsApp opens WhatsApp (R-1014). A simulator has no dialer or WhatsApp. A 2-minute check on your iPhone after TestFlight proves it."
    ],
    "needs_yes": "1) Your top 5 from the list. 2) Your yes to release 0.84 (version bump, tag, Android internal track, iPhone TestFlight). 3) After your phone test, your word \"production\" for Google Play production. 4) The gym panel deploy with database change 0161 first. 5) After TestFlight: the 2-minute iPhone check of \"Call the front desk\" and the desk WhatsApp.",
-   "status": "Full release tests running on main e269faf83 (13 Dec, ~01:00): Android whole phone run at default settings 49024087908/49024090248 (one default, one your phone settings), cross-role journeys 49024092402, iPhone full trial 49024094520. Results fill in here.",
+   "status": "Full release tests on main e269faf83 (13 Dec ~01:00) came back RED in 7 places, so nothing is released yet. Android normal settings (49024087908): declined card (U1014), incline/lateral targets (U454), plates (U709), dots (U198). Android your settings (49024090248): U1014, U198, progress chart (U728). Gym journeys (49024092402): desk adds a new member (J4 step 1). iPhone (49024094520): photo viewer and save pictures missing (also red in the 12 Dec scheduled run). 06:35: two helpers are finding the real cause of each and fixing it; then the full runs go again. The release waits for all green.",
    "reviewed": false,
    "html": ""
   }
