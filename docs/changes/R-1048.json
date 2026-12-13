@@ -1,0 +1,87 @@
+{
+  "id": "R-1048",
+  "framework": 3,
+  "framework_rev": 3.3,
+  "title": "Pay: the 'token about to run out' check uses the run's own time, not the real clock (test aged on 13 Dec)",
+  "lane": "full",
+  "family": "money code that reads the real clock where the run already has a time (fixed-date tests age out)",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Panel worker (deploy/panel) only; no app code.",
+    "parity": "n/a",
+    "real_iphone": [
+      "none: server code"
+    ]
+  },
+  "findings": [
+    "CI 49075719261 job 150960112117: payBudget.test.mjs R4-13 red. Its fixed date T0 = 14 Nov 2026; the new token ends T0 + 30 days = 14 Dec 06:00Z; runningOut() in pay.js used Date.now(), so from 13 Dec 06:00Z the new token counted as 'running out' and was refreshed too (['r_new','r_old'])."
+  ],
+  "approved_by": "Owner in the main chat, 13 Dec 2026 ~11:05 IST: \"yes to all... do whatever to get these ready by tomorrow morning 8am\" (release 0.84 when all tests are green); this fixes a red test blocking that release.",
+  "status": "active",
+  "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1048.json",
+    "deploy/panel/pay.js",
+    "deploy/panel/payBudget.test.mjs"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Family swept: pay.js has ONE Date.now() read in a decision (runningOut, line 413). The other Date.now() uses stamp a NEW token's expiry from the company's answer (real time is right there). Both callers (credsOf, keysToAsk) already hold 'now'.",
+      "checks": {
+        "user_paths": "State: hourly pay check (cron) asking Cashfree/Razorpay about a payment link with an OAuth connection; an old account's link still asked after 'Connect Cashfree' with another account. None a member or owner sees: same answer, same time.",
+        "actions_list": "no new action: the hourly pay check decides the same way, at the run time"
+      }
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No screen, no words. In live use 'now' is Date.now() at the start of the run, so behaviour is the same (seconds apart against a 1-day margin)."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Two-line change: runningOut(keys, now) and both callers pass the now they hold. Negative: a token with more than a day left is NOT refreshed (R4-13 asserts only r_old is refreshed)."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Fails before: R4-13 red on CI 49075719261 (13 Dec 06:33Z, actual ['r_new','r_old']). Passes after: same test, now independent of the calendar date.",
+      "checks": {
+        "examples": "R4-13: new token ends T0+30 days, run at T0+10 min -> only the old token (ended T0-1 min) is refreshed; before the fix the real clock (13 Dec) also refreshed the new one",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": "n/a: tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "Waits: CI check on land/rel084-final with this commit (Panel Worker tests)."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "No screen, no member words (panel worker code). Re-read the diff: runningOut keeps its default Date.now() for any caller without a time; both callers pass the now they already use for the older-keys cleanup.",
+      "checks": {
+        "pictures": "n/a: no screen",
+        "screen_facts": "n/a: no screen",
+        "feel_review": "n/a: no screen",
+        "words": "n/a",
+        "iphone_pictures": "n/a: tag none",
+        "design_match": "n/a: no board"
+      },
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "Waits: panel deploy is not part of this change; the next panel deploy carries it (owner yes per deploy)."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": "Waits: next panel deploy."
+    }
+  }
+}

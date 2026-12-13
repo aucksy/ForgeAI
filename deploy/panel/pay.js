@@ -409,8 +409,8 @@ async function turnOffCached(db, conn, reason, now) {
   conn.off_reason = reason;
 }
 
-const runningOut = (keys) => {
-  const left = Date.parse(str(keys && keys.expiresAt)) - Date.now();
+const runningOut = (keys, now = Date.now()) => {
+  const left = Date.parse(str(keys && keys.expiresAt)) - now;
   return !(Number.isFinite(left) && left > 86400000);
 };
 
@@ -432,7 +432,7 @@ async function credsOf(env, db, conn, f, now = Date.now(), cache = null) {
     creds = live.length ? { ...rest, older: live } : rest;
     changed = true;
   }
-  if (conn.via === 'oauth' && creds.refreshToken && runningOut(creds)) {
+  if (conn.via === 'oauth' && creds.refreshToken && runningOut(creds, now)) {
     const fresh = await refreshOauth(env, conn.provider, creds, conn.mode, f);
     if (fresh) {
       creds = { ...creds, ...fresh };
@@ -482,7 +482,7 @@ export function keysFor(creds, row, now = Date.now()) {
  */
 async function keysToAsk(env, db, conn, creds, row, f, now, cache) {
   const keys = keysFor(creds, row, now);
-  if (keys === creds || !keys.refreshToken || !runningOut(keys)) return keys;
+  if (keys === creds || !keys.refreshToken || !runningOut(keys, now)) return keys;
   const fresh = await refreshOauth(env, conn.provider, keys, conn.mode, f);
   if (!fresh) return keys;
   const next = { ...keys, ...fresh };
