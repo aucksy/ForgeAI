@@ -83,7 +83,7 @@ PAPERWORK_FILES = {"PROGRESS.md", "CONTEXT.md", "CLAUDE.md"}  # CLAUDE.md: worki
 # journey tests (Playwright for the admin app). R-407: HQ (the owner's own web panel, apps/hq + its Worker
 # deploy/hq) is never built into the APK either.
 PAPERWORK_DIRS = ("docs/", "apps/mobile/test/", "scripts/ci/", "apps/dashboard/e2e-live/", "apps/hq/", "deploy/hq/")
-MAX_WALK = 8
+MAX_WALK = 25  # 13 Dec 2026 (owner blanket OK to change the gate): notes and card pushes after a run must not force a new run; every file in between is still checked
 QA_DIR = "apps/mobile/qa/"
 # R-375: what the release run says when a phone-test fix still needs its partial run (kind -> text).
 PARTIAL_NEEDED = {}
