@@ -262,6 +262,17 @@ class T13Pure(unittest.TestCase):
                          ["[qa] PART UA2 FAILED (uat-a2.yaml: part-ua2.log, ua2-failed.png)"])
         self.assertEqual(pg.failed_lines(REAL_CANCELLED_LOG), [])
 
+    def test_the_retry_summary_line_is_not_a_failure(self):
+        # R-1043, 0.84 default run 49088205412: a part that fails, retries and fails again ends with a summary line
+        # that names no flow; the per-try lines above it name the flow and stay counted.
+        log = ("2026-12-13T12:15:11Z [qa] PART UATR750B FAILED (uat-rel-r750-big-text.yaml: part-uatr750b.log)\n"
+               "2026-12-13T12:40:02Z [qa] PART UATR750B FAILED (uat-rel-r750-big-text.yaml: part-uatr750b.log)\n"
+               "2026-12-13T12:40:05Z [qa] PART U750 FAILED TWICE (the first try is kept in try1/)\n")
+        self.assertEqual(pg.failed_lines(log),
+                         ["[qa] PART UATR750B FAILED (uat-rel-r750-big-text.yaml: part-uatr750b.log)"] * 2)
+        # Negative: a plain FAILED line with no flow is still reported (a runner fault is never hidden).
+        self.assertEqual(pg.failed_lines("x [qa] PART U9 FAILED\n"), ["[qa] PART U9 FAILED"])
+
     def test_the_real_run_is_red_only_in_pieces_1_2_3(self):
         bad, red = pg.t13_pieces(REAL_JOBS, pg.matrix_from_plan_log(REAL_MATRIX_LINE))
         self.assertIsNone(bad)

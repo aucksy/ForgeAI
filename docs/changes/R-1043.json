@@ -42,7 +42,9 @@
     "scripts/ci/test_faults.py",
     "docs/changes/R-1043.json",
     "docs/qa/test-faults.jsonl",
-    "apps/mobile/qa/uat-rel-r750-big-text.yaml"
+    "apps/mobile/qa/uat-rel-r750-big-text.yaml",
+    "scripts/ci/phone_gate.py",
+    "scripts/ci/test_phone_gate.py"
   ],
   "screens": [],
   "neighbour_screens": [],

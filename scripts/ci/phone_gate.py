@@ -489,6 +489,7 @@ def write_report(sha):
 PIECE = re.compile(r"^device-qa \((.+)\)$")
 FAIL_FAST = "[qa] FAIL FAST"
 FAILED_WORD = re.compile(r"\bFAILED\b")
+RETRY_SUMMARY = re.compile(r"\bFAILED TWICE \(the first try is kept in try1/\)")
 YAML_REF = re.compile(r"([A-Za-z0-9_.-]+\.yaml)")
 SKIPPED_PART = re.compile(r"\[qa\] PART \S+ SKIPPED \(partial run\)")
 
@@ -527,6 +528,10 @@ def failed_lines(text):
             continue
         line = line[i:].rstrip()
         if line.startswith(FAIL_FAST) or not FAILED_WORD.search(line):
+            continue
+        # R-1043: the retry summary ("PART U750 FAILED TWICE (the first try is kept in try1/)") repeats the per-try
+        # lines above it, which name the flow; it is not a failure of its own.
+        if RETRY_SUMMARY.search(line):
             continue
         out.append(line)
     return out
