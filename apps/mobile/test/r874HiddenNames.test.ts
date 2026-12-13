@@ -19,7 +19,7 @@ describe('R-874: the shared buttons take a hidden test name', () => {
     it(`${f} passes testID to its touchable`, () => {
       const t = src(f);
       expect(t).toMatch(/testID\?: string;/);
-      expect(t).toMatch(/\btestID \}: \w+Props\)/);
+      expect(t).toMatch(/\btestID(?:, \w+(?: = \d+)?)* \}: \w+Props\)/); // R-1047: PrimaryButton also takes minHeight
       expect(t).toMatch(/<PressScale\s+testID=\{testID\}/);
       expect(t).not.toMatch(/Platform\./);
     });

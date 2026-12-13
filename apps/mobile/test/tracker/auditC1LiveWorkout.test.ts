@@ -334,9 +334,11 @@ describe('R-637: the card row under the name (source on the left, rest button on
     expect(row).toMatch(/minHeight: 48/);
     expect(row).toContain("setSheet('rest')");
   });
-  it('custom rest: the border and text in the accent colour (R-707: the colours come from restButtonLook)', () => {
+  it('custom rest: the text in the accent colour (R-707: the colours come from restButtonLook)', () => {
+    // R-1047 (approved card layout, owner 13 Dec 2026): the rest button lost its fill and border; its words, clock
+    // and pencil keep restButtonLook's ink, so a rest the member chose still shows in the accent colour.
     expect(src).toContain('const restLook = restButtonLook(restIsCustom);');
-    expect(row).toContain('borderColor: color[restLook.border]');
+    expect(row).not.toContain('borderColor: color[restLook.border]');
     expect(row).toContain('color: color[restLook.ink]');
   });
   it('no rest button when editing a finished workout', () => {
