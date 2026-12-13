@@ -73,3 +73,22 @@ F. Remove every large-text test: Android qa parts and env rows, iPhone largest-t
 | "release" to Play internal, one test fault | +3 h 20 min per fault (0.84.0: 3 days) | +~25 min (only that part) |
 | Test-fault red runs per month | ~110 | target < 15 |
 | Large-text run hours per month | 129 | 0 |
+
+## Plan review (G2, 13 Dec 2026): 11 holes found, all folded into the build
+
+A fresh critic read this plan. Ten accuracy holes (A) and one tidy-up (B). Each is now part of the build:
+
+| # | Hole | Fix in the build |
+|---|------|------------------|
+| A1 | A logic, native, watch, package or server change picks no tests at all | An explicit area map. A file not on it, and any native, watch, package, config, server or db/services/engine/hooks change, runs the whole round for that phone |
+| A2 | Tests dropped with only a printed note (common file, flow no part runs, iPhone flow missing) | Each of these forces the whole round or fails the gate |
+| A3 | No green start found = falls back to one commit | Page through all runs; only whole green runs on main count; none found = blocked |
+| A4 | Default phone, owner phone, journeys and iPhone go green on different commits; owner phone and iPhone not required | One start per lane; changed tests run on BOTH phones; iPhone gate before TestFlight |
+| A5 | A red nightly only needs a fault-log row; release and nightly runs can cancel each other | Newest finished nightly red = those exact tests must pass on the release commit; separate run groups |
+| A6 | Login, money, notification and workout tests would land on the fix-me list | Protected = the whole Full lane list; an unmarked test counts as protected |
+| A7 | The fix-me list has no way out | A touched fix-me test still runs; older than 7 days blocks; red 2 nights running = real bug |
+| A8 | Red-then-green and retries hide bugs that happen sometimes | Every first-try failure of a protected test is recorded; twice in 7 days blocks; a "re-run failed jobs" green counts as red-then-green |
+| A9 | Self-filled card proof can point at a stale run | Each run id is checked: green, on or before the release commit, after the card's last code change, and it ran the card's own tests |
+| A10 | Deleting a test hides its old reds | Only deletions listed in docs/qa/large-text-removed.json count; old app-bug reds are re-checked on the owner phone |
+| A11 | A blanket fixed-date ban kills Monday, 1st-of-month and midnight tests | A fixed date is allowed when the test also sets the clock |
+| B12 | The pre-push hook can be skipped | Every new guard also runs in CI on land branches and on main |

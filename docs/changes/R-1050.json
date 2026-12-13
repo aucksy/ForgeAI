@@ -64,8 +64,8 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "goldfish-critic on docs/qa/release-speed-plan.md, 13 Dec 2026: 12 findings = A 10 (+A11), B 1, C 1. All A/B folded into the build (plan section 'Plan review (G2)') and sent to the helpers that own each part. C (mixed phone/watch versions, install over old version) -> protected-area list A6."
     },
     "G3_tests_first": {
       "done": true,
@@ -110,6 +110,14 @@
       "evidence": ""
     }
   },
-  "gate_log": [],
+  "gate_log": [
+    {
+      "gate": "G2",
+      "when": "2026-12-13",
+      "A": 11,
+      "B": 1,
+      "C": 1
+    }
+  ],
   "escapes": []
 }
