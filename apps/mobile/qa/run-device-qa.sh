@@ -13,6 +13,19 @@ mkdir -p "$OUT"
 export PATH="$PATH:$HOME/.maestro/bin"
 status=0
 
+# R-1049 (owner, 13 Dec 2026: "app should stay vertical"). The app is upright-only (app.json, AndroidManifest), and
+# a phone keeps it upright when turned. So a turn step turns the phone the way a member does and never forces the
+# app sideways: the two test-phone switches that forced it are skipped here, for every part. feel_shot then fails the
+# run when a "*sideways*" picture is wider than tall (the app turned). Only Android's big-screen mode (part u705 and
+# the info-only R-688 L1F step: tablets and fold phones on Android 16 may turn an upright app) still forces the turn:
+# those two call `command adb`, which skips this wrapper.
+adb() {
+  if [ "${1:-}" = shell ] && [ "${2:-}" = wm ] && { [ "${3:-} ${4:-}" = "set-ignore-orientation-request true" ] \
+      || [ "${3:-} ${4:-}" = "set-fix-to-user-rotation enabled" ]; }; then
+    return 0
+  fi
+  command adb "$@"
+}
 log() {
   case "$*" in "part "*" start"*|"gate part "*" begins"*) qa_failfast ;; esac
   echo "[qa] $*" | tee -a "$OUT/timeline.txt"
@@ -1601,6 +1614,7 @@ feel_shot() {  # $1 = name -> qa-out/feel/<name>.png + <name>.tree.xml (or .tree
   # "still on the workout" while the phone sat on its home screen).
   rm -f "$OUT/feel/$1".tree.* "$OUT/feel/$1.err"
   adb exec-out screencap -p > "$OUT/feel/$1.png" 2>/dev/null
+  case "$1" in *forced*) ;; *sideways*) feel_upright "$1" ;; esac
   adb shell rm -f /sdcard/feel.xml >/dev/null 2>&1
   if adb shell uiautomator dump /sdcard/feel.xml >/dev/null 2>&1 \
     && adb pull /sdcard/feel.xml "$OUT/feel/$1.tree.xml" >/dev/null 2>&1 && [ -s "$OUT/feel/$1.tree.xml" ]; then
@@ -1610,6 +1624,15 @@ feel_shot() {  # $1 = name -> qa-out/feel/<name>.png + <name>.tree.xml (or .tree
   maestro hierarchy > "$OUT/feel/$1.tree.json" 2> "$OUT/feel/$1.err" || true
 }
 feel_tree() { ls "$OUT/feel/$1".tree.* 2>/dev/null | head -1; }
+# R-1049: a "*sideways*" picture must show the app upright (taller than wide): the app is upright-only.
+feel_upright() {  # $1 = picture name in qa-out/feel
+  local wh
+  wh=$(python3 -c 'import struct,sys;b=open(sys.argv[1],"rb").read(24);print(*struct.unpack(">II",b[16:24]))' "$OUT/feel/$1.png" 2>/dev/null)
+  set -- "$1" $wh
+  if [ -z "${2:-}" ]; then log "TURN: $1 picture not read (no size): not checked"
+  elif [ "$2" -gt "$3" ]; then status=1; log "TURN FAILED: $1 is $2 x $3 (wide): the upright-only app turned sideways"
+  else log "TURN OK: $1 is $2 x $3: the app stayed upright"; fi
+}
 # ---------------------------------------------------------------- audit v2 gate parts (opt-in)
 # Each starts from a fresh install's state with the demo data (gate-demo.yaml), so it runs alone
 # (`only`) or after the whole run (`extra`). Evidence: part-<name>/, <name>-*.txt, timeline.
@@ -3090,7 +3113,7 @@ part_u705() {
   adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
   feel_shot r705-upright
   # Forced sideways: the app asks for upright, Android turns it anyway.
-  adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
+  command adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
   adb shell wm set-letterbox-style --isEducationEnabled false >/dev/null 2>&1 || true
   adb shell settings put system user_rotation 1; sleep 6
   # The moment right after the turn. At a large text size the list may show the card's top with the sets one swipe below
@@ -5769,7 +5792,7 @@ w_life688() {
   sleep 5
   w_line_check w3l1b w-3L-1-upright-again here "$words" || { rc=1; echo "L1 FAILED: upright again, the line did not read '$words' (part-w3l1b)" >> "$life"; }
   # L1F: the turn forced on the app (it asks for upright; Android's big-screen mode turns it anyway).
-  adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
+  command adb shell wm set-ignore-orientation-request true >/dev/null 2>&1 || true
   adb shell wm set-letterbox-style --isEducationEnabled false >/dev/null 2>&1 || true
   adb shell settings put system user_rotation 1; sleep 6
   feel_shot r688-l1f-forced-sideways
