@@ -23,6 +23,10 @@ the reason in plain words; the dry run (the default) prints every step and chang
      has no tag trigger, so the iPhone build is started with `gh workflow run ios-release.yml --ref v<version>`.
   6. prints the run links and stops. It never waits for a cloud run.
 
+With --go, right after step 1 it pushes docs/LAND-PAUSED.md ("Release <version>", docs/LANDING.md "Release pause")
+straight to main so nothing else lands, and deletes it again after the tag is pushed, or when any step stops.
+A push to main that is refused because main moved says "main moved while releasing: run the release again".
+
 Self-test: python -m unittest discover -s scripts/ci -p 'test_release_cmd.py'
 """
 from __future__ import annotations
@@ -48,8 +52,20 @@ VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 VERSION_LINE = re.compile(r'^(\s*"version"\s*:\s*")(\d+\.\d+\.\d+)(")', re.M)
 
 
+PAUSE_FILE = "docs/LAND-PAUSED.md"
+MAIN_MOVED = "main moved while releasing: run the release again"
+
+
 class Stop(Exception):
     """A step refused: the release stops here. The message is the plain-words reason."""
+
+
+def push_problem(git_output):
+    """PURE. Review G5 (12): the plain reason a push to main failed; never the raw git error for a moved main."""
+    if re.search(r"non-fast-forward|fetch first|\[rejected\]|Updates were rejected", git_output or "", re.I):
+        return MAIN_MOVED
+    last = [ln for ln in (git_output or "").splitlines() if ln.strip()]
+    return "could not push to main" + (f" ({last[-1].strip()[:160]})" if last else "")
 
 
 def approval_problem(quote):
@@ -128,11 +144,34 @@ class Ops:
         import card_fill
         return card_fill.fill("HEAD", write=write)
 
+    def push_main(self):
+        r = sh("git", "push", "-q", "origin", "HEAD:main")
+        if r.returncode != 0:
+            raise Stop(push_problem(r.stderr + r.stdout))
+        return git("rev-parse", "HEAD")
+
     def commit_and_push(self, paths, message):
         sh("git", "add", "--", *paths, check=True)
         sh("git", "commit", "-q", "-m", message, check=True)
-        sh("git", "push", "-q", "origin", "HEAD:main", check=True)
-        return git("rev-parse", "HEAD")
+        return self.push_main()
+
+    def pause(self, version):
+        """docs/LANDING.md "Release pause": docs/LAND-PAUSED.md (one line: the version) straight to main."""
+        path = os.path.join(ROOT, PAUSE_FILE)
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(f"Release {version}\n")
+        return self.commit_and_push([PAUSE_FILE], f"Release {version}: pause landing until the tag is pushed "
+                                                  f"({PAUSE_FILE}, scripts/release.py)")
+
+    def unpause(self, version):
+        """Delete the pause file on main (from main as it is now: never pushes a half-done release commit)."""
+        sh("git", "fetch", "-q", "origin", "main", check=True)
+        sh("git", "checkout", "-q", "--detach", "-f", "origin/main", check=True)
+        if not os.path.exists(os.path.join(ROOT, PAUSE_FILE)):
+            return "it was already gone"
+        sh("git", "rm", "-q", "--", PAUSE_FILE, check=True)
+        sh("git", "commit", "-q", "-m", f"Release {version}: landing open again ({PAUSE_FILE} removed)", check=True)
+        return f"removed in {self.push_main()[:12]}"
 
     def readiness(self, iphone):
         import card_ready
@@ -190,6 +229,16 @@ class Ops:
 
 # ------------------------------------------------------------------------------------------------ the command
 
+def unpause(ops, version, out):
+    """Remove the release pause; on any failure say so in plain words (never hides the stop that came first).
+    False = no pause left to remove."""
+    try:
+        out(f"  landing open again: {PAUSE_FILE} {ops.unpause(version)}")
+    except Exception as e:  # noqa: BLE001 said in plain words; the owner's step is named
+        out(f"  COULD NOT remove {PAUSE_FILE} ({e}): delete it on main by hand, or nothing else lands")
+    return False
+
+
 def run(version, approval, go=False, iphone=True, card=None, ops=None, out=print):
     """0 = done (or the dry run found nothing that stops it), 1 = a step stopped it, 2 = refused (approval)."""
     ops = ops or Ops()
@@ -203,6 +252,7 @@ def run(version, approval, go=False, iphone=True, card=None, ops=None, out=print
         stopped.append(f"step {step}: {why}")
         out(f"  WOULD STOP: {why}")
 
+    paused = False
     try:
         out("Step 1. The owner's approval")
         prob = approval_problem(approval)
@@ -219,6 +269,12 @@ def run(version, approval, go=False, iphone=True, card=None, ops=None, out=print
             stop(1, p)
         sha = ops.head()
         out(f"  release commit (now): {sha[:12]}")
+        if go:
+            sha = ops.pause(version)
+            paused = True
+            out(f"  landing paused: {PAUSE_FILE} pushed to main ({sha[:12]}); removed again after the tag or a stop")
+        else:
+            out(f"  would push {PAUSE_FILE} (\"Release {version}\") to main so nothing else lands; removed after the tag")
 
         out("Step 2. Cards: fill G4 proof, then check every card is finished")
         ios_built = ops.ios_gate_built()
@@ -304,6 +360,7 @@ def run(version, approval, go=False, iphone=True, card=None, ops=None, out=print
             "starts release-apk.yml (build, GitHub release, Play testing tracks via play-upload.yml)")
         if go:
             ops.tag_and_push(version, sha, f"Release {version}\n\nApproval (quoted): {approval.strip()}")
+            paused = unpause(ops, version, out)
         if iphone:
             out(f"  {'start' if go else 'would start'} ios-release.yml on v{version} (TestFlight)")
             if go:
@@ -320,6 +377,9 @@ def run(version, approval, go=False, iphone=True, card=None, ops=None, out=print
     except Stop as e:
         out(f"STOPPED at {e}")
         return 1
+    finally:
+        if paused:
+            unpause(ops, version, out)
     if stopped:
         out(f"Dry run: a real run would stop at {stopped[0]}" + (f" (and {len(stopped) - 1} more)" if len(stopped) > 1 else ""))
         return 1

@@ -34,7 +34,16 @@ class FakeOps:
     def checkout_problems(self): return []
     def head(self): return "a" * 40
     def fill_cards(self, write): self._c("fill", write); return list(self.fill)
-    def commit_and_push(self, paths, msg): self._c("commit_and_push", tuple(paths), msg); return "b" * 40
+    moved = False
+
+    def commit_and_push(self, paths, msg):
+        self._c("commit_and_push", tuple(paths), msg)
+        if self.moved:
+            raise rel.Stop(rel.push_problem("! [rejected]        HEAD -> main (fetch first)"))
+        return "b" * 40
+
+    def pause(self, v): self._c("pause", v); return "p" * 40
+    def unpause(self, v): self._c("unpause", v); return "removed in cccccccccccc"
 
     def readiness(self, iphone):
         self._c("readiness", iphone)
@@ -133,6 +142,45 @@ class ReleaseCommand(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("already exists", "\n".join(lines))
 
+    def test_release_pause_pushed_first_and_removed_after_the_tag(self):
+        ops = FakeOps()
+        rc, text = run(ops, go=True)
+        self.assertEqual(rc, 0, text)
+        names = [c[0] for c in ops.calls]
+        self.assertEqual(names.count("pause"), 1)
+        self.assertEqual(names.count("unpause"), 1)
+        self.assertLess(names.index("pause"), names.index("readiness"))
+        self.assertLess(names.index("tag_and_push"), names.index("unpause"))
+        self.assertEqual([c for c in ops.calls if c[0] == "phone_gate"][0][1], "p" * 40)
+
+    def test_release_pause_removed_when_a_step_stops(self):
+        for ops in (FakeOps(ready=False), FakeOps(gate=False)):
+            rc, _ = run(ops, go=True)
+            self.assertEqual(rc, 1)
+            self.assertEqual([c[0] for c in ops.calls].count("unpause"), 1)
+            self.assertNotIn("tag_and_push", {c[0] for c in ops.calls})
+
+    def test_dry_run_never_pauses(self):
+        ops = FakeOps()
+        run(ops)
+        self.assertFalse({"pause", "unpause"} & {c[0] for c in ops.calls})
+
+    def test_main_moved_is_said_plainly_and_unpauses(self):
+        ops = FakeOps()
+        ops.moved = True
+        rc, text = run(ops, go=True)
+        self.assertEqual(rc, 1)
+        self.assertIn("main moved while releasing: run the release again", text)
+        self.assertNotIn("rejected", text)
+        self.assertNotIn("tag_and_push", {c[0] for c in ops.calls})
+        self.assertIn(("unpause", "0.85.0"), ops.calls)
+
+    def test_push_problem_words(self):
+        for err in ("! [rejected] HEAD -> main (non-fast-forward)", "Updates were rejected because the remote "
+                    "contains work", "! [rejected] HEAD -> main (fetch first)"):
+            self.assertEqual(rel.push_problem(err), rel.MAIN_MOVED)
+        self.assertTrue(rel.push_problem("fatal: Authentication failed").startswith("could not push to main"))
+
     def test_bump_text_needs_one_version_line(self):
         with self.assertRaises(rel.Stop):
             rel.bump_text(APP + '"version": "1.0.0"\n', "0.85.0")
@@ -187,6 +235,34 @@ class CardRuns(unittest.TestCase):
             self.assertEqual(len(out), 1, ev)
             self.assertIn(why, out[0])
 
+    def test_green_only_on_a_rerun_does_not_count(self):
+        rerun = {"conclusion": "success", "head_sha": "c2", "path": ".github/workflows/ci.yml", "run_attempt": 2}
+        out = cr.card_run_problems("R-901", card(g4="run 40000001"), "c1", "c3", lambda rid: rerun, anc, lambda: {})
+        self.assertTrue(out and "re-run attempt 2" in out[0], out)
+        first = dict(rerun, run_attempt=1)
+        self.assertEqual(cr.card_run_problems("R-901", card(g4="run 40000001"), "c1", "c3", lambda rid: first, anc,
+                                              lambda: {}), [])
+
+    def test_rebased_land_commit_counts_only_with_identical_card_files(self):
+        c = card(g4="run 40000004")  # r4 tested x1, a land-branch commit rebased away (not on main)
+        asked = []
+
+        def same(a, b):
+            asked.append((a, b))
+            return True
+        self.assertEqual(cr.card_run_problems("R-901", c, "c1", "c3", runs(), anc, lambda: {}, same), [])
+        self.assertEqual(asked, [("x1", "c1")])  # compared with the card's last code commit on main
+        out = cr.card_run_problems("R-901", c, "c1", "c3", runs(), anc, lambda: {}, lambda a, b: False)
+        self.assertTrue(out and "not identical" in out[0], out)
+        out = cr.card_run_problems("R-901", c, "c1", "c3", runs(), anc, lambda: {})  # no comparison possible
+        self.assertTrue(out and "not the release commit or before it" in out[0], out)
+
+    def test_code_paths_leave_out_docs(self):
+        self.assertEqual(cr.code_paths({"file_boundary": ["docs/changes/R-901.json", "apps/mobile/src/", "x.md"]}),
+                         ["apps/mobile/src"])
+        self.assertEqual(cr.code_paths({"file_boundary": ["docs/qa/"]}, ["apps/mobile/src/a.ts", "docs/b.md"]),
+                         ["apps/mobile/src/a.ts"])
+
     def test_g4_must_name_a_run(self):
         out = probs(card(g4=""))
         self.assertTrue(out and "names no run id" in out[0])
@@ -231,6 +307,15 @@ class CardFill(unittest.TestCase):
         green = {"c2": 222, "c3": 333}  # c1 itself has no green run; the newest (c3) must NOT be picked
         todo = cf.plan(cards, commits, lambda last: ["c1", "c2", "c3"], green.get)
         self.assertEqual(todo, [("R-901", "222", "c2", "c1")])
+
+    def test_first_attempt_green_skips_reruns_and_other_commits(self):
+        runs_ = [{"id": 5, "conclusion": "success", "head_sha": "c2", "run_attempt": 2},
+                 {"id": 7, "conclusion": "success", "head_sha": "c2", "run_attempt": 1},
+                 {"id": 9, "conclusion": "success", "head_sha": "c2"},
+                 {"id": 3, "conclusion": "success", "head_sha": "c9", "run_attempt": 1},
+                 {"id": 4, "conclusion": "failure", "head_sha": "c2", "run_attempt": 1}]
+        self.assertEqual(cf.first_attempt_green(runs_, "c2"), 7)
+        self.assertIsNone(cf.first_attempt_green(runs_[:1], "c2"))
 
     def test_apply_writes_only_empty_g4_and_marks_done_only_when_checks_filled(self):
         c = card(g4="")

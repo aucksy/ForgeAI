@@ -14,6 +14,10 @@ The first line is the dry run (the default): it prints every step and changes no
 `--no-iphone` sends Android only. `--card R-<n>` names the card the version commit carries (default: the newest
 card with code in the release). It never waits for a cloud run: it prints the run links and stops.
 
+With `--go`, right after the approval it pushes `docs/LAND-PAUSED.md` ("Release <version>") straight to main, so
+nothing else lands (docs/LANDING.md "Release pause"), and deletes it after the tag is pushed or when any step stops.
+If main moves under it, it says "main moved while releasing: run the release again".
+
 Each step stops the run with the reason in plain words:
 
 1. **Approval.** Refused unless `--approval` quotes his message with the word "release", its date and its time
@@ -22,8 +26,10 @@ Each step stops the run with the reason in plain words:
    or after the card's last code change (pushed straight to main: cards are paperwork). Then
    `scripts/ci/card_ready.py`: every card with code since the last `v*` tag has every gate its lane owes
    (`card_check.py --release`, android and, when the iPhone goes, ios), and each run id in its G4 and G6 proof
-   passed, sits on the release commit or before it, at or after the card's last code change, and (a partial phone
-   run) ran the card's own flows.
+   passed on its first attempt (a run green only after "Re-run failed jobs" never counts), sits on the release
+   commit or before it, at or after the card's last code change, and (a partial phone run) ran the card's own flows.
+   A run on a land-branch commit the landing robot rebased away still counts when the card's own files there are
+   byte-identical to its last code commit on main.
 3. **Phone gate.** `scripts/ci/phone_gate.py` on the release commit, read-only. TestFlight also needs the iPhone gate
    (`phone_gate.py --ios`); until it exists the command prints "iPhone gate not built yet: blocked" and sends
    Android only.

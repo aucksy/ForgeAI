@@ -17,6 +17,9 @@ release had empty G4-G6 proof. This runs FIRST in a release, in seconds, on the 
        d. for a PARTIAL phone run (qa-device.yml "(partial ...)") as G6 proof: have run every phone part the card's
           own files reach (flows_to_check.py). A whole run covers every part.
      G4 must name a run. A G6 proof that names no run (a real check) is not run-checked here.
+     Review G5 (11): a run green only on a re-run (run_attempt above 1) never counts. A run on a land-branch commit
+     the land robot rebased away counts for b and c when the card's file_boundary files there are byte-identical
+     (git diff --quiet) to the card's last code commit on main.
 
 Prints every missing thing in plain words and exits 1; exit 0 = ready.
 
@@ -126,17 +129,30 @@ def partial_parts(title):
     return set(m.group(1).replace(",", " ").split()) if m else set()
 
 
-def run_verdict(run, gate, last, head, is_ancestor, needed_parts):
-    """PURE given is_ancestor(a, b) and needed_parts() ({the card's own flow: the parts that run it}, or None = unknown).
-    None when the run proves the gate, else the reason in plain words."""
+def run_verdict(run, gate, last, head, is_ancestor, needed_parts, same_code=None):
+    """PURE given is_ancestor(a, b), needed_parts() ({the card's own flow: the parts that run it}, or None = unknown)
+    and same_code(a, b) (the card's file_boundary files are byte-identical in commits a and b). None when the run
+    proves the gate, else the reason in plain words.
+    Review G5 (11): a run made green by "Re-run failed jobs" (run_attempt above 1) never proves anything.
+    Coordinator's A9 decision: a run on a land-branch commit the land robot rebased away still counts when the card's
+    file_boundary files there are byte-identical to the card's last code commit on main (or, with none, the release
+    commit): that run tested the same card code that ships."""
     rid = run.get("id")
     if run.get("error"):
         return f"run {rid} could not be read ({run['error']})"
     if run.get("conclusion") != "success":
         return f"run {rid} did not pass (it ended {run.get('conclusion') or run.get('status') or 'unknown'})"
+    attempt = int(run.get("run_attempt") or 1)
+    if attempt > 1:
+        return f"run {rid} passed only on re-run attempt {attempt}; a re-run never proves a card (first attempt only)"
     sha = run.get("head_sha") or ""
     if not is_ancestor(sha, head):
-        return f"run {rid} tested {sha[:12]}, which is not the release commit or before it"
+        target = last or head
+        if same_code and same_code(sha, target):
+            sha = target  # rebased land-branch commit with the card's files unchanged: judged as that main commit
+        else:
+            return (f"run {rid} tested {sha[:12]}, which is not the release commit or before it, and the card's files "
+                    f"there are not identical to {target[:12]} on main")
     if last and not is_ancestor(last, sha):
         return f"run {rid} tested {sha[:12]}, which is older than the card's last code change {last[:12]}"
     if gate == "G6_proven" and str(run.get("path", "")).endswith("qa-device.yml"):
@@ -151,7 +167,7 @@ def run_verdict(run, gate, last, head, is_ancestor, needed_parts):
     return None
 
 
-def card_run_problems(cid, card, last, head, fetch_run, is_ancestor, needed_parts):
+def card_run_problems(cid, card, last, head, fetch_run, is_ancestor, needed_parts, same_code=None):
     """Plain problem lines for one card's G4 and G6 run ids (empty = proven). fetch_run(id) -> GitHub run dict."""
     out = []
     lane = card.get("lane")
@@ -166,7 +182,7 @@ def card_run_problems(cid, card, last, head, fetch_run, is_ancestor, needed_part
             continue
         why = []
         for rid in ids:
-            v = run_verdict({"id": rid, **fetch_run(rid)}, g, last, head, is_ancestor, needed_parts)
+            v = run_verdict({"id": rid, **fetch_run(rid)}, g, last, head, is_ancestor, needed_parts, same_code)
             if v is None:
                 why = None
                 break
@@ -193,6 +209,26 @@ def git_is_ancestor(a, b):
 def repo_name():
     m = re.search(r"github\.com[:/]([^/]+/[^/]+?)(?:\.git)?/?$", git("remote", "get-url", "origin"))
     return m.group(1) if m else ""
+
+
+def code_paths(card, files=()):
+    """PURE. The git pathspecs of the card's code: its file_boundary minus docs and notes, else the code files its
+    commits changed."""
+    out = [b.rstrip("/") for b in (card.get("file_boundary") or []) if isinstance(b, str) and b.strip()
+           and not b.startswith("docs/") and not b.endswith(".md")]
+    return out or sorted(f for f in files if is_code(f))
+
+
+def git_same_code(paths):
+    """same_code(a, b) for run_verdict: `git diff --quiet a b -- paths` (a rebased-away commit is fetched by id)."""
+    def same(a, b):
+        if not paths or not a or not b:
+            return False
+        if subprocess.run(["git", "cat-file", "-e", a + "^{commit}"], cwd=ROOT, capture_output=True).returncode != 0:
+            subprocess.run(["git", "fetch", "-q", "origin", a], cwd=ROOT, capture_output=True)
+        r = subprocess.run(["git", "diff", "--quiet", a, b, "--", *paths], cwd=ROOT, capture_output=True)
+        return r.returncode == 0
+    return same
 
 
 @functools.lru_cache(maxsize=1)
@@ -229,7 +265,7 @@ def gh_run(rid, repo=None, _cache={}):
         try:
             d = gh_json(f"repos/{repo or repo_name()}/actions/runs/{rid}")
             _cache[rid] = {k: d.get(k) for k in ("conclusion", "status", "head_sha", "path", "display_title", "name",
-                                                 "html_url")}
+                                                 "html_url", "run_attempt")}
         except Exception as e:  # noqa: BLE001 said as the run's problem
             _cache[rid] = {"error": str(e)}
     return _cache[rid]
@@ -326,7 +362,8 @@ def _readiness(head, cards_ref, iphone, runs, fetch_run):
                     if "v" not in memo:
                         memo["v"] = phone_parts_for(files, base, last or sha)
                     return memo["v"]
-                missing += card_run_problems(cid, card, last, sha, fetch, git_is_ancestor, need)
+                missing += card_run_problems(cid, card, last, sha, fetch, git_is_ancestor, need,
+                                             git_same_code(code_paths(card, touched.get(cid, ()))))
     return {"ok": not missing, "missing": missing, "code_ids": code_ids, "notes": notes, "sha": sha}
 
 

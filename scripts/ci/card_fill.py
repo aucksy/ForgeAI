@@ -7,7 +7,7 @@ green ci.yml run on main already gave. For every open card (active or waiting) w
 
     ci.yml run <id> green on <commit>, at or after this card's last code commit <commit> (card_fill.py, R-1050)
 
-The run it picks (plan review A9) is the FIRST green ci.yml run on a commit at or after the card's last code commit
+The run it picks (plan review A9) is the FIRST first-attempt green ci.yml run on a commit at or after the card's last code commit
 (card_ready.last_code_commit), walking main forward from that commit: never just the newest green run, never a run
 on a commit before the card's code. It never overwrites written evidence and never touches another gate; it marks
 G4 done only when every check inside G4 is filled as well.
@@ -93,8 +93,15 @@ def gh_green_ci(sha, repo):
         d = cr.gh_json(f"repos/{repo}/actions/workflows/ci.yml/runs?head_sha={sha}&status=success&per_page=20")
     except Exception:  # noqa: BLE001 no answer = no green run known for this commit
         return None
-    runs = [r for r in d.get("workflow_runs", []) if r.get("conclusion") == "success" and r.get("head_sha") == sha]
-    return min(runs, key=lambda r: r.get("id", 0))["id"] if runs else None
+    return first_attempt_green(d.get("workflow_runs", []), sha)
+
+
+def first_attempt_green(runs, sha):
+    """PURE. The oldest run on `sha` that passed on its FIRST attempt (review G5 (11): a run made green by "Re-run
+    failed jobs" never proves a card), or None."""
+    ok = [r for r in runs or [] if r.get("conclusion") == "success" and r.get("head_sha") == sha
+          and int(r.get("run_attempt") or 1) == 1]
+    return min(ok, key=lambda r: r.get("id", 0))["id"] if ok else None
 
 
 def fill(ref="origin/main", write=False, only=None):
