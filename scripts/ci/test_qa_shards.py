@@ -117,6 +117,14 @@ class Shards(unittest.TestCase):
                 late.append(fn)
         self.assertEqual(late, [])
 
+    def test_r1050_shard_1_carries_only_the_chain_and_u701(self):
+        # R-1050: shard 1 is the floor (the A..R chain cannot be split), so it takes no u-part; every other shard
+        # ends within SHARD_SLACK of it, and no part is dropped to get there (problems() stays empty).
+        self.assertEqual(qa_shards.shard_extras("")["1-history-routines"].split(), ["u701"])
+        self.assertEqual(len(qa_shards.SHARDS), 9)
+        self.assertEqual(qa_shards.problems(), [])
+        self.assertLessEqual(max(qa_shards.shard_minutes("").values()), 150)
+
     def test_r932_no_shard_nears_the_job_limit(self):
         # R-932: a fixed ceiling, not only "near shard 1" (shard 1 now carries extras too). The device-qa job stops at
         # 330 min; run 47626599069 ran ~20 min over its estimates, so no shard may be estimated over 240.

@@ -33,46 +33,46 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 SCRIPT = os.path.join(ROOT, "apps", "mobile", "qa", "run-device-qa.sh")
 
 # In each shard the parts run in the script's own order (the script decides the order).
-# Minutes from the runs above: shard 1 ~95 (A..I2 ~60 + J..R ~35, the floor), the rest ~35-50.
+# R-1050: 9 shards, each estimated ~127-130 min (shard 1 = the A..R chain, the floor).
 SHARDS = [
     ("1-history-routines", "a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r"),
     ("2-gym-backup", "br inv invf p0 m uh ur"),
     ("3-uat-a", "un ud ue ubk ub uf ua uv ug uk"),
-    # 11 Nov 2026 (gate run 43020416051): with the 0.77.0 UAT parts the opt-in "uat" chain alone runs ~3 h 25 min
-    # in the W shard; with ua..uk (~26 min) before it the shard hit the 240-min limit inside W. ua..uk start
-    # from a fresh install, so they moved to shard 3 (~65 min before).
+    # 11 Nov 2026 (gate run 43020416051): ua..uk start from a fresh install, so they moved to shard 3.
     ("4-workout", "w"),
-    # 12 Nov 2026: the opt-in "uat" chain is split over shards 4-6 (UAT_SPLIT) so no shard runs ~3 h 45 min
-    # (0.77.0 round 5: shard 4 took 208 / 228 min). "none" = no part of the whole run, only its extras.
+    # "none" = no part of the whole run, only its extras (u-parts from UAT_SPLIT).
     ("5-uat-b", "none"),
     ("6-uat-c", "none"),
+    # R-1050 (owner, 13 Dec 2026: "release process 100 times faster without ... compromising the accuracy"):
+    # 6 shards of ~190 min became 9 of ~130 min. Same parts, same order inside a shard, nothing skipped: only
+    # more emulators at the same time (11 jobs with canary + affected; a public repo runs 20 at once, free).
+    ("7-uat-d", "none"),
+    ("8-uat-e", "none"),
+    ("9-uat-f", "none"),
 ]
-# What the opt-in extra "uat" runs, per shard (minutes from the 0.77.0 round 5 owner run 43106093184):
-# uatc = the UAT chain itself (u15, flows 1-14, the gym, F146, T74, 9, F61, R-336; ~60 min, one piece: each
-# flow leans on the one before); every u-part starts from a fresh install + the demo (each proven alone with
-# `only`), so they split freely. The order inside a shard is the script's own.
+# What the opt-in extra "uat" runs, per shard: uatc = the UAT chain itself (one piece: each flow leans on the
+# one before); every u-part starts from a fresh install + the demo (each proven alone with `only`), so they
+# split freely. The order inside a shard is the script's own.
 UAT_SPLIT = {
-    # R-884 (T-11, 4 Dec 2026): re-packed by measured minutes (PART_MINUTES) so no shard runs much longer than
-    # the A..R chain of shard 1 (the floor, ~122 min). Was: shard 5 ~233 min (u725 alone is 62) and shard 6
-    # ~204, so a round waited ~3 h 50 min for them. Every u-part starts from a fresh install + the demo (each
-    # proven alone with `only`), so it may run in any shard, after that shard's own parts.
-    # R-932 (6 Dec 2026): the 23 u-parts that were never in the chain (R-673 .. R-917; run 47626599069 left them
-    # out) added longest-first to the least-loaded shard; shard 1 takes u-parts after its A..R chain too.
-    "1-history-routines": "u750 u731 u729 u791",                    # 122 + u701 8 + clip 10 + 49 = ~189 min
-    "2-gym-backup": "u709 ulook u194 u355 u452 u632 upic u788 u727 u721 u917",  # 57 + 72 + gate 20 + 39 = ~188
-    "3-uat-a": "u638 u637 u366 u456 u239 u198 u401 u484 u702 u792 u782b u698 u76 u957",  # 66 + 65 + 51 + 10 = ~192 (u957: R-957)
-    "4-workout": "uatc u358 u438 usel u517 u690 u404 u673 u795 u862m u1014 u1023",  # W 16 + uatc 72 + 41 + 54 = ~183 (+u1014: R-1014 ~7 = ~190; +u1023: R-1023 ~6 = ~196)
-    # u458 (staff sign-in card) is out of the chain while the card is hidden (owner R-493, 14 Nov 2026).
-    "5-uat-b": "u725 u344 u439 u461 u203 u728 u704 uage u501 u782 u858 u878 u775 u862 u951",  # 131 + 61 = ~192 (u951: R-951)
-    # u891 grew by R-891's life events (turn, Home, screen off, 10 min offline, app killed): ~6 -> ~20 min.
-    "6-uat-c": "u454 u482 u576 u436 u634 u630 u705 u444 u199 u781 u763 u891 u942 u952 u1011",  # 129 + 56 + 8 = ~193 (u952: R-955 + R-1024)
+    # R-1050 (13 Dec 2026): packed longest-first onto the least-loaded shard by PART_MINUTES, so every shard
+    # ends near the A..R chain of shard 1 (the floor; shard 1 now carries only u701, which needs part D).
+    # Was (R-884/R-932): 6 shards of ~183-196 min each, so a whole run waited ~3 h 20 min.
+    "2-gym-backup": "u358 u782b u727 u1014 u728 u704 u862",                 # 57 + gate 20 + 53 = ~130 min
+    "3-uat-a": "u788 u792 u366 u952 usel u517 uage u484",                    # 66 + 64 = ~130
+    "4-workout": "uatc u763 u461 u630 u239 u444 u401",                       # W 16 + uatc 72 + 41 = ~129
+    "5-uat-b": "u725 ulook u917 u951 u438 u456 u862m u690 u501",             # ~129
+    "6-uat-c": "u673 u576 u782 u194 u957 u1011 u775 u721 u198 u404",         # ~129
+    "7-uat-d": "u454 u891 u638 u637 u634 u791 u355 u1023 u632 u76",          # ~129
+    "8-uat-e": "u482 u709 u344 u436 u858 u878 u203 u729 u705 upic",          # ~127
+    "9-uat-f": "u781 u750 u702 u439 u731 u795 u698 u452 u199 u942",          # + clip 10 = ~130
 }
-# R-932: parts every whole run adds that are NOT in the uat chain. u701 runs in shard 1 after the A..R chain and
-# seeds its own demo (TF-031: it leaned on part D's weigh-ins, which part I's lb units and import broke). dnd, longrest and
-# anim run after part M (run-device-qa.sh QA_EXTRA note), so in the shard that holds m; clip seeds its own demo.
+# R-932: parts every whole run adds that are NOT in the uat chain. u701 runs in shard 1 after the A..R chain (it
+# leans on part D's body weights; TF-031). dnd, longrest and anim run after part M (run-device-qa.sh QA_EXTRA
+# note), so in the shard that holds m; clip seeds its own demo, so it may go anywhere (R-1050: shard 9).
 GATE_SPLIT = {
-    "1-history-routines": "u701 clip",
+    "1-history-routines": "u701",
     "2-gym-backup": "dnd longrest anim",
+    "9-uat-f": "clip",
 }
 # Minutes each piece takes on the emulator (R-884, T-11): from the "part X start" times of the green owner
 # round 45789912199 (26 Nov 2026), and for the parts added since, their own `only` runs (46251536156,
@@ -100,7 +100,7 @@ PART_MINUTES = {
     "u782b": 10.0, "u791": 9.0, "u951": 10.0, "u957": 10.0, "u952": 8.0, "u1014": 7.0, "dnd": 6.0, "longrest": 10.0, "anim": 4.0, "clip": 10.0,
 }
 SHARD_BASE = {"1-history-routines": 122.0, "2-gym-backup": 57.0, "3-uat-a": 66.0, "4-workout": 16.0,
-              "5-uat-b": 0.0, "6-uat-c": 0.0}
+              "5-uat-b": 0.0, "6-uat-c": 0.0, "7-uat-d": 0.0, "8-uat-e": 0.0, "9-uat-f": 0.0}
 SHARD_SLACK = 15.0
 # Every whole run starts a ~10-minute canary next to the shards (fresh install + demo, an empty workout, the
 # What's new card, the Profile chart: the screens most flows pass through). The matrix fails fast, so a red
