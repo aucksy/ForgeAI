@@ -1,0 +1,118 @@
+{
+  "id": "R-1047",
+  "framework": 3,
+  "framework_rev": 3.4,
+  "title": "Approved exercise card layout for 0.85 (R-1020 card board O4/O5/O7): calmer top bar, card header, one-line totals box, tighter set rows, In use inside the rest clock, Finish at the end of the list, thinner doing-now border",
+  "lane": "standard",
+  "family": "The live workout screen's layout: top bar (active.tsx, FeedbackButton), exercise card (ExerciseLogCard, SetRow, setRowLayout), totals box (kgTarget liveBox), rest bar (RestTimerBar) and the Finish block. Finish leaving the pinned bottom bar moves every phone flow, script and source test that used it as 'the workout screen is open'.",
+  "touches": [
+    "screen",
+    "words",
+    "workout_flow"
+  ],
+  "iphone": {
+    "machine_tag": "check",
+    "tag": "check",
+    "why": "shared React Native layout with no platform branch, but the bottom bar, safe area and ScrollView end differ per phone, so the iPhone simulator run checks Finish at the list end and the rest bar.",
+    "parity": "same layout on Android and iPhone",
+    "real_iphone": [
+      "the iPhone build run for the release that carries it"
+    ]
+  },
+  "findings": [
+    "Owner approved the exercise card design on 13 Dec 2026 (R-1020 board): boards O4 (411 wide), O5 (list end), O7 (360 wide).",
+    "Parity rule (never remove a part only to save space): the rest button keeps today's meaning (accent only when the member chose a rest); the live totals box keeps its target icon if today's box shows one."
+  ],
+  "approved_by": "Owner, 13 Dec 2026, chat with Claude, R-1020 board: \"I'm good with the design ... the other exercise, stay with expanded look ... I think we're good to go with this.\"",
+  "status": "active",
+  "session_id": "8ee9e67f-00d7-4e6b-8968-4cb383fb7d36",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1047.json",
+    "apps/mobile/src/app/session/active.tsx",
+    "apps/mobile/src/components/feedback/FeedbackButton.tsx",
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx",
+    "apps/mobile/src/tracker/components/SetRow.tsx",
+    "apps/mobile/src/tracker/components/setRowLayout.ts",
+    "apps/mobile/src/tracker/components/RestTimerBar.tsx",
+    "apps/mobile/src/tracker/lib/kgTarget.ts",
+    "apps/mobile/qa/",
+    "apps/mobile/test/",
+    "scripts/ci/",
+    "apps/mobile/src/tracker/components/LiveTotal.tsx",
+    "apps/mobile/src/tracker/lib/narrowWindow.ts",
+    "apps/mobile/src/components/ui/PrimaryButton.tsx"
+  ],
+  "screens": [
+    "Live workout screen (top bar, exercise cards, totals box, set rows, rest bar, Finish at the list end)"
+  ],
+  "neighbour_screens": [
+    "Finish sheet",
+    "In use sheet (opened from the rest clock)",
+    "Feedback sheet"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Family = every reader of the moved parts. Finish / Save left the pinned bottom bar (active.tsx), so every phone flow, script and source test that used 'Finish workout' / 'Log a set to finish' / 'Save ...' as 'the workout screen is open' or tapped it without scrolling moved too: scrollable-screens.yaml pinned list (6 entries removed); 76 flows rewritten by one script (alternatives -> the pinned 'Minimise workout. It keeps running.'; 17 scrollUntilVisible UP -> DOWN with a '# below:' comment; screen Finish / Save taps get a scroll DOWN first; the Finish sheet's own button, tapped 'above: Keep going', untouched); uat-g / uat-h / uat-r / uat-rel-r705-finish waits moved to the pinned back arrow or Minimise; scripts r637_targets.py, r698_row.py (bottom bar = rest pills, else screen bottom), r705_narrow.py (Finish no longer required on screen), run-device-qa.sh feel_on_workout. The rest bar's separate In use line (testID rest-timer-bar-open-in-use) had no flow reader. narrowWindow REST_ROW_FIXED follows the new pill sizes (56 dp, 6 dp gaps). iPhone twin: the same shared React Native files draw the iPhone screen (no platform branch); the iPhone flows ios-full-workout, ios-store-b/c, ios-sub-r858-finish, ios-rest-alert* are in the same rewrite (Finish scroll DOWN, Minimise as 'screen open'); the bottom bar's iPhone safe-area padding (usePinnedBarEnd) is unchanged.",
+      "checks": {
+        "user_paths": "Train: tick sets, rest runs (one-row bar, In use under the clock, tap opens In use), scroll to the end, Finish -> Finish sheet -> save. Before the first tick: 'Log a set to finish' at the list end. Edit a saved workout / log a past one: Save at the list end, back arrow at top. Typing a set: the entry bar in the bottom bar. Undo lines in the bottom bar. Narrow window (sideways): header scrolls with the list, stacked rest bar unchanged.",
+        "actions_list": "no new action: Finish / Save move place and the In use line joins the clock's own tap; every action exists today"
+      }
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Owner-approved Claude Design board (R-1020), with a parity table mapping every live part to its job and its new place.",
+      "checks": {
+        "design_yes": "\"I'm good with the design ... the other exercise, stay with expanded look ... I think we're good to go with this.\" (13 Dec 2026, chat with Claude, R-1020 board)",
+        "picture": "https://claude.ai/artifact/BmDqUv3xp4GSQY45zWGVG9 boards O4 (approved, 411 wide), O5 (list end), O7 (360 wide); PARITY TABLE note n0 maps every live part to its job and its new place.",
+        "moment": "a member mid-set glances at the card between sets",
+        "leader": "Hevy and Strong put Finish at the top or end of the list, not pinned; set rows about 48-50 dp"
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Source tests updated with the code in this change (not before it): r637FeelReview (In use line inside the clock button, sub size, never shrunk, no separate line; rest button keeps restLook.ink, no fill or border), r732BoxNews and r951ActiveWorkout (live head never shrunk; liveBoxLine pure cases: title, non-breaking spaces so it wraps only after the colon or at the '·', reps), r957TotalEverywhere (heading drawn in every state, inside the sentence for the live box). CI runs the full suite on the wip branch.",
+      "checks": {
+        "examples": "liveBoxLine('Previous 980 kg · Target 1,000 kg') -> title 'TOTAL OF ALL SETS:', words with one ordinary space (after the '·'); liveBoxLine('Target 40 reps') -> no ordinary space.",
+        "platform_sides": "shared: the source tests and liveBoxLine run once for both phones (no Platform branch in any changed file); the iPhone side is proven by the iPhone simulator run (tag check) with the rewritten ios-* flows."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "at": "2026-12-13",
+      "gate": "card opened, G1 design yes recorded",
+      "by": "side session 8ee9e67f helper"
+    },
+    {
+      "at": "2026-12-13",
+      "gate": "G0, G3",
+      "by": "side session 8ee9e67f helper"
+    }
+  ],
+  "escapes": []
+}
