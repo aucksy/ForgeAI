@@ -297,6 +297,8 @@ jobs:
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_release_speed.py'
+          # R-1050: the one release command (scripts/release.py), card readiness and card fill.
+          python3 -m unittest discover -s scripts/ci -p 'test_release_cmd.py'
           # R-1044: the nightly release tests: never cancel a running whole run, never repeat a tested commit.
           python3 -m unittest discover -s scripts/ci -p 'test_nightly.py'
           # R-928: the test-fault log's tool, and every committed row valid (fixed verdicts and causes, fix + lock).

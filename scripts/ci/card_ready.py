@@ -1,0 +1,360 @@
+#!/usr/bin/env python3
+"""Card readiness (R-1050 D1, owner 13 Dec 2026: "Yes, build it": cards fill their own proof, the release only checks
+that the proof is there).
+
+TF-099 and TF-100: the 0.84.0 TestFlight upload and backup APK build were refused late because cards with code in the
+release had empty G4-G6 proof. This runs FIRST in a release, in seconds, on the laptop:
+
+  1. the release's own card rules: card_check.py --release on the release commit, cards read from origin/main
+     (the same call release-apk.yml makes; android, plus ios when the iPhone goes too). Not a copy of its rules.
+  2. plan review A9 (13 Dec 2026): a filled proof field is not enough. For every card with code in the release
+     (card_check.release_scope: commit subjects plus What's new), each run id its G4 and G6 proof names is read
+     from GitHub. At least one run per gate must:
+       a. have concluded success;
+       b. sit on the release commit or an ancestor of it;
+       c. sit at or after the card's last code commit (the newest release commit naming the card that changes a
+          file outside docs/, inside its file_boundary when it has one);
+       d. for a PARTIAL phone run (qa-device.yml "(partial ...)") as G6 proof: have run every phone part the card's
+          own files reach (flows_to_check.py). A whole run covers every part.
+     G4 must name a run. A G6 proof that names no run (a real check) is not run-checked here.
+
+Prints every missing thing in plain words and exits 1; exit 0 = ready.
+
+Run: python scripts/ci/card_ready.py [--head origin/main] [--cards-ref origin/main] [--no-iphone] [--no-runs]
+Self-test: python -m unittest discover -s scripts/ci -p 'test_release_cmd.py'
+"""
+from __future__ import annotations
+
+import argparse
+import functools
+import json
+import os
+import re
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+import card_check as cc  # noqa: E402
+
+GATE_WORDS = {
+    "G0_family": "G0 (the cause and its family)",
+    "G1_design": "G1 (the design)",
+    "G2_goldfish": "G2 (the plan review)",
+    "G3_tests_first": "G3 (tests written first)",
+    "G4_build": "G4 (a green build check, ci.yml)",
+    "G5_review": "G5 (the review)",
+    "G6_proven": "G6 (the proof run: tests or UAT)",
+    "G7_delivered": "G7 (delivered to the store)",
+}
+RUN_GATES = ("G4_build", "G6_proven")
+PROOF_STATUSES = ("active", "waiting", "done")
+
+
+def plain(line):
+    """PURE. A card_check problem line in plain words: gate keys become their names."""
+    out = line
+    for k, w in GATE_WORDS.items():
+        out = re.sub(rf"\b{k}\.(\w+)", lambda m, w=w: f"{w}, its {m.group(1).replace('_', ' ')} check", out)
+        out = re.sub(rf"\b{k}\b", w, out)
+    return out
+
+
+def run_ids(text):
+    """PURE. The run ids a proof text names (".../actions/runs/123" or a bare 8+ digit number), in order."""
+    out = []
+    for m in cc.RUN_ID.findall(str(text or "")):
+        rid = re.sub(r"\D", "", m)
+        if rid and rid not in out:
+            out.append(rid)
+    return out
+
+
+def is_code(path, boundary=()):
+    """PURE. A file the app ships or tests (card_check.APP_PATH: apps/, deploy/, supabase/, packages/; not *.md);
+    inside the boundary when one is given."""
+    if not cc.APP_PATH.search(path) or path.endswith(".md"):
+        return False
+    return not boundary or any(path == b.rstrip("/") or path.startswith(b.rstrip("/") + "/") for b in boundary)
+
+
+def version_bumps(commits, show=None):
+    """The commits whose only code change is the "version" line of apps/mobile/app.json (a release bump, which
+    changes no card's code). show(sha) -> that commit's -U0 diff of app.json."""
+    show = show or (lambda sha: git("show", "--format=", "-U0", sha, "--", "apps/mobile/app.json"))
+    out = set()
+    for sha, _msg, files in commits or []:
+        if [f for f in files if is_code(f)] != ["apps/mobile/app.json"]:
+            continue
+        changed = [ln for ln in show(sha).splitlines() if ln[:1] in "+-" and not ln.startswith(("+++", "---"))]
+        if changed and all(re.match(r'^[+-]\s*"version"\s*:', ln) for ln in changed):
+            out.add(sha)
+    return out
+
+
+def last_code_commit(cid, commits, cards, skip=frozenset()):
+    """PURE. The newest commit of `commits` (newest first, as card_check.release_commits) that counts for the card
+    (card_check.commit_ids: its subject or a claim) and changes code inside the card's file_boundary; when no commit
+    touches the boundary, any code file. Commits in `skip` (version bumps) never count. None when the card has no code
+    commit there."""
+    card = cards.get(cid) or {}
+    boundary = [b for b in (card.get("file_boundary") or []) if isinstance(b, str) and b.strip()]
+    claims, disowned, opn = cc.claimed_commits(cards), cc.disowned_commits(cards), cc.open_claims(cards)
+    loose = None
+    for sha, msg, files in commits or []:
+        if sha in skip:
+            continue
+        subject = (msg or "").strip().splitlines()[0] if (msg or "").strip() else ""
+        if cid not in cc.commit_ids(sha, subject, claims, disowned, opn):
+            continue
+        if boundary and any(is_code(f, boundary) for f in files):
+            return sha
+        if loose is None and any(is_code(f) for f in files):
+            loose = sha
+            if not boundary:
+                return sha
+    return loose
+
+
+def partial_parts(title):
+    """PURE. The parts a partial qa-device.yml run ran (phone_gate.partial_parts), or None for a whole run."""
+    t = title or ""
+    if "(partial" not in t:
+        return None
+    m = re.search(r"\(partial (.*?), api \d+", t)
+    return set(m.group(1).replace(",", " ").split()) if m else set()
+
+
+def run_verdict(run, gate, last, head, is_ancestor, needed_parts):
+    """PURE given is_ancestor(a, b) and needed_parts() ({the card's own flow: the parts that run it}, or None = unknown).
+    None when the run proves the gate, else the reason in plain words."""
+    rid = run.get("id")
+    if run.get("error"):
+        return f"run {rid} could not be read ({run['error']})"
+    if run.get("conclusion") != "success":
+        return f"run {rid} did not pass (it ended {run.get('conclusion') or run.get('status') or 'unknown'})"
+    sha = run.get("head_sha") or ""
+    if not is_ancestor(sha, head):
+        return f"run {rid} tested {sha[:12]}, which is not the release commit or before it"
+    if last and not is_ancestor(last, sha):
+        return f"run {rid} tested {sha[:12]}, which is older than the card's last code change {last[:12]}"
+    if gate == "G6_proven" and str(run.get("path", "")).endswith("qa-device.yml"):
+        ran = partial_parts(run.get("display_title") or run.get("name"))
+        if ran is not None:
+            need = needed_parts()
+            if need is None:
+                return f"run {rid} is a partial phone run and the card's own phone parts could not be worked out"
+            miss = sorted(f"{flow} (part {'/'.join(sorted(parts))})" for flow, parts in need.items() if not parts & ran)
+            if miss:
+                return f"run {rid} is a partial phone run that did not run the card's own flows: {', '.join(miss)}"
+    return None
+
+
+def card_run_problems(cid, card, last, head, fetch_run, is_ancestor, needed_parts):
+    """Plain problem lines for one card's G4 and G6 run ids (empty = proven). fetch_run(id) -> GitHub run dict."""
+    out = []
+    lane = card.get("lane")
+    gates = card.get("gates") if isinstance(card.get("gates"), dict) else {}
+    for g in RUN_GATES:
+        if g not in cc.LANE_DONE.get(lane, cc.GATES):
+            continue
+        ids = run_ids((gates.get(g) or {}).get("evidence"))
+        if not ids:
+            if g == "G4_build":
+                out.append(f"{cid}: {GATE_WORDS[g]} names no run id: fill it (scripts/ci/card_fill.py does it)")
+            continue
+        why = []
+        for rid in ids:
+            v = run_verdict({"id": rid, **fetch_run(rid)}, g, last, head, is_ancestor, needed_parts)
+            if v is None:
+                why = None
+                break
+            why.append(v)
+        if why:
+            out.append(f"{cid}: {GATE_WORDS[g]} has no run that proves it: " + "; ".join(why))
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ git and GitHub
+
+def git(*args):
+    r = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def git_is_ancestor(a, b):
+    if not a or not b:
+        return False
+    return subprocess.run(["git", "merge-base", "--is-ancestor", a, b], cwd=ROOT, capture_output=True).returncode == 0
+
+
+@functools.lru_cache(maxsize=1)
+def repo_name():
+    m = re.search(r"github\.com[:/]([^/]+/[^/]+?)(?:\.git)?/?$", git("remote", "get-url", "origin"))
+    return m.group(1) if m else ""
+
+
+@functools.lru_cache(maxsize=1)
+def _token():
+    import release_preflight as rp
+    return rp.token()
+
+
+def gh_json(path):
+    """GET a GitHub API path: straight over HTTPS with the git credential token (fast), else through `gh api`."""
+    tok = _token()
+    if tok:
+        import ssl
+        import urllib.request
+        ctx = None
+        try:
+            import certifi
+            ctx = ssl.create_default_context(cafile=certifi.where())
+        except ImportError:  # quiet: the system CA list
+            pass
+        req = urllib.request.Request(f"https://api.github.com/{path}", headers={
+            "Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json", "User-Agent": "release-check"})
+        with urllib.request.urlopen(req, timeout=30, context=ctx) as r:
+            return json.loads(r.read().decode("utf-8") or "{}")
+    r = subprocess.run(["gh", "api", path], cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+                       errors="replace")
+    if r.returncode != 0:
+        raise RuntimeError((r.stderr or r.stdout).strip()[:160] or "gh api failed")
+    return json.loads(r.stdout or "{}")
+
+
+def gh_run(rid, repo=None, _cache={}):
+    if rid not in _cache:
+        try:
+            d = gh_json(f"repos/{repo or repo_name()}/actions/runs/{rid}")
+            _cache[rid] = {k: d.get(k) for k in ("conclusion", "status", "head_sha", "path", "display_title", "name",
+                                                 "html_url")}
+        except Exception as e:  # noqa: BLE001 said as the run's problem
+            _cache[rid] = {"error": str(e)}
+    return _cache[rid]
+
+
+_PART_MAP = {}
+
+
+def phone_parts_for(files, base=None, head=None):
+    """{own flow: the phone parts that run it} for the phone-test flows the card's commits wrote or changed (and
+    every flow running one of them as a sub-flow): flows_to_check.flows_reached + part_map, the same lookup
+    phone_gate.parts_needed makes. Flows no part runs (iPhone flows, sub-flows) are left out. None = unknown."""
+    try:
+        import flows_to_check as ftc
+        if "m" not in _PART_MAP:
+            _PART_MAP["m"] = ftc.part_map()
+        pmap = _PART_MAP["m"]
+        return {f: set(pmap[f]) for f in ftc.flows_reached(list(files)) if pmap.get(f)}
+    except Exception:  # noqa: BLE001 None = unknown; a partial run then cannot prove the card
+        return None
+
+
+# ------------------------------------------------------------------------------------------------ the check
+
+def card_check_lines(head, cards_ref, platform):
+    """(exit code, problem lines) of card_check.py --release on the release commit, as release-apk.yml runs it."""
+    r = subprocess.run([sys.executable, os.path.join(HERE, "card_check.py"), "--release", "--head", head,
+                        "--cards-ref", cards_ref, "--platform", platform], cwd=ROOT, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+    lines = [ln[2:] for ln in r.stdout.splitlines() if ln.startswith("- ")]
+    if r.returncode != 0 and not lines:
+        lines = [f"card_check.py stopped: {(r.stderr or r.stdout).strip()[-300:]}"]
+    return r.returncode, lines
+
+
+def readiness(head="origin/main", cards_ref="origin/main", iphone=True, runs=True, fetch_run=None):
+    """{ok, missing: [plain lines], code_ids, notes, sha}. Git and read-only GitHub calls only (card_check's git
+    helpers run in the current folder, so this runs in ROOT)."""
+    cwd = os.getcwd()
+    os.chdir(ROOT)
+    try:
+        return _readiness(head, cards_ref, iphone, runs, fetch_run)
+    finally:
+        os.chdir(cwd)
+
+
+def _readiness(head, cards_ref, iphone, runs, fetch_run):
+    sha = git("rev-parse", head + "^{commit}")
+    if not sha:
+        return {"ok": False, "missing": [f"{head} is not a commit here: fetch it first"], "code_ids": [], "notes": [],
+                "sha": ""}
+    missing, notes = [], []
+    for platform in (("android", "ios") if iphone else ("android",)):
+        _rc, lines = card_check_lines(sha, cards_ref, platform)
+        for ln in lines:
+            p = plain(ln) + ("" if platform == "android" else " (iPhone)")
+            if plain(ln) not in missing and p not in missing:
+                missing.append(p)
+    here, _ = cc.load_cards(ROOT)
+    got = cc.load_cards(ROOT, cards_ref)
+    cards = cc.merge_cards(here, got[0]) if got else here
+    base = cc.last_release_tag_before_head(sha)
+    commits = cc.release_commits(base, sha) if base else None
+    code_ids = []
+    if commits is None:
+        notes.append("the release commits could not be read: run ids not checked (card_check above is strict)")
+    else:
+        sc = cc.release_scope(cards, base, sha, commits)
+        code_ids = sorted((sc["code_ids"] or set()) - set(sc["dark_ok"]), key=lambda c: int(re.sub(r"\D", "", c) or 0))
+        notes.append(f"{len(code_ids)} card(s) have code in this release (since {base}): {', '.join(code_ids) or 'none'}")
+        if runs:
+            fetch = fetch_run or gh_run
+            touched = cc.files_by_card(commits, cards)
+            bumps = version_bumps(commits)
+            wanted = []
+            for cid in code_ids:
+                card = cards.get(cid)
+                if isinstance(card, dict) and card.get("status") in PROOF_STATUSES:
+                    for g in RUN_GATES:
+                        wanted += run_ids(((card.get("gates") or {}).get(g) or {}).get("evidence"))
+            if fetch_run is None:  # read every run once, a few at a time (about 1 s each from GitHub)
+                from concurrent.futures import ThreadPoolExecutor
+                with ThreadPoolExecutor(16) as ex:
+                    list(ex.map(gh_run, sorted(set(wanted))))
+            for cid in code_ids:
+                card = cards.get(cid)
+                if not isinstance(card, dict) or card.get("status") not in PROOF_STATUSES:
+                    continue
+                last = last_code_commit(cid, commits, cards, bumps)
+                files = sorted(f for f in touched.get(cid, ()) if is_code(f))
+                memo = {}
+
+                def need(files=files, last=last):
+                    if "v" not in memo:
+                        memo["v"] = phone_parts_for(files, base, last or sha)
+                    return memo["v"]
+                missing += card_run_problems(cid, card, last, sha, fetch, git_is_ancestor, need)
+    return {"ok": not missing, "missing": missing, "code_ids": code_ids, "notes": notes, "sha": sha}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="R-1050 D1: are the release's cards finished?")
+    ap.add_argument("--head", default="origin/main", help="the release commit (default origin/main)")
+    ap.add_argument("--cards-ref", default="origin/main")
+    ap.add_argument("--no-iphone", action="store_true", help="judge the Android release only")
+    ap.add_argument("--no-runs", action="store_true", help="skip reading the run ids from GitHub")
+    ap.add_argument("--no-fetch", action="store_true")
+    a = ap.parse_args(argv)
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:  # quiet: an old Python prints as before
+        pass
+    if not a.no_fetch:
+        subprocess.run(["git", "fetch", "-q", "--tags", "origin", "main"], cwd=ROOT, capture_output=True)
+    r = readiness(a.head, a.cards_ref, iphone=not a.no_iphone, runs=not a.no_runs)
+    for n in r["notes"]:
+        print(f"Note: {n}")
+    if r["ok"]:
+        print("Cards ready: every card in this release has the proof its lane owes.")
+        return 0
+    print(f"Cards NOT ready: {len(r['missing'])} thing(s) missing:")
+    for m in r["missing"]:
+        print(f"- {m}")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
