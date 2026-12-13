@@ -33,6 +33,7 @@ export function ExerciseThumb({
   size = 38,
   media,
   onPress,
+  testID = 'exercise-thumb-show-how-to-do',
 }: {
   exerciseId?: string;
   catalogKey: string | null;
@@ -41,6 +42,8 @@ export function ExerciseThumb({
   media?: ThumbMedia | null;
   /** Opens the demo. Omitted (or nothing to show) → a plain, non-tappable picture. */
   onPress?: () => void;
+  /** Hidden test name (R-874), passed through to the touchable. */
+  testID?: string;
 }) {
   // UAT A-09 (30 Oct 2026): rows with no clip thumbnail showed a plain dumbbell next to rows with a
   // drawing. Use the exercise's start picture when it has one, so the list has one look.
@@ -123,7 +126,7 @@ export function ExerciseThumb({
 
   if (!tappable) return body;
   return (
-    <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Show how to do ${name}`} testID="exercise-thumb-show-how-to-do">
+    <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Show how to do ${name}`} testID={testID}>
       {body}
     </Pressable>
   );

@@ -41,6 +41,7 @@ export const ElapsedClock = memo(function ElapsedClock({
   pause,
   onPress,
   caption = true,
+  testID = 'elapsed-clock-press',
 }: {
   startedAt: number | null;
   pause: PauseState;
@@ -51,6 +52,8 @@ export const ElapsedClock = memo(function ElapsedClock({
    * the clock, so the header is one row shorter between sets; the spoken label still says "Workout duration".
    */
   caption?: boolean;
+  /** Hidden test name (R-874), passed through to the touchable. */
+  testID?: string;
 }) {
   const elapsed = useElapsed(startedAt, pause);
   const paused = pause.pausedAt != null;
@@ -72,7 +75,7 @@ export const ElapsedClock = memo(function ElapsedClock({
         borderRadius: radius.md,
         backgroundColor: pressed ? color.surfaceRaised : 'transparent',
       })}
-      testID="elapsed-clock-press"
+      testID={testID}
     >
       {caption ? (
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontFamily: type.mono, fontSize: type.size.caption, color: color.inkMuted }}>

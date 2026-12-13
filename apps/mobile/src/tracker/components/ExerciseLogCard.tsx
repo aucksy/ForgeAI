@@ -601,6 +601,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           name={exercise.name}
           // R-1047 (approved card layout, 13 Dec 2026): 48 dp, the height of the name link beside it.
           size={48}
+          testID="exercise-thumb-show-how-to-do"
           media={{ uri: exercise.mediaUri ?? null, type: exercise.mediaType ?? null }}
           onPress={() => setSheet('demo')}
         />
@@ -821,10 +822,9 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
               // is "TOTAL OF ALL SETS: Previous 980 kg · Target 1,000 kg" at full size; it wraps only after the colon or
               // at the "·" (liveBoxLine), never shrinks and is never cut.
               numberOfLines={kgLine?.box || headIsNote ? undefined : greenHead != null ? 5 : 3}
-              // UAT u454: the phone test reads the line's words by this id (a text search missed the
-              // green line on the owner-sized phone although it was on screen). R-498: the green line's two
-              // lines are spans of this one text, so the id still reads both, joined by a line break.
-              testID={`target-line-${exercise.name}`}
+              // R-1047 (tap lint R-874): no hidden name here. This text sits in the accessible box, so an iPhone test
+              // cannot see a name on it; phone tests (sub-uat-r454-line) read the box's own name, target-box-*,
+              // whose spoken label holds these same words.
             >
               {oneLineHead && kgLine?.box ? (
                 <>
@@ -859,9 +859,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           {/* R-1047 (approved card layout, 13 Dec 2026): what is done / to go first, then the bar under it. */}
           {kgLine?.box ? (
             <View style={{ gap: 6 }}>
-              <Text
-                testID={`target-progress-${exercise.name}`}
-                style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}
+              <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}
               >
                 {kgLine.box.done}
               </Text>
