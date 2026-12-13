@@ -11,6 +11,25 @@ member app + an AI upgrade layer). Monorepo (npm workspaces): the Expo member ap
 Any `src/…` or `android/…` path is under `apps/mobile/`. Platform (CRM) code is gated on the
 owner's gym fieldwork (`docs/overhaul/FIELDWORK.md`); app-quality work proceeds meanwhile.
 
+## ⭐ MettleUp rules (moved here from the global list, 13 Dec 2026)
+Launch goal (owner, 13 Dec 2026): accurate quality, fast releases, fewest tokens. Global core rules: `~/.claude/CLAUDE.md`.
+Full text of each: `D:\Brain\How I Like Things\<name>.md` (home: mettleup).
+- Top priority: the complete onboarding journey (member app + admin) exactly as the approved prototypes, so real users can start; nothing new is picked up before it.
+- MettleUp has no real members yet (only him): never ask about old data, "members before X" or move-over steps; design only how it works from now on.
+- Claude makes UX, UI and major-impact decisions and keeps fixing, logged on the Project Tracker's Release approval tab; every new or changed design still gets his yes before it is built.
+- Before building a requested feature: research whether most users need it, then the best way to build it and how to make it better; personal-only ideas go to his own variant.
+- Once the audit's product map exists, read the rows a change touches before planning, fixing or adding anything, and update the map in the same push.
+- Every improvement he sends while testing (e.g. in the gym) goes into the plan queue at once; the queue is built in rank order.
+- Anything one side does that the other side must see or act on (member -> admin, admin -> member, HQ -> gym) raises a notification; questions and feedback come as a batched digest with a setting for when.
+- Never read a gym's member records straight from the database; only inside a support window the gym opened, or a test gym with his named yes.
+- A proven phone number is enough to find a person; never also require a name match. A member VERIFIES with WhatsApp: never write "check" or "checked" for it.
+- Every app link anyone shares goes through one smart link that sends each device to the right store.
+- Never suggest a WhatsApp partner company (BSP / reseller).
+- Never aim a set at fewer reps (or less) than the member did on that set last time at the same weight.
+- Never say "Last" or "Today" for workouts: always "Previous" and "Next" (set lines, goals, Profile, finished lines, watch, store pictures, mocks).
+- A pop-up shown mid-workout stays long enough to read while out of breath (5 s+), with a close button.
+- Exercise clips: start from deep, sourced research on the movement and its primary (deep red) vs secondary (light) muscles, saved to Excel after his yes; before showing any clip, inspect shoulder/armpit skin and both hands on the equipment frame by frame. Exercise pictures need no owner approval: Claude reviews and finalizes them.
+
 ## ⭐ Talk in plain English
 The owner is **not a developer**. In chat, lead with what changed for them and why. All technical
 detail goes in `PROGRESS.md`, commit messages, and code comments — not chat.
@@ -127,7 +146,7 @@ every number on a screenshot read against its label. Lesson: D:/Brain/Lessons/fo
 
 ## Build & ship
 - **⭐ Owner rule (3 Nov 2026, R-309): proof before any release.** Before bumping, tagging or starting a release run, quote in chat HIS message that said "release", with its date and time, and name what it covers (the waiting list at that moment). One "release" = one version. No quoted message from this conversation = no release. A summary line or a note saying "he said release" is not proof.
-- **⭐ Owner rule (5 Nov 2026, R-363/R-364): every new feature AND every fix gets the standard tests PLUS UAT of ALL types: happy path, negative (assertNotVisible: no false pop-up or number), regression (every reported bug stays a test), setting changes mid-history, edit/undo, interruptions (call, app killed, offline, background), edge (empty, ~500 workouts, long names, his phone + largest text), time (midnight IST, Monday, 1st), phone+watch, install over the old version. Report which types ran with run ids. Never skipped. Feature freeze until the full round T76 is done: new features go to the backlog.**
+- **⭐ Owner rule (5 Nov 2026, R-363/R-364; sized by risk 13 Dec 2026): every feature and fix gets UAT, never skipped; the lane sets how much.** Light (words, colours, one screen's spacing): happy path with a picture read. Standard (normal features and fixes): happy path, negative (assertNotVisible: no false pop-up or number), regression (every reported bug stays a test), his phone size + largest text. Full (money, member data, login, workout logging, notifications, watch sync, upgrades): every type: also setting changes mid-history, edit/undo, interruptions (call, app killed, offline, background), edge (empty, ~500 workouts, long names), time (midnight IST, Monday, 1st), phone+watch, install over the old version. Report which types ran with run ids. Feature freeze until the full round T76 is done: new features go to the backlog.
 - **⭐ Owner rule (3 Nov 2026, R-314): UAT for every change before release, on ANY screen** (member app, watch, owner dashboard, website, admin panel; he said "not just app but any UI of this system"). Web pages: click through in a real browser at phone and desktop width and read the screenshots. Each app item on the waiting list gets a flow in the qa-device "uat" part when it is built (real app, cloud emulator, exact words asserted, pictures read). Before a release, list every waiting change with its UAT result and run id; a change without UAT blocks the release. What the cloud cannot test (a paired watch) is named, with a short check for him right after release.
 - **⭐ Owner rule (3 Nov 2026, R-313): Play "What's new" every release.** The release run sends this version's in-app What's new lines to Play (phone + watch tracks, 500 characters max). Write them as simple, complete sentences, most useful first, so the whole set fits. After the release, quote the play-upload log's "Release notes" block in chat.
 - **⭐ Owner rule (1 Nov 2026, R-266): batch releases.** Push each change to `main`, but do NOT bump the version, tag `v*` or start release runs until he says "release". Keep the waiting changes listed in PROGRESS.md and the What's new draft; then run the ship gate once for the batch.
