@@ -7,6 +7,8 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+**13 Dec 2026 ~22:15 IST: 0.84.0 PRODUCTION (Android) SENT TO GOOGLE REVIEW.** His words: "Release to production for Android". Promoted from internal in Play Console (simpleapps108), full rollout 100% (only 12 installs: staged-rollout exception), notes = the 5 What's new lines. Review restarted with production + open + closed testing together; he also said "I submitted". Watch closed/open tracks still to add after the review (re-run play-upload.yml for v0.84.0). iPhone: Beta App Review WAITING_FOR_REVIEW since 20:48.
+
 **13 Dec 2026 ~20:50 IST: v0.84.0 TAGGED on 2d8f40366 (moved from 704a7ac7f; preflight PASS).** Partial u729,u731,u750,u791 run 49114556780 green on it (T-13 over whole run 49088205412). Release run 49126692727; iPhone Beta App Review (public link) 49126749599. Gate changes today: look-back 25 commits, a deleted flow counts as explained, only the failed part and after re-run. Still to do: remove the other large-text flows (f198b, r517c, phase7-bigtext part, iPhone "largest text" flows); the "100x faster release" chat.
 
 **13 Dec 2026 ~19:40 IST, 0.84.0 state + 3 HIS ORDERS (chat 3d193cdd). Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.**
