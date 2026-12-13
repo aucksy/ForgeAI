@@ -1,0 +1,3 @@
+1. If your gym could not accept your join request, the Gym tab tells you and shows how to reach the front desk.
+2. No plan yet? The Gym tab offers "Become a member" and "Call the front desk".
+3. Stability improvements.
