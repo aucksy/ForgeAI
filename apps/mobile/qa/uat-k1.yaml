@@ -60,7 +60,7 @@ appId: com.mettleup.app
 # ---------------------------------------------------------------- the widget's Start
 - tapOn: 'Workout: .+\. \d+ exercises?\. .+: previous .+ × \d+ · next .+\. Start'
 - extendedWaitUntil:
-    visible: "Log a set to finish|Finish workout"
+    visible: "Minimise workout. It keeps running."
     timeout: 30000
 - assertNotVisible: 'Start ${output.routineRe}\?'
 - assertNotVisible: "Not now"

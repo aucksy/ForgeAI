@@ -8,13 +8,13 @@ appId: com.mettleup.app
 - launchApp:
     stopApp: false
 - extendedWaitUntil:
-    visible: "Skip rest|Finish workout"
+    visible: "Skip rest|Minimise workout. It keeps running."
     timeout: 15000
     optional: true
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Skip rest|Finish workout'
+      FIND: 'Skip rest|Minimise workout. It keeps running.'
 - tapOn:
     text: "Skip rest"
     optional: true
@@ -47,13 +47,13 @@ appId: com.mettleup.app
           env:
             WHO: ".*Lateral Raise set 2"
       - extendedWaitUntil:
-          visible: "Skip rest|All sets done|Finish workout"
+          visible: "Skip rest|All sets done|Minimise workout. It keeps running."
           timeout: 8000
           optional: true  # then sub-see
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Skip rest|All sets done|Finish workout'
+            FIND: 'Skip rest|All sets done|Minimise workout. It keeps running.'
 - scrollUntilVisible:
     element: "Mark .*Lateral Raise set 3 complete"
     centerElement: true
@@ -71,13 +71,13 @@ appId: com.mettleup.app
           env:
             WHO: ".*Lateral Raise set 3"
       - extendedWaitUntil:
-          visible: "Skip rest|All sets done|Finish workout"
+          visible: "Skip rest|All sets done|Minimise workout. It keeps running."
           timeout: 8000
           optional: true  # then sub-see
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Skip rest|All sets done|Finish workout'
+            FIND: 'Skip rest|All sets done|Minimise workout. It keeps running.'
 - scrollUntilVisible:
     element: "Mark .*Lateral Raise set 4 complete"
     centerElement: true
@@ -95,13 +95,13 @@ appId: com.mettleup.app
           env:
             WHO: ".*Lateral Raise set 4"
       - extendedWaitUntil:
-          visible: "Skip rest|All sets done|Finish workout"
+          visible: "Skip rest|All sets done|Minimise workout. It keeps running."
           timeout: 8000
           optional: true  # then sub-see
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Skip rest|All sets done|Finish workout'
+            FIND: 'Skip rest|All sets done|Minimise workout. It keeps running.'
 - scrollUntilVisible:
     element: "Mark .*Lateral Raise set 5 complete"
     centerElement: true
@@ -119,13 +119,13 @@ appId: com.mettleup.app
           env:
             WHO: ".*Lateral Raise set 5"
       - extendedWaitUntil:
-          visible: "Skip rest|All sets done|Finish workout"
+          visible: "Skip rest|All sets done|Minimise workout. It keeps running."
           timeout: 8000
           optional: true  # then sub-see
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Skip rest|All sets done|Finish workout'
+            FIND: 'Skip rest|All sets done|Minimise workout. It keeps running.'
 - extendedWaitUntil:
     visible: "never shown, a 2 s wait for the card to be posted"
     timeout: 2000

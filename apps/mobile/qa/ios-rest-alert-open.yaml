@@ -7,7 +7,7 @@ appId: com.mettleup.app
 - launchApp:
     stopApp: false
 - extendedWaitUntil:
-    visible: "Log a set to finish|Finish workout"
+    visible: "Minimise workout. It keeps running."
     timeout: 30000
 - runFlow:
     file: sub-find.yaml

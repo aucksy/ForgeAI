@@ -57,9 +57,9 @@ appId: com.mettleup.app
       - tapOn: "^Done$"
 # ---------------------------------------------------------------- 1. the workout is open
 - extendedWaitUntil:
-    visible: "Log a set to finish|Finish workout"
+    visible: "Minimise workout. It keeps running."
     timeout: 30000
-- assertVisible: "Log a set to finish|Finish workout"
+- assertVisible: "Minimise workout. It keeps running."
 - takeScreenshot: ios-10-workout-started
 # ---------------------------------------------------------------- 2. set 1 ticked, the rest runs
 # Set 1 is empty: the tick saves the grey suggestion in its boxes. The rest countdown re-renders 4x a
@@ -147,9 +147,9 @@ appId: com.mettleup.app
     end: 85%, 50%
     duration: 400
 - extendedWaitUntil:
-    visible: "Log a set to finish|Finish workout"
+    visible: "Minimise workout. It keeps running."
     timeout: 5000
-- assertVisible: "Log a set to finish|Finish workout"
+- assertVisible: "Minimise workout. It keeps running."
 - takeScreenshot: ios-13-after-edge-swipe
 # ---------------------------------------------------------------- 5. finish
 - runFlow:

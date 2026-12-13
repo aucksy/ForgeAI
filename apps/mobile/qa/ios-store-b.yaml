@@ -29,7 +29,7 @@ appId: com.mettleup.app
       - tapOn: "^Done$"
 # in-view: the workout screen's pinned bottom button.
 - extendedWaitUntil:
-    visible: "Log a set to finish|Finish workout"
+    visible: "Minimise workout. It keeps running."
     timeout: 30000
 - runFlow:
     file: sub-find.yaml

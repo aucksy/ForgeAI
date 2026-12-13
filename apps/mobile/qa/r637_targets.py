@@ -33,6 +33,7 @@ ROUND_DP = 1
 # A real control is never this short; a sliver this tall is the part of a view a scrolling edge left on screen.
 CUT_DP = 10
 FINISH = re.compile(r"^Finish workout$")
+REST_BAR = re.compile(r"^(15 seconds less|15 seconds more|Skip rest)$")
 KINDS = [
     ("name link", re.compile(r"\. Open its history and how-to$")),
     ("superset chip", re.compile(r"^Edit superset$")),
@@ -56,7 +57,9 @@ def screen(views):
 def list_bottom(views, bottom):
     """The workout list's lower edge: the lowest bottom of any view above the pinned "Finish workout" bar (its top).
     No bar on screen: the screen's bottom."""
-    bars = [v["box"][1] for v in views if FINISH.search(v["label"])]
+    # R-1047 (approved card layout, 13 Dec 2026): Finish is at the end of the list now; the pinned bottom bar is the
+    # rest timer's (its pills), when a rest runs.
+    bars = [v["box"][1] for v in views if REST_BAR.search(v["label"])]
     if not bars:
         return bottom
     top = min(bars)

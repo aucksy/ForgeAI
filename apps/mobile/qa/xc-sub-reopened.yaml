@@ -8,16 +8,16 @@ appId: com.mettleup.app
     text: "Wait"
     optional: true
 - extendedWaitUntil:
-    visible: "^Profile$|Finish workout|Log a set to finish|Skip rest"
+    visible: "^Profile$|Minimise workout. It keeps running.|Skip rest"
     timeout: 120000
     optional: true  # then sub-see
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Profile$|Finish workout|Log a set to finish|Skip rest'
+      FIND: '^Profile$|Minimise workout. It keeps running.|Skip rest'
 - runFlow:
     when:
-      notVisible: "Finish workout|Log a set to finish"
+      notVisible: "Minimise workout. It keeps running."
     commands:
       - tapOn:
           text: "^Workout$"
@@ -40,10 +40,10 @@ appId: com.mettleup.app
                 timeout: 20000
       - tapOn: "Resume workout"
 - extendedWaitUntil:
-    visible: "Finish workout|Log a set to finish"
+    visible: "Minimise workout. It keeps running."
     timeout: 30000
     optional: true  # then sub-see
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Finish workout|Log a set to finish'
+      FIND: 'Minimise workout. It keeps running.'

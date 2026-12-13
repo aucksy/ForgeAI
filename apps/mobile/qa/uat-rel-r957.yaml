@@ -184,9 +184,10 @@ appId: com.mettleup.app
 # Every set ticked: the box no longer shows the live line, and is still spoken under its heading.
 - assertVisible: '^Target .*\. Total of all sets: (Previous total (beaten|matched)|Done|[0-9,]+.kg done).*'
 # ---------------------------------------------------------------- 3. the finish screen's exercise list
+# below: R-1047, Finish sits at the end of the workout list, under the cards
 - scrollUntilVisible:
     element: "Finish workout"
-    direction: UP
+    direction: DOWN
     timeout: 20000
 - tapOn:
     text: "Finish workout"

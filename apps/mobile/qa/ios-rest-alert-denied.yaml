@@ -51,7 +51,7 @@ appId: com.mettleup.app
     commands:
       - tapOn: "^Done$"
 - extendedWaitUntil:
-    visible: "Log a set to finish|Finish workout"
+    visible: "Minimise workout. It keeps running."
     timeout: 30000
 # ---------------------------------------------------------------- set 1 ticked: the rest bar's line
 - runFlow:

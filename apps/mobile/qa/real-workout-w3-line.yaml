@@ -22,12 +22,12 @@ appId: com.mettleup.app
           text: "Wait"
           optional: true
       - extendedWaitUntil:
-          visible: 'Log a set to finish|Finish workout|Mark .* complete|.* complete. Tap to undo|Resume workout|^Workout$'
+          visible: 'Minimise workout. It keeps running.|Mark .* complete|.* complete. Tap to undo|Resume workout|^Workout$'
           timeout: 60000
           optional: true
       - runFlow:
           when:
-            notVisible: 'Log a set to finish|Finish workout|Mark .* complete|.* complete. Tap to undo'
+            notVisible: 'Minimise workout. It keeps running.|Mark .* complete|.* complete. Tap to undo'
           commands:
             - tapOn:
                 text: "^Workout$"
@@ -46,7 +46,7 @@ appId: com.mettleup.app
             - tapOn: "Resume workout"
 # in-view: any of these on screen means the live workout screen is showing (it opens where it was)
 - extendedWaitUntil:
-    visible: 'Log a set to finish|Finish workout|Mark .* complete|.* complete. Tap to undo'
+    visible: 'Minimise workout. It keeps running.|Mark .* complete|.* complete. Tap to undo'
     timeout: 30000
 # in-view: the line sits in the workout screen's fixed header, above the list (it never scrolls)
 - extendedWaitUntil:

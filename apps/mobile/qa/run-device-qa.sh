@@ -5971,7 +5971,8 @@ fi
 # line is read; R-632 part u632 hit "feel_shot: command not found").
 feel_on_workout() {  # is the live workout screen showing? (reads a fresh tree into _probe)
   feel_shot _probe
-  grep -qE 'Finish workout|Log a set to finish' "$(feel_tree _probe)" 2>/dev/null
+  # R-1047: Finish sits at the end of the list now; the pinned Minimise button says the screen is open.
+  grep -qE 'Minimise workout\. It keeps running\.' "$(feel_tree _probe)" 2>/dev/null
 }
 feel_open_mini() {  # on the tabs with a workout running: tap the workout bar ("... Tap to open the workout")
   local mini

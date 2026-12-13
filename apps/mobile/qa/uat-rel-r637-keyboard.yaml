@@ -22,13 +22,13 @@ appId: com.mettleup.app
     optional: true
 - runFlow: sub-start-blank.yaml
 - extendedWaitUntil:
-    visible: "Log a set to finish|Finish workout|^Add exercise$"
+    visible: "Minimise workout. It keeps running.|^Add exercise$"
     timeout: 30000
     optional: true
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Log a set to finish|Finish workout|^Add exercise$'
+      FIND: 'Minimise workout. It keeps running.|^Add exercise$'
 - runFlow:
     file: sub-find.yaml
     env:

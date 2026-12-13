@@ -11,7 +11,7 @@
 appId: com.mettleup.app
 ---
 - extendedWaitUntil:
-    visible: "Log a set to finish|Finish workout"
+    visible: "Minimise workout. It keeps running."
     timeout: 30000
 - tapOn: "Minimise workout.*"
 - extendedWaitUntil:
@@ -43,7 +43,7 @@ appId: com.mettleup.app
       FIND: "Resume workout"
 - tapOn: "Resume workout"
 - extendedWaitUntil:
-    visible: "Log a set to finish|Finish workout"
+    visible: "Minimise workout. It keeps running."
     timeout: 15000
 # Minimise goes back to where the workout was opened from: the Workout tab, its card still there.
 - tapOn: "Minimise workout.*"
@@ -64,7 +64,7 @@ appId: com.mettleup.app
 - takeScreenshot: 12b-minimised-bar-on-profile
 - tapOn: ".*Tap to open the workout"
 - extendedWaitUntil:
-    visible: "Log a set to finish|Finish workout"
+    visible: "Minimise workout. It keeps running."
     timeout: 15000
 # The second exercise's More (any exercise but the Bench Press the H parts lean on), brought onto
 # the screen first: at font 2.0 on 360 dp one card fills the screen (UAT WP14 run 39002595271).
@@ -95,6 +95,12 @@ appId: com.mettleup.app
 - takeScreenshot: 13-exercise-removed
 # Phase 2 (LW-02): Finish opens the "Finish workout?" sheet; its own "Finish workout" saves.
 # The sheet's button is the one above its "Keep going" (the screen's button sits behind it).
+# below: R-1047, Finish sits at the end of the workout list, under the cards
+- scrollUntilVisible:
+    element: "^Finish workout$"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
 - tapOn:
     text: "Finish workout"
     index: 0

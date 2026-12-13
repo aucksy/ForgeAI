@@ -173,9 +173,16 @@ appId: com.mettleup.app
     text: "Skip rest"
     optional: true
 - takeScreenshot: uh-02-past-workout-typed
+# R-1047: Save sits at the end of the list now; the pinned back arrow says the screen is open.
 - extendedWaitUntil:
-    visible: "^Save workout$"
+    visible: "Go back"
     timeout: 15000
+# below: R-1047, Finish sits at the end of the workout list, under the cards
+- scrollUntilVisible:
+    element: "^Save workout$"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
 - tapOn: "^Save workout$"
 # Saved: its page, on the day picked, at 18:00, with exactly the two sets typed.
 - extendedWaitUntil:
@@ -308,9 +315,16 @@ appId: com.mettleup.app
     text: "Skip rest"
     optional: true
 - takeScreenshot: uh-05-edit-typed
+# R-1047: Save sits at the end of the list now; the pinned back arrow says the screen is open.
 - extendedWaitUntil:
-    visible: "^Save changes$"
+    visible: "Go back"
     timeout: 15000
+# below: R-1047, Finish sits at the end of the workout list, under the cards
+- scrollUntilVisible:
+    element: "^Save changes$"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
 - tapOn: "^Save changes$"
 - extendedWaitUntil:
     notVisible: "Editing a saved workout"
