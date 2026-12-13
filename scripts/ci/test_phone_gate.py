@@ -273,6 +273,12 @@ class T13Pure(unittest.TestCase):
         # Negative: a plain FAILED line with no flow is still reported (a runner fault is never hidden).
         self.assertEqual(pg.failed_lines("x [qa] PART U9 FAILED\n"), ["[qa] PART U9 FAILED"])
 
+    def test_a_deleted_flow_counts_as_reached_but_a_kept_one_does_not(self):
+        paper = ["apps/mobile/qa/uat-rel-r750-big-text.yaml", "apps/mobile/qa/uat-kept.yaml", "apps/mobile/qa/run-device-qa.sh"]
+        got = pg.removed_flows(paper, lambda p: p.endswith("uat-kept.yaml"))
+        self.assertEqual(got, {"uat-rel-r750-big-text.yaml"})
+        self.assertEqual(pg.removed_flows(paper, lambda p: True), set())
+
     def test_a_red_piece_reruns_only_the_failed_part_and_after(self):
         # Owner 13 Dec 2026: re-run the failed test and the ones fail-fast skipped, never the passed ones before it.
         e = {"shard": "1-history-routines", "parts": "a b c", "only": "", "extra": "u701 clip u750 u731 u729 u791"}

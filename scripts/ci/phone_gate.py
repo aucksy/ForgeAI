@@ -563,6 +563,13 @@ def t13_pieces(jobs, matrix):
     return None, red
 
 
+def removed_flows(paper, exists):
+    """PURE (13 Dec 2026, owner: no large-text tests). Phone-test flows the change deleted: a deleted flow never
+    runs again, so its old failure is explained by the change (the parts it was in still re-run green)."""
+    return {p.rsplit("/", 1)[-1] for p in paper
+            if p.startswith(QA_DIR) and p.endswith(".yaml") and not exists(p)}
+
+
 def t13_failures(red, logs, reached):
     """PURE. Problems (empty = none) with the failures of the red pieces: every FAILED line, in failed AND
     cancelled pieces, must name a flow the phone-test change reaches (the changed flow itself, or one that runs it
@@ -640,7 +647,7 @@ def t13_cover(cur, sha, kind, run):
     try:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import flows_to_check as ftc
-        reached = set(ftc.flows_reached(list(paper)))
+        reached = set(ftc.flows_reached(list(paper))) | removed_flows(paper, os.path.exists)
         jobs = run_jobs(rid)
         plan = next((j for j in jobs if j.get("name") == "plan"), None)
         matrix = matrix_from_plan_log(job_log(plan["id"])) if plan else None
