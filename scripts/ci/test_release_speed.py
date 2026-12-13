@@ -192,6 +192,7 @@ class Waits(unittest.TestCase):
         pg.api, pg.api_post = self.fake.api, self.fake.post
         pg.say = lambda m: pg.lines.append(m)
         pg.lane_runs = lambda lane: []  # R-1050: no nightly runs here, so the older paths decide
+        pg.owner_recheck = lambda sha: None  # G5: tested in test_phone_gate.G5Review
         self.paper = True
         pg.only_paperwork = lambda base, head, build_check=False: self.paper
         pg.CI_WAIT_SECONDS, pg.CI_DISPATCH_REF, pg.PHONE_WAIT_SECONDS, pg.PHONE_POLL_SECONDS = 0, "", 0, 1

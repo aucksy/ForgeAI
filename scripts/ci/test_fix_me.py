@@ -64,24 +64,53 @@ class FixMeList(unittest.TestCase):
     def test_five_green_nights_remove_it_and_two_red_nights_block(self):
         d = fm.blank()
         fm.add_flaky(d, LOOK, "ulook", 1, "2026-12-13", "s", CFG)
-        fm.night(d, 100, "2026-12-13", {LOOK})
-        fm.night(d, 100, "2026-12-13", {LOOK})  # the same night twice counts once
+        fm.night(d, 100, "2026-12-13", {LOOK}, "owner", {"ulook"})
+        fm.night(d, 100, "2026-12-13", {LOOK}, "owner", {"ulook"})  # the same night twice counts once
         self.assertEqual(fm.blockers(d, "2026-12-13"), [])
-        fm.night(d, 101, "2026-12-14", {LOOK})
+        fm.night(d, 101, "2026-12-14", {LOOK}, "owner", {"ulook"})
         self.assertTrue(any("2 nights in a row" in b for b in fm.blockers(d, "2026-12-14")))
         for i in range(4):
-            self.assertEqual(fm.night(d, 200 + i, "2026-12-15", set()), [])
+            self.assertEqual(fm.night(d, 200 + i, "2026-12-15", set(), "owner", {"ulook"}), [])
         self.assertEqual(fm.listed(d)[LOOK]["green_nights"], 4)
-        self.assertEqual(fm.night(d, 300, "2026-12-16", set()), [LOOK])
+        self.assertEqual(fm.night(d, 300, "2026-12-16", set(), "owner", {"ulook"}), [LOOK])
         self.assertEqual(d["entries"], [])
 
     def test_a_red_night_resets_the_green_count(self):
         d = fm.blank()
         fm.add_flaky(d, LOOK, "ulook", 1, "2026-12-13", "s", CFG)
         for i in range(4):
-            fm.night(d, i, "2026-12-14", set())
-        fm.night(d, 9, "2026-12-15", {LOOK})
+            fm.night(d, i, "2026-12-14", set(), "default", {"ulook"})
+        fm.night(d, 9, "2026-12-15", {LOOK}, "default", {"ulook"})
         self.assertEqual(fm.listed(d)[LOOK]["green_nights"], 0)
+
+    def test_red_nights_count_per_lane(self):
+        # G5 review: one red default night and one red owner night are not "two nights in a row" of one lane.
+        d = fm.blank()
+        fm.add_flaky(d, LOOK, "ulook", 1, "2026-12-13", "s", CFG)
+        fm.night(d, 1, "2026-12-13", {LOOK}, "default", {"ulook"})
+        fm.night(d, 2, "2026-12-13", {LOOK}, "owner", {"ulook"})
+        self.assertEqual(fm.blockers(d, "2026-12-13"), [])
+        fm.night(d, 3, "2026-12-14", {LOOK}, "owner", {"ulook"})
+        self.assertTrue(any("2 nights in a row" in b for b in fm.blockers(d, "2026-12-14")))
+
+    def test_a_skipped_part_is_not_a_green_night(self):
+        # G5 review: fail fast stopped the shard before the flow's part: no green night, red count kept.
+        d = fm.blank()
+        fm.add_flaky(d, LOOK, "ulook", 1, "2026-12-13", "s", CFG)
+        fm.night(d, 1, "2026-12-13", {LOOK}, "owner", {"ulook"})
+        fm.night(d, 2, "2026-12-14", set(), "owner", {"a", "b"})  # ulook never started
+        fm.night(d, 3, "2026-12-15", set(), "owner", None)  # logs unreadable
+        e = fm.listed(d)[LOOK]
+        self.assertEqual((e["green_nights"], e["red_nights"]), (0, 1))
+        fm.night(d, 4, "2026-12-16", {LOOK}, "owner", {"ulook"})
+        self.assertTrue(any("2 nights in a row" in b for b in fm.blockers(d, "2026-12-16")))
+        # Positive: the part ran green (found through the part map too) = a green night.
+        fm.night(d, 5, "2026-12-17", set(), "owner", {"u5"}, {LOOK: {"u5"}})
+        self.assertEqual(fm.listed(d)[LOOK]["green_nights"], 1)
+
+    def test_parts_started_reads_the_runner_lines(self):
+        log = "t [qa] part A start\nt [qa] gate part G1 begins\nt [qa] PART U9 FAILED (x.yaml)\n"
+        self.assertEqual(fm.parts_started(log), {"a", "g1"})
 
     def test_flaky_events_from_the_runner_and_from_a_rerun_skip_machine_faults(self):
         labels = {"flaky": [{"part": "ulook", "first": "uat-rel-look.yaml: Element not found"}]}
@@ -154,9 +183,28 @@ class ReleaseScope(unittest.TestCase):
         # Plan review A2: never just printed.
         rep = {"flows": {}, "parts": [], "broad": ["components/Row.tsx (its words are in 200 flows)"],
                "unmapped": ["uat-orphan.yaml"], "ios": [], "ios_missing": ["ios-new.yaml"]}
-        d = self.decide(["apps/mobile/src/components/Row.tsx"], rep)
+        d = self.decide(["apps/mobile/src/components/charts/BarChart.tsx"], rep)
         self.assertEqual(len(d["whole"]), 2)
         self.assertEqual(len(d["ios_whole"]), 1)
+
+    def test_shared_screen_parts_are_whole_run_and_data_screens_are_protected(self):
+        # G5 review: the page frame, theme and error screen are on every screen; backup, join and watch cards
+        # touch member data, sign-in and the watch.
+        for f in ("apps/mobile/src/components/ui/Screen.tsx", "apps/mobile/src/theme/colors.ts",
+                  "apps/mobile/src/components/ScreenErrorBoundary.tsx", "apps/mobile/src/components/NewCard.tsx"):
+            self.assertEqual(rs.classify(f, CFG)[0], "whole", f)
+        want = {"apps/mobile/src/components/settings/BackupCard.tsx": "member_data",
+                "apps/mobile/src/components/settings/CloudCard.tsx": "member_data",
+                "apps/mobile/src/components/RestoreChoiceHost.tsx": "member_data",
+                "apps/mobile/src/components/settings/JoinGymCard.tsx": "login",
+                "apps/mobile/src/components/feedback/WatchLogSwitch.tsx": "watch_sync",
+                "apps/mobile/src/plan/playBilling.ts": "money",
+                "apps/mobile/src/app/settings/workouts.tsx": "workout_logging"}
+        for f, area in want.items():
+            self.assertEqual(rs.classify(f, CFG), ("area", area), f)
+            self.assertTrue(CFG["areas"][area]["protected"], area)
+        # Negative: a single read-only screen stays unprotected.
+        self.assertEqual(rs.classify("apps/mobile/src/components/charts/BarChart.tsx", CFG), ("area", "screens"))
 
     def test_large_text_parts_are_retired(self):
         rep = {"flows": {"phase7-bigtext.yaml": ["x"]}, "parts": ["p7"], "broad": [], "unmapped": [], "ios": []}

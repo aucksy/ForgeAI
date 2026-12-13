@@ -101,25 +101,53 @@ def add_protected_red(data, flow, part, run, date, sha, cfg):
     return True
 
 
-def night(data, run, date, red_flows):
-    """PURE (mutates). One finished nightly whole run: each entry's flow red or green that night."""
+def night(data, run, date, red_flows, lane="default", ran=None, pmap=None):
+    """PURE (mutates). One finished nightly whole run of one lane (default / owner / journeys).
+    G5 review: red nights are counted PER LANE (two red owner nights block; one default + one owner do not add up),
+    and a night counts as green for a flow only when its part really ran that night (`ran`: the parts the run's logs
+    show starting). A part fail-fast skipped is neither green nor red; ran=None (logs unreadable) = no green night."""
     nights = data.setdefault("nights", [])
     if run in nights:
         return []
     nights.append(run)
     del nights[:-40]
+    ran = None if ran is None else {p.lower() for p in ran}
     gone = []
     for e in list(data.get("entries", [])):
+        lanes = e.setdefault("lane_red", {})
+        parts = {p.lower() for p in (pmap or {}).get(e["flow"], set())} | ({e["part"].lower()} if e.get("part") else set())
         if e["flow"] in red_flows:
-            e["red_nights"] = e.get("red_nights", 0) + 1
+            lanes[lane] = lanes.get(lane, 0) + 1
             e["green_nights"] = 0
-        else:
+        elif ran is not None and parts & ran:
+            lanes[lane] = 0
             e["green_nights"] = e.get("green_nights", 0) + 1
-            e["red_nights"] = 0
             if e["green_nights"] >= GREEN_NIGHTS_TO_LEAVE:
                 data["entries"].remove(e)
                 gone.append(e["flow"])
+        e["red_nights"] = max(list(lanes.values()) or [0])
     return gone
+
+
+PART_START = re.compile(r"\[qa\] (?:gate )?part ([A-Za-z0-9_-]+) (?:start|begins)")
+
+
+def parts_started(text):
+    """PURE. The parts a piece log shows starting ('[qa] part u917 start', '[qa] gate part g1 begins')."""
+    return {m.lower() for m in PART_START.findall(text or "")}
+
+
+def ran_parts(pg, run_id):
+    """The parts a whole run really started (every device-qa piece log), or None when a log cannot be read."""
+    try:
+        jobs = pg.api(f"/repos/{pg.REPO}/actions/runs/{run_id}/jobs?per_page=100").get("jobs", [])
+        out = set()
+        for j in jobs:
+            if (j.get("name") or "").startswith("device-qa") and j.get("conclusion") in ("success", "failure"):
+                out |= parts_started(pg.job_log(j["id"]))
+        return out
+    except Exception:  # noqa: BLE001 unreadable = no green night
+        return None
 
 
 def blockers(data, today):
@@ -292,7 +320,9 @@ def record(run_id, path=LIST_PATH):
             said.append(f"{f}: protected first-try red kept")
     if run.get("status") == "completed" and run.get("conclusion") in ("success", "failure") and is_nightly_whole(run):
         reds = red_rows_flows(lab.get("rows", [])) if run.get("conclusion") == "failure" else set()
-        gone = night(data, run_id, date, reds)
+        import flows_to_check as ftc
+        import nightly
+        gone = night(data, run_id, date, reds, nightly.lane_of(run) or "default", ran_parts(pg, run_id), ftc.part_map())
         said.append(f"nightly {run_id}: {len(reds)} red flow(s); left the list after 5 green nights: {', '.join(gone) or 'none'}")
     save(data, path)
     return said

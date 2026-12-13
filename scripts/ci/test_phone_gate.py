@@ -7,6 +7,7 @@ Run: python3 -m unittest discover -s scripts/ci -p 'test_*.py'   (release-apk.ym
 
 No network: the GitHub API is replaced by a small table of made-up runs and commits.
 """
+import json
 import os
 import sys
 import unittest
@@ -69,6 +70,9 @@ class Gate(unittest.TestCase):
         saved_lanes = pg.lane_runs
         pg.lane_runs = lambda lane: []
         self.addCleanup(setattr, pg, "lane_runs", saved_lanes)
+        saved_recheck = pg.owner_recheck
+        pg.owner_recheck = lambda sha: None  # G5: the owner-phone recheck has its own tests (OwnerRecheck)
+        self.addCleanup(setattr, pg, "owner_recheck", saved_recheck)
         env = {"GITHUB_SHA": "B", "GITHUB_REF_TYPE": "branch", "GITHUB_EVENT_NAME": "push", "SKIP_PHONE_GATE": "false"}
         self.env_before = {k: os.environ.get(k) for k in env}
         os.environ.update(env)
@@ -200,7 +204,7 @@ class Gate(unittest.TestCase):
 # R-890 only the default phone is required, so the fixture's failed whole run is named as the default phone's.
 REAL_MATRIX_LINE = ('2026-12-03T23:35:40.8743264Z {"include": [{"shard": "0-canary", "parts": "", "only": "u444 u401", '
                     '"extra": ""}, {"shard": "1-history-routines", "parts": "a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n '
-                    'p9 r", "only": "", "extra": ""}, {"shard": "2-gym-backup", "parts": "br inv invf p7 p0 m uh ur", "only": '
+                    'p9 r", "only": "", "extra": ""}, {"shard": "2-gym-backup", "parts": "br inv invf p0 m uh ur", "only": '
                     '"", "extra": ""}, {"shard": "3-uat-a", "parts": "un ud ue ubk ub uf ua uv ug uk", "only": "", "extra": ""}'
                     ', {"shard": "4-workout", "parts": "w", "only": "", "extra": ""}]}')
 REAL_JOBS = [
@@ -221,7 +225,7 @@ REAL_FAILED_LOG = (
 REAL_CANCELLED_LOG = "2026-12-04T00:30:00.0Z [qa] part H1D start\n"
 FIX = ["apps/mobile/qa/uat-a2.yaml"]
 SHARD1 = "a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r"
-SHARD2 = "br inv invf p7 p0 m uh ur"
+SHARD2 = "br inv invf p0 m uh ur"
 SHARD3 = "un ud ue ubk ub uf ua uv ug uk"
 
 
@@ -288,8 +292,22 @@ class T13Pure(unittest.TestCase):
         # R-1050 plan review A10: deleting a red flow hides a bug unless the removal list or a card names it.
         paper = ["apps/mobile/qa/uat-rel-r999-money.yaml"]
         self.assertEqual(pg.removed_flows(paper, lambda p: False, {"uat-rel-r750-big-text.yaml"}), set())
-        self.assertEqual(pg.yaml_names('{"path": "apps/mobile/qa/phase7-bigtext.yaml", "part": "p7"}'),
-                         {"phase7-bigtext.yaml"})
+
+    def test_only_the_removal_list_puts_a_deletion_on_record(self):
+        # G5 review: a change card naming a .yaml file is NOT a record (141 of 272 cards name one); only
+        # docs/qa/large-text-removed.json deleted_files[].path counts.
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, "docs", "qa"))
+            os.makedirs(os.path.join(root, "docs", "changes"))
+            with open(os.path.join(root, "docs", "changes", "R-1.json"), "w") as f:
+                json.dump({"note": "apps/mobile/qa/uat-rel-r999-money.yaml went red"}, f)
+            self.assertEqual(pg.removal_record(root), set())  # negative: no list, a card alone is no record
+            with open(os.path.join(root, "docs", "qa", "large-text-removed.json"), "w") as f:
+                json.dump({"why": "uat-rel-r888-why.yaml", "deleted_files": [
+                    {"path": "apps/mobile/qa/phase7-bigtext.yaml", "part": "p7"},
+                    {"path": "apps/mobile/test/a11y/x.test.ts"}]}, f)
+            self.assertEqual(pg.removal_record(root), {"phase7-bigtext.yaml"})
 
     def test_a_red_piece_reruns_only_the_failed_part_and_after(self):
         # Owner 13 Dec 2026: re-run the failed test and the ones fail-fast skipped, never the passed ones before it.
@@ -393,6 +411,9 @@ class T13Gate(unittest.TestCase):
         saved_lanes = pg.lane_runs
         pg.lane_runs = lambda lane: []
         self.addCleanup(setattr, pg, "lane_runs", saved_lanes)
+        saved_recheck = pg.owner_recheck
+        pg.owner_recheck = lambda sha: None  # G5: the owner-phone recheck has its own tests (OwnerRecheck)
+        self.addCleanup(setattr, pg, "owner_recheck", saved_recheck)
         env = {"GITHUB_SHA": "B", "GITHUB_REF_TYPE": "branch", "GITHUB_EVENT_NAME": "push", "SKIP_PHONE_GATE": "false"}
         self.env_before = {k: os.environ.get(k) for k in env}
         os.environ.update(env)
@@ -477,6 +498,92 @@ class T13Gate(unittest.TestCase):
         self.finish(SHARD1, SHARD2, SHARD3, "u731")
         self.assertEqual(pg.main(), 1)
 
+
+class G5Review(unittest.TestCase):
+    """Fresh code review G5 of R-1050 (13 Dec 2026)."""
+
+    def setUp(self):
+        import release_scope as rs
+        self.cfg = rs.load_areas()
+        saved = {n: getattr(pg, n) for n in ("api", "only_paperwork", "say")}
+        self.addCleanup(lambda: [setattr(pg, n, v) for n, v in saved.items()])
+        pg.say = lambda m: None
+        pg._HEADS.clear()
+
+    def test_covered_by_strict_parts_need_a_first_try_green(self):
+        rerun = {"run_attempt": 2, "display_title": "Device QA (partial a,ulook, api 34, profile owner)"}
+        self.assertEqual(pg.covered_by({"a", "ulook"}, [rerun], strict={"a"}), ["a"])
+        self.assertEqual(pg.covered_by({"a", "ulook"}, [dict(rerun, run_attempt=1)], strict={"a"}), [])
+
+    def test_red_attempts_count_earlier_attempts_and_unreadable_runs(self):
+        saved = pg.run_red_flows
+        self.addCleanup(setattr, pg, "run_red_flows", saved)
+        pg.run_red_flows = lambda r: {1: {"phase1-a.yaml"}, 2: {"phase1-a.yaml"}}.get(r["id"])
+        got = pg.red_attempts([{"id": 3}], [{"id": 1, "run_attempt": 2}, {"id": 2, "run_attempt": 1}])
+        self.assertEqual(got, [{"?run 3"}, {"phase1-a.yaml"}])
+        self.assertEqual(pg.protected_repeat(got, self.cfg), [])
+        self.assertEqual(pg.protected_repeat(got + got, self.cfg), ["?run 3", "phase1-a.yaml"])
+
+    def test_paperwork_heads_walk_stops_at_the_first_code_commit(self):
+        parents = {"R": "V", "V": "C", "C": "X"}
+        pg.api = lambda path: {"parents": [{"sha": parents[path.rsplit("/", 1)[-1]]}]}
+        pg.only_paperwork = lambda base, head, build_check=False: build_check and base in ("V",)
+        self.assertEqual(pg.paperwork_heads("R"), ["R", "V"])
+
+    def test_a_red_run_with_no_readable_flow_is_unknown_not_empty(self):
+        import qa_label
+        saved = qa_label.labels_of_run
+        self.addCleanup(setattr, qa_label, "labels_of_run", saved)
+        for rows in ([], [{"label": "CLOUD MACHINE", "flow": "", "why": "emulator died"}],
+                     [{"label": "APP BUG", "flow": "", "why": "no flow named"}]):
+            qa_label.labels_of_run = lambda repo, i, tok, rows=rows: {"rows": rows}
+            self.assertIsNone(pg.run_red_flows({"id": 1, "conclusion": "failure"}), rows)
+        qa_label.labels_of_run = lambda repo, i, tok: {"rows": [{"label": "APP BUG", "flow": "phase1-a.yaml"}]}
+        self.assertEqual(pg.run_red_flows({"id": 1, "conclusion": "failure"}), {"phase1-a.yaml"})
+
+    def test_ios_whole_reasons_need_a_whole_iphone_run_on_the_release(self):
+        sc = {"ios_whole": ["apps/mobile/src/db/x.ts is shared"], "ios": []}
+        good = {"id": 4, "head_sha": "P", "conclusion": "success", "run_attempt": 1}
+        self.assertFalse(pg.ios_cover(sc, ["R", "P"], [dict(good, head_sha="OLD")], [])[0])
+        self.assertFalse(pg.ios_cover(sc, ["R", "P"], [dict(good, run_attempt=2)], [])[0])
+        self.assertTrue(pg.ios_cover(sc, ["R", "P"], [good], [])[0])
+
+    def test_ios_trial_names_the_changes_reach_must_run_green(self):
+        sc = {"ios_whole": [], "ios": ["ios-r917", "ios-pay"]}
+        t = {"display_title": "iPhone trial only=ios-r917,ios-pay", "status": "completed", "conclusion": "success",
+             "run_attempt": 1}
+        self.assertTrue(pg.ios_cover(sc, ["R"], [], [t])[0])
+        ok, why = pg.ios_cover(sc, ["R"], [], [dict(t, display_title="iPhone trial only=ios-r917")])
+        self.assertFalse(ok)
+        self.assertIn("ios-pay", why)
+        self.assertFalse(pg.ios_cover(sc, ["R"], [], [dict(t, conclusion="failure")])[0])
+        self.assertTrue(pg.ios_cover({"ios_whole": [], "ios": []}, ["R"], [], [])[0])
+
+    def test_owner_recheck_waits_for_a_green_owner_nightly_after_the_removal(self):
+        pmap = {"uat-rel-r917-a-welcome-join.yaml": {"u917"}, "phase1-a.yaml": {"a"}}
+        order = ["OLD", "RM", "N1", "REL"]
+        anc = lambda a, b: order.index(a) <= order.index(b)
+        tfs = ["TF-032", "TF-083"]
+        run = lambda sha, attempt=1: {"head_sha": sha, "status": "completed", "conclusion": "success",
+                                      "run_attempt": attempt}
+        why = pg.owner_recheck_why(tfs, pmap, [run("OLD")], "RM", "REL", anc)
+        self.assertIn("owner phone", why)
+        self.assertIn("u917", why)
+        self.assertIsNotNone(pg.owner_recheck_why(tfs, pmap, [run("N1", 2)], "RM", "REL", anc))
+        self.assertIsNone(pg.owner_recheck_why(tfs, pmap, [run("N1")], "RM", "REL", anc))
+        # Negatives: the cover flow left its part; a fault with no named cover; no removal commit.
+        self.assertIn("no longer run", pg.owner_recheck_why(tfs, {"phase1-a.yaml": {"a"}}, [run("N1")], "RM", "REL", anc))
+        self.assertIn("TF-999", pg.owner_recheck_why(["TF-999"], pmap, [run("N1")], "RM", "REL", anc))
+        self.assertIsNotNone(pg.owner_recheck_why(tfs, pmap, [run("N1")], None, "REL", anc))
+        self.assertIsNone(pg.owner_recheck_why([], pmap, [], None, "REL", anc))
+
+    def test_the_real_recheck_list_has_a_cover_for_every_fault(self):
+        import flows_to_check as ftc
+        self.assertIsNone(pg.owner_recheck_why(pg.recheck_list(), ftc.part_map(),
+                                               [{"head_sha": "N", "status": "completed", "conclusion": "success"}],
+                                               "RM", "REL", lambda a, b: True))
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -554,7 +661,8 @@ class NightlyLane(unittest.TestCase):
                       "flows": ["uat-rel-look.yaml"]}
         self.red_flows = {}
         saved = {n: getattr(pg, n) for n in ("lane_runs", "is_ancestor", "release_scope_of", "green_partials",
-                                             "failed_partials", "run_red_flows", "say", "green_runs")}
+                                             "failed_partials", "run_red_flows", "say", "green_runs",
+                                             "paperwork_heads")}
         self.addCleanup(lambda: [setattr(pg, n, v) for n, v in saved.items()])
         pg.lane_runs = lambda lane: self.lanes[lane]
         pg.is_ancestor = lambda a, b: True
@@ -563,6 +671,7 @@ class NightlyLane(unittest.TestCase):
         pg.failed_partials = lambda sha, kind: []
         pg.run_red_flows = lambda run: self.red_flows.get(run["id"])
         pg.green_runs = lambda sha, kind: []
+        pg.paperwork_heads = lambda sha: [sha]
         pg.say = lambda m: None
         pg.NIGHT_BLOCK.clear()
         pg.REPORT["partial"] = {}
@@ -623,3 +732,40 @@ class NightlyLane(unittest.TestCase):
         self.assertTrue(pg.nightly_lane("B", "journeys", {}, self.cfg)[0])
         self.scope = dict(self.scope, journeys=["journey J4: admin step uses 'Sell membership'"])
         self.assertFalse(pg.nightly_lane("B", "journeys", {}, self.cfg)[0])
+
+    def test_a_partial_on_a_paperwork_only_commit_before_the_release_counts(self):
+        # G5 review (2): release.py adds a card fill and a version bump; fix-me.yml commits its list.
+        self.lanes["default"] = [self.green(1)]
+        pg.paperwork_heads = lambda sha: [sha, "P"]
+        pg.green_partials = lambda sha, kind: (
+            [{"display_title": "Device QA (partial ulook, api 34, profile default)"}] if sha == "P" else [])
+        self.assertTrue(pg.nightly_lane("B", "default", {}, self.cfg)[0])
+        # Negative: the same run on a commit that is not a paperwork head does not count.
+        pg.paperwork_heads = lambda sha: [sha]
+        self.assertFalse(pg.nightly_lane("B", "default", {}, self.cfg)[0])
+
+    def test_protected_red_twice_blocks_even_when_a_whole_run_is_needed(self):
+        # G5 review (8): the one-retry rule is checked before the whole-run return.
+        self.lanes["owner"] = [self.green(1)]
+        self.scope = dict(self.scope, whole=["apps/mobile/src/db/x.ts is shared or native code"])
+        pg.failed_partials = lambda sha, kind: [{"id": 5}, {"id": 6}]
+        self.red_flows = {5: {"phase1-a.yaml"}, 6: {"phase1-a.yaml"}}
+        ok, why = pg.nightly_lane("B", "owner", {}, self.cfg)
+        self.assertFalse(ok)
+        self.assertIn("red twice", why)
+        self.assertTrue(any("protected flow" in b for b in pg.NIGHT_BLOCK))
+
+    def test_a_rerun_green_partial_counts_its_red_attempt_and_is_not_plain_green(self):
+        # G5 review (5): run 8 went red on a protected flow, "Re-run failed jobs" made it green; run 9 red again.
+        self.lanes["default"] = [self.green(1)]
+        self.scope = dict(self.scope, parts=["a"], protected=["workout_logging"], flows=["phase1-a.yaml"])
+        rerun = {"id": 8, "run_attempt": 2, "display_title": "Device QA (partial a, api 34, profile default)"}
+        self.green_partials = [rerun]
+        self.red_flows = {8: {"phase1-a.yaml"}}
+        ok, why = pg.nightly_lane("B", "default", {}, self.cfg)
+        self.assertFalse(ok)  # the re-run green does not cover the protected part a
+        self.assertEqual(pg.REPORT["partial"]["default"], "a")
+        pg.failed_partials = lambda sha, kind: [{"id": 9}]
+        self.red_flows[9] = {"phase1-a.yaml"}
+        ok, why = pg.nightly_lane("B", "default", {}, self.cfg)
+        self.assertIn("red twice", why)

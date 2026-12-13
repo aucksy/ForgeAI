@@ -567,7 +567,7 @@ def removed_flows(paper, exists, allowed=None):
     """PURE (13 Dec 2026, owner: no large-text tests). Phone-test flows the change deleted: a deleted flow never
     runs again, so its old failure is explained by the change (the parts it was in still re-run green).
     R-1050 (plan review A10): ONLY when the deletion is on record (`allowed`: names listed in
-    docs/qa/large-text-removed.json or named by a change card); deleting any other red flow explains nothing.
+    docs/qa/large-text-removed.json deleted_files); deleting any other red flow explains nothing.
     allowed=None reads that record (removal_record())."""
     allowed = removal_record() if allowed is None else allowed
     return {p.rsplit("/", 1)[-1] for p in paper
@@ -575,29 +575,18 @@ def removed_flows(paper, exists, allowed=None):
 
 
 REMOVED_RECORD = "docs/qa/large-text-removed.json"
-CARDS_DIR = "docs/changes"
-
-
-def yaml_names(text):
-    """PURE. Every flow file name (*.yaml, base name) a text mentions."""
-    return {m.rsplit("/", 1)[-1] for m in re.findall(r"[A-Za-z0-9_./-]+\.yaml", text or "")}
-
-
 def removal_record(root=None):
-    """The flow names whose deletion is on record: docs/qa/large-text-removed.json and every change card."""
+    """The flow names whose deletion is on record: ONLY docs/qa/large-text-removed.json deleted_files[].path
+    (G5 review: most change cards mention some .yaml file, so 'a card names it' would explain away almost any red).
+    Unreadable record = nothing is on record."""
     root = root or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    out = set()
-    paths = [os.path.join(root, REMOVED_RECORD)]
-    cards = os.path.join(root, CARDS_DIR)
-    if os.path.isdir(cards):
-        paths += [os.path.join(cards, n) for n in os.listdir(cards) if n.endswith(".json")]
-    for p in paths:
-        try:
-            with open(p, encoding="utf-8") as f:
-                out |= yaml_names(f.read())
-        except OSError:
-            continue
-    return out
+    try:
+        with open(os.path.join(root, REMOVED_RECORD), encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return set()
+    return {str(d.get("path") or "").rsplit("/", 1)[-1] for d in data.get("deleted_files") or []
+            if isinstance(d, dict) and str(d.get("path") or "").endswith(".yaml")}
 
 
 def t13_failures(red, logs, reached):
@@ -813,13 +802,70 @@ def need_from_reds(red_flows, pmap, fixme, cfg):
     return parts - rs.RETIRED_PARTS, reported
 
 
-def covered_by(parts, partials):
-    """PURE. The parts no usable green partial run ran (sorted). '?flow' = a flow no part runs: never covered."""
-    ran = set()
+def first_try(run):
+    """PURE. The run ended on its first attempt (no "Re-run failed jobs")."""
+    return int(run.get("run_attempt") or 1) == 1
+
+
+def covered_by(parts, partials, strict=()):
+    """PURE. The parts no usable green partial run ran (sorted). '?flow' = a flow no part runs: never covered.
+    G5 review: a part in `strict` (it runs a protected flow) counts only from a run green on its FIRST attempt; a
+    run made green by re-running failed jobs is red then green there, never plain green."""
+    strict = {p.lower() for p in strict}
+    ran, ran_first = set(), set()
     for r in partials:
         if t13_ok_partial(r):
-            ran |= {p.lower() for p in partial_parts(r.get("display_title"))}
-    return sorted(p for p in parts if p.lower() not in ran)
+            got = {p.lower() for p in partial_parts(r.get("display_title"))}
+            ran |= got
+            if first_try(r):
+                ran_first |= got
+    return sorted(p for p in parts if p.lower() not in (ran_first if p.lower() in strict else ran))
+
+
+def protected_parts(pmap, cfg):
+    """PURE. The parts that run at least one protected flow."""
+    import release_scope as rs
+    return {p for f, ps in pmap.items() if rs.is_protected_flow(f, cfg) for p in ps}
+
+
+_HEADS = {}
+
+
+def paperwork_heads(sha):
+    """[sha, then each first-parent ancestor with only notes, cards or the version line after it] (G5 review:
+    release.py adds a card-fill commit and a version-only bump, and fix-me.yml commits its list to main, so a
+    partial or journeys run on the commit just before them still proves the release). Same strict test as the
+    build check (only_paperwork(build_check=True)); the walk stops at the first commit that is not."""
+    if sha not in _HEADS:
+        out, cur = [sha], sha
+        for _ in range(MAX_WALK):
+            parents = [x["sha"] for x in api(f"/repos/{REPO}/commits/{cur}").get("parents", [])]
+            if len(parents) != 1:
+                break
+            cur = parents[0]
+            if only_paperwork(cur, sha, build_check=True) is not True:
+                break
+            out.append(cur)
+        _HEADS[sha] = out
+    return _HEADS[sha]
+
+
+def near(fn, sha, kind):
+    """fn(head, kind) over every paperwork head of sha (newest first)."""
+    out = []
+    for h in paperwork_heads(sha):
+        out += fn(h, kind)
+    return out
+
+
+def red_attempts(runs_red, runs_green):
+    """The red flows of each red partial run, and of each earlier attempt of a partial run green only after a
+    re-run (one set per run; '?run <id>' when unreadable: a flow with no area, so protected)."""
+    out = []
+    for r in list(runs_red) + [g for g in runs_green if not first_try(g)]:
+        rf = run_red_flows(r)
+        out.append(rf if rf is not None else {f"?run {r.get('id')}"})
+    return out
 
 
 def protected_repeat(red_runs_flows, cfg):
@@ -851,9 +897,9 @@ def run_red_flows(run):
     if not lab:
         return None
     flows = fix_me.red_rows_flows(lab.get("rows", []))
-    if not flows and any(r.get("label") != fix_me.CLOUD for r in lab.get("rows", [])):
-        return None
-    return flows
+    # G5 review: a red run whose labels name no flow (machine faults only, or rows with no flow) proves nothing
+    # was fine: None (the gate blocks naming it), never an empty set.
+    return flows or None
 
 
 _SCOPE = {}
@@ -885,7 +931,7 @@ def nightly_lane(sha, lane, fixme, cfg):
     sc = release_scope_of(base["head_sha"], sha)
     if lane == "journeys":
         if reds or sc["journeys"]:
-            js = green_runs(sha, "journeys")
+            js = near(green_runs, sha, "journeys")
             if reds and not js:
                 NIGHT_BLOCK.append(f"journeys: red run {reds[0]['id']} on main after the nightly-green base; a green "
                                    f"journeys run on {sha[:12]} fixes it")
@@ -907,25 +953,22 @@ def nightly_lane(sha, lane, fixme, cfg):
         need |= p
     if reported:
         say(f"{lane}: red only on fix-me flows (reported, not required): {', '.join(sorted(set(reported)))}")
-    partials = green_partials(sha, lane)
-    red_left = covered_by(need, partials)
+    partials = near(green_partials, sha, lane)
+    strict = protected_parts(pmap, cfg)
+    red_left = covered_by(need, partials, strict)
     if red_left:
         NIGHT_BLOCK.append(f"{lane}: the red nightly flows need a green partial run on {sha[:12]} (profile {lane}) "
                            f"of parts {','.join(sorted(red_left))}")
+    # G5 review: one retry then block is checked BEFORE anything can return (also when a whole run is needed).
+    twice = protected_repeat(red_attempts(near(failed_partials, sha, lane), partials), cfg)
+    if twice:
+        NIGHT_BLOCK.append(f"{lane}: protected flow(s) red in two runs on {sha[:12]}: {', '.join(twice)}")
+        return False, f"{lane}: protected flow(s) red twice on this commit: {', '.join(twice)}"
     if sc["whole"]:
         return False, f"{lane}: the changes since {base['head_sha'][:12]} need a whole run: " + "; ".join(sc["whole"][:4])
     touched_fixme = [f for f in sc["flows"] if f in fixme]
     want = set(sc["parts"]) | need | {p for f in touched_fixme for p in pmap.get(f, set())}
-    left = covered_by(want, partials)
-    reds_here = []
-    for fp in failed_partials(sha, lane):
-        rf = run_red_flows(fp)
-        if rf:
-            reds_here.append(rf)
-    twice = protected_repeat(reds_here, cfg)
-    if twice:
-        NIGHT_BLOCK.append(f"{lane}: protected flow(s) red in two runs on {sha[:12]}: {', '.join(twice)}")
-        return False, f"{lane}: protected flow(s) red twice on this commit: {', '.join(twice)}"
+    left = covered_by(want, partials, strict)
     if left:
         REPORT["partial"][lane] = ",".join(sorted(left, key=_part_order))
         PARTIAL_NEEDED[lane] = (f"R-1050: run '{QA_WORKFLOW}' on {sha[:12]} with `profile` = {lane}, `only` = "
@@ -981,7 +1024,114 @@ def ios_gate(sha):
         say(f"::error::iPhone: whole run {reds[0]['id']} on main after the green run {base['id']} is red: fix it first")
         return 1
     say(f"iPhone: whole run {base['id']} green on {base['head_sha'][:12]}, nothing red after it")
-    return 0
+    # G5 review: no unchecked code to TestFlight. What changed after that run decides what must run again.
+    heads = paperwork_heads(sha)
+    sc = release_scope_of(base["head_sha"], sha)
+    ok, why = ios_cover(sc, heads, runs, ios_trials(heads))
+    say(("" if ok else "::error::") + why)
+    return 0 if ok else 1
+
+
+IOS_TRIAL_TITLE = re.compile(r"^iPhone trial only=(.+)$")
+
+
+def ios_trials(heads):
+    """Finished iPhone trial runs (ios.yml with `only`) on these commits, any branch."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import nightly
+    out = []
+    for h in heads:
+        out += [r for r in api(f"/repos/{REPO}/actions/workflows/{nightly.IOS_WORKFLOW}/runs?head_sha={h}&per_page=50"
+                               ).get("workflow_runs", []) if r.get("head_sha") == h]
+    return out
+
+
+def ios_cover(sc, heads, whole_runs, trials):
+    """PURE. (ok, why) for the iPhone. Shared or native code, a file off the map, or an iPhone flow no trial name
+    runs (sc['ios_whole']) needs an iPhone whole run green on its first attempt on the release commit or a
+    paperwork-only commit just before it; otherwise every trial name the changes reach (sc['ios']) needs a trial
+    run green on its first attempt there."""
+    if sc.get("ios_whole"):
+        w = [r for r in whole_runs if r.get("head_sha") in heads and plain_green(r)]
+        if w:
+            return True, f"iPhone: whole run {w[0]['id']} green on {w[0]['head_sha'][:12]} covers the changes"
+        return False, ("iPhone: the changes need a whole iPhone run on this commit (" + "; ".join(sc["ios_whole"][:3])
+                       + f"): run ios.yml on {heads[0][:12]} with `only` empty")
+    ran = set()
+    for r in trials:
+        m = IOS_TRIAL_TITLE.match(r.get("display_title") or "")
+        if m and r.get("status") == "completed" and plain_green(r):
+            ran |= set(m.group(1).replace(",", " ").split())
+    left = sorted(set(sc.get("ios") or []) - ran)
+    if left:
+        return False, (f"iPhone: no iPhone trial green on its first try on {heads[0][:12]} ran {', '.join(left)}: run "
+                       f"ios.yml with `only` = {','.join(left)}")
+    return True, ("iPhone: trial runs on this commit ran " + ", ".join(sorted(sc.get("ios") or [])) if sc.get("ios")
+                  else "iPhone: the changes reach no iPhone flow")
+
+
+# G5 review (9): the large-text removal (docs/qa/large-text-removed.json) dropped the only checks of two real app
+# faults; on the owner phone (font 1.3) these parts now cover them. A fault on the recheck list with no cover here
+# blocks, so adding one to the list forces naming its owner-phone flow.
+OWNER_RECHECK = {
+    "TF-032": ("iPhone join: the verify step opened mid-card with its title out of view",
+               "uat-rel-r917-a-welcome-join.yaml", "u917"),
+    "TF-083": ("iPhone full workout: rest bar and set ticks", "phase1-a.yaml", "a"),
+}
+
+
+def removal_commit():
+    """The commit that added docs/qa/large-text-removed.json (git, full history in release-apk.yml), or None."""
+    import subprocess
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    try:
+        out = subprocess.run(["git", "log", "-1", "--format=%H", "--diff-filter=A", "--", REMOVED_RECORD], cwd=root,
+                             capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out.stdout.strip() or None if out.returncode == 0 else None
+
+
+def recheck_list(root=None):
+    root = root or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    try:
+        with open(os.path.join(root, REMOVED_RECORD), encoding="utf-8") as f:
+            return list(json.load(f).get("recheck_on_owner_phone_font_1_3") or [])
+    except (OSError, ValueError):
+        return []
+
+
+def owner_recheck_why(tfs, pmap, owner_runs, removed_at, sha, anc):
+    """PURE. None when the owner phone has re-proved every fault on the recheck list, else the plain reason."""
+    if not tfs:
+        return None
+    unknown = [t for t in tfs if t not in OWNER_RECHECK]
+    if unknown:
+        return (f"{', '.join(unknown)} lost its large-text check and no owner-phone flow is named for it "
+                f"(phone_gate.OWNER_RECHECK)")
+    for t in tfs:
+        _, flow, part = OWNER_RECHECK[t]
+        if part not in (pmap.get(flow) or set()):
+            return f"{t}: its owner-phone cover {flow} is no longer run by part {part}"
+    names = "; ".join(f"{t} ({OWNER_RECHECK[t][0]}) by part {OWNER_RECHECK[t][2]}" for t in tfs)
+    if not removed_at:
+        return f"the large-text removal commit cannot be read, so the owner-phone recheck of {names} is unproven"
+    for r in owner_runs:
+        if (r.get("status") == "completed" and plain_green(r) and anc(removed_at, r.get("head_sha"))
+                and anc(r.get("head_sha"), sha)):
+            return None
+    return (f"the large-text tests were removed in {removed_at[:12]}; {names} must first pass on the owner phone "
+            f"(font 1.3): no owner-phone nightly whole run green on its first try since then covers this commit yet")
+
+
+def owner_recheck(sha):
+    """None, or why the release waits for the owner-phone recheck of the removed large-text faults."""
+    tfs = recheck_list()
+    if not tfs:
+        return None
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import flows_to_check as ftc
+    return owner_recheck_why(tfs, ftc.part_map(), lane_runs("owner"), removal_commit(), sha, is_ancestor)
 
 
 def _part_order(p):
@@ -1026,6 +1176,14 @@ def gate(sha):
     # R-1050: the nightly-green path first; a red nightly not fixed and the fix-me list's blockers stop every path.
     PARTIAL_NEEDED.clear()
     REPORT["partial"] = {}
+    why = owner_recheck(sha)
+    if why:
+        msg = "R-1050: " + why
+        print("::error::" + msg, flush=True)
+        lines.append(msg)
+        REPORT["missing"] = ["owner recheck"]
+        summary(False, "**Blocked.** " + msg)
+        return 1
     if nightly_path(sha):
         if not ci_ok(sha):
             summary(False, "**Blocked.** The nightly-green path passed, but the build check did not pass on this commit.")
