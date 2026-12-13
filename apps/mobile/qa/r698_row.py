@@ -49,11 +49,10 @@ def main():
     path, name = sys.argv[1], sys.argv[2]
     ns = nodes(path)
     row = [b for lab, b in ns if re.search(rf'(^|\| ){re.escape(name)} set 1 reps( \||$)', lab)]
-    bar = [b for lab, b in ns if 'Log a set to finish' in lab or 'Finish workout' in lab]
-    if not bar:
-        print(f'R698 ROW FAILED: no bottom bar found in {path}')
-        return 1
-    bar_top = min(b[1] for b in bar)
+    # R-1047 (approved card layout, 13 Dec 2026): Finish left the bottom bar for the end of the list; the bar holds
+    # the rest timer (and undo lines) when anything. No bar on screen: the screen's own bottom is the edge.
+    bar = [b for lab, b in ns if lab in ('15 seconds less', '15 seconds more', 'Skip rest')]
+    bar_top = min(b[1] for b in bar) if bar else max(b[3] for _, b in ns)
     if not row:
         print(f'R698 ROW FAILED: "{name} set 1 reps" is not on screen (pushed below the bar at top {bar_top})')
         return 1

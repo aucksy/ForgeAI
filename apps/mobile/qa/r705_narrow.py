@@ -163,8 +163,8 @@ def check(path, dpi, need_rows=False, picker=False, sheet=False):
         bad.append("FAIL 19c: the total line shows and the clock still has its WORKOUT DURATION caption")
     if need_rows and not seen_box:
         bad.append("FAIL nothing measured: no KG / REPS box in the window")
-    if need_rows and not seen_finish:
-        bad.append("FAIL nothing measured: no Finish / Save button in the window")
+    # R-1047 (approved card layout, 13 Dec 2026): Finish / Save sits at the end of the list, so a workout tree may
+    # not show it; it is measured whenever it is on screen (the wrapped-button check above).
     if sheet and not seen_keep:
         bad.append("FAIL Keep going: no whole Keep going button in the window, clear of its bottom %d dp" % BOTTOM_GAP_DP)
     if picker:

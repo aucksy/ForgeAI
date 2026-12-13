@@ -15,6 +15,6 @@ appId: com.mettleup.app
     env:
       FIND: 'Rest is over|Set \d+ of \d+.*|Workout in progress'
 - extendedWaitUntil:
-    visible: "Log a set to finish|Finish workout"
+    visible: "Minimise workout. It keeps running."
     timeout: 30000
 - takeScreenshot: 11-back-from-notification

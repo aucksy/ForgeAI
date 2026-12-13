@@ -82,7 +82,7 @@ appId: com.mettleup.app
     commands:
       - tapOn: "^Done$"
 - extendedWaitUntil:
-    visible: "Log a set to finish|Finish workout"
+    visible: "Minimise workout. It keeps running."
     timeout: 30000
 # ---------------------------------------------------------------- F230: the first exercise is the one you are doing
 - extendedWaitUntil:

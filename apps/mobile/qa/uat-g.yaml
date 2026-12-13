@@ -171,9 +171,16 @@ appId: com.mettleup.app
 - tapOn:
     text: "Skip rest"
     optional: true
+# R-1047: Save sits at the end of the list now; the pinned back arrow says the screen is open.
 - extendedWaitUntil:
-    visible: "^Save workout$"
+    visible: "Go back"
     timeout: 15000
+# below: R-1047, Finish sits at the end of the workout list, under the cards
+- scrollUntilVisible:
+    element: "^Save workout$"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
 - tapOn: "^Save workout$"
 - extendedWaitUntil:
     visible: '${output.pageDate} 20\d\d · 18:00.*'

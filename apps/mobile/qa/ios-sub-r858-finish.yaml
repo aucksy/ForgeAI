@@ -3,9 +3,10 @@
 # The finish screen's clock ticks: its taps do not wait for a still screen (maestro-tap-on-a-ticking-screen).
 appId: com.mettleup.app
 ---
+# below: R-1047, Finish sits at the end of the workout list, under the cards
 - scrollUntilVisible:
     element: "Finish workout"
-    direction: UP
+    direction: DOWN
     timeout: 20000
 - tapOn:
     text: "Finish workout"

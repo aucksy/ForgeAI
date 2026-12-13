@@ -555,6 +555,12 @@ appId: com.mettleup.app
     waitToSettleTimeoutMs: 300
 # Phase 2 (LW-02): Finish opens the "Finish workout?" sheet; its own button (above its
 # "Keep going"; the screen's button sits behind it) saves.
+# below: R-1047, Finish sits at the end of the workout list, under the cards
+- scrollUntilVisible:
+    element: "^Finish workout$"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
 - tapOn:
     text: "Finish workout"
     index: 0

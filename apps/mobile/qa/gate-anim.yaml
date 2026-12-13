@@ -30,7 +30,7 @@ appId: com.mettleup.app
     text: "(?i)^allow$"
     optional: true
 - extendedWaitUntil:
-    visible: "Log a set to finish|Finish workout"
+    visible: "Minimise workout. It keeps running."
     timeout: 30000
 - takeScreenshot: anim-02-live-workout
 # A sheet sliding in and out (animationType 'slide' only when reduce motion is off).

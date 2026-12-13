@@ -17,8 +17,14 @@ appId: com.mettleup.app
     env:
       FIND: 'Rest is over|Set \d+ of \d+.*|.*Lateral Raise.*|Workout in progress'
 - extendedWaitUntil:
-    visible: "Log a set to finish|Finish workout"
+    visible: "Minimise workout. It keeps running."
     timeout: 30000
+# below: R-1047, Finish sits at the end of the workout list, under the cards
+- scrollUntilVisible:
+    element: "^Finish workout$"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
 - tapOn:
     text: "Finish workout"
     index: 0

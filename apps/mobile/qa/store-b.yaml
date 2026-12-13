@@ -20,7 +20,7 @@ appId: com.mettleup.app
     text: "(?i)^allow$"
     optional: true
 - extendedWaitUntil:
-    visible: "Log a set to finish|Finish workout"
+    visible: "Minimise workout. It keeps running."
     timeout: 30000
 - tapOn:
     text: 'Mark .*Bench Press warm-up 1 complete'
@@ -91,6 +91,12 @@ appId: com.mettleup.app
           optional: true
           waitToSettleTimeoutMs: 300
       - runFlow: sub-inuse-close.yaml
+# below: R-1047, Finish sits at the end of the workout list, under the cards
+- scrollUntilVisible:
+    element: "^Finish workout$"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
 - tapOn:
     text: "Finish workout"
     index: 0

@@ -20,7 +20,7 @@ appId: com.mettleup.app
     env:
       FIND: 'Rest is over|Set \d+ of \d+.*|.*Bench Press.*|Workout in progress'
 - extendedWaitUntil:
-    visible: "Log a set to finish|Finish workout"
+    visible: "Minimise workout. It keeps running."
     timeout: 30000
 - takeScreenshot: w-31-back-from-shade
 # R-688: the running total under the clock stays hidden until the first WORKING set is ticked. After

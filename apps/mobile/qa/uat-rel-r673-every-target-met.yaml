@@ -110,9 +110,10 @@ appId: com.mettleup.app
 - takeScreenshot: rel-r673-a-lateral-raise-met
 # ---------------------------------------------------------------- (c) finish: every target met
 - runFlow: sub-uat-r439-clear.yaml
+# below: R-1047, Finish sits at the end of the workout list, under the cards
 - scrollUntilVisible:
     element: "Finish workout"
-    direction: UP
+    direction: DOWN
     timeout: 20000
 - tapOn:
     text: "Finish workout"

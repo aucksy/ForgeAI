@@ -112,9 +112,10 @@ appId: com.mettleup.app
       REPS: "5"
 - takeScreenshot: rel-r673-f3-easy-set-typed
 - runFlow: sub-uat-r439-clear.yaml
+# below: R-1047, Finish sits at the end of the workout list, under the cards
 - scrollUntilVisible:
     element: "Finish workout"
-    direction: UP
+    direction: DOWN
     timeout: 20000
 - tapOn:
     text: "Finish workout"
@@ -217,9 +218,10 @@ appId: com.mettleup.app
       REPS: "5"
 - takeScreenshot: rel-r673-f5-easy-again-typed
 - runFlow: sub-uat-r439-clear.yaml
+# below: R-1047, Finish sits at the end of the workout list, under the cards
 - scrollUntilVisible:
     element: "Finish workout"
-    direction: UP
+    direction: DOWN
     timeout: 20000
 - tapOn:
     text: "Finish workout"

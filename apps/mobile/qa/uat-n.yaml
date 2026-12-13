@@ -35,7 +35,7 @@ appId: com.mettleup.app
       - takeScreenshot: un-00-asked
       - tapOn: "(?i)^don.t allow$"
 - extendedWaitUntil:
-    visible: "Log a set to finish|Finish workout"
+    visible: "Minimise workout. It keeps running."
     timeout: 30000
 - runFlow:
     when:
