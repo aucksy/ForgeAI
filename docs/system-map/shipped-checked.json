@@ -1,3 +1,4 @@
 {
- "F242 R-695": "checked 9 Dec 2026: R-695 was skipped; the watch screen-log switch is still in feedback.tsx and FeedbackButton.tsx, so F242 stays open"
+ "F242 R-695": "checked 9 Dec 2026: R-695 was skipped; the watch screen-log switch is still in feedback.tsx and FeedbackButton.tsx, so F242 stays open",
+ "F345 R-1042": "checked 13 Dec 2026: R-1042 changed only phone-test flows (it named F345 in a test fault); the Charts page itself was not changed, so F345 stays open"
 }
