@@ -1,0 +1,94 @@
+{
+  "id": "R-1049",
+  "framework": 3,
+  "framework_rev": 3.4,
+  "title": "Phone tests: a turn step no longer forces the upright-only app sideways; it checks the app stays upright",
+  "lane": "standard",
+  "family": "every phone-test turn step that forced the app sideways with a test-phone switch (wm set-ignore-orientation-request true / wm set-fix-to-user-rotation enabled): about 30 places in qa/run-device-qa.sh",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Android phone-test runner only. The iPhone flows use Maestro setOrientation, which never forces an upright-only app: they already test what a member sees.",
+    "parity": "n/a",
+    "real_iphone": [
+      "none: test runner only"
+    ]
+  },
+  "findings": [
+    "Owner, 13 Dec 2026 (this chat): \"why are we allowing sideways rotation - lets not do that... app is not meant for that.. app should stay vertical\".",
+    "Checked: the app is already upright-only (app.json orientation portrait; AndroidManifest MainActivity screenOrientation portrait; iOS supportsTablet false). A phone keeps it upright when turned.",
+    "The sideways pictures (R-1047: the green done box cuts 'Previous 1,530 ...') came only from run-device-qa.sh forcing the turn with test-phone switches a member's phone never uses. So the tests reported a state no member sees.",
+    "Owner, 13 Dec 2026 (this chat), to 'Shall I change the turn-the-phone test to check the app stays upright?': \"Yes, change it\"."
+  ],
+  "approved_by": "Owner in this chat, 13 Dec 2026: \"Yes, change it\" (the turn-the-phone test checks the app stays upright).",
+  "status": "waiting",
+  "waiting_reason": "In-progress cap: 28 cards active on main (cap 25). Opens as active when the finished 0.84 cards (R-1041, R-1042, R-1043, R-1045) are closed by their owner chat.",
+  "session_id": "8ee9e67f-00d7-4e6b-8968-4cb383fb7d36",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1049.json",
+    "apps/mobile/qa/run-device-qa.sh"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Family swept with grep on run-device-qa.sh: every 'wm set-ignore-orientation-request true' and 'wm set-fix-to-user-rotation enabled'. One wrapper covers them all, so no turn step is missed and new ones are covered too. Kept on purpose (they call the real adb): part u705 and the info-only R-688 L1F step, which copy Android's big-screen mode (tablets and fold phones on Android 16 may turn an upright app). The iPhone flows (setOrientation) never forced it.",
+      "checks": {
+        "user_paths": "A member turns the phone during a workout, on settings, on the report, on sign-up: the app stays upright, the same screen shows.",
+        "actions_list": "no new action: test runner only"
+      }
+    },
+    "G1_design": {
+      "done": true,
+      "checks": {
+        "design_yes": "no new design: test runner only, the app does not change",
+        "picture": "n/a: no screen change"
+      },
+      "evidence": "No screen, no words. The app does not change."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Risk: a check that expected a wide screen. Read every turn step: none fails when the app stays upright (the feel part only logs 'did NOT turn'). Negative: if the app ever turns sideways on a turn (someone drops the upright setting), feel_shot now fails the run on any '*sideways*' picture wider than tall."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "Waits: phone run with the turn parts. Before: the sideways pictures are wide (forced). After: every sideways picture is upright and the new check passes.",
+      "checks": {
+        "examples": "r783/r791/r942/r952 life parts: '*-sideways' picture taller than wide; the screen words still found",
+        "item_kinds": "n/a: no watch",
+        "platform_sides": "n/a: tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "Waits: CI on the land branch."
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "Waits: read the sideways pictures of the phone run.",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "n/a: no screen change",
+        "feel_review": "n/a: no screen change",
+        "words": "n/a",
+        "iphone_pictures": "n/a: tag none",
+        "design_match": "n/a: no board"
+      },
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "Waits: phone run."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": "Waits: landed on main (test runner: no app release needed)."
+    }
+  }
+}
