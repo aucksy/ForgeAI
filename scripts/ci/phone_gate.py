@@ -590,6 +590,25 @@ def t13_ok_partial(run):
     return ", env " not in t and not run.get("skipped")
 
 
+FAILED_PART = re.compile(r"\[qa\] PART ([A-Za-z0-9_-]+) FAILED TWICE")
+
+
+def t13_rerun_parts(entry, log):
+    """PURE. The parts of one red piece a partial run must re-run (owner, 13 Dec 2026: "I do not want to run the
+    whole test ... change this"): the first part that failed twice and every part after it in the piece's own order
+    (fail-fast skipped those). Parts before it passed in the whole run. No readable failed part = the whole piece."""
+    order = []
+    for key in ("parts", "only", "extra"):
+        for x in str(entry.get(key) or "").replace(",", " ").split():
+            if x != "none" and x not in order:
+                order.append(x)
+    failed = {m.group(1).lower() for m in FAILED_PART.finditer(log or "")}
+    for i, part in enumerate(order):
+        if part.lower() in failed:
+            return set(order[i:])
+    return set(order)
+
+
 def t13_left(need, partials):
     """PURE. The pieces ({shard: parts}) that no ONE usable green partial run fully re-ran, sorted. One run per
     piece, so its parts run in their own order on one emulator, as in the whole run."""
@@ -641,7 +660,8 @@ def t13_cover(cur, sha, kind, run):
     if problems:
         say(f"{kind}: T-13 does not apply to run {rid}: " + "; ".join(problems[:5]))
         return None
-    pieces = {e["shard"]: piece_parts(e) for e in matrix if e.get("shard") in red}
+    pieces = {e["shard"]: (t13_rerun_parts(e, logs.get(e["shard"])) if red.get(e["shard"]) == "failure"
+                           else piece_parts(e)) for e in matrix if e.get("shard") in red}
     partials = green_partials(sha, kind)
     for p in partials:
         try:

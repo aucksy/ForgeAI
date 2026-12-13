@@ -273,6 +273,14 @@ class T13Pure(unittest.TestCase):
         # Negative: a plain FAILED line with no flow is still reported (a runner fault is never hidden).
         self.assertEqual(pg.failed_lines("x [qa] PART U9 FAILED\n"), ["[qa] PART U9 FAILED"])
 
+    def test_a_red_piece_reruns_only_the_failed_part_and_after(self):
+        # Owner 13 Dec 2026: re-run the failed test and the ones fail-fast skipped, never the passed ones before it.
+        e = {"shard": "1-history-routines", "parts": "a b c", "only": "", "extra": "u701 clip u750 u731 u729 u791"}
+        log = "t [qa] PART UATR750B FAILED (uat-rel-r750-big-text.yaml: x)\nt [qa] PART U750 FAILED TWICE (the first try is kept in try1/)\n"
+        self.assertEqual(pg.t13_rerun_parts(e, log), {"u750", "u731", "u729", "u791"})
+        # Negative: no readable failed part -> the whole piece, as before (never fewer parts by accident).
+        self.assertEqual(pg.t13_rerun_parts(e, "no failure line"), {"a", "b", "c", "u701", "clip", "u750", "u731", "u729", "u791"})
+
     def test_the_real_run_is_red_only_in_pieces_1_2_3(self):
         bad, red = pg.t13_pieces(REAL_JOBS, pg.matrix_from_plan_log(REAL_MATRIX_LINE))
         self.assertIsNone(bad)
