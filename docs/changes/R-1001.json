@@ -21,7 +21,7 @@
     "C-89 / FN-L14-hq-app-03 (21 Nov 2026): the message HQ makes for a new or locked-out owner says to open the MettleUp admin app and type the code, but has no link; the code stops working after 30 minutes."
   ],
   "approved_by": "owner via main chat, 11-12 Dec 2026 night: \"Let's fix all these onboarding problems already known for a new GYM. Let's fix them carefully and accurately.\" and \"take all decisions yourself. I'll review them in the morning and approve them for release or not.\"",
-  "status": "active",
+  "status": "done",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "project_path": "",
