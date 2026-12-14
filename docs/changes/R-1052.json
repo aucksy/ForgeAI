@@ -1,0 +1,103 @@
+{
+  "id": "R-1052",
+  "framework": 3,
+  "framework_rev": 3.4,
+  "title": "Workout screen: the small orange 'i' on a set number is gone; the 'i' on the target box stays and still opens the reason",
+  "lane": "standard",
+  "family": "every per-set why-mark (R-576 'set-why-' in SetRow, fed by ExerciseLogCard markedSets from boxWhy.marks); the box 'i' (WhyIcon, target-why-*) and every other WhyIcon stay",
+  "touches": [
+    "screen"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "shared",
+    "why": "SetRow and ExerciseLogCard are shared JavaScript; no platform branch is touched.",
+    "parity": "same",
+    "real_iphone": []
+  },
+  "findings": [
+    "Owner, 14 Dec 2026: the small orange 'i' on set numbers is not wanted. The same reason stays behind the 'i' on the target box above the sets, and each reason already names its sets ('Set 3 reached the top of its range ...')."
+  ],
+  "approved_by": "Owner, 14 Dec 2026, in chat: \"yes remove those i marks on set numbers\" (set numbers only; the box 'i' and every other 'i' stay).",
+  "status": "active",
+  "session_id": "8ee9e67f-00d7-4e6b-8968-4cb383fb7d36",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1052.json",
+    "apps/mobile/src/tracker/components/SetRow.tsx",
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx",
+    "apps/mobile/src/tracker/lib/kgTarget.ts",
+    "apps/mobile/test/tracker/r1052NoSetMarks.test.ts",
+    "apps/mobile/test/tracker/r707TopFive.test.ts",
+    "apps/mobile/test/tracker/r576TargetBox.test.ts",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/uat-rel-r454-b-incline-lateral.yaml",
+    "apps/mobile/qa/uat-rel-r576-b-normal-and-step.yaml",
+    "apps/mobile/qa/uat-rel-r576-c-break.yaml"
+  ],
+  "screens": [
+    "workout screen: exercise card set rows"
+  ],
+  "neighbour_screens": [
+    "workout screen: target box above the sets"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "checks": {
+        "user_paths": "State: whether a set row shows the reason mark. Inputs: tick a set, untick it, add a set, delete a set, change set type, reorder or swap the exercise, edit a past entry, resume after a kill, watch tick. After this change every one of these -> no mark on any set row, ever; the box 'i' shows when a reason is about some sets only, and opens it.",
+        "actions_list": "no new action: a mark is removed; the box 'i' tap already exists"
+      },
+      "evidence": "Searched git grep 'set-why|whyMark|onOpenWhy|markedSets' over the repo: SetRow.tsx (the mark, props), ExerciseLogCard.tsx (markedSets, whyMark, onOpenWhy), test r707TopFive.test.ts (F253 look of the set mark), 4 flow lines in uat-rel-r454-b, uat-rel-r576-b, uat-rel-r576-c (all assertNotVisible, kept as guards), test_r874_button_names.py (a made-up corpus string, not app code: untouched). No help page, What's new or watch text names the mark. iPhone twin: same shared code."
+    },
+    "G1_design": {
+      "done": true,
+      "checks": {
+        "design_yes": "\"yes remove those i marks on set numbers\" (owner, 14 Dec 2026, chat). A removal he approved by name; no new design.",
+        "picture": "https://claude.ai/artifact/BmDqUv3xp4GSQY45zWGVG9 board O4 (today's set rows); change: the small orange 'i' at the bottom-left of a set number goes away, nothing else moves",
+        "moment": "Member between sets, 60-90 seconds, sweaty hands, one glance at the set rows."
+      },
+      "evidence": "Plan: drop the whyMark Pressable and its props from SetRow; drop markedSets, whyMark and onOpenWhy from ExerciseLogCard's SetRow call; keep boxWhy.marks (pure, tested data) with its comment updated; keep WhyIcon in the box. Flows keep their assertNotVisible set-why lines as guards."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic on the plan note (scratchpad plan-R-1052.md), 14 Dec 2026, 8 findings. A1 a new mid-workout reason is cued only by the box 'i' standing out (no row mark): accepted, this is the removal the owner approved by name; the box 'i' still pulses as standout. A2 screen readers lose the per-set 'Why set N aims this way' button: accepted, the box label says 'Tap for why.' and each opened reason names its sets. B3 the feel pass still looked for 'aims this way': fixed in run-device-qa.sh. B4 the phone set-why checks now guard the removal: kept as guards, stale r454-b comment fixed; no flow reaches a some-sets reason today (R-660 removed the catch-up case), so the box-'i' open path is proven by the source test. B5 comments and test titles that said rows are marked: fixed in kgTarget.ts, ExerciseLogCard.tsx, r707TopFive, r576TargetBox. B6 boxWhy.marks kept as data, comment says no row draws it. B7 system-map docs (PILOT-ACTIVE-WORKOUT 4.4, PILOT-LEADER-ROWS, journey J-F-phone-802-04) still name the set 'i': follow_up. C8 R-1047 (12 Dec) and the R-1020 plan go further (no box 'i'); the owner's 14 Dec words keep the box 'i': reported to the main chat."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "checks": {
+        "platform_sides": "shared JavaScript, no platform branch touched"
+      },
+      "evidence": "apps/mobile/test/tracker/r1052NoSetMarks.test.ts, local vitest 14 Dec 2026. Before the code change: 2 failed (set row still has 'set-why-'; card still passes whyMark/markedSets), 3 passed (box 'i' checks). After: 5/5 passed. r707TopFive F253 set-row look test replaced by a no-mark check."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "follow_ups": [
+    "docs/system-map PILOT-ACTIVE-WORKOUT.md 4.4, PILOT-LEADER-ROWS.md line 51 and journey J-F-phone-802-04 still name the per-set 'i' ('Why <which> aims this way'); refresh at the next map pass."
+  ],
+  "gate_log": [
+    {
+      "time": "2026-12-14",
+      "gate": "G2",
+      "A": 2,
+      "B": 5,
+      "C": 1
+    }
+  ]
+}
