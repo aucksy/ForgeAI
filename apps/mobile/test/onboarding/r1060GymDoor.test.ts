@@ -65,7 +65,7 @@ describe('R-1060 remembered gym (D1, G4)', () => {
 });
 
 describe('R-1060 Gym tab door (SPEC e2), both phones', () => {
-  it.fails('Android names MettleUp Plus; iPhone without its payments does not (G2, J14)', async () => {
+  it('Android names MettleUp Plus; iPhone without its payments does not (G2, J14)', async () => {
     const m = await load('@/onboarding/connectGym');
     expect(call(m, 'gymDoorLine', false, false)).toBe(
       'If your gym uses MettleUp gym software, verify your membership. You get every MettleUp Plus feature free while your gym plan is active.',
@@ -76,7 +76,7 @@ describe('R-1060 Gym tab door (SPEC e2), both phones', () => {
     expect(call(m, 'gymDoorLine', true, true)).toBe(call(m, 'gymDoorLine', false, false));
   });
 
-  it.fails('words in the prototype order', async () => {
+  it('words in the prototype order', async () => {
     const m = await load('@/onboarding/connectGym');
     const w = m.GYM_DOOR as Record<string, string | string[]>;
     expect(w.title).toBe('Join your gym');
@@ -192,7 +192,7 @@ describe('R-1060 Find my gym (verify, find mode), both phones', () => {
 });
 
 describe('R-1060 no Connect your gym page (G46, G49, D16)', () => {
-  it.fails('Start training with no gym lands on the Gym tab door; with a gym, the Workout tab', async () => {
+  it('Start training with no gym lands on the Gym tab door; with a gym, the Workout tab', async () => {
     const m = await load('@/onboarding/connectGym');
     expect(call(m, 'afterSetupPath', { inGym: false })).toBe('/shop');
     expect(call(m, 'afterSetupPath', { inGym: true })).toBe('/workout');

@@ -63,11 +63,12 @@ describe('R-782 "verify", never "check", with WhatsApp', () => {
 });
 
 describe('R-782 when the connect-gym screen opens', () => {
-  it('only straight after a real welcome, on Android, no gym, no kept code, free month or free plan', async () => {
+  // R-1060 (G46, G49, D16): the page left the journey; "Start training" lands on the Gym tab door instead.
+  it('never opens any more (R-1060), for anyone', async () => {
     const { connectGymAfterWelcome } = await import('@/onboarding/connectGym');
     const base = { justWelcomed: true, platform: 'android', inGym: false, keptCode: null, why: 'trial' };
-    expect(connectGymAfterWelcome(base)).toBe(true);
-    expect(connectGymAfterWelcome({ ...base, why: 'free' })).toBe(true);
+    expect(connectGymAfterWelcome(base)).toBe(false);
+    expect(connectGymAfterWelcome({ ...base, why: 'free' })).toBe(false);
     expect(connectGymAfterWelcome({ ...base, justWelcomed: false })).toBe(false);
     expect(connectGymAfterWelcome({ ...base, platform: 'ios' })).toBe(false);
     expect(connectGymAfterWelcome({ ...base, inGym: true })).toBe(false);

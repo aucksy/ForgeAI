@@ -21,6 +21,43 @@ export const CONNECT_GYM = {
   phoneHint: 'Use the number you gave your gym.',
 } as const;
 
+/**
+ * R-1060 (approved onboarding prototype, screen gymDoor e2; decisions D16, D24): the Gym tab door for a member with no
+ * gym, in the prototype's order: title, "Verify with my phone number" (Find my gym), its small hint, then scan and
+ * "Type a gym code" (CONNECT_GYM), then what the gym brings, then the no-gym line.
+ */
+export const GYM_DOOR = {
+  title: 'Join your gym',
+  verify: 'Verify with my phone number',
+  verifyHint: 'Use the number you gave your gym. It takes one WhatsApp message.',
+  perksTitle: 'With your gym in the app',
+  perks: [
+    'Your trainer’s workout plans, right on your Workout tab.',
+    'Your membership: your plan, its end date and the days left.',
+    'Send questions or feedback to your gym.',
+  ],
+  noGym: 'No gym? Everything else works without one.',
+} as const;
+
+/**
+ * R-1060 G2 / J14: the door's line. Android (and iPhone once Plus can be bought with Apple) names MettleUp Plus; an
+ * iPhone without its payments switch does not (Apple 3.1.1). The caller passes iphonePaymentsLiveHere(). PURE.
+ */
+export function gymDoorLine(iphone: boolean, iphonePaymentsLive: boolean): string {
+  const what = iphone && !iphonePaymentsLive ? 'every MettleUp feature' : 'every MettleUp Plus feature';
+  return `If your gym uses MettleUp gym software, verify your membership. You get ${what} free while your gym plan is active.`;
+}
+
+/** R-1060 (D16, D25): where "Start training" lands: no gym -> the Gym tab door; in a gym -> the Workout tab. PURE. */
+export function afterSetupPath({ inGym }: { inGym: boolean }): string {
+  return inGym ? '/workout' : '/shop';
+}
+
+/** R-1060: Find my gym; 'iphonecode' = an iPhone that scanned a gym QR but lost the code at install (P, D15). PURE. */
+export function findGymPath(from?: 'iphonecode'): string {
+  return from === 'iphonecode' ? '/find-gym?from=iphonecode' : '/find-gym';
+}
+
 /** The one line under the title: "Keep" during the free month, "Get" after it. PURE. (Owner approved the design, 2 Dec 2026.) */
 export function connectGymLine({ inFreeMonth }: { inFreeMonth: boolean }): string {
   return inFreeMonth
@@ -74,19 +111,19 @@ export function joinClearsConnect(after: unknown): boolean {
 }
 
 /**
- * Open the screen now? Only straight after a real welcome (not the demo, not a normal app start), on Android,
- * with no gym and no gym link waiting, and only while the plan gate is on (free month or free plan). PURE.
+ * Open the Connect your gym screen now? Never since R-1060 (it used to: straight after a real welcome, on Android, with no
+ * gym and no gym link waiting, while the plan gate was on). PURE.
  */
-export function connectGymAfterWelcome(o: {
+export function connectGymAfterWelcome(_o: {
   justWelcomed: boolean;
   platform: string;
   inGym: boolean;
   keptCode: string | null;
   why: string;
 }): boolean {
-  if (!o.justWelcomed) return false;
-  if (o.why !== 'trial' && o.why !== 'free') return false;
-  return showConnectGym(o);
+  // R-1060 (G46, G49, D16): the Connect your gym page is gone from the approved journey; "Start training" lands on
+  // afterSetupPath() instead. Kept as a function (always false) so an older caller never opens the page.
+  return false;
 }
 
 // Set by the welcome's last step, taken once by the app's first screen (memory only: a restart never shows it).
