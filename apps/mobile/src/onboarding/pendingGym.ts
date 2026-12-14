@@ -80,7 +80,10 @@ export async function savePendingGym(g: { joinCode: string; gymName: string }): 
       console.warn('[pending-gym] not saved: no usable gym code or name');
       return;
     }
-    const account = await getStoredAccount().catch(() => null);
+    const account = await getStoredAccount().catch((e: unknown) => {
+      console.warn('[pending-gym] could not read the account; treated as signed out', e);
+      return null;
+    });
     const value: PendingGym = { joinCode, gymName, accountId: account?.userId ?? null, savedAt: Date.now() };
     await setMeta(PENDING_GYM_KEY, JSON.stringify(value));
   } catch (e) {
@@ -106,7 +109,10 @@ export async function readPendingGym(inGym: boolean): Promise<PendingGym | null>
     const raw = await getMeta(PENDING_GYM_KEY);
     const p = parsePendingGym(raw);
     if (!p) return null;
-    const account = await getStoredAccount().catch(() => null);
+    const account = await getStoredAccount().catch((e: unknown) => {
+      console.warn('[pending-gym] could not read the account; treated as signed out', e);
+      return null;
+    });
     if (pendingGymShown(p, { inGym, accountId: account?.userId ?? null, nowMs: Date.now() })) return p;
     // Joined a gym, another account, signed out or too old: this card is no longer hers.
     await clearPendingGym();
