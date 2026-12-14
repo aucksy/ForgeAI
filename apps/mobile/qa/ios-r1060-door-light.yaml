@@ -1,0 +1,162 @@
+# iPhone only (R-1060, final-merge item 8, 15 Dec 2026): the Gym tab door and Find my gym in the LIGHT look (the
+# other iPhone door pictures, ios-gate-qr's ios-41*, are dark). .github/workflows/ios.yml sets the simulator to light,
+# runs this, then sets dark again. Approved prototype screens gymDoor, verify in find mode, findNone.
+#  1. The door: "Join your gym", "Verify with my phone number", Recommend at the bottom.
+#  2. Find my gym from the door: the number box and the privacy line.
+#  3. No gym has the number (QA stand-in find=none): "Your gym is not on MettleUp yet", Recommend on one line,
+#     Try another number, "Not now" as a text link; Not now returns to the door.
+#  4. Find my gym for an iPhone that lost its gym code: Scan the QR code again, Type a gym code, Skip.
+# Pictures ios-60-*.png. Nothing is sent: the test build answers at once (said on screen).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week"
+    timeout: 120000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- runFlow: sub-other-ways.yaml
+- scrollUntilVisible:
+    element: "^Use without an account$"
+    timeout: 15000
+- tapOn: "^Use without an account$"
+- runFlow:
+    file: step-onboard-name.yaml
+    env:
+      NAME: "Asha"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Kilograms(, kg and km)?$"
+- tapOn: "^Kilograms(, kg and km)?$"
+- tapOn: "^Next$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Build muscle$"
+- tapOn: "^Build muscle$"
+- scrollUntilVisible:
+    element: "^New to lifting$"
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "^New to lifting$"
+    optional: true
+- scrollUntilVisible:
+    element: "^Start training$"
+    timeout: 10000
+- tapOn: "^Start training$"
+# in-view: the top of the first page after the welcome
+- extendedWaitUntil:
+    visible: "Start empty workout|Up next: .*|^Join your gym$"
+    timeout: 60000
+# The QA stand-in answer lives in memory only, so it is set after the start above.
+- openLink: "mettleup://qa-plan?find=none"
+- tapOn:
+    text: "^Open$"
+    optional: true
+- openLink: "mettleup://shop"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# 1. The door.
+# in-view: the door's title at the top of the Gym tab
+- extendedWaitUntil:
+    visible: "^Join your gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Verify with my phone number$"
+- takeScreenshot: ios-60-light-door-top
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Recommend MettleUp to my gym$"
+# in-view: the sub-find just above centred this same button (its words)
+- assertVisible:
+    id: "gym-door-recommend"
+- takeScreenshot: ios-60-light-door-bottom
+# 2. Find my gym from the door.
+- scrollUntilVisible:
+    element:
+      id: "join-gym-card-verify"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: "join-gym-card-verify"
+# in-view: the number box is the first thing on Find my gym as it opens
+- extendedWaitUntil:
+    visible:
+      id: "find-gym-phone"
+    timeout: 30000
+- takeScreenshot: ios-60-light-find-form
+- tapOn:
+    id: "find-gym-phone"
+- eraseText: 20
+- inputText: "9876501060"
+- runFlow:
+    when:
+      visible:
+        id: "find-gym-name"
+    commands:
+      - tapOn:
+          id: "find-gym-name"
+      - eraseText: 40
+      - inputText: "Asha"
+- hideKeyboard
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Verify with WhatsApp$"
+- tapOn: "^Verify with WhatsApp$"
+# 3. No gym has the number.
+# in-view: the answer card takes the form's place at the top of the page (the form is gone)
+- extendedWaitUntil:
+    visible: "^Your gym is not on MettleUp yet$"
+    timeout: 20000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Not now$"
+# in-view: Recommend sits above Try another number and Not now, which the sub-find just centred, in the same short card
+- assertVisible:
+    id: "find-gym-recommend"
+# in-view: Try another number sits right above Not now, which the sub-find just centred
+- assertVisible:
+    id: "find-gym-try-another"
+- takeScreenshot: ios-60-light-find-none
+- tapOn:
+    id: "find-gym-not-now"
+# in-view: the door's title at the top of the Gym tab, where Not now returns
+- extendedWaitUntil:
+    visible: "^Join your gym$"
+    timeout: 20000
+# 4. Find my gym for an iPhone that lost its gym code.
+- openLink: "mettleup://find-gym?from=iphonecode"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the Find my gym screen's own top (its number box is the first field)
+- extendedWaitUntil:
+    visible:
+      id: "find-gym-phone"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "find-gym-skip"
+    direction: DOWN
+    timeout: 10000
+# in-view: Scan the QR code again sits right above Type a gym code and Skip, in the same small group
+- assertVisible:
+    id: "find-gym-scan-again"
+- takeScreenshot: ios-60-light-find-lost-code
+- tapOn:
+    id: "find-gym-skip"
+# in-view: the door's title at the top of the Gym tab, where Skip lands
+- extendedWaitUntil:
+    visible: "^Join your gym$"
+    timeout: 20000

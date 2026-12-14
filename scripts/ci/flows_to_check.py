@@ -258,7 +258,7 @@ IOS_TRIAL = {
     "ios-save-to-gallery": ["ios-save-to-gallery.yaml"],
     "ios-rest-alert": ["ios-rest-alert.yaml", "ios-rest-alert-open.yaml", "ios-rest-alert-closed.yaml",
                        "ios-rest-alert-denied.yaml"],
-    "ios-gate-qr": ["ios-gate-qr.yaml"],
+    "ios-gate-qr": ["ios-gate-qr.yaml", "ios-r1060-door-light.yaml"],
     "ios-share-r858": ["ios-share-r858-a.yaml", "ios-share-r858-b.yaml"],
     "ios-r783-cards": ["ios-r783-cards.yaml"],
     "ios-r862-help": ["ios-r862-help.yaml", "ios-r862-life.yaml", "ios-r862-life-turn.yaml"],

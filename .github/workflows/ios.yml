@@ -969,6 +969,33 @@ jobs:
           ls -la "$OUT/shots" "$OUT/shots/rest-series" | tail -20
           exit $bad
 
+      # R-1060 final-merge item 8 (15 Dec 2026): the Gym tab door and Find my gym in the LIGHT look (ios-gate-qr's
+      # door pictures are dark). Runs in the gym group just before ios-gate-qr (that flow starts from a fresh install,
+      # so nothing here changes it). Simulator light for this flow only, then dark again whatever happens.
+      # Pictures ios-60-light-*.png. Not judged by "Every picture is there" (read them).
+      - name: Door and Find my gym in light on iPhone (Maestro, R-1060)
+        id: door_light
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-gate-qr,')
+        continue-on-error: true
+        timeout-minutes: 15
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          xcrun simctl ui "$UDID" appearance light || true
+          set +e
+          maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r1060-door-light.yaml" \
+            --test-output-dir "$OUT/maestro-door-light" --debug-output "$OUT/maestro-door-light" > "$OUT/maestro-door-light.log" 2>&1
+          rc=$?
+          set -e
+          if [ $rc -ne 0 ]; then xcrun simctl io "$UDID" screenshot "$OUT/shots/ios-60-light-FAILED.png" 2>/dev/null || true; fi
+          xcrun simctl ui "$UDID" appearance dark || true
+          tail -30 "$OUT/maestro-door-light.log"
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-door-light" -name 'ios-60-*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          ls -la "$OUT/shots" | grep "ios-60" || true
+          if [ $rc -ne 0 ]; then echo "::error::ios-r1060-door-light failed (exit $rc), see maestro-door-light.log"; fi
+          exit $rc
+
       # R-781 / R-782 G6 (2 Dec 2026): the gate QR on iPhone. A fresh ONLINE test gym with one roster member
       # (+91 98765 00002), as the Android part u781 makes it; then ios-gate-qr.yaml: no "Connect your gym" screen or
       # verify pop-up on iPhone (R-782), and the gate's Join link + "Check in now" checks in (R-781). Pictures ios-4*.png.
