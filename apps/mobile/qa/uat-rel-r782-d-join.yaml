@@ -1,86 +1,75 @@
-# R-782 G6, R-917: join the run's own shop gym from its invite link (run-device-qa.sh opened /j/<TCODE>). The join
-# opens the screen "Verify your gym membership" (R-917 replaced R-782's pop-up). It is left OPEN here for the life events.
+# R-782 G6, R-917, R-1059: the run's own shop gym's invite link (run-device-qa.sh opened /j/<TCODE>, with the QA
+# stand-in answer "not on the list" set). R-1059 (D1, D2): the link opens the Quiet join screen (name, number, "Join and
+# verify with WhatsApp", "Verify later"; no 18+ box when the sign-in took it) and the join waits for the WhatsApp
+# proof, so the old "Verify your gym membership" screen after a join no longer comes. This fills the form and leaves
+# the screen OPEN, nothing tapped, for the life events (uat-rel-r782-e-popup.yaml); uat-rel-r782-f-result.yaml taps
+# the button.
 appId: com.mettleup.app
 ---
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: 'Gym code .*'
-- runFlow: sub-join-name-box.yaml
-- tapOn: 'Your name'
-- eraseText: 70
-- inputText: 'QA Member'
-- hideKeyboard
-- runFlow: sub-share-all.yaml
-- runFlow: sub-agree.yaml
-- scrollUntilVisible:
-    element: '^Join gym$'
-    centerElement: true
-    timeout: 15000
-- tapOn: '^Join gym$'
-- extendedWaitUntil:
-    notVisible: 'Your name|Joining as .*'
-    timeout: 30000
 - extendedWaitUntil:
     visible:
-      id: "brand-opening"
-    timeout: 3000
-    optional: true
-- extendedWaitUntil:
-    notVisible:
-      id: "brand-opening"
-    timeout: 15000
-- extendedWaitUntil:
-    visible: "Put .* on your home screen"
-    timeout: 5000
-    optional: true
+      id: "join-quiet"
+    timeout: 45000
+# NEGATIVE (D2): no old "Your name" form and no old "Join gym" button.
+- assertNotVisible: '^Your name$'
+- assertNotVisible: '^Join gym$'
+# The name row starts open when a name part is missing; else it is one row "Name  <full name>  ›".
 - runFlow:
     when:
-      visible: "Put .* on your home screen"
+      notVisible:
+        id: "join-quiet-first"
     commands:
       - tapOn:
-          text: "^Not now$"
-          index: 0
-      - extendedWaitUntil:
-          notVisible: "Put .* on your home screen"
-          timeout: 10000
-# in-view: the title of a page just opened
-- extendedWaitUntil:
-    visible: '^Verify your gym membership$'
-    timeout: 15000
-- waitForAnimationToEnd:
-    timeout: 3000
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: 'Use the phone number you gave .*\. It takes one WhatsApp message\.'
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: '^Phone number$'
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: '^Verify with WhatsApp$'
-# R-917: the owner's privacy line sits under the button (with the sign-in sentence when the check also signs in).
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^This one message links you to your gym's member list, so your plan shows in the app\\..*"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: '^Verify later$'
+          id: "join-quiet-name-row"
+- tapOn:
+    id: "join-quiet-first"
+- eraseText: 45
+- inputText: "QA"
+- tapOn:
+    id: "join-quiet-last"
+- eraseText: 45
+- inputText: "Member"
+- hideKeyboard
 - runFlow:
     file: sub-see-id.yaml
     env:
-      FIND: "verify-membership-later"
+      FIND: "join-quiet-phone"
+- tapOn:
+    id: "join-quiet-phone"
+- eraseText: 15
+- inputText: "9876500002"
+- hideKeyboard
+- runFlow:
+    when:
+      visible:
+        id: "join-quiet-benefits-all"
+        checked: false
+    commands:
+      - tapOn:
+          id: "join-quiet-benefits-all"
+- runFlow:
+    when:
+      visible:
+        text: "I'm 18 or older.*"
+        checked: false
+    commands:
+      - tapOn: "I'm 18 or older.*"
+# D22: the privacy line says what the number is for (never "second way back in").
 - runFlow:
     file: sub-see-id.yaml
     env:
-      FIND: "verify-membership-privacy"
-# NEGATIVE: one number box only (owner, 19:10 IST: no second name box), and no "delete after 2 days" line.
-- assertNotVisible:
-    id: find-gym-name
+      FIND: "join-quiet-privacy"
+- assertNotVisible: '.*second way back in.*'
+# D1: "Verify later" never joins; it sits under the button.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- assertVisible: '^Join and verify with WhatsApp$'
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-later"
+# NEGATIVE: no "delete after 2 days" line.
 - assertNotVisible: '.*2 days.*'
 - takeScreenshot: rel-r782-d1-verify-popup

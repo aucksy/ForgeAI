@@ -1,14 +1,18 @@
 # Part UAT u630, flow a. R-917 (5 Dec 2026, owner-approved prototype) replaced R-630 3e's "Share with my gym" box with
-# the R-908 join look: "Join <gym>", "Gym code", "Optional features" (3 switches that START ON, each with Learn more),
-# the 18+ terms box with its own Learn more, "Join gym". The invite screen of the fresh test gym (qa/uat_gym.py slot R,
-# "QA UAT Gym") opens from the gym's link. NEGATIVE: the old box and its "You can join without ticking this." are gone.
-# One switch is turned off and back on (the member's choice is what the join saves). Starts with no gym.
-# Pictures rel-r630-a-*.png.
+# the R-908 join look; R-1059 (D1, D2) made it the Quiet join screen: "Join <gym>", Name and Phone, one "Additional
+# benefits" switch (the 3 gym features START ON) with "Review benefits" opening the 3 switches (each with Learn more)
+# and the line on what the gym's leaderboard gets, the 18+ box only when the sign-in has not taken it, and "Join and
+# verify with WhatsApp" (the join waits for the proof: the QA stand-in "found", mettleup://qa-plan?find=found, said on
+# screen, cleared after). The invite screen of the fresh test gym (qa/uat_gym.py slot R, "QA UAT Gym") opens from the
+# gym's link. NEGATIVE: the old box and its "You can join without ticking this." are gone. One switch is turned off
+# and back on (the member's choice is what the join saves). Starts with no gym. Pictures rel-r630-a-*.png.
 appId: com.mettleup.app
 ---
+- openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
 - openLink: "mettleup://j/${CODE}"
 - extendedWaitUntil:
-    visible: "Gym code ${CODE}"
+    visible:
+      id: "join-quiet"
     timeout: 60000
 - runFlow:
     file: sub-see.yaml
@@ -17,13 +21,22 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "(?i)^optional features$"
+      FIND: "^Additional benefits$"
 - takeScreenshot: rel-r630-a-0-join-look
+# The benefits start ON (owner, 5 Dec 2026 18:35 IST): the one switch is on and the line names all three.
 - runFlow:
     file: sub-see-id.yaml
     env:
-      FIND: "join-choices"
-# The switches start ON (owner, 5 Dec 2026 18:35 IST).
+      FIND: "join-quiet-benefits-all"
+- assertVisible:
+    id: "join-quiet-benefits-all"
+    checked: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Trainer coaching, live gym crowd and gym news$"
+- tapOn:
+    id: "join-quiet-review"
 - scrollUntilVisible:
     element:
       id: "terms-feature-trainers"
@@ -59,6 +72,10 @@ appId: com.mettleup.app
 - assertVisible:
     id: "terms-feature-machines"
     checked: false
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^2 of 3 on$"
 - takeScreenshot: rel-r630-a-2-one-off
 - tapOn:
     id: "terms-feature-machines"
@@ -66,50 +83,26 @@ appId: com.mettleup.app
 - assertVisible:
     id: "terms-feature-machines"
     checked: true
-# The terms box's Learn more says what joining shares.
-- scrollUntilVisible:
-    element:
-      id: "join-agree-more"
-    timeout: 15000
-- tapOn:
-    id: "join-agree-more"
+# The line under the switches says what joining shares with the gym's leaderboard.
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^You see your membership details and messages from your gym in the app\\.$"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Each day, the app sends your gym's leaderboard 2 numbers: how many workouts you did and how much weight you lifted\\.$"
+      FIND: "^You stay in your gym even if you switch these off\\..*leaderboard gets your daily workouts and weight lifted.*"
 - takeScreenshot: rel-r630-a-3-agree-learn-more
-# join, with everything shared
-- runFlow: sub-join-name-box.yaml
-- tapOn: "Your name"
-- eraseText: 70
-- inputText: "Rita"
 - runFlow:
-    when:
-      notVisible: "^Rita$"
-    commands:
-      - tapOn: "Your name"
-      - eraseText: 70
-      - inputText: "Rita"
-- hideKeyboard
-- runFlow: sub-agree.yaml
-- scrollUntilVisible:
-    element: "^Join gym$"
-    centerElement: true
-    timeout: 15000
-- runFlow:
-    file: sub-see.yaml
+    file: sub-see-id.yaml
     env:
-      FIND: "^Join gym$"
+      FIND: "join-quiet-go"
 - takeScreenshot: rel-r630-a-5b-join-button
-- tapOn: "^Join gym$"
-- extendedWaitUntil:
-    notVisible: "Your name|Joining as .*"
-    timeout: 45000
+# join, with everything shared
+- runFlow:
+    file: sub-join-quiet-form.yaml
+    env:
+      FIRST: "Rita"
+      LAST: "Share"
+      PHONE: "9000000630"
 - runFlow: sub-after-join.yaml
+- openLink: "mettleup://qa-plan?find=off"
 - tapOn:
     text: "^Gym$"
     index: 0

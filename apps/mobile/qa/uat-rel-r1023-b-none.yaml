@@ -1,8 +1,8 @@
 # Sub-flow of uat-rel-r1023-a-join.yaml (R-1023 with the made-up answer "not on the list"): the Quiet list's join
 # was checked and the gym joined with the checked number, then R-950's card "Your number is not on the list" under
 # "Join <gym>" ("Become a member", the QA stand-in desk's "Call the front desk", "Skip for now").
-# NEGATIVE: no "Verify later"; no "Skip backup?" (the member is signed in). "Skip for now" -> the setup questions
-# with the name already known (no name box). Called with TGYM and SHOT from the caller.
+# NEGATIVE: no "Verify later"; no "Skip backup?" (the member is signed in). "Skip for now" -> (R-1059 B1) the Gym tab,
+# no setup questions. Called with TGYM and SHOT from the caller.
 # uat-rel-r917-not-on-list.yaml is not reused: its "Change" step expects the old R-917 form.
 # No `env:` default here (trap 22).
 appId: com.mettleup.app
@@ -41,10 +41,28 @@ appId: com.mettleup.app
       FIND: "verify-membership-skip"
 - tapOn:
     id: verify-membership-skip
-# The setup questions; signed in, so no "Skip backup?"; the name is known, so no name box.
+# R-1059 (B1): the made-up proof joined, so "Skip for now" opens the app on the Gym tab: no setup questions, no
+# "Skip backup?" (signed in), no name box.
 - extendedWaitUntil:
-    visible: 'Kilograms or pounds[?]'
+    notVisible:
+      id: verify-membership
     timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      id: "brand-opening"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^${TGYM}$"
+- assertNotVisible: 'Kilograms or pounds[?]'
 - assertNotVisible: '^Skip backup.$'
 - assertNotVisible: 'e.g. Rahul Sharma'
-- takeScreenshot: ${SHOT}-7-setup-units
+- takeScreenshot: ${SHOT}-7-gym-tab

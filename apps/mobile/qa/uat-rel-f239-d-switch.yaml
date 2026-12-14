@@ -2,6 +2,7 @@
 # answer says "QA Second Gym" (a second fresh test gym) added the member: the card says joining moves them out of
 # QA UAT Gym, and its button is "Switch to QA Second Gym". The tap opens the gym's own join screen ("Switch to this
 # gym", which asks before anything changes); Back keeps the old gym (negative: never a switch by itself).
+# R-1059 (D2, SPEC joinSwitch): the switch screen has no 18+ box; the line about what joining sends shows in its place.
 # Pictures rel-f239-d-*.png. Leaves the app on the tabs, in QA UAT Gym.
 appId: com.mettleup.app
 ---
@@ -39,6 +40,11 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "You.re in QA UAT Gym now\\..*"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-tick-line"
+- assertNotVisible: "I'm 18 or older.*"
 - takeScreenshot: rel-f239-d-2-switch-screen
 # Cancel: Back, nothing tapped. The old gym stays.
 - back

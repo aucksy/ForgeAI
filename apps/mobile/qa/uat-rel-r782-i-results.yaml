@@ -1,17 +1,20 @@
 # R-782 G6, R-917 scenario D (5 Dec 2026): every answer the screen "Verify your gym membership" can give in a QA build,
 # and each of their buttons. run-device-qa.sh set the QA stand-in answer "not on the list" (mettleup://qa-plan?find=none,
-# said on screen as made up) and joined the run's shop gym; the verify screen is up (uat-rel-r782-d-join.yaml).
-#  1. "Verify with WhatsApp" -> (R-950) "Your number is not on the list", the number, "Change", "Skip for now".
-#  2. "Change" -> the form again with "Try the other number <gym> may have for you."; the same answer.
-#  3. "Skip for now" -> the Workout tab, nothing changed, no verify screen over it.
+# said on screen as made up). R-1059 (D1): the run's shop gym's link opened the Quiet join screen, filled and not tapped
+# (uat-rel-r782-d-join.yaml); the join waits for the WhatsApp proof.
+#  1. "Join and verify with WhatsApp" -> (R-950) "Your number is not on the list", the number, "Change", "Skip for now".
+#  2. "Change" -> the verify form with "Try the other number <gym> may have for you."; the same answer.
+#  3. "Skip for now" -> the Gym tab (R-1059 B1: the made-up proof joined; Skip goes on to the gym), no verify card
+#     over it.
 #  4. The stand-in answer "found": the Gym tab's "Verify with WhatsApp" (membership card, no number linked) opens the
 #     verify screen; the answer opens the Gym tab ("Opening <gym>…").
 # "This took too long" has no QA stand-in (it needs a real WhatsApp proof to expire): the owner's 2-minute check.
 appId: com.mettleup.app
 ---
-# in-view: the title of the verify screen, at its top
+# in-view: the top of the Quiet join screen
 - extendedWaitUntil:
-    visible: '^Verify your gym membership$'
+    visible:
+      id: "join-quiet"
     timeout: 15000
 - runFlow: uat-rel-r782-f-result.yaml
 - assertNotVisible: '^We did not find your gym$'
@@ -49,18 +52,32 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: '^Your number is not on the list$'
     timeout: 20000
-# 3. Skip for now: the Workout tab, no verify screen over it.
+# 3. Skip for now: the Gym tab (R-1059 B1), no verify card over it.
 - runFlow:
     file: sub-find.yaml
     env:
       FIND: '^Skip for now$'
 - tapOn: '^Skip for now$'
-# in-view: the top of the Workout tab the screen went back to
 - extendedWaitUntil:
-    visible: 'Up next: .*|Done: .*|Workout in progress|Start empty workout'
+    notVisible:
+      id: verify-membership
     timeout: 20000
+# The join's opening and the home-screen icon pop-up may still be up (the made-up proof joined in step 1).
+- extendedWaitUntil:
+    notVisible:
+      id: "brand-opening"
+    timeout: 15000
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      - tapOn:
+          text: "^Not now$"
+          index: 0
 - assertNotVisible: '^Your number is not on the list$'
 - assertNotVisible: '^Verify your gym membership$'
+- assertNotVisible:
+    id: "join-quiet"
 - takeScreenshot: rel-r782-i3-after-continue
 # 4. The "found" answer, from the Gym tab's membership card.
 - openLink: "mettleup://qa-plan?find=found&findGym=QA%20Found%20Gym&findCode=${TCODE}"

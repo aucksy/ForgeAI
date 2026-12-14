@@ -1,19 +1,29 @@
-# R-782 G6 life events, now on R-917's screen "Verify your gym membership": after Home and back, the screen off and on,
-# the phone turned, the screen is still there with both buttons. SHOT names the picture.
+# R-782 G6 life events, now on R-1059's Quiet join screen (the join waits for the WhatsApp proof, D1): after Home and
+# back, the screen off and on, the phone turned, the screen is still there with its button, "Verify later" and the
+# number typed in uat-rel-r782-d-join.yaml (nothing lost, nothing joined). SHOT names the picture.
 appId: com.mettleup.app
 ---
 - extendedWaitUntil:
-    visible: '^Verify your gym membership$'
+    visible:
+      id: "join-quiet"
     timeout: 15000
     optional: true
 - runFlow:
-    file: sub-see.yaml
+    file: sub-see-id.yaml
     env:
-      FIND: '^Verify your gym membership$'
+      FIND: "join-quiet"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-phone"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Verify with WhatsApp$'
+      FIND: '^98765 ?00002$'
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
 - runFlow:
     file: sub-see.yaml
     env:

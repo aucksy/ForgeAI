@@ -1,8 +1,8 @@
-# R-782 G6, R-917 scenario E (5 Dec 2026): a member of one gym opens another gym's link. run-device-qa.sh opened the
-# run's brand gym's link while the phone is in the run's shop gym, with no QA stand-in answer. The join screen says
-# "You're in <old gym> now..." with "Switch to <new gym>" and "Stay at <old gym>". Switching is a join too, so the
-# screen "Verify your gym membership" comes; its back arrow leaves it: the Workout tab in the new gym, nothing else
-# opened (no Find my gym).
+# R-782 G6, R-917 scenario E, R-1059 (D1, D2, D6, D8): a member of one gym opens another gym's link. run-device-qa.sh
+# opened the run's brand gym's link while the phone is in the run's shop gym, with no QA stand-in answer. The join
+# screen says "You're in <old gym> now..." with "Switch to <new gym>" and "Stay at <old gym>", and no 18+ box (D2).
+# "Switch to" holds the switch (nothing joined, nothing let go) and shows the separate verify screen "Verify your gym
+# membership" (D6). Its back arrow is Back (D8): she stays at her old gym, nothing changes (no Find my gym, no switch).
 appId: com.mettleup.app
 ---
 # in-view: the Join screen's card is at the top of a page just opened
@@ -14,7 +14,12 @@ appId: com.mettleup.app
     env:
       FIND: "You're in .* now\\. Switching takes you out of .* on this phone\\."
 - runFlow: sub-share-all.yaml
-- runFlow: sub-agree.yaml
+# D2: no 18+ box on the switch screen; the line about what joining sends shows instead.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-tick-line"
+- assertNotVisible: "I'm 18 or older.*"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -29,46 +34,41 @@ appId: com.mettleup.app
     timeout: 15000
 - takeScreenshot: rel-r782-j0-switch-or-stay
 - tapOn: '^Switch to .*$'
+# in-view: the verify screen replaces the switch card at the top (the switch is held: no opening, no join yet)
 - extendedWaitUntil:
     visible:
-      id: "brand-opening"
-    timeout: 5000
-    optional: true
-- extendedWaitUntil:
-    notVisible:
-      id: "brand-opening"
+      id: verify-membership-number
     timeout: 15000
-- extendedWaitUntil:
-    visible: "Put .* on your home screen"
-    timeout: 5000
-    optional: true
 - runFlow:
-    when:
-      visible: "Put .* on your home screen"
-    commands:
-      - tapOn:
-          text: "^Not now$"
-          index: 0
-      - extendedWaitUntil:
-          notVisible: "Put .* on your home screen"
-          timeout: 10000
-# in-view: the title of a page just opened
-- extendedWaitUntil:
-    visible: '^Verify your gym membership$'
-    timeout: 15000
+    file: sub-see.yaml
+    env:
+      FIND: '^Verify your gym membership$'
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-later"
+- assertNotVisible:
+    id: "brand-opening"
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: rel-r782-j1-popup-after-switch
-# THE TEST: the screen's back arrow (top left, "Go back") leaves it like "Verify later".
+# THE TEST: the screen's back arrow (top left, "Go back") keeps her at her old gym (D8): nothing changes.
 - tapOn: 'Go back'
 - extendedWaitUntil:
     notVisible: '^Verify your gym membership$'
     timeout: 10000
-# in-view: the top of the Workout tab the screen went back to
+# The toast "You stay at <old gym>. Nothing changes." is short; the Gym tab (shopping or My gym) comes next.
 - extendedWaitUntil:
-    visible: 'Up next: .*|Done: .*|Workout in progress|Start empty workout'
+    visible: "^Gym$"
     timeout: 20000
+- assertNotVisible:
+    id: "join-this-gym"
+- assertNotVisible:
+    id: verify-membership-number
 - assertNotVisible:
     id: find-gym-phone
 - assertNotVisible: '^Find my gym$'
+# NEGATIVE: the new gym was not joined (Back never switches).
+- assertNotVisible:
+    id: "brand-opening"
 - takeScreenshot: rel-r782-j2-closed-with-x
