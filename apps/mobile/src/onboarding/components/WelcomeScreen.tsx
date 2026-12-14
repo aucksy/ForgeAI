@@ -301,6 +301,19 @@ export function WelcomeScreen() {
   // R-1011: an account signed in on this phone (or SignFirst's sign-in finished: the QA stand-in makes no account).
   const signedInAccount = useAccount((s) => s.account != null);
   const [signFirstPassed, setSignFirstPassed] = useState(false);
+  // R-1057 D-S3: signed in, the first setup step has no Back (it led to the old start view, which is gone): the
+  // sign-in is done, so there is nothing to go back to. Android's Back leaves the app as usual (nothing is lost).
+  const signedInHere = signedInAccount || signFirstPassed;
+  // R-1057 D-S15 (until builder J's welcome-back join screen lands): the app was closed while a welcome-back mark
+  // was waiting. The mark is finished now (the saved profile sets the app up and the workouts come back), so she is
+  // never stranded on a half-finished start. J's branch shows JoinQuiet in back mode for the mark instead.
+  useEffect(() => {
+    void import('../welcomeBackMark')
+      .then(async (m) => {
+        if (await m.readWelcomeBack()) await m.finishWelcomeBack();
+      })
+      .catch((e: unknown) => console.warn('[welcome] could not finish a waiting welcome back', e));
+  }, []);
   // R-1023: Google's name parts from SignFirst (the Quiet list's name row starts with them).
   const [googleName, setGoogleName] = useState<{ first: string | null; last: string | null } | null>(null);
   // R-1011: NetInfo's latest answer (isOffline: "unknown" counts as online).
@@ -563,6 +576,8 @@ export function WelcomeScreen() {
       }
       if (useOnboarding.getState().busy) return true;
       const prev = previousStep(step, skipName);
+      // D-S3: signed in, the first step leaves the app as usual (no start view behind it).
+      if (prev == null && signedInHere) return false;
       if (prev == null) backToStart();
       else goTo(prev);
       return true;
@@ -570,7 +585,7 @@ export function WelcomeScreen() {
     return () => sub.remove();
     // goTo and backToStart only touch setters and refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, skipName, restoring, started, view, othersOpen, kept]);
+  }, [step, skipName, restoring, started, view, othersOpen, kept, signedInHere]);
 
   const onNext = (): void => {
     const p = stepProblem(step, draft, units);
@@ -978,17 +993,22 @@ export function WelcomeScreen() {
           {/* ---------------------------------------------------------------- header */}
           <View style={{ marginBottom: space.xl }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 }}>
-              <IconButton
-                icon="chevron-left"
-                size={48}
-                accessibilityLabel="Back"
-                onPress={() => {
-                  const prev = previousStep(step, skipName);
-                  if (prev == null) backToStart();
-                  else goTo(prev);
-                }}
-                testID="welcome-screen-back"
-              />
+              {previousStep(step, skipName) == null && signedInHere ? (
+                // D-S3: no Back on the first step once signed in; the step label keeps the row's height.
+                null
+              ) : (
+                <IconButton
+                  icon="chevron-left"
+                  size={48}
+                  accessibilityLabel="Back"
+                  onPress={() => {
+                    const prev = previousStep(step, skipName);
+                    if (prev == null) backToStart();
+                    else goTo(prev);
+                  }}
+                  testID="welcome-screen-back"
+                />
+              )}
               <View style={{ flex: 1 }} />
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkMuted }}>{stepLabel(step, skipName)}</Text>
             </View>

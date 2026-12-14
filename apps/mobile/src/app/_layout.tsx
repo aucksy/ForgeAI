@@ -37,6 +37,8 @@ import { WelcomeScreen } from '@/onboarding/components/WelcomeScreen';
 import { RestoreSignIn } from '@/onboarding/components/RestoreSignIn';
 import { gateDue, gatedStatus, type RestoreGateState } from '@/onboarding/restoreGate';
 import { askRestoreGate, restoreGateWelcomeSeen, useRestoreGate } from '@/onboarding/restoreGateRun';
+import { UpgradeSignIn } from '@/onboarding/components/UpgradeSignIn';
+import { askUpgrade, upgradeDue, upgradeWelcomeSeen, useUpgradeAsk, type UpgradeView } from '@/onboarding/upgradeAskRun';
 import { isAccountBuild } from '@/cloud/config';
 import { hasQaGoogleStandIn } from '@/cloud/qaGoogle';
 import { applyQaSignInLink } from '@/onboarding/phoneSignInApi';
@@ -224,7 +226,14 @@ export default function RootLayout() {
   const gateView = useRestoreGate((s) => s.view);
   const gateAsked = useRestoreGate((s) => s.asked);
   const gate = gateDue({ status: bootStatus, asked: gateAsked, welcomeSeen: false }) ? 'checking' : gateView;
-  const status = gatedStatus(bootStatus, gate);
+  const restoreStatus = gatedStatus(bootStatus, gate);
+  // R-1058 S2 (D28): a phone used with no account sees the sign-in screen once, with "Not now". Asked after the
+  // restore gate opens (R-1054 MUST 1: one ask only); held the same way (the held status 'restore'), so nothing opens
+  // over it and Home never draws first.
+  const upView = useUpgradeAsk((s) => s.view);
+  const upAsked = useUpgradeAsk((s) => s.asked);
+  const upHeld = upgradeDue({ status: restoreStatus, restoreOpen: gate === 'open', asked: upAsked }) || (restoreStatus === 'ready' && upView !== 'open');
+  const status = upHeld ? 'restore' : restoreStatus;
   // Gym branding: `epoch` changes whenever a gym's colours are written into the theme tokens
   // (a join, Leave gym, an erase); the app below is keyed on it, so every screen — the frozen
   // shared pieces too — draws again from the new values.
@@ -266,6 +275,20 @@ export default function RootLayout() {
     if (bootStatus === 'welcome') restoreGateWelcomeSeen();
     if (gateDue({ status: bootStatus, asked: gateAsked, welcomeSeen: false })) void askRestoreGate(isAccountBuild() || hasQaGoogleStandIn(Constants.expoConfig?.extra));
   }, [bootStatus, gateAsked]);
+  // R-1058 S2: the welcome in this run means a phone set up just now: never asked. Else asked once the gate is open.
+  useEffect(() => {
+    if (bootStatus === 'welcome') upgradeWelcomeSeen();
+    if (upgradeDue({ status: restoreStatus, restoreOpen: gate === 'open', asked: upAsked }))
+      void askUpgrade(isAccountBuild() || hasQaGoogleStandIn(Constants.expoConfig?.extra));
+  }, [bootStatus, restoreStatus, gate, upAsked]);
+  // R-1057 (plan 8.6): iPhone, an account signed in with Apple: is the sign-in still allowed? Signs out (workouts stay
+  // on this phone) only when Apple says it was taken back. Once per run, after start-up is ready; no-op elsewhere.
+  useEffect(() => {
+    if (bootStatus !== 'ready' || Platform.OS !== 'ios') return;
+    void import('@/cloud/appleSignIn')
+      .then((m) => m.checkAppleSignInAtStart())
+      .catch((e: unknown) => console.warn('[ForgeErr] start/apple-check', e));
+  }, [bootStatus]);
   // The app itself (and its pop-ups) only once the restore gate is open.
   const appOpen = ready && status !== 'restore';
   // #50: ForgeAI's own copy of a signed-in member's workouts (every trigger is a no-op without an account).
@@ -465,7 +488,7 @@ export default function RootLayout() {
 
   return (
     <>
-      <RootFrame key={epoch} ready={ready} status={status} gate={gate} />
+      <RootFrame key={epoch} ready={ready} status={status} gate={gate} upView={upView} />
       {ready && opening ? <BrandOpening key={opening.id} opening={opening} onDone={dismissOpening} /> : null}
       {/* R-77: after a join, once the welcome has gone, the gym's home-screen icon is offered. */}
       {appOpen ? <GymIconOfferHost /> : null}
@@ -482,7 +505,7 @@ export default function RootLayout() {
  * The app itself. Created afresh whenever the gym's look changes (keyed on the theme's epoch in
  * RootLayout), so nothing keeps a colour from before.
  */
-function RootFrame({ ready, status, gate }: { ready: boolean; status: BootStatus | 'restore'; gate: RestoreGateState }) {
+function RootFrame({ ready, status, gate, upView }: { ready: boolean; status: BootStatus | 'restore'; gate: RestoreGateState; upView: UpgradeView }) {
   // The status bar's icons: dark on the light look, light on the dark one.
   const bar = useAppearance((s) => s.scheme) === 'light' ? 'dark' : 'light';
   if (!ready) return <View style={{ flex: 1, backgroundColor: color.bg }} />;
@@ -493,7 +516,15 @@ function RootFrame({ ready, status, gate }: { ready: boolean; status: BootStatus
     return (
       <GestureHandlerRootView style={{ flex: 1, backgroundColor: color.bg }}>
         <StatusBar style={bar} />
-        <KeyboardRoom>{gate === 'signFirst' ? <RestoreSignIn /> : <View style={{ flex: 1, backgroundColor: color.bg }} />}</KeyboardRoom>
+        <KeyboardRoom>
+          {gate === 'signFirst' ? (
+            <RestoreSignIn />
+          ) : gate === 'open' && upView === 'ask' ? (
+            <UpgradeSignIn />
+          ) : (
+            <View style={{ flex: 1, backgroundColor: color.bg }} />
+          )}
+        </KeyboardRoom>
       </GestureHandlerRootView>
     );
   }

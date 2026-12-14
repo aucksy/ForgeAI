@@ -153,6 +153,52 @@ describe('upgrade ask (S2, D28) and never asking twice with the R-1054 restore s
   });
 });
 
+describe('start-up wiring (step 4): upgrade ask, Apple check, no Back to a start view, a kill in back mode', () => {
+  it('the upgrade ask is due once per run, only when start-up is ready and the restore gate is open', async () => {
+    const { upgradeDue } = await import('@/onboarding/upgradeAskRun');
+    expect(upgradeDue({ status: 'ready', restoreOpen: true, asked: false })).toBe(true);
+    expect(upgradeDue({ status: 'ready', restoreOpen: true, asked: true })).toBe(false);
+    expect(upgradeDue({ status: 'ready', restoreOpen: false, asked: false })).toBe(false);
+    expect(upgradeDue({ status: 'welcome', restoreOpen: true, asked: false })).toBe(false);
+    expect(upgradeDue({ status: 'restore', restoreOpen: true, asked: false })).toBe(false);
+  });
+  it('must not: a phone set up in this run (the welcome showed) is never asked', async () => {
+    const run = await import('@/onboarding/upgradeAskRun');
+    run.useUpgradeAsk.setState({ view: 'open', asked: false });
+    run.upgradeWelcomeSeen();
+    expect(run.useUpgradeAsk.getState()).toEqual({ view: 'open', asked: true });
+    await run.askUpgrade(true);
+    expect(run.useUpgradeAsk.getState().view).toBe('open');
+  });
+  it('must not: a build that cannot sign in is never held', async () => {
+    const run = await import('@/onboarding/upgradeAskRun');
+    run.useUpgradeAsk.setState({ view: 'open', asked: false });
+    await run.askUpgrade(false);
+    expect(run.useUpgradeAsk.getState()).toEqual({ view: 'open', asked: true });
+  });
+  it('the root layout holds the app while asked, draws the sign-in with "Not now", and checks Apple on iPhone', () => {
+    const layout = src('app/_layout.tsx');
+    expect(layout).toMatch(/askUpgrade\(/);
+    expect(layout).toMatch(/upgradeWelcomeSeen\(\)/);
+    expect(layout).toMatch(/upView === 'ask' \? \(\s*<UpgradeSignIn \/>/);
+    expect(layout).toMatch(/checkAppleSignInAtStart\(\)/);
+    // S6: today's "connect your gym" call stays until builder G switches it.
+    expect(layout).toMatch(/connectGymAfterWelcome\(/);
+    const host = src('onboarding/components/UpgradeSignIn.tsx');
+    expect(host).toMatch(/onNotNow=\{done\}/);
+    // Offline "Start a workout" opens for this run only (the next start asks again).
+    expect(host).toMatch(/onOfflineStart=\{\(\) => void openUpgrade\(false\)\}/);
+    // Any sign-in marks the ask as answered (a member who signed in is never asked).
+    expect(src('cloud/account.ts')).toMatch(/setMeta\(UPGRADE_SEEN_KEY/);
+  });
+  it('signed in, the first setup step has no Back and Android Back leaves (D-S3); a waiting welcome-back mark is finished (D-S15)', () => {
+    const w = src('onboarding/components/WelcomeScreen.tsx');
+    expect(w).toMatch(/if \(prev == null && signedInHere\) return false;/);
+    expect(w).toMatch(/previousStep\(step, skipName\) == null && signedInHere \? \(/);
+    expect(w).toMatch(/readWelcomeBack\(\)\) await m\.finishWelcomeBack\(\)/);
+  });
+});
+
 describe('the tick is asked every time on the sign-in screen (D2, D-S5)', () => {
   it('SignFirst asks with always: true; other callers keep the remembered tick', () => {
     expect(src('onboarding/components/SignFirst.tsx')).toMatch(/useTermsAgreement\('google',\s*\{\s*always:\s*true\s*\}\)/);

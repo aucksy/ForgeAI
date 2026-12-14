@@ -31,6 +31,7 @@ import { clearCopyTables, wakeWaitingCopies } from './copyLocal';
 import { forgetDriveConfigure } from './drive';
 import { googleNameParts, type NameParts } from './accountName';
 import { signInStateOf, type SignInState } from './signInState';
+import { UPGRADE_SEEN_KEY } from '@/onboarding/upgradeAsk';
 
 const webClientId: string = (Constants.expoConfig?.extra as { googleWebClientId?: string } | undefined)?.googleWebClientId ?? '';
 const iosClientId: string = (Constants.expoConfig?.extra as { googleIosClientId?: string } | undefined)?.googleIosClientId ?? '';
@@ -169,6 +170,8 @@ export async function adoptSignIn(account: StoredAccount, otherPersonWords: stri
     await setMeta(LAST_ACCOUNT_LOOK_KEY, JSON.stringify({ way: account.way, masked }));
   }
   await setMeta(NEEDS_SIGN_IN_KEY, '');
+  // R-1058 S2: this phone has signed in once: the once-only upgrade ask ("Not now") never shows on it.
+  await setMeta(UPGRADE_SEEN_KEY, String(Date.now()));
   // R-942: changes that failed while signed out are due now, not after their wait (up to 6 hours).
   await wakeWaitingCopies().catch((e: unknown) => console.warn('[account] could not wake the waiting changes', e));
   return account;

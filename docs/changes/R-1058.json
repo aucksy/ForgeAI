@@ -76,7 +76,9 @@
     "apps/mobile/src/shop/joinTerms.ts",
     "apps/mobile/.maestro/",
     "apps/mobile/src/onboarding/welcomeBackMark.ts",
-    "apps/mobile/src/onboarding/components/WelcomeGoogle.tsx"
+    "apps/mobile/src/onboarding/components/WelcomeGoogle.tsx",
+    "apps/mobile/src/onboarding/upgradeAskRun.ts",
+    "apps/mobile/src/onboarding/components/UpgradeSignIn.tsx"
   ],
   "screens": [],
   "neighbour_screens": [],
@@ -97,7 +99,10 @@
         "moment": "A member opening MettleUp for the first time (or after an update or reinstall), at the gym desk or at home, wanting one tap she knows.",
         "picture": "The approved onboarding prototype is the design: https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan (artifact ef9e5b51, version 1797270589-56d9; local copy for builders: scratchpad/proto/index.html, contract scratchpad/proto/SPEC.md). Screens: R.signFirst as the ONLY first screen on both phones (no 'Use without an account', no old start view, no blank wait); scenarios A, G, N, P.",
         "design_yes": "Owner, 14 Dec 2026 ~23:40 IST, before sleep: \"On both the apps, the onboarding journey exactly as the prototype. There should be no mistakes. You have the complete prototype. All the scenarios are right there. The designs are right there ... If there are any gaps that you identify, then you make the best decision to achieve this goal and complete this task.\" Earlier, 14 Dec 2026 ~22:50 IST: \"there is no need to show me designs because we already have a prototype that you can follow or update if required.\" Welcome back decision 14 Dec ~23:15 IST: \"we really only need to welcome her back with a sentence ... the Google sign in, and then the whole page about their name and phone number and the terms and conditions ... can remain same\".",
-        "leader": ""
+        "leader": "",
+        "not_screens": [
+          "UpgradeSignIn: a host only, no screen of its own: it draws the approved R.signFirst sign-in screen (the same SignFirst component, the prototype words) for a phone used with no account, plus the quiet \"Not now\" link that review fix S2 (D28) adds; like RestoreSignIn it adds only the page frame."
+        ]
       }
     },
     "G2_goldfish": {
