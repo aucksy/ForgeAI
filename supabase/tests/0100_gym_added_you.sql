@@ -213,13 +213,17 @@ begin
     (select count(*) from public.phone_gym_checks where user_id = u_mona)::text, nlog::text);
   update public.phone_gym_check_settings set "on" = true;
 
-  -- 11. The first-screen sign-in (0093) is NOT changed: the 0.80.0 screen would call a past end date "runs until".
+  -- 11. The first-screen sign-in (0093): since 0163 (R-1060) it also finds Lata's ended (5 and 20 days ago) and future
+  --     (starts in 3 days) plans, because her first name matches (0133's rule: ended within 12 months or starts later).
+  --     It still never sends a past or future end date: the 0.80.0 screen would call a past end date "runs until".
   r := public.phone_sign_in_find(
          (select b || '.' || encode(extensions.hmac(b, 'test-secret-0123456789abcdef0123456789abcdef', 'sha256'), 'hex')
             from (select 'v1.member.' || lap_ph || '.' || (extract(epoch from now())::bigint + 900) || '.' || repeat('9', 32) as b) x),
          'Lata');
   checks := checks + 1; fails := fails || pg_temp.t100_is('11signin', r->>'ok', 'true');
-  checks := checks + 1; fails := fails || pg_temp.t100_is('11nolapsed', jsonb_array_length(r->'matches')::text, '0');
+  checks := checks + 1; fails := fails || pg_temp.t100_is('11widened', jsonb_array_length(r->'matches')::text, '3');
+  checks := checks + 1; fails := fails || pg_temp.t100_is('11nolapsed',
+    (select count(*) from jsonb_array_elements(r->'matches') e where e->>'endsOn' is not null)::text, '0');
 
   -- 12. Claim after the join: Mona joins Delta in the app, then the account links the gym's list row.
   insert into public.gym_members(gym_id, name, key_hash) values (gd, 'Mona', public._hash_key(mkey)) returning member_id into mid;
