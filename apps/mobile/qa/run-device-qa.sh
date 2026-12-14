@@ -327,10 +327,13 @@ for p in $QA_SHARD_LIST; do
     *) log "UNKNOWN PART '$p' in QA_SHARD (known: $OLD_PARTS $UAT_PARTS w, or none = this shard's extras only)"; status=1 ;;
   esac
 done
+# R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
+# every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
+ALONE_PARTS="u1051"
 for p in $QA_ONLY_LIST; do
-  case " $OLD_PARTS $UAT_PARTS $GATE_PARTS " in
+  case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
-    *) log "UNKNOWN PART '$p' in only (known: $OLD_PARTS $UAT_PARTS $GATE_PARTS)"; status=1 ;;
+    *) log "UNKNOWN PART '$p' in only (known: $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS)"; status=1 ;;
   esac
 done
 # 14 Nov 2026 (run 43562670140, only=r,u199): part R alone started from the demo, so part L's "Jaipur (6)"
