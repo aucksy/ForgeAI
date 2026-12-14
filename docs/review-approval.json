@@ -132,7 +132,7 @@
    ],
    "serious": [],
    "needs_yes": "1) Your top 5 release notes from the list. 2) The removals R1-R7 (each can be undone alone). 3) Live steps, in this order: database changes 0163 (wider Find my gym search) and 0164 (number on another account), then the admin panel deploy (join web page, delete-account page, help articles). 4) Your release word.",
-   "status": "Building tonight (15 Dec ~02:00 IST): the three parts (sign-in, join, Gym tab) are built and are being joined into one app. Phone pictures on Android and iPhone, light and dark, come next. Nothing is released.",
+   "status": "15 Dec ~04:00 IST: the three parts are joined into one app copy and all its cloud test reds are fixed. Android pictures read so far match your prototype: the sign-in screen, the join screen (closed and open benefits, a missing last name), the Gym tab door and Find my gym. One test-build fault was fixed (the test answer did not count as a fresh WhatsApp check, so the 'not on the list' card hid 'Become a member'; real phones were not affected). Running now on this copy: the whole Android phone test, the cross-role journeys, and the night picture runs (normal phone and your phone settings). Then the copy goes to main through the test robot. Nothing is released.",
    "reviewed": false,
    "html": ""
   }
