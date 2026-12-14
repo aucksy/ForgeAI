@@ -86,8 +86,8 @@ describe('R-458: the words', () => {
 describe('R-458: wiring', () => {
   it('only on the no-gym screen, after the member cards', () => {
     const shop = read('src/shop/ShopScreen.tsx');
-    const door = shop.slice(shop.indexOf('function JoinGymDoor'), shop.indexOf('function RecommendGymCard'));
-    expect(door).toMatch(/<RecommendGymCard \/>[\s\S]*<StaffDoorCard \/>/);
+    const door = shop.slice(shop.indexOf('function JoinGymDoor'), shop.indexOf('function RecommendGymButton'));
+    expect(door).toMatch(/<RecommendGymButton \/>[\s\S]*<StaffDoorCard \/>/);
     expect(shop.match(/<StaffDoorCard/g)?.length).toBe(1);
   });
   it('R-493 (owner, 14 Nov 2026: "I did not want this"): hidden behind its switch, which is off; the code stays', () => {

@@ -103,7 +103,7 @@ describe('R-1060 Gym tab door (SPEC e2), both phones', () => {
     expect(s.indexOf('label={CONNECT_GYM.scan}')).toBeLessThan(s.indexOf('{CONNECT_GYM.typeCode}'));
   });
 
-  it.fails('No gym? then Recommend MettleUp to my gym; the old title and body are gone (D24)', async () => {
+  it('No gym? then Recommend MettleUp to my gym; the old title and body are gone (D24)', async () => {
     const s = src('shop/ShopScreen.tsx');
     expect(s.indexOf('GYM_DOOR.noGym')).toBeGreaterThan(-1);
     expect(s.indexOf('GYM_DOOR.noGym')).toBeLessThan(s.indexOf('RECOMMEND_BUTTON'));
