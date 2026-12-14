@@ -13,7 +13,7 @@
  * gym already uses MettleUp, so no match shows "Not on your gym's list yet" (as from the verify pop-up), and a match's
  * Join tells the Join screen to clear Connect your gym and this page once the join went through.
  */
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { mobileInput } from '@forgeai/theme';
 import { ActivityIndicator, AppState, BackHandler, Linking, Share, Text, TextInput, View } from 'react-native';
@@ -146,12 +146,16 @@ export default function FindGymScreen() {
     setStep(a.gyms.length > 0 ? { kind: 'found', gyms: a.gyms, proof } : { kind: 'none' });
   }, []);
 
-  // R-1060 (D8): while the number is being verified, Back waits (no way out half-way).
+  // R-1060 (D8): while the number is being verified, Back waits (no way out half-way). Both phones: Android's
+  // back button is held, and iPhone's edge swipe-back is off for the same moment (on again after it).
+  const navigation = useNavigation();
   useEffect(() => {
-    if (step.kind !== 'checking') return;
+    const checking = step.kind === 'checking';
+    navigation.setOptions({ gestureEnabled: !checking });
+    if (!checking) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
     return () => sub.remove();
-  }, [step.kind]);
+  }, [step.kind, navigation]);
 
   // R-974: one check per tap (the busy flag is React state; two taps in one frame both passed it).
   const goOnce = async (stillHere: () => boolean): Promise<void> => {

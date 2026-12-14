@@ -173,6 +173,13 @@ describe('R-1060 Find my gym (verify, find mode), both phones', () => {
     expect(s).not.toContain('FIND_GYM.foundTitle');
   });
 
+  it('while the number is being verified there is no way out on either phone (D8): Android Back held, iPhone swipe off', () => {
+    const s = src('app/find-gym.tsx');
+    expect(s).toContain("BackHandler.addEventListener('hardwareBackPress', () => true)");
+    expect(s).toContain('navigation.setOptions({ gestureEnabled: !checking })');
+    expect(s).toContain("const checking = step.kind === 'checking'");
+  });
+
   it('the first-name box shows only when the name is unknown or the gym has another name (D9, G3)', async () => {
     const m = await load('@/shop/findGym');
     expect(call(m, 'findNameBoxShown', { knownName: 'Priya', nameCheck: false })).toBe(false);

@@ -168,7 +168,7 @@ function RecommendGymButton() {
       console.warn('[gym] recommend share did not open', e);
     });
   };
-  return <GhostButton label={recommendGym.RECOMMEND_BUTTON} icon="send" onPress={recommend} />;
+  return <GhostButton label={recommendGym.RECOMMEND_BUTTON} icon="send" onPress={recommend} testID="gym-door-recommend" />;
 }
 
 // ------------------------------------------------------------------ joined: the gym's home and shop

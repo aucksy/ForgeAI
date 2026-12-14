@@ -103,6 +103,33 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Join your gym$"
     timeout: 20000
+# R-1060 (G1, iPhone with a lost gym code): Find my gym opened for that case adds Scan the QR code again, Type a gym
+# code and Skip under the number box. Skip lands on the Gym tab door (never a dead end).
+- openLink: "mettleup://find-gym?from=iphonecode"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the Find my gym screen's own top (its number box is the first field)
+- extendedWaitUntil:
+    visible:
+      id: "find-gym-phone"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "find-gym-skip"
+    direction: DOWN
+    timeout: 10000
+- assertVisible:
+    id: "find-gym-scan-again"
+- assertVisible:
+    id: "find-gym-type-code"
+- takeScreenshot: ios-41e-find-my-gym-lost-code
+- tapOn:
+    id: "find-gym-skip"
+# in-view: the door's title at the top of the Gym tab, where Skip lands
+- extendedWaitUntil:
+    visible: "^Join your gym$"
+    timeout: 20000
 # R-891 / R-782 iPhone life events (7 Dec 2026): Home 10 s and back, lock and unlock, the app killed and opened again.
 # After each the iPhone still shows no "Connect your gym" screen and no "Connect with my phone number" button.
 - pressKey: Home

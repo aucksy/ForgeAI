@@ -182,7 +182,8 @@ features:
       functions: [forge-phone.installReferrer, forge-phone.installReferrerDetails]
       gradle: [com.android.installreferrer:installreferrer]
       # R-917: the app frame reads Play's install link at every start (Android only; iPhone has no Play referrer).
-      files: [src/app/connect-gym.tsx, src/shop/VerifyPromptHost.tsx, src/app/_layout.tsx]
+      # R-1060: connect-gym.tsx is only a redirect to the Gym tab now (same on both phones), so it left this line.
+      files: [src/shop/VerifyPromptHost.tsx, src/app/_layout.tsx]
 
   - id: member-plus-billing
     name: MettleUp Plus purchases (Google Play Billing; R-461, F56) [new]
@@ -256,7 +257,12 @@ features:
     covers:
       files: [src/app/session/active.tsx, src/app/plan/build.tsx, src/app/routines/first.tsx,
               src/onboarding/components/IntroSlides.tsx, src/onboarding/components/WelcomeScreen.tsx,
-              src/components/settings/SettingsPage.tsx, src/app/terms-changed.tsx]
+              src/components/settings/SettingsPage.tsx, src/app/terms-changed.tsx,
+              src/app/find-gym.tsx, src/onboarding/components/RestoreSignIn.tsx]
+      # R-1060: Find my gym is shared code on both phones; while the number is being verified, Android Back is held
+      # and iPhone's edge swipe is off (navigation gestureEnabled). R-1054: on the restore screen's phone step,
+      # Android Back returns to "Welcome back"; iPhone shows the same on-screen Back, and the screen draws before the
+      # stack, so there is nothing to swipe back to.
       app_json_android: [predictiveBackGestureEnabled]
 
   - id: app-identity
