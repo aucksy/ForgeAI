@@ -74,6 +74,35 @@ appId: com.mettleup.app
 - assertNotVisible: "^Connect your gym$"
 - assertNotVisible: "^Continue without gym membership$"
 - takeScreenshot: ios-41-connect-link-lands-on-gym-door
+# R-1060 (approved prototype, gymDoor -> find): the door's "Verify with my phone number" opens Find my gym on iPhone
+# too (no Plus page in the way): the number box and Verify with WhatsApp. Nothing is sent. Then back to the door.
+- scrollUntilVisible:
+    element:
+      id: "join-gym-card-verify"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "join-gym-card-verify"
+# in-view: the Find my gym screen's own top (its number box is the first field)
+- extendedWaitUntil:
+    visible:
+      id: "find-gym-phone"
+    timeout: 20000
+- assertNotVisible: ".*MettleUp Plus feature.*"
+- takeScreenshot: ios-41d-door-opens-find-my-gym
+- scrollUntilVisible:
+    element:
+      id: "find-gym-go"
+    direction: DOWN
+    timeout: 10000
+- openLink: "mettleup://shop"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the door's title at the top of the Gym tab
+- extendedWaitUntil:
+    visible: "^Join your gym$"
+    timeout: 20000
 # R-891 / R-782 iPhone life events (7 Dec 2026): Home 10 s and back, lock and unlock, the app killed and opened again.
 # After each the iPhone still shows no "Connect your gym" screen and no "Connect with my phone number" button.
 - pressKey: Home
