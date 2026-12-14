@@ -106,7 +106,12 @@ import {
 import { ErasedNote } from './ErasedNote';
 import { RadioList, type RadioOption } from './RadioList';
 import { backupFileLinkShown, SIGN_IN } from '../phoneSignIn';
-import { usePhoneSignInShown, useStraightIn } from '../phoneSignInApi';
+import { finishStraightIn, usePhoneSignInShown, useStraightIn } from '../phoneSignInApi';
+import { JOIN_VERIFIED_WORDS, laterPlan } from '../joinVerified';
+import { showLaterNote } from '../laterNote';
+import { savePendingGym } from '../pendingGym';
+import { welcomeBackOf, type WelcomeBack } from '../welcomeBack';
+import { takePendingInvite } from '@/shop/pendingInvite';
 import { welcomeGymChecked, welcomeGymKept } from '../welcomeGym';
 import { accountLineShown, keptWorkoutsLine, START_WORDS, startButtons, type StartButton } from '../welcomeStart';
 import { welcomeGoogleShown, WelcomeGoogle } from './WelcomeGoogle';
@@ -300,6 +305,8 @@ export function WelcomeScreen() {
   // R-1011: an account signed in on this phone (or SignFirst's sign-in finished: the QA stand-in makes no account).
   const signedInAccount = useAccount((s) => s.account != null);
   const [signFirstPassed, setSignFirstPassed] = useState(false);
+  // R-1061 (B4, D21): SignFirst's onDone may carry welcomeBack (builder S); read tolerantly so this compiles either way.
+  const [back, setBack] = useState<WelcomeBack | null>(null);
   // R-1023: Google's name parts from SignFirst (the Quiet list's name row starts with them).
   const [googleName, setGoogleName] = useState<{ first: string | null; last: string | null } | null>(null);
   // R-1011: NetInfo's latest answer (isOffline: "unknown" counts as online).
@@ -508,6 +515,38 @@ export function WelcomeScreen() {
     else stepsAfterJoin();
   };
 
+  /**
+   * R-1059 (B1, B3, laterok): the welcome finishes with the straight-in defaults and the app opens on the Gym tab: no
+   * setup questions, no "Skip backup?" (she is signed in). A refused save asks the 2 setup questions as before.
+   */
+  const finishOnGymTab = async (first: string, gymName: string): Promise<void> => {
+    useGymFirst.setState({ landOnGym: true });
+    try {
+      const r = await finishStraightIn(first, gymName);
+      if (r === 'in') clearJoined();
+      else useGymFirst.setState({ landOnGym: false });
+    } catch (e) {
+      console.warn('[welcome] could not finish after Verify later; asking the questions', e);
+      useGymFirst.setState({ landOnGym: false });
+      stepsAfterJoin();
+    }
+  };
+  /** R-1059 (D1, D13): "Verify later" on the join screen never joins; the Gym tab door remembers the gym. */
+  const joinLater = (gymName: string): void => {
+    const h = useGymFirst.getState().held;
+    const first = (h?.first ?? quietStartName({ google: googleName, draft: draft.name }).first).trim();
+    // "Skip for now" after the proof joined (not on the list, B1): she is in the gym; the Gym tab says the join waits.
+    if (h?.joined) return void finishOnGymTab(first, h.gymName);
+    const code = h?.code ?? gymCodeWaiting ?? back?.gymCode ?? '';
+    const plan = laterPlan({ held: h, code, gymName });
+    if (plan.dropHeld) dropHeldJoin();
+    if (plan.pending.code) void savePendingGym({ joinCode: plan.pending.code, gymName: plan.pending.gymName });
+    takePendingInvite();
+    gym.clear();
+    showLaterNote(back ? JOIN_VERIFIED_WORDS.backLaterToast : plan.toast);
+    void finishOnGymTab(first, '');
+  };
+
   // R-587 review (G1): read from the store, so it also works on a welcome rebuilt by the gym's colours.
   useEffect(() => {
     if (!needsSteps) return;
@@ -658,9 +697,10 @@ export function WelcomeScreen() {
     held: held != null,
     joinedOld: joined != null,
     step: joinStep,
-    quiet: firstView === 'today' && quietJoinShown({ android: googleSignInHere(), signedIn: signedInAccount || signFirstPassed, code: gymCodeWaiting ?? null }),
+    quiet: firstView === 'today' && quietJoinShown({ android: googleSignInHere(), signedIn: signedInAccount || signFirstPassed, code: gymCodeWaiting ?? back?.gymCode ?? null }),
   });
-  const quietCode = held?.code ?? gymCodeWaiting ?? null;
+  // R-1061 (J5): welcome-back mode with a gym code joins THAT gym (verify first).
+  const quietCode = held?.code ?? gymCodeWaiting ?? back?.gymCode ?? null;
   // R-910: say that signing in saves body weight (privacy notice), only under a button that signs in to an account.
   const accountLine = accountLineShown(shown, accountOffered({ configured, inGym, gymCodeWaiting: gymCodeWaiting != null }));
 
@@ -818,7 +858,7 @@ export function WelcomeScreen() {
             <Animated.View key="verify" entering={FadeIn.duration(motion.base)} style={{ gap: space.xl, paddingTop: space.lg }}>
               {/* ---------------------------------------------------------------- R-917 verify after the join; R-1023
                   a held join's waiting / checking / not-on-list cards under "Join <gym>" (G2 B10/B11) */}
-              <VerifyMembership gymName={joined.gymName} onLater={verifyLater} title={held ? JOIN_QUIET_WORDS.title(joined.gymName) : undefined} />
+              <VerifyMembership gymName={joined.gymName} onLater={held ? () => joinLater(joined.gymName) : verifyLater} title={held ? JOIN_QUIET_WORDS.title(joined.gymName) : undefined} />
             </Animated.View>
           ) : !started && joinView === 'quiet' && quietCode ? (
             <Animated.View key="quiet" entering={FadeIn.duration(motion.base)} style={{ flexGrow: 1, paddingTop: space.lg }}>
@@ -828,6 +868,8 @@ export function WelcomeScreen() {
                 code={quietCode}
                 start={quietStartName({ google: googleName, draft: draft.name })}
                 fromGoogle={googleName?.first != null}
+                onLater={joinLater}
+                back={back}
                 onOtherWays={() => {
                   // "Not your gym? Other ways to start": the held join, its check and the code go; every way in shows.
                   dropHeldJoin();
@@ -853,6 +895,11 @@ export function WelcomeScreen() {
                   if (!draft.name.trim() && d.name.full) patch({ name: d.name.full });
                   if (d.name.first) setGoogleName({ first: d.name.first, last: d.name.last });
                   setSignFirstPassed(true);
+                  const wb = welcomeBackOf(d);
+                  setBack(wb);
+                  // R-1061 (J3, decision): back with no gym code and no code waiting: the app opens on the Gym tab, whose
+                  // door ("Verify with my phone number") finds her gym by her number and shows its join screen verified.
+                  if (wb && !wb.gymCode && !gymCodeWaiting) void finishOnGymTab(wb.firstName || d.name.first || '', '');
                   if (d.kind === 'setup') beginSteps(d.skipName);
                 }}
                 onPhone={() => goView('phone')}

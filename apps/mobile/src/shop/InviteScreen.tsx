@@ -280,6 +280,7 @@ export function InviteScreen() {
           onOtherWays={toCodeBox}
           host="app"
           beforeJoin={under18Stop}
+          onLater={() => later()}
         />
       ) : (
         <Card style={{ gap: space.lg }}>

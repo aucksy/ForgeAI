@@ -10,6 +10,11 @@ export const JOIN_VERIFIED_WORDS = {
   later: 'Verify later',
   laterToast: (gym: string) => `Verify your number anytime on the Gym tab to join ${gym}.`,
   phoneError: 'Type your 10-digit mobile number, or tap “Verify later”.',
+  /** Welcome-back mode (SPEC d2): the footer button and the note after "Verify later". */
+  backButton: 'Verify with WhatsApp',
+  backLaterToast: 'Your workouts are on this phone. Verify your number anytime on the Gym tab to reconnect to your gym.',
+  /** iPhone number pad has no return key (I22): a "Done" bar above it closes the keyboard. */
+  done: 'Done',
 } as const;
 
 /** The privacy line under the number box (D22, J7). Gym mode is J's; find mode is imported by builder G. */

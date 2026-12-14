@@ -156,3 +156,37 @@ describe('number on another account (J1, J11, D18): the join waits', () => {
     expect(numberTakenButtons(3)).toEqual({ signIn: false, another: true, later: true, moveLine: true });
   });
 });
+
+describe('the join screen wiring (source checks; both phones share this code)', () => {
+  const src = (rel: string): string =>
+    require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../../src', rel), 'utf8') as string;
+  it('"Verify later" shows under the button and never joins (it calls the host, not the join)', () => {
+    const q = src('onboarding/components/JoinQuiet.tsx');
+    expect(q).toContain('testID="join-quiet-later"');
+    expect(q).toContain('onPress={() => onLater(gym.gymName)}');
+    expect(q).not.toMatch(/Join now, verify later/);
+  });
+  it('the phone error names "Verify later"; the privacy line is the gym-mode line (D10, D22)', () => {
+    const q = src('onboarding/components/JoinQuiet.tsx');
+    expect(q).toContain('setError(JOIN_VERIFIED_WORDS.phoneError)');
+    expect(q).toContain('VERIFY_LINES.gym(gym.gymName)');
+    expect(q).not.toMatch(/second way back in/);
+  });
+  it('iPhone number pad gets a Done bar; Android closes the keyboard on done (I22)', () => {
+    const q = src('onboarding/components/JoinQuiet.tsx');
+    expect(q).toContain('<InputAccessoryView nativeID={DONE_BAR}>');
+    expect(q).toContain('returnKeyType="done"');
+  });
+  it('the welcome and the app pass their own "Verify later" (pending gym for the door, no join)', () => {
+    const w = src('onboarding/components/WelcomeScreen.tsx');
+    expect(w).toContain('onLater={joinLater}');
+    expect(w).toContain('void savePendingGym({ joinCode: plan.pending.code, gymName: plan.pending.gymName });');
+    const i = src('shop/InviteScreen.tsx');
+    expect(i).toContain('host="app"');
+    expect(i).toContain('void savePendingGym({ joinCode: plan.pending.code, gymName: plan.pending.gymName });');
+  });
+  it('negative: the app join never shows the old tick box for a first join (D2): the fresh join is the Quiet list', () => {
+    const i = src('shop/InviteScreen.tsx');
+    expect(i).toContain("const quietFresh = standing === 'fresh' && inviteJoinView('fresh').view === 'quiet';");
+  });
+});

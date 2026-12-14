@@ -11,8 +11,8 @@
 import { mobileInput } from '@forgeai/theme';
 import NetInfo from '@react-native-community/netinfo';
 import { Image } from 'expo-image';
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { ActivityIndicator, InputAccessoryView, Keyboard, Platform, Pressable, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { pictureUrl } from '@/cloud/picture';
 import { Card, PrimaryButton } from '@/components/ui';
@@ -31,7 +31,11 @@ import { color, radius, space, type } from '@/theme/tokens';
 import { GYM_FIRST_WORDS } from '../gymFirst';
 import { setVerifyNumber, startJoinVerify, useGymFirst, type VerifyHost } from '../gymFirstApi';
 import { allBenefitsOn, benefitsSummary, JOIN_QUIET_WORDS as W, joinQuietFace, joinQuietStack, nameCheck, setAllBenefits } from '../joinQuiet';
+import { JOIN_VERIFIED_WORDS, VERIFY_LINES } from '../joinVerified';
+import { plusWords } from '../plusWords';
 import { isOffline } from '../signFirst';
+import { backWords, type WelcomeBack } from '../welcomeBack';
+import { verifyNumber } from '@/shop/verifyMembership';
 import { joinFeatures, joinFeaturesStart } from './GymFirstJoin';
 import { TextLink } from './WelcomeParts';
 
@@ -60,7 +64,15 @@ export interface JoinQuietProps {
   host?: VerifyHost;
   /** R-1059 (J2): a check before the WhatsApp step (the app's join: an under-18 profile never joins); words stop it. */
   beforeJoin?: () => Promise<string | null>;
+  /** R-1059 (D1, B3): "Verify later": never a join; the host remembers the gym for the Gym tab door. */
+  onLater?: (gymName: string) => void;
+  /** R-1061 (SPEC d2): welcome-back mode: her photo, "Welcome back, <first>", no "Not your gym?" link. */
+  back?: WelcomeBack | null;
+  /** R-1061 (J8): the restore has really finished (else "Your workouts are coming back to this phone."). */
+  restored?: boolean;
 }
+
+const DONE_BAR = 'join-quiet-done-bar';
 
 /** Centred gym logo (64, rounded, the gym's own tone; first letter when no logo), as the prototype's qhead. */
 function QuietLogo({ gym }: { gym: GymPreview }) {
@@ -81,7 +93,25 @@ function QuietLogo({ gym }: { gym: GymPreview }) {
   );
 }
 
-export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = null, host = 'welcome', beforeJoin }: JoinQuietProps) {
+/** Welcome-back head (SPEC d2): her profile photo, round, 64; the gym logo if it will not load. */
+function BackPhoto({ uri, fallback }: { uri: string; fallback: ReactNode }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <>{fallback}</>;
+  return (
+    <Image
+      source={{ uri: pictureUrl(uri) }}
+      contentFit="cover"
+      style={{ width: 64, height: 64, borderRadius: 32 }}
+      onError={() => setFailed(true)}
+      accessibilityIgnoresInvertColors
+      testID="join-quiet-back-photo"
+    />
+  );
+}
+
+export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = null, host = 'welcome', beforeJoin, onLater, back = null, restored = true }: JoinQuietProps) {
+  const plus = plusWords(Platform.OS === 'ios');
+  const head = back ? backWords(back, restored) : null;
   const held = useGymFirst((s) => s.held);
   const number = useGymFirst((s) => s.number);
   const storeError = useGymFirst((s) => s.error);
@@ -142,6 +172,8 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
       setNameOpen(true);
       return setError(nameWords);
     }
+    // D10: the number first, with the way on ("or tap Verify later") where that link shows.
+    if (!verified && onLater && !verifyNumber(number).ok) return setError(JOIN_VERIFIED_WORDS.phoneError);
     const tickWords = await terms.check();
     if (tickWords) return setError(tickWords);
     setError(null);
@@ -224,15 +256,21 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
   return (
     <View style={{ flexGrow: 1, gap: space.lg }} testID={verified ? 'join-quiet-verified' : 'join-quiet'}>
       <View style={{ alignItems: 'center', gap: space.sm, paddingTop: space.sm }}>
-        <QuietLogo gym={gym} />
-        <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, textAlign: 'center', marginTop: space.sm }}>
-          {W.title(gym.gymName)}
+        {back?.photoUrl ? <BackPhoto uri={back.photoUrl} fallback={<QuietLogo gym={gym} />} /> : <QuietLogo gym={gym} />}
+        <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, textAlign: 'center', marginTop: space.sm }} testID={head ? 'join-quiet-back-title' : undefined}>
+          {head ? head.title : W.title(gym.gymName)}
         </WholeWordsText>
-        <Text style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary, textAlign: 'center', maxWidth: 300 }} testID="join-quiet-lead">
-          {verified ? W.verifiedPre : W.leadPre}
-          <Text style={{ fontFamily: type.bodySemi, color: color.accent }}>{verified ? W.verifiedPlus : W.leadPlus}</Text>
-          {verified ? W.verifiedPost : W.leadPost}
-        </Text>
+        {head ? (
+          <Text style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary, textAlign: 'center', maxWidth: 300 }} testID="join-quiet-back-line">
+            {head.body}
+          </Text>
+        ) : (
+          <Text style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary, textAlign: 'center', maxWidth: 300 }} testID="join-quiet-lead">
+            {verified ? W.verifiedPre : W.leadPre}
+            <Text style={{ fontFamily: type.bodySemi, color: color.accent }}>{verified ? plus.verified : plus.lead}</Text>
+            {verified ? W.verifiedPost : W.leadPost}
+          </Text>
+        )}
       </View>
 
       <View style={group}>
@@ -311,6 +349,9 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
                   setError(null);
                 }}
                 keyboardType="phone-pad"
+                returnKeyType="done"
+                blurOnSubmit
+                inputAccessoryViewID={Platform.OS === 'ios' ? DONE_BAR : undefined}
                 autoComplete="tel-national"
                 textContentType="telephoneNumber"
                 placeholder={W.phoneHint}
@@ -329,6 +370,12 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
         <Text style={small} testID="join-quiet-caption">
           {verified ? W.captionVerified : W.caption}
         </Text>
+        {/* D22, J7: what the number is for; never "a second way back in". */}
+        {verified ? null : (
+          <Text style={small} testID="join-quiet-privacy">
+            {VERIFY_LINES.gym(gym.gymName)}
+          </Text>
+        )}
       </View>
 
       <View style={group}>
@@ -392,18 +439,37 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
         />
       ) : null}
 
-      <View style={{ alignItems: 'center' }}>
-        <TextLink label={W.notYourGym} onPress={onOtherWays} testID="join-quiet-other-ways" />
-      </View>
+      {/* SPEC d2: no "Not your gym? Other ways to start" in welcome-back mode. */}
+      {back ? null : (
+        <View style={{ alignItems: 'center' }}>
+          <TextLink label={W.notYourGym} onPress={onOtherWays} testID="join-quiet-other-ways" />
+        </View>
+      )}
 
-      <View style={{ marginTop: 'auto', paddingTop: space.sm }}>
+      <View style={{ marginTop: 'auto', paddingTop: space.sm, gap: space.xs }}>
         <PrimaryButton
-          label={verified ? W.buttonVerified(gym.gymName) : W.button}
+          label={verified ? W.buttonVerified(gym.gymName) : back ? JOIN_VERIFIED_WORDS.backButton : W.button}
           onPress={() => void join()}
           loading={busy}
           testID="join-quiet-go"
         />
+        {/* D1: "Verify later" never joins (the old "Join now, verify later" is gone). */}
+        {!verified && onLater ? (
+          <View style={{ alignItems: 'center' }}>
+            <TextLink label={JOIN_VERIFIED_WORDS.later} onPress={() => onLater(gym.gymName)} testID="join-quiet-later" />
+          </View>
+        ) : null}
       </View>
+
+      {Platform.OS === 'ios' ? (
+        <InputAccessoryView nativeID={DONE_BAR}>
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', backgroundColor: color.surface, borderTopWidth: 1, borderTopColor: color.border, paddingHorizontal: space.md }}>
+            <Pressable onPress={() => Keyboard.dismiss()} accessibilityRole="button" hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }} testID="join-quiet-done">
+              <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent }}>{JOIN_VERIFIED_WORDS.done}</Text>
+            </Pressable>
+          </View>
+        </InputAccessoryView>
+      ) : null}
     </View>
   );
 }
