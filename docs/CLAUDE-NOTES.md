@@ -424,7 +424,3 @@ Done: backlog row F348 (Planned, Gym <-> member links). Family: T140 full-screen
 
 ## R-935. Chat button strip approved, 6 Dec 2026 night
 He saw the before/after pictures, suggested hiding the Help button during setup, then said: "Lets not this removal change now if you have fixed the original issue". So: the R-872 bottom strip stays (his yes); hide-during-setup NOT built now; he then said "Add it to backlog...we will hide it in later releases" -> backlog row "Hide the Help button during setup" (Planned, Member app, after F69).
-
-## R-933. Owner answers, 6 Dec 2026 night
-He said: "I dont understand the chat button issue ..can you show me" / "Yes apply the database fix" / "Ok unlock the shared page frame... not sure what this is" / "Start them ON".
-Did: applied migration 0134 live (Supabase SQL editor, personal window; obj_description shows the 0134 note). Unlocked components/ui/Screen.tsx in CLAUDE.md (fix bottom bar on ~30 pages, one change). R-917 sharing switches stay ON (recorded on card). Chat button: showing him before/after pictures; strip still needs his yes.
