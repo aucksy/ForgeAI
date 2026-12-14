@@ -1,0 +1,147 @@
+{
+  "id": "R-1055",
+  "framework": 3,
+  "framework_rev": 3.3,
+  "title": "Every onboarding path that leaves the app has a way back and a way on",
+  "lane": "full",
+  "family": "The 'not on the list' card sends the member out of the app (the gym's join page in the browser, the desk on WhatsApp or the dialer) but nothing listens for her coming back, nothing reads what she did out there, and Android back / iPhone swipe on that card either leave the app or leave a stale card behind",
+  "touches": [
+    "screen",
+    "links",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "Shared code (VerifyMembership, gymFirstApi, WelcomeScreen, /verify-gym), but leaving the app and coming back behave differently on iPhone: the browser and WhatsApp open on top with a small 'back to MettleUp' corner link, there is no hardware back, and /verify-gym can be swiped away (it is not in NO_SWIPE_BACK).",
+    "parity": "n-a: tag check, not redo",
+    "real_iphone": [
+      "The top-left 'back to MettleUp' link that iOS shows after Safari/WhatsApp opens from the app: tap it after sending the join form and after giving up; the card must change / stay correct. 2-minute script in docs/designs/R-1055.md section 13."
+    ]
+  },
+  "findings": [
+    "Owner, 14 Dec 2026 (his words): 'once you start become a member journey and come and complete it and come back to it, then there is no exit. Like it just stays there on become a member screen. Someone goes back, then there is no exit. So only if someone closes the app, relaunches it, then only it proceeds further ... Maybe even for the WhatsApp journey, like contact the gym may have the same issue. So just analyze the onboarding journey again and see that there are proper exits and closes to all the journeys here.'"
+  ],
+  "approved_by": "",
+  "status": "waiting",
+  "waiting_reason": "Opened 14 Dec 2026 as waiting only because 25 cards are already active (the in-progress cap). Plan and 360 review are done here; it turns active when one active card closes or is parked by its own chat, then goes to the Claude Design board and the owner's yes.",
+  "session_id": "58d3dd49-aaff-402e-a8e9-9bb321c99f7e",
+  "also_sessions": [],
+  "project_path": "C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/579321054758/scratchpad/fa",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1055.json",
+    "docs/designs/R-1055.md",
+    "docs/USER-ACTIONS.md",
+    "apps/mobile/src/onboarding/gymFirstApi.ts",
+    "apps/mobile/src/onboarding/gymFirst.ts",
+    "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
+    "apps/mobile/src/shop/VerifyMembership.tsx",
+    "apps/mobile/src/shop/frontDesk.ts",
+    "apps/mobile/src/shop/verifyMembership.ts",
+    "apps/mobile/src/app/verify-gym.tsx",
+    "apps/mobile/src/app/+native-intent.tsx",
+    "apps/mobile/src/lib/swipeBack.ts",
+    "apps/mobile/src/lib/whatsNew.ts",
+    "apps/dashboard/public/join-online.html",
+    "apps/mobile/test/shop/r1055ComeBack.test.ts",
+    "apps/mobile/test/shop/r950FrontDesk.test.ts",
+    "apps/mobile/test/onboarding/r917GymFirst.test.ts",
+    "apps/mobile/qa/uat-r1055-join-page-back.yaml",
+    "apps/mobile/qa/uat-r1055-desk-back.yaml",
+    "apps/mobile/qa/uat-r1055-back-press.yaml",
+    "apps/mobile/qa/ios-r1055-come-back.yaml",
+    "apps/mobile/qa/uat-rel-r917-not-on-list.yaml",
+    "apps/mobile/qa/ios-r950-not-on-list.yaml",
+    "apps/dashboard/e2e/r950-join-uat.spec.mjs"
+  ],
+  "screens": [
+    "Welcome: 'Your number is not on the list' card (VerifyMembership, onboarding)",
+    "Welcome: new 'Request sent to <gym>' card (VerifyMembership, onboarding)",
+    "Verify your gym membership (/verify-gym, in the app)",
+    "Join online page: the 'Sent to <gym>' done card (only when opened from the app)"
+  ],
+  "neighbour_screens": [
+    "Welcome: Verify your gym membership form and the WhatsApp waiting card",
+    "Welcome: R-1023 Quiet list ('Join <gym>')",
+    "Gym tab: My membership card ('Waiting for <gym> to confirm')",
+    "Welcome: setup questions (name, units) after 'Skip for now'"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched (clone at 2bea6c870): git grep -n \"Linking.open\\|openURL\\|openSettings\\|Share.share\\|AppState\" -- apps/mobile/src (every leave-the-app call and every come-back listener); git grep -n BackHandler in onboarding/components; git grep -n verify-gym (who opens /verify-gym and how); git grep -n NO_SWIPE_BACK; git grep -ln member_join_ticket / self_join in supabase/migrations; grep doneClose in apps/dashboard/public/join-online.html; docs/USER-ACTIONS.md rows 11, 19-22; docs/designs/R-950.md line 96 (approved journey step 6). Full table of 16 leave-or-wait steps with file:line in docs/designs/R-1055.md section 2. Result: 7 bug rows, 9 fine. CAUSE (proven): VerifyMembership.tsx NotOnListCard (lines 175-237) has no come-back listener; becomeMember() (gymFirstApi.ts 666-690) and contactDesk() (655-664) only call Linking.openURL; step 'notOnList' (gymFirstApi.ts 627) is memory only, so the card is unchanged when she returns, whatever she did. The approved R-950 journey (docs/designs/R-950.md line 96: 'After sending: sent screen -> Gym tab \"Waiting for <gym> to confirm\"') was never wired: only the Gym tab's MembershipCard (MembershipCard.tsx 133-135, membershipRecheck.watchComeBack) re-reads on return. Android back on the welcome's verify/not-on-list card falls to 'return googleBusy.current' (WelcomeScreen.tsx 562) = false, so Android hides the app instead of going a step back; reopening shows the same card. /verify-gym has no hardware-back or swipe handler (verify-gym.tsx 53-57, Screen onBack only for the arrow), so back/swipe pops without restartVerify and openVerify (gymFirstApi.ts 289-292) keeps the stale not-on-list card next time. Relaunch: in the app, start-up opens the tabs (_layout.tsx 444-448 reopens /verify-gym only for a saved WhatsApp check), and the Gym tab shows 'Waiting for <gym> to confirm' = the owner's 'proceeds further'; on the welcome, resumeJoined/resumeHeld (gymFirstApi.ts 242-258, 386-404) bring back step 'form', so she is asked to verify (or 'Join and verify with WhatsApp') again. Sibling on the web: the join page's done card (join-online.html 280-295) says only 'You can close this page now.' with no way back to the app. Possible money side effect (not proven): a second 'Become a member' after sending issues a new ticket (0147 member_join_ticket has no open-request check, lines 240-254) and the join page offers pay online again. Guard for the family: one pure come-back rule (verifyMembership.ts) used by every leave-the-app button on the card, plus a unit test per row and Maestro leave-and-return flows.",
+      "checks": {
+        "user_paths": "STATE: what the 'not on the list' card shows after the member leaves the app from it (join page, desk WhatsApp/dialer) and comes back, and where Android back / iPhone swipe take her from it. Actions -> what must happen: (1) Become a member, send the join form, come back by app switcher, Android back from the browser, or iOS corner link -> the app reads her membership once; an open 'Joined online' request -> 'Request sent to <gym>' card with Continue; never the not-on-list card again. (2) Become a member, close the page without sending (or sent with another number), come back -> the same card, plus the neutral line 'If you sent the form, the front desk will confirm it soon. If you did not, tap Become a member to finish.'; a proof older than 15 min swaps Become a member for 'Check your number again'. (3) Join form sent and the desk approved already (fast desk) -> found -> straight in on the Gym tab as today. (4) Contact the front desk (WhatsApp), send, come back -> one member_relink read (no proof needed; under 18 -> the number form); desk added her -> found; not yet -> the card with the line 'When the desk adds your number, tap Check again' and a Check again button. (5) Call the front desk (dialer), come back -> same as 4. (6) App killed while out on the join page, reopen -> welcome: the saved 'left for the join page' mark (gym code + time, 24 h) makes the welcome read the membership before showing any form; open request -> 'Request sent' card; app: tabs, Gym tab 'Waiting for <gym> to confirm' (today's, kept). (7) Offline on return -> no change, a calm line 'No internet. Tap Check again when you are back online.' and Check again; never the sent card on a guess. (8) Second tap on Become a member after sending -> not possible: the sent card has no Become a member button. (9) Double tap Become a member -> one ticket (becoming guard, kept). (10) Android back on the not-on-list card or the sent card (welcome) -> same as the card's way on (Skip for now / Continue), never hiding the app; on the verify form -> Verify later's path; on the WhatsApp waiting card -> Start again's state (form). (11) Android back / iPhone swipe on /verify-gym -> the same as the arrow (leave(): restartVerify then the Gym tab). (12) Under 18 -> no Become a member (kept); desk rows 4/5 apply. (13) Gym not taking members online (CLOSED) -> Become hidden or the CLOSED words (kept); desk rows apply. (14) Ticket timed out (BAD_PROOF, ~20 min) -> the timed-out words (kept) + Change. (15) Come back after 20+ minutes with the proof gone -> the membership read still works (it needs only the gym link), so rows 1-3 still hold; desk Check again without a proof -> 'Check your number again' sends her to the verify form. (16) Notification shade pulled down (inactive -> active) -> not a come-back, nothing re-reads (watchComeBack rule). (17) Leave gym / Erase everything while out -> the mark is dropped with the rest (forgetGymFirst). (18) iPhone: same rows through the iOS corner back link; no hardware back; the welcome has no swipe (root). (19) Join page done card opened from the app -> 'Back to MettleUp' button opens the app (mettleup:// link); opened from the gym's own web page -> no such button.",
+        "actions_list": "added: Back from the gym's join page to the app (sent or not), Back from the desk's WhatsApp or the dialer, Android back or iPhone swipe on the not-on-list card, 'Back to MettleUp' on the join page's done card, 'Check again' after contacting the desk. The build commit adds them to docs/USER-ACTIONS.md row 22 with R-1055 in its message."
+      }
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "Plan: docs/designs/R-1055.md (target journey, words, before/after per row). Board not made yet: next step is a Claude Design board labelled 'R-1055 design' copying the real not-on-list card (light and dark), then his yes.",
+      "checks": {
+        "moment": "A new member at the gym's front desk or at home on day one, phone in hand, just finished the gym's join form in the browser (or messaged the desk), thumbs back to MettleUp expecting it to know; one glance, 2-3 seconds, mildly impatient: she wants to see 'done' and get into the app.",
+        "picture": "",
+        "design_yes": "",
+        "leader": "n/a: workout_flow not touched; outside pattern noted in the plan (apps that hand off to a browser re-check on return, e.g. payment returns)."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Round 1, 14 Dec 2026, on docs/designs/R-1055.md, each reviewer given only the note's path, run in parallel. goldfish-critic (agent a5521754f649eb503): 16 findings, A 11 / B 5 / C 0. goldfish-promises (agent aa64e2d610343c667): 13 findings, A 6 / B 4 / C 3 (overlaps: promises A1 = critic A13, A5 = A14, B6/B7 = critic A6/B7). Every A applied in the note (section 'G2 round 1'): mettleup://joined unrouted on today's and old apps -> app=1055 flag in the join page address + native-intent rewrite (no navigation); a request sent with another number reads as nothing -> neutral nothing-found line that never pushes a second join; stale proof (>15 min) -> 'Check your number again' replaces Become a member; relaunch with nothing found -> number form with a finish line; desk come-back -> member_relink (no proof), under 18 -> number form; offline words no longer promise a self re-check; Back waits during checking/saving; come-back read on every return, one in flight (not once a minute), and it is not a number check; /verify-gym swipe file (swipeBack.ts) and +native-intent.tsx added to the boundary, sent -> Gym tab My gym; join-page button never above an unpaid Pay now, shown on every from-the-app route, Hindi copy; sent-card words match the Gym tab and add the pay-at-desk line; phone mark: no number, ignored after 24 h from its saved time also after a backup restore. B applied: server SENT answer dropped; no new 10 s cap; blank gym name; Check again busy guard; UPI leftover route listed for a panel card; declined test only where 0153 is live. C: privacy notice says paying is in test mode while a UPI-ID-only gym's join page takes real money (outside this card, raised to the owner); under-18 promise holds; outside companies named."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      },
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    "14 Dec 2026 G0 done: 16 leave-or-wait steps, 7 bug / 9 fine, cause proven (no come-back listener on the not-on-list card; Android back hides the app; /verify-gym back/swipe leaves a stale card); 19 user paths.",
+    "14 Dec 2026 G1 moment written; plan docs/designs/R-1055.md; board and his yes still owed.",
+    "14 Dec 2026 G2 round 1: critic A11/B5/C0, promises A6/B4/C3; all A applied in the note; G2 done.",
+    "14 Dec 2026 status 'waiting' only because 25 cards are active (in-progress cap); turns active when a slot frees."
+  ],
+  "escapes": []
+}
