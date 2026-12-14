@@ -10,7 +10,7 @@ vi.mock('expo-modules-core', () => ({ requireOptionalNativeModule: () => null })
 
 import type { MembershipAnswer } from '@/shop/membership';
 import { BANNED_MEMBER_WORDS } from '@/lib/words';
-import { accessOf, cleanPlan, duePopUp, EMPTY_PLAN, gymFactsFrom, hasQaPlanStandIn, qaPlanFrom, type PlanBlob } from '@/plan/memberPlan';
+import { accessOf, cleanPlan, duePopUp, EMPTY_PLAN, gymFactsFrom, hasQaJoinProofStandIn, hasQaPlanStandIn, qaPlanFrom, type PlanBlob } from '@/plan/memberPlan';
 import * as W from '@/plan/planWords';
 import { bestOwned } from '@/plan/playBilling';
 
@@ -73,6 +73,15 @@ describe('QA builds only', () => {
     const on: PlanBlob = { ...EMPTY_PLAN, qaGateOn: true, trialStartedOn: '2026-01-01' };
     expect(accessOf(on, '2026-11-12', false, false).why).toBe('off'); // a store build ignores it (switch off; R-721 turned it on)
     expect(accessOf(on, '2026-11-12', true).why).toBe('free');
+  });
+  it("R-1059: the 'joinProof' stand-in lets only the made-up WhatsApp answer in; 'memberPlan' implies it", () => {
+    expect(hasQaJoinProofStandIn({ qaStandIns: ['joinProof'] })).toBe(true);
+    expect(hasQaJoinProofStandIn({ qaStandIns: ['memberPlan'] })).toBe(true);
+    // NEGATIVE: joinProof never opens the plan pages; a store build (no list) has neither.
+    expect(hasQaPlanStandIn({ qaStandIns: ['joinProof'] })).toBe(false);
+    expect(hasQaJoinProofStandIn({ qaStandIns: ['backupStopped'] })).toBe(false);
+    expect(hasQaJoinProofStandIn(undefined)).toBe(false);
+    expect(hasQaJoinProofStandIn({})).toBe(false);
   });
   it('the qa-plan link: day 26, bought, staff, a gym, reset', () => {
     let b = qaPlanFrom(EMPTY_PLAN, { gate: '1', day: '26', today: '2026-12-01' }, '2026-11-12');

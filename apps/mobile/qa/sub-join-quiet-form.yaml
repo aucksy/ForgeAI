@@ -1,0 +1,97 @@
+# Sub-flow (called with runFlow; not a part of its own). R-1059 (D1, his 10 Dec C1): a first join is the Quiet join
+# screen (src/onboarding/components/JoinQuiet.tsx, testID join-quiet) on both phones, and it waits for the WhatsApp
+# proof. This fills it and taps "Join and verify with WhatsApp":
+#   - runFlow:
+#       file: sub-join-quiet-form.yaml
+#       env:
+#         FIRST: "QA"
+#         LAST: "Member"
+#         PHONE: "9876500031"
+# The caller opened mettleup://qa-plan?find=found&findGym=QA&findCode=<CODE> FIRST (QA builds only: the made-up
+# WhatsApp answer, said on screen), so the tap joins at once (gymFirstApi.startChecked: held join, then "found").
+# Ends with the Quiet join screen gone (the join landed; the app moves to the Gym tab, or the check-in it came for).
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 45000
+# The name row starts open when a name part is missing; else it is one row "Name  <full name>  ›".
+- runFlow:
+    when:
+      notVisible:
+        id: "join-quiet-first"
+    commands:
+      - tapOn:
+          id: "join-quiet-name-row"
+- tapOn:
+    id: "join-quiet-first"
+- eraseText: 45
+- inputText: "${FIRST}"
+- tapOn:
+    id: "join-quiet-last"
+- eraseText: 45
+- inputText: "${LAST}"
+- hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-phone"
+- tapOn:
+    id: "join-quiet-phone"
+- eraseText: 15
+- inputText: "${PHONE}"
+- hideKeyboard
+# The privacy line under the number box (D22): what the number is for.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-privacy"
+# Later flows expect the gym features on (trainers, crowd, news), as the old form's switches were.
+- runFlow:
+    when:
+      visible:
+        id: "join-quiet-benefits-all"
+        checked: false
+    commands:
+      - tapOn:
+          id: "join-quiet-benefits-all"
+# D3: the 18+ box shows here only when this phone has no tick yet (the sign-in screen normally took it).
+- runFlow:
+    when:
+      visible:
+        text: "I'm 18 or older.*"
+        checked: false
+    commands:
+      - tapOn: "I'm 18 or older.*"
+# D1: "Verify later" sits under the button and never joins.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-later"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- assertVisible: "^Join and verify with WhatsApp$"
+- tapOn:
+    id: "join-quiet-go"
+- extendedWaitUntil:
+    notVisible:
+      id: "join-quiet"
+    timeout: 25000
+    optional: true
+# iPhone: Maestro cannot read a box's `checked` there. Still on the screen with the 18+ box showing = the box was
+# empty (its error shows): tick it and tap again.
+- runFlow:
+    when:
+      visible: "I'm 18 or older.*"
+    commands:
+      - tapOn: "I'm 18 or older.*"
+      - tapOn:
+          id: "join-quiet-go"
+- extendedWaitUntil:
+    notVisible:
+      id: "join-quiet"
+    timeout: 45000

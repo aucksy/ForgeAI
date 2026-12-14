@@ -115,50 +115,12 @@ appId: com.mettleup.app
 - assertNotVisible: "^Connect your gym$"
 - assertNotVisible: "^Connect with my phone number$"
 - takeScreenshot: ios-41d-after-kill-no-connect
-# Join the test gym from its gate link: no verify pop-up after the join.
-- openLink: "forgeai://j/${CODE}"
-- tapOn:
-    text: "^Open$"
-    optional: true
-# in-view: the top of the Join page as it opens
-# 90 s, not 30: in trial 47101237583 the simulator handed the app this link 39 s after Maestro sent it (the app's
-# own log, UIOpenURLAction at 12:38:20), 5 s after a 30 s wait had ended; the app then opened the Join page.
-- extendedWaitUntil:
-    visible: "Gym code .*|Your name|Joining as .*"
-    timeout: 90000
-- runFlow: sub-join-name-box.yaml
-- tapOn: "Your name"
-- eraseText: 70
-- inputText: "QA Member"
-- hideKeyboard
-# Not sub-share-all / sub-agree: they read the box's `checked` state, which Maestro reads on Android only.
-# A fresh install starts with both boxes empty: the sharing box is optional and left empty here, the
-# 18+ box is ticked with one tap.
-- scrollUntilVisible:
-    element: "I'm 18 or older.*"
-    centerElement: true
-    timeout: 15000
-- tapOn: "I'm 18 or older.*"
-# R-943 (10 Dec 2026): no centring. Join gym is pinned to the bottom and can never be centred, so the
-# step timed out with the button on screen (nightly 48387485482); same fix as ios-sub-join-gym (R-908).
-- scrollUntilVisible:
-    element: "^Join gym$"
-    timeout: 15000
-- tapOn: "^Join gym$"
-- extendedWaitUntil:
-    notVisible: "Your name|Joining as .*"
-    timeout: 30000
-- extendedWaitUntil:
-    notVisible:
-      id: "brand-opening"
-    timeout: 15000
+# Join the test gym from its gate link. R-1059 (D1, D2): the Quiet join screen (no 18+ box when the sign-in took it),
+# and the join waits for the WhatsApp proof: ios-sub-join-gym.yaml uses the build's made-up answer ('joinProof').
 - runFlow:
-    when:
-      visible: "Put .* on your home screen"
-    commands:
-      - tapOn:
-          text: "^Not now$"
-          index: 0
+    file: ios-sub-join-gym.yaml
+    env:
+      CODE: "${CODE}"
 # R-917 (5 Dec 2026): the gym-first join asks the member to verify once with WhatsApp after joining, on iPhone
 # too (it links them to the gym's member list; it unlocks nothing paid, so R-782's Apple 3.1.1 point stands:
 # no paid-features line). Trial 47729535021 failed here on the old "it must not come" check. The verify step

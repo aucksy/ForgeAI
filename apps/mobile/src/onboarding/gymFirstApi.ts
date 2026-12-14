@@ -16,7 +16,7 @@ import { AppState, Linking, Platform, type NativeEventSubscription } from 'react
 import { create } from 'zustand';
 
 import { useRestoreAsk } from '@/cloud/restoreAsk';
-import { applyQaPlan, isQaPlanBuild } from '@/plan/memberPlanStore';
+import { applyQaPlan, isQaJoinProofBuild } from '@/plan/memberPlanStore';
 import { checkProblemWords, findProblemWords, firstNameOf, stateWords, whatsAppLink, type CheckStart, type FoundGym } from '@/shop/findGym';
 import { checkStatus, findGyms, noteQaFound, qaFindAnswer, setQaFind, startCheck } from '@/shop/findGymApi';
 import { deskLink, deskMessage, joinPageUrl, splitName, ticketErrorWords, type NotOnListAnswer } from '@/shop/frontDesk';
@@ -860,7 +860,7 @@ export function noteFinding(finding: boolean, code: string | null = null): void 
  * made-up "find" answer is set for the next verify. Ignored outside a QA build. True when it was one.
  */
 export function applyQaFindLink(url: string | null | undefined): boolean {
-  if (!url || !/^[a-z]+:\/\/qa-plan\b/i.test(url) || !isQaPlanBuild()) return false;
+  if (!url || !/^[a-z]+:\/\/qa-plan\b/i.test(url) || !isQaJoinProofBuild()) return false;
   try {
     const q = url.includes('?') ? url.slice(url.indexOf('?') + 1) : '';
     const p: Record<string, string | undefined> = {};
@@ -868,7 +868,8 @@ export function applyQaFindLink(url: string | null | undefined): boolean {
       const eq = part.indexOf('=');
       if (eq > 0) p[decodeURIComponent(part.slice(0, eq))] = decodeURIComponent(part.slice(eq + 1).replace(/\+/g, ' '));
     }
-    if (applyQaPlan(p) && p.find) setQaFind(p);
+    // R-1059: the 'joinProof' stand-in reads only the made-up answer ('memberPlan' also the plan's test switch).
+    if ((applyQaPlan(p) || isQaJoinProofBuild()) && p.find) setQaFind(p);
     console.log(`[QA] gym-first find: ${p.find ?? 'none'}`);
     return true;
   } catch (e) {

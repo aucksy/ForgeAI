@@ -12,9 +12,10 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Profile$"
     timeout: 90000
-# The join is on the Gym tab's "Join your gym" screen (sub-join-gym.yaml, Release A; R-917: "Join gym", then
-# "Verify your gym membership" closed with "Verify later"), and it lands on the Workout tab; then the Gym tab (its
-# "Shop" part once the product list has arrived).
+# The join is on the Gym tab's "Join your gym" screen (sub-join-gym.yaml, Release A). R-1059 (D1): the Quiet join
+# screen, "Join and verify with WhatsApp"; the join waits for the proof, which this test build makes up ('joinProof'
+# stand-in, qa-journeys.yml), so it joins at once and lands on the Workout tab; then the Gym tab (its "Shop" part once
+# the product list has arrived).
 - runFlow:
     file: sub-join-gym.yaml
     env:

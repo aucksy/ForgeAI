@@ -207,7 +207,9 @@ jobs:
           j = json.load(open(f, encoding='utf-8'))
           # R-950: only the ios-r950 trial (alone) adds 'memberPlan' (mettleup://qa-plan?find=none, the "not on the
           # list" test answer); it also opens the plan pages, so no other flow runs on that build.
-          j['expo'].setdefault('extra', {})['qaStandIns'] = ['backupStopped'] + (['memberPlan'] if (',ios-r950,' in os.environ.get('ONLY', '') or ',ios-r1014,' in os.environ.get('ONLY', '')) else [])
+          # R-1059 (D1): 'joinProof' lets only the made-up WhatsApp answer (mettleup://qa-plan?find=...) in, for every
+          # join (qa/ios-sub-join-gym.yaml); it opens no plan pages, so it is in every iPhone test build.
+          j['expo'].setdefault('extra', {})['qaStandIns'] = ['backupStopped', 'joinProof'] + (['memberPlan'] if (',ios-r950,' in os.environ.get('ONLY', '') or ',ios-r1014,' in os.environ.get('ONLY', '')) else [])
           open(f, 'w', encoding='utf-8').write(json.dumps(j, indent=2, ensure_ascii=False) + chr(10))
           print('qaStandIns', j['expo']['extra']['qaStandIns'])
           PY

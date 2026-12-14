@@ -21,7 +21,7 @@ import { onIphone } from '@/lib/onIphone';
 import { useGymShop } from '@/shop/gymStore';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 
-import { hasQaPlanStandIn, watchLockMove } from './memberPlan';
+import { hasQaJoinProofStandIn, hasQaPlanStandIn, watchLockMove } from './memberPlan';
 import {
   forgetGym,
   isQaPlanBuild,
@@ -30,6 +30,7 @@ import {
   noteMembership,
   noteServerDay,
   noteServerTrialStart,
+  setQaJoinProofBuild,
   setQaPlanBuild,
   startTrialIfDue,
   useMemberPlan,
@@ -143,8 +144,10 @@ export function startPlanSync(): void {
   // First, before any screen draws: is this a QA build with the plan's test switch (app.json extra)?
   try {
     setQaPlanBuild(hasQaPlanStandIn(Constants.expoConfig?.extra));
+    setQaJoinProofBuild(hasQaJoinProofStandIn(Constants.expoConfig?.extra));
   } catch {
     setQaPlanBuild(false);
+    setQaJoinProofBuild(false);
   }
   void (async () => {
     try {
