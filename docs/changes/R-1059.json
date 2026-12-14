@@ -1,0 +1,106 @@
+{
+  "id": "R-1059",
+  "framework": 3,
+  "framework_rev": 3.7,
+  "title": "Joining a gym always checks the phone number first, on every path and both phones",
+  "lane": "full",
+  "family": "C1 (his 10 Dec decision) holds only on the Android Quiet path; old join path and verify screen still offer 'Verify later'",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "shared app code with sign-in, links or store words: behaves differently on iPhone",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "Plan rows G17, G22, G27, G34, G35, G37, G41, G44, G63, E, I18-I23, I25, I26 (re-check card 2)."
+  ],
+  "approved_by": "Owner, 14 Dec 2026 ~23:00 IST, on the re-check plan: \"I will go with your recommendations, except for the issue about using without an account ... So signing in with the email is mandatory ... go ahead and follow the aisd framework and build it.\" This is his go-ahead on the plan, NOT a design yes.",
+  "status": "waiting",
+  "session_id": "52546b4b-834e-496e-ab67-0fe194c56c81",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "user_paths": "",
+        "actions_list": "",
+        "leave_return": ""
+      }
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "moment": "",
+        "picture": "",
+        "design_yes": "",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      },
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": "",
+        "exits": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "plan": "docs/audit/ONBOARDING-RECHECK-2026-12-14.md"
+}
