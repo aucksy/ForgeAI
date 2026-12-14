@@ -13,7 +13,7 @@ import * as here from '@/cloud/googleHere';
 import * as sf from '@/onboarding/signFirst';
 
 const src = (p: string): string => readFileSync(resolve(__dirname, '../../src', p), 'utf8');
-const base: sf.FirstScreenInput = { iphone: false, canSignIn: true, signedIn: false, othersChosen: false, keptWorkouts: 0, offline: false, accountReady: true };
+const base: sf.FirstScreenInput = { iphone: false, canSignIn: true, signedIn: false, othersChosen: false, keptWorkouts: 0, offline: false, accountReady: true, qaBuild: false };
 
 describe('the first screen is the same on both phones (I1, I2)', () => {
   it('iPhone gives the same first view as Android in every combination', () => {
@@ -21,10 +21,11 @@ describe('the first screen is the same on both phones (I1, I2)', () => {
       for (const signedIn of [true, false])
         for (const keptWorkouts of [0, 3])
           for (const offline of [true, false])
-            for (const accountReady of [true, false]) {
-              const i = { ...base, canSignIn, signedIn, keptWorkouts, offline, accountReady };
-              expect(sf.firstScreen({ ...i, iphone: true })).toBe(sf.firstScreen({ ...i, iphone: false }));
-            }
+            for (const accountReady of [true, false])
+              for (const qaBuild of [true, false]) {
+                const i = { ...base, canSignIn, signedIn, keptWorkouts, offline, accountReady, qaBuild };
+                expect(sf.firstScreen({ ...i, iphone: true })).toBe(sf.firstScreen({ ...i, iphone: false }));
+              }
     expect(sf.firstScreen({ ...base, iphone: true })).toBe('signFirst');
     expect(sf.firstScreen({ ...base, iphone: true, offline: true })).toBe('offline');
   });

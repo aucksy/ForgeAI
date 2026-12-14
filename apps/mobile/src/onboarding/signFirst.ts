@@ -77,7 +77,11 @@ export function eraseSheetBody(neverBackedUp: number): string {
   return `Erase the workouts on this phone?${lost} Backed-up workouts stay in the other account.`;
 }
 
-export type FirstView = 'today' | 'signFirst' | 'offline' | 'wait';
+/**
+ * 'steps' (D20, step 8): a signed-in phone that is not set up goes straight to the setup steps (or the gym's join
+ * screen, which the welcome draws before them). It never shows the old start view.
+ */
+export type FirstView = 'today' | 'steps' | 'signFirst' | 'offline' | 'wait';
 
 export interface FirstScreenInput {
   /** This phone is an iPhone. R-1057: the first view no longer depends on it (kept for the callers' shape). */
@@ -97,12 +101,24 @@ export interface FirstScreenInput {
    * Android waits a moment ('wait') rather than flash "Sign in to join" at a member who is signed in already.
    */
   accountReady: boolean;
+  /**
+   * D20: a test build (the QA stand-in 'googleSignIn' is in extra.qaStandIns). Only a test build keeps the old start
+   * view, behind "Other ways to start" (D-S1). A store build never reaches it.
+   */
+  qaBuild: boolean;
 }
 
-/** Which first view shows where today's welcome draws its gym-code join, "Finding your gym" or start view. PURE. */
+/**
+ * Which first view shows where today's welcome draws its gym-code join, "Finding your gym" or start view. PURE.
+ * D20 / R-1058 (sign-in required): in a store build the old start view ('today') shows only in a build that cannot
+ * sign in at all. Signed in -> 'steps'; workouts kept on the phone -> sign in first (they move to the account).
+ * A test build keeps 'today' for "Other ways to start" and kept workouts (the cloud-phone flows start there).
+ */
 export function firstScreen(i: FirstScreenInput): FirstView {
   if (!i.canSignIn) return 'today';
-  if (i.signedIn || i.othersChosen || i.keptWorkouts > 0) return 'today';
+  if (i.qaBuild && i.othersChosen) return 'today';
+  if (i.signedIn) return 'steps';
+  if (i.qaBuild && i.keptWorkouts > 0) return 'today';
   if (!i.accountReady) return 'wait';
   return i.offline ? 'offline' : 'signFirst';
 }

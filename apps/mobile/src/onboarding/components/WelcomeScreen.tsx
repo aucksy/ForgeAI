@@ -307,12 +307,22 @@ export function WelcomeScreen() {
   // R-1057 D-S15 (until builder J's welcome-back join screen lands): the app was closed while a welcome-back mark
   // was waiting. The mark is finished now (the saved profile sets the app up and the workouts come back), so she is
   // never stranded on a half-finished start. J's branch shows JoinQuiet in back mode for the mark instead.
+  // D20 (step 8): while a waiting welcome-back is read or finished, a signed-in phone does not start the setup steps
+  // ('checking' / 'finishing'); the saved profile sets the app up instead. 'none' = nothing waits.
+  const [backHold, setBackHold] = useState<'checking' | 'finishing' | 'none'>('checking');
   useEffect(() => {
     void import('../welcomeBackMark')
       .then(async (m) => {
-        if (await m.readWelcomeBack()) await m.finishWelcomeBack();
+        if (await m.readWelcomeBack()) {
+          setBackHold('finishing');
+          await m.finishWelcomeBack();
+        } else setBackHold('none');
       })
-      .catch((e: unknown) => console.warn('[welcome] could not finish a waiting welcome back', e));
+      .catch((e: unknown) => {
+        console.warn('[welcome] could not finish a waiting welcome back', e);
+        // Never a stuck wait: the signed-in member goes on to the setup steps.
+        setBackHold('none');
+      });
   }, []);
   // R-1023: Google's name parts from SignFirst (the Quiet list's name row starts with them).
   const [googleName, setGoogleName] = useState<{ first: string | null; last: string | null } | null>(null);
@@ -666,6 +676,8 @@ export function WelcomeScreen() {
     othersChosen: othersOpen,
     keptWorkouts: kept,
     offline,
+    // D20: only a test build (QA stand-in) keeps the old start view behind "Other ways to start".
+    qaBuild: hasQaGoogleStandIn(qaGoogleExtra()),
   });
   const has = (b: StartButton): boolean => shown.includes(b);
   // R-1023 (note 3a, G2 A2): the Quiet list on Android once signed in; a held join keeps it (also after a redraw).
@@ -676,6 +688,23 @@ export function WelcomeScreen() {
     quiet: quietJoinShown({ android: true, signedIn: signedInAccount || signFirstPassed, code: gymCodeWaiting ?? null }),
   });
   const quietCode = held?.code ?? gymCodeWaiting ?? null;
+  // D20 (step 8): signed in and not set up, with no gym join, "Finding your gym" or other screen in front: the setup
+  // steps start at once (the name is skipped when it is known). The old start view never shows.
+  const stepsNow =
+    firstView === 'steps' &&
+    !started &&
+    backHold === 'none' &&
+    entering == null &&
+    !restoring &&
+    !joined &&
+    !(joinView === 'quiet' && quietCode) &&
+    !gymCodeWaiting &&
+    !finding;
+  useEffect(() => {
+    if (stepsNow) beginSteps(draft.name.trim().length > 0);
+    // beginSteps only sets state; stepsNow is the one trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stepsNow]);
   // R-910: say that signing in saves body weight (privacy notice), only under a button that signs in to an account.
   const accountLine = accountLineShown(shown, accountOffered({ configured, inGym, gymCodeWaiting: gymCodeWaiting != null }));
 
@@ -856,7 +885,7 @@ export function WelcomeScreen() {
             <View key="wait" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md }} testID="welcome-account-wait">
               <ActivityIndicator color={color.accent} />
             </View>
-          ) : !started && firstView !== 'today' ? (
+          ) : !started && firstView !== 'today' && firstView !== 'steps' ? (
             <Animated.View key="signFirst" entering={FadeIn.duration(motion.base)} style={{ flexGrow: 1 }}>
               {/* ---------------------------------------------------------------- R-1011 sign in first (Android) */}
               <SignFirst
@@ -873,7 +902,15 @@ export function WelcomeScreen() {
                   if (d.kind === 'findGym') beginSteps((d.name.full ?? '').trim().length > 0);
                   // D-S15: until builder J's welcome-back join screen lands, leaving back mode at once opens the app
                   // as before (never a stuck screen). J's branch shows JoinQuiet with `back={d.back}` here instead.
-                  if (d.kind === 'back') void import('../welcomeBackMark').then((m) => m.finishWelcomeBack());
+                  if (d.kind === 'back') {
+                    setBackHold('finishing');
+                    void import('../welcomeBackMark')
+                      .then((m) => m.finishWelcomeBack())
+                      .catch((e: unknown) => {
+                        console.warn('[welcome] could not finish the welcome back', e);
+                        setBackHold('none');
+                      });
+                  }
                 }}
                 onPhone={() => goView('phone')}
                 onOtherWays={() => {
@@ -905,6 +942,11 @@ export function WelcomeScreen() {
             <View key="finding" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md }} testID="welcome-finding">
               <ActivityIndicator color={color.accent} />
               <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted }}>{GYM_FIRST_WORDS.finding}</Text>
+            </View>
+          ) : !started && firstView === 'steps' ? (
+            // D20 (step 8): signed in, the setup steps open in a moment (never the old start view).
+            <View key="steps-wait" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md }} testID="welcome-steps-wait">
+              <ActivityIndicator color={color.accent} />
             </View>
           ) : !started ? (
             <Animated.View key="start" entering={FadeIn.duration(motion.base)} style={{ flexGrow: 1 }} testID="welcome-main">

@@ -13,7 +13,7 @@ import { hasQaGoogleStandIn, qaGoogleFromUrl } from '@/cloud/qaGoogle';
 import { afterSignIn, firstScreen, isOffline, SIGN_FIRST_WORDS, signFirstFace, type FirstScreenInput } from '@/onboarding/signFirst';
 import { START_WORDS } from '@/onboarding/welcomeStart';
 
-const base: FirstScreenInput = { iphone: false, canSignIn: true, signedIn: false, othersChosen: false, keptWorkouts: 0, offline: false, accountReady: true };
+const base: FirstScreenInput = { iphone: false, canSignIn: true, signedIn: false, othersChosen: false, keptWorkouts: 0, offline: false, accountReady: true, qaBuild: false };
 
 describe('firstScreen: which first view shows (note 3a)', () => {
   it('Android, a build that can sign in, online: SignFirst with the buttons', () => {
@@ -30,10 +30,11 @@ describe('firstScreen: which first view shows (note 3a)', () => {
         for (const othersChosen of [true, false])
           for (const keptWorkouts of [0, 3])
             for (const offline of [true, false]) {
-              for (const accountReady of [true, false]) {
-                const i = { canSignIn, signedIn, othersChosen, keptWorkouts, offline, accountReady };
-                expect(firstScreen({ ...i, iphone: true })).toBe(firstScreen({ ...i, iphone: false }));
-              }
+              for (const accountReady of [true, false])
+                for (const qaBuild of [true, false]) {
+                  const i = { canSignIn, signedIn, othersChosen, keptWorkouts, offline, accountReady, qaBuild };
+                  expect(firstScreen({ ...i, iphone: true })).toBe(firstScreen({ ...i, iphone: false }));
+                }
             }
   });
 
@@ -42,26 +43,61 @@ describe('firstScreen: which first view shows (note 3a)', () => {
     expect(firstScreen({ ...base, canSignIn: false, offline: true })).toBe('today');
   });
 
-  it("signed in, 'Other ways to start' tapped, or workouts kept after the demo: today's view, even offline", () => {
+  it("D20: signed in and not set up goes straight to the setup steps, in a store build and a test build, even offline", () => {
+    for (const offline of [true, false])
+      for (const qaBuild of [true, false]) {
+        expect(firstScreen({ ...base, qaBuild, signedIn: true, offline })).toBe('steps');
+        expect(firstScreen({ ...base, qaBuild, signedIn: true, offline, keptWorkouts: 4, accountReady: false })).toBe('steps');
+      }
+  });
+
+  it("test build only: 'Other ways to start' tapped, or workouts kept after the demo, keep today's view, even offline", () => {
     for (const offline of [true, false]) {
-      expect(firstScreen({ ...base, signedIn: true, offline })).toBe('today');
-      expect(firstScreen({ ...base, othersChosen: true, offline })).toBe('today');
-      expect(firstScreen({ ...base, keptWorkouts: 1, offline })).toBe('today');
+      expect(firstScreen({ ...base, qaBuild: true, othersChosen: true, offline })).toBe('today');
+      expect(firstScreen({ ...base, qaBuild: true, othersChosen: true, signedIn: true, offline })).toBe('today');
+      expect(firstScreen({ ...base, qaBuild: true, keptWorkouts: 1, offline })).toBe('today');
     }
   });
 
-  it('the full Android table: SignFirst only with nothing else in the way', () => {
+  it('must not (D20, R-1058): a store build that can sign in NEVER returns the old start view, in any combination', () => {
+    for (const signedIn of [true, false])
+      for (const othersChosen of [true, false])
+        for (const keptWorkouts of [0, 2])
+          for (const offline of [true, false])
+            for (const accountReady of [true, false])
+              for (const iphone of [true, false]) {
+                const got = firstScreen({ iphone, canSignIn: true, signedIn, othersChosen, keptWorkouts, offline, accountReady, qaBuild: false });
+                expect(got).not.toBe('today');
+                // Kept workouts or a tapped "Other ways" never skip the sign-in: the workouts move to the account.
+                expect(got).toBe(signedIn ? 'steps' : !accountReady ? 'wait' : offline ? 'offline' : 'signFirst');
+              }
+  });
+
+  it('the full table: SignFirst only with nothing else in the way', () => {
     for (const canSignIn of [true, false])
       for (const signedIn of [true, false])
         for (const othersChosen of [true, false])
           for (const keptWorkouts of [0, 2])
             for (const offline of [true, false])
-              for (const accountReady of [true, false]) {
-                const got = firstScreen({ iphone: false, canSignIn, signedIn, othersChosen, keptWorkouts, offline, accountReady });
-                const clear = canSignIn && !signedIn && !othersChosen && keptWorkouts === 0;
-                // R-1054: the account store not read yet waits a moment rather than flash sign-in first.
-                expect(got).toBe(clear ? (!accountReady ? 'wait' : offline ? 'offline' : 'signFirst') : 'today');
-              }
+              for (const accountReady of [true, false])
+                for (const qaBuild of [true, false]) {
+                  const got = firstScreen({ iphone: false, canSignIn, signedIn, othersChosen, keptWorkouts, offline, accountReady, qaBuild });
+                  const want = !canSignIn
+                    ? 'today'
+                    : qaBuild && othersChosen
+                      ? 'today'
+                      : signedIn
+                        ? 'steps'
+                        : qaBuild && keptWorkouts > 0
+                          ? 'today'
+                          : // R-1054: the account store not read yet waits a moment rather than flash sign-in first.
+                            !accountReady
+                            ? 'wait'
+                            : offline
+                              ? 'offline'
+                              : 'signFirst';
+                  expect(got).toBe(want);
+                }
   });
 });
 
@@ -261,10 +297,10 @@ describe('R-1054: a store build from a gym link signs in first', () => {
   it('Android, store read, nobody signed in: sign in first', () => {
     expect(firstScreen({ ...base, accountReady: true })).toBe('signFirst');
   });
-  it("must not: a signed-in member, 'Other ways' or kept workouts never wait", () => {
-    expect(firstScreen({ ...base, accountReady: false, signedIn: true })).toBe('today');
-    expect(firstScreen({ ...base, accountReady: false, othersChosen: true })).toBe('today');
-    expect(firstScreen({ ...base, accountReady: false, keptWorkouts: 2 })).toBe('today');
+  it("must not: a signed-in member, 'Other ways' or kept workouts (test build) never wait", () => {
+    expect(firstScreen({ ...base, accountReady: false, signedIn: true })).toBe('steps');
+    expect(firstScreen({ ...base, qaBuild: true, accountReady: false, othersChosen: true })).toBe('today');
+    expect(firstScreen({ ...base, qaBuild: true, accountReady: false, keptWorkouts: 2 })).toBe('today');
     expect(firstScreen({ ...base, accountReady: false, canSignIn: false })).toBe('today');
   });
   it('canSignIn never reads the store (the store was never loaded on a gym link in 0.84)', () => {
@@ -281,5 +317,34 @@ describe('R-1054: a store build from a gym link signs in first', () => {
     expect(start).toBeGreaterThan(-1);
     expect(load).toBeGreaterThan(start);
     expect(layout.slice(load, load + 200)).toContain('useAccount.getState().init()');
+  });
+});
+
+describe('D20 (step 8): a store build never reaches the old start view', () => {
+  const screen = readFileSync(resolve(__dirname, '../../src/onboarding/components/WelcomeScreen.tsx'), 'utf8');
+  it('the store app config carries no QA stand-in, so qaBuild is false in every store build', () => {
+    const app = JSON.parse(readFileSync(resolve(__dirname, '../../app.json'), 'utf8')) as { expo: { extra?: Record<string, unknown> } };
+    expect(hasQaGoogleStandIn(app.expo.extra)).toBe(false);
+    expect(app.expo.extra?.qaStandIns).toBeUndefined();
+  });
+  it('the welcome passes qaBuild from the QA stand-in only', () => {
+    expect(screen).toMatch(/qaBuild:\s*hasQaGoogleStandIn\(qaGoogleExtra\(\)\)/);
+  });
+  it("the old start view ('welcome-main') draws only when firstScreen said 'today'", () => {
+    const main = screen.indexOf('testID="welcome-main"');
+    const steps = screen.indexOf("!started && firstView === 'steps' ?");
+    const sign = screen.indexOf("!started && firstView !== 'today' && firstView !== 'steps' ?");
+    expect(main).toBeGreaterThan(-1);
+    expect(sign).toBeGreaterThan(-1);
+    expect(steps).toBeGreaterThan(sign);
+    // The steps wait is the last branch before the start view: 'wait', 'signFirst', 'offline' and 'steps' are all
+    // taken before it, so only 'today' (a build that cannot sign in, or a test build) reaches 'welcome-main'.
+    expect(main).toBeGreaterThan(steps);
+    expect(screen.slice(steps, main)).toContain('testID="welcome-steps-wait"');
+    expect(screen).toContain("!started && firstView === 'wait' ?");
+  });
+  it('a signed-in phone starts the setup steps by itself (no tap on the old start view)', () => {
+    expect(screen).toMatch(/const stepsNow =\s*\n\s*firstView === 'steps' &&/);
+    expect(screen).toMatch(/if \(stepsNow\) beginSteps\(/);
   });
 });
