@@ -1,0 +1,81 @@
+{
+    "id": "R-1056",
+    "framework": 3,
+    "title": "Each release goes to Play internal testing only by itself; closed, open testing and production go only when he says where",
+    "lane": "standard",
+    "family": "The default Play tracks are still the old three (internal, closed 'alpha', open 'beta', plus the 3 watch tracks), written in 5 places, while his rule since 14 Dec 2026 is: internal testing is automatic, every other track only when he says where and when.",
+    "touches": [
+        "none"
+    ],
+    "iphone": {
+        "machine_tag": "none",
+        "tag": "none",
+        "why": "Play upload workflows, their self-tests and release docs only. No app file changes. iPhone builds go to TestFlight by a separate manual workflow.",
+        "parity": "n/a",
+        "real_iphone": []
+    },
+    "findings": [
+        "His words, 14 Dec 2026 rule review (Hard): \"change rule to Internal Testing Track as Automatic and then I tell where and when to release\". Note: D:/Brain/How I Like Things/release-only-when-he-says.md.",
+        "Live main a73966b08: release-apk.yml job play-upload passes tracks = vars.PLAY_RELEASE_TRACKS || 'internal,alpha,beta' and wear_tracks = vars.PLAY_RELEASE_WEAR_TRACKS || 'wear:internal,wear:closed,wear:beta'. gh variable list (14 Dec 2026): neither variable is set. So the next release would go to all 6 tracks, against his rule.",
+        "He asked for this card in chat on 14 Dec 2026: \"Make that card\"."
+    ],
+    "approved_by": "Standard lane, no screen. His ask in chat, 14 Dec 2026: \"Make that card\". His rule words above.",
+    "status": "waiting",
+    "waiting_reason": "Card cap: 25 cards already active in MettleUp on 14 Dec 2026. Opens (status active) when one finishes or is parked. Must be built before the next release: until then the release run still sends builds to closed and open testing.",
+    "session_id": "c7c862fd-9776-4e82-8bd7-e061ab1a42fa",
+    "also_sessions": [],
+    "dark": false,
+    "file_boundary": [
+        "docs/changes/R-1056.json",
+        ".github/workflows/release-apk.yml",
+        ".github/workflows/play-upload.yml",
+        "scripts/ci/play_upload.py",
+        "scripts/ci/test_play_scripts.py",
+        "docs/RELEASE.md",
+        "docs/system-map/journeys/F-server-611.json",
+        "PROGRESS.md"
+    ],
+    "screens": [],
+    "neighbour_screens": [],
+    "gates": {
+        "G0_family": {
+            "done": true,
+            "evidence": "Searched live main a73966b08 for every place that sets or names the default tracks: (1) release-apk.yml lines 509-510, the release run's fallback when the repo variables are unset (this is the one that ships); (2) play-upload.yml workflow_call defaults (lines 41, 45), (3) workflow_dispatch defaults (59, 63), (4) env fallback PHONE_TRACKS / WEAR_TRACKS (84-85); (5) test_play_scripts.py test_workflow_uploads_the_watch_bundle_to_the_phones_testing_tracks pins the old defaults and must change with them. Words that describe the old behaviour: play-upload.yml header comment (lines 3-9) and step name 'Upload to Play (internal + closed + open testing)', release-apk.yml comment line 494, docs/RELEASE.md line 41, play_upload.py docstring. NOT changed (siblings kept on purpose): play_upload.py still ACCEPTS alpha, beta and wear:closed, wear:beta when asked (so 'release to closed testing' is one manual run with tracks set); never production (check_tracks refuses it, unchanged); store_truth.py --verify reads back only the tracks requested, so it follows the new default with no edit; store-truth.yml reads Play, has no defaults. OpenTestingTrack tests stay (they test the names, not the default). Added after the 360 review: (6) play_upload.py default_tracks (line 377) and its --tracks help (358) still default to internal,alpha,beta: change to internal / wear:internal. (7) release-apk.yml reads vars.PLAY_RELEASE_TRACKS / PLAY_RELEASE_WEAR_TRACKS (507-510): a leftover variable would send every release to all tracks again, so the override is REMOVED; naming a track is a manual Play upload run. Old words also in test_play_scripts.py (201-207, OpenTestingTrack docstring 219-220), docs/system-map/journeys/F-server-611.json and PROGRESS.md. Known side effects, not fixed here: (a) a Play phone on a held-back track (closed/open) can see an update pop-up naming a newer version than Play offers it, because the What's new feed is the newest GitHub release (updatePrompt.ts 161-174, appUpdate.ts 121-125); today only he uses the app, so this goes to the backlog as a short card once a slot is free. (b) Phones that installed the APK from GitHub still get every release at once (appUpdate.ts checks every 6 h); his rule is about Play tracks, so the GitHub release stays as it is.",
+            "user_paths": "Path 1, every release after this: he says 'release', the tag run builds, the phone and watch bundles go to Play internal testing only (internal, wear:internal); the read-back table lists those two and is green. Path 2, he names a track: I run Actions > Play upload > Run workflow with the tag, dry_run off, and ALWAYS the phone and watch pair together so the watch never lags the phone (R-444) and the review label stays right (store_truth.py 233-234): closed = tracks 'internal,alpha' + wear_tracks 'wear:internal,wear:closed'; open = tracks 'internal,beta' + wear_tracks 'wear:internal,wear:beta'. Internal is skipped as already done. Production stays refused by the script: he promotes it in Play Console himself. Path 3: anyone already on closed or open testing keeps the build they have until he names that track."
+        },
+        "G1_design": {
+            "done": true,
+            "evidence": "Plan (fixed after the 360 review): release-apk.yml passes tracks 'internal' and wear_tracks 'wear:internal' as fixed values, with no vars override. play-upload.yml: the 4 input defaults and the env fallback become 'internal' / 'wear:internal'; the inputs stay so a manual run can name any testing track; header comment and step name reworded. play_upload.py: default_tracks and help text become internal / wear:internal. Tests first in test_play_scripts.py: (a) the pinned test now requires the new defaults; (b) negative test: no default anywhere (release-apk with-values, workflow_call, workflow_dispatch, env fallback, play_upload.py default) contains alpha, beta, wear:closed or wear:beta, and release-apk.yml reads no vars.PLAY_RELEASE_*. Both fail on main a73966b08 and pass after. docs/RELEASE.md gets the Path 2 pairs and says production is his own promote in Play Console (the old R-494b 'production 3 days after open testing' routine is gone). Land through land/r1056-play-internal. G6 proof: the next release's read-back table shows internal + wear:internal only, AND Play offers the new version on his phone (managed publishing is on; if internal waits for Publish, that click is added to Path 1).",
+            "moment": "He says 'release' in chat. Soon after, Play offers the new build on his own phone through internal testing. Nobody on closed or open testing gets it until he names that track.",
+            "checks": {
+                "design_yes": "no new design: CI workflow defaults only, no screen changes",
+                "picture": "none: no screen"
+            }
+        },
+        "G2_goldfish": {
+            "done": true,
+            "evidence": "goldfish-critic, 14 Dec 2026, 7 findings, all taken into the plan: 1 phone/watch track pairs for manual runs (Path 2); 2 remove the vars override + negative test; 3 play_upload.py sixth default + old words in tests, system-map journey, PROGRESS; 4 update pop-up on held-back tracks (named side effect, backlog card later); 5 GitHub APK installs still get every release (named, kept: his rule is about Play); 6 G6 proof = Play offers it on his phone, not only the table; 7 project_path removed, CLAUDE.md taken out of this card (its line changes go with the rule-file cleanup that waits for his yes)."
+        },
+        "G3_tests_first": {
+            "done": false,
+            "evidence": ""
+        },
+        "G4_build": {
+            "done": false,
+            "evidence": ""
+        },
+        "G5_review": {
+            "done": false,
+            "evidence": ""
+        },
+        "G6_proven": {
+            "done": false,
+            "evidence": ""
+        },
+        "G7_delivered": {
+            "done": false,
+            "evidence": ""
+        }
+    },
+    "escapes": []
+}
