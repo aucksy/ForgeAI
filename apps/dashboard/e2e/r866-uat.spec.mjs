@@ -142,12 +142,16 @@ test.describe('R866 Invite members on a small iPhone', () => {
     await expect(poster).toContainText('Free workout tracking app');
     await expect(poster).toContainText('Manage your membership');
     await expect(poster).not.toContainText('Check in with your phone');
+    // The whole sheet carries the gym's own join code.
+    await expect(main.getByTestId('member-poster').first()).toContainText('QA0002');
     await page.waitForTimeout(300);
     await poster.screenshot({ path: `${DIR}/r866-iphone-se-4a-poster-perks.png` });
     await main.getByRole('button', { name: 'Print poster', exact: true }).tap();
     expect(await page.evaluate(() => window.__printed)).toBe(1);
     const pic = page.waitForEvent('download');
-    await main.getByRole('button', { name: 'Download picture', exact: true }).tap();
+    const downloadBtn = main.getByTestId('member-poster-download');
+    await expect(downloadBtn).toHaveText('Download picture');
+    await downloadBtn.tap();
     expect((await pic).suggestedFilename()).toBe('invite-poster-QA0002.png');
     await expect(page.getByText('Poster saved as a picture.')).toBeVisible();
     await shot(page, 'iphone-se-4-poster');

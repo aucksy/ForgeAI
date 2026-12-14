@@ -125,7 +125,7 @@ function InviteBody({ ownerKey, gymName, joinCode }: { ownerKey: string; gymName
     machinesApi
       .getMachineSetup(ownerKey)
       .then((s) => live && setBusyOn(s !== 'missing' && s.enabled))
-      .catch(() => undefined);
+      .catch((e) => console.warn('busy machines setting not read; poster leaves the busy line out', e));
     return () => {
       live = false;
     };
@@ -209,6 +209,7 @@ function InviteBody({ ownerKey, gymName, joinCode }: { ownerKey: string; gymName
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm, marginTop: space.lg }}>
           <Button onClick={() => window.print()}>{t('Print poster')}</Button>
           <Button
+            data-testid="member-poster-download"
             variant="ghost"
             onClick={async () => {
               const ok = await downloadMemberPoster({ gymName, joinCode, link, brand, busyOn });

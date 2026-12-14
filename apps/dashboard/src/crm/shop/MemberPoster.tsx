@@ -219,8 +219,8 @@ export async function downloadMemberPoster(o: { gymName: string; joinCode: strin
       await Promise.all(
         ['800 78px Sora', '700 22px Manrope', '800 22px Manrope', '400 17px Manrope'].map((f) => (document.fonts?.load ? document.fonts.load(f) : Promise.resolve())),
       );
-    } catch {
-      /* the system font is fine */
+    } catch (e) {
+      console.warn('poster fonts not loaded; the system font is used', e);
     }
     const [devices, wordmark, logo] = await Promise.all([
       loadImage(DEVICES_SRC),
