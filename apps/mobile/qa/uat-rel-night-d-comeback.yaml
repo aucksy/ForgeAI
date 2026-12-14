@@ -1,0 +1,149 @@
+# Onboarding night build (15 Dec 2026), scenario D (R-1055, D8, D11): her number is not on the gym's list. Android
+# part unight runs it in light and dark at normal text with the run's shop gym (TCODE / TGYM). SHOT = picture prefix
+# (rel-night-d-<look>). The QA stand-ins: Google answered "ok" (Priya Sharma), the WhatsApp check answered "not on
+# the list" at once (said on screen), the Gym tab's "waiting" answer (memberPlan, said on screen).
+#  1. Sign in to join <gym> -> the join screen -> "Join and verify with WhatsApp" -> "Your number is not on the list"
+#     with "Become a member" and the desk button.
+#  2. "Become a member" leaves the app for the gym's join page in the browser; she comes back to the app without
+#     sending it: the card is still there with its way on (never a dead end, never a closed app).
+#  3. Android Back on the card = "Skip for now" (D8): the Gym tab of her gym, no setup questions.
+#  4. After a sent join request (Request sent -> Continue) the Gym tab says "Waiting for <gym> to confirm": shown with
+#     the made-up "waiting" answer.
+# LIMIT (written on R-1059): the QA build opens the plain join page with no proof, so it writes no "left for the join
+# page" mark; the come-back lines ("If you sent the form ..." and "Request sent to <gym>") need a real WhatsApp proof
+# and a real join page: his 2-minute check.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week|Sign in to join.*"
+    timeout: 60000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma"
+- openLink: "mettleup://qa-plan?find=none&findGym=QA&findCode=${TCODE}"
+- openLink: "mettleup://j/${TCODE}"
+# in-view: the top of SignFirst as the gym's preview arrives
+- extendedWaitUntil:
+    visible: "^Sign in to join ${TGYM}$"
+    timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "I.m 18 or older.*"
+- tapOn: "I.m 18 or older.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Continue with Google$"
+- takeScreenshot: ${SHOT}-1-sign-in
+- tapOn: "^Continue with Google$"
+# in-view: the join screen opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 60000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-phone"
+- tapOn:
+    id: "join-quiet-phone"
+- eraseText: 20
+- tapOn:
+    id: "join-quiet-phone"
+- eraseText: 20
+- inputText: "9876500003"
+- hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- takeScreenshot: ${SHOT}-2-join-screen
+- tapOn:
+    id: "join-quiet-go"
+# 1. The answer card.
+# in-view: the answer card replaces the join screen at its top
+- extendedWaitUntil:
+    visible: '^Your number is not on the list$'
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^New here\? Become a member\. Already a member\? Ask the desk to add this number\.$'
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-desk"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-become"
+- assertNotVisible: "(?i).*verify later.*"
+- takeScreenshot: ${SHOT}-3-not-on-list
+# 2. Become a member: the browser opens the gym's join page; she comes back without sending it.
+- tapOn:
+    id: "verify-membership-become"
+- extendedWaitUntil:
+    notVisible:
+      id: "verify-membership"
+    timeout: 20000
+- takeScreenshot: ${SHOT}-4-join-page-browser
+- launchApp:
+    stopApp: false
+# in-view: the app comes back on the same card, at its top
+- extendedWaitUntil:
+    visible: '^Your number is not on the list$'
+    timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-become"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-skip"
+- takeScreenshot: ${SHOT}-5-came-back
+# 3. Android Back = "Skip for now": the Gym tab, the app stays open.
+- pressKey: back
+- extendedWaitUntil:
+    notVisible:
+      id: verify-membership
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      id: "brand-opening"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^${TGYM}$"
+- assertNotVisible: 'Kilograms or pounds[?]'
+- assertNotVisible: '^Your number is not on the list$'
+- takeScreenshot: ${SHOT}-6-back-key-gym-tab
+# 4. The Gym tab after a sent request (made-up "waiting" answer, said on the card).
+- openLink: "mettleup://qa-plan?mship=waiting"
+- tapOn:
+    text: "^Gym$"
+    index: 0
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Waiting for ${TGYM} to confirm$"
+- takeScreenshot: ${SHOT}-7-waiting-to-confirm
+- openLink: "mettleup://qa-plan?mship=off"
+- openLink: "mettleup://qa-plan?find=off&reset=1"
