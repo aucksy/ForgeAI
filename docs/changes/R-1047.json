@@ -179,5 +179,12 @@
       "by": "side session 8ee9e67f helper"
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "owner_words": [
+    {
+      "date": "2026-12-14",
+      "words": "yes remove those i marks on set numbers",
+      "effect": "D7 is partly replaced: the set-number marks go (R-1052). The 'i' on the target box STAYS: he did not name it. Do not remove the box 'i' without his new word."
+    }
+  ]
 }
