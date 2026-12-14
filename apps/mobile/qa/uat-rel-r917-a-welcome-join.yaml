@@ -1,144 +1,21 @@
-# R-917 scenarios A and D (owner-approved prototype, 5 Dec 2026): a NEW phone with the gym's code waiting (the gym's
-# link opened at the welcome, as a QR or Play's install link does). Run by part u917 with the run's shop gym
-# (TCODE / TGYM) and FIND = found | none (the QA build's made-up WhatsApp answer, said on screen). SHOT = picture prefix.
-#  1. The welcome opens on the gym's join screen FIRST: "Join <gym>", "Gym code", "Your name", "Optional features"
-#     (switches ON), the 18+ box, "Join gym", "Not your gym? Other ways to start". NEGATIVE: not the phone sign-in.
-#  2. "Join gym" -> "Verify your gym membership": one number box, "Verify with WhatsApp", the owner's privacy line,
-#     "Verify later".
-#  3a. FIND=found: "Opening <gym>…" -> straight into the app, on the Gym tab (no setup questions).
-#  3b. FIND=none: (R-950) "Your number is not on the list" with the number, "Change" (the form again, saying why),
-#     "Skip for now" -> "Skip backup?" when the build has accounts -> "Skip anyway" -> the setup questions (the
-#     name is known) -> the Workout tab; the Gym tab shows the gym with "Verify with WhatsApp" on its membership card.
+# R-917 scenarios A and D on a NEW phone with the gym's code waiting. Run by part u917 (a, d, dk) and part u1014 with
+# the run's shop gym (TCODE / TGYM), FIND = found | none (the QA build's made-up WhatsApp answer, said on screen) and
+# SHOT = picture prefix.
+# R-1059 (15 Dec 2026, D1): the welcome's old gym-first join screen ("Your name", "Join gym", then "Verify your gym
+# membership") was removed in e08bbe465: a new phone with a code now signs in ("Sign in to join <gym>") and joins on
+# the Quiet join screen, which waits for the WhatsApp proof. uat-rel-r1023-a-join.yaml proves exactly that path with
+# the same TCODE / TGYM / FIND / SHOT, so this file only runs it (one path, one set of checks):
+#  FIND=found: "Opening <gym>…" -> the Gym tab with the stand-in plan, no setup questions (uat-rel-r917-found.yaml).
+#  FIND=none: "Your number is not on the list" under "Join <gym>", "Skip for now" -> the Gym tab, no setup questions
+#  (uat-rel-r1023-b-none.yaml). Both end with the phone in the gym and the number 9876500002 proved (made up), which
+#  uat-rel-r966-profile-number.yaml, uat-rel-r917-controls.yaml and part u1014 build on.
 # No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
-- launchApp:
-    clearState: true
-- tapOn:
-    text: "Wait"
-    optional: true
-# in-view: the first screen of a fresh install
-- extendedWaitUntil:
-    visible: "^Skip$|Get stronger every week"
-    timeout: 60000
-- tapOn:
-    text: "^Skip$"
-    optional: true
-- openLink: "mettleup://j/${TCODE}"
-- openLink: "mettleup://qa-plan?find=${FIND}&findGym=QA&findCode=${TCODE}"
-# ---------------------------------------------------------------- 1. the gym's join screen first
-# in-view: the top of the welcome's join screen as it opens
-- extendedWaitUntil:
-    visible: "Gym code ${TCODE}"
-    timeout: 60000
-# R-1011: Android signs in first: SignFirst ("Sign in to join <gym>") comes before the join screen;
-# "Other ways to start" opens today's join screen for the waiting code.
-- extendedWaitUntil:
-    visible: "^Sign in to join ${TGYM}$"
-    timeout: 60000
 - runFlow:
-    file: sub-find.yaml
+    file: uat-rel-r1023-a-join.yaml
     env:
-      FIND: "^Other ways to start$"
-- tapOn: "^Other ways to start$"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Join ${TGYM}$"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Join ${TGYM}$"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Your name$"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "(?i)^optional features$"
-- assertNotVisible: "^Used MettleUp before.*"
-- assertNotVisible: "^Verify with WhatsApp$"
-- takeScreenshot: ${SHOT}-1-join-first
-- runFlow:
-    file: sub-see-id.yaml
-    env:
-      FIND: "gym-first-other-ways"
-# the name box sits at the top: after the look at the bottom link, back up to it before typing
-- runFlow:
-    file: sub-see-id.yaml
-    env:
-      FIND: "gym-first-name"
-- tapOn:
-    id: gym-first-name
-- eraseText: 70
-- inputText: "Riya QA"
-- runFlow:
-    when:
-      notVisible: "^Riya QA$"
-    commands:
-      - tapOn:
-          id: gym-first-name
-      - eraseText: 70
-      - inputText: "Riya QA"
-- hideKeyboard
-- runFlow: sub-share-all.yaml
-- runFlow: sub-agree.yaml
-- runFlow:
-    file: sub-see-id.yaml
-    env:
-      FIND: "gym-first-join"
-- scrollUntilVisible:
-    element:
-      id: gym-first-join-button
-    centerElement: true
-    timeout: 15000
-- takeScreenshot: ${SHOT}-2-join-filled
-- tapOn:
-    id: gym-first-join-button
-# ---------------------------------------------------------------- 2. verify next, on the welcome
-# in-view: the title of the welcome's next step
-- extendedWaitUntil:
-    visible: "^Verify your gym membership$"
-    timeout: 45000
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: 'Use the phone number you gave .*\. It takes one WhatsApp message\.'
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^This one message links you to your gym's member list, so your plan shows in the app.*"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Verify later$"
-- assertNotVisible:
-    id: find-gym-name
-- takeScreenshot: ${SHOT}-3-verify
-- scrollUntilVisible:
-    element:
-      id: verify-membership-number
-    timeout: 15000
-- tapOn:
-    id: verify-membership-number
-- eraseText: 20
-- inputText: "9876500002"
-- hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: verify-membership-go
-    centerElement: true
-    timeout: 15000
-- tapOn:
-    id: verify-membership-go
-# ---------------------------------------------------------------- 3a. found: straight into the gym
-- runFlow:
-    when:
-      true: ${FIND == 'found'}
-    file: uat-rel-r917-found.yaml
-# ---------------------------------------------------------------- 3b. not on the list
-- runFlow:
-    when:
-      true: ${FIND == 'none'}
-    file: uat-rel-r917-not-on-list.yaml
+      TCODE: "${TCODE}"
+      TGYM: "${TGYM}"
+      FIND: "${FIND}"
+      SHOT: "${SHOT}"

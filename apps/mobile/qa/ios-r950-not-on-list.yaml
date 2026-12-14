@@ -4,7 +4,8 @@
 # CODE. TAG = big | smallxl.
 #  1. a clean install; mettleup://qa-plan?find=none (QA builds only) makes the verify step's answer "not on the
 #     list", at once and with no server (the card says it is a test answer)
-#  2. the gym's link: name, 18+, "Join gym", a number, "Verify with WhatsApp"
+#  2. the gym's link: R-1059 (D1, D21) the Quiet join screen: name, number, "Join and verify with WhatsApp" (NEGATIVE: no
+#     "Join now, verify later")
 #  3. the card: its title, the number tried with Change, Become a member, Call the front desk (the stand-in desk has
 #     no WhatsApp), Skip for now; then Home and back: the same card
 # The live server's answer and the buttons' links (browser, dialer) are proven on Android (u917 950a-d, same shared
@@ -31,51 +32,16 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Open$"
     optional: true
-# in-view: the top of the welcome's join screen as it opens
-- extendedWaitUntil:
-    visible: "Gym code ${CODE}"
-    timeout: 60000
-# R-1057 (I1, I2): the iPhone signs in first too: "Sign in to join <gym>" (Apple's button above Google's). This test build opens
-# the old join form behind "Other ways to start" (test builds only; D20: a store build never shows it).
-- assertVisible: "^Sign in to join .*"
-- assertVisible:
-    id: "sign-first-google"
-- runFlow: sub-other-ways.yaml
+# R-1059 (D1, D21): the Quiet join screen on the iPhone too (ios-sub-welcome-quiet.yaml); the join waits for the
+# WhatsApp proof, which the made-up answer above stands in for.
+- runFlow: ios-sub-welcome-quiet.yaml
+- assertNotVisible: "(?i).*join now, verify later.*"
 - runFlow:
-    file: sub-see-id.yaml
+    file: sub-join-quiet-form.yaml
     env:
-      FIND: "gym-first-name"
-- tapOn:
-    id: gym-first-name
-- eraseText: 70
-- inputText: "Asha QA"
-- hideKeyboard
-- runFlow: sub-agree.yaml
-- runFlow:
-    file: sub-see-id.yaml
-    env:
-      FIND: "gym-first-join-button"
-- tapOn:
-    id: gym-first-join-button
-# in-view: the verify screen's own box
-- extendedWaitUntil:
-    visible:
-      id: "verify-membership"
-    timeout: 45000
-- runFlow:
-    file: sub-see-id.yaml
-    env:
-      FIND: "verify-membership-number"
-- tapOn:
-    id: verify-membership-number
-- inputText: "9876501234"
-- runFlow:
-    file: step-ios-numpad-close.yaml
-    env:
-      AWAY: "^Verify your gym membership$"
-      NEXT: "^Verify with WhatsApp$"
-- tapOn:
-    id: verify-membership-go
+      FIRST: "Asha"
+      LAST: "QA"
+      PHONE: "9876501234"
 # ================================================================ the card
 # in-view: the card's title, read where the member lands (not scrolled to first)
 - extendedWaitUntil:

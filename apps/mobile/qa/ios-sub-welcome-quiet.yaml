@@ -1,0 +1,53 @@
+# Sub-flow (called with runFlow; not a part of its own), iPhone: the gym's link was just opened on a phone that is
+# not set up yet ("QA Invite Gym", the online test gym ios.yml made). This reaches the welcome's Quiet join screen
+# (R-1059 D1, D21: the same screen on both phones, testID join-quiet) and stops there, nothing typed.
+#  - F382: a fresh simulator's first server call can get no answer in 10 s, so the screen shows its offline card with
+#    "Try again"; a member taps it, so does this (at most twice, 20 s apart).
+#  - R-1057 (I1, I2): the iPhone signs in first ("Sign in to join QA Invite Gym"); this test build opens the join
+#    screen behind "Other ways to start" (test builds only; D20: a store build never shows it). A build without the
+#    sign-in screen opens the join screen at once. ios-r1023-join.yaml checks the sign-in screen itself.
+# No `env:` here (trap 22).
+appId: com.mettleup.app
+---
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the top of the sign-in screen or of the join screen as the link opens the app, or the offline card there
+- extendedWaitUntil:
+    visible: "^Sign in to join QA Invite Gym$|^Join QA Invite Gym$|^Try again$"
+    timeout: 90000
+- runFlow:
+    when:
+      visible: "^Try again$"
+    commands:
+      - extendedWaitUntil:
+          visible: "^__never__$"
+          timeout: 20000
+          optional: true
+      # in-view: the offline card's button sits where the screen's top was
+      - tapOn: "^Try again$"
+      # in-view: the top of the screen as the retry answers
+      - extendedWaitUntil:
+          visible: "^Sign in to join QA Invite Gym$|^Join QA Invite Gym$"
+          timeout: 30000
+          optional: true
+- runFlow:
+    when:
+      visible: "^Try again$"
+    commands:
+      - extendedWaitUntil:
+          visible: "^__never__$"
+          timeout: 20000
+          optional: true
+      # in-view: the offline card's button sits where the screen's top was
+      - tapOn: "^Try again$"
+- runFlow: sub-other-ways.yaml
+# in-view: the top of the Quiet join screen as it opens
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join QA Invite Gym$"

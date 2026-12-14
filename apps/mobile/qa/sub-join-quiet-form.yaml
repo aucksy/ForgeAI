@@ -42,7 +42,21 @@ appId: com.mettleup.app
     id: "join-quiet-phone"
 - eraseText: 15
 - inputText: "${PHONE}"
-- hideKeyboard
+# The iPhone number pad has no return key and `hideKeyboard` fails on it (step-ios-numpad-close.yaml): JoinQuiet puts a
+# "Done" bar over it (testID join-quiet-done, iPhone only). Android closes its keyboard as before (it is open here, so
+# this is not Android's Back).
+- runFlow:
+    when:
+      visible:
+        id: "join-quiet-done"
+    commands:
+      - tapOn:
+          id: "join-quiet-done"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 # The privacy line under the number box (D22): what the number is for.
 - runFlow:
     file: sub-see-id.yaml
