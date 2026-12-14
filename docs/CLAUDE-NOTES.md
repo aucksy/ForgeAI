@@ -434,3 +434,16 @@ Done: backlog row F348 (Planned, Gym <-> member links). Family: T140 full-screen
 
 ## R-935. Chat button strip approved, 6 Dec 2026 night
 He saw the before/after pictures, suggested hiding the Help button during setup, then said: "Lets not this removal change now if you have fixed the original issue". So: the R-872 bottom strip stays (his yes); hide-during-setup NOT built now; he then said "Add it to backlog...we will hide it in later releases" -> backlog row "Hide the Help button during setup" (Planned, Member app, after F69).
+
+## 14 Dec 2026 - resume state: R-1051, R-1047, R-1052 (side chat 8ee9e67f, stopped for a laptop restart)
+None of the three is on main yet. Each branch passed its own checks; the land robot rebases them as main moves.
+- R-1051 (MettleUp could not start; stale database link at start-up; Full lane): land/r1051-start-db at 7d3d38f9f. CI 49255896315 running. Earlier CI 49210305251 green; phone run 49206039613 (u1051, 30 cold starts) green. NOT landed.
+- R-1047 (exercise card polish + night-run fixes): land/r1047-polish at a60cc7296 (robot rebase). CI 49262626288 running. Whole owner phone run 49201341375 (old commit ec9e71624, same app code) ended RED: not read yet. NOT landed.
+- R-1052 (no "i" on set numbers; box "i" stays): land/r1052-set-marks at 1cfb1ab0d, built on R-1047. CI 49262975264 running. Phone run 49203612759 green. NOT landed.
+Left to do:
+1. Read CI 49255896315 / 49262626288 / 49262975264; if red, fix and push to the same land branch (worktrees in the side chat scratchpad: wte=R-1051, wtb=R-1047, wtd=R-1052).
+2. Read why phone run 49201341375 failed (R-1047); fix or rerun with qa_dispatch.py.
+3. After R-1051 lands: fill G4-G7 in docs/changes/R-1051.json, link inbox F346, tell the release chat local_e76da16f.
+4. After R-1047 lands: rerun the nightly (gh workflow run nightly.yml), tell local_06ef9e06.
+5. After R-1052 lands: fill its gates; update the three system-map docs that still describe the set-number "i".
+6. iphone_build check still owed on R-1046, R-1047, R-1051, R-1052 (waits for the nightly iPhone build).
