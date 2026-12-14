@@ -29,6 +29,13 @@ appId: com.mettleup.app
     id: "join-quiet-first"
 - eraseText: 45
 - inputText: "${FIRST}"
+# The open keyboard can cover the "Last name" box under it (journeys run 49415112898, J1 step 3): close it and bring
+# the box into view first. A person scrolls the same way.
+- hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-last"
 - tapOn:
     id: "join-quiet-last"
 - eraseText: 45
