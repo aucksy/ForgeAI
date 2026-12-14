@@ -365,43 +365,35 @@ appId: com.mettleup.app
     visible:
       id: "find-gym-phone"
     timeout: 20000
-# Negative: no first name -> it says so, and nothing is checked.
-- tapOn:
-    id: "find-gym-name"
-- eraseText: 40
 - tapOn:
     id: "find-gym-phone"
 - eraseText: 20
 - inputText: "9876500461"
+# R-1060 (D9): the first-name box shows only when the app does not know her first name.
+- runFlow:
+    when:
+      visible:
+        id: "find-gym-name"
+    commands:
+      - tapOn:
+          id: "find-gym-name"
+      - eraseText: 40
+      - inputText: "Asha"
 - hideKeyboard
 - runFlow:
     file: sub-find.yaml
     env:
       FIND: "^Verify with WhatsApp$"
 - tapOn: "^Verify with WhatsApp$"
+# R-1060 (approved prototype, findNone): "Your gym is not on MettleUp yet", Recommend, Try another number, Not now.
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Type your first name, as your gym has it\\.$"
-- takeScreenshot: rel-r461-17-no-name
-- tapOn:
-    id: "find-gym-name"
-- inputText: "Asha"
-- hideKeyboard
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^Verify with WhatsApp$"
-- tapOn: "^Verify with WhatsApp$"
-# Not found: unlock every feature free if your gym uses MettleUp; Tell my gym or Skip.
+      FIND: "^Your gym is not on MettleUp yet$"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^We did not find your gym$"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^You can unlock every feature free if your gym uses MettleUp\\..*"
+      FIND: "^No gym on MettleUp has 98765 00461 on its member list\\..*"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -410,8 +402,8 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Tell my gym$"
-- tapOn: "^Tell my gym$"
+      FIND: "^Recommend MettleUp to my gym$"
+- tapOn: "^Recommend MettleUp to my gym$"
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: rel-r461-19-share-menu
@@ -419,12 +411,12 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Skip$"
-- tapOn: "^Skip$"
-# Found: "You are a member of QA UAT Gym ... gives you every MettleUp feature free" and "Join QA UAT Gym".
+      FIND: "^Not now$"
+- tapOn: "^Not now$"
+# Found: the gym's join screen opens straight away (R-1060, D24: no "You are a member of" card in between).
 - openLink: "mettleup://qa-plan?find=found&findGym=QA%20UAT%20Gym&findCode=QAGYM1&findEnds=2026-12-31"
 - runFlow: sub-back-to-tabs.yaml
-# R-782 (owner, 2 Dec 2026: "One way in"): the Gym tab has no connect card now; Find my gym opens from the Plan page.
+# R-782 (owner, 2 Dec 2026: "One way in"): Find my gym also opens from the Plan page.
 - runFlow: sub-settings-open.yaml
 - runFlow:
     file: sub-find.yaml
@@ -449,27 +441,26 @@ appId: com.mettleup.app
     id: "find-gym-phone"
 - eraseText: 20
 - inputText: "9876500461"
-- tapOn:
-    id: "find-gym-name"
-- eraseText: 40
-- inputText: "Asha"
+# R-1060 (D9): the first-name box shows only when the app does not know her first name.
+- runFlow:
+    when:
+      visible:
+        id: "find-gym-name"
+    commands:
+      - tapOn:
+          id: "find-gym-name"
+      - eraseText: 40
+      - inputText: "Asha"
 - hideKeyboard
 - runFlow:
     file: sub-find.yaml
     env:
       FIND: "^Verify with WhatsApp$"
 - tapOn: "^Verify with WhatsApp$"
+- assertNotVisible: "^You are a member of QA UAT Gym$"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^You are a member of QA UAT Gym$"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^QA UAT Gym gives you every MettleUp feature free while your gym plan is active\\. Join through your gym to get them\\.$"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Join QA UAT Gym$"
+      FIND: ".*QA UAT Gym.*"
 - takeScreenshot: rel-r461-20-found
 - openLink: "mettleup://qa-plan?find=off&reset=1"
