@@ -174,6 +174,10 @@ export async function adoptSignIn(account: StoredAccount, otherPersonWords: stri
   await setMeta(UPGRADE_SEEN_KEY, String(Date.now()));
   // R-942: changes that failed while signed out are due now, not after their wait (up to 6 hours).
   await wakeWaitingCopies().catch((e: unknown) => console.warn('[account] could not wake the waiting changes', e));
+  // R-1058 S17: the free month's first day on this phone goes to the account now (privacy notice: at sign-in).
+  void import('@/plan/planSync')
+    .then((m) => m.followPlanDayAfterSignIn())
+    .catch((e: unknown) => console.warn('[account] could not send the free month start', e));
   return account;
 }
 

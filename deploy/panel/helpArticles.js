@@ -551,7 +551,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Join your gym in the app',
     text:
-      'On Android, first sign in: tap "Continue with Google" or "Continue with phone number". ' +
+      'First sign in when you open the app. On Android, tap "Continue with Google". On iPhone, tap "Continue with Apple" or "Continue with Google". ' +
       '1. Open the Gym tab. ' +
       '2. Tap "Scan the poster" and scan the poster at the gym desk, or type the gym code and tap Next. ' +
       '3. Type your name. Switch off any "Optional features" you do not want. Tick the box: you are 18 or older and agree to the terms. ' +
@@ -932,11 +932,12 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Back up and restore your workouts',
     text:
-      'Your MettleUp account is your backup. Open Profile, tap Settings, then "Backup and restore", and tap "Continue with Google". ' +
-      'Your workouts, routines and body weight are then saved by themselves. On a new phone, sign in with the same account and your workouts come back by themselves. ' +
+      'Your MettleUp account is your backup. You sign in when you first open the app, and your workouts, routines and body weight are then saved by themselves. ' +
+      'On a new phone, sign in with the same account and your workouts come back by themselves. ' +
+      'Signed out? Open Profile, tap Settings, then "Backup and restore", and sign in again with the same account: "Continue with Google", or on iPhone also "Continue with Apple". An older account made with your phone number signs in with that number. ' +
       '"Download my data" makes one file with everything, a copy for your own records. ' +
       '"Restore from a backup" brings back a file you saved: tap "Choose backup file", then "Replace everything on this phone" or "Add to what\'s here". ' +
-      'Used Google Drive backup in an older version? Tap "Bring back a Google Drive backup", then "Find my Drive backup".',
+      'Used Google Drive backup in an older version on Android? Tap "Bring back a Google Drive backup", then "Find my Drive backup".',
     screens: [
       'apps/mobile/src/app/settings/backup.tsx',
       'apps/mobile/src/app/settings/save-backup.tsx',
