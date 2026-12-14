@@ -189,26 +189,30 @@
     ]
   },
   "integration_handover": {
-    "date": "15 Dec 2026, integration part 1 (helper stopped at its memory limit)",
+    "date": "15 Dec 2026, integration part 2 (helper stopped at its memory limit)",
     "branch": "land/onboarding-night",
     "done": [
-      "206cfdd94 merge S (b99245055); 503a1f3aa merge J (6718e9b98); 0fc82c635 merge G (50ddfd753)",
-      "Clashes: WelcomeScreen (both states kept; S interim finish replaced by back mode = items 2+3; NEW pastSignIn = firstView today|steps because S's firstScreen returns 'steps' once signed in and J's join/back mode checked 'today' and would never have shown), ios.yml qaStandIns backupStopped+googleSignIn+joinProof, backupCoverage (all keys), USER-ACTIONS renumbered (J 28, G 29), test-name-exempt (both), PARITY.yaml RestoreSignIn.tsx listed 3 times -> kept under device-backup only, restore-sign-in-back entry removed",
-      "2c7e52f45 items 1-4: WelcomeBack.gymName; finishStraightIn guard -> finishWelcomeBack({gymName}) for EVERY back-mode exit (data-loss fix); finishWelcomeBack returns boolean",
-      "357b0b2ce items 5+6: onboarding/backPick.ts, /find-gym?pick=back, _layout afterSetupPath + findGymPath('iphonecode') via markIphoneCodeLost",
-      "New test file apps/mobile/test/onboarding/onboardingNight.test.ts (NOT run locally: no node_modules on this laptop; CI runs it)",
-      "Local light checks: button_names OK (452/498 under baseline), busy_reset 0 new, test_ios_parity OK after the PARITY fix"
+      "Part 1: 206cfdd94/503a1f3aa/0fc82c635 merges S, J, G; 2c7e52f45 items 1-4; 357b0b2ce items 5-6.",
+      "f633f9c19 + fe936841a merge J (d3f015486, then J9 256757837; J's versions of ios-r917-join, ios-r950-not-on-list, ios-r1014-declined kept).",
+      "2e1f45d24 item 7: find-gym.tsx search() asks numberTakenNow(proof) before findGyms; taken -> J's NumberTaken (buttons numberTakenButtons(1); Use another number empties the box; Verify later = leave). Tests in onboardingNight.test.ts.",
+      "a091dba37 J8 app bug: InviteScreen progress = inviteProgress({heldHere, step, switching, joined}) (pure, joinVerified.ts); a joined held join keeps the verify form after Change. Tests + must-not.",
+      "c1aa91437 item 10: PrimaryButton opt-in oneLine (numberOfLines 1, adjustsFontSizeToFit, min 80%); findNone Recommend uses it; Not now is a TextLink.",
+      "05a2b98fe + 6ad0c6929 item 9: laterNote.ts iPhone draws the note via LaterNoteHost (mounted once in _layout.tsx), Android keeps ToastAndroid; SignFirst 'Still offline.' uses it (was spoken only). New test laterNoteToast.test.ts. G1 picture names LaterNoteHost (prototype toasts). PARITY verify-later-note reason updated.",
+      "28d82d61e + allow-list commit item 8: qa/ios-r1060-door-light.yaml; ios.yml step door_light (light, then dark) before ios-gate-qr; flows_to_check maps it to ios-gate-qr; whole-run-allowlist lists it.",
+      "Local checks before push: button_names 452/498 (baseline 455/501), busy_reset 0 new, test_ios_parity OK, test_whole_run_flows OK; pre-push passed. Pushed fe936841a. No unit tests run locally (no node_modules)."
     ],
     "left": [
-      "Item 7: find-gym.tsx search(): numberTakenNow(proof) first; taken -> render <NumberTaken shown buttons={numberTakenButtons(1)} onAnother={restart + clear phone} onLater={leave} /> (component, not a route; same as shop/VerifyMembership.tsx). Test first.",
-      "J8 app bug: InviteScreen after a proof that joined then 'not on the list': Change / Verify your number again shows 'You're already in <gym>'. Proposed fix progress = heldHere && (step !== 'form' || switching || held.joined): read the code to confirm; failing test + negative test first; flow uat-rel-r782-i-results step 2 proves it.",
-      "Merge J's newest head d3f015486 (flows only) into land/onboarding-night.",
-      "Item 8: ios.yml LIGHT pass for door + Find my gym flows. Item 9: toast mount line (check R-1059 J6 notes). Item 10: findNone 'Recommend MettleUp to my gym' one line (adjustsFontSizeToFit+numberOfLines 1), 'Not now' as TextLink.",
-      "Step 3 words: scratchpad/words/final-words.md (23) + final-words-2.md (batch 2: H1-H10, T1-T3, D1, P1-P6; P2/P5 are FACT fixes, Hindi privacy too). git grep each OLD; change code+tests; list qa/*.yaml holding OLD lines here (do not edit flows). Note #21 BACK_FIND_WORDS.pick now shows only when no pick list was kept.",
-      "Step 5: rerun the 4 light checks, push, write the CI run id here."
+      "Step 5 words: scratchpad/words/final-words.md (23 lines) + final-words-2.md (H1-H10, T1-T3, D1, P1-P6; P2/P5 FACT fixes, Hindi privacy too). git grep each OLD in code, tests, web pages, help, flows; change every copy. NOTE #18 changes NUMBER_TAKEN_WORDS.moveLine.",
+      "Coordinator: after H6-H10, cut help article join-your-gym to 120 words or fewer (now 141; deploy/panel/helpArticles.test.mjs ~line 76), keep every step and button name; every touched article <= 120. Do NOT edit apps/mobile/test/plan/r721Keep.test.ts or supabase/tests/* (G6 fixes those).",
+      "Then J9 leftovers (coordinator yes): Android uat-rel-r917-life, uat-rel-f203-phone-sign-in step 7, uat-rel-r891-b-phone, and the old ios.yml comment line about ios-r1023 (exact plan in this card's 'next').",
+      "Then rerun the 4 light checks, push once, write the CI run id here."
     ],
-    "exact_next_step": "git fetch; in scratchpad/wt-int merge origin/land/r1059-join (d3f015486), then item 7 in src/app/find-gym.tsx search().",
-    "ci_run_id": "unknown (helper guard; main chat looks up the land/onboarding-night run for the newest push)"
+    "decisions": [
+      "Item 7: Find my gym's taken card shows NumberTaken as-is (its header 'Verify your gym membership' under the 'Find my gym' title); no sign-in button while signed in (numberTakenButtons(1)), same as the verify screen.",
+      "Item 9: Android keeps the system toast (tested path); iPhone gets the app's own note because iOS has no system toast. 'Still offline' -> 'Still offline.' (prototype words)."
+    ],
+    "exact_next_step": "In scratchpad/wt-int (head fe936841a, pushed): apply final-words.md line 1 onward (git grep each OLD).",
+    "ci_run_id": "not read (helper does not watch CI); the push of fe936841a starts ci.yml on land/onboarding-night by itself."
   },
   "gate_log": [
     "15 Dec 2026 integration (land/onboarding-night): merged S+J+G; final-merge items 1-6 done (2c7e52f45, 357b0b2ce); items 7-10 + words left (R-1059 integration_handover)."
