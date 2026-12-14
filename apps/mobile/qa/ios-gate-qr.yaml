@@ -119,8 +119,10 @@ appId: com.mettleup.app
       id: "find-gym-skip"
     direction: DOWN
     timeout: 10000
+# in-view: Scan the QR code again and Type a gym code sit right above Skip, in the same small group
 - assertVisible:
     id: "find-gym-scan-again"
+# in-view: the same group, between Scan the QR code again and Skip
 - assertVisible:
     id: "find-gym-type-code"
 - takeScreenshot: ios-41e-find-my-gym-lost-code

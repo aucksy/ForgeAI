@@ -36,6 +36,7 @@ appId: com.mettleup.app
     env:
       FIND: "^Use the number you gave your gym\\. It takes one WhatsApp message\\.$"
 - takeScreenshot: ${SHOT}-1-door-top
+# below: the scan button sits under "Verify with my phone number" and its small line on the door
 - runFlow:
     file: sub-find.yaml
     env:
@@ -56,6 +57,7 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "^Recommend MettleUp to my gym$"
+# in-view: the sub-find just above centred this same button (its words)
 - assertVisible:
     id: "gym-door-recommend"
 - takeScreenshot: ${SHOT}-2-door-bottom
@@ -72,6 +74,7 @@ appId: com.mettleup.app
     visible:
       id: "find-gym-phone"
     timeout: 30000
+# in-view: the screen's own title in its header as Find my gym opens
 - assertVisible: "^Find my gym$"
 - runFlow:
     file: sub-see.yaml
@@ -98,6 +101,7 @@ appId: com.mettleup.app
       FIND: "^Verify with WhatsApp$"
 - tapOn: "^Verify with WhatsApp$"
 # 3. No gym has the number.
+# in-view: the answer card takes the form's place at the top of the page (the form is gone)
 - extendedWaitUntil:
     visible: "^Your gym is not on MettleUp yet$"
     timeout: 20000
@@ -105,6 +109,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Test build: no WhatsApp message\\. This answer is made up\\.$"
+# below: the test-build line is the top line of Find my gym; the answer card and its buttons come under it
 - runFlow:
     file: sub-find.yaml
     env:
@@ -117,8 +122,10 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "^Not now$"
+# in-view: Recommend sits two buttons above Not now, which the sub-find just centred, in the same short card
 - assertVisible:
     id: "find-gym-recommend"
+# in-view: Try another number sits right above Not now, which the sub-find just centred
 - assertVisible:
     id: "find-gym-try-another"
 - assertNotVisible: "^Tell my gym$"
