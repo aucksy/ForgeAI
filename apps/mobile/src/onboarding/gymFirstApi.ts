@@ -528,7 +528,12 @@ async function startChecked(mobile: string, mine: number): Promise<void> {
       noteQaFound();
       await onFound();
     }
-    else useGymFirst.setState({ step: 'notOnList', notOnList: QA_NOT_ON_LIST });
+    else {
+      // The made-up answer stands in for a fresh proof, like the real path: "Become a member" for an adult (R-1055
+      // shows "Verify your number again" only when the proof is missing or older than 15 minutes).
+      const adult = !(await under18Now());
+      useGymFirst.setState({ step: 'notOnList', notOnList: QA_NOT_ON_LIST, proofAt: adult ? Date.now() : null });
+    }
     return;
   }
   const r = await startCheck(mobile);
