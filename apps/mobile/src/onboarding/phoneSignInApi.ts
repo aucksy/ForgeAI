@@ -162,6 +162,14 @@ export async function goStraightIn(m: SignInMatch, firstName: string, proof: str
  * 'steps' = the save was refused (the questions are asked). Throws on a failed save (the caller decides).
  */
 export async function finishStraightIn(firstName: string, gymName: string): Promise<StraightInOutcome> {
+  // Final-merge item 4 (D34, data-loss class): in welcome-back mode the app is set up from her SAVED profile, never
+  // from the defaults below. Every exit (join, "Verify later", Back, a found gym) comes through here.
+  const back = await import('./welcomeBackMark');
+  if (await back.readWelcomeBack()) {
+    if (!(await back.finishWelcomeBack({ gymName }))) throw new Error('welcome back: the saved profile could not be set up');
+    void saveWelcomeResume(null);
+    return 'in';
+  }
   // F237: a profile saved on MettleUp (the phone sign-in brought it back) is used as it was, in this gym.
   const saved = useAccount.getState().welcomeProfile;
   let input: OnboardingInput;

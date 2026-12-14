@@ -295,7 +295,7 @@ describe('iPhone plumbing (R-1057.md 3, 8)', () => {
 describe('welcome-back holding point (D33, D34)', () => {
   it('back mode only when the saved profile names a gym; a solo lifter goes straight in', async () => {
     const { welcomeBackFrom } = await import('@/onboarding/welcomeBackMark');
-    expect(welcomeBackFrom({ name: 'Priya Shah', gym_name: 'Crispy Curves' }, 12, null)).toEqual({ firstName: 'Priya', workouts: 12, photoUrl: null, gymCode: null });
+    expect(welcomeBackFrom({ name: 'Priya Shah', gym_name: 'Crispy Curves' }, 12, null)).toEqual({ firstName: 'Priya', workouts: 12, photoUrl: null, gymCode: null, gymName: 'Crispy Curves' });
     expect(welcomeBackFrom({ name: 'Priya', gym_name: 'Iron Den' }, 3, ' 3A9DE2 ')?.gymCode).toBe('3A9DE2');
     expect(welcomeBackFrom({ name: 'Priya', gym_name: '  ' }, 12, null)).toBeNull();
     expect(welcomeBackFrom(null, 12, null)).toBeNull();

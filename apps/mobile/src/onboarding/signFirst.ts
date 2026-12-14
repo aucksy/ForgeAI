@@ -176,6 +176,8 @@ export interface WelcomeBack {
   workouts: number;
   photoUrl: string | null;
   gymCode: string | null;
+  /** The restored profile's gym name (D33; final-merge item 1): J's back mode matches her own gym by it. */
+  gymName?: string | null;
 }
 
 export type SignInStep =

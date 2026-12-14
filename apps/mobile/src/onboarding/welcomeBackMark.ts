@@ -27,7 +27,14 @@ export function welcomeBackFrom(
 ): WelcomeBack | null {
   if (!profile || !(profile.gym_name ?? '').trim()) return null;
   const first = (profile.name ?? '').trim().split(/\s+/)[0] ?? '';
-  return { firstName: first, workouts: Math.max(0, Math.floor(workouts)), photoUrl: null, gymCode: gymCode && gymCode.trim() ? gymCode.trim() : null };
+  return {
+    firstName: first,
+    workouts: Math.max(0, Math.floor(workouts)),
+    photoUrl: null,
+    gymCode: gymCode && gymCode.trim() ? gymCode.trim() : null,
+    // Final-merge item 1: without it her own gym never matches, and one found gym always opens "verified".
+    gymName: (profile.gym_name ?? '').trim() || null,
+  };
 }
 
 /** The mark in a `meta` value, or null when there is none or it is unreadable. PURE. */
@@ -38,7 +45,13 @@ export function parseWelcomeBackMark(raw: string | null | undefined): WelcomeBac
     const b = v?.back;
     if (!b || typeof b.firstName !== 'string' || typeof b.workouts !== 'number' || !v?.profile || typeof v.profile !== 'object') return null;
     return {
-      back: { firstName: b.firstName, workouts: b.workouts, photoUrl: typeof b.photoUrl === 'string' ? b.photoUrl : null, gymCode: typeof b.gymCode === 'string' ? b.gymCode : null },
+      back: {
+        firstName: b.firstName,
+        workouts: b.workouts,
+        photoUrl: typeof b.photoUrl === 'string' ? b.photoUrl : null,
+        gymCode: typeof b.gymCode === 'string' ? b.gymCode : null,
+        gymName: typeof b.gymName === 'string' && b.gymName.trim() ? b.gymName.trim() : null,
+      },
       profile: v.profile as OnboardingInput,
     };
   } catch {
@@ -58,10 +71,14 @@ export async function readWelcomeBack(): Promise<WelcomeBackMark | null> {
 /**
  * Leave welcome-back mode (a join, "Verify later" or Back): the app is set up from the saved profile, the copy is
  * brought back in full (the profile was skipped while none was on the phone), then the copy may send again.
+ * Final-merge item 4: EVERY way out of back mode comes here (phoneSignInApi.finishStraightIn checks for the mark
+ * first), so the restored profile is never replaced by the straight-in defaults. `gymName`: the gym she just joined
+ * (empty = none joined: her saved gym name stays). True when the app is set up (a profile is on the phone) and the
+ * mark is gone; false when there was no mark (the caller goes its own way) or the set-up failed.
  */
-export async function finishWelcomeBack(): Promise<void> {
+export async function finishWelcomeBack(opts: { gymName?: string } = {}): Promise<boolean> {
   const mark = await readWelcomeBack();
-  if (!mark) return;
+  if (!mark) return false;
   const { setCopyPaused, bringBackCopy } = await import('@/cloud/copySync');
   const { MERGE_PENDING_KEY } = await import('@/cloud/accountMeta');
   setCopyPaused(true);
@@ -69,15 +86,19 @@ export async function finishWelcomeBack(): Promise<void> {
     const { hasMemberProfile } = await import('./db/dataActions');
     if (!(await hasMemberProfile())) {
       const { useOnboarding } = await import('./store/onboardingStore');
-      await useOnboarding.getState().complete(mark.profile);
+      const joined = (opts.gymName ?? '').trim();
+      await useOnboarding.getState().complete(joined ? { ...mark.profile, gymName: joined } : mark.profile);
       // R-782: a member brought back from her copy is not new: no "connect your gym" screen.
       (await import('./connectGym')).takeWelcomeDone();
     }
     await setMeta(WELCOME_BACK_KEY, '');
     const again = await bringBackCopy();
     await setMeta(MERGE_PENDING_KEY, again.ok ? '' : '1');
+    return true;
   } catch (e) {
     console.warn('[welcomeBack] finishing back mode failed; the bring-back is tried again before the next copy', e);
+    const { hasMemberProfile } = await import('./db/dataActions');
+    return hasMemberProfile().catch(() => false);
   } finally {
     setCopyPaused(false);
   }
