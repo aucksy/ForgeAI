@@ -282,10 +282,19 @@ features:
     name: Google sign-in and Drive backup [2b]
     android: done
     ios: todo
-    reason: Needs an iOS OAuth client id (iosUrlScheme) and, by App Review rule 4.8, Sign in with Apple next to it. Until then (R-715, 30 Nov 2026) iPhone shows no Google button anywhere (googleHere.ts) - phone-number sign-in only - and says Google is not on iPhone yet where a Google account or Drive backup would be.
+    reason: R-1057 (15 Dec 2026) - Google sign-in now works on iPhone too (iosUrlScheme in app.json, googleSignInHere() true on both phones), next to Sign in with Apple (App Review rule 4.8). Google Drive backup stays Android-only (driveRestoreHere()); iPhone keeps the backup-file restore and iCloud. Real-iPhone sign-in check still to do (cloud simulator cannot finish a Google sign-in).
     blocking: false
     covers:
       plugins: ["@react-native-google-signin/google-signin"]
+
+  - id: apple-sign-in
+    name: Sign in with Apple (R-1057, iPhone only)
+    android: n-a
+    ios: todo
+    reason: iPhone-only by decision D17 - Android signs in with Google. Built 15 Dec 2026 (cloud/appleSignIn.ts, usesAppleSignIn). BLOCKERS of App Store and external TestFlight review (review fixes S10, S18) - (1) cancelling Apple's token when an account is deleted (its own card), (2) R-1062 account recovery, (3) the review-number feature the App Review sign-in path needs (R-1057 note section 8 point 5). Internal TestFlight only until all three are done.
+    blocking: false
+    covers:
+      plugins: [expo-apple-authentication]
 
   - id: device-backup
     name: Phone backup rules for the workout database [4]
@@ -297,7 +306,9 @@ features:
       plugins: [./plugins/backup-rules/withBackupRules.js, expo-secure-store]
       # R-1054: the sign-in-first gate for a phone restored from Android's backup. iPhone restores through iCloud,
       # where the gate opens at once (no install mark is read), so there is no iPhone twin.
-      files: [src/onboarding/restoreGateRun.ts]
+      # R-1057: the restore sign-in screen (drawn only when that gate is shut, so Android only); its Back step uses
+      # Android's hardware Back.
+      files: [src/onboarding/restoreGateRun.ts, src/onboarding/components/RestoreSignIn.tsx]
 
   - id: build-settings
     name: Build settings (Proguard, shrink) [2b]

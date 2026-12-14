@@ -62,7 +62,7 @@ SEE YOUR PROGRESS
 
 YOUR WORKOUTS STAY YOURS
 • The app works offline, so you can log a full workout with no internet in the gym.
-• You do not need an account. Sign in with your phone number only if you want a copy of your workouts kept online.
+• Sign in with Apple or Google, and your workouts are backed up to your account. On a new phone, sign in again and they come back.
 • Export your workouts to an Excel file.
 • If you are moving from another app, you can import your workout history from its export file.
 • Track your weights in kg or pounds.
@@ -95,8 +95,9 @@ Privacy policy: https://mettleup.fit/privacy
 ```
 
 Left out on purpose (Android only today, per PARITY.yaml): live workout card in notifications,
-Apple Health, Apple Watch, widgets, workout reminders, Google sign-in, Google Drive backup, any
-price, "free" or Plus. Other apps are not named (guideline 2.3.7).
+Apple Health, Apple Watch, widgets, workout reminders, Google Drive backup, any
+price, "free" or Plus. (R-1057, 15 Dec 2026: sign-in with Apple or Google is on iPhone, so the line above
+about the account replaces "You do not need an account".) Other apps are not named (guideline 2.3.7).
 
 **What's New (Apple hides it on a first version; keep for the next one):**
 ```
@@ -116,17 +117,27 @@ No Android pictures.
 
 ## 2. App Review information
 
-**Sign-in required:** OFF (no account is needed; see notes).
+**Sign-in required:** ON (R-1058, 15 Dec 2026: every member signs in; the reviewer uses their own
+Apple ID, so no demo login is given).
 **Contact:** the owner's name, phone and email (only he fills these).
 
-**Notes:**
-```
-You do not need to sign in to review MettleUp.
+**BLOCKERS before any App Store or external TestFlight review (review fixes S10, S18; R-1057 note
+sections 8.5 and 10.4).** Until all three are done, the iPhone build goes to INTERNAL TestFlight only:
+1. Cancel Apple's sign-in token when a member deletes an account (Apple rule 5.1.1(v); its own card).
+2. R-1062: a member who loses her sign-in can get her account back.
+3. The review number: the Worker accepts one review phone number with a fixed code (Worker secret
+   REVIEW_PHONE_CODE through the "Add a key" box), only for the demo gym 3A9DE2, every use logged.
+   Without it the reviewer cannot finish the gym verify step (rule 2.1, full access). Not built yet.
+Also `docs/ios/PARITY.yaml`, feature apple-sign-in.
 
-1. On the first screen, tap "Other ways to start", then tap "Use without an account", and answer the 3 short setup questions. You can also tap "Load demo data instead" to see the app filled with sample workouts.
+**Notes** (send only when the three blockers are done):
+```
+MettleUp asks you to sign in on the first screen. Please use your own Apple ID: tap "Continue with Apple". Tick the box first to confirm you are 18 or older and agree to the terms.
+
+1. After signing in, answer the short setup questions.
 2. To test the main flow, start a workout from the Workout tab, log a set, and let the rest timer run. Lock the phone to see the "Rest is over" notification. Finish the workout to see the summary, then open the Progress tab and History.
-3. Phone-number sign-in is optional. It only keeps a copy of workouts online and needs a code sent by WhatsApp, so you do not need it to review the app.
-4. The Gym tab features work only after a member joins a real gym that uses MettleUp with that gym's code. These features are not needed to use the app.
+3. Your workouts are backed up to your account by themselves. To see them come back, delete the app, install it again and sign in with the same Apple ID.
+4. To see the gym features, open the Gym tab and join the demo gym with the code 3A9DE2. To verify the membership, use the review phone number REVIEW_NUMBER and the code REVIEW_CODE (filled in at submission).
 5. In Settings, Help and feedback sends the member's message to us. An AI service writes an instant answer from our help pages, and the screen says so. If a member sends a voice message, an AI service turns it into text and does not keep the audio. The screen says this before recording.
 
 The app asks for each permission only when the member uses that feature. Camera: scan the gym's QR poster, or take a progress photo, profile photo or exercise video. Photos: choose a photo or video to add. Microphone and speech recognition: voice input in a text box, and voice messages in Help and feedback. Notifications: the "Rest is over" alert.
@@ -142,8 +153,8 @@ line of the notes with this, and submit the three in-app purchases with that bui
 MettleUp is for adults aged 18 and over. MettleUp Plus is optional: a monthly or yearly auto-renewable subscription, or a one-time purchase for life. In India the prices are Rs 149 a month, Rs 999 a year and Rs 2,499 once; Apple sets the price in other countries. To see it, open Settings > Plan. The buy buttons show during the free month too, so no waiting is needed. The page shows the price, the renewal terms, Restore purchases, and links to the Terms of Use and the privacy policy. Refunds are handled by Apple.
 ```
 
-If a demo gym join code is created before submitting (website "Try the demo", RPC
-`demo_start_gym`), add one line to item 4: `To see the Gym tab, join with the code XXXXXX.`
+The demo gym code is 3A9DE2 (Crispy Curves, a test gym). REVIEW_NUMBER and REVIEW_CODE are filled
+in only at submission, from the review-number blocker above; never write the code into this file.
 
 ---
 
@@ -157,9 +168,10 @@ Developer's Advertising, Analytics, Product Personalization or Other):
 
 | Apple data type | Linked to the person | Why it is collected (source) |
 |---|---|---|
-| Contact Info > Name | Yes | Phone account keeps a hashed first name (`src/cloud/account.ts`, edge function `phone-account`); a gym member's name is sent on joining a gym (`src/shop/gymApi.ts`) |
+| Contact Info > Name | Yes | The name Apple or Google gives at sign-in, kept with the account (R-1057, `src/cloud/appleSignIn.ts`); older phone accounts keep a hashed first name (edge function `phone-account`); a gym member's name is sent on joining a gym (`src/shop/gymApi.ts`) |
+| Contact Info > Email Address | Yes | The email of the Apple or Google account used to sign in (with Apple it may be Apple's private relay address); every member signs in (R-1058) |
 | Contact Info > Phone Number | Yes | Phone sign-in (hashed) and the mobile number a member gives their gym |
-| Health & Fitness > Fitness | Yes | Workouts, routines and records in the optional cloud copy; gym check-ins, leaderboard totals, trainer summary |
+| Health & Fitness > Fitness | Yes | Workouts, routines and records in the account's cloud copy (every member signs in, R-1058); gym check-ins, leaderboard totals, trainer summary |
 | Health & Fitness > Health | Yes | Body weight and measurements in the cloud copy (profile age, height, goal travel with it) |
 | User Content > Customer Support | Yes | Help and feedback messages (`/api/help`, `/api/feedback`), kept 1 year |
 | User Content > Other User Content | Yes | Messages to the gym desk, questions to the trainer (`member_talk_send`, `member_ask_trainer`), and the optional gym-mates bio and workout summaries (`member_mate_share`) |
@@ -170,7 +182,7 @@ Developer's Advertising, Analytics, Product Personalization or Other):
 | Audio Data | No | Voice message sent through our server to the speech-to-text service; not kept (`src/lib/feedbackVoice.ts`) |
 | Diagnostics > Crash Data | No | Crash reports to our Worker `/api/crash`; no personal data and no install ID (`src/lib/crashReport.ts`), kept 90 days |
 
-**Not collected:** email, physical address, precise or coarse location, contacts, photos or
+**Not collected:** physical address, precise or coarse location, contacts, photos or
 videos (progress and profile photos stay on the phone), browsing or search history, financial
 info, sensitive info, advertising data, performance data, other diagnostic data.
 

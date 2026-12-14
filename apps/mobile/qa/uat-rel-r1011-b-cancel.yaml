@@ -1,8 +1,8 @@
 # R-1011 (ledger ON-A): Google closed by the member (QA stand-in answer=cancel), no gym. SHOT = picture prefix.
 #  1. "Get stronger every week" first screen with Continue with Google.
-#  2. Tick, Google -> closed: "Google sign-in was closed. Try again, or continue with your phone number." The screen
-#     stays; both buttons still there.
-#  3. "Continue with phone number" opens today's phone screen ("Continue with your phone number").
+#  2. Tick, Google -> closed: "Google sign-in was closed. Try again." The screen
+#     stays; Continue with Google is still there.
+#  3. NEGATIVE (R-1057): no "Continue with phone number" after the closed sheet (Android has only Google now).
 # No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -26,7 +26,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Log every set. Your workouts are saved to your account, so a new phone gets them back.$"
+      FIND: "^Log every set. Your workouts and body weight are backed up to your account.$"
 - assertNotVisible: "(?i).*under 18.*"
 - assertNotVisible: ".*Apple.*"
 - assertNotVisible: "^Join my gym$"
@@ -44,19 +44,13 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Google sign-in was closed. Try again, or continue with your phone number.$"
+      FIND: "^Google sign-in was closed. Try again.$"
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: "^Continue with Google$"
 - takeScreenshot: ${SHOT}-2-closed
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Continue with phone number$"
-- tapOn: "^Continue with phone number$"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Continue with your phone number$"
-- takeScreenshot: ${SHOT}-3-phone
+- assertNotVisible: "^Continue with phone number$"
+- assertNotVisible:
+    id: "sign-first-phone"
+- assertNotVisible: "^Continue with your phone number$"

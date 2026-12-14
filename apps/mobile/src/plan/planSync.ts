@@ -114,6 +114,22 @@ async function followPlanDay(): Promise<void> {
   }
 }
 
+/**
+ * R-1058 S17 (15 Dec 2026): at a sign-in (the forced sign-in of an app used with no account too), the free month's
+ * first day on this phone goes to the account at once, not at the next launch: the privacy notice says it is saved to
+ * the account when she signs in. The server keeps the earlier day (member_plan_day: least of the two), so a reinstall
+ * never starts a new free month. Called by cloud/account.ts adoptSignIn. Never throws.
+ */
+export async function followPlanDayAfterSignIn(): Promise<void> {
+  if (dayState === 'asking') return;
+  dayState = 'ask';
+  try {
+    await followPlanDay();
+  } catch (e) {
+    console.warn('[plan] server day after sign-in failed', e);
+  }
+}
+
 /** R-633: what this account owns, with payments live: at most once an hour unless `now` (a late purchase answer). */
 const OWNED_EVERY_MS = 60 * 60 * 1000;
 let ownedAt = 0;

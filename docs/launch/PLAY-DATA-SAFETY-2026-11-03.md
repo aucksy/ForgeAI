@@ -9,6 +9,15 @@ Already on Play (30 Oct 2026, from the notes): Voice or sound recordings (collec
 functionality) and Crash logs + Diagnostics (collected, kept, required, Analytics). The rest of the form as submitted on
 24 Oct was "exactly as the privacy notice says" at that time, before members could save workouts on our server.
 
+## 0. R-1057 / R-1058 change (15 Dec 2026): sign-in is required
+
+From the release that carries R-1058, every member signs in with Google (Android) before using the app; nobody uses it
+without an account. So on the form, these rows move from **Optional** to **Required**: Email address, Name, User IDs
+and Fitness info (the account's cloud copy of workouts and body weight). Account creation stays "Yes, with OAuth
+(Sign in with Google)"; Sign in with Apple is iPhone only and is not part of the Play form. Saving the form is a
+release step in the Play Console (simpleapps108 window), done with that release, not before: the table below shows
+the new answers.
+
 ## 1. Data safety form: what to add or confirm
 
 Play: App content -> Data safety -> Edit. Overview answers:
@@ -22,11 +31,11 @@ Data types (new or changed rows in **bold**):
 
 | Data type (Play's name) | Collected | Shared | Kept | Optional? | Purposes | Why it is true |
 |---|---|---|---|---|---|---|
-| **Personal info -> Email address** | Yes | No | Yes, until account deleted | Optional | App functionality, Account management | Google sign-in gives us the email |
-| **Personal info -> Name** | Yes | No | Yes | Optional | App functionality, Account management | Google name; the name a member types when joining a gym |
+| **Personal info -> Email address** | Yes | No | Yes, until account deleted | **Required** (R-1058) | App functionality, Account management | Google sign-in gives us the email |
+| **Personal info -> Name** | Yes | No | Yes | **Required** (R-1058) | App functionality, Account management | Google name; the name a member types when joining a gym |
 | Personal info -> Phone number | Yes | No | Until they leave the gym | Optional | App functionality | Joining a gym (confirm it is already listed) |
-| **Personal info -> User IDs** | Yes | No | Yes | Optional | App functionality, Account management | The MettleUp account id |
-| **Health and fitness -> Fitness info** | Yes | **Yes (see note A)** | Yes, until deleted | Optional | App functionality | Saved workouts, sets, routines, body weight and measurements (0032); trainers' weekly summary (0050); trainer-taken measurements (0035) |
+| **Personal info -> User IDs** | Yes | No | Yes | **Required** (R-1058) | App functionality, Account management | The MettleUp account id |
+| **Health and fitness -> Fitness info** | Yes | **Yes (see note A)** | Yes, until deleted | **Required** (R-1058) | App functionality | Saved workouts, sets, routines, body weight and measurements (0032); trainers' weekly summary (0050); trainer-taken measurements (0035) |
 | Photos and videos -> Photos | **No** | No | - | - | - | Progress photos never leave the phone; only their dates are saved (count the dates under Fitness info) |
 | **Messages -> Other in-app messages** | Yes | No | As long as the gym keeps records | Optional | App functionality | Messages with the gym's desk (confirm it is listed) |
 | **Financial info -> Purchase history** | Yes | No | As long as the gym keeps records | Optional | App functionality | Shop orders from the gym (paid at the desk; no card data). Confirm it is listed |

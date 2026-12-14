@@ -32,6 +32,12 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Gym code ${CODE}"
     timeout: 60000
+# R-1057 (I1, I2): the iPhone signs in first too: "Sign in to join <gym>" (Apple's button above Google's). This test build opens
+# the old join form behind "Other ways to start" (test builds only; D20: a store build never shows it).
+- assertVisible: "^Sign in to join .*"
+- assertVisible:
+    id: "sign-first-google"
+- runFlow: sub-other-ways.yaml
 - runFlow:
     file: sub-see.yaml
     env:

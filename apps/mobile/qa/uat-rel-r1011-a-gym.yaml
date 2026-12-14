@@ -2,8 +2,9 @@
 # u1011 with the run's shop gym (TCODE / TGYM). SHOT = picture prefix. The QA stand-in 'googleSignIn' answers Google
 # (said on screen); no real Google in the cloud phone.
 #  1. The first screen is "Sign in to join <gym>": the gym face (name, "Gym code"), the line, the 18+ box,
-#     "Continue with Google", "Continue with phone number", the R-910 privacy line, "Other ways to start".
-#     NEGATIVE: no under-18 link, no Apple button, not today's join screen.
+#     "Continue with Google", the "I am under 18" link and (test build) "Other ways to start".
+#     NEGATIVE (R-1057, prototype c8): no "Continue with phone number", no Apple button on Android, not today's join
+#     screen.
 #  2. Tick, Google (made-up ok, Priya Sharma) -> R-1023 the Quiet list "Join <gym>" with "Priya Sharma" in the Name
 #     row and "Join and verify with WhatsApp"; NEGATIVE: no "Verify later", no "Join now, verify later".
 # No `env:` default here (trap 22).
@@ -36,9 +37,8 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Your workouts are saved to your account. On a new phone, sign in and your workouts come back.$"
+      FIND: "^Your workouts and body weight are backed up to your account.$"
 - assertNotVisible: "^Your name$"
-- assertNotVisible: "(?i).*under 18.*"
 - assertNotVisible: ".*Apple.*"
 - assertNotVisible: "^Join my gym$"
 # G5 (12 Dec 2026): one picture of run 48955810826 caught a grey strip over the logo row; let anything passing settle
@@ -46,16 +46,16 @@ appId: com.mettleup.app
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: ${SHOT}-1-sign-first
+# R-1057: the phone button and its account line left the sign-in screen (restore screen only).
+- assertNotVisible: "^Continue with phone number$"
+- assertNotVisible:
+    id: "sign-first-phone"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Continue with phone number$"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Signing in makes a MettleUp account.*"
+      FIND: "^I am under 18$"
 - assertVisible:
-    id: "sign-first-account-line"
+    id: "sign-first-under18-link"
 - runFlow:
     file: sub-see.yaml
     env:

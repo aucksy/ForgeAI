@@ -36,6 +36,27 @@ export interface StoredAccount {
   since: number;
   /** F237: signed in with the phone number; its last 2 digits for Settings (the account's e-mail is made up). */
   phoneEnd?: string | null;
+  /** R-1057: how this account signs in (Apple's start check, the "sign in again" card, S1). Old values: unset. */
+  way?: 'google' | 'apple' | 'phone';
+}
+
+/**
+ * R-1057 S4 (D19): the last account that signed in on this phone, masked (D7), so a refused sign-in can offer
+ * "Sign in as <masked>". JSON {way, masked}. A wipe of `meta` clears it.
+ */
+export const LAST_ACCOUNT_LOOK_KEY = 'last_account_look';
+
+/** {way, masked} from a `meta` value, or null. PURE. */
+export function parseAccountLook(raw: string | null | undefined): { way: 'google' | 'apple' | 'phone'; masked: string } | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as { way?: unknown; masked?: unknown } | null;
+    if (!v || (v.way !== 'google' && v.way !== 'apple' && v.way !== 'phone') || typeof v.masked !== 'string' || !v.masked) return null;
+    return { way: v.way, masked: v.masked };
+  } catch {
+    // quiet: an unreadable look means the refusal goes straight to the erase
+    return null;
+  }
 }
 
 /** The account in a `meta` value, or null when there is none or it is unreadable. PURE. */
@@ -50,6 +71,7 @@ export function parseStoredAccount(raw: string | null | undefined): StoredAccoun
       name: typeof v.name === 'string' ? v.name : null,
       since: typeof v.since === 'number' ? v.since : 0,
       ...(typeof v.phoneEnd === 'string' && /^[0-9]{2}$/.test(v.phoneEnd) ? { phoneEnd: v.phoneEnd } : {}),
+      ...(v.way === 'google' || v.way === 'apple' || v.way === 'phone' ? { way: v.way } : {}),
     };
   } catch {
     // quiet: a damaged value reads as "not signed in"; signing in again writes a good one

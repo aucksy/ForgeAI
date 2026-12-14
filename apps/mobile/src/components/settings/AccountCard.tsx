@@ -9,14 +9,17 @@
  * F237 (owner, 25 Nov 2026, R-627): the phone number comes first ("Continue with your phone number", one WhatsApp
  * message, PhoneBackup); Google is the second way ("Use Google instead"). A phone account shows "Backed up with your
  * phone number ending in 67", never its made-up e-mail.
+ * R-1057 (15 Dec 2026): Google signs in on both phones; the iPhone also offers Sign in with Apple (first, Apple's own
+ * black button). S1: "Sign in again" offers the way the stored account was made with: a phone-number account always
+ * gets the phone sign-in (the phone switch is off in store builds, and Google would only be refused), an Apple account
+ * on iPhone gets Apple.
  */
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { accountOffered } from '@/cloud/accountGate';
-import { googleSignInHere } from '@/cloud/googleHere';
-import { ACCOUNT_WORDS, copyStatusLine, deleteAccountBody } from '@/cloud/accountWords';
+import { ACCOUNT_WORDS, copyStatusLine, deleteAccountBody, signInAgainWords, storedWay } from '@/cloud/accountWords';
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { PhoneBackup } from '@/components/settings/PhoneBackup';
 import { Under18Status, useUnder18State } from '@/components/settings/Under18Status';
@@ -31,7 +34,9 @@ import { useMemberPlan } from '@/plan/memberPlanStore';
 import { useGymShop } from '@/shop/gymStore';
 import { JoinAgreement } from '@/shop/JoinAgreement';
 import { useTermsAgreement } from '@/shop/useTermsAgreement';
+import { AppleButton } from '@/onboarding/components/SignFirst';
 import { useAccount } from '@/store/accountStore';
+import { useAppearance } from '@/theme/appearance';
 import { color, space, type } from '@/theme/tokens';
 
 const body = () => ({ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 19 }) as const;
@@ -49,6 +54,8 @@ export function AccountCard() {
   const phoneOn = usePhoneSignInShown();
   // R-630: after an under-18 "Delete and continue", only the delete's line shows here (no sign-in, no backup).
   const [under18, reloadUnder18] = useUnder18State();
+  const dark = useAppearance((st) => st.scheme) === 'dark';
+  const [signingWay, setSigningWay] = useState<'google' | 'apple' | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -59,7 +66,7 @@ export function AccountCard() {
   if (under18) return <Under18Status state={under18} onChanged={reloadUnder18} />;
   if (!accountOffered({ configured, inGym, signedIn: account != null })) return null;
 
-  const signIn = async (): Promise<void> => {
+  const signIn = async (way: 'google' | 'apple' = 'google'): Promise<void> => {
     if (busy) return;
     const words = await agreement.check();
     setNotAgreed(words);
@@ -67,9 +74,14 @@ export function AccountCard() {
       warn();
       return;
     }
-    const r = await useAccount.getState().signIn();
-    if (r.kind === 'signed-in') success();
-    else if (r.kind === 'error') warn();
+    setSigningWay(way);
+    try {
+      const r = await useAccount.getState().signIn({ way });
+      if (r.kind === 'signed-in') success();
+      else if (r.kind === 'error') warn();
+    } finally {
+      setSigningWay(null);
+    }
   };
   /** F237: the same 18+ / terms box before the WhatsApp message. */
   const agreedForPhone = async (): Promise<boolean> => {
@@ -103,6 +115,14 @@ export function AccountCard() {
 
   // R-942: the account is still stored but this phone lost its sign-in. Say "Sign in again", never "Signed in as".
   const lost = account != null && status?.needsSignIn === true;
+  // R-1057: Sign in with Apple is on iPhone only (D17).
+  const iphone = onIphone();
+  // S1: the way the stored account was made with (an Apple account cannot sign in on Android: Google is offered).
+  const way = storedWay(account);
+  const againWay = way === 'apple' && !iphone ? null : way;
+  const appleButton = (testID: string) => (
+    <AppleButton label={ACCOUNT_WORDS.appleSignIn} loading={signingWay === 'apple'} dark={dark} onPress={() => void signIn('apple')} testID={testID} />
+  );
 
   return (
     <Card>
@@ -112,9 +132,7 @@ export function AccountCard() {
       {account ? (
         <View style={{ gap: space.sm, marginTop: space.xs }}>
           {lost ? (
-            <Text style={body()}>
-              {googleSignInHere() ? ACCOUNT_WORDS.signInAgainBody : ACCOUNT_WORDS.signInAgainBodyPhoneOnly}
-            </Text>
+            <Text style={body()}>{signInAgainWords(againWay)}</Text>
           ) : (
             <>
               <Text style={{ ...body(), color: color.ink }}>
@@ -127,21 +145,23 @@ export function AccountCard() {
           )}
           <Text style={{ ...body(), fontSize: type.size.caption, color: color.inkMuted }}>{ACCOUNT_WORDS.privacy}</Text>
           {status?.needsSignIn ? (
-            account.phoneEnd && phoneOn ? (
+            againWay === 'phone' ? (
+              // S1 (a): a phone-number account signs in again with its number, whatever the phone switch says.
               <>
                 {tickBox}
                 <PhoneBackup before={agreedForPhone} />
                 <InlineError message={notAgreed} />
               </>
-            ) : googleSignInHere() ? (
+            ) : (
               <>
                 {tickBox}
-                <PrimaryButton label={ACCOUNT_WORDS.signIn} icon="person" loading={busy} onPress={() => void signIn()} testID="account-card-sign-in" />
+                {/* An Apple account: Apple only. No known way yet (an older account) on iPhone: Apple, then Google. */}
+                {iphone && againWay !== 'google' ? appleButton('account-card-apple') : null}
+                {againWay !== 'apple' ? (
+                  <PrimaryButton label={ACCOUNT_WORDS.signIn} icon="person" loading={signingWay === 'google'} onPress={() => void signIn('google')} testID="account-card-sign-in" />
+                ) : null}
                 <InlineError message={notAgreed} />
               </>
-            ) : (
-              // R-715: no Google sign-in on iPhone; say so instead of a button that cannot work.
-              <Text style={{ ...body(), fontSize: type.size.caption, color: color.inkMuted }}>{ACCOUNT_WORDS.notOnIphone}</Text>
             )
           ) : null}
           <GhostButton label={ACCOUNT_WORDS.bringBack} icon="import" onPress={() => void useAccount.getState().bringBack()} />
@@ -150,7 +170,7 @@ export function AccountCard() {
         </View>
       ) : (
         <View style={{ gap: space.md, marginTop: space.xs }}>
-          <Text style={body()}>{phoneOn ? PHONE_ACCOUNT_WORDS.cardBody : ACCOUNT_WORDS.cardBody}</Text>
+          <Text style={body()}>{phoneOn ? PHONE_ACCOUNT_WORDS.cardBody : iphone ? ACCOUNT_WORDS.cardBodyIphone : ACCOUNT_WORDS.cardBody}</Text>
           <Text style={{ ...body(), fontSize: type.size.caption, color: color.inkMuted }}>{ACCOUNT_WORDS.privacy}</Text>
           {phoneOn ? <Text style={{ ...body(), fontSize: type.size.caption, color: color.inkMuted }}>{PHONE_ACCOUNT_WORDS.privacy}</Text> : null}
           {tickBox}
@@ -158,16 +178,16 @@ export function AccountCard() {
             <>
               <PhoneBackup before={agreedForPhone} />
               <InlineError message={notAgreed} />
-              {/* R-715: the Google way in is Android only. */}
-              {googleSignInHere() ? <GhostButton label={PHONE_ACCOUNT_WORDS.googleButton} onPress={() => void signIn()} /> : null}
-            </>
-          ) : googleSignInHere() ? (
-            <>
-              <PrimaryButton label={ACCOUNT_WORDS.signIn} icon="person" loading={busy} onPress={() => void signIn()} testID="account-card-sign-in-2" />
-              <InlineError message={notAgreed} />
+              {/* R-1057: Google on both phones; Apple on iPhone too. */}
+              {iphone ? appleButton('account-card-apple-2') : null}
+              <GhostButton label={PHONE_ACCOUNT_WORDS.googleButton} onPress={() => void signIn('google')} />
             </>
           ) : (
-            <Text style={{ ...body(), fontSize: type.size.caption, color: color.inkMuted }}>{ACCOUNT_WORDS.notOnIphone}</Text>
+            <>
+              {iphone ? appleButton('account-card-apple-2') : null}
+              <PrimaryButton label={ACCOUNT_WORDS.signIn} icon="person" loading={signingWay === 'google'} onPress={() => void signIn('google')} testID="account-card-sign-in-2" />
+              <InlineError message={notAgreed} />
+            </>
           )}
         </View>
       )}

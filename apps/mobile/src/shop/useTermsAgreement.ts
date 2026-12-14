@@ -54,7 +54,12 @@ export interface TermsAgreement {
 }
 
 /** `how` says where the tick was given (kept with it on the server, 0110): Google sign-in or the phone number. */
-export function useTermsAgreement(how: TickHow = 'google'): TermsAgreement {
+/**
+ * R-1057 D2 / D-S5: `always` asks for the tick every time the screen shows (the sign-in screen), even when an
+ * earlier tick was kept. Every other caller keeps the remembered tick (default).
+ */
+export function useTermsAgreement(how: TickHow = 'google', opts: { always?: boolean } = {}): TermsAgreement {
+  const always = opts.always === true;
   const [ask, setAsk] = useState<boolean | null>(null);
   const [ticked, setTicked] = useState(false);
   const askRef = useRef<boolean | null>(null);
@@ -62,15 +67,20 @@ export function useTermsAgreement(how: TickHow = 'google'): TermsAgreement {
 
   useEffect(() => {
     let live = true;
-    void readTermsAgreed().then((kept) => {
-      if (!live || askRef.current != null) return;
-      askRef.current = !kept;
-      setAsk(!kept);
-    });
+    if (always) {
+      askRef.current = true;
+      setAsk(true);
+    } else {
+      void readTermsAgreed().then((kept) => {
+        if (!live || askRef.current != null) return;
+        askRef.current = !kept;
+        setAsk(!kept);
+      });
+    }
     return () => {
       live = false;
     };
-  }, []);
+  }, [always]);
 
   const tick = useCallback((v: boolean) => {
     tickedRef.current = v;
@@ -82,13 +92,13 @@ export function useTermsAgreement(how: TickHow = 'google'): TermsAgreement {
     // A tap before the saved tick was read: read it now, and show the box if it is needed.
     if (askRef.current == null) {
       const kept = await readTermsAgreed();
-      askRef.current = !kept;
-      setAsk(!kept);
+      askRef.current = always || !kept;
+      setAsk(always || !kept);
     }
     const words = signInAgreementWords({ kept: askRef.current === false, ticked: tickedRef.current });
     if (words == null && askRef.current) await saveTermsAgreed(true, how);
     return words;
-  }, [how]);
+  }, [how, always]);
 
   return { ask, ticked, tick, check };
 }

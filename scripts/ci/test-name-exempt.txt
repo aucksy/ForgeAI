@@ -456,3 +456,12 @@ sign-first-continue  # R-1011: shows only after a real Google sign-in whose work
 sign-first-finding  # R-1011: shows only while the gym preview is still loading; the QA server answers before a flow can look (signFirstFace loading is pinned in test/onboarding/signFirst.test.ts)
 join-quiet-finding  # R-1023: shows only while the gym preview is still loading; the QA server answers before a flow can look (joinQuietFace loading is pinned in test/onboarding/joinQuiet.test.ts)
 join-quiet-phone-verified  # R-1023: shows only on the Quiet list opened from Find my gym after a found number (InviteScreen verified); no cloud flow reaches that path this release (joinQuietFace verified and verifiedFace are pinned in test/onboarding/joinQuiet.test.ts)
+# R-1057 (15 Dec 2026, sign-in screen): states the cloud phone cannot reach; their words and logic are checked by test/onboarding/r1057SignIn.test.ts
+sign-first-down  # R-1057: the "could not reach MettleUp" card shows only when the sign-in server does not answer in 15 s; the cloud phone cannot make it slow
+sign-first-down-go  # R-1057: inside the "could not reach MettleUp" card (server too slow); not reachable on the cloud phone
+sign-first-down-retry  # R-1057: inside the "could not reach MettleUp" card (server too slow); not reachable on the cloud phone
+sign-first-refused  # R-1057 (D19): shows only when the phone's workouts belong to another real account; the QA stand-in signs in no real account
+sign-first-sign-in-as  # R-1057 (D19): inside the refused block (another real account owns this phone's workouts); not reachable on the cloud phone
+sign-first-erase  # R-1057 (D19): inside the refused block (another real account owns this phone's workouts); not reachable on the cloud phone
+upgrade-sign-in  # R-1058: the one-time sign-in ask for an app used with no account; a flow needs a phone seeded without the upgrade mark (owed on the R-1058 card)
+sign-first-account-line  # R-1057: the account line now shows only on the R-1054 restore screen (the sign-in screen dropped it with the phone button); the restore flows check that screen's buttons by id

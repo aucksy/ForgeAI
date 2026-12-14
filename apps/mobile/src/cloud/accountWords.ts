@@ -33,6 +33,13 @@ export const ACCOUNT_WORDS = {
   // R-942 iPhone pictures (run 48253546964): no Google sign-in where it cannot run (iPhone), so name only the number.
   signInAgainBodyPhoneOnly:
     'Use the same phone number you used before. Your saved workouts are still on your account, and the workouts on this phone stay safe.',
+  // R-1057 S1 (15 Dec 2026): an account made with Sign in with Apple (iPhone) names only Apple.
+  signInAgainBodyApple:
+    'Use the same Apple account you used before. Your saved workouts are still on your account, and the workouts on this phone stay safe.',
+  // R-1057: the iPhone signs in with Apple or Google (the card for a member with no account yet).
+  cardBodyIphone:
+    'Sign in with Apple or Google to keep your workouts safe. MettleUp then saves your workouts, routines and body weight to your account by itself. On a new phone, sign in again and everything comes back.',
+  appleSignIn: 'Continue with Apple',
   full: 'Your space on MettleUp is full, so new workouts stay on this phone only. Please tell us in Settings → "Help and feedback".',
   bringBack: 'Bring back my workouts',
   broughtBack: (workouts: number): string =>
@@ -115,4 +122,21 @@ export class AccountError extends Error {
     this.name = 'AccountError';
     this.detail = detail;
   }
+}
+
+/**
+ * R-1057 S1: the "Sign in again" line names the way the stored account was made with: a phone-number account names
+ * only the number, an Apple account only Apple, anything else the number or Google (the R-942 board words). PURE.
+ */
+export function signInAgainWords(way: 'google' | 'apple' | 'phone' | null): string {
+  if (way === 'phone') return ACCOUNT_WORDS.signInAgainBodyPhoneOnly;
+  if (way === 'apple') return ACCOUNT_WORDS.signInAgainBodyApple;
+  return ACCOUNT_WORDS.signInAgainBody;
+}
+
+/** R-1057 S1: the stored account's way in (older accounts have none: a phone ending means a phone-number account). PURE. */
+export function storedWay(account: { way?: 'google' | 'apple' | 'phone'; phoneEnd?: string | null } | null): 'google' | 'apple' | 'phone' | null {
+  if (!account) return null;
+  if (account.way) return account.way;
+  return account.phoneEnd ? 'phone' : null;
 }

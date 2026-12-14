@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { googleSignInHere } from '@/cloud/googleHere';
+import { driveRestoreHere } from '@/cloud/googleHere';
 import { BANNED_MEMBER_WORDS } from '@/lib/words';
 import { backupFileLinkShown, notFoundCard, qaSignInFromUrl, restoredFrom, SIGN_IN } from '@/onboarding/phoneSignIn';
 
@@ -61,17 +61,17 @@ describe('what the account sign-in answer counts as "came back"', () => {
 
 describe('the backup-file link (iPhone side and Android side)', () => {
   it('shows on iPhone, where Google cannot sign in', () => {
-    expect(backupFileLinkShown(googleSignInHere(true))).toBe(true);
+    expect(backupFileLinkShown(driveRestoreHere(true))).toBe(true);
   });
   it('never shows on Android, where the Google way back is on the same screen', () => {
-    expect(backupFileLinkShown(googleSignInHere(false))).toBe(false);
+    expect(backupFileLinkShown(driveRestoreHere(false))).toBe(false);
   });
   it('has its words, a question and a next step', () => {
     expect(SIGN_IN.backupFile).toBe('Used Google on your old phone? Bring your workouts from a backup file');
   });
   it('is wired: the welcome passes it only where the link is shown, and Back from Bring returns to the phone screen', () => {
     const src = readFileSync(resolve(__dirname, '../../src/onboarding/components/WelcomeScreen.tsx'), 'utf8');
-    expect(src).toMatch(/onBackupFile=\{backupFileLinkShown\(googleSignInHere\(\)\) \?/);
+    expect(src).toMatch(/onBackupFile=\{backupFileLinkShown\(driveRestoreHere\(\)\) \?/);
     expect(src).toMatch(/goView\(bringBack\)/);
     const phone = readFileSync(resolve(__dirname, '../../src/onboarding/components/WelcomePhone.tsx'), 'utf8');
     // G2 A2: never while a WhatsApp check waits, saves, checks or opens the gym.

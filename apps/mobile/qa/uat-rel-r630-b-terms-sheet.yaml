@@ -84,7 +84,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^What changed on 4 and 5 Dec 2026:$"
+      FIND: "^What changed in December 2026:$"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -101,7 +101,7 @@ appId: com.mettleup.app
       FIND: "terms-changed-agree-more"
 - tapOn:
     id: "terms-changed-agree-more"
-- assertNotVisible: "^What changed on 4 and 5 Dec 2026:$"
+- assertNotVisible: "^What changed in December 2026:$"
 # NEGATIVE: no tick, Continue is dimmed and does nothing
 - runFlow:
     file: sub-see-id.yaml

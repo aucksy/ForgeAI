@@ -33,11 +33,13 @@ import {
 import { setMeta } from '@/db';
 import { unpackProfile, type ProfileRow } from '@/cloud/pack';
 import type { OnboardingInput } from '@/onboarding/form';
+import type { WelcomeBack } from '@/onboarding/signFirst';
 import type { Goal } from '@/types/models';
 
 export type SignInOutcome =
   | { kind: 'cancelled' }
-  | { kind: 'error'; words: string }
+  /** R-1057 S4: `refused` = this phone's workouts belong to another account; `other` = that account, masked (D7). */
+  | { kind: 'error'; words: string; refused?: boolean; other?: string | null; otherWay?: 'google' | 'apple' | 'phone' | null }
   /** Signed in. `broughtBack` workouts came back; `setUp`: the welcome steps are still to do. */
   | {
       kind: 'signed-in';
@@ -47,8 +49,10 @@ export type SignInOutcome =
       note: string | null;
       /** R-1011: the workouts did not come back (the copy keeps "bring back first"); SignFirst stays and offers Try again. */
       copyFailed?: boolean;
-      /** R-1011: Google's first and last name (Google sign-in only). */
+      /** R-1011: Google's first and last name (Google sign-in only); R-1057: Apple's, when Apple gave it. */
       nameParts?: NameParts | null;
+      /** D33/D34: the saved data names a gym: the welcome shows the join screen in welcome-back mode; the app is NOT open yet. */
+      welcomeBack?: WelcomeBack | null;
     };
 
 interface AccountState {
@@ -68,8 +72,8 @@ interface AccountState {
   takeSavedProfile: () => Promise<void>;
   init: () => Promise<void>;
   refreshStatus: () => Promise<void>;
-  /** Google, or (F237) the number just proved on WhatsApp: `phone`. */
-  signIn: (opts?: { fromWelcome?: boolean; phone?: PhoneSignIn }) => Promise<SignInOutcome>;
+  /** Google, Apple (R-1057, iPhone: `way: 'apple'`), or (F237) the number just proved on WhatsApp: `phone`. */
+  signIn: (opts?: { fromWelcome?: boolean; phone?: PhoneSignIn; way?: 'google' | 'apple' }) => Promise<SignInOutcome>;
   bringBack: () => Promise<string>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<string>;
@@ -108,6 +112,14 @@ export function onboardingFromProfile(p: ProfileRow): OnboardingInput {
 function profileIn(items: readonly ServerItem[]): ProfileRow | null {
   const u = items.find((s) => s.kind === 'u' && s.id === 'me' && s.data != null);
   return u?.data ? unpackProfile(u.data) : null;
+}
+
+/** The sign-in way the caller asked for: the WhatsApp proof, Apple (iPhone) or Google. Null = she closed the sheet. */
+async function signInBy(opts: { phone?: PhoneSignIn; way?: 'google' | 'apple' }): Promise<StoredAccount | null> {
+  const { signInWithGoogle, signInWithPhoneProof } = await import('@/cloud/account');
+  if (opts.phone) return signInWithPhoneProof(opts.phone.proof, opts.phone.firstName, opts.phone.mobile10);
+  if (opts.way === 'apple') return (await import('@/cloud/appleSignIn')).signInWithApple();
+  return signInWithGoogle();
 }
 
 async function refreshScreens(): Promise<void> {
@@ -171,10 +183,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
         const { readUnder18Job, runUnder18Job } = await import('@/cloud/under18Run');
         const job = await readUnder18Job();
         if (job?.account === 'todo') {
-          const { signInWithGoogle, signInWithPhoneProof } = await import('@/cloud/account');
-          const account = opts.phone
-            ? await signInWithPhoneProof(opts.phone.proof, opts.phone.firstName, opts.phone.mobile10)
-            : await signInWithGoogle();
+          const account = await signInBy(opts);
           if (!account) return { kind: 'cancelled' };
           const { useGymShop } = await import('@/shop/gymStore');
           const state = await runUnder18Job(useGymShop.getState().link ?? null);
@@ -191,13 +200,18 @@ export const useAccount = create<AccountState>()((set, get) => ({
         set({ note: PHONE_ACCOUNT_WORDS.under18 });
         return { kind: 'error', words: PHONE_ACCOUNT_WORDS.under18 };
       }
-      const { signInWithGoogle, signInWithPhoneProof } = await import('@/cloud/account');
-      const account = opts.phone
-        ? await signInWithPhoneProof(opts.phone.proof, opts.phone.firstName, opts.phone.mobile10)
-        : await signInWithGoogle();
+      const account = await signInBy(opts);
       if (!account) return { kind: 'cancelled' };
       const { lastGoogleNameParts } = await import('@/cloud/account');
-      const googleParts = (): NameParts | null => (opts.phone ? null : lastGoogleNameParts());
+      const { lastAppleNameParts } = await import('@/cloud/appleSignIn');
+      const googleParts = (): NameParts | null => {
+        if (opts.phone) return null;
+        if (opts.way === 'apple') {
+          const a = lastAppleNameParts();
+          return a ? { first: a.first, last: a.last, full: [a.first, a.last].filter(Boolean).join(' ') || null } : null;
+        }
+        return lastGoogleNameParts();
+      };
       set({ account });
       // R-680: a restore mark left by another account is dropped now, never acted on for this one.
       await restoreMarks(account.userId);
@@ -229,6 +243,19 @@ export const useAccount = create<AccountState>()((set, get) => ({
       if (opts.fromWelcome) {
         const { hasMemberProfile } = await import('@/onboarding/db/dataActions');
         const profile = profileIn(pulled.data);
+        const { useGymShop } = await import('@/shop/gymStore');
+        const { welcomeBackFrom, saveWelcomeBack } = await import('@/onboarding/welcomeBackMark');
+        const back = !(await hasMemberProfile()) ? welcomeBackFrom(profile, broughtBack, useGymShop.getState().link?.joinCode ?? null) : null;
+        if (back && profile) {
+          // D33/D34: her saved data names a gym. The app does NOT open yet: the welcome shows the join screen in
+          // welcome-back mode, and finishWelcomeBack() sets the app up when she leaves it. The bring-back stays
+          // pending, so nothing on this phone is sent before the saved profile is applied in full.
+          await saveWelcomeBack({ back, profile: onboardingFromProfile(profile) });
+          await refreshScreens();
+          const note = ACCOUNT_WORDS.broughtBack(broughtBack);
+          set({ note });
+          return { kind: 'signed-in', broughtBack, setUp: false, name: account.name, note, nameParts: googleParts(), welcomeBack: back };
+        }
         if (!(await hasMemberProfile()) && profile) {
           // The app opens as theirs: the welcome screen's own path, then the kept profile in full.
           const { useOnboarding } = await import('@/onboarding/store/onboardingStore');
@@ -256,6 +283,17 @@ export const useAccount = create<AccountState>()((set, get) => ({
       const words = e instanceof AccountError ? e.message : ACCOUNT_WORDS.couldNotSignIn;
       console.warn('[account] sign-in failed:', e instanceof AccountError ? e.detail : e);
       set({ note: words });
+      const { REFUSED_OTHER_PERSON } = await import('@/cloud/account');
+      if (e instanceof AccountError && e.detail === REFUSED_OTHER_PERSON) {
+        // R-1057 S4: offer the account whose workouts are on this phone (masked), then the erase.
+        const { getMeta } = await import('@/db');
+        const { LAST_ACCOUNT_LOOK_KEY, parseAccountLook } = await import('@/cloud/accountMeta');
+        const look = parseAccountLook(await getMeta(LAST_ACCOUNT_LOOK_KEY).catch((e2: unknown) => {
+            console.warn('[account] could not read the last account look', e2);
+            return null;
+          }));
+        return { kind: 'error', words, refused: true, other: look?.masked ?? null, otherWay: look?.way ?? null };
+      }
       return { kind: 'error', words };
     } finally {
       setCopyPaused(false);

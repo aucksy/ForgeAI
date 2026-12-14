@@ -245,8 +245,10 @@ describe('root layout: the gate holds the start and every screen-opening step (s
     expect(layout).toContain('const bootStatus = useOnboarding((s) => s.status);');
     expect(layout).not.toMatch(/const status = useOnboarding\(/);
     expect(layout).toContain("const gate = gateDue({ status: bootStatus, asked: gateAsked, welcomeSeen: false }) ? 'checking' : gateView;");
-    expect(layout).toContain('const status = gatedStatus(bootStatus, gate);');
-    const derived = layout.indexOf('const status = gatedStatus(bootStatus, gate);');
+    expect(layout).toContain('const restoreStatus = gatedStatus(bootStatus, gate);');
+    // R-1058 S2: the upgrade ask holds the start the same way (the held status 'restore'), after the restore gate.
+    expect(layout).toContain("const status = upHeld ? 'restore' : restoreStatus;");
+    const derived = layout.indexOf("const status = upHeld ? 'restore' : restoreStatus;");
     const firstEffectAfterRender = layout.indexOf('useEffect(', layout.indexOf('export default function RootLayout'));
     expect(derived).toBeGreaterThan(-1);
     expect(derived).toBeLessThan(layout.indexOf('claimStartupSheets()'));
@@ -272,7 +274,9 @@ describe('root layout: the gate holds the start and every screen-opening step (s
   it('RootFrame draws the restore screen for sign-in first and the blank start frame while checking', () => {
     const layout = src('app/_layout.tsx');
     expect(layout).toContain("status: BootStatus | 'restore'");
-    expect(layout).toMatch(/if \(status === 'restore'\) \{[\s\S]{0,400}gate === 'signFirst' \? <RestoreSignIn \/> : <View style=\{\{ flex: 1, backgroundColor: color\.bg \}\} \/>/);
+    expect(layout).toMatch(
+      /if \(status === 'restore'\) \{[\s\S]{0,400}gate === 'signFirst' \? \(\s*<RestoreSignIn \/>\s*\) : gate === 'open' && upView === 'ask' \? \(\s*<UpgradeSignIn \/>\s*\) : \(\s*<View style=\{\{ flex: 1, backgroundColor: color\.bg \}\} \/>/,
+    );
     // The restore screen is drawn before (instead of) the navigator: Home never mounts under it.
     expect(layout.indexOf('<RestoreSignIn />')).toBeLessThan(layout.indexOf('<Stack'));
   });

@@ -13,7 +13,7 @@ import { hasQaGoogleStandIn, qaGoogleFromUrl } from '@/cloud/qaGoogle';
 import { afterSignIn, firstScreen, isOffline, SIGN_FIRST_WORDS, signFirstFace, type FirstScreenInput } from '@/onboarding/signFirst';
 import { START_WORDS } from '@/onboarding/welcomeStart';
 
-const base: FirstScreenInput = { iphone: false, canSignIn: true, signedIn: false, othersChosen: false, keptWorkouts: 0, offline: false, accountReady: true };
+const base: FirstScreenInput = { iphone: false, canSignIn: true, signedIn: false, othersChosen: false, keptWorkouts: 0, offline: false, accountReady: true, qaBuild: false };
 
 describe('firstScreen: which first view shows (note 3a)', () => {
   it('Android, a build that can sign in, online: SignFirst with the buttons', () => {
@@ -24,14 +24,17 @@ describe('firstScreen: which first view shows (note 3a)', () => {
     expect(firstScreen({ ...base, offline: true })).toBe('offline');
   });
 
-  it("iPhone keeps today's first screen in every combination (R-715, App Review 4.8)", () => {
+  it('R-1057: iPhone signs in first too (Apple + Google), the same view as Android in every combination', () => {
     for (const canSignIn of [true, false])
       for (const signedIn of [true, false])
         for (const othersChosen of [true, false])
           for (const keptWorkouts of [0, 3])
             for (const offline of [true, false]) {
               for (const accountReady of [true, false])
-                expect(firstScreen({ iphone: true, canSignIn, signedIn, othersChosen, keptWorkouts, offline, accountReady })).toBe('today');
+                for (const qaBuild of [true, false]) {
+                  const i = { canSignIn, signedIn, othersChosen, keptWorkouts, offline, accountReady, qaBuild };
+                  expect(firstScreen({ ...i, iphone: true })).toBe(firstScreen({ ...i, iphone: false }));
+                }
             }
   });
 
@@ -40,26 +43,61 @@ describe('firstScreen: which first view shows (note 3a)', () => {
     expect(firstScreen({ ...base, canSignIn: false, offline: true })).toBe('today');
   });
 
-  it("signed in, 'Other ways to start' tapped, or workouts kept after the demo: today's view, even offline", () => {
+  it("D20: signed in and not set up goes straight to the setup steps, in a store build and a test build, even offline", () => {
+    for (const offline of [true, false])
+      for (const qaBuild of [true, false]) {
+        expect(firstScreen({ ...base, qaBuild, signedIn: true, offline })).toBe('steps');
+        expect(firstScreen({ ...base, qaBuild, signedIn: true, offline, keptWorkouts: 4, accountReady: false })).toBe('steps');
+      }
+  });
+
+  it("test build only: 'Other ways to start' tapped, or workouts kept after the demo, keep today's view, even offline", () => {
     for (const offline of [true, false]) {
-      expect(firstScreen({ ...base, signedIn: true, offline })).toBe('today');
-      expect(firstScreen({ ...base, othersChosen: true, offline })).toBe('today');
-      expect(firstScreen({ ...base, keptWorkouts: 1, offline })).toBe('today');
+      expect(firstScreen({ ...base, qaBuild: true, othersChosen: true, offline })).toBe('today');
+      expect(firstScreen({ ...base, qaBuild: true, othersChosen: true, signedIn: true, offline })).toBe('today');
+      expect(firstScreen({ ...base, qaBuild: true, keptWorkouts: 1, offline })).toBe('today');
     }
   });
 
-  it('the full Android table: SignFirst only with nothing else in the way', () => {
+  it('must not (D20, R-1058): a store build that can sign in NEVER returns the old start view, in any combination', () => {
+    for (const signedIn of [true, false])
+      for (const othersChosen of [true, false])
+        for (const keptWorkouts of [0, 2])
+          for (const offline of [true, false])
+            for (const accountReady of [true, false])
+              for (const iphone of [true, false]) {
+                const got = firstScreen({ iphone, canSignIn: true, signedIn, othersChosen, keptWorkouts, offline, accountReady, qaBuild: false });
+                expect(got).not.toBe('today');
+                // Kept workouts or a tapped "Other ways" never skip the sign-in: the workouts move to the account.
+                expect(got).toBe(signedIn ? 'steps' : !accountReady ? 'wait' : offline ? 'offline' : 'signFirst');
+              }
+  });
+
+  it('the full table: SignFirst only with nothing else in the way', () => {
     for (const canSignIn of [true, false])
       for (const signedIn of [true, false])
         for (const othersChosen of [true, false])
           for (const keptWorkouts of [0, 2])
             for (const offline of [true, false])
-              for (const accountReady of [true, false]) {
-                const got = firstScreen({ iphone: false, canSignIn, signedIn, othersChosen, keptWorkouts, offline, accountReady });
-                const clear = canSignIn && !signedIn && !othersChosen && keptWorkouts === 0;
-                // R-1054: the account store not read yet waits a moment rather than flash sign-in first.
-                expect(got).toBe(clear ? (!accountReady ? 'wait' : offline ? 'offline' : 'signFirst') : 'today');
-              }
+              for (const accountReady of [true, false])
+                for (const qaBuild of [true, false]) {
+                  const got = firstScreen({ iphone: false, canSignIn, signedIn, othersChosen, keptWorkouts, offline, accountReady, qaBuild });
+                  const want = !canSignIn
+                    ? 'today'
+                    : qaBuild && othersChosen
+                      ? 'today'
+                      : signedIn
+                        ? 'steps'
+                        : qaBuild && keptWorkouts > 0
+                          ? 'today'
+                          : // R-1054: the account store not read yet waits a moment rather than flash sign-in first.
+                            !accountReady
+                            ? 'wait'
+                            : offline
+                              ? 'offline'
+                              : 'signFirst';
+                  expect(got).toBe(want);
+                }
   });
 });
 
@@ -68,7 +106,7 @@ describe('signFirstFace: the gym face and the words above the buttons (note 3b)'
     const f = signFirstFace({ code: '3A9DE2', finding: false, look: { state: 'found', gymName: 'Crispy Curves' } });
     expect(f.gym).toEqual({ name: 'Crispy Curves', codeLine: 'Gym code 3A9DE2' });
     expect(f.title).toBe('Sign in to join Crispy Curves');
-    expect(f.line).toBe('Your workouts are saved to your account. On a new phone, sign in and your workouts come back.');
+    expect(f.line).toBe('Your workouts and body weight are backed up to your account.');
     expect(f.finding).toBe(false);
   });
 
@@ -76,7 +114,7 @@ describe('signFirstFace: the gym face and the words above the buttons (note 3b)'
     const f = signFirstFace({ code: null, finding: false, look: null });
     expect(f.gym).toBeNull();
     expect(f.title).toBe('Get stronger every week');
-    expect(f.line).toBe('Log every set. Your workouts are saved to your account, so a new phone gets them back.');
+    expect(f.line).toBe('Log every set. Your workouts and body weight are backed up to your account.');
     expect(f.finding).toBe(false);
   });
 
@@ -133,16 +171,17 @@ describe('afterSignIn: what follows a Google answer (note 3d, 3e)', () => {
   const signed = { kind: 'signed-in' as const, setUp: true, copyFailed: false, note: null };
 
   it('closed by the member: stay, with the closed line', () => {
-    expect(afterSignIn({ kind: 'closed' }, ctx)).toEqual({ kind: 'stay', line: 'Google sign-in was closed. Try again, or continue with your phone number.' });
+    // R-1057: no phone way on the sign-in screen any more (Android: Google only).
+    expect(afterSignIn({ kind: 'closed' }, ctx)).toEqual({ kind: 'stay', line: 'Google sign-in was closed. Try again.' });
   });
 
   it('a second tap while one runs says nothing', () => {
     expect(afterSignIn({ kind: 'busy' }, ctx)).toEqual({ kind: 'stay', line: null });
   });
 
-  it("a failure shows today's words, or the offline card when the phone is now offline", () => {
+  it('a failure shows the down card with its words (R-1058 S3), or the offline card when the phone is now offline', () => {
     expect(afterSignIn({ kind: 'error', words: 'Could not sign in with Google. Check your internet and try again.' }, ctx)).toEqual({
-      kind: 'stay',
+      kind: 'down',
       line: 'Could not sign in with Google. Check your internet and try again.',
     });
     expect(afterSignIn({ kind: 'error', words: 'x' }, { ...ctx, offlineNow: true })).toEqual({ kind: 'offline' });
@@ -180,22 +219,18 @@ describe('SignFirst words (prototype signFirst, differences D1-D8)', () => {
     expect(SIGN_FIRST_WORDS.retry).toBe('Try again');
   });
 
-  it('D1 phone button, D3 other ways, and the R-910 privacy line (D6) say what the rest of the app says', () => {
-    expect(SIGN_FIRST_WORDS.phone).toBe('Continue with phone number');
-    expect(SIGN_FIRST_WORDS.otherWays).toBe('Other ways to start');
-    expect(SIGN_FIRST_WORDS.accountLine).toBe(START_WORDS.accountLine);
-    expect(SIGN_FIRST_WORDS.accountLine).toMatch(/body weight/);
+  it('R-1057: the body-weight line is on the sign-in screen itself (S12), the plain title stays the welcome title', () => {
+    expect(SIGN_FIRST_WORDS.linePlain).toMatch(/body weight/);
+    expect(SIGN_FIRST_WORDS.titlePlain).toBe(START_WORDS.title);
   });
 
-  it('no under-18 way in (terms and privacy notice: 18 or over; lead decision Q2)', () => {
-    for (const w of Object.values(SIGN_FIRST_WORDS)) {
-      if (typeof w === 'string') expect(w).not.toMatch(/under 18/i);
-    }
+  it('R-1057: the under-18 way is a kind stop, never a way in (terms: 18 or over; S8)', () => {
+    expect(SIGN_FIRST_WORDS.under18Body).toBe('MettleUp is for people aged 18 or older.');
   });
 
-  it('no Apple button and no "Lost access" link in this slice (D2, D4)', () => {
+  it('no "Lost access" link on the sign-in screen (D4)', () => {
     for (const w of Object.values(SIGN_FIRST_WORDS)) {
-      if (typeof w === 'string') expect(w).not.toMatch(/Apple|Lost access/);
+      if (typeof w === 'string') expect(w).not.toMatch(/Lost access/);
     }
   });
 });
@@ -262,10 +297,10 @@ describe('R-1054: a store build from a gym link signs in first', () => {
   it('Android, store read, nobody signed in: sign in first', () => {
     expect(firstScreen({ ...base, accountReady: true })).toBe('signFirst');
   });
-  it("must not: a signed-in member, 'Other ways' or kept workouts never wait", () => {
-    expect(firstScreen({ ...base, accountReady: false, signedIn: true })).toBe('today');
-    expect(firstScreen({ ...base, accountReady: false, othersChosen: true })).toBe('today');
-    expect(firstScreen({ ...base, accountReady: false, keptWorkouts: 2 })).toBe('today');
+  it("must not: a signed-in member, 'Other ways' or kept workouts (test build) never wait", () => {
+    expect(firstScreen({ ...base, accountReady: false, signedIn: true })).toBe('steps');
+    expect(firstScreen({ ...base, qaBuild: true, accountReady: false, othersChosen: true })).toBe('today');
+    expect(firstScreen({ ...base, qaBuild: true, accountReady: false, keptWorkouts: 2 })).toBe('today');
     expect(firstScreen({ ...base, accountReady: false, canSignIn: false })).toBe('today');
   });
   it('canSignIn never reads the store (the store was never loaded on a gym link in 0.84)', () => {
@@ -282,5 +317,34 @@ describe('R-1054: a store build from a gym link signs in first', () => {
     expect(start).toBeGreaterThan(-1);
     expect(load).toBeGreaterThan(start);
     expect(layout.slice(load, load + 200)).toContain('useAccount.getState().init()');
+  });
+});
+
+describe('D20 (step 8): a store build never reaches the old start view', () => {
+  const screen = readFileSync(resolve(__dirname, '../../src/onboarding/components/WelcomeScreen.tsx'), 'utf8');
+  it('the store app config carries no QA stand-in, so qaBuild is false in every store build', () => {
+    const app = JSON.parse(readFileSync(resolve(__dirname, '../../app.json'), 'utf8')) as { expo: { extra?: Record<string, unknown> } };
+    expect(hasQaGoogleStandIn(app.expo.extra)).toBe(false);
+    expect(app.expo.extra?.qaStandIns).toBeUndefined();
+  });
+  it('the welcome passes qaBuild from the QA stand-in only', () => {
+    expect(screen).toMatch(/qaBuild:\s*hasQaGoogleStandIn\(qaGoogleExtra\(\)\)/);
+  });
+  it("the old start view ('welcome-main') draws only when firstScreen said 'today'", () => {
+    const main = screen.indexOf('testID="welcome-main"');
+    const steps = screen.indexOf("!started && firstView === 'steps' ?");
+    const sign = screen.indexOf("!started && firstView !== 'today' && firstView !== 'steps' ?");
+    expect(main).toBeGreaterThan(-1);
+    expect(sign).toBeGreaterThan(-1);
+    expect(steps).toBeGreaterThan(sign);
+    // The steps wait is the last branch before the start view: 'wait', 'signFirst', 'offline' and 'steps' are all
+    // taken before it, so only 'today' (a build that cannot sign in, or a test build) reaches 'welcome-main'.
+    expect(main).toBeGreaterThan(steps);
+    expect(screen.slice(steps, main)).toContain('testID="welcome-steps-wait"');
+    expect(screen).toContain("!started && firstView === 'wait' ?");
+  });
+  it('a signed-in phone starts the setup steps by itself (no tap on the old start view)', () => {
+    expect(screen).toMatch(/const stepsNow =\s*\n\s*firstView === 'steps' &&/);
+    expect(screen).toMatch(/if \(stepsNow\) beginSteps\(/);
   });
 });

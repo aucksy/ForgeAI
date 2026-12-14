@@ -41,8 +41,9 @@ describe('R-630 3d: the tick version is the notice date', () => {
     // and not-on-the-list lines; 9 Dec was never released, so members tick once.
     // R-914 (owner, 11 Dec 2026: "Yes, go live"): the reinstall line, notice dated 11 Dec.
     // R-861 (owner, 12 Dec 2026: "Do it, I approve the wording"): the AI privacy lines, notice dated 12 Dec.
-    expect(TERMS_AGREED_VERSION).toBe('2026-12-12');
-    expect(repo('docs/legal/privacy-hi.body.html')).toContain('आखिरी बदलाव: 12 दिसंबर 2026।');
+    // R-1057/R-1058 (15 Dec 2026): sign-in required, Apple on iPhone, the tick at sign-in; notice dated 15 Dec.
+    expect(TERMS_AGREED_VERSION).toBe('2026-12-15');
+    expect(repo('docs/legal/privacy-hi.body.html')).toContain('आखिरी बदलाव: 15 दिसंबर 2026।');
   });
 
   it('a tick for the old version no longer counts', () => {
@@ -153,10 +154,13 @@ describe('R-630 3d / R-908: the sheet (short, owner board 5 Dec 2026)', () => {
     expect(REASK_WORDS.title).toBe("We've updated our terms");
     expect(REASK_WORDS.sub).toBe('Please read the changes and agree below.');
     expect(reaskAgreeLabel()).toBe("I'm 18 or older and agree to the Terms and Privacy notice");
-    expect(REASK_WORDS.changedTitle).toBe('What changed on 4 and 5 Dec 2026:');
-    // G2: exactly the notice's 4 Dec changes, then R-917's 5 Dec ones.
-    expect(REASK_WORDS.changed.length).toBe(6);
-    expect(REASK_WORDS.changed[3]).toMatch(/gym membership with one WhatsApp message also signs you in/);
+    expect(REASK_WORDS.changedTitle).toBe('What changed in December 2026:');
+    // G2: exactly the notice's 4 Dec changes, then R-917's 5 Dec ones, then R-1057's 15 Dec ones.
+    expect(REASK_WORDS.changed.length).toBe(9);
+    expect(REASK_WORDS.changed[3]).toMatch(/not signed in yet, verifying your gym membership with one WhatsApp message also signs you in/);
+    expect(REASK_WORDS.changed[6]).toMatch(/need a MettleUp account/);
+    expect(REASK_WORDS.changed[6]).toMatch(/Apple on iPhone/);
+    expect(REASK_WORDS.changed.join(' ')).not.toMatch(/Tell my gym/);
     expect(REASK_WORDS.changed[4]).toMatch(/start switched on/);
     expect(REASK_WORDS.changed[5]).toMatch(/profile photo/);
     // R-893: the fee line stays: the day only, never the amount.

@@ -136,6 +136,8 @@ export function WelcomeGoogle({
       setError(r.words);
       return;
     }
+    // D34: this older path has no welcome-back screen: the app opens as before.
+    if (r.welcomeBack) await (await import('../welcomeBackMark')).finishWelcomeBack();
     success();
     if (r.name) onName(r.name);
     setLine(r.note);

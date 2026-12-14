@@ -21,7 +21,7 @@
     "Plan rows I1-I4, I7-I14, I34, I39, N7, G10, G60 (re-check section 8, card 5)."
   ],
   "approved_by": "Owner, 14 Dec 2026 ~23:00 IST, on the re-check plan: \"I will go with your recommendations, except for the issue about using without an account ... So signing in with the email is mandatory ... go ahead and follow the aisd framework and build it.\" This is his go-ahead on the plan, NOT a design yes.",
-  "status": "waiting",
+  "status": "active",
   "session_id": "52546b4b-834e-496e-ab67-0fe194c56c81",
   "also_sessions": [],
   "project_path": "",
@@ -49,7 +49,36 @@
     "apps/mobile/src/cloud/drive.ts",
     "apps/mobile/src/cloud/copyApi.ts",
     "supabase/migrations/",
-    ".github/workflows/"
+    ".github/workflows/",
+    "apps/mobile/src/store/accountStore.ts",
+    "apps/mobile/src/onboarding/components/IntroSlides.tsx",
+    "apps/mobile/src/onboarding/introSlides.ts",
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/src/onboarding/components/RestoreSignIn.tsx",
+    "apps/mobile/src/cloud/",
+    "apps/mobile/qa/",
+    "apps/mobile/test/",
+    "apps/mobile/package-lock.json",
+    "package-lock.json",
+    "apps/dashboard/public/privacy.html",
+    "apps/dashboard/public/privacy-hi.html",
+    "apps/dashboard/public/terms.html",
+    ".github/workflows/ios.yml",
+    "scripts/legal_pages.py",
+    "apps/mobile/src/shop/useTermsAgreement.ts",
+    "apps/mobile/src/onboarding/restoreGate.ts",
+    "apps/mobile/src/onboarding/restoreGateRun.ts",
+    "apps/mobile/src/onboarding/upgradeAsk.ts",
+    "apps/mobile/src/onboarding/store/onboardingStore.ts",
+    "apps/dashboard/public/delete-account.html",
+    "docs/launch/",
+    "docs/ios/PARITY.yaml",
+    "apps/mobile/src/shop/joinTerms.ts",
+    "apps/mobile/.maestro/",
+    "apps/mobile/src/onboarding/welcomeBackMark.ts",
+    "apps/mobile/src/onboarding/components/WelcomeGoogle.tsx",
+    "apps/mobile/src/onboarding/upgradeAskRun.ts",
+    "apps/mobile/src/onboarding/components/UpgradeSignIn.tsx"
   ],
   "screens": [
     "Sign in (first screen, both phones)",
@@ -64,35 +93,38 @@
   ],
   "gates": {
     "G0_family": {
-      "done": false,
-      "evidence": "Family: a sign-in way that one phone lacks. Searched googleSignInHere, onIphone() and Platform.OS ios near sign-in: welcomeStart.ts:149, InviteScreen.tsx:198, Drive restore link, Profile account card, restore gate. Plan section 5 lists each; all move to the split gate.",
+      "done": true,
+      "evidence": "Family: a sign-in way or first screen that one phone lacks, and every way into the app without an account. Callers of googleSignInHere/onIphone: welcomeStart.ts:149, backup.tsx:44, WelcomeScreen.tsx:393,395,645,661,743, AccountCard.tsx:116,136,162,164, InviteScreen.tsx:198, account.ts:62, drive.ts:92, joinQuiet.ts:55 (J), phoneSignIn.ts backupFileLinkShown. Ways in without an account: SignFirst other ways, start view (Use without an account, Load demo data, Bring workouts, gym code), keptWorkouts escape, _layout for onboarded no-account phones. Plan: docs/designs/R-1057.md section 10.",
       "checks": {
-        "user_paths": "State: this phone is signed in to account X and saved data X comes back. First install Apple -> setup or join; reinstall same Apple ID -> same account, data back by itself; Google on Android then Apple on iPhone same email -> same account; Apple relay email then Google -> new account, R-1062 must stop it; cancel sheet -> stays with closed line; offline -> offline card; app killed mid-sheet -> sign-in screen; delete account -> Apple link cancelled; sign out -> sign-in screen, name kept; access removed in iPhone Settings -> signed out next start; under 18 -> kind stop, no account. Full list: docs/designs/R-1057.md section 5.",
-        "actions_list": "added: Sign in with Apple; cancel the Apple sign-in link when deleting the account",
-        "leave_return": "Apple sheet (iPhone), Apple web page (Android), Google sheet: DONE -> next journey step (join, setup or app); GAVE UP -> sign-in screen with the closed line and both buttons; Android Back on the web page = gave up; iPhone system sheet has Cancel only. Terms and Privacy links -> browser; back -> sign-in screen with the tick kept."
+        "user_paths": "State: this phone is signed in to account X and saved data X comes back. New install, gym code -> sign in (Apple/Google on iPhone, Google on Android) -> join screen (both phones). New install, no code: Android -> setup1, setup2, Gym tab door; iPhone -> verify find mode (D15). Reinstall same account -> data back by itself -> join screen welcome-back mode. Used the app with no account -> sign-in screen once, workouts kept and sent to the account. Signed out in Settings -> sign-in screen. Apple access removed in iPhone Settings -> next start signed out, workouts kept. Closes Apple/Google sheet -> stays, closed line. No tick -> tick line. Under 18 -> kind stop, nothing kept. Offline -> offline card, Start a workout; sign-in on next online start. App killed during the sheet -> sign-in screen again. Killed after sign-in before setup -> setup steps (never the old start view). Another person's workouts on the phone -> refused line (see serious find).",
+        "actions_list": "added: Continue with Apple (iPhone), Google on iPhone, under-18 stop; removed (his 14 Dec named yes, Q3=B): Use without an account, the old start view (Join my gym code view, Bring workouts, Load demo data, Continue with phone number, Other ways to start) from the first screen in store builds; Hevy/Strong import, backup-file restore and gym code stay in Settings and the Gym tab.",
+        "leave_return": "Apple sheet (iPhone) / Google sheet: DONE -> the next step (join, welcome back, find gym, setup); GAVE UP -> sign-in screen with the closed line, tick kept, both buttons; iPhone has no swipe-back on the system sheet (Cancel only). Terms / Privacy notice links open the browser; Back or return -> the sign-in screen, tick kept. Android Back on the sign-in screen leaves the app, nothing lost (D8)."
       }
     },
     "G1_design": {
-      "done": false,
+      "done": true,
       "evidence": "Plan docs/designs/R-1057.md: target journey, foundations, today's code, the change per phone, live steps, user paths, tests and proof.",
       "checks": {
         "moment": "A new member at the gym desk or at home, phone in one hand, 10-20 seconds to decide whether to trust the app with her account; she wants one tap she knows.",
-        "picture": "",
-        "design_yes": "",
-        "leader": "Hevy: Apple and Google on the first screen on iPhone; Google and email on Android. We add Apple on Android (his 6 Dec words) and phone recovery (R-1062)."
+        "picture": "The approved onboarding prototype is the design: https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan (artifact ef9e5b51, version 1797270589-56d9; local copy for builders: scratchpad/proto/index.html, contract scratchpad/proto/SPEC.md). Screens: R.signFirst (sign-in screen; iPhone Apple then Google, Android Google only) and the routing after sign-in.",
+        "design_yes": "Owner, 14 Dec 2026 ~23:40 IST, before sleep: \"On both the apps, the onboarding journey exactly as the prototype. There should be no mistakes. You have the complete prototype. All the scenarios are right there. The designs are right there ... If there are any gaps that you identify, then you make the best decision to achieve this goal and complete this task.\" Earlier, 14 Dec 2026 ~22:50 IST: \"there is no need to show me designs because we already have a prototype that you can follow or update if required.\" Welcome back decision 14 Dec ~23:15 IST: \"we really only need to welcome her back with a sentence ... the Google sign in, and then the whole page about their name and phone number and the terms and conditions ... can remain same\".",
+        "leader": "Hevy: Apple and Google on the first screen on iPhone; Google and email on Android. We add Apple on Android (his 6 Dec words) and phone recovery (R-1062).",
+        "not_screens": [
+          "UpgradeSignIn: a host only, no screen of its own: it draws the approved R.signFirst sign-in screen (the same SignFirst component, the prototype words) for a phone used with no account, plus the quiet \"Not now\" link that review fix S2 (D28) adds; like RestoreSignIn it adds only the page frame."
+        ]
       }
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "Round 1, 14 Dec 2026: goldfish-critic (4 serious: backup-file restore lost on iPhone, missed gate callers, Android Apple PKCE, Apple-only lock-out; 4 A; 2 B; 3 C) and goldfish-promises (4 serious: review notes say no sign-in, App Privacy answers, Hide My Email relay, Plus on wrong account; 4 A; 2 B; 1 C). Round 2 (money, data loss and lock-out found): goldfish-critic (2 serious: delete keeps login and Apple link for gym members, delete must not wait on Apple; 2 A; 2 B; 1 C). All applied in docs/designs/R-1057.md sections 7 and 8. No open serious find."
+      "evidence": "360 review 15 Dec 2026 ~00:00-00:20 IST on docs/designs/R-1057.md (sections 9-10): goldfish-critic (37 finds: A 27, B 8, C 2 + 2 later) and goldfish-promises (23 finds, 11 serious). Builder S MUSTs S1-S18 and E1-E2 (scratchpad review-fixes.md), new decisions D27-D35. What changed in the plan: S1 phone-number accounts get the phone way on the Settings sign-in-again card and the restore screen (not the sign-in screen); S2 upgrade ask once with 'Not now' (never on new installs, never under 18, never while the R-1054 restore screen shows); S3 server-down card after one failure or 15 s; S4 shared-phone refusal: 'Sign in as <masked>' then erase with the never-backed-up count; S5/D33/D34 welcome-back only when restored gym_name is set, no complete() until J's back mode ends; S6/D25 S keeps today's connectGymAfterWelcome call, G switches it; S7 store builds never show 'Other ways to start' (CI test), removal its own commit; S8 under-18 stop without the front-desk line; S9/S12/S16 one joint privacy/terms edit incl. body-weight consent line; S13-S15/S18 live steps and App Store blockers. No open serious find left unplanned."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "apps/mobile/test/onboarding/r1057SignIn.test.ts: 24 it.fails tests written before the build (vitest), each failing on today's code: first view same on both phones, buttons per phone, S12 words, closed lines, under-18 stop (S8), server-down card (S3), must-not lines (no phone way / other ways / lost access), routing (welcomeBack D33, iPhone findGym D15/D21, join, down, refused S4), erase sheet count (S4), gate split, masked account (D7), upgrade ask (S2) incl. never with the R-1054 restore screen (R-1054 owner MUST 1), tick asked every time (D2), Apple nonce + credential check, app.json plugin.",
       "checks": {
-        "examples": "",
-        "item_kinds": "",
-        "platform_sides": ""
+        "examples": "n/a: no numbers shown to a member beyond the workout count in the erase sheet (3 / 1 / 0 tested).",
+        "item_kinds": "sign-in ways google/apple; accounts google/apple/phone; restored data with and without gym name; offline, server down, refused.",
+        "platform_sides": "Every branch as iPhone AND Android in apps/mobile/test/onboarding/r1057SignIn.test.ts: firstScreen (iphone true/false, every combination), signInWays(true/false), closedLine(google|apple, iphone true/false), afterSignIn ctx.iphone true/false (welcomeBack both, findGym iPhone vs setup Android, join both), googleSignInHere/driveRestoreHere(true/false). Upgrade ask is the same on both phones (no platform branch)."
       }
     },
     "G4_build": {
@@ -117,7 +149,7 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
+      "evidence": "Phone runs started 15 Dec (builder S part 7) on land/r1057-signin 91e214f90 (rebased on origin/main): Android qa-device 49379903048 (only=u1011,u942,u203,ulook; API 34, default profile, normal text): sign-in screen light (u1011 a-f incl. under-18 e, offline d), light+dark welcome (ulook), u942 backup card + Sign in again + uat-rel-r1054-restore and -dark, u203 phone way behind Other ways. iPhone ios.yml 49379960275 (only=ios-first-screens,ios-r942,ios-r917,ios-r998,ios-r866,ios-r1023): sign-in screen picture, Settings sign-in card, gym-link sign-in face then Other ways. CI ci.yml 49379715472. Results not read yet (a fresh helper reads them). Not covered by any flow yet: upgrade ask (upgrade-sign-in), server-down card (sign-first-down), iPhone dark.",
       "checks": {
         "life_events": "",
         "regression_30d": "",
@@ -146,5 +178,50 @@
       "serious": 10
     }
   ],
-  "waiting_for": "His named yes on the R-1057 design board (https://claude.ai/artifact/NiVPnQqyomujcFJZCjdmHX). Set back to active when he says yes, then write his words in G1 checks.design_yes."
+  "decisions": [
+    "D-S1: QA builds only (qaStandIns googleSignIn) keep a faint 'Other ways to start' link on the sign-in screen, so the 32 seeding flows (Use without an account, Load demo data) keep working; store builds never show it. iPhone QA build gets the googleSignIn and a new appleSignIn stand-in (ios.yml).",
+    "D-S2: G06 blank wait: the Wear OS lookup starts at boot; sign-in draws as soon as the account store is ready; the watch screen shows only if the answer is already in, else the Workout tab watch card offers it (today's fallback). iPhone: no lookup.",
+    "D-S3: Signed in but setup not finished -> setup steps (or join screen with a code), never the old start view.",
+    "D-S4: JoinQuiet 'Not your gym? Other ways to start' -> setup steps (SPEC g12), not the removed start view.",
+    "D-S5: the tick is asked every time the sign-in screen shows (D2), not remembered per phone.",
+    "D-S6: Restore screen (R-1054) keeps its phone button via mode='restore'; its words do not change.",
+    "D-S7 (S8): Under-18 stop words: 'MettleUp is for people aged 18 or older.' + Close. No front-desk line. Reached by a small 'I am under 18' link on the sign-in screen; no account made, nothing kept.",
+    "D-S1 (revised to D20/S7): the faint 'Other ways to start' stays in QA builds only (qaStandIns googleSignIn) for the seeding flows; a CI test proves store builds never show it; sign-in pictures are taken in the store layout.",
+    "D-S8 (= D33): welcomeBack = { firstName, workouts, photoUrl: null, gymCode } when the restored profile's gym_name is not empty; gymCode from useGymShop link joinCode if Android backup brought it back, else null. Solo lifter: straight in.",
+    "D-S9 (= D34): accountStore does not call useOnboarding.complete when welcomeBack is set; welcomeBack is saved in the onboarding store so a killed app reopens on the back-mode join screen; J's screen completes onboarding on join / Verify later / Back.",
+    "D-S10: upgrade ask lives in a new pure file onboarding/upgradeAsk.ts; it returns false while the R-1054 restore gate is not 'open' (R-1054 owner MUST 1). restoreGate.ts/restoreGateRun.ts change only if needed; if changed, phoneWay and openRestoreGate's {view:'open',account:null,phoneWay:false} stay, install_mark stays in STORAGE_LEFT_OUT, and the PARITY.yaml restoreGateRun line stays (R-1054 MUSTs 2-3); uat-rel-r1054-restore(+dark) run on the land commit (MUST 4).",
+    "D-S11: the sign-in tick is recorded with how='google' for both Google and Apple (it means 'the sign-in screen tick'); TickHow is not widened tonight.",
+    "D-S12: iPhone with no gym code after sign-in returns { kind: 'findGym', iphoneCodeLost: true }; until builder G lands, WelcomeScreen treats it as the setup steps (S keeps today's connectGymAfterWelcome call; G switches it, S6).",
+    "D-S13: the welcome-back holding point (D34) is a meta mark 'welcome_back' {back, profile} (onboarding/welcomeBackMark.ts), not a zustand field: it survives a kill and an erase wipes it. While it is set the bring-back stays pending (nothing sent). J's back mode calls finishWelcomeBack() on a join, Verify later or Back; it sets the app up from the saved profile and brings the copy back in full. The older Google path (WelcomeGoogle, QA only after D20) calls it at once, so it opens the app as before.",
+    "D-S14: a refused sign-in carries detail 'refused-other-person'; the masked 'other' account comes from meta 'last_account_look' written at every adopted sign-in (old phones: none, so the refusal goes straight to the erase).",
+    "D-S15: until builder J's welcome-back join screen lands, WelcomeScreen leaves back mode at once (finishWelcomeBack: the app opens as before, never a stuck screen); J's branch replaces that line with JoinQuiet back={d.back}.",
+    "D-S16: Apple button: Apple's own AppleAuthenticationButton (CONTINUE), black on the light look, WHITE on the dark look (Apple HIG: contrast with the background), 52 high, round as the Google pill. In 'Try again' (workouts did not come back) only the way used shows.",
+    "D-S17: QA builds: the qa-google link answers the Apple tap too (said on screen 'QA: made-up Google answer (Apple, ok)'); ios.yml must add 'googleSignIn' to qaStandIns so iPhone flows can pass the sign-in screen (next step).",
+    "D-S18: the down card (S3) shows only the S3 body line (no title that repeats it), 'Start a workout' and 'Try again'. The under-18 stop is a card in place of the buttons: one sentence + Close (Close returns to the sign-in screen; no account is made, nothing kept).",
+    "D-S19 (step 4): the upgrade ask (S2) is held like the R-1054 restore gate: asked once per run after the restore gate is open, phone reads only (seen mark, stored account, under-18 profile), a blank start frame for at most 3 s, then the app opens as before on any slow read or failure. Never in a run where the welcome showed (a phone set up just now).",
+    "D-S20 (step 4): any finished sign-in (welcome, Settings, upgrade) writes the upgrade 'seen' mark, so a member who signed in once and later signs out in Settings is not asked again (she chose to leave; the backup card keeps reminding). A phone set up offline with 'Start a workout' and never signed in gets the once-only ask with 'Not now' at a later start (the only other way is to hold her workouts behind a sign-in).",
+    "D-S21 (step 4): on the upgrade ask, a refused sign-in whose other account uses a phone number ('Sign in as <number>') opens the app on Settings > Backup, where that account's phone sign-in is; QA 'Other ways to start' counts as 'Not now'.",
+    "D-S22 (step 4, D-S3): signed in, the first setup step has no Back button, and Android Back there leaves the app as usual (the old start view behind it is going, D20).",
+    "FOR BUILDER J (D-S15, interim lines to replace when the welcome-back join screen lands): (1) WelcomeScreen.tsx SignFirst onDone: `if (d.kind === 'back') void import('../welcomeBackMark').then((m) => m.finishWelcomeBack());` -> show JoinQuiet with `back={d.back}`; (2) WelcomeScreen.tsx mount effect: `if (await m.readWelcomeBack()) await m.finishWelcomeBack();` -> when readWelcomeBack() returns a mark, show JoinQuiet in back mode with `mark.back` (D34: a kill in back mode reopens on the same back-mode join screen). Leaving back mode (a join, 'Verify later', Back) must call finishWelcomeBack().",
+    "D-S23 (step 5): in test builds, choosing \"Other ways to start\" on the sign-in screen marks the once-only upgrade ask answered (a test phone that chose no account), so phone flows that set up that way and start the app again are not met by the upgrade ask. Store builds have no \"Other ways to start\" (D20, S7), so this never applies to members.",
+    "D-S24 (step 6, S1): Settings 'Sign in again' offers the stored account's own way: a phone-number account (way 'phone', or an older account with a phone ending) always gets the phone sign-in, even with the phone switch off in store builds; an Apple account on iPhone gets Apple only; an older account with no known way on iPhone gets Apple then Google. The line names that way (new words: 'Use the same Apple account you used before. ...'). Signed out: iPhone shows Apple (Apple's black button) then Google, Android Google; iPhone card body 'Sign in with Apple or Google to keep your workouts safe. ...'. The old 'Google sign-in is not on iPhone yet' line is no longer shown.",
+    "D-S25 (step 7, S16): the gym data agreement (section 10, 'A member who signs in with Google ...') is NOT changed tonight. Its own section 14 makes any text change a new version that every gym owner must accept again, which needs a new _terms_versions() migration live BEFORE the admin app deploys (wrong order = owners cannot accept = locked out of the admin app). The sentence is incomplete, not false (phone accounts were already missing from it since 29 Nov). Later card: fold 'every member signs in with Google, Apple or a phone number' into the next data-agreement version.",
+    "D-S26 (step 7, S12/S16): privacy notice dated 15 Dec 2026 (English + Hindi, Hindi 'Last updated' also fixed from a stale 10 Dec); TERMS_AGREED_VERSION 2026-12-15, so members who ticked an older version are asked once more. The re-ask sheet's 'What changed' title becomes 'What changed in December 2026:' with 3 new lines (account needed, wider Find my gym, number-on-another-account check); line 4 now says the WhatsApp verify signs you in only if you are not signed in yet.",
+    "D-S27 (step 7, S15): the notice promises leak e-mails only for Google, and Apple without 'Hide My Email'; relay addresses need live step L5 first.",
+    "D-S28 (step 7): words owe the E1 final Gemini words pass (main chat) like every changed member line tonight; not run by this helper.",
+    "D-S29 (S17, commit 2d8351453): a member who signs in gets her free month counted from her plan's first day on this phone: planSync.followPlanDayAfterSignIn() resets the plan day state and asks the server (member_plan_day) with the phone's first day; called from account.ts adoptSignIn by dynamic import so sign-in never waits on it. Test: test/plan/r1058FreeMonthAtSignIn.test.ts (6 cases).",
+    "D-S30 (S18, commit 2d8351453): docs/ios/APP-STORE-LISTING.md now says Sign-in required and drops 'You do not need an account'; a BLOCKERS block names S10/S18 (review phone number, Apple token cancel on delete, R-1062 recovery) so the iPhone build goes to internal TestFlight only until they are built; reviewer notes: own Apple ID + demo gym code 3A9DE2.",
+    "D-S31 (step 8, D20 removal, its own easy-to-undo commit; list FIRST in the morning review): a store build never shows the old start view (Use without an account, Join my gym, Bring workouts, Load demo data, Google restore). firstScreen gains 'steps' and qaBuild: signed in and not set up -> the setup steps at once (gym join / Finding your gym still come first); kept workouts or a tapped 'Other ways' never skip sign-in in a store build. Test builds (QA stand-in 'googleSignIn') keep the start view behind 'Other ways to start' for the cloud-phone flows. While a welcome-back mark is read or finished the steps wait (no flash). Hevy/Strong import, backup-file restore and the gym code stay in Settings and on the Gym tab. CI proof: signFirst.test.ts 'must not (D20, R-1058)' table + source checks (app.json has no qaStandIns; welcome-main only after the steps branch)."
+  ],
+  "live_steps": [
+    "L5 (S15): register mettleup.fit with Apple's private email relay before any email promise to Apple 'Hide My Email' addresses.",
+    "S13: Play Console Data safety form: email, name, user IDs, fitness info now Required (docs/launch/PLAY-DATA-SAFETY-*.md).",
+    "S14: deploy apps/dashboard/public/delete-account.html (Apple route; every member has an account) with the release.",
+    "S18/E2: NOT built tonight and BLOCK App Store review and external TestFlight (internal TestFlight only): review phone number (REVIEW_PHONE_CODE), Apple token cancel on account delete, R-1062 phone recovery."
+  ],
+  "later_cards": [
+    "crit 34, 35 (S11): later cards, nothing tonight.",
+    "prom 21: delete an empty account made minutes ago.",
+    "prom 23: Play listing 'Google Drive' line."
+  ]
 }

@@ -145,6 +145,7 @@ export function RestoreSignIn() {
               finding={false}
               offline={offline}
               onOffline={setOffline}
+              mode="restore"
               faceWords={RESTORE_FACE}
               googleNote={restoreGoogleNote(account)}
               onApp={() => openRestoreGate(true)}

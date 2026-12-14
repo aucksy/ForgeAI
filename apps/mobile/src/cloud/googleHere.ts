@@ -1,11 +1,17 @@
 /**
- * R-715 (30 Nov 2026): Google sign-in and the Google Drive restore are not on iPhone (no iOS sign-in client, and
- * App Review rule 4.8 would then need Sign in with Apple beside it). Every Google button and the Drive link ask this
- * one question, so the iPhone shows none of them; phone-number sign-in is unchanged. Android: always yes. PURE with
- * an argument; the default reads the phone.
+ * R-1057 (design note docs/designs/R-1057.md 7.2): the R-715 gate is split in two.
+ * - googleSignInHere: Google sign-in works on BOTH phones now (iPhone has its own iOS client id; Sign in with Apple
+ *   sits beside it there, App Review 4.8).
+ * - driveRestoreHere: the Google Drive restore stays Android only. The iPhone keeps its backup-FILE restore
+ *   (phoneSignIn backupFileLinkShown asks driveRestoreHere).
+ * PURE with an argument; the default reads the phone.
  */
 import { onIphone } from '@/lib/onIphone';
 
-export function googleSignInHere(iphone: boolean = onIphone()): boolean {
+export function googleSignInHere(_iphone: boolean = onIphone()): boolean {
+  return true;
+}
+
+export function driveRestoreHere(iphone: boolean = onIphone()): boolean {
   return !iphone;
 }

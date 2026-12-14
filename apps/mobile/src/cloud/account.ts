@@ -22,17 +22,19 @@ import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 
 import { getDb, getMeta, setMeta } from '@/db';
 
-import { LAST_USER_KEY, MERGE_PENDING_KEY, NEEDS_SIGN_IN_KEY, ownerDecision, setStoredAccount, type StoredAccount } from './accountMeta';
+import { LAST_ACCOUNT_LOOK_KEY, LAST_USER_KEY, MERGE_PENDING_KEY, NEEDS_SIGN_IN_KEY, ownerDecision, setStoredAccount, type StoredAccount } from './accountMeta';
 import { ACCOUNT_WORDS, AccountError, copyFailureWords } from './accountWords';
+import { maskedAccount } from './accountLook';
 import { getSupabase } from './client';
 import { isAccountBuild, isCloudConfigured } from './config';
 import { clearCopyTables, wakeWaitingCopies } from './copyLocal';
 import { forgetDriveConfigure } from './drive';
 import { googleNameParts, type NameParts } from './accountName';
 import { signInStateOf, type SignInState } from './signInState';
-import { onIphone } from '@/lib/onIphone';
+import { UPGRADE_SEEN_KEY } from '@/onboarding/upgradeAsk';
 
 const webClientId: string = (Constants.expoConfig?.extra as { googleWebClientId?: string } | undefined)?.googleWebClientId ?? '';
+const iosClientId: string = (Constants.expoConfig?.extra as { googleIosClientId?: string } | undefined)?.googleIosClientId ?? '';
 
 /** Shown and usable only when the build has the server and a real Google client id. */
 export function isAccountConfigured(): boolean {
@@ -59,10 +61,9 @@ export function lastGoogleNameParts(): NameParts | null {
  */
 export async function signInWithGoogle(): Promise<StoredAccount | null> {
   if (!isAccountConfigured()) throw new AccountError(ACCOUNT_WORDS.notInThisVersion, 'no googleWebClientId or Supabase config in this build');
-  // R-339: no iPhone OAuth client yet (docs/ios/PARITY.yaml google-sign-in): say so, never a broken Google sheet.
-  if (onIphone()) throw new AccountError(ACCOUNT_WORDS.notOnIphone, 'iPhone: no iOS Google client id yet');
   // Sign-in only (name and email): never Drive's permission. Drive sets its own again when used.
-  GoogleSignin.configure({ webClientId, offlineAccess: false });
+  // R-1057: Google sign-in on iPhone too, with its own iOS client id (app.json extra.googleIosClientId).
+  GoogleSignin.configure({ webClientId, iosClientId: iosClientId || undefined, offlineAccess: false });
   forgetDriveConfigure();
   let res: unknown;
   try {
@@ -91,7 +92,7 @@ export async function signInWithGoogle(): Promise<StoredAccount | null> {
     const notReady = /provider|audience|not enabled/i.test(msg);
     throw new AccountError(notReady ? copyFailureWords('not-ready') : ACCOUNT_WORDS.couldNotSignIn, `supabase signInWithIdToken: ${msg}`);
   }
-  return adoptSignIn({ userId: data.user.id, email: data.user.email ?? g.email, name: g.name, since: Date.now() }, ACCOUNT_WORDS.otherPerson);
+  return adoptSignIn({ userId: data.user.id, email: data.user.email ?? g.email, name: g.name, since: Date.now(), way: 'google' }, ACCOUNT_WORDS.otherPerson);
 }
 
 /**
@@ -132,13 +133,19 @@ export async function signInWithPhoneProof(proof: string, firstName: string, mob
   }
   console.log(`[account] signed in with the phone number${a.fresh ? ' (new account)' : ''}`);
   return adoptSignIn(
-    { userId: data.user.id, email: null, name: firstName || null, since: Date.now(), phoneEnd: phoneEnd(mobile10) },
+    { userId: data.user.id, email: null, name: firstName || null, since: Date.now(), phoneEnd: phoneEnd(mobile10), way: 'phone' },
     PHONE_ACCOUNT_WORDS.otherPerson,
   );
 }
 
-/** After the server sign-in: whose copy records are on this phone, then keep the account. Refused = signed out. */
-async function adoptSignIn(account: StoredAccount, otherPersonWords: string): Promise<StoredAccount> {
+/** R-1057 S4: the detail of the refusal "another person's workouts are on this phone" (accountStore reads it). */
+export const REFUSED_OTHER_PERSON = 'refused-other-person';
+
+/**
+ * After the server sign-in: whose copy records are on this phone, then keep the account. Refused = signed out.
+ * Exported for Apple (appleSignIn.ts), which follows the same rules.
+ */
+export async function adoptSignIn(account: StoredAccount, otherPersonWords: string): Promise<StoredAccount> {
   // Whose copy records are on this phone (kept across a sign-out; gone with an erase)?
   const last = (await getMeta(LAST_USER_KEY)) || null;
   const workouts = await getDb().getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM workout_sessions');
@@ -150,16 +157,27 @@ async function adoptSignIn(account: StoredAccount, otherPersonWords: string): Pr
     } catch (e) {
       console.warn('[account] could not forget the refused sign-in', e);
     }
-    throw new AccountError(otherPersonWords, 'a different account than the one whose workouts are on this phone');
+    throw new AccountError(otherPersonWords, REFUSED_OTHER_PERSON);
   }
   if (decision === 'clear') await clearCopyTables();
   // Bring the server copy back before anything on the phone is sent (cleared only by a bring-back that works).
   await setMeta(MERGE_PENDING_KEY, '1');
   await setMeta(LAST_USER_KEY, account.userId);
   await setStoredAccount(account);
+  // R-1057 S4: remember who signed in here (masked), so a later refused sign-in can offer "Sign in as <masked>".
+  if (account.way) {
+    const masked = maskedAccount({ way: account.way, email: account.email, phoneEnd: account.phoneEnd ?? null });
+    await setMeta(LAST_ACCOUNT_LOOK_KEY, JSON.stringify({ way: account.way, masked }));
+  }
   await setMeta(NEEDS_SIGN_IN_KEY, '');
+  // R-1058 S2: this phone has signed in once: the once-only upgrade ask ("Not now") never shows on it.
+  await setMeta(UPGRADE_SEEN_KEY, String(Date.now()));
   // R-942: changes that failed while signed out are due now, not after their wait (up to 6 hours).
   await wakeWaitingCopies().catch((e: unknown) => console.warn('[account] could not wake the waiting changes', e));
+  // R-1058 S17: the free month's first day on this phone goes to the account now (privacy notice: at sign-in).
+  void import('@/plan/planSync')
+    .then((m) => m.followPlanDayAfterSignIn())
+    .catch((e: unknown) => console.warn('[account] could not send the free month start', e));
   return account;
 }
 
