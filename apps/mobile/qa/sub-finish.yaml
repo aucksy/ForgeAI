@@ -1,0 +1,17 @@
+# Sub-flow (called with runFlow; not a part of its own): bring the workout's own "Finish workout"
+# button into full view. Night run 14 Dec 2026 (all 9 owner shards red on main a7b8b71f4):
+# R-1047 moved Finish from a pinned bar to the END of the workout list. Two things then broke:
+#   1. centerElement: true can never centre the last row of a list (there is no more list to pull
+#      up), so a centred look ran until its timeout and failed with Finish in plain view.
+#   2. On the owner's phone (360 dp, font 1.3) a long workout needs more than 20 s of slow swipes.
+# So: look DOWN only (Finish is always below), no centring, faster swipes, a long timeout.
+# The last row sits fully above the bottom edge, so a tap on it is safe without centring.
+#   - runFlow: sub-finish.yaml
+appId: com.mettleup.app
+---
+- scrollUntilVisible:
+    element: "^Finish workout$"
+    direction: DOWN
+    speed: 80
+    timeout: 90000
+- assertVisible: "^Finish workout$"

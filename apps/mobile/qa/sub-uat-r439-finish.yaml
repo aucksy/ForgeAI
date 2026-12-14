@@ -5,10 +5,7 @@ appId: com.mettleup.app
 ---
 - runFlow: sub-uat-r439-clear.yaml
 # below: R-1047, Finish sits at the end of the workout list, under the cards
-- scrollUntilVisible:
-    element: "Finish workout"
-    direction: DOWN
-    timeout: 20000
+- runFlow: sub-finish.yaml
 - tapOn:
     text: "Finish workout"
     index: 0

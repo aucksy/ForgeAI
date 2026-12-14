@@ -185,10 +185,7 @@ appId: com.mettleup.app
 - assertVisible: '^Target .*\. Total of all sets: (Previous total (beaten|matched)|Done|[0-9,]+.kg done).*'
 # ---------------------------------------------------------------- 3. the finish screen's exercise list
 # below: R-1047, Finish sits at the end of the workout list, under the cards
-- scrollUntilVisible:
-    element: "Finish workout"
-    direction: DOWN
-    timeout: 20000
+- runFlow: sub-finish.yaml
 - tapOn:
     text: "Finish workout"
     index: 0

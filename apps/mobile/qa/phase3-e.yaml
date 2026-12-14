@@ -65,11 +65,7 @@ appId: com.mettleup.app
           text: "Skip rest"
           optional: true
       # below: R-1047, Finish sits at the end of the workout list, under the cards
-      - scrollUntilVisible:
-          element: "^Finish workout$"
-          direction: DOWN
-          centerElement: true
-          timeout: 20000
+      - runFlow: sub-finish.yaml
       - tapOn:
           text: "Finish workout"
           index: 0
@@ -153,11 +149,7 @@ appId: com.mettleup.app
 # Phase 2 (LW-02): Finish opens the "Finish workout?" sheet; its own button (above its
 # "Keep going"; the screen's button sits behind it) saves.
 # below: R-1047, Finish sits at the end of the workout list, under the cards
-- scrollUntilVisible:
-    element: "^Finish workout$"
-    direction: DOWN
-    centerElement: true
-    timeout: 20000
+- runFlow: sub-finish.yaml
 - tapOn:
     text: "Finish workout"
     index: 0

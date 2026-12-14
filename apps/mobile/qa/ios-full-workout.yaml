@@ -152,10 +152,7 @@ appId: com.mettleup.app
 - assertVisible: "Minimise workout. It keeps running."
 - takeScreenshot: ios-13-after-edge-swipe
 # ---------------------------------------------------------------- 5. finish
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^Finish workout$"
+- runFlow: sub-finish.yaml
 - tapOn:
     text: "^Finish workout$"
     index: 0

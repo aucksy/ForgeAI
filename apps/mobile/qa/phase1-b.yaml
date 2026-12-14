@@ -96,11 +96,7 @@ appId: com.mettleup.app
 # Phase 2 (LW-02): Finish opens the "Finish workout?" sheet; its own "Finish workout" saves.
 # The sheet's button is the one above its "Keep going" (the screen's button sits behind it).
 # below: R-1047, Finish sits at the end of the workout list, under the cards
-- scrollUntilVisible:
-    element: "^Finish workout$"
-    direction: DOWN
-    centerElement: true
-    timeout: 20000
+- runFlow: sub-finish.yaml
 - tapOn:
     text: "Finish workout"
     index: 0

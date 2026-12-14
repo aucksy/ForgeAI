@@ -16,15 +16,10 @@ appId: com.mettleup.app
     file: sub-shade-open-workout.yaml
     env:
       FIND: 'Rest is over|Set \d+ of \d+.*|.*Lateral Raise.*|Workout in progress'
-- extendedWaitUntil:
-    visible: "Minimise workout. It keeps running."
-    timeout: 30000
+# Night run 14 Dec 2026: no wait on the Minimise button. The header scrolls with the list, so it
+# can be off screen. sub-finish.yaml waits for the list end itself.
 # below: R-1047, Finish sits at the end of the workout list, under the cards
-- scrollUntilVisible:
-    element: "^Finish workout$"
-    direction: DOWN
-    centerElement: true
-    timeout: 20000
+- runFlow: sub-finish.yaml
 - tapOn:
     text: "Finish workout"
     index: 0

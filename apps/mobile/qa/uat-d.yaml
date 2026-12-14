@@ -65,10 +65,7 @@ appId: com.mettleup.app
 - tapOn:
     text: "Skip rest"
     optional: true
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^Finish workout$"
+- runFlow: sub-finish.yaml
 - tapOn:
     text: "^Finish workout$"
     index: 0

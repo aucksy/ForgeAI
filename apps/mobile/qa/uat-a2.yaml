@@ -65,10 +65,7 @@ appId: com.mettleup.app
     timeout: 10000
 - takeScreenshot: ua-04-counted
 # ---------------------------------------------------------------- M-56: forgotten Finish
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^Finish workout$"
+- runFlow: sub-finish.yaml
 - tapOn:
     text: "^Finish workout$"
     index: 0

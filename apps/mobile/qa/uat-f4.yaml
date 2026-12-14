@@ -24,10 +24,7 @@ appId: com.mettleup.app
     text: '.*\. Open its history and how-to'
     index: 0
 - runScript: js/uat-exname.js
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^Finish workout$"
+- runFlow: sub-finish.yaml
 - tapOn:
     text: "^Finish workout$"
     index: 0

@@ -2,16 +2,10 @@
 # for the shell's picture and tree. "Finish workout" is the button's spoken label, also when it reads "Finish".
 appId: com.mettleup.app
 ---
-# R-1047: Finish sits at the end of the list; the pinned Minimise button says the screen is open.
-- extendedWaitUntil:
-    visible: "Minimise workout. It keeps running."
-    timeout: 20000
+# Night run 14 Dec 2026: no wait on the Minimise button. The header scrolls with the list, so it
+# can be off screen. sub-finish.yaml waits for the list end itself.
 # below: R-1047, Finish sits at the end of the workout list, under the cards
-- scrollUntilVisible:
-    element: "^Finish workout$"
-    direction: DOWN
-    centerElement: true
-    timeout: 20000
+- runFlow: sub-finish.yaml
 - tapOn:
     text: "Finish workout"
     index: 0

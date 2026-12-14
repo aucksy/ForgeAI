@@ -654,7 +654,10 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
       {/* R-1047 (approved card layout, 13 Dec 2026): the row tucks 4 dp under the name row and gives 8 dp back to the
           card's gap below it, so it reads as a 24 dp line while the rest button keeps its 48 dp tall target. */}
       {group == null && !(sourceLine && !compact) && editing ? null : (
-      <View onLayout={onRowLayout} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, marginTop: -space.xs, marginBottom: compact ? 0 : -space.sm }}>
+      {/* Night run 14 Dec 2026 (U637, 360 dp, text 1.3): when the rest button wraps under the Superset chip, the row's
+          height left out the gap between its two lines, so the rest button's 48 dp target was cut to 40 dp (its
+          bottom 8 dp took no taps). No gap between lines: each 48 dp target already holds its own air. */}
+      <View onLayout={onRowLayout} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: 0, marginTop: -space.xs, marginBottom: compact ? 0 : -space.sm }}>
         {group != null ? (
           <Pressable
             onPress={() => setSheet('superset')}

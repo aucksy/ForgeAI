@@ -289,6 +289,13 @@ describe('R-637: the card row under the name (source on the left, rest button on
     expect(inner).toMatch(/onLayout=\{\(e\) => \{/);
     expect(inner).toContain('setRestW');
   });
+  // Night run 14 Dec 2026 (U637): with a gap between the wrapped lines the row came out 8 dp short and cut the rest
+  // button's 48 dp target to 40 dp. The wrapped row has a gap between items only, none between lines.
+  it('the wrapped row has no gap between lines, so the rest button keeps its full 48 dp target', () => {
+    const outer = row.slice(0, row.indexOf('>'));
+    expect(outer).toMatch(/columnGap: space\.sm, rowGap: 0/);
+    expect(outer).not.toMatch(/[^wn]gap: space\.sm/);
+  });
   // Feel pilot (29 Nov 2026, run 46229716571, 360 dp, text 1.3): the chip left so little room that the source read
   // "Previo…". The inner part now also keeps about 9 letters for the source, else it moves under the chip.
   it('beside the chip the source keeps room for "Previous: 22 Feb" (9 letters at the text size)', () => {

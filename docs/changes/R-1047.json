@@ -186,5 +186,16 @@
       "words": "yes remove those i marks on set numbers",
       "effect": "D7 is partly replaced: the set-number marks go (R-1052). The 'i' on the target box STAYS: he did not name it. Do not remove the box 'i' without his new word."
     }
-  ]
+  ],
+  "night_run_14dec": {
+    "run": "49177022695 (owner, main a7b8b71f4): all 9 shards red",
+    "cause": "Finish moved to the list end. Centred looks can never centre the last row, and 20 s of slow swipes is too short at 360 dp / font 1.3.",
+    "fix": [
+      "qa/sub-finish.yaml: look DOWN only, no centring, speed 80, 90 s; 38 Finish looks in 36 flows now use it",
+      "r705-finish and real-workout-w4: no wait on the Minimise button (the header scrolls with the list)",
+      "r951: the totals FIND accepts the one-sentence 'TOTAL OF ALL SETS: ' head",
+      "ExerciseLogCard: wrapped rest row has columnGap only (rowGap 0); the row's height left out the line gap and cut the rest button to 40 dp (U637). Test: auditC1LiveWorkout 'no gap between lines'"
+    ],
+    "not_this_card": "Shard 4: 'MettleUp could not start' on a cold start after a force stop (expo-sqlite prepareAsync: SharedObject has no valid id). R783 life failed only because of it. Own card needed."
+  }
 }

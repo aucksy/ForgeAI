@@ -298,11 +298,7 @@ appId: com.mettleup.app
 # run hold numbers but were never ticked: the sheet asks, and "Save them" keeps them (the old
 # Finish saved them without asking; this part checks them on the summary).
 # below: R-1047, Finish sits at the end of the workout list, under the cards
-- scrollUntilVisible:
-    element: "^Finish workout$"
-    direction: DOWN
-    centerElement: true
-    timeout: 20000
+- runFlow: sub-finish.yaml
 - tapOn:
     text: "Finish workout"
     index: 0

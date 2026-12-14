@@ -22,10 +22,7 @@ appId: com.mettleup.app
     when:
       visible: "Minimise workout. It keeps running."
     commands:
-      - runFlow:
-          file: sub-find.yaml
-          env:
-            FIND: "^Finish workout$"
+      - runFlow: sub-finish.yaml
       - tapOn:
           text: "^Finish workout$"
           index: 0
