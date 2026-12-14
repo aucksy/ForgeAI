@@ -20,6 +20,8 @@ import * as api from './api';
 import { JoinCodeCard, copyText } from './JoinCode';
 import { useShop } from './ShopProvider';
 import { inviteLink, inviteMessage, whatsAppHref } from './invite';
+import * as machinesApi from './machinesApi';
+import { MemberPosterPreview, MemberPrintSheet, downloadMemberPoster } from './MemberPoster';
 import { useJoinOrigin } from './linkOrigin';
 import { gymLinkFrom, gymLinkMessage } from './oneLink';
 import { useSelfJoinReady } from './selfJoinReady';
@@ -116,6 +118,19 @@ function InviteBody({ ownerKey, gymName, joinCode }: { ownerKey: string; gymName
     };
   }, [ownerKey]);
 
+  // R-1053: "See how busy the gym is" is printed only when the gym has Busy machines switched on.
+  const [busyOn, setBusyOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    machinesApi
+      .getMachineSetup(ownerKey)
+      .then((s) => live && setBusyOn(s !== 'missing' && s.enabled))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [ownerKey]);
+
   const say = (words: string) => {
     setToast(words);
     window.setTimeout(() => setToast(null), 2500);
@@ -188,7 +203,7 @@ function InviteBody({ ownerKey, gymName, joinCode }: { ownerKey: string; gymName
         <SectionTitle>{t('Front-desk QR poster')}</SectionTitle>
         <div style={{ display: 'flex', justifyContent: 'center' }}>
           <div style={{ width: '100%', maxWidth: 360 }}>
-            <Poster words={POSTER} gymName={gymName} joinCode={joinCode} link={link} brand={brand} />
+            <MemberPosterPreview gymName={gymName} joinCode={joinCode} link={link} brand={brand} busyOn={busyOn} />
           </div>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm, marginTop: space.lg }}>
@@ -196,7 +211,7 @@ function InviteBody({ ownerKey, gymName, joinCode }: { ownerKey: string; gymName
           <Button
             variant="ghost"
             onClick={async () => {
-              const ok = await downloadPoster(POSTER, gymName, joinCode, link, brand);
+              const ok = await downloadMemberPoster({ gymName, joinCode, link, brand, busyOn });
               say(
                 ok
                   ? t('Poster saved as a picture.')
@@ -292,7 +307,7 @@ function InviteBody({ ownerKey, gymName, joinCode }: { ownerKey: string; gymName
 
       {/* Always on the page (hidden on screen): phone Chrome draws its print preview after the
           button's tap has returned, so a sheet added only for the print could already be gone. */}
-      {createPortal(<PrintSheet sheetId="invite-print" words={POSTER} gymName={gymName} joinCode={joinCode} link={link} brand={brand} />, document.body)}
+      {createPortal(<MemberPrintSheet sheetId="invite-print" gymName={gymName} joinCode={joinCode} link={link} brand={brand} busyOn={busyOn} />, document.body)}
       {toast && <Toast message={toast} />}
     </div>
   );

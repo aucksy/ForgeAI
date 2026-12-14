@@ -1,0 +1,109 @@
+{
+  "id": "R-1053",
+  "framework": 3,
+  "framework_rev": 3.3,
+  "title": "The gym's front-desk QR poster gets a new, more attractive design with real member benefits",
+  "lane": "standard",
+  "family": "The printed invite poster (admin panel, Invite members) is plain white text and sells only 3 small perks; the same Poster drawing also prints the join-online, gym-page and check-in posters.",
+  "touches": [
+    "screen",
+    "words",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Admin panel only (apps/dashboard Poster in InviteScreen.tsx); no phone-app file changes. The poster's words must not promise an iPhone app store install.",
+    "parity": "n-a",
+    "real_iphone": [
+      "none: no phone-app change"
+    ]
+  },
+  "findings": [],
+  "approved_by": "owner 14 Dec 2026 09:29 IST",
+  "status": "active",
+  "session_id": "f20eb678-fe82-4243-932d-cf8e83a35cc5",
+  "also_sessions": [],
+  "project_path": "C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/248665654499/scratchpad/fa",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/shop/InviteScreen.tsx",
+    "apps/dashboard/src/crm/shop/MemberPoster.tsx",
+    "apps/dashboard/public/brand/poster-devices.png",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/e2e/r866-uat.spec.mjs",
+    "apps/dashboard/test/**",
+    "docs/changes/R-1053.json"
+  ],
+  "screens": [
+    "Admin panel > Invite members > Front-desk QR poster (screen, print and downloaded picture)"
+  ],
+  "neighbour_screens": [
+    "Join-online poster",
+    "Check-in poster",
+    "Member app Join screen after the scan"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Searched InviteScreen.tsx, checkin.ts, OnlineJourney.tsx, CheckInQrScreen.tsx, NewGymReady.tsx, MemberCardSheet.tsx for Poster/POSTER/downloadPoster. The member invite poster (screen, print, picture) moves to the approved Ember design (new MemberPoster.tsx). Siblings JOIN_ONLINE_POSTER, GYM_PAGE_POSTER, CHECKIN_POSTER keep the old white drawing: the owner's yes covers only the member invite poster; restyling them is a later card (they serve non-members / check-in, different words). Guard: test r1053MemberPoster.test.ts.",
+      "checks": {
+        "user_paths": "State: the printed member poster. Gym has a logo -> logo box shown; no logo -> name only. Long gym name -> smaller font, wraps to 2 lines max. Busy machines on -> 5th line 'See how busy the gym is'; off or server without 0049 -> 4 lines. Print poster -> A4 page, no margin, colours kept. Download picture -> invite-poster-<CODE>.png 1240x1754. Scan QR -> same join link app.mettleup.fit/j/<CODE> as before.",
+        "actions_list": "no new action: the poster opens the same join link"
+      }
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "3 choices on one Claude Design board; claims checked against the live code on 14 Dec 2026 (mettleup-marketing claims check).",
+      "checks": {
+        "moment": "A member walks past the front desk or the wall, 1-3 m away, glances for 3 seconds, and decides to take out the phone and scan.",
+        "picture": "https://claude.ai/artifact/F41Q9DJuuqpUANuThdKwT9",
+        "design_yes": "\"Yes build it...and release it in 1 hour..this doesn't need extensive testing. Just make sure the variables are correctly populated\" - owner, 14 Dec 2026 09:29 IST, on Choice 2 Ember board version 1797220598-ba55",
+        "leader": "n-a: no workout flow"
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "owner_ok: \"this doesn't need extensive testing. Just make sure the variables are correctly populated\" - owner, 14 Dec 2026 09:29 IST"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/dashboard/test/crm/r1053MemberPoster.test.ts: name/code/link filled, no example values, busy line only when on, no Shop/Pro/iPhone claim, blank name fallback, long-name size, screen+print+picture wired. e2e r866 updated to the new perks.",
+      "checks": {
+        "examples": "n-a",
+        "item_kinds": "n-a",
+        "platform_sides": "n-a: tag none"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "n-a: tag none"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "gate_log": [
+    {
+      "time": "2026-12-14 09:50 IST",
+      "gate": "G0-G3",
+      "A": 0,
+      "B": 0,
+      "C": 1
+    }
+  ],
+  "release_ok": "\"release it in 1 hour\" - owner, 14 Dec 2026 09:29 IST"
+}

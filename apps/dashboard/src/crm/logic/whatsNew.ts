@@ -112,6 +112,11 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
       {
         text: 'The bell number now counts only what waits for you. News from MettleUp shows as a dot, not a number.',
       },
+      {
+        // R-1053 (owner, 14 Dec 2026 09:29 IST: "Yes build it...and release it in 1 hour").
+        text: 'Invite members has a new front-desk QR poster. It shows your members what the free app does for them. Print it on A4.',
+        go: { label: 'Open Invite members', path: '/settings/invite' },
+      },
     ],
   },
   {
