@@ -1,0 +1,130 @@
+# Onboarding night build (15 Dec 2026), scenario G (D16): she found the app alone and her gym is on MettleUp. After
+# setup, the Gym tab door -> "Verify with my phone number" -> Find my gym -> the gym has her number -> its join screen
+# (no "You are a member of" card in between, D24) -> she joins -> "Opening <gym>" -> the Gym tab of her gym.
+# uat-rel-r1060-door.yaml stops at the join screen's picture; this file finishes the join. Both phones: Android part
+# unight (the run's shop gym) and the iPhone trial ios-night (the workflow's online "QA Invite Gym") run it in light
+# and dark at normal text. TCODE / TGYM = the gym, SHOT = picture prefix (rel-night-g-<look> / ios-night-g-<look>).
+# The QA build answers "Verify with WhatsApp" at once with the made-up "found" (said on screen); the real WhatsApp
+# proof and a real gym's member list are his 2-minute check.
+# NEGATIVE: no "You are a member of <gym>" card; after the join no door ("Join your gym") on the Gym tab.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow:
+    when:
+      platform: Android
+    file: gate-demo.yaml
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - launchApp:
+          clearState: true
+      # in-view: the first screen of a fresh install
+      - extendedWaitUntil:
+          visible: "^Skip$|Get stronger every week"
+          timeout: 120000
+      - runFlow: ios-sub-welcome.yaml
+# in-view: the tab bar is always on screen
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+# The QA stand-in answer lives in memory only, so it is set after the start above.
+- openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${TCODE}"
+- tapOn:
+    text: "^Open$"
+    optional: true
+- tapOn:
+    text: "^Gym$"
+    index: 0
+# in-view: the door's title at the top of the Gym tab
+- extendedWaitUntil:
+    visible: "^Join your gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-gym-card-verify"
+- takeScreenshot: ${SHOT}-1-door
+- tapOn:
+    id: "join-gym-card-verify"
+# in-view: the number box is the first thing on Find my gym as it opens
+- extendedWaitUntil:
+    visible:
+      id: "find-gym-phone"
+    timeout: 30000
+- tapOn:
+    id: "find-gym-phone"
+- eraseText: 20
+- inputText: "9876501061"
+- runFlow:
+    when:
+      visible:
+        id: "find-gym-name"
+    commands:
+      - tapOn:
+          id: "find-gym-name"
+      - eraseText: 40
+      - inputText: "Asha"
+- hideKeyboard
+- takeScreenshot: ${SHOT}-2-find-form
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Verify with WhatsApp$"
+- tapOn: "^Verify with WhatsApp$"
+# in-view: the join screen's card is at the top of the page that replaces Find my gym
+- extendedWaitUntil:
+    visible: "Gym code .*"
+    timeout: 30000
+- assertNotVisible: "^You are a member of .*"
+- takeScreenshot: ${SHOT}-3-found-join-screen
+# D1: a join needs a verified number. Normal mode asks for the number here (the made-up answer stands in again);
+# a screen that already shows the verified number has no box.
+- runFlow:
+    when:
+      visible:
+        id: "join-quiet-phone"
+    commands:
+      - tapOn:
+          id: "join-quiet-phone"
+      - eraseText: 20
+      - inputText: "9876501061"
+      - hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- tapOn:
+    id: "join-quiet-go"
+- extendedWaitUntil:
+    visible: "^Opening .*"
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${SHOT}-4-opening
+- extendedWaitUntil:
+    notVisible:
+      id: "brand-opening"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+- extendedWaitUntil:
+    notVisible:
+      id: "join-quiet"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^${TGYM}$"
+- assertNotVisible: "^Join your gym$"
+- assertNotVisible: "^Your number is not on the list$"
+- takeScreenshot: ${SHOT}-5-gym-tab
+- openLink: "mettleup://qa-plan?find=off&reset=1"
+- tapOn:
+    text: "^Open$"
+    optional: true

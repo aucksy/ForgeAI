@@ -329,7 +329,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051"
+ALONE_PARTS="u1051 unight"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -5715,6 +5715,53 @@ part_u1051() {
   return $rc
 }
 qa_runs u1051 && ! qa_runs uat && { upart u1051 part_u1051; }
+
+# Onboarding night build (15 Dec 2026, R-1057..R-1063, card R-1059 "pictures"): the approved prototype's scenarios
+# walked on the new screens, light AND dark at normal text (R-1050: no largest text). Runs alone only (only=unight,
+# ALONE_PARTS), never in a whole run (every flow here also runs in its own part). Per look, each from a fresh install:
+#   a  scenario A/F  sign-in -> join screen -> verify (made-up found) -> Opening -> Gym tab   uat-rel-r1023-a-join.yaml
+#   d  scenario D    not on the list, Become a member and back, Android Back, waiting card   uat-rel-night-d-comeback.yaml
+#   g  scenario G    Gym tab door -> Find my gym -> found -> join -> Gym tab                  uat-rel-night-g-found-join.yaml
+#   k  scenario K    door -> Find my gym -> no gym (Recommend, Try another, Not now)          uat-rel-r1060-door.yaml
+#   u  under 18      the 18+ box, "I am under 18" stop                                        uat-rel-r1011-e-u18.yaml
+#   up upgrade       a phone used with no account: sign-in once, "Not now", never again       uat-rel-night-upgrade.yaml
+#   n  scenario N    first launch offline: "You're offline", Try again, Start a workout       uat-rel-r1011-d-offline.yaml
+# Pictures rel-night-<scenario>-<look>-<step>.png. Not here (card R-1059 says why): C and E (parts u1014 and the
+# cross-role journey xj-5), H and M (no QA stand-in reaches them yet), P (iPhone only), L (not tonight, R-1062).
+part_unight() {
+  local rc=0 was look
+  mkdir -p "$OUT/uat-release"
+  if ! qa_gym shop; then log "unight: no shop gym"; status=1; return 1; fi
+  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
+  adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+  for look in light dark; do
+    if [ "$look" = dark ]; then adb shell cmd uimode night yes >/dev/null 2>&1 || true; else adb shell cmd uimode night no >/dev/null 2>&1 || true; fi
+    sleep 3
+    log "unight: look $look"
+    uat_flow "unight_a_$look" uat-rel-r1023-a-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=found -e SHOT="rel-night-a-$look" || rc=1
+    uat_flow "unight_d_$look" uat-rel-night-d-comeback.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e SHOT="rel-night-d-$look" || rc=1
+    uat_flow "unight_g_$look" uat-rel-night-g-found-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e SHOT="rel-night-g-$look" || rc=1
+    uat_flow "unight_kseed_$look" gate-demo.yaml || rc=1
+    uat_flow "unight_k_$look" uat-rel-r1060-door.yaml -e TCODE="$TCODE" -e SHOT="rel-night-k-$look" || rc=1
+    uat_flow "unight_u_$look" uat-rel-r1011-e-u18.yaml -e SHOT="rel-night-u-$look" || rc=1
+    uat_flow "unight_up_$look" uat-rel-night-upgrade.yaml -e SHOT="rel-night-up-$look" || rc=1
+    adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || true
+    adb shell svc wifi disable >/dev/null 2>&1 || true
+    adb shell svc data disable >/dev/null 2>&1 || true
+    sleep 3
+    uat_flow "unight_n_$look" uat-rel-r1011-d-offline.yaml -e SHOT="rel-night-n-$look" || rc=1
+    adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || true
+    adb shell svc wifi enable >/dev/null 2>&1 || true
+    adb shell svc data enable >/dev/null 2>&1 || true
+    sleep 5
+  done
+  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-night-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-night-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT night: $(find "$OUT/uat-release" -name 'rel-night-*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || { log "PART UNIGHT FAILED (flows unight_*)"; status=1; }
+  return $rc
+}
+qa_runs unight && ! qa_runs uat && { upart unight part_unight; }
 
 # The u-parts run alone (a split round's shards 5 and 6, or `only`): their pictures in qa-out/uat-release/ too.
 ! qa_runs uat && [ -n "$(find "$OUT" -name 'rel-*.png' -print -quit 2>/dev/null)" ] && uat_gather

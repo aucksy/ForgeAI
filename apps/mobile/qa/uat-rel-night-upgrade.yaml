@@ -1,0 +1,81 @@
+# Onboarding night build (15 Dec 2026), scenario "Upgrade" (R-1058 S2, D28): a phone that already uses MettleUp with
+# NO account gets the new version. On its next start the sign-in screen shows ONCE, with a quiet "Not now"; after
+# "Not now" the app opens as before and the next start never asks again. Both phones: Android part unight and the
+# iPhone trial ios-night run this file in light and dark at normal text. SHOT = picture prefix
+# (rel-night-up-<look> on Android, ios-night-up-<look> on iPhone).
+# The QA build carries the 'googleSignIn' stand-in, so the ask is allowed here (upgradeAskRun: canSignIn).
+#  1. Set up with no account: Android the demo data (gate-demo.yaml), iPhone the welcome "Use without an account".
+#  2. The app is closed and opened again (the "new version" start): "Get stronger every week" with "Not now".
+#     NEGATIVE: no gym face ("Sign in to join ..."), no Workout tab behind it.
+#  3. "Not now" -> the app as before (the tab bar). 4. Closed and opened again: straight in, no sign-in screen.
+# A real store-version upgrade (the old release installed first, then this one over it) is his 2-minute check.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow:
+    when:
+      platform: Android
+    file: gate-demo.yaml
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - launchApp:
+          clearState: true
+      # in-view: the first screen of a fresh install
+      - extendedWaitUntil:
+          visible: "^Skip$|Get stronger every week"
+          timeout: 120000
+      - runFlow: ios-sub-welcome.yaml
+# in-view: the tab bar is always on screen
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+# 2. The next start: the once-only ask.
+- launchApp:
+    stopApp: true
+    clearState: false
+# in-view: the sign-in screen fills the page as the app opens
+- extendedWaitUntil:
+    visible:
+      id: "sign-first-not-now"
+    timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Get stronger every week$"
+- assertNotVisible: "^Sign in to join .*"
+- assertNotVisible: "^Profile$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Continue with Google$"
+- takeScreenshot: ${SHOT}-1-ask
+# 3. "Not now": the app as before.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-not-now"
+- tapOn:
+    id: "sign-first-not-now"
+# in-view: the tab bar is always on screen
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 30000
+- assertNotVisible:
+    id: "sign-first-not-now"
+- takeScreenshot: ${SHOT}-2-after-not-now
+# 4. The start after that: never asked again.
+- launchApp:
+    stopApp: true
+    clearState: false
+# in-view: the tab bar is always on screen
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible:
+      id: "sign-first-not-now"
+    timeout: 5000
+- assertNotVisible: "^Get stronger every week$"
+- takeScreenshot: ${SHOT}-3-next-start-no-ask

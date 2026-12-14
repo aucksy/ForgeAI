@@ -212,5 +212,38 @@
   },
   "gate_log": [
     "15 Dec 2026 integration (land/onboarding-night): merged S+J+G; final-merge items 1-6 done (2c7e52f45, 357b0b2ce); items 7-10 + words left (R-1059 integration_handover)."
-  ]
+  ],
+  "pictures": {
+    "by": "phone-pictures builder part 1, 15 Dec 2026 night (branch wip/onboarding-night-pics)",
+    "android_part": "unight (run alone: qa_dispatch.py --only unight; ALONE_PARTS, never in a whole run). Light and dark, normal text. Pictures rel-night-<scenario>-<look>-<step>.png in qa-out/uat-release/ (prefix order follows the reused flows' SHOT-<step> pattern).",
+    "android_flows": {
+      "A/F": "uat-rel-r1023-a-join.yaml FIND=found (reused)",
+      "D": "uat-rel-night-d-comeback.yaml (NEW)",
+      "G": "uat-rel-night-g-found-join.yaml (NEW)",
+      "K": "gate-demo + uat-rel-r1060-door.yaml (reused)",
+      "Under 18": "uat-rel-r1011-e-u18.yaml (reused)",
+      "Upgrade": "uat-rel-night-upgrade.yaml (NEW)",
+      "N": "uat-rel-r1011-d-offline.yaml with airplane mode (reused)"
+    },
+    "android_elsewhere": {
+      "C": "part u1014 (mship=noplan)",
+      "E": "cross-role journey xj-5-switch",
+      "P": "iPhone only (ios-gate-qr, ios-r1060-door-light)"
+    },
+    "iphone_list": "NOT DONE (helper hit its memory line). To add: ios.yml trial name ios-night (alone; add to the memberPlan stand-in condition for ios-r950), group join, step that makes the online QA Invite Gym (copy the r1023 step), then for look in light dark (xcrun simctl ui $UDID appearance $look): ios-r1023-join.yaml TAG=night-$look, ios-r950-not-on-list.yaml TAG=night-$look, uat-rel-night-g-found-join.yaml TCODE=$code TGYM='QA Invite Gym' SHOT=ios-night-g-$look, uat-rel-night-upgrade.yaml SHOT=ios-night-up-$look, ios-r1060-door-light.yaml (copy its ios-60-* pictures with a night-$look- prefix after each look); add O_NIGHT to the summary list. The two NEW cross-platform flows already branch on platform (iOS seeds with ios-sub-welcome.yaml).",
+    "not_reachable_on_cloud_phone": [
+      "H welcome back with no gym code: needs a signed-in account whose saved profile names a gym (welcomeBackMark). The qa-google stand-in makes no server account, so welcomeBack is always null. Needs a QA stand-in (app code, integration helper), e.g. qa-google ...&back=1&gym=<name> writing the welcome-back mark; then a flow can be written.",
+      "M This number is on another account: numberTakenNow asks the server with a real proof; the QA made-up answer has no proof, so it never shows. Needs a QA stand-in (e.g. qa-plan?find=taken) in app code.",
+      "D come-back lines (If you sent the form..., Request sent to <gym>): becomeMember in a QA build opens the plain join page without noteLeft, so no come-back mark is written. The D flow proves the card stays with its way on after the browser, Android Back = Skip for now, and the waiting card (mship=waiting)."
+    ],
+    "run_risk": "Every QA build carries googleSignIn, so the R-1058 upgrade ask (sign-in once with Not now) can show on ANY flow that seeds with no account (gate-demo, ios-sub-welcome) and then restarts the app (launchApp stopApp). Flows that restart after the seed may go red on the sign-in screen. Check the first whole run for this before labelling reds.",
+    "his_2_minute_checks": [
+      "Real WhatsApp proof on the join screen and on Find my gym (A, G, K)",
+      "Real join web page: send the form, Back to MettleUp, see Request sent to <gym>, then Continue -> Waiting card (D)",
+      "Real Google sign-in on Android; real Apple sign-in on iPhone",
+      "Reinstall with the same account: Welcome back, <name> join screen (H)",
+      "A number already on another account (M)",
+      "Upgrade from the Play store version to this one on a phone used with no account: sign-in once with Not now"
+    ]
+  }
 }
