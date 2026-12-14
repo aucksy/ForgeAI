@@ -18,11 +18,13 @@ const read = (rel: string): string => readFileSync(path.join(SRC, rel), 'utf8');
 describe('R-917 A: a gym code waiting opens the join screen first', () => {
   const welcome = read('onboarding/components/WelcomeScreen.tsx');
   it('the welcome draws the join screen when a code waits, before the main screen and never phone sign-in first', () => {
-    const join = welcome.indexOf('!started && gymCodeWaiting ? (');
+    // R-1059 (B2): the Quiet join screen (JoinQuiet) replaced the R-917 GymFirstJoin on the welcome, both phones.
+    const join = welcome.indexOf("joinView === 'quiet' && quietCode ? (");
     const main = welcome.indexOf('testID="welcome-main"');
     expect(join).toBeGreaterThan(0);
     expect(main).toBeGreaterThan(join);
-    expect(welcome).toContain('<GymFirstJoin');
+    expect(welcome).toContain('<JoinQuiet');
+    expect(welcome).not.toContain('<GymFirstJoin');
   });
   it('the join screen has the approved words: Join <gym>, Gym code, Your name, Optional features, Join gym, Not your gym?', () => {
     const j = read('onboarding/components/GymFirstJoin.tsx');

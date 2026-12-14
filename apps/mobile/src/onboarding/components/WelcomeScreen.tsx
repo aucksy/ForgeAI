@@ -41,7 +41,7 @@
  * sign-in card"): the first welcome screen already shows one. A found member who goes straight into the gym
  * (phoneSignInApi.goStraightIn) sees "Opening <gym>..." here until the app opens, also when the gym's colours draw
  * this screen afresh.
- * R-917 (owner-approved prototype, 5 Dec 2026): a gym code waiting opens the gym's join screen first (GymFirstJoin),
+ * R-917 (owner-approved prototype, 5 Dec 2026): a gym code waiting opens the gym's join screen first (R-1059: JoinQuiet),
  * then "Verify your gym membership" (shop/VerifyMembership; found = straight into the app on the Gym tab). "Verify
  * later" / "Continue to the app" ask "Skip backup?" when not signed in, then the 2 setup questions (the name is
  * known). With no code, the first button is "Join my gym", then "Used MettleUp before? Bring back your workouts"
@@ -113,7 +113,6 @@ import { welcomeGoogleShown, WelcomeGoogle } from './WelcomeGoogle';
 import { useWaitingGym, WelcomeGymCode } from './WelcomeGymCode';
 import { BackRow, OrangePill, OutlinePill, SubHeading, TextLink } from './WelcomeParts';
 import { WelcomePhone } from './WelcomePhone';
-import { GymFirstJoin } from './GymFirstJoin';
 import { qaGoogleExtra, SignFirst } from './SignFirst';
 import { JoinQuiet } from './JoinQuiet';
 import { JOIN_QUIET_WORDS, quietJoinShown, quietStartName, welcomeJoinView } from '../joinQuiet';
@@ -859,20 +858,6 @@ export function WelcomeScreen() {
                 onPhone={() => goView('phone')}
                 onOtherWays={() => setOthersOpen(true)}
                 onOfflineStart={startSteps}
-              />
-            </Animated.View>
-          ) : !started && gymCodeWaiting ? (
-            <Animated.View key="join" entering={FadeIn.duration(motion.base)} style={{ gap: space.xl, paddingTop: space.lg }}>
-              {/* ---------------------------------------------------------------- R-917 the gym's join screen first */}
-              <GymFirstJoin
-                key={gymCodeWaiting}
-                code={gymCodeWaiting}
-                initialName={draft.name}
-                onOtherWays={() => {
-                  // "Not your gym? Other ways to start": the code goes; every other way in shows.
-                  gym.clear();
-                  setOthersOpen(true);
-                }}
               />
             </Animated.View>
           ) : !started && finding ? (
