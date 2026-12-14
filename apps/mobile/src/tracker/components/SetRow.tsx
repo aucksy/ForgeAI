@@ -104,12 +104,6 @@ interface SetRowProps {
   exName?: string;
   /** LW-27: how the row is spoken: "set 2", "warm-up 1", "drop set 3". */
   spoken?: string;
-  /**
-   * R-576: this set's aim is unusual (not raised after a long rest, moved up, topped up ...): a small accent mark
-   * on the set number, which opens the card's reason (`onOpenWhy`).
-   */
-  whyMark?: boolean;
-  onOpenWhy?: () => void;
 }
 
 const parseNum = parseTyped;
@@ -157,8 +151,6 @@ export const SetRow = memo(function SetRow({
   onOpenTimer,
   exName = 'Exercise',
   spoken,
-  whyMark = false,
-  onOpenWhy,
 }: SetRowProps) {
   const updateSet = useActiveWorkout((s) => s.updateSet);
   const toggleDone = useActiveWorkout((s) => s.toggleDone);
@@ -534,23 +526,8 @@ export const SetRow = memo(function SetRow({
               </View>
             ) : null}
           </Pressable>
-          {/* R-576: the set's aim has a reason: a small accent "i" on the set number opens it in the box above.
-              R-707 review (F253): drawn closed (soft disc, accent "i"), never the solid disc that now means "open". */}
-          {whyMark ? (
-            <Pressable
-              onPress={() => {
-                tap();
-                onOpenWhy?.();
-              }}
-              hitSlop={8}
-              testID={`set-why-${exName}-${label}`}
-              accessibilityRole="button"
-              accessibilityLabel={`Why ${which} aims this way`}
-              style={{ position: 'absolute', left: L.padX - 2, bottom: 2, width: 14, height: 14, borderRadius: 7, alignItems: 'center', justifyContent: 'center', backgroundColor: color.accentSoft, borderWidth: 1, borderColor: color.accent }}
-            >
-              <Text style={{ fontFamily: type.bodyBold, fontSize: 10, lineHeight: 12, color: color.accent }}>i</Text>
-            </Pressable>
-          ) : null}
+          {/* R-1052 (owner, 14 Dec 2026: "yes remove those i marks on set numbers"): no "i" on the set number. A
+              reason about some sets sits behind the "i" on the target box above, and names its sets. */}
 
           {/* PREVIOUS — the numbers (a second line rather than cut off), then "@ 9" with Track RPE. R-705: not in a
               narrow window (the phone forced sideways); the boxes' grey hints still show last time's numbers, or the plan's target. */}

@@ -3498,7 +3498,7 @@ part_u454() {
 # a fresh install with the demo: flow a logs his Hip Thrust Machine 10 x 10, 10 x 11, 15 x 10 and Lateral Raise
 # 20 x 20, 17, 15, 19 and saves them as a routine. The phone clock moves 29 days on; flow b: Hip Thrust reads
 # "Previous set volume: 360 kg · Today's target: 380 kg" (before: 310) with no reason and the plain "i", rows
-# 10 x 11, 10 x 12, 15 x 10; Lateral Raise steps to 22.5 kg with its reason, the standing-out "i" and row marks;
+# 10 x 11, 10 x 12, 15 x 10; Lateral Raise steps to 22.5 kg with its reason (R-1052: never an "i" on a set number);
 # discarded. 20 more days (7 weeks); flow c: the break, lower on purpose and said. Then 20 days back (day 29):
 # R-673 flow b's day finished with every target met ("Every target met."). Also runs alone with
 # only=u576. Pictures rel-r576-*.png.
@@ -6065,7 +6065,7 @@ part_feel() {
   # pass's top line). A picture of it open, then one swipe inside it (a long sheet hides its bottom).
   # sheets.txt names the exact control tapped, for the picture brief (T1).
   : > "$OUT/feel/sheets.txt"; n=0
-  for pat in 'aims this way$' '^Target .*Tap for why' '^More for ' '^Rest timer .*Change$' \
+  for pat in '^Target .*Tap for why' '^More for ' '^Rest timer .*Change$' \
              '^Add RPE for |RPE [0-9.]+\. Change$' 'Change set type$' 'Workout duration .*Tap to pause' \
              '^Show how to do ' '^Note for '; do
     n=$((n + 1)); feel_back_to_workout; feel_scroll_top; row=""

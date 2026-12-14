@@ -324,13 +324,13 @@ export function whyKey(why: readonly Why[]): string {
   return JSON.stringify(why);
 }
 
-/** R-707: what the target box says and marks (`boxWhy`). */
+/** R-707: what the target box says (`boxWhy`). */
 export interface BoxWhy {
   /** Reasons about the whole exercise: always in the box, never behind an "i". */
   notes: string[];
   /** Reasons about some sets only: behind the box's "i". */
   more: string[];
-  /** The open working sets those reasons are about: their rows carry the small mark. */
+  /** The open working sets those reasons are about. Data only: since R-1052 (14 Dec 2026) no row draws a mark. */
   marks: number[];
   /** Whether the box has an "i" at all (something behind it: a reason about some sets, or a switch). */
   showI: boolean;
@@ -373,7 +373,8 @@ export function seenAfterOpen(seenKey: string | null, key: string): string {
  * R-707 (owner, 27 Nov 2026, O-08 / O-12): which reasons are a note and which mark sets.
  *  - A reason about the whole exercise (no sets), about every working set, or reasons that together cover every
  *    working set: one note each, in the box, no "i" and no set marks.
- *  - A reason about some sets only: a mark on those sets that are still open, its words behind the "i".
+ *  - A reason about some sets only: its words behind the box's "i" (`marks`: its sets still open; no row mark
+ *    since R-1052).
  *  - A reason whose sets are all done is history: dropped (a note too, once every set it names is ticked).
  *  - Every working set done: the box shows only the result (no reasons, no marks, no "i").
  * `workingSets`: how many working sets the card has; `doneSets`: their numbers that are ticked. PURE.

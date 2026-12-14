@@ -414,8 +414,8 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     [kgPlanned, kgLine, target],
   );
   // R-707 (owner O-08, O-09, O-12): a reason about the whole exercise is one note in the box, never an "i" on every
-  // set; a set carries a mark only while it alone is the exception and is still open; once every working set is
-  // ticked the box shows only the result. The open box says only why (the rows show the plan).
+  // set; a reason about some sets only sits behind the box's "i" (R-1052, 14 Dec 2026: no "i" on the set numbers);
+  // once every working set is ticked the box shows only the result. The open box says only why (the rows show the plan).
   const working = rows.filter((r) => r.planNo != null);
   const [seenWhy, setSeenWhy] = useState<string | null>(null);
   const boxed = boxWhy(
@@ -430,7 +430,6 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     },
     (w) => whyText(w, (kg) => fmtWeight(kg, units)),
   );
-  const markedSets = new Set(boxed.marks);
   // R-732 (F286, owner's gym note 28 Nov 2026): with no live total box, the box's top line is only what the set rows
   // cannot show, each thing once: the reason note when there is one ("You did 65, 40. That's plenty: try Pistol
   // Squat next ..."), else the short news (a first time, another version). Nothing to say: no box. A box that only
@@ -1041,8 +1040,6 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             onOpenTimer={logType === 'time' ? onOpenTimer : undefined}
             exName={exercise.name}
             spoken={r.spoken}
-            whyMark={r.planNo != null && markedSets.has(r.planNo)}
-            onOpenWhy={openWhy}
           />
           {/* R-638: no rest after this set, because its drop set is next; say so where the rest would show. */}
           {dropNextKeys !== '' && dropNextKeys.split('|').includes(r.set.key) ? (

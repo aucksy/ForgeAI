@@ -216,7 +216,7 @@ describe('R-576: fewer sets than last time', () => {
   });
 });
 
-describe('R-576: per-set reasons, and their rows are marked', () => {
+describe('R-576: per-set reasons name their sets (R-1052: no mark on the rows)', () => {
   it('R-143: a lighter set that reached the top moves up; the extra rep that keeps it above is named', () => {
     const h = sess('2026-11-01', [[12, 10], [12, 10], [10, 12]]);
     const t = computeProgressionTarget({ exercise: ex({ name: 'Dumbbell Curl', equipment: 'dumbbell' }), target: range(8, 12, 3), history: [h], todayISO: '2026-11-05' });

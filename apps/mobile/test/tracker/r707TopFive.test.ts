@@ -129,12 +129,10 @@ describe('F253: every "i" shows whether it is open', () => {
       expect(closed.glyph).not.toBe('onAccent');
     }
   });
-  it('the small "i" on a set row is drawn closed (soft disc, accent "i"), never the solid "open" disc', () => {
+  it('R-1052 (owner, 14 Dec 2026): a set row has no small "i" at all, so no closed or open look to get wrong', () => {
     const row = src('tracker/components/SetRow.tsx');
-    const mark = row.slice(row.indexOf('testID={`set-why-'), row.indexOf('>i</Text>'));
-    expect(mark).toContain('backgroundColor: color.accentSoft');
-    expect(mark).toContain('color: color.accent }}');
-    expect(mark).not.toContain('color.onAccent');
+    expect(row).not.toContain('set-why-');
+    expect(row).not.toContain('>i</Text>');
   });
   it('a plain box is not a switched-off button; the open box speaks its reasons', () => {
     const card = src('tracker/components/ExerciseLogCard.tsx');
@@ -158,7 +156,7 @@ describe('F255: a finished exercise says each thing once', () => {
     expect(b.marks).toEqual([]);
     expect(b.showI).toBe(false);
   });
-  it('a done set loses its mark; the open set keeps it', () => {
+  it('a done set drops out of the marked sets; the open set stays in them', () => {
     const b = box([{ kind: 'liftUp', sets: [1, 3], weightKg: 12 }], { doneSets: [1] });
     expect(b.marks).toEqual([3]);
   });

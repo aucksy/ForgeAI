@@ -167,7 +167,8 @@ appId: com.mettleup.app
 - assertNotVisible: "^Next set: .*"
 - takeScreenshot: rel-r454-g-lateral-after-set-1
 # R-660 A (29 Nov 2026; was R-576's catch-up rep): the heavier plan's total sits under 1,420 kg on purpose, and
-# 20 x 17, 15, 19 already pass it, so set 2 aims 17 as last time, with no extra rep and no small "i".
+# 20 x 17, 15, 19 already pass it, so set 2 aims 17 as last time, with no extra rep. R-1052 (14 Dec 2026): a set
+# number never carries a small "i"; the check below guards that.
 - assertNotVisible: ".*extra rep.*"
 - assertNotVisible:
     id: "set-why-Lateral Raise-2"
