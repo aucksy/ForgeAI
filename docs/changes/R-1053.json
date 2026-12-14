@@ -76,20 +76,22 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "CI run 49214157796 on f9c8a91be: scope, database, check, razorpay-test-mode all success (first run 49209737613 on 4ff04f8 failed on tap lint + silent-catch ratchet = test fault, fixed in f9c8a91be).",
       "checks": {
         "iphone_build": "n-a: tag none"
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "owner_ok": "\"this doesn't need extensive testing / Just make sure the variables are correctly populated\" 14 Dec 2026 09:29 IST",
+      "evidence": "Pictures: run 49214157796 artifact dashboard-uat-pictures r866-iphone-se-4-poster.png and r866-iphone-se-4a-poster-perks.png read by eye: gym name Shakti Gym, code QA0002, link app.mettleup.fit/j/QA0002, 4 perks (busy off), Print poster + Download picture, toast 'Poster saved as a picture.'. Design match vs board 1797220598-ba55: same layout, words, art. Printed RAM Fitness Club PDF/PNG checked by eye.",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "owner_ok": "\"this doesn't need extensive testing / Just make sure the variables are correctly populated\" 14 Dec 2026 09:29 IST",
+      "evidence": "Unit test test/crm/r1053MemberPoster.test.ts passed in run 49214157796 (Unit tests dashboard/CRM success): name, code, link filled, busy line only when on, blank-name fallback. e2e r866-uat.spec.mjs passed (Admin journeys - UAT pictures success): member-poster contains QA0002, perks, download file invite-poster-QA0002.png. Real gym: RAM Fitness Club code DAB8DE, https://app.mettleup.fit/j/DAB8DE returns 200 with the gym name."
     },
     "G7_delivered": {
       "done": false,
