@@ -26,27 +26,50 @@
   "also_sessions": [],
   "project_path": "",
   "dark": false,
-  "file_boundary": [],
-  "screens": [],
-  "neighbour_screens": [],
+  "file_boundary": [
+    "apps/mobile/src/cloud/googleHere.ts",
+    "apps/mobile/src/cloud/account.ts",
+    "apps/mobile/src/cloud/appleSignIn.ts",
+    "apps/mobile/src/onboarding/signFirst.ts",
+    "apps/mobile/src/onboarding/components/SignFirst.tsx",
+    "apps/mobile/src/onboarding/welcomeStart.ts",
+    "apps/mobile/src/shop/InviteScreen.tsx",
+    "apps/mobile/app.json",
+    "apps/mobile/package.json",
+    "deploy/panel/",
+    "docs/legal/",
+    "docs/ios/APP-STORE-LISTING.md",
+    "docs/USER-ACTIONS.md"
+  ],
+  "screens": [
+    "Sign in (first screen, both phones)",
+    "Profile ways back (Apple line)",
+    "Join screen name boxes (Apple hid the name)",
+    "Under-18 stop"
+  ],
+  "neighbour_screens": [
+    "Join your gym (Quiet list)",
+    "Setup questions",
+    "Offline card"
+  ],
   "gates": {
     "G0_family": {
       "done": false,
-      "evidence": "",
+      "evidence": "Family: a sign-in way that one phone lacks. Searched googleSignInHere, onIphone() and Platform.OS ios near sign-in: welcomeStart.ts:149, InviteScreen.tsx:198, Drive restore link, Profile account card, restore gate. Plan section 5 lists each; all move to the split gate.",
       "checks": {
-        "user_paths": "",
-        "actions_list": "",
-        "leave_return": ""
+        "user_paths": "State: this phone is signed in to account X and saved data X comes back. First install Apple -> setup or join; reinstall same Apple ID -> same account, data back by itself; Google on Android then Apple on iPhone same email -> same account; Apple relay email then Google -> new account, R-1062 must stop it; cancel sheet -> stays with closed line; offline -> offline card; app killed mid-sheet -> sign-in screen; delete account -> Apple link cancelled; sign out -> sign-in screen, name kept; access removed in iPhone Settings -> signed out next start; under 18 -> kind stop, no account. Full list: docs/designs/R-1057.md section 5.",
+        "actions_list": "added: Sign in with Apple; cancel the Apple sign-in link when deleting the account",
+        "leave_return": "Apple sheet (iPhone), Apple web page (Android), Google sheet: DONE -> next journey step (join, setup or app); GAVE UP -> sign-in screen with the closed line and both buttons; Android Back on the web page = gave up; iPhone system sheet has Cancel only. Terms and Privacy links -> browser; back -> sign-in screen with the tick kept."
       }
     },
     "G1_design": {
       "done": false,
-      "evidence": "",
+      "evidence": "Plan docs/designs/R-1057.md: target journey, foundations, today's code, the change per phone, live steps, user paths, tests and proof.",
       "checks": {
-        "moment": "",
+        "moment": "A new member at the gym desk or at home, phone in one hand, 10-20 seconds to decide whether to trust the app with her account; she wants one tap she knows.",
         "picture": "",
         "design_yes": "",
-        "leader": ""
+        "leader": "Hevy: Apple and Google on the first screen on iPhone; Google and email on Android. We add Apple on Android (his 6 Dec words) and phone recovery (R-1062)."
       }
     },
     "G2_goldfish": {
@@ -102,5 +125,5 @@
     }
   },
   "escapes": [],
-  "plan": "docs/audit/ONBOARDING-RECHECK-2026-12-14.md"
+  "plan": "docs/designs/R-1057.md"
 }
