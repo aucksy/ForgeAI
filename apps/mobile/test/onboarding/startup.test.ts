@@ -22,6 +22,7 @@ vi.mock('@/tracker/phone/phoneSync', () => ({ phoneAfterErase: async () => undef
 import type { OnboardingInput } from '@/onboarding/form';
 import { bootFailureFrom, bootMessage, isStorageFull } from '@/onboarding/bootFailure';
 import { isStaleDbHandle } from '@/db';
+import type { SQLiteBindValue } from 'expo-sqlite';
 import { StartupError } from '@/db/startupError';
 
 import { bootRealApp, installRealDb, openRealDb, uninstallRealDb, type RealDb } from '../helpers/realDb';
@@ -196,7 +197,7 @@ function staleHandle(db: RealDb, error: string, closes: { n: number }): RealDb {
   const h = Object.create(db) as RealDb;
   h.getFirstAsync = (async (sql: string, ...p: unknown[]) => {
     if (sql.includes('FROM user_profile')) throw new Error(error);
-    return db.getFirstAsync(sql, ...p);
+    return db.getFirstAsync(sql, ...(p as SQLiteBindValue[]));
   }) as typeof db.getFirstAsync;
   h.closeAsync = async () => {
     closes.n += 1;
@@ -311,7 +312,7 @@ describe('a database link that went stale at start-up (R-1051, real SQLite)', ()
     const realGetFirst = live.getFirstAsync.bind(live);
     live.getFirstAsync = (async (sql: string, ...p: unknown[]) => {
       if (sql.includes('FROM user_profile')) throw new Error(STALE);
-      return realGetFirst(sql, ...p);
+      return realGetFirst(sql, ...(p as SQLiteBindValue[]));
     }) as typeof live.getFirstAsync;
     await store.getState().boot();
     expect(store.getState().status).toBe('error');

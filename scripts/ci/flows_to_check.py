@@ -473,7 +473,7 @@ def pick_parts(hits: dict, pmap: dict[str, set[str]]) -> list[str]:
 def expected_order() -> list[str]:
     text = (QA / "run-device-qa.sh").read_text(encoding="utf-8")
     out = []
-    for name in ("OLD_PARTS", "UAT_PARTS", "GATE_PARTS"):
+    for name in ("OLD_PARTS", "UAT_PARTS", "GATE_PARTS", "ALONE_PARTS"):
         m = re.search(r'^%s="([^"]*)"' % name, text, re.M)
         if m:
             out += m.group(1).split()
