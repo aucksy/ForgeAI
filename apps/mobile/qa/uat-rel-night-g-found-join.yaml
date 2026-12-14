@@ -73,9 +73,11 @@ appId: com.mettleup.app
     env:
       FIND: "^Verify with WhatsApp$"
 - tapOn: "^Verify with WhatsApp$"
-# in-view: the join screen's card is at the top of the page that replaces Find my gym
+# in-view: the prototype's join screen (Quiet list) opens at its top, where its heading is. A real phone shows it
+# verified ("Membership verified", the number locked); this QA build has no real proof (find-gym.tsx keeps none for
+# the made-up answer), so it shows the normal join screen; the verified look is his 2-minute check C5.
 - extendedWaitUntil:
-    visible: "Gym code .*"
+    visible: "^Join ${TGYM}$"
     timeout: 30000
 - assertNotVisible: "^You are a member of .*"
 - takeScreenshot: ${SHOT}-3-found-join-screen

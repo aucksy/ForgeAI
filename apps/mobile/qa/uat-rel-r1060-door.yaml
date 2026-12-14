@@ -174,9 +174,10 @@ appId: com.mettleup.app
       FIND: "^Verify with WhatsApp$"
 - tapOn: "^Verify with WhatsApp$"
 - assertNotVisible: "^You are a member of QA Door Gym$"
-# in-view: the Join screen's card is at the top of the page that opens in place of Find my gym
+# in-view: the prototype's join screen (Quiet list) opens at its top, where its heading is (the normal look in this QA
+# build: the made-up answer keeps no real proof)
 - extendedWaitUntil:
-    visible: "Gym code .*"
+    visible: "^Join QA Door Gym$"
     timeout: 30000
 - takeScreenshot: ${SHOT}-6-found-join-screen
 - openLink: "mettleup://qa-plan?find=off&reset=1"
