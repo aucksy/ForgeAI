@@ -21,45 +21,94 @@
     "Plan rows G02, G03, G04, G06, G08/I6, G11 (re-check card 1). Queued behind R-1057's plan."
   ],
   "approved_by": "Owner, 14 Dec 2026 ~23:00 IST, on the re-check plan: \"I will go with your recommendations, except for the issue about using without an account ... So signing in with the email is mandatory ... go ahead and follow the aisd framework and build it.\" This is his go-ahead on the plan, NOT a design yes.",
-  "status": "waiting",
+  "status": "active",
   "session_id": "52546b4b-834e-496e-ab67-0fe194c56c81",
   "also_sessions": [],
   "project_path": "",
   "dark": false,
-  "file_boundary": [],
+  "file_boundary": [
+    "apps/mobile/src/cloud/googleHere.ts",
+    "apps/mobile/src/cloud/account.ts",
+    "apps/mobile/src/cloud/appleSignIn.ts",
+    "apps/mobile/src/onboarding/signFirst.ts",
+    "apps/mobile/src/onboarding/components/SignFirst.tsx",
+    "apps/mobile/src/onboarding/welcomeStart.ts",
+    "apps/mobile/src/shop/InviteScreen.tsx",
+    "apps/mobile/app.json",
+    "apps/mobile/package.json",
+    "deploy/panel/",
+    "docs/legal/",
+    "docs/ios/APP-STORE-LISTING.md",
+    "docs/USER-ACTIONS.md",
+    "apps/mobile/src/cloud/client.ts",
+    "apps/mobile/src/onboarding/phoneSignIn.ts",
+    "apps/mobile/src/onboarding/joinQuiet.ts",
+    "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
+    "apps/mobile/src/components/settings/AccountCard.tsx",
+    "apps/mobile/src/app/settings/backup.tsx",
+    "apps/mobile/src/cloud/drive.ts",
+    "apps/mobile/src/cloud/copyApi.ts",
+    "supabase/migrations/",
+    ".github/workflows/",
+    "apps/mobile/src/store/accountStore.ts",
+    "apps/mobile/src/onboarding/components/IntroSlides.tsx",
+    "apps/mobile/src/onboarding/introSlides.ts",
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/src/onboarding/components/RestoreSignIn.tsx",
+    "apps/mobile/src/cloud/",
+    "apps/mobile/qa/",
+    "apps/mobile/test/",
+    "apps/mobile/package-lock.json",
+    "package-lock.json",
+    "apps/dashboard/public/privacy.html",
+    "apps/dashboard/public/privacy-hi.html",
+    "apps/dashboard/public/terms.html",
+    ".github/workflows/ios.yml",
+    "scripts/legal_pages.py",
+    "apps/mobile/src/shop/useTermsAgreement.ts",
+    "apps/mobile/src/onboarding/restoreGate.ts",
+    "apps/mobile/src/onboarding/restoreGateRun.ts",
+    "apps/mobile/src/onboarding/upgradeAsk.ts",
+    "apps/mobile/src/onboarding/store/onboardingStore.ts",
+    "apps/dashboard/public/delete-account.html",
+    "docs/launch/",
+    "docs/ios/PARITY.yaml",
+    "apps/mobile/src/shop/joinTerms.ts",
+    "apps/mobile/.maestro/"
+  ],
   "screens": [],
   "neighbour_screens": [],
   "gates": {
     "G0_family": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Family: a sign-in way or first screen that one phone lacks, and every way into the app without an account. Callers of googleSignInHere/onIphone: welcomeStart.ts:149, backup.tsx:44, WelcomeScreen.tsx:393,395,645,661,743, AccountCard.tsx:116,136,162,164, InviteScreen.tsx:198, account.ts:62, drive.ts:92, joinQuiet.ts:55 (J), phoneSignIn.ts backupFileLinkShown. Ways in without an account: SignFirst other ways, start view (Use without an account, Load demo data, Bring workouts, gym code), keptWorkouts escape, _layout for onboarded no-account phones. Plan: docs/designs/R-1057.md section 10.",
       "checks": {
-        "user_paths": "",
-        "actions_list": "",
-        "leave_return": ""
+        "user_paths": "State: this phone is signed in to account X and saved data X comes back. New install, gym code -> sign in (Apple/Google on iPhone, Google on Android) -> join screen (both phones). New install, no code: Android -> setup1, setup2, Gym tab door; iPhone -> verify find mode (D15). Reinstall same account -> data back by itself -> join screen welcome-back mode. Used the app with no account -> sign-in screen once, workouts kept and sent to the account. Signed out in Settings -> sign-in screen. Apple access removed in iPhone Settings -> next start signed out, workouts kept. Closes Apple/Google sheet -> stays, closed line. No tick -> tick line. Under 18 -> kind stop, nothing kept. Offline -> offline card, Start a workout; sign-in on next online start. App killed during the sheet -> sign-in screen again. Killed after sign-in before setup -> setup steps (never the old start view). Another person's workouts on the phone -> refused line (see serious find).",
+        "actions_list": "added: Continue with Apple (iPhone), Google on iPhone, under-18 stop; removed (his 14 Dec named yes, Q3=B): Use without an account, the old start view (Join my gym code view, Bring workouts, Load demo data, Continue with phone number, Other ways to start) from the first screen in store builds; Hevy/Strong import, backup-file restore and gym code stay in Settings and the Gym tab.",
+        "leave_return": "Apple sheet (iPhone) / Google sheet: DONE -> the next step (join, welcome back, find gym, setup); GAVE UP -> sign-in screen with the closed line, tick kept, both buttons; iPhone has no swipe-back on the system sheet (Cancel only). Terms / Privacy notice links open the browser; Back or return -> the sign-in screen, tick kept. Android Back on the sign-in screen leaves the app, nothing lost (D8)."
       }
     },
     "G1_design": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Plan: docs/designs/R-1057.md section 10 (R-1058 part: sign-in required, upgrade ask once, no blank wait), same batch as R-1057; his named yes 14 Dec 2026 ~23:00 IST ('signing in with the email is mandatory', Q3=B).",
       "checks": {
-        "moment": "",
-        "picture": "",
-        "design_yes": "",
+        "moment": "A member opening MettleUp for the first time (or after an update or reinstall), at the gym desk or at home, wanting one tap she knows.",
+        "picture": "The approved onboarding prototype is the design: https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan (artifact ef9e5b51, version 1797270589-56d9; local copy for builders: scratchpad/proto/index.html, contract scratchpad/proto/SPEC.md). Screens: R.signFirst as the ONLY first screen on both phones (no 'Use without an account', no old start view, no blank wait); scenarios A, G, N, P.",
+        "design_yes": "Owner, 14 Dec 2026 ~23:40 IST, before sleep: \"On both the apps, the onboarding journey exactly as the prototype. There should be no mistakes. You have the complete prototype. All the scenarios are right there. The designs are right there ... If there are any gaps that you identify, then you make the best decision to achieve this goal and complete this task.\" Earlier, 14 Dec 2026 ~22:50 IST: \"there is no need to show me designs because we already have a prototype that you can follow or update if required.\" Welcome back decision 14 Dec ~23:15 IST: \"we really only need to welcome her back with a sentence ... the Google sign in, and then the whole page about their name and phone number and the terms and conditions ... can remain same\".",
         "leader": ""
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "360 review 15 Dec 2026 ~00:00-00:20 IST on docs/designs/R-1057.md (sections 9-10): goldfish-critic (37 finds: A 27, B 8, C 2 + 2 later) and goldfish-promises (23 finds, 11 serious). Builder S MUSTs S1-S18 and E1-E2 (scratchpad review-fixes.md), new decisions D27-D35. What changed in the plan: S1 phone-number accounts get the phone way on the Settings sign-in-again card and the restore screen (not the sign-in screen); S2 upgrade ask once with 'Not now' (never on new installs, never under 18, never while the R-1054 restore screen shows); S3 server-down card after one failure or 15 s; S4 shared-phone refusal: 'Sign in as <masked>' then erase with the never-backed-up count; S5/D33/D34 welcome-back only when restored gym_name is set, no complete() until J's back mode ends; S6/D25 S keeps today's connectGymAfterWelcome call, G switches it; S7 store builds never show 'Other ways to start' (CI test), removal its own commit; S8 under-18 stop without the front-desk line; S9/S12/S16 one joint privacy/terms edit incl. body-weight consent line; S13-S15/S18 live steps and App Store blockers. No open serious find left unplanned."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "apps/mobile/test/onboarding/r1057SignIn.test.ts: 24 it.fails tests written before the build (vitest), each failing on today's code: first view same on both phones, buttons per phone, S12 words, closed lines, under-18 stop (S8), server-down card (S3), must-not lines (no phone way / other ways / lost access), routing (welcomeBack D33, iPhone findGym D15/D21, join, down, refused S4), erase sheet count (S4), gate split, masked account (D7), upgrade ask (S2) incl. never with the R-1054 restore screen (R-1054 owner MUST 1), tick asked every time (D2), Apple nonce + credential check, app.json plugin.",
       "checks": {
-        "examples": "",
-        "item_kinds": "",
-        "platform_sides": ""
+        "examples": "n/a: no numbers shown to a member beyond the workout count in the erase sheet (3 / 1 / 0 tested).",
+        "item_kinds": "sign-in ways google/apple; accounts google/apple/phone; restored data with and without gym name; offline, server down, refused.",
+        "platform_sides": "Every branch as iPhone AND Android in apps/mobile/test/onboarding/r1057SignIn.test.ts: firstScreen (iphone true/false, every combination), signInWays(true/false), closedLine(google|apple, iphone true/false), afterSignIn ctx.iphone true/false (welcomeBack both, findGym iPhone vs setup Android, join both), googleSignInHere/driveRestoreHere(true/false). Upgrade ask is the same on both phones (no platform branch)."
       }
     },
     "G4_build": {
@@ -102,5 +151,10 @@
     }
   },
   "escapes": [],
-  "plan": "docs/audit/ONBOARDING-RECHECK-2026-12-14.md"
+  "plan": "docs/designs/R-1057.md#10",
+  "batch_of": "R-1057",
+  "decisions": [
+    "See R-1057 decisions D-S1..D-S7 (same batch)."
+  ],
+  "also_note": "also batch of R-1057"
 }

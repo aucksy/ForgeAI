@@ -48,3 +48,21 @@ check refuses the commit unless this file is updated in the same commit.
     come back, go offline before or after the tap, tap twice fast, "Not your gym?" after Start again.
 22. After the check: found (Gym tab), not on the list (call the desk, Become a member, Skip for now), the join refused
     (code changed, gym closed), Leave gym or Erase everything while the check waits, switch to another gym.
+
+## First screen and account (R-1057 + R-1058, 15 Dec 2026)
+23. First open (both phones): the sign-in screen. Tick the 18+ and terms box (asked every time the screen shows), then
+    "Continue with Google" (both phones) or "Continue with Apple" (iPhone only); close the Google or Apple sheet;
+    sign-in fails or the server is down (after one failed try or 15 seconds: "Start a workout" + "Try again");
+    offline ("You're offline": "Start a workout" / "Try again"); "I am under 18" (a kind stop, "Close"); Android Back
+    (leaves the app). Added: Continue with Apple (iPhone), Google on iPhone, the under-18 stop. Removed from the first
+    screen in store builds (his 14 Dec named yes): Use without an account, Continue with phone number, Other ways to
+    start, Join my gym code view, Bring workouts, Load demo data (Hevy/Strong import, backup-file restore and the gym
+    code stay in Settings and the Gym tab).
+24. Updating with workouts and no account: the sign-in screen once, with "Not now" (opens the app; the backup card keeps
+    reminding). Not shown when the phone's profile is under 18, or when the R-1054 restore screen shows instead.
+25. Sign-in refused because this phone's workouts belong to another account: "Sign in as <masked account>", or
+    "Erase this phone's workouts and start fresh" (confirm sheet with the count never backed up).
+26. Reinstall with saved data: the data comes back by itself; with a gym name in it, the join screen in welcome-back
+    mode (a killed app reopens there); without one, straight into the app.
+27. Settings "sign in again" card: Google (both phones), Apple (iPhone), "Sign in with your phone number" for a
+    phone-number account.
