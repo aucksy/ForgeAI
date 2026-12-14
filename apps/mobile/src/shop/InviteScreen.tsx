@@ -139,7 +139,8 @@ export function InviteScreen() {
       return null;
     };
     // Launch D5/D6: 18+ and the terms, ticked before anything is sent.
-    const notAgreed = quiet ? null : agreementWords(agreed);
+    // R-1059 (D2): a switch (scenario E) shows no 18+ box and asks for none; she ticked it at sign-in or her first join.
+    const notAgreed = quiet || standing === 'other' ? null : agreementWords(agreed);
     if (notAgreed) return show(notAgreed);
     setBusy(true);
     setError(null);
@@ -390,6 +391,7 @@ export function InviteScreen() {
                   setAgreed(v);
                   setError(null);
                 }}
+                tickLine={standing === 'other' ? GYM_FIRST_WORDS.switchTickLine : undefined}
               />
               <InlineError message={error ?? null} />
               <PrimaryButton

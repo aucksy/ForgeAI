@@ -237,6 +237,22 @@ describe('the switch (J4, D1, D6, D8; source checks, both phones share this code
     expect(i).toContain('if (switching) return stayOld();');
     expect(JOIN_VERIFIED_WORDS.stayToast('Iron Den Gym')).toBe('You stay at Iron Den Gym. Nothing changes.');
   });
+  it('D2: the switch screen shows no 18+ box and never asks for it; the SPEC joinSwitch line shows instead', () => {
+    const i = src('shop/InviteScreen.tsx');
+    expect(i).toContain("const notAgreed = quiet || standing === 'other' ? null : agreementWords(agreed);");
+    expect(i).toContain("tickLine={standing === 'other' ? GYM_FIRST_WORDS.switchTickLine : undefined}");
+    const c = src('onboarding/components/GymFirstJoin.tsx');
+    // The line replaces the box (one or the other, never both).
+    expect(c).toMatch(/\{tickLine \? \(\s*<Text [^>]*testID="join-tick-line">\s*\{tickLine\}\s*<\/Text>\s*\) : \(\s*<View>\s*<AgreeBox/);
+    expect(src('onboarding/gymFirst.ts')).toContain(
+      "'When you join, your gym’s leaderboard gets 2 numbers a day: your workouts and the weight you lifted. Other members see your name only if you switch it on.'",
+    );
+  });
+  it('negative: a first join that is not the Quiet list still asks for the 18+ box', () => {
+    const i = src('shop/InviteScreen.tsx');
+    expect(i).not.toMatch(/const notAgreed = null/);
+    expect(i).toMatch(/: agreementWords\(agreed\);/);
+  });
 });
 
 describe('the names the phone runs use on the join and taken screens (R-874; source checks, both phones)', () => {

@@ -90,11 +90,14 @@ export function JoinChoices({
   onChoice,
   agreed,
   onAgreed,
+  tickLine,
 }: {
   choice: SharingChoice;
   onChoice: (c: SharingChoice) => void;
   agreed: boolean;
   onAgreed: (v: boolean) => void;
+  /** R-1059 (D2): given = no 18+ box; this line shows in its place (the switch screen). */
+  tickLine?: string;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (k: string) => setOpen((o) => (o === k ? null : k));
@@ -120,16 +123,22 @@ export function JoinChoices({
       </View>
       <Text style={[sheetText(), { color: color.inkMuted }]}>{REASK_WORDS.stay}</Text>
       <View style={{ height: 1, backgroundColor: color.border, marginVertical: space.sm }} />
-      <View>
-        <AgreeBox agreed={agreed} onChange={onAgreed} />
-        <View style={{ paddingLeft: 48 + space.xs }}>
-          <LearnMore about="what joining shares" open={open === 'agree'} onToggle={() => toggle('agree')} testID="join-agree-more">
-            {GYM_FIRST_WORDS.agreeMore.map((line) => (
-              <Bullet key={line}>{line}</Bullet>
-            ))}
-          </LearnMore>
+      {tickLine ? (
+        <Text style={[sheetText(), { color: color.inkMuted }]} testID="join-tick-line">
+          {tickLine}
+        </Text>
+      ) : (
+        <View>
+          <AgreeBox agreed={agreed} onChange={onAgreed} />
+          <View style={{ paddingLeft: 48 + space.xs }}>
+            <LearnMore about="what joining shares" open={open === 'agree'} onToggle={() => toggle('agree')} testID="join-agree-more">
+              {GYM_FIRST_WORDS.agreeMore.map((line) => (
+                <Bullet key={line}>{line}</Bullet>
+              ))}
+            </LearnMore>
+          </View>
         </View>
-      </View>
+      )}
     </View>
   );
 }
