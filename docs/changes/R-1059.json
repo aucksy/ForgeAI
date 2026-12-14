@@ -184,7 +184,8 @@
       "ios-r1023-join now proves the OPPOSITE of its old check (D21: the iPhone gets the Quiet list); it asserts the sign-in screen strictly, so it passes only on a build with S's iPhone SignFirst (land/onboarding-night), not on land/r1059-join alone.",
       "Other iPhone flows reach the join screen through ios-sub-welcome-quiet.yaml, which works with or without the sign-in screen in front.",
       "uat-rel-r917-a-welcome-join keeps its name and callers (run-device-qa.sh u917, u1014) and only runs uat-rel-r1023-a-join: one path, no second copy of the same checks.",
-      "Merge note for the integration helper: S's branch adds the same 'Sign in to join' + sub-other-ways lines to ios-r1014-declined, ios-r1023-join, ios-r917-join and ios-r950-not-on-list right where J9 replaced the old join; on conflict take J9's version of those four files (the sign-in check lives in ios-sub-welcome-quiet.yaml and, strictly, in ios-r1023-join)."
+      "Merge note for the integration helper: S's branch adds the same 'Sign in to join' + sub-other-ways lines to ios-r1014-declined, ios-r1023-join, ios-r917-join and ios-r950-not-on-list right where J9 replaced the old join; on conflict take J9's version of those four files (the sign-in check lives in ios-sub-welcome-quiet.yaml and, strictly, in ios-r1023-join).",
+      "uat-rel-r917-not-on-list.yaml deleted: only the old r917-a (FIND=none) ran it and its 'Change' step drives the removed R-917 verify form; the not-on-list card on the new join is proven by uat-rel-r1023-b-none.yaml (Android) and ios-r950-not-on-list.yaml (iPhone). ios-sub-welcome-quiet.yaml added to scripts/ci/whole-run-allowlist.json (iPhone only)."
     ]
   }
 }
