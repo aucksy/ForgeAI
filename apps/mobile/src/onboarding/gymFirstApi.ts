@@ -21,7 +21,7 @@ import { checkProblemWords, findProblemWords, firstNameOf, stateWords, whatsAppL
 import { checkStatus, findGyms, noteQaFound, qaFindAnswer, setQaFind, startCheck } from '@/shop/findGymApi';
 import { deskLink, deskMessage, joinPageUrl, splitName, ticketErrorWords, type NotOnListAnswer } from '@/shop/frontDesk';
 import { apiClaimPhone, apiJoinTicket, apiMembership, apiNotOnList } from '@/shop/gymApi';
-import { joinGym } from '@/shop/gymActions';
+import { joinFromInvite, joinGym } from '@/shop/gymActions';
 import { useGymShop } from '@/shop/gymStore';
 import { applyJoinSharing, type SharingChoice } from '@/shop/joinSharing';
 import { takePendingInvite } from '@/shop/pendingInvite';
@@ -34,6 +34,7 @@ import { ensureAlertPermission } from '@/tracker/services/workoutAlerts';
 
 import { GYM_FIRST_WORDS, parseCheck, parseJoined, signInAfterVerify, verifyOutcome, type JoinedGym } from './gymFirst';
 import { heldNextStep, parseHeldJoin, type HeldJoin } from './joinQuiet';
+import { JOIN_VERIFIED_WORDS } from './joinVerified';
 import { numberTakenNow } from './numberTakenApi';
 import { deviceProvenDeps, keepProvenPhone } from './provenPhone';
 import { backFindRoute, type BackFindRoute } from './welcomeBack';
@@ -341,8 +342,17 @@ async function joinHeldNow(): Promise<string | null> {
     const saved = choiceToSave(h.choice, shownFeatures({ os: Platform.OS, machinesOn: true }));
     applyJoinSharing(saved, usePhonePrefs.getState());
     // The 18+ tick was kept by SignFirst or the Quiet list's own box (useTermsAgreement('join').check) before the check.
-    const words = await joinGym(h.code, `${h.first.trim()} ${h.last.trim()}`.trim());
+    // R-1059 (J4, scenario E): a switch she agreed to: the old gym's open orders go now (after the proof), then the
+    // join, which lets the old gym go (joinFromInvite). Nothing changed before this point.
+    const switching = switchOk === h.code.toUpperCase() && useGymShop.getState().link != null;
+    if (switching) {
+      const { settleSwitchOrders } = await import('@/shop/leaveFlow');
+      if (!(await settleSwitchOrders())) return JOIN_VERIFIED_WORDS.switchOnHold;
+    }
+    const name = `${h.first.trim()} ${h.last.trim()}`.trim();
+    const words = switching ? await joinFromInvite(h.code, name) : await joinGym(h.code, name);
     if (words) return words;
+    if (switching) switchOk = null;
     const done: HeldJoin = { ...h, joined: true };
     useGymFirst.setState({ held: done });
     await saveHeld(done);
@@ -425,8 +435,22 @@ export async function resumeHeld(): Promise<HeldJoin | null> {
   }
 }
 
+/** R-1059 (J4): the gym code of a switch she agreed to (orders question answered); memory only. */
+let switchOk: string | null = null;
+
+/**
+ * R-1059 (J4, D1, D6, scenario E): "Switch to <gym>" after the orders question: the switch is HELD (nothing joined,
+ * nothing cancelled) and the separate verify screen shows (host 'app'). The proof joins and lets the old gym go.
+ */
+export function holdSwitch(j: { code: string; gymName: string; first: string; last: string; choice: SharingChoice }): void {
+  switchOk = j.code.toUpperCase();
+  const held: HeldJoin = { v: 1, ...j, joined: false, at: Date.now() };
+  useGymFirst.setState({ held, joined: { code: j.code, gymName: j.gymName, firstName: j.first.trim() }, host: 'app', ...START, number: '', triedNumber: '', attempt: 1 });
+}
+
 /** "Not your gym? Other ways to start" while a join is held: the held join, its check and its proof go. */
 export function dropHeldJoin(): void {
+  switchOk = null;
   if (!useGymFirst.getState().held) return;
   stopPoll();
   dropStartingCheck();

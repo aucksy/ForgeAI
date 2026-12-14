@@ -214,3 +214,27 @@ describe('numberTaken after EVERY proof, normal gym joins too (J1, J11)', () => 
     expect(v).toContain('onAnother={tryAnotherNumber} onLater={onLater}');
   });
 });
+
+describe('the switch (J4, D1, D6, D8; source checks, both phones share this code)', () => {
+  const src = (rel: string): string =>
+    require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../../src', rel), 'utf8') as string;
+  it('Switch asks about open orders first, then holds the switch for the verify screen (no join there)', () => {
+    const i = src('shop/InviteScreen.tsx');
+    const sw = i.slice(i.indexOf("if (standing === 'other') {"), i.indexOf('const hadProof'));
+    expect(sw.indexOf('askSwitchFirst(code, newGym)')).toBeGreaterThan(-1);
+    expect(sw.indexOf('askSwitchFirst(code, newGym)')).toBeLessThan(sw.indexOf('holdSwitch('));
+    expect(sw).not.toMatch(/joinFromInvite|askAndSwitchGym|applyJoinSharing/);
+  });
+  it('after the proof: orders settle, then the join that lets the old gym go', () => {
+    const g = src('onboarding/gymFirstApi.ts');
+    const fn = g.slice(g.indexOf('async function joinHeldNow'), g.indexOf('export async function startJoinVerify'));
+    expect(fn.indexOf('settleSwitchOrders()')).toBeGreaterThan(-1);
+    expect(fn.indexOf('settleSwitchOrders()')).toBeLessThan(fn.indexOf('joinFromInvite(h.code, name)'));
+  });
+  it('Back or Verify later on the switch: she stays at her old gym; nothing changes', () => {
+    const i = src('shop/InviteScreen.tsx');
+    expect(i).toContain('onLater={switching ? stayOld : later}');
+    expect(i).toContain('if (switching) return stayOld();');
+    expect(JOIN_VERIFIED_WORDS.stayToast('Iron Den Gym')).toBe('You stay at Iron Den Gym. Nothing changes.');
+  });
+});

@@ -15,6 +15,10 @@ export const JOIN_VERIFIED_WORDS = {
   backLaterToast: 'Your workouts are on this phone. Verify your number anytime on the Gym tab to reconnect to your gym.',
   /** iPhone number pad has no return key (I22): a "Done" bar above it closes the keyboard. */
   done: 'Done',
+  /** Scenario E (D8, SPEC joinSwitch "Stay"): Back or "Verify later" on a switch keeps her at her old gym. */
+  stayToast: (gym: string) => `You stay at ${gym.trim() || 'your gym'}. Nothing changes.`,
+  /** J4: her old gym's open order could not be cancelled after the proof, so nothing switched. */
+  switchOnHold: 'Your open order at your old gym is not cancelled yet, so you have not switched. Try again.',
 } as const;
 
 /** The privacy line under the number box (D22, J7). Gym mode is J's; find mode is imported by builder G. */
