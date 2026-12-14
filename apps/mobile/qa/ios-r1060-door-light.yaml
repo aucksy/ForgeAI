@@ -110,7 +110,12 @@ appId: com.mettleup.app
           id: "find-gym-name"
       - eraseText: 40
       - inputText: "Asha"
-- hideKeyboard
+# The iPhone number pad has no return key and `hideKeyboard` fails on it (step-ios-numpad-close.yaml).
+- runFlow:
+    file: step-ios-numpad-close.yaml
+    env:
+      AWAY: "We look for your number on the member lists of gyms that use MettleUp[.].*"
+      NEXT: "^Verify with WhatsApp$"
 - runFlow:
     file: sub-find.yaml
     env:

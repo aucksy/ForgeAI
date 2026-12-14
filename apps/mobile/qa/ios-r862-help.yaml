@@ -61,6 +61,18 @@ appId: com.mettleup.app
 # Back on the tabs: an iPhone has no Back key, so the app is closed and opened again (the typed words go with it).
 - stopApp
 - launchApp
+# R-1058 (D28): after a welcome with no account, the next start shows the sign-in screen once, with "Not now".
+# in-view: the ask's "Not now" sits under its buttons; the tab bar is always on screen
+- extendedWaitUntil:
+    visible: "^Profile$|^Not now$"
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: "sign-first-not-now"
+    commands:
+      - tapOn:
+          id: "sign-first-not-now"
 # in-view: the app opens on its tabs; the tab bar is always on screen.
 - extendedWaitUntil:
     visible: "^Profile$"

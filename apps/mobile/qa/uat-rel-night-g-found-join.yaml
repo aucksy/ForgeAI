@@ -66,7 +66,18 @@ appId: com.mettleup.app
           id: "find-gym-name"
       - eraseText: 40
       - inputText: "Asha"
-- hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    file: step-ios-numpad-close.yaml
+    env:
+      AWAY: "We look for your number on the member lists of gyms that use MettleUp[.].*"
+      NEXT: "^Verify with WhatsApp$"
 - takeScreenshot: ${SHOT}-2-find-form
 - runFlow:
     file: sub-find.yaml
@@ -92,7 +103,19 @@ appId: com.mettleup.app
           id: "join-quiet-phone"
       - eraseText: 20
       - inputText: "9876501061"
-      - hideKeyboard
+      # iPhone: JoinQuiet's "Done" bar closes the number pad (hideKeyboard fails on it); Android closes its keyboard.
+      - runFlow:
+          when:
+            visible:
+              id: "join-quiet-done"
+          commands:
+            - tapOn:
+                id: "join-quiet-done"
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - hideKeyboard
 - runFlow:
     file: sub-see-id.yaml
     env:

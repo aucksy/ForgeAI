@@ -52,10 +52,11 @@ appId: com.mettleup.app
     element: "^Start training$"
     timeout: 10000
 - tapOn: "^Start training$"
-# R-782: straight after the welcome, iPhone goes to the Workout tab - no "Connect your gym" screen.
-# in-view: the top of the first page after the welcome
+# R-782 + prototype (setup step 2): straight after the welcome, with no gym, iPhone opens the Gym tab door - no
+# "Connect your gym" screen.
+# in-view: the door's title at the top of the Gym tab
 - extendedWaitUntil:
-    visible: "Start empty workout|Up next: .*"
+    visible: "^Join your gym$"
     timeout: 60000
 - waitForAnimationToEnd:
     timeout: 3000
