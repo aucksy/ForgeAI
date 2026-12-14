@@ -21,7 +21,7 @@
     "Plan rows I1-I4, I7-I14, I34, I39, N7, G10, G60 (re-check section 8, card 5)."
   ],
   "approved_by": "Owner, 14 Dec 2026 ~23:00 IST, on the re-check plan: \"I will go with your recommendations, except for the issue about using without an account ... So signing in with the email is mandatory ... go ahead and follow the aisd framework and build it.\" This is his go-ahead on the plan, NOT a design yes.",
-  "status": "active",
+  "status": "waiting",
   "session_id": "52546b4b-834e-496e-ab67-0fe194c56c81",
   "also_sessions": [],
   "project_path": "",
@@ -145,5 +145,6 @@
       "C": 4,
       "serious": 10
     }
-  ]
+  ],
+  "waiting_for": "His named yes on the R-1057 design board (https://claude.ai/artifact/NiVPnQqyomujcFJZCjdmHX). Set back to active when he says yes, then write his words in G1 checks.design_yes."
 }
