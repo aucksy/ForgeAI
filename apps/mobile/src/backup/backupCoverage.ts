@@ -27,6 +27,8 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   cloud_copy_last_at: 'gym sign-in: cloud copy bookkeeping',
   cloud_copy_full: 'gym sign-in: cloud copy bookkeeping',
   member_account: 'gym sign-in of this phone',
+  // R-1060 (D1, G4): the gym she tapped "Verify later" for; it holds the account id and only that account sees it.
+  pending_gym: 'R-1060: the gym waiting for her WhatsApp proof on the Gym tab (this phone and this account only)',
   // R-630: the under-18 delete still to finish on the server; belongs to this phone, like the sign-in.
   under18_delete_job: 'under-18 server delete still to finish (this phone only)',
   terms_agreed: 'D7: the 18+ / terms tick given on this phone (a restore on another phone asks again)',
