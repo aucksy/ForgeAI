@@ -21,7 +21,7 @@
   },
   "findings": [],
   "approved_by": "owner 14 Dec 2026 09:29 IST",
-  "status": "active",
+  "status": "done",
   "session_id": "f20eb678-fe82-4243-932d-cf8e83a35cc5",
   "also_sessions": [],
   "project_path": "C:/Users/Aakash Pahuja/AppData/Local/Temp/claude/s/248665654499/scratchpad/fa",
@@ -94,8 +94,8 @@
       "evidence": "Unit test test/crm/r1053MemberPoster.test.ts passed in run 49214157796 (Unit tests dashboard/CRM success): name, code, link filled, busy line only when on, blank-name fallback. e2e r866-uat.spec.mjs passed (Admin journeys - UAT pictures success): member-poster contains QA0002, perks, download file invite-poster-QA0002.png. Real gym: RAM Fitness Club code DAB8DE, https://app.mettleup.fit/j/DAB8DE returns 200 with the gym name."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live 14 Dec 2026 10:53 IST: wrangler deploy forgeai-panel version d7b5d5fd-7ee4-4dd4-9759-c536255f0c38, tag deploy-panel-20261214T052356Z on bfa38a615 (owner release ok: \"release it in 1 hour\" 14 Dec 2026 09:29 IST). https://app.mettleup.fit serves assets/index-BG3KBZ2r.js = CI run 49214157796 dashboard-dist, contains member-poster-download; /brand/poster-devices.png 200 (423334 bytes). Web only: no store delivery."
     }
   },
   "gate_log": [
