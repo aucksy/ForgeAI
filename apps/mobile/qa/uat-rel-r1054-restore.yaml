@@ -9,6 +9,7 @@ appId: com.mettleup.app
 ---
 - runFlow: gate-demo.yaml
 - openLink: "mettleup://qa-backup?lost=1&reinstall=1"
+# in-view: the card is the first thing on Home, above the fold even at big text
 - extendedWaitUntil:
     visible: "^Your workouts are not being backed up$"
     timeout: 30000
@@ -16,6 +17,7 @@ appId: com.mettleup.app
 - launchApp:
     stopApp: true
     clearState: false
+# in-view: the restore screen title sits at the top of a page just opened
 - extendedWaitUntil:
     visible: "^Welcome back$"
     timeout: 45000
@@ -35,6 +37,7 @@ appId: com.mettleup.app
 - launchApp:
     stopApp: true
     clearState: false
+# in-view: the restore screen title sits at the top of a page just opened
 - extendedWaitUntil:
     visible: "^Welcome back$"
     timeout: 45000
@@ -46,7 +49,10 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "You saved your workouts with your phone number ending in 43, not a Google account.*"
     timeout: 10000
-- assertVisible: "^Welcome back$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Welcome back$"
 - takeScreenshot: rel-r1054-b-03-phone-line
 # Other ways to start -> the existing "Use without an account" in its place.
 - tapOn:
@@ -60,6 +66,7 @@ appId: com.mettleup.app
 - tapOn:
     id: "restore-use-without"
 # Home with every workout kept and the R-942 card (the sign-in is still lost).
+# in-view: the card is the first thing on Home, above the fold even at big text
 - extendedWaitUntil:
     visible: "^Your workouts are not being backed up$"
     timeout: 30000
@@ -69,6 +76,7 @@ appId: com.mettleup.app
 - launchApp:
     stopApp: true
     clearState: false
+# in-view: the card is the first thing on Home, above the fold even at big text
 - extendedWaitUntil:
     visible: "^Your workouts are not being backed up$"
     timeout: 45000

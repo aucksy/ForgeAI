@@ -44,7 +44,10 @@
     "apps/mobile/src/onboarding/components/RestoreSignIn.tsx",
     "apps/mobile/src/onboarding/components/SignFirst.tsx",
     "apps/mobile/src/app/qa-backup.tsx",
-    "apps/mobile/test/onboarding/restoreGate.test.ts"
+    "apps/mobile/test/onboarding/restoreGate.test.ts",
+    "apps/mobile/src/backup/backupCoverage.ts",
+    "apps/mobile/test/onboarding/r917Build.test.ts",
+    "docs/ios/PARITY.yaml"
   ],
   "screens": [
     "Welcome first screen opened from a gym link (Android)",
@@ -137,7 +140,15 @@
       "evidence": ""
     }
   },
-  "escapes": [],
+  "escapes": [
+    {
+      "date": "2026-12-14",
+      "what": "Parts B and the Skip-backup fix were pushed without reading the main CI run; main went red on 4 checks (scroll lint on the new restore flow, an old WelcomeScreen pin in r917Build, install_mark missing from the backup map, restoreGateRun.ts missing from PARITY.yaml).",
+      "gate": "G4_build",
+      "check": "the project's checks pass in its cloud CI: read the main run on every pushed commit before the next step",
+      "fixed_by": "this commit"
+    }
+  ],
   "gate_log": [
     {
       "time": "2026-12-14 11:20 IST",

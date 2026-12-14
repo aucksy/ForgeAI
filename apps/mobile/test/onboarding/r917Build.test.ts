@@ -129,7 +129,7 @@ describe('R-917 after the verify', () => {
   });
   it('"Verify later" / "Continue to the app": "Skip backup?" when not signed in, then 2 steps (name known)', () => {
     const w = read('onboarding/components/WelcomeScreen.tsx');
-    expect(w).toContain('if (acc.configured && acc.account == null) setSkipAsk(true);');
+    expect(w).toContain('if (acc.configured && acc.account == null && !signFirstPassed) setSkipAsk(true);');
     expect(w).toContain('title={GYM_FIRST_WORDS.skipTitle}');
     expect(w).toContain('label={GYM_FIRST_WORDS.skipSignIn}');
     expect(w).toContain('label={GYM_FIRST_WORDS.skipAnyway}');

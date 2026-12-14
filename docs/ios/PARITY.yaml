@@ -295,6 +295,9 @@ features:
     blocking: false
     covers:
       plugins: [./plugins/backup-rules/withBackupRules.js, expo-secure-store]
+      # R-1054: the sign-in-first gate for a phone restored from Android's backup. iPhone restores through iCloud,
+      # where the gate opens at once (no install mark is read), so there is no iPhone twin.
+      files: [src/onboarding/restoreGateRun.ts]
 
   - id: build-settings
     name: Build settings (Proguard, shrink) [2b]
