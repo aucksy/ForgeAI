@@ -1,51 +1,24 @@
 # Sub-flow for the audit-v2 gate parts (DND, LONGREST, ANIM, MK in run-device-qa.sh): a fresh
 # install's state (clearState) with the demo data loaded, the app on the Workout tab. Each gate
 # part starts from here, so it can run alone (qa-device.yml `only`) or after the full run.
+# R-1058 (D28, 15 Dec 2026): a phone that used the app with no account sees the sign-in screen ONCE on its next
+# start, with "Not now". The seed answers it here ("Not now"), so every flow after the seed starts on the app as
+# before. uat-rel-night-upgrade.yaml pictures that ask, so it seeds with sub-seed-demo-ask.yaml instead.
 appId: com.mettleup.app
 ---
+- runFlow: sub-seed-demo-ask.yaml
 - launchApp:
-    clearState: true
-    permissions:
-      all: allow
+    stopApp: true
+# in-view: the one-time ask is the sign-in screen; "Not now" sits under its buttons, on screen without scrolling
+- extendedWaitUntil:
+    visible:
+      id: "sign-first-not-now"
+    timeout: 60000
 - tapOn:
-    text: "Wait"
-    optional: true
-# R-248: the intro screens (2-3, before the welcome) come first on a fresh install or after an
-# erase. Skip them; an older build without them goes straight on.
-- extendedWaitUntil:
-    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
-    timeout: 90000
-    optional: true
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: '^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead'
-- tapOn:
-    text: "^Skip$"
-    optional: true
-- extendedWaitUntil:
-    visible: "Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead"
-    timeout: 90000
-    optional: true
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: 'Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead'
-# R-587: the first screen shows only the phone number; the other ways in sit under "Other ways to start".
-- runFlow: sub-other-ways.yaml
-# R-277: the first screen is the one-screen start view (no step label); "Load demo data instead" is
-# its last link, so scroll down to it.
-- scrollUntilVisible:
-    element: "Load demo data instead"
-    timeout: 30000
-- tapOn: "Load demo data instead"
-- extendedWaitUntil:
-    visible: "(?i)load demo"
-    timeout: 15000
-- tapOn: "(?i)^load demo$"
+    id: "sign-first-not-now"
 - extendedWaitUntil:
     visible: "^Profile$"
-    timeout: 90000
+    timeout: 60000
 - extendedWaitUntil:
     visible: "^Workout$"
     timeout: 30000

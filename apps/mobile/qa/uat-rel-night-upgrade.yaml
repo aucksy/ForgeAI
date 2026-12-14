@@ -15,7 +15,7 @@ appId: com.mettleup.app
 - runFlow:
     when:
       platform: Android
-    file: gate-demo.yaml
+    file: sub-seed-demo-ask.yaml
 - runFlow:
     when:
       platform: iOS
