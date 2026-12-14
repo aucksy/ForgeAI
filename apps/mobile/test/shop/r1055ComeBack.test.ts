@@ -156,6 +156,36 @@ describe('Android Back and iPhone swipe always move her on (D8, B8)', () => {
   });
 });
 
+describe('the welcome wires Android Back on every join step (D8; source checks, both phones share this code)', () => {
+  const src = (rel: string): string =>
+    require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../../src', rel), 'utf8') as string;
+  it('Back on a join step asks the join step first (before the start view leaves)', () => {
+    const w = src('onboarding/components/WelcomeScreen.tsx');
+    const press = w.indexOf("addEventListener('hardwareBackPress'");
+    const join = w.indexOf('if (joinBack.current) return joinBack.current();', press);
+    const leave = w.indexOf('return googleBusy.current;', press);
+    expect(press).toBeGreaterThan(0);
+    expect(join).toBeGreaterThan(press);
+    expect(join).toBeLessThan(leave);
+  });
+  it('the join step follows the one rule: Verify later, Start again, Skip for now, waits while checking', () => {
+    const w = src('onboarding/components/WelcomeScreen.tsx');
+    expect(w).toContain("backPressAction({ where: 'joinW', step })");
+    expect(w).toContain("if (a === 'startAgain') restartVerify();");
+    expect(w).toContain("else if (a === 'later' || a === 'skip' || a === 'continue') onLater();");
+  });
+  it('"Verify later" on Back names the gym the join screen found', () => {
+    expect(src('onboarding/components/JoinQuiet.tsx')).toContain('onGymName?.(foundName);');
+    expect(src('onboarding/components/WelcomeScreen.tsx')).toContain("() => backMovesOn('form', () => joinLater(quietGym.current))");
+  });
+  it('negative: no join step leaves the app (every join branch returns true)', () => {
+    const w = src('onboarding/components/WelcomeScreen.tsx');
+    const fn = w.slice(w.indexOf('const backMovesOn'), w.indexOf('const otherView'));
+    expect(fn).toContain('return true;');
+    expect(fn).not.toContain('return false');
+  });
+});
+
 describe('the words (member-words; "Try again", never "Check again")', () => {
   itBuilt('Request sent card', () => {
     expect(COME_BACK_WORDS.sentTitle('Crispy Curves')).toBe('Request sent to Crispy Curves');

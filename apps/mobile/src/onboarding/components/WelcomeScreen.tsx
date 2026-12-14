@@ -123,7 +123,8 @@ import { JoinQuiet } from './JoinQuiet';
 import { JOIN_QUIET_WORDS, quietJoinShown, quietStartName, welcomeJoinView } from '../joinQuiet';
 import { firstScreen, isOffline } from '../signFirst';
 import { GYM_FIRST_WORDS } from '../gymFirst';
-import { backTryAnother, clearJoined, dropBackFind, dropHeldJoin, joinBackFound, resumeHeld, resumeJoined, useGymFirst } from '../gymFirstApi';
+import { backTryAnother, clearJoined, dropBackFind, dropHeldJoin, joinBackFound, restartVerify, resumeHeld, resumeJoined, useGymFirst } from '../gymFirstApi';
+import { backPressAction, type BackStep } from '@/shop/comeBack';
 import { numberTakenButtons } from '../numberTaken';
 import { NumberTaken } from './NumberTaken';
 import { shownNumber } from '@/shop/verifyMembership';
@@ -414,6 +415,10 @@ export function WelcomeScreen() {
   };
   // A Google restore running: Back and every other button on the start view wait (0.57.1 review).
   const googleBusy = useRef(false);
+  /** R-1055 (D8): the gym name the Quiet join screen found, for "Verify later" on Android Back. */
+  const quietGym = useRef('');
+  /** R-1055 (D8): set while a join step is drawn: Android Back moves her on (never leaves the app mid-join). */
+  const joinBack = useRef<(() => boolean) | null>(null);
   const [googleRestoring, setGoogleRestoring] = useState(false);
   const onGoogleBusy = useCallback((b: boolean) => {
     googleBusy.current = b;
@@ -603,6 +608,8 @@ export function WelcomeScreen() {
       if (!started) {
         // R-587: a found member is being joined to the gym: Back waits.
         if (useStraightIn.getState().gymName != null) return true;
+        // R-1055 (D8): a join step moves her on: Verify later, Start again, Skip for now; checking waits.
+        if (joinBack.current) return joinBack.current();
         // "Join my gym" / "Bring workouts" go back to the main screen.
         if (view !== 'main') {
           goView(view === 'bring' ? bringBack : 'main');
@@ -718,6 +725,24 @@ export function WelcomeScreen() {
   });
   // R-1061 (J5): welcome-back mode with a gym code joins THAT gym (verify first).
   const quietCode = held?.code ?? gymCodeWaiting ?? back?.gymCode ?? null;
+  // R-1055 (D8): Android Back on a join step (iPhone: the welcome is the first screen, so there is no swipe-back here).
+  const backMovesOn = (step: BackStep, onLater: () => void): boolean => {
+    const a = backPressAction({ where: 'joinW', step });
+    if (a === 'startAgain') restartVerify();
+    else if (a === 'later' || a === 'skip' || a === 'continue') onLater();
+    return true;
+  };
+  const otherView = (view === 'phone' && phoneOn) || view === 'gym' || view === 'bring';
+  joinBack.current =
+    started || otherView
+      ? null
+      : joined && joinView !== 'quiet'
+        ? () => backMovesOn(joinStep, held ? () => joinLater(joined.gymName) : verifyLater)
+        : joinView === 'quiet' && quietCode
+          ? () => backMovesOn('form', () => joinLater(quietGym.current))
+          : back && !quietCode && !joined && firstView === 'today'
+            ? () => backMovesOn(backFind?.route?.kind === 'taken' ? 'taken' : backFind?.route ? 'form' : joinStep, () => joinLater(''))
+            : null;
   // R-910: say that signing in saves body weight (privacy notice), only under a button that signs in to an account.
   const accountLine = accountLineShown(shown, accountOffered({ configured, inGym, gymCodeWaiting: gymCodeWaiting != null }));
 
@@ -886,6 +911,9 @@ export function WelcomeScreen() {
                 start={quietStartName({ google: googleName, draft: draft.name })}
                 fromGoogle={googleName?.first != null}
                 onLater={joinLater}
+                onGymName={(n) => {
+                  quietGym.current = n;
+                }}
                 back={back}
                 onOtherWays={() => {
                   // "Not your gym? Other ways to start": the held join, its check and the code go; every way in shows.

@@ -74,6 +74,8 @@ export interface JoinQuietProps {
   back?: WelcomeBack | null;
   /** R-1061 (J8): the restore has really finished (else "Your workouts are coming back to this phone."). */
   restored?: boolean;
+  /** R-1055 (D8): the gym's name once the preview found it, so the host's Android Back can say "Verify later" with it. */
+  onGymName?: (gymName: string) => void;
 }
 
 const DONE_BAR = 'join-quiet-done-bar';
@@ -127,7 +129,7 @@ function BackPhoto({ uri, fallback }: { uri: string; fallback: ReactNode }) {
   );
 }
 
-export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = null, host = 'welcome', beforeJoin, onLater, back = null, restored = true }: JoinQuietProps) {
+export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = null, host = 'welcome', beforeJoin, onLater, back = null, restored = true, onGymName }: JoinQuietProps) {
   const plus = plusWords(Platform.OS === 'ios');
   const head = back ? backWords(back, restored) : null;
   const held = useGymFirst((s) => s.held);
@@ -176,6 +178,13 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
   useEffect(() => {
     void ask();
   }, [ask]);
+
+  const foundName = look.state === 'found' ? look.gym.gymName : '';
+  useEffect(() => {
+    onGymName?.(foundName);
+    // onGymName is the host's setter; the name is the only trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [foundName]);
 
   // Offline after the screen showed (gap G7): the offline card; back online, the member taps Try again.
   useEffect(() => {
