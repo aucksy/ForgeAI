@@ -189,7 +189,7 @@
     ]
   },
   "integration_handover": {
-    "date": "15 Dec 2026, integration part 2 (helper stopped at its memory limit)",
+    "date": "15 Dec 2026, integration part 3 (helper stopped at its memory limit)",
     "branch": "land/onboarding-night",
     "done": [
       "Part 1: 206cfdd94/503a1f3aa/0fc82c635 merges S, J, G; 2c7e52f45 items 1-4; 357b0b2ce items 5-6.",
@@ -199,20 +199,26 @@
       "c1aa91437 item 10: PrimaryButton opt-in oneLine (numberOfLines 1, adjustsFontSizeToFit, min 80%); findNone Recommend uses it; Not now is a TextLink.",
       "05a2b98fe + 6ad0c6929 item 9: laterNote.ts iPhone draws the note via LaterNoteHost (mounted once in _layout.tsx), Android keeps ToastAndroid; SignFirst 'Still offline.' uses it (was spoken only). New test laterNoteToast.test.ts. G1 picture names LaterNoteHost (prototype toasts). PARITY verify-later-note reason updated.",
       "28d82d61e + allow-list commit item 8: qa/ios-r1060-door-light.yaml; ios.yml step door_light (light, then dark) before ios-gate-qr; flows_to_check maps it to ios-gate-qr; whole-run-allowlist lists it.",
-      "Local checks before push: button_names 452/498 (baseline 455/501), busy_reset 0 new, test_ios_parity OK, test_whole_run_flows OK; pre-push passed. Pushed fe936841a. No unit tests run locally (no node_modules)."
+      "Local checks before push: button_names 452/498 (baseline 455/501), busy_reset 0 new, test_ios_parity OK, test_whole_run_flows OK; pre-push passed. Pushed fe936841a. No unit tests run locally (no node_modules).",
+      "Part 3: dfa0d565b merged origin/land/r1060-findgym 564e4d7a1 (G6: 0068/0100 database tests, r721Keep).",
+      "Part 3: ee55ccf98 words batch 1 (23 lines) + batch 2 (H1-H10, T1-T3, D1, P1, P2 style only, P3, P4, P6) in app code, unit tests, Maestro flows (uat-rel-r1011-b/e, uat-rel-11-backup, ios-r942-backup, uat-rel-r1054-restore, uat-rel-r942-backup-stopped, uat-rel-r1060-door), test-name-exempt, help, docs/legal + rebuilt pages, delete-account. Siblings changed too: Google-only and phone-number account card bodies, all three Sign in again bodies.",
+      "Part 3: help word limit: join-your-gym rewritten to the new join (no 18+ tick on the join screen; 'Join and verify with WhatsApp'; 'Additional benefits') 118 words; backup-and-restore 120; find-my-gym-by-number 120 (keeps 'send it from that number'); mettleup-plus 119. All four were over 120 on the branch before (151/146/154/121).",
+      "Part 3: ios-r942-backup line 80 regex uses (Sign in again, |) so the changed-words guard passes. Merged origin/wip/onboarding-night-pics 89e2e5d67 (0dcc3845e, clean, no old words in the three night flows). b085d72fa ios.yml ios-r1023 trial text + step name + comment (iPhone draws the Quiet join); test_r874_test_guards comment. uat-rel-r891-b-phone: nothing to do, R-1060 5b6af67f1 removed it (D24)."
     ],
     "left": [
-      "Step 5 words: scratchpad/words/final-words.md (23 lines) + final-words-2.md (H1-H10, T1-T3, D1, P1-P6; P2/P5 FACT fixes, Hindi privacy too). git grep each OLD in code, tests, web pages, help, flows; change every copy. NOTE #18 changes NUMBER_TAKEN_WORDS.moveLine.",
-      "Coordinator: after H6-H10, cut help article join-your-gym to 120 words or fewer (now 141; deploy/panel/helpArticles.test.mjs ~line 76), keep every step and button name; every touched article <= 120. Do NOT edit apps/mobile/test/plan/r721Keep.test.ts or supabase/tests/* (G6 fixes those).",
-      "Then J9 leftovers (coordinator yes): Android uat-rel-r917-life, uat-rel-f203-phone-sign-in step 7, uat-rel-r891-b-phone, and the old ios.yml comment line about ios-r1023 (exact plan in this card's 'next').",
-      "Then rerun the 4 light checks, push once, write the CI run id here."
+      "J9 leftover 1: rewrite apps/mobile/qa/uat-rel-r917-life.yaml on the Quiet join (stage names join / join-turned / home-verify / verify-turned kept). Plan: join = clearState, openLink mettleup://qa-google?answer=ok&first=Riya&last=Life, openLink mettleup://j/${TCODE}, wait '^Sign in to join ${TGYM}$', tick 'I.m 18 or older.*', 'Continue with Google', wait id join-quiet, see '^Riya Life$', type 9876500017 in join-quiet-phone, tap join-quiet-review, tap terms-feature-trainers (checked false). join-turned = id join-quiet, '^Riya Life$', '^98765 ?00017$', trainers false / messages true, join-quiet-go. home-verify = Home and back (join-quiet + name), stopApp+launchApp, openLink qa-google again (memory only), wait '^Sign in to join ${TGYM}$|^Join ${TGYM}$', if sign-in shows tick + Continue with Google, wait join-quiet, pressKey Back = Verify later (D8) -> join-quiet gone, no 'Kilograms or pounds?', Gym tab '^Join ${TGYM}$|^Join your gym$' with id gym-door-pending-verify, no '^My membership$'. verify-turned = still the Gym door after the turn. Keep '# in-view:' / '# below:' comments (flow_scroll_lint, flow_fault_lint). Update run-device-qa.sh ~4573-4575 comment.",
+      "J9 leftover 2: uat-rel-f203-phone-sign-in.yaml step 7 (~382-428) and step 8 (~537), exact plan in handover.next[1].",
+      "Then push once (pre-push runs) and write the CI run id here. Flows that set the app up with no account and then restart it may meet the one-time sign-in upgrade screen in QA builds: tap Not now (coordinator note)."
     ],
     "decisions": [
       "Item 7: Find my gym's taken card shows NumberTaken as-is (its header 'Verify your gym membership' under the 'Find my gym' title); no sign-in button while signed in (numberTakenButtons(1)), same as the verify screen.",
-      "Item 9: Android keeps the system toast (tested path); iPhone gets the app's own note because iOS has no system toast. 'Still offline' -> 'Still offline.' (prototype words)."
+      "Item 9: Android keeps the system toast (tested path); iPhone gets the app's own note because iOS has no system toast. 'Still offline' -> 'Still offline.' (prototype words).",
+      "P2/P5 NOT applied as written: the sign-in screen line says 'Your workouts and body weight are backed up to your account.' (S12 consent fix, signFirst.ts lineGym/linePlain), so the notice keeps 'workouts and body weight' (English and Hindi). P2's sentence split was applied; P5 unchanged.",
+      "App strings keep the app's curly quotes (“Continue with Google”, “Try again”, “Change”); help and legal keep straight quotes.",
+      "Legal change-note lines ('you now need a MettleUp account to start using the app' in privacy/terms 'What changed') left as they are: not the same sentence as batch-1 line 13."
     ],
-    "exact_next_step": "In scratchpad/wt-int (head fe936841a, pushed): apply final-words.md line 1 onward (git grep each OLD).",
-    "ci_run_id": "not read (helper does not watch CI); the push of fe936841a starts ci.yml on land/onboarding-night by itself."
+    "exact_next_step": "In scratchpad/wt-int (head = the part-3 hand-over commit, pushed): rewrite uat-rel-r917-life.yaml as in 'left' item 1.",
+    "ci_run_id": "main chat looks it up (push of the part-3 hand-over commit on land/onboarding-night)"
   },
   "gate_log": [
     "15 Dec 2026 integration (land/onboarding-night): merged S+J+G; final-merge items 1-6 done (2c7e52f45, 357b0b2ce); items 7-10 + words left (R-1059 integration_handover)."
