@@ -33,7 +33,9 @@ export function agreementWords(agreed: boolean): string | null {
 // Android's backup). 4 Dec was never released, so members still tick only once.
 // R-914 (owner, 11 Dec 2026 ~10:00 IST: "Yes, go live"): the notice date moves to 11 Dec with the reinstall line.
 // R-861 (owner, 12 Dec 2026: "Do it, I approve the wording"): the AI privacy lines, notice dated 12 Dec.
-export const TERMS_AGREED_VERSION = '2026-12-12';
+// R-1057/R-1058 (S16, 15 Dec 2026; legal words are Claude's call, owner rule 4 Dec 2026): sign-in required, Apple
+// on iPhone, the tick on the sign-in screen, the wider Find my gym; notice dated 15 Dec.
+export const TERMS_AGREED_VERSION = '2026-12-15';
 
 /**
  * The `meta` key that remembers the tick on this phone. In `meta` on purpose: "Erase all data" and

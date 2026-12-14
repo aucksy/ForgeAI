@@ -131,7 +131,7 @@ export const REASK_WORDS = {
   agreeTerms: 'Terms',
   agreeAnd: ' and ',
   agreePrivacy: 'Privacy notice',
-  changedTitle: 'What changed on 4 and 5 Dec 2026:',
+  changedTitle: 'What changed in December 2026:',
   // G2 (5 Dec 2026): exactly the notice's 4 Dec changes (docs/legal/privacy.body.html), Gemini-checked.
   // Legal words: the owner's yes is needed before release.
   changed: [
@@ -139,9 +139,13 @@ export const REASK_WORDS = {
     'The notice now says what we keep if you use the free month of MettleUp Plus or buy it from Apple or Google Play. It also says who checks the purchase and how long we keep this record.',
     'The notice now also covers the iPhone app. Nothing has changed in what we collect or share.',
     // R-917 (owner yes to the notice lines, 5 Dec 2026): the 5 Dec changes, in the notice's own words, shortened.
-    'Verifying your gym membership with one WhatsApp message also signs you in to MettleUp with that number, so your workouts are backed up.',
+    'If you are not signed in yet, verifying your gym membership with one WhatsApp message also signs you in to MettleUp with that number, so your workouts are backed up.',
     'When you join a gym, the three optional features start switched on. You can switch each one off before you tap "Join gym", or later in Settings.',
     "On Android, a small copy of your profile photo is kept in your phone's own backup, so it comes back when you install the app again.",
+    // R-1057/R-1058 (15 Dec 2026): the notice's 15 Dec changes, shortened.
+    'You now need a MettleUp account to start using the app. You sign in with Google, or with Apple on iPhone.',
+    'Find my gym also finds members whose plan ended in the last 12 months or starts later. Then your first name must match too.',
+    'When you verify your number, we also check whether it is the sign-in number of another MettleUp account.',
   ],
   /** Under the list, for everyone. "Next time" = the next start of the app, or its next return from the background (G5). */
   again: 'If you go back without agreeing, we ask you again next time you open the app.',
