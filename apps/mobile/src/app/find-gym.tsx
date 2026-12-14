@@ -47,8 +47,12 @@ import { BubbleRoom } from '@/components/BubbleRoom';
 import { VERIFY_PROMPT } from '@/shop/verifyPrompt';
 import { CONNECT_GYM, findNoneCard, joinPathFromFind } from '@/onboarding/connectGym';
 import { askForCodeBox } from '@/shop/scanPoster';
+import { shownNumber } from '@/shop/verifyMembership';
+import { NumberTaken } from '@/onboarding/components/NumberTaken';
+import { numberTakenButtons } from '@/onboarding/numberTaken';
+import { numberTakenNow } from '@/onboarding/numberTakenApi';
 
-type Step = { kind: 'form' } | { kind: 'waiting'; start: CheckStart } | { kind: 'checking' } | { kind: 'found'; gyms: FoundGym[]; proof: string } | { kind: 'none' };
+type Step = { kind: 'form' } | { kind: 'taken' } | { kind: 'waiting'; start: CheckStart } | { kind: 'checking' } | { kind: 'found'; gyms: FoundGym[]; proof: string } | { kind: 'none' };
 
 const POLL_MS = 3000;
 
@@ -135,6 +139,13 @@ export default function FindGymScreen() {
 
   const search = useCallback(async (proof: string, first: string): Promise<void> => {
     setStep({ kind: 'checking' });
+    // Final-merge item 7 (D18, G6): the proven number signs in ANOTHER MettleUp account: nothing is searched or
+    // joined; "This number is on another account" (J's screen) offers another number or Verify later.
+    if (await numberTakenNow(proof)) {
+      setError(null);
+      setStep({ kind: 'taken' });
+      return;
+    }
     const a = await findGyms(proof, first);
     if (!a.ok) {
       setError(findProblemWords(a.problem));
@@ -268,6 +279,13 @@ export default function FindGymScreen() {
     setStep({ kind: 'form' });
   };
 
+  // Item 7: "Use another number" on the taken card: an empty number box (the taken number would only be refused again).
+  const anotherNumber = (): void => {
+    setPhone('');
+    setError(null);
+    setStep({ kind: 'form' });
+  };
+
   const body = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
   const small = { fontFamily: type.body, fontSize: type.size.caption, lineHeight: 17, color: color.inkMuted } as const;
   const heading = { fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink } as const;
@@ -355,6 +373,10 @@ export default function FindGymScreen() {
             <Text style={heading}>{FIND_GYM.checking}</Text>
             <Text style={body}>{FIND_GYM.checkingSub}</Text>
           </View>
+        ) : null}
+
+        {step.kind === 'taken' ? (
+          <NumberTaken shown={`+91 ${shownNumber(mobile10(phone) ?? phone)}`} buttons={numberTakenButtons(1)} onAnother={anotherNumber} onLater={leave} />
         ) : null}
 
         {step.kind === 'found' && step.gyms.length > 1 ? (

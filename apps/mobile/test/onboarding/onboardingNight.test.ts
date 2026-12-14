@@ -149,3 +149,29 @@ describe('item 6: "Start training" lands by afterSetupPath; an iPhone with a los
     expect(l).not.toMatch(/Platform\.OS[^\n]*codeLost/);
   });
 });
+
+describe('item 7: Find my gym asks "another account?" first and shows "This number is on another account"', () => {
+  it('the proof is checked before the gym search, and a taken number never searches or joins', () => {
+    const f = src('app/find-gym.tsx');
+    const fn = f.slice(f.indexOf('const search = useCallback('), f.indexOf('// R-1060 (D8)'));
+    const ask = fn.indexOf('if (await numberTakenNow(proof))');
+    expect(ask).toBeGreaterThan(-1);
+    expect(ask).toBeLessThan(fn.indexOf('await findGyms(proof, first)'));
+    expect(fn.slice(ask, fn.indexOf('await findGyms('))).toContain("setStep({ kind: 'taken' });");
+  });
+  it('the taken card is J\'s NumberTaken component, used as the verify screen uses it (no sign-in button while signed in)', () => {
+    const f = src('app/find-gym.tsx');
+    expect(f).toContain("import { NumberTaken } from '@/onboarding/components/NumberTaken';");
+    expect(f).toMatch(/step\.kind === 'taken' \? \(\s*<NumberTaken shown=\{`\+91 \$\{shownNumber\(mobile10\(phone\) \?\? phone\)\}`\} buttons=\{numberTakenButtons\(1\)\} onAnother=\{anotherNumber\} onLater=\{leave\} \/>/);
+  });
+  it('must not: "Use another number" keeps no old number and no old error; nothing about a join is kept', () => {
+    const f = src('app/find-gym.tsx');
+    const fn = f.slice(f.indexOf('const anotherNumber = (): void => {'));
+    const body = fn.slice(0, fn.indexOf('};'));
+    expect(body).toContain("setPhone('');");
+    expect(body).toContain('setError(null);');
+    expect(body).toContain("setStep({ kind: 'form' });");
+    expect(body).not.toMatch(/rememberFound|router\.replace\(joinPath/);
+    expect(f).not.toMatch(/Platform\.OS[^\n]*taken/);
+  });
+});
