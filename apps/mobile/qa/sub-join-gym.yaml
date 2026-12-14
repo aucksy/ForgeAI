@@ -1,15 +1,19 @@
 # Sub-flow (called with runFlow; not a part of its own). Release A (A2, docs/ux/MEMBER-APP-MAP.md):
 # with no gym joined the Gym tab is ONE "Join your gym" screen (src/shop/ShopScreen.tsx JoinGymDoor):
 # the gym code, Next, and "Scan the poster". Settings → Your gym only links there. A member joins
-# there or from the gym's own link; both open the invite screen (src/shop/InviteScreen.tsx: the
-# gym's name and code, "Your name", the 18+ / terms tick, "Join gym"). This joins the first way:
+# there or from the gym's own link; both open the invite screen (src/shop/InviteScreen.tsx), which is the Quiet
+# join screen since R-1059 (D1: a join always waits for the WhatsApp proof; no 18+ tick, the sign-in took it).
+# This joins the first way:
 #   - runFlow:
 #       file: sub-join-gym.yaml
 #       env:
 #         CODE: "${TCODE}"
 #         NAME: "QA Member"
 #         GYM: "${TGYM}"
-# CODE, NAME and GYM are also matched as regexes (the invite screen's heading is "Join <GYM>", exactly).
+# CODE and GYM are also matched as regexes (the join screen's heading is "Join <GYM>", exactly). NAME is "First Last" (one word: the last name is "QA").
+# QA builds only (the 'memberPlan' stand-in: qa-device.yml, qa-journeys.yml, qa-conditions.yml): the made-up
+# WhatsApp answer "found" (mettleup://qa-plan?find=found) stands in for the proof; it is cleared again at the end
+# (find=off), so the Gym tab shows the gym's real answer afterwards.
 # No `env:` default here: a flow-level default would override the caller's (trap 22).
 # Call it with the phone in NO gym and the app's tab bar on screen (any tab).
 # Ends on the Workout tab with the gym joined (sub-after-join.yaml: the opening waited out, the
@@ -17,6 +21,8 @@
 # gym's shop shows inside it ("Shop" heading) once the gym's product list has arrived.
 appId: com.mettleup.app
 ---
+# R-1059: the made-up WhatsApp answer for the join's proof (QA builds only; the qa-plan screen goes straight back).
+- openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
 - runFlow:
     file: sub-gym-none.yaml
 # The Gym tab's "Join your gym" card. Not centred: on a short page nothing can reach the
@@ -48,37 +54,23 @@ appId: com.mettleup.app
     element: "^Join with this code$"
     timeout: 15000
 - tapOn: "^Join with this code$"
-# ---------------------------------------------------------------- the invite screen (the live gym_preview)
+# ---------------------------------------------------------------- the Quiet join screen (the live gym_preview)
 - extendedWaitUntil:
-    visible: "Gym code ${CODE}"
+    visible:
+      id: "join-quiet"
     timeout: 45000
-# R-917: the R-908 join look: "Join <gym>" is the heading.
 - assertVisible: "^Join ${GYM}$"
-- runFlow: sub-join-name-box.yaml
-- tapOn: "Your name"
-- eraseText: 70
-- inputText: "${NAME}"
+# D2: no 18+ / terms tick and no old "Your name" form on the join screen.
+- assertNotVisible: "^Your name$"
 - runFlow:
-    when:
-      notVisible: "^${NAME}$"
-    commands:
-      - tapOn: "Your name"
-      - eraseText: 70
-      - inputText: "${NAME}"
-- assertVisible: "^${NAME}$"
-- hideKeyboard
-# R-917: the "Optional features" switches start ON (sub-share-all.yaml checks it), as later flows expect.
-- runFlow: sub-share-all.yaml
-# Owner profile (360 dp, font 1.3): the tick box and the button can be below the form.
-- runFlow: sub-agree.yaml  # launch D5/D6: tick 18+ / terms before joining
-- scrollUntilVisible:
-    element: "^Join gym$"
-    centerElement: true
-    timeout: 15000
-- tapOn: "^Join gym$"
-# The join is on the live server. Joined = the invite screen has gone (its "Your name" box with it):
-# R-917: the app shows "Verify your gym membership"; sub-after-join.yaml taps "Verify later", then the Workout tab.
-- extendedWaitUntil:
-    notVisible: "Your name|Joining as .*"
-    timeout: 45000
+    file: sub-join-quiet-form.yaml
+    env:
+      FIRST: "${NAME.split(' ')[0]}"
+      LAST: "${NAME.split(' ').slice(1).join(' ') || 'QA'}"
+      PHONE: "9876500031"
+# The join is on the live server (the held join, then the made-up "found"): the app leaves for the Gym tab.
 - runFlow: sub-after-join.yaml
+- openLink: "mettleup://qa-plan?find=off"
+- extendedWaitUntil:
+    visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout|^Gym$"
+    timeout: 20000

@@ -9,7 +9,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
 import { applyQaCoach } from '@/ai/qaCoach';
-import { applyQaPlan } from '@/plan/memberPlanStore';
+import { applyQaPlan, isQaJoinProofBuild } from '@/plan/memberPlanStore';
 import { useChat } from '@/store/chatStore';
 import { setQaFind } from '@/shop/findGymApi';
 import { setQaMembership } from '@/shop/membershipQa';
@@ -40,6 +40,10 @@ export default function QaPlan() {
       if (p.find) setQaFind(p);
       // R-1014: a made-up Gym tab answer (mship=declined|waiting|noplan|off) for the decline phone tests.
       if (p.mship) setQaMembership(p, true);
+    } else if (p.find && isQaJoinProofBuild()) {
+      // R-1059: the 'joinProof' stand-in: only the made-up WhatsApp answer, no plan pages.
+      setQaFind(p);
+      console.log(`[QA] join proof: ${p.find}`);
     }
     if (router.canGoBack()) router.back();
     else router.replace('/workout');

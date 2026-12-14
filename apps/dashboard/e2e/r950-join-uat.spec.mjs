@@ -157,11 +157,59 @@ test.describe('R-950 join page, phone', () => {
     await page.locator('#send').click();
     await expect(page.locator('#done-title')).toHaveText('Sent to Shakti Gym');
     await expect(page.locator('#done-close')).toHaveText('You can close this page now.');
+    // R-1055 NEGATIVE: an older app (no "app=1055" in the address) gets no "Back to MettleUp" (its link would fail there).
+    await expect(page.locator('#done-app')).toBeHidden();
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ code: 'QA0002', name: 'Rahul Sharma', proof: APP_PROOF, adult: true, health: true, pay: 'desk' });
     expect(sent[0].photo).toBeUndefined();
     await shot(page, 'r950-join-4-from-app-sent-phone');
     expect(errors).toEqual([]);
+  });
+
+  test('R-1055: from a new app ("#t=<ticket>&app=1055"): the ticket still works and the done card has "Back to MettleUp"', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const { sent, tickets } = await servePage(page, { ticket: APP_TICKET });
+    await page.goto(`https://app.mettleup.fit/m/QA0002#t=${TICKET}&app=1055`);
+    await expect(page.locator('#title')).toHaveText('Shakti Gym');
+    expect(tickets).toEqual([{ p_code: 'QA0002', p_ticket: TICKET }]);
+    expect(new URL(page.url()).hash).toBe('');
+    await expect(page.locator('#checked-line')).toHaveText('✓ Number verified: +91 98200 12345');
+    await page.locator('#next1').click();
+    await page.locator('input[name=plan][value=plan-month]').check();
+    await page.locator('#next2').click();
+    await page.locator('#photo-skip').click();
+    await page.locator('#health').check();
+    await page.locator('#send').click();
+    await expect(page.locator('#done-title')).toHaveText('Sent to Shakti Gym');
+    await expect(page.locator('#done-app')).toHaveText('Back to MettleUp');
+    await expect(page.locator('#done-app')).toHaveAttribute('href', 'mettleup://joined');
+    await see(page.locator('#done-app'));
+    expect(sent).toHaveLength(1);
+    // Hindi: the same button in Hindi.
+    await page.locator('#lang').click();
+    await expect(page.locator('#done-app')).toHaveText('MettleUp पर वापस जाएँ');
+    await shot(page, 'r1055-join-back-to-app-phone');
+    expect(errors).toEqual([]);
+  });
+
+  test('R-1055: "#app=1055" with no ticket, or with a ticket that does not work, still shows the way back at the end', async ({ page }) => {
+    const { sent } = await servePage(page, { ticket: { error: 'BAD_TICKET' } });
+    await page.goto(`https://app.mettleup.fit/m/QA0002#t=${TICKET}&app=1055`);
+    await expect(page.locator('#title')).toHaveText('Shakti Gym');
+    expect(new URL(page.url()).hash).toBe('');
+    // The ticket did not work: the usual page with the WhatsApp check.
+    await see(page.locator('#verify-box'));
+    await aboutYou(page);
+    await page.locator('input[name=plan][value=plan-month]').check();
+    await page.locator('#next2').click();
+    await page.locator('#photo-skip').click();
+    await page.locator('#adult').check();
+    await page.locator('#health').check();
+    await page.locator('#send').click();
+    await see(page.locator('#done'));
+    await expect(page.locator('#done-app')).toHaveText('Back to MettleUp');
+    expect(sent).toHaveLength(1);
   });
 
   test('a ticket that does not work: the usual page, the WhatsApp check, the 18+ tick, no extra error', async ({ page }) => {

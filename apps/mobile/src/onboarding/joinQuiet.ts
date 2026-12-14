@@ -3,8 +3,8 @@
  * note docs/designs/R-1023.md): "Join your gym" in one step on Android once signed in. Centred gym logo and "Join
  * <gym>", a grouped Name / Phone card, one "Additional benefits" switch with "Review benefits", and one pinned button
  * "Join and verify with WhatsApp". The WhatsApp check runs FIRST; the join happens only after the proof arrives
- * (owner 10 Dec, decision 1: joining a gym needs a checked number, so no "verify later" here). From Find my gym with
- * a fresh proof the same screen shows verified, with "Join <gym>". iPhone keeps today's R-917 join (ON-B2 / ON-F). PURE.
+ * (owner 10 Dec, decision 1: joining a gym needs a verified number). From Find my gym with a fresh proof the same
+ * screen shows verified, with "Join <gym>". R-1059: the same screen on iPhone too, and for the app's own joins. PURE.
  */
 import type { SharingChoice } from '@/shop/joinSharing';
 import { shownNumber, type VerifyStep } from '@/shop/verifyMembership';
@@ -52,9 +52,12 @@ export const JOIN_QUIET_WORDS = {
   tryAgain: GYM_FIRST_WORDS.tryAgain,
 } as const;
 
-/** The Quiet list shows on the welcome: Android (googleSignInHere), an account signed in, a gym code waiting. PURE. */
+/**
+ * The Quiet list shows whenever a gym code waits, on Android AND iPhone (R-1059 B2, D21). Signing in comes first on the
+ * welcome (its first view decides that, signFirst.firstScreen), so the gate here is the gym code only. PURE.
+ */
 export function quietJoinShown(i: { android: boolean; signedIn: boolean; code: string | null }): boolean {
-  return i.android && i.signedIn && (i.code ?? '').trim().length > 0;
+  return (i.code ?? '').trim().length > 0;
 }
 
 export type WelcomeJoinView = 'quiet' | 'progress' | 'verify' | 'old';

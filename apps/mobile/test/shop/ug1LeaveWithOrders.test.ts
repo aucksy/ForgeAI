@@ -109,7 +109,7 @@ vi.mock('@/cloud/client', () => ({
 import { leaveQuestion, openOrdersText, switchQuestion } from '@/shop/gym';
 import { cancelOpenOrdersBeforeLeave } from '@/shop/gymActions';
 import { useGymShop } from '@/shop/gymStore';
-import { askAndLeaveGym, askAndSwitchGym } from '@/shop/leaveFlow';
+import { askAndLeaveGym, askAndSwitchGym, askSwitchFirst, settleSwitchOrders } from '@/shop/leaveFlow';
 import type { GymOrder } from '@/shop/types';
 
 const KEY = 'k'.repeat(48);
@@ -324,6 +324,39 @@ describe('U-G1: Leave cancels the open orders first', () => {
     expect(r.kind).toBe('retry');
     expect(r.kind === 'retry' && r.words).toMatch(/No internet/);
     expect(r.kind === 'retry' && r.words).toMatch(/last order/);
+  });
+});
+
+describe('R-1059 (J4, D1): the switch asks about open orders FIRST and changes nothing before the proof', () => {
+  it('open order: asked first; "go"; nothing cancelled, nothing joined, still in the old gym', async () => {
+    joinedWith([row(1, 'ordered')]);
+    answers = [true];
+    expect(await askSwitchFirst('RAMS01', "RAM'S FITNESS CLUB IMPACT")).toBe('go');
+    expect(asked[0].title).toBe("Switch to RAM'S FITNESS CLUB IMPACT?");
+    expect(server.calls).not.toContain('member_cancel_order');
+    expect(server.calls).not.toContain('member_join');
+    expect(server.orders[0].status).toBe('ordered');
+    expect(useGymShop.getState().link?.gymName).toBe('MettleUp Test Gym');
+  });
+  it('after the proof: the open order is cancelled (the step before the join)', async () => {
+    joinedWith([row(1, 'ordered')]);
+    useGymShop.getState().setOrders([order(1, 'ordered')]);
+    expect(await settleSwitchOrders()).toBe(true);
+    expect(server.orders[0].status).toBe('cancelled');
+    expect(server.calls).not.toContain('member_join');
+  });
+  it('negative: "Stay" on the orders question: stayed, nothing cancelled or joined', async () => {
+    joinedWith([row(1, 'ordered')]);
+    answers = [false];
+    expect(await askSwitchFirst('RAMS01', 'RAMS')).toBe('stayed');
+    expect(server.calls).not.toContain('member_cancel_order');
+    expect(server.calls).not.toContain('member_join');
+  });
+  it('nothing open: no question, "go", nothing sent', async () => {
+    joinedWith([row(1, 'collected')]);
+    expect(await askSwitchFirst('RAMS01', 'RAMS')).toBe('go');
+    expect(asked).toHaveLength(0);
+    expect(server.calls).not.toContain('member_join');
   });
 });
 

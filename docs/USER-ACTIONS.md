@@ -38,12 +38,13 @@ check refuses the commit unless this file is updated in the same commit.
 ## Joining a gym
 19. Arrive with a gym code: the gym's QR, Play's install link, a desk link, a code typed on the Gym tab; Find my gym
     by phone number first. Signed in with Google, with a phone number, or not signed in; Android or iPhone.
-20. On the join screen (R-1023 Quiet list): edit the first / last name rows, type the number, switch all additional
-    benefits on or off, Review benefits and switch one, tap "Join and verify with WhatsApp" (check first, then join),
-    "Join <gym>" when already verified, "Not your gym? Other ways to start", tick the 18+ box (shown only when
-    this phone has no tick yet); on the "You're offline" card or the failed card: "Try again", "Not your gym?".
-    On an iPhone, and after "Other ways to start", the R-917 join screen stays this release (ON-B2 moves it): type
-    your name, switch the 3 optional features, tick 18+, "Join gym", then "Verify with WhatsApp" or "Verify later".
+20. On the join screen (R-1023 Quiet list; R-1059: on Android AND iPhone, the only join screen): edit the first /
+    last name rows, type the number (iPhone: the Done key above the number pad), switch all additional benefits on or
+    off, Review benefits and switch one, tap "Join and verify with WhatsApp" (verify first, then join), "Join <gym>"
+    when already verified, "Verify later" (never joins: the Gym tab door remembers the gym), "Not your gym?"; on the
+    "You're offline" card or the failed card: "Try again". Back mode on a new phone (R-1061): "Welcome back", "Verify
+    with WhatsApp", "Verify later". Android Back / iPhone swipe on the join screen = "Verify later". A switch to
+    another gym (InviteScreen): the open-orders question first, then the WhatsApp step; nothing changes before it.
 21. During the check: send the WhatsApp message or not, Start again, Try another number, kill the app in WhatsApp and
     come back, go offline before or after the tap, tap twice fast, "Not your gym?" after Start again.
 22. After the check: found (Gym tab), not on the list (call the desk, Become a member, Skip for now), the join refused
@@ -66,3 +67,7 @@ check refuses the commit unless this file is updated in the same commit.
     mode (a killed app reopens there); without one, straight into the app.
 27. Settings "sign in again" card: Google (both phones), Apple (iPhone), "Sign in with your phone number" for a
     phone-number account.
+28. After the proof (R-1059, R-1055): the number is another account's sign-in ("Sign in with that account", "Use
+    another number", "Verify later"); leave for the gym's join page or the front desk and come back by the app switcher,
+    Android Back, the iOS corner link or "Back to MettleUp" ("Request sent" + "Continue", or the gave-up line, "Try
+    again", "Verify your number again"); kill the app while out there and reopen; Back / swipe on every card.

@@ -292,6 +292,8 @@
       <button class="btn ghost hide" type="button" id="pay-said" data-t="paySaid">I have paid</button>
       <button class="link" type="button" id="pay-desk" data-t="payDeskInstead">Pay at the desk instead</button>
     </div>
+    <!-- R-1055 (row 7): opened from a new enough app: the way back. Never above an unpaid online payment. -->
+    <a class="btn hide" id="done-app" href="mettleup://joined" data-t="doneApp">Back to MettleUp</a>
     <p class="note" id="done-close" data-t="doneClose">You can close this page now.</p>
   </section>
 
@@ -327,11 +329,15 @@
   var code = m ? m[1].toUpperCase() : null;
   // R-950 B5: the app's one-use ticket after #. Taken off the address at once (never kept in history, never shared).
   var TICKET_API = 'https://hdxzqbdiokjklnypfisq.supabase.co/rest/v1/rpc/self_join_ticket';
+  // R-1055 (row 7): a new enough app adds "app=1055" after the ticket ("#t=<ticket>&app=1055", or "#app=1055" with no
+  // ticket). Both forms are read; the old "#t=<ticket>" alone still works. The mark is kept apart from the ticket, so a
+  // ticket that does not work still shows "Back to MettleUp" at the end.
+  var appMark = /(?:^#|&)app=1055$/.test(String(location.hash || ''));
   var ticket = (function () {
     var h = String(location.hash || '');
-    if (!/^#t=/.test(h)) return '';
+    if (!/^#t=/.test(h) && !appMark) return '';
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* quiet: an old browser keeps the address; the ticket works once only */ }
-    var t1 = /^#t=([0-9a-fA-F]{48})$/.exec(h);
+    var t1 = /^#t=([0-9a-fA-F]{48})(?:&app=1055)?$/.exec(h);
     return t1 ? t1[1].toLowerCase() : '';
   })();
   // R-563 (one link): opened from the gym's web page (its "Become a member" adds ?page=<page address>). Only a name the
@@ -408,6 +414,7 @@
       doneTitle: 'Sent to {gym}', donePlan: 'Your plan: {plan}, starting {date}.',
       donePay: 'Pay {total} at the gym desk on your first visit. The gym then makes you a member.',
       doneClose: 'You can close this page now.',
+      doneApp: 'Back to MettleUp',
       memberTitle: 'This number is already a member of this gym. You can renew your plan instead.',
       memberHow: 'Renew at the gym desk, or in the MettleUp app: Gym → "My gym" → "Renew my plan".',
       memberOther: 'If this is someone else’s number, please use your own mobile number.',
@@ -518,6 +525,7 @@
       doneTitle: '{gym} को भेज दिया', donePlan: 'आपका प्लान: {plan}, {date} से।',
       donePay: 'पहली बार आने पर जिम के काउंटर पर {total} दें। फिर जिम आपको मेंबर बना देगा।',
       doneClose: 'अब आप यह पेज बंद कर सकते हैं।',
+      doneApp: 'MettleUp पर वापस जाएँ',
       memberTitle: 'यह नंबर पहले से इस जिम का मेंबर है। आप इसके बजाय अपना प्लान रिन्यू कर सकते हैं।',
       memberHow: 'जिम के काउंटर पर रिन्यू करें, या MettleUp ऐप में: Gym → "My gym" → "Renew my plan"।',
       memberOther: 'अगर यह किसी और का नंबर है, तो कृपया अपना मोबाइल नंबर डालें।',
@@ -661,11 +669,12 @@
   // ---------------------------------------------------------------- state (kept for a reload in the middle)
   var gym = null;
   var KEEP = 'mettleup.join.' + (code || '');
-  var S = { step: 1, name: '', first: '', last: '', fromApp: false, appAdult: false, photo: '', phone: '', gender: '', plan: '', start: '', wa: null, waState: '', proof: '', proofPhone: '', proofExp: 0, done: null, pay: '', payTapped: false, trialUsed: false, onceAct: '' };
+  var S = { step: 1, name: '', first: '', last: '', fromApp: false, appAdult: false, photo: '', phone: '', gender: '', plan: '', start: '', wa: null, waState: '', proof: '', proofPhone: '', proofExp: 0, done: null, pay: '', payTapped: false, trialUsed: false, onceAct: '', appBack: false };
   // R-528: can this gym be paid on this page? null = no (or not known yet): everything says "at the desk", as before.
   var offer = null;
   try { var kept = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); if (kept && typeof kept === 'object') for (var k in S) if (k in kept) S[k] = kept[k]; } catch (e) { /* quiet: nothing kept, start fresh */ }
   // A page kept from before the two name boxes: its one name, split at the first space.
+  if (appMark) { S.appBack = true; save(); }
   if (S.name && !S.first && !S.last) { var sp = S.name.indexOf(' '); S.first = sp > 0 ? S.name.slice(0, sp) : S.name; S.last = sp > 0 ? S.name.slice(sp + 1) : ''; }
   function save() { try { sessionStorage.setItem(KEEP, JSON.stringify(S)); } catch (e) { /* quiet: private window, a reload starts again */ } }
 
@@ -991,6 +1000,7 @@
       $('done-pay').classList.remove('paid');
       show('paybox', false);
       show('done-close', true);
+      show('done-app', !!S.appBack);
       return;
     }
     var p = d.online && !d.payDesk ? d.pay : null;
@@ -1004,6 +1014,8 @@
     $('done-pay').classList.toggle('paid', good);
     show('paybox', box);
     show('done-close', true);
+    // R-1055: while "Pay now" is open the way back waits; it shows once paid or "Pay at the desk" is picked.
+    show('done-app', !!S.appBack && !box);
     if (!box) return;
     var upi = p.how === 'upi';
     show('paybox-test', !!p.testMode);

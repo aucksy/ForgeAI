@@ -76,6 +76,19 @@ export function setQaPlanBuild(on: boolean): void {
   qa = on;
 }
 
+let qaJoin = false;
+/**
+ * R-1059 (D1): a join always waits for the WhatsApp proof, so every phone test that joins needs the made-up answer
+ * (mettleup://qa-plan?find=found|none). The 'joinProof' stand-in lets ONLY that answer in, without the plan pages
+ * the 'memberPlan' stand-in opens (the iPhone runs, the journeys and the phone conditions). 'memberPlan' implies it.
+ */
+export function isQaJoinProofBuild(): boolean {
+  return qa || qaJoin;
+}
+export function setQaJoinProofBuild(on: boolean): void {
+  qaJoin = on;
+}
+
 function blob(): PlanBlob {
   return useMemberPlan.getState();
 }

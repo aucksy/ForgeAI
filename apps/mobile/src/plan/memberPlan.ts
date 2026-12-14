@@ -181,6 +181,12 @@ export function watchLockMove(locked: boolean, last: 'locked' | 'open' | null, w
   return last === 'open' ? null : 'unlock';
 }
 
+/** R-1059: may the made-up WhatsApp answer link be read ('joinProof' or 'memberPlan' stand-in)? PURE. */
+export function hasQaJoinProofStandIn(extra: unknown): boolean {
+  const list = extra && typeof extra === 'object' ? (extra as { qaStandIns?: unknown }).qaStandIns : undefined;
+  return Array.isArray(list) && (list.includes('joinProof') || list.includes('memberPlan'));
+}
+
 /** Is the test switch allowed in this build (QA builds with the 'memberPlan' stand-in)? PURE. */
 export function hasQaPlanStandIn(extra: unknown): boolean {
   const list = extra && typeof extra === 'object' ? (extra as { qaStandIns?: unknown }).qaStandIns : undefined;

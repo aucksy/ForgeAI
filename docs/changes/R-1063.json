@@ -11,7 +11,7 @@
   ],
   "iphone": {
     "machine_tag": "",
-    "tag": "shared",
+    "tag": "check",
     "why": "shared app code with sign-in, links or store words: behaves differently on iPhone",
     "parity": "",
     "real_iphone": []
@@ -20,7 +20,7 @@
     "Plan rows I36, I18 Plus words, APP-STORE-LISTING.md:86, helpArticles.js:275 (re-check card 6)."
   ],
   "approved_by": "Owner, 14 Dec 2026 ~23:00 IST, on the re-check plan: \"I will go with your recommendations, except for the issue about using without an account ... So signing in with the email is mandatory ... go ahead and follow the aisd framework and build it.\" This is his go-ahead on the plan, NOT a design yes.",
-  "status": "waiting",
+  "status": "active",
   "session_id": "52546b4b-834e-496e-ab67-0fe194c56c81",
   "also_sessions": [],
   "project_path": "",
@@ -30,35 +30,36 @@
   "neighbour_screens": [],
   "gates": {
     "G0_family": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Searched at origin/main 63a7c6c6d: git grep quietJoinShown / welcomeJoinView / GymFirstJoin / verifyLater / verify-gym / BackHandler / NO_SWIPE_BACK in apps/mobile/src; read gymFirstApi.ts (held join, onProof, becomeMember, contactDesk), JoinQuiet.tsx, VerifyMembership.tsx, verify-gym.tsx, WelcomeScreen.tsx 474-873, helpArticles.js join-your-gym, APP-STORE-LISTING.md Plus block. CAUSE: the check-first join (R-1023) shows only when quietJoinShown (Android AND signed in); every other path draws GymFirstJoin (join first) then VerifyMembership with 'Verify later' (WelcomeScreen 817-876, VerifyMembership 137); InviteScreen 'Switch to' joins before verifying; no 'Verify later' that does not join exists. Welcome back: shouldAsk false (R-942), no back mode on the join screen. Plan: docs/designs/R-1059.md iPhone twin: the same shared screens (JoinQuiet, VerifyMembership, WelcomeScreen, InviteScreen, MembershipCard) run on iPhone; Android Back = iPhone swipe-back (NO_SWIPE_BACK on verify-gym) and the iOS corner link back from Safari; the number pad gets a Done key on iPhone (InputAccessoryView), Android uses returnKeyType done; iPhone Plus words follow IPHONE_PAYMENTS_LIVE (R-1063).",
       "checks": {
-        "user_paths": "",
-        "actions_list": "",
-        "leave_return": ""
+        "user_paths": "See docs/designs/R-1059.md section 4: A/B/C verify-then-join both phones; D Request sent after the join page; D2 desk Try again; D3 gave-up line; relaunch with mark; offline Try again; the not-on-list later button (keeps the held link, B1) and Verify later never join (remembered gym, Gym tab door); H back mode find-by-phone; E switch keeps old gym until proof; M join waits; double taps one at a time; killed app resumes; Leave gym/Erase clear all.",
+        "actions_list": "no new action: words only (the Plus line on iPhone says every MettleUp feature is free while Apple payments are off); same buttons on both phones.",
+        "leave_return": "WhatsApp check: done -> Verifying -> result; gave up -> waiting card Open WhatsApp again / Start again; Back -> Start again. Become a member (browser): done -> Request sent + Continue; gave up -> same card + finish line; Android back / iOS corner link = come-back read. Front desk WhatsApp/dialer: done -> relink read -> found or Try again; gave up -> same card + Try again. Join page Back to MettleUp (mettleup://joined): come-back read only, no navigation."
       }
     },
     "G1_design": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Plan: docs/designs/R-1059.md (prototype + SPEC.md + decisions.md D1-D17).",
       "checks": {
-        "moment": "",
-        "picture": "",
-        "design_yes": "",
-        "leader": ""
+        "moment": "A new member at the gym desk or at home on day one, phone in hand, just signed in; one glance, wants to be in her gym in one tap. Returning member on a new phone wants her workouts and gym back.",
+        "picture": "The approved onboarding prototype is the design: https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan (artifact ef9e5b51, version 1797270589-56d9; local copy for builders: scratchpad/proto/index.html, contract scratchpad/proto/SPEC.md). Screens: Plus words on iPhone screens (gym door, join screen) per the ledger I36, I18.",
+        "design_yes": "Owner, 14 Dec 2026 ~23:40 IST, before sleep: \"On both the apps, the onboarding journey exactly as the prototype. There should be no mistakes. You have the complete prototype. All the scenarios are right there. The designs are right there ... If there are any gaps that you identify, then you make the best decision to achieve this goal and complete this task.\" Earlier, 14 Dec 2026 ~22:50 IST: \"there is no need to show me designs because we already have a prototype that you can follow or update if required.\" Welcome back decision 14 Dec ~23:15 IST: \"we really only need to welcome her back with a sentence ... the Google sign in, and then the whole page about their name and phone number and the terms and conditions ... can remain same\".",
+        "leader": "",
+        "not_screens": [
+          "NumberTaken: R-1059's screen (prototype R.numberTaken); R-1063 only rewords Plus lines and draws nothing on it."
+        ]
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Round 1, 15 Dec 2026 ~00:00-00:20 IST, one batched 360 review over docs/designs/R-1057.md s10, R-1059.md and R-1060.md: goldfish-critic 37 finds (A 27, B 8, C 2 + 2 later) and goldfish-promises 23 finds (11 serious). For builder J: J1-J14 (scratchpad review-fixes.md), all A applied to the plan: docs/designs/R-1059.md section 9 (numberTaken server answer phone-accounts only with new words, InviteScreen first join on Quiet list rules, back mode always asks for a found gym, switch keeps the open-orders question before the check, no Become a member after a request, one verify-line words file, back-mode one/many/restoring words, pendingGym shape, 'You paid' only on a live paid status, two owner help articles, one Plus-words helper on IPHONE_PAYMENTS_LIVE) and section 10 (build design B1-B9). C items (units question) go to a later card."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Written before the build (15 Dec 2026), vitest, apps/mobile/test/onboarding/r1059JoinVerified.test.ts, apps/mobile/test/onboarding/r1061WelcomeBack.test.ts, apps/mobile/test/onboarding/r1063PlusWords.test.ts, apps/mobile/test/shop/r1055ComeBack.test.ts, plus supabase/tests/0164_member_number_taken.sql (11 checks: taken, free, 90-day old, Google link, retired, own account, bad proof, proof never used up, anon refused, only ok+taken keys). Each new check runs as it.fails on today's code (BUILT=false) and flips to plain it in the build commit; negative checks that already hold today (no code = no join screen; Android Plus words; other Gym tab cards) are plain it from the start. Pure modules take the platform as an argument. The owner's case (sent the join form, came back -> Request sent) is inside r1055ComeBack.",
       "checks": {
-        "examples": "",
-        "item_kinds": "",
-        "platform_sides": ""
+        "platform_sides": "Both phones in every file: quietJoinShown runs for 'ios' and 'android'; plusWords and membershipView run with ios true and false (and iPhone payments live); backPressAction covers Android Back and iPhone swipe-back for every step; welcome-back and come-back rules are shared code, the same on both."
       }
     },
     "G4_build": {
@@ -101,5 +102,19 @@
     }
   },
   "escapes": [],
-  "plan": "docs/audit/ONBOARDING-RECHECK-2026-12-14.md"
+  "plan": "docs/designs/R-1059.md",
+  "batch_of": "R-1059",
+  "decisions": [
+    "Old welcome join (GymFirstJoin view) retired on both phones; JoinQuiet for every gym code (C1 on every path).",
+    "Verify later on the welcome finishes with straight-in defaults and lands on the Gym tab door (SPEC laterok, D1).",
+    "Skip for now after a held check = Verify later (pending gym), never a join.",
+    "Back mode with no gym code verifies by find-by-phone; several gyms -> G's pick screen; none -> Gym tab door.",
+    "Number on another account only where the app already learns it (R-680 answer); no new server call tonight.",
+    "iPhone Plus words read 'every MettleUp feature free' (Apple 3.1.1); nothing hidden.",
+    "Unknown workout count drops the number from the welcome-back line.",
+    {
+      "date": "15 Dec 2026",
+      "text": "G2 applied: see docs/designs/R-1059.md sections 9 and 10 (J1-J14, B1-B9). Hand-over: phase-2 helper stopped at its size limit before G3; next helper writes the tests first."
+    }
+  ]
 }

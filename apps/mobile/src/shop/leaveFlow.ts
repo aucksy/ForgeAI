@@ -48,6 +48,31 @@ export async function askAndLeaveGym(branded: boolean): Promise<void> {
 }
 
 /**
+ * R-1059 (J4, D1, scenario E): the switch's FIRST step. The open-orders question at the old gym and the new gym's
+ * answer, and nothing else: no order is cancelled and nothing is joined here. 'go' = she agreed; her orders are
+ * cancelled only after her WhatsApp proof, just before the join (settleSwitchOrders, gymFirstApi.joinHeldNow).
+ */
+export async function askSwitchFirst(code: string, toGym: string): Promise<'go' | 'stayed' | ActionWords> {
+  const link = useGymShop.getState().link;
+  if (!link) return 'go';
+  await freshOrdersSoon();
+  const nowLink = useGymShop.getState().link;
+  if (!nowLink) return 'go';
+  if (nowLink.memberKey !== link.memberKey) return 'stayed';
+  const q = switchQuestion({ fromGym: link.gymName, toGym, orders: useGymShop.getState().orders });
+  if (!q) return 'go';
+  if (!(await askConfirm({ ...q, destructive: true }))) return 'stayed';
+  // U-G6: the new gym must answer before anything else happens.
+  const reach = switchReachWords(await apiPreview(code), link.gymName, toGym);
+  return reach ?? 'go';
+}
+
+/** R-1059 (J4): after the proof, before the switch's join: the old gym's open orders go (she agreed first). */
+export async function settleSwitchOrders(): Promise<boolean> {
+  return settleOpenOrders('switch');
+}
+
+/**
  * An invite link's "Switch to <gym>": when the old gym still has open orders, ask first and cancel
  * them; then join the new gym (which lets the old one go). 'stayed' = the member did not switch
  * (said Stay, or the cancel could not be done and they gave up); else the join's own words or null.

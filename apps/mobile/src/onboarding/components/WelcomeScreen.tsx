@@ -41,7 +41,7 @@
  * sign-in card"): the first welcome screen already shows one. A found member who goes straight into the gym
  * (phoneSignInApi.goStraightIn) sees "Opening <gym>..." here until the app opens, also when the gym's colours draw
  * this screen afresh.
- * R-917 (owner-approved prototype, 5 Dec 2026): a gym code waiting opens the gym's join screen first (GymFirstJoin),
+ * R-917 (owner-approved prototype, 5 Dec 2026): a gym code waiting opens the gym's join screen first (R-1059: JoinQuiet),
  * then "Verify your gym membership" (shop/VerifyMembership; found = straight into the app on the Gym tab). "Verify
  * later" / "Continue to the app" ask "Skip backup?" when not signed in, then the 2 setup questions (the name is
  * known). With no code, the first button is "Join my gym", then "Used MettleUp before? Bring back your workouts"
@@ -106,20 +106,28 @@ import {
 import { ErasedNote } from './ErasedNote';
 import { RadioList, type RadioOption } from './RadioList';
 import { backupFileLinkShown, SIGN_IN } from '../phoneSignIn';
-import { usePhoneSignInShown, useStraightIn } from '../phoneSignInApi';
+import { finishStraightIn, usePhoneSignInShown, useStraightIn } from '../phoneSignInApi';
+import { JOIN_VERIFIED_WORDS, laterPlan } from '../joinVerified';
+import { showLaterNote } from '../laterNote';
+import { savePendingGym } from '../pendingGym';
+import { BACK_FIND_WORDS, backWords, welcomeBackOf, type WelcomeBack } from '../welcomeBack';
+import { takePendingInvite } from '@/shop/pendingInvite';
 import { welcomeGymChecked, welcomeGymKept } from '../welcomeGym';
 import { accountLineShown, keptWorkoutsLine, START_WORDS, startButtons, type StartButton } from '../welcomeStart';
 import { welcomeGoogleShown, WelcomeGoogle } from './WelcomeGoogle';
 import { useWaitingGym, WelcomeGymCode } from './WelcomeGymCode';
 import { BackRow, OrangePill, OutlinePill, SubHeading, TextLink } from './WelcomeParts';
 import { WelcomePhone } from './WelcomePhone';
-import { GymFirstJoin } from './GymFirstJoin';
 import { qaGoogleExtra, SignFirst } from './SignFirst';
 import { JoinQuiet } from './JoinQuiet';
 import { JOIN_QUIET_WORDS, quietJoinShown, quietStartName, welcomeJoinView } from '../joinQuiet';
 import { firstScreen, isOffline } from '../signFirst';
 import { GYM_FIRST_WORDS } from '../gymFirst';
-import { clearJoined, dropHeldJoin, resumeHeld, resumeJoined, useGymFirst } from '../gymFirstApi';
+import { backTryAnother, clearJoined, dropBackFind, dropHeldJoin, joinBackFound, restartVerify, resumeHeld, resumeJoined, useGymFirst } from '../gymFirstApi';
+import { backPressAction, type BackStep } from '@/shop/comeBack';
+import { numberTakenButtons } from '../numberTaken';
+import { NumberTaken } from './NumberTaken';
+import { shownNumber } from '@/shop/verifyMembership';
 import { NamedGhost, VerifyMembership } from '@/shop/VerifyMembership';
 import { phoneBackupWords } from '@/cloud/ageRule';
 import { WholeWordsText } from '@/components/WholeWordsText';
@@ -304,22 +312,22 @@ export function WelcomeScreen() {
   // R-1057 D-S3: signed in, the first setup step has no Back (it led to the old start view, which is gone): the
   // sign-in is done, so there is nothing to go back to. Android's Back leaves the app as usual (nothing is lost).
   const signedInHere = signedInAccount || signFirstPassed;
-  // R-1057 D-S15 (until builder J's welcome-back join screen lands): the app was closed while a welcome-back mark
-  // was waiting. The mark is finished now (the saved profile sets the app up and the workouts come back), so she is
-  // never stranded on a half-finished start. J's branch shows JoinQuiet in back mode for the mark instead.
-  // D20 (step 8): while a waiting welcome-back is read or finished, a signed-in phone does not start the setup steps
-  // ('checking' / 'finishing'); the saved profile sets the app up instead. 'none' = nothing waits.
-  const [backHold, setBackHold] = useState<'checking' | 'finishing' | 'none'>('checking');
+  // R-1061 (B4, D21): SignFirst's onDone may carry welcomeBack (builder S): the join screen in welcome-back mode.
+  const [back, setBack] = useState<WelcomeBack | null>(null);
+  // D34 (integration, final-merge item 3): the app was closed while a welcome-back mark was waiting: it reopens on
+  // the same back-mode join screen (never the sign-in screen, never half set up). A join, "Verify later" or Back
+  // finishes the mark (finishWelcomeBack). While the mark is read, a signed-in phone does not start the setup steps
+  // ('checking'); 'none' = read (a mark, if any, is now in `back`).
+  const [backHold, setBackHold] = useState<'checking' | 'none'>('checking');
   useEffect(() => {
     void import('../welcomeBackMark')
       .then(async (m) => {
-        if (await m.readWelcomeBack()) {
-          setBackHold('finishing');
-          await m.finishWelcomeBack();
-        } else setBackHold('none');
+        const mark = await m.readWelcomeBack();
+        if (mark) setBack(mark.back);
+        setBackHold('none');
       })
       .catch((e: unknown) => {
-        console.warn('[welcome] could not finish a waiting welcome back', e);
+        console.warn('[welcome] could not read a waiting welcome back', e);
         // Never a stuck wait: the signed-in member goes on to the setup steps.
         setBackHold('none');
       });
@@ -428,6 +436,10 @@ export function WelcomeScreen() {
   };
   // A Google restore running: Back and every other button on the start view wait (0.57.1 review).
   const googleBusy = useRef(false);
+  /** R-1055 (D8): the gym name the Quiet join screen found, for "Verify later" on Android Back. */
+  const quietGym = useRef('');
+  /** R-1055 (D8): set while a join step is drawn: Android Back moves her on (never leaves the app mid-join). */
+  const joinBack = useRef<(() => boolean) | null>(null);
   const [googleRestoring, setGoogleRestoring] = useState(false);
   const onGoogleBusy = useCallback((b: boolean) => {
     googleBusy.current = b;
@@ -532,6 +544,52 @@ export function WelcomeScreen() {
     else stepsAfterJoin();
   };
 
+  /**
+   * R-1059 (B1, B3, laterok): the welcome finishes with the straight-in defaults and the app opens on the Gym tab: no
+   * setup questions, no "Skip backup?" (she is signed in). A refused save asks the 2 setup questions as before.
+   */
+  const finishOnGymTab = async (first: string, gymName: string): Promise<void> => {
+    useGymFirst.setState({ landOnGym: true });
+    try {
+      const r = await finishStraightIn(first, gymName);
+      if (r === 'in') clearJoined();
+      else useGymFirst.setState({ landOnGym: false });
+    } catch (e) {
+      console.warn('[welcome] could not finish after Verify later; asking the questions', e);
+      useGymFirst.setState({ landOnGym: false });
+      stepsAfterJoin();
+    }
+  };
+  /** R-1059 (D1, D13): "Verify later" on the join screen never joins; the Gym tab door remembers the gym. */
+  const joinLater = (gymName: string): void => {
+    const h = useGymFirst.getState().held;
+    const first = (h?.first ?? quietStartName({ google: googleName, draft: draft.name }).first).trim();
+    // "Skip for now" after the proof joined (not on the list, B1): she is in the gym; the Gym tab says the join waits.
+    if (h?.joined) return void finishOnGymTab(first, h.gymName);
+    const code = h?.code ?? gymCodeWaiting ?? back?.gymCode ?? '';
+    const plan = laterPlan({ held: h, code, gymName });
+    if (plan.dropHeld) dropHeldJoin();
+    if (plan.pending.code) void savePendingGym({ joinCode: plan.pending.code, gymName: plan.pending.gymName });
+    takePendingInvite();
+    gym.clear();
+    dropBackFind();
+    showLaterNote(back ? JOIN_VERIFIED_WORDS.backLaterToast : plan.toast);
+    void finishOnGymTab(first, '');
+  };
+
+  // R-1061 (scenario H): after a back-mode proof with no gym code: none found or several gyms: the Gym tab door.
+  const backFind = useGymFirst((s) => s.backFind);
+  const backRoute = backFind?.route?.kind ?? null;
+  useEffect(() => {
+    if (backRoute !== 'none' && backRoute !== 'pick') return;
+    const tried = useGymFirst.getState().triedNumber;
+    dropBackFind();
+    showLaterNote(backRoute === 'none' ? BACK_FIND_WORDS.none(tried ? `+91 ${shownNumber(tried)}` : 'your number') : BACK_FIND_WORDS.pick);
+    void finishOnGymTab(back?.firstName ?? '', '');
+    // finishOnGymTab only sets state and calls the store.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [backRoute]);
+
   // R-587 review (G1): read from the store, so it also works on a welcome rebuilt by the gym's colours.
   useEffect(() => {
     if (!needsSteps) return;
@@ -571,6 +629,8 @@ export function WelcomeScreen() {
       if (!started) {
         // R-587: a found member is being joined to the gym: Back waits.
         if (useStraightIn.getState().gymName != null) return true;
+        // R-1055 (D8): a join step moves her on: Verify later, Start again, Skip for now; checking waits.
+        if (joinBack.current) return joinBack.current();
         // "Join my gym" / "Bring workouts" go back to the main screen.
         if (view !== 'main') {
           goView(view === 'bring' ? bringBack : 'main');
@@ -680,20 +740,26 @@ export function WelcomeScreen() {
     qaBuild: hasQaGoogleStandIn(qaGoogleExtra()),
   });
   const has = (b: StartButton): boolean => shown.includes(b);
-  // R-1023 (note 3a, G2 A2): the Quiet list on Android once signed in; a held join keeps it (also after a redraw).
+  // Integration (R-1057 + R-1059): S's firstScreen says 'steps' once signed in (J's branch said 'today'). J's join
+  // screen and back mode show after the sign-in screen, so both views count as "past the sign-in screen".
+  const pastSignIn = firstView === 'today' || firstView === 'steps';
+  // R-1023 (note 3a, G2 A2): the Quiet list once signed in; a held join keeps it (also after a redraw).
+  // R-1059 (B2, D1): on Android AND iPhone, after the sign-in screen; the join waits for the proof.
   const joinView = welcomeJoinView({
     held: held != null,
     joinedOld: joined != null,
     step: joinStep,
-    quiet: quietJoinShown({ android: true, signedIn: signedInAccount || signFirstPassed, code: gymCodeWaiting ?? null }),
+    quiet: pastSignIn && quietJoinShown({ android: true, signedIn: signedInAccount || signFirstPassed, code: gymCodeWaiting ?? back?.gymCode ?? null }),
   });
-  const quietCode = held?.code ?? gymCodeWaiting ?? null;
+  // R-1061 (J5): welcome-back mode with a gym code joins THAT gym (verify first).
+  const quietCode = held?.code ?? gymCodeWaiting ?? back?.gymCode ?? null;
   // D20 (step 8): signed in and not set up, with no gym join, "Finding your gym" or other screen in front: the setup
   // steps start at once (the name is skipped when it is known). The old start view never shows.
   const stepsNow =
     firstView === 'steps' &&
     !started &&
     backHold === 'none' &&
+    back == null &&
     entering == null &&
     !restoring &&
     !joined &&
@@ -705,6 +771,24 @@ export function WelcomeScreen() {
     // beginSteps only sets state; stepsNow is the one trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stepsNow]);
+  // R-1055 (D8): Android Back on a join step (iPhone: the welcome is the first screen, so there is no swipe-back here).
+  const backMovesOn = (step: BackStep, onLater: () => void): boolean => {
+    const a = backPressAction({ where: 'joinW', step });
+    if (a === 'startAgain') restartVerify();
+    else if (a === 'later' || a === 'skip' || a === 'continue') onLater();
+    return true;
+  };
+  const otherView = (view === 'phone' && phoneOn) || view === 'gym' || view === 'bring';
+  joinBack.current =
+    started || otherView
+      ? null
+      : joined && joinView !== 'quiet'
+        ? () => backMovesOn(useGymFirst.getState().comeBack === 'sent' ? 'sent' : joinStep, held ? () => joinLater(joined.gymName) : verifyLater)
+        : joinView === 'quiet' && quietCode
+          ? () => backMovesOn('form', () => joinLater(quietGym.current))
+          : back && !quietCode && !joined && pastSignIn
+            ? () => backMovesOn(backFind?.route?.kind === 'taken' ? 'taken' : backFind?.route ? 'form' : joinStep, () => joinLater(''))
+            : null;
   // R-910: say that signing in saves body weight (privacy notice), only under a button that signs in to an account.
   const accountLine = accountLineShown(shown, accountOffered({ configured, inGym, gymCodeWaiting: gymCodeWaiting != null }));
 
@@ -862,16 +946,21 @@ export function WelcomeScreen() {
             <Animated.View key="verify" entering={FadeIn.duration(motion.base)} style={{ gap: space.xl, paddingTop: space.lg }}>
               {/* ---------------------------------------------------------------- R-917 verify after the join; R-1023
                   a held join's waiting / checking / not-on-list cards under "Join <gym>" (G2 B10/B11) */}
-              <VerifyMembership gymName={joined.gymName} onLater={verifyLater} title={held ? JOIN_QUIET_WORDS.title(joined.gymName) : undefined} />
+              <VerifyMembership gymName={joined.gymName} onLater={held ? () => joinLater(joined.gymName) : verifyLater} title={held ? JOIN_QUIET_WORDS.title(joined.gymName) : undefined} />
             </Animated.View>
           ) : !started && joinView === 'quiet' && quietCode ? (
             <Animated.View key="quiet" entering={FadeIn.duration(motion.base)} style={{ flexGrow: 1, paddingTop: space.lg }}>
-              {/* ---------------------------------------------------------------- R-1023 the Quiet list (Android, signed in) */}
+              {/* ---------------------------------------------------------------- R-1023 the Quiet list (R-1059: both phones) */}
               <JoinQuiet
                 key={quietCode}
                 code={quietCode}
                 start={quietStartName({ google: googleName, draft: draft.name })}
                 fromGoogle={googleName?.first != null}
+                onLater={joinLater}
+                onGymName={(n) => {
+                  quietGym.current = n;
+                }}
+                back={back}
                 onOtherWays={() => {
                   // "Not your gym? Other ways to start": the held join, its check and the code go; every way in shows.
                   dropHeldJoin();
@@ -879,6 +968,40 @@ export function WelcomeScreen() {
                   setOthersOpen(true);
                 }}
               />
+            </Animated.View>
+          ) : !started && back && !quietCode && !joined && pastSignIn ? (
+            <Animated.View key="backFind" entering={FadeIn.duration(motion.base)} style={{ flexGrow: 1, paddingTop: space.lg }}>
+              {/* ---------------------------------------------------------------- R-1061 welcome back, no gym code (H) */}
+              {backFind?.route?.kind === 'taken' ? (
+                <NumberTaken
+                  shown={`+91 ${shownNumber(useGymFirst.getState().triedNumber)}`}
+                  // Back mode: she is signed in to her restored account, so moving accounts is a Settings step (moveLine).
+                  buttons={numberTakenButtons(Math.max(1, back.workouts))}
+                  onAnother={backTryAnother}
+                  onLater={() => joinLater('')}
+                />
+              ) : backFind?.route?.kind === 'verified' ? (
+                <JoinQuiet
+                  key={`found-${backFind.route.gym.joinCode}`}
+                  code={backFind.route.gym.joinCode}
+                  start={{ first: backFind.first, last: backFind.last }}
+                  fromGoogle={googleName?.first != null}
+                  onOtherWays={() => joinLater('')}
+                  verified={{ shown: `+91 ${shownNumber(useGymFirst.getState().triedNumber)}`, onJoin: joinBackFound }}
+                />
+              ) : joinStep !== 'form' ? (
+                <VerifyMembership gymName={back.gymName || BACK_FIND_WORDS.yourGym} title={backWords(back, true).title} onLater={() => joinLater('')} />
+              ) : (
+                <JoinQuiet
+                  key="back-no-code"
+                  code={null}
+                  start={quietStartName({ google: googleName, draft: draft.name })}
+                  fromGoogle={googleName?.first != null}
+                  onLater={joinLater}
+                  back={back}
+                  onOtherWays={() => joinLater('')}
+                />
+              )}
             </Animated.View>
           ) : !started && firstView === 'wait' ? (
             // R-1054: a moment while the account store reads this phone (signed in or not decides the first view).
@@ -897,20 +1020,15 @@ export function WelcomeScreen() {
                   if (!draft.name.trim() && d.name.full) patch({ name: d.name.full });
                   if (d.name.first) setGoogleName({ first: d.name.first, last: d.name.last });
                   setSignFirstPassed(true);
+                  const wb = welcomeBackOf(d);
+                  setBack(wb);
+                  // R-1061 (scenario H): back with no gym code draws the back-mode join screen too; its WhatsApp proof
+                  // finds her gym by her number (gymFirstApi.startBackFind). No longer straight to the Gym tab door.
                   if (d.kind === 'setup') beginSteps(d.skipName);
                   // D-S12: until builder G lands, iPhone with no gym code goes to the setup steps (G switches it).
                   if (d.kind === 'findGym') beginSteps((d.name.full ?? '').trim().length > 0);
-                  // D-S15: until builder J's welcome-back join screen lands, leaving back mode at once opens the app
-                  // as before (never a stuck screen). J's branch shows JoinQuiet with `back={d.back}` here instead.
-                  if (d.kind === 'back') {
-                    setBackHold('finishing');
-                    void import('../welcomeBackMark')
-                      .then((m) => m.finishWelcomeBack())
-                      .catch((e: unknown) => {
-                        console.warn('[welcome] could not finish the welcome back', e);
-                        setBackHold('none');
-                      });
-                  }
+                  // D-S15 / final-merge item 2: back mode (d.kind 'back') shows JoinQuiet in back mode (setBack above);
+                  // a join, "Verify later" or Back finishes it through finishWelcomeBack().
                 }}
                 onPhone={() => goView('phone')}
                 onOtherWays={() => {
@@ -922,20 +1040,6 @@ export function WelcomeScreen() {
                     .catch((e: unknown) => console.warn('[welcome] could not mark the upgrade ask', e));
                 }}
                 onOfflineStart={startSteps}
-              />
-            </Animated.View>
-          ) : !started && gymCodeWaiting ? (
-            <Animated.View key="join" entering={FadeIn.duration(motion.base)} style={{ gap: space.xl, paddingTop: space.lg }}>
-              {/* ---------------------------------------------------------------- R-917 the gym's join screen first */}
-              <GymFirstJoin
-                key={gymCodeWaiting}
-                code={gymCodeWaiting}
-                initialName={draft.name}
-                onOtherWays={() => {
-                  // "Not your gym? Other ways to start": the code goes; every other way in shows.
-                  gym.clear();
-                  setOthersOpen(true);
-                }}
               />
             </Animated.View>
           ) : !started && finding ? (

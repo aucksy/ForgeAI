@@ -310,6 +310,24 @@ features:
       # Android's hardware Back.
       files: [src/onboarding/restoreGateRun.ts, src/onboarding/components/RestoreSignIn.tsx]
 
+  - id: restore-sign-in-back
+    name: Back on the restore sign-in screen (R-1054) [2a]
+    android: done
+    ios: done
+    reason: The restore sign-in screen opens only for a phone restored from Android's backup (restoreGateRun.ts); an iPhone restores through iCloud and never reaches it. Its Android Back handler goes back one step. Same reason as device-backup.
+    blocking: false
+    covers:
+      files: [src/onboarding/components/RestoreSignIn.tsx]
+
+  - id: verify-later-note
+    name: The short note after "Verify later" on a gym join (R-1059, D1) [2a]
+    android: done
+    ios: done
+    reason: Android shows the note as a short pop-up at the bottom (ToastAndroid). iPhone has no such pop-up; VoiceOver reads the note out, and the Gym tab door card shows the same words on screen ("Verify your number anytime on the Gym tab to join <gym>."), so she sees it on both phones.
+    blocking: false
+    covers:
+      files: [src/onboarding/laterNote.ts]
+
   - id: build-settings
     name: Build settings (Proguard, shrink) [2b]
     android: done

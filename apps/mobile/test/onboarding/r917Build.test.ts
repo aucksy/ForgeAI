@@ -18,11 +18,13 @@ const read = (rel: string): string => readFileSync(path.join(SRC, rel), 'utf8');
 describe('R-917 A: a gym code waiting opens the join screen first', () => {
   const welcome = read('onboarding/components/WelcomeScreen.tsx');
   it('the welcome draws the join screen when a code waits, before the main screen and never phone sign-in first', () => {
-    const join = welcome.indexOf('!started && gymCodeWaiting ? (');
+    // R-1059 (B2): the Quiet join screen (JoinQuiet) replaced the R-917 GymFirstJoin on the welcome, both phones.
+    const join = welcome.indexOf("joinView === 'quiet' && quietCode ? (");
     const main = welcome.indexOf('testID="welcome-main"');
     expect(join).toBeGreaterThan(0);
     expect(main).toBeGreaterThan(join);
-    expect(welcome).toContain('<GymFirstJoin');
+    expect(welcome).toContain('<JoinQuiet');
+    expect(welcome).not.toContain('<GymFirstJoin');
   });
   it('the join screen has the approved words: Join <gym>, Gym code, Your name, Optional features, Join gym, Not your gym?', () => {
     const j = read('onboarding/components/GymFirstJoin.tsx');
@@ -40,7 +42,8 @@ describe('R-917 A: a gym code waiting opens the join screen first', () => {
     expect(j).toContain('takePendingInvite();');
   });
   it('"Not your gym? Other ways to start" always leaves: the code goes and every way in shows (no dead end)', () => {
-    expect(welcome).toMatch(/onOtherWays=\{\(\) => \{[\s\S]{0,160}gym\.clear\(\);\s*setOthersOpen\(true\);/);
+    // R-1059: the held join (and its check) is dropped first, then the code goes and every way in shows.
+    expect(welcome).toMatch(/onOtherWays=\{\(\) => \{[\s\S]{0,200}dropHeldJoin\(\);\s*gym\.clear\(\);\s*setOthersOpen\(true\);/);
   });
   it('the verify step is drawn from the store, so a gym-colour redraw keeps it', () => {
     expect(welcome).toContain('const joined = useGymFirst((s) => s.joined);');

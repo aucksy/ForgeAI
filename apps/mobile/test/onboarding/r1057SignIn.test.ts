@@ -192,17 +192,21 @@ describe('start-up wiring (step 4): upgrade ask, Apple check, no Back to a start
     // Any sign-in marks the ask as answered (a member who signed in is never asked).
     expect(src('cloud/account.ts')).toMatch(/setMeta\(UPGRADE_SEEN_KEY/);
   });
-  it('signed in, the first setup step has no Back and Android Back leaves (D-S3); a waiting welcome-back mark is finished (D-S15)', () => {
+  it('signed in, the first setup step has no Back and Android Back leaves (D-S3); a waiting welcome-back mark reopens back mode (D34, final-merge item 3)', () => {
     const w = src('onboarding/components/WelcomeScreen.tsx');
     expect(w).toMatch(/if \(prev == null && signedInHere\) return false;/);
     expect(w).toMatch(/previousStep\(step, skipName\) == null && signedInHere \? \(/);
-    expect(w).toMatch(/readWelcomeBack\(\)\) await m\.finishWelcomeBack\(\)/);
+    // A killed app reopens on the back-mode join screen: the mount reads the mark into `back`, never finishes it.
+    expect(w).toMatch(/const mark = await m\.readWelcomeBack\(\);\s*if \(mark\) setBack\(mark\.back\);/);
+    expect(w).not.toMatch(/readWelcomeBack\(\)\) await m\.finishWelcomeBack\(\)/);
+    // The sign-in's back answer opens back mode too (final-merge item 2), never an instant finish.
+    expect(w).not.toMatch(/if \(d\.kind === 'back'\)[\s\S]{0,200}finishWelcomeBack/);
   });
   it('test builds: "Other ways to start" marks the upgrade ask answered (D-S23); the iPhone test build has the stand-in (D-S17)', () => {
     const w = src('onboarding/components/WelcomeScreen.tsx');
     expect(w).toMatch(/onOtherWays=\{\(\) => \{\s*setOthersOpen\(true\);[\s\S]{0,400}UPGRADE_SEEN_KEY, 'test-other-ways'\)/);
     const ios = readFileSync(resolve(__dirname, '../../../../.github/workflows/ios.yml'), 'utf8');
-    expect(ios).toMatch(/\['qaStandIns'\] = \['backupStopped', 'googleSignIn'\]/);
+    expect(ios).toMatch(/\['qaStandIns'\] = \['backupStopped', 'googleSignIn', 'joinProof'\]/);
   });
 });
 

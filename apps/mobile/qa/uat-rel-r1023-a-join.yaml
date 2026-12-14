@@ -4,11 +4,12 @@
 #  1. New phone, gym code waiting -> "Sign in to join <gym>"; tick 18+, Continue with Google.
 #  2. The Quiet list "Join <gym>": the Plus line, Name row "Priya Sharma", Phone row (+91, 10-digit mobile), the
 #     caption, "Additional benefits" with its summary and one switch, "Review benefits", "Not your gym? Other ways
-#     to start", "Join and verify with WhatsApp". NEGATIVE: no "Verify later", no "Join now, verify later", no
+#     to start", "Join and verify with WhatsApp", then "Verify later" (R-1059 D1: it never joins). NEGATIVE: no
+#     "Join now, verify later", no
 #     second 18+ box (SignFirst took the tick), no old "Your name" / "Optional features" form.
 #  3. "Review benefits" opens the 3 switches and the stay line; "Hide benefits" closes them.
 #  4. NEGATIVE taps: last name cleared -> "Type your last name, or just its first letter."; number 98765 ->
-#     "Type your 10-digit mobile number."; nothing joined (still on the Quiet list).
+#     "Type your 10-digit mobile number, or tap “Verify later”." (D10); nothing joined (still on the Quiet list).
 #  5. Last name "S", number 9876500002, "Join and verify with WhatsApp":
 #     FIND=found -> "Opening <gym>…", the Gym tab (uat-rel-r917-found.yaml); FIND=none -> uat-rel-r1023-b-none.yaml.
 # No `env:` default here (trap 22).
@@ -81,7 +82,7 @@ appId: com.mettleup.app
     file: sub-see-id.yaml
     env:
       FIND: "join-quiet-caption"
-- assertNotVisible: "(?i).*verify later.*"
+- assertNotVisible: "(?i).*join now, verify later.*"
 - assertNotVisible: "^Your name$"
 - assertNotVisible: "(?i)^optional features$"
 - assertNotVisible: "I.m 18 or older.*"
@@ -114,7 +115,12 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Join and verify with WhatsApp$"
-- assertNotVisible: "(?i).*verify later.*"
+# R-1059 (D1): "Verify later" sits under the button; it never joins (the old "Join now, verify later" is gone).
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-later"
+- assertNotVisible: "(?i).*join now, verify later.*"
 - assertNotVisible: "I.m 18 or older.*"
 - takeScreenshot: ${SHOT}-2-quiet-bottom
 # ---------------------------------------------------------------- 3. Review benefits
@@ -228,7 +234,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Type your 10-digit mobile number.$"
+      FIND: "^Type your 10-digit mobile number, or tap .Verify later.\\.$"
 - assertVisible:
     id: "join-quiet"
 - takeScreenshot: ${SHOT}-5-phone-short

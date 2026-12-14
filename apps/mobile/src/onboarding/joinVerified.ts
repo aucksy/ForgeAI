@@ -1,0 +1,57 @@
+/**
+ * R-1059 (decisions D1, D2, D6, D10, D22; review J2, J4, J7; build notes B3): a WhatsApp-verified number before every
+ * gym join, on Android AND iPhone. The join screen's "Verify later" never joins: the held join is dropped and the gym is
+ * remembered for the Gym tab door (builder G's pendingGym). The app's own first joins use the same Quiet screen; a
+ * switch to another gym asks about open orders first and changes nothing until the proof arrives. PURE.
+ */
+import type { HeldJoin } from './joinQuiet';
+
+export const JOIN_VERIFIED_WORDS = {
+  later: 'Verify later',
+  laterToast: (gym: string) => `Verify your number anytime on the Gym tab to join ${gym}.`,
+  phoneError: 'Type your 10-digit mobile number, or tap “Verify later”.',
+  /** Welcome-back mode (SPEC d2): the footer button and the note after "Verify later". */
+  backButton: 'Verify with WhatsApp',
+  backLaterToast: 'Your workouts are on this phone. Verify your number anytime on the Gym tab to reconnect to your gym.',
+  /** iPhone number pad has no return key (I22): a "Done" bar above it closes the keyboard. */
+  done: 'Done',
+  /** Scenario E (D8, SPEC joinSwitch "Stay"): Back or "Verify later" on a switch keeps her at her old gym. */
+  stayToast: (gym: string) => `You stay at ${gym.trim() || 'your gym'}. Nothing changes.`,
+  /** J4: her old gym's open order could not be cancelled after the proof, so nothing switched. */
+  switchOnHold: 'Your open order at your old gym is not cancelled yet, so you have not switched. Try again.',
+} as const;
+
+/** The privacy line under the number box (D22, J7). Gym mode is J's; find mode is imported by builder G. */
+export const VERIFY_LINES = {
+  gym: (gym: string) => `We use your number only to find you on ${gym}'s member list.`,
+  find: 'We use your number only to find your gym on its member list. If you join, your gym keeps it with your member record.',
+} as const;
+
+export interface LaterPlan {
+  join: false;
+  dropHeld: boolean;
+  pending: { code: string; gymName: string };
+  toast: string;
+}
+
+/** "Verify later" on the join screen: never a join, never a number kept; the Gym tab door remembers the gym. PURE. */
+export function laterPlan(i: { held: HeldJoin | null; code: string; gymName: string }): LaterPlan {
+  return {
+    join: false,
+    dropHeld: i.held != null,
+    pending: { code: i.code.trim().toUpperCase(), gymName: i.gymName },
+    toast: JOIN_VERIFIED_WORDS.laterToast(i.gymName),
+  };
+}
+
+export type SwitchStep = 'askOrders' | 'verify' | 'join' | 'leaveOld';
+
+/** A switch to another gym (scenario E): orders question first (J4), then the proof, then join, then leave. PURE. */
+export function switchSteps(i: { openOrders: boolean }): SwitchStep[] {
+  return i.openOrders ? ['askOrders', 'verify', 'join', 'leaveOld'] : ['verify', 'join', 'leaveOld'];
+}
+
+/** The app's own join (InviteScreen): a first join is the Quiet screen (J2); a switch keeps its screen (D6). PURE. */
+export function inviteJoinView(mode: 'fresh' | 'other'): { view: 'quiet' | 'switch'; host: 'app' } {
+  return { view: mode === 'fresh' ? 'quiet' : 'switch', host: 'app' };
+}

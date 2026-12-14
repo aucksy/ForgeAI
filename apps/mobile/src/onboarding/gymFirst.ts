@@ -63,6 +63,10 @@ export const GYM_FIRST_WORDS = {
   switchNote: (oldGym: string) => `You're in ${oldGym} now. Switching takes you out of ${oldGym} on this phone.`,
   switchTo: (gym: string) => `Switch to ${gym}`,
   stayAt: (gym: string) => `Stay at ${gym}`,
+  // R-1059 (D2, SPEC joinSwitch `jointick`): the switch screen has no 18+ box (she ticked it at sign-in or at her
+  // first join); this line says what joining sends instead.
+  switchTickLine:
+    'When you join, your gym’s leaderboard gets 2 numbers a day: your workouts and the weight you lifted. Other members see your name only if you switch it on.',
 
   verifyTitle: 'Verify your gym membership',
   verifyBody: (gym: string) => `Use the phone number you gave ${gym}. It takes one WhatsApp message.`,

@@ -210,7 +210,9 @@ jobs:
           # R-1057 D-S17 (15 Dec 2026): the iPhone now opens on the sign-in screen too. 'googleSignIn' gives this test
           # build the faint "Other ways to start" (test builds only, D20/S7) and the mettleup://qa-google answer for both
           # sign-in buttons, so flows reach the old ways in without Apple, Google or a server account.
-          j['expo'].setdefault('extra', {})['qaStandIns'] = ['backupStopped', 'googleSignIn'] + (['memberPlan'] if (',ios-r950,' in os.environ.get('ONLY', '') or ',ios-r1014,' in os.environ.get('ONLY', '')) else [])
+          # R-1059 (D1): 'joinProof' lets only the made-up WhatsApp answer (mettleup://qa-plan?find=...) in, for every
+          # join (qa/ios-sub-join-gym.yaml); it opens no plan pages, so it is in every iPhone test build.
+          j['expo'].setdefault('extra', {})['qaStandIns'] = ['backupStopped', 'googleSignIn', 'joinProof'] + (['memberPlan'] if (',ios-r950,' in os.environ.get('ONLY', '') or ',ios-r1014,' in os.environ.get('ONLY', '')) else [])
           open(f, 'w', encoding='utf-8').write(json.dumps(j, indent=2, ensure_ascii=False) + chr(10))
           print('qaStandIns', j['expo']['extra']['qaStandIns'])
           PY
