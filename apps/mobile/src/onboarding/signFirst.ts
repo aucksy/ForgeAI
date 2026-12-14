@@ -32,7 +32,7 @@ export const SIGN_FIRST_WORDS = {
   qaSaid: (answer: string) => `QA: made-up Google answer (${answer})`,
 } as const;
 
-export type FirstView = 'today' | 'signFirst' | 'offline';
+export type FirstView = 'today' | 'signFirst' | 'offline' | 'wait';
 
 export interface FirstScreenInput {
   /** This phone is an iPhone (no Google sign-in there: R-715). */
@@ -47,12 +47,18 @@ export interface FirstScreenInput {
   keptWorkouts: number;
   /** isOffline() of the latest NetInfo answer. */
   offline: boolean;
+  /**
+   * R-1054: the account store has read this phone (useAccount.ready). Until then "signed in" is not known, so
+   * Android waits a moment ('wait') rather than flash "Sign in to join" at a member who is signed in already.
+   */
+  accountReady: boolean;
 }
 
 /** Which first view shows where today's welcome draws its gym-code join, "Finding your gym" or start view. PURE. */
 export function firstScreen(i: FirstScreenInput): FirstView {
   if (i.iphone || !i.canSignIn) return 'today';
   if (i.signedIn || i.othersChosen || i.keptWorkouts > 0) return 'today';
+  if (!i.accountReady) return 'wait';
   return i.offline ? 'offline' : 'signFirst';
 }
 

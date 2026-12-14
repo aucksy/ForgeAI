@@ -68,6 +68,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { accountOffered } from '@/cloud/accountGate';
 import { googleSignInHere } from '@/cloud/googleHere';
 import { hasQaGoogleStandIn } from '@/cloud/qaGoogle';
+import { isAccountBuild } from '@/cloud/config';
 import { isDriveConfigured } from '@/cloud/drive';
 import { RestoreBackupPanel } from '@/components/settings/BackupFilePanels';
 import { useGymShop } from '@/shop/gymStore';
@@ -285,6 +286,13 @@ export function WelcomeScreen() {
   // The two outlined buttons sit side by side only where both labels fit on one line.
   const pillsSideBySide = width / Math.max(1, fontScale) >= 340;
   const configured = useAccount((s) => s.configured);
+  // R-1054: "signed in" is known only once the account store has read this phone. Nothing else on a gym-link first
+  // view loads it (0.84: the old join form stayed for good), so the welcome loads it itself; it draws only after
+  // start-up opened the database. Reads the phone only.
+  const accountReady = useAccount((s) => s.ready);
+  useEffect(() => {
+    if (!useAccount.getState().ready) void useAccount.getState().init().catch((e: unknown) => console.warn('[welcome] account check failed', e));
+  }, []);
   const inGym = useGymShop((s) => s.link != null);
   // F203: "Continue with phone number" (off in store builds: nothing on this screen changes then).
   const phoneOn = usePhoneSignInShown();
@@ -633,8 +641,10 @@ export function WelcomeScreen() {
   // R-1011 (note 3a): Android signs in first where today's gym-code join, "Finding your gym" or start view shows.
   const firstView = firstScreen({
     iphone: !googleSignInHere(),
+    // R-1054: the build's own config, at once (the store's `configured` waited for a load nothing ran on a gym link).
     // A QA build has no Google client id; its 'googleSignIn' stand-in answers the Google tap, so the cloud phone sees SignFirst.
-    canSignIn: configured || hasQaGoogleStandIn(qaGoogleExtra()),
+    canSignIn: isAccountBuild() || hasQaGoogleStandIn(qaGoogleExtra()),
+    accountReady,
     signedIn: signedInAccount || signFirstPassed,
     othersChosen: othersOpen,
     keptWorkouts: kept,
@@ -824,6 +834,11 @@ export function WelcomeScreen() {
                 }}
               />
             </Animated.View>
+          ) : !started && firstView === 'wait' ? (
+            // R-1054: a moment while the account store reads this phone (signed in or not decides the first view).
+            <View key="wait" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md }} testID="welcome-account-wait">
+              <ActivityIndicator color={color.accent} />
+            </View>
           ) : !started && firstView !== 'today' ? (
             <Animated.View key="signFirst" entering={FadeIn.duration(motion.base)} style={{ flexGrow: 1 }}>
               {/* ---------------------------------------------------------------- R-1011 sign in first (Android) */}

@@ -1,0 +1,139 @@
+{
+  "id": "R-1054",
+  "framework": 3,
+  "framework_rev": 3.3,
+  "title": "A member who opens the app from a gym QR or link sees the new sign-in-first screen, not the old join form",
+  "lane": "full",
+  "family": "The welcome screen decides 'can this build sign in' from the account store, which nobody loads on a fresh phone with a gym code waiting, so it falls back to the old join form",
+  "touches": [
+    "screen",
+    "links"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "Shared welcome code with a platform branch (googleSignInHere): Android must get sign-in first; the iPhone must keep today's first screen (R-715).",
+    "parity": "docs/ios/PARITY.yaml google-sign-in stays 'not on iPhone' until ON-F.",
+    "real_iphone": [
+      "none: the iPhone keeps today's first screen; proven by the firstScreen unit test with iphone=true and the iPhone trial run."
+    ]
+  },
+  "findings": [
+    "Owner, 14 Dec 2026, fresh phone, 0.84 from Play, gym QR 3A9DE2: the old 'Join Crispy Curves' form with Optional features showed, not 'Sign in to join'. Server log 13 Dec 23:47-23:50: GET /j/3A9DE2 then a member check."
+  ],
+  "approved_by": "Owner, 9 Dec 2026 22:47 IST, member prototype ef9e5b51 v1796836800-d909 (screen signFirst), as on R-1011. Owner, 14 Dec 2026: 'the latest version has to have the latest journey ... Please fix this.'",
+  "status": "active",
+  "session_id": "58d3dd49-aaff-402e-a8e9-9bb321c99f7e",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1054.json",
+    "docs/designs/R-1054.md",
+    "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
+    "apps/mobile/src/onboarding/signFirst.ts",
+    "apps/mobile/src/cloud/config.ts",
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/test/onboarding/signFirst.test.ts",
+    "apps/mobile/test/onboarding/welcomeAccountReady.test.ts",
+    "apps/mobile/qa/**",
+    ".github/workflows/qa-device.yml"
+  ],
+  "screens": [
+    "Welcome first screen opened from a gym link (Android)"
+  ],
+  "neighbour_screens": [
+    "Welcome first screen with no gym link",
+    "Join your gym (Quiet list)",
+    "iPhone welcome"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "docs/designs/R-1054.md section 5: searched git grep 's.configured|.configured|useAccount((s) => s.ready' in apps/mobile/src at v0.84.0. Siblings: WelcomeScreen firstView, quietJoinShown signed-in check, skip-ask line ~498, WelcomePhone ~170, VerifyMembership, backup cards (self-init), iPhone twin (googleSignInHere false). Guard: app-start init + canSignIn from isAccountBuild() + firstScreen 'wait' + source-order test.",
+      "checks": {
+        "user_paths": "State: which first screen the welcome shows. Fresh install from gym QR/link (Android) -> 'Sign in to join <gym>'; fresh install from icon -> sign-in first, no flash; offline from gym link -> offline card; signed in on this phone, reopen from gym link -> Quiet list, no sign-in flash; 'Other ways to start' -> today's view; killed and reopened -> same rules; start-up error then Try again -> store loads on welcome mount; iPhone any path -> today's first screen; QA build -> stand-in decides.",
+        "actions_list": "no new action: the fix restores the approved sign-in-first journey for an existing action (open the app from a gym QR or link)."
+      }
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "docs/designs/R-1054.md (cause, target journey, fix 1-3a, family, user paths, risks, proof owed). No new design: restores the approved prototype screen signFirst.",
+      "checks": {
+        "moment": "A new member at the gym desk right after installing from the gym QR: standing, one hand, maybe weak signal, looks 5-10 seconds and wants to get in.",
+        "picture": "Owner's photo 14 Dec 2026 (old GymFirstJoin on 0.84) vs prototype ef9e5b51 v1796836800-d909 screen signFirst.",
+        "design_yes": "Owner, 9 Dec 2026 22:47 IST, on prototype ef9e5b51 v1796836800-d909: 'You can update the prototype but now you can get to building it on good with what we have.' No new design: this card makes 0.84 show the screen he already approved.",
+        "leader": "n/a: workout_flow not touched."
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic and goldfish-promises, 14 Dec 2026. Critic: A1 signed-in flash -> fix 2b 'wait' view; A2 init order -> after start() ready + welcome mount init; A3 repeat init race -> unlikely, logged (C); C5 old exact-line test -> replaced; C6 order test -> added; C7 Google on other ways -> approved look; C8 installed 0.84 -> Play update, his call. Promises: A1 order (same as critic A2, fixed); B2/B3 note wording fixed; no promise, privacy or money conflict."
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": "iPhone tag check, redo or iphone-only: the test names that run each touched platform branch as iPhone and as Android"
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "iPhone tag shared, check or iphone-only: the iPhone run id on this card's commit (build, launch check, touched flows)"
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "touches screen and iPhone tag is not none or redo: run id, picture count, devices and looks",
+        "design_match": "screen with an approved board: picture next to the board, light and dark; every difference listed; fixed or approved by name. Else 'n/a: no board'"
+      },
+      "feel_findings": [
+        {
+          "screen": "a name from screens or neighbour_screens",
+          "what": "the finding",
+          "status": "fixed | not_a_problem | backlog (neighbour screens only)",
+          "fix": "fixed: what changed",
+          "why": "not_a_problem: why the reviewer was wrong",
+          "backlog_row": "backlog: the OWNER-INBOX row id, e.g. F376"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "iPhone tag check or iphone-only: the touched flows on the small and big iPhone, normal text: run id and pass count",
+        "iphone_life_events": "iPhone tag check or iphone-only and touches screen: the iPhone life events (QUESTIONS.md L14-L22) on the changed screen: run id"
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": [
+    {
+      "time": "2026-12-14 11:20 IST",
+      "gate": "G2",
+      "A": 3,
+      "B": 3,
+      "C": 3
+    }
+  ]
+}

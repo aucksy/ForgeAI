@@ -13,7 +13,7 @@ import { hasQaGoogleStandIn, qaGoogleFromUrl } from '@/cloud/qaGoogle';
 import { afterSignIn, firstScreen, isOffline, SIGN_FIRST_WORDS, signFirstFace, type FirstScreenInput } from '@/onboarding/signFirst';
 import { START_WORDS } from '@/onboarding/welcomeStart';
 
-const base: FirstScreenInput = { iphone: false, canSignIn: true, signedIn: false, othersChosen: false, keptWorkouts: 0, offline: false };
+const base: FirstScreenInput = { iphone: false, canSignIn: true, signedIn: false, othersChosen: false, keptWorkouts: 0, offline: false, accountReady: true };
 
 describe('firstScreen: which first view shows (note 3a)', () => {
   it('Android, a build that can sign in, online: SignFirst with the buttons', () => {
@@ -30,7 +30,8 @@ describe('firstScreen: which first view shows (note 3a)', () => {
         for (const othersChosen of [true, false])
           for (const keptWorkouts of [0, 3])
             for (const offline of [true, false]) {
-              expect(firstScreen({ iphone: true, canSignIn, signedIn, othersChosen, keptWorkouts, offline })).toBe('today');
+              for (const accountReady of [true, false])
+                expect(firstScreen({ iphone: true, canSignIn, signedIn, othersChosen, keptWorkouts, offline, accountReady })).toBe('today');
             }
   });
 
@@ -243,8 +244,41 @@ describe('the QA stand-in opens SignFirst only in a QA build (run 48943621626: t
     expect(hasQaGoogleStandIn(undefined)).toBe(false);
     expect(hasQaGoogleStandIn({ qaStandIns: 'googleSignIn' })).toBe(false);
   });
-  it('the welcome counts a build with the stand-in as one that can sign in (a store build still needs configured)', () => {
+  it('the welcome counts a build with the stand-in as one that can sign in (a store build: its own config, R-1054)', () => {
     const screen = readFileSync(resolve(__dirname, '../../src/onboarding/components/WelcomeScreen.tsx'), 'utf8');
-    expect(screen).toContain('canSignIn: configured || hasQaGoogleStandIn(qaGoogleExtra()),');
+    expect(screen).toContain('canSignIn: isAccountBuild() || hasQaGoogleStandIn(qaGoogleExtra()),');
+  });
+});
+
+// R-1054 (owner, 14 Dec 2026: a fresh phone on 0.84 from a gym QR showed the old join form). The store's `configured`
+// stayed false because nothing on the gym-link first view loaded the account store; the QA stand-in hid it in CI.
+describe('R-1054: a store build from a gym link signs in first', () => {
+  it('Android, account store not read yet: a short wait, never the old form or a sign-in flash', () => {
+    expect(firstScreen({ ...base, accountReady: false })).toBe('wait');
+    expect(firstScreen({ ...base, accountReady: false, offline: true })).toBe('wait');
+  });
+  it('Android, store read, nobody signed in: sign in first', () => {
+    expect(firstScreen({ ...base, accountReady: true })).toBe('signFirst');
+  });
+  it("must not: a signed-in member, 'Other ways' or kept workouts never wait", () => {
+    expect(firstScreen({ ...base, accountReady: false, signedIn: true })).toBe('today');
+    expect(firstScreen({ ...base, accountReady: false, othersChosen: true })).toBe('today');
+    expect(firstScreen({ ...base, accountReady: false, keptWorkouts: 2 })).toBe('today');
+    expect(firstScreen({ ...base, accountReady: false, canSignIn: false })).toBe('today');
+  });
+  it('canSignIn never reads the store (the store was never loaded on a gym link in 0.84)', () => {
+    const screen = readFileSync(resolve(__dirname, '../../src/onboarding/components/WelcomeScreen.tsx'), 'utf8');
+    expect(screen).not.toContain('canSignIn: configured');
+    expect(screen).toContain('accountReady,');
+    expect(screen).toMatch(/if \(!useAccount\.getState\(\)\.ready\) void useAccount\.getState\(\)\.init\(\)/);
+    expect(screen).toContain('testID="welcome-account-wait"');
+  });
+  it('the app loads the account store at start, after the database opened and only when start-up is ready', () => {
+    const layout = readFileSync(resolve(__dirname, '../../src/app/_layout.tsx'), 'utf8');
+    const start = layout.indexOf('await useOnboarding.getState().start();');
+    const load = layout.indexOf("if (useOnboarding.getState().status === 'ready' && !useAccount.getState().ready)");
+    expect(start).toBeGreaterThan(-1);
+    expect(load).toBeGreaterThan(start);
+    expect(layout.slice(load, load + 200)).toContain('useAccount.getState().init()');
   });
 });

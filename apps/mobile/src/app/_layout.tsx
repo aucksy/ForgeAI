@@ -229,6 +229,11 @@ export default function RootLayout() {
       // Audit PG-17 / D11: after a fresh install, photos come back from the backup folder; the
       // opt-in copies are kept current. In the background, never in the way of the start-up.
       if (useOnboarding.getState().status === 'ready') void photoBackupAtStart().catch((e) => reportCaught('start/photo-backup', e));
+      // R-1054: load the account store once the database is open (its status read needs it), so every screen that
+      // asks "can this build sign in / who is signed in" gets the real answer, not only screens that load it first.
+      // Reads the phone only; never blocks start-up.
+      if (useOnboarding.getState().status === 'ready' && !useAccount.getState().ready)
+        void useAccount.getState().init().catch((e: unknown) => console.warn('[ForgeErr] start/account', e));
       // R-680: the app was killed while the restore question was open: it is asked again (welcome screen too).
       if (useOnboarding.getState().status !== 'error')
         void import('@/cloud/restoreAsk')
