@@ -4449,9 +4449,8 @@ part_u788() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
-# R-782 (gate QR to unlocked app): "Connect your gym" (opened by its link) with a code typed and the keyboard UP:
-# "Find this gym" must take the tap (picture tour-20d: the keyboard covered it). Then the screen through a turn,
-# Home and back, the screen off, 10 minutes offline, killed and reopened (a restart never shows it again). Then the
+# R-782 (gate QR to unlocked app). R-1060 (D24) removed the "Connect your gym" page and its flows (code box, life
+# events); its old link now lands on the Gym tab door (part u891). Killed and reopened, no connect page. Then the
 # run's shop gym is joined from its invite link: the verify pop-up stays through Home and back, the screen off and a
 # turn; its "Verify with WhatsApp" with the QA stand-in "not on the list" answer shows the pop-up's own words; killed
 # and reopened, the app opens normally with no pop-up. Runs alone with only=u782. Pictures rel-r782-*.png.
@@ -4459,18 +4458,6 @@ part_u782() {
   local rc=0 f
   gate_flow u782_seed gate-demo.yaml || { status=1; return 1; }
   mkdir -p "$OUT/uat-release" "$OUT/feel"
-  inv_open "mettleup://connect-gym"
-  uat_flow uatr782a uat-rel-r782-a-code.yaml || rc=1
-  r78_turn r782-connect
-  uat_flow uatr782b1 uat-rel-r782-b-still.yaml -e SHOT=rel-r782-b1-after-turn || rc=1
-  r78_home
-  uat_flow uatr782b2 uat-rel-r782-b-still.yaml -e SHOT=rel-r782-b2-after-home || rc=1
-  r78_sleep
-  uat_flow uatr782b3 uat-rel-r782-b-still.yaml -e SHOT=rel-r782-b3-after-screen-off || rc=1
-  for f in UATR782B4 UATR782C1; do printf '%s\t%s\n' "$f" 'our server address .* failed|Chain validation failed|SSLHandshakeException' >> "$OUT/expected-errors.txt"; done
-  r78_offline r782-connect-offline-10min
-  uat_flow uatr782b4 uat-rel-r782-b-still.yaml -e SHOT=rel-r782-b4-offline-10min || rc=1
-  r78_online
   r78_kill
   uat_flow uatr782c1 uat-rel-r782-c-reopened.yaml -e SHOT=rel-r782-c1-reopened-after-kill || rc=1
   # The verify pop-up after a join.
@@ -4494,22 +4481,20 @@ part_u782() {
   else
     rc=1
   fi
-  for f in connect-sideways connect-upright connect-offline-10min popup-sideways popup-upright; do cp "$OUT/feel/r782-$f.png" "$OUT/uat-release/rel-r782-l-$f.png" 2>/dev/null || true; done
+  for f in popup-sideways popup-upright; do cp "$OUT/feel/r782-$f.png" "$OUT/uat-release/rel-r782-l-$f.png" 2>/dev/null || true; done
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r782-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r782-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   log "UAT R782: $(find "$OUT/uat-release" -name 'rel-r782-*.png' | wc -l | tr -d ' ') pictures"
   [ "$rc" = 0 ] || status=1
   return $rc
 }
-# R-782 G6 (3 Dec 2026): the controls and answers part u782 does not drive. "Scan the QR code at your gym" opens the
-# scanner and its back arrow returns (h). After a join with the stand-in "not on the list": the pop-up's answer, Try
+# R-782 G6 (3 Dec 2026): the controls and answers part u782 does not drive. (R-1060 removed the "Connect your gym"
+# page, so its scan check (h) went with it: the Gym tab door's scan button is part u878's.) After a join with the stand-in "not on the list": the pop-up's answer, Try
 # again, Skip; then the stand-in "found" answer and its Join button (i). Then the brand gym's link: the switch shows
 # the pop-up again and its close X closes it (j). Runs alone with only=u782b. Pictures rel-r782-h*, i*, j*.
 part_u782b() {
   local rc=0
   gate_flow u782b_seed gate-demo.yaml || { status=1; return 1; }
   mkdir -p "$OUT/uat-release"
-  inv_open "mettleup://connect-gym"
-  uat_flow uatr782h uat-rel-r782-h-scan.yaml || rc=1
   if qa_gym shop && qa_gym brand; then
     inv_open "'mettleup://qa-plan?find=none'"
     inv_open "https://forgeai.aakashpahuja.in/j/$TCODE"
@@ -4525,59 +4510,32 @@ part_u782b() {
     rc=1
   fi
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r782-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r782-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
-  log "UAT R782b: $(find "$OUT/uat-release" -name 'rel-r782-[hij]*.png' | wc -l | tr -d ' ') pictures"
+  log "UAT R782b: $(find "$OUT/uat-release" -name 'rel-r782-[ij]*.png' | wc -l | tr -d ' ') pictures"
   [ "$rc" = 0 ] || status=1
   return $rc
 }
-# R-891 (owner, 4 Dec 2026: "Yes, build it", board E2anxCCi6PSEDqVoHzd4Yo): "Connect with my phone number" on
-# Connect your gym. (a) the screen photographed light and dark at font 1.0 (R-1050: no 2.0) (top, the new button, the
-# bottom); (b) the button opens Find my gym, back returns; "not on the list" shows "Not on your gym's list yet" and
-# Skip returns; a found gym's Join, Back keeps the answer, the join lands on the Workout tab and Back from it never
-# shows Connect your gym or Find my gym again. Runs alone with only=u891. Pictures rel-r891-*.png.
+# R-1060 (approved onboarding prototype; D16, D24). This part used to photograph R-891's "Connect with my phone
+# number" on the Connect your gym page; that page is gone (its link redirects to the Gym tab), so the part now shows
+# its replacement: the Gym tab door for a member with no gym and "Verify with my phone number" -> Find my gym (the
+# number box, no gym found with Recommend / Try another number / Not now, and a found gym's join screen straight
+# away). Light and dark at normal text (R-1050: no largest text). The old link lands on the door. Runs alone with
+# only=u891 (the part keeps its name so the whole run's shards stay as they are). Pictures rel-r1060-*.png.
 part_u891() {
-  local rc=0 was font look size
+  local rc=0 was look
   gate_flow u891_seed gate-demo.yaml || { status=1; return 1; }
   mkdir -p "$OUT/uat-release"
+  if ! qa_gym shop; then status=1; return 1; fi
   was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
-  font=$(adb shell settings get system font_scale | tr -d '\r')
-  for size in 1.0; do
-    adb shell settings put system font_scale "$size" >/dev/null 2>&1 || true
-    for look in light dark; do
-      if [ "$look" = dark ]; then adb shell cmd uimode night yes >/dev/null 2>&1 || true; else adb shell cmd uimode night no >/dev/null 2>&1 || true; fi
-      sleep 3
-      log "UAT R891 a: look $look, font scale $(adb shell settings get system font_scale | tr -d '\r')"
-      uat_flow "uatr891a_${look}_${size%.*}" uat-rel-r891-a-look.yaml -e SHOT="rel-r891-a-$look-font${size%.*}" || rc=1
-    done
+  adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+  for look in light dark; do
+    if [ "$look" = dark ]; then adb shell cmd uimode night yes >/dev/null 2>&1 || true; else adb shell cmd uimode night no >/dev/null 2>&1 || true; fi
+    sleep 3
+    log "UAT R1060 door: look $look"
+    uat_flow "uatr1060_$look" uat-rel-r1060-door.yaml -e SHOT="rel-r1060-$look" -e TCODE="$TCODE" || rc=1
   done
-  adb shell settings put system font_scale "${font:-1.0}" >/dev/null 2>&1 || true
   adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
-  sleep 3
-  # c) G6 life events on Connect your gym with the new button (r78_* as R-782): turn and back, Home and back, screen
-  # off and on, 10 minutes offline; after each the button and its hint are still there and still open Find my gym.
-  # Then killed in the background: the app opens normally on the Workout tab, nothing stuck over it.
-  if uat_flow uatr891c0 uat-rel-r891-a-look.yaml -e SHOT=rel-r891-c0-before; then
-    r78_turn r891-connect
-    uat_flow uatr891c1 uat-rel-r891-c-still.yaml -e SHOT=rel-r891-c1-after-turn || rc=1
-    r78_home
-    uat_flow uatr891c2 uat-rel-r891-c-still.yaml -e SHOT=rel-r891-c2-after-home || rc=1
-    r78_sleep
-    uat_flow uatr891c3 uat-rel-r891-c-still.yaml -e SHOT=rel-r891-c3-after-screen-off || rc=1
-    r78_offline r891-connect-offline-10min
-    r78_online
-    uat_flow uatr891c4 uat-rel-r891-c-still.yaml -e SHOT=rel-r891-c4-after-offline-10min || rc=1
-    r78_kill
-    uat_flow uatr891c5 uat-rel-r782-c-reopened.yaml -e SHOT=rel-r891-c5-reopened-after-kill || rc=1
-  else
-    rc=1
-  fi
-  if qa_gym shop; then
-    uat_flow uatr891b uat-rel-r891-b-phone.yaml -e TCODE="$TCODE" || rc=1
-    inv_open "'mettleup://qa-plan?find=off'"
-  else
-    rc=1
-  fi
-  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r891-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r891-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
-  log "UAT R891: $(find "$OUT/uat-release" -name 'rel-r891-*.png' | wc -l | tr -d ' ') pictures"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1060-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1060-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R1060 door: $(find "$OUT/uat-release" -name 'rel-r1060-*.png' | wc -l | tr -d ' ') pictures"
   [ "$rc" = 0 ] || status=1
   return $rc
 }

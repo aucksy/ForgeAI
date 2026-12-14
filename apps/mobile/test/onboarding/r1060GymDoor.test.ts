@@ -200,7 +200,7 @@ describe('R-1060 no Connect your gym page (G46, G49, D16)', () => {
     expect(call(m, 'findGymPath', 'iphonecode')).toBe('/find-gym?from=iphonecode');
   });
 
-  it.fails('Must NOT see: the Connect your gym page, on either phone, for anyone', async () => {
+  it('Must NOT see: the Connect your gym page, on either phone, for anyone', async () => {
     const m = await load('@/onboarding/connectGym');
     for (const platform of ['android', 'ios']) {
       for (const why of ['trial', 'free', 'gym']) {

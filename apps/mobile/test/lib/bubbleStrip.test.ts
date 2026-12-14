@@ -64,7 +64,7 @@ describe('R-872 the strip rule', () => {
     expect(lib.screenStrip({ ...on, routeName: 'history', enabled: false })).toBe(0);
     expect(lib.screenStrip({ ...on, routeName: 'history', keyboardOpen: true })).toBe(0);
     expect(lib.screenStrip({ ...on, routeName: '(tabs)' })).toBe(0);
-    for (const routeName of ['session/active', 'session/finish', 'settings/feedback', 'calendar', 'connect-gym', 'terms-changed', 'j/[code]', 'verify-gym']) {
+    for (const routeName of ['session/active', 'session/finish', 'settings/feedback', 'calendar', 'terms-changed', 'j/[code]', 'verify-gym']) {
       expect(lib.screenStrip({ ...on, routeName }), routeName).toBe(0);
     }
     expect(lib.tabSpacer({ enabled: true })).toBe(lib.BUTTON_STRIP);

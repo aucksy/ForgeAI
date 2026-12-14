@@ -69,8 +69,8 @@ export const DEFAULT_SPOT: ButtonSpot = { side: 'right', y: 1 };
  * (its grid fills the width; the Settings page and every other screen still reach feedback).
  */
 // UAT A-01: and the workout-complete screen, whose main buttons sit where the tab would.
-// R-782 G5 design match (owner, 2 Dec 2026): the approved connect-your-gym board has no chat bubble.
-const HIDDEN_ON = new Set(['/session/active', '/session/finish', '/settings/feedback', '/calendar', '/connect-gym']);
+// (R-782's connect-your-gym page was on this list; R-1060 removed the page: its route now redirects to the Gym tab.)
+const HIDDEN_ON = new Set(['/session/active', '/session/finish', '/settings/feedback', '/calendar']);
 
 /**
  * R-908 (owner, 5 Dec 2026 ~15:15 IST, "Yes, hide it"): consent and join screens have no round button. On the
