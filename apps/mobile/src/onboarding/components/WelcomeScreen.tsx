@@ -110,6 +110,8 @@ import { finishStraightIn, usePhoneSignInShown, useStraightIn } from '../phoneSi
 import { JOIN_VERIFIED_WORDS, laterPlan } from '../joinVerified';
 import { showLaterNote } from '../laterNote';
 import { savePendingGym } from '../pendingGym';
+import { backPickWaiting } from '../backPick';
+import { markIphoneCodeLost } from '../connectGym';
 import { BACK_FIND_WORDS, backWords, welcomeBackOf, type WelcomeBack } from '../welcomeBack';
 import { takePendingInvite } from '@/shop/pendingInvite';
 import { welcomeGymChecked, welcomeGymKept } from '../welcomeGym';
@@ -584,7 +586,10 @@ export function WelcomeScreen() {
     if (backRoute !== 'none' && backRoute !== 'pick') return;
     const tried = useGymFirst.getState().triedNumber;
     dropBackFind();
-    showLaterNote(backRoute === 'none' ? BACK_FIND_WORDS.none(tried ? `+91 ${shownNumber(tried)}` : 'your number') : BACK_FIND_WORDS.pick);
+    // Final-merge item 5: several gyms: the app opens Find my gym's "Pick your gym" with the list (_layout reads
+    // backPickWaiting), so no toast; the pick note stays only for a list that could not be kept.
+    if (backRoute === 'none') showLaterNote(BACK_FIND_WORDS.none(tried ? `+91 ${shownNumber(tried)}` : 'your number'));
+    else if (!backPickWaiting()) showLaterNote(BACK_FIND_WORDS.pick);
     void finishOnGymTab(back?.firstName ?? '', '');
     // finishOnGymTab only sets state and calls the store.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1025,8 +1030,12 @@ export function WelcomeScreen() {
                   // R-1061 (scenario H): back with no gym code draws the back-mode join screen too; its WhatsApp proof
                   // finds her gym by her number (gymFirstApi.startBackFind). No longer straight to the Gym tab door.
                   if (d.kind === 'setup') beginSteps(d.skipName);
-                  // D-S12: until builder G lands, iPhone with no gym code goes to the setup steps (G switches it).
-                  if (d.kind === 'findGym') beginSteps((d.name.full ?? '').trim().length > 0);
+                  // D15/D25 (final-merge item 6): iPhone with the gym code lost: the setup steps, then the app opens
+                  // Find my gym in its "Find your gym" form (_layout takes the mark after "Start training").
+                  if (d.kind === 'findGym') {
+                    markIphoneCodeLost();
+                    beginSteps((d.name.full ?? '').trim().length > 0);
+                  }
                   // D-S15 / final-merge item 2: back mode (d.kind 'back') shows JoinQuiet in back mode (setBack above);
                   // a join, "Verify later" or Back finishes it through finishWelcomeBack().
                 }}

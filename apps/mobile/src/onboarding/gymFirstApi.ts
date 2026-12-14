@@ -39,7 +39,10 @@ import { JOIN_VERIFIED_WORDS } from './joinVerified';
 import { numberTakenNow } from './numberTakenApi';
 import { deviceProvenDeps, keepProvenPhone } from './provenPhone';
 import { backFindRoute, type BackFindRoute } from './welcomeBack';
+import { dropBackPick, holdBackPick } from './backPick';
 import { dropHiddenMachines, finishStraightIn, useStraightIn } from './phoneSignInApi';
+// Final-merge item 5 (J -> G contract): Find my gym reads the several-gyms list from here.
+export { backPickList, backPickWaiting } from './backPick';
 
 export { parseJoined, type JoinedGym };
 
@@ -902,6 +905,7 @@ export async function startBackFind(j: { gymName: string | null; first: string; 
   const mine = verifyRun;
   try {
     if (s.held) dropHeldJoin();
+    dropBackPick();
     useGymFirst.setState({ backFind: { ...j, route: null }, joined: null, host: 'welcome', error: null });
     await startChecked(n.mobile, mine);
   } finally {
@@ -942,6 +946,8 @@ async function backGo(gyms: FoundGym[], proof: string | null): Promise<void> {
     if (words) useGymFirst.setState({ error: words });
     return;
   }
+  // Final-merge item 5: several gyms: Find my gym's "Pick your gym" gets the list (no second WhatsApp).
+  if (route.kind === 'pick') holdBackPick(route.gyms, proof);
   useGymFirst.setState({ ...START, qa: proof == null, backFind: { ...b, route } });
 }
 

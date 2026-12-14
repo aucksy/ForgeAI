@@ -99,3 +99,53 @@ describe('items 2 and 3: back mode opens from the sign-in and after a kill', () 
     expect(w).not.toContain("firstView === 'today' &&");
   });
 });
+
+describe('item 5: several gyms in back mode open "Pick your gym" with no second WhatsApp', () => {
+  const gyms = [
+    { gymId: 'a', gymName: 'Iron Den', joinCode: 'AAA111' },
+    { gymId: 'b', gymName: 'Crispy Curves', joinCode: 'BBB222' },
+  ];
+  it('the list is kept once, for Find my gym, while the proof is fresh', async () => {
+    const p = await import('@/onboarding/backPick');
+    p.holdBackPick(gyms, 'proof-1', 1000);
+    expect(p.backPickWaiting(2000)).toBe(true);
+    expect(p.backPickList(2000)).toEqual({ gyms, proof: 'proof-1' });
+    expect(p.backPickList(2000)).toBeNull();
+  });
+  it('must not: an expired proof or a single gym gives no list', async () => {
+    const p = await import('@/onboarding/backPick');
+    p.holdBackPick(gyms, 'proof-1', 0);
+    expect(p.backPickWaiting(p.BACK_PICK_MS + 1)).toBe(false);
+    expect(p.backPickList(p.BACK_PICK_MS + 1)).toBeNull();
+    p.holdBackPick(gyms.slice(0, 1), 'proof-1', 0);
+    expect(p.backPickList(1)).toBeNull();
+  });
+  it('wiring: back mode keeps the list, the app opens Find my gym on it, Find my gym starts on the pick', () => {
+    const g = src('onboarding/gymFirstApi.ts');
+    expect(g).toContain("if (route.kind === 'pick') holdBackPick(route.gyms, proof);");
+    const l = src('app/_layout.tsx');
+    expect(l).toMatch(/if \(backPickWaiting\(\)\) router\.push\(BACK_PICK_PATH as never\);/);
+    const f = src('app/find-gym.tsx');
+    expect(f).toMatch(/pick === 'back' \? backPickList<FoundGym>\(\) : null/);
+  });
+});
+
+describe('item 6: "Start training" lands by afterSetupPath; an iPhone with a lost gym code opens Find your gym', () => {
+  it('the mark is taken once', async () => {
+    const c = await import('@/onboarding/connectGym');
+    expect(c.takeIphoneCodeLost()).toBe(false);
+    c.markIphoneCodeLost();
+    expect(c.takeIphoneCodeLost()).toBe(true);
+    expect(c.takeIphoneCodeLost()).toBe(false);
+    expect(c.findGymPath('iphonecode')).toBe('/find-gym?from=iphonecode');
+    expect(c.afterSetupPath({ inGym: false })).toBe('/shop');
+  });
+  it('wiring: the sign-in findGym answer marks it; the layout routes it; no Connect your gym call', () => {
+    const w = src('onboarding/components/WelcomeScreen.tsx');
+    expect(w).toMatch(/if \(d\.kind === 'findGym'\) \{\s*markIphoneCodeLost\(\);/);
+    const l = src('app/_layout.tsx');
+    expect(l).toMatch(/if \(codeLost\) router\.push\(findGymPath\('iphonecode'\) as never\);/);
+    expect(l).not.toContain('connectGymAfterWelcome(');
+    expect(l).not.toMatch(/Platform\.OS[^\n]*codeLost/);
+  });
+});

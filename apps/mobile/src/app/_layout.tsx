@@ -52,10 +52,10 @@ import { startGymShortcutSync } from '@/shop/gymShortcut';
 import { startNoticeTaskSync } from '@/shop/noticeTaskSync';
 import { startPlanSync } from '@/plan/planSync';
 import { startGymAddedYou } from '@/shop/gymAddedYouApi';
-import { connectGymAfterWelcome, takeWelcomeDone } from '@/onboarding/connectGym';
+import { BACK_PICK_PATH, backPickWaiting } from '@/onboarding/backPick';
+import { afterSetupPath, findGymPath, takeIphoneCodeLost, takeWelcomeDone } from '@/onboarding/connectGym';
 import { applyProvenPhone, deviceProvenDeps } from '@/onboarding/provenPhone';
 import { hasQaPlanStandIn } from '@/plan/memberPlan';
-import { memberAccessNow } from '@/plan/memberPlanStore';
 import { useGymShop } from '@/shop/gymStore';
 import { claimStartupSheets, resetStartupSheets } from '@/shop/termsTickRun';
 import { useAccount } from '@/store/accountStore';
@@ -455,9 +455,13 @@ export default function RootLayout() {
         if (!live) return;
         // R-917: verified on the welcome and straight in: the Gym tab with the plan, once.
         // A gym with a shop opens its tab on Shop: ask for "My gym", where the plan (or the verify card) is.
-        if (takeLandOnGym()) {
+        const landed = takeLandOnGym();
+        if (landed) {
           requestGymSection('gym');
           router.replace('/shop');
+          // Final-merge item 5: back mode found her number at several gyms: "Pick your gym" on top of the Gym tab,
+          // with the list already found (no second WhatsApp). Back there returns to the Gym tab.
+          if (backPickWaiting()) router.push(BACK_PICK_PATH as never);
         }
         const code = takePendingInvite();
         if (code) router.push(`/j/${code}`);
@@ -469,15 +473,21 @@ export default function RootLayout() {
           void appCheckWaiting(useGymShop.getState().link?.joinCode ?? null).then((w) => {
             if (w && live) router.push('/verify-gym' as never);
           });
-        // R-782: straight after the welcome, Android with no gym: "connect your gym membership".
-        const offer = connectGymAfterWelcome({
-          justWelcomed: takeWelcomeDone(),
-          platform: Platform.OS,
-          inGym: Boolean(useGymShop.getState().link),
-          keptCode: code ?? checkIn,
-          why: memberAccessNow().why,
-        });
-        if (offer) router.push('/connect-gym');
+        // R-1060 (D16, D25; final-merge item 6): straight after "Start training" (the welcome's setup steps), with no
+        // gym link waiting: an iPhone whose gym code was lost opens Find my gym ("Find your gym"); a member with no
+        // gym lands on the Gym tab door; a member in a gym stays on the Workout tab. Both phones.
+        const justWelcomed = takeWelcomeDone();
+        const codeLost = takeIphoneCodeLost();
+        if (!landed && !code && !checkIn) {
+          if (codeLost) router.push(findGymPath('iphonecode') as never);
+          else if (justWelcomed) {
+            const path = afterSetupPath({ inGym: Boolean(useGymShop.getState().link) });
+            if (path === '/shop') {
+              requestGymSection('gym');
+              router.replace('/shop');
+            }
+          }
+        }
       }).catch((e: unknown) => console.warn('[ForgeErr] opening a waiting gym link', e));
     }, 600);
     return () => {

@@ -23,6 +23,7 @@ import { InlineError } from '@/components/ui/InlineError';
 import { getProfile } from '@/db/repos/userRepo';
 import { useWaCheckPhase, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { getMemberPhone } from '@/onboarding/db/dataActions';
+import { backPickList } from '@/onboarding/backPick';
 import { useOneAtATime } from '@/onboarding/oneAtATime';
 import {
   checkProblemWords,
@@ -76,14 +77,19 @@ export default function FindGymScreen() {
   // R-891: or from Connect your gym's phone button (from=connect).
   // R-1060 (P, D15): from=iphonecode = an iPhone whose gym code the App Store lost after a QR scan (straight after
   // sign-in): "Find your gym", "Scan the gym’s QR again", "Type a gym code" and "Skip" (to the Gym tab door).
-  const { from } = useLocalSearchParams<{ from?: string }>();
+  // Final-merge item 5: pick=back = welcome-back mode found her number at several gyms: "Pick your gym" at once,
+  // with the list and proof the back mode already has (no second WhatsApp). No list (expired, restart) = the form.
+  const { from, pick } = useLocalSearchParams<{ from?: string; pick?: string }>();
   const iphoneCode = from === 'iphonecode';
   // A Gym-tab page: back, or (opened alone, from a link, or after sign-in) the Gym tab itself.
   const leave = (): void => {
     if (!iphoneCode && router.canGoBack()) router.back();
     else router.replace('/shop');
   };
-  const [step, setStep] = useState<Step>({ kind: 'form' });
+  const [step, setStep] = useState<Step>(() => {
+    const l = pick === 'back' ? backPickList<FoundGym>() : null;
+    return l && l.gyms.length > 1 ? { kind: 'found', gyms: l.gyms, proof: l.proof } : { kind: 'form' };
+  });
   const [phone, setPhone] = useState('');
   const [name, setName] = useState('');
   // R-1060 (D9): the first name the app already knows (the box then stays hidden); G3: the server asked for it.

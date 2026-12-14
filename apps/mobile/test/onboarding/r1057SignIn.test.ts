@@ -183,8 +183,9 @@ describe('start-up wiring (step 4): upgrade ask, Apple check, no Back to a start
     expect(layout).toMatch(/upgradeWelcomeSeen\(\)/);
     expect(layout).toMatch(/upView === 'ask' \? \(\s*<UpgradeSignIn \/>/);
     expect(layout).toMatch(/checkAppleSignInAtStart\(\)/);
-    // S6: today's "connect your gym" call stays until builder G switches it.
-    expect(layout).toMatch(/connectGymAfterWelcome\(/);
+    // D25 (final-merge item 6): "Start training" lands by afterSetupPath; the Connect your gym page is never opened.
+    expect(layout).toMatch(/afterSetupPath\(\{ inGym:/);
+    expect(layout).not.toMatch(/connectGymAfterWelcome\(/);
     const host = src('onboarding/components/UpgradeSignIn.tsx');
     expect(host).toMatch(/onNotNow=\{done\}/);
     // Offline "Start a workout" opens for this run only (the next start asks again).

@@ -127,7 +127,7 @@ describe('R-917 after the verify', () => {
     const layout = read('app/_layout.tsx');
     // e93a2b6a8: a gym with a shop opens its tab on Shop, so the welcome asks for "My gym" first.
     expect(layout).toMatch(
-      /if \(takeLandOnGym\(\)\) \{\s*requestGymSection\('gym'\);\s*router\.replace\('\/shop'\);\s*\}/,
+      /const landed = takeLandOnGym\(\);\s*if \(landed\) \{\s*requestGymSection\('gym'\);\s*router\.replace\('\/shop'\);/,
     );
   });
   it('"Verify later" / "Continue to the app": "Skip backup?" when not signed in, then 2 steps (name known)', () => {

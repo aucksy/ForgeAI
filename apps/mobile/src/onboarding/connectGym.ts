@@ -108,3 +108,16 @@ export function takeWelcomeDone(): boolean {
 export function codeBoxScrollToEnd(o: { typing: boolean; prevHeight: number; nextHeight: number }): boolean {
   return o.typing && o.prevHeight > 0 && o.nextHeight > 0 && o.nextHeight < o.prevHeight;
 }
+
+// D15/D25 (final-merge item 6): an iPhone whose gym code the App Store lost (a QR scanned before the install) signs
+// in, answers the setup steps, then the app opens Find my gym's "Find your gym" form (findGymPath('iphonecode')).
+// Memory only, taken once by the app's first screen (a restart before "Start training" asks nothing more).
+let iphoneCodeLost = false;
+export function markIphoneCodeLost(): void {
+  iphoneCodeLost = true;
+}
+export function takeIphoneCodeLost(): boolean {
+  const l = iphoneCodeLost;
+  iphoneCodeLost = false;
+  return l;
+}
