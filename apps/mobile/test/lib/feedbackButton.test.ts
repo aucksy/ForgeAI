@@ -118,8 +118,9 @@ describe('on or off by default (owner, 4 Nov 2026: on everywhere in the early da
   });
 });
 
-describe('R-782 design match: no chat bubble on the connect-your-gym screen', () => {
-  it('the floating button does not show on /connect-gym', () => {
-    expect(showsFloatingButton({ pathname: '/connect-gym', enabled: true, keyboardOpen: false })).toBe(false);
+describe('R-1060: the connect-your-gym page is gone (R-782 hid the button there)', () => {
+  it('its old route is no longer on the hidden list: it only redirects to the Gym tab, which keeps the button', () => {
+    expect(showsFloatingButton({ pathname: '/connect-gym', enabled: true, keyboardOpen: false })).toBe(true);
+    expect(showsFloatingButton({ pathname: '/shop', enabled: true, keyboardOpen: false })).toBe(true);
   });
 });

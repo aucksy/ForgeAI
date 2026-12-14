@@ -1,0 +1,191 @@
+# R-1060 (approved onboarding prototype, screens gymDoor e2, verify in find mode, findNone, joinW verified; D16, D24):
+# the Gym tab door for a member with no gym, then "Verify with my phone number" -> Find my gym. Pictures in one look
+# (run-device-qa.sh part_u891 sets light or dark at normal text, then runs this; SHOT names the pictures).
+#  1. The door, top to bottom: "Join your gym", "Verify with my phone number", scan, "Type a gym code", the gym list,
+#     "No gym? Everything else works without one.", "Recommend MettleUp to my gym". No "Connect your gym" page.
+#  2. Find my gym: the number box (the name box only when the app does not know her first name), the privacy line.
+#  3. No gym has the number (QA stand-in find=none): "Your gym is not on MettleUp yet", Recommend, Try another
+#     number, Not now; Not now returns to the door.
+#  4. A gym has the number (QA stand-in find=found, the run's shop gym TCODE): its join screen opens straight away (no "You are a member of").
+#  5. The old Connect your gym link lands on the door.
+# The QA build answers "Verify with WhatsApp" at once (said on screen); the real WhatsApp proof is his short check.
+appId: com.mettleup.app
+---
+- launchApp
+# in-view: the top of the Workout tab a fresh start shows
+- extendedWaitUntil:
+    visible: 'Up next: .*|Done: .*|Workout in progress|Start empty workout'
+    timeout: 60000
+# The QA stand-in answer lives in memory only, so it is set after the restart above.
+- openLink: "mettleup://qa-plan?find=none"
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Gym$"
+    index: 0
+# in-view: the door's title at the top of the Gym tab
+- extendedWaitUntil:
+    visible: "^Join your gym$"
+    timeout: 30000
+- assertNotVisible: "^Connect your gym$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Verify with my phone number$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Use the number you gave your gym\\. It takes one WhatsApp message\\.$"
+- takeScreenshot: ${SHOT}-1-door-top
+# below: the scan button sits under "Verify with my phone number" and its small line on the door
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Scan the QR code at your gym$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Type a gym code$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^With your gym in the app$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^No gym\\? Everything else works without one\\.$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Recommend MettleUp to my gym$"
+# in-view: the sub-find just above centred this same button (its words)
+- assertVisible:
+    id: "gym-door-recommend"
+- takeScreenshot: ${SHOT}-2-door-bottom
+# 2. Find my gym from the door.
+- scrollUntilVisible:
+    element:
+      id: "join-gym-card-verify"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: "join-gym-card-verify"
+# in-view: the number box is the first thing on Find my gym as it opens
+- extendedWaitUntil:
+    visible:
+      id: "find-gym-phone"
+    timeout: 30000
+# in-view: the screen's own title in its header as Find my gym opens
+- assertVisible: "^Find my gym$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^We use your number only to find your gym on its member list\\..*"
+- takeScreenshot: ${SHOT}-3-find-form
+- tapOn:
+    id: "find-gym-phone"
+- eraseText: 20
+- inputText: "9876501060"
+- runFlow:
+    when:
+      visible:
+        id: "find-gym-name"
+    commands:
+      - tapOn:
+          id: "find-gym-name"
+      - eraseText: 40
+      - inputText: "Asha"
+- hideKeyboard
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Verify with WhatsApp$"
+- tapOn: "^Verify with WhatsApp$"
+# 3. No gym has the number.
+# in-view: the answer card takes the form's place at the top of the page (the form is gone)
+- extendedWaitUntil:
+    visible: "^Your gym is not on MettleUp yet$"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Test build: no WhatsApp message\\. This answer is made up\\.$"
+# below: the test-build line is the top line of Find my gym; the answer card and its buttons come under it
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Recommend MettleUp to my gym$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Try another number$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Not now$"
+# in-view: Recommend sits two buttons above Not now, which the sub-find just centred, in the same short card
+- assertVisible:
+    id: "find-gym-recommend"
+# in-view: Try another number sits right above Not now, which the sub-find just centred
+- assertVisible:
+    id: "find-gym-try-another"
+- assertNotVisible: "^Tell my gym$"
+- takeScreenshot: ${SHOT}-4-find-none
+- tapOn:
+    id: "find-gym-not-now"
+# in-view: the door's title at the top of the Gym tab, where Not now returns
+- extendedWaitUntil:
+    visible: "^Join your gym$"
+    timeout: 20000
+- takeScreenshot: ${SHOT}-5-not-now-back-on-door
+# 4. A gym has the number: its join screen opens straight away.
+- openLink: "mettleup://qa-plan?find=found&findGym=QA%20Door%20Gym&findCode=${TCODE}"
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Gym$"
+    index: 0
+# in-view: the door's title at the top of the Gym tab
+- extendedWaitUntil:
+    visible: "^Join your gym$"
+    timeout: 30000
+- tapOn:
+    id: "join-gym-card-verify"
+# in-view: the number box is the first thing on Find my gym as it opens
+- extendedWaitUntil:
+    visible:
+      id: "find-gym-phone"
+    timeout: 30000
+- tapOn:
+    id: "find-gym-phone"
+- eraseText: 20
+- inputText: "9876501060"
+- runFlow:
+    when:
+      visible:
+        id: "find-gym-name"
+    commands:
+      - tapOn:
+          id: "find-gym-name"
+      - eraseText: 40
+      - inputText: "Asha"
+- hideKeyboard
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Verify with WhatsApp$"
+- tapOn: "^Verify with WhatsApp$"
+- assertNotVisible: "^You are a member of QA Door Gym$"
+# in-view: the Join screen's card is at the top of the page that opens in place of Find my gym
+- extendedWaitUntil:
+    visible: "Gym code .*"
+    timeout: 30000
+- takeScreenshot: ${SHOT}-6-found-join-screen
+- openLink: "mettleup://qa-plan?find=off&reset=1"
+# 5. The old "Connect your gym" link lands on the Gym tab door: no page, no dead end.
+- openLink: "mettleup://connect-gym"
+# in-view: the door's title at the top of the Gym tab the link redirects to
+- extendedWaitUntil:
+    visible: "^Join your gym$"
+    timeout: 30000
+- assertNotVisible: "^Connect your gym$"
+- assertNotVisible: "^Continue without gym membership$"
+- takeScreenshot: ${SHOT}-7-old-connect-link-on-door

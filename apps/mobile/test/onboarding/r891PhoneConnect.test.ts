@@ -5,6 +5,8 @@
  * It opens the existing Find my gym page (from=connect). Not on the gym's list: the same "Not on your gym's list yet"
  * card as the verify pop-up, and Skip / Back return to Connect your gym. A match joined from there lands on the
  * Workout tab with neither Connect your gym nor Find my gym left under it.
+ * R-1060 (D16, D24): the Connect your gym page is gone (its route redirects to the Gym tab door), so its phone button
+ * went with it; the pure Find my gym rules below stay for links that still carry from=connect.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,37 +15,14 @@ import { describe, expect, it } from 'vitest';
 
 import * as connect from '@/onboarding/connectGym';
 import { VERIFY_PROMPT } from '@/shop/verifyPrompt';
-import { setTokenScheme } from '@/theme/brandTokens';
 
 // Read loosely: the helpers are new in R-891 (tests first, before they exist).
 const cg = connect as unknown as Record<string, unknown>;
-const words = connect.CONNECT_GYM as unknown as Record<string, string | undefined>;
 const fn = <T extends (...a: never[]) => unknown>(name: string): T => cg[name] as T;
 
 const src = (p: string) => readFileSync(join(__dirname, '../../src', p), 'utf8');
 
 describe('R-891 Connect with my phone number', () => {
-  it('words match the approved board', () => {
-    expect(words.phone).toBe('Connect with my phone number');
-    expect(words.phoneHint).toBe('Use the number you gave your gym.');
-    expect(`${words.phone} ${words.phoneHint}`).not.toMatch(/paid|check/i);
-  });
-
-  it('opens Find my gym marked as from the connect screen', () => {
-    expect(fn<() => string>('phoneConnectPath')()).toBe('/find-gym?from=connect');
-  });
-
-  it('outline is the accent at 55% (dark) and 45% (light), from the live token', () => {
-    const border = fn<(light: boolean) => string>('phoneButtonBorder');
-    expect(border(false)).toBe('rgba(255, 122, 59, 0.55)');
-    setTokenScheme?.('light');
-    try {
-      expect(border(true)).toBe('rgba(173, 66, 13, 0.45)');
-    } finally {
-      setTokenScheme?.('dark');
-    }
-  });
-
   it('not on the list: from connect and from verify get the list card, a plain Find my gym the Tell-my-gym card', () => {
     const card = fn<(from: string | undefined) => string>('findNoneCard');
     expect(card('connect')).toBe('list');
@@ -62,24 +41,6 @@ describe('R-891 Connect with my phone number', () => {
     expect(clears(['connect'])).toBe(true);
     expect(clears(undefined)).toBe(false);
     expect(clears('find')).toBe(false);
-  });
-
-  it('connect screen: the outlined phone button sits between the QR hint and "Type a gym code"', () => {
-    const s = src('app/connect-gym.tsx');
-    const hint = s.indexOf('{CONNECT_GYM.hint}');
-    const phone = s.indexOf('{CONNECT_GYM.phone}');
-    const phoneHint = s.indexOf('{CONNECT_GYM.phoneHint}');
-    const type = s.indexOf('{CONNECT_GYM.typeCode}');
-    expect(hint).toBeGreaterThan(0);
-    expect(phone).toBeGreaterThan(hint);
-    expect(phoneHint).toBeGreaterThan(phone);
-    expect(type).toBeGreaterThan(phoneHint);
-    expect(s).toContain('testID="connect-gym-phone"');
-    expect(s).toContain('phoneConnectPath()');
-    expect(s).toContain('phoneButtonBorder(');
-    // Largest text: the button grows (never a fixed height that clips the label).
-    expect(s).toMatch(/minHeight: 56/);
-    expect(s).not.toMatch(/[^n]height: 56/i);
   });
 
   it('Find my gym uses the list card for connect and joins through joinPathFromFind', () => {

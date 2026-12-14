@@ -2,7 +2,7 @@
 # fresh ONLINE test gym the workflow made ("QA Check-in Gym", one roster member +91 98765 00002): CODE, CI_URL,
 # CI_APIKEY, CI_OWNER_KEY.
 #  R-782 (iPhone tag "check"): everything is open on iPhone (Apple 3.1.1), so after a real welcome there is NO
-#    "Connect your gym" screen, its link mettleup://connect-gym goes nowhere, and a join shows NO
+#    "Connect your gym" screen, its link mettleup://connect-gym lands on the Gym tab door (R-1060), and a join shows NO
 #    "Verify your gym membership" pop-up.
 #  R-781 (iPhone tag "shared"): in that gym, the gate's Join link forgeai://j/<CODE> says "You're already in ..." and
 #    "Check in now" checks in (the number asked once, the desk's yes as on Android, js/desk-approve.js).
@@ -62,16 +62,76 @@ appId: com.mettleup.app
 - assertNotVisible: "^Connect your gym$"
 - assertNotVisible: ".*MettleUp Plus feature.*"
 - takeScreenshot: ios-40-after-welcome-no-connect-screen
-# Its link goes nowhere on iPhone (the screen sends iPhone back to the start).
+# R-1060 (D24): the page is gone on both phones; its old link lands on the Gym tab door (no page, no dead end).
 - openLink: "mettleup://connect-gym"
 - tapOn:
     text: "^Open$"
     optional: true
-- waitForAnimationToEnd:
-    timeout: 5000
+# in-view: the door's title at the top of the Gym tab the link redirects to
+- extendedWaitUntil:
+    visible: "^Join your gym$"
+    timeout: 20000
 - assertNotVisible: "^Connect your gym$"
-- assertNotVisible: "^Scan the QR code at your gym$"
-- takeScreenshot: ios-41-connect-link-goes-nowhere
+- assertNotVisible: "^Continue without gym membership$"
+- takeScreenshot: ios-41-connect-link-lands-on-gym-door
+# R-1060 (approved prototype, gymDoor -> find): the door's "Verify with my phone number" opens Find my gym on iPhone
+# too (no Plus page in the way): the number box and Verify with WhatsApp. Nothing is sent. Then back to the door.
+- scrollUntilVisible:
+    element:
+      id: "join-gym-card-verify"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "join-gym-card-verify"
+# in-view: the Find my gym screen's own top (its number box is the first field)
+- extendedWaitUntil:
+    visible:
+      id: "find-gym-phone"
+    timeout: 20000
+- assertNotVisible: ".*MettleUp Plus feature.*"
+- takeScreenshot: ios-41d-door-opens-find-my-gym
+- scrollUntilVisible:
+    element:
+      id: "find-gym-go"
+    direction: DOWN
+    timeout: 10000
+- openLink: "mettleup://shop"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the door's title at the top of the Gym tab
+- extendedWaitUntil:
+    visible: "^Join your gym$"
+    timeout: 20000
+# R-1060 (G1, iPhone with a lost gym code): Find my gym opened for that case adds Scan the QR code again, Type a gym
+# code and Skip under the number box. Skip lands on the Gym tab door (never a dead end).
+- openLink: "mettleup://find-gym?from=iphonecode"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the Find my gym screen's own top (its number box is the first field)
+- extendedWaitUntil:
+    visible:
+      id: "find-gym-phone"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "find-gym-skip"
+    direction: DOWN
+    timeout: 10000
+# in-view: Scan the QR code again and Type a gym code sit right above Skip, in the same small group
+- assertVisible:
+    id: "find-gym-scan-again"
+# in-view: the same group, between Scan the QR code again and Skip
+- assertVisible:
+    id: "find-gym-type-code"
+- takeScreenshot: ios-41e-find-my-gym-lost-code
+- tapOn:
+    id: "find-gym-skip"
+# in-view: the door's title at the top of the Gym tab, where Skip lands
+- extendedWaitUntil:
+    visible: "^Join your gym$"
+    timeout: 20000
 # R-891 / R-782 iPhone life events (7 Dec 2026): Home 10 s and back, lock and unlock, the app killed and opened again.
 # After each the iPhone still shows no "Connect your gym" screen and no "Connect with my phone number" button.
 - pressKey: Home

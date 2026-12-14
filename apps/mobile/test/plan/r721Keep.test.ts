@@ -132,6 +132,7 @@ describe('R-721 Find my gym words match the privacy notice', () => {
     const F: Any = await import('@/shop/findGym');
     expect(F.FIND_GYM.how).not.toMatch(/never message you/i);
     expect(F.FIND_GYM.privacy).not.toMatch(/not kept/i);
-    expect(F.FIND_GYM.privacy).toMatch(/2 days/);
+    // R-1060 (D22): the line says what is true: the number finds the gym; a joined gym keeps it on her record.
+    expect(F.FIND_GYM.privacy).toMatch(/only to find your gym on its member list/);
   });
 });

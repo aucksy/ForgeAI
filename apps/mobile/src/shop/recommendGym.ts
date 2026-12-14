@@ -5,18 +5,18 @@
  * ?from=member, so the gym owner's lead shows "from a member's shared link" in HQ.
  * Owner rule (same day): complete, simple sentences only; never clipped phrases.
  * Pure: words and the share text only; ShopScreen opens the phone's share menu.
+ * R-1060 (prototype e2, D24): the door shows only the button under "No gym? Everything else works without one."; the
+ * old title and body are gone.
  */
 
 export const RECOMMEND_LINK = 'https://gyms.mettleup.fit/?from=member';
 
-export const RECOMMEND_TITLE = 'Is your gym not on MettleUp yet?';
-
-export const RECOMMEND_BODY =
-  "MettleUp is also software that gym owners use to run their gym. It handles memberships and check-in at the desk, and it can also run the gym's shop. Every member of a MettleUp gym gets every feature of this app free, and can also get their trainer's workout plans in it.";
-
 export const RECOMMEND_BUTTON = 'Recommend MettleUp to my gym';
 
-/** What the share menu sends to the gym owner (WhatsApp and the rest). Same words as the website. */
+/**
+ * What the share menu sends (WhatsApp and the rest). R-1060 (approved onboarding prototype, `recommend`): a short,
+ * personal line from the member; the link says the rest.
+ */
 export function recommendMessage(): string {
-  return `Our gym could use MettleUp. MettleUp is software that runs a gym: it handles memberships and check-ins, and it can also run a shop. Every member also gets a free workout app. Have a look: ${RECOMMEND_LINK}`;
+  return `Hi! I track my workouts with MettleUp. Our gym can use it too, free for members: ${RECOMMEND_LINK}`;
 }

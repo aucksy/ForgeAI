@@ -118,7 +118,8 @@ describe('R-782 verify-membership pop-up: wiring', () => {
     // "Check in now" (R-781) would log a visit from home. Find my gym marks its link; the screen hides the button.
     const find = readFileSync(join(__dirname, '../../src/app/find-gym.tsx'), 'utf8');
     // R-891: the path is built by joinPathFromFind; from the verify pop-up it is still exactly ?from=find.
-    expect(find).toContain('router.push(joinPathFromFind(gym.joinCode, from)');
+    // R-1060: the join screen replaces Find my gym (Back there never shows the search again).
+    expect(find).toContain('router.replace(joinPathFromFind(gym.joinCode, from)');
     expect(joinPathFromFind('RAMS01', 'verify')).toBe('/j/RAMS01?from=find');
     expect(find).not.toMatch(/router\.push\(`\/j\/\$\{gym\.joinCode\}`\)/);
     const invite = readFileSync(join(__dirname, '../../src/shop/InviteScreen.tsx'), 'utf8');

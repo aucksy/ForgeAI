@@ -553,7 +553,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       'First sign in when you open the app. On Android, tap "Continue with Google". On iPhone, tap "Continue with Apple" or "Continue with Google". ' +
       '1. Open the Gym tab. ' +
-      '2. Tap "Scan the poster" and scan the poster at the gym desk, or type the gym code and tap Next. ' +
+      '2. Tap "Verify with my phone number" and verify the number you gave your gym with WhatsApp. Or tap "Scan the QR code at your gym" and scan the poster at the gym desk, or tap "Type a gym code", type the code and tap Next. ' +
       '3. Type your name. Switch off any "Optional features" you do not want. Tick the box: you are 18 or older and agree to the terms. ' +
       '4. Tap "Join gym". ' +
       '5. Type the phone number your gym has and tap "Verify with WhatsApp", so your plan shows in the app. Or tap "Verify later" and do it from the Gym tab. ' +
@@ -990,11 +990,12 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Find your gym with your mobile number',
     text:
-      'On Android phones: on the Gym tab, tap "Connect your gym membership". Type your mobile number and your first name as your gym has it, then tap "Verify with WhatsApp". ' +
-      'Send the WhatsApp message that opens from that number, then come back to the app. It costs nothing. ' +
-      'If a gym that uses MettleUp has you as a member, the app says "You are a member of" your gym. Tap "Join" to join it and get MettleUp Plus free. ' +
-      'If no gym is found, tap "Tell my gym" to send your gym a ready message about MettleUp, or tap "Skip". ' +
-      'If the check is not open yet, type your gym’s 6-letter code on the Gym tab instead.',
+      'On the Gym tab, tap "Verify with my phone number". Type the mobile number you gave your gym, then tap "Verify with WhatsApp". ' +
+      'WhatsApp opens with a short message to MettleUp. Send it from that number, then come back to the app. You pay nothing. ' +
+      'If your gym uses MettleUp and has your number on its member list, the app opens your gym’s join screen. If more than one gym has your number, pick the gym you train at. ' +
+      'If the app asks for your first name, type it as your gym has it, then tap "Verify with WhatsApp" again. ' +
+      'If no gym is found, tap "Try another number", or tap "Recommend MettleUp to my gym" to send your gym a message about MettleUp. Everything else in the app works without a gym. ' +
+      'You can also join on the Gym tab with "Scan the QR code at your gym" or "Type a gym code".',
     screens: ['apps/mobile/src/app/find-gym.tsx'],
   },
   {
@@ -1006,7 +1007,7 @@ export const ALL_HELP_ARTICLES = [
       'On Android phones, open Settings, then "Plan" to see your plan. ' +
       'Basic: logging workouts, your history, up to 4 routines and 7 exercises of your own, the rest timer, backup and export, and charts of the last 3 months. ' +
       'MettleUp Plus adds the watch app, older charts, suggested weight and reps, the 1-rep max and plate calculators, and no limit on routines or exercises of your own. Routines from your gym or trainer never count. ' +
-      'New members get MettleUp Plus free for 30 days. Members of a gym that uses MettleUp, gym owners and desk staff get it free: on the Gym tab, tap "Connect your gym membership". ' +
+      'New members get MettleUp Plus free for 30 days. Members of a gym that uses MettleUp, gym owners and desk staff get it free: on the Gym tab, tap "Verify with my phone number". ' +
       'Nothing you made is deleted, and your workouts and history never lock.',
     screens: ['apps/mobile/src/app/plus.tsx'],
   },

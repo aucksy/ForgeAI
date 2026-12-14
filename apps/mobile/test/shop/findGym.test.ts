@@ -1,12 +1,9 @@
 /**
  * "Find my gym with my number" (R-458 + F56 R-461): the WhatsApp check's answers, the gym server's 0068 answers
  * (anything odd dropped, never trusted), the words for each problem (a Worker without the 'member' check says
- * "not open yet", never "wrong number"), "Tell my gym" (a ready message, the lead without the member's number),
- * and no banned word.
+ * "not open yet", never "wrong number"), and no banned word. R-1060: "Tell my gym" and the lead boxes are gone.
  */
 import { describe, expect, it } from 'vitest';
-
-import { MEMBER_PLAN_GATE_ON, memberAccess } from '@forgeai/theme';
 
 import { BANNED_MEMBER_WORDS } from '@/lib/words';
 import {
@@ -17,13 +14,10 @@ import {
   claimAnswerFrom,
   FIND_GYM,
   findAnswerFrom,
-  findGymCardShown,
   findProblemWords,
   firstNameOf,
-  leadFrom,
   showWaNumber,
   stateWords,
-  tellGymMessage,
   whatsAppLink,
 } from '@/shop/findGym';
 
@@ -81,8 +75,9 @@ describe('the gym server (0068)', () => {
         { gymId: 'g1', gymName: 'Iron Temple', joinCode: 'IRON01', endsOn: '2026-12-31', pass: false },
         { gymId: 'g2', gymName: 'Pass Gym', joinCode: 'PASS02', endsOn: null, pass: true },
       ],
+      nameCheck: false,
     });
-    expect(findAnswerFrom({ ok: true, gyms: [] })).toEqual({ ok: true, gyms: [] });
+    expect(findAnswerFrom({ ok: true, gyms: [] })).toEqual({ ok: true, gyms: [], nameCheck: false });
   });
   it('refusals', () => {
     expect(findAnswerFrom({ error: 'BAD_PROOF' })).toEqual({ ok: false, problem: 'BAD_PROOF' });
@@ -99,44 +94,21 @@ describe('the gym server (0068)', () => {
   });
 });
 
-describe('found, not found, Tell my gym', () => {
-  it("the owner's words: member of the gym, every feature free, join through your gym", () => {
-    expect(FIND_GYM.foundTitle('Iron Temple')).toBe('You are a member of Iron Temple');
-    expect(FIND_GYM.foundBody('Iron Temple')).toBe('Iron Temple gives you every MettleUp feature free while your gym plan is active. Join through your gym to get them.');
+describe('R-1060 found, not found (approved prototype; D24 removals)', () => {
+  it('one name per thing: join button, Skip, no found card words', () => {
     expect(FIND_GYM.join('Iron Temple')).toBe('Join Iron Temple');
-    expect(FIND_GYM.notFoundBody).toMatch(/^You can unlock every feature free if your gym uses MettleUp\./);
-    expect(FIND_GYM.tell).toBe('Tell my gym');
     expect(FIND_GYM.skip).toBe('Skip');
-  });
-  it('the share message names the gym when typed and carries the link', () => {
-    expect(tellGymMessage('')).toMatch(/^Our gym could use MettleUp\. .*https:\/\/gyms\.mettleup\.fit\/\?from=member$/);
-    expect(tellGymMessage(' Iron Temple ')).toMatch(/^Iron Temple could use MettleUp\. /);
-  });
-  it('the lead: only a typed gym name (and city); never the member number', () => {
-    expect(leadFrom('', 'Pune')).toBeNull();
-    expect(leadFrom(' Iron  Temple ', ' Pune ')).toEqual({ gym: 'Iron Temple', city: 'Pune' });
+    const w = FIND_GYM as Record<string, unknown>;
+    for (const gone of ['foundTitle', 'foundBody', 'notFoundBody', 'tell', 'gymNameLabel', 'cityLabel', 'leadNote', 'cardTitle']) {
+      expect(w[gone], gone).toBeUndefined();
+    }
   });
   it('never a banned word', () => {
     const all = [
       ...(Object.values(FIND_GYM) as unknown[]).filter((v): v is string => typeof v === 'string'),
-      FIND_GYM.foundTitle('X'),
-      FIND_GYM.foundBody('X'),
-      FIND_GYM.foundEnds('1 Dec 2026'),
-      tellGymMessage('X'),
+      FIND_GYM.noneBody('98765 43210'),
       ...(['BAD_PHONE', 'TOO_SOON', 'TOO_MANY', 'NOT_AVAILABLE', 'OFFLINE', 'TRY_AGAIN'] as const).map(checkProblemWords),
     ].join(' ');
     for (const b of BANNED_MEMBER_WORDS) expect(b.re.test(all), b.word).toBe(false);
-  });
-});
-
-describe('0.78.0 review: the Gym tab card shows only with MettleUp Plus switched on', () => {
-  const facts = { today: '2026-11-15', trialStartedOn: null, bought: null, staff: null, gym: null };
-  it('switched off: no card, since nothing is locked for anyone (R-721 turned the switch on)', () => {
-    expect(MEMBER_PLAN_GATE_ON).toBe(true);
-    expect(findGymCardShown(memberAccess({ ...facts, gateOn: false }))).toBe(false);
-  });
-  it("switched on (or the QA builds' test switch): the card shows, in the free month and after it", () => {
-    expect(findGymCardShown(memberAccess({ ...facts, gateOn: true, trialStartedOn: '2026-11-10' }))).toBe(true);
-    expect(findGymCardShown(memberAccess({ ...facts, gateOn: true, trialStartedOn: '2026-01-01' }))).toBe(true);
   });
 });

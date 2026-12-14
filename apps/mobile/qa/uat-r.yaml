@@ -251,11 +251,11 @@ appId: com.mettleup.app
       text: "Mark ${output.exRe} set 2 complete"
     direction: LEFT
 - extendedWaitUntil:
-    visible: "Delete ${output.exRe} set 2"
+    visible: "[D]elete ${output.exRe} set 2"
     timeout: 5000
 - takeScreenshot: ur-07-swiped
 - tapOn:
-    text: "Delete ${output.exRe} set 2"
+    text: "[D]elete ${output.exRe} set 2"
     waitToSettleTimeoutMs: 300
 # in-view: a short note that floats over the page and goes in seconds; no time to scroll
 - extendedWaitUntil:

@@ -245,40 +245,11 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Start training$"
     optional: true
-# R-782: the "connect your gym membership" screen (Android, no gym yet), top and bottom.
-# in-view: the title at the top of a page just opened (optional: iPhone never shows it).
-- extendedWaitUntil:
-    visible: ".*MettleUp Plus feature.*"
-    timeout: 8000
-    optional: true
+# R-1060 (D16, D24): no "Connect your gym" page any more. With no gym, "Start training" lands on the Gym tab door
+# once the app routes there (afterSetupPath); until then, the Workout tab. Picture whichever shows.
 - waitForAnimationToEnd:
     timeout: 3000
-- takeScreenshot: tour-20b-connect-gym-top
-- scrollUntilVisible:
-    element: "Continue without gym membership"
-    timeout: 10000
-    optional: true
-- takeScreenshot: tour-20c-connect-gym-bottom
-# R-782 G5: the "Type a gym code" box, then a wrong code and its plain error line.
-- tapOn:
-    text: "^Type a gym code$"
-    optional: true
-- waitForAnimationToEnd:
-    timeout: 3000
-- takeScreenshot: tour-20d-type-code-box
-- inputText: "AB1"
-- hideKeyboard
-- scrollUntilVisible:
-    element: "^Find this gym$"
-    centerElement: true
-    timeout: 10000
-    optional: true
-- tapOn:
-    text: "^Find this gym$"
-    optional: true
-- waitForAnimationToEnd:
-    timeout: 3000
-- takeScreenshot: tour-20e-code-bad
+- takeScreenshot: tour-20b-after-start-training
 - runFlow: sub-connect-skip.yaml
 - waitForAnimationToEnd:
     timeout: 5000
@@ -314,16 +285,16 @@ appId: com.mettleup.app
     timeout: 3000
 - back
 - back
+# R-1060: the old Connect your gym link now lands on the Gym tab door (no page): the door in dark.
 - openLink: "mettleup://connect-gym"
-# in-view: the title at the top of a page just opened (optional: the flow only takes a picture).
+# in-view: the door's title at the top of the Gym tab (optional: the flow only takes a picture).
 - extendedWaitUntil:
-    visible: "^Connect your gym$"
+    visible: "^Join your gym$"
     timeout: 10000
     optional: true
 - waitForAnimationToEnd:
     timeout: 3000
-- takeScreenshot: tour-23-connect-gym-dark
-- back
+- takeScreenshot: tour-23-gym-door-dark
 - tapOn:
     text: "^Gym$"
     index: 0

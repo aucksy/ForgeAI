@@ -71,3 +71,7 @@ check refuses the commit unless this file is updated in the same commit.
     another number", "Verify later"); leave for the gym's join page or the front desk and come back by the app switcher,
     Android Back, the iOS corner link or "Back to MettleUp" ("Request sent" + "Continue", or the gave-up line, "Try
     again", "Verify your number again"); kill the app while out there and reopen; Back / swipe on every card.
+29. Gym tab with no gym (R-1060): Verify with my phone number (Find my gym: WhatsApp, found -> join screen, several ->
+    Pick your gym, none -> Recommend / Try another number / Not now), the remembered gym's Verify with WhatsApp after
+    "Verify later", Scan the QR code, Type a gym code, Recommend MettleUp to my gym; iPhone after sign-in with the gym
+    code lost: Find your gym, Scan the gym's QR again, Type a gym code, Skip.

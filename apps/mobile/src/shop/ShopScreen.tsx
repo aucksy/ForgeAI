@@ -1,7 +1,8 @@
 /**
  * The Gym tab (Release A, docs/ux/MEMBER-APP-MAP.md §3.1–3.2, A1–A4). Always there, always "Gym".
- *  - No gym joined: one "Join your gym" screen (`JoinGymDoor`): the code box, "Scan the poster", what a
- *    gym in the app gives you, and "No gym? Everything else works without one." No locked rows.
+ *  - No gym joined: one "Join your gym" screen (`JoinGymDoor`, R-1060 prototype e2): the remembered gym's card
+ *    (if any), Verify with my phone number, the scan and the code box, what a gym in the app gives you, and
+ *    "No gym? Everything else works without one." with "Recommend MettleUp to my gym". No locked rows.
  *  - A gym joined: the gym's home, most-used first: My membership, Check in (the phone's camera reads
  *    the poster), the gym's workout offer, My orders when there are any, and the gym's shop once it
  *    lists something (category chips, a 2-column grid, the bag top right). The bell (gym messages)
@@ -20,7 +21,9 @@ import { STAFF_DOOR_ON } from '@/shop/staffDoor';
 import { GymAddedYouCard } from '@/shop/GymAddedYouCard';
 import { runGymAddedCheck } from '@/shop/gymAddedYouApi';
 import { LinkRow } from '@/components/stats/parts';
-import { Card, Chip, GhostButton, Icon, Screen, type IconName } from '@/components/ui';
+import { Card, Chip, GhostButton, Icon, PrimaryButton, Screen, type IconName } from '@/components/ui';
+import { GYM_DOOR } from '@/onboarding/connectGym';
+import { pendingGymPath, pendingGymWords, readPendingGym, type PendingGym } from '@/onboarding/pendingGym';
 import { InlineError } from '@/components/ui/InlineError';
 import { CHIP_TOUCH_SLOP } from '@/components/ui/Chip';
 import { PressScale } from '@/components/ui/PressScale';
@@ -46,7 +49,7 @@ import { GymBusyCard } from './GymBusyCard';
 import { GymTalkRow } from './GymTalkRow';
 import { BringFriendCard } from './BringFriendCard';
 import { MachineTipCard } from './MachineTipCard';
-import { RECOMMEND_BODY, RECOMMEND_BUTTON, RECOMMEND_TITLE, recommendMessage } from './recommendGym';
+import * as recommendGym from './recommendGym';
 import { LeaderboardCard } from './LeaderboardCard';
 import { readGymHours, syncGymHours } from './gymTimingsSync';
 import type { GymHours } from '@forgeai/theme';
@@ -78,12 +81,8 @@ function withListAge(problem: string, age: string | null): string {
 
 // ------------------------------------------------------------------ no gym: the one join screen
 
-/** What a gym in the app gives a member: only what the app does today. */
-const WHAT_YOU_GET: readonly { icon: IconName; text: string }[] = [
-  { icon: 'dumbbell', text: "Your trainer's workout plans, right on your Workout tab." },
-  { icon: 'calendar', text: 'Your membership: your plan, its end date and the days left.' },
-  { icon: 'check', text: 'Check in at the desk with your phone.' },
-];
+/** What a gym in the app gives a member: only what the app does today (R-1060: the prototype's three lines). */
+const PERK_ICONS: readonly IconName[] = ['dumbbell', 'calendar', 'chat'];
 
 function JoinGymDoor() {
   // Why this phone is in no gym, when the gym let it go (gymActions.ts → unlink(UNLINKED_TEXT)).
@@ -94,9 +93,24 @@ function JoinGymDoor() {
       void runGymAddedCheck('gymTab');
     }, []),
   );
+  // R-1060 (D1): the gym she chose to "Verify later" for, read on every focus (cleared once she joins or signs out).
+  const [remembered, setRemembered] = useState<PendingGym | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      void readPendingGym(false).then((p) => {
+        if (live) setRemembered(p);
+      });
+      return () => {
+        live = false;
+      };
+    }, []),
+  );
   return (
     <Screen title="Gym" right={<BrandCorner />}>
       <View style={{ gap: space.lg, paddingBottom: space.xl }}>
+        {/* R-1060 (D1): "Join <gym>" + "Verify with WhatsApp" for the remembered gym, above everything else. */}
+        {remembered ? <PendingGymCard gym={remembered} /> : null}
         {notice ? <DemoNote text={notice} /> : null}
         {/* F239 (R-629): "Iron Gym added you as a member." Join and Not now, above the code box. */}
         <GymAddedYouCard />
@@ -105,46 +119,56 @@ function JoinGymDoor() {
         <JoinGymCard scan />
         <View style={{ gap: space.md }}>
           <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
-            With your gym in the app
+            {GYM_DOOR.perksTitle}
           </Text>
-          {WHAT_YOU_GET.map((w) => (
-            <View key={w.text} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md }}>
+          {GYM_DOOR.perks.map((text, i) => (
+            <View key={text} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md }}>
               <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: color.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name={w.icon} size={16} color={color.accent} />
+                <Icon name={PERK_ICONS[i] ?? 'check'} size={16} color={color.accent} />
               </View>
-              <Text style={{ flex: 1, fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary, paddingTop: 6 }}>{w.text}</Text>
+              <Text style={{ flex: 1, fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary, paddingTop: 6 }}>{text}</Text>
             </View>
           ))}
         </View>
-        <RecommendGymCard />
+        {/* R-1060 (prototype e2, D24): the no-gym line, then "Recommend MettleUp to my gym" (share sheet). */}
+        <View style={{ gap: space.sm }}>
+          <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkMuted }}>{GYM_DOOR.noGym}</Text>
+          <RecommendGymButton />
+        </View>
         {/* R-458: the gym's owner or desk person opens their own gym with their admin sign-in. Hidden (R-493, owner
             14 Nov 2026): a phone-number sign-in will replace it. */}
         {STAFF_DOOR_ON ? <StaffDoorCard /> : null}
-        <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkMuted }}>
-          No gym? Everything else works without one.
-        </Text>
       </View>
       <BubbleRoom />
     </Screen>
   );
 }
 
-/** R-263: what MettleUp for gyms is, and a share of the gym-owner page (?from=member) to their gym. */
-function RecommendGymCard() {
+/** R-1060 (D1): the remembered gym's card. "Verify with WhatsApp" opens that gym's join screen (it verifies, then joins). */
+function PendingGymCard({ gym }: { gym: PendingGym }) {
+  const router = useRouter();
+  const w = pendingGymWords(gym.gymName);
+  return (
+    <Card style={{ gap: space.md, backgroundColor: color.surface }}>
+      <View style={{ gap: space.xs }}>
+        <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
+          {w.title}
+        </Text>
+        <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary }}>{w.body}</Text>
+      </View>
+      <PrimaryButton label={w.button} onPress={() => router.push(pendingGymPath(gym) as never)} testID="gym-door-pending-verify" />
+    </Card>
+  );
+}
+
+/** R-263: a share of the gym-owner page (?from=member) to their gym. */
+function RecommendGymButton() {
   const recommend = (): void => {
-    Share.share({ message: recommendMessage() }).catch((e: unknown) => {
+    Share.share({ message: recommendGym.recommendMessage() }).catch((e: unknown) => {
       console.warn('[gym] recommend share did not open', e);
     });
   };
-  return (
-    <Card style={{ gap: space.sm }}>
-      <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
-        {RECOMMEND_TITLE}
-      </Text>
-      <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary }}>{RECOMMEND_BODY}</Text>
-      <GhostButton label={RECOMMEND_BUTTON} icon="send" onPress={recommend} />
-    </Card>
-  );
+  return <GhostButton label={recommendGym.RECOMMEND_BUTTON} icon="send" onPress={recommend} testID="gym-door-recommend" />;
 }
 
 // ------------------------------------------------------------------ joined: the gym's home and shop

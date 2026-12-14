@@ -465,3 +465,5 @@ sign-first-sign-in-as  # R-1057 (D19): inside the refused block (another real ac
 sign-first-erase  # R-1057 (D19): inside the refused block (another real account owns this phone's workouts); not reachable on the cloud phone
 upgrade-sign-in  # R-1058: the one-time sign-in ask for an app used with no account; a flow needs a phone seeded without the upgrade mark (owed on the R-1058 card)
 sign-first-account-line  # R-1057: the account line now shows only on the R-1054 restore screen (the sign-in screen dropped it with the phone button); the restore flows check that screen's buttons by id
+find-gym-checking  # R-1060 (D8): the 'Verifying your number' spinner shows only while a real WhatsApp check is answered; the QA build answers at once, so no flow can look (FIND_GYM.checking and the no-way-out while checking are pinned in test/onboarding/r1060GymDoor.test.ts)
+gym-door-pending-verify  # R-1060 (G4): the remembered-gym card shows only after Verify later on the join screen (builder J's savePendingGym, not on main yet); no cloud flow reaches it this release (pendingGymShown and pendingGymWords are pinned in test/onboarding/r1060GymDoor.test.ts)

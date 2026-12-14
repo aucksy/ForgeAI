@@ -37,7 +37,7 @@ describe('Release A: the Gym tab is always there, always "Gym"', () => {
     const shop = read('src/shop/ShopScreen.tsx');
     expect(shop).toMatch(/return <JoinGymDoor key="door" \/>/);
     expect(shop).toMatch(/<JoinGymCard scan \/>/);
-    expect(shop).toMatch(/No gym\? Everything else works without one\./);
+    expect(shop).toMatch(/\{GYM_DOOR\.noGym\}/); // R-1060: the words live in GYM_DOOR (connectGym.ts)
     expect(shop).not.toMatch(/See a sample shop|function JoinShop|function SampleShop/);
     // The shop's own parts show only while it is on; Leave is not on the tab any more (A4).
     expect(shop).toMatch(/const shopOn = gymShopOn\(true, products\.length\)/);
