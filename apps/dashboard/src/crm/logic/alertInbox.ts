@@ -203,9 +203,9 @@ export const INBOX_WORDS = {
   removeTitle: 'Remove',
   undoLabel: 'Undo: put back {line}',
   newTag: 'New',
-  // R-1003 G5 (12 Dec 2026): on a card that still counts in the bell number (a job, not yet done), so the owner sees
-  // which card the number is about. The bell's own label says "N waiting for you".
-  waitingTag: 'Waiting for you',
+  // R-1007 (12 Dec 2026): R-1003's "Waiting for you" tag became the bell's groups (Do now, Today; logic/bellGroups.ts).
+  /** A job's one-verb button, said in full to a screen reader: "Reply: Asha asked a workout question." */
+  verbLabel: '{verb}: {line}',
 } as const;
 
 /** The alert kinds that are about one enquiry (0077 online join, F147 friend, F207 page question). */

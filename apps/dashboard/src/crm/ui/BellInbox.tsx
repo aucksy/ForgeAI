@@ -14,12 +14,14 @@ import { useId, useState } from 'react';
 
 import { t } from '../lang/lang';
 import { cardRoute, historyLine, historyTag, historyWhen, INBOX_WORDS as W, type HistoryFacts, type InboxAlert } from '../logic/alertInbox';
-import { paymentTone } from '../logic/bellGroups';
+import { BELL_BAND_WORDS, bellVerb, paymentTone, splitBands, type BellBand } from '../logic/bellGroups';
 import { alertAge, alertShown, type AlertOrder } from '../logic/gymAlerts';
-import { todayISO } from '../logic/dates';
+import { formatDayShort, todayISO } from '../logic/dates';
+import { FEE_DUE_WORDS, feeDueRows } from '../logic/feeDue';
+import { useCrm } from '../store';
 import { FeeDueCard } from './FeeDueCard';
 import { GroupCount, GroupLabel, groupLabelText } from './GroupLabel';
-import { color, font, radius, space, TOUCH } from './kit';
+import { Button, color, font, radius, space, TOUCH } from './kit';
 import { PaymentTag, paymentRowLook } from './PaymentTag';
 
 const tagStyle = { padding: '1px 8px', borderRadius: radius.pill, fontSize: 11, fontWeight: 800 } as const;
@@ -56,6 +58,13 @@ function CrossMark() {
 
 const lineStyle = { fontSize: 14, lineHeight: 1.45, overflowWrap: 'anywhere' } as const;
 
+/** The fees card as news: today's with nobody left to pay, or an older day's (whose list may have changed since). */
+function feeNewsLine(at: number, now: number): string {
+  const day = todayISO(new Date(at));
+  if (day === todayISO(new Date(now))) return t(FEE_DUE_WORDS.empty);
+  return t('Fees were due on {day}. Open Dues on Money to see who still has to pay.', { day: formatDayShort(day) });
+}
+
 /** One card of the main list: the card opens its page, the X beside it removes it from this person's list. */
 function InboxCard({
   a,
@@ -65,8 +74,14 @@ function InboxCard({
   now,
   onGo,
   onRemove,
+  line,
+  feesClear = false,
 }: {
   a: InboxAlert;
+  /** Nobody is left to pay today: today's fees card is news (no verb), as in its group. */
+  feesClear?: boolean;
+  /** Fresh eyes (12 Dec 2026): the app's own line for this kind, when the server's would no longer be true. */
+  line?: string;
   isNew: boolean;
   doneNow: boolean;
   orders: readonly AlertOrder[];
@@ -78,8 +93,10 @@ function InboxCard({
   const tone = paymentTone(a);
   const pay = tone ? paymentRowLook(tone) : null;
   const done = doneNow || shown.done;
-  // R-1003 G5 feel review: news stops counting once seen, so the card that still counts in the bell number says so.
-  const waiting = a.needs === 'action' && !done;
+  // R-1007: a job's one verb (opens the page where it is done); news has none. R-1003's "Waiting for you" tag is now
+  // the group the card sits in.
+  const verb = bellVerb(a, now, feesClear);
+  const route = cardRoute(a, shown.route);
   return (
     <li
       className="bell-card"
@@ -95,14 +112,16 @@ function InboxCard({
         overflow: 'hidden',
       }}
     >
+      <div style={{ flex: '1 1 auto', minWidth: 0, display: 'grid' }}>
       <button
         type="button"
         className="tap-row"
+        data-testid="bell-card-open"
         data-pay-row={tone ?? undefined}
         // R-687 G5: a card that knows its person opens the page at them (a payment: Money on that day, searched).
-        onClick={() => onGo(a, cardRoute(a, shown.route))}
+        onClick={() => onGo(a, route)}
         style={{
-          flex: '1 1 auto',
+          width: '100%',
           minWidth: 0,
           minHeight: TOUCH,
           display: 'flex',
@@ -119,23 +138,26 @@ function InboxCard({
         }}
       >
         <span style={{ display: 'grid', gap: 4, minWidth: 0, flex: '1 1 auto' }}>
-          {tone || isNew || done || waiting ? (
+          {tone || isNew || done ? (
             <span style={{ display: 'flex', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
               {tone ? <PaymentTag tone={tone} /> : null}
               {isNew ? <NewTag /> : null}
-              {waiting ? (
-                <span data-waiting-tag style={{ ...tagStyle, border: `1px solid ${color.border}`, color: color.ink }}>
-                  {t(W.waitingTag)}
-                </span>
-              ) : null}
               {done ? <QuietTag text={t(W.done)} testId="" /> : null}
             </span>
           ) : null}
-          <span style={{ ...lineStyle, fontWeight: a.urgent && !done ? 600 : 400 }}>{shown.line}</span>
+          <span style={{ ...lineStyle, fontWeight: a.urgent && !done ? 600 : 400 }}>{line ?? shown.line}</span>
           <span style={{ fontSize: 12, color: color.inkSecondary }}>{alertAge(a.at, now)}</span>
         </span>
         <Chevron />
       </button>
+      {verb && !done ? (
+        <div data-verb="" style={{ padding: `0 ${space.sm}px ${space.sm}px ${space.md}px` }}>
+          <Button data-testid="bell-verb" ariaLabel={t(W.verbLabel, { verb: t(verb), line: shown.line })} onClick={() => onGo(a, route)}>
+            {t(verb)}
+          </Button>
+        </div>
+      ) : null}
+      </div>
       <button
         type="button"
         className="tap-icon"
@@ -180,29 +202,78 @@ export function BellInbox({
   onRemove: (a: InboxAlert, line: string) => void;
 }) {
   const now = Date.now();
-  return (
-    <section aria-label={t('Your gym')} style={{ display: 'grid', gap: space.xs }}>
-      <GroupLabel as="h3" first={first} count={items.length}>
-        {t('Your gym')}
-      </GroupLabel>
-      {items.length === 0 ? (
+  const { snapshot, today } = useCrm();
+  // Today's fees card is a job only while someone is still due; read once when the panel opens, so the card never
+  // jumps between groups under the finger when the last member pays.
+  const [feesClear] = useState(
+    () => feeDueRows({ members: snapshot.members, memberships: snapshot.memberships, payments: snapshot.payments, today, max: 1 }).total === 0,
+  );
+  const bands = splitBands(items, now, feesClear);
+  const card = ({ alert, doneNow }: { alert: InboxAlert; doneNow: boolean }) =>
+    // R-893: today's "Due amount reminders" is a live card (rows from the gym's data, "Remind me later"); an older one
+    // stays the plain line, so its rows are never another day's.
+    // Fresh eyes (12 Dec 2026): a fees card with nobody left to pay, or from another day, is a plain news card like the
+    // rest (age, open, X), with words that are true now: the server's "3 members have a fee due today" was not.
+    alert.kind === 'fee_due' && todayISO(new Date(alert.at)) === todayISO(new Date(now)) && !feesClear ? (
+      <FeeDueCard key={alert.id} day={todayISO(new Date(alert.at))} />
+    ) : (
+      <InboxCard
+        key={alert.id}
+        a={alert}
+        line={alert.kind === 'fee_due' ? feeNewsLine(alert.at, now) : undefined}
+        feesClear={feesClear}
+        isNew={fresh.has(`alert-${alert.id}`)}
+        doneNow={doneNow}
+        orders={orders}
+        now={now}
+        onGo={onGo}
+        onRemove={onRemove}
+      />
+    );
+  if (bands.length === 0) {
+    // Fresh eyes (12 Dec 2026): room under the sentence, so it does not touch the next group's line.
+    return (
+      <div style={{ display: 'grid', gap: space.xs, paddingBottom: space.sm }}>
         <p data-testid="bell-all-done" style={{ margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: 1.5, color: color.inkSecondary }}>
           {t(W.allDone)}
         </p>
-      ) : (
-        <ul data-testid="bell-gym-alerts" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: space.xs }}>
-          {items.map(({ alert, doneNow }) =>
-            // R-893: today's "Due amount reminders" is a live card (rows from the gym's data, "Remind me later"); an
-            // older one stays the plain line, so its rows are never another day's.
-            alert.kind === 'fee_due' && todayISO(new Date(alert.at)) === todayISO(new Date(now)) ? (
-              <FeeDueCard key={alert.id} day={todayISO(new Date(alert.at))} />
-            ) : (
-              <InboxCard key={alert.id} a={alert} isNew={fresh.has(`alert-${alert.id}`)} doneNow={doneNow} orders={orders} now={now} onGo={onGo} onRemove={onRemove} />
-            ),
-          )}
-        </ul>
-      )}
-    </section>
+      </div>
+    );
+  }
+  // R-1007 (Design A): the gym's alerts in groups, in the board's order; an empty group is left out. A card keeps its
+  // group while the panel is open (a job done here stays in place, marked Done), so nothing moves under the finger.
+  return (
+    <div data-testid="bell-gym-alerts" style={{ display: 'grid', gap: space.xs }}>
+      {bands.map((g, i) => (
+        <section key={g.band} data-band={g.band} aria-label={t(BELL_BAND_WORDS[g.band])} style={{ display: 'grid', gap: space.xs }}>
+          <GroupLabel as="h3" first={first && i === 0} count={g.items.length}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: space.sm }}>
+              <BandMark band={g.band} />
+              {t(BELL_BAND_WORDS[g.band])}
+            </span>
+          </GroupLabel>
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: space.xs }}>
+            {g.items.map(card)}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** The group's small round mark, in the group's colour (the board's alert, clock and info signs). */
+function BandMark({ band }: { band: BellBand }) {
+  const tone = band === 'now' ? color.criticalText : band === 'today' ? color.warning : color.inkSecondary;
+  const d =
+    band === 'now'
+      ? 'M12 8v4M12 16h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z'
+      : band === 'today'
+        ? 'M12 6v6l4 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z'
+        : 'M12 16v-4M12 8h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z';
+  return (
+    <svg aria-hidden width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={tone} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" style={{ flex: '0 0 auto' }}>
+      <path d={d} />
+    </svg>
   );
 }
 

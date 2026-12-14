@@ -102,6 +102,19 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // R-1007 (owner, 12 Dec 2026: "yes to all 5, start building", bell Option A; 13 Dec 2026 ~23:35 IST: "Okay do it",
+    // put the new bell live by 8 am). Admin panel deploy 14 Dec 2026. Words: member-words, plain English.
+    id: '2026-12-14',
+    lines: [
+      {
+        text: 'The bell now sorts your alerts into three groups: "Do now", "Do today" and "For your info". Each job has one button that opens the page where you do it.',
+      },
+      {
+        text: 'The bell number now counts only what waits for you. News from MettleUp shows as a dot, not a number.',
+      },
+    ],
+  },
+  {
     // R-861 (owner, 12 Dec 2026 morning: "Do it, I approve the wording", and yes to putting the AI privacy fix live):
     // the birthday idea skips members who get the automatic wish; the data agreement is version 2026-12-12 (0157 must be
     // live first), so every owner is asked once more at sign-in (TermsGate), like the 2026-11-10 entry. Not listed: the

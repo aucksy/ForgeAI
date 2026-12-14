@@ -348,10 +348,10 @@ describe('the words', () => {
     for (const w of Object.values(HISTORY_OUTCOMES)) expect(w).toMatch(/^[A-Z].*\.$/);
   });
 
-  // R-1003 G5 feel review (12 Dec 2026): once news stops counting, the card that still counts says so.
-  it('the "still waiting" tag has its words and its Hinglish', () => {
-    expect(INBOX_WORDS.waitingTag).toBe('Waiting for you');
-    expect(HINGLISH[INBOX_WORDS.waitingTag]).toBeTruthy();
+  // R-1007 (12 Dec 2026): R-1003's "still waiting" tag became the bell's groups; a verb button says its card in full.
+  it('the verb button\'s spoken name has its words and its Hinglish', () => {
+    expect(INBOX_WORDS.verbLabel).toBe('{verb}: {line}');
+    expect(HINGLISH[INBOX_WORDS.verbLabel]).toBeTruthy();
   });
 
   it('every line is a full sentence or a short label, with no jargon', () => {

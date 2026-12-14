@@ -9,29 +9,108 @@
  *    problem (red, a warning sign: a payment failed or a fee is overdue), always with the small "Payment" label and
  *    the tone in words for a screen reader, so the colour is never the only sign.
  *
- * Which alerts are about money today: 'paid_online' (a member paid a fee or the shop online, 0075 hq_paid_alerts). The
- * server writes no other money alert yet; a line that says a payment failed, is overdue, or that someone said they
- * paid is recognised from its words too, so a future server line gets its colour without an admin app change. PURE.
+ * R-1007 (owner, 12 Dec 2026, "yes to all 5, start building"; plan docs/plans/notifications-complaints-door.md slice 1):
+ * the colour and the group come from the alert's KIND only, never a guess from its words. Today only 'paid_online'
+ * (0075 hq_paid_alerts) is about money. A future money kind adds a line to PAY_TONE_BY_KIND. PURE.
  */
+import { todayISO } from './dates';
 import type { GymAlert, GymAlertKind } from './gymAlerts';
 
 export type PayTone = 'paid' | 'check' | 'problem';
 
-const FAILED = /\b(payment|paid|pay|fee|fees)\b[^.]*\b(failed|did not go through|didn't go through|declined|bounced|was refused)\b|\b(failed|declined)\b[^.]*\bpayment\b/i;
-const OVERDUE = /\b(overdue|fee is due|fees are due|is late to pay|not paid yet)\b/i;
-const SAID_PAID = /\b(said|says) (they|she|he) (have |has )?paid\b|\bI have paid\b|\bcheck (your|the) bank\b|\bpayment to check\b/i;
-const PAID = /\bpaid online\b|\bpayment (was )?received\b/i;
+/** The kinds that are about money, and how. */
+const PAY_TONE_BY_KIND: Readonly<Partial<Record<GymAlertKind, PayTone>>> = { paid_online: 'paid' };
 
-/** Kinds that are always about money (the rest only by their words). */
-const MONEY_KINDS: ReadonlySet<GymAlertKind> = new Set<GymAlertKind>(['paid_online']);
+/** Is this alert about money, and how is it? null: not about money. By its kind only. PURE. */
+export function paymentTone(a: Pick<GymAlert, 'kind'> & { line?: string }): PayTone | null {
+  return PAY_TONE_BY_KIND[a.kind] ?? null;
+}
 
-/** Is this alert about money, and how is it? null: not about money. PURE. */
-export function paymentTone(a: Pick<GymAlert, 'kind' | 'line'>): PayTone | null {
-  const line = a.line;
-  if (FAILED.test(line) || OVERDUE.test(line)) return 'problem';
-  if (SAID_PAID.test(line)) return 'check';
-  if (MONEY_KINDS.has(a.kind) || PAID.test(line)) return 'paid';
-  return null;
+// ---------------------------------------------------------------- R-1007: the gym's alerts in groups (Design A)
+
+/**
+ * The board's groups (https://claude.ai/artifact/PRAK9vyk15t9P17fp1avDN, Option A): Do now (a job for the person at
+ * the counter now), Today (a job for today), For your info (news). One line per kind: a new kind adds its line here
+ * and a test fails until it does. The news kinds (plus fee_due) equal the server's news list (_alert_needs, newest
+ * migration; test/crm/alertNeedsSameList.test.ts). fee_due is news for the COUNT (R-1003: it leaves the bell number
+ * once seen) but sits under Do now with its live list, as the board shows.
+ */
+export type BellBand = 'now' | 'today' | 'info';
+
+export const BELL_BAND: Readonly<Record<GymAlertKind, BellBand>> = {
+  phone_link: 'now',
+  pin_reset: 'now',
+  shop_order: 'now',
+  online_join: 'now',
+  member_complaint: 'now',
+  fee_due: 'now',
+  trainer_question: 'today',
+  member_question: 'today',
+  member_feedback: 'today',
+  plan_request: 'today',
+  page_question: 'today',
+  friend_referred: 'today',
+  paid_online: 'info',
+  report_sent: 'info',
+  member_joined: 'info',
+  ai_credits_low: 'info',
+  ai_members_limit: 'info',
+};
+
+/** The groups in panel order, with their headings (English; drawn through t()). */
+export const BELL_BAND_ORDER: readonly BellBand[] = ['now', 'today', 'info'];
+// member-words pass (Gemini, 12 Dec 2026): "Do today", not "Today", which is also the name of the Today page the cards
+// point to ("Confirm it on Today").
+export const BELL_BAND_WORDS: Readonly<Record<BellBand, string>> = { now: 'Do now', today: 'Do today', info: 'For your info' };
+
+/**
+ * One verb per job: a button under the card's line that opens the page where that job is done (the card's own page).
+ * It never does the job by itself, so no verb claims a result. News has none (the card itself opens).
+ */
+export const BELL_VERB: Readonly<Record<GymAlertKind, string | null>> = {
+  // Fresh eyes (12 Dec 2026): the card says "Confirm it on Today"; its button says the same verb.
+  phone_link: 'Confirm number',
+  pin_reset: 'Check staff',
+  shop_order: 'See order',
+  // member-words pass: "Add member" sounded as if the tap adds them; it opens the join request on Today.
+  online_join: 'See request',
+  member_complaint: 'Reply',
+  fee_due: 'See who',
+  trainer_question: 'Reply',
+  member_question: 'Reply',
+  member_feedback: 'Reply',
+  plan_request: 'Review',
+  page_question: 'Reply',
+  friend_referred: 'Open enquiry',
+  paid_online: null,
+  report_sent: null,
+  member_joined: null,
+  ai_credits_low: null,
+  ai_members_limit: null,
+};
+
+type Placed = Pick<GymAlert, 'kind' | 'route'> & { at?: number };
+
+/**
+ * This alert's group: its kind's, except a friend who is already a member (their member page), which is news (0085),
+ * and an older day's "fees due" (code review, 12 Dec 2026: it stays up to 7 days as news; only TODAY's is a job, with
+ * its live card), which is news too; so is today's when nobody is left to pay (`feesClear`, own pictures 12 Dec 2026:
+ * "Everyone due today has paid" sat under Do now). `now`: the time to judge "today" by (India day). PURE.
+ */
+export function bellBand(a: Placed, now: number = Date.now(), feesClear = false): BellBand {
+  if (a.kind === 'friend_referred' && a.route !== '/enquiries') return 'info';
+  if (a.kind === 'fee_due' && (feesClear || (typeof a.at === 'number' && todayISO(new Date(a.at)) !== todayISO(new Date(now))))) return 'info';
+  return BELL_BAND[a.kind] ?? 'today';
+}
+
+/** This alert's verb, or null for news. PURE. */
+export function bellVerb(a: Placed, now: number = Date.now(), feesClear = false): string | null {
+  return bellBand(a, now, feesClear) === 'info' ? null : (BELL_VERB[a.kind] ?? null);
+}
+
+/** The cards in their groups, in panel order; each group keeps the list's order; an empty group is left out. PURE. */
+export function splitBands<T extends { alert: Placed }>(items: readonly T[], now: number = Date.now(), feesClear = false): { band: BellBand; items: T[] }[] {
+  return BELL_BAND_ORDER.map((band) => ({ band, items: items.filter((i) => bellBand(i.alert, now, feesClear) === band) })).filter((g) => g.items.length > 0);
 }
 
 /** The words: the label on every money notice, and the tone in words (said to a screen reader after the label). */

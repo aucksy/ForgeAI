@@ -188,12 +188,17 @@ def text_diff_sides(before: str, after: str) -> tuple[str, str]:
     import difflib
     a = L.strip_comments(before).split("\n")
     b = L.strip_comments(after).split("\n")
+    # R-1007 (CI 48938952537): two separate changed blocks joined line to line read the code between them as screen
+    # text: "...</span>" from one block and "  return (" + "<section>" from the next became the word "return (".
+    # Each block is closed by a "{}" line, which JSX text can never span.
     minus, plus = [], []
     for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, before.split("\n"), after.split("\n"),
                                                       autojunk=False).get_opcodes():
         if op != "equal":
-            minus += a[i1:i2]
-            plus += b[j1:j2]
+            if i2 > i1:
+                minus += a[i1:i2] + ["{}"]
+            if j2 > j1:
+                plus += b[j1:j2] + ["{}"]
     return "\n".join(minus), "\n".join(plus)
 
 
