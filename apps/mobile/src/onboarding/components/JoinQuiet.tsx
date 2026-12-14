@@ -29,7 +29,7 @@ import { isLightLook } from '@/theme/brandTokens';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { GYM_FIRST_WORDS } from '../gymFirst';
-import { setVerifyNumber, startJoinVerify, useGymFirst, type VerifyHost } from '../gymFirstApi';
+import { setVerifyNumber, startBackFind, startJoinVerify, useGymFirst, type VerifyHost } from '../gymFirstApi';
 import { allBenefitsOn, benefitsSummary, JOIN_QUIET_WORDS as W, joinQuietFace, joinQuietStack, nameCheck, setAllBenefits } from '../joinQuiet';
 import { JOIN_VERIFIED_WORDS, VERIFY_LINES } from '../joinVerified';
 import { plusWords } from '../plusWords';
@@ -52,7 +52,11 @@ async function readNet() {
 type Look = { state: 'loading' } | { state: 'found'; gym: GymPreview } | { state: 'none' } | { state: 'failed'; words: string };
 
 export interface JoinQuietProps {
-  code: string;
+  /**
+   * The gym's join code. R-1061 (scenario H): null in welcome-back mode when no code came back (the usual reinstall,
+   * D33): no gym preview; "Verify with WhatsApp" proves the number and then finds her gym by it (startBackFind).
+   */
+  code: string | null;
   /** The name row's start (joinQuiet.quietStartName). */
   start: { first: string; last: string };
   /** The name came from Google: "From your Google account." before the one-letter line. */
@@ -93,6 +97,20 @@ function QuietLogo({ gym }: { gym: GymPreview }) {
   );
 }
 
+/** R-1061: no gym code and no photo: her first initial in a round tile (the gym's logo is not known yet). */
+function BackInitial({ name }: { name: string }) {
+  return (
+    <View
+      style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: color.accentSoft, alignItems: 'center', justifyContent: 'center' }}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      testID="join-quiet-back-initial"
+    >
+      <Text style={{ fontFamily: type.display, fontSize: 28, color: color.accent }}>{gymInitial(name || 'M')}</Text>
+    </View>
+  );
+}
+
 /** Welcome-back head (SPEC d2): her profile photo, round, 64; the gym logo if it will not load. */
 function BackPhoto({ uri, fallback }: { uri: string; fallback: ReactNode }) {
   const [failed, setFailed] = useState(false);
@@ -115,7 +133,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
   const held = useGymFirst((s) => s.held);
   const number = useGymFirst((s) => s.number);
   const storeError = useGymFirst((s) => s.error);
-  const keep = held && held.code.toUpperCase() === code.toUpperCase() ? held : null;
+  const keep = held && code && held.code.toUpperCase() === code.toUpperCase() ? held : null;
   const win = useWindowDimensions();
   const stack = joinQuietStack(win.width, win.fontScale);
 
@@ -141,6 +159,11 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
       return;
     }
     setOffline(false);
+    // R-1061: no gym code in back mode: nothing to preview; the restored gym name (if any) stands in for the words.
+    if (!code) {
+      setLook({ state: 'found', gym: { gymName: back?.gymName ?? '', joinCode: '', brand: null } });
+      return;
+    }
     const r = await apiPreview(code);
     if (!r.ok) {
       // A preview that failed while the phone went offline is the offline card, not a server error (note 3e).
@@ -148,7 +171,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
       if (isOffline(now)) setOffline(true);
       else setLook({ state: 'failed', words: previewErrorText(r.error) });
     } else setLook(r.data ? { state: 'found', gym: r.data } : { state: 'none' });
-  }, [code]);
+  }, [code, back?.gymName]);
 
   useEffect(() => {
     void ask();
@@ -184,6 +207,10 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
       if (verified) {
         const words = await verified.onJoin(`${first.trim()} ${last.trim()}`, choice);
         if (words) setError(words);
+        return;
+      }
+      if (!code) {
+        await startBackFind({ gymName: back?.gymName ?? null, first: first.trim(), last: last.trim(), choice });
         return;
       }
       await startJoinVerify({ code, gymName: look.gym.gymName, first: first.trim(), last: last.trim(), choice }, host);
@@ -223,7 +250,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
   if (face === 'none' || look.state !== 'found') {
     return (
       <View style={{ gap: space.md }}>
-        <GymNotFoundCard code={code} onClose={onOtherWays} />
+        <GymNotFoundCard code={code ?? ''} onClose={onOtherWays} />
         <TextLink label={W.notYourGym} onPress={onOtherWays} testID="join-quiet-other-ways" />
       </View>
     );
@@ -256,7 +283,13 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
   return (
     <View style={{ flexGrow: 1, gap: space.lg }} testID={verified ? 'join-quiet-verified' : 'join-quiet'}>
       <View style={{ alignItems: 'center', gap: space.sm, paddingTop: space.sm }}>
-        {back?.photoUrl ? <BackPhoto uri={back.photoUrl} fallback={<QuietLogo gym={gym} />} /> : <QuietLogo gym={gym} />}
+        {back?.photoUrl ? (
+          <BackPhoto uri={back.photoUrl} fallback={code ? <QuietLogo gym={gym} /> : <BackInitial name={back.firstName} />} />
+        ) : code ? (
+          <QuietLogo gym={gym} />
+        ) : (
+          <BackInitial name={back?.firstName ?? ''} />
+        )}
         <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, textAlign: 'center', marginTop: space.sm }} testID={head ? 'join-quiet-back-title' : undefined}>
           {head ? head.title : W.title(gym.gymName)}
         </WholeWordsText>
@@ -373,7 +406,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
         {/* D22, J7: what the number is for; never "a second way back in". */}
         {verified ? null : (
           <Text style={small} testID="join-quiet-privacy">
-            {VERIFY_LINES.gym(gym.gymName)}
+            {code && gym.gymName ? VERIFY_LINES.gym(gym.gymName) : VERIFY_LINES.find}
           </Text>
         )}
       </View>

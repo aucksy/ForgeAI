@@ -110,7 +110,7 @@ import { finishStraightIn, usePhoneSignInShown, useStraightIn } from '../phoneSi
 import { JOIN_VERIFIED_WORDS, laterPlan } from '../joinVerified';
 import { showLaterNote } from '../laterNote';
 import { savePendingGym } from '../pendingGym';
-import { welcomeBackOf, type WelcomeBack } from '../welcomeBack';
+import { BACK_FIND_WORDS, backWords, welcomeBackOf, type WelcomeBack } from '../welcomeBack';
 import { takePendingInvite } from '@/shop/pendingInvite';
 import { welcomeGymChecked, welcomeGymKept } from '../welcomeGym';
 import { accountLineShown, keptWorkoutsLine, START_WORDS, startButtons, type StartButton } from '../welcomeStart';
@@ -123,7 +123,10 @@ import { JoinQuiet } from './JoinQuiet';
 import { JOIN_QUIET_WORDS, quietJoinShown, quietStartName, welcomeJoinView } from '../joinQuiet';
 import { firstScreen, isOffline } from '../signFirst';
 import { GYM_FIRST_WORDS } from '../gymFirst';
-import { clearJoined, dropHeldJoin, resumeHeld, resumeJoined, useGymFirst } from '../gymFirstApi';
+import { backTryAnother, clearJoined, dropBackFind, dropHeldJoin, joinBackFound, resumeHeld, resumeJoined, useGymFirst } from '../gymFirstApi';
+import { numberTakenButtons } from '../numberTaken';
+import { NumberTaken } from './NumberTaken';
+import { shownNumber } from '@/shop/verifyMembership';
 import { NamedGhost, VerifyMembership } from '@/shop/VerifyMembership';
 import { phoneBackupWords } from '@/cloud/ageRule';
 import { WholeWordsText } from '@/components/WholeWordsText';
@@ -543,9 +546,23 @@ export function WelcomeScreen() {
     if (plan.pending.code) void savePendingGym({ joinCode: plan.pending.code, gymName: plan.pending.gymName });
     takePendingInvite();
     gym.clear();
+    dropBackFind();
     showLaterNote(back ? JOIN_VERIFIED_WORDS.backLaterToast : plan.toast);
     void finishOnGymTab(first, '');
   };
+
+  // R-1061 (scenario H): after a back-mode proof with no gym code: none found or several gyms: the Gym tab door.
+  const backFind = useGymFirst((s) => s.backFind);
+  const backRoute = backFind?.route?.kind ?? null;
+  useEffect(() => {
+    if (backRoute !== 'none' && backRoute !== 'pick') return;
+    const tried = useGymFirst.getState().triedNumber;
+    dropBackFind();
+    showLaterNote(backRoute === 'none' ? BACK_FIND_WORDS.none(tried ? `+91 ${shownNumber(tried)}` : 'your number') : BACK_FIND_WORDS.pick);
+    void finishOnGymTab(back?.firstName ?? '', '');
+    // finishOnGymTab only sets state and calls the store.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [backRoute]);
 
   // R-587 review (G1): read from the store, so it also works on a welcome rebuilt by the gym's colours.
   useEffect(() => {
@@ -878,6 +895,40 @@ export function WelcomeScreen() {
                 }}
               />
             </Animated.View>
+          ) : !started && back && !quietCode && !joined && firstView === 'today' ? (
+            <Animated.View key="backFind" entering={FadeIn.duration(motion.base)} style={{ flexGrow: 1, paddingTop: space.lg }}>
+              {/* ---------------------------------------------------------------- R-1061 welcome back, no gym code (H) */}
+              {backFind?.route?.kind === 'taken' ? (
+                <NumberTaken
+                  shown={`+91 ${shownNumber(useGymFirst.getState().triedNumber)}`}
+                  // Back mode: she is signed in to her restored account, so moving accounts is a Settings step (moveLine).
+                  buttons={numberTakenButtons(Math.max(1, back.workouts))}
+                  onAnother={backTryAnother}
+                  onLater={() => joinLater('')}
+                />
+              ) : backFind?.route?.kind === 'verified' ? (
+                <JoinQuiet
+                  key={`found-${backFind.route.gym.joinCode}`}
+                  code={backFind.route.gym.joinCode}
+                  start={{ first: backFind.first, last: backFind.last }}
+                  fromGoogle={googleName?.first != null}
+                  onOtherWays={() => joinLater('')}
+                  verified={{ shown: `+91 ${shownNumber(useGymFirst.getState().triedNumber)}`, onJoin: joinBackFound }}
+                />
+              ) : joinStep !== 'form' ? (
+                <VerifyMembership gymName={back.gymName || BACK_FIND_WORDS.yourGym} title={backWords(back, true).title} onLater={() => joinLater('')} />
+              ) : (
+                <JoinQuiet
+                  key="back-no-code"
+                  code={null}
+                  start={quietStartName({ google: googleName, draft: draft.name })}
+                  fromGoogle={googleName?.first != null}
+                  onLater={joinLater}
+                  back={back}
+                  onOtherWays={() => joinLater('')}
+                />
+              )}
+            </Animated.View>
           ) : !started && firstView === 'wait' ? (
             // R-1054: a moment while the account store reads this phone (signed in or not decides the first view).
             <View key="wait" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md }} testID="welcome-account-wait">
@@ -897,9 +948,8 @@ export function WelcomeScreen() {
                   setSignFirstPassed(true);
                   const wb = welcomeBackOf(d);
                   setBack(wb);
-                  // R-1061 (J3, decision): back with no gym code and no code waiting: the app opens on the Gym tab, whose
-                  // door ("Verify with my phone number") finds her gym by her number and shows its join screen verified.
-                  if (wb && !wb.gymCode && !gymCodeWaiting) void finishOnGymTab(wb.firstName || d.name.first || '', '');
+                  // R-1061 (scenario H): back with no gym code draws the back-mode join screen too; its WhatsApp proof
+                  // finds her gym by her number (gymFirstApi.startBackFind). No longer straight to the Gym tab door.
                   if (d.kind === 'setup') beginSteps(d.skipName);
                 }}
                 onPhone={() => goView('phone')}

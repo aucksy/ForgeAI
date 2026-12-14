@@ -9,14 +9,18 @@ export interface WelcomeBack {
   workouts: number;
   photoUrl: string | null;
   gymCode: string | null;
+  /** The restored profile's gym name (D33). Optional: builder S's shape may not carry it yet (card hand-over). */
+  gymName?: string | null;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** Reads the sign-in result tolerantly: compiles and runs before and after builder S lands. PURE. */
 export function welcomeBackOf(done: unknown): WelcomeBack | null {
-  if (!isObj(done) || !isObj(done.welcomeBack)) return null;
-  const b = done.welcomeBack;
+  if (!isObj(done)) return null;
+  // Builder S's SignFirst says { kind: 'back', back }; the older shape said { welcomeBack }.
+  const b = isObj(done.welcomeBack) ? done.welcomeBack : done.kind === 'back' && isObj(done.back) ? done.back : null;
+  if (!b) return null;
   const n = typeof b.workouts === 'number' && Number.isFinite(b.workouts) && b.workouts > 0 ? Math.floor(b.workouts) : 0;
   const code = typeof b.gymCode === 'string' && b.gymCode.trim() ? b.gymCode.trim().toUpperCase() : null;
   return {
@@ -24,6 +28,7 @@ export function welcomeBackOf(done: unknown): WelcomeBack | null {
     workouts: n,
     photoUrl: typeof b.photoUrl === 'string' && b.photoUrl.trim() ? b.photoUrl : null,
     gymCode: code,
+    gymName: typeof b.gymName === 'string' && b.gymName.trim() ? b.gymName.trim().replace(/\s+/g, ' ') : null,
   };
 }
 
@@ -45,3 +50,50 @@ export function backJoinTarget(i: { backCode: string | null; foundCode: string |
   const back = (i.backCode ?? '').trim().toUpperCase();
   return back && back === found ? 'auto' : 'verified';
 }
+
+// ------------------------------------------------------------------ back mode with NO gym code (scenario H)
+
+/** The gym the number search found (shop/findGym FoundGym, the fields used here). */
+export interface BackFoundGym {
+  gymId: string;
+  gymName: string;
+  joinCode: string;
+}
+
+export type BackFindRoute<G extends BackFoundGym = BackFoundGym> =
+  | { kind: 'taken' }
+  | { kind: 'auto'; gym: G }
+  | { kind: 'verified'; gym: G }
+  | { kind: 'pick'; gyms: G[] }
+  | { kind: 'none' };
+
+/** Two gym names are the same gym name: case, spaces and punctuation do not count. Blank never matches. PURE. */
+export function sameGymName(a: string | null | undefined, b: string | null | undefined): boolean {
+  const n = (v: string | null | undefined) => (v ?? '').toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g, '');
+  const x = n(a);
+  return x !== '' && x === n(b);
+}
+
+/**
+ * Back mode with no gym code (a reinstall: the code is almost always gone, D33). After her WhatsApp proof: the number
+ * on another account wins (numberTaken); else the gyms that list her number. Exactly one of them has her restored gym
+ * name: join it (J3). One gym, another name: its join screen verified, she confirms. Several, none with her name: pick.
+ * None: the Gym tab door with the not-found words. PURE.
+ */
+export function backFindRoute<G extends BackFoundGym>(i: { taken: boolean; gymName: string | null | undefined; gyms: G[] }): BackFindRoute<G> {
+  if (i.taken) return { kind: 'taken' };
+  if (i.gyms.length === 0) return { kind: 'none' };
+  const mine = i.gyms.filter((g) => sameGymName(g.gymName, i.gymName));
+  if (mine.length === 1) return { kind: 'auto', gym: mine[0] };
+  if (i.gyms.length === 1) return { kind: 'verified', gym: i.gyms[0] };
+  return { kind: 'pick', gyms: i.gyms };
+}
+
+/** Words for the ways on after a back-mode proof (SPEC findNone; the pick note until G's pick screen takes a list). */
+export const BACK_FIND_WORDS = {
+  none: (shown: string) =>
+    `No gym on MettleUp has ${shown} on its member list. Your gym may not use MettleUp yet, or it may have another number for you.`,
+  pick: 'Your number is on the member list of more than one gym. Tap “Verify with my phone number” on the Gym tab to pick your gym.',
+  /** The verify screen's sub line when the gym name is not known. */
+  yourGym: 'your gym',
+} as const;

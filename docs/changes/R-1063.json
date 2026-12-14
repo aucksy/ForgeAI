@@ -45,7 +45,10 @@
         "moment": "A new member at the gym desk or at home on day one, phone in hand, just signed in; one glance, wants to be in her gym in one tap. Returning member on a new phone wants her workouts and gym back.",
         "picture": "The approved onboarding prototype is the design: https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan (artifact ef9e5b51, version 1797270589-56d9; local copy for builders: scratchpad/proto/index.html, contract scratchpad/proto/SPEC.md). Screens: Plus words on iPhone screens (gym door, join screen) per the ledger I36, I18.",
         "design_yes": "Owner, 14 Dec 2026 ~23:40 IST, before sleep: \"On both the apps, the onboarding journey exactly as the prototype. There should be no mistakes. You have the complete prototype. All the scenarios are right there. The designs are right there ... If there are any gaps that you identify, then you make the best decision to achieve this goal and complete this task.\" Earlier, 14 Dec 2026 ~22:50 IST: \"there is no need to show me designs because we already have a prototype that you can follow or update if required.\" Welcome back decision 14 Dec ~23:15 IST: \"we really only need to welcome her back with a sentence ... the Google sign in, and then the whole page about their name and phone number and the terms and conditions ... can remain same\".",
-        "leader": ""
+        "leader": "",
+        "not_screens": [
+          "NumberTaken: R-1059's screen (prototype R.numberTaken); R-1063 only rewords Plus lines and draws nothing on it."
+        ]
       }
     },
     "G2_goldfish": {

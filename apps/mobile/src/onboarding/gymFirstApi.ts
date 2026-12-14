@@ -17,8 +17,8 @@ import { create } from 'zustand';
 
 import { useRestoreAsk } from '@/cloud/restoreAsk';
 import { applyQaPlan, isQaPlanBuild } from '@/plan/memberPlanStore';
-import { checkProblemWords, firstNameOf, stateWords, whatsAppLink, type CheckStart } from '@/shop/findGym';
-import { checkStatus, noteQaFound, qaFindAnswer, setQaFind, startCheck } from '@/shop/findGymApi';
+import { checkProblemWords, findProblemWords, firstNameOf, stateWords, whatsAppLink, type CheckStart, type FoundGym } from '@/shop/findGym';
+import { checkStatus, findGyms, noteQaFound, qaFindAnswer, setQaFind, startCheck } from '@/shop/findGymApi';
 import { deskLink, deskMessage, joinPageUrl, splitName, ticketErrorWords, type NotOnListAnswer } from '@/shop/frontDesk';
 import { apiClaimPhone, apiJoinTicket, apiMembership, apiNotOnList } from '@/shop/gymApi';
 import { joinGym } from '@/shop/gymActions';
@@ -34,7 +34,9 @@ import { ensureAlertPermission } from '@/tracker/services/workoutAlerts';
 
 import { GYM_FIRST_WORDS, parseCheck, parseJoined, signInAfterVerify, verifyOutcome, type JoinedGym } from './gymFirst';
 import { heldNextStep, parseHeldJoin, type HeldJoin } from './joinQuiet';
+import { numberTakenNow } from './numberTakenApi';
 import { deviceProvenDeps, keepProvenPhone } from './provenPhone';
+import { backFindRoute, type BackFindRoute } from './welcomeBack';
 import { dropHiddenMachines, finishStraightIn, useStraightIn } from './phoneSignInApi';
 
 export { parseJoined, type JoinedGym };
@@ -85,6 +87,21 @@ interface GymFirstState {
    * "Checking your number…" step after the member comes back.
    */
   saveFailed: boolean;
+  /**
+   * R-1061 (scenario H): welcome-back mode with NO gym code. Her WhatsApp proof finds her gym by her number; `route`
+   * says what comes next (welcomeBack.backFindRoute). Memory only: a killed app reopens back mode (D34) and she taps
+   * "Verify with WhatsApp" again.
+   */
+  backFind: BackFind | null;
+}
+
+export interface BackFind {
+  /** Her restored gym's name (the profile's gym_name), when known. */
+  gymName: string | null;
+  first: string;
+  last: string;
+  choice: SharingChoice;
+  route: BackFindRoute<FoundGym> | null;
 }
 
 const START: Pick<GymFirstState, 'step' | 'start' | 'error' | 'noAnswer' | 'qa' | 'proof' | 'notOnList' | 'becoming' | 'becomeError' | 'saveFailed'> = {
@@ -117,6 +134,7 @@ export const useGymFirst = create<GymFirstState>(() => ({
   finding: false,
   playCode: null,
   landOnGym: false,
+  backFind: null,
 }));
 
 // ------------------------------------------------------------------ "joined, verify next" kept on the phone
@@ -460,6 +478,8 @@ async function startChecked(mobile: string, mine: number): Promise<void> {
         return;
       }
     }
+    // R-1061: back mode with no gym code: the made-up answer stands in for the number search.
+    if (!useGymFirst.getState().held && useGymFirst.getState().backFind) return backGo(stand.gyms, null);
     if (stand.gyms.length > 0) {
       noteQaFound();
       await onFound();
@@ -593,6 +613,8 @@ async function signInWithProof(proof: string, firstName: string, mobile: string)
 }
 
 async function onProof(proof: string): Promise<void> {
+  // R-1061: back mode with no gym code: the proof finds her gym by her number first.
+  if (!useGymFirst.getState().held && useGymFirst.getState().backFind) return onBackProof(proof);
   // R-1023: a held join (check first) joins now, once, before the claim (joinQuiet.heldNextStep).
   if (useGymFirst.getState().held) {
     if (heldProof?.proof !== proof) heldProof = { proof, at: Date.now() };
@@ -752,4 +774,128 @@ export function applyQaFindLink(url: string | null | undefined): boolean {
     console.warn('[QA] the qa-plan link could not be read', e);
     return false;
   }
+}
+
+// ------------------------------------------------------------------ R-1061: welcome back with NO gym code (scenario H)
+
+/** The proof of a back-mode search, memory only (about 15 minutes), for the join she confirms after it. */
+let backProof: { proof: string; at: number } | null = null;
+const BACK_PROOF_MS = 14 * 60 * 1000;
+
+/**
+ * "Verify with WhatsApp" on the welcome-back join screen when no gym code came back (the usual reinstall, D33): the
+ * WhatsApp proof first, then the number on another account, then the gyms that list her number (welcomeBack
+ * .backFindRoute). Nothing is joined before the proof (C1). One at a time (R-972).
+ */
+export async function startBackFind(j: { gymName: string | null; first: string; last: string; choice: SharingChoice }): Promise<void> {
+  if (verifying) return;
+  const s = useGymFirst.getState();
+  if (s.step !== 'form') return;
+  const n = verifyNumber(s.number);
+  if (!n.ok) {
+    useGymFirst.setState({ error: n.error });
+    return;
+  }
+  verifying = true;
+  const mine = verifyRun;
+  try {
+    if (s.held) dropHeldJoin();
+    useGymFirst.setState({ backFind: { ...j, route: null }, joined: null, host: 'welcome', error: null });
+    await startChecked(n.mobile, mine);
+  } finally {
+    if (mine === verifyRun) verifying = false;
+  }
+}
+
+async function onBackProof(proof: string): Promise<void> {
+  useGymFirst.setState({ step: 'checking' });
+  const s = useGymFirst.getState();
+  const b = s.backFind;
+  if (!b) return;
+  // R-966: the number is proven now: Profile's empty mobile box gets it (as every other proof).
+  await keepProvenPhone(s.triedNumber, s.attempt, deviceProvenDeps());
+  // J1/J11: the number is the sign-in of another account: the join waits (numberTaken).
+  if (await numberTakenNow(proof)) {
+    useGymFirst.setState({ ...START, backFind: { ...b, route: { kind: 'taken' } } });
+    return;
+  }
+  const a = await findGyms(proof, firstNameOf(b.first));
+  if (!useGymFirst.getState().backFind) return;
+  if (!a.ok) {
+    useGymFirst.setState({ ...START, error: findProblemWords(a.problem) });
+    return;
+  }
+  backProof = { proof, at: Date.now() };
+  await backGo(a.gyms, proof);
+}
+
+/** The answer is in: auto-join her own gym, or hand the route to the welcome (verified, pick, none). */
+async function backGo(gyms: FoundGym[], proof: string | null): Promise<void> {
+  const b = useGymFirst.getState().backFind;
+  if (!b) return;
+  const route = backFindRoute({ taken: false, gymName: b.gymName, gyms });
+  if (route.kind === 'auto') {
+    const words = await joinBackGym(route.gym, b, proof);
+    if (words) useGymFirst.setState({ error: words });
+    return;
+  }
+  useGymFirst.setState({ ...START, qa: proof == null, backFind: { ...b, route } });
+}
+
+/**
+ * Join the gym the search found, with the same proof (memory only): the held join joins, the claim links her gym's
+ * list (onProof), and the welcome opens on the Gym tab with her membership. A QA build's made-up answer joins, then
+ * opens the made-up stand-in plan. Null when it went on; else the words to show.
+ */
+async function joinBackGym(gym: FoundGym, b: BackFind, proof: string | null): Promise<string | null> {
+  const held: HeldJoin = { v: 1, code: gym.joinCode, gymName: gym.gymName, first: b.first, last: b.last, choice: b.choice, joined: false, at: Date.now() };
+  useGymFirst.setState({ held, joined: { code: gym.joinCode, gymName: gym.gymName, firstName: b.first }, backFind: null, host: 'welcome', step: 'checking', error: null });
+  await saveHeld(held);
+  if (proof) {
+    await onProof(proof);
+    return null;
+  }
+  const words = await joinHeldNow();
+  if (words) {
+    dropHeldJoin();
+    useGymFirst.setState({ backFind: { ...b, route: { kind: 'verified', gym } } });
+    return words;
+  }
+  noteQaFound();
+  await onFound();
+  return null;
+}
+
+/** "Join <gym>" on the verified join screen she reached from back mode (one gym found, another name): she confirms. */
+export async function joinBackFound(name: string, choice: SharingChoice): Promise<string | null> {
+  const b = useGymFirst.getState().backFind;
+  const r = b?.route;
+  if (!b || !r || r.kind !== 'verified') return GYM_FIRST_WORDS.verifyError;
+  const proof = backProof && Date.now() - backProof.at < BACK_PROOF_MS ? backProof.proof : null;
+  if (!proof && !useGymFirst.getState().qa) {
+    // The proof ran out: verify again (Start again on the back-mode form).
+    useGymFirst.setState({ ...START, backFind: { ...b, route: null } });
+    return GYM_FIRST_WORDS.verifyError;
+  }
+  const parts = name.trim().split(/\s+/);
+  const first = parts[0] ?? b.first;
+  const last = parts.slice(1).join(' ') || b.last;
+  backProof = null;
+  return joinBackGym(r.gym, { ...b, first, last, choice }, proof);
+}
+
+/** "Use another number" after numberTaken: back to the back-mode form with an empty number box (attempt 2). */
+export function backTryAnother(): void {
+  const b = useGymFirst.getState().backFind;
+  tryAnotherNumber();
+  if (b) useGymFirst.setState({ backFind: { ...b, route: null } });
+}
+
+/** Back mode is left ("Verify later", Back, the Gym tab door): the search and its proof go. */
+export function dropBackFind(): void {
+  if (!useGymFirst.getState().backFind) return;
+  stopPoll();
+  dropStartingCheck();
+  backProof = null;
+  useGymFirst.setState({ backFind: null, ...START });
 }

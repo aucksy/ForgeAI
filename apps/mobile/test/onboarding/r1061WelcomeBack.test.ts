@@ -12,7 +12,7 @@ import { backJoinTarget, backWords, welcomeBackOf, type WelcomeBack } from '@/on
 const BUILT = true;
 const itBuilt = BUILT ? it : it.fails;
 
-const PRIYA: WelcomeBack = { firstName: 'Priya', workouts: 12, photoUrl: null, gymCode: 'CRISPY' };
+const PRIYA: WelcomeBack = { firstName: 'Priya', workouts: 12, photoUrl: null, gymCode: 'CRISPY', gymName: 'Crispy Curves' };
 
 describe('welcomeBackOf: reads the sign-in result tolerantly (B4)', () => {
   itBuilt('a full shape', () => {
@@ -25,6 +25,7 @@ describe('welcomeBackOf: reads the sign-in result tolerantly (B4)', () => {
       workouts: 3,
       photoUrl: null,
       gymCode: null,
+      gymName: null,
     });
   });
 
@@ -37,7 +38,7 @@ describe('welcomeBackOf: reads the sign-in result tolerantly (B4)', () => {
 
   itBuilt('a broken count becomes 0, a blank gym code becomes null', () => {
     const b = welcomeBackOf({ welcomeBack: { firstName: ' Priya ', workouts: -2, photoUrl: 5, gymCode: '  ' } });
-    expect(b).toEqual({ firstName: 'Priya', workouts: 0, photoUrl: null, gymCode: null });
+    expect(b).toEqual({ firstName: 'Priya', workouts: 0, photoUrl: null, gymCode: null, gymName: null });
   });
 });
 

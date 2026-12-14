@@ -44,7 +44,7 @@
       "evidence": "Plan: docs/designs/R-1059.md (prototype + SPEC.md + decisions.md D1-D17).",
       "checks": {
         "moment": "A new member at the gym desk or at home on day one, phone in hand, just signed in; one glance, wants to be in her gym in one tap. Returning member on a new phone wants her workouts and gym back.",
-        "picture": "The approved onboarding prototype is the design: https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan (artifact ef9e5b51, version 1797270589-56d9; local copy for builders: scratchpad/proto/index.html, contract scratchpad/proto/SPEC.md). Screens: R.joinW, R.wa, R.checking, R.opening, R.notOnList, gym tab waiting card; scenarios A, B, C, D, E, M (verified number before every join).",
+        "picture": "The approved onboarding prototype is the design: https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan (artifact ef9e5b51, version 1797270589-56d9; local copy for builders: scratchpad/proto/index.html, contract scratchpad/proto/SPEC.md). Screens: R.joinW, R.wa, R.checking, R.opening, R.notOnList, gym tab waiting card; scenarios A, B, C, D, E, M (verified number before every join). NumberTaken = the prototype's screen R.numberTaken (scenario M, and after a welcome-back proof), on the same approved board https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan (artifact ef9e5b51), words per decisions D18/J11 (no 'You are still in <gym>', D1).",
         "design_yes": "Owner, 14 Dec 2026 ~23:40 IST, before sleep: \"On both the apps, the onboarding journey exactly as the prototype. There should be no mistakes. You have the complete prototype. All the scenarios are right there. The designs are right there ... If there are any gaps that you identify, then you make the best decision to achieve this goal and complete this task.\" Earlier, 14 Dec 2026 ~22:50 IST: \"there is no need to show me designs because we already have a prototype that you can follow or update if required.\" Welcome back decision 14 Dec ~23:15 IST: \"we really only need to welcome her back with a sentence ... the Google sign in, and then the whole page about their name and phone number and the terms and conditions ... can remain same\".",
         "leader": ""
       }
@@ -115,12 +115,14 @@
     }
   ],
   "handover": {
-    "at": "15 Dec 2026, build helper J3 (stopped at its memory line after step 2)",
+    "at": "15 Dec 2026, build helper J4 (stopped at its memory line after step 1)",
     "done": [
       "bc7b78019 tests first; 4f46cb3eb R-1055 approval; c2110f760 pure rules + migration 0164 (helper 1)",
       "096da9aa8 step 1: quietJoinShown = gym code only; WelcomeScreen shows JoinQuiet after the sign-in view (firstView 'today') on both phones; InviteScreen fresh join = JoinQuiet host 'app' (+ progress cards via VerifyMembership, found -> Gym tab, Verify later -> pending gym); startJoinVerify(j, host); pendingGym.ts copied byte-identical from land/r1060-findgym (J9); laterNote.ts; UI_BUILT on; joinQuiet.test.ts updated",
       "e08bbe465 step 1 removal (own commit): GymFirstJoin branch left the welcome; r917Build test updated",
-      "43ab06b5d step 2: JoinQuiet Verify later (D1), D10 phone error, D22 privacy line, plusWords, back mode head (J8), no Not-your-gym in back mode, iPhone Done bar (I22); WelcomeScreen joinLater + finishOnGymTab (no setup questions, no Skip backup?), Skip-for-now after proof -> Gym tab (B1), welcomeBack read tolerantly (B4), back+code joins that gym (J5); wiring source tests in r1059JoinVerified"
+      "43ab06b5d step 2: JoinQuiet Verify later (D1), D10 phone error, D22 privacy line, plusWords, back mode head (J8), no Not-your-gym in back mode, iPhone Done bar (I22); WelcomeScreen joinLater + finishOnGymTab (no setup questions, no Skip backup?), Skip-for-now after proof -> Gym tab (B1), welcomeBack read tolerantly (B4), back+code joins that gym (J5); wiring source tests in r1059JoinVerified",
+      "8cf74a935 step 0: security.sql auth_only_ok allows member_number_taken (0164 grants it to signed-in users on purpose, J1/J11)",
+      "J4 step 1 (this commit): welcome back with NO gym code draws the back-mode join screen (scenario H): JoinQuiet code null (no preview, her photo or initial, find-mode privacy line), Verify with WhatsApp -> gymFirstApi.startBackFind -> WhatsApp proof -> numberTakenNow (rpc member_number_taken, new numberTakenApi.ts) -> findGyms(proof) -> welcomeBack.backFindRoute: auto (one gym with her restored gym name: held join + claim with the same proof -> opening -> Gym tab), verified (one other gym: JoinQuiet verified, joinBackFound), pick / none (toast + Gym tab door), taken (new NumberTaken screen; Use another number = backTryAnother, Verify later). Verify later in back mode drops the search (dropBackFind). Tests: test/onboarding/r1061BackNoCode.test.ts (match, match among several, no match, name unknown, several, two same names, none, taken, words, wiring); r1061WelcomeBack.test.ts updated for gymName."
     ],
     "decisions_j3": [
       "No toast system exists in the app: laterNote shows an Android ToastAndroid; on iPhone it is read out by VoiceOver only, because the Gym tab door card shows the same message on screen.",
@@ -129,14 +131,24 @@
       "An app-host held join killed mid-check is not resumed by InviteScreen (resumeHeld is welcome-only); it simply starts over next time."
     ],
     "next": [
-      "Local tests were NOT run (the worktree has no node_modules): read CI runs below first; fix any red in r1059JoinVerified, joinQuiet, r917Build, r1061, r1063.",
-      "Step 2 left: welcome Android BackHandler per D8 for join steps (belongs with step 5); D34 completion is S's accountStore.",
-      "Step 3: numberTaken screen after every proof while signed in (rpc member_number_taken -> numberTakenFrom; NUMBER_TAKEN_WORDS + numberTakenButtons; Sign in with that account = phoneSignIn flow).",
-      "Step 4: switch (E) in InviteScreen: switchSteps order (askAndSwitchGym orders question first; join + leaveOnServer only after the proof); test with an open order (J4).",
-      "Step 5: R-1055 wiring (leave mark, come-back read, Request sent card, Back/swipe D8, J6, J12); join-online.html accepts &app=1055 AND old #t=<ticket> (test), no deploy; WEB_FLAG_LIVE stays expected-fail.",
-      "Step 6: card words family (membershipView NO_PHONE -> plusWords(ios).unlock; update membership/r782/r917 tests and flows), flip CARD_BUILT.",
-      "Step 7: help articles J13 (+ 'join your gym' ~554 no Verify later for joining); Maestro flows: every flow using join-this-gym / GymFirstJoin on a FIRST join must move to join-quiet-* testIDs (qa/invite-a, sub-join-gym, ios-r917-join, ios-r1023-join, ios-r950-not-on-list, ios-r866-new-person, ios-r1014-declined, uat-rel-f239-a-join, uat-rel-r630-a-join-box, uat-rel-r891-b-phone, uat-rel-r917-a-welcome-join, uat-rel-r917-life, xj-1-join-order, brand-welcome; xj-5-switch keeps join-this-gym); then qa-device.yml + ios.yml picture runs, light and dark, normal text."
+      "Read CI for the J4 commit (run id below) and fix any red in r1061BackNoCode, r1061WelcomeBack, r1059JoinVerified, joinQuiet (type check: JoinQuiet code is now string | null; InviteScreen passes strings).",
+      "Then, in order: Android Back on the welcome join steps (D8: quiet form / back form / numberTaken = Verify later, checking = wait, notOnList = Skip for now, waiting = Start again; JoinQuiet needs to report its gym name upward for the toast) -> numberTaken after EVERY proof while signed in in gym mode too (gymFirstApi.onProof: call numberTakenNow before joinHeldNow; NumberTaken component exists now) -> switch-gym order (J4) -> R-1055 wiring + join-online.html '#t=' and '&app=1055' (test, NO deploy) -> card words + CARD_BUILT -> shared toast -> help articles J13 -> move ~14 Maestro flows from join-this-gym to join-quiet-* (list in the earlier next item) -> qa-device.yml + ios.yml picture runs (light, dark, normal text), run ids here."
     ],
-    "run_ids": "ci.yml (CI) on land/r1059-join: 49363434849 (c2110f760), 49365192940 (e08bbe465), 49365888158 (43ab06b5d); all in progress when written, not watched. No phone runs started yet."
+    "run_ids": "ci.yml (CI) on land/r1059-join: 49363434849 (c2110f760), 49365192940 (e08bbe465), 49365888158 (43ab06b5d); all in progress when written, not watched. No phone runs started yet.",
+    "decisions_j4": [
+      "The 'Welcome back with NO gym code -> Gym tab door' decision of J3 is REVERSED (main chat correction): back mode draws with no code.",
+      "Several gyms where exactly one has her restored gym name: join that one (J3 intent: her own gym). Two with her name, or none with it: pick.",
+      "Pick on this branch = toast 'Your number is on the member list of more than one gym. Tap “Verify with my phone number” on the Gym tab to pick your gym.' + Gym tab door, because G's find-gym.tsx keeps its found list in its own state and takes no params, and routes cannot open before the welcome finishes.",
+      "numberTaken in back mode always shows the move-line variant (Use another number + Verify later + 'To move to that account, sign out in Settings and sign in with it.'): she is signed in to her restored account, so switching accounts is a Settings step.",
+      "A killed app mid-search: the search is memory only; D34 reopens back mode and she taps Verify with WhatsApp again (the check is not resumed).",
+      "Local tests NOT run: the worktree has no node_modules; CI runs them."
+    ],
+    "final_step_lines": [
+      "S's signFirst.ts WelcomeBack + welcomeBackMark.ts welcomeBackFrom: add `gymName: (profile.gym_name ?? '').trim() || null` (J's welcomeBack.ts reads it as optional `gymName`; without it the 'auto' match never fires and one found gym always opens verified).",
+      "S's WelcomeScreen.tsx line ~861 `if (d.kind === 'back') void import('../welcomeBackMark').then((m) => m.finishWelcomeBack());` -> REPLACE with `if (d.kind === 'back') setBack(welcomeBackOf(d));` (J's welcomeBackOf reads { kind: 'back', back }).",
+      "D34 kill-reopen: WelcomeScreen on mount: `void import('../welcomeBackMark').then(async (m) => { const k = await m.readWelcomeBack(); if (k) { setBack(welcomeBackOf({ kind: 'back', back: { ...k.back, gymName: k.profile.gymName } })); setSignFirstPassed(true); } })`.",
+      "Every back-mode exit must leave via S's finishWelcomeBack(), not finishStraightIn defaults: in WelcomeScreen.finishOnGymTab, when `back` is set, call `await (await import('../welcomeBackMark')).finishWelcomeBack(); useGymFirst.setState({ landOnGym: true });` instead of finishStraightIn; and gymFirstApi.onFound for a back join likewise (else the restored profile is overwritten by the straight-in defaults).",
+      "G's find-gym.tsx pick: accept `/find-gym?pick=back` that reads a memory-only list from J (export `backPickList(): { gyms: FoundGym[]; proof: string } | null` to add in gymFirstApi) and opens 'Pick your gym' with no second WhatsApp; then J's pick branch routes there after the welcome finishes."
+    ]
   }
 }
