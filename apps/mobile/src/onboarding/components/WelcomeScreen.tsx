@@ -737,7 +737,7 @@ export function WelcomeScreen() {
     started || otherView
       ? null
       : joined && joinView !== 'quiet'
-        ? () => backMovesOn(joinStep, held ? () => joinLater(joined.gymName) : verifyLater)
+        ? () => backMovesOn(useGymFirst.getState().comeBack === 'sent' ? 'sent' : joinStep, held ? () => joinLater(joined.gymName) : verifyLater)
         : joinView === 'quiet' && quietCode
           ? () => backMovesOn('form', () => joinLater(quietGym.current))
           : back && !quietCode && !joined && firstView === 'today'

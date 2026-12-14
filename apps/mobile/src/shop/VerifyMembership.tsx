@@ -8,7 +8,7 @@
  */
 import { mobileInput } from '@forgeai/theme';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, Text, TextInput, View } from 'react-native';
 
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { Card, GhostButton, PrimaryButton, type GhostButtonProps } from '@/components/ui';
@@ -17,10 +17,11 @@ import { NumberTaken } from '@/onboarding/components/NumberTaken';
 import { useWaCheckPhase, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { GYM_FIRST_WORDS, signInAfterVerify } from '@/onboarding/gymFirst';
 import { numberTakenButtons } from '@/onboarding/numberTaken';
-import { becomeMember, contactDesk, openWhatsApp, restartVerify, setVerifyNumber, startVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
+import { becomeMember, contactDesk, openWhatsApp, readComeBack, restartVerify, setVerifyNumber, startVerify, tryAnotherNumber, useGymFirst, type ComeBackNote } from '@/onboarding/gymFirstApi';
 import { useAccount } from '@/store/accountStore';
 import { color, radius, space, type } from '@/theme/tokens';
 
+import { becomeButton, COME_BACK_WORDS, isComeBack } from './comeBack';
 import { FIND_GYM } from './findGym';
 import { FRONT_DESK_WORDS, notOnListBody, notOnListButtons } from './frontDesk';
 import { shownNumber, verifyPrivacyLine, verifyView } from './verifyMembership';
@@ -63,6 +64,19 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
   const notOnList = useGymFirst((s) => s.notOnList);
   const becoming = useGymFirst((s) => s.becoming);
   const becomeError = useGymFirst((s) => s.becomeError);
+  // R-1055: she left for the join page or the desk; every come-back (background -> active) reads once.
+  const comeBack = useGymFirst((s) => s.comeBack);
+  const proofAt = useGymFirst((s) => s.proofAt);
+  const left = useGymFirst((s) => s.left);
+  useEffect(() => {
+    if (!left) return;
+    let prev: string = AppState.currentState;
+    const sub = AppState.addEventListener('change', (next) => {
+      if (isComeBack(prev, next)) void readComeBack();
+      prev = next;
+    });
+    return () => sub.remove();
+  }, [left]);
   // R-972: shown only on the send look; after the member comes back, R-658's "Checking your number…" step still runs.
   const saveFailed = useGymFirst((s) => s.saveFailed);
   const configured = useAccount((s) => s.configured);
@@ -163,7 +177,7 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
         />
       ) : null}
 
-      {verifyView(step) === 'notOnList' ? <NotOnListCard tried={tried} under18={under18} busy={becoming} error={becomeError} buttons={notOnListButtons(notOnList, under18)} onLater={onLater} /> : null}
+      {verifyView(step) === 'notOnList' ? <NotOnListCard tried={tried} under18={under18} busy={becoming} error={becomeError} buttons={notOnListButtons(notOnList, under18)} onLater={onLater} comeBack={comeBack} proofAt={proofAt} gymName={gymName} /> : null}
 
       {step === 'found' ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }} accessibilityLiveRegion="polite">
@@ -187,6 +201,9 @@ function NotOnListCard({
   error,
   buttons,
   onLater,
+  comeBack,
+  proofAt,
+  gymName,
 }: {
   tried: string;
   under18: boolean;
@@ -194,11 +211,38 @@ function NotOnListCard({
   error: string | null;
   buttons: ReturnType<typeof notOnListButtons>;
   onLater: () => void;
+  comeBack: ComeBackNote | null;
+  proofAt: number | null;
+  gymName: string;
 }) {
   const body = { fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary } as const;
   const deskLabel = buttons.desk === 'call' ? FRONT_DESK_WORDS.call : FRONT_DESK_WORDS.contact;
   // Under 18 (or no "Become a member"), the desk is the one next step, so it is the main button.
   const deskMain = !buttons.become;
+  // R-1055 row 1: her form arrived. "Request sent" with Continue (the same way on as "Skip for now"); no "Become a
+  // member" any more, so she never pays twice.
+  if (comeBack === 'sent') {
+    return (
+      <View style={{ gap: space.md }}>
+        <Card style={{ gap: space.md }}>
+          <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, lineHeight: 25, color: color.ink }} testID="verify-membership-sent">
+            {COME_BACK_WORDS.sentTitle(gymName)}
+          </Text>
+          {COME_BACK_WORDS.sentLines.map((l) => (
+            <Text key={l} style={body}>
+              {l}
+            </Text>
+          ))}
+          <PrimaryButton label={COME_BACK_WORDS.continue} onPress={onLater} testID="verify-membership-continue" />
+        </Card>
+      </View>
+    );
+  }
+  // R-1055 rows 1 and 3: "Become a member", or "Verify your number again" once the proof is older than 15 minutes.
+  const become = becomeButton({ buttons, proofAtMs: proofAt, nowMs: Date.now(), sent: false });
+  const note =
+    comeBack === 'gaveUp' ? COME_BACK_WORDS.gaveUp : comeBack === 'deskWait' ? COME_BACK_WORDS.deskLine : comeBack === 'offline' ? COME_BACK_WORDS.offline : null;
+  const tryAgain = comeBack === 'deskWait' || comeBack === 'offline';
   return (
     <View style={{ gap: space.md }}>
       <Card style={{ gap: space.md }}>
@@ -231,8 +275,17 @@ function NotOnListCard({
           </Pressable>
         </View>
         <Text style={body}>{notOnListBody(buttons, under18)}</Text>
-        {buttons.become ? (
+        {note ? (
+          <Text style={{ ...body, color: color.ink }} testID="verify-membership-come-back">
+            {note}
+          </Text>
+        ) : null}
+        {tryAgain ? <PrimaryButton label={COME_BACK_WORDS.tryAgain} onPress={() => void readComeBack()} testID="verify-membership-try-again" /> : null}
+        {become === 'become' && !tryAgain ? (
           <PrimaryButton label={FRONT_DESK_WORDS.become} loading={busy} onPress={() => void becomeMember()} testID="verify-membership-become" />
+        ) : null}
+        {become === 'verifyAgain' || comeBack === 'verifyAgain' ? (
+          <PrimaryButton label={COME_BACK_WORDS.verifyAgain} onPress={tryAnotherNumber} testID="verify-membership-verify-again" />
         ) : null}
         <InlineError message={error} />
         {buttons.desk && deskMain ? <PrimaryButton label={deskLabel} onPress={contactDesk} testID="verify-membership-desk" /> : null}

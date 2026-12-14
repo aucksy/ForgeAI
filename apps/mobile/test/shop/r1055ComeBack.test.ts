@@ -230,3 +230,42 @@ describe('the join page knows it was opened from the app (Back to MettleUp)', ()
     expect(joinPageUrl('AB12CD', null)).toBe('https://app.mettleup.fit/m/AB12CD#app=1055');
   });
 });
+
+describe('R-1055 rows 1-5 wired on the not-on-list card (source checks; both phones share this code)', () => {
+  const src = (rel: string): string =>
+    require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../../src', rel), 'utf8') as string;
+  it('the mark is saved before the join page or the desk opens, and dropped when found, finished or erased', () => {
+    const g = src('onboarding/gymFirstApi.ts');
+    expect(g.indexOf("noteLeft('join');")).toBeLessThan(g.indexOf('open(joinPageUrl(t.joinCode, t.ticket));'));
+    expect(g.indexOf("noteLeft('desk');")).toBeLessThan(g.indexOf('Linking.openURL(url).catch'));
+    expect(g.match(/dropLeft\(\);/g)?.length).toBeGreaterThanOrEqual(3);
+  });
+  it('every come-back reads once (one at a time); the join page reads membership, the desk reads the relink', () => {
+    const g = src('onboarding/gymFirstApi.ts');
+    const fn = g.slice(g.indexOf('export async function readComeBack'), g.indexOf('async function onFound'));
+    expect(fn).toContain('if (comeBackReading ||');
+    expect(fn).toContain('apiRelink(link.memberKey)');
+    expect(fn).toContain('apiMembership(link.memberKey)');
+    // NEGATIVE: a come-back never starts a WhatsApp check.
+    expect(fn).not.toMatch(/startCheck|startVerify|openWhatsApp/);
+    const v = src('shop/VerifyMembership.tsx');
+    expect(v).toContain('if (isComeBack(prev, next)) void readComeBack();');
+  });
+  it('Request sent card: title, the two lines, Continue; no "Become a member" there (no double payment)', () => {
+    const v = src('shop/VerifyMembership.tsx');
+    const sent = v.slice(v.indexOf("if (comeBack === 'sent') {"), v.indexOf('const become = becomeButton('));
+    expect(sent).toContain('testID="verify-membership-sent"');
+    expect(sent).toContain('<PrimaryButton label={COME_BACK_WORDS.continue} onPress={onLater} testID="verify-membership-continue" />');
+    expect(sent).not.toContain('becomeMember');
+  });
+  it('the gave-up, desk and offline lines; Try again reads again; an old proof verifies again', () => {
+    const v = src('shop/VerifyMembership.tsx');
+    expect(v).toContain('testID="verify-membership-come-back"');
+    expect(v).toContain('<PrimaryButton label={COME_BACK_WORDS.tryAgain} onPress={() => void readComeBack()} testID="verify-membership-try-again" />');
+    expect(v).toContain('testID="verify-membership-verify-again"');
+    expect(COME_BACK_WORDS.tryAgain).toBe('Try again');
+  });
+  it('Android Back on the Request sent card is Continue (D8)', () => {
+    expect(src('onboarding/components/WelcomeScreen.tsx')).toContain("useGymFirst.getState().comeBack === 'sent' ? 'sent' : joinStep");
+  });
+});

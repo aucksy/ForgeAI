@@ -20,7 +20,7 @@ import { applyQaPlan, isQaPlanBuild } from '@/plan/memberPlanStore';
 import { checkProblemWords, findProblemWords, firstNameOf, stateWords, whatsAppLink, type CheckStart, type FoundGym } from '@/shop/findGym';
 import { checkStatus, findGyms, noteQaFound, qaFindAnswer, setQaFind, startCheck } from '@/shop/findGymApi';
 import { deskLink, deskMessage, joinPageUrl, splitName, ticketErrorWords, type NotOnListAnswer } from '@/shop/frontDesk';
-import { apiClaimPhone, apiJoinTicket, apiMembership, apiNotOnList } from '@/shop/gymApi';
+import { apiClaimPhone, apiJoinTicket, apiMembership, apiNotOnList, apiRelink } from '@/shop/gymApi';
 import { joinFromInvite, joinGym } from '@/shop/gymActions';
 import { useGymShop } from '@/shop/gymStore';
 import { applyJoinSharing, type SharingChoice } from '@/shop/joinSharing';
@@ -28,6 +28,7 @@ import { takePendingInvite } from '@/shop/pendingInvite';
 import { choiceToSave, shownFeatures } from '@/shop/termsReask';
 import { sendPendingTick } from '@/shop/termsTickRun';
 import { afterMembershipRead, shownNumber, verifyNumber, type VerifyStep } from '@/shop/verifyMembership';
+import { comeBackView, deskComeBack, LEFT_KEY, makeLeftMark, type LeftMark } from '@/shop/comeBack';
 import { useAccount } from '@/store/accountStore';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import { ensureAlertPermission } from '@/tracker/services/workoutAlerts';
@@ -94,7 +95,18 @@ interface GymFirstState {
    * "Verify with WhatsApp" again.
    */
   backFind: BackFind | null;
+  /**
+   * R-1055: she left for the join page or the front desk (memory; the 24-hour mark is saved under LEFT_KEY too), and
+   * what the come-back read found: 'sent' = her form arrived (the Request sent card), else the not-on-list card's line.
+   */
+  left: LeftMark | null;
+  comeBack: ComeBackNote | null;
+  /** R-1055: when the proof the not-on-list card holds was made ("Become a member" needs one under 15 minutes). */
+  proofAt: number | null;
 }
+
+/** R-1055: what the not-on-list card says after she came back (null = nothing yet). */
+export type ComeBackNote = 'sent' | 'gaveUp' | 'deskWait' | 'offline' | 'verifyAgain';
 
 export interface BackFind {
   /** Her restored gym's name (the profile's gym_name), when known. */
@@ -105,8 +117,11 @@ export interface BackFind {
   route: BackFindRoute<FoundGym> | null;
 }
 
-const START: Pick<GymFirstState, 'step' | 'start' | 'error' | 'noAnswer' | 'qa' | 'proof' | 'notOnList' | 'becoming' | 'becomeError' | 'saveFailed'> = {
+const START: Pick<GymFirstState, 'step' | 'start' | 'error' | 'noAnswer' | 'qa' | 'proof' | 'notOnList' | 'becoming' | 'becomeError' | 'saveFailed' | 'left' | 'comeBack' | 'proofAt'> = {
   step: 'form',
+  left: null,
+  comeBack: null,
+  proofAt: null,
   start: null,
   error: null,
   saveFailed: false,
@@ -282,6 +297,7 @@ export function clearJoined(): void {
   dropStartingCheck();
   const id = checkOnScreen();
   useGymFirst.setState({ joined: null, held: null, ...START });
+  dropLeft();
   void saveJoined(null);
   void saveHeld(null);
   heldProof = null;
@@ -298,6 +314,7 @@ export function forgetGymFirst(): void {
   dropStartingCheck();
   const id = checkOnScreen();
   useGymFirst.setState(useGymFirst.getInitialState(), true);
+  dropLeft();
   void saveJoined(null);
   void saveHeld(null);
   heldProof = null;
@@ -687,7 +704,7 @@ async function onProof(proof: string): Promise<void> {
       outcome = verifyOutcome(await apiClaimPhone(link.memberKey, proof));
       if (outcome === 'found') return onFound();
     }
-    useGymFirst.setState({ step: 'notOnList', proof: adult ? proof : null, notOnList: a.ok ? a : null });
+    useGymFirst.setState({ step: 'notOnList', proof: adult ? proof : null, proofAt: adult ? Date.now() : null, notOnList: a.ok ? a : null, comeBack: null });
     return;
   }
   if (outcome === 'checkMembership') {
@@ -722,6 +739,7 @@ export function contactDesk(): void {
   const gym = s.joined?.gymName || useGymShop.getState().link?.gymName || a.gymName;
   const number = s.triedNumber ? `+91 ${shownNumber(s.triedNumber)}` : '';
   const url = deskLink(a.desk, deskMessage('add', gym, memberName(), number));
+  noteLeft('desk');
   Linking.openURL(url).catch((e: unknown) => console.warn('[gym-first] the front desk link did not open', e));
 }
 
@@ -744,15 +762,61 @@ export async function becomeMember(): Promise<void> {
   try {
     const { first, last } = splitName(memberName());
     const t = await apiJoinTicket(link.memberKey, s.proof, first, last);
-    if (t.ok) open(joinPageUrl(t.joinCode, t.ticket));
+    if (t.ok) {
+      noteLeft('join');
+      open(joinPageUrl(t.joinCode, t.ticket));
+    }
     else useGymFirst.setState({ becomeError: ticketErrorWords(t.problem, s.joined?.gymName || link.gymName) });
   } finally {
     useGymFirst.setState({ becoming: false });
   }
 }
 
+/** R-1055: she leaves for the join page or the desk: the mark (gym code, kind, time; never a number), memory + phone. */
+function noteLeft(kind: 'join' | 'desk'): void {
+  const code = useGymShop.getState().link?.joinCode || useGymFirst.getState().joined?.code || '';
+  if (!code) return;
+  const mark = makeLeftMark(code, kind, Date.now());
+  useGymFirst.setState({ left: mark, comeBack: null });
+  AsyncStorage.setItem(LEFT_KEY, JSON.stringify(mark)).catch((e: unknown) => console.warn('[gym-first] the come-back mark was not saved', e));
+}
+
+function dropLeft(): void {
+  AsyncStorage.removeItem(LEFT_KEY).catch((e: unknown) => console.warn('[gym-first] the come-back mark was not removed', e));
+}
+
+let comeBackReading = false;
+
+/**
+ * R-1055 rows 1-5: she came back to the app while the not-on-list card shows (or tapped "Try again"). ONE read, one
+ * at a time: after the join page, her membership (an open request = Request sent; a member = found; else the gave-up
+ * line); after the desk, the relink (no proof needed; under 18 verifies the number again). Never a WhatsApp check.
+ */
+export async function readComeBack(): Promise<void> {
+  const s = useGymFirst.getState();
+  const link = useGymShop.getState().link;
+  if (comeBackReading || s.step !== 'notOnList' || !s.left || !link) return;
+  comeBackReading = true;
+  try {
+    if (s.left.kind === 'desk') {
+      const linked = await apiRelink(link.memberKey);
+      const next = deskComeBack({ linked, under18: s.proof == null });
+      if (next === 'found') return void (await onFound());
+      useGymFirst.setState({ comeBack: next });
+      return;
+    }
+    const m = await apiMembership(link.memberKey);
+    const view = comeBackView(m.ok ? m.data : 'error' in m && m.error.kind === 'offline' ? 'offline' : null);
+    if (view === 'found') return void (await onFound());
+    useGymFirst.setState({ comeBack: view === 'sent' ? 'sent' : view === 'offline' ? 'offline' : 'gaveUp' });
+  } finally {
+    comeBackReading = false;
+  }
+}
+
 /** Verified. The welcome goes straight into the app on the Gym tab; the app's /verify-gym screen leaves by itself. */
 async function onFound(): Promise<void> {
+  dropLeft();
   const s = useGymFirst.getState();
   if (s.host === 'app' || !s.joined) {
     useGymFirst.setState({ step: 'found' });
