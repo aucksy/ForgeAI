@@ -41,8 +41,11 @@ export function afterMembershipRead(a: MembershipAnswer | null): 'found' | 'retr
   return a?.ok === true ? 'found' : 'retry';
 }
 
-/** The verify screen's state. 'saving' = signing in with the proof; 'checking' = linking the gym's list. */
-export type VerifyStep = 'form' | 'waiting' | 'saving' | 'checking' | 'notOnList' | 'found';
+/**
+ * The verify screen's state. 'saving' = signing in with the proof; 'checking' = linking the gym's list. 'taken'
+ * (R-1059 J1/J11/D18): the proven number is the phone sign-in of another MettleUp account; nothing joined, the join waits.
+ */
+export type VerifyStep = 'form' | 'waiting' | 'saving' | 'checking' | 'notOnList' | 'found' | 'taken';
 
 /** Which screen view a step draws: the verify card, or the "Not on <gym>'s list yet" card. PURE. */
 export function verifyView(step: VerifyStep): 'verify' | 'notOnList' {

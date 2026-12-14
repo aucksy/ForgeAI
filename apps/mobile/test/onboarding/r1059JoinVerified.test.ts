@@ -7,7 +7,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { quietJoinShown, type HeldJoin } from '@/onboarding/joinQuiet';
+import { quietJoinShown, welcomeJoinView, type HeldJoin } from '@/onboarding/joinQuiet';
 import { inviteJoinView, JOIN_VERIFIED_WORDS, laterPlan, switchSteps, VERIFY_LINES } from '@/onboarding/joinVerified';
 import { NUMBER_TAKEN_WORDS, numberTakenButtons, numberTakenFrom } from '@/onboarding/numberTaken';
 import { FRONT_DESK_WORDS } from '@/shop/frontDesk';
@@ -188,5 +188,29 @@ describe('the join screen wiring (source checks; both phones share this code)', 
   it('negative: the app join never shows the old tick box for a first join (D2): the fresh join is the Quiet list', () => {
     const i = src('shop/InviteScreen.tsx');
     expect(i).toContain("const quietFresh = standing === 'fresh' && inviteJoinView('fresh').view === 'quiet';");
+  });
+});
+
+describe('numberTaken after EVERY proof, normal gym joins too (J1, J11)', () => {
+  const src = (rel: string): string =>
+    require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../../src', rel), 'utf8') as string;
+  it('a held join on the welcome shows the taken card (not the join form) on both phones', () => {
+    expect(welcomeJoinView({ held: true, joinedOld: false, step: 'taken', quiet: true })).toBe('progress');
+  });
+  it('the proof asks "another account?" before the held join joins and before the claim', () => {
+    const g = src('onboarding/gymFirstApi.ts');
+    const on = g.indexOf('async function onProof(proof: string)');
+    const ask = g.indexOf('if (await numberTakenNow(proof))', on);
+    const join = g.indexOf('await joinHeldNow()', on);
+    const claim = g.indexOf('apiClaimPhone(link.memberKey, proof)', on);
+    expect(ask).toBeGreaterThan(on);
+    expect(ask).toBeLessThan(join);
+    expect(ask).toBeLessThan(claim);
+    expect(g).toContain("useGymFirst.setState({ ...START, step: 'taken' });");
+  });
+  it('negative: taken never joins: the verify card draws "This number is on another account" with its own ways on', () => {
+    const v = src('shop/VerifyMembership.tsx');
+    expect(v).toContain("if (step === 'taken') {");
+    expect(v).toContain('onAnother={tryAnotherNumber} onLater={onLater}');
   });
 });

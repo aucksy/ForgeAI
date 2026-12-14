@@ -612,9 +612,22 @@ async function signInWithProof(proof: string, firstName: string, mobile: string)
   }
 }
 
+/** R-1059 (J1): the proof the "number on another account" question was already asked for (asked once per proof). */
+let takenAskedFor: string | null = null;
+
 async function onProof(proof: string): Promise<void> {
   // R-1061: back mode with no gym code: the proof finds her gym by her number first.
   if (!useGymFirst.getState().held && useGymFirst.getState().backFind) return onBackProof(proof);
+  // R-1059 (J1, J11, D18): after EVERY proof while signed in: a number that signs in another account never joins.
+  if (takenAskedFor !== proof) {
+    takenAskedFor = proof;
+    useGymFirst.setState({ step: 'checking' });
+    if (await numberTakenNow(proof)) {
+      heldProof = null;
+      useGymFirst.setState({ ...START, step: 'taken' });
+      return;
+    }
+  }
   // R-1023: a held join (check first) joins now, once, before the claim (joinQuiet.heldNextStep).
   if (useGymFirst.getState().held) {
     if (heldProof?.proof !== proof) heldProof = { proof, at: Date.now() };
@@ -815,6 +828,7 @@ async function onBackProof(proof: string): Promise<void> {
   // R-966: the number is proven now: Profile's empty mobile box gets it (as every other proof).
   await keepProvenPhone(s.triedNumber, s.attempt, deviceProvenDeps());
   // J1/J11: the number is the sign-in of another account: the join waits (numberTaken).
+  takenAskedFor = proof;
   if (await numberTakenNow(proof)) {
     useGymFirst.setState({ ...START, backFind: { ...b, route: { kind: 'taken' } } });
     return;

@@ -13,8 +13,10 @@ import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-nativ
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { Card, GhostButton, PrimaryButton, type GhostButtonProps } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
+import { NumberTaken } from '@/onboarding/components/NumberTaken';
 import { useWaCheckPhase, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { GYM_FIRST_WORDS, signInAfterVerify } from '@/onboarding/gymFirst';
+import { numberTakenButtons } from '@/onboarding/numberTaken';
 import { becomeMember, contactDesk, openWhatsApp, restartVerify, setVerifyNumber, startVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
 import { useAccount } from '@/store/accountStore';
 import { color, radius, space, type } from '@/theme/tokens';
@@ -86,6 +88,12 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
   const body = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
   const small = { fontFamily: type.body, fontSize: type.size.caption, lineHeight: 17, color: color.inkMuted } as const;
   const label = { fontFamily: type.bodySemi, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
+
+  // R-1059 (J1, J11, D18): the proven number signs in another account: nothing joined; another number or Verify later.
+  // She is signed in here, so moving to that account is a Settings step (the move line), never a join.
+  if (step === 'taken') {
+    return <NumberTaken shown={`+91 ${shownNumber(tried)}`} buttons={numberTakenButtons(1)} onAnother={tryAnotherNumber} onLater={onLater} />;
+  }
 
   const go = async (): Promise<void> => {
     if (busy) return;
