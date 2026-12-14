@@ -47,7 +47,10 @@
     "apps/mobile/test/onboarding/restoreGate.test.ts",
     "apps/mobile/src/backup/backupCoverage.ts",
     "apps/mobile/test/onboarding/r917Build.test.ts",
-    "docs/ios/PARITY.yaml"
+    "docs/ios/PARITY.yaml",
+    "apps/mobile/test/tracker/phase3PhoneReview.test.ts",
+    "apps/mobile/test/shop/r77GymTab.test.ts",
+    "apps/mobile/test/lib/bubbleListRoom.test.ts"
   ],
   "screens": [
     "Welcome first screen opened from a gym link (Android)",
@@ -143,7 +146,7 @@
   "escapes": [
     {
       "date": "2026-12-14",
-      "what": "Parts B and the Skip-backup fix were pushed without reading the main CI run; main went red on 4 checks (scroll lint on the new restore flow, an old WelcomeScreen pin in r917Build, install_mark missing from the backup map, restoreGateRun.ts missing from PARITY.yaml).",
+      "what": "Parts B and the Skip-backup fix were pushed without reading the main CI run; main went red on 4 checks (scroll lint on the new restore flow, an old WelcomeScreen pin in r917Build, install_mark missing from the backup map, restoreGateRun.ts missing from PARITY.yaml). The next run showed 3 more old pins: KeyboardRoom count, the GymIconOfferHost guard, and the bubble room list.",
       "gate": "G4_build",
       "check": "the project's checks pass in its cloud CI: read the main run on every pushed commit before the next step",
       "fixed_by": "this commit"

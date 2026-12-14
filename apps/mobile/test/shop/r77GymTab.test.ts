@@ -54,7 +54,9 @@ describe('Release A: the Gym tab is always there, always "Gym"', () => {
     const offer = read('src/shop/GymIconOffer.tsx');
     expect(offer).toMatch(/if \(!pending \|\| opening\) return undefined/);
     expect(offer).toMatch(/markShortcutOffered\(shown\.joinCode\)/);
-    expect(read('src/app/_layout.tsx')).toMatch(/\{ready \? <GymIconOfferHost \/> : null\}/);
+    // R-1054 B: appOpen = ready and not on the restore screen, so the pop-up never covers it.
+    expect(read('src/app/_layout.tsx')).toMatch(/const appOpen = ready && status !== 'restore';/);
+    expect(read('src/app/_layout.tsx')).toMatch(/\{appOpen \? <GymIconOfferHost \/> : null\}/);
   });
 
   it('the pop-up says plainly how to take the MettleUp icon off, and never to uninstall', () => {

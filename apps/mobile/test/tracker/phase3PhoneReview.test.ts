@@ -270,7 +270,8 @@ describe('every screen makes room for the keyboard', () => {
 
   // [source-text check] Reads source text, not behaviour: passes on dead code, fails on a harmless rename (audit QA-12).
   it('[source-text check] the app root wraps every screen and the welcome form; no screen adds a second room on Android', () => {
-    expect(read('app/_layout.tsx').match(/<KeyboardRoom>/g)?.length).toBe(2);
+    // R-1054 B: the third wraps the restore screen (its phone-number box), drawn instead of the navigator.
+    expect(read('app/_layout.tsx').match(/<KeyboardRoom>/g)?.length).toBe(3);
     // One handler: every other KeyboardAvoidingView leaves Android to the root (the chat
     // screen padded on Android too, on top of nothing else — before the root existed).
     const kavs = tsxFiles(SRC).flatMap((f) =>

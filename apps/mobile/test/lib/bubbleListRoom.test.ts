@@ -52,6 +52,7 @@ const NO_ROOM: Record<string, string> = {
   'components/ScreenErrorBoundary.tsx': 'the crash page: one card at the top; it can show outside the router, where the room cannot be read',
   'onboarding/components/BootErrorScreen.tsx': 'shown before the app starts; the button is not on screen yet',
   'onboarding/components/WelcomeScreen.tsx': 'first-run pages; the button is not on screen until they are done',
+  'onboarding/components/RestoreSignIn.tsx': 'R-1054: the restore screen is drawn instead of the navigator, before the app opens; the button is not on screen',
 };
 /** Shared pages other pages are built from; checked as pages. */
 const SHELLS = ['components/settings/SettingsPage.tsx', 'tracker/components/ExercisePickerList.tsx'];
