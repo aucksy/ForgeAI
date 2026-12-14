@@ -238,3 +238,28 @@ describe('the switch (J4, D1, D6, D8; source checks, both phones share this code
     expect(JOIN_VERIFIED_WORDS.stayToast('Iron Den Gym')).toBe('You stay at Iron Den Gym. Nothing changes.');
   });
 });
+
+describe('the names the phone runs use on the join and taken screens (R-874; source checks, both phones)', () => {
+  const src = (rel: string): string =>
+    require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../../src', rel), 'utf8') as string;
+  it('welcome back mode: her photo, else her initial, and the "workouts are back" line', () => {
+    const q = src('onboarding/components/JoinQuiet.tsx');
+    expect(q).toContain('testID="join-quiet-back-photo"');
+    expect(q).toContain('testID="join-quiet-back-initial"');
+    expect(q).toMatch(/\{head \? \(\s*<Text [^>]*testID="join-quiet-back-line"/);
+  });
+  it('the privacy line shows only before the proof; the iPhone Done bar closes the keyboard', () => {
+    const q = src('onboarding/components/JoinQuiet.tsx');
+    expect(q).toMatch(/\{verified \? null : \(\s*<Text style=\{small\} testID="join-quiet-privacy">/);
+    expect(q).toMatch(/onPress=\{\(\) => Keyboard\.dismiss\(\)\}[^>]*testID="join-quiet-done"/);
+  });
+  it('number on another account: body, move line, sign in, another number (one at a time), Verify later', () => {
+    const t = src('onboarding/components/NumberTaken.tsx');
+    for (const id of ['number-taken', 'number-taken-body', 'number-taken-move', 'number-taken-sign-in', 'number-taken-later']) {
+      expect(t).toContain(`testID="${id}"`);
+    }
+    // NEGATIVE: "Use another number" is drawn once: ghost under "Sign in with that account", else the main button.
+    expect(t).toContain('{buttons.another && signIn ? <GhostButton label={W.another} onPress={onAnother} testID="number-taken-another" /> : null}');
+    expect(t).toContain('{buttons.another && !signIn ? <PrimaryButton label={W.another} onPress={onAnother} testID="number-taken-another" /> : null}');
+  });
+});

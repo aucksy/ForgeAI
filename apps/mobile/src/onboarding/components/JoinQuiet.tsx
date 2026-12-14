@@ -412,7 +412,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
         <Text style={small} testID="join-quiet-caption">
           {verified ? W.captionVerified : W.caption}
         </Text>
-        {/* D22, J7: what the number is for; never "a second way back in". */}
+        {/* D22, J7: what the number is for; it never promises the number as a way to sign in. */}
         {verified ? null : (
           <Text style={small} testID="join-quiet-privacy">
             {code && gym.gymName ? VERIFY_LINES.gym(gym.gymName) : VERIFY_LINES.find}
@@ -495,7 +495,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
           loading={busy}
           testID="join-quiet-go"
         />
-        {/* D1: "Verify later" never joins (the old "Join now, verify later" is gone). */}
+        {/* D1: "Verify later" never joins (the old join-first link is gone). */}
         {!verified && onLater ? (
           <View style={{ alignItems: 'center' }}>
             <TextLink label={JOIN_VERIFIED_WORDS.later} onPress={() => onLater(gym.gymName)} testID="join-quiet-later" />

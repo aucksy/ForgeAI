@@ -42,7 +42,8 @@ describe('R-917 A: a gym code waiting opens the join screen first', () => {
     expect(j).toContain('takePendingInvite();');
   });
   it('"Not your gym? Other ways to start" always leaves: the code goes and every way in shows (no dead end)', () => {
-    expect(welcome).toMatch(/onOtherWays=\{\(\) => \{[\s\S]{0,160}gym\.clear\(\);\s*setOthersOpen\(true\);/);
+    // R-1059: the held join (and its check) is dropped first, then the code goes and every way in shows.
+    expect(welcome).toMatch(/onOtherWays=\{\(\) => \{[\s\S]{0,200}dropHeldJoin\(\);\s*gym\.clear\(\);\s*setOthersOpen\(true\);/);
   });
   it('the verify step is drawn from the store, so a gym-colour redraw keeps it', () => {
     expect(welcome).toContain('const joined = useGymFirst((s) => s.joined);');
