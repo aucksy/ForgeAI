@@ -32,7 +32,9 @@ appId: com.mettleup.app
     env:
       FIND: "^Kilograms(, kg and km)?$"
 - tapOn: "^Kilograms(, kg and km)?$"
-- tapOn: "^Next$"
+# R-874: Next has a hidden name.
+- tapOn:
+    id: "onboard-next"
 - runFlow:
     file: sub-find.yaml
     env:

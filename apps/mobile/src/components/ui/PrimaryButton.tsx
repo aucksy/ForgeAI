@@ -34,7 +34,7 @@ const INK_ON_EMBER = '#1F0D05';
  * Phase 7 (SH-21): at least 54 dp tall and grows when the label wraps at large text — it used
  * to be a fixed 54 dp that cut "Start training" in half. Says "busy" while loading.
  */
-export function PrimaryButton({ label, onPress, loading, disabled, icon, accessibilityLabel, testID, minHeight = 54, oneLine = false }: PrimaryButtonProps) {
+export function PrimaryButton({ label, onPress, loading, disabled, icon, accessibilityLabel, oneLine = false, testID, minHeight = 54 }: PrimaryButtonProps) {
   const inactive = Boolean(disabled || loading);
   return (
     <PressScale
