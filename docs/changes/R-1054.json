@@ -92,7 +92,7 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "",
+      "evidence": "Part B 4db508640 pushed 14 Dec 2026. Runs started on 4db508640: CI 49228579846; Device QA u942 49228600088; iPhone ios-first-screens,ios-r1023 49228615611. Earlier part A runs: Device QA u1011,u1023 49219287328; iPhone 49219302887. Results not read yet.",
       "checks": {
         "iphone_build": "iPhone tag shared, check or iphone-only: the iPhone run id on this card's commit (build, launch check, touched flows)"
       }
