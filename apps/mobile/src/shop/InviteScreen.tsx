@@ -44,7 +44,7 @@ import { claimIfJoined, foundForJoin, proofWaiting } from './findGymApi';
 import { JoinQuiet } from '@/onboarding/components/JoinQuiet';
 import { clearJoined, dropHeldJoin, holdSwitch, useGymFirst } from '@/onboarding/gymFirstApi';
 import { quietStartName, verifiedFace } from '@/onboarding/joinQuiet';
-import { inviteJoinView, JOIN_VERIFIED_WORDS, laterPlan } from '@/onboarding/joinVerified';
+import { inviteJoinView, inviteProgress, JOIN_VERIFIED_WORDS, laterPlan } from '@/onboarding/joinVerified';
 import { showLaterNote } from '@/onboarding/laterNote';
 import { clearPendingGym, savePendingGym } from '@/onboarding/pendingGym';
 import { useGymShop } from './gymStore';
@@ -218,7 +218,8 @@ export function InviteScreen() {
   const heldHere = host === 'app' && held != null && code != null && held.code.toUpperCase() === code.toUpperCase();
   // R-1059 (J4, D6): a held switch shows the separate verify screen from its form step on.
   const switching = heldHere && standing === 'other';
-  const progress = heldHere && (step !== 'form' || switching);
+  // J8 app bug: a join that already went through keeps the verify form after "Change" (inviteProgress).
+  const progress = inviteProgress({ heldHere, step, switching, joined: held?.joined === true });
 
   /** Found (or "Skip for now" after the proof joined): the Gym tab's "My gym", or the check-in it came for. */
   const toGym = (): void => {

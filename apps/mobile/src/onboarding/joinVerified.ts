@@ -51,6 +51,16 @@ export function switchSteps(i: { openOrders: boolean }): SwitchStep[] {
   return i.openOrders ? ['askOrders', 'verify', 'join', 'leaveOld'] : ['verify', 'join', 'leaveOld'];
 }
 
+/**
+ * InviteScreen: does the held join of THIS screen draw the verify screen (waiting, checking, not on the list)?
+ * A switch from its form step on (D6). A join that already went through (the proof joined, then the gym list did not
+ * confirm the number) also at the form step: "Change" / "Verify your number again" must open the verify form, never
+ * "You're already in <gym>" (J8 app bug, R-950 Change promise). A fresh join not yet joined: the Quiet screen (D1). PURE.
+ */
+export function inviteProgress(i: { heldHere: boolean; step: string; switching: boolean; joined: boolean }): boolean {
+  return i.heldHere && (i.step !== 'form' || i.switching || i.joined);
+}
+
 /** The app's own join (InviteScreen): a first join is the Quiet screen (J2); a switch keeps its screen (D6). PURE. */
 export function inviteJoinView(mode: 'fresh' | 'other'): { view: 'quiet' | 'switch'; host: 'app' } {
   return { view: mode === 'fresh' ? 'quiet' : 'switch', host: 'app' };

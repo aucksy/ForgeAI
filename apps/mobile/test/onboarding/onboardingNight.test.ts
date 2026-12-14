@@ -175,3 +175,21 @@ describe('item 7: Find my gym asks "another account?" first and shows "This numb
     expect(f).not.toMatch(/Platform\.OS[^\n]*taken/);
   });
 });
+
+describe('J8 app bug: "Change" after a join that the gym list did not confirm keeps the verify form', () => {
+  it('a held join that already JOINED stays on the verify screen at the form step (Change / Verify your number again)', async () => {
+    const { inviteProgress } = await import('@/onboarding/joinVerified');
+    expect(inviteProgress({ heldHere: true, step: 'form', switching: false, joined: true })).toBe(true);
+    expect(inviteProgress({ heldHere: true, step: 'notOnList', switching: false, joined: true })).toBe(true);
+  });
+  it('must not: a fresh join not yet joined shows the Quiet join screen at the form step (D1), and another gym never counts', async () => {
+    const { inviteProgress } = await import('@/onboarding/joinVerified');
+    expect(inviteProgress({ heldHere: true, step: 'form', switching: false, joined: false })).toBe(false);
+    expect(inviteProgress({ heldHere: false, step: 'notOnList', switching: false, joined: true })).toBe(false);
+    expect(inviteProgress({ heldHere: true, step: 'form', switching: true, joined: false })).toBe(true);
+  });
+  it('wiring: InviteScreen uses it with the held join\'s joined flag', () => {
+    const i = src('shop/InviteScreen.tsx');
+    expect(i).toContain('const progress = inviteProgress({ heldHere, step, switching, joined: held?.joined === true });');
+  });
+});
