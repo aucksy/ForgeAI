@@ -116,12 +116,31 @@ appId: com.mettleup.app
             platform: Android
           commands:
             - hideKeyboard
+# D3: the 18+ box shows here only when this phone has no tick yet. Android starts from the demo data and "Not now" on
+# the sign-in ask (gate-demo.yaml), so no sign-in took the tick: tick it, as sub-join-quiet-form.yaml does.
+- runFlow:
+    when:
+      visible:
+        text: "I'm 18 or older.*"
+        checked: false
+    commands:
+      - tapOn: "I'm 18 or older.*"
 - runFlow:
     file: sub-see-id.yaml
     env:
       FIND: "join-quiet-go"
 - tapOn:
     id: "join-quiet-go"
+# iPhone: Maestro cannot read a box's `checked` there. Still on the screen with the 18+ box showing = the box was
+# empty (its error shows): tick it and tap again. Android never runs this (its box was read above).
+- runFlow:
+    when:
+      platform: iOS
+      visible: "I'm 18 or older.*"
+    commands:
+      - tapOn: "I'm 18 or older.*"
+      - tapOn:
+          id: "join-quiet-go"
 - extendedWaitUntil:
     visible: "^Opening .*"
     timeout: 10000
