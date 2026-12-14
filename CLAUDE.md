@@ -1,4 +1,4 @@
-# ForgeAI — Claude Code working agreement
+# MettleUp (formerly ForgeAI): Claude Code working agreement
 
 **Read `CONTEXT.md` first (session entrypoint), then `PROGRESS.md` (live status — read the
 last few entries).** Those two hold status only: what is done, what runs, what is next. Rules live
@@ -9,26 +9,18 @@ file states a rule, this file wins: move the rule here or delete it (owner, 14 D
 A premium Android fitness app on a **B2B2C SaaS pivot** (gym-management platform + the existing
 member app + an AI upgrade layer). Monorepo (npm workspaces): the Expo member app is in
 **`apps/mobile/`**, the owner web dashboard in `apps/dashboard/`, shared code in `packages/`.
-Any `src/…` or `android/…` path is under `apps/mobile/`. Platform (CRM) code is gated on the
-owner's gym fieldwork (`docs/overhaul/FIELDWORK.md`); app-quality work proceeds meanwhile.
+Any `src/…` or `android/…` path is under `apps/mobile/`.
 
 ## ⭐ MettleUp rules (moved here from the global list, 13 Dec 2026)
-Launch goal (owner, 13 Dec 2026): accurate quality, fast releases, fewest tokens. Global core rules: `~/.claude/CLAUDE.md`.
+Global core rules: `~/.claude/CLAUDE.md`.
 Full text of each: `D:\Brain\How I Like Things\<name>.md` (home: mettleup).
-- MettleUp has no real members yet (only him): never ask about old data, "members before X" or move-over steps; design only how it works from now on.
 - Claude makes UX, UI and major-impact decisions and keeps fixing, logged on the Project Tracker's Release approval tab; every new or changed design (UI and UX) still gets his yes before it is built: 9am-10pm IST he reviews it first; when he says away or nightly routine, build it and put it on Release approval for his morning review. Legal, privacy and long texts: decide yourself. He picks what is built next; never start a new tracker row by yourself (14 Dec 2026).
 - Before building a requested feature: research whether most users need it, then the best way to build it and how to make it better; personal-only ideas go to his own variant.
-- Once the audit's product map exists, read the rows a change touches before planning, fixing or adding anything, and update the map in the same push.
+- Before planning a change, read its rows in the system map (`docs/system-map`: features, surfaces, journeys) and update them in the same push.
 - Every improvement he sends while testing (e.g. in the gym) goes into the plan queue at once; the queue is built in rank order.
 - Anything one side does that the other side must see or act on (member -> admin, admin -> member, HQ -> gym) raises a notification; questions and feedback come as a batched digest with a setting for when.
 - Never read a gym's member records straight from the database; only inside a support window the gym opened, or a test gym with his named yes.
-- A proven phone number is enough to find a person; never also require a name match. A member VERIFIES with WhatsApp: never write "check" or "checked" for it.
-- Every app link anyone shares goes through one smart link that sends each device to the right store.
-- Never suggest a WhatsApp partner company (BSP / reseller).
-- Never aim a set at fewer reps (or less) than the member did on that set last time at the same weight.
-- Never say "Last" or "Today" for workouts: always "Previous" and "Next" (set lines, goals, Profile, finished lines, watch, store pictures, mocks).
-- A pop-up shown mid-workout stays long enough to read while out of breath (5 s+), with a close button.
-- Exercise clips: start from deep, sourced research on the movement and its primary (deep red) vs secondary (light) muscles, saved to Excel after his yes; before showing any clip, inspect shoulder/armpit skin and both hands on the equipment frame by frame. Exercise pictures need no owner approval: Claude reviews and finalizes them.
+- Never say "Last" or "Today" for workouts: always "Previous" and "Next" (set lines, goals, Profile, finished lines, watch, store pictures, mocks). A member VERIFIES a phone number with WhatsApp: never write "check" or "checked" for it.
 
 ## ⭐ Talk in plain English
 The owner is **not a developer**. In chat, lead with what changed for them and why. All technical
@@ -54,7 +46,7 @@ holds "## Claude's tasks" (my own work, in priority order; its own tab): keep it
   docs/OWNER-OBSERVATIONS.md. Features I suggest myself go in only when he confirms them. Ideas and research stay in your
   notes. When he does ask for an inbox entry: `## <n>. <title> — <date>`, a `**Chat:** <chat name> —
   <session link>` line, `**Status:**`, "You asked" in short + your plain-English answer.
-- **A decision only he can make** (the #18 list below): `**Decide:** <question>` + `- A: <option>`
+- **A decision only he can make** (his say: global rule 4): `**Decide:** <question>` + `- A: <option>`
   lines (mark one "(recommended)") in the entry, plus a row in the "Waiting for your decision" table;
   when he decides, write `**DECIDED (date):** ...`, drop the `**Decide:**` lines and the table row.
 - **⭐ Owner rule (22 Oct 2026, R-81): the tracker is THE plan: use it always, keep it true.** **Planned =
@@ -100,33 +92,11 @@ entry goes into it as `**YOUR REPLY (date):** ...` with your answer under it. A 
 feedback: log it in your notes and act; answer in the inbox only if it asks a question. When you add
 news to an entry he has read, delete its `**READ` line so it shows under "To read" again.
 
-## ⭐ Owner rule (4 Nov 2026, R-324): a clear path is a go — never stop to wait for nothing
-If the next step is clear and he approved the direction (or it is a "Next" item I wrote myself), do it in the
-same turn. Stop only for: a safety check, money, LIVE data, a release, or a step only he can do. Never end a
-reply listing work I could start now while nothing is running. This survives compaction: re-read it after one.
-
 ## ⭐ Owner rule (6 Dec 2026, R-924): data problems are the top of the fix list
 When he asks what to fix next, show these first, in this order, until each is fixed: R-808 one person split into two
 records or losing workouts; R-861 personal data reaching the AI; R-844 nightly backup gaps (no real restore); R-829
 editing a pass member moves old pass visits; R-850 one person's help questions shown to the next on a shared computer;
 A-08 data kept longer than the privacy notice says. Then D-09, D-14, D-20. Build none until he says so.
-
-## ⭐ Owner rule (6 Dec 2026): MettleUp has no real members yet — design for the future only
-Nobody but him tracks workouts in the app. Never ask about old data, members "before this change", backfills or
-move-over paths; cut them from questions and design notes. Ask only how it works from now on.
-
-## ⭐ Research demand before building a feature
-Before building any NEW feature the owner asks for (not a bug fix): search the web first —
-Hevy/Strong and other competitor apps, their help pages and feature-request boards, Reddit.
-Tell him in plain English whether most members would use it (mainstream vs niche, who has it).
-If it is mainstream, also research the BEST way to build it (how the leading apps do it, what
-their users complain about) and 1-3 ideas to make ours better than theirs. A personal-only idea
-goes to his own variant, not the product.
-**Owner rule (18 Oct 2026, OWNER-INBOX #18): don't stop to ask what you can decide** (UI and UX designs still need his yes, see the design line at the top). Pick the best
-member experience and the build order yourself, build it, and tell him in chat what you chose and
-why (he can overrule; log it in your notes). Stop and ask ONLY for: spending money or anything the client must buy; LIVE
-server data changes; promises to the client, prices or legal/privacy wording; personal-variant vs
-product for everyone.
 
 ## ⭐ Audits and release QA must test what a real workout shows
 Two full audits missed what the owner found in one gym session (13 Oct 2026). Every audit/QA:
@@ -145,14 +115,13 @@ every number on a screenshot read against its label. Lesson: D:/Brain/Lessons/fo
 **Unlocked 6 Dec 2026 (owner: "Ok unlock the shared page frame"): `src/components/ui/Screen.tsx` may be edited** so every page leaves room for the phone's bottom bar (R-917 finding: about 30 pages put their last button under it). Any change must be checked on every screen that uses it.
 
 ## Build & ship
-- **⭐ Owner rule (3 Nov 2026, R-309): proof before any release.** Before bumping, tagging or starting a release run, quote in chat HIS message that said "release", with its date and time, and name what it covers (the waiting list at that moment). One "release" = one version. No quoted message from this conversation = no release. A summary line or a note saying "he said release" is not proof.
-- **⭐ Owner rule (5 Nov 2026, R-363/R-364; sized by risk 13 Dec 2026): every feature and fix gets UAT, never skipped; the lane sets how much.** Light (words, colours, one screen's spacing): happy path with a picture read. Standard (normal features and fixes): happy path, negative (assertNotVisible: no false pop-up or number), regression (every reported bug stays a test), his phone size. No largest-text tests (owner 13 Dec 2026, hard: no-large-text-tests). Full (money, member data, login, workout logging, notifications, watch sync, upgrades): every type: also setting changes mid-history, edit/undo, interruptions (call, app killed, offline, background), edge (empty, ~500 workouts, long names), time (midnight IST, Monday, 1st), phone+watch, install over the old version. Report which types ran with run ids. Feature freeze until the full round T76 is done: new features go to the backlog.
+- **Releases:** global rule 6 and `D:\Brain\Playbooks\release.md`. Quote his "release" message with its date and time, and name what it covers; one "release" = one version. Until then push each change to `main` (code through a `land/` branch), keep the waiting list in PROGRESS.md and the What's new draft current, and never bump the version or tag.
+- **⭐ Owner rule (5 Nov 2026, R-363/R-364; sized by risk 13 Dec 2026): every feature and fix gets UAT, never skipped; the lane sets how much.** Light (words, colours, one screen's spacing): happy path with a picture read. Standard (normal features and fixes): happy path, negative (assertNotVisible: no false pop-up or number), regression (every reported bug stays a test), his phone size. No largest-text tests (owner 13 Dec 2026, hard: no-large-text-tests). Full (money, member data, login, workout logging, notifications, watch sync, upgrades): every type: also setting changes mid-history, edit/undo, interruptions (call, app killed, offline, background), edge (empty, ~500 workouts, long names), time (midnight IST, Monday, 1st), phone+watch, install over the old version. Report which types ran with run ids.
 - **⭐ Owner rule (3 Nov 2026, R-314): UAT for every change before release, on ANY screen** (member app, watch, owner dashboard, website, admin panel; he said "not just app but any UI of this system"). Web pages: click through in a real browser at phone and desktop width and read the screenshots. Each app item on the waiting list gets a flow in the qa-device "uat" part when it is built (real app, cloud emulator, exact words asserted, pictures read). Before a release, list every waiting change with its UAT result and run id; a change without UAT blocks the release. What the cloud cannot test (a paired watch) is named, with a short check for him right after release.
-- **⭐ Owner rule (3 Nov 2026, R-313): Play "What's new" every release.** The release run sends this version's in-app What's new lines to Play (phone + watch tracks, 500 characters max). Write them as simple, complete sentences, most useful first, so the whole set fits. After the release, quote the play-upload log's "Release notes" block in chat.
-- **⭐ Owner rule (1 Nov 2026, R-266): batch releases.** Push each change to `main`, but do NOT bump the version, tag `v*` or start release runs until he says "release". Keep the waiting changes listed in PROGRESS.md and the What's new draft; then run the ship gate once for the batch.
+- **⭐ Owner rule (3 Nov 2026, R-313): Play "What's new" every release.** The release run sends this version's in-app What's new lines to Play internal testing (phone and watch, 500 characters max). Other tracks only when he names them (global rule 6). Write them as simple, complete sentences, most useful first, so the whole set fits. After the release, quote the play-upload log's "Release notes" block in chat.
 - **⭐ Owner rule (5 Nov 2026, R-333): every deploy tells its users.** Before ANY admin-panel deploy, add an ADMIN_NEWS entry (apps/dashboard/src/crm/logic/whatsNew.ts) for every owner-visible change since the last one; before any app release, the member What's new. Nothing switched off goes in.
 - **⭐ Owner rule (5 Nov 2026, R-337): the tracker page is updated after every release, deploy, live change and finished task.** Go through EVERY backlog row not Live and EVERY Claude's task not Done, fix each status against what really happened, then absorb + rebuild + publish. A Stop hook (~/.claude/hooks/tracker_guard.py) blocks the reply when the page is older than the newest release tag or the inbox file.
-- **⭐ Owner rule (5 Nov 2026, R-335): fresh-eyes review before anything ships.** After UAT and before any release or deploy, a fresh subagent that did NOT build it gets ONLY pictures of each changed screen and its neighbours (menu, screen before/after), once per role (owner, desk, trainer, member), and answers: what would confuse, surprise or annoy you; what looks duplicated, misnamed or out of place. Fix every real finding first. Checks against my own plan cannot catch my own wrong idea ("My members" next to "Members").
+- **⭐ Owner rule (5 Nov 2026, R-335): fresh-eyes review before anything ships.** Before each release or deploy, one review covers every changed screen in the batch (Full-lane cards also get their own): after UAT, a fresh subagent that did NOT build it gets ONLY pictures of each changed screen and its neighbours (menu, screen before/after), once per role (owner, desk, trainer, member), and answers: what would confuse, surprise or annoy you; what looks duplicated, misnamed or out of place. Fix every real finding first. Checks against my own plan cannot catch my own wrong idea ("My members" next to "Members").
 - **Cloud builds only.** Never run Gradle locally (the local toolchain is deleted; low-RAM machine
   crashes on builds). Ship by pushing a **`v*` tag** → GitHub Actions builds a signed APK+AAB and
   publishes a Release. A plain push to `main` does **not** build.
@@ -163,7 +132,6 @@ every number on a screenshot read against its label. Lesson: D:/Brain/Lessons/fo
   → **paste the direct `.apk` URL in chat** (`releases/download/<tag>/mettleup-<tag>.apk`; 0.56.0 on.
   Never publish a phone APK named `forgeai-<tag>.apk` again: old ForgeAI phones would offer it as an
   "update" and install a second, empty app).
-- Push `main` after each phase. Never bump the version or tag until he says "release" in chat (14 Dec 2026).
 - No `expo prebuild` regen unless a new native module truly needs autolinking (committed `android/`
   uses dynamic autolinking).
 
