@@ -20,7 +20,8 @@ import { STAFF_DOOR_ON } from '@/shop/staffDoor';
 import { GymAddedYouCard } from '@/shop/GymAddedYouCard';
 import { runGymAddedCheck } from '@/shop/gymAddedYouApi';
 import { LinkRow } from '@/components/stats/parts';
-import { Card, Chip, GhostButton, Icon, Screen, type IconName } from '@/components/ui';
+import { Card, Chip, GhostButton, Icon, PrimaryButton, Screen, type IconName } from '@/components/ui';
+import { pendingGymPath, pendingGymWords, readPendingGym, type PendingGym } from '@/onboarding/pendingGym';
 import { InlineError } from '@/components/ui/InlineError';
 import { CHIP_TOUCH_SLOP } from '@/components/ui/Chip';
 import { PressScale } from '@/components/ui/PressScale';
@@ -94,9 +95,24 @@ function JoinGymDoor() {
       void runGymAddedCheck('gymTab');
     }, []),
   );
+  // R-1060 (D1): the gym she chose to "Verify later" for, read on every focus (cleared once she joins or signs out).
+  const [remembered, setRemembered] = useState<PendingGym | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      void readPendingGym(false).then((p) => {
+        if (live) setRemembered(p);
+      });
+      return () => {
+        live = false;
+      };
+    }, []),
+  );
   return (
     <Screen title="Gym" right={<BrandCorner />}>
       <View style={{ gap: space.lg, paddingBottom: space.xl }}>
+        {/* R-1060 (D1): "Join <gym>" + "Verify with WhatsApp" for the remembered gym, above everything else. */}
+        {remembered ? <PendingGymCard gym={remembered} /> : null}
         {notice ? <DemoNote text={notice} /> : null}
         {/* F239 (R-629): "Iron Gym added you as a member." Join and Not now, above the code box. */}
         <GymAddedYouCard />
@@ -126,6 +142,23 @@ function JoinGymDoor() {
       </View>
       <BubbleRoom />
     </Screen>
+  );
+}
+
+/** R-1060 (D1): the remembered gym's card. "Verify with WhatsApp" opens that gym's join screen (it verifies, then joins). */
+function PendingGymCard({ gym }: { gym: PendingGym }) {
+  const router = useRouter();
+  const w = pendingGymWords(gym.gymName);
+  return (
+    <Card style={{ gap: space.md, backgroundColor: color.surface }}>
+      <View style={{ gap: space.xs }}>
+        <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
+          {w.title}
+        </Text>
+        <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary }}>{w.body}</Text>
+      </View>
+      <PrimaryButton label={w.button} onPress={() => router.push(pendingGymPath(gym) as never)} testID="gym-door-pending-verify" />
+    </Card>
   );
 }
 

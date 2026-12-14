@@ -56,7 +56,7 @@ describe('R-1060 remembered gym (D1, G4)', () => {
     expect(typeof m.clearPendingGym).toBe('function');
   });
 
-  it.fails('the door reads it on focus and draws it above the join card', () => {
+  it('the door reads it on focus and draws it above the join card', () => {
     const s = src('shop/ShopScreen.tsx');
     expect(s).toContain('readPendingGym(');
     expect(s.indexOf('PendingGymCard')).toBeGreaterThan(-1);
