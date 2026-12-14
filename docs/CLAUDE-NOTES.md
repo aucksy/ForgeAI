@@ -7,6 +7,13 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+**15 Dec 2026 ~02:10 IST: ONBOARDING NIGHT BUILD status (chat 52546b4b, away mode; his words 14 Dec ~23:40: "On both the apps, the onboarding journey exactly as the prototype ... accurately created and then released").**
+- Branches: land/r1057-signin (S: sign-in, Apple on iPhone, legal), land/r1059-join (J: join screen, welcome back, number on another account, come-back), land/r1060-findgym (G: Gym tab door, Find my gym, migration 0163). ALL merged into ONE branch land/onboarding-night (integration, head 4884c0659+); final-merge items + words batch 1/2 being applied there. Not landed on main yet.
+- Before landing: message the R-1054 chat (local_37db790d) - shared files SignFirst.tsx, signFirst.ts, WelcomeScreen.tsx, _layout.tsx, restoreGate*.
+- Morning review: docs/review-approval.json item 116 (removals R1-R7 first, 14 decisions, release notes list, live steps 0163/0164 + panel deploy). Item 115 untouched (main chat's).
+- Resume files (laptop scratchpad, may be cleared on reboot): state.md, decisions.md (D1-D35), final-merge.md, words/final-words*.md, scenario-flows.md, release-approval-116.md.
+- Nothing released, tagged, deployed or migrated live. Weekly usage 93% (his stop line for this chat: 97%).
+
 **14 Dec 2026 ~23:40 IST: ONBOARDING BUILD to the approved prototype (chat 52546b4b). Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.**
 - His answers (14 Dec ~23:00 IST): Q1 A (auto bring-back, Welcome back with no choice), Q2 A (R-808 off hold), Q3: sign-in MANDATORY (email via Google/Apple, or a checked phone number); "Use without an account" goes (his named removal). "go ahead and follow the aisd framework and build it". Full words: docs/audit/ONBOARDING-RECHECK-2026-12-14.md section 0.
 - Cards opened (all session 52546b4b): R-1057 Apple sign-in both phones + iPhone sign-in first (ACTIVE); R-1058 first screen; R-1059 C1 on every path; R-1060 find my gym; R-1061 Welcome back; R-1062 recovery / R-808; R-1063 iPhone Plus words (all "waiting", queued).
