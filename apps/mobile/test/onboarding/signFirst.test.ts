@@ -70,7 +70,7 @@ describe('signFirstFace: the gym face and the words above the buttons (note 3b)'
     const f = signFirstFace({ code: '3A9DE2', finding: false, look: { state: 'found', gymName: 'Crispy Curves' } });
     expect(f.gym).toEqual({ name: 'Crispy Curves', codeLine: 'Gym code 3A9DE2' });
     expect(f.title).toBe('Sign in to join Crispy Curves');
-    expect(f.line).toBe('Your workouts are saved to your account. On a new phone, sign in and your workouts come back.');
+    expect(f.line).toBe('Your workouts and body weight are backed up to your account.');
     expect(f.finding).toBe(false);
   });
 
@@ -78,7 +78,7 @@ describe('signFirstFace: the gym face and the words above the buttons (note 3b)'
     const f = signFirstFace({ code: null, finding: false, look: null });
     expect(f.gym).toBeNull();
     expect(f.title).toBe('Get stronger every week');
-    expect(f.line).toBe('Log every set. Your workouts are saved to your account, so a new phone gets them back.');
+    expect(f.line).toBe('Log every set. Your workouts and body weight are backed up to your account.');
     expect(f.finding).toBe(false);
   });
 
