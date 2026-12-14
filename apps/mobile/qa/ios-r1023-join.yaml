@@ -1,12 +1,16 @@
-# iPhone R-1023 (ledger ON-B, 12 Dec 2026, iPhone tag "check"): the new Android "Quiet list" join must NOT reach the
-# iPhone this release (no Google sign-in on iPhone, R-715; ON-B2 moves the iPhone later). Run by
-# .github/workflows/ios.yml (trial name ios-r1023) on the big iPhone at normal text and the small iPhone at the
-# largest text, with a fresh ONLINE test gym the workflow made ("QA Invite Gym"): CODE. TAG = big | smallxl.
-#  1. a clean install, closed; the gym's link opens it on today's join screen "Join QA Invite Gym" with the name box
-#     and the "Join gym" button (R-917, unchanged).
-#  2. NEGATIVE: no Quiet list (no "Join and verify with WhatsApp", no "Additional benefits", no "Review benefits"),
-#     no "Continue with Google", no "Sign in to join".
-# Nothing is tapped past the join screen: ios-r917-join.yaml proves the rest of the iPhone join. Pictures
+# iPhone R-1023 / R-1059 (D1, D21, 15 Dec 2026): the Quiet join screen on the iPhone. Until 15 Dec this flow proved
+# the opposite (the Quiet list must NOT reach the iPhone, ON-B2); D21 drops that Android-only limit, so it now proves
+# the iPhone draws the SAME join screen as Android (uat-rel-r1023-a-join.yaml). Run by .github/workflows/ios.yml
+# (trial name ios-r1023) with a fresh ONLINE test gym the workflow made ("QA Invite Gym"): CODE. TAG = picture tag.
+#  1. a clean install, closed; the gym's link opens it on "Sign in to join QA Invite Gym" (R-1057 I1, I2: Google's
+#     button there); this test build opens the join screen behind "Other ways to start" (D20: store builds never show
+#     that link).
+#  2. the Quiet list "Join QA Invite Gym": the Plus line, the Name row, the Phone box with its caption and privacy
+#     line (D22), "Additional benefits" with its switch, "Review benefits", "Not your gym? Other ways to start",
+#     "Join and verify with WhatsApp", then "Verify later" (D1: it never joins).
+#  3. NEGATIVE: no "Join now, verify later", no old join form (no name box "gym-first-name", no "Join gym" button).
+#  4. NEGATIVE tap: number 98765 -> "Type your 10-digit mobile number, or tap “Verify later”." (D10); nothing joined.
+# Nothing joins here: ios-r866-new-person.yaml, ios-r950 and ios-r1014 join through it. Pictures
 # ios-r1023-${TAG}-*.png. No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -22,14 +26,11 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Open$"
     optional: true
-# F382 (runs 48965186582, 48971166191, big iPhone only, both times): the fresh simulator's first server call got no
-# answer in 10 s (the TLS check stalled; the small iPhone in the same runs passed), so the join screen showed its own
-# offline card "No internet. Try again when you're online." with "Try again". A member on a slow network taps
-# "Try again"; the flow does the same, at most twice, 20 s apart. The join screen itself is still checked below.
-# in-view: the join screen's top, or its offline card in the same place
+# ================================================================ 1. the sign-in screen first
+# in-view: the top of the sign-in screen as the link opens the app (F382: or its offline card)
 - extendedWaitUntil:
-    visible: "Gym code ${CODE}|^Try again$"
-    timeout: 60000
+    visible: "^Sign in to join QA Invite Gym$|^Try again$"
+    timeout: 90000
 - runFlow:
     when:
       visible: "^Try again$"
@@ -39,47 +40,134 @@ appId: com.mettleup.app
           visible: "^__never__$"
           timeout: 20000
           optional: true
-      # in-view: the offline card's button sits where the join screen's top was
+      # in-view: the offline card's button sits where the screen's top was
       - tapOn: "^Try again$"
-      # in-view: the top of the join screen as the retry answers
-      - extendedWaitUntil:
-          visible: "Gym code ${CODE}"
-          timeout: 30000
-          optional: true
-- runFlow:
-    when:
-      visible: "^Try again$"
-    commands:
-      - extendedWaitUntil:
-          visible: "^__never__$"
-          timeout: 20000
-          optional: true
-      # in-view: the offline card's button sits where the join screen's top was
-      - tapOn: "^Try again$"
-# in-view: the top of the welcome's join screen as it opens
+# in-view: the top of the sign-in screen as the retry answers
 - extendedWaitUntil:
-    visible: "Gym code ${CODE}"
+    visible: "^Sign in to join QA Invite Gym$"
     timeout: 60000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-google"
+- takeScreenshot: ios-r1023-${TAG}-01-sign-in
+- runFlow: ios-sub-welcome-quiet.yaml
+# ================================================================ 2. the Quiet list
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-lead"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-name-row"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-phone"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Join QA Invite Gym$"
+      FIND: "^\\+91$"
 - runFlow:
     file: sub-see-id.yaml
     env:
-      FIND: "gym-first-name"
-- assertNotVisible:
-    id: "join-quiet"
-- assertNotVisible: "^Sign in to join.*"
-- assertNotVisible: "^Continue with Google$"
-- takeScreenshot: ios-r1023-${TAG}-01-join-top
+      FIND: "join-quiet-caption"
 - runFlow:
     file: sub-see-id.yaml
     env:
-      FIND: "gym-first-join-button"
-- assertNotVisible: "^Join and verify with WhatsApp$"
-- assertNotVisible: "^Additional benefits$"
-- assertNotVisible: "^Review benefits.*"
+      FIND: "join-quiet-privacy"
+# ---------------------------------------------------------------- 3. NEGATIVE: not the old join form
+- assertNotVisible: "(?i).*join now, verify later.*"
 - assertNotVisible:
+    id: "gym-first-name"
+- assertNotVisible:
+    id: "gym-first-join-button"
+- takeScreenshot: ios-r1023-${TAG}-02-quiet-top
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Additional benefits$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-benefits-all"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-review"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Not your gym\\? Other ways to start$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join and verify with WhatsApp$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-later"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Verify later$"
+- assertNotVisible:
+    id: "gym-first-join-button"
+- takeScreenshot: ios-r1023-${TAG}-03-quiet-bottom
+# ---------------------------------------------------------------- 4. NEGATIVE: a short number joins nothing
+- runFlow:
+    when:
+      notVisible:
+        id: "join-quiet-first"
+    commands:
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "join-quiet-name-row"
+      - tapOn:
+          id: "join-quiet-name-row"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-first"
+- tapOn:
+    id: "join-quiet-first"
+- eraseText: 45
+- inputText: "Neha"
+- tapOn:
+    id: "join-quiet-last"
+- eraseText: 45
+- inputText: "QA"
+- hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-phone"
+- tapOn:
+    id: "join-quiet-phone"
+- eraseText: 15
+- inputText: "98765"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-done"
+- tapOn:
+    id: "join-quiet-done"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- tapOn:
     id: "join-quiet-go"
-- takeScreenshot: ios-r1023-${TAG}-02-join-button
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Type your 10-digit mobile number, or tap .Verify later.\\.$"
+- assertVisible:
+    id: "join-quiet"
+- takeScreenshot: ios-r1023-${TAG}-04-phone-short

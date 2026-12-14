@@ -3,8 +3,8 @@
 # .github/workflows/ios.yml (trial name ios-r1014, alone: its test build carries the 'memberPlan' stand-in, as ios-r950)
 # on the big iPhone and the small iPhone at the largest text, with a fresh ONLINE test gym the workflow made
 # ("QA Invite Gym"): CODE, TGYM. TAG = big | smallxl. Built from ios-r950-not-on-list.yaml.
-#  1. a clean install; mettleup://qa-plan?find=found (QA builds only) makes the verify step's answer "found", so the
-#     app opens on the gym's Gym tab
+#  1. a clean install; mettleup://qa-plan?find=found (QA builds only) makes the WhatsApp answer "found"; R-1059 (D1,
+#     D21): the Quiet join screen, "Join and verify with WhatsApp", so the app opens on the gym's Gym tab
 #  2. mettleup://qa-plan?mship=declined (QA builds only; the card says it is a test answer): "<gym> could not accept
 #     your request", the two kind lines, "Call the front desk" (the stand-in desk has no WhatsApp). NEGATIVE: no
 #     reason, no "different number", no "Verify your membership", no "Become a member". Home and back: the same card.
@@ -34,45 +34,16 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Open$"
     optional: true
-# in-view: the top of the welcome's join screen as it opens
-- extendedWaitUntil:
-    visible: "Gym code ${CODE}"
-    timeout: 60000
+# R-1059 (D1, D21): the Quiet join screen on the iPhone too (ios-sub-welcome-quiet.yaml); the join waits for the
+# WhatsApp proof, which the made-up answer above stands in for.
+- runFlow: ios-sub-welcome-quiet.yaml
+- assertNotVisible: "(?i).*join now, verify later.*"
 - runFlow:
-    file: sub-see-id.yaml
+    file: sub-join-quiet-form.yaml
     env:
-      FIND: "gym-first-name"
-- tapOn:
-    id: gym-first-name
-- eraseText: 70
-- inputText: "Asha QA"
-- hideKeyboard
-- runFlow: sub-agree.yaml
-- runFlow:
-    file: sub-see-id.yaml
-    env:
-      FIND: "gym-first-join-button"
-- tapOn:
-    id: gym-first-join-button
-# in-view: the verify screen's own box
-- extendedWaitUntil:
-    visible:
-      id: "verify-membership"
-    timeout: 45000
-- runFlow:
-    file: sub-see-id.yaml
-    env:
-      FIND: "verify-membership-number"
-- tapOn:
-    id: verify-membership-number
-- inputText: "9876501234"
-- runFlow:
-    file: step-ios-numpad-close.yaml
-    env:
-      AWAY: "^Verify your gym membership$"
-      NEXT: "^Verify with WhatsApp$"
-- tapOn:
-    id: verify-membership-go
+      FIRST: "Asha"
+      LAST: "QA"
+      PHONE: "9876501234"
 # found: "Opening <gym>..." then straight into the app, on the Gym tab
 - extendedWaitUntil:
     notVisible:
