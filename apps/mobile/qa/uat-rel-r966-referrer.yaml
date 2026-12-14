@@ -65,7 +65,7 @@ appId: com.mettleup.app
           visible: "Gym code ${TCODE}"
           timeout: 60000
       # R-1011: Android signs in first: SignFirst ("Sign in to join <gym>") comes before the join screen;
-      # "Other ways to start" opens today's join screen for the waiting code.
+      # "Other ways to start" opens the join screen for the waiting code: R-1059 (D1), the Quiet join screen.
       - extendedWaitUntil:
           visible: "^Sign in to join ${TGYM}$"
           timeout: 60000
@@ -79,14 +79,16 @@ appId: com.mettleup.app
           env:
             FIND: "^Join ${TGYM}$"
       - runFlow:
-          file: sub-see.yaml
+          file: sub-see-id.yaml
           env:
-            FIND: "^Your name$"
-      - assertNotVisible: "^Verify with WhatsApp$"
+            FIND: "join-quiet"
+      - assertNotVisible: "^Your name$"
+      # Nothing is sent before her tap: no WhatsApp waiting card.
+      - assertNotVisible: "^Open WhatsApp$"
       - takeScreenshot: ${SHOT}-1-join
       # The way out stays: "Not your gym? Other ways to start" (F361).
       - runFlow:
           file: sub-see-id.yaml
           env:
-            FIND: "gym-first-other-ways"
+            FIND: "join-quiet-other-ways"
       - takeScreenshot: ${SHOT}-2-join-bottom

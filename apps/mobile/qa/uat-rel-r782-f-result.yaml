@@ -1,25 +1,20 @@
-# R-782 G6, R-917: the verify screen's result. run-device-qa.sh set the QA build's stand-in answer to "not on the gym's
-# list" (mettleup://qa-plan?find=none, said on screen as made up). The number goes in the ONE box on the screen
-# "Verify your gym membership" (R-917: no Find my gym, no name box); the answer is (R-950) "Your number is not on the
-# list" with the number, "Change", "Become a member", the QA stand-in desk's "Call the front desk", "Skip for now". The other results (took too long, the claim answer) need a real WhatsApp proof.
+# R-782 G6, R-917, R-1059: the join's verify result. run-device-qa.sh set the QA build's stand-in answer to "not on the
+# gym's list" (mettleup://qa-plan?find=none, said on screen as made up). R-1059 (D1): the Quiet join screen is open
+# (uat-rel-r782-d-join.yaml typed 9876500002); its "Join and verify with WhatsApp" takes the made-up answer. The answer
+# is (R-950) "Your number is not on the list" with the number, "Change", "Become a member", the QA stand-in desk's
+# "Call the front desk", "Skip for now". The other results (took too long, the claim answer) need a real WhatsApp proof.
 appId: com.mettleup.app
 ---
-- scrollUntilVisible:
-    element:
-      id: verify-membership-number
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
     timeout: 15000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
 - tapOn:
-    id: verify-membership-number
-- eraseText: 20
-- inputText: "9876500002"
-- hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: verify-membership-go
-    centerElement: true
-    timeout: 15000
-- tapOn:
-    id: verify-membership-go
+    id: "join-quiet-go"
 # in-view: the answer card replaces the form
 - extendedWaitUntil:
     visible: '^Your number is not on the list$'

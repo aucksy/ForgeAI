@@ -1,9 +1,13 @@
 # Part UAT u239, F239 / R-629 "A gym added you", flow a: the happy join. A member with no gym sees "QA UAT Gym added
 # you as a member." on the Workout tab, taps "Join QA UAT Gym", and the gym's own join screen opens (the live
-# gym_preview of the fresh test gym; nothing joins by itself). Name, the 18+ tick, "Join gym": the Gym tab shows
-# the gym, and the card is gone (the gym they are in is never shown). Starts with no gym. Pictures rel-f239-a-*.png.
+# gym_preview of the fresh test gym; nothing joins by itself). R-1059 (D1, D2): that screen is the Quiet join screen
+# (name, number, "Join and verify with WhatsApp"; no 18+ box when the sign-in took it), and the join waits for the
+# WhatsApp proof: the QA stand-in answer "found" (mettleup://qa-plan?find=found, said on screen) stands in for it and
+# is cleared after (find=off). The Gym tab shows the gym, and the card is gone (the gym they are in is never shown).
+# Starts with no gym. Pictures rel-f239-a-*.png.
 appId: com.mettleup.app
 ---
+- openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
 - openLink: "mettleup://qa-gymadded?found=member&reset=1&gym=QA%20UAT%20Gym&code=${CODE}"
 - tapOn:
     text: "^Workout$"
@@ -19,36 +23,22 @@ appId: com.mettleup.app
       FIND: "^Join QA UAT Gym$"
 - tapOn: "^Join QA UAT Gym$"
 - extendedWaitUntil:
-    visible: "Gym code ${CODE}"
+    visible:
+      id: "join-quiet"
     timeout: 60000
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Join gym$"
+- assertVisible: "^Join QA UAT Gym$"
+# D2: no old "Your name" form and no old "Join gym" button.
+- assertNotVisible: "^Your name$"
+- assertNotVisible: "^Join gym$"
 - takeScreenshot: rel-f239-a-2-join-screen
-- runFlow: sub-join-name-box.yaml
-- tapOn: "Your name"
-- eraseText: 70
-- inputText: "Gia"
 - runFlow:
-    when:
-      notVisible: "^Gia$"
-    commands:
-      - tapOn: "Your name"
-      - eraseText: 70
-      - inputText: "Gia"
-- hideKeyboard
-- runFlow: sub-share-all.yaml  # R-630 3e: the sharing box starts empty; tick it as joins did before
-- runFlow: sub-agree.yaml
-- scrollUntilVisible:
-    element: "^Join gym$"
-    centerElement: true
-    timeout: 15000
-- tapOn: "^Join gym$"
-- extendedWaitUntil:
-    notVisible: "Your name|Joining as .*"
-    timeout: 45000
+    file: sub-join-quiet-form.yaml
+    env:
+      FIRST: "Gia"
+      LAST: "QA"
+      PHONE: "9876500031"
 - runFlow: sub-after-join.yaml
+- openLink: "mettleup://qa-plan?find=off"
 - tapOn:
     text: "^Gym$"
     index: 0

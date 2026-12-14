@@ -1,5 +1,7 @@
 # Part INV, step C: another gym's link (the run's brand gym) while in the run's shop gym — "Switch to <gym>" joins the new
 # gym first and only then lets the run's shop gym go; then Leave, so the phone ends in no gym as it started.
+# R-1059 (D1, D2, D6): no 18+ box on the switch screen; "Switch to" holds the switch and shows the separate verify
+# screen; the WhatsApp proof (QA stand-in "found", mettleup://qa-plan?find=found, said on screen) makes the switch.
 appId: com.mettleup.app
 ---
 - extendedWaitUntil:
@@ -17,17 +19,39 @@ appId: com.mettleup.app
     env:
       FIND: '^Stay at .*$'
 - runFlow: sub-share-all.yaml  # R-630 3e: the sharing box starts empty; tick it as joins did before
-- runFlow: sub-agree.yaml  # launch D5/D6: tick 18+ / terms before joining
-# The tick box pushes the button ~100 dp lower: bring it on screen before the tap.
+# D2: no 18+ box; the line about what joining sends shows instead.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-tick-line"
+- assertNotVisible: "I'm 18 or older.*"
 - scrollUntilVisible:
     element: "^Switch to .*$"
     timeout: 15000
+- openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${BCODE}"
 - tapOn: "^Switch to .*$"
-# Switched = the join screen has gone (R-917: "Verify your gym membership" comes next; sub-after-join.yaml taps
-# "Verify later"). The branded gym's mark is checked on the Gym tab below.
+# D6: the separate verify screen; nothing is switched before the proof.
+- extendedWaitUntil:
+    visible:
+      id: verify-membership-number
+    timeout: 15000
+- tapOn:
+    id: verify-membership-number
+- eraseText: 20
+- inputText: "9876500031"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: verify-membership-go
+    centerElement: true
+    timeout: 15000
+- tapOn:
+    id: verify-membership-go
+# Switched = the join screen has gone. The branded gym's mark is checked on the Gym tab below.
 - extendedWaitUntil:
     notVisible: "Gym code ${BCODE}"
     timeout: 30000
+- openLink: "mettleup://qa-plan?find=off"
 # R-77: the welcome opening, then the home-screen icon pop-up (closed with "Not now"), on Workout.
 - runFlow: sub-after-join.yaml
 - tapOn:
