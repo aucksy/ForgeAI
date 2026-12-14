@@ -23,6 +23,9 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: ".*MettleUp.*"
     timeout: 30000
+# R-1057: the iPhone opens on the sign-in screen; the phone way sits on the test build's start view behind
+# "Other ways to start" (D20: store builds never show it).
+- runFlow: sub-other-ways.yaml
 # At the largest text the link can sit below the screen's edge.
 - runFlow:
     file: sub-find.yaml

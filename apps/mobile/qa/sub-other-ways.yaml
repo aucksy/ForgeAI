@@ -1,7 +1,9 @@
 # Sub-flow (called with runFlow; not a part of its own). R-917 (5 Dec 2026, owner-approved prototype): the welcome's
 # first screen shows "Join my gym", "Used MettleUp before? Bring back your workouts" (the phone sign-in) and a "Other
 # ways to start" link; Continue with Google, Bring workouts, Use without an account and Load demo data instead sit
-# under that link. Call this right before a flow
+# under that link. R-1057 (15 Dec 2026): the first screen is now the sign-in screen on BOTH phones ("Get stronger every
+# week", or "Sign in to join <gym>" with a gym code); a test build keeps "Other ways to start" there (D20, store
+# builds never show it). Call this right before a flow
 # first uses one of those on a fresh install or after an erase. It opens them when the link is there and does nothing
 # anywhere else (an older build without the link, a screen already opened, any other page): both checks are
 # instant `when` checks, and the scroll runs only on the first screen with the link out of view.
@@ -15,7 +17,7 @@ appId: com.mettleup.app
       - tapOn: "^Other ways to start$"
 - runFlow:
     when:
-      visible: "Get stronger every week"
+      visible: "Get stronger every week|^Sign in to join .*"
       notVisible: "^Bring workouts$|^Use without an account$|^Load demo data instead$"
     commands:
       - scrollUntilVisible:

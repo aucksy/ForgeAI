@@ -8,8 +8,9 @@
 # run-device-qa.sh part u203 makes a FRESH "QA UAT Gym" (qa/uat_gym.py slot P) and passes its code as CODE and its
 # name as GYM, so the found gym's own join screen after setup is the live one.
 # Types (R-364):
-#  1. R-1011: a fresh Android install's first screen is SignFirst: Continue with Google, "Continue with phone number" and "Other ways to start"
-#     (negative: no Join my gym, no Use without an account, no demo link).
+#  1. R-1011 / R-1057: a fresh Android install's first screen is SignFirst: Continue with Google and (test build only)
+#     "Other ways to start" (negative: no "Continue with phone number" any more (R-1057, prototype c8), no Join my gym,
+#     no Use without an account, no demo link). The phone way below lives on the test build's start view.
 #  2. R-587: "Other ways to start" opens Join my gym, Bring workouts, Use without an account and the demo (regression:
 #     every old way in is still there).
 #  3. Skip: back to the first screen, exactly as today (regression).
@@ -53,19 +54,15 @@ appId: com.mettleup.app
     env:
       FIND: "Get stronger every week"
 # ---------------------------------------------------------------- 1. R-1011: Android signs in first (SignFirst):
-# Continue with Google, "Continue with phone number" and "Other ways to start"; today's start view sits under the link.
+# Continue with Google and (test build) "Other ways to start"; today's start view sits under the link. R-1057: the
+# phone button left the sign-in screen (it stays only on the R-1054 restore screen).
 - runFlow:
     file: sub-see-id.yaml
     env:
       FIND: "sign-first-google"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Continue with phone number$"
-- runFlow:
-    file: sub-see-id.yaml
-    env:
-      FIND: "sign-first-phone"
+- assertNotVisible: "^Continue with phone number$"
+- assertNotVisible:
+    id: "sign-first-phone"
 - runFlow:
     file: sub-see.yaml
     env:

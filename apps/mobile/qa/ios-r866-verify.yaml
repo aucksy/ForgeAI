@@ -16,7 +16,10 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Skip$"
     optional: true
-# in-view: the welcome's first screen
+# R-1057: the iPhone opens on the sign-in screen; the phone way sits on the test build's start view behind
+# "Other ways to start" (D20: store builds never show it).
+- runFlow: sub-other-ways.yaml
+# in-view: the welcome's start view
 - extendedWaitUntil:
     visible: "^Used MettleUp before. Bring back your workouts$"
     timeout: 30000
