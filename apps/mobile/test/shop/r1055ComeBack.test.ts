@@ -23,7 +23,7 @@ import { joinPageUrl } from '@/shop/frontDesk';
 import type { MembershipAnswer } from '@/shop/membership';
 
 // Flipped to true by the build commit (tests first: before it, each check is expected to fail).
-const BUILT = false;
+const BUILT = true;
 const itBuilt = BUILT ? it : it.fails;
 
 const NOW = Date.UTC(2026, 11, 15, 6, 0, 0);
@@ -190,8 +190,12 @@ describe('the words (member-words; "Try again", never "Check again")', () => {
   });
 });
 
+// SERIOUS (build helper, 15 Dec): today's join page reads the ticket only as exactly "#t=<48 hex>", so the app must not
+// add "&app=1055" until join-online.html accepts it AND is deployed (a web release step). Until then this stays it.fails.
+const WEB_FLAG_LIVE = false;
+const itWeb = WEB_FLAG_LIVE ? it : it.fails;
 describe('the join page knows it was opened from the app (Back to MettleUp)', () => {
-  itBuilt('app=1055 rides after the #, with or without a ticket', () => {
+  itWeb('app=1055 rides after the #, with or without a ticket', () => {
     expect(joinPageUrl('ab12cd', 'tkt')).toBe('https://app.mettleup.fit/m/AB12CD#t=tkt&app=1055');
     expect(joinPageUrl('AB12CD', null)).toBe('https://app.mettleup.fit/m/AB12CD#app=1055');
   });

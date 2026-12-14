@@ -10,8 +10,11 @@ import { plusWords } from '@/onboarding/plusWords';
 import { membershipView, type MembershipAnswer } from '@/shop/membership';
 
 // Flipped to true by the build commit (tests first: before it, each check is expected to fail).
-const BUILT = false;
+const BUILT = true;
 const itBuilt = BUILT ? it : it.fails;
+// The Gym tab card words (membershipView NO_PHONE) flip with their test and flow updates (next build step).
+const CARD_BUILT = false;
+const itCard = CARD_BUILT ? it : it.fails;
 
 const NO_PHONE: MembershipAnswer = { ok: false, problem: 'NO_PHONE', gymName: 'Crispy Curves' };
 
@@ -48,7 +51,7 @@ describe('plusWords on each phone', () => {
 });
 
 describe('the Gym tab card for a member who has not verified (D3: screen words win)', () => {
-  itBuilt('Android: "Unlock MettleUp Plus free" and the verify line', () => {
+  itCard('Android: "Unlock MettleUp Plus free" and the verify line', () => {
     const v = membershipView(NO_PHONE, false);
     expect(v.title).toBe('Unlock MettleUp Plus free');
     expect(v.lines).toEqual([
@@ -57,7 +60,7 @@ describe('the Gym tab card for a member who has not verified (D3: screen words w
     expect(v.action).toBe('verify');
   });
 
-  itBuilt('iPhone: no Plus word on the card', () => {
+  itCard('iPhone: no Plus word on the card', () => {
     const v = membershipView(NO_PHONE, true);
     expect(v.title).toBe('Unlock every MettleUp feature free');
     expect(v.lines.join(' ')).not.toMatch(/\bPlus\b/);

@@ -113,5 +113,23 @@
       "date": "15 Dec 2026",
       "text": "G2 applied: see docs/designs/R-1059.md sections 9 and 10 (J1-J14, B1-B9). Hand-over: phase-2 helper stopped at its size limit before G3; next helper writes the tests first."
     }
-  ]
+  ],
+  "handover": {
+    "at": "15 Dec 2026, build helper 1 (stopped at its memory line)",
+    "done": [
+      "bc7b78019 tests first: 4 vitest files + supabase/tests/0164 + stub modules; G0/G1/G3 filled on R-1059, R-1061, R-1063, R-1055; USER-ACTIONS item 20 and 23",
+      "R-1055 approved_by (his prototype yes) so the card check passes",
+      "pure build: plusWords.ts, joinVerified.ts (words, VERIFY_LINES, laterPlan, switchSteps, inviteJoinView), welcomeBack.ts, numberTaken.ts, shop/comeBack.ts (left mark, come-back read rules, Back rules, words); migration 0164_member_number_taken.sql; frontDesk BAD_PROOF words say verify"
+    ],
+    "next": [
+      "B2 + J2: quietJoinShown drops the android/signedIn gate; WelcomeScreen joinView + drop the GymFirstJoin welcome branch (own commit); InviteScreen fresh -> JoinQuiet host app; startJoinVerify host argument; then flip UI_BUILT in r1059JoinVerified and update joinQuiet.test.ts 'iPhone never shows it' + r917GymFirst",
+      "JoinQuiet.tsx: Verify later (laterPlan -> dropHeldJoin, savePendingGym({code,gymName}) from G's onboarding/pendingGym.ts or add it with that API, toast, finish on Gym tab), phoneError, VERIFY_LINES.gym, plusWords(Platform.OS==='ios'), back mode (backWords, welcomeBackOf, backJoinTarget with gymCode; D34: call onboarding complete on join / Verify later / Back), iPhone Done key (B9)",
+      "numberTaken screen after every proof while signed in: rpc member_number_taken -> numberTakenFrom; NUMBER_TAKEN_WORDS + numberTakenButtons; Sign in with that account = phoneSignIn flow",
+      "switch E in InviteScreen: switchSteps order (askAndSwitchGym question first, join + leaveOnServer only after the proof)",
+      "R-1055 wiring: LEFT_KEY mark saved before Linking.openURL in becomeMember/contactDesk, dropped in forgetGymFirst/clearJoined/onFound; AppState isComeBack -> apiMembership/apiRelink -> comeBackView/deskComeBack; Request sent card; BackHandler + NO_SWIPE_BACK 'verify-gym' via backPressAction; join-online.html: accept '#t=<hex>&app=1055' and show Back to MettleUp (web deploy FIRST, then flip WEB_FLAG_LIVE and joinPageUrl)",
+      "R-1063 card: membershipView(a, ios) NO_PHONE -> plusWords(ios).unlock + line; update test/shop/membership.test.ts, r782VerifyPrompt, r917FoundShowsPlan, r917GymFirst, gymFirst.ts, verifyPrompt.ts, qa/ios-r917-join, uat-rel-r782-d-join, uat-rel-r917-a-welcome-join, uat-rel-r917-life; then flip CARD_BUILT",
+      "help articles J13 (deploy/panel/helpArticles.js ~432, ~445); new Maestro flows listed in docs/designs/R-1059.md section 8; then CI run id + qa-device.yml / ios.yml picture runs"
+    ],
+    "run_ids": "ci.yml on land/r1059-join: read the newest run for this branch (not watched by this helper)"
+  }
 }

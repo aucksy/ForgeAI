@@ -170,7 +170,7 @@ export const FRONT_DESK_WORDS = {
   endedLine: (day: string) => `Your plan ended on ${day}. Renew it to keep checking in.`,
   // member-words (R-950 build): "Become a member" could not open the join page.
   ticketErrors: {
-    BAD_PROOF: 'This check has timed out. Tap “Change” and check your number again.',
+    BAD_PROOF: 'Your verification has timed out. Tap “Change” and verify your number again.',
     CLOSED: (gym: string) => `${gym} is not taking members online right now. Ask at the front desk.`,
     MEMBER: (gym: string) => `${gym} already has this number. Ask the desk to link it to your app.`,
     TOO_MANY: 'You have tried this many times today. Ask at the front desk.',

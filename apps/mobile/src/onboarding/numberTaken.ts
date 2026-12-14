@@ -1,17 +1,27 @@
-/** R-1059 (J1, D18): "This number is on another account". TESTS FIRST: not built yet. */
-export const NUMBER_TAKEN_WORDS = {} as {
-  title: string;
-  body: (shown: string) => string;
-  signIn: string;
-  another: string;
-  later: string;
-  moveLine: string;
-};
+/**
+ * R-1059 (review J1, J11; decision D18): "This number is on another account". After every WhatsApp proof while signed
+ * in, the app asks the server (supabase 0164 member_number_taken) whether the number is the phone sign-in of ANOTHER
+ * MettleUp account. If so, the join waits: she can sign in with that account (only when this phone holds no workouts
+ * of the current account, so nothing is stranded), use another number, or verify later. An old server without the
+ * function answers "not taken". Never "You are still in <gym>" (D1). PURE.
+ */
+export const NUMBER_TAKEN_WORDS = {
+  title: 'This number is on another account',
+  body: (shown: string) => `${shown} is the sign-in number of another MettleUp account. One number can belong to one account only.`,
+  signIn: 'Sign in with that account',
+  another: 'Use another number',
+  later: 'Verify later',
+  moveLine: 'To move to that account, sign out in Settings and sign in with it.',
+} as const;
 
-export function numberTakenFrom(_data: unknown, _error: { code?: string } | null): boolean {
-  throw new Error('R-1059: not built yet');
+
+export function numberTakenFrom(data: unknown, error: { code?: string } | null): boolean {
+  // Any error (an old server without 0164, offline, a bad proof) = not taken: the join goes on as before, never a crash.
+  if (error) return false;
+  return typeof data === 'object' && data !== null && (data as { ok?: unknown; taken?: unknown }).ok === true && (data as { taken?: unknown }).taken === true;
 }
 
-export function numberTakenButtons(_workoutsHere: number): { signIn: boolean; another: boolean; later: boolean; moveLine: boolean } {
-  throw new Error('R-1059: not built yet');
+export function numberTakenButtons(workoutsHere: number): { signIn: boolean; another: boolean; later: boolean; moveLine: boolean } {
+  const signIn = workoutsHere === 0;
+  return { signIn, another: true, later: true, moveLine: !signIn };
 }

@@ -13,8 +13,11 @@ import { NUMBER_TAKEN_WORDS, numberTakenButtons, numberTakenFrom } from '@/onboa
 import { FRONT_DESK_WORDS } from '@/shop/frontDesk';
 
 // Flipped to true by the build commit (tests first: before it, each check is expected to fail).
-const BUILT = false;
+const BUILT = true;
 const itBuilt = BUILT ? it : it.fails;
+// The welcome and InviteScreen wiring (B2) is the next build step: quietJoinShown flips with it.
+const UI_BUILT = false;
+const itUi = UI_BUILT ? it : it.fails;
 
 const PLATFORMS = ['ios', 'android'] as const;
 const NOW = Date.UTC(2026, 11, 15, 6, 0, 0);
@@ -33,10 +36,10 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('the Quiet join screen shows on both phones (B2, D21)', () => {
   for (const os of PLATFORMS) {
-    itBuilt(`${os}: a gym code waiting shows the Quiet join screen`, () => {
+    itUi(`${os}: a gym code waiting shows the Quiet join screen`, () => {
       expect(quietJoinShown({ android: os === 'android', signedIn: true, code: 'CRISPY' })).toBe(true);
     });
-    itBuilt(`${os}: the gate is the gym code only (every member is signed in first)`, () => {
+    itUi(`${os}: the gate is the gym code only (every member is signed in first)`, () => {
       expect(quietJoinShown({ android: os === 'android', signedIn: false, code: 'CRISPY' })).toBe(true);
     });
     it(`${os}: no gym code, no join screen`, () => {

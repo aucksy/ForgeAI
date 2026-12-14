@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { backJoinTarget, backWords, welcomeBackOf, type WelcomeBack } from '@/onboarding/welcomeBack';
 
 // Flipped to true by the build commit (tests first: before it, each check is expected to fail).
-const BUILT = false;
+const BUILT = true;
 const itBuilt = BUILT ? it : it.fails;
 
 const PRIYA: WelcomeBack = { firstName: 'Priya', workouts: 12, photoUrl: null, gymCode: 'CRISPY' };

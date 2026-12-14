@@ -1,13 +1,22 @@
-/** R-1059: a verified number before every gym join. TESTS FIRST: not built yet. */
+/**
+ * R-1059 (decisions D1, D2, D6, D10, D22; review J2, J4, J7; build notes B3): a WhatsApp-verified number before every
+ * gym join, on Android AND iPhone. The join screen's "Verify later" never joins: the held join is dropped and the gym is
+ * remembered for the Gym tab door (builder G's pendingGym). The app's own first joins use the same Quiet screen; a
+ * switch to another gym asks about open orders first and changes nothing until the proof arrives. PURE.
+ */
 import type { HeldJoin } from './joinQuiet';
 
-export const JOIN_VERIFIED_WORDS = {} as {
-  later: string;
-  laterToast: (gym: string) => string;
-  phoneError: string;
-};
+export const JOIN_VERIFIED_WORDS = {
+  later: 'Verify later',
+  laterToast: (gym: string) => `Verify your number anytime on the Gym tab to join ${gym}.`,
+  phoneError: 'Type your 10-digit mobile number, or tap “Verify later”.',
+} as const;
 
-export const VERIFY_LINES = {} as { gym: (gym: string) => string; find: string };
+/** The privacy line under the number box (D22, J7). Gym mode is J's; find mode is imported by builder G. */
+export const VERIFY_LINES = {
+  gym: (gym: string) => `We use your number only to find you on ${gym}'s member list.`,
+  find: 'We use your number only to find your gym on its member list. If you join, your gym keeps it with your member record.',
+} as const;
 
 export interface LaterPlan {
   join: false;
@@ -16,16 +25,24 @@ export interface LaterPlan {
   toast: string;
 }
 
-export function laterPlan(_i: { held: HeldJoin | null; code: string; gymName: string }): LaterPlan {
-  throw new Error('R-1059: not built yet');
+/** "Verify later" on the join screen: never a join, never a number kept; the Gym tab door remembers the gym. PURE. */
+export function laterPlan(i: { held: HeldJoin | null; code: string; gymName: string }): LaterPlan {
+  return {
+    join: false,
+    dropHeld: i.held != null,
+    pending: { code: i.code.trim().toUpperCase(), gymName: i.gymName },
+    toast: JOIN_VERIFIED_WORDS.laterToast(i.gymName),
+  };
 }
 
 export type SwitchStep = 'askOrders' | 'verify' | 'join' | 'leaveOld';
 
-export function switchSteps(_i: { openOrders: boolean }): SwitchStep[] {
-  throw new Error('R-1059: not built yet');
+/** A switch to another gym (scenario E): orders question first (J4), then the proof, then join, then leave. PURE. */
+export function switchSteps(i: { openOrders: boolean }): SwitchStep[] {
+  return i.openOrders ? ['askOrders', 'verify', 'join', 'leaveOld'] : ['verify', 'join', 'leaveOld'];
 }
 
-export function inviteJoinView(_mode: 'fresh' | 'other'): { view: 'quiet' | 'switch'; host: 'app' } {
-  throw new Error('R-1059: not built yet');
+/** The app's own join (InviteScreen): a first join is the Quiet screen (J2); a switch keeps its screen (D6). PURE. */
+export function inviteJoinView(mode: 'fresh' | 'other'): { view: 'quiet' | 'switch'; host: 'app' } {
+  return { view: mode === 'fresh' ? 'quiet' : 'switch', host: 'app' };
 }
