@@ -156,6 +156,8 @@ every number on a screenshot read against its label. Lesson: D:/Brain/Lessons/fo
 - **Cloud builds only.** Never run Gradle locally (the local toolchain is deleted; low-RAM machine
   crashes on builds). Ship by pushing a **`v*` tag** → GitHub Actions builds a signed APK+AAB and
   publishes a Release. A plain push to `main` does **not** build.
+- **Release keystore and Actions secrets are the owner's** (he provides them). Never create, print or
+  hardcode them, and never make a keystore in a GitHub workflow: workflow logs can be read by others.
 - **Ship gate, never reversed:** tests + typecheck green in GitHub Actions (never run on this laptop) → adversarial review by a review subagent
   → apply fixes → update `PROGRESS.md` → bump `apps/mobile/app.json` version → commit → tag → push
   → **paste the direct `.apk` URL in chat** (`releases/download/<tag>/mettleup-<tag>.apk`; 0.56.0 on.

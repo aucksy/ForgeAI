@@ -62,12 +62,8 @@ side). `docs/DECISIONS.md` (2026-07-07 infra research) stays valid — reuse, do
   behind `src/crm/data/adapter.ts` — local browser adapter today, Supabase at P7.
 - Tests: `npm test` in **both** workspaces (vitest, Node). `.github/workflows/ci.yml` typechecks,
   tests and builds both on every push; `release-apk.yml` re-runs the mobile gate on a `v*` tag.
-- Build: **cloud-only via GitHub Actions** (tag `v*` -> signed APK/AAB Release);
-  local toolchain is deleted — NEVER build Gradle locally. `android/` will be
-  committed (generated once via `npx expo prebuild`), CI builds it directly.
+- Build, ship gate, release steps and every other rule: `CLAUDE.md` only (cloud builds only).
 - Git author: `simpleapps108@gmail.com`. Node: prepend `%LOCALAPPDATA%\nodejs` to PATH.
-- Ship gate: compile-review + adversarial logic review BEFORE tagging (never after).
-- After every release: paste the direct `.apk` download URL in chat.
 
 ## Architecture in one breath
 SQLite is the source of truth (`src/db`), pure coaching logic in `src/engine`,
@@ -79,9 +75,3 @@ real member starts EMPTY — a welcome screen captures name + mobile number and 
 a profile plus the reference exercise catalog, nothing else. The 3-month demo history
 (`src/db/seed`) NEVER runs on launch: it is an explicit "Load demo data" action, and
 "Erase all data" clears back to the welcome screen without reseeding.
-
-## User-gated items (ask, never hardcode)
-- GitHub repo creation + push URL, Actions secrets (keystore etc.) — owner provides.
-- Release keystore: none exists yet. The owner makes it privately on his own PC (never in a
-  GitHub workflow: this repo is public and its logs are readable by anyone) and loads it as
-  the ANDROID_* Actions secrets.
