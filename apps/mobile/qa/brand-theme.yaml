@@ -99,12 +99,15 @@ appId: com.mettleup.app
     env:
       FIND: 'Pay at the desk'
 - assertVisible: "Your gym: ${BGYM}"
-# Owner profile (360 dp, font 1.3): membership, Check in and My orders come first, so the "Shop"
-# heading is below the screen's edge (run 40107401680): scroll down to it (trap 27).
-- scrollUntilVisible:
-    element: "^Shop$"
-    centerElement: true
+# R-1059/R-1060: after a join the Gym tab opens on "My gym" (her membership first); the products sit under its
+# "Shop" tab at the top (whole run 49411933271 looked for them on "My gym").
+- tapOn:
+    text: "^Shop$"
+    index: 0
+- extendedWaitUntil:
+    visible: 'Shaker bottle 700 ml, .*'
     timeout: 30000
+    optional: true  # then the scroll below
 - takeScreenshot: br-04-shop
 - scrollUntilVisible:
     element: 'Shaker bottle 700 ml, .*'

@@ -11,6 +11,18 @@ appId: com.mettleup.app
 - tapOn:
     text: "Wait"
     optional: true
+# R-1058 (D28): part A loaded the demo data, and a demo load clears the note that the one-time sign-in ask was
+# answered, so this first restart can show it once (whole run 49411933271): "Not now" opens the app as before.
+- extendedWaitUntil:
+    visible: "^Profile$|^Not now$"
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: "sign-first-not-now"
+    commands:
+      - tapOn:
+          id: "sign-first-not-now"
 - extendedWaitUntil:
     visible: "^Profile$"
     timeout: 60000

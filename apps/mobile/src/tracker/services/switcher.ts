@@ -6,10 +6,20 @@
 export type SwitchApp = 'hevy' | 'strong';
 
 let pending: SwitchApp | null = null;
+/** R-1060: the welcome picked an app to import from (kept after Home takes the pick, for the landing tab). */
+let chosen = false;
 
 /** Welcome: open the import for this app once the member is in (null = not now). */
 export function choosePendingImport(app: SwitchApp | null): void {
   pending = app;
+  chosen = app != null;
+}
+
+/** R-1060: true ONCE when the welcome picked Hevy or Strong, so "Start training" keeps her on the import's tab. */
+export function takeImportChosen(): boolean {
+  const was = chosen;
+  chosen = false;
+  return was;
 }
 
 /** Home: the app chosen on the welcome screen, once. */

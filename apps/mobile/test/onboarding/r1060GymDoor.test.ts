@@ -203,6 +203,9 @@ describe('R-1060 no Connect your gym page (G46, G49, D16)', () => {
     const m = await load('@/onboarding/connectGym');
     expect(call(m, 'afterSetupPath', { inGym: false })).toBe('/shop');
     expect(call(m, 'afterSetupPath', { inGym: true })).toBe('/workout');
+    // U-M2: a "From Hevy / Strong" pick at the welcome keeps her on the Workout tab, where its import opens.
+    expect(call(m, 'afterSetupPath', { inGym: false, importing: true })).toBe('/workout');
+    expect(call(m, 'afterSetupPath', { inGym: false, importing: false })).toBe('/shop');
     expect(call(m, 'findGymPath')).toBe('/find-gym');
     expect(call(m, 'findGymPath', 'iphonecode')).toBe('/find-gym?from=iphonecode');
   });

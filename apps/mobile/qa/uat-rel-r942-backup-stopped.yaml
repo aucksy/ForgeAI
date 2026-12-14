@@ -39,7 +39,9 @@ appId: com.mettleup.app
 # in-view: the account card's title and first line sit at the top of the screen
 - assertVisible: "^Sign in again$"
 # in-view: the first line under the title
-- assertVisible: "^Use the same phone number or Google account you used before[.] Your saved workouts are still in your account, and the workouts on this phone are safe[.]$"
+# R-1057 S1: the stand-in account (app/qa-backup.tsx) is a phone-number account (phoneEnd), so the line names only
+# the phone number (accountWords.signInAgainWords).
+- assertVisible: "^Use the same phone number you used before[.] Your saved workouts are still in your account, and the workouts on this phone are safe[.]$"
 - assertNotVisible: "^Keep your workouts on MettleUp$"
 - assertNotVisible: "Signed in"
 - takeScreenshot: rel-r942-03-backup-screen

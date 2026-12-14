@@ -6,7 +6,8 @@
 #     NEGATIVE (R-1057, prototype c8): no "Continue with phone number", no Apple button on Android, not today's join
 #     screen.
 #  2. Tick, Google (made-up ok, Priya Sharma) -> R-1023 the Quiet list "Join <gym>" with "Priya Sharma" in the Name
-#     row and "Join and verify with WhatsApp"; NEGATIVE: no "Verify later", no "Join now, verify later".
+#     row and "Join and verify with WhatsApp"; NEGATIVE: no "Join now, verify later" (D1 keeps only the
+#     "Verify later" link under the button, which never joins).
 # No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -84,7 +85,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: ".*Priya Sharma.*"
-- assertNotVisible: "(?i).*verify later.*"
+- assertNotVisible: "(?i)^join now, verify later$"
 - takeScreenshot: ${SHOT}-2-join-named
 - runFlow:
     file: sub-see.yaml

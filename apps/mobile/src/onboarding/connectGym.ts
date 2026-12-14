@@ -36,9 +36,14 @@ export function gymDoorLine(iphone: boolean, iphonePaymentsLive: boolean): strin
   return `If your gym uses MettleUp gym software, verify your membership. You get ${what} free while your gym plan is active.`;
 }
 
-/** R-1060 (D16, D25): where "Start training" lands: no gym -> the Gym tab door; in a gym -> the Workout tab. PURE. */
-export function afterSetupPath({ inGym }: { inGym: boolean }): string {
-  return inGym ? '/workout' : '/shop';
+/**
+ * R-1060 (D16, D25): where "Start training" lands: no gym -> the Gym tab door; in a gym -> the Workout tab. PURE.
+ * `importing`: the welcome picked "From Hevy" or "From Strong" (test builds' "Bring workouts", D20). Its promise is that
+ * the import opens after Start training (U-M2); the import opens on the Workout tab, so she stays there (whole run
+ * 49411933271: the move to the Gym tab closed the import that had just opened).
+ */
+export function afterSetupPath({ inGym, importing = false }: { inGym: boolean; importing?: boolean }): string {
+  return inGym || importing ? '/workout' : '/shop';
 }
 
 /** R-1060: Find my gym; 'iphonecode' = an iPhone that scanned a gym QR but lost the code at install (P, D15). PURE. */

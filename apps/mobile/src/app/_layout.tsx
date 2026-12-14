@@ -55,6 +55,7 @@ import { startPlanSync } from '@/plan/planSync';
 import { startGymAddedYou } from '@/shop/gymAddedYouApi';
 import { BACK_PICK_PATH, backPickWaiting } from '@/onboarding/backPick';
 import { afterSetupPath, findGymPath, takeIphoneCodeLost, takeWelcomeDone } from '@/onboarding/connectGym';
+import { takeImportChosen } from '@/tracker/services/switcher';
 import { applyProvenPhone, deviceProvenDeps } from '@/onboarding/provenPhone';
 import { hasQaPlanStandIn } from '@/plan/memberPlan';
 import { useGymShop } from '@/shop/gymStore';
@@ -479,10 +480,11 @@ export default function RootLayout() {
         // gym lands on the Gym tab door; a member in a gym stays on the Workout tab. Both phones.
         const justWelcomed = takeWelcomeDone();
         const codeLost = takeIphoneCodeLost();
+        const importing = takeImportChosen();
         if (!landed && !code && !checkIn) {
           if (codeLost) router.push(findGymPath('iphonecode') as never);
           else if (justWelcomed) {
-            const path = afterSetupPath({ inGym: Boolean(useGymShop.getState().link) });
+            const path = afterSetupPath({ inGym: Boolean(useGymShop.getState().link), importing });
             if (path === '/shop') {
               requestGymSection('gym');
               router.replace('/shop');
