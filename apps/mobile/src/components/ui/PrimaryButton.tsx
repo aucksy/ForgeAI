@@ -19,6 +19,11 @@ export interface PrimaryButtonProps {
   testID?: string;
   /** Least height in dp (default 54). R-1047: the workout screen's Finish at the end of the list is 56. */
   minHeight?: number;
+  /**
+   * Keep the label on one line: the text shrinks a little to fit (never below 80%) and the side padding is smaller.
+   * Only for a long label inside a card (Find my gym's "Recommend MettleUp to my gym", picture find 15 Dec 2026).
+   */
+  oneLine?: boolean;
 }
 
 /** Ink color on the ember gradient — near-black for a forged, high-contrast look. */
@@ -29,7 +34,7 @@ const INK_ON_EMBER = '#1F0D05';
  * Phase 7 (SH-21): at least 54 dp tall and grows when the label wraps at large text — it used
  * to be a fixed 54 dp that cut "Start training" in half. Says "busy" while loading.
  */
-export function PrimaryButton({ label, onPress, loading, disabled, icon, accessibilityLabel, testID, minHeight = 54 }: PrimaryButtonProps) {
+export function PrimaryButton({ label, onPress, loading, disabled, icon, accessibilityLabel, testID, minHeight = 54, oneLine = false }: PrimaryButtonProps) {
   const inactive = Boolean(disabled || loading);
   return (
     <PressScale
@@ -56,7 +61,7 @@ export function PrimaryButton({ label, onPress, loading, disabled, icon, accessi
           alignItems: 'center',
           justifyContent: 'center',
           gap: space.sm,
-          paddingHorizontal: space.xxl,
+          paddingHorizontal: oneLine ? space.lg : space.xxl,
         }}
       >
         {loading ? (
@@ -65,6 +70,9 @@ export function PrimaryButton({ label, onPress, loading, disabled, icon, accessi
           <Icon name={icon} size={19} color={INK_ON_EMBER} />
         ) : null}
         <Text
+          numberOfLines={oneLine ? 1 : undefined}
+          adjustsFontSizeToFit={oneLine}
+          minimumFontScale={oneLine ? 0.8 : undefined}
           style={{
             fontFamily: type.bodyBold,
             fontSize: 16,

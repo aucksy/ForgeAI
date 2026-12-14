@@ -193,3 +193,23 @@ describe('J8 app bug: "Change" after a join that the gym list did not confirm ke
     expect(i).toContain('const progress = inviteProgress({ heldHere, step, switching, joined: held?.joined === true });');
   });
 });
+
+describe('item 10: "Your gym is not on MettleUp yet": the Recommend button on one line, "Not now" a text link', () => {
+  it('the Recommend button keeps its label on one line (smaller text only in that button), both phones', () => {
+    const f = src('app/find-gym.tsx');
+    expect(f).toContain('<PrimaryButton label={RECOMMEND_BUTTON} icon="send" oneLine onPress={recommend} testID="find-gym-recommend" />');
+    const b = src('components/ui/PrimaryButton.tsx');
+    expect(b).toContain('numberOfLines={oneLine ? 1 : undefined}');
+    expect(b).toContain('adjustsFontSizeToFit={oneLine}');
+    expect(b).not.toMatch(/Platform\.OS/);
+  });
+  it('"Not now" is a text link (prototype findNone), not a third big button', () => {
+    const f = src('app/find-gym.tsx');
+    expect(f).toContain('<TextLink label={FIND_GYM.notNow} onPress={() => router.replace(\'/shop\')} testID="find-gym-not-now" />');
+    expect(f).not.toContain('<GhostButton label={FIND_GYM.notNow}');
+  });
+  it('must not: every other primary button keeps wrapping at large text (oneLine is off by default)', () => {
+    const b = src('components/ui/PrimaryButton.tsx');
+    expect(b).toMatch(/oneLine = false/);
+  });
+});

@@ -49,6 +49,7 @@ import { CONNECT_GYM, findNoneCard, joinPathFromFind } from '@/onboarding/connec
 import { askForCodeBox } from '@/shop/scanPoster';
 import { shownNumber } from '@/shop/verifyMembership';
 import { NumberTaken } from '@/onboarding/components/NumberTaken';
+import { TextLink } from '@/onboarding/components/WelcomeParts';
 import { numberTakenButtons } from '@/onboarding/numberTaken';
 import { numberTakenNow } from '@/onboarding/numberTakenApi';
 
@@ -406,9 +407,12 @@ export default function FindGymScreen() {
               {FIND_GYM.noneTitle}
             </Text>
             <Text style={body}>{FIND_GYM.noneBody(showMobile(phone))}</Text>
-            <PrimaryButton label={RECOMMEND_BUTTON} icon="send" onPress={recommend} testID="find-gym-recommend" />
+            <PrimaryButton label={RECOMMEND_BUTTON} icon="send" oneLine onPress={recommend} testID="find-gym-recommend" />
             <GhostButton label={FIND_GYM.tryAnother} onPress={restart} testID="find-gym-try-another" />
-            <GhostButton label={FIND_GYM.notNow} onPress={() => router.replace('/shop')} testID="find-gym-not-now" />
+            {/* Prototype findNone: "Not now" is a text link, as "Type a gym code" on the door. */}
+            <View style={{ alignItems: 'center' }}>
+              <TextLink label={FIND_GYM.notNow} onPress={() => router.replace('/shop')} testID="find-gym-not-now" />
+            </View>
             <Text style={small}>{FIND_GYM.noneSmall}</Text>
           </Card>
         ) : null}
