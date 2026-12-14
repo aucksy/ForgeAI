@@ -7,7 +7,8 @@
  *     the same gym hands the proof in).
  * 20. The watch lock never arrives in the middle of an open workout; an unlock goes at once.
  * 21. The admin app's words name the routine limit among the extras.
- * 22. What's new can mark a line Android-only; the help articles say "On Android phones".
+ * 22. What's new can mark a line Android-only; the Plus help article says "On Android phones" (Find my gym's article
+ *     is for every phone since R-1060 and names no Plus and no price).
  * Plus: Find my gym's own words match the privacy notice (one reply may come; the check is kept 2 days).
  * Tests first (G3): it.fails until the build.
  */
@@ -117,13 +118,21 @@ describe('R-721 item 22: Plus words never reach an iPhone member', () => {
     expect(W.linesForPhone(lines, false).map((l: { text: string }) => l.text)).toEqual(['a', 'b']);
   });
 
-  it('the Plus and Find my gym help articles start "On Android phones" and name no price', () => {
-    const help = readRepo('deploy/panel/helpArticles.js');
-    for (const id of ['mettleup-plus', 'find-my-gym-by-number']) {
-      const b = block(help, id);
-      expect([id, /On Android phones/.test(b)]).toEqual([id, true]);
-      expect([id, /₹|a month|a year|for life/.test(b)]).toEqual([id, false]);
-    }
+  it('the Plus help article starts "On Android phones" and names no price', () => {
+    const b = block(readRepo('deploy/panel/helpArticles.js'), 'mettleup-plus');
+    expect(b).not.toBe('');
+    expect(/On Android phones/.test(b)).toBe(true);
+    expect(/₹|a month|a year|for life/.test(b)).toBe(false);
+  });
+
+  // R-1060: Find my gym now works on iPhone too, so its article is for every phone: it names no Plus and no price
+  // (an iPhone member never reads a Plus promise there), and it no longer says "On Android phones".
+  it('the Find my gym help article names no Plus and no price, on any phone', () => {
+    const b = block(readRepo('deploy/panel/helpArticles.js'), 'find-my-gym-by-number');
+    expect(b).not.toBe('');
+    expect(/\bPlus\b/.test(b)).toBe(false);
+    expect(/On Android phones/.test(b)).toBe(false);
+    expect(/₹|a month|a year|for life/.test(b)).toBe(false);
   });
 });
 
