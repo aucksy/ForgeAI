@@ -1,4 +1,4 @@
-# Onboarding re-check against the approved prototype, both phones (14 Dec 2026, v2 after the 360 review)
+﻿# Onboarding re-check against the approved prototype, both phones (14 Dec 2026, v2 after the 360 review)
 
 Chat 52546b4b (re-check side session of main chat local_115cbe37). Status: **PLAN ONLY. No card, no design, no code.**
 Waits for the owner's yes on section 8 and his answers in section 11.
@@ -16,6 +16,16 @@ Waits for the owner's yes on section 8 and his answers in section 11.
   with a phone browser's identity, 14 Dec 2026 ~22:00 IST). No row was run on a cloud phone in this pass. Each build
   card proves its rows on a cloud run (Android emulator and iPhone simulator) before it closes.
 
+## 0. HIS ANSWERS (14 Dec 2026, ~23:00 IST) - these win over anything below
+
+His words: "I will go with your recommendations, except for the issue about using without an account. We decided that we have to take their email address as mandatory for backup reasons. We have to have some ID, either email or phone number, to ensure that we have some ID to restore their backup if they come back later on a different phone or reinstall the app or for any other reason. So signing in with the email is mandatory. This is also because if someone is coming to the app without a gym membership, so they may not need to give their phone number or verify gym membership, they can just install it. That is a scenario in the prototype. So you can now update the detailed plan of implementation, and go ahead and follow the aisd framework and build it."
+
+- **Q1 = A:** keep the 8 Dec rule (auto bring-back). "Welcome back, Priya" shows with no choice while the workouts come back. Card 4a, size S. Privacy notice unchanged.
+- **Q2 = A:** R-808 (one number, one account) comes off hold. Card 4b builds recovery by phone (L) and "number on another account" (M), with migration 0143 as a live step.
+- **Q3 = B (his named yes to the removal):** sign-in is mandatory on both phones. "Other ways to start" > "Use without an account" leaves the sign-in screen (G11 removal, card 1). Every member has an ID: an email (Google or Apple) or a checked phone number. A member with no gym signs in with Google or Apple only; no phone number and no gym check are asked (prototype scenario G).
+  Kept: the offline card "Start a workout" (prototype N); the workout is saved to the account once she signs in.
+  Apple risk handled in card 5: Apple rule 5.1.1(v) allows a required account when the app's features depend on it (backup and restore on a new phone). The review notes give Apple a demo account and say why sign-in is needed; the iPhone listing loses "You do not need an account" (APP-STORE-LISTING.md:65,98,126); the privacy notice "two ways" line (privacy.body.html:57) is rewritten. Members already using the app with no account (upgrade path): card 1 plan must say what they see (a one-time sign-in screen; their workouts stay on the phone and go to the account after sign-in; nothing is deleted).
+- **Go-ahead:** follow the AISD order for every card: card, plan, 360 review, Claude Design board, HIS yes on the designs, then build.
 ## 1. Counts
 
 | Phone | Rows | SAME | DIFFERENT | MISSING | BUG | UNSURE |
@@ -60,7 +70,7 @@ plus two C1 items that are not rows (the old join path and the verify screen's "
 |---|---|---|---|---|
 | G21 / I25 message | "MettleUp code 482913. After you send this, go back to the MettleUp app." | same words (`deploy/panel/phoneInbound.js:60`) | SAME (I25 stays DIFFERENT for its other words) | code |
 | G27 | notOnList: carry on to the Gym tab | "Skip for now" calls `verifyLater` (`WelcomeScreen.tsx:504-510`): "Skip backup?" when not signed in, else the setup questions | DIFFERENT | code |
-| G54 | "Bringing back your backup…" | same words (`welcomeStart.ts:29`) | SAME | code |
+| G54 | "Bringing back your backupâ€¦" | same words (`welcomeStart.ts:29`) | SAME | code |
 | G63 | gym mode "Verify your gym membership" / "Use the phone number you gave Crispy Curves. It takes one WhatsApp message." / "Verify later" | same words (`gymFirst.ts:67-72`, `VerifyMembership.tsx:104-137`) | SAME words; "Verify later" breaks C1 (card 2) | code |
 | E after "Switch to" | joinSwitch, then the verify screen | "Switch to" opens `/verify-gym` (`InviteScreen.tsx:184`) | SAME; C1 knock-on (card 2) | code |
 | I15 | "iPhone app coming soon" / "This link will open the app when it's ready. Until then, your gym's front desk can add you as a member." | same words on `app.mettleup.fit/j/3A9DE2` for an iPhone browser; the page gets `"appStore":""` | SAME | **LIVE** |
