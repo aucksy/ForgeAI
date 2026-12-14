@@ -115,21 +115,28 @@
     }
   ],
   "handover": {
-    "at": "15 Dec 2026, build helper 1 (stopped at its memory line)",
+    "at": "15 Dec 2026, build helper J3 (stopped at its memory line after step 2)",
     "done": [
-      "bc7b78019 tests first: 4 vitest files + supabase/tests/0164 + stub modules; G0/G1/G3 filled on R-1059, R-1061, R-1063, R-1055; USER-ACTIONS item 20 and 23",
-      "R-1055 approved_by (his prototype yes) so the card check passes",
-      "pure build: plusWords.ts, joinVerified.ts (words, VERIFY_LINES, laterPlan, switchSteps, inviteJoinView), welcomeBack.ts, numberTaken.ts, shop/comeBack.ts (left mark, come-back read rules, Back rules, words); migration 0164_member_number_taken.sql; frontDesk BAD_PROOF words say verify"
+      "bc7b78019 tests first; 4f46cb3eb R-1055 approval; c2110f760 pure rules + migration 0164 (helper 1)",
+      "096da9aa8 step 1: quietJoinShown = gym code only; WelcomeScreen shows JoinQuiet after the sign-in view (firstView 'today') on both phones; InviteScreen fresh join = JoinQuiet host 'app' (+ progress cards via VerifyMembership, found -> Gym tab, Verify later -> pending gym); startJoinVerify(j, host); pendingGym.ts copied byte-identical from land/r1060-findgym (J9); laterNote.ts; UI_BUILT on; joinQuiet.test.ts updated",
+      "e08bbe465 step 1 removal (own commit): GymFirstJoin branch left the welcome; r917Build test updated",
+      "43ab06b5d step 2: JoinQuiet Verify later (D1), D10 phone error, D22 privacy line, plusWords, back mode head (J8), no Not-your-gym in back mode, iPhone Done bar (I22); WelcomeScreen joinLater + finishOnGymTab (no setup questions, no Skip backup?), Skip-for-now after proof -> Gym tab (B1), welcomeBack read tolerantly (B4), back+code joins that gym (J5); wiring source tests in r1059JoinVerified"
+    ],
+    "decisions_j3": [
+      "No toast system exists in the app: laterNote shows an Android ToastAndroid; on iPhone it is read out by VoiceOver only, because the Gym tab door card shows the same message on screen.",
+      "Welcome back with NO gym code: the app opens on the Gym tab door (its 'Verify with my phone number' finds the gym and opens joinW verified) instead of drawing back mode with no gym (J3 safe branch). Next helper may add the back-mode head on that find screen if wanted.",
+      "Verify later skips the name and phone checks (it saves nothing about her; laterPlan carries no number).",
+      "An app-host held join killed mid-check is not resumed by InviteScreen (resumeHeld is welcome-only); it simply starts over next time."
     ],
     "next": [
-      "B2 + J2: quietJoinShown drops the android/signedIn gate; WelcomeScreen joinView + drop the GymFirstJoin welcome branch (own commit); InviteScreen fresh -> JoinQuiet host app; startJoinVerify host argument; then flip UI_BUILT in r1059JoinVerified and update joinQuiet.test.ts 'iPhone never shows it' + r917GymFirst",
-      "JoinQuiet.tsx: Verify later (laterPlan -> dropHeldJoin, savePendingGym({code,gymName}) from G's onboarding/pendingGym.ts or add it with that API, toast, finish on Gym tab), phoneError, VERIFY_LINES.gym, plusWords(Platform.OS==='ios'), back mode (backWords, welcomeBackOf, backJoinTarget with gymCode; D34: call onboarding complete on join / Verify later / Back), iPhone Done key (B9)",
-      "numberTaken screen after every proof while signed in: rpc member_number_taken -> numberTakenFrom; NUMBER_TAKEN_WORDS + numberTakenButtons; Sign in with that account = phoneSignIn flow",
-      "switch E in InviteScreen: switchSteps order (askAndSwitchGym question first, join + leaveOnServer only after the proof)",
-      "R-1055 wiring: LEFT_KEY mark saved before Linking.openURL in becomeMember/contactDesk, dropped in forgetGymFirst/clearJoined/onFound; AppState isComeBack -> apiMembership/apiRelink -> comeBackView/deskComeBack; Request sent card; BackHandler + NO_SWIPE_BACK 'verify-gym' via backPressAction; join-online.html: accept '#t=<hex>&app=1055' and show Back to MettleUp (web deploy FIRST, then flip WEB_FLAG_LIVE and joinPageUrl)",
-      "R-1063 card: membershipView(a, ios) NO_PHONE -> plusWords(ios).unlock + line; update test/shop/membership.test.ts, r782VerifyPrompt, r917FoundShowsPlan, r917GymFirst, gymFirst.ts, verifyPrompt.ts, qa/ios-r917-join, uat-rel-r782-d-join, uat-rel-r917-a-welcome-join, uat-rel-r917-life; then flip CARD_BUILT",
-      "help articles J13 (deploy/panel/helpArticles.js ~432, ~445); new Maestro flows listed in docs/designs/R-1059.md section 8; then CI run id + qa-device.yml / ios.yml picture runs"
+      "Local tests were NOT run (the worktree has no node_modules): read CI runs below first; fix any red in r1059JoinVerified, joinQuiet, r917Build, r1061, r1063.",
+      "Step 2 left: welcome Android BackHandler per D8 for join steps (belongs with step 5); D34 completion is S's accountStore.",
+      "Step 3: numberTaken screen after every proof while signed in (rpc member_number_taken -> numberTakenFrom; NUMBER_TAKEN_WORDS + numberTakenButtons; Sign in with that account = phoneSignIn flow).",
+      "Step 4: switch (E) in InviteScreen: switchSteps order (askAndSwitchGym orders question first; join + leaveOnServer only after the proof); test with an open order (J4).",
+      "Step 5: R-1055 wiring (leave mark, come-back read, Request sent card, Back/swipe D8, J6, J12); join-online.html accepts &app=1055 AND old #t=<ticket> (test), no deploy; WEB_FLAG_LIVE stays expected-fail.",
+      "Step 6: card words family (membershipView NO_PHONE -> plusWords(ios).unlock; update membership/r782/r917 tests and flows), flip CARD_BUILT.",
+      "Step 7: help articles J13 (+ 'join your gym' ~554 no Verify later for joining); Maestro flows: every flow using join-this-gym / GymFirstJoin on a FIRST join must move to join-quiet-* testIDs (qa/invite-a, sub-join-gym, ios-r917-join, ios-r1023-join, ios-r950-not-on-list, ios-r866-new-person, ios-r1014-declined, uat-rel-f239-a-join, uat-rel-r630-a-join-box, uat-rel-r891-b-phone, uat-rel-r917-a-welcome-join, uat-rel-r917-life, xj-1-join-order, brand-welcome; xj-5-switch keeps join-this-gym); then qa-device.yml + ios.yml picture runs, light and dark, normal text."
     ],
-    "run_ids": "ci.yml on land/r1059-join: read the newest run for this branch (not watched by this helper)"
+    "run_ids": "ci.yml (CI) on land/r1059-join: 49363434849 (c2110f760), 49365192940 (e08bbe465), 49365888158 (43ab06b5d); all in progress when written, not watched. No phone runs started yet."
   }
 }
