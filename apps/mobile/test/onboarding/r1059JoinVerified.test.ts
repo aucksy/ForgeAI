@@ -16,7 +16,7 @@ import { FRONT_DESK_WORDS } from '@/shop/frontDesk';
 const BUILT = true;
 const itBuilt = BUILT ? it : it.fails;
 // The welcome and InviteScreen wiring (B2) is the next build step: quietJoinShown flips with it.
-const UI_BUILT = false;
+const UI_BUILT = true;
 const itUi = UI_BUILT ? it : it.fails;
 
 const PLATFORMS = ['ios', 'android'] as const;

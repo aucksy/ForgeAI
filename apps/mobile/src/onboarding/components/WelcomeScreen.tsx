@@ -653,12 +653,13 @@ export function WelcomeScreen() {
     offline,
   });
   const has = (b: StartButton): boolean => shown.includes(b);
-  // R-1023 (note 3a, G2 A2): the Quiet list on Android once signed in; a held join keeps it (also after a redraw).
+  // R-1023 (note 3a, G2 A2): the Quiet list once signed in; a held join keeps it (also after a redraw).
+  // R-1059 (B2, D1): on Android AND iPhone, after the sign-in screen (firstView 'today'); the join waits for the proof.
   const joinView = welcomeJoinView({
     held: held != null,
     joinedOld: joined != null,
     step: joinStep,
-    quiet: quietJoinShown({ android: googleSignInHere(), signedIn: signedInAccount || signFirstPassed, code: gymCodeWaiting ?? null }),
+    quiet: firstView === 'today' && quietJoinShown({ android: googleSignInHere(), signedIn: signedInAccount || signFirstPassed, code: gymCodeWaiting ?? null }),
   });
   const quietCode = held?.code ?? gymCodeWaiting ?? null;
   // R-910: say that signing in saves body weight (privacy notice), only under a button that signs in to an account.
@@ -822,7 +823,7 @@ export function WelcomeScreen() {
             </Animated.View>
           ) : !started && joinView === 'quiet' && quietCode ? (
             <Animated.View key="quiet" entering={FadeIn.duration(motion.base)} style={{ flexGrow: 1, paddingTop: space.lg }}>
-              {/* ---------------------------------------------------------------- R-1023 the Quiet list (Android, signed in) */}
+              {/* ---------------------------------------------------------------- R-1023 the Quiet list (R-1059: both phones) */}
               <JoinQuiet
                 key={quietCode}
                 code={quietCode}

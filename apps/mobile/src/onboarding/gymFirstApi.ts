@@ -346,7 +346,11 @@ async function joinHeldNow(): Promise<string | null> {
  * WhatsApp check starts; the join waits for the proof (onProof). A retry after a refused join or claim never joins
  * twice (joinQuiet.heldNextStep). One at a time (R-972).
  */
-export async function startJoinVerify(j: { code: string; gymName: string; first: string; last: string; choice: SharingChoice }): Promise<void> {
+export async function startJoinVerify(
+  j: { code: string; gymName: string; first: string; last: string; choice: SharingChoice },
+  // R-1059 (J2): the app's own join (InviteScreen) is host 'app': found sets step 'found' and that screen leaves.
+  host: VerifyHost = 'welcome',
+): Promise<void> {
   if (verifying) return;
   const s = useGymFirst.getState();
   if (s.step !== 'form') return;
@@ -360,7 +364,7 @@ export async function startJoinVerify(j: { code: string; gymName: string; first:
   verifying = true;
   const mine = verifyRun;
   try {
-    useGymFirst.setState({ held, joined: { code: j.code, gymName: j.gymName, firstName: j.first.trim() }, host: 'welcome', error: null });
+    useGymFirst.setState({ held, joined: { code: j.code, gymName: j.gymName, firstName: j.first.trim() }, host, error: null });
     await saveHeld(held);
     const next = heldNextStep({ joined: held.joined, proofLive: same && liveProof() != null && s.triedNumber === n.mobile });
     if (next === 'join' || next === 'claim') {

@@ -41,10 +41,12 @@ import { saveTermsAgreed } from './useTermsAgreement';
 import { askAndSwitchGym } from './leaveFlow';
 import { apiPreview } from './gymApi';
 import { claimIfJoined, foundForJoin, proofWaiting } from './findGymApi';
-import { googleSignInHere } from '@/cloud/googleHere';
 import { JoinQuiet } from '@/onboarding/components/JoinQuiet';
+import { clearJoined, dropHeldJoin, useGymFirst } from '@/onboarding/gymFirstApi';
 import { quietStartName, verifiedFace } from '@/onboarding/joinQuiet';
-import { useAccount } from '@/store/accountStore';
+import { inviteJoinView, laterPlan } from '@/onboarding/joinVerified';
+import { showLaterNote } from '@/onboarding/laterNote';
+import { clearPendingGym, savePendingGym } from '@/onboarding/pendingGym';
 import { useGymShop } from './gymStore';
 import { takePendingInvite } from './pendingInvite';
 import { sendPendingTick } from './termsTickRun';
@@ -56,7 +58,8 @@ import { joinClearsConnect } from '@/onboarding/connectGym';
 import { joinFeatures, joinFeaturesStart, JoinChoices, JoinHead } from '@/onboarding/components/GymFirstJoin';
 import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
 import { dropHiddenMachines } from '@/onboarding/phoneSignInApi';
-import { NamedGhost } from '@/shop/VerifyMembership';
+import { NamedGhost, VerifyMembership } from '@/shop/VerifyMembership';
+import { requestGymSection } from './gymSectionRequest';
 
 type Look = { state: 'loading' } | { state: 'found'; gym: GymPreview } | { state: 'none' } | { state: 'failed'; words: string };
 
@@ -190,12 +193,53 @@ export function InviteScreen() {
   };
 
   const standing = code && hydrated ? inviteStanding(link, code) : null;
-  // R-1023 (note 3d, G2 A4, A8): from Find my gym on Android, signed in, a fresh proof for THIS gym, the phone in no
-  // gym: the verified Quiet list. Anything else keeps this screen's card (switch gym, same gym, iPhone: ON-B2).
-  const signedIn = useAccount((s) => s.account != null);
+  // R-1023 (note 3d, G2 A4, A8): from Find my gym, a fresh proof for THIS gym, the phone in no gym: the verified Quiet
+  // list. R-1059 (J2): on both phones; and every other first join here (a QR after the welcome, a typed code, the
+  // door's remembered gym) is the Quiet list too: no tick, the join waits for the WhatsApp proof, host 'app'.
   const found = foundForJoin();
   const vFace = verifiedFace({ proofWaiting: proofWaiting(), foundCode: found?.joinCode ?? null, code: code ?? '', foundMobile: found?.mobile ?? null, inGym: link != null });
-  const quietVerified = googleSignInHere() && signedIn && fromFind && standing === 'fresh' && vFace.verified;
+  const quietVerified = fromFind && standing === 'fresh' && vFace.verified;
+  const quietFresh = standing === 'fresh' && inviteJoinView('fresh').view === 'quiet';
+  // The held join of this screen: the waiting / checking / not-on-list cards, then the Gym tab once found.
+  const held = useGymFirst((s) => s.held);
+  const step = useGymFirst((s) => s.step);
+  const host = useGymFirst((s) => s.host);
+  const heldHere = host === 'app' && held != null && code != null && held.code.toUpperCase() === code.toUpperCase();
+  const progress = heldHere && step !== 'form';
+
+  /** Found (or "Skip for now" after the proof joined): the Gym tab's "My gym", or the check-in it came for. */
+  const toGym = (): void => {
+    clearJoined();
+    void clearPendingGym();
+    const to = code ? afterJoinPath(code, params.then) : '/shop';
+    if (to !== '/workout') return router.replace(to as never);
+    requestGymSection('gym');
+    router.replace('/shop');
+  };
+
+  /** "Verify later" (D1): never a join. The held join goes, the gym is remembered for the Gym tab door. */
+  const later = (): void => {
+    const h = useGymFirst.getState().held;
+    if (h?.joined) return toGym();
+    const gymName = look.state === 'found' ? look.gym.gymName : (h?.gymName ?? code ?? '');
+    const plan = laterPlan({ held: h, code: code ?? '', gymName });
+    if (plan.dropHeld) dropHeldJoin();
+    void savePendingGym({ joinCode: plan.pending.code, gymName: plan.pending.gymName });
+    showLaterNote(plan.toast);
+    router.replace('/shop');
+  };
+
+  useEffect(() => {
+    if (heldHere && step === 'found') toGym();
+    // toGym only reads the route and the code.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [heldHere, step]);
+
+  /** The app's join: an under-18 profile never joins (nothing is sent), as before the WhatsApp step. */
+  const under18Stop = async (): Promise<string | null> => {
+    const { profileUnder18 } = await import('@/cloud/copySync');
+    return (await profileUnder18()) ? UNDER18_JOIN_WORDS : null;
+  };
 
   // R-721 item 19: "Verify my number" (Find my gym) found the gym this phone is already in, joined with a code: the
   // number proof it kept is handed in here, as after a join, so the membership links and MettleUp Plus opens.
@@ -205,7 +249,7 @@ export function InviteScreen() {
   }, [standing, link]);
 
   return (
-    <Screen title={quietVerified && look.state === 'found' ? undefined : 'Join your gym'} onBack={() => leave(router, '/shop')}>
+    <Screen title={(quietVerified || quietFresh) && look.state === 'found' ? undefined : 'Join your gym'} onBack={() => (progress ? later() : leave(router, '/shop'))}>
       {look.state === 'loading' || !hydrated ? (
         <View style={{ alignItems: 'center', gap: space.md, paddingVertical: space.xxl }}>
           <ActivityIndicator color={color.accent} />
@@ -218,6 +262,8 @@ export function InviteScreen() {
         </Card>
       ) : look.state === 'none' ? (
         <GymNotFoundCard code={code} onClose={toCodeBox} />
+      ) : progress && look.state === 'found' ? (
+        <VerifyMembership gymName={look.gym.gymName} onLater={later} />
       ) : quietVerified && code ? (
         <JoinQuiet
           code={code}
@@ -225,6 +271,15 @@ export function InviteScreen() {
           fromGoogle={false}
           onOtherWays={toCodeBox}
           verified={{ shown: vFace.shown, onJoin: (n, c) => onJoin({ name: n, sharing: c }) }}
+        />
+      ) : quietFresh && code ? (
+        <JoinQuiet
+          code={code}
+          start={quietStartName({ google: null, draft: name })}
+          fromGoogle={false}
+          onOtherWays={toCodeBox}
+          host="app"
+          beforeJoin={under18Stop}
         />
       ) : (
         <Card style={{ gap: space.lg }}>

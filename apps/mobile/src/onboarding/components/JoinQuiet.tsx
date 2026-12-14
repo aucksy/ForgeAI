@@ -4,9 +4,9 @@
  * once signed in. Centred gym logo, "Join <gym>", the Plus line; one grouped card with the Name row (opens to First
  * name / Last name) and the Phone row (+91, 10-digit mobile); the caption; one "Additional benefits" switch with
  * "Review benefits"; "Not your gym? Other ways to start"; then "Join and verify with WhatsApp" at the bottom.
- * The check runs FIRST and the join waits for its proof (gymFirstApi.startJoinVerify). No "verify later".
+ * The check runs FIRST and the join waits for its proof (gymFirstApi.startJoinVerify).
  * Verified (from Find my gym with a fresh proof, InviteScreen): the phone row is locked "✓ Verified" and the button is
- * "Join <gym>". iPhone never shows this screen this release (joinQuiet.quietJoinShown).
+ * "Join <gym>". R-1059: Android AND iPhone, on the welcome and for the app's own joins (InviteScreen, host 'app').
  */
 import { mobileInput } from '@forgeai/theme';
 import NetInfo from '@react-native-community/netinfo';
@@ -29,7 +29,7 @@ import { isLightLook } from '@/theme/brandTokens';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { GYM_FIRST_WORDS } from '../gymFirst';
-import { setVerifyNumber, startJoinVerify, useGymFirst } from '../gymFirstApi';
+import { setVerifyNumber, startJoinVerify, useGymFirst, type VerifyHost } from '../gymFirstApi';
 import { allBenefitsOn, benefitsSummary, JOIN_QUIET_WORDS as W, joinQuietFace, joinQuietStack, nameCheck, setAllBenefits } from '../joinQuiet';
 import { isOffline } from '../signFirst';
 import { joinFeatures, joinFeaturesStart } from './GymFirstJoin';
@@ -56,6 +56,10 @@ export interface JoinQuietProps {
   onOtherWays: () => void;
   /** Verified state (InviteScreen, from Find my gym): the number shown "98765 43210" and the join itself. */
   verified?: { shown: string; onJoin: (name: string, choice: SharingChoice) => Promise<string | null> } | null;
+  /** R-1059 (J2): who drew it: the welcome, or the app's own join (InviteScreen: a QR, a typed code, the door). */
+  host?: VerifyHost;
+  /** R-1059 (J2): a check before the WhatsApp step (the app's join: an under-18 profile never joins); words stop it. */
+  beforeJoin?: () => Promise<string | null>;
 }
 
 /** Centred gym logo (64, rounded, the gym's own tone; first letter when no logo), as the prototype's qhead. */
@@ -77,7 +81,7 @@ function QuietLogo({ gym }: { gym: GymPreview }) {
   );
 }
 
-export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = null }: JoinQuietProps) {
+export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = null, host = 'welcome', beforeJoin }: JoinQuietProps) {
   const held = useGymFirst((s) => s.held);
   const number = useGymFirst((s) => s.number);
   const storeError = useGymFirst((s) => s.error);
@@ -143,12 +147,14 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
     setError(null);
     setBusy(true);
     try {
+      const stop = beforeJoin ? await beforeJoin() : null;
+      if (stop) return setError(stop);
       if (verified) {
         const words = await verified.onJoin(`${first.trim()} ${last.trim()}`, choice);
         if (words) setError(words);
         return;
       }
-      await startJoinVerify({ code, gymName: look.gym.gymName, first: first.trim(), last: last.trim(), choice });
+      await startJoinVerify({ code, gymName: look.gym.gymName, first: first.trim(), last: last.trim(), choice }, host);
     } finally {
       setBusy(false);
     }

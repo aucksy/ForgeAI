@@ -33,18 +33,18 @@ const ALL: SharingChoice = { trainers: true, machines: true, messages: true };
 const NONE: SharingChoice = { trainers: false, machines: false, messages: false };
 const KEYS: (keyof SharingChoice)[] = ['trainers', 'machines', 'messages'];
 
-describe('quietJoinShown: the Quiet list only on Android, signed in, with a gym code (note 3a)', () => {
-  itBuilt('full table, both platforms', () => {
+describe('quietJoinShown: the Quiet list on both phones whenever a gym code waits (R-1059 B2; sign-in comes first)', () => {
+  itBuilt('full table, both platforms: the gym code alone decides', () => {
     for (const android of [true, false])
       for (const signedIn of [true, false])
         for (const code of ['CRISPY', null, '  ']) {
-          const want = android && signedIn && code != null && code.trim().length > 0;
+          const want = code != null && code.trim().length > 0;
           expect(quietJoinShown({ android, signedIn, code })).toBe(want);
         }
   });
 
-  itBuilt("iPhone never shows it (today's R-917 join stays until ON-B2 / ON-F)", () => {
-    expect(quietJoinShown({ android: false, signedIn: true, code: 'CRISPY' })).toBe(false);
+  itBuilt('iPhone shows it too (R-1059: the old R-917 join left the welcome)', () => {
+    expect(quietJoinShown({ android: false, signedIn: true, code: 'CRISPY' })).toBe(true);
   });
 });
 
