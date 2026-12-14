@@ -62,7 +62,8 @@ side). `docs/DECISIONS.md` (2026-07-07 infra research) stays valid — reuse, do
   behind `src/crm/data/adapter.ts` — local browser adapter today, Supabase at P7.
 - Tests: `npm test` in **both** workspaces (vitest, Node). `.github/workflows/ci.yml` typechecks,
   tests and builds both on every push; `release-apk.yml` re-runs the mobile gate on a `v*` tag.
-- Build, ship gate, release steps and every other rule: `CLAUDE.md` only (cloud builds only).
+- Rules: the global `~/.claude/CLAUDE.md` (every project) plus this project's `CLAUDE.md` (build, ship gate,
+  release steps; cloud builds only). This file is status only.
 - Git author: `simpleapps108@gmail.com`. Node: prepend `%LOCALAPPDATA%\nodejs` to PATH.
 
 ## Architecture in one breath
