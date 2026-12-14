@@ -21,7 +21,7 @@
   "Main chat, 12 Dec 2026: the 3 board differences are APPROVED (History as a folded row at the top; small-caps panel headings with a coloured icon; labels 'Do today' and 'See request'). The count mismatch (bell vs Today's badge vs tab title) is fixed inside this card: one per-person number from owner_alert_list, no server change (design note s3 item 5, s10)."
  ],
  "approved_by": "Owner, 12 Dec 2026, to the 5 questions of docs/plans/notifications-complaints-door.md: \"yes to all 5, start building\". Bell Option A chosen on https://claude.ai/artifact/PRAK9vyk15t9P17fp1avDN.",
- "status": "active",
+ "status": "done",
  "session_id": "3d193cdd-d42d-455c-90a0-73776e97101d",
  "dark": false,
  "file_boundary": [
@@ -227,8 +227,8 @@
    "evidence": "CI 49149484344 (and 49145461893 for the same bell code), real panel in Chromium with the fake 0098 server: happy path bell-a-uat (groups, one verb per job, one count 6 on bell + Today badge + tab title, Reply opens Member questions); negative (no verb on news rows, no 'Your gym' heading, no Waiting tag, no button on a cleared fees card); regression r1003-uat (fees due leaves the number once seen) and whatsnew J149; phone sizes 360 and 390 px plus desktop 1280; edge: none (All done), news only, many; life events bell-a-life L1 sideways and back, L2 2 min in background, L3 offline 3 min, L4 open 10 min. Pictures read by Claude: dashboard-uat-pictures bell-a-00..08, bell-a-life-1..6."
   },
   "G7_delivered": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "14 Dec 2026 06:16 IST: admin panel deployed from main e9be84199 (deploy gate PASS, tag deploy-panel-20261214T004632Z), Cloudflare version bd35e600-5925-41f7-ab35-d91274c37f5f. Live check: app.mettleup.fit serves assets/index-GmV7OYEB.js (the CI 49181921163 dashboard-dist build), which holds 'Do today', 'For your info' and the 14 Dec What's new line. Owner approval: \"Okay do it ... I want it Live by 8am\" (13 Dec 2026 ~23:35 IST)."
   }
  },
  "escapes": [],
