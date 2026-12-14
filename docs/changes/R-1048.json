@@ -62,7 +62,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "CI 49084389121 green on land/rel084-final e2a50d512 (check incl. Panel Worker tests, database, razorpay-test-mode); landed on main as e2a50d512 (13 Dec ~13:45 IST)."
+      "evidence": "CI 49084389121 green on e2a50d512 (landed on main): job check, Panel Worker tests all pass, R4-13 included. Phone tests 49087779955 green on the same commit."
     },
     "G5_review": {
       "done": true,
@@ -78,8 +78,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Waits: panel deploy is not part of this change; the next panel deploy carries it (owner yes per deploy)."
+      "done": true,
+      "evidence": "Proof by test, the only place the change shows: payBudget.test.mjs 14/14 locally and the full Panel Worker suite in CI 49084389121. Happy path: the old account token that ran out is refreshed and its old link found paid. Negative: the new token with 30 days left is NOT refreshed (asserts cfRefreshed == [r_old] only). Regression: the rest of the pay tests (R4-1..R4-14, two Pay taps at once) pass. Live: callers pass the run start time (Date.now() at the start of the run), so a live answer differs only by seconds against a 1-day margin; no screen, no words."
     },
     "G7_delivered": {
       "done": false,
