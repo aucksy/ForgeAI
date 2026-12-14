@@ -22,7 +22,7 @@
   "findings": [
     "Owner, 14 Dec 2026 (his words): 'once you start become a member journey and come and complete it and come back to it, then there is no exit. Like it just stays there on become a member screen. Someone goes back, then there is no exit. So only if someone closes the app, relaunches it, then only it proceeds further ... Maybe even for the WhatsApp journey, like contact the gym may have the same issue. So just analyze the onboarding journey again and see that there are proper exits and closes to all the journeys here.'"
   ],
-  "approved_by": "",
+  "approved_by": "Owner, 14 Dec 2026 ~23:40 IST, before sleep, on the approved onboarding prototype (artifact ef9e5b51), which includes this come-back journey: \"On both the apps, the onboarding journey exactly as the prototype. There should be no mistakes ... If there are any gaps that you identify, then you make the best decision to achieve this goal.\"",
   "status": "active",
   "waiting_reason": "Opened 14 Dec 2026 as waiting only because 25 cards are already active (the in-progress cap). Plan and 360 review are done here; it turns active when one active card closes or is parked by its own chat, then goes to the Claude Design board and the owner's yes.",
   "session_id": "58d3dd49-aaff-402e-a8e9-9bb321c99f7e",
