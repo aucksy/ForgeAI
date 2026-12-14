@@ -1,0 +1,84 @@
+/**
+ * D33/D34 (night build 15 Dec 2026): the holding point of welcome-back mode. A member signs in on a new or reset phone
+ * and her saved data has a gym (the profile's gym name is not empty): the app does NOT open by itself. The welcome
+ * shows the join screen in welcome-back mode (builder J draws it). A join, "Verify later" or Back calls
+ * finishWelcomeBack(), which sets the app up from the saved profile and brings the copy back in full.
+ *
+ * The mark lives in `meta` (an erase wipes it), so an app killed in back mode reopens on the same back-mode join screen,
+ * never on the sign-in screen and never half set up. While it is set, MERGE_PENDING stays '1': nothing on this phone is
+ * sent before the saved profile is applied in full.
+ */
+import { getMeta, setMeta } from '@/db';
+import type { OnboardingInput } from './form';
+import type { WelcomeBack } from './signFirst';
+
+export const WELCOME_BACK_KEY = 'welcome_back';
+
+export interface WelcomeBackMark {
+  back: WelcomeBack;
+  profile: OnboardingInput;
+}
+
+/** D33: back mode only when the saved profile names a gym; a solo lifter goes straight in. PURE. */
+export function welcomeBackFrom(
+  profile: { name: string | null; gym_name: string | null } | null,
+  workouts: number,
+  gymCode: string | null,
+): WelcomeBack | null {
+  if (!profile || !(profile.gym_name ?? '').trim()) return null;
+  const first = (profile.name ?? '').trim().split(/\s+/)[0] ?? '';
+  return { firstName: first, workouts: Math.max(0, Math.floor(workouts)), photoUrl: null, gymCode: gymCode && gymCode.trim() ? gymCode.trim() : null };
+}
+
+/** The mark in a `meta` value, or null when there is none or it is unreadable. PURE. */
+export function parseWelcomeBackMark(raw: string | null | undefined): WelcomeBackMark | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as Partial<WelcomeBackMark> | null;
+    const b = v?.back;
+    if (!b || typeof b.firstName !== 'string' || typeof b.workouts !== 'number' || !v?.profile || typeof v.profile !== 'object') return null;
+    return {
+      back: { firstName: b.firstName, workouts: b.workouts, photoUrl: typeof b.photoUrl === 'string' ? b.photoUrl : null, gymCode: typeof b.gymCode === 'string' ? b.gymCode : null },
+      profile: v.profile as OnboardingInput,
+    };
+  } catch {
+    // quiet: an unreadable mark reads as none; the signed-in member then sets the app up from her saved copy
+    return null;
+  }
+}
+
+export async function saveWelcomeBack(mark: WelcomeBackMark): Promise<void> {
+  await setMeta(WELCOME_BACK_KEY, JSON.stringify(mark));
+}
+
+export async function readWelcomeBack(): Promise<WelcomeBackMark | null> {
+  return parseWelcomeBackMark(await getMeta(WELCOME_BACK_KEY));
+}
+
+/**
+ * Leave welcome-back mode (a join, "Verify later" or Back): the app is set up from the saved profile, the copy is
+ * brought back in full (the profile was skipped while none was on the phone), then the copy may send again.
+ */
+export async function finishWelcomeBack(): Promise<void> {
+  const mark = await readWelcomeBack();
+  if (!mark) return;
+  const { setCopyPaused, bringBackCopy } = await import('@/cloud/copySync');
+  const { MERGE_PENDING_KEY } = await import('@/cloud/accountMeta');
+  setCopyPaused(true);
+  try {
+    const { hasMemberProfile } = await import('./db/dataActions');
+    if (!(await hasMemberProfile())) {
+      const { useOnboarding } = await import('./store/onboardingStore');
+      await useOnboarding.getState().complete(mark.profile);
+      // R-782: a member brought back from her copy is not new: no "connect your gym" screen.
+      (await import('./connectGym')).takeWelcomeDone();
+    }
+    await setMeta(WELCOME_BACK_KEY, '');
+    const again = await bringBackCopy();
+    await setMeta(MERGE_PENDING_KEY, again.ok ? '' : '1');
+  } catch (e) {
+    console.warn('[welcomeBack] finishing back mode failed; the bring-back is tried again before the next copy', e);
+  } finally {
+    setCopyPaused(false);
+  }
+}

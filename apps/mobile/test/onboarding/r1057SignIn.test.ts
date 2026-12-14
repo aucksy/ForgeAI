@@ -159,12 +159,42 @@ describe('the tick is asked every time on the sign-in screen (D2, D-S5)', () => 
 });
 
 describe('iPhone plumbing (R-1057.md 3, 8)', () => {
-  it.fails('Apple sign-in hashes the nonce for Apple and gives the raw nonce to Supabase', () => {
+  it('Apple sign-in hashes the nonce for Apple and gives the raw nonce to Supabase', () => {
     const a = src('cloud/appleSignIn.ts');
     expect(a).toContain('signInWithIdToken');
     expect(a).toContain("provider: 'apple'");
     expect(a).toContain('SHA256');
     expect(a).toContain('getCredentialStateAsync');
+    // the hashed nonce goes to Apple, the raw one to Supabase
+    expect(a).toMatch(/signInAsync\(\{[\s\S]*?nonce: hashed/);
+    expect(a).toMatch(/signInWithIdToken\(\{ provider: 'apple', token: cred\.identityToken, nonce: raw \}\)/);
+    // the name is saved to the account before the phone keeps the account
+    expect(a.indexOf('auth.updateUser')).toBeLessThan(a.indexOf('return adoptSignIn('));
+  });
+  it('Apple start check signs out only on revoked or not found; a closed sheet is not an error', async () => {
+    const ap = await import('@/cloud/appleSignIn');
+    expect(ap.appleSignOutNeeded(ap.APPLE_STATE.REVOKED)).toBe(true);
+    expect(ap.appleSignOutNeeded(ap.APPLE_STATE.NOT_FOUND)).toBe(true);
+    expect(ap.appleSignOutNeeded(ap.APPLE_STATE.AUTHORIZED)).toBe(false);
+    expect(ap.appleSignOutNeeded(ap.APPLE_STATE.TRANSFERRED)).toBe(false);
+    expect(ap.appleSignOutNeeded(null)).toBe(false);
+    expect(src('cloud/appleSignIn.ts')).toMatch(/APPLE_CANCEL_CODE\) return null/);
+  });
+  it('Apple name: saved only when Apple gives it', async () => {
+    const ap = await import('@/cloud/appleSignIn');
+    expect(ap.appleNameData(null)).toBeNull();
+    expect(ap.appleNameData({ givenName: ' ', familyName: null })).toBeNull();
+    expect(ap.appleNameData({ givenName: 'Priya', familyName: 'Shah' })).toEqual({ full_name: 'Priya Shah', given_name: 'Priya', family_name: 'Shah' });
+  });
+  it('the stored account keeps its way; a refused sign-in is tagged and the last account is remembered masked (S4)', async () => {
+    const m = await import('@/cloud/accountMeta');
+    expect(m.parseStoredAccount(JSON.stringify({ userId: 'u', email: null, name: null, since: 1, way: 'apple' }))?.way).toBe('apple');
+    expect(m.parseStoredAccount(JSON.stringify({ userId: 'u', since: 1, way: 'fax' }))?.way).toBeUndefined();
+    expect(m.parseAccountLook(JSON.stringify({ way: 'google', masked: 'pr•••@gmail.com' }))).toEqual({ way: 'google', masked: 'pr•••@gmail.com' });
+    expect(m.parseAccountLook('nonsense')).toBeNull();
+    const acc = src('cloud/account.ts');
+    expect(acc).toContain('throw new AccountError(otherPersonWords, REFUSED_OTHER_PERSON)');
+    expect(acc).toContain('LAST_ACCOUNT_LOOK_KEY');
   });
   it('Google on iPhone has its iOS client id; the Apple plugin and entitlement are in app.json', () => {
     expect(src('cloud/account.ts')).toContain('iosClientId');
@@ -172,5 +202,34 @@ describe('iPhone plumbing (R-1057.md 3, 8)', () => {
     expect(app).toContain('expo-apple-authentication');
     expect(app).toContain('usesAppleSignIn');
     expect(app).toContain('com.googleusercontent.apps.301992813103-2qsjjkes7534v43pnk6n6mb1nmj9kn86');
+  });
+});
+
+describe('welcome-back holding point (D33, D34)', () => {
+  it('back mode only when the saved profile names a gym; a solo lifter goes straight in', async () => {
+    const { welcomeBackFrom } = await import('@/onboarding/welcomeBackMark');
+    expect(welcomeBackFrom({ name: 'Priya Shah', gym_name: 'Crispy Curves' }, 12, null)).toEqual({ firstName: 'Priya', workouts: 12, photoUrl: null, gymCode: null });
+    expect(welcomeBackFrom({ name: 'Priya', gym_name: 'Iron Den' }, 3, ' 3A9DE2 ')?.gymCode).toBe('3A9DE2');
+    expect(welcomeBackFrom({ name: 'Priya', gym_name: '  ' }, 12, null)).toBeNull();
+    expect(welcomeBackFrom(null, 12, null)).toBeNull();
+  });
+  it('the mark survives a restart as JSON and a damaged one reads as none', async () => {
+    const { parseWelcomeBackMark } = await import('@/onboarding/welcomeBackMark');
+    const mark = { back: { firstName: 'Priya', workouts: 2, photoUrl: null, gymCode: null }, profile: { name: 'Priya' } };
+    expect(parseWelcomeBackMark(JSON.stringify(mark))?.back.firstName).toBe('Priya');
+    expect(parseWelcomeBackMark('{')).toBeNull();
+    expect(parseWelcomeBackMark(JSON.stringify({ back: { firstName: 'P' } }))).toBeNull();
+  });
+  it('must not: with welcome-back the sign-in does not open the app or clear the pending bring-back', () => {
+    const st = src('store/accountStore.ts');
+    const at = st.indexOf('if (back && profile)');
+    expect(at).toBeGreaterThan(0);
+    const branch = st.slice(at, st.indexOf("welcomeBack: back };", at));
+    expect(branch).toContain('saveWelcomeBack');
+    expect(branch).not.toContain('complete(');
+    expect(branch).not.toContain('MERGE_PENDING_KEY');
+    // the refusal on a shared phone is passed on with the masked account (S4)
+    expect(st).toContain('refused: true, other: look?.masked ?? null');
+    expect(st).toContain("opts.way === 'apple'");
   });
 });

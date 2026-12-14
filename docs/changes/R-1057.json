@@ -74,7 +74,9 @@
     "docs/launch/",
     "docs/ios/PARITY.yaml",
     "apps/mobile/src/shop/joinTerms.ts",
-    "apps/mobile/.maestro/"
+    "apps/mobile/.maestro/",
+    "apps/mobile/src/onboarding/welcomeBackMark.ts",
+    "apps/mobile/src/onboarding/components/WelcomeGoogle.tsx"
   ],
   "screens": [
     "Sign in (first screen, both phones)",
@@ -184,7 +186,9 @@
     "D-S9 (= D34): accountStore does not call useOnboarding.complete when welcomeBack is set; welcomeBack is saved in the onboarding store so a killed app reopens on the back-mode join screen; J's screen completes onboarding on join / Verify later / Back.",
     "D-S10: upgrade ask lives in a new pure file onboarding/upgradeAsk.ts; it returns false while the R-1054 restore gate is not 'open' (R-1054 owner MUST 1). restoreGate.ts/restoreGateRun.ts change only if needed; if changed, phoneWay and openRestoreGate's {view:'open',account:null,phoneWay:false} stay, install_mark stays in STORAGE_LEFT_OUT, and the PARITY.yaml restoreGateRun line stays (R-1054 MUSTs 2-3); uat-rel-r1054-restore(+dark) run on the land commit (MUST 4).",
     "D-S11: the sign-in tick is recorded with how='google' for both Google and Apple (it means 'the sign-in screen tick'); TickHow is not widened tonight.",
-    "D-S12: iPhone with no gym code after sign-in returns { kind: 'findGym', iphoneCodeLost: true }; until builder G lands, WelcomeScreen treats it as the setup steps (S keeps today's connectGymAfterWelcome call; G switches it, S6)."
+    "D-S12: iPhone with no gym code after sign-in returns { kind: 'findGym', iphoneCodeLost: true }; until builder G lands, WelcomeScreen treats it as the setup steps (S keeps today's connectGymAfterWelcome call; G switches it, S6).",
+    "D-S13: the welcome-back holding point (D34) is a meta mark 'welcome_back' {back, profile} (onboarding/welcomeBackMark.ts), not a zustand field: it survives a kill and an erase wipes it. While it is set the bring-back stays pending (nothing sent). J's back mode calls finishWelcomeBack() on a join, Verify later or Back; it sets the app up from the saved profile and brings the copy back in full. The older Google path (WelcomeGoogle, QA only after D20) calls it at once, so it opens the app as before.",
+    "D-S14: a refused sign-in carries detail 'refused-other-person'; the masked 'other' account comes from meta 'last_account_look' written at every adopted sign-in (old phones: none, so the refusal goes straight to the erase)."
   ],
   "live_steps": [
     "L5 (S15): register mettleup.fit with Apple's private email relay before any email promise to Apple 'Hide My Email' addresses.",
