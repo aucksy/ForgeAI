@@ -124,6 +124,10 @@
     {
      "date": "15 Dec 2026",
      "text": "Find my gym now also finds a member whose plan ended in the last 12 months or starts later, only when her first name matches the gym's list. A plan the gym cancelled counts the same way as the join already does (found only if she was added in the last 90 days). Archived members and suspended gyms are never shown, and these rows show no end date, money or visits. Database tests prove each of these rules."
+    },
+    {
+     "date": "15 Dec 2026",
+     "text": "No release tonight, even to internal testing. Why: the new app uses two database changes (0163 wider Find my gym, 0164 number on another account) that are not live, and live database changes need your yes. An app sent out first would fail at Find my gym and at joining. On your yes the order is: the 2 database changes, then the admin panel deploy, then the app release (Play internal testing and internal TestFlight)."
     }
    ],
    "serious": [],
