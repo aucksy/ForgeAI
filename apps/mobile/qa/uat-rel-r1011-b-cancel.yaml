@@ -1,6 +1,6 @@
 # R-1011 (ledger ON-A): Google closed by the member (QA stand-in answer=cancel), no gym. SHOT = picture prefix.
 #  1. "Get stronger every week" first screen with Continue with Google.
-#  2. Tick, Google -> closed: "Google sign-in was closed. Try again." The screen
+#  2. Tick, Google -> closed: "Google sign-in did not finish. Try again." The screen
 #     stays; Continue with Google is still there.
 #  3. NEGATIVE (R-1057): no "Continue with phone number" after the closed sheet (Android has only Google now).
 # No `env:` default here (trap 22).
@@ -44,7 +44,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Google sign-in was closed. Try again.$"
+      FIND: "^Google sign-in did not finish. Try again.$"
 - runFlow:
     file: sub-see.yaml
     env:

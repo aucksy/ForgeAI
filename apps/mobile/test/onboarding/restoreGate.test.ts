@@ -225,7 +225,7 @@ describe('the restore words (note B4.5, B11): existing words, one new line', () 
     const { RESTORE_FACE } = await load();
     expect(RESTORE_FACE.title).toBe('Welcome back');
     expect(RESTORE_FACE.line).toBe(
-      'Use the same phone number or Google account you used before. Your saved workouts are still on your account, and the workouts on this phone stay safe.',
+      'Use the same phone number or Google account you used before. Your saved workouts are still in your account, and the workouts on this phone are safe.',
     );
   });
 

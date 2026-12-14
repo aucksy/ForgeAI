@@ -21,12 +21,12 @@ export const SIGN_FIRST_WORDS = {
   apple: 'Continue with Apple',
   signingIn: 'Signing in…',
   under18Link: 'I am under 18',
-  under18Body: 'MettleUp is for people aged 18 or older.',
+  under18Body: 'You must be 18 or older to use MettleUp.',
   under18Close: 'Close',
-  downTitle: 'We could not reach MettleUp',
-  downBody: 'We could not reach MettleUp. Start a workout now, and sign in later. This workout is saved to your account then.',
+  downTitle: 'We could not connect to MettleUp',
+  downBody: 'We could not connect to MettleUp. You can start a workout now and sign in later. We will save this workout to your account when you sign in.',
   notNow: 'Not now',
-  eraseLink: 'Erase this phone’s workouts and start fresh',
+  eraseLink: 'Erase the workouts on this phone and start fresh',
   eraseGo: 'Erase and start fresh',
   cancel: 'Cancel',
   retry: 'Try again',
@@ -38,7 +38,7 @@ export const SIGN_FIRST_WORDS = {
   stillOffline: 'Still offline.',
   qaSaid: (answer: string) => `QA: made-up Google answer (${answer})`,
   failed: (way: 'google' | 'apple') => `Could not sign in with ${way === 'apple' ? 'Apple' : 'Google'}. Check your internet and try again.`,
-  eraseFailed: 'Could not erase this phone. Please try again.',
+  eraseFailed: 'We could not erase the workouts on this phone. Try again.',
 } as const;
 
 /**
@@ -59,8 +59,8 @@ export function signInWays(iphone: boolean): ('apple' | 'google')[] {
 
 /** The line after the member closed a sign-in sheet: the other way on iPhone; Android has only Google. PURE. */
 export function closedLine(way: 'google' | 'apple', iphone: boolean): string {
-  if (way === 'apple') return 'Apple sign-in was closed. Try again, or continue with Google.';
-  return iphone ? 'Google sign-in was closed. Try again, or continue with Apple.' : 'Google sign-in was closed. Try again.';
+  if (way === 'apple') return 'Apple sign-in did not finish. Try again, or tap “Continue with Google”.';
+  return iphone ? 'Google sign-in did not finish. Try again, or tap “Continue with Apple”.' : 'Google sign-in did not finish. Try again.';
 }
 
 /** S4: "Sign in as <masked account>" for a refused sign-in on a shared phone. PURE. */
@@ -72,8 +72,8 @@ export function eraseSheetBody(neverBackedUp: number): string {
     neverBackedUp <= 0
       ? ''
       : neverBackedUp === 1
-        ? ' 1 workout was never backed up and will be lost.'
-        : ` ${neverBackedUp} workouts were never backed up and will be lost.`;
+        ? ' 1 workout is not backed up, so you will lose it.'
+        : ` ${neverBackedUp} workouts are not backed up, so you will lose them.`;
   return `Erase the workouts on this phone?${lost} Backed-up workouts stay in the other account.`;
 }
 

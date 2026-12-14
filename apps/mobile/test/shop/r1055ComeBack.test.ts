@@ -202,7 +202,7 @@ describe('the words (member-words; "Try again", never "Check again")', () => {
     expect(COME_BACK_WORDS.relaunch('Crispy Curves')).toBe('Verify your number again to finish joining Crispy Curves.');
     expect(COME_BACK_WORDS.deskLine).toBe('When the desk adds your number, tap Try again.');
     expect(COME_BACK_WORDS.tryAgain).toBe('Try again');
-    expect(COME_BACK_WORDS.offline).toBe('No internet. Tap Try again when you are back online.');
+    expect(COME_BACK_WORDS.offline).toBe('You are offline. Tap “Try again” when you are back online.');
     expect(COME_BACK_WORDS.deskNotYet).toBe('The desk has not added your number yet. Try again after the desk replies.');
   });
   itBuilt('negative: no line says "check" and none promises a payment the app cannot prove', () => {

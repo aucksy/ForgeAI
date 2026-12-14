@@ -180,10 +180,10 @@ export const FIND_GYM = {
   nameLabel: 'Your first name, as your gym has it',
   namePlaceholder: 'e.g. Priya',
   // R-1060 (G3): asked only when the server found her number under another first name.
-  nameCheck: 'Your gym may have another first name for you. Type your first name as your gym has it, then tap Verify with WhatsApp.',
+  nameCheck: 'Your gym may have saved a different first name for you. Type the first name your gym uses for you, then tap “Verify with WhatsApp”.',
   go: 'Verify with WhatsApp',
   // R-1060 (D22): true today. The proven number stays on this phone; if she joins, the gym keeps it on her record.
-  privacy: 'We use your number only to find your gym on its member list. If you join, your gym keeps it with your member record.',
+  privacy: 'We use your number only to find you on your gym’s member list. If you join, your gym keeps it with your member record.',
   how: 'WhatsApp opens with a short message to MettleUp. Send it, then come back to this app. You pay nothing. We reply once to say it arrived, and send nothing else.',
   waitingTitle: 'Send the message in WhatsApp',
   waitingBody: 'After you send it, come back here. We look for your gym as soon as it arrives.',
@@ -193,7 +193,7 @@ export const FIND_GYM = {
   checkingSub: 'This takes a few seconds.',
   // R-1060: several gyms have her number (a found gym otherwise opens its join screen straight away).
   pickTitle: 'Pick your gym',
-  pickBody: 'Your number is on the member list of more than one gym. Pick the gym you train at.',
+  pickBody: 'Your number is on the member list of more than one gym. Pick the gym where you train.',
   // R-1060 (findNone, approved prototype): no gym on MettleUp has the number.
   noneTitle: 'Your gym is not on MettleUp yet',
   noneBody: (phone: string): string =>

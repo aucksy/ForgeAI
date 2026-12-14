@@ -46,7 +46,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^MettleUp is for people aged 18 or older.$"
+      FIND: "^You must be 18 or older to use MettleUp.$"
 - assertNotVisible: "^Continue with Google$"
 - takeScreenshot: ${SHOT}-1b-under18
 - tapOn:

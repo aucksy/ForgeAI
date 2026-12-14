@@ -30,7 +30,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Confirm your phone number with one WhatsApp message to keep your workouts safe\. MettleUp then saves your workouts, routines and body weight by itself\..*'
+      FIND: '^Confirm your phone number with one WhatsApp message to keep your workouts safe\. MettleUp saves your workouts, routines and body weight automatically\..*'
 - runFlow:
     file: sub-see.yaml
     env:

@@ -58,7 +58,7 @@ describe('back-mode words (J8)', () => {
 
   itBuilt('the restore still running: no number', () => {
     expect(backWords(PRIYA, false).body).toBe(
-      'Your workouts are coming back to this phone. Verify your number to reconnect to your gym.',
+      'We are bringing your workouts back to this phone. Verify your number to reconnect to your gym.',
     );
   });
 

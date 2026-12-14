@@ -66,7 +66,7 @@ export function phoneAccountAnswerFrom(raw: unknown): PhoneAccountAnswer {
 export const PHONE_ACCOUNT_WORDS = {
   /** Settings card, not signed in: what it does for them first. */
   cardBody:
-    'Confirm your phone number with one WhatsApp message to keep your workouts safe. MettleUp then saves your workouts, routines and body weight by itself. On a new phone, sign in with the same number and everything comes back.',
+    'Confirm your phone number with one WhatsApp message to keep your workouts safe. MettleUp saves your workouts, routines and body weight automatically. On a new phone, sign in with the same number to bring them back.',
   /** Owner's yes, 25 Nov 2026. */
   privacy: 'If you sign in with your phone number, your number (kept only as a scrambled code) is used to find your saved workouts.',
   phoneButton: 'Continue with your phone number',

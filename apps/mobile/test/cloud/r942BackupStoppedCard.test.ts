@@ -70,7 +70,7 @@ describe('Settings, Backup and restore after the sign-in was lost (owner yes, 9 
   it('the words are the board frame SignInAgain, word for word', () => {
     expect(ACCOUNT_WORDS.signInAgainTitle).toBe('Sign in again');
     expect(ACCOUNT_WORDS.signInAgainBody).toBe(
-      'Use the same phone number or Google account you used before. Your saved workouts are still on your account, and the workouts on this phone stay safe.',
+      'Use the same phone number or Google account you used before. Your saved workouts are still in your account, and the workouts on this phone are safe.',
     );
   });
 
@@ -84,7 +84,7 @@ describe('Settings, Backup and restore after the sign-in was lost (owner yes, 9 
 
   it('where Google sign-in cannot run (iPhone) the words name only the phone number', () => {
     expect(ACCOUNT_WORDS.signInAgainBodyPhoneOnly).toBe(
-      'Use the same phone number you used before. Your saved workouts are still on your account, and the workouts on this phone stay safe.',
+      'Use the same phone number you used before. Your saved workouts are still in your account, and the workouts on this phone are safe.',
     );
     expect(ACCOUNT_WORDS.signInAgainBodyPhoneOnly).not.toMatch(/Google/);
   });

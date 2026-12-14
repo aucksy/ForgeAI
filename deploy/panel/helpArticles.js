@@ -551,13 +551,12 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Join your gym in the app',
     text:
-      'First sign in when you open the app. On Android, tap "Continue with Google". On iPhone, tap "Continue with Apple" or "Continue with Google". ' +
+      'Sign in when you first open the app with "Continue with Google", or "Continue with Apple" on iPhone. ' +
       '1. Open the Gym tab. ' +
-      '2. Tap "Verify with my phone number" and verify the number you gave your gym with WhatsApp. Or tap "Scan the QR code at your gym" and scan the poster at the gym desk, or tap "Type a gym code", type the code and tap Next. ' +
-      '3. Type your name. Switch off any "Optional features" you do not want. Tick the box: you are 18 or older and agree to the terms. ' +
-      '4. Tap "Join gym". ' +
-      '5. Type the phone number your gym has and tap "Verify with WhatsApp", so your plan shows in the app. Or tap "Verify later" and do it from the Gym tab. ' +
-      'Gym not on MettleUp yet? Tap "Recommend MettleUp to my gym" in the Gym tab.',
+      '2. Tap "Verify with my phone number", then use WhatsApp to verify the number you gave your gym. You can also tap "Scan the QR code at your gym", or tap "Type a gym code", enter the code, and tap "Next". ' +
+      '3. Check your name. Switch off "Additional benefits" if you do not want them. ' +
+      '4. Tap "Join and verify with WhatsApp", send the message, and come back to the app. If your number is already verified, tap the join button. ' +
+      'If your gym does not use MettleUp yet, tap "Recommend MettleUp to my gym".',
     screens: [
       'apps/mobile/src/app/(tabs)/shop.tsx',
       'apps/mobile/src/app/j/[code].tsx',
@@ -932,12 +931,12 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Back up and restore your workouts',
     text:
-      'Your MettleUp account is your backup. You sign in when you first open the app, and your workouts, routines and body weight are then saved by themselves. ' +
-      'On a new phone, sign in with the same account and your workouts come back by themselves. ' +
-      'Signed out? Open Profile, tap Settings, then "Backup and restore", and sign in again with the same account: "Continue with Google", or on iPhone also "Continue with Apple". An older account made with your phone number signs in with that number. ' +
-      '"Download my data" makes one file with everything, a copy for your own records. ' +
-      '"Restore from a backup" brings back a file you saved: tap "Choose backup file", then "Replace everything on this phone" or "Add to what\'s here". ' +
-      'Used Google Drive backup in an older version on Android? Tap "Bring back a Google Drive backup", then "Find my Drive backup".',
+      'Your MettleUp account backs up your data. When you sign in, MettleUp saves your workouts, routines and body weight automatically. ' +
+      'On a new phone, sign in with the same account, and your workouts come back. ' +
+      'If you are signed out, open Profile, tap Settings, then "Backup and restore". Sign in again with the same account using "Continue with Google", or "Continue with Apple" on iPhone. Older phone-number accounts sign in with that number. ' +
+      '"Download my data" saves one file with everything. ' +
+      '"Restore from a backup": tap "Choose backup file", then "Replace everything on this phone" or "Add to what\'s here". ' +
+      'For an old Google Drive backup on Android, tap "Bring back a Google Drive backup", then "Find my Drive backup".',
     screens: [
       'apps/mobile/src/app/settings/backup.tsx',
       'apps/mobile/src/app/settings/save-backup.tsx',
@@ -990,12 +989,12 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Find your gym with your mobile number',
     text:
-      'On the Gym tab, tap "Verify with my phone number". Type the mobile number you gave your gym, then tap "Verify with WhatsApp". ' +
-      'WhatsApp opens with a short message to MettleUp. Send it from that number, then come back to the app. You pay nothing. ' +
-      'If your gym uses MettleUp and has your number on its member list, the app opens your gym’s join screen. If more than one gym has your number, pick the gym you train at. ' +
-      'If the app asks for your first name, type it as your gym has it, then tap "Verify with WhatsApp" again. ' +
-      'If no gym is found, tap "Try another number", or tap "Recommend MettleUp to my gym" to send your gym a message about MettleUp. Everything else in the app works without a gym. ' +
-      'You can also join on the Gym tab with "Scan the QR code at your gym" or "Type a gym code".',
+      'On the Gym tab, tap "Verify with my phone number". Type the number your gym has, then tap "Verify with WhatsApp". ' +
+      'Send the WhatsApp message from that number, then come back to the app. You pay nothing. ' +
+      'If your gym has your number, its join screen opens. If more than one gym has it, pick the gym where you train. ' +
+      'If the app asks for your first name, type it the way your gym has it and tap "Verify with WhatsApp" again. ' +
+      'If the app finds no gym, tap "Try another number" or "Recommend MettleUp to my gym". Everything else works without a gym. ' +
+      'You can also tap "Scan the QR code at your gym" or "Type a gym code".',
     screens: ['apps/mobile/src/app/find-gym.tsx'],
   },
   {
@@ -1005,7 +1004,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'Your plan: Basic and MettleUp Plus',
     text:
       'On Android phones, open Settings, then "Plan" to see your plan. ' +
-      'Basic: logging workouts, your history, up to 4 routines and 7 exercises of your own, the rest timer, backup and export, and charts of the last 3 months. ' +
+      'Basic: logging workouts, your history, up to 4 routines and 7 exercises of your own, the rest timer, backup and export, and 3 months of charts. ' +
       'MettleUp Plus adds the watch app, older charts, suggested weight and reps, the 1-rep max and plate calculators, and no limit on routines or exercises of your own. Routines from your gym or trainer never count. ' +
       'New members get MettleUp Plus free for 30 days. Members of a gym that uses MettleUp, gym owners and desk staff get it free: on the Gym tab, tap "Verify with my phone number". ' +
       'Nothing you made is deleted, and your workouts and history never lock.',

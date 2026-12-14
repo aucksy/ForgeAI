@@ -143,9 +143,9 @@ export const REASK_WORDS = {
     'When you join a gym, the three optional features start switched on. You can switch each one off before you tap "Join gym", or later in Settings.',
     "On Android, a small copy of your profile photo is kept in your phone's own backup, so it comes back when you install the app again.",
     // R-1057/R-1058 (15 Dec 2026): the notice's 15 Dec changes, shortened.
-    'You now need a MettleUp account to start using the app. You sign in with Google, or with Apple on iPhone.',
-    'Find my gym also finds members whose plan ended in the last 12 months or starts later. Then your first name must match too.',
-    'When you verify your number, we also check whether it is the sign-in number of another MettleUp account.',
+    'You now need a MettleUp account to use the app. Sign in with Google, or with Apple on an iPhone.',
+    'Find my gym also finds members whose gym plan ended in the last 12 months or starts later. In those cases, your first name must match too.',
+    'When you verify your number, we also see if it is already used to sign in to another MettleUp account.',
   ],
   /** Under the list, for everyone. "Next time" = the next start of the app, or its next return from the background (G5). */
   again: 'If you go back without agreeing, we ask you again next time you open the app.',

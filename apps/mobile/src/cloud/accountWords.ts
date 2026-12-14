@@ -14,7 +14,7 @@ export const ACCOUNT_WORDS = {
   cardTitle: 'Keep your workouts on MettleUp',
   // R-320 (owner, 4 Nov 2026): the MettleUp account is the one backup. member-words: what it does for them first.
   cardBody:
-    'Sign in with Google to keep your workouts safe. MettleUp then saves your workouts, routines and body weight to your account by itself. On a new phone, sign in again and everything comes back.',
+    'Sign in with Google to keep your workouts safe. MettleUp saves your workouts, routines and body weight to your account automatically. On a new phone, sign in again to bring them back.',
   privacy: 'Only you can see what is saved. Your gym cannot. Progress photos stay on this phone.',
   signIn: 'Continue with Google',
   signedInAs: (email: string | null): string => (email ? `Signed in as ${email}` : 'Signed in with Google'),
@@ -29,16 +29,16 @@ export const ACCOUNT_WORDS = {
   // R-942 (owner's yes, 9 Dec 2026, board frame SignInAgain): Settings, Backup and restore after the sign-in was lost.
   signInAgainTitle: 'Sign in again',
   signInAgainBody:
-    'Use the same phone number or Google account you used before. Your saved workouts are still on your account, and the workouts on this phone stay safe.',
+    'Use the same phone number or Google account you used before. Your saved workouts are still in your account, and the workouts on this phone are safe.',
   // R-942 iPhone pictures (run 48253546964): no Google sign-in where it cannot run (iPhone), so name only the number.
   signInAgainBodyPhoneOnly:
-    'Use the same phone number you used before. Your saved workouts are still on your account, and the workouts on this phone stay safe.',
+    'Use the same phone number you used before. Your saved workouts are still in your account, and the workouts on this phone are safe.',
   // R-1057 S1 (15 Dec 2026): an account made with Sign in with Apple (iPhone) names only Apple.
   signInAgainBodyApple:
-    'Use the same Apple account you used before. Your saved workouts are still on your account, and the workouts on this phone stay safe.',
+    'Use the same Apple account you used before. Your saved workouts are still in your account, and the workouts on this phone are safe.',
   // R-1057: the iPhone signs in with Apple or Google (the card for a member with no account yet).
   cardBodyIphone:
-    'Sign in with Apple or Google to keep your workouts safe. MettleUp then saves your workouts, routines and body weight to your account by itself. On a new phone, sign in again and everything comes back.',
+    'Sign in with Apple or Google to keep your workouts safe. MettleUp saves your workouts, routines and body weight to your account automatically. On a new phone, sign in again to bring them back.',
   appleSignIn: 'Continue with Apple',
   full: 'Your space on MettleUp is full, so new workouts stay on this phone only. Please tell us in Settings → "Help and feedback".',
   bringBack: 'Bring back my workouts',

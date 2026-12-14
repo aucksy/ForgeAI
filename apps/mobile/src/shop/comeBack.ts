@@ -31,7 +31,7 @@ export const COME_BACK_WORDS = {
   relaunch: (gym: string) => `Verify your number again to finish joining ${gym.trim() || 'your gym'}.`,
   deskLine: 'When the desk adds your number, tap Try again.',
   tryAgain: 'Try again',
-  offline: 'No internet. Tap Try again when you are back online.',
+  offline: 'You are offline. Tap “Try again” when you are back online.',
   deskNotYet: 'The desk has not added your number yet. Try again after the desk replies.',
 } as const;
 

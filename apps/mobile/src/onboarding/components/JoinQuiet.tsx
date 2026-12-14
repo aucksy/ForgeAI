@@ -72,7 +72,7 @@ export interface JoinQuietProps {
   onLater?: (gymName: string) => void;
   /** R-1061 (SPEC d2): welcome-back mode: her photo, "Welcome back, <first>", no "Not your gym?" link. */
   back?: WelcomeBack | null;
-  /** R-1061 (J8): the restore has really finished (else "Your workouts are coming back to this phone."). */
+  /** R-1061 (J8): the restore has really finished (else "We are bringing your workouts back to this phone."). */
   restored?: boolean;
   /** R-1055 (D8): the gym's name once the preview found it, so the host's Android Back can say "Verify later" with it. */
   onGymName?: (gymName: string) => void;

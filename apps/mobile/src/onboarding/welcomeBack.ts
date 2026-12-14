@@ -37,7 +37,7 @@ const RECONNECT = 'Verify your number to reconnect to your gym.';
 /** The back-mode head (J8). `restored` = the workouts restore has really finished. PURE. */
 export function backWords(b: WelcomeBack, restored: boolean): { title: string; body: string } {
   const title = b.firstName ? `Welcome back, ${b.firstName}` : 'Welcome back';
-  if (!restored) return { title, body: `Your workouts are coming back to this phone. ${RECONNECT}` };
+  if (!restored) return { title, body: `We are bringing your workouts back to this phone. ${RECONNECT}` };
   if (b.workouts <= 0) return { title, body: RECONNECT };
   const count = b.workouts === 1 ? 'Your 1 workout is' : `Your ${b.workouts} workouts are`;
   return { title, body: `${count} back on this phone. ${RECONNECT}` };
@@ -93,7 +93,7 @@ export function backFindRoute<G extends BackFoundGym>(i: { taken: boolean; gymNa
 export const BACK_FIND_WORDS = {
   none: (shown: string) =>
     `No gym on MettleUp has ${shown} on its member list. Your gym may not use MettleUp yet, or it may have another number for you.`,
-  pick: 'Your number is on the member list of more than one gym. Tap “Verify with my phone number” on the Gym tab to pick your gym.',
+  pick: 'Your number is on the member list of more than one gym. Go to the Gym tab and tap “Verify with my phone number” to pick your gym.',
   /** The verify screen's sub line when the gym name is not known. */
   yourGym: 'your gym',
 } as const;

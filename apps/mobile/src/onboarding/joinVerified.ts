@@ -18,13 +18,13 @@ export const JOIN_VERIFIED_WORDS = {
   /** Scenario E (D8, SPEC joinSwitch "Stay"): Back or "Verify later" on a switch keeps her at her old gym. */
   stayToast: (gym: string) => `You stay at ${gym.trim() || 'your gym'}. Nothing changes.`,
   /** J4: her old gym's open order could not be cancelled after the proof, so nothing switched. */
-  switchOnHold: 'Your open order at your old gym is not cancelled yet, so you have not switched. Try again.',
+  switchOnHold: 'Your open order at your old gym is not cancelled yet, so you have not switched gyms. Try again.',
 } as const;
 
 /** The privacy line under the number box (D22, J7). Gym mode is J's; find mode is imported by builder G. */
 export const VERIFY_LINES = {
   gym: (gym: string) => `We use your number only to find you on ${gym}'s member list.`,
-  find: 'We use your number only to find your gym on its member list. If you join, your gym keeps it with your member record.',
+  find: 'We use your number only to find you on your gym’s member list. If you join, your gym keeps it with your member record.',
 } as const;
 
 export interface LaterPlan {

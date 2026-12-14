@@ -172,7 +172,7 @@ describe('afterSignIn: what follows a Google answer (note 3d, 3e)', () => {
 
   it('closed by the member: stay, with the closed line', () => {
     // R-1057: no phone way on the sign-in screen any more (Android: Google only).
-    expect(afterSignIn({ kind: 'closed' }, ctx)).toEqual({ kind: 'stay', line: 'Google sign-in was closed. Try again.' });
+    expect(afterSignIn({ kind: 'closed' }, ctx)).toEqual({ kind: 'stay', line: 'Google sign-in did not finish. Try again.' });
   });
 
   it('a second tap while one runs says nothing', () => {
@@ -225,7 +225,7 @@ describe('SignFirst words (prototype signFirst, differences D1-D8)', () => {
   });
 
   it('R-1057: the under-18 way is a kind stop, never a way in (terms: 18 or over; S8)', () => {
-    expect(SIGN_FIRST_WORDS.under18Body).toBe('MettleUp is for people aged 18 or older.');
+    expect(SIGN_FIRST_WORDS.under18Body).toBe('You must be 18 or older to use MettleUp.');
   });
 
   it('no "Lost access" link on the sign-in screen (D4)', () => {

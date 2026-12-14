@@ -48,20 +48,20 @@ describe('words on the sign-in screen (SPEC c4, S12 body-weight consent)', () =>
   });
   it('a closed sheet offers the other way on iPhone, and only Try again on Android (no phone way any more)', () => {
     const closed = (sf as any).closedLine as (way: 'google' | 'apple', iphone: boolean) => string;
-    expect(closed('apple', true)).toBe('Apple sign-in was closed. Try again, or continue with Google.');
-    expect(closed('google', true)).toBe('Google sign-in was closed. Try again, or continue with Apple.');
-    expect(closed('google', false)).toBe('Google sign-in was closed. Try again.');
+    expect(closed('apple', true)).toBe('Apple sign-in did not finish. Try again, or tap “Continue with Google”.');
+    expect(closed('google', true)).toBe('Google sign-in did not finish. Try again, or tap “Continue with Apple”.');
+    expect(closed('google', false)).toBe('Google sign-in did not finish. Try again.');
   });
   it('under-18 stop: one sentence and Close, no front-desk line (S8)', () => {
     const w = sf.SIGN_FIRST_WORDS as any;
     expect(w.under18Link).toBe('I am under 18');
-    expect(w.under18Body).toBe('MettleUp is for people aged 18 or older.');
+    expect(w.under18Body).toBe('You must be 18 or older to use MettleUp.');
     expect(w.under18Close).toBe('Close');
     expect(JSON.stringify(w)).not.toContain('front desk can help');
   });
   it('server down while online: the Start a workout way in (S3)', () => {
     const w = sf.SIGN_FIRST_WORDS as any;
-    expect(w.downBody).toBe('We could not reach MettleUp. Start a workout now, and sign in later. This workout is saved to your account then.');
+    expect(w.downBody).toBe('We could not connect to MettleUp. You can start a workout now and sign in later. We will save this workout to your account when you sign in.');
     expect(sf.DOWN_LIMIT_MS).toBe(15000);
   });
   it('must not: no phone way, no other ways, no lost-access link, no "check" for WhatsApp (D4, D20)', () => {
@@ -101,8 +101,8 @@ describe('afterSignIn routing (SPEC c rules, D21, D33, D34, S4)', () => {
   });
   it('erase sheet counts workouts never backed up; drops the sentence at 0 (S4)', () => {
     const sheet = (sf as any).eraseSheetBody as (n: number) => string;
-    expect(sheet(3)).toBe('Erase the workouts on this phone? 3 workouts were never backed up and will be lost. Backed-up workouts stay in the other account.');
-    expect(sheet(1)).toBe('Erase the workouts on this phone? 1 workout was never backed up and will be lost. Backed-up workouts stay in the other account.');
+    expect(sheet(3)).toBe('Erase the workouts on this phone? 3 workouts are not backed up, so you will lose them. Backed-up workouts stay in the other account.');
+    expect(sheet(1)).toBe('Erase the workouts on this phone? 1 workout is not backed up, so you will lose it. Backed-up workouts stay in the other account.');
     expect(sheet(0)).toBe('Erase the workouts on this phone? Backed-up workouts stay in the other account.');
   });
 });

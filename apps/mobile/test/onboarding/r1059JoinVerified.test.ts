@@ -63,7 +63,7 @@ describe('the join screen words (D1, D10, J7, D22)', () => {
   itBuilt('the privacy lines, gym mode and find mode', () => {
     expect(VERIFY_LINES.gym('Crispy Curves')).toBe("We use your number only to find you on Crispy Curves's member list.");
     expect(VERIFY_LINES.find).toBe(
-      'We use your number only to find your gym on its member list. If you join, your gym keeps it with your member record.',
+      'We use your number only to find you on your gym’s member list. If you join, your gym keeps it with your member record.',
     );
   });
 
@@ -75,7 +75,7 @@ describe('the join screen words (D1, D10, J7, D22)', () => {
   });
 
   itBuilt('the "not on the list" time-out line says verify, never check (word rule)', () => {
-    expect(FRONT_DESK_WORDS.ticketErrors.BAD_PROOF).toBe('Your verification has timed out. Tap “Change” and verify your number again.');
+    expect(FRONT_DESK_WORDS.ticketErrors.BAD_PROOF).toBe('Your verification expired. Tap “Change” and verify your number again.');
   });
 });
 
@@ -132,7 +132,7 @@ describe('number on another account (J1, J11, D18): the join waits', () => {
     expect(NUMBER_TAKEN_WORDS.signIn).toBe('Sign in with that account');
     expect(NUMBER_TAKEN_WORDS.another).toBe('Use another number');
     expect(NUMBER_TAKEN_WORDS.later).toBe('Verify later');
-    expect(NUMBER_TAKEN_WORDS.moveLine).toBe('To move to that account, sign out in Settings and sign in with it.');
+    expect(NUMBER_TAKEN_WORDS.moveLine).toBe('To switch to that account, sign out in Settings, then sign in with it.');
   });
 
   itBuilt('negative: never "You are still in <gym>" (D1)', () => {

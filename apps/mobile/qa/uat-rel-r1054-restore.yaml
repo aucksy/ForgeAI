@@ -22,7 +22,7 @@ appId: com.mettleup.app
     visible: "^Welcome back$"
     timeout: 45000
 # in-view: the restore screen's line sits right under its title at the top
-- assertVisible: "^Use the same phone number or Google account you used before[.] Your saved workouts are still on your account, and the workouts on this phone stay safe[.]$"
+- assertVisible: "^Use the same phone number or Google account you used before[.] Your saved workouts are still in your account, and the workouts on this phone are safe[.]$"
 - assertVisible:
     id: "sign-first-google"
 - assertVisible:

@@ -122,7 +122,7 @@ describe('R-1060 Find my gym (verify, find mode), both phones', () => {
     const w = m.FIND_GYM as Record<string, unknown>;
     expect(w.title).toBe('Find my gym');
     expect(w.intro).toBe('We look for your number on the member lists of gyms that use MettleUp. We only show you your own gym.');
-    expect(w.privacy).toBe('We use your number only to find your gym on its member list. If you join, your gym keeps it with your member record.');
+    expect(w.privacy).toBe('We use your number only to find you on your gym’s member list. If you join, your gym keeps it with your member record.');
     expect(w.phonePlaceholder).toBe('e.g. 98765 43210');
     expect(w.checking).toBe('Verifying your number…');
     expect(w.checkingSub).toBe('This takes a few seconds.');
@@ -186,7 +186,7 @@ describe('R-1060 Find my gym (verify, find mode), both phones', () => {
     expect(call(m, 'findNameBoxShown', { knownName: '', nameCheck: false })).toBe(true);
     expect(call(m, 'findNameBoxShown', { knownName: 'Priya', nameCheck: true })).toBe(true);
     expect((m.FIND_GYM as Record<string, string>).nameCheck).toBe(
-      'Your gym may have another first name for you. Type your first name as your gym has it, then tap Verify with WhatsApp.',
+      'Your gym may have saved a different first name for you. Type the first name your gym uses for you, then tap “Verify with WhatsApp”.',
     );
     // The server says "on a list, but under another first name": never a wrong "not on MettleUp".
     expect(call(m, 'findAnswerFrom', { ok: true, gyms: [], nameCheck: true })).toEqual({ ok: true, gyms: [], nameCheck: true });

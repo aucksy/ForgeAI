@@ -79,7 +79,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^We use your number only to find your gym on its member list\\..*"
+      FIND: "^We use your number only to find you on your gym.s member list\\..*"
 - takeScreenshot: ${SHOT}-3-find-form
 - tapOn:
     id: "find-gym-phone"

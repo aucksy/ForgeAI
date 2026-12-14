@@ -80,7 +80,7 @@ describe('R-950 the ready message and the links', () => {
     expect(joinTicketFrom({ ok: true, ticket: TICKET, joinCode: 'ab12cd' })).toEqual({ ok: true, ticket: TICKET, joinCode: 'AB12CD' });
     expect(joinTicketFrom({ ok: true, ticket: 'short', joinCode: 'AB12CD' })).toEqual({ ok: false, problem: 'OTHER' });
     expect(joinTicketFrom({ error: 'TOO_MANY' })).toEqual({ ok: false, problem: 'TOO_MANY' });
-    expect(ticketErrorWords('BAD_PROOF', 'G')).toBe('Your verification has timed out. Tap “Change” and verify your number again.');
+    expect(ticketErrorWords('BAD_PROOF', 'G')).toBe('Your verification expired. Tap “Change” and verify your number again.');
     expect(ticketErrorWords('CLOSED', 'Rams Gym')).toBe('Rams Gym is not taking members online right now. Ask at the front desk.');
     expect(ticketErrorWords('OFFLINE', 'G')).toBe('We could not open the join page. Please try again.');
   });

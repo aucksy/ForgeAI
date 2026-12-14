@@ -11,7 +11,7 @@ export const NUMBER_TAKEN_WORDS = {
   signIn: 'Sign in with that account',
   another: 'Use another number',
   later: 'Verify later',
-  moveLine: 'To move to that account, sign out in Settings and sign in with it.',
+  moveLine: 'To switch to that account, sign out in Settings, then sign in with it.',
 } as const;
 
 
