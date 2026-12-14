@@ -2672,6 +2672,13 @@ part_u942() {
   # R-1054 part B: a phone restored from Android's backup (stored account, no sign-in, no install mark) shows the
   # restore screen "Welcome back" before Home; Use without an account -> Home; next launch Home. Pictures rel-r1054-b-*.
   uat_flow uatr1054b uat-rel-r1054-restore.yaml || rc=1
+  # The same restore screens with the phone in dark (G5 pictures in light and dark); the phone's setting is put back.
+  local was
+  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
+  adb shell cmd uimode night yes >/dev/null 2>&1 || true
+  sleep 4
+  uat_flow uatr1054bd uat-rel-r1054-restore-dark.yaml || rc=1
+  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
   return $rc
 }
 

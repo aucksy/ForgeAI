@@ -1,0 +1,41 @@
+# Part U942, dark pass (R-1054 part B, G5 pictures in light AND dark). run-device-qa.sh turns the phone dark
+# (cmd uimode night yes) before this flow and puts it back after. The same restored state as
+# uat-rel-r1054-restore.yaml: the restore screen, the phone line after a Google tap, Use without an account, Home.
+# Pictures rel-r1054-b-dark-*.
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+- openLink: "mettleup://qa-backup?lost=1&reinstall=1"
+# in-view: the card is the first thing on Home, above the fold even at big text
+- extendedWaitUntil:
+    visible: "^Your workouts are not being backed up$"
+    timeout: 30000
+- launchApp:
+    stopApp: true
+    clearState: false
+# in-view: the restore screen title sits at the top of a page just opened
+- extendedWaitUntil:
+    visible: "^Welcome back$"
+    timeout: 45000
+- takeScreenshot: rel-r1054-b-dark-01-restore
+- tapOn:
+    id: "sign-first-google"
+- extendedWaitUntil:
+    visible: "You saved your workouts with your phone number ending in 43, not a Google account.*"
+    timeout: 10000
+- takeScreenshot: rel-r1054-b-dark-02-phone-line
+- tapOn:
+    id: "sign-first-other-ways"
+- extendedWaitUntil:
+    visible:
+      id: "restore-use-without"
+    timeout: 10000
+- takeScreenshot: rel-r1054-b-dark-03-use-without
+- tapOn:
+    id: "restore-use-without"
+# in-view: the card is the first thing on Home, above the fold even at big text
+- extendedWaitUntil:
+    visible: "^Your workouts are not being backed up$"
+    timeout: 30000
+- takeScreenshot: rel-r1054-b-dark-04-home
+- openLink: "mettleup://qa-backup?lost=0"
