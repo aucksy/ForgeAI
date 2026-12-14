@@ -476,3 +476,12 @@ Left to do:
 4. After R-1047 lands: rerun the nightly (gh workflow run nightly.yml), tell local_06ef9e06.
 5. After R-1052 lands: fill its gates; update the three system-map docs that still describe the set-number "i".
 6. iphone_build check still owed on R-1046, R-1047, R-1051, R-1052 (waits for the nightly iPhone build).
+
+## Onboarding night build, state at 15 Dec 2026 ~01:05 IST (chat 52546b4b)
+- Three branches, all pushed, none landed: land/r1057-signin (sign-in R-1057/R-1058), land/r1059-join (join,
+  welcome back, number on another account, come-back R-1059/R-1061/R-1063/R-1055), land/r1060-findgym (Gym tab door,
+  Find my gym, migration 0163 R-1060). Migration 0164 is on the join branch. Nothing is live.
+- First CI: all three red on test upkeep (backup keys, hidden test names, journeys, parity, old tests). Fix helpers run.
+- Plan: land as ONE integration branch (main + S + J + G + the 9 merge items in the scratchpad file final-merge.md),
+  then phone runs of the whole journey, then the words pass (batch 1 done: 23 changes), then Release approval 116.
+- Weekly usage 92% (his stop line for this chat: 97%).
