@@ -258,11 +258,10 @@ features:
       files: [src/app/session/active.tsx, src/app/plan/build.tsx, src/app/routines/first.tsx,
               src/onboarding/components/IntroSlides.tsx, src/onboarding/components/WelcomeScreen.tsx,
               src/components/settings/SettingsPage.tsx, src/app/terms-changed.tsx,
-              src/app/find-gym.tsx, src/onboarding/components/RestoreSignIn.tsx]
+              src/app/find-gym.tsx]
       # R-1060: Find my gym is shared code on both phones; while the number is being verified, Android Back is held
-      # and iPhone's edge swipe is off (navigation gestureEnabled). R-1054: on the restore screen's phone step,
-      # Android Back returns to "Welcome back"; iPhone shows the same on-screen Back, and the screen draws before the
-      # stack, so there is nothing to swipe back to.
+      # and iPhone's edge swipe is off (navigation gestureEnabled). The restore sign-in screen's Back (R-1054) is
+      # covered under device-backup (integration: one entry per file).
       app_json_android: [predictiveBackGestureEnabled]
 
   - id: app-identity
@@ -315,15 +314,6 @@ features:
       # R-1057: the restore sign-in screen (drawn only when that gate is shut, so Android only); its Back step uses
       # Android's hardware Back.
       files: [src/onboarding/restoreGateRun.ts, src/onboarding/components/RestoreSignIn.tsx]
-
-  - id: restore-sign-in-back
-    name: Back on the restore sign-in screen (R-1054) [2a]
-    android: done
-    ios: done
-    reason: The restore sign-in screen opens only for a phone restored from Android's backup (restoreGateRun.ts); an iPhone restores through iCloud and never reaches it. Its Android Back handler goes back one step. Same reason as device-backup.
-    blocking: false
-    covers:
-      files: [src/onboarding/components/RestoreSignIn.tsx]
 
   - id: verify-later-note
     name: The short note after "Verify later" on a gym join (R-1059, D1) [2a]

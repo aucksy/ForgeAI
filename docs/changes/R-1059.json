@@ -169,5 +169,30 @@
     "decisions_j7": [
       "Phone tests join through a new narrow 'joinProof' stand-in instead of 'memberPlan' in the journeys, conditions and iPhone builds: 'memberPlan' opens the plan pages and would change what those runs see; 'joinProof' only lets the made-up WhatsApp answer in. Store and release builds never carry any stand-in."
     ]
-  }
+  },
+  "integration_handover": {
+    "date": "15 Dec 2026, integration part 1 (helper stopped at its memory limit)",
+    "branch": "land/onboarding-night",
+    "done": [
+      "206cfdd94 merge S (b99245055); 503a1f3aa merge J (6718e9b98); 0fc82c635 merge G (50ddfd753)",
+      "Clashes: WelcomeScreen (both states kept; S interim finish replaced by back mode = items 2+3; NEW pastSignIn = firstView today|steps because S's firstScreen returns 'steps' once signed in and J's join/back mode checked 'today' and would never have shown), ios.yml qaStandIns backupStopped+googleSignIn+joinProof, backupCoverage (all keys), USER-ACTIONS renumbered (J 28, G 29), test-name-exempt (both), PARITY.yaml RestoreSignIn.tsx listed 3 times -> kept under device-backup only, restore-sign-in-back entry removed",
+      "2c7e52f45 items 1-4: WelcomeBack.gymName; finishStraightIn guard -> finishWelcomeBack({gymName}) for EVERY back-mode exit (data-loss fix); finishWelcomeBack returns boolean",
+      "357b0b2ce items 5+6: onboarding/backPick.ts, /find-gym?pick=back, _layout afterSetupPath + findGymPath('iphonecode') via markIphoneCodeLost",
+      "New test file apps/mobile/test/onboarding/onboardingNight.test.ts (NOT run locally: no node_modules on this laptop; CI runs it)",
+      "Local light checks: button_names OK (452/498 under baseline), busy_reset 0 new, test_ios_parity OK after the PARITY fix"
+    ],
+    "left": [
+      "Item 7: find-gym.tsx search(): numberTakenNow(proof) first; taken -> render <NumberTaken shown buttons={numberTakenButtons(1)} onAnother={restart + clear phone} onLater={leave} /> (component, not a route; same as shop/VerifyMembership.tsx). Test first.",
+      "J8 app bug: InviteScreen after a proof that joined then 'not on the list': Change / Verify your number again shows 'You're already in <gym>'. Proposed fix progress = heldHere && (step !== 'form' || switching || held.joined): read the code to confirm; failing test + negative test first; flow uat-rel-r782-i-results step 2 proves it.",
+      "Merge J's newest head d3f015486 (flows only) into land/onboarding-night.",
+      "Item 8: ios.yml LIGHT pass for door + Find my gym flows. Item 9: toast mount line (check R-1059 J6 notes). Item 10: findNone 'Recommend MettleUp to my gym' one line (adjustsFontSizeToFit+numberOfLines 1), 'Not now' as TextLink.",
+      "Step 3 words: scratchpad/words/final-words.md (23) + final-words-2.md (batch 2: H1-H10, T1-T3, D1, P1-P6; P2/P5 are FACT fixes, Hindi privacy too). git grep each OLD; change code+tests; list qa/*.yaml holding OLD lines here (do not edit flows). Note #21 BACK_FIND_WORDS.pick now shows only when no pick list was kept.",
+      "Step 5: rerun the 4 light checks, push, write the CI run id here."
+    ],
+    "exact_next_step": "git fetch; in scratchpad/wt-int merge origin/land/r1059-join (d3f015486), then item 7 in src/app/find-gym.tsx search().",
+    "ci_run_id": "unknown (helper guard; main chat looks up the land/onboarding-night run for the newest push)"
+  },
+  "gate_log": [
+    "15 Dec 2026 integration (land/onboarding-night): merged S+J+G; final-merge items 1-6 done (2c7e52f45, 357b0b2ce); items 7-10 + words left (R-1059 integration_handover)."
+  ]
 }

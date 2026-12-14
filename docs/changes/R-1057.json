@@ -176,7 +176,8 @@
       "B": 4,
       "C": 4,
       "serious": 10
-    }
+    },
+    "15 Dec 2026 integration (land/onboarding-night): merged S+J+G; final-merge items 1-6 done (2c7e52f45, 357b0b2ce); items 7-10 + words left (R-1059 integration_handover)."
   ],
   "decisions": [
     "D-S1: QA builds only (qaStandIns googleSignIn) keep a faint 'Other ways to start' link on the sign-in screen, so the 32 seeding flows (Use without an account, Load demo data) keep working; store builds never show it. iPhone QA build gets the googleSignIn and a new appleSignIn stand-in (ios.yml).",
