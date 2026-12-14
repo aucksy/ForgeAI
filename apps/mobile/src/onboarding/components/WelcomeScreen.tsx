@@ -876,7 +876,14 @@ export function WelcomeScreen() {
                   if (d.kind === 'back') void import('../welcomeBackMark').then((m) => m.finishWelcomeBack());
                 }}
                 onPhone={() => goView('phone')}
-                onOtherWays={() => setOthersOpen(true)}
+                onOtherWays={() => {
+                  setOthersOpen(true);
+                  // D-S23: "Other ways to start" exists only in test builds (D20, S7): a phone set up that way is a
+                  // test phone that chose no account, so the once-only upgrade ask never shows on its next start.
+                  void import('@/db')
+                    .then(async (db) => db.setMeta((await import('../upgradeAsk')).UPGRADE_SEEN_KEY, 'test-other-ways'))
+                    .catch((e: unknown) => console.warn('[welcome] could not mark the upgrade ask', e));
+                }}
                 onOfflineStart={startSteps}
               />
             </Animated.View>

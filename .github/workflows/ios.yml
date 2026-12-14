@@ -207,7 +207,10 @@ jobs:
           j = json.load(open(f, encoding='utf-8'))
           # R-950: only the ios-r950 trial (alone) adds 'memberPlan' (mettleup://qa-plan?find=none, the "not on the
           # list" test answer); it also opens the plan pages, so no other flow runs on that build.
-          j['expo'].setdefault('extra', {})['qaStandIns'] = ['backupStopped'] + (['memberPlan'] if (',ios-r950,' in os.environ.get('ONLY', '') or ',ios-r1014,' in os.environ.get('ONLY', '')) else [])
+          # R-1057 D-S17 (15 Dec 2026): the iPhone now opens on the sign-in screen too. 'googleSignIn' gives this test
+          # build the faint "Other ways to start" (test builds only, D20/S7) and the mettleup://qa-google answer for both
+          # sign-in buttons, so flows reach the old ways in without Apple, Google or a server account.
+          j['expo'].setdefault('extra', {})['qaStandIns'] = ['backupStopped', 'googleSignIn'] + (['memberPlan'] if (',ios-r950,' in os.environ.get('ONLY', '') or ',ios-r1014,' in os.environ.get('ONLY', '')) else [])
           open(f, 'w', encoding='utf-8').write(json.dumps(j, indent=2, ensure_ascii=False) + chr(10))
           print('qaStandIns', j['expo']['extra']['qaStandIns'])
           PY
