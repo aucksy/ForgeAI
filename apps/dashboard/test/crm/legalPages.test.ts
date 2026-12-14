@@ -80,14 +80,14 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
     expect(readFileSync(pub('privacy.html'), 'utf8').replace(/\r\n/g, '\n')).toContain(line);
   });
 
-  // F56 (owner, 12 Nov 2026: "Both yes"): Find my gym and Tell my gym, word for word, in section 4B next to how a
-  // member joins a gym, on the published page too.
-  it('F56: the privacy notice explains Find my gym and Tell my gym, word for word', () => {
+  // F56 (owner, 12 Nov 2026: "Both yes"): Find my gym, word for word, in section 4B next to how a member joins a gym,
+  // on the published page too. R-1060 (D24, 15 Dec 2026): "Tell my gym" left the app, so the notice says it is gone
+  // and no longer explains it; the member VERIFIES her number (words batch 2).
+  it('F56: the privacy notice explains Find my gym word for word, and Tell my gym is gone', () => {
     const lines = [
-      'Find my gym: if you check your mobile number in the app, we look for it on the member lists of gyms that use MettleUp, only to show you your own gym.',
+      'Find my gym: if you verify your mobile number in the app, we look for it on the member lists of gyms that use MettleUp, only to show you your own gym.',
       // R-631 (29 Nov 2026, legal review): "checked once and is not kept" became what is really kept (0068).
       'The search keeps no number, only a count of tries for one day, to stop misuse.',
-      "Tell my gym: if you type your gym's name and city, we keep only those two, so our team can contact that gym. We do not give that gym your number.",
     ];
     const body = src('privacy.body.html');
     const page = readFileSync(pub('privacy.html'), 'utf8').replace(/\r\n/g, '\n');
@@ -99,6 +99,10 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
       expect(body.indexOf(line), line).toBeLessThan(c);
       expect(page, line).toContain(line);
     }
+    // The negative: section 4B no longer explains Tell my gym, and the change list says it is gone.
+    expect(body.slice(b, c)).not.toContain('Tell my gym:');
+    expect(body).toContain('"Tell my gym" is gone.');
+    expect(page).toContain('"Tell my gym" is gone.');
   });
 
   // R-903 (owner, 4 Dec 2026, R-901: "Yes, approve both"): the notice covers the iPhone app. Section 1 names iPhone,

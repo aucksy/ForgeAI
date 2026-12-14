@@ -39,6 +39,7 @@ appId: com.mettleup.app
 - takeScreenshot: ${SHOT}-1-tick-needed
 - tapOn:
     id: "sign-first-under18-link"
+# in-view: the top of the under-18 screen as it opens
 - extendedWaitUntil:
     visible:
       id: "sign-first-under18"

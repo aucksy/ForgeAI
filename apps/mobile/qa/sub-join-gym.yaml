@@ -71,6 +71,7 @@ appId: com.mettleup.app
 # The join is on the live server (the held join, then the made-up "found"): the app leaves for the Gym tab.
 - runFlow: sub-after-join.yaml
 - openLink: "mettleup://qa-plan?find=off"
+# in-view: the top of the tab the app lands on after the join
 - extendedWaitUntil:
     visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout|^Gym$"
     timeout: 20000

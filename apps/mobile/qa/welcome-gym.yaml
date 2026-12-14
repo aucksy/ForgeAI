@@ -166,6 +166,7 @@ appId: com.mettleup.app
           env:
             FIND: '^Back$'
       - tapOn: "^Back$"
+# in-view: the top of the screen Back returns to
 - extendedWaitUntil:
     visible: "Get stronger every week"
     timeout: 15000

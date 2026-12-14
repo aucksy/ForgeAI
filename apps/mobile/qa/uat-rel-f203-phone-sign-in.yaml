@@ -106,6 +106,7 @@ appId: com.mettleup.app
       id: "welcome-account-line"
     centerElement: true
     timeout: 15000
+# in-view: the line was just centred by the scroll right above
 - assertVisible:
     id: "welcome-account-line"
     text: "^Signing in makes a MettleUp account that saves your workouts, routines, body weight and measurements\\. They come back when you sign in on a new phone\\.$"
@@ -341,7 +342,10 @@ appId: com.mettleup.app
     env:
       FIND: "^QA Second Gym gives you every MettleUp feature free while your gym plan is active\\.$"
 - takeScreenshot: rel-f203-7-found-second
-# ---------------------------------------------------------------- 7. Join: setup, then the gym's own join screen
+# ---------------------------------------------------------------- 7. Join: setup, then the gym's Quiet join
+# R-1059 (D1): the gym's join screen is now the Quiet join, which waits for the WhatsApp proof. The QA build's made-up
+# answer "found" is set here, in the welcome (applyQaFindLink takes it without leaving the screen), so the join lands.
+- openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
 - runFlow:
     file: sub-find.yaml
     env:
@@ -383,9 +387,11 @@ appId: com.mettleup.app
     timeout: 20000
 - tapOn: "Start training"
 - runFlow: sub-connect-skip.yaml
-# The gym's own join screen (the live gym_preview of the fresh test gym), as after a code typed on "Join my gym".
+# The gym's own Quiet join (the live gym_preview of the fresh test gym), as after a code typed on "Join my gym".
+# in-view: the Quiet join opens at its top
 - extendedWaitUntil:
-    visible: "Gym code ${CODE}"
+    visible:
+      id: "join-quiet"
     timeout: 60000
 # R-917: the join screen's heading is "Join <gym>".
 - runFlow:
@@ -393,27 +399,12 @@ appId: com.mettleup.app
     env:
       FIND: "^Join ${GYM}$"
 - takeScreenshot: rel-f203-9-gym-join-screen
-- runFlow: sub-join-name-box.yaml
-- tapOn: "Your name"
-- eraseText: 70
-- inputText: "Priya"
 - runFlow:
-    when:
-      notVisible: "^Priya$"
-    commands:
-      - tapOn: "Your name"
-      - eraseText: 70
-      - inputText: "Priya"
-- hideKeyboard
-- runFlow: sub-agree.yaml
-- scrollUntilVisible:
-    element: "^Join gym$"
-    centerElement: true
-    timeout: 15000
-- tapOn: "^Join gym$"
-- extendedWaitUntil:
-    notVisible: "Your name|Joining as .*"
-    timeout: 45000
+    file: sub-join-quiet-form.yaml
+    env:
+      FIRST: "Priya"
+      LAST: "QA"
+      PHONE: "9876500031"
 - runFlow: sub-after-join.yaml
 - tapOn:
     text: "^Gym$"
@@ -423,6 +414,7 @@ appId: com.mettleup.app
     env:
       FIND: "^${GYM}$"
 - takeScreenshot: rel-f203-10-joined-gym-tab
+- openLink: "mettleup://qa-plan?find=off"
 # ---------------------------------------------------------------- 8. R-587: a found member goes straight into the gym
 - launchApp:
     clearState: true
@@ -532,6 +524,8 @@ appId: com.mettleup.app
 - assertNotVisible: "Step 1 of [23]"
 - assertNotVisible: "Gym code ${CODE}"
 - assertNotVisible: "^Join gym$"
+- assertNotVisible:
+    id: "join-quiet"
 - takeScreenshot: rel-f203-12-straight-in-workout
 # R-587 review: the Workout tab says once what the app picked for the member, and where to change it.
 - runFlow:

@@ -220,7 +220,11 @@ describe('the switch (J4, D1, D6, D8; source checks, both phones share this code
     require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../../src', rel), 'utf8') as string;
   it('Switch asks about open orders first, then holds the switch for the verify screen (no join there)', () => {
     const i = src('shop/InviteScreen.tsx');
-    const sw = i.slice(i.indexOf("if (standing === 'other') {"), i.indexOf('const hadProof'));
+    // Only the switch block itself (it ends at its own closing brace); the first join below it shares the sharing
+    // choice before its own join, which is not the switch.
+    const at = i.indexOf("if (standing === 'other') {");
+    const sw = i.slice(at, i.indexOf('\n    }\n', at));
+    expect(sw).toContain('return null;');
     expect(sw.indexOf('askSwitchFirst(code, newGym)')).toBeGreaterThan(-1);
     expect(sw.indexOf('askSwitchFirst(code, newGym)')).toBeLessThan(sw.indexOf('holdSwitch('));
     expect(sw).not.toMatch(/joinFromInvite|askAndSwitchGym|applyJoinSharing/);

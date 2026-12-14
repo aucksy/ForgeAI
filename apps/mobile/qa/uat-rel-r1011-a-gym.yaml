@@ -32,6 +32,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "Gym code ${TCODE}"
+# in-view: the gym line was just brought into view by the look right above
 - assertVisible:
     id: "sign-first-gym"
 - runFlow:
@@ -54,12 +55,14 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^I am under 18$"
+# in-view: the link was just brought into view by the look right above
 - assertVisible:
     id: "sign-first-under18-link"
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: "^Other ways to start$"
+# in-view: the link was just brought into view by the look right above
 - assertVisible:
     id: "sign-first-other-ways"
 - takeScreenshot: ${SHOT}-1b-sign-first-bottom

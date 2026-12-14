@@ -36,6 +36,7 @@ appId: com.mettleup.app
 # first, then "Use without an account" opens step 1 (checked), and Back returns here.
 # R-587 (owner, 15 Nov 2026, "drop the sign-in card"): no example bench press card here any more; the one orange
 # button is "Used MettleUp before? Bring back your workouts".
+# in-view: the first screen of a fresh install, at its top
 - assertVisible: "Get stronger every week"
 # R-1011: on Android the first screen signs in first (SignFirst); the start view sits under "Other ways to start".
 - runFlow: sub-other-ways.yaml
@@ -78,6 +79,7 @@ appId: com.mettleup.app
     direction: UP
     timeout: 20000
 - tapOn: "^Back$"
+# in-view: the top of the screen Back returns to
 - extendedWaitUntil:
     visible: "Get stronger every week"
     timeout: 15000
@@ -110,6 +112,7 @@ appId: com.mettleup.app
     env:
       FIND: 'Back'
 - tapOn: "Back"
+# in-view: the top of the screen Back returns to
 - extendedWaitUntil:
     visible: "Get stronger every week"
     timeout: 15000

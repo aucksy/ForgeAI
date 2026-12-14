@@ -35,6 +35,8 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   pending_gym: 'R-1060: the gym waiting for her WhatsApp proof on the Gym tab (this phone and this account only)',
   // R-630: the under-18 delete still to finish on the server; belongs to this phone, like the sign-in.
   under18_delete_job: 'under-18 server delete still to finish (this phone only)',
+  // R-1058 S2 (D28): the one-time sign-in ask after the update was answered; a new phone is a new install and never asks.
+  upgrade_signin_seen: 'R-1058: the one-time sign-in ask after the update was answered (this phone only)',
   terms_agreed: 'D7: the 18+ / terms tick given on this phone (a restore on another phone asks again)',
   // R-630 slice B: the tick still to send to the server (gym member record, account); this phone's own errand.
   terms_tick_pending: 'R-630: the terms tick still to send to the server (this phone only)',
@@ -107,6 +109,7 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
   'forgeai-gym-join-try': 'gym join in progress',
   'forgeai-gym-first': 'R-917: "joined, verify next" on the welcome (24 h; this phone only, the gym link itself is in the backup)',
   'forgeai-gym-held-join': 'R-1023: the gym join held until the WhatsApp check proves the number (code, gym name, name, benefit choice; 24 h at most; this phone only, dropped when it ends)',
+  'forgeai-gym-left': 'R-1055: she left for the gym\'s join page or front desk (gym code, kind, time; never a number; 24 h at most; this phone only)',
   'forgeai-gym-first-check': 'R-917: the running WhatsApp check (about 70 minutes at most; this phone only, deleted when it ends)',
   'forgeai-proven-phone': 'R-966: the number the gym WhatsApp check proved, waiting up to 24 h for setup to finish (this phone only; dropped after 24 h)',
   'forgeai-phone-removed': 'R-966: she removed her number in Profile, so a later WhatsApp check never puts it back (this phone only)',

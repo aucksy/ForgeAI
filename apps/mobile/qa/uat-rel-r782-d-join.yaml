@@ -65,6 +65,7 @@ appId: com.mettleup.app
     file: sub-see-id.yaml
     env:
       FIND: "join-quiet-go"
+# in-view: the button just brought into view by the look right above
 - assertVisible: '^Join and verify with WhatsApp$'
 - runFlow:
     file: sub-see-id.yaml

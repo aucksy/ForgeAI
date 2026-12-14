@@ -180,7 +180,7 @@ export function AccountCard() {
               <InlineError message={notAgreed} />
               {/* R-1057: Google on both phones; Apple on iPhone too. */}
               {iphone ? appleButton('account-card-apple-2') : null}
-              <GhostButton label={PHONE_ACCOUNT_WORDS.googleButton} onPress={() => void signIn('google')} />
+              <GhostButton label={PHONE_ACCOUNT_WORDS.googleButton} onPress={() => void signIn('google')} testID="account-card-google-2" />
             </>
           ) : (
             <>

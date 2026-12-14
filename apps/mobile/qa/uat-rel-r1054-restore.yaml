@@ -23,8 +23,10 @@ appId: com.mettleup.app
     timeout: 45000
 # in-view: the restore screen's line sits right under its title at the top
 - assertVisible: "^Use the same phone number or Google account you used before[.] Your saved workouts are still in your account, and the workouts on this phone are safe[.]$"
+# in-view: the restore screen buttons sit right under its line at the top
 - assertVisible:
     id: "sign-first-google"
+# in-view: the restore screen buttons sit right under its line at the top
 - assertVisible:
     id: "sign-first-phone"
 # One screen at a time: no Home, no backup card, no terms sheet over the restore screen.
@@ -76,6 +78,7 @@ appId: com.mettleup.app
     visible:
       id: "restore-use-without"
     timeout: 10000
+# in-view: the button just waited for right above
 - assertVisible: "^Use without an account$"
 - takeScreenshot: rel-r1054-b-04-use-without
 - tapOn:

@@ -132,7 +132,8 @@ describe('item 5: several gyms in back mode open "Pick your gym" with no second 
 
 describe('item 6: "Start training" lands by afterSetupPath; an iPhone with a lost gym code opens Find your gym', () => {
   it('the mark is taken once', async () => {
-    const c = await import('@/onboarding/connectGym');
+    // The file mocks connectGym for the account store (takeWelcomeDone); this check needs the real module.
+    const c = await vi.importActual<typeof import('@/onboarding/connectGym')>('@/onboarding/connectGym');
     expect(c.takeIphoneCodeLost()).toBe(false);
     c.markIphoneCodeLost();
     expect(c.takeIphoneCodeLost()).toBe(true);

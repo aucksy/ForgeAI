@@ -72,6 +72,7 @@ appId: com.mettleup.app
     env:
       FIND: "^Verify with my phone number$"
 - takeScreenshot: ios-60-light-door-top
+# below: "Recommend MettleUp to my gym" sits under the verify button on the door
 - runFlow:
     file: sub-find.yaml
     env:

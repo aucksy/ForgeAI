@@ -52,7 +52,8 @@ export async function askAndLeaveGym(branded: boolean): Promise<void> {
  * answer, and nothing else: no order is cancelled and nothing is joined here. 'go' = she agreed; her orders are
  * cancelled only after her WhatsApp proof, just before the join (settleSwitchOrders, gymFirstApi.joinHeldNow).
  */
-export async function askSwitchFirst(code: string, toGym: string): Promise<'go' | 'stayed' | ActionWords> {
+// The words returned are never null (a new gym that answers is 'go'), so the screen can show them as they are.
+export async function askSwitchFirst(code: string, toGym: string): Promise<'go' | 'stayed' | string> {
   const link = useGymShop.getState().link;
   if (!link) return 'go';
   await freshOrdersSoon();

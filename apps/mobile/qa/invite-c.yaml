@@ -31,6 +31,7 @@ appId: com.mettleup.app
 - openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${BCODE}"
 - tapOn: "^Switch to .*$"
 # D6: the separate verify screen; nothing is switched before the proof.
+# in-view: the top of the separate verify screen as it opens
 - extendedWaitUntil:
     visible:
       id: verify-membership-number

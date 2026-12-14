@@ -7,6 +7,7 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Skip$"
     optional: true
+# in-view: the first screen of a fresh install, at its top
 - extendedWaitUntil:
     visible: "Get stronger every week"
     timeout: 60000

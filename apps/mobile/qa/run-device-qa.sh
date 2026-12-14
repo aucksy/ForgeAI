@@ -4570,9 +4570,9 @@ part_u917() {
     adb shell cmd uimode night no >/dev/null 2>&1 || true
     sleep 2
     inv_open "'mettleup://qa-plan?find=off'"
-    # (l) life events (G6, 6 Dec 2026): the join screen and the verify screen turned sideways and back, Home and
-    # back, the app killed on verify, Android Back on verify (uat-rel-r917-life.yaml, in stages; pictures
-    # rel-r917-life-*). The app is portrait-only: Android is told to ignore that while turned (as part_r783_life).
+    # (l) life events (G6, 6 Dec 2026; R-1059 on the Quiet join): the Quiet join turned sideways and back, Home and
+    # back, the app killed on it, Android Back on it = Verify later, the Gym tab door turned (uat-rel-r917-life.yaml,
+    # in stages; pictures rel-r917-life-*). The app is portrait-only: Android is told to ignore that while turned (as part_r783_life).
     local rot life=(-e TCODE="$TCODE" -e TGYM="$TGYM" -e SHOT=rel-r917-life)
     rot=$(adb shell settings get system accelerometer_rotation 2>/dev/null | tr -d '\r')
     adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
