@@ -14,6 +14,7 @@ import { FeedbackButtonHost } from '@/components/feedback/FeedbackButton';
 import { GymIconOfferHost } from '@/shop/GymIconOffer';
 import { RestoreChoiceHost } from '@/components/RestoreChoiceHost';
 import { VerifyPromptHost } from '@/shop/VerifyPromptHost';
+import { LaterNoteHost } from '@/onboarding/components/LaterNoteHost';
 import { KeyboardRoom, useKeyboardFrame } from '@/components/KeyboardRoom';
 import { logScreenCrash, ScreenCrashFallback, ScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { SaveProblemBanner } from '@/components/SaveProblemBanner';
@@ -507,6 +508,8 @@ export default function RootLayout() {
       {appOpen ? <RestoreChoiceHost /> : null}
       {/* R-782: the verify-membership pop-up after a join (Android); outside the rebuilt screen. */}
       {appOpen ? <VerifyPromptHost /> : null}
+      {/* Item 9: the iPhone's note after "Verify later" (Android uses its system toast); kept across the welcome. */}
+      <LaterNoteHost />
     </>
   );
 }

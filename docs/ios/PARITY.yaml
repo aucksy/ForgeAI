@@ -319,10 +319,10 @@ features:
     name: The short note after "Verify later" on a gym join (R-1059, D1) [2a]
     android: done
     ios: done
-    reason: Android shows the note as a short pop-up at the bottom (ToastAndroid). iPhone has no such pop-up; VoiceOver reads the note out, and the Gym tab door card shows the same words on screen ("Verify your number anytime on the Gym tab to join <gym>."), so she sees it on both phones.
+    reason: Android shows the note as a short pop-up at the bottom (ToastAndroid). iPhone has no system pop-up, so the app draws the same note itself near the bottom (LaterNoteHost, final-merge item 9) and VoiceOver reads it out. The same note carries "You stay at <gym>. Nothing changes." and "Still offline" on both phones.
     blocking: false
     covers:
-      files: [src/onboarding/laterNote.ts]
+      files: [src/onboarding/laterNote.ts, src/onboarding/components/LaterNoteHost.tsx]
 
   - id: build-settings
     name: Build settings (Proguard, shrink) [2b]

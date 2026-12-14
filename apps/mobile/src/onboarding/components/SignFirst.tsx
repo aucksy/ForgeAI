@@ -22,7 +22,7 @@ import NetInfo from '@react-native-community/netinfo';
 import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Alert, Platform, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Text, View } from 'react-native';
 
 import { googleNameParts, type NameParts } from '@/cloud/accountName';
 import { hasQaGoogleStandIn, qaGoogleAnswer } from '@/cloud/qaGoogle';
@@ -57,6 +57,7 @@ import {
   type SignInStep,
   type WelcomeBack,
 } from '../signFirst';
+import { showLaterNote } from '../laterNote';
 import { ErasedNote } from './ErasedNote';
 import { GoogleG, OrangePill, OutlinePill, TextLink } from './WelcomeParts';
 import { WholeWordsText } from '@/components/WholeWordsText';
@@ -328,7 +329,7 @@ export function SignFirst({
   };
 
   const tryOnline = async (): Promise<void> => {
-    if (await readOffline()) AccessibilityInfo.announceForAccessibility(SIGN_FIRST_WORDS.stillOffline);
+    if (await readOffline()) showLaterNote(SIGN_FIRST_WORDS.stillOffline);
   };
 
   const label = (way: Way): string => {

@@ -35,7 +35,7 @@ export const SIGN_FIRST_WORDS = {
   offlineTitle: 'You’re offline',
   offlineBody: 'Start a workout now. When your phone is back online, sign in, and this workout is saved to your account.',
   offlineGo: 'Start a workout',
-  stillOffline: 'Still offline',
+  stillOffline: 'Still offline.',
   qaSaid: (answer: string) => `QA: made-up Google answer (${answer})`,
   failed: (way: 'google' | 'apple') => `Could not sign in with ${way === 'apple' ? 'Apple' : 'Google'}. Check your internet and try again.`,
   eraseFailed: 'Could not erase this phone. Please try again.',
