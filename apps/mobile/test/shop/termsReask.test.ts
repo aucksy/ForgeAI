@@ -159,7 +159,7 @@ describe('R-630 3d / R-908: the sheet (short, owner board 5 Dec 2026)', () => {
     expect(REASK_WORDS.changed.length).toBe(9);
     expect(REASK_WORDS.changed[3]).toMatch(/not signed in yet, verifying your gym membership with one WhatsApp message also signs you in/);
     expect(REASK_WORDS.changed[6]).toMatch(/need a MettleUp account/);
-    expect(REASK_WORDS.changed[6]).toMatch(/Apple on iPhone/);
+    expect(REASK_WORDS.changed[6]).toMatch(/Apple on an iPhone/);
     expect(REASK_WORDS.changed.join(' ')).not.toMatch(/Tell my gym/);
     expect(REASK_WORDS.changed[4]).toMatch(/start switched on/);
     expect(REASK_WORDS.changed[5]).toMatch(/profile photo/);
