@@ -1,0 +1,77 @@
+# Part U942 (also alone: only=u942). R-1054 part B (owner, 14 Dec 2026: "A"): a phone restored from Android's backup
+# (the workouts and the stored account came back, the sign-in did not) shows the sign-in-first screen "Welcome back"
+# before Home. The QA link mettleup://qa-backup?lost=1&reinstall=1 (app/qa-backup.tsx) stores the stand-in account
+# (number ending 43), marks the sign-in lost and deletes the install mark, so the next launch is that restored state.
+# Checks: the restore screen first (no Home, no backup card, no terms sheet); again after a second launch; the Google
+# tap on a phone-number account shows the phone line and signs nothing in; Other ways to start -> Use without an
+# account -> Home with the R-942 card; the next launch goes straight to Home. Pictures rel-r1054-b-*.
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+- openLink: "mettleup://qa-backup?lost=1&reinstall=1"
+- extendedWaitUntil:
+    visible: "^Your workouts are not being backed up$"
+    timeout: 30000
+# The reinstall: the app starts again with the restored data and no install mark.
+- launchApp:
+    stopApp: true
+    clearState: false
+- extendedWaitUntil:
+    visible: "^Welcome back$"
+    timeout: 45000
+# in-view: the restore screen's line sits right under its title at the top
+- assertVisible: "^Use the same phone number or Google account you used before[.] Your saved workouts are still on your account, and the workouts on this phone stay safe[.]$"
+- assertVisible:
+    id: "sign-first-google"
+- assertVisible:
+    id: "sign-first-phone"
+# One screen at a time: no Home, no backup card, no terms sheet over the restore screen.
+- assertNotVisible: "^Your workouts are not being backed up$"
+- assertNotVisible: "^We've updated our terms$"
+- assertNotVisible:
+    id: "sign-first-offline"
+- takeScreenshot: rel-r1054-b-01-restore
+# Killed on the restore screen and opened again: the restore screen again (no mark until a way out is chosen).
+- launchApp:
+    stopApp: true
+    clearState: false
+- extendedWaitUntil:
+    visible: "^Welcome back$"
+    timeout: 45000
+- assertNotVisible: "^Your workouts are not being backed up$"
+- takeScreenshot: rel-r1054-b-02-again
+# A phone-number account: Google can only be refused, so the tap shows the phone line and signs nothing in.
+- tapOn:
+    id: "sign-first-google"
+- extendedWaitUntil:
+    visible: "You saved your workouts with your phone number ending in 43, not a Google account.*"
+    timeout: 10000
+- assertVisible: "^Welcome back$"
+- takeScreenshot: rel-r1054-b-03-phone-line
+# Other ways to start -> the existing "Use without an account" in its place.
+- tapOn:
+    id: "sign-first-other-ways"
+- extendedWaitUntil:
+    visible:
+      id: "restore-use-without"
+    timeout: 10000
+- assertVisible: "^Use without an account$"
+- takeScreenshot: rel-r1054-b-04-use-without
+- tapOn:
+    id: "restore-use-without"
+# Home with every workout kept and the R-942 card (the sign-in is still lost).
+- extendedWaitUntil:
+    visible: "^Your workouts are not being backed up$"
+    timeout: 30000
+- assertNotVisible: "^Welcome back$"
+- takeScreenshot: rel-r1054-b-05-home
+# The next launch goes straight to Home: "Use without an account" is kept on this install.
+- launchApp:
+    stopApp: true
+    clearState: false
+- extendedWaitUntil:
+    visible: "^Your workouts are not being backed up$"
+    timeout: 45000
+- assertNotVisible: "^Welcome back$"
+- takeScreenshot: rel-r1054-b-06-next-launch
+- openLink: "mettleup://qa-backup?lost=0"

@@ -34,6 +34,11 @@ import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import { BootErrorScreen } from '@/onboarding/components/BootErrorScreen';
 import { IntroGate } from '@/onboarding/components/IntroSlides';
 import { WelcomeScreen } from '@/onboarding/components/WelcomeScreen';
+import { RestoreSignIn } from '@/onboarding/components/RestoreSignIn';
+import { gateDue, gatedStatus, type RestoreGateState } from '@/onboarding/restoreGate';
+import { askRestoreGate, restoreGateWelcomeSeen, useRestoreGate } from '@/onboarding/restoreGateRun';
+import { isAccountBuild } from '@/cloud/config';
+import { hasQaGoogleStandIn } from '@/cloud/qaGoogle';
 import { applyQaSignInLink } from '@/onboarding/phoneSignInApi';
 import { keepQaGoogle, qaGoogleFromUrl } from '@/cloud/qaGoogle';
 import { applyQaIntroLink } from '@/onboarding/qaIntro';
@@ -211,7 +216,15 @@ export default function RootLayout() {
   // Phase O2 (W1): NOTHING is seeded on launch any more. A first run with no
   // profile row lands on the welcome flow; the demo seed runs only when the
   // member explicitly asks for it (welcome screen / Settings → Your data).
-  const status = useOnboarding((s) => s.status);
+  const bootStatus = useOnboarding((s) => s.status);
+  // R-1054 part B: a phone restored from Android's backup (a stored account, no sign-in on THIS install) signs in
+  // first. The gate is asked once, the first time start-up is ready; until it opens, every step below reads the held
+  // status 'restore' instead of 'ready', so nothing opens a screen or sheet over the restore screen, and the app (Home)
+  // never draws first: the hold is worked out in this same render, before any effect runs.
+  const gateView = useRestoreGate((s) => s.view);
+  const gateAsked = useRestoreGate((s) => s.asked);
+  const gate = gateDue({ status: bootStatus, asked: gateAsked, welcomeSeen: false }) ? 'checking' : gateView;
+  const status = gatedStatus(bootStatus, gate);
   // Gym branding: `epoch` changes whenever a gym's colours are written into the theme tokens
   // (a join, Leave gym, an erase); the app below is keyed on it, so every screen — the frozen
   // shared pieces too — draws again from the new values.
@@ -247,9 +260,19 @@ export default function RootLayout() {
   }, []);
 
   const ready = fontsLoaded && status !== 'loading' && themeReady;
+  // R-1054 B: asked once per run, when start-up first reaches ready (also after the error screen's "Try again"); the
+  // welcome marks it seen (finishing setup never blanks the screen, and the install mark is written).
+  useEffect(() => {
+    if (bootStatus === 'welcome') restoreGateWelcomeSeen();
+    if (gateDue({ status: bootStatus, asked: gateAsked, welcomeSeen: false })) void askRestoreGate(isAccountBuild() || hasQaGoogleStandIn(Constants.expoConfig?.extra));
+  }, [bootStatus, gateAsked]);
+  // The app itself (and its pop-ups) only once the restore gate is open.
+  const appOpen = ready && status !== 'restore';
   // #50: ForgeAI's own copy of a signed-in member's workouts (every trigger is a no-op without an account).
   useEffect(() => {
-    if (!ready || status === 'error') return;
+    // R-1054 B (G2 A5): never while the restore screen shows (a copy that found no sign-in would mark "needs sign-in"
+    // just before the member signs in).
+    if (!ready || status === 'error' || status === 'restore') return;
     return startCloudCopy();
   }, [ready, status]);
   // Forgotten Finish: a workout with no sets for an hour pauses its own timer.
@@ -442,15 +465,15 @@ export default function RootLayout() {
 
   return (
     <>
-      <RootFrame key={epoch} ready={ready} status={status} />
+      <RootFrame key={epoch} ready={ready} status={status} gate={gate} />
       {ready && opening ? <BrandOpening key={opening.id} opening={opening} onDone={dismissOpening} /> : null}
       {/* R-77: after a join, once the welcome has gone, the gym's home-screen icon is offered. */}
-      {ready ? <GymIconOfferHost /> : null}
+      {appOpen ? <GymIconOfferHost /> : null}
       {/* R-680: "We found your saved workouts" after a sign-in on an empty phone; outside RootFrame so it stays
           on screen while the welcome gives way to the app. */}
-      {ready ? <RestoreChoiceHost /> : null}
+      {appOpen ? <RestoreChoiceHost /> : null}
       {/* R-782: the verify-membership pop-up after a join (Android); outside the rebuilt screen. */}
-      {ready ? <VerifyPromptHost /> : null}
+      {appOpen ? <VerifyPromptHost /> : null}
     </>
   );
 }
@@ -459,10 +482,21 @@ export default function RootLayout() {
  * The app itself. Created afresh whenever the gym's look changes (keyed on the theme's epoch in
  * RootLayout), so nothing keeps a colour from before.
  */
-function RootFrame({ ready, status }: { ready: boolean; status: BootStatus }) {
+function RootFrame({ ready, status, gate }: { ready: boolean; status: BootStatus | 'restore'; gate: RestoreGateState }) {
   // The status bar's icons: dark on the light look, light on the dark one.
   const bar = useAppearance((s) => s.scheme) === 'light' ? 'dark' : 'light';
   if (!ready) return <View style={{ flex: 1, backgroundColor: color.bg }} />;
+
+  // R-1054 B: a restored phone with no sign-in: the restore screen INSTEAD of the navigator (Home never mounts under
+  // it). While the gate is being asked (phone reads only, at most 5 s): the same blank start frame as above.
+  if (status === 'restore') {
+    return (
+      <GestureHandlerRootView style={{ flex: 1, backgroundColor: color.bg }}>
+        <StatusBar style={bar} />
+        <KeyboardRoom>{gate === 'signFirst' ? <RestoreSignIn /> : <View style={{ flex: 1, backgroundColor: color.bg }} />}</KeyboardRoom>
+      </GestureHandlerRootView>
+    );
+  }
 
   // Rendered INSTEAD of the navigator (not pushed onto it) so the tabs never mount
   // over an empty DB, and an "Erase all data" can drop straight back here.

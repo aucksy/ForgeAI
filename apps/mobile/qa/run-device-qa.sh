@@ -2669,6 +2669,9 @@ part_u942() {
   mkdir -p "$OUT/feel"
   uat_flow uatr942 uat-rel-r942-backup-stopped.yaml && feel_shot r942-backup-screen || rc=1
   part_u942_life || rc=1
+  # R-1054 part B: a phone restored from Android's backup (stored account, no sign-in, no install mark) shows the
+  # restore screen "Welcome back" before Home; Use without an account -> Home; next launch Home. Pictures rel-r1054-b-*.
+  uat_flow uatr1054b uat-rel-r1054-restore.yaml || rc=1
   return $rc
 }
 

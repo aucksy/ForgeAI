@@ -13,7 +13,7 @@
 import NetInfo from '@react-native-community/netinfo';
 import Constants from 'expo-constants';
 import { Image } from 'expo-image';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Text, View } from 'react-native';
 
 import { googleNameParts, type NameParts } from '@/cloud/accountName';
@@ -48,6 +48,10 @@ export function SignFirst({
   onPhone,
   onOtherWays,
   onOfflineStart,
+  onApp,
+  faceWords,
+  googleNote,
+  otherWays,
 }: {
   /** The waiting gym code, or null. */
   code: string | null;
@@ -62,6 +66,14 @@ export function SignFirst({
   onOtherWays: () => void;
   /** Offline "Start a workout": today's "Use without an account" setup (D5). */
   onOfflineStart: () => void;
+  /** R-1054 B: a sign-in on a phone that is already set up (the 'app' step): the restore screen opens the app. */
+  onApp?: () => void;
+  /** R-1054 B: the title and line in place of the sign-in-first words (the gym tile still shows). */
+  faceWords?: { title: string; line: string };
+  /** R-1054 B (G2 A1): set for a phone-number account: a Google tap shows this line and makes no sign-in. */
+  googleNote?: string | null;
+  /** R-1054 B: drawn in place of the "Other ways to start" link once the restore screen has opened it. */
+  otherWays?: ReactNode;
 }) {
   const [look, setLook] = useState<GymLook>(null);
   const [preview, setPreview] = useState<GymPreview | null>(null);
@@ -102,6 +114,7 @@ export function SignFirst({
   }, [code]);
 
   const face = signFirstFace({ code, finding, look });
+  const shown = faceWords ? { ...face, title: faceWords.title, line: faceWords.line } : face;
 
   const readOffline = useCallback(async (): Promise<boolean> => {
     try {
@@ -131,6 +144,7 @@ export function SignFirst({
         return;
       case 'app':
         success();
+        onApp?.();
         return;
       case 'join':
         success();
@@ -161,6 +175,11 @@ export function SignFirst({
   };
 
   const go = async (): Promise<void> => {
+    if (googleNote) {
+      thud();
+      setLine(googleNote);
+      return;
+    }
     if (inFlight.current) return;
     inFlight.current = true;
     setLine(null);
@@ -211,9 +230,9 @@ export function SignFirst({
           accessibilityRole="header"
           style={{ fontFamily: type.display, fontSize: 30, lineHeight: 36, color: color.ink, letterSpacing: -0.3, marginTop: face.gym ? space.lg : 0 }}
         >
-          {face.title}
+          {shown.title}
         </WholeWordsText>
-        <Text style={{ fontFamily: type.body, fontSize: 16, color: color.inkMuted, lineHeight: 23 }}>{face.line}</Text>
+        <Text style={{ fontFamily: type.body, fontSize: 16, color: color.inkMuted, lineHeight: 23 }}>{shown.line}</Text>
         {face.finding ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }} testID="sign-first-finding">
             <ActivityIndicator size="small" color={color.accent} />
@@ -265,9 +284,11 @@ export function SignFirst({
                 <Text testID="sign-first-account-line" style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 19 }}>
                   {SIGN_FIRST_WORDS.accountLine}
                 </Text>
-                <View style={{ alignItems: 'center' }}>
-                  <TextLink label={SIGN_FIRST_WORDS.otherWays} faint onPress={onOtherWays} testID="sign-first-other-ways" />
-                </View>
+                {otherWays ?? (
+                  <View style={{ alignItems: 'center' }}>
+                    <TextLink label={SIGN_FIRST_WORDS.otherWays} faint onPress={onOtherWays} testID="sign-first-other-ways" />
+                  </View>
+                )}
               </>
             )}
           </View>

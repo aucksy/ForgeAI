@@ -3,10 +3,13 @@
  * mettleup://qa-backup?lost=1 marks this phone's account sign-in as lost (the 5 Dec bug) and forgets the Home
  * card's "Not now", so the "Your workouts are not being backed up" card can be photographed on a cloud phone
  * that has no account. It also stores a stand-in account (number ending 43) when none is stored, so Settings,
- * Backup and restore shows the same state a real member sees after the 5 Dec bug. lost=0 clears both. Store and GitHub release builds ignore it. Goes straight back to where
+ * Backup and restore shows the same state a real member sees after the 5 Dec bug. lost=0 clears both.
+ * R-1054 B: reinstall=1 also deletes the install mark, so the next launch is a phone restored from Android's backup
+ * (a stored account, no sign-in, no mark): the restore screen "Welcome back" shows before Home. Store and GitHub release builds ignore it. Goes straight back to where
  * the member was (a Redirect stacks a second copy of the tabs, R-336).
  */
 import Constants from 'expo-constants';
+import * as SecureStore from 'expo-secure-store';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
@@ -14,6 +17,7 @@ import { getStoredAccount, NEEDS_SIGN_IN_KEY, setStoredAccount } from '@/cloud/a
 import { BACKUP_STOPPED_HIDE_KEY } from '@/cloud/backupStopped';
 import { setMeta } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
+import { RESTORE_MARK_KEY } from '@/onboarding/restoreGate';
 
 /** The stand-in account's id: only this link writes or clears it. */
 const QA_USER = 'qa-lost-sign-in';
@@ -25,8 +29,9 @@ function hasBackupStandIn(): boolean {
 
 export default function QaBackup() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ lost?: string }>();
+  const params = useLocalSearchParams<{ lost?: string; reinstall?: string }>();
   const lost = Array.isArray(params.lost) ? params.lost[0] : params.lost;
+  const reinstall = Array.isArray(params.reinstall) ? params.reinstall[0] : params.reinstall;
   useEffect(() => {
     void (async () => {
       if (hasBackupStandIn()) {
@@ -41,7 +46,8 @@ export default function QaBackup() {
               await setStoredAccount(null);
             }
           });
-          console.log(`[QA] backup stopped: lost=${lost === '1'}`);
+          if (reinstall === '1') await SecureStore.deleteItemAsync(RESTORE_MARK_KEY);
+          console.log(`[QA] backup stopped: lost=${lost === '1'} reinstall=${reinstall === '1'}`);
         } catch (e) {
           console.warn('[QA] the backup stopped link could not be applied', e);
         }
@@ -49,6 +55,6 @@ export default function QaBackup() {
       if (router.canGoBack()) router.back();
       else router.replace('/workout');
     })();
-  }, [router, lost]);
+  }, [router, lost, reinstall]);
   return null;
 }

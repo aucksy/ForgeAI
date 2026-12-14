@@ -15,7 +15,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { StoredAccount } from '@/cloud/accountMeta';
 import type { SignInState } from '@/cloud/signInState';
 
-/** The module's shape, written here so this file type-checks and loads even before the module exists (tests first). */
+/** The module's shape (written here first, so the tests-first commit type-checked before the module existed). */
 type View = 'signFirst' | 'open';
 interface Facts {
   android: boolean;
@@ -44,8 +44,7 @@ interface RestoreGateModule {
   RESTORE_CHECK_LIMIT_MS: number;
   restoreGoogleNote: (a: Pick<StoredAccount, 'phoneEnd'> | null) => string | null;
 }
-const MODULE = resolve(__dirname, '../../src/onboarding/restoreGate.ts');
-const load = (): Promise<RestoreGateModule> => import(/* @vite-ignore */ MODULE) as Promise<RestoreGateModule>;
+const load = (): Promise<RestoreGateModule> => import('@/onboarding/restoreGate') as Promise<RestoreGateModule>;
 const src = (p: string): string => readFileSync(resolve(__dirname, '../../src', p), 'utf8');
 
 const restored: Facts = { android: true, canSignIn: true, mark: 'missing', storedAccount: true, under18: false, signIn: 'none' };
@@ -68,48 +67,48 @@ function fakes(o: { mark?: boolean | 'throws'; account?: StoredAccount | null; u
 }
 
 describe('restoreGate: which start shows sign-in first (note B4.2)', () => {
-  it.fails('Android, can sign in, no install mark, a stored account, no sign-in: sign in first', async () => {
+  it('Android, can sign in, no install mark, a stored account, no sign-in: sign in first', async () => {
     const { restoreGate } = await load();
     expect(restoreGate(restored)).toBe('signFirst');
   });
 
-  it.fails('must not: the iPhone keeps today (no sign-in-first screen until Sign in with Apple)', async () => {
+  it('must not: the iPhone keeps today (no sign-in-first screen until Sign in with Apple)', async () => {
     const { restoreGate } = await load();
     expect(restoreGate({ ...restored, android: false })).toBe('open');
   });
 
-  it.fails('must not: an under-18 profile (the sign-in refuses them, the screen would trap them)', async () => {
+  it('must not: an under-18 profile (the sign-in refuses them, the screen would trap them)', async () => {
     const { restoreGate } = await load();
     expect(restoreGate({ ...restored, under18: true })).toBe('open');
   });
 
-  it.fails('must not: a build that cannot sign in', async () => {
+  it('must not: a build that cannot sign in', async () => {
     const { restoreGate } = await load();
     expect(restoreGate({ ...restored, canSignIn: false })).toBe('open');
   });
 
-  it.fails('must not: the install mark is there (sign-in lost on THIS install keeps the R-942 card)', async () => {
+  it('must not: the install mark is there (sign-in lost on THIS install keeps the R-942 card)', async () => {
     const { restoreGate } = await load();
     expect(restoreGate({ ...restored, mark: 'here' })).toBe('open');
   });
 
-  it.fails('must not: the mark could not be read (fail safe, today)', async () => {
+  it('must not: the mark could not be read (fail safe, today)', async () => {
     const { restoreGate } = await load();
     expect(restoreGate({ ...restored, mark: 'unreadable' })).toBe('open');
   });
 
-  it.fails('must not: no stored account (never signed in, or signed out)', async () => {
+  it('must not: no stored account (never signed in, or signed out)', async () => {
     const { restoreGate } = await load();
     expect(restoreGate({ ...restored, storedAccount: false })).toBe('open');
   });
 
-  it.fails('must not: signed in (live) or a stored sign-in that could not renew offline (unknown)', async () => {
+  it('must not: signed in (live) or a stored sign-in that could not renew offline (unknown)', async () => {
     const { restoreGate } = await load();
     expect(restoreGate({ ...restored, signIn: 'live' })).toBe('open');
     expect(restoreGate({ ...restored, signIn: 'unknown' })).toBe('open');
   });
 
-  it.fails('every other combination on the iPhone side opens (platform sides: iPhone and Android)', async () => {
+  it('every other combination on the iPhone side opens (platform sides: iPhone and Android)', async () => {
     const { restoreGate } = await load();
     for (const mark of ['here', 'missing', 'unreadable'] as const)
       for (const storedAccount of [true, false])
@@ -122,7 +121,7 @@ describe('restoreGate: which start shows sign-in first (note B4.2)', () => {
 });
 
 describe('decideRestoreGate: the start-up check (note B4.1-B4.3, B9)', () => {
-  it.fails('a restored phone: sign in first, the account is handed over, the mark is NOT written', async () => {
+  it('a restored phone: sign in first, the account is handed over, the mark is NOT written', async () => {
     const { decideRestoreGate } = await load();
     const d = fakes({ account: phone });
     const a = await decideRestoreGate(d);
@@ -130,7 +129,7 @@ describe('decideRestoreGate: the start-up check (note B4.1-B4.3, B9)', () => {
     expect(d.writeMark).not.toHaveBeenCalled();
   });
 
-  it.fails('a normal start (mark there): open, and nothing else is read (no network call)', async () => {
+  it('a normal start (mark there): open, and nothing else is read (no network call)', async () => {
     const { decideRestoreGate } = await load();
     const d = fakes({ mark: true });
     expect((await decideRestoreGate(d)).view).toBe('open');
@@ -139,14 +138,14 @@ describe('decideRestoreGate: the start-up check (note B4.1-B4.3, B9)', () => {
     expect(d.writeMark).not.toHaveBeenCalled();
   });
 
-  it.fails('first start of this version, signed in: open and the mark is written', async () => {
+  it('first start of this version, signed in: open and the mark is written', async () => {
     const { decideRestoreGate } = await load();
     const d = fakes({ signIn: 'live' });
     expect((await decideRestoreGate(d)).view).toBe('open');
     expect(d.writeMark).toHaveBeenCalledTimes(1);
   });
 
-  it.fails('never signed in (no stored account): open, mark written, the sign-in is never read', async () => {
+  it('never signed in (no stored account): open, mark written, the sign-in is never read', async () => {
     const { decideRestoreGate } = await load();
     const d = fakes({ account: null });
     expect((await decideRestoreGate(d)).view).toBe('open');
@@ -154,7 +153,7 @@ describe('decideRestoreGate: the start-up check (note B4.1-B4.3, B9)', () => {
     expect(d.signInState).not.toHaveBeenCalled();
   });
 
-  it.fails('under 18: open, mark written, the sign-in is never read', async () => {
+  it('under 18: open, mark written, the sign-in is never read', async () => {
     const { decideRestoreGate } = await load();
     const d = fakes({ under18: true });
     expect((await decideRestoreGate(d)).view).toBe('open');
@@ -162,14 +161,14 @@ describe('decideRestoreGate: the start-up check (note B4.1-B4.3, B9)', () => {
     expect(d.signInState).not.toHaveBeenCalled();
   });
 
-  it.fails('the mark could not be read: open, and no mark written (the next start asks again)', async () => {
+  it('the mark could not be read: open, and no mark written (the next start asks again)', async () => {
     const { decideRestoreGate } = await load();
     const d = fakes({ mark: 'throws' });
     expect((await decideRestoreGate(d)).view).toBe('open');
     expect(d.writeMark).not.toHaveBeenCalled();
   });
 
-  it.fails('a read that fails: open (never stuck)', async () => {
+  it('a read that fails: open (never stuck)', async () => {
     const { decideRestoreGate } = await load();
     const d = fakes();
     d.storedAccount.mockRejectedValueOnce(new Error('db'));
@@ -177,7 +176,7 @@ describe('decideRestoreGate: the start-up check (note B4.1-B4.3, B9)', () => {
     expect(d.writeMark).not.toHaveBeenCalled();
   });
 
-  it.fails('past the time limit: open, and no mark written even when the slow read ends later', async () => {
+  it('past the time limit: open, and no mark written even when the slow read ends later', async () => {
     const { decideRestoreGate, RESTORE_CHECK_LIMIT_MS } = await load();
     expect(RESTORE_CHECK_LIMIT_MS).toBe(5000);
     const d = fakes();
@@ -189,7 +188,7 @@ describe('decideRestoreGate: the start-up check (note B4.1-B4.3, B9)', () => {
     expect(d.writeMark).not.toHaveBeenCalled();
   });
 
-  it.fails('iPhone, or a build that cannot sign in: open without touching the mark (platform sides)', async () => {
+  it('iPhone, or a build that cannot sign in: open without touching the mark (platform sides)', async () => {
     const { decideRestoreGate } = await load();
     const iphone = fakes();
     expect((await decideRestoreGate({ ...iphone, android: false })).view).toBe('open');
@@ -202,7 +201,7 @@ describe('decideRestoreGate: the start-up check (note B4.1-B4.3, B9)', () => {
 });
 
 describe('gatedStatus and gateDue: one screen at a time, asked once per run (note B4.2, B4.4)', () => {
-  it.fails("'ready' is held as 'restore' while the gate is checking or shows sign-in first", async () => {
+  it("'ready' is held as 'restore' while the gate is checking or shows sign-in first", async () => {
     const { gatedStatus } = await load();
     expect(gatedStatus('ready', 'checking')).toBe('restore');
     expect(gatedStatus('ready', 'signFirst')).toBe('restore');
@@ -211,7 +210,7 @@ describe('gatedStatus and gateDue: one screen at a time, asked once per run (not
     expect(gatedStatus('error', 'checking')).toBe('error');
   });
 
-  it.fails('asked the first time start-up is ready; never again in the run, never after the welcome showed', async () => {
+  it('asked the first time start-up is ready; never again in the run, never after the welcome showed', async () => {
     const { gateDue } = await load();
     expect(gateDue({ status: 'ready', asked: false, welcomeSeen: false })).toBe(true);
     expect(gateDue({ status: 'ready', asked: true, welcomeSeen: false })).toBe(false);
@@ -222,7 +221,7 @@ describe('gatedStatus and gateDue: one screen at a time, asked once per run (not
 });
 
 describe('the restore words (note B4.5, B11): existing words, one new line', () => {
-  it.fails('"Welcome back" and the owner-approved R-942 line', async () => {
+  it('"Welcome back" and the owner-approved R-942 line', async () => {
     const { RESTORE_FACE } = await load();
     expect(RESTORE_FACE.title).toBe('Welcome back');
     expect(RESTORE_FACE.line).toBe(
@@ -230,7 +229,7 @@ describe('the restore words (note B4.5, B11): existing words, one new line', () 
     );
   });
 
-  it.fails('a phone-number account: the Google tap shows the phone line; a Google account: no line', async () => {
+  it('a phone-number account: the Google tap shows the phone line; a Google account: no line', async () => {
     const { restoreGoogleNote } = await load();
     expect(restoreGoogleNote(phone)).toBe(
       'You saved your workouts with your phone number ending in 43, not a Google account. Tap "Continue with phone number" to verify with WhatsApp and get your account back.',
@@ -241,7 +240,7 @@ describe('the restore words (note B4.5, B11): existing words, one new line', () 
 });
 
 describe('root layout: the gate holds the start and every screen-opening step (source, note B4.3-B4.4, B8)', () => {
-  it.fails('the status every step reads is the gated one, derived in the same render (no Home flash)', () => {
+  it('the status every step reads is the gated one, derived in the same render (no Home flash)', () => {
     const layout = src('app/_layout.tsx');
     expect(layout).toContain('const bootStatus = useOnboarding((s) => s.status);');
     expect(layout).not.toMatch(/const status = useOnboarding\(/);
@@ -254,13 +253,13 @@ describe('root layout: the gate holds the start and every screen-opening step (s
     expect(firstEffectAfterRender).toBeGreaterThan(-1);
   });
 
-  it.fails('the gate is asked when start-up first reaches ready, and the welcome marks it seen', () => {
+  it('the gate is asked when start-up first reaches ready, and the welcome marks it seen', () => {
     const layout = src('app/_layout.tsx');
     expect(layout).toMatch(/if \(gateDue\(\{ status: bootStatus, asked: gateAsked, welcomeSeen: false \}\)\) void askRestoreGate\(/);
     expect(layout).toMatch(/if \(bootStatus === 'welcome'\) restoreGateWelcomeSeen\(\);/);
   });
 
-  it.fails('the background copy, the start-up sheets, the links and the pop-up hosts wait for the gate', () => {
+  it('the background copy, the start-up sheets, the links and the pop-up hosts wait for the gate', () => {
     const layout = src('app/_layout.tsx');
     expect(layout).toContain("if (!ready || status === 'error' || status === 'restore') return;\n    return startCloudCopy();");
     expect(layout).toContain("if (!(ready && status === 'ready') || !claimStartupSheets()) return;");
@@ -270,7 +269,7 @@ describe('root layout: the gate holds the start and every screen-opening step (s
     expect(layout).not.toMatch(/\{ready \? <(GymIconOfferHost|RestoreChoiceHost|VerifyPromptHost)/);
   });
 
-  it.fails('RootFrame draws the restore screen for sign-in first and the blank start frame while checking', () => {
+  it('RootFrame draws the restore screen for sign-in first and the blank start frame while checking', () => {
     const layout = src('app/_layout.tsx');
     expect(layout).toContain("status: BootStatus | 'restore'");
     expect(layout).toMatch(/if \(status === 'restore'\) \{[\s\S]{0,400}gate === 'signFirst' \? <RestoreSignIn \/> : <View style=\{\{ flex: 1, backgroundColor: color\.bg \}\} \/>/);
@@ -278,7 +277,7 @@ describe('root layout: the gate holds the start and every screen-opening step (s
     expect(layout.indexOf('<RestoreSignIn />')).toBeLessThan(layout.indexOf('<Stack'));
   });
 
-  it.fails('the install mark is written when the welcome shows, on Android only', () => {
+  it('the install mark is written when the welcome shows, on Android only', () => {
     const run = src('onboarding/restoreGateRun.ts');
     expect(run).toMatch(/export function restoreGateWelcomeSeen\(\): void \{[\s\S]{0,300}void writeRestoreMark\(\);/);
     expect(run).toMatch(/export async function writeRestoreMark\(\): Promise<void> \{\s*if \(Platform\.OS !== 'android'\) return;/);
@@ -286,14 +285,14 @@ describe('root layout: the gate holds the start and every screen-opening step (s
 });
 
 describe('SignFirst and the restore screen (source, note B4.5)', () => {
-  it.fails("SignFirst calls onApp on the 'app' step, and takes the face words and the Google line", () => {
+  it("SignFirst calls onApp on the 'app' step, and takes the face words and the Google line", () => {
     const sf = src('onboarding/components/SignFirst.tsx');
     expect(sf).toMatch(/case 'app':\s*success\(\);\s*onApp\?\.\(\);/);
     expect(sf).toContain('const shown = faceWords ? { ...face, title: faceWords.title, line: faceWords.line } : face;');
     expect(sf).toMatch(/if \(googleNote\) \{\s*thud\(\);\s*setLine\(googleNote\);\s*return;/);
   });
 
-  it.fails('the restore screen opens the gate with the mark after every sign-in and "Use without an account"', () => {
+  it('the restore screen opens the gate with the mark after every sign-in and "Use without an account"', () => {
     const r = src('onboarding/components/RestoreSignIn.tsx');
     expect(r).toContain('faceWords={RESTORE_FACE}');
     expect(r).toContain('googleNote={restoreGoogleNote(account)}');
@@ -304,7 +303,7 @@ describe('SignFirst and the restore screen (source, note B4.5)', () => {
     expect(r).toContain('onOfflineStart={() => openRestoreGate(false)}');
   });
 
-  it.fails('the phone way swaps in place to the existing phone sign-in and opens only when the sign-in is live', () => {
+  it('the phone way swaps in place to the existing phone sign-in and opens only when the sign-in is live', () => {
     const r = src('onboarding/components/RestoreSignIn.tsx');
     expect(r).toContain('<PhoneBackup');
     expect(r).toContain('<BackRow');
@@ -313,7 +312,7 @@ describe('SignFirst and the restore screen (source, note B4.5)', () => {
     expect(r).not.toContain('router.push');
   });
 
-  it.fails('the gym face: the launch link code, else the stored gym; the network is followed as on the welcome', () => {
+  it('the gym face: the launch link code, else the stored gym; the network is followed as on the welcome', () => {
     const r = src('onboarding/components/RestoreSignIn.tsx');
     expect(r).toContain('Linking.getInitialURL()');
     expect(r).toContain('inviteCodeFromUrl(');
@@ -321,7 +320,7 @@ describe('SignFirst and the restore screen (source, note B4.5)', () => {
     expect(r).toContain('NetInfo.addEventListener((st) => setOffline(isOffline(st)))');
   });
 
-  it.fails('QA builds only: qa-backup?reinstall=1 deletes the install mark (the next launch is a restore)', () => {
+  it('QA builds only: qa-backup?reinstall=1 deletes the install mark (the next launch is a restore)', () => {
     const q = src('app/qa-backup.tsx');
     expect(q).toMatch(/if \(reinstall === '1'\) await SecureStore\.deleteItemAsync\(RESTORE_MARK_KEY\)/);
     expect(q.indexOf("reinstall === '1'")).toBeGreaterThan(q.indexOf('if (hasBackupStandIn())'));
