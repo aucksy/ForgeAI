@@ -39,7 +39,17 @@
     "deploy/panel/",
     "docs/legal/",
     "docs/ios/APP-STORE-LISTING.md",
-    "docs/USER-ACTIONS.md"
+    "docs/USER-ACTIONS.md",
+    "apps/mobile/src/cloud/client.ts",
+    "apps/mobile/src/onboarding/phoneSignIn.ts",
+    "apps/mobile/src/onboarding/joinQuiet.ts",
+    "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
+    "apps/mobile/src/components/settings/AccountCard.tsx",
+    "apps/mobile/src/app/settings/backup.tsx",
+    "apps/mobile/src/cloud/drive.ts",
+    "apps/mobile/src/cloud/copyApi.ts",
+    "supabase/migrations/",
+    ".github/workflows/"
   ],
   "screens": [
     "Sign in (first screen, both phones)",
@@ -73,8 +83,8 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Round 1, 14 Dec 2026: goldfish-critic (4 serious: backup-file restore lost on iPhone, missed gate callers, Android Apple PKCE, Apple-only lock-out; 4 A; 2 B; 3 C) and goldfish-promises (4 serious: review notes say no sign-in, App Privacy answers, Hide My Email relay, Plus on wrong account; 4 A; 2 B; 1 C). Round 2 (money, data loss and lock-out found): goldfish-critic (2 serious: delete keeps login and Apple link for gym members, delete must not wait on Apple; 2 A; 2 B; 1 C). All applied in docs/designs/R-1057.md sections 7 and 8. No open serious find."
     },
     "G3_tests_first": {
       "done": false,
@@ -125,5 +135,15 @@
     }
   },
   "escapes": [],
-  "plan": "docs/designs/R-1057.md"
+  "plan": "docs/designs/R-1057.md",
+  "gate_log": [
+    {
+      "time": "2026-12-14",
+      "gate": "G2",
+      "A": 6,
+      "B": 4,
+      "C": 4,
+      "serious": 10
+    }
+  ]
 }
