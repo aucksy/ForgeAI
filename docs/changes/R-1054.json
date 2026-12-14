@@ -2,7 +2,7 @@
   "id": "R-1054",
   "framework": 3,
   "framework_rev": 3.3,
-  "title": "A member who opens the app from a gym QR or link sees the new sign-in-first screen, not the old join form",
+  "title": "A member who opens the app from a gym QR or link sees the new sign-in-first screen, not the old join form (part B: a phone restored from Android's backup signs in first)",
   "lane": "full",
   "family": "The welcome screen decides 'can this build sign in' from the account store, which nobody loads on a fresh phone with a gym code waiting, so it falls back to the old join form",
   "touches": [
@@ -19,9 +19,10 @@
     ]
   },
   "findings": [
-    "Owner, 14 Dec 2026, fresh phone, 0.84 from Play, gym QR 3A9DE2: the old 'Join Crispy Curves' form with Optional features showed, not 'Sign in to join'. Server log 13 Dec 23:47-23:50: GET /j/3A9DE2 then a member check."
+    "Owner, 14 Dec 2026, fresh phone, 0.84 from Play, gym QR 3A9DE2: the old 'Join Crispy Curves' form with Optional features showed, not 'Sign in to join'. Server log 13 Dec 23:47-23:50: GET /j/3A9DE2 then a member check.",
+    "Owner, 14 Dec 2026, own Android phone: uninstall, reinstall 0.84.0 from Play, scan gym QR -> 'We've updated our terms' sheet, then Home with the R-942 card 'Your workouts are not being backed up'; never saw sign-in first. Cause: Android backup restores SQLite (profile, member_account) but not SecureStore (the sign-in), and start-up routes any phone with a profile straight to Home."
   ],
-  "approved_by": "Owner, 9 Dec 2026 22:47 IST, member prototype ef9e5b51 v1796836800-d909 (screen signFirst), as on R-1011. Owner, 14 Dec 2026: 'the latest version has to have the latest journey ... Please fix this.'",
+  "approved_by": "Owner, 9 Dec 2026 22:47 IST, member prototype ef9e5b51 v1796836800-d909 (screen signFirst), as on R-1011. Owner, 14 Dec 2026: 'the latest version has to have the latest journey ... Please fix this.' Owner, 14 Dec 2026, part B: \"A\" (to: 'Do you want this for a reinstalled phone: sign in first, then new terms (only if changed), then Home? A (my pick): Yes, build it.')",
   "status": "active",
   "session_id": "58d3dd49-aaff-402e-a8e9-9bb321c99f7e",
   "also_sessions": [],
@@ -37,46 +38,56 @@
     "apps/mobile/test/onboarding/signFirst.test.ts",
     "apps/mobile/test/onboarding/welcomeAccountReady.test.ts",
     "apps/mobile/qa/**",
-    ".github/workflows/qa-device.yml"
+    ".github/workflows/qa-device.yml",
+    "apps/mobile/src/onboarding/restoreGate.ts",
+    "apps/mobile/src/onboarding/restoreGateRun.ts",
+    "apps/mobile/src/onboarding/components/RestoreSignIn.tsx",
+    "apps/mobile/src/onboarding/components/SignFirst.tsx",
+    "apps/mobile/src/app/qa-backup.tsx",
+    "apps/mobile/test/onboarding/restoreGate.test.ts"
   ],
   "screens": [
-    "Welcome first screen opened from a gym link (Android)"
+    "Welcome first screen opened from a gym link (Android)",
+    "Restore sign-in (SignFirst before Home on a restored Android phone)"
   ],
   "neighbour_screens": [
     "Welcome first screen with no gym link",
     "Join your gym (Quiet list)",
-    "iPhone welcome"
+    "iPhone welcome",
+    "Home with the R-942 card",
+    "We've updated our terms sheet",
+    "Settings, Backup and restore"
   ],
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "docs/designs/R-1054.md section 5: searched git grep 's.configured|.configured|useAccount((s) => s.ready' in apps/mobile/src at v0.84.0. Siblings: WelcomeScreen firstView, quietJoinShown signed-in check, skip-ask line ~498, WelcomePhone ~170, VerifyMembership, backup cards (self-init), iPhone twin (googleSignInHere false). Guard: app-start init + canSignIn from isAccountBuild() + firstScreen 'wait' + source-order test.",
+      "evidence": "docs/designs/R-1054.md section 5: searched git grep 's.configured|.configured|useAccount((s) => s.ready' in apps/mobile/src at v0.84.0. Siblings: WelcomeScreen firstView, quietJoinShown signed-in check, skip-ask line ~498, WelcomePhone ~170, VerifyMembership, backup cards (self-init), iPhone twin (googleSignInHere false). Guard: app-start init + canSignIn from isAccountBuild() + firstScreen 'wait' + source-order test. PART B (reinstall from Android backup): docs/designs/R-1054.md B5. Searched git grep 'getStoredAccount()|s.account != null|acc.account|.account == null|status === .ready.|hasLiveSignIn' in apps/mobile/src at 4698227a4. Same cause (stored account or onboarding done read as signed in on THIS install): root layout start routing (fixed: restore gate); start-up sheets/terms on ready (fixed: wait for gate); RestoreChoiceHost/VerifyPromptHost/GymIconOfferHost (fixed: not drawn during restore); BackupReminder/BackupMoved/SafekeepNudge cards (unchanged, correct: R-942 card speaks); InviteScreen, VerifyMembership, gymFirstApi signInAfterVerify (C: later card); DataCard erase phone-and-account (C); plusServer, gymAddedYouApi (C, no screen); termsTickRun and under18Run already ask hasLiveSignIn (correct). iPhone twin: iCloud whole-phone restore reaches the same state; no SignFirst on iPhone (R-715) -> gate open -> today's R-942 card. Guard: restoreGate table test + root-layout source test.",
       "checks": {
-        "user_paths": "State: which first screen the welcome shows. Fresh install from gym QR/link (Android) -> 'Sign in to join <gym>'; fresh install from icon -> sign-in first, no flash; offline from gym link -> offline card; signed in on this phone, reopen from gym link -> Quiet list, no sign-in flash; 'Other ways to start' -> today's view; killed and reopened -> same rules; start-up error then Try again -> store loads on welcome mount; iPhone any path -> today's first screen; QA build -> stand-in decides.",
+        "user_paths": "State: which first screen the welcome shows. Fresh install from gym QR/link (Android) -> 'Sign in to join <gym>'; fresh install from icon -> sign-in first, no flash; offline from gym link -> offline card; signed in on this phone, reopen from gym link -> Quiet list, no sign-in flash; 'Other ways to start' -> today's view; killed and reopened -> same rules; start-up error then Try again -> store loads on welcome mount; iPhone any path -> today's first screen; QA build -> stand-in decides. PART B state: 'does this start show the restore SignFirst before Home'. Restored Android phone, stored account, no sign-in, online -> SignFirst (gym face if stored) -> Google -> merge -> terms only if old -> Home; Google closed -> closed line, stays; other person's Google -> refusal line, stays, nothing merged; copy did not come back -> Try again / Continue without waiting -> Home; Other ways to start -> Use without an account -> Home with workouts + R-942 card, next start Home; Continue with phone number -> Settings Backup and restore; offline -> offline card -> Start a workout -> Home, next online start SignFirst again; killed on SignFirst or in Google's sheet -> SignFirst again; killed after sign-in -> Home; opened from gym QR -> SignFirst with that gym, then today's set-up gym link path; open restore question in the restored DB -> not over SignFirst, resumed after; never signed in -> Home as today; signed in -> Home, no flash; signed in, stale, offline (unknown) -> Home; sign-in lost on this install (mark present) -> Home + R-942 card; first start of this version with a sign-in already lost on the same install -> SignFirst once (accepted); fresh install -> welcome unchanged; iPhone any -> today's; QA qa-backup?lost=1&reinstall=1 -> restore state.",
         "actions_list": "no new action: the fix restores the approved sign-in-first journey for an existing action (open the app from a gym QR or link)."
       }
     },
     "G1_design": {
       "done": true,
-      "evidence": "docs/designs/R-1054.md (cause, target journey, fix 1-3a, family, user paths, risks, proof owed). No new design: restores the approved prototype screen signFirst.",
+      "evidence": "docs/designs/R-1054.md (cause, target journey, fix 1-3a, family, user paths, risks, proof owed). No new design: restores the approved prototype screen signFirst. PART B: docs/designs/R-1054.md part B (B1-B9): cause, target, gate rules, one-screen-at-a-time, restore screen props, kill, family, user paths, iPhone (group O), must-nots, tests. No new screen design: SignFirst reused with its words; the only visible change is that 'Other ways to start' reveals the existing 'Use without an account' button in place.",
       "checks": {
         "moment": "A new member at the gym desk right after installing from the gym QR: standing, one hand, maybe weak signal, looks 5-10 seconds and wants to get in.",
-        "picture": "Owner's photo 14 Dec 2026 (old GymFirstJoin on 0.84) vs prototype ef9e5b51 v1796836800-d909 screen signFirst.",
-        "design_yes": "Owner, 9 Dec 2026 22:47 IST, on prototype ef9e5b51 v1796836800-d909: 'You can update the prototype but now you can get to building it on good with what we have.' No new design: this card makes 0.84 show the screen he already approved.",
+        "picture": "Owner's photo 14 Dec 2026 (old GymFirstJoin on 0.84) vs prototype ef9e5b51 v1796836800-d909 screen signFirst. PART B: owner's screenshots 14 Dec 2026 (terms sheet, then Home with the R-942 card) vs prototype ef9e5b51 v1796836800-d909 screen signFirst.",
+        "design_yes": "Owner, 9 Dec 2026 22:47 IST, on prototype ef9e5b51 v1796836800-d909: 'You can update the prototype but now you can get to building it on good with what we have.' No new design: this card makes 0.84 show the screen he already approved. PART B: Owner, 14 Dec 2026: \"A\" (to: 'Do you want this for a reinstalled phone: sign in first, then new terms (only if changed), then Home? A (my pick): Yes, build it.' The fix described: SignFirst first with your gym, new terms only if changed, then Home; 'Use without an account' stays; same release as the gym-link fix).",
         "leader": "n/a: workout_flow not touched."
       }
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "goldfish-critic and goldfish-promises, 14 Dec 2026. Critic: A1 signed-in flash -> fix 2b 'wait' view; A2 init order -> after start() ready + welcome mount init; A3 repeat init race -> unlikely, logged (C); C5 old exact-line test -> replaced; C6 order test -> added; C7 Google on other ways -> approved look; C8 installed 0.84 -> Play update, his call. Promises: A1 order (same as critic A2, fixed); B2/B3 note wording fixed; no promise, privacy or money conflict."
+      "evidence": "goldfish-critic and goldfish-promises, 14 Dec 2026. Critic: A1 signed-in flash -> fix 2b 'wait' view; A2 init order -> after start() ready + welcome mount init; A3 repeat init race -> unlikely, logged (C); C5 old exact-line test -> replaced; C6 order test -> added; C7 Google on other ways -> approved look; C8 installed 0.84 -> Play update, his call. Promises: A1 order (same as critic A2, fixed); B2/B3 note wording fixed; no promise, privacy or money conflict. PART B round (14 Dec 2026, fresh goldfish-critic + goldfish-promises on docs/designs/R-1054.md part B): A 5 (4 unique) fixed in the note: phone account + Google -> googleNote line; phone path -> phone sign-in on the same screen (no stacking); late needs-sign-in -> copy waits for the gate; under 18 -> gate open (critic and promises). B 11: upgraders signed out by R-942 accepted; goOn opens the gate; background jobs not a screen; restore face words 'Welcome back' + R-942 line; reactive gym read; offline first frame logged; gate on first ready after error; deleted-account old backup, R-942 card words, Other ways placement: not a problem/approved. C 4: Samsung Smart Switch, delete-account page 'uninstall removes workouts' vs Android backup, privacy notice Google location, Plus member without session. Note B10. New line via member-words (Gemini) B11."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Part A: apps/mobile/test/onboarding/signFirst.test.ts describe 'R-1054: a store build from a gym link signs in first' (5 tests, commit abe9c2d19). PART B: apps/mobile/test/onboarding/restoreGate.test.ts, 32 tests, committed first as vitest it.fails (expected to fail: the module, the restore screen and the layout gate did not exist) so main never goes red; the build commit turns each into a plain it. Groups: restoreGate (9: the restore case -> signFirst; must-nots iPhone, under 18, cannot sign in, mark present, mark unreadable, no account, live, unknown; full combination table), decideRestoreGate with fakes (9: mark not written on signFirst; normal start reads nothing else; written on open for live / no account / under 18; not written when the mark is unreadable, a read fails, or past the 5 s limit; iPhone and no-sign-in builds never touch the mark), gatedStatus + gateDue (2), the words (2: Welcome back + R-942 line; phone-account Google line B11), root layout source (5: gated status derived in the same render, asked on first ready, welcome marks seen, copy/sheets/referrer/links/pop-up hosts wait, RootFrame draws RestoreSignIn or the blank frame before the navigator, mark on welcome Android-only), SignFirst + RestoreSignIn + qa-backup source (5). Each B6 user path maps to a test here or to the device flow qa/uat-rel-r1054-restore.yaml (part u942).",
       "checks": {
-        "examples": "",
-        "item_kinds": "",
-        "platform_sides": "iPhone tag check, redo or iphone-only: the test names that run each touched platform branch as iPhone and as Android"
+        "examples": "n/a: touches has no numbers (screen, links).",
+        "item_kinds": "n/a: touches has no watch.",
+        "platform_sides": "restoreGate.test.ts: 'must not: the iPhone keeps today (no sign-in-first screen until Sign in with Apple)', 'every other combination on the iPhone side opens (platform sides: iPhone and Android)', 'iPhone, or a build that cannot sign in: open without touching the mark (platform sides)', 'the install mark is written when the welcome shows, on Android only'; part A: signFirst.test.ts \"iPhone keeps today's first screen in every combination\"."
       }
     },
     "G4_build": {
@@ -134,6 +145,50 @@
       "A": 3,
       "B": 3,
       "C": 3
+    },
+    {
+      "time": "2026-12-14 13:10 IST",
+      "gate": "G2 (part B)",
+      "A": 5,
+      "B": 11,
+      "C": 4
+    }
+  ],
+  "backlog": [
+    {
+      "id": "R-1054-B1",
+      "what": "After 'Use without an account' on a restored phone, the invite screen, the verify screens and gymFirstApi signInAfterVerify read a stored account as signed in (signedIn = account != null), so the member is not asked to sign in after a verify.",
+      "lane": "standard",
+      "status": "waiting",
+      "family": "stored account read as signed in on this install"
+    },
+    {
+      "id": "R-1054-B2",
+      "what": "Settings, Your data, 'Erase phone and account' tries the server delete with a stored account but no sign-in; it fails with today's words.",
+      "lane": "full",
+      "status": "waiting",
+      "family": "stored account read as signed in on this install"
+    },
+    {
+      "id": "R-1054-B3",
+      "what": "The Plus check (plusServer) and 'gym added you' (gymAddedYouApi) call the server with a stored account but no sign-in and fail quietly (logged, no screen).",
+      "lane": "standard",
+      "status": "waiting",
+      "family": "stored account read as signed in on this install"
+    },
+    {
+      "id": "R-1054-B4",
+      "what": "The privacy notice still says 'Continue with Google' is only in Settings; it is now on the first screen and the restore screen.",
+      "lane": "light",
+      "status": "waiting",
+      "family": "promises out of date with sign-in-first"
+    },
+    {
+      "id": "R-1054-B5",
+      "what": "SERIOUS (legal words): the delete-account page says 'To remove them too, uninstall the app', but Android's own backup brings the workouts back after a reinstall (cloud-backup and device-transfer rules keep the database). A member who uninstalls to delete gets the data back.",
+      "lane": "full",
+      "status": "waiting",
+      "family": "promises out of date with Android backup"
     }
   ]
 }
