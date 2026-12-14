@@ -116,6 +116,14 @@
     {
      "date": "15 Dec 2026",
      "text": "Not in tonight's build: cancelling the Apple sign-in when an account is deleted (an App Store rule; it needs an Apple key only you can make), and getting back in with a phone number after losing a Google account (R-1062). Both must ship before the App Store submission. Play internal and internal TestFlight are fine without them."
+    },
+    {
+     "date": "15 Dec 2026",
+     "text": "After her join form reaches the gym, the card says \"Request sent to <gym>\" with \"Continue\". \"Become a member\" does not show again on that card, so she does not send the form twice. Your prototype screen \"sent\" draws it this way."
+    },
+    {
+     "date": "15 Dec 2026",
+     "text": "Find my gym now also finds a member whose plan ended in the last 12 months or starts later, only when her first name matches the gym's list. A plan the gym cancelled counts the same way as the join already does (found only if she was added in the last 90 days). Archived members and suspended gyms are never shown, and these rows show no end date, money or visits. Database tests prove each of these rules."
     }
    ],
    "serious": [],
