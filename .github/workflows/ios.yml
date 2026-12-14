@@ -20,7 +20,7 @@ on:
     # whole run, unchanged. A trial never stands in for a whole run (its name says "iPhone trial").
     inputs:
       only:
-        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023 the iPhone keeps today's gym join, no Quiet list: big and small iPhone, normal text). Empty = the whole run."
+        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023/R-1059: the iPhone draws the Quiet join screen). Empty = the whole run."
         required: false
         default: ''
       store_wait_min:
@@ -1802,11 +1802,10 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b || true
           exit $bad
 
-      # R-1023 (ledger ON-B, 12 Dec 2026, iPhone tag "check"): the Android Quiet list join must not reach the iPhone
-      # this release; ios-r1023-join.yaml opens a fresh online test gym's link and sees today's R-917 join screen with
-      # no Quiet list and no Google button. The big iPhone, then a small iPhone, both at normal text (R-1050).
-      # Trial only.
-      - name: R-1023 iPhone keeps today's gym join on the small and big iPhone (Maestro)
+      # R-1023 / R-1059 (D21, 15 Dec 2026): the iPhone draws the Quiet join screen, the same as Android;
+      # ios-r1023-join.yaml opens a fresh online test gym's link and checks the Quiet list join (and that "Verify later"
+      # never joins). The big iPhone, then a small iPhone, both at normal text (R-1050). Trial only.
+      - name: R-1023 iPhone draws the Quiet join screen on the small and big iPhone (Maestro)
         id: r1023
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r1023,')
         continue-on-error: true
