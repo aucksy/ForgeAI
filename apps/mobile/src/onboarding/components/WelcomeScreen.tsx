@@ -503,7 +503,9 @@ export function WelcomeScreen() {
   /** "Verify later" / "Continue to the app": "Skip backup?" first when signing in is possible and not done. */
   const verifyLater = (): void => {
     const acc = useAccount.getState();
-    if (acc.configured && acc.account == null) setSkipAsk(true);
+    // R-1054: the same "signed in" rule as firstScreen (account, or SignFirst passed), so a member who just
+    // signed in on SignFirst is never asked "Skip backup?" (Device QA 49219287328, part u1023).
+    if (acc.configured && acc.account == null && !signFirstPassed) setSkipAsk(true);
     else stepsAfterJoin();
   };
 
