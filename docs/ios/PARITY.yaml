@@ -322,7 +322,7 @@ features:
     reason: Android shows the note as a short pop-up at the bottom (ToastAndroid). iPhone has no system pop-up, so the app draws the same note itself near the bottom (LaterNoteHost, final-merge item 9) and VoiceOver reads it out. The same note carries "You stay at <gym>. Nothing changes." and "Still offline" on both phones.
     blocking: false
     covers:
-      files: [src/onboarding/laterNote.ts, src/onboarding/components/LaterNoteHost.tsx]
+      files: [src/onboarding/laterNote.ts]
 
   - id: build-settings
     name: Build settings (Proguard, shrink) [2b]
