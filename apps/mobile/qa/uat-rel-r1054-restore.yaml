@@ -54,6 +54,21 @@ appId: com.mettleup.app
     env:
       FIND: "^Welcome back$"
 - takeScreenshot: rel-r1054-b-03-phone-line
+# The phone step, then Android Back: back to "Welcome back" (G5 review: Back used to close the app here).
+- tapOn:
+    id: "sign-first-phone"
+- extendedWaitUntil:
+    visible:
+      id: "restore-phone-back"
+    timeout: 10000
+- takeScreenshot: rel-r1054-b-03b-phone-step
+- back
+# in-view: the restore screen title sits at the top of a page just opened
+- extendedWaitUntil:
+    visible: "^Welcome back$"
+    timeout: 10000
+- assertNotVisible:
+    id: "restore-phone-back"
 # Other ways to start -> the existing "Use without an account" in its place.
 - tapOn:
     id: "sign-first-other-ways"

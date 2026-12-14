@@ -312,6 +312,22 @@ describe('SignFirst and the restore screen (source, note B4.5)', () => {
     expect(r).not.toContain('router.push');
   });
 
+  it('G5 review: the phone step survives a redraw, opens on a sign-in that finished while away, and Back goes back', () => {
+    const r = src('onboarding/components/RestoreSignIn.tsx');
+    const run = src('onboarding/restoreGateRun.ts');
+    // Kept in the gate's store (not the screen's own state), cleared when the gate opens.
+    expect(r).toContain('const phoneWay = useRestoreGate((s) => s.phoneWay);');
+    expect(r).not.toContain('useState(false);\n  const [othersOpen');
+    expect(run).toContain("phoneWay: false }));");
+    expect(run).toContain("useRestoreGate.setState({ view: 'open', account: null, phoneWay: false });");
+    // Asked at once, when the account store finishes, and each time the app comes back to the front.
+    expect(r).toMatch(/openIfLive\(\);\s*const stopAccount = useAccount\.subscribe/);
+    expect(r).toMatch(/AppState\.addEventListener\('change', \(st\) => \{\s*if \(st === 'active'\) openIfLive\(\);/);
+    // Android Back: back to "Welcome back", never closing the app.
+    expect(r).toMatch(/BackHandler\.addEventListener\('hardwareBackPress', \(\) => \{\s*setPhoneWay\(false\);\s*return true;/);
+    expect(r).toMatch(/stopApp\.remove\(\);\s*stopBack\.remove\(\);/);
+  });
+
   it('the gym face: the launch link code, else the stored gym; the network is followed as on the welcome', () => {
     const r = src('onboarding/components/RestoreSignIn.tsx');
     expect(r).toContain('Linking.getInitialURL()');

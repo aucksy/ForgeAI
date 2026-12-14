@@ -16,9 +16,12 @@ interface RestoreGateStore {
   account: StoredAccount | null;
   /** The gate was asked in this run, or the welcome showed: never asked again in this run. */
   asked: boolean;
+  /** R-1054 G5 review: the phone sign-in step is open. Kept here, not in the screen, so a redraw of the app root (a
+   *  gym look shown on return from WhatsApp) never drops the member back to "Welcome back" mid sign-in. */
+  phoneWay: boolean;
 }
 
-export const useRestoreGate = create<RestoreGateStore>()(() => ({ view: 'open', account: null, asked: false }));
+export const useRestoreGate = create<RestoreGateStore>()(() => ({ view: 'open', account: null, asked: false, phoneWay: false }));
 
 async function secureStore() {
   return import('expo-secure-store');
@@ -73,5 +76,5 @@ export async function askRestoreGate(canSignIn: boolean): Promise<void> {
  */
 export function openRestoreGate(mark: boolean): void {
   if (mark) void writeRestoreMark();
-  useRestoreGate.setState({ view: 'open', account: null });
+  useRestoreGate.setState({ view: 'open', account: null, phoneWay: false });
 }

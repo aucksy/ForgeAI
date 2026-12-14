@@ -15,7 +15,7 @@
 import NetInfo from '@react-native-community/netinfo';
 import * as Linking from 'expo-linking';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { AppState, BackHandler, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 
 import { ACCOUNT_WORDS } from '@/cloud/accountWords';
 import { PhoneBackup } from '@/components/settings/PhoneBackup';
@@ -37,6 +37,11 @@ import { isOffline } from '../signFirst';
 import { START_WORDS } from '../welcomeStart';
 import { SignFirst } from './SignFirst';
 import { BackRow, OutlinePill, SubHeading } from './WelcomeParts';
+
+/** The phone step lives in the gate's store (see restoreGateRun.ts: it survives a redraw of the app root). */
+function setPhoneWay(v: boolean): void {
+  useRestoreGate.setState({ phoneWay: v });
+}
 
 export function RestoreSignIn() {
   const bottomInset = useScreenBottomInset();
@@ -62,24 +67,44 @@ export function RestoreSignIn() {
     const stop = NetInfo.addEventListener((st) => setOffline(isOffline(st)));
     return () => stop();
   }, []);
-  const [phoneWay, setPhoneWay] = useState(false);
+  const phoneWay = useRestoreGate((s) => s.phoneWay);
   const [othersOpen, setOthersOpen] = useState(false);
   const agreement = useTermsAgreement('phone');
   const [notAgreed, setNotAgreed] = useState<string | null>(null);
 
   // The phone sign-in finished (the account store stops being busy): open only when this phone really holds a
   // sign-in now (a refused or failed one keeps the member here, with the phone screen's own line).
+  // Also asked when the phone step opens (a redraw of the app root shows it again) and each time the app comes back
+  // to the front (back from WhatsApp): a sign-in that finished while the screen was away still opens the app.
   useEffect(() => {
     if (!phoneWay) return;
-    return useAccount.subscribe((s, prev) => {
-      if (!prev.busy || s.busy || s.account == null) return;
+    const openIfLive = () => {
       void import('@/cloud/account')
         .then((m) => m.signInState())
         .then((state) => {
           if (state === 'live') openRestoreGate(true);
         })
         .catch((e: unknown) => console.warn('[restore] could not read the sign-in after the phone way', e));
+    };
+    openIfLive();
+    const stopAccount = useAccount.subscribe((s, prev) => {
+      if (!prev.busy || s.busy || s.account == null) return;
+      openIfLive();
     });
+    const stopApp = AppState.addEventListener('change', (st) => {
+      if (st === 'active') openIfLive();
+    });
+    // Android Back on the phone step goes back to "Welcome back" (no navigator behind this screen: without this,
+    // Back closed the app).
+    const stopBack = BackHandler.addEventListener('hardwareBackPress', () => {
+      setPhoneWay(false);
+      return true;
+    });
+    return () => {
+      stopAccount();
+      stopApp.remove();
+      stopBack.remove();
+    };
   }, [phoneWay]);
 
   const agreedForPhone = async (): Promise<boolean> => {
