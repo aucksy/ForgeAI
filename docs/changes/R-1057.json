@@ -149,7 +149,7 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": "",
+      "evidence": "Phone runs started 15 Dec (builder S part 7) on land/r1057-signin 91e214f90 (rebased on origin/main): Android qa-device 49379903048 (only=u1011,u942,u203,ulook; API 34, default profile, normal text): sign-in screen light (u1011 a-f incl. under-18 e, offline d), light+dark welcome (ulook), u942 backup card + Sign in again + uat-rel-r1054-restore and -dark, u203 phone way behind Other ways. iPhone ios.yml 49379960275 (only=ios-first-screens,ios-r942,ios-r917,ios-r998,ios-r866,ios-r1023): sign-in screen picture, Settings sign-in card, gym-link sign-in face then Other ways. CI ci.yml 49379715472. Results not read yet (a fresh helper reads them). Not covered by any flow yet: upgrade ask (upgrade-sign-in), server-down card (sign-first-down), iPhone dark.",
       "checks": {
         "life_events": "",
         "regression_30d": "",
