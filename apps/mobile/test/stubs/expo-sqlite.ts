@@ -9,11 +9,12 @@
  * The hook lives on globalThis (not in this module) because `vi.resetModules()` gives each
  * boot a fresh copy of this module.
  */
-type Opener = (name: string) => Promise<unknown>;
+// R-1051: the open options are passed on, so a test can see whether a new connection was asked for.
+type Opener = (name: string, options?: Record<string, unknown>) => Promise<unknown>;
 
 const HOOK = '__forgeaiOpenDatabase';
 
-export async function openDatabaseAsync(name: string): Promise<unknown> {
+export async function openDatabaseAsync(name: string, options?: Record<string, unknown>): Promise<unknown> {
   const open = (globalThis as Record<string, unknown>)[HOOK] as Opener | undefined;
   if (!open) {
     throw new Error(
@@ -21,7 +22,7 @@ export async function openDatabaseAsync(name: string): Promise<unknown> {
         'Use test/helpers/realDb.ts for a real in-memory database, or vi.mock the caller.',
     );
   }
-  return open(name);
+  return open(name, options);
 }
 
 export default { openDatabaseAsync };

@@ -33,7 +33,10 @@ export async function initDb(): Promise<SQLite.SQLiteDatabase> {
       // DS-08: each failure comes out tagged with its step, so the error screen can tell
       // "could not open" from "an upgrade step failed".
       handle = await startupStep('open', async () => {
-        const h = await SQLite.openDatabaseAsync(DB_NAME);
+        // R-1051: always our own native link. Without this, expo-sqlite 56 hands back a database it
+        // has cached for the same file, which can outlive the JS that used it (a reload, a quick
+        // restart) and then fail its first read with "doesn't contain valid id".
+        const h = await SQLite.openDatabaseAsync(DB_NAME, { useNewConnection: true });
         // If the pragmas fail, this handle is already open — close it below.
         handle = h;
         await h.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
@@ -86,6 +89,28 @@ export async function resetDb(): Promise<void> {
   initPromise = null;
   const handle = old ?? (pending ? await pending.catch(() => null) : null);
   if (handle) await handle.closeAsync().catch(() => undefined);
+}
+
+/**
+ * R-1051: the handle lost its link to its native database. The words come from expo-sqlite 56 on
+ * Android (checked in the start-up test; re-check them when expo-sqlite changes). A locked, full
+ * or SQL error is a different problem and never matches.
+ */
+export function isStaleDbHandle(e: unknown): boolean {
+  let text = '';
+  for (let c: unknown = e, i = 0; c instanceof Error && i < 5; c = (c as { cause?: unknown }).cause, i++) {
+    text += `${c.message}\n`;
+  }
+  return /doesn't contain valid id|cannot be cast to type class expo\.modules\.sqlite\.NativeDatabase/i.test(text);
+}
+
+/**
+ * R-1051: let a stale handle go and open the database again. Start-up only (the same rule as
+ * `resetDb`): nothing that holds a `getDb()` handle may be running.
+ */
+export async function reopenDb(): Promise<SQLite.SQLiteDatabase> {
+  await resetDb();
+  return initDb();
 }
 
 /** The open handle, or null when the database is not open (never throws). */

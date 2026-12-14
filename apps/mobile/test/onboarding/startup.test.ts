@@ -21,6 +21,7 @@ vi.mock('@/tracker/phone/phoneSync', () => ({ phoneAfterErase: async () => undef
 
 import type { OnboardingInput } from '@/onboarding/form';
 import { bootFailureFrom, bootMessage, isStorageFull } from '@/onboarding/bootFailure';
+import { isStaleDbHandle } from '@/db';
 import { StartupError } from '@/db/startupError';
 
 import { bootRealApp, installRealDb, openRealDb, uninstallRealDb, type RealDb } from '../helpers/realDb';
@@ -180,5 +181,151 @@ describe('start-up (real SQLite)', () => {
     };
     await expect(dbMod.initDb()).rejects.toMatchObject({ stage: 'open' });
     expect(await dbMod.initDb()).toBe(db);
+  });
+});
+
+// R-1051 (F346; nightly 49177022695, 14 Dec 2026): on a cold start the open and upgrade worked, then the first read
+// failed because the handle had lost its link to its native database. The exact text from the phone's log:
+const STALE =
+  "Call to function 'NativeDatabase.prepareAsync' has been rejected.\n" +
+  '→ Caused by: The 1st argument cannot be cast to type class expo.modules.sqlite.NativeDatabase (received class java.lang.Integer)\n' +
+  "→ Caused by: Cannot convert provided JavaScriptObject to the SharedObject, because it doesn't contain valid id";
+
+/** A handle on `db` whose member-profile reads fail with `error` (its link went stale); closing it only counts. */
+function staleHandle(db: RealDb, error: string, closes: { n: number }): RealDb {
+  const h = Object.create(db) as RealDb;
+  h.getFirstAsync = (async (sql: string, ...p: unknown[]) => {
+    if (sql.includes('FROM user_profile')) throw new Error(error);
+    return db.getFirstAsync(sql, ...p);
+  }) as typeof db.getFirstAsync;
+  h.closeAsync = async () => {
+    closes.n += 1;
+  };
+  return h;
+}
+
+describe('a database link that went stale at start-up (R-1051, real SQLite)', () => {
+  it('spots the stale link by its own words only (pure)', () => {
+    expect(isStaleDbHandle(new Error(STALE))).toBe(true);
+    expect(isStaleDbHandle(new Error("Cannot convert provided JavaScriptObject to the SharedObject, because it doesn't contain valid id"))).toBe(true);
+    expect(isStaleDbHandle(new Error('database is locked'))).toBe(false);
+    expect(isStaleDbHandle(new Error('database or disk is full'))).toBe(false);
+    expect(isStaleDbHandle(new Error('no such table: user_profile'))).toBe(false);
+    expect(isStaleDbHandle('not an error')).toBe(false);
+  });
+
+  it('the app opens: a stale link is let go and a new link is opened by itself, never the error screen', async () => {
+    const db = await trainedPhoneNeedingUpgrade();
+    const store = await freshStore(db);
+    const closes = { n: 0 };
+    const opens: Record<string, unknown>[] = [];
+    (globalThis as Record<string, unknown>).__forgeaiOpenDatabase = async (_name: string, options?: Record<string, unknown>) => {
+      opens.push(options ?? {});
+      return opens.length === 1 ? staleHandle(db, STALE, closes) : db;
+    };
+
+    await store.getState().start();
+    expect(store.getState().bootError).toBeNull();
+    expect(store.getState().status).toBe('ready');
+    expect(opens).toHaveLength(2); // one reopen, no more
+    expect(closes.n).toBe(1); // the stale link was let go
+    // Our handle never shares a cached native database with another open of the same file.
+    for (const o of opens) expect(o.useNewConnection).toBe(true);
+  });
+
+  it('negative: any other read failure still shows the error screen, with no extra open', async () => {
+    const db = await trainedPhoneNeedingUpgrade();
+    const store = await freshStore(db);
+    const closes = { n: 0 };
+    let opens = 0;
+    (globalThis as Record<string, unknown>).__forgeaiOpenDatabase = async () => {
+      opens += 1;
+      return staleHandle(db, 'database is locked', closes);
+    };
+
+    await store.getState().start();
+    expect(store.getState().status).toBe('error');
+    expect(store.getState().bootError?.stage).toBe('read');
+    expect(opens).toBe(1);
+  });
+
+  it('negative: a link that is still stale after the one reopen shows the error screen (no loop)', async () => {
+    const db = await trainedPhoneNeedingUpgrade();
+    const store = await freshStore(db);
+    const closes = { n: 0 };
+    let opens = 0;
+    (globalThis as Record<string, unknown>).__forgeaiOpenDatabase = async () => {
+      opens += 1;
+      return staleHandle(db, STALE, closes);
+    };
+
+    await store.getState().start();
+    expect(store.getState().status).toBe('error');
+    expect(opens).toBe(2);
+    // Try again still works once the phone is well again.
+    installRealDb(db);
+    await store.getState().retry();
+    expect(store.getState().status).toBe('ready');
+  });
+
+  it('the open step itself finds the link stale: opened once more, the app opens', async () => {
+    const db = await trainedPhoneNeedingUpgrade();
+    const store = await freshStore(db);
+    const closes = { n: 0 };
+    let opens = 0;
+    (globalThis as Record<string, unknown>).__forgeaiOpenDatabase = async () => {
+      opens += 1;
+      if (opens > 1) return db;
+      const h = Object.create(db) as RealDb;
+      h.withExclusiveTransactionAsync = (async () => {
+        throw new Error(STALE);
+      }) as typeof db.withExclusiveTransactionAsync;
+      h.closeAsync = async () => {
+        closes.n += 1;
+      };
+      return h;
+    };
+
+    await store.getState().start();
+    expect(store.getState().bootError).toBeNull();
+    expect(store.getState().status).toBe('ready');
+    expect(opens).toBe(2);
+    expect(closes.n).toBe(1);
+  });
+
+  it('negative: boot() on its own (after a restore, screens open) never reopens the database', async () => {
+    const db = await trainedPhoneNeedingUpgrade();
+    const store = await freshStore(db);
+    let opens = 0;
+    const closes = { n: 0 };
+    (globalThis as Record<string, unknown>).__forgeaiOpenDatabase = async () => {
+      opens += 1;
+      return opens === 1 ? db : staleHandle(db, STALE, closes);
+    };
+    await store.getState().start();
+    expect(store.getState().status).toBe('ready');
+
+    // The link goes stale while the app is in use; a restore then calls boot().
+    const { getDb } = await import('@/db');
+    const live = getDb();
+    const realGetFirst = live.getFirstAsync.bind(live);
+    live.getFirstAsync = (async (sql: string, ...p: unknown[]) => {
+      if (sql.includes('FROM user_profile')) throw new Error(STALE);
+      return realGetFirst(sql, ...p);
+    }) as typeof live.getFirstAsync;
+    await store.getState().boot();
+    expect(store.getState().status).toBe('error');
+    expect(opens).toBe(1); // no reopen under open screens
+    expect(closes.n).toBe(0);
+    live.getFirstAsync = realGetFirst;
+  });
+
+  it('the stale-link words were checked on expo-sqlite 56.0.6: re-check isStaleDbHandle when it changes', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const pkg = JSON.parse(readFileSync(resolve(__dirname, '../../package.json'), 'utf8')) as {
+      dependencies: Record<string, string>;
+    };
+    expect(pkg.dependencies['expo-sqlite']).toBe('~56.0.6');
   });
 });

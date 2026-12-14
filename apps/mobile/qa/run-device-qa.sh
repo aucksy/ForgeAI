@@ -5709,6 +5709,51 @@ qa_runs lbl && { log "gate part LBL begins"; part_lbl; }
 # R-359/R-345 (5 Nov 2026): the In use journey alone (pictures rel-345/357/359), with only=u15.
 qa_runs u15 && ! qa_runs uat && { log "gate part U15 begins"; uat_flow uat15 uat-rel-15-inuse-journey.yaml || status=1; }
 qa_runs u76 && ! qa_runs uat && { upart u76 part_u76; }
+# R-1051 (F346, 14 Dec 2026): "MettleUp could not start" on a cold start (nightly 49177022695, shard 4: a force stop,
+# then a link opened the app and its first database read failed with "doesn't contain valid id"). The app now opens
+# its own database link and replaces a stale one once by itself. This part closes and opens the app 30 times (a
+# link, the app icon, and Home + a background kill in turn) and fails on the error screen or the start-up error
+# lines in the phone log. A regression guard: the stale link is rare (2 in ~3 weeks), so 30 green starts are not
+# proof by themselves (the real-SQLite test in startup.test.ts is). Runs alone: only=u1051. Checks in r1051-starts.txt.
+part_u1051() {
+  local rc=0 i how tree reopened
+  mkdir -p "$OUT/feel"
+  : > "$OUT/r1051-starts.txt"
+  uat_flow u1051seed gate-demo.yaml || { log "PART U1051 FAILED: the demo data did not load"; status=1; return 1; }
+  adb logcat -c 2>/dev/null || true
+  for i in $(seq 1 30); do
+    case $((i % 3)) in
+      1) how=link; adb shell am force-stop com.mettleup.app >/dev/null 2>&1
+         adb shell am start -W -a android.intent.action.VIEW -d "forgeai://workout" com.mettleup.app >/dev/null 2>&1 || true ;;
+      2) how=icon; adb shell am force-stop com.mettleup.app >/dev/null 2>&1
+         adb shell monkey -p com.mettleup.app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true ;;
+      0) how=killed; adb shell input keyevent 3 >/dev/null 2>&1; sleep 2
+         adb shell am kill com.mettleup.app >/dev/null 2>&1
+         adb shell monkey -p com.mettleup.app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true ;;
+    esac
+    sleep 8
+    feel_shot "r1051-start-$i"
+    tree=$(feel_tree "r1051-start-$i")
+    if grep -q "MettleUp could not start" "$tree" 2>/dev/null; then
+      echo "FAIL start $i ($how): the 'MettleUp could not start' screen" >> "$OUT/r1051-starts.txt"; rc=1
+    elif grep -q "Workout" "$tree" 2>/dev/null; then
+      echo "OK start $i ($how): the app opened" >> "$OUT/r1051-starts.txt"
+      [ $((i % 10)) = 0 ] || rm -f "$OUT/feel/r1051-start-$i".*
+    else
+      echo "FAIL start $i ($how): neither the app nor the error screen after 8 s" >> "$OUT/r1051-starts.txt"; rc=1
+    fi
+  done
+  adb logcat -d > "$OUT/r1051-logcat.txt" 2>/dev/null || true
+  if grep -qE "\[boot\] (reading the database failed|start-up failed)" "$OUT/r1051-logcat.txt"; then
+    echo "FAIL the phone log has a start-up error line (r1051-logcat.txt)" >> "$OUT/r1051-starts.txt"; rc=1
+  fi
+  reopened=$(grep -c "the database link went stale; opening it again" "$OUT/r1051-logcat.txt" 2>/dev/null || true)
+  echo "INFO the app replaced a stale database link ${reopened:-0} times by itself" >> "$OUT/r1051-starts.txt"
+  sed 's/^/[r1051] /' "$OUT/r1051-starts.txt" | tee -a "$OUT/timeline.txt"
+  [ $rc = 0 ] || { log "PART U1051 FAILED: a cold start did not open the app (r1051-starts.txt)"; status=1; }
+  return $rc
+}
+qa_runs u1051 && ! qa_runs uat && { upart u1051 part_u1051; }
 
 # The u-parts run alone (a split round's shards 5 and 6, or `only`): their pictures in qa-out/uat-release/ too.
 ! qa_runs uat && [ -n "$(find "$OUT" -name 'rel-*.png' -print -quit 2>/dev/null)" ] && uat_gather

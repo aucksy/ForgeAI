@@ -12,7 +12,7 @@
  */
 import { create } from 'zustand';
 
-import { initDb, resetDb } from '@/db';
+import { initDb, isStaleDbHandle, reopenDb, resetDb } from '@/db';
 import { startupStep } from '@/db/startupError';
 import { enqueueWrite } from '@/db/writeQueue';
 import { markWelcomeDone } from '@/onboarding/connectGym';
@@ -236,7 +236,24 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
   start: () => {
     startRun ??= (async () => {
       try {
-        await openAndUpgrade();
+        try {
+          await openAndUpgrade();
+        } catch (e) {
+          // R-1051: a handle that lost its native link is opened once more, never shown as broken.
+          // A throw here comes from the open or upgrade step, before any timer is set, so nothing runs twice.
+          if (!isStaleDbHandle(e)) throw e;
+          console.warn('[boot] the database link went stale; opening it again', e);
+          await resetDb();
+          await openAndUpgrade();
+        }
+        // R-1051: one read before the app is shown. A link that went stale after the open is
+        // replaced here, while nothing else holds it; boot() itself never reopens (it also runs
+        // after a restore, with screens open). A second failure lands on the error screen in boot().
+        await hasMemberProfile().catch(async (e: unknown) => {
+          if (!isStaleDbHandle(e)) return; // boot() reads again and shows the error screen
+          console.warn('[boot] the database link went stale; opening it again', e);
+          await reopenDb();
+        });
       } catch (e) {
         // Logged so a phone test's JS-error scan sees it; the screen shows plain words.
         console.error('[boot] start-up failed:', e);
