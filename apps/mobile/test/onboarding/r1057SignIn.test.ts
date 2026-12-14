@@ -16,7 +16,7 @@ const src = (p: string): string => readFileSync(resolve(__dirname, '../../src', 
 const base: sf.FirstScreenInput = { iphone: false, canSignIn: true, signedIn: false, othersChosen: false, keptWorkouts: 0, offline: false, accountReady: true };
 
 describe('the first screen is the same on both phones (I1, I2)', () => {
-  it.fails('iPhone gives the same first view as Android in every combination', () => {
+  it('iPhone gives the same first view as Android in every combination', () => {
     for (const canSignIn of [true, false])
       for (const signedIn of [true, false])
         for (const keptWorkouts of [0, 3])
@@ -31,34 +31,34 @@ describe('the first screen is the same on both phones (I1, I2)', () => {
 });
 
 describe('sign-in buttons per phone (prototype c8, D17)', () => {
-  it.fails('iPhone: Apple first, then Google', () => {
+  it('iPhone: Apple first, then Google', () => {
     expect((sf as any).signInWays(true)).toEqual(['apple', 'google']);
   });
-  it.fails('Android: Google only, never Apple', () => {
+  it('Android: Google only, never Apple', () => {
     expect((sf as any).signInWays(false)).toEqual(['google']);
   });
 });
 
 describe('words on the sign-in screen (SPEC c4, S12 body-weight consent)', () => {
-  it.fails('the line under the title names workouts and body weight', () => {
+  it('the line under the title names workouts and body weight', () => {
     expect(sf.SIGN_FIRST_WORDS.lineGym).toBe('Your workouts and body weight are backed up to your account.');
     expect(sf.SIGN_FIRST_WORDS.linePlain).toBe('Log every set. Your workouts and body weight are backed up to your account.');
     expect((sf.SIGN_FIRST_WORDS as any).apple).toBe('Continue with Apple');
   });
-  it.fails('a closed sheet offers the other way on iPhone, and only Try again on Android (no phone way any more)', () => {
+  it('a closed sheet offers the other way on iPhone, and only Try again on Android (no phone way any more)', () => {
     const closed = (sf as any).closedLine as (way: 'google' | 'apple', iphone: boolean) => string;
     expect(closed('apple', true)).toBe('Apple sign-in was closed. Try again, or continue with Google.');
     expect(closed('google', true)).toBe('Google sign-in was closed. Try again, or continue with Apple.');
     expect(closed('google', false)).toBe('Google sign-in was closed. Try again.');
   });
-  it.fails('under-18 stop: one sentence and Close, no front-desk line (S8)', () => {
+  it('under-18 stop: one sentence and Close, no front-desk line (S8)', () => {
     const w = sf.SIGN_FIRST_WORDS as any;
     expect(w.under18Link).toBe('I am under 18');
     expect(w.under18Body).toBe('MettleUp is for people aged 18 or older.');
     expect(w.under18Close).toBe('Close');
     expect(JSON.stringify(w)).not.toContain('front desk can help');
   });
-  it.fails('server down while online: the Start a workout way in (S3)', () => {
+  it('server down while online: the Start a workout way in (S3)', () => {
     const w = sf.SIGN_FIRST_WORDS as any;
     expect(w.downBody).toBe('We could not reach MettleUp. Start a workout now, and sign in later. This workout is saved to your account then.');
     expect(sf.DOWN_LIMIT_MS).toBe(15000);
@@ -76,27 +76,27 @@ describe('afterSignIn routing (SPEC c rules, D21, D33, D34, S4)', () => {
   const ok = { kind: 'signed-in', setUp: true, copyFailed: false, note: null } as const;
   const ctx = { gymCode: false, offlineNow: false, name: 'Priya Shah', iphone: false };
   const back = { firstName: 'Priya', workouts: 212, photoUrl: null, gymCode: null };
-  it.fails('restored data with a gym name: welcome-back mode, on both phones', () => {
+  it('restored data with a gym name: welcome-back mode, on both phones', () => {
     for (const iphone of [true, false]) {
       const step = sf.afterSignIn({ ...ok, setUp: false, welcomeBack: back } as any, { ...ctx, iphone } as any);
       expect(step).toEqual({ kind: 'welcomeBack', back });
     }
   });
-  it.fails('iPhone, no gym code: the find-my-gym route; Android, no gym code: setup (P, D15, D21)', () => {
+  it('iPhone, no gym code: the find-my-gym route; Android, no gym code: setup (P, D15, D21)', () => {
     expect(sf.afterSignIn(ok as any, { ...ctx, iphone: true } as any)).toEqual({ kind: 'findGym', iphoneCodeLost: true });
     expect(sf.afterSignIn(ok as any, { ...ctx, iphone: false } as any)).toEqual({ kind: 'setup', skipName: true });
     // A gym code waits: the join screen on both phones.
     for (const iphone of [true, false]) expect(sf.afterSignIn(ok as any, { ...ctx, gymCode: true, iphone } as any)).toEqual({ kind: 'join' });
   });
-  it.fails('online failure: the down card, not a dead end (S3)', () => {
+  it('online failure: the down card, not a dead end (S3)', () => {
     expect(sf.afterSignIn({ kind: 'error', words: 'x' }, ctx as any)).toEqual({ kind: 'down', line: 'x' });
     expect(sf.afterSignIn({ kind: 'error', words: 'x' }, { ...ctx, offlineNow: true } as any)).toEqual({ kind: 'offline' });
   });
-  it.fails('refused because the workouts belong to another account: sign in as that account, then erase (S4)', () => {
+  it('refused because the workouts belong to another account: sign in as that account, then erase (S4)', () => {
     const step = sf.afterSignIn({ kind: 'error', words: 'x', refused: true, other: 'pr•••@gmail.com' } as any, ctx as any);
     expect(step).toEqual({ kind: 'refused', other: 'pr•••@gmail.com', line: 'x' });
   });
-  it.fails('erase sheet counts workouts never backed up; drops the sentence at 0 (S4)', () => {
+  it('erase sheet counts workouts never backed up; drops the sentence at 0 (S4)', () => {
     const sheet = (sf as any).eraseSheetBody as (n: number) => string;
     expect(sheet(3)).toBe('Erase the workouts on this phone? 3 workouts were never backed up and will be lost. Backed-up workouts stay in the other account.');
     expect(sheet(1)).toBe('Erase the workouts on this phone? 1 workout was never backed up and will be lost. Backed-up workouts stay in the other account.');
@@ -105,18 +105,18 @@ describe('afterSignIn routing (SPEC c rules, D21, D33, D34, S4)', () => {
 });
 
 describe('the gate split (R-1057.md 7.2): Google sign-in on both phones, Drive restore Android only', () => {
-  it.fails('googleSignInHere is true on both phones', () => {
+  it('googleSignInHere is true on both phones', () => {
     expect(here.googleSignInHere(true)).toBe(true);
     expect(here.googleSignInHere(false)).toBe(true);
   });
-  it.fails('driveRestoreHere is Android only (the iPhone backup-FILE restore stays elsewhere)', () => {
+  it('driveRestoreHere is Android only (the iPhone backup-FILE restore stays elsewhere)', () => {
     expect((here as any).driveRestoreHere(true)).toBe(false);
     expect((here as any).driveRestoreHere(false)).toBe(true);
   });
 });
 
 describe('masked account (D7, S4)', () => {
-  it.fails('email: two letters, dots, the domain; Apple relay: "your Apple account"; phone: the ending', async () => {
+  it('email: two letters, dots, the domain; Apple relay: "your Apple account"; phone: the ending', async () => {
     const m = await import('@/cloud/accountLook');
     expect(m.maskedAccount({ way: 'google', email: 'priya.shah@gmail.com', phoneEnd: null })).toBe('pr•••@gmail.com');
     expect(m.maskedAccount({ way: 'apple', email: 'x7q@privaterelay.appleid.com', phoneEnd: null })).toBe('your Apple account');
@@ -126,7 +126,7 @@ describe('masked account (D7, S4)', () => {
 
 describe('upgrade ask (S2, D28) and never asking twice with the R-1054 restore screen', () => {
   const f = { onboarded: true, storedAccount: false, signedIn: false, under18: false, canSignIn: true, seen: false, restoreView: 'open' };
-  it.fails('a member who used the app with no account sees the sign-in screen once, on both phones', async () => {
+  it('a member who used the app with no account sees the sign-in screen once, on both phones', async () => {
     const { upgradeAsk } = await import('@/onboarding/upgradeAsk');
     expect(upgradeAsk(f as any)).toBe(true);
     expect(upgradeAsk({ ...f, seen: true } as any)).toBe(false);
@@ -135,11 +135,11 @@ describe('upgrade ask (S2, D28) and never asking twice with the R-1054 restore s
     expect(upgradeAsk({ ...f, onboarded: false } as any)).toBe(false);
     expect(upgradeAsk({ ...f, canSignIn: false } as any)).toBe(false);
   });
-  it.fails('must not: an under-18 profile never sees it', async () => {
+  it('must not: an under-18 profile never sees it', async () => {
     const { upgradeAsk } = await import('@/onboarding/upgradeAsk');
     expect(upgradeAsk({ ...f, under18: true } as any)).toBe(false);
   });
-  it.fails('must not: while the R-1054 restore screen shows (or is still checking), the upgrade ask does not', async () => {
+  it('must not: while the R-1054 restore screen shows (or is still checking), the upgrade ask does not', async () => {
     const { upgradeAsk } = await import('@/onboarding/upgradeAsk');
     expect(upgradeAsk({ ...f, restoreView: 'signFirst' } as any)).toBe(false);
     expect(upgradeAsk({ ...f, restoreView: 'checking' } as any)).toBe(false);
@@ -166,7 +166,7 @@ describe('iPhone plumbing (R-1057.md 3, 8)', () => {
     expect(a).toContain('SHA256');
     expect(a).toContain('getCredentialStateAsync');
   });
-  it.fails('Google on iPhone has its iOS client id; the Apple plugin and entitlement are in app.json', () => {
+  it('Google on iPhone has its iOS client id; the Apple plugin and entitlement are in app.json', () => {
     expect(src('cloud/account.ts')).toContain('iosClientId');
     const app = readFileSync(resolve(__dirname, '../../app.json'), 'utf8');
     expect(app).toContain('expo-apple-authentication');

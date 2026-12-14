@@ -13,23 +13,19 @@ import { EMPTY_PLAN, type PlanBlob } from '@/plan/memberPlan';
 const SRC = join(__dirname, '..', '..', 'src');
 const read = (p: string): string => readFileSync(join(SRC, p), 'utf8');
 
-describe('R-715 Google sign-in is hidden on iPhone only', () => {
-  it('googleSignInHere: no on iPhone, yes on Android', async () => {
-    const { googleSignInHere } = await import('@/cloud/googleHere');
-    expect(googleSignInHere(true)).toBe(false);
+describe('R-1057 (replaces R-715): Google sign-in on both phones, the Drive restore on Android only', () => {
+  it('googleSignInHere: yes on both phones; driveRestoreHere: Android only', async () => {
+    const { googleSignInHere, driveRestoreHere } = await import('@/cloud/googleHere');
+    expect(googleSignInHere(true)).toBe(true);
     expect(googleSignInHere(false)).toBe(true);
+    expect(driveRestoreHere(true)).toBe(false);
+    expect(driveRestoreHere(false)).toBe(true);
   });
 
-  it('the welcome never shows the Google section on iPhone', async () => {
-    const { welcomeGoogleShown } = await import('@/onboarding/welcomeStart');
-    const all = { driveReady: true, configured: true, inGym: true, gymCodeWaiting: false };
-    expect(welcomeGoogleShown(all, true)).toBe(false);
-    expect(welcomeGoogleShown(all, false)).toBe(true);
-  });
-
-  it('every Google button and the Drive link read the same iPhone check', () => {
-    for (const f of ['onboarding/components/WelcomeScreen.tsx', 'components/settings/AccountCard.tsx', 'app/settings/backup.tsx']) {
-      expect(read(f), f).toContain('googleSignInHere(');
+  it('the Drive links read the Drive check, not the sign-in check', () => {
+    for (const f of ['onboarding/components/WelcomeScreen.tsx', 'app/settings/backup.tsx']) {
+      expect(read(f), f).toContain('driveRestoreHere(');
+      expect(read(f), f).not.toContain('googleSignInHere(');
     }
   });
 });

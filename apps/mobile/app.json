@@ -11,6 +11,7 @@
     "ios": {
       "bundleIdentifier": "com.mettleup.app",
       "supportsTablet": false,
+      "usesAppleSignIn": true,
       "associatedDomains": ["applinks:app.mettleup.fit", "applinks:forgeai.aakashpahuja.in"],
       "entitlements": { "com.apple.developer.usernotifications.time-sensitive": true },
       "infoPlist": {
@@ -133,7 +134,11 @@
         }
       ],
       "./plugins/backup-rules/withBackupRules.js",
-      "@react-native-google-signin/google-signin",
+      [
+        "@react-native-google-signin/google-signin",
+        { "iosUrlScheme": "com.googleusercontent.apps.301992813103-2qsjjkes7534v43pnk6n6mb1nmj9kn86" }
+      ],
+      "expo-apple-authentication",
       "expo-sharing",
       [
         "expo-audio",
@@ -168,6 +173,7 @@
       "supabaseProxyFallbackUrls": ["https://forgeai.aakashpahuja.in/sb"],
       "supabasePublishableKey": "sb_publishable_-GBJ1u036bdCX2mtff3ghQ_Gx-hZyGo",
       "googleWebClientId": "301992813103-a5m1pqvut8oobo5b6lpljn7al3o4u2be.apps.googleusercontent.com",
+      "googleIosClientId": "301992813103-2qsjjkes7534v43pnk6n6mb1nmj9kn86.apps.googleusercontent.com",
       "distribution": "github"
     },
     "owner": "aucksy"

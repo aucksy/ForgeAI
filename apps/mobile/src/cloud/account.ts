@@ -30,9 +30,9 @@ import { clearCopyTables, wakeWaitingCopies } from './copyLocal';
 import { forgetDriveConfigure } from './drive';
 import { googleNameParts, type NameParts } from './accountName';
 import { signInStateOf, type SignInState } from './signInState';
-import { onIphone } from '@/lib/onIphone';
 
 const webClientId: string = (Constants.expoConfig?.extra as { googleWebClientId?: string } | undefined)?.googleWebClientId ?? '';
+const iosClientId: string = (Constants.expoConfig?.extra as { googleIosClientId?: string } | undefined)?.googleIosClientId ?? '';
 
 /** Shown and usable only when the build has the server and a real Google client id. */
 export function isAccountConfigured(): boolean {
@@ -59,10 +59,9 @@ export function lastGoogleNameParts(): NameParts | null {
  */
 export async function signInWithGoogle(): Promise<StoredAccount | null> {
   if (!isAccountConfigured()) throw new AccountError(ACCOUNT_WORDS.notInThisVersion, 'no googleWebClientId or Supabase config in this build');
-  // R-339: no iPhone OAuth client yet (docs/ios/PARITY.yaml google-sign-in): say so, never a broken Google sheet.
-  if (onIphone()) throw new AccountError(ACCOUNT_WORDS.notOnIphone, 'iPhone: no iOS Google client id yet');
   // Sign-in only (name and email): never Drive's permission. Drive sets its own again when used.
-  GoogleSignin.configure({ webClientId, offlineAccess: false });
+  // R-1057: Google sign-in on iPhone too, with its own iOS client id (app.json extra.googleIosClientId).
+  GoogleSignin.configure({ webClientId, iosClientId: iosClientId || undefined, offlineAccess: false });
   forgetDriveConfigure();
   let res: unknown;
   try {

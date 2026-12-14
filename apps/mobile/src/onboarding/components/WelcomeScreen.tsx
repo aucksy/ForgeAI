@@ -66,7 +66,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import NetInfo from '@react-native-community/netinfo';
 
 import { accountOffered } from '@/cloud/accountGate';
-import { googleSignInHere } from '@/cloud/googleHere';
+import { driveRestoreHere } from '@/cloud/googleHere';
 import { hasQaGoogleStandIn } from '@/cloud/qaGoogle';
 import { isAccountBuild } from '@/cloud/config';
 import { isDriveConfigured } from '@/cloud/drive';
@@ -390,9 +390,9 @@ export function WelcomeScreen() {
   const gymCodeWaiting = gym.code;
   const googleShown = welcomeGoogleShown({ driveReady: isDriveConfigured(), configured, inGym, gymCodeWaiting: gymCodeWaiting != null });
   // "Bring workouts" names Google Drive only when the Google button looks there (not a gym's server copy).
-  const driveNoteShown = isDriveConfigured() && !accountOffered({ configured, inGym, gymCodeWaiting: gymCodeWaiting != null }) && googleSignInHere();
+  const driveNoteShown = isDriveConfigured() && !accountOffered({ configured, inGym, gymCodeWaiting: gymCodeWaiting != null }) && driveRestoreHere();
   // R-715: no Google on iPhone, so say how a Drive backup still gets here (a backup file).
-  const driveNoteIphone = !googleSignInHere();
+  const driveNoteIphone = !driveRestoreHere();
   // Audit Phase 4: a switcher's app — its import opens right after "Start training".
   const [switchApp, setSwitchApp] = useState<SwitchApp | null>(null);
   // R-131: picking Hevy or Strong goes straight on to the 3 steps (the import opens after Start training);
@@ -642,7 +642,7 @@ export function WelcomeScreen() {
   const shown = startButtons({ phoneOn, others: othersOpen || kept > 0, googleShown: googleShown && !signedInAccount });
   // R-1011 (note 3a): Android signs in first where today's gym-code join, "Finding your gym" or start view shows.
   const firstView = firstScreen({
-    iphone: !googleSignInHere(),
+    iphone: !driveRestoreHere(),
     // R-1054: the build's own config, at once (the store's `configured` waited for a load nothing ran on a gym link).
     // A QA build has no Google client id; its 'googleSignIn' stand-in answers the Google tap, so the cloud phone sees SignFirst.
     canSignIn: isAccountBuild() || hasQaGoogleStandIn(qaGoogleExtra()),
@@ -658,7 +658,7 @@ export function WelcomeScreen() {
     held: held != null,
     joinedOld: joined != null,
     step: joinStep,
-    quiet: quietJoinShown({ android: googleSignInHere(), signedIn: signedInAccount || signFirstPassed, code: gymCodeWaiting ?? null }),
+    quiet: quietJoinShown({ android: true, signedIn: signedInAccount || signFirstPassed, code: gymCodeWaiting ?? null }),
   });
   const quietCode = held?.code ?? gymCodeWaiting ?? null;
   // R-910: say that signing in saves body weight (privacy notice), only under a button that signs in to an account.
@@ -740,7 +740,7 @@ export function WelcomeScreen() {
                   goView('main');
                 }}
                 onCameBack={setPhoneCameBack}
-                onBackupFile={backupFileLinkShown(googleSignInHere()) ? () => {
+                onBackupFile={backupFileLinkShown(driveRestoreHere()) ? () => {
                   setBringBack('phone');
                   goView('bring');
                 } : undefined}

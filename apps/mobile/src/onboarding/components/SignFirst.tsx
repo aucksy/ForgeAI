@@ -31,6 +31,8 @@ import { useTermsAgreement } from '@/shop/useTermsAgreement';
 import { useAccount } from '@/store/accountStore';
 import { color, radius, space, type } from '@/theme/tokens';
 
+import { SIGN_IN } from '../phoneSignIn';
+import { START_WORDS } from '../welcomeStart';
 import { afterSignIn, isOffline, SIGN_FIRST_WORDS, signFirstFace, type GymLook, type SignInAnswer, type SignInStep } from '../signFirst';
 import { ErasedNote } from './ErasedNote';
 import { GoogleG, OrangePill, OutlinePill, TextLink } from './WelcomeParts';
@@ -153,6 +155,21 @@ export function SignFirst({
       case 'setup':
         success();
         onDone({ kind: 'setup', skipName: step.skipName, name: lastName.current });
+        return;
+      // R-1057 build step 1 (pure rules first): the down card, the refusal choices and the welcome-back route are
+      // drawn in the next commit; until then they behave as before (the words stay on screen; the app opens).
+      case 'down':
+      case 'refused':
+        setLine(step.line);
+        thud();
+        return;
+      case 'welcomeBack':
+        success();
+        onApp?.();
+        return;
+      case 'findGym':
+        success();
+        onDone({ kind: 'setup', skipName: (lastName.current.full ?? '').trim().length > 0, name: lastName.current });
     }
   };
 
@@ -280,13 +297,13 @@ export function SignFirst({
               <TextLink label={SIGN_FIRST_WORDS.continueAnyway} onPress={goOn} testID="sign-first-continue" />
             ) : (
               <>
-                <OutlinePill label={SIGN_FIRST_WORDS.phone} onPress={onPhone} testID="sign-first-phone" />
+                <OutlinePill label={SIGN_IN.button} onPress={onPhone} testID="sign-first-phone" />
                 <Text testID="sign-first-account-line" style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 19 }}>
-                  {SIGN_FIRST_WORDS.accountLine}
+                  {START_WORDS.accountLine}
                 </Text>
                 {otherWays ?? (
                   <View style={{ alignItems: 'center' }}>
-                    <TextLink label={SIGN_FIRST_WORDS.otherWays} faint onPress={onOtherWays} testID="sign-first-other-ways" />
+                    <TextLink label={SIGN_IN.otherWays} faint onPress={onOtherWays} testID="sign-first-other-ways" />
                   </View>
                 )}
               </>

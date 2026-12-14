@@ -1,6 +1,6 @@
 # R-1011 (ledger ON-A): Google closed by the member (QA stand-in answer=cancel), no gym. SHOT = picture prefix.
 #  1. "Get stronger every week" first screen with Continue with Google.
-#  2. Tick, Google -> closed: "Google sign-in was closed. Try again, or continue with your phone number." The screen
+#  2. Tick, Google -> closed: "Google sign-in was closed. Try again." The screen
 #     stays; both buttons still there.
 #  3. "Continue with phone number" opens today's phone screen ("Continue with your phone number").
 # No `env:` default here (trap 22).
@@ -26,7 +26,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Log every set. Your workouts are saved to your account, so a new phone gets them back.$"
+      FIND: "^Log every set. Your workouts and body weight are backed up to your account.$"
 - assertNotVisible: "(?i).*under 18.*"
 - assertNotVisible: ".*Apple.*"
 - assertNotVisible: "^Join my gym$"
@@ -44,7 +44,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Google sign-in was closed. Try again, or continue with your phone number.$"
+      FIND: "^Google sign-in was closed. Try again.$"
 - runFlow:
     file: sub-see.yaml
     env:

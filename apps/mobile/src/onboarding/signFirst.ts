@@ -3,25 +3,32 @@
  * docs/designs/R-1011.md): the Android first screen signs in first. "Sign in to join <gym>" when a gym code waits and
  * the gym is found, else "Get stronger every week"; Continue with Google, a quiet "Continue with phone number" (D1),
  * the R-910 privacy line (D6) and a faint "Other ways to start" (D3). Offline: the prototype's "You're offline" card.
- * The iPhone keeps today's first screen (R-715, App Review 4.8) until Sign in with Apple (ON-F). PURE.
+ * R-1057 + R-1058 (15 Dec 2026, design note docs/designs/R-1057.md section 11): the same first screen on BOTH phones;
+ * iPhone: "Continue with Apple" first, then Google; Android: Google only. Sign-in is required: no phone button, no
+ * "Other ways to start" (store builds) and no "Lost access" link here (D4, D20). PURE.
  */
 import { GYM_FIRST_WORDS } from './gymFirst';
-import { SIGN_IN } from './phoneSignIn';
 import { START_WORDS } from './welcomeStart';
 
 export const SIGN_FIRST_WORDS = {
   titleGym: (gym: string) => `Sign in to join ${gym}`,
-  // D8: the prototype says "everything comes back"; progress photos and meals stay on the phone (privacy notice).
-  lineGym: 'Your workouts are saved to your account. On a new phone, sign in and your workouts come back.',
+  // S12 (D30): the body-weight consent promise (privacy notice) names body weight here; signing in is the consent.
+  lineGym: 'Your workouts and body weight are backed up to your account.',
   titlePlain: START_WORDS.title,
-  linePlain: 'Log every set. Your workouts are saved to your account, so a new phone gets them back.',
+  linePlain: 'Log every set. Your workouts and body weight are backed up to your account.',
   finding: GYM_FIRST_WORDS.finding,
   google: START_WORDS.googleButton,
+  apple: 'Continue with Apple',
   signingIn: 'Signing in…',
-  phone: SIGN_IN.button,
-  otherWays: SIGN_IN.otherWays,
-  accountLine: START_WORDS.accountLine,
-  closed: 'Google sign-in was closed. Try again, or continue with your phone number.',
+  under18Link: 'I am under 18',
+  under18Body: 'MettleUp is for people aged 18 or older.',
+  under18Close: 'Close',
+  downTitle: 'We could not reach MettleUp',
+  downBody: 'We could not reach MettleUp. Start a workout now, and sign in later. This workout is saved to your account then.',
+  notNow: 'Not now',
+  eraseLink: 'Erase this phone’s workouts and start fresh',
+  eraseGo: 'Erase and start fresh',
+  cancel: 'Cancel',
   retry: 'Try again',
   continueAnyway: 'Continue without waiting',
   notBack: 'You are signed in, but your workouts did not come back yet. Try again.',
@@ -32,10 +39,38 @@ export const SIGN_FIRST_WORDS = {
   qaSaid: (answer: string) => `QA: made-up Google answer (${answer})`,
 } as const;
 
+/** S3: a sign-in that has not answered after this long shows the down card. */
+export const DOWN_LIMIT_MS = 15000;
+
+/** The sign-in buttons, top to bottom (prototype c8; D17: Apple on iPhone only). PURE. */
+export function signInWays(iphone: boolean): ('apple' | 'google')[] {
+  return iphone ? ['apple', 'google'] : ['google'];
+}
+
+/** The line after the member closed a sign-in sheet: the other way on iPhone; Android has only Google. PURE. */
+export function closedLine(way: 'google' | 'apple', iphone: boolean): string {
+  if (way === 'apple') return 'Apple sign-in was closed. Try again, or continue with Google.';
+  return iphone ? 'Google sign-in was closed. Try again, or continue with Apple.' : 'Google sign-in was closed. Try again.';
+}
+
+/** S4: "Sign in as <masked account>" for a refused sign-in on a shared phone. PURE. */
+export const signInAsLine = (other: string): string => `Sign in as ${other}`;
+
+/** S4 / D19: the erase sheet, with the workouts never backed up counted (the sentence drops at 0). PURE. */
+export function eraseSheetBody(neverBackedUp: number): string {
+  const lost =
+    neverBackedUp <= 0
+      ? ''
+      : neverBackedUp === 1
+        ? ' 1 workout was never backed up and will be lost.'
+        : ` ${neverBackedUp} workouts were never backed up and will be lost.`;
+  return `Erase the workouts on this phone?${lost} Backed-up workouts stay in the other account.`;
+}
+
 export type FirstView = 'today' | 'signFirst' | 'offline' | 'wait';
 
 export interface FirstScreenInput {
-  /** This phone is an iPhone (no Google sign-in there: R-715). */
+  /** This phone is an iPhone. R-1057: the first view no longer depends on it (kept for the callers' shape). */
   iphone: boolean;
   /** The build can sign in (useAccount.configured). */
   canSignIn: boolean;
@@ -56,7 +91,7 @@ export interface FirstScreenInput {
 
 /** Which first view shows where today's welcome draws its gym-code join, "Finding your gym" or start view. PURE. */
 export function firstScreen(i: FirstScreenInput): FirstView {
-  if (i.iphone || !i.canSignIn) return 'today';
+  if (!i.canSignIn) return 'today';
   if (i.signedIn || i.othersChosen || i.keptWorkouts > 0) return 'today';
   if (!i.accountReady) return 'wait';
   return i.offline ? 'offline' : 'signFirst';
@@ -102,11 +137,20 @@ export function signFirstFace(i: { code: string | null; finding: boolean; look: 
 
 /** A Google answer, as SignFirst reads it from useAccount.signIn (or the QA stand-in). */
 export type SignInAnswer =
-  | { kind: 'closed' }
+  | { kind: 'closed'; way?: 'google' | 'apple' }
   /** A sign-in was already running (useAccount said "cancelled" because it was busy). */
   | { kind: 'busy' }
-  | { kind: 'error'; words: string }
-  | { kind: 'signed-in'; setUp: boolean; copyFailed: boolean; note: string | null };
+  /** `refused`: this phone's workouts belong to another account; `other` is that account, masked (S4). */
+  | { kind: 'error'; words: string; refused?: boolean; other?: string | null }
+  | { kind: 'signed-in'; setUp: boolean; copyFailed: boolean; note: string | null; welcomeBack?: WelcomeBack | null };
+
+/** D21/D33: the restored member's welcome-back facts for builder J's join screen (back mode). */
+export interface WelcomeBack {
+  firstName: string;
+  workouts: number;
+  photoUrl: string | null;
+  gymCode: string | null;
+}
 
 export type SignInStep =
   | { kind: 'stay'; line: string | null }
@@ -118,21 +162,34 @@ export type SignInStep =
   /** Today's setup steps; `skipName` when Google gave a name. */
   | { kind: 'setup'; skipName: boolean }
   /** The account had a profile: the app opens by itself. */
-  | { kind: 'app' };
+  | { kind: 'app' }
+  /** D33/D34: restored data with a gym name: the join screen in welcome-back mode (builder J). */
+  | { kind: 'welcomeBack'; back: WelcomeBack }
+  /** D15/D21: iPhone, no gym code (Apple loses it): builder G's find-my-gym verify screen. */
+  | { kind: 'findGym'; iphoneCodeLost: true }
+  /** S3: online, but the sign-in failed: the down card with "Start a workout" and "Try again". */
+  | { kind: 'down'; line: string }
+  /** S4: refused on a shared phone: "Sign in as <other>", then the erase. */
+  | { kind: 'refused'; other: string | null; line: string };
 
 /** What follows a Google answer on SignFirst (note 3d, 3e). PURE. */
-export function afterSignIn(a: SignInAnswer, ctx: { gymCode: boolean; offlineNow: boolean; name: string | null }): SignInStep {
+export function afterSignIn(a: SignInAnswer, ctx: { gymCode: boolean; offlineNow: boolean; name: string | null; iphone?: boolean }): SignInStep {
+  const iphone = ctx.iphone === true;
   switch (a.kind) {
     case 'closed':
-      return { kind: 'stay', line: SIGN_FIRST_WORDS.closed };
+      return { kind: 'stay', line: closedLine(a.way ?? 'google', iphone) };
     case 'busy':
       return { kind: 'stay', line: null };
     case 'error':
-      return ctx.offlineNow ? { kind: 'offline' } : { kind: 'stay', line: a.words };
+      if (ctx.offlineNow) return { kind: 'offline' };
+      if (a.refused) return { kind: 'refused', other: a.other ?? null, line: a.words };
+      return { kind: 'down', line: a.words };
     case 'signed-in':
       if (a.copyFailed) return { kind: 'retry', line: a.note ?? SIGN_FIRST_WORDS.notBack };
+      if (a.welcomeBack) return { kind: 'welcomeBack', back: a.welcomeBack };
       if (!a.setUp) return { kind: 'app' };
       if (ctx.gymCode) return { kind: 'join' };
+      if (iphone) return { kind: 'findGym', iphoneCodeLost: true };
       return { kind: 'setup', skipName: (ctx.name ?? '').trim().length > 0 };
   }
 }

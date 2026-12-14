@@ -36,7 +36,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Your workouts are saved to your account. On a new phone, sign in and your workouts come back.$"
+      FIND: "^Your workouts and body weight are backed up to your account.$"
 - assertNotVisible: "^Your name$"
 - assertNotVisible: "(?i).*under 18.*"
 - assertNotVisible: ".*Apple.*"

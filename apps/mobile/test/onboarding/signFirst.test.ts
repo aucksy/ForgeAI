@@ -24,14 +24,16 @@ describe('firstScreen: which first view shows (note 3a)', () => {
     expect(firstScreen({ ...base, offline: true })).toBe('offline');
   });
 
-  it("iPhone keeps today's first screen in every combination (R-715, App Review 4.8)", () => {
+  it('R-1057: iPhone signs in first too (Apple + Google), the same view as Android in every combination', () => {
     for (const canSignIn of [true, false])
       for (const signedIn of [true, false])
         for (const othersChosen of [true, false])
           for (const keptWorkouts of [0, 3])
             for (const offline of [true, false]) {
-              for (const accountReady of [true, false])
-                expect(firstScreen({ iphone: true, canSignIn, signedIn, othersChosen, keptWorkouts, offline, accountReady })).toBe('today');
+              for (const accountReady of [true, false]) {
+                const i = { canSignIn, signedIn, othersChosen, keptWorkouts, offline, accountReady };
+                expect(firstScreen({ ...i, iphone: true })).toBe(firstScreen({ ...i, iphone: false }));
+              }
             }
   });
 
@@ -133,16 +135,17 @@ describe('afterSignIn: what follows a Google answer (note 3d, 3e)', () => {
   const signed = { kind: 'signed-in' as const, setUp: true, copyFailed: false, note: null };
 
   it('closed by the member: stay, with the closed line', () => {
-    expect(afterSignIn({ kind: 'closed' }, ctx)).toEqual({ kind: 'stay', line: 'Google sign-in was closed. Try again, or continue with your phone number.' });
+    // R-1057: no phone way on the sign-in screen any more (Android: Google only).
+    expect(afterSignIn({ kind: 'closed' }, ctx)).toEqual({ kind: 'stay', line: 'Google sign-in was closed. Try again.' });
   });
 
   it('a second tap while one runs says nothing', () => {
     expect(afterSignIn({ kind: 'busy' }, ctx)).toEqual({ kind: 'stay', line: null });
   });
 
-  it("a failure shows today's words, or the offline card when the phone is now offline", () => {
+  it('a failure shows the down card with its words (R-1058 S3), or the offline card when the phone is now offline', () => {
     expect(afterSignIn({ kind: 'error', words: 'Could not sign in with Google. Check your internet and try again.' }, ctx)).toEqual({
-      kind: 'stay',
+      kind: 'down',
       line: 'Could not sign in with Google. Check your internet and try again.',
     });
     expect(afterSignIn({ kind: 'error', words: 'x' }, { ...ctx, offlineNow: true })).toEqual({ kind: 'offline' });
@@ -180,22 +183,18 @@ describe('SignFirst words (prototype signFirst, differences D1-D8)', () => {
     expect(SIGN_FIRST_WORDS.retry).toBe('Try again');
   });
 
-  it('D1 phone button, D3 other ways, and the R-910 privacy line (D6) say what the rest of the app says', () => {
-    expect(SIGN_FIRST_WORDS.phone).toBe('Continue with phone number');
-    expect(SIGN_FIRST_WORDS.otherWays).toBe('Other ways to start');
-    expect(SIGN_FIRST_WORDS.accountLine).toBe(START_WORDS.accountLine);
-    expect(SIGN_FIRST_WORDS.accountLine).toMatch(/body weight/);
+  it('R-1057: the body-weight line is on the sign-in screen itself (S12), the plain title stays the welcome title', () => {
+    expect(SIGN_FIRST_WORDS.linePlain).toMatch(/body weight/);
+    expect(SIGN_FIRST_WORDS.titlePlain).toBe(START_WORDS.title);
   });
 
-  it('no under-18 way in (terms and privacy notice: 18 or over; lead decision Q2)', () => {
-    for (const w of Object.values(SIGN_FIRST_WORDS)) {
-      if (typeof w === 'string') expect(w).not.toMatch(/under 18/i);
-    }
+  it('R-1057: the under-18 way is a kind stop, never a way in (terms: 18 or over; S8)', () => {
+    expect(SIGN_FIRST_WORDS.under18Body).toBe('MettleUp is for people aged 18 or older.');
   });
 
-  it('no Apple button and no "Lost access" link in this slice (D2, D4)', () => {
+  it('no "Lost access" link on the sign-in screen (D4)', () => {
     for (const w of Object.values(SIGN_FIRST_WORDS)) {
-      if (typeof w === 'string') expect(w).not.toMatch(/Apple|Lost access/);
+      if (typeof w === 'string') expect(w).not.toMatch(/Lost access/);
     }
   });
 });
