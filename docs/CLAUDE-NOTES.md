@@ -74,6 +74,13 @@ Built from main 262fec830 (R-914 terms version 11 Dec, his "Yes, go live" ~10:00
 
 **STATE 10 Dec ~12:30 IST (chat 70b71f32):** HIS 10 Dec yes: DB live steps for 950/914/0146 + 'Yes, run them' (0136/0139/0140) -> applied live: 0149 0136 0139 0140 0146 0147 0148 0150. F357 Settings switch ON HOLD until he says build. WAITING ON HIM: yes/no on (1) admin panel deploy (R-950 gym phone + WhatsApp, Enquiries pay line + join photo, R-914 Possible duplicate) - add ADMIN_NEWS first; (2) join page + payment server deploy; (3) HQ nightly delete job R-944 (my pick later); (4) R-950 privacy lines; card 95 pick A/B; App Store Connect sign-in in simpleapps108 window. R-950 built on main (app 21e28024a); iPhone run 48461730802 pending -> G6; renew-pay has no UAT yet + UPI-after-Approve gap. R-791 on main 08eff4cb6. R-956 on land branch 281110e7f (landing robot). R-957 TOTAL OF ALL SETS on land/r957-total-everywhere, CI 48468045369, picture runs 48468119327/141698/158489 (before) 48468168717/189436/205979 (after); then feel review + item 96. Helpers a2da8421405893d34 and a77ed3dc1c1bf0b56 still own those. Then republish tracker.
 
+## 14 Dec 2026 07:55 IST: first R-1050 nightly is red (R-1047 flows)
+- Owner-phone whole run 49177022695 on a7b8b71f4: all 9 shards red. Cause: R-1047 (Finish moved to the end of the list). Flows fail to reach or tap Finish (phase1-b index 0 tap; uat-r, uat-f3, r951, r673f, r731, r705b), plus UATR637 48 dp, U705 narrow, R783 life. Owner chat told: local_9abcb2b6 (card R-1047).
+- Default run 49177007417: build hiccup (plugin com.facebook.react.settings did not resolve); not a test result. Tonight's nightly reruns both.
+- One JS error in shard 4: "[boot] reading the database failed" (NativeDatabase.prepareAsync). Asked R-1047's chat to check whether it is new.
+- Under R-1050 rule 2, this red blocks the next release until a green owner nightly.
+- 9-shard time is not measured yet (red run with retries, longest shard 158 min).
+
 ## UPDATE 12 Dec 2026 ~12:00 IST (chat 70b71f32)
 - R-861 wording: land/ai-guard-1212 head ee5d473c7 GREEN (CI 48936770608) but the robot said "CI wait"; I dispatched land.yml by hand at ~11:55. When main has "R-861: terms version migration renumbered 0156 -> 0157": SendMessage the deploy helper ab556eaaf3c173cec with that main commit (live order 0154, 0155 if onboarding landed, 0157; never 0156; no R-1003/R-1007 code in range). After the deploy: SendMessage the onboarding lead local_db201889-ec7c-499c-ab08-e7739779c146 so the bell (R-1007+R-1003) lands.
 - R-1002 (5317b861b) and R-1006 (6edb2a6ea) on main, cards closed (6c9b360c4).
