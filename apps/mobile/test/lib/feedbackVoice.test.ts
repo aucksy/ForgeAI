@@ -78,7 +78,7 @@ describe('spoken feedback (R-206)', () => {
       throw new Error('offline');
     });
     const nativeDown = vi.fn(async () => {
-      throw new Error('still offline');
+      throw new Error('network down again');
     });
     const report = vi.fn();
     expect(await transcribe('file:///clip.m4a', down, nativeDown, report)).toEqual({ ok: false, words: VOICE_WORDS.offline });
@@ -87,7 +87,7 @@ describe('spoken feedback (R-206)', () => {
     // Both causes reach us, so a phone that cannot send is no longer a guess.
     expect(report.mock.calls.map((c) => [(c[0] as Error).message, c[1]])).toEqual([
       ['offline', 'form upload'],
-      ['still offline', 'phone uploader'],
+      ['network down again', 'phone uploader'],
     ]);
   });
 
