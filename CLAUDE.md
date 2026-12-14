@@ -1,8 +1,9 @@
 # ForgeAI — Claude Code working agreement
 
 **Read `CONTEXT.md` first (session entrypoint), then `PROGRESS.md` (live status — read the
-last few entries).** Those two are the source of truth and always win over this file if they
-disagree. This file is just the always-on standing rules.
+last few entries).** Those two hold status only: what is done, what runs, what is next. Rules live
+in only two places: this file (MettleUp rules) and `~/.claude/CLAUDE.md` (global rules). If a status
+file states a rule, this file wins: move the rule here or delete it (owner, 14 Dec 2026).
 
 ## What this is
 A premium Android fitness app on a **B2B2C SaaS pivot** (gym-management platform + the existing
@@ -14,9 +15,8 @@ owner's gym fieldwork (`docs/overhaul/FIELDWORK.md`); app-quality work proceeds 
 ## ⭐ MettleUp rules (moved here from the global list, 13 Dec 2026)
 Launch goal (owner, 13 Dec 2026): accurate quality, fast releases, fewest tokens. Global core rules: `~/.claude/CLAUDE.md`.
 Full text of each: `D:\Brain\How I Like Things\<name>.md` (home: mettleup).
-- Top priority: the complete onboarding journey (member app + admin) exactly as the approved prototypes, so real users can start; nothing new is picked up before it.
 - MettleUp has no real members yet (only him): never ask about old data, "members before X" or move-over steps; design only how it works from now on.
-- Claude makes UX, UI and major-impact decisions and keeps fixing, logged on the Project Tracker's Release approval tab; every new or changed design still gets his yes before it is built.
+- Claude makes UX, UI and major-impact decisions and keeps fixing, logged on the Project Tracker's Release approval tab; every new or changed design (UI and UX) still gets his yes before it is built: 9am-10pm IST he reviews it first; when he says away or nightly routine, build it and put it on Release approval for his morning review. Legal, privacy and long texts: decide yourself. He picks what is built next; never start a new tracker row by yourself (14 Dec 2026).
 - Before building a requested feature: research whether most users need it, then the best way to build it and how to make it better; personal-only ideas go to his own variant.
 - Once the audit's product map exists, read the rows a change touches before planning, fixing or adding anything, and update the map in the same push.
 - Every improvement he sends while testing (e.g. in the gym) goes into the plan queue at once; the queue is built in rank order.
@@ -122,7 +122,7 @@ Tell him in plain English whether most members would use it (mainstream vs niche
 If it is mainstream, also research the BEST way to build it (how the leading apps do it, what
 their users complain about) and 1-3 ideas to make ours better than theirs. A personal-only idea
 goes to his own variant, not the product.
-**Owner rule (18 Oct 2026, OWNER-INBOX #18): don't stop to ask what you can decide.** Pick the best
+**Owner rule (18 Oct 2026, OWNER-INBOX #18): don't stop to ask what you can decide** (UI and UX designs still need his yes, see the design line at the top). Pick the best
 member experience and the build order yourself, build it, and tell him in chat what you chose and
 why (he can overrule; log it in your notes). Stop and ask ONLY for: spending money or anything the client must buy; LIVE
 server data changes; promises to the client, prices or legal/privacy wording; personal-variant vs
@@ -156,17 +156,17 @@ every number on a screenshot read against its label. Lesson: D:/Brain/Lessons/fo
 - **Cloud builds only.** Never run Gradle locally (the local toolchain is deleted; low-RAM machine
   crashes on builds). Ship by pushing a **`v*` tag** → GitHub Actions builds a signed APK+AAB and
   publishes a Release. A plain push to `main` does **not** build.
-- **Ship gate, never reversed:** tests + typecheck green → adversarial review by a review subagent
+- **Ship gate, never reversed:** tests + typecheck green in GitHub Actions (never run on this laptop) → adversarial review by a review subagent
   → apply fixes → update `PROGRESS.md` → bump `apps/mobile/app.json` version → commit → tag → push
   → **paste the direct `.apk` URL in chat** (`releases/download/<tag>/mettleup-<tag>.apk`; 0.56.0 on.
   Never publish a phone APK named `forgeai-<tag>.apk` again: old ForgeAI phones would offer it as an
   "update" and install a second, empty app).
-- Push `main` + bump + tag after each phase; hand off a fresh-chat kickoff for the next phase.
+- Push `main` after each phase. Never bump the version or tag until he says "release" in chat (14 Dec 2026).
 - No `expo prebuild` regen unless a new native module truly needs autolinking (committed `android/`
   uses dynamic autolinking).
 
 ## Tests (Phase O1)
-- Pure-TS **vitest** lane. From `apps/mobile`: `npm test`. Config `apps/mobile/vitest.config.ts`;
+- Pure-TS **vitest** lane. It runs in GitHub Actions (`npm test` from `apps/mobile`); never run the whole suite on this laptop, at most one small test file. Config `apps/mobile/vitest.config.ts`;
   tests in `apps/mobile/test/**` mirror `src/`. CI runs it before the Gradle build, so a broken
   tag can't ship. Add tests for new logic; keep it green.
 - Native packages (expo-sqlite / expo-secure-store / expo-crypto→react-native / async-storage) are
@@ -174,8 +174,8 @@ every number on a screenshot read against its label. Lesson: D:/Brain/Lessons/fo
   import breaks test collection, add that leaf to the alias list.
 
 ## Environment & git
-- Node is **not** on the default PATH: prepend `%LOCALAPPDATA%\nodejs` in PowerShell. Keep
-  `npm run typecheck` (apps/mobile) at exit 0.
+- Node is **not** on the default PATH: prepend `%LOCALAPPDATA%\nodejs` in PowerShell. `npm run typecheck`
+  (apps/mobile) must stay at exit 0 in GitHub Actions; do not run it on this laptop.
 - Git author: **simpleapps108@gmail.com** (global identity already set). Commit with
   `git commit -F <file>` (inner double-quotes break `-m` on PowerShell).
 - ⭐ Review subagents have previously auto-installed eslint and rewritten `package-lock.json`.
