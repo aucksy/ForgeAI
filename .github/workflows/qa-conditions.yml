@@ -115,13 +115,15 @@ jobs:
       # R-1059 (D1, 15 Dec 2026): a gym join always waits for the WhatsApp proof, which the cloud phone cannot give.
       # 'joinProof' lets ONLY mettleup://qa-plan?find=found|none answer it (made up, said on screen); no plan pages
       # (qa/sub-join-gym.yaml). Store and GitHub release builds never carry it (release-apk.yml builds app.json as committed).
+      # R-1057 (D20, 15 Dec 2026): 'googleSignIn' marks a test build, so the sign-in screen keeps the test-only
+      # "Other ways to start" link that the seed flow needs for "Load demo data instead" (store builds never show it).
       - name: QA-only stand-in for the join's WhatsApp proof
         run: |
           python3 - <<'PY'
           import json
           f = 'apps/mobile/app.json'
           j = json.load(open(f, encoding='utf-8'))
-          j['expo'].setdefault('extra', {})['qaStandIns'] = ['joinProof']
+          j['expo'].setdefault('extra', {})['qaStandIns'] = ['joinProof', 'googleSignIn']
           open(f, 'w', encoding='utf-8').write(json.dumps(j, indent=2, ensure_ascii=False) + chr(10))
           print('qaStandIns', j['expo']['extra']['qaStandIns'])
           PY
