@@ -154,7 +154,7 @@ export function endsLine(endsOn: string, today: string): string {
 }
 
 /** What the card says for an answer. PURE. */
-export function membershipView(a: MembershipAnswer): MembershipView {
+export function membershipView(a: MembershipAnswer, _ios = false): MembershipView {
   if (!a.ok) {
     if (a.problem === 'NO_PHONE') {
       // R-917 (approved prototype, 5 Dec 2026): the member verifies with one WhatsApp message instead of a first check-in.

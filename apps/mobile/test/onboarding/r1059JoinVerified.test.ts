@@ -1,0 +1,155 @@
+/**
+ * R-1059 (decisions D1, D2, D10, D18, D22; review J1, J2, J4, J7, J11; build notes B2, B3): a verified number before
+ * every gym join, on BOTH phones. The Quiet join screen shows on Android AND iPhone whenever a gym code waits; its
+ * "Verify later" never joins (the gym is remembered for the Gym tab door); the app's own joins (QR after the welcome,
+ * a typed code, a door link) use the same screen; a switch to another gym asks about open orders first and changes
+ * nothing until the proof; a number that is another account's phone sign-in never joins.
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { quietJoinShown, type HeldJoin } from '@/onboarding/joinQuiet';
+import { inviteJoinView, JOIN_VERIFIED_WORDS, laterPlan, switchSteps, VERIFY_LINES } from '@/onboarding/joinVerified';
+import { NUMBER_TAKEN_WORDS, numberTakenButtons, numberTakenFrom } from '@/onboarding/numberTaken';
+import { FRONT_DESK_WORDS } from '@/shop/frontDesk';
+
+// Flipped to true by the build commit (tests first: before it, each check is expected to fail).
+const BUILT = false;
+const itBuilt = BUILT ? it : it.fails;
+
+const PLATFORMS = ['ios', 'android'] as const;
+const NOW = Date.UTC(2026, 11, 15, 6, 0, 0);
+const HELD: HeldJoin = {
+  v: 1,
+  code: 'CRISPY',
+  gymName: 'Crispy Curves',
+  first: 'Priya',
+  last: 'S',
+  choice: { trainers: true, machines: true, messages: true },
+  joined: false,
+  at: NOW - 60_000,
+};
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('the Quiet join screen shows on both phones (B2, D21)', () => {
+  for (const os of PLATFORMS) {
+    itBuilt(`${os}: a gym code waiting shows the Quiet join screen`, () => {
+      expect(quietJoinShown({ android: os === 'android', signedIn: true, code: 'CRISPY' })).toBe(true);
+    });
+    itBuilt(`${os}: the gate is the gym code only (every member is signed in first)`, () => {
+      expect(quietJoinShown({ android: os === 'android', signedIn: false, code: 'CRISPY' })).toBe(true);
+    });
+    it(`${os}: no gym code, no join screen`, () => {
+      for (const code of [null, '', '   ']) {
+        expect(quietJoinShown({ android: os === 'android', signedIn: true, code })).toBe(false);
+      }
+    });
+  }
+});
+
+describe('the join screen words (D1, D10, J7, D22)', () => {
+  itBuilt('"Verify later" replaces "Join now, verify later"', () => {
+    expect(JOIN_VERIFIED_WORDS.later).toBe('Verify later');
+    expect(JOIN_VERIFIED_WORDS.laterToast('Crispy Curves')).toBe('Verify your number anytime on the Gym tab to join Crispy Curves.');
+  });
+
+  itBuilt('the phone error names the way on', () => {
+    expect(JOIN_VERIFIED_WORDS.phoneError).toBe('Type your 10-digit mobile number, or tap “Verify later”.');
+  });
+
+  itBuilt('the privacy lines, gym mode and find mode', () => {
+    expect(VERIFY_LINES.gym('Crispy Curves')).toBe("We use your number only to find you on Crispy Curves's member list.");
+    expect(VERIFY_LINES.find).toBe(
+      'We use your number only to find your gym on its member list. If you join, your gym keeps it with your member record.',
+    );
+  });
+
+  itBuilt('negative: no join word promises a second way back in, and no line says "check" for the WhatsApp step', () => {
+    const all = [JOIN_VERIFIED_WORDS.later, JOIN_VERIFIED_WORDS.laterToast('X'), JOIN_VERIFIED_WORDS.phoneError, VERIFY_LINES.gym('X'), VERIFY_LINES.find];
+    for (const line of all) {
+      expect(line).not.toMatch(/second way back in|signs you in|\bcheck\b/i);
+    }
+  });
+
+  itBuilt('the "not on the list" time-out line says verify, never check (word rule)', () => {
+    expect(FRONT_DESK_WORDS.ticketErrors.BAD_PROOF).toBe('Your verification has timed out. Tap “Change” and verify your number again.');
+  });
+});
+
+describe('"Verify later" never joins (D1, B3, D13)', () => {
+  itBuilt('with a held join: drops it, remembers the gym for the Gym tab door, shows the toast', () => {
+    expect(laterPlan({ held: HELD, code: 'CRISPY', gymName: 'Crispy Curves' })).toEqual({
+      join: false,
+      dropHeld: true,
+      pending: { code: 'CRISPY', gymName: 'Crispy Curves' },
+      toast: 'Verify your number anytime on the Gym tab to join Crispy Curves.',
+    });
+  });
+
+  itBuilt('with no held join (she tapped it before typing a number): the same, nothing to drop', () => {
+    const p = laterPlan({ held: null, code: 'CRISPY', gymName: 'Crispy Curves' });
+    expect(p.join).toBe(false);
+    expect(p.dropHeld).toBe(false);
+    expect(p.pending).toEqual({ code: 'CRISPY', gymName: 'Crispy Curves' });
+  });
+
+  itBuilt('negative: the plan never carries a phone number', () => {
+    const p = laterPlan({ held: HELD, code: 'CRISPY', gymName: 'Crispy Curves' });
+    expect(JSON.stringify(p)).not.toMatch(/\d{10}/);
+  });
+});
+
+describe("the app's own joins (J2) and the switch to another gym (J4, D6)", () => {
+  itBuilt('a first join from the app (QR after the welcome, typed code, door link) uses the Quiet screen, host app', () => {
+    expect(inviteJoinView('fresh')).toEqual({ view: 'quiet', host: 'app' });
+  });
+
+  itBuilt('a switch keeps its own screen', () => {
+    expect(inviteJoinView('other')).toEqual({ view: 'switch', host: 'app' });
+  });
+
+  itBuilt('switch with an open order: the orders question first, then the WhatsApp step, then join, then leave the old gym', () => {
+    expect(switchSteps({ openOrders: true })).toEqual(['askOrders', 'verify', 'join', 'leaveOld']);
+  });
+
+  itBuilt('switch with no open order: no orders question; still nothing changes before the proof', () => {
+    const s = switchSteps({ openOrders: false });
+    expect(s).toEqual(['verify', 'join', 'leaveOld']);
+    expect(s.indexOf('verify')).toBeLessThan(s.indexOf('join'));
+    expect(s.indexOf('join')).toBeLessThan(s.indexOf('leaveOld'));
+  });
+});
+
+describe('number on another account (J1, J11, D18): the join waits', () => {
+  itBuilt('the words', () => {
+    expect(NUMBER_TAKEN_WORDS.title).toBe('This number is on another account');
+    expect(NUMBER_TAKEN_WORDS.body('+91 98765 43210')).toBe(
+      '+91 98765 43210 is the sign-in number of another MettleUp account. One number can belong to one account only.',
+    );
+    expect(NUMBER_TAKEN_WORDS.signIn).toBe('Sign in with that account');
+    expect(NUMBER_TAKEN_WORDS.another).toBe('Use another number');
+    expect(NUMBER_TAKEN_WORDS.later).toBe('Verify later');
+    expect(NUMBER_TAKEN_WORDS.moveLine).toBe('To move to that account, sign out in Settings and sign in with it.');
+  });
+
+  itBuilt('negative: never "You are still in <gym>" (D1)', () => {
+    expect(Object.values(NUMBER_TAKEN_WORDS).map((v) => (typeof v === 'function' ? v('X') : v)).join(' ')).not.toMatch(/still in/i);
+  });
+
+  itBuilt('the server answer: taken only on {ok, taken: true}', () => {
+    expect(numberTakenFrom({ ok: true, taken: true }, null)).toBe(true);
+    expect(numberTakenFrom({ ok: true, taken: false }, null)).toBe(false);
+    expect(numberTakenFrom({ error: 'BAD_PROOF' }, null)).toBe(false);
+    expect(numberTakenFrom(null, null)).toBe(false);
+  });
+
+  itBuilt('an old server without the function answers "not taken", never a crash', () => {
+    expect(numberTakenFrom(null, { code: 'PGRST202' })).toBe(false);
+    expect(numberTakenFrom(null, { code: '42883' })).toBe(false);
+  });
+
+  itBuilt('"Sign in with that account" only when this phone holds no workouts of the current account', () => {
+    expect(numberTakenButtons(0)).toEqual({ signIn: true, another: true, later: true, moveLine: false });
+    expect(numberTakenButtons(3)).toEqual({ signIn: false, another: true, later: true, moveLine: true });
+  });
+});
