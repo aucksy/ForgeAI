@@ -21,45 +21,77 @@
     "Plan rows G42, G46, G48, G49, G50/I37, G51, I16, I17, I27 (re-check card 3). Server order: 0133 live first."
   ],
   "approved_by": "Owner, 14 Dec 2026 ~23:00 IST, on the re-check plan: \"I will go with your recommendations, except for the issue about using without an account ... So signing in with the email is mandatory ... go ahead and follow the aisd framework and build it.\" This is his go-ahead on the plan, NOT a design yes.",
-  "status": "waiting",
+  "status": "active",
   "session_id": "52546b4b-834e-496e-ab67-0fe194c56c81",
   "also_sessions": [],
   "project_path": "",
   "dark": false,
-  "file_boundary": [],
-  "screens": [],
-  "neighbour_screens": [],
+  "file_boundary": [
+    "apps/mobile/src/onboarding/pendingGym.ts",
+    "apps/mobile/src/onboarding/connectGym.ts",
+    "apps/mobile/src/components/settings/JoinGymCard.tsx",
+    "apps/mobile/src/shop/ShopScreen.tsx",
+    "apps/mobile/src/shop/recommendGym.ts",
+    "apps/mobile/src/shop/findGym.ts",
+    "apps/mobile/src/shop/findGymApi.ts",
+    "apps/mobile/src/app/find-gym.tsx",
+    "apps/mobile/src/app/connect-gym.tsx",
+    "apps/mobile/src/lib/feedbackButton.ts",
+    "apps/mobile/src/backup/backupCoverage.ts",
+    "apps/mobile/test/",
+    "apps/mobile/qa/",
+    "deploy/panel/helpArticles.js",
+    "docs/legal/privacy.body.html",
+    "docs/legal/privacy-hi.body.html",
+    "supabase/migrations/",
+    "supabase/tests/"
+  ],
+  "screens": [
+    "Gym tab door (not joined)",
+    "Gym tab door with remembered gym",
+    "Find my gym (verify, find mode)",
+    "Find your gym (iPhone code lost)",
+    "Checking",
+    "No gym found",
+    "Pick your gym (several found)"
+  ],
+  "neighbour_screens": [
+    "Join screen (joinW verified, builder J)",
+    "Setup step 2 Start training (builder S)",
+    "Scanner",
+    "Plan page Find my gym button"
+  ],
   "gates": {
     "G0_family": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Family: the no-gym way into a gym differs by phone and by page. Searched every caller of /find-gym, /connect-gym, connectGymAfterWelcome, findGymCardShown, PlusPageGate kind find-gym, JoinGymCard, RECOMMEND_*, tellGymMessage, and the server searches member_find_gyms (0068:88) and phone_sign_in_find (0093:69). Callers: _layout.tsx:450 (S), plus.tsx:255, verifyPrompt.ts:36, ShopScreen JoinGymDoor, InviteScreen foundForJoin, phoneSignInApi rememberFound; 20 Maestro flows; help article :988-1008, :560; privacy notice line 78 (EN+HI). Plan: docs/designs/R-1060.md. iPhone twin of each sibling: the door, Find my gym, findNone, the remembered gym and the share sheet are shared code and behave the same on iPhone; iPhone differs only in the door line (no Plus words while iPhone payments are off) and the lost-code variant after sign-in (Find your gym, scan again, type a code); the Find my gym page gate that kept iPhone out (R-715) is removed so iPhone reaches it like Android.",
       "checks": {
-        "user_paths": "",
-        "actions_list": "",
-        "leave_return": ""
+        "user_paths": "No gym known after sign-in (G, K): setup1 -> setup2 -> Start training -> Gym tab door. Door -> Verify with my phone number -> Find my gym form (name box only when unknown) -> WhatsApp -> checking -> one gym: join screen verified -> Join -> Gym tab; several gyms: pick list; none: findNone -> Recommend (share) / Try another number / Not now -> door. iPhone code lost (P): sign-in -> Find your gym -> same. Remembered gym (D1): join screen Verify later -> toast -> door with 'Join <gym>' card -> join screen for that gym. Door -> Scan QR -> scanner -> join screen; Type a gym code -> join screen. Old link to connect-gym -> door. Already in a gym -> joined Gym tab (unchanged). Offline at Verify: error words, form kept. Server still on today's search: same screens, ended plans not found until the migration is live. Erase all data: remembered gym gone. Reinstall: remembered gym gone (phone only), door shows the plain card.",
+        "actions_list": "added: remembered-gym card on the Gym tab door; 'Verify with my phone number' on the door; findNone 'Try another number' and 'Not now'; Find my gym on iPhone. changed: door line, third 'With your gym' line, share message, Find my gym words, privacy line, help article. removed (prototype, listed first in the report): 'Connect your gym' page after setup; findNone gym name/city boxes and 'Tell my gym'; the 'Is your gym not on MettleUp yet?' title and body on the door; 'You are a member of <gym>' card (found now opens the join screen).",
+        "leave_return": "WhatsApp (Find my gym): DONE -> back in the app, checking -> join screen or findNone; GAVE UP (returns without sending) -> waiting card with Open WhatsApp and Start again; Back while waiting/checking stays (D8). Share sheet (Recommend): DONE or cancelled -> same screen, nothing changes. Scanner: found -> join screen; Close -> door. Join screen from the remembered-gym card: Verify later -> door with the card; Back -> door. Find my gym form Back/Skip -> door; findNone Back = Not now -> door."
       }
     },
     "G1_design": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Plan docs/designs/R-1060.md (sections 1-7 + G2 result). Design = the approved onboarding prototype (picture below), with main chat decisions D1, D9, D15, D16, D22-D26.",
       "checks": {
-        "moment": "",
-        "picture": "",
-        "design_yes": "",
+        "moment": "A member with no gym link, at home or at the gym after setup, phone in one hand; she wants to know in one look whether her gym is on MettleUp and get in with one WhatsApp message, or carry on training alone.",
+        "picture": "The approved onboarding prototype is the design: https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan (artifact ef9e5b51, version 1797270589-56d9; local copy for builders: scratchpad/proto/index.html, contract scratchpad/proto/SPEC.md). Screens: R.gym door (gymDoor: 'Join your gym' + 'Verify with my phone number'), R.verify in find mode, R.findNone, joinW verified; scenarios G, K, P; plus the remembered-gym verify card after 'Verify later' (main chat decision D1).",
+        "design_yes": "Owner, 14 Dec 2026 ~23:40 IST, before sleep: \"On both the apps, the onboarding journey exactly as the prototype. There should be no mistakes. You have the complete prototype. All the scenarios are right there. The designs are right there ... If there are any gaps that you identify, then you make the best decision to achieve this goal and complete this task.\" Earlier, 14 Dec 2026 ~22:50 IST: \"there is no need to show me designs because we already have a prototype that you can follow or update if required.\" Welcome back decision 14 Dec ~23:15 IST: \"we really only need to welcome her back with a sentence ... the Google sign in, and then the whole page about their name and phone number and the terms and conditions ... can remain same\".",
         "leader": ""
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "360 review 15 Dec 2026 ~00:00-00:20 IST, batched over R-1057 s10, R-1059, R-1060 (scratchpad review-fixes.md): goldfish-critic 37 finds (A 27, B 8, C 2 + 2 later) and goldfish-promises 23 finds (11 serious). For R-1060: G1 iPhone lost-code keeps its bottom button to the door and adds Type a gym code; G2 iPhone door line 'You get every MettleUp feature free while your gym plan is active.' (Android keeps Plus); G3 widened match that fails only on the first name asks once for the first name (server nameCheck); G4 pendingGym stores the account id and is cleared under another account or signed out; G5 privacy notice is edited by S only (S9/S16 carry my line 78 facts); G6 number on another account -> J's numberTaken (no-op hook until J lands); G7 help article door words; D22 privacy line; D23 widened rows need a first-name match and send no end date. Plan fixed: docs/designs/R-1060.md 'G2 result'."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "apps/mobile/test/onboarding/r1060GymDoor.test.ts (19 checks: remembered gym, door words in order, Find my gym words, iPhone code lost, findNone, name box, no gate, no Connect your gym page, negatives) committed first as it.fails (vitest), switched to plain it in the build commit; supabase/tests/1060_find_any_plan.sql (server widening, CI db checks).",
       "checks": {
         "examples": "",
         "item_kinds": "",
-        "platform_sides": ""
+        "platform_sides": "Door line: gymDoorLine(iphone=false) Android Plus words; gymDoorLine(true,false) iPhone no Plus; gymDoorLine(true,true) iPhone with payments = Android. iPhone code-lost variant (from=iphonecode) checked in find-gym.tsx; every other answer is shared code, same on both phones."
       }
     },
     "G4_build": {
@@ -102,5 +134,22 @@
     }
   },
   "escapes": [],
-  "plan": "docs/audit/ONBOARDING-RECHECK-2026-12-14.md"
+  "plan": "docs/audit/ONBOARDING-RECHECK-2026-12-14.md",
+  "decisions": [
+    "Remembered-gym card opens the join screen for that gym (number box + WhatsApp live there); no double step.",
+    "Remembered gym expires after 60 days or when she joins any gym.",
+    "Find-mode privacy line kept true: 'We use your number only to find your gym on its member list. If you join, your gym keeps it with your member record.' Prototype's 'second way back in' is not true today (R-1062 not built).",
+    "Share message: prototype words with the real tracked link https://gyms.mettleup.fit/?from=member.",
+    "Several gyms found: small pick list (prototype shows one).",
+    "Find my gym opens on iPhone and in every plan state (I17); iPhone door line has no Plus promise.",
+    "findNone drops gym name/city boxes and Tell my gym (prototype has neither): removal, own commit, listed first.",
+    "Back: form -> door; waiting/checking stays (D8); findNone = Not now.",
+    "Works with today's server: same screens; widened search waits for the live migration.",
+    "Widened server rows need a first-name match and send no end date (recycled numbers).",
+    "Tests use vitest it.fails for the first commit (main chat, 15 Dec).",
+    "Today's live search (0103) finds by number alone; D23's first-name match applies only to rows found through the widening. When the number is on a list only under another first name, the server answers nameCheck (no gym name, no date) and the app asks once for the first name (G3).",
+    "Find my gym's iPhone open: the page gate (PlusPageGate) is removed from find-gym.tsx only; memberPlan.plusPageOpen and the verify pop-up (not mine) are unchanged.",
+    "Plus words: J14's shared helper is not on main yet; gymDoorLine uses the same literals and the same iphonePaymentsLiveHere() switch read; switch to J's helper after rebasing on J.",
+    "Not committing other builders' cards (R-1057/58/59/61/63) on this branch, to avoid rebase clashes: S and J commit their own."
+  ]
 }
