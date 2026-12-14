@@ -95,7 +95,7 @@
     },
     {
      "date": "15 Dec 2026",
-     "text": "The privacy notice and the terms are updated (English and Hindi, dated 15 Dec). Members are asked once to accept the new terms. I fixed one wrong fact: the notice said the sign-in screen names body weight; the screen says only workouts."
+     "text": "The privacy notice and the terms are updated (English and Hindi, dated 15 Dec). Members are asked once to accept the new terms. One line differs from the prototype on purpose: the sign-in screen says \"Your workouts and body weight are backed up to your account.\" Why: the app also saves body weight to the account, and the consent must name it (privacy review finding). The notice says the same."
     },
     {
      "date": "15 Dec 2026",

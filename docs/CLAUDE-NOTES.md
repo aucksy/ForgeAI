@@ -7,6 +7,8 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+**15 Dec 2026 ~02:40 IST update (chat 52546b4b). Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.** land/onboarding-night head 2d93e5e29 (all words + help + picture flows merged); CI 49390346209 running; first integration CI (4884c0659) had reds listed in the night chat scratchpad ci/red-INT-4884.txt. No release tonight: the app needs live database changes 0163/0164 first (his yes) - decision in item 116. Weekly 94% (his line for this chat: 97%).
+
 **15 Dec 2026 ~02:10 IST: ONBOARDING NIGHT BUILD status (chat 52546b4b, away mode; his words 14 Dec ~23:40: "On both the apps, the onboarding journey exactly as the prototype ... accurately created and then released").**
 - Branches: land/r1057-signin (S: sign-in, Apple on iPhone, legal), land/r1059-join (J: join screen, welcome back, number on another account, come-back), land/r1060-findgym (G: Gym tab door, Find my gym, migration 0163). ALL merged into ONE branch land/onboarding-night (integration, head 4884c0659+); final-merge items + words batch 1/2 being applied there. Not landed on main yet.
 - Before landing: message the R-1054 chat (local_37db790d) - shared files SignFirst.tsx, signFirst.ts, WelcomeScreen.tsx, _layout.tsx, restoreGate*.
