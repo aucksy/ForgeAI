@@ -117,7 +117,7 @@ describe('R-1060 Gym tab door (SPEC e2), both phones', () => {
 });
 
 describe('R-1060 Find my gym (verify, find mode), both phones', () => {
-  it.fails('prototype words, the true privacy line (D22), no "runs today"', async () => {
+  it('prototype words, the true privacy line (D22), no "runs today"', async () => {
     const m = await load('@/shop/findGym');
     const w = m.FIND_GYM as Record<string, unknown>;
     expect(w.title).toBe('Find my gym');
@@ -147,7 +147,7 @@ describe('R-1060 Find my gym (verify, find mode), both phones', () => {
     expect(s).toContain('FIND_GYM.skip');
   });
 
-  it.fails('no gym found (findNone): prototype words and ways on', async () => {
+  it('no gym found (findNone): prototype words and ways on', async () => {
     const m = await load('@/shop/findGym');
     const w = m.FIND_GYM as Record<string, unknown>;
     expect(w.noneTitle).toBe('Your gym is not on MettleUp yet');
@@ -163,7 +163,7 @@ describe('R-1060 Find my gym (verify, find mode), both phones', () => {
     expect(s).toContain('RECOMMEND_BUTTON');
   });
 
-  it.fails('a found gym opens the join screen straight away (no "You are a member of" card); several: Pick your gym', async () => {
+  it('a found gym opens the join screen straight away (no "You are a member of" card); several: Pick your gym', async () => {
     const m = await load('@/shop/findGym');
     const w = m.FIND_GYM as Record<string, unknown>;
     expect(w.foundTitle).toBeUndefined();

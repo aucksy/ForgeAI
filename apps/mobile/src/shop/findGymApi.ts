@@ -16,8 +16,6 @@ import { checkProblemFrom, checkStartFrom, checkStatusFrom, type CheckProblem, t
 import type { GymLink } from './types';
 
 export const CHECK_BASE = 'https://app.mettleup.fit/api/phone-code/inbound';
-/** "Tell my gym" with a gym name typed: the landing page's lead form (deploy/panel/leads.js, source 'member-app'). */
-export const LEAD_URL = 'https://app.mettleup.fit/api/lead';
 const TIMEOUT_MS = 15000;
 
 async function fetchJson(url: string, init?: RequestInit): Promise<{ status: number; body: unknown } | null> {
@@ -63,17 +61,6 @@ export async function checkStatus(id: string): Promise<CheckStatus | null> {
     return r.status === 400 || r.status === 404 ? { state: 'expired' } : null;
   }
   return checkStatusFrom(r.body);
-}
-
-/**
- * "Tell my gym" with a gym name typed: the landing page's lead form, source 'member-app' (gym name and city only,
- * never the member's number). Best try: the share itself never waits for it. Logs why it was not kept.
- */
-export async function sendGymLead(lead: { gym: string; city: string }): Promise<boolean> {
-  const r = await fetchJson(LEAD_URL, { method: 'POST', body: JSON.stringify({ gym: lead.gym, city: lead.city, source: 'member-app', website: '' }) });
-  const ok = !!r && r.status >= 200 && r.status < 300;
-  if (!ok) console.warn('[find-gym] the gym lead was not kept', r ? r.status : 'offline');
-  return ok;
 }
 
 // ------------------------------------------------------------------ the link after "Join <gym>"

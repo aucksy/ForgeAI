@@ -1,12 +1,11 @@
 /**
  * "Find my gym" (R-458 + F56 R-461, owner 12 Nov 2026): the member proves their number with WhatsApp (they send
  * one message from their own phone; we send nothing), and the app shows the MettleUp gym that has them on its
- * list with a plan running today: "You are a member of Iron Temple. Iron Temple gives you every MettleUp feature
- * free. Join through your gym" -> "Join Iron Temple" (the usual Join screen, which asks first). After the join the
- * same proof links the gym's list (findGymApi.claimIfJoined), so every paid feature opens at once.
- * Not found: "You can unlock every feature free if your gym uses MettleUp" -> "Tell my gym" (the member's own share
- * menu, a ready message with the link; the gym's name and city, if typed, go to MettleUp as a lead, never the
- * member's number) or "Skip".
+ * list. R-1060 (approved onboarding prototype): a found gym opens its join screen straight away (several gyms:
+ * "Pick your gym"). After the join the same proof links the gym's list (findGymApi.claimIfJoined).
+ * Not found: "Your gym is not on MettleUp yet" -> "Recommend MettleUp to my gym" (the member's own share menu),
+ * "Try another number" or "Not now" (the Gym tab door). The found card, "Tell my gym" and the gym name and city
+ * boxes are gone (D24).
  * Opened from the Gym tab's no-gym screen and from MettleUp Plus -> "Find my gym". QA builds with the 'memberPlan'
  * stand-in can answer without WhatsApp (mettleup://qa-plan?find=found|none, said on screen).
  * Shared code: Android and iPhone alike (WhatsApp opens the same way on both).
@@ -22,7 +21,6 @@ import { ActivityIndicator, AppState, BackHandler, Linking, Share, Text, TextInp
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { getProfile } from '@/db/repos/userRepo';
-import { tinyDateWithYear, todayISO } from '@/lib/date';
 import { useWaCheckPhase, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { getMemberPhone } from '@/onboarding/db/dataActions';
 import { useOneAtATime } from '@/onboarding/oneAtATime';
@@ -34,15 +32,15 @@ import {
   findNameBoxShown,
   findProblemWords,
   firstNameOf,
-  leadFrom,
+  showMobile,
   mobile10,
   stateWords,
-  tellGymMessage,
   whatsAppLink,
   type CheckStart,
   type FoundGym,
 } from '@/shop/findGym';
-import { checkStatus, findGyms, qaFindAnswer, rememberFound, sendGymLead, startCheck } from '@/shop/findGymApi';
+import { checkStatus, findGyms, qaFindAnswer, rememberFound, startCheck } from '@/shop/findGymApi';
+import { RECOMMEND_BUTTON, recommendMessage } from '@/shop/recommendGym';
 import { color, radius, space, type } from '@/theme/tokens';
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { VERIFY_PROMPT } from '@/shop/verifyPrompt';
@@ -94,8 +92,6 @@ export default function FindGymScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [qa, setQa] = useState(false);
-  const [gymName, setGymName] = useState('');
-  const [city, setCity] = useState('');
   const asking = useRef(false);
   const tap = useOneAtATime();
 
@@ -235,14 +231,20 @@ export default function FindGymScreen() {
     if (proof !== 'qa') rememberFound(proof, gym, mobile10(phone));
     // R-782 review: `from=find` tells the Join screen this came from Find my gym, not the gate QR, so a member
     // already in this gym (the verify pop-up's usual case) is not offered "Check in now" from home.
-    // R-891: from Connect your gym, the Join screen also clears that screen and this page after the join.
-    router.push(joinPathFromFind(gym.joinCode, from) as never);
+    // R-1060 (approved prototype, G and P): the join screen REPLACES this page, so Back there never shows the search.
+    router.replace(joinPathFromFind(gym.joinCode, from) as never);
   };
 
-  const tell = (): void => {
-    const lead = leadFrom(gymName, city);
-    if (lead && !qa) void sendGymLead(lead);
-    Share.share({ message: tellGymMessage(gymName) }).catch((e: unknown) => console.warn('[find-gym] share did not open', e));
+  // R-1060 (D24): one gym found = its join screen straight away (no "You are a member of <gym>" card in between).
+  const onlyGym = step.kind === 'found' && step.gyms.length === 1 ? step : null;
+  useEffect(() => {
+    if (onlyGym) join(onlyGym.proof, onlyGym.gyms[0]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onlyGym]);
+
+  // R-1060 (findNone): the member's own share menu, the same message as the Gym tab door's button.
+  const recommend = (): void => {
+    Share.share({ message: recommendMessage() }).catch((e: unknown) => console.warn('[find-gym] share did not open', e));
   };
 
   const typeCode = (): void => {
@@ -345,18 +347,17 @@ export default function FindGymScreen() {
           </View>
         ) : null}
 
-        {step.kind === 'found'
-          ? step.gyms.map((g) => (
-              <Card key={g.gymId} style={{ gap: space.sm }}>
-                <Text accessibilityRole="header" style={heading}>
-                  {FIND_GYM.foundTitle(g.gymName)}
-                </Text>
-                <Text style={body}>{FIND_GYM.foundBody(g.gymName)}</Text>
-                <Text style={small}>{g.pass ? FIND_GYM.foundPass : g.endsOn ? FIND_GYM.foundEnds(tinyDateWithYear(g.endsOn, todayISO())) : ''}</Text>
-                <PrimaryButton label={FIND_GYM.join(g.gymName)} onPress={() => join(step.proof, g)} testID="find-gym-join" />
-              </Card>
-            ))
-          : null}
+        {step.kind === 'found' && step.gyms.length > 1 ? (
+          <Card style={{ gap: space.sm }}>
+            <Text accessibilityRole="header" style={heading}>
+              {FIND_GYM.pickTitle}
+            </Text>
+            <Text style={body}>{FIND_GYM.pickBody}</Text>
+            {step.gyms.map((g) => (
+              <PrimaryButton key={g.gymId} label={FIND_GYM.join(g.gymName)} onPress={() => join(step.proof, g)} testID="find-gym-join" />
+            ))}
+          </Card>
+        ) : null}
 
         {step.kind === 'none' && findNoneCard(from) === 'list' ? (
           <Card style={{ gap: space.sm }}>
@@ -370,33 +371,13 @@ export default function FindGymScreen() {
         ) : step.kind === 'none' ? (
           <Card style={{ gap: space.sm }}>
             <Text accessibilityRole="header" style={heading}>
-              {FIND_GYM.notFoundTitle}
+              {FIND_GYM.noneTitle}
             </Text>
-            <Text style={body}>{FIND_GYM.notFoundBody}</Text>
-            <Text style={small}>{FIND_GYM.notFoundWhy}</Text>
-            <TextInput
-              value={gymName}
-              onChangeText={setGymName}
-              autoCapitalize="words"
-              maxLength={80}
-              placeholder={FIND_GYM.gymNameLabel}
-              placeholderTextColor={color.inkFaint}
-              accessibilityLabel={FIND_GYM.gymNameLabel}
-              style={inputStyle()}
-            />
-            <TextInput
-              value={city}
-              onChangeText={setCity}
-              autoCapitalize="words"
-              maxLength={40}
-              placeholder={FIND_GYM.cityLabel}
-              placeholderTextColor={color.inkFaint}
-              accessibilityLabel={FIND_GYM.cityLabel}
-              style={inputStyle()}
-            />
-            <Text style={small}>{FIND_GYM.leadNote}</Text>
-            <PrimaryButton label={FIND_GYM.tell} onPress={tell} testID="find-gym-tell" />
-            <GhostButton label={FIND_GYM.skip} onPress={leave} />
+            <Text style={body}>{FIND_GYM.noneBody(showMobile(phone))}</Text>
+            <PrimaryButton label={RECOMMEND_BUTTON} icon="send" onPress={recommend} testID="find-gym-recommend" />
+            <GhostButton label={FIND_GYM.tryAnother} onPress={restart} testID="find-gym-try-another" />
+            <GhostButton label={FIND_GYM.notNow} onPress={() => router.replace('/shop')} testID="find-gym-not-now" />
+            <Text style={small}>{FIND_GYM.noneSmall}</Text>
           </Card>
         ) : null}
       </View>

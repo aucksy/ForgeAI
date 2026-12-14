@@ -4,16 +4,13 @@
  * The member proves their mobile number with "Verify with WhatsApp" (they send ONE message from their own phone to
  * MettleUp's number; nothing is sent by us; deploy/panel/phoneInbound.js purpose 'member'). The proof then asks the
  * gym server which MettleUp gyms list this number, with the member's first name, and a plan running today or a
- * pass (supabase 0068 member_find_gyms). Found: "You are a member of Iron Temple ... gives you every MettleUp
- * feature free. Join through your gym" -> the usual Join screen; after the join the same proof links the gym's
- * list to the app (member_claim_phone), so "My membership" shows the plan and every paid feature opens.
- * Not found: "You can unlock every feature free if your gym uses MettleUp" with "Tell my gym" (the member's own
- * share menu, a ready message with the link) or "Skip".
+ * pass (supabase 0068 member_find_gyms). R-1060 (approved onboarding prototype): a found gym opens its join screen
+ * straight away (several: "Pick your gym"); after the join the same proof links the gym's list to the app
+ * (member_claim_phone). Not found: "Your gym is not on MettleUp yet" with "Recommend MettleUp to my gym" (the member's
+ * own share menu), "Try another number" and "Not now". The old found card, "Tell my gym" and the gym name and city
+ * boxes are gone (D24).
  * member-words skill, 12 Nov 2026 (brief + Gemini pass). Shared code: Android and iPhone alike.
  */
-import type { MemberAccess } from '@forgeai/theme';
-
-import { RECOMMEND_LINK } from './recommendGym';
 
 // ------------------------------------------------------------------ the WhatsApp check (the panel Worker)
 
@@ -167,22 +164,9 @@ export function showMobile(raw: string): string {
   return d ? `${d.slice(0, 5)} ${d.slice(5)}` : raw.trim();
 }
 
-/**
- * The Gym tab's "Find my gym with my number" card (no gym joined) is part of MettleUp Plus (F56 b, R-461): it shows
- * only while the plan switch is on (a QA build's test switch counts). Off (MEMBER_PLAN_GATE_ON false, today): every
- * feature is already free for everyone, so "Members of a MettleUp gym get every feature free" and "unlock every
- * feature" would promise what no member lacks (0.78.0 release review). PURE.
- */
-export function findGymCardShown(a: MemberAccess): boolean {
-  return a.why !== 'off';
-}
-
 // ------------------------------------------------------------------ the words
 
 export const FIND_GYM = {
-  cardTitle: 'Find my gym with my number',
-  cardBody: 'If your gym uses MettleUp, we can find your membership with your mobile number. Members of a MettleUp gym get every feature free.',
-  cardButton: 'Find my gym',
   title: 'Find my gym',
   // R-1060 (approved onboarding prototype, verify in find mode).
   intro: 'We look for your number on the member lists of gyms that use MettleUp. We only show you your own gym.',
@@ -217,20 +201,8 @@ export const FIND_GYM = {
   tryAnother: 'Try another number',
   notNow: 'Not now',
   noneSmall: 'Everything else works without a gym. Your workouts are saved to your account.',
-  foundTitle: (gym: string): string => `You are a member of ${gym}`,
-  foundBody: (gym: string): string => `${gym} gives you every MettleUp feature free while your gym plan is active. Join through your gym to get them.`,
-  foundPass: 'You train there on a pass.',
-  foundEnds: (date: string): string => `Your plan runs until ${date}.`,
   join: (gym: string): string => `Join ${gym}`,
-  notFoundTitle: 'We did not find your gym',
-  notFoundBody: 'You can unlock every feature free if your gym uses MettleUp. Tell your gym about it.',
-  notFoundWhy: 'We look only for a plan that runs today, under the number and first name your gym has for you.',
-  tell: 'Tell my gym',
   skip: 'Skip',
-  // Short: at the largest text the longer "Your gym’s name (optional)" was cut off (run 43224075686).
-  gymNameLabel: 'Gym name (optional)',
-  cityLabel: 'City (optional)',
-  leadNote: 'If you type your gym’s name and city, the MettleUp team may contact your gym. We do not give that gym your number.',
   testBuild: 'Test build: no WhatsApp message. This answer is made up.',
 } as const;
 
@@ -271,21 +243,4 @@ export function findProblemWords(p: Exclude<FindAnswer, { ok: true }>['problem']
   if (p === 'TOO_MANY') return 'Too many searches. Tap Start again.';
   if (p === 'OFFLINE') return 'No internet. Connect and try again.';
   return 'That did not work. Try again.';
-}
-
-/**
- * "Tell my gym": what the member's own share menu sends (WhatsApp and the rest). With the gym's name when typed.
- * The link carries ?from=member, so the gym owner's lead shows it came from a member (F184). PURE.
- */
-export function tellGymMessage(gymName: string): string {
-  const gym = gymName.trim().slice(0, 80);
-  const who = gym ? `${gym} could use MettleUp.` : 'Our gym could use MettleUp.';
-  return `${who} MettleUp is software that runs a gym: memberships, check-ins at the desk and a shop. Every member of a MettleUp gym also gets every feature of the MettleUp workout app free. Have a look: ${RECOMMEND_LINK}`;
-}
-
-/** The optional lead (gym name and city only, never the member's number), or null when nothing was typed. PURE. */
-export function leadFrom(gymName: string, city: string): { gym: string; city: string } | null {
-  const gym = gymName.replace(/\s+/g, ' ').trim().slice(0, 80);
-  const c = city.replace(/\s+/g, ' ').trim().slice(0, 40);
-  return gym ? { gym, city: c } : null;
 }
