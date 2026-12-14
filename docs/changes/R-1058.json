@@ -161,7 +161,12 @@
   "plan": "docs/designs/R-1057.md#10",
   "batch_of": "R-1057",
   "decisions": [
-    "See R-1057 decisions D-S1..D-S7 (same batch)."
+    "See R-1057 decisions D-S1..D-S7 (same batch).",
+    "D-S29/D-S30 on R-1057 (same batch): free month counted from the plan's first day at sign-in; App Store listing says Sign-in required, iPhone internal TestFlight only until S18 blockers are built."
   ],
-  "also_note": "also batch of R-1057"
+  "also_note": "also batch of R-1057",
+  "live_steps": [
+    "S13 (release step): Play Console Data safety form - email, name, user IDs and fitness info become Required, because every member now signs in (docs/launch/PLAY-DATA-SAFETY-*.md section 0).",
+    "S14 (release step): deploy apps/dashboard/public/delete-account.html with the release (every member has an account; Apple and Hide My Email route by email). Not deployed tonight."
+  ]
 }
