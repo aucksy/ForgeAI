@@ -8,6 +8,8 @@
  * "One way in"): with `scan` it is the ONLY way in on the Gym tab. One line, the button "Scan the QR code
  * at your gym" (the same name as the connect-your-gym screen), and a "Type a gym code" link that opens
  * the code box. iPhone keeps a line with no "Plus" (everything is open there; Apple 3.1.1).
+ * R-1060 (approved onboarding prototype, gymDoor e2): with `scan`, "Verify with my phone number" comes first (Find my
+ * gym), with its small line; the scan becomes the second, plainer button; "Type a gym code" stays last.
  */
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -16,24 +18,13 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { GhostButton, GlassCard, Icon, PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { JOIN_CODE_LENGTH, joinCodeFromTyped, joinPathFromSettings } from '@/shop/gym';
-import { planOnThisPhone } from '@forgeai/theme';
 import { onIphone } from '@/lib/onIphone';
 import { iphonePaymentsLiveHere } from '@/plan/memberPlan';
-import { CONNECT_GYM } from '@/onboarding/connectGym';
+import { CONNECT_GYM, GYM_DOOR, findGymPath, gymDoorLine } from '@/onboarding/connectGym';
 import { takeCodeBoxAsk } from '@/shop/scanPoster';
 import { shopInputStyle } from '@/shop/ShopParts';
 import { color, space, type } from '@/theme/tokens';
 import { WholeWordsText } from '@/components/WholeWordsText';
-
-/**
- * R-782: the line under "Join your gym". Android names Plus; iPhone does not while IPHONE_PAYMENTS_LIVE is off (Apple
- * 3.1.1). R-899: with it on (Plus can be bought with Apple), iPhone names Plus as Android does. PURE.
- */
-export function joinGymLine(iphone: boolean, iphonePaymentsLive: boolean = iphonePaymentsLiveHere()): string {
-  return iphone && !planOnThisPhone('ios', true, false, iphonePaymentsLive, false).split
-    ? 'Join to check in and order from its shop. Your workouts stay as they are.'
-    : 'Get every MettleUp Plus feature through your gym membership.';
-}
 
 export function JoinGymCard({ scan = false }: { scan?: boolean }) {
   const router = useRouter();
@@ -108,7 +99,8 @@ export function JoinGymCard({ scan = false }: { scan?: boolean }) {
 
   // Both cards are solid white: GlassCard is see-through, and on Android its shadow shows through as a box
   // inside the card (R-782 G5 picture tour-22).
-  // R-782 (approved design, board 2): icon + heading, one line, the scan button, then "Type a gym code".
+  // R-782 (approved design, board 2) + R-1060 (prototype e2): icon + heading, one line, Verify with my phone number and
+  // its small line, the scan button, then "Type a gym code".
   return (
     <GlassCard style={{ gap: space.lg, backgroundColor: color.surface }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
@@ -120,13 +112,19 @@ export function JoinGymCard({ scan = false }: { scan?: boolean }) {
           <Icon name="dumbbell" size={26} color={color.accent} />
         </View>
         <WholeWordsText accessibilityRole="header" style={{ flex: 1, fontFamily: type.heading, fontSize: 20, lineHeight: 26, color: color.ink }}>
-          Join your gym
+          {GYM_DOOR.title}
         </WholeWordsText>
       </View>
       <Text style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary, lineHeight: 22 }}>
-        {joinGymLine(onIphone())}
+        {gymDoorLine(onIphone(), iphonePaymentsLiveHere())}
       </Text>
-      <PrimaryButton label={CONNECT_GYM.scan} icon="camera" onPress={() => router.push('/scan')} testID="join-gym-card-button" />
+      <View style={{ gap: space.sm }}>
+        <PrimaryButton label={GYM_DOOR.verify} onPress={() => router.push(findGymPath() as never)} testID="join-gym-card-verify" />
+        <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted, lineHeight: 20, textAlign: 'center' }}>
+          {GYM_DOOR.verifyHint}
+        </Text>
+      </View>
+      <GhostButton label={CONNECT_GYM.scan} icon="camera" onPress={() => router.push('/scan')} testID="join-gym-card-button" />
       {typing ? (
         codeBox
       ) : (

@@ -94,7 +94,7 @@ describe('R-1060 Gym tab door (SPEC e2), both phones', () => {
     expect(c.typeCode).toBe('Type a gym code');
   });
 
-  it.fails('the join card: Verify with my phone number first (to Find my gym), then scan, then Type a gym code', () => {
+  it('the join card: Verify with my phone number first (to Find my gym), then scan, then Type a gym code', () => {
     const s = src('components/settings/JoinGymCard.tsx');
     const verify = s.indexOf('GYM_DOOR.verify}');
     expect(verify).toBeGreaterThan(-1);
