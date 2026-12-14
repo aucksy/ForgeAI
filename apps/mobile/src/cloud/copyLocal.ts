@@ -692,3 +692,18 @@ async function removeOne(tx: Tx, kind: ItemKind, id: string, touched: Set<string
       return false;
   }
 }
+
+/**
+ * R-1057 S4 (D19): how many workouts on this phone were never backed up (no copy record for them). The erase sheet on a
+ * shared phone counts them. 0 when the copy tables were never made.
+ */
+export async function neverBackedUpWorkouts(): Promise<number> {
+  const db = getDb();
+  const t = await db.getFirstAsync<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'cloud_copy_state'");
+  const row = t
+    ? await db.getFirstAsync<{ n: number }>(
+        "SELECT COUNT(*) AS n FROM workout_sessions WHERE id NOT IN (SELECT item_id FROM cloud_copy_state WHERE kind = 'w')",
+      )
+    : await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM workout_sessions');
+  return row?.n ?? 0;
+}

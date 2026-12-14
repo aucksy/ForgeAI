@@ -1,4 +1,12 @@
 /**
+ * R-1057 + R-1058 (15 Dec 2026, design note docs/designs/R-1057.md section 11; prototype screen signFirst): the first
+ * screen on BOTH phones. The 18+ and terms tick is asked every time (D2). iPhone: "Continue with Apple" (Apple's own
+ * black button) then "Continue with Google"; Android: Google only (D17). No phone button, no account line and no
+ * "Other ways to start" here (D4, D20): the restore screen (mode 'restore', R-1054) keeps its phone button, and QA
+ * builds keep a faint "Other ways to start" for the cloud-phone flows (D-S1, S7). New: "I am under 18" and its stop
+ * (S8), the down card after a failure or 15 s online (S3), the shared-phone refusal (S4: sign in as the other account,
+ * then erase), "Not now" only on the upgrade ask (S2), and the welcome-back / find-my-gym hand-overs (D21).
+ *
  * R-1011 (ledger ON-A; member prototype ef9e5b51 v1796836800-d909, screen signFirst; design note
  * docs/designs/R-1011.md section 3): the Android first screen. Logo; the gym face when a waiting gym code is found;
  * "Sign in to join <gym>" or "Get stronger every week"; at the bottom the 18+ box (until ticked once on this phone),
@@ -14,10 +22,10 @@ import NetInfo from '@react-native-community/netinfo';
 import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Text, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Alert, Platform, Text, View } from 'react-native';
 
 import { googleNameParts, type NameParts } from '@/cloud/accountName';
-import { qaGoogleAnswer } from '@/cloud/qaGoogle';
+import { hasQaGoogleStandIn, qaGoogleAnswer } from '@/cloud/qaGoogle';
 import { MettleUpLogo } from '@/components/brand/MettleUpLogo';
 import { Card } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
@@ -29,17 +37,40 @@ import { apiPreview } from '@/shop/gymApi';
 import { JoinAgreement } from '@/shop/JoinAgreement';
 import { useTermsAgreement } from '@/shop/useTermsAgreement';
 import { useAccount } from '@/store/accountStore';
+import { useAppearance } from '@/theme/appearance';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { SIGN_IN } from '../phoneSignIn';
 import { START_WORDS } from '../welcomeStart';
-import { afterSignIn, isOffline, SIGN_FIRST_WORDS, signFirstFace, type GymLook, type SignInAnswer, type SignInStep } from '../signFirst';
+import {
+  afterSignIn,
+  DOWN_LIMIT_MS,
+  eraseSheetBody,
+  isOffline,
+  otherWaysShown,
+  SIGN_FIRST_WORDS,
+  signFirstFace,
+  signInAsLine,
+  signInWays,
+  type GymLook,
+  type SignInAnswer,
+  type SignInStep,
+  type WelcomeBack,
+} from '../signFirst';
 import { ErasedNote } from './ErasedNote';
 import { GoogleG, OrangePill, OutlinePill, TextLink } from './WelcomeParts';
 import { WholeWordsText } from '@/components/WholeWordsText';
 
-/** Where SignFirst hands over. `name` = Google's name parts (null parts when Google gave none). */
-export type SignFirstDone = { kind: 'join'; name: NameParts } | { kind: 'setup'; skipName: boolean; name: NameParts };
+/** Where SignFirst hands over. `name` = Google's (or Apple's) name parts (null parts when none was given). */
+export type SignFirstDone =
+  | { kind: 'join'; name: NameParts }
+  | { kind: 'setup'; skipName: boolean; name: NameParts }
+  /** D21/D33: her saved data names a gym: the join screen in welcome-back mode (builder J). */
+  | { kind: 'back'; back: WelcomeBack; name: NameParts }
+  /** D15/D21: iPhone with no gym code: builder G's find-my-gym verify screen. */
+  | { kind: 'findGym'; name: NameParts };
+
+type Way = 'google' | 'apple';
 
 export function SignFirst({
   code,
@@ -54,6 +85,8 @@ export function SignFirst({
   faceWords,
   googleNote,
   otherWays,
+  mode,
+  onNotNow,
 }: {
   /** The waiting gym code, or null. */
   code: string | null;
@@ -76,16 +109,31 @@ export function SignFirst({
   googleNote?: string | null;
   /** R-1054 B: drawn in place of the "Other ways to start" link once the restore screen has opened it. */
   otherWays?: ReactNode;
+  /** R-1057 D-S6: the R-1054 restore screen keeps its phone button, account line and other ways. */
+  mode?: 'restore';
+  /** R-1057 S2: the upgrade ask only (a phone used with no account): a quiet "Not now". Never on a new install. */
+  onNotNow?: () => void;
 }) {
   const [look, setLook] = useState<GymLook>(null);
   const [preview, setPreview] = useState<GymPreview | null>(null);
   const [line, setLine] = useState<string | null>(null);
   const [retry, setRetry] = useState(false);
   const [qaSaid, setQaSaid] = useState<string | null>(null);
-  const [signing, setSigning] = useState(false);
+  const [signing, setSigning] = useState<Way | null>(null);
+  const [down, setDown] = useState(false);
+  const [under18, setUnder18] = useState(false);
+  const [refused, setRefused] = useState<{ other: string | null; otherWay: 'google' | 'apple' | 'phone' | null } | null>(null);
   const inFlight = useRef(false);
+  /** The way of the last sign-in: "Try again" (workouts did not come back) uses it again. */
+  const lastWay = useRef<Way>('google');
   const lastName = useRef<NameParts>({ first: null, last: null, full: null });
-  const agreement = useTermsAgreement('google');
+  // D2 / D-S5: the tick is asked every time the sign-in screen shows (it is the consent for the account).
+  const agreement = useTermsAgreement('google', { always: true });
+  const iphone = Platform.OS === 'ios';
+  const restore = mode === 'restore';
+  const ways = signInWays(iphone);
+  const dark = useAppearance((st) => st.scheme) === 'dark';
+  const qaBuild = hasQaGoogleStandIn(Constants.expoConfig?.extra);
 
   // The waiting gym's preview: never blocks the buttons; the words switch when it arrives.
   useEffect(() => {
@@ -132,6 +180,7 @@ export function SignFirst({
   const handOver = (step: SignInStep): void => {
     switch (step.kind) {
       case 'stay':
+        setDown(false);
         setLine(step.line);
         if (step.line) thud();
         return;
@@ -156,42 +205,49 @@ export function SignFirst({
         success();
         onDone({ kind: 'setup', skipName: step.skipName, name: lastName.current });
         return;
-      // R-1057 build step 1 (pure rules first): the down card, the refusal choices and the welcome-back route are
-      // drawn in the next commit; until then they behave as before (the words stay on screen; the app opens).
       case 'down':
+        // S3: online, but the sign-in failed: never a dead end.
+        setLine(null);
+        setDown(true);
+        thud();
+        return;
       case 'refused':
+        setDown(false);
         setLine(step.line);
+        setRefused({ other: step.other, otherWay: step.otherWay });
         thud();
         return;
       case 'welcomeBack':
         success();
-        onApp?.();
+        // The restore screen (R-1054) has no join screen: it opens the app as before.
+        if (restore) onApp?.();
+        else onDone({ kind: 'back', back: step.back, name: lastName.current });
         return;
       case 'findGym':
         success();
-        onDone({ kind: 'setup', skipName: (lastName.current.full ?? '').trim().length > 0, name: lastName.current });
+        onDone({ kind: 'findGym', name: lastName.current });
     }
   };
 
-  /** Google, or the QA stand-in's made-up answer. */
-  const ask = async (): Promise<SignInAnswer> => {
+  /** Google or Apple, or the QA stand-in's made-up answer (QA builds: the qa-google link answers both buttons). */
+  const ask = async (way: Way): Promise<SignInAnswer> => {
     const qa = qaGoogleAnswer();
     if (qa) {
-      setQaSaid(SIGN_FIRST_WORDS.qaSaid(qa.answer));
-      if (qa.answer === 'cancel') return { kind: 'closed' };
-      if (qa.answer === 'error') return { kind: 'error', words: 'Could not sign in with Google. Check your internet and try again.' };
+      setQaSaid(SIGN_FIRST_WORDS.qaSaid(way === 'apple' ? `Apple, ${qa.answer}` : qa.answer));
+      if (qa.answer === 'cancel') return { kind: 'closed', way };
+      if (qa.answer === 'error') return { kind: 'error', words: SIGN_FIRST_WORDS.failed(way) };
       lastName.current = googleNameParts({ givenName: qa.first, familyName: qa.last, name: [qa.first, qa.last].filter(Boolean).join(' ') });
       return { kind: 'signed-in', setUp: true, copyFailed: false, note: null };
     }
     if (useAccount.getState().busy) return { kind: 'busy' };
-    const r = await useAccount.getState().signIn({ fromWelcome: true });
-    if (r.kind === 'cancelled') return { kind: 'closed' };
-    if (r.kind === 'error') return { kind: 'error', words: r.words };
+    const r = await useAccount.getState().signIn({ fromWelcome: true, way });
+    if (r.kind === 'cancelled') return { kind: 'closed', way };
+    if (r.kind === 'error') return { kind: 'error', words: r.words, refused: r.refused, other: r.other, otherWay: r.otherWay };
     lastName.current = r.nameParts ?? googleNameParts({ name: r.name });
-    return { kind: 'signed-in', setUp: r.setUp, copyFailed: r.copyFailed === true, note: r.note };
+    return { kind: 'signed-in', setUp: r.setUp, copyFailed: r.copyFailed === true, note: r.note, welcomeBack: restore ? null : r.welcomeBack ?? null };
   };
 
-  const go = async (): Promise<void> => {
+  const go = async (way: Way): Promise<void> => {
     if (googleNote) {
       thud();
       setLine(googleNote);
@@ -200,6 +256,9 @@ export function SignFirst({
     if (inFlight.current) return;
     inFlight.current = true;
     setLine(null);
+    setRefused(null);
+    // S3: a sign-in that has not answered in 15 s shows the down card (it may still finish: then it moves on).
+    const timer = setTimeout(() => setDown(true), DOWN_LIMIT_MS);
     try {
       if (!retry) {
         const notAgreed = await agreement.check();
@@ -209,23 +268,73 @@ export function SignFirst({
           return;
         }
       }
-      setSigning(true);
-      const answer = await ask();
+      setSigning(way);
+      lastWay.current = way;
+      const answer = await ask(way);
       const offlineNow = answer.kind === 'error' ? await readOffline() : false;
       if (answer.kind === 'signed-in' && !answer.copyFailed) setRetry(false);
-      handOver(afterSignIn(answer, { gymCode: code != null, offlineNow, name: lastName.current.full }));
+      if (answer.kind === 'signed-in') setDown(false);
+      handOver(afterSignIn(answer, { gymCode: code != null, offlineNow, name: lastName.current.full, iphone }));
     } catch (e) {
       console.warn('[signFirst] sign-in failed', e);
-      thud();
-      setLine('Could not sign in with Google. Check your internet and try again.');
+      handOver(afterSignIn({ kind: 'error', words: SIGN_FIRST_WORDS.failed(way) }, { gymCode: code != null, offlineNow: await readOffline(), name: null, iphone }));
     } finally {
-      setSigning(false);
+      clearTimeout(timer);
+      setSigning(null);
       inFlight.current = false;
     }
   };
 
+  /** S4: "Sign in as <other>": that account's own way (a phone-number account: the phone sign-in). */
+  const signInAsOther = (): void => {
+    const w = refused?.otherWay;
+    if (w === 'phone') {
+      onPhone();
+      return;
+    }
+    void go(w === 'apple' && iphone ? 'apple' : 'google');
+  };
+
+  /** S4 / D19: erase this phone's workouts (counted first) and start fresh, after a confirm. */
+  const askErase = async (): Promise<void> => {
+    let n = 0;
+    try {
+      const { neverBackedUpWorkouts } = await import('@/cloud/copyLocal');
+      n = await neverBackedUpWorkouts();
+    } catch (e) {
+      console.warn('[signFirst] could not count the workouts never backed up', e);
+    }
+    Alert.alert(SIGN_FIRST_WORDS.eraseLink, eraseSheetBody(n), [
+      { text: SIGN_FIRST_WORDS.cancel, style: 'cancel' },
+      {
+        text: SIGN_FIRST_WORDS.eraseGo,
+        style: 'destructive',
+        onPress: () => {
+          void (async () => {
+            try {
+              const { useOnboarding } = await import('../store/onboardingStore');
+              await useOnboarding.getState().erase({ lastTry: true });
+              setRefused(null);
+              setLine(null);
+            } catch (e) {
+              console.warn('[signFirst] the erase failed', e);
+              thud();
+              setLine(SIGN_FIRST_WORDS.eraseFailed);
+            }
+          })();
+        },
+      },
+    ]);
+  };
+
   const tryOnline = async (): Promise<void> => {
     if (await readOffline()) AccessibilityInfo.announceForAccessibility(SIGN_FIRST_WORDS.stillOffline);
+  };
+
+  const label = (way: Way): string => {
+    if (retry) return SIGN_FIRST_WORDS.retry;
+    if (signing === way) return SIGN_FIRST_WORDS.signingIn;
+    return way === 'apple' ? SIGN_FIRST_WORDS.apple : SIGN_FIRST_WORDS.google;
   };
 
   /** "Continue without waiting": the copy keeps "bring back first", so nothing here is sent before it comes in. */
@@ -263,7 +372,33 @@ export function SignFirst({
       <View>
         {/* R-704: "Everything erased." for a few seconds right after a full erase, over the gap above the buttons. */}
         <ErasedNote style={{ position: 'absolute', bottom: '100%', left: 0, right: 0, marginBottom: space.md }} />
-        {offline ? (
+        {under18 ? (
+          <Card>
+            <View style={{ gap: space.sm }} accessibilityRole="summary" accessibilityLiveRegion="polite" testID="sign-first-under18">
+              <Text style={{ fontFamily: type.body, fontSize: type.size.body, color: color.ink, lineHeight: 22 }}>{SIGN_FIRST_WORDS.under18Body}</Text>
+              <View style={{ marginTop: space.sm }}>
+                <OutlinePill label={SIGN_FIRST_WORDS.under18Close} onPress={() => setUnder18(false)} testID="sign-first-under18-close" />
+              </View>
+            </View>
+          </Card>
+        ) : down && !offline ? (
+          <Card>
+            <View style={{ gap: space.sm }} accessibilityRole="summary" accessibilityLiveRegion="polite" testID="sign-first-down">
+              <Text style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary, lineHeight: 22 }}>{SIGN_FIRST_WORDS.downBody}</Text>
+              <View style={{ gap: space.sm, marginTop: space.sm }}>
+                <OrangePill label={SIGN_FIRST_WORDS.offlineGo} onPress={onOfflineStart} testID="sign-first-down-go" />
+                <OutlinePill
+                  label={SIGN_FIRST_WORDS.retry}
+                  onPress={() => {
+                    setDown(false);
+                    setLine(null);
+                  }}
+                  testID="sign-first-down-retry"
+                />
+              </View>
+            </View>
+          </Card>
+        ) : offline ? (
           <Card>
             <View style={{ gap: space.sm }} accessibilityRole="summary" accessibilityLiveRegion="polite" testID="sign-first-offline">
               <WholeWordsText style={{ fontFamily: type.display, fontSize: type.size.h2, color: color.ink }}>{SIGN_FIRST_WORDS.offlineTitle}</WholeWordsText>
@@ -286,17 +421,25 @@ export function SignFirst({
               />
             ) : null}
             <InlineError message={line} />
+            {refused ? (
+              <View style={{ gap: space.sm }} testID="sign-first-refused">
+                {refused.other ? <OutlinePill label={signInAsLine(refused.other)} onPress={signInAsOther} testID="sign-first-sign-in-as" /> : null}
+                <TextLink label={SIGN_FIRST_WORDS.eraseLink} onPress={() => void askErase()} testID="sign-first-erase" />
+              </View>
+            ) : null}
             {qaSaid ? <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted }}>{qaSaid}</Text> : null}
-            <GoogleButton
-              label={retry ? SIGN_FIRST_WORDS.retry : signing ? SIGN_FIRST_WORDS.signingIn : SIGN_FIRST_WORDS.google}
-              loading={signing}
-              onPress={() => void go()}
-              testID="sign-first-google"
-            />
+            {(retry ? [lastWay.current] : ways).map((way) =>
+              way === 'apple' ? (
+                <AppleButton key="apple" label={label('apple')} loading={signing === 'apple'} dark={dark} onPress={() => void go('apple')} />
+              ) : (
+                <GoogleButton key="google" label={label('google')} loading={signing === 'google'} onPress={() => void go('google')} testID="sign-first-google" />
+              ),
+            )}
             {retry ? (
               <TextLink label={SIGN_FIRST_WORDS.continueAnyway} onPress={goOn} testID="sign-first-continue" />
-            ) : (
+            ) : restore ? (
               <>
+                {/* R-1054 (D-S6): the restore screen keeps its phone button, account line and other ways. */}
                 <OutlinePill label={SIGN_IN.button} onPress={onPhone} testID="sign-first-phone" />
                 <Text testID="sign-first-account-line" style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 19 }}>
                   {START_WORDS.accountLine}
@@ -307,6 +450,15 @@ export function SignFirst({
                   </View>
                 )}
               </>
+            ) : (
+              <View style={{ alignItems: 'center', gap: space.xs }}>
+                {onNotNow ? <TextLink label={SIGN_FIRST_WORDS.notNow} onPress={onNotNow} testID="sign-first-not-now" /> : null}
+                <TextLink label={SIGN_FIRST_WORDS.under18Link} faint onPress={() => setUnder18(true)} testID="sign-first-under18-link" />
+                {/* D-S1 / S7: QA builds only (the cloud-phone flows start from here); a store build never shows it. */}
+                {otherWaysShown({ qaBuild, restore }) ? (
+                  <TextLink label={SIGN_IN.otherWays} faint onPress={onOtherWays} testID="sign-first-other-ways" />
+                ) : null}
+              </View>
             )}
           </View>
         )}
@@ -344,6 +496,49 @@ function GymFace({ gym, codeLine }: { gym: GymPreview; codeLine: string }) {
         </Text>
         <Text style={{ fontFamily: type.body, fontSize: 13, color: color.inkMuted }}>{codeLine}</Text>
       </View>
+    </View>
+  );
+}
+
+/**
+ * R-1057 (prototype applebtn, Apple HIG): Apple's own "Continue with Apple" button, the same height and corner as the
+ * Google button. Black on the light look; white on the dark look (Apple asks for contrast with the background).
+ */
+function AppleButton({ label, loading, dark, onPress }: { label: string; loading: boolean; dark: boolean; onPress: () => void }) {
+  const [Apple, setApple] = useState<typeof import('expo-apple-authentication') | null>(null);
+  useEffect(() => {
+    let live = true;
+    void import('expo-apple-authentication')
+      .then((m) => {
+        if (live) setApple(m);
+      })
+      .catch((e: unknown) => console.warn('[signFirst] the Apple button could not load', e));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (loading || !Apple) {
+    return (
+      <View
+        testID="sign-first-apple"
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={loading ? { busy: true } : undefined}
+        style={{ minHeight: 52, borderRadius: radius.pill, backgroundColor: dark ? '#FFFFFF' : '#000000', alignItems: 'center', justifyContent: 'center' }}
+      >
+        {loading ? <ActivityIndicator size="small" color={dark ? '#000000' : '#FFFFFF'} /> : null}
+      </View>
+    );
+  }
+  return (
+    <View testID="sign-first-apple">
+      <Apple.AppleAuthenticationButton
+        buttonType={Apple.AppleAuthenticationButtonType.CONTINUE}
+        buttonStyle={dark ? Apple.AppleAuthenticationButtonStyle.WHITE : Apple.AppleAuthenticationButtonStyle.BLACK}
+        cornerRadius={26}
+        style={{ height: 52, width: '100%' }}
+        onPress={onPress}
+      />
     </View>
   );
 }

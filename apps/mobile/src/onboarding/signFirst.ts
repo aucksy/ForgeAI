@@ -37,7 +37,17 @@ export const SIGN_FIRST_WORDS = {
   offlineGo: 'Start a workout',
   stillOffline: 'Still offline',
   qaSaid: (answer: string) => `QA: made-up Google answer (${answer})`,
+  failed: (way: 'google' | 'apple') => `Could not sign in with ${way === 'apple' ? 'Apple' : 'Google'}. Check your internet and try again.`,
+  eraseFailed: 'Could not erase this phone. Please try again.',
 } as const;
+
+/**
+ * D-S1 / S7 (D20): the faint "Other ways to start" shows only in QA builds (the cloud-phone flows start from it) and on
+ * the R-1054 restore screen. A store build (no QA stand-in) never shows it. PURE.
+ */
+export function otherWaysShown(i: { qaBuild: boolean; restore: boolean }): boolean {
+  return i.restore || i.qaBuild;
+}
 
 /** S3: a sign-in that has not answered after this long shows the down card. */
 export const DOWN_LIMIT_MS = 15000;
@@ -141,7 +151,7 @@ export type SignInAnswer =
   /** A sign-in was already running (useAccount said "cancelled" because it was busy). */
   | { kind: 'busy' }
   /** `refused`: this phone's workouts belong to another account; `other` is that account, masked (S4). */
-  | { kind: 'error'; words: string; refused?: boolean; other?: string | null }
+  | { kind: 'error'; words: string; refused?: boolean; other?: string | null; otherWay?: 'google' | 'apple' | 'phone' | null }
   | { kind: 'signed-in'; setUp: boolean; copyFailed: boolean; note: string | null; welcomeBack?: WelcomeBack | null };
 
 /** D21/D33: the restored member's welcome-back facts for builder J's join screen (back mode). */
@@ -170,7 +180,7 @@ export type SignInStep =
   /** S3: online, but the sign-in failed: the down card with "Start a workout" and "Try again". */
   | { kind: 'down'; line: string }
   /** S4: refused on a shared phone: "Sign in as <other>", then the erase. */
-  | { kind: 'refused'; other: string | null; line: string };
+  | { kind: 'refused'; other: string | null; otherWay: 'google' | 'apple' | 'phone' | null; line: string };
 
 /** What follows a Google answer on SignFirst (note 3d, 3e). PURE. */
 export function afterSignIn(a: SignInAnswer, ctx: { gymCode: boolean; offlineNow: boolean; name: string | null; iphone?: boolean }): SignInStep {
@@ -182,7 +192,7 @@ export function afterSignIn(a: SignInAnswer, ctx: { gymCode: boolean; offlineNow
       return { kind: 'stay', line: null };
     case 'error':
       if (ctx.offlineNow) return { kind: 'offline' };
-      if (a.refused) return { kind: 'refused', other: a.other ?? null, line: a.words };
+      if (a.refused) return { kind: 'refused', other: a.other ?? null, otherWay: a.otherWay ?? null, line: a.words };
       return { kind: 'down', line: a.words };
     case 'signed-in':
       if (a.copyFailed) return { kind: 'retry', line: a.note ?? SIGN_FIRST_WORDS.notBack };

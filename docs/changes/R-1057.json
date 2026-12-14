@@ -188,7 +188,11 @@
     "D-S11: the sign-in tick is recorded with how='google' for both Google and Apple (it means 'the sign-in screen tick'); TickHow is not widened tonight.",
     "D-S12: iPhone with no gym code after sign-in returns { kind: 'findGym', iphoneCodeLost: true }; until builder G lands, WelcomeScreen treats it as the setup steps (S keeps today's connectGymAfterWelcome call; G switches it, S6).",
     "D-S13: the welcome-back holding point (D34) is a meta mark 'welcome_back' {back, profile} (onboarding/welcomeBackMark.ts), not a zustand field: it survives a kill and an erase wipes it. While it is set the bring-back stays pending (nothing sent). J's back mode calls finishWelcomeBack() on a join, Verify later or Back; it sets the app up from the saved profile and brings the copy back in full. The older Google path (WelcomeGoogle, QA only after D20) calls it at once, so it opens the app as before.",
-    "D-S14: a refused sign-in carries detail 'refused-other-person'; the masked 'other' account comes from meta 'last_account_look' written at every adopted sign-in (old phones: none, so the refusal goes straight to the erase)."
+    "D-S14: a refused sign-in carries detail 'refused-other-person'; the masked 'other' account comes from meta 'last_account_look' written at every adopted sign-in (old phones: none, so the refusal goes straight to the erase).",
+    "D-S15: until builder J's welcome-back join screen lands, WelcomeScreen leaves back mode at once (finishWelcomeBack: the app opens as before, never a stuck screen); J's branch replaces that line with JoinQuiet back={d.back}.",
+    "D-S16: Apple button: Apple's own AppleAuthenticationButton (CONTINUE), black on the light look, WHITE on the dark look (Apple HIG: contrast with the background), 52 high, round as the Google pill. In 'Try again' (workouts did not come back) only the way used shows.",
+    "D-S17: QA builds: the qa-google link answers the Apple tap too (said on screen 'QA: made-up Google answer (Apple, ok)'); ios.yml must add 'googleSignIn' to qaStandIns so iPhone flows can pass the sign-in screen (next step).",
+    "D-S18: the down card (S3) shows only the S3 body line (no title that repeats it), 'Start a workout' and 'Try again'. The under-18 stop is a card in place of the buttons: one sentence + Close (Close returns to the sign-in screen; no account is made, nothing kept)."
   ],
   "live_steps": [
     "L5 (S15): register mettleup.fit with Apple's private email relay before any email promise to Apple 'Hide My Email' addresses.",

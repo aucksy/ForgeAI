@@ -63,7 +63,7 @@ describe('words on the sign-in screen (SPEC c4, S12 body-weight consent)', () =>
     expect(w.downBody).toBe('We could not reach MettleUp. Start a workout now, and sign in later. This workout is saved to your account then.');
     expect(sf.DOWN_LIMIT_MS).toBe(15000);
   });
-  it.fails('must not: no phone way, no other ways, no lost-access link, no "check" for WhatsApp (D4, D20)', () => {
+  it('must not: no phone way, no other ways, no lost-access link, no "check" for WhatsApp (D4, D20)', () => {
     const w = JSON.stringify(sf.SIGN_FIRST_WORDS);
     expect(w).not.toMatch(/Continue with phone number|Other ways to start|Lost access/);
     const ui = src('onboarding/components/SignFirst.tsx');
@@ -93,8 +93,10 @@ describe('afterSignIn routing (SPEC c rules, D21, D33, D34, S4)', () => {
     expect(sf.afterSignIn({ kind: 'error', words: 'x' }, { ...ctx, offlineNow: true } as any)).toEqual({ kind: 'offline' });
   });
   it('refused because the workouts belong to another account: sign in as that account, then erase (S4)', () => {
-    const step = sf.afterSignIn({ kind: 'error', words: 'x', refused: true, other: 'pr•••@gmail.com' } as any, ctx as any);
-    expect(step).toEqual({ kind: 'refused', other: 'pr•••@gmail.com', line: 'x' });
+    const step = sf.afterSignIn({ kind: 'error', words: 'x', refused: true, other: 'pr•••@gmail.com', otherWay: 'google' } as any, ctx as any);
+    expect(step).toEqual({ kind: 'refused', other: 'pr•••@gmail.com', otherWay: 'google', line: 'x' });
+    // an old phone has no remembered account: straight to the erase
+    expect(sf.afterSignIn({ kind: 'error', words: 'x', refused: true } as any, ctx as any)).toEqual({ kind: 'refused', other: null, otherWay: null, line: 'x' });
   });
   it('erase sheet counts workouts never backed up; drops the sentence at 0 (S4)', () => {
     const sheet = (sf as any).eraseSheetBody as (n: number) => string;
@@ -144,7 +146,7 @@ describe('upgrade ask (S2, D28) and never asking twice with the R-1054 restore s
     expect(upgradeAsk({ ...f, restoreView: 'signFirst' } as any)).toBe(false);
     expect(upgradeAsk({ ...f, restoreView: 'checking' } as any)).toBe(false);
   });
-  it.fails('"Not now" exists only on the upgrade ask, never on a new install', () => {
+  it('"Not now" exists only on the upgrade ask, never on a new install', () => {
     const ui = src('onboarding/components/SignFirst.tsx');
     expect(ui).toContain('sign-first-not-now');
     expect(ui).toMatch(/onNotNow\s*\?/);
@@ -152,7 +154,7 @@ describe('upgrade ask (S2, D28) and never asking twice with the R-1054 restore s
 });
 
 describe('the tick is asked every time on the sign-in screen (D2, D-S5)', () => {
-  it.fails('SignFirst asks with always: true; other callers keep the remembered tick', () => {
+  it('SignFirst asks with always: true; other callers keep the remembered tick', () => {
     expect(src('onboarding/components/SignFirst.tsx')).toMatch(/useTermsAgreement\('google',\s*\{\s*always:\s*true\s*\}\)/);
     expect(src('shop/useTermsAgreement.ts')).toContain('always');
   });
@@ -231,5 +233,19 @@ describe('welcome-back holding point (D33, D34)', () => {
     // the refusal on a shared phone is passed on with the masked account (S4)
     expect(st).toContain('refused: true, other: look?.masked ?? null');
     expect(st).toContain("opts.way === 'apple'");
+  });
+});
+
+describe('store builds never show "Other ways to start" (D20, S7)', () => {
+  it('only QA builds and the restore screen show it', () => {
+    expect(sf.otherWaysShown({ qaBuild: false, restore: false })).toBe(false);
+    expect(sf.otherWaysShown({ qaBuild: true, restore: false })).toBe(true);
+    expect(sf.otherWaysShown({ qaBuild: false, restore: true })).toBe(true);
+    const app = JSON.parse(readFileSync(resolve(__dirname, '../../app.json'), 'utf8'));
+    expect(JSON.stringify(app.expo.extra?.qaStandIns ?? [])).not.toContain('googleSignIn');
+  });
+  it('the restore screen keeps its phone button (R-1054 MUST: testID sign-first-phone)', () => {
+    expect(src('onboarding/components/RestoreSignIn.tsx')).toContain('mode="restore"');
+    expect(src('onboarding/components/SignFirst.tsx')).toContain('testID="sign-first-phone"');
   });
 });

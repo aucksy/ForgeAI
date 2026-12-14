@@ -145,6 +145,8 @@ describe('no token colour is copied at load time (gym branding repaints the app)
       'components/brand/mettleUpMark.ts #FFFFFF': 'a stop in the MettleUp steel-shine gradient (the brand name), not an ink colour (R-426)',
       'onboarding/components/SignFirst.tsx #1F1F1F':
         '"Continue with Google" words and spinner on the fixed white Google button (Google sign-in branding: #1F1F1F on #FFFFFF; no gym changes it, and a theme ink would go white-on-white in dark) (R-1011)',
+      'onboarding/components/SignFirst.tsx #000000':
+        'the spinner on Apple\'s own "Continue with Apple" button while it signs in (black on the white Apple button in dark, white on the black one in light; Apple HIG, no gym changes it) (R-1057)',
       'components/brand/mettleUpMark.ts #16191F':'the darkest stop of the steel name on light pages (a brand gradient, not an ink colour; 9 Nov 2026)',
     };
     const lum = (hex: string) => {

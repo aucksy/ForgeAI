@@ -854,6 +854,11 @@ export function WelcomeScreen() {
                   if (d.name.first) setGoogleName({ first: d.name.first, last: d.name.last });
                   setSignFirstPassed(true);
                   if (d.kind === 'setup') beginSteps(d.skipName);
+                  // D-S12: until builder G lands, iPhone with no gym code goes to the setup steps (G switches it).
+                  if (d.kind === 'findGym') beginSteps((d.name.full ?? '').trim().length > 0);
+                  // D-S15: until builder J's welcome-back join screen lands, leaving back mode at once opens the app
+                  // as before (never a stuck screen). J's branch shows JoinQuiet with `back={d.back}` here instead.
+                  if (d.kind === 'back') void import('../welcomeBackMark').then((m) => m.finishWelcomeBack());
                 }}
                 onPhone={() => goView('phone')}
                 onOtherWays={() => setOthersOpen(true)}
