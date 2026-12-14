@@ -1,0 +1,92 @@
+{
+  "id": "R-1051",
+  "framework": 3,
+  "framework_rev": 3.4,
+  "title": "Start-up: a database link that went stale no longer stops the app ('MettleUp could not start'); the app opens a fresh link by itself",
+  "lane": "full",
+  "family": "every place that opens the app's database link (initDb, resetDb/Try again, saveDataFile) and every start-up read on it (openAndUpgrade, boot)",
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "The start-up code is shared JavaScript; the iPhone expo-sqlite native side differs, so the iPhone only checks that start-up still opens.",
+    "parity": "same",
+    "real_iphone": [
+      "start-up opens on the iPhone simulator (nightly iPhone build)"
+    ]
+  },
+  "findings": [
+    "F346 (inbox): seen 7 Dec 2026 once (retry worked) and 14 Dec 2026 05:49 IST, nightly owner run 49177022695, shard 4-workout: cold start after a force stop showed 'MettleUp could not start'.",
+    "Logcat qa-out-4: 200 ms after 'Running main', boot's first read failed: NativeDatabase.prepareAsync rejected -> 'The 1st argument cannot be cast to type class expo.modules.sqlite.NativeDatabase (received class java.lang.Integer)' -> 'Cannot convert provided JavaScriptObject to the SharedObject, because it doesn't contain valid id'. The open and upgrade had worked; the JS handle's link to its native database object was gone.",
+    "expo-sqlite 56.0.6 (Android): openDatabaseAsync without useNewConnection hands back a CACHED native database when one with the same path and options is open (addRef); a NativeDatabase whose JS object is released closes its native link (sharedObjectDidRelease -> ref.close()). 56.x also keeps cached databases across a JS reload (fixed only in 58.0.11). So a shared or left-over native object can leave our handle without a valid id. The exact trigger in this run is not proven from the log.",
+    "Same code and same expo-sqlite in live v0.84.0: members can hit it. Rare: 1 in the last 60 phone runs. Nothing is written or lost; a close and reopen of the app cleared it. Release chat told 14 Dec 2026.",
+    "Main chat (relaying the owner's rule, 14 Dec 2026): crashes and member data are a clear bug to fix, no ask needed."
+  ],
+  "approved_by": "Owner rule (crashes and member data are a clear bug, fix without asking), relayed by the main chat on 14 Dec 2026. No screen or words change.",
+  "status": "active",
+  "session_id": "8ee9e67f-00d7-4e6b-8968-4cb383fb7d36",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1051.json",
+    "apps/mobile/src/db/index.ts",
+    "apps/mobile/src/onboarding/store/onboardingStore.ts",
+    "apps/mobile/test/onboarding/startup.test.ts",
+    "apps/mobile/test/stubs/expo-sqlite.ts",
+    "apps/mobile/test/helpers/realDb.ts",
+    "apps/mobile/qa/"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "checks": {
+        "user_paths": "cold start (app closed, opened from the icon or a link); Try again on the error screen; restore from a backup (calls boot); save data file from the error screen",
+        "actions_list": "initDb (open+upgrade): opens its own link now; start(): a stale open or first read reopens once; boot(): unchanged, never reopens (also runs after a restore with screens open); resetDb/Try again: unchanged; saveDataFile: checked, not changed (it opens only when our link is closed, and its own close can no longer reach our link)"
+      },
+      "evidence": "Family = every open of forgeai.db and every start-up read. Out of scope, follow-up: a link going stale AFTER start-up (mid-workout reads and writes); only reminders.ts retries today. iPhone twin for each sibling: initDb, start() and boot() are the same shared JavaScript on the iPhone; useNewConnection is honoured by expo-sqlite on iOS too; the stale-link words are Android-only, so on the iPhone the reopen simply never triggers and start-up behaves as today. saveDataFile: same on both."
+    },
+    "G1_design": {
+      "done": true,
+      "checks": {
+        "design_yes": "no new design: no screen or words change",
+        "picture": "n/a"
+      },
+      "evidence": "Start-up recovers by itself; the error screen and its words stay as they are."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic on the design note, 14 Dec 2026, 8 findings, all handled: (1) boot() is also called by a restore while screens are open -> reopen moved to start() only, test 'boot() on its own never reopens'; (2) background jobs in boot -> the one probe read and reopen run in start() BEFORE boot starts its jobs; openAndUpgrade's own queued writes are awaited first; (3) start-up steps swallow errors -> a probe read after openAndUpgrade catches a stale link; repairs that failed on this launch try again next launch, as today; (4) running start-up twice repeats timers -> only a throw from open/upgrade re-runs it, and those come before the timer is set; (5) library words may change -> test pins expo-sqlite ~56.0.6 with a re-check note; (6) a left-over cached link stays open -> accepted: WAL lets two links read; a lock still shows the error screen as today; (7) a phone loop cannot prove an unproven trigger -> proof is the real-SQLite test; the phone loop is a regression guard only; (8) mid-workout stale links -> follow-up (G0)."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "checks": {
+        "examples": "exact phone log text -> reopen once -> app opens; 'database is locked' -> error screen, no reopen; stale twice -> error screen, no loop, Try again then works; stale in the open/upgrade step -> reopen -> opens; boot() alone with a stale link -> error screen, no reopen",
+        "platform_sides": "shared JavaScript; Android logcat text is the source; iPhone: start-up still opens (nightly iPhone build)"
+      },
+      "evidence": "apps/mobile/test/onboarding/startup.test.ts, real SQLite. Before the fix (old code, 14 Dec 2026 local run): 3 new tests red (isStaleDbHandle missing; 'expected { stage: read } to be null'; 'expected 1 to be 2' opens), old tests green. After the fix: 15/15 green locally."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "follow_ups": [
+    "A database link that goes stale AFTER start-up (mid-workout reads and writes) still fails that one action; only reminders.ts retries. Separate card if it is ever seen."
+  ]
+}
