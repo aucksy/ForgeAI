@@ -81,8 +81,9 @@ describe('the gym server (0068)', () => {
         { gymId: 'g1', gymName: 'Iron Temple', joinCode: 'IRON01', endsOn: '2026-12-31', pass: false },
         { gymId: 'g2', gymName: 'Pass Gym', joinCode: 'PASS02', endsOn: null, pass: true },
       ],
+      nameCheck: false,
     });
-    expect(findAnswerFrom({ ok: true, gyms: [] })).toEqual({ ok: true, gyms: [] });
+    expect(findAnswerFrom({ ok: true, gyms: [] })).toEqual({ ok: true, gyms: [], nameCheck: false });
   });
   it('refusals', () => {
     expect(findAnswerFrom({ error: 'BAD_PROOF' })).toEqual({ ok: false, problem: 'BAD_PROOF' });

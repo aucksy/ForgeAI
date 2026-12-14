@@ -100,7 +100,12 @@ export interface FoundGym {
   pass: boolean;
 }
 
-export type FindAnswer = { ok: true; gyms: FoundGym[] } | { ok: false; problem: 'BAD_PROOF' | 'NAME_NEEDED' | 'TOO_MANY' | 'OTHER' };
+/**
+ * R-1060 (G3, D23): nameCheck = no gym found, but a gym's list has this number on a plan that ended or starts later
+ * and the first name did not match. The member is asked for the first name her gym has, never told "not on MettleUp".
+ * Today's server never sends it (false); the widened search (migration 0163) does, once it is live.
+ */
+export type FindAnswer = { ok: true; gyms: FoundGym[]; nameCheck: boolean } | { ok: false; problem: 'BAD_PROOF' | 'NAME_NEEDED' | 'TOO_MANY' | 'OTHER' };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -122,7 +127,7 @@ export function findAnswerFrom(raw: unknown): FindAnswer {
       pass: g.pass === true,
     });
   }
-  return { ok: true, gyms };
+  return { ok: true, gyms, nameCheck: gyms.length === 0 && raw.nameCheck === true };
 }
 
 export type ClaimAnswer = { ok: true; gymName: string } | { ok: false; problem: 'BAD_PROOF' | 'NOT_ON_ROSTER' | 'NAME_MISMATCH' | 'OTHER' };
@@ -149,6 +154,20 @@ export function firstNameOf(name: string | null | undefined): string {
 }
 
 /**
+ * R-1060 (D9, G3): the first-name box shows only when the app does not know her first name, or when the gym may have
+ * another first name for her (the server's nameCheck). Otherwise the phone box alone. PURE.
+ */
+export function findNameBoxShown(o: { knownName: string; nameCheck: boolean }): boolean {
+  return !firstNameOf(o.knownName) || o.nameCheck;
+}
+
+/** "98765 43210" from a 10-digit mobile (as typed otherwise). PURE. */
+export function showMobile(raw: string): string {
+  const d = mobile10(raw);
+  return d ? `${d.slice(0, 5)} ${d.slice(5)}` : raw.trim();
+}
+
+/**
  * The Gym tab's "Find my gym with my number" card (no gym joined) is part of MettleUp Plus (F56 b, R-461): it shows
  * only while the plan switch is on (a QA build's test switch counts). Off (MEMBER_PLAN_GATE_ON false, today): every
  * feature is already free for everyone, so "Members of a MettleUp gym get every feature free" and "unlock every
@@ -165,18 +184,39 @@ export const FIND_GYM = {
   cardBody: 'If your gym uses MettleUp, we can find your membership with your mobile number. Members of a MettleUp gym get every feature free.',
   cardButton: 'Find my gym',
   title: 'Find my gym',
-  intro: 'We check your number against the member lists of gyms that use MettleUp. We only show you your own gym.',
+  // R-1060 (approved onboarding prototype, verify in find mode).
+  intro: 'We look for your number on the member lists of gyms that use MettleUp. We only show you your own gym.',
+  // R-1060 (P, D15): an iPhone that scanned a gym's QR, but the App Store lost the gym on the way.
+  titleIphoneCode: 'Find your gym',
+  introIphoneCode:
+    'You scanned a gym’s QR, but the App Store does not pass the gym on to the app. Use the phone number you gave your gym, and we find it.',
+  scanAgain: 'Scan the gym’s QR again',
   phoneLabel: 'Your mobile number',
+  phonePlaceholder: 'e.g. 98765 43210',
   nameLabel: 'Your first name, as your gym has it',
+  namePlaceholder: 'e.g. Priya',
+  // R-1060 (G3): asked only when the server found her number under another first name.
+  nameCheck: 'Your gym may have another first name for you. Type your first name as your gym has it, then tap Verify with WhatsApp.',
   go: 'Verify with WhatsApp',
-  // R-721: matches the privacy notice (number checks are kept 2 days; the server replies once to say it arrived).
-  privacy: 'We use your number only to find your gym, and delete that record after 2 days.',
+  // R-1060 (D22): true today. The proven number stays on this phone; if she joins, the gym keeps it on her record.
+  privacy: 'We use your number only to find your gym on its member list. If you join, your gym keeps it with your member record.',
   how: 'WhatsApp opens with a short message to MettleUp. Send it, then come back to this app. You pay nothing. We reply once to say it arrived, and send nothing else.',
   waitingTitle: 'Send the message in WhatsApp',
   waitingBody: 'After you send it, come back here. We look for your gym as soon as it arrives.',
   openWhatsApp: 'Open WhatsApp',
   startAgain: 'Start again',
-  checking: 'Looking for your gym...',
+  checking: 'Verifying your number…',
+  checkingSub: 'This takes a few seconds.',
+  // R-1060: several gyms have her number (a found gym otherwise opens its join screen straight away).
+  pickTitle: 'Pick your gym',
+  pickBody: 'Your number is on the member list of more than one gym. Pick the gym you train at.',
+  // R-1060 (findNone, approved prototype): no gym on MettleUp has the number.
+  noneTitle: 'Your gym is not on MettleUp yet',
+  noneBody: (phone: string): string =>
+    `No gym on MettleUp has ${phone} on its member list. Your gym may not use MettleUp yet, or it may have another number for you.`,
+  tryAnother: 'Try another number',
+  notNow: 'Not now',
+  noneSmall: 'Everything else works without a gym. Your workouts are saved to your account.',
   foundTitle: (gym: string): string => `You are a member of ${gym}`,
   foundBody: (gym: string): string => `${gym} gives you every MettleUp feature free while your gym plan is active. Join through your gym to get them.`,
   foundPass: 'You train there on a pass.',

@@ -32,11 +32,14 @@ describe('F217: the Plus and Find my gym pages follow the Plus switch', () => {
     expect(plusPagesOpen(true, true)).toBe(true);
   });
 
-  it('both routes are wrapped in the gate (a link lands on the route file itself)', () => {
-    for (const file of ['plus.tsx', 'find-gym.tsx']) {
-      const src = readFileSync(resolve(__dirname, '../../src/app', file), 'utf8');
-      const def = src.match(/export default function (\w+)\(\) \{\s*return \(\s*<PlusPageGate page="[^"]+"[^>]*>/);
-      expect(def, file).not.toBeNull();
-    }
+  it('the Plan route is wrapped in the gate (a link lands on the route file itself)', () => {
+    const src = readFileSync(resolve(__dirname, '../../src/app', 'plus.tsx'), 'utf8');
+    const def = src.match(/export default function (\w+)\(\) \{\s*return \(\s*<PlusPageGate page="[^"]+"[^>]*>/);
+    expect(def).not.toBeNull();
+  });
+
+  it('R-1060 (I17): Find my gym is the Gym tab door\'s first button, so it opens whatever the plan switch', () => {
+    const src = readFileSync(resolve(__dirname, '../../src/app', 'find-gym.tsx'), 'utf8');
+    expect(src).not.toMatch(/PlusPageGate/);
   });
 });

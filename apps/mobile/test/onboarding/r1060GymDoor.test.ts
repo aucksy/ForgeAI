@@ -132,7 +132,7 @@ describe('R-1060 Find my gym (verify, find mode), both phones', () => {
     expect(all).not.toMatch(/\bcheck(s|ing)? (your|the|this) number/i);
   });
 
-  it.fails('iPhone code lost (P, D15, G1): Find your gym, scan again, Type a gym code, Skip', async () => {
+  it('iPhone code lost (P, D15, G1): Find your gym, scan again, Type a gym code, Skip', async () => {
     const m = await load('@/shop/findGym');
     const w = m.FIND_GYM as Record<string, string>;
     expect(w.titleIphoneCode).toBe('Find your gym');
@@ -173,7 +173,7 @@ describe('R-1060 Find my gym (verify, find mode), both phones', () => {
     expect(s).not.toContain('FIND_GYM.foundTitle');
   });
 
-  it.fails('the first-name box shows only when the name is unknown or the gym has another name (D9, G3)', async () => {
+  it('the first-name box shows only when the name is unknown or the gym has another name (D9, G3)', async () => {
     const m = await load('@/shop/findGym');
     expect(call(m, 'findNameBoxShown', { knownName: 'Priya', nameCheck: false })).toBe(false);
     expect(call(m, 'findNameBoxShown', { knownName: '', nameCheck: false })).toBe(true);
@@ -186,7 +186,7 @@ describe('R-1060 Find my gym (verify, find mode), both phones', () => {
     expect(call(m, 'findAnswerFrom', { ok: true, gyms: [] })).toEqual({ ok: true, gyms: [], nameCheck: false });
   });
 
-  it.fails('Find my gym opens on both phones whatever the plan switch (I17)', () => {
+  it('Find my gym opens on both phones whatever the plan switch (I17)', () => {
     expect(src('app/find-gym.tsx')).not.toContain('PlusPageGate');
   });
 });
