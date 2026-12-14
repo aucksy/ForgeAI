@@ -108,7 +108,7 @@
     },
     "G7_delivered": {
       "done": false,
-      "evidence": ""
+      "evidence": "Web: admin panel deployed 14 Dec 2026 06:16 IST from main e9be84199 with the 4 dashboard e2e large-text removals inside (deploy gate PASS, tag deploy-panel-20261214T004632Z, Cloudflare version bd35e600-5925-41f7-ab35-d91274c37f5f; by the 0.84 release chat)."
     }
   },
   "gate_log": [
