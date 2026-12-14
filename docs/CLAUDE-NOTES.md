@@ -494,3 +494,9 @@ Left to do:
 - Plan: land as ONE integration branch (main + S + J + G + the 9 merge items in the scratchpad file final-merge.md),
   then phone runs of the whole journey, then the words pass (batch 1 done: 23 changes), then Release approval 116.
 - Weekly usage 92% (his stop line for this chat: 97%).
+
+## 15 Dec 2026 ~04:45 IST - onboarding night build (chat 52546b4b, "Fix Onboarding for ver 85")
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Branch land/onboarding-night head 36aeb9d16: sign-in first + Quiet join + Gym tab door, both phones, all unit-test reds fixed. Phone-test flows updated for the new first screens (gate-demo answers the one-time sign-in ask; brand-welcome uses the new join; Find my gym flows wait for the new join heading).
+- Running: whole Android run 49411933271, night pictures 49411870325 (default) / 49411900817 (owner), journeys 49408036469. Landing waits for a green whole run + journeys on one commit, then a heads-up to the R-1054 chat.
+- Release approval item 116 lists removals R1-R7, decisions, release notes, and his 5 short phone checks C1-C5. Nothing released; live steps 0163/0164 + panel deploy wait for his release word.
