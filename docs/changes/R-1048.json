@@ -21,7 +21,7 @@
     "CI 49075719261 job 150960112117: payBudget.test.mjs R4-13 red. Its fixed date T0 = 14 Nov 2026; the new token ends T0 + 30 days = 14 Dec 06:00Z; runningOut() in pay.js used Date.now(), so from 13 Dec 06:00Z the new token counted as 'running out' and was refreshed too (['r_new','r_old'])."
   ],
   "approved_by": "Owner in the main chat, 13 Dec 2026 ~11:05 IST: \"yes to all... do whatever to get these ready by tomorrow morning 8am\" (release 0.84 when all tests are green); this fixes a red test blocking that release.",
-  "status": "active",
+  "status": "done",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [
     "3d193cdd-d42d-455c-90a0-73776e97101d"
@@ -82,8 +82,8 @@
       "evidence": "Proof by test, the only place the change shows: payBudget.test.mjs 14/14 locally and the full Panel Worker suite in CI 49084389121. Happy path: the old account token that ran out is refreshed and its old link found paid. Negative: the new token with 30 days left is NOT refreshed (asserts cfRefreshed == [r_old] only). Regression: the rest of the pay tests (R4-1..R4-14, two Pay taps at once) pass. Live: callers pass the run start time (Date.now() at the start of the run), so a live answer differs only by seconds against a 1-day margin; no screen, no words."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": "Waits: next panel deploy."
+      "done": true,
+      "evidence": "Admin panel deployed 14 Dec 2026 06:16 IST from main e9be84199 (contains e2a50d512), deploy gate PASS, tag deploy-panel-20261214T004632Z, Cloudflare version bd35e600-5925-41f7-ab35-d91274c37f5f (deploy by the 0.84 release chat)."
     }
   }
 }
