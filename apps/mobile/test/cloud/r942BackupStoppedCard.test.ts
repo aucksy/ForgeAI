@@ -78,7 +78,8 @@ describe('Settings, Backup and restore after the sign-in was lost (owner yes, 9 
     const card = src('src/components/settings/AccountCard.tsx');
     expect(card).toContain('const lost = account != null && status?.needsSignIn === true;');
     expect(card).toContain('{lost ? ACCOUNT_WORDS.signInAgainTitle : ACCOUNT_WORDS.cardTitle}');
-    expect(card).toMatch(/\{lost \? \(\s*<Text style=\{body\(\)\}>\s*\{googleSignInHere\(\) \? ACCOUNT_WORDS\.signInAgainBody : ACCOUNT_WORDS\.signInAgainBodyPhoneOnly\}\s*<\/Text>\s*\) : \(/);
+    // R-1057 S1: the line names the way the stored account was made with (phone, Apple, or the board words).
+    expect(card).toMatch(/\{lost \? \(\s*<Text style=\{body\(\)\}>\{signInAgainWords\(againWay\)\}<\/Text>\s*\) : \(/);
   });
 
   it('where Google sign-in cannot run (iPhone) the words name only the phone number', () => {

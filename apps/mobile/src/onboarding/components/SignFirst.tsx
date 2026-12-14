@@ -504,7 +504,20 @@ function GymFace({ gym, codeLine }: { gym: GymPreview; codeLine: string }) {
  * R-1057 (prototype applebtn, Apple HIG): Apple's own "Continue with Apple" button, the same height and corner as the
  * Google button. Black on the light look; white on the dark look (Apple asks for contrast with the background).
  */
-function AppleButton({ label, loading, dark, onPress }: { label: string; loading: boolean; dark: boolean; onPress: () => void }) {
+export function AppleButton({
+  label,
+  loading,
+  dark,
+  onPress,
+  testID = 'sign-first-apple',
+}: {
+  label: string;
+  loading: boolean;
+  dark: boolean;
+  onPress: () => void;
+  /** R-1057 S1: Settings' sign-in card uses the same button with its own id. */
+  testID?: string;
+}) {
   const [Apple, setApple] = useState<typeof import('expo-apple-authentication') | null>(null);
   useEffect(() => {
     let live = true;
@@ -520,7 +533,7 @@ function AppleButton({ label, loading, dark, onPress }: { label: string; loading
   if (loading || !Apple) {
     return (
       <View
-        testID="sign-first-apple"
+        testID={testID}
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityState={loading ? { busy: true } : undefined}
@@ -531,7 +544,7 @@ function AppleButton({ label, loading, dark, onPress }: { label: string; loading
     );
   }
   return (
-    <View testID="sign-first-apple">
+    <View testID={testID}>
       <Apple.AppleAuthenticationButton
         buttonType={Apple.AppleAuthenticationButtonType.CONTINUE}
         buttonStyle={dark ? Apple.AppleAuthenticationButtonStyle.WHITE : Apple.AppleAuthenticationButtonStyle.BLACK}

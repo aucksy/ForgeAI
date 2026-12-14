@@ -205,6 +205,34 @@ describe('start-up wiring (step 4): upgrade ask, Apple check, no Back to a start
   });
 });
 
+describe('Settings sign-in card (S1): Apple on iPhone, the phone way for phone-number accounts', () => {
+  it('"Sign in again" names the way the account was made with', async () => {
+    const { signInAgainWords, storedWay, ACCOUNT_WORDS } = await import('@/cloud/accountWords');
+    expect(storedWay({ way: 'phone' })).toBe('phone');
+    expect(storedWay({ phoneEnd: '67' })).toBe('phone');
+    expect(storedWay({ way: 'apple' })).toBe('apple');
+    expect(storedWay({})).toBeNull();
+    expect(storedWay(null)).toBeNull();
+    expect(signInAgainWords('phone')).toBe(ACCOUNT_WORDS.signInAgainBodyPhoneOnly);
+    expect(signInAgainWords('apple')).toBe(ACCOUNT_WORDS.signInAgainBodyApple);
+    expect(signInAgainWords('apple')).not.toMatch(/Google|phone number/);
+    expect(signInAgainWords('google')).toBe(ACCOUNT_WORDS.signInAgainBody);
+  });
+  it('a phone-number account gets the phone sign-in even with the phone switch off (store builds), never Google', () => {
+    const card = src('components/settings/AccountCard.tsx');
+    expect(card).toMatch(/againWay === 'phone' \? \(\s*\/\/[^\n]*\n\s*<>\s*\{tickBox\}\s*<PhoneBackup before=\{agreedForPhone\} \/>/);
+    expect(card).not.toMatch(/account\.phoneEnd && phoneOn/);
+  });
+  it('Apple shows on iPhone only (D17), first; Google on both phones; no "not on iPhone" line any more', () => {
+    const card = src('components/settings/AccountCard.tsx');
+    expect(card).toContain('const iphone = onIphone();');
+    expect(card).toMatch(/\{iphone \? appleButton\('account-card-apple-2'\) : null\}\s*<PrimaryButton label=\{ACCOUNT_WORDS\.signIn\}/);
+    expect(card).toContain("const againWay = way === 'apple' && !iphone ? null : way;");
+    expect(card).not.toContain('notOnIphone');
+    expect(card).not.toContain('googleSignInHere');
+  });
+});
+
 describe('the tick is asked every time on the sign-in screen (D2, D-S5)', () => {
   it('SignFirst asks with always: true; other callers keep the remembered tick', () => {
     expect(src('onboarding/components/SignFirst.tsx')).toMatch(/useTermsAgreement\('google',\s*\{\s*always:\s*true\s*\}\)/);

@@ -99,11 +99,12 @@ describe('D7: the 18+ / terms tick at Google sign-in', () => {
     const card = read('components/settings/AccountCard.tsx');
     const cardCheck = card.indexOf('await agreement.check()');
     expect(cardCheck).toBeGreaterThan(0);
-    expect(card.indexOf('await useAccount.getState().signIn()')).toBeGreaterThan(cardCheck);
+    // R-1057: the card signs in with Google or (iPhone) Apple, after the same tick.
+    expect(card.indexOf('await useAccount.getState().signIn({ way })')).toBeGreaterThan(cardCheck);
     // F237: every sign-in place (phone first, Google second; signed out, and "Sign in again") has the box above it.
     expect(card.match(/\{tickBox\}/g)?.length).toBe(3);
     expect(card.match(/<PhoneBackup before=\{agreedForPhone\} \/>/g)?.length).toBe(2);
-    expect(card.match(/\{tickBox\}\s*<PrimaryButton label=\{ACCOUNT_WORDS\.signIn\}/g)?.length).toBe(1);
+    expect(card.match(/\{tickBox\}\s*\{\/\*[^*]*\*\/\}\s*\{iphone && againWay !== 'google' \? appleButton\('account-card-apple'\) : null\}\s*\{againWay !== 'apple' \? \(\s*<PrimaryButton label=\{ACCOUNT_WORDS\.signIn\}/g)?.length).toBe(1);
 
     // A gym join records the same tick, so a later sign-in does not ask again.
     const invite = read('shop/InviteScreen.tsx');
