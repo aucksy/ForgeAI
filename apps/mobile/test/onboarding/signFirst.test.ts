@@ -53,11 +53,13 @@ describe('firstScreen: which first view shows (note 3a)', () => {
       for (const signedIn of [true, false])
         for (const othersChosen of [true, false])
           for (const keptWorkouts of [0, 2])
-            for (const offline of [true, false]) {
-              const got = firstScreen({ iphone: false, canSignIn, signedIn, othersChosen, keptWorkouts, offline });
-              const clear = canSignIn && !signedIn && !othersChosen && keptWorkouts === 0;
-              expect(got).toBe(clear ? (offline ? 'offline' : 'signFirst') : 'today');
-            }
+            for (const offline of [true, false])
+              for (const accountReady of [true, false]) {
+                const got = firstScreen({ iphone: false, canSignIn, signedIn, othersChosen, keptWorkouts, offline, accountReady });
+                const clear = canSignIn && !signedIn && !othersChosen && keptWorkouts === 0;
+                // R-1054: the account store not read yet waits a moment rather than flash sign-in first.
+                expect(got).toBe(clear ? (!accountReady ? 'wait' : offline ? 'offline' : 'signFirst') : 'today');
+              }
   });
 });
 
