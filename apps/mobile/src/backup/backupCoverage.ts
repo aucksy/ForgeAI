@@ -27,6 +27,10 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   cloud_copy_last_at: 'gym sign-in: cloud copy bookkeeping',
   cloud_copy_full: 'gym sign-in: cloud copy bookkeeping',
   member_account: 'gym sign-in of this phone',
+  // R-1057 (D19): the masked last account on this phone, for "Sign in as <masked>" after a refused sign-in.
+  last_account_look: 'R-1057: the masked account that last signed in on this phone (this phone only; never a full address)',
+  // R-1057 (D33/D34): welcome-back mode in progress; the saved profile itself comes from the account copy.
+  welcome_back: 'R-1057: welcome-back join waiting on this phone (dropped when she joins, taps Verify later or goes Back)',
   // R-630: the under-18 delete still to finish on the server; belongs to this phone, like the sign-in.
   under18_delete_job: 'under-18 server delete still to finish (this phone only)',
   terms_agreed: 'D7: the 18+ / terms tick given on this phone (a restore on another phone asks again)',
@@ -87,6 +91,7 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
   'forgeai.groq_api_key': 'AI key (never leaves the phone)',
   'forgeai.pendingPick': 'a photo pick in progress',
   'mettleup.newDotsSeen.v1': 'which new-feature dots this phone has cleared (F198; a new phone shows them again, still inside their 30 days)',
+  'apple_user_id': "R-1057: Apple's user id for the start check of an Apple sign-in (phone secure store; a new phone gets it again at sign-in)",
   'install_mark': 'R-1054: marks a normal start on this install (kept in the phone key store, never backed up); a restored phone lacks it, so sign-in comes first',
   'mettleup-look': 'light or dark, a choice about this phone (a new phone starts on "Automatic")',
   'forgeai.askTrainer.seenReplies': 'which trainer replies this phone has already shown (R-319; the replies live with the gym)',

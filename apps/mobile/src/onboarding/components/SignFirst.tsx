@@ -430,7 +430,7 @@ export function SignFirst({
             {qaSaid ? <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted }}>{qaSaid}</Text> : null}
             {(retry ? [lastWay.current] : ways).map((way) =>
               way === 'apple' ? (
-                <AppleButton key="apple" label={label('apple')} loading={signing === 'apple'} dark={dark} onPress={() => void go('apple')} />
+                <AppleButton key="apple" label={label('apple')} loading={signing === 'apple'} dark={dark} onPress={() => void go('apple')} testID="sign-first-apple" />
               ) : (
                 <GoogleButton key="google" label={label('google')} loading={signing === 'google'} onPress={() => void go('google')} testID="sign-first-google" />
               ),
@@ -544,8 +544,9 @@ export function AppleButton({
     );
   }
   return (
-    <View testID={testID}>
+    <View>
       <Apple.AppleAuthenticationButton
+        testID={testID}
         buttonType={Apple.AppleAuthenticationButtonType.CONTINUE}
         buttonStyle={dark ? Apple.AppleAuthenticationButtonStyle.WHITE : Apple.AppleAuthenticationButtonStyle.BLACK}
         cornerRadius={26}
