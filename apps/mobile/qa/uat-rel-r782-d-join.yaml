@@ -25,6 +25,13 @@ appId: com.mettleup.app
     id: "join-quiet-first"
 - eraseText: 45
 - inputText: "QA"
+# Owner-phone run 49514249894 (2-gym-backup, font 1.3): the open keyboard covered "Last name" and the tap found
+# nothing. Close it and bring the box into view first, as sub-join-quiet-form.yaml does (journeys 49415112898).
+- hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-last"
 - tapOn:
     id: "join-quiet-last"
 - eraseText: 45
