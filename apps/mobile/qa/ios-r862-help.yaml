@@ -13,6 +13,8 @@
 appId: com.mettleup.app
 ---
 - launchApp
+# R-1060: the sign-in ask shows once after a restart on a phone with no account.
+- runFlow: ios-sub-not-now.yaml
 # Trial 47161235395: run alone (a trial), the app is a fresh install and opens on the welcome, not the tabs.
 # in-view: the first screen of a fresh install, or the tab bar (always on screen)
 - extendedWaitUntil:

@@ -1,0 +1,16 @@
+# Sub-flow (called with runFlow; not a part of its own). R-1060 (15 Dec 2026): a phone used with no account sees the
+# sign-in screen ONCE after a restart, with "Not now" (R-1057 S2, the upgrade ask; decision of 15 Dec). Call this
+# right after launchApp in an iPhone flow that restarts an app which was set up with "Use without an account". It
+# waits for the first screen, taps "Not now" only when it shows, and does nothing on the tabs or on a new install.
+# No `env:` here (trap 22).
+appId: com.mettleup.app
+---
+# in-view: the first screen after launch (the tab bar, the welcome or the sign-in ask) is at the top
+- extendedWaitUntil:
+    visible: "^Not now$|^Profile$|^Skip$|Get stronger every week"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "^Not now$"
+    commands:
+      - tapOn: "^Not now$"

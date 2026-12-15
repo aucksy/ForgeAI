@@ -6,6 +6,8 @@
 appId: com.mettleup.app
 ---
 - launchApp
+# R-1060: the sign-in ask shows once after a restart on a phone with no account.
+- runFlow: ios-sub-not-now.yaml
 # in-view: the app opens on its tabs; the tab bar is always on screen.
 - extendedWaitUntil:
     visible: "^Profile$"
