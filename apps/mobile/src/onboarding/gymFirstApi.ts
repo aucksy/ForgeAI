@@ -20,7 +20,7 @@ import { applyQaPlan, isQaJoinProofBuild } from '@/plan/memberPlanStore';
 import { checkProblemWords, findProblemWords, firstNameOf, stateWords, whatsAppLink, type CheckStart, type FoundGym } from '@/shop/findGym';
 import { checkStatus, findGyms, noteQaFound, qaFindAnswer, setQaFind, startCheck } from '@/shop/findGymApi';
 import { deskLink, deskMessage, joinPageUrl, splitName, ticketErrorWords, type NotOnListAnswer } from '@/shop/frontDesk';
-import { apiClaimPhone, apiJoinTicket, apiMembership, apiNotOnList, apiRelink } from '@/shop/gymApi';
+import { apiClaimPhone, apiJoinTicket, apiMembership, apiNotOnList, apiPreview, apiRelink } from '@/shop/gymApi';
 import { joinFromInvite, joinGym } from '@/shop/gymActions';
 import { useGymShop } from '@/shop/gymStore';
 import { applyJoinSharing, type SharingChoice } from '@/shop/joinSharing';
@@ -38,6 +38,7 @@ import { heldNextStep, parseHeldJoin, type HeldJoin } from './joinQuiet';
 import { JOIN_VERIFIED_WORDS } from './joinVerified';
 import { numberCheckNow } from './numberTakenApi';
 import { deviceProvenDeps, keepProvenPhone } from './provenPhone';
+import { switchJoin } from './switchJoin';
 import { backFindRoute, type BackFindRoute } from './welcomeBack';
 import { dropBackPick, holdBackPick } from './backPick';
 import { dropHiddenMachines, finishStraightIn, useStraightIn } from './phoneSignInApi';
@@ -362,15 +363,28 @@ async function joinHeldNow(): Promise<string | null> {
     const saved = choiceToSave(h.choice, shownFeatures({ os: Platform.OS, machinesOn: true }));
     applyJoinSharing(saved, usePhonePrefs.getState());
     // The 18+ tick was kept by SignFirst or the Quiet list's own box (useTermsAgreement('join').check) before the check.
-    // R-1059 (J4, scenario E): a switch she agreed to: the old gym's open orders go now (after the proof), then the
-    // join, which lets the old gym go (joinFromInvite). Nothing changed before this point.
-    const switching = switchOk === h.code.toUpperCase() && useGymShop.getState().link != null;
+    // R-1059 (J4, scenario E): a switch she agreed to. Nothing changed before this point. Review fix (15 Dec 2026,
+    // money): the name and the new gym's answer are checked BEFORE the old gym's open orders are cancelled, then the
+    // join, which lets the old gym go (joinFromInvite). Why this order and not "join first": onboarding/switchJoin.
+    const oldGym = useGymShop.getState().link?.gymName ?? null;
+    const switching = switchOk === h.code.toUpperCase() && oldGym != null;
+    const name = `${h.first.trim()} ${h.last.trim()}`.trim();
+    let words: string | null;
     if (switching) {
       const { settleSwitchOrders } = await import('@/shop/leaveFlow');
-      if (!(await settleSwitchOrders())) return JOIN_VERIFIED_WORDS.switchOnHold;
+      const r = await switchJoin({
+        name,
+        fromGym: oldGym,
+        toGym: h.gymName,
+        preview: () => apiPreview(h.code),
+        settle: settleSwitchOrders,
+        join: () => joinFromInvite(h.code, name),
+      });
+      if (r.kind === 'on-hold') return JOIN_VERIFIED_WORDS.switchOnHold;
+      words = r.kind === 'words' ? r.words : null;
+    } else {
+      words = await joinGym(h.code, name);
     }
-    const name = `${h.first.trim()} ${h.last.trim()}`.trim();
-    const words = switching ? await joinFromInvite(h.code, name) : await joinGym(h.code, name);
     if (words) return words;
     if (switching) switchOk = null;
     const done: HeldJoin = { ...h, joined: true };

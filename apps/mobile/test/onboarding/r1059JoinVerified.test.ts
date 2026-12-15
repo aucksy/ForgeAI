@@ -232,8 +232,12 @@ describe('the switch (J4, D1, D6, D8; source checks, both phones share this code
   it('after the proof: orders settle, then the join that lets the old gym go', () => {
     const g = src('onboarding/gymFirstApi.ts');
     const fn = g.slice(g.indexOf('async function joinHeldNow'), g.indexOf('export async function startJoinVerify'));
-    expect(fn.indexOf('settleSwitchOrders()')).toBeGreaterThan(-1);
-    expect(fn.indexOf('settleSwitchOrders()')).toBeLessThan(fn.indexOf('joinFromInvite(h.code, name)'));
+    // Review fix (15 Dec 2026): the order lives in onboarding/switchJoin (name, new gym answers, cancel, join), driven
+    // against a fake gym in r1059SwitchOrders.test.ts.
+    expect(fn.indexOf('settle: settleSwitchOrders')).toBeGreaterThan(-1);
+    expect(fn.indexOf('settle: settleSwitchOrders')).toBeLessThan(fn.indexOf('join: () => joinFromInvite(h.code, name)'));
+    const sj = src('onboarding/switchJoin.ts');
+    expect(sj.indexOf('await s.settle()')).toBeLessThan(sj.indexOf('await s.join()'));
   });
   it('Back or Verify later on the switch: she stays at her old gym; nothing changes', () => {
     const i = src('shop/InviteScreen.tsx');

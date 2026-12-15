@@ -18,9 +18,9 @@
  * another gym sees "You're in <old gym> now...", "Switch to <new gym>" and "Stay at <old gym>" (Stay = back to the
  * old gym's Gym tab, nothing changes). After a join: "Verify your gym membership" (/verify-gym), not the old pop-up.
  */
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
@@ -44,6 +44,7 @@ import { claimIfJoined, foundForJoin, proofWaiting } from './findGymApi';
 import { JoinQuiet } from '@/onboarding/components/JoinQuiet';
 import { clearJoined, dropHeldJoin, holdSwitch, useGymFirst } from '@/onboarding/gymFirstApi';
 import { quietStartName, verifiedFace } from '@/onboarding/joinQuiet';
+import { switchNameWords } from '@/onboarding/switchJoin';
 import { inviteJoinView, inviteProgress, JOIN_VERIFIED_WORDS, laterPlan } from '@/onboarding/joinVerified';
 import { showLaterNote } from '@/onboarding/laterNote';
 import { clearPendingGym, savePendingGym } from '@/onboarding/pendingGym';
@@ -153,6 +154,12 @@ export function InviteScreen() {
     // R-1059 (J4, D1, D6, scenario E): a switch asks about open orders FIRST, then holds the switch and opens the
     // verify screen. Nothing is joined, cancelled or changed before her WhatsApp proof (gymFirstApi.joinHeldNow).
     if (standing === 'other') {
+      // Review fix (15 Dec 2026): the name first, with the normal join's own words; an empty name never holds a switch.
+      const noName = switchNameWords(quiet?.name ?? name);
+      if (noName) {
+        setBusy(false);
+        return show(noName);
+      }
       const newGym = look.state === 'found' ? look.gym.gymName : code;
       const a = await askSwitchFirst(code, newGym);
       setBusy(false);
@@ -258,6 +265,16 @@ export function InviteScreen() {
     if (switching) return stayOld();
     later();
   };
+  // Review fix B1 (15 Dec 2026), as Find my gym (R-1060, D8): while the number is being checked, Back waits. Both
+  // phones: Android's back button is held, and iPhone's edge swipe-back is off for the same moment (on again after it).
+  const navigation = useNavigation();
+  const backWaits = progress && (step === 'saving' || step === 'checking' || step === 'found');
+  useEffect(() => {
+    navigation.setOptions({ gestureEnabled: !backWaits });
+    if (!backWaits) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => sub.remove();
+  }, [backWaits, navigation]);
   // iPhone swipe-back (D8): leaving mid-join never leaves a join half-held (nothing joined, nothing changes).
   useEffect(
     () => () => {
