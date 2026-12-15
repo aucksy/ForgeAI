@@ -500,3 +500,10 @@ Left to do:
 - Branch land/onboarding-night head 36aeb9d16: sign-in first + Quiet join + Gym tab door, both phones, all unit-test reds fixed. Phone-test flows updated for the new first screens (gate-demo answers the one-time sign-in ask; brand-welcome uses the new join; Find my gym flows wait for the new join heading).
 - Running: whole Android run 49411933271, night pictures 49411870325 (default) / 49411900817 (owner), journeys 49408036469. Landing waits for a green whole run + journeys on one commit, then a heads-up to the R-1054 chat.
 - Release approval item 116 lists removals R1-R7, decisions, release notes, and his 5 short phone checks C1-C5. Nothing released; live steps 0163/0164 + panel deploy wait for his release word.
+
+### 15 Dec 2026 ~09:05 IST: onboarding night build (land/onboarding-night, chat "Fix Onboarding for ver 85")
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+Head 90f7ccf0e. Night reds fixed: one app bug (the welcome's Hevy/Strong pick lost its import after Start training)
+and about 15 test flows out of date with the approved prototype. Journeys green (49428940357). Still open: the whole
+run on the final commit; an iPhone rerun (ios-r862-help showed an empty screen once); U637 card tap targets red on main
+since R-1047 (not ours, sent to the main chat). Not landed, not released.
