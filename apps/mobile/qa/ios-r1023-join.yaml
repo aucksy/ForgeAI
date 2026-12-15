@@ -151,7 +151,8 @@ appId: com.mettleup.app
     id: "join-quiet-last"
 - eraseText: 45
 - inputText: "QA"
-- hideKeyboard
+# R-1060: hideKeyboard cannot close the iPhone keyboard here (run 49414016062); its Return key does.
+- pressKey: Enter
 - runFlow:
     file: sub-see-id.yaml
     env:

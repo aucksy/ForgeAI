@@ -41,7 +41,7 @@ appId: com.mettleup.app
     id: "gym-first-name"
 - takeScreenshot: ios-81-join-page-after-welcome
 - runFlow:
-    file: sub-join-quiet-form.yaml
+    file: ios-sub-join-quiet-form.yaml
     env:
       FIRST: "Neha"
       LAST: "QA"

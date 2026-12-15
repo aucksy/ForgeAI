@@ -44,6 +44,7 @@
     "ios-store-d2.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml and the iPhone release gate); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-store-d3.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml and the iPhone release gate); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-sub-join-gym.yaml": "iPhone sub-flow, called only by the iPhone flows (iOS simulator, .github/workflows/ios.yml); it drives the iPhone build and cannot run on the Android emulator.",
+    "ios-sub-join-quiet-form.yaml": "iPhone copy of sub-join-quiet-form.yaml (R-1060: the iPhone keyboard closes by its Return key), called only by the iPhone flows ios-r866, ios-r950, ios-r1014 and ios-sub-join-gym (iOS simulator, .github/workflows/ios.yml); it cannot run on the Android emulator.",
     "ios-sub-welcome-quiet.yaml": "iPhone sub-flow (R-1059), called only by the iPhone flows ios-r866, ios-r917, ios-r950, ios-r1014 and ios-r1023 (iOS simulator, .github/workflows/ios.yml); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-sub-r858-add.yaml": "iPhone sub-flow, called only by the iPhone flows (iOS simulator, .github/workflows/ios.yml); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-sub-r858-finish.yaml": "iPhone sub-flow, called only by the iPhone flows (iOS simulator, .github/workflows/ios.yml); it drives the iPhone build and cannot run on the Android emulator.",

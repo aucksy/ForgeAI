@@ -37,7 +37,7 @@ appId: com.mettleup.app
 - runFlow: ios-sub-welcome-quiet.yaml
 - assertNotVisible: "(?i).*join now, verify later.*"
 - runFlow:
-    file: sub-join-quiet-form.yaml
+    file: ios-sub-join-quiet-form.yaml
     env:
       FIRST: "Asha"
       LAST: "QA"
