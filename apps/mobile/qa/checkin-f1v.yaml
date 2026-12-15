@@ -30,22 +30,12 @@ appId: com.mettleup.app
     env:
       FIND: '^Verify with WhatsApp$'
 - tapOn: '^Verify with WhatsApp$'
-- extendedWaitUntil:
-    visible: '^Join QA Check-in Gym$'
-    timeout: 20000
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: 'Test build: no WhatsApp message\. This answer is made up\.'
-- takeScreenshot: inv-f1v-found
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: '^Join QA Check-in Gym$'
-- tapOn: '^Join QA Check-in Gym$'
+# R-1060 (D24, removal R6): one gym found opens its screen straight away; there is no "Join <gym>" card in between
+# any more (whole run 49474732820: the app showed "You're already in QA Check-in Gym." at once: test out of date).
 - extendedWaitUntil:
     visible: 'You''re already in QA Check-in Gym\.'
     timeout: 30000
+- takeScreenshot: inv-f1v-found
 - runFlow:
     file: sub-see.yaml
     env:

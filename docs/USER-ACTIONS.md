@@ -55,7 +55,7 @@ check refuses the commit unless this file is updated in the same commit.
     "Continue with Google" (both phones) or "Continue with Apple" (iPhone only); close the Google or Apple sheet;
     sign-in fails or the server is down (after one failed try or 15 seconds: "Start a workout" + "Try again");
     offline ("You're offline": "Start a workout" / "Try again"); "I am under 18" (a kind stop, "Close"); Android Back
-    (leaves the app). Added: Continue with Apple (iPhone), Google on iPhone, the under-18 stop. Removed from the first
+    (leaves the app). Added (R-1057): Continue with Apple (iPhone), Google on iPhone, the under-18 stop. Removed from the first
     screen in store builds (his 14 Dec named yes): Use without an account, Continue with phone number, Other ways to
     start, Join my gym code view, Bring workouts, Load demo data (Hevy/Strong import, backup-file restore and the gym
     code stay in Settings and the Gym tab).
