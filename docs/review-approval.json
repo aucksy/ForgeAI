@@ -1,297 +1,297 @@
 {
- "items": [
-  {
-   "num": 115,
-   "title": "Release 0.84 (Android production + iPhone TestFlight by Monday morning) and the gym panel update",
-   "ui": false,
-   "before": "Members on 0.83 get the old sign-up: no sign in first on Android, a two-step gym join with \"Verify later\", no kind message when a gym declines them, and words that break in two at the largest text.",
-   "problem": "Your goal, 12 Dec 2026: \"the Android app ready in production by Monday morning and the iPhone app ready for test flight by Monday morning.\" And: \"I want the release to start when we have everything that we are building ready to release.\"",
-   "fix": "Full change list for 0.84 (pick your top 5; line 6 is always \"Stability improvements.\"):\n1. Android: new here? You sign in first, with Google or your phone number, then join your gym. (R-1011)\n2. Android: joining your gym is now one step: \"Join and verify with WhatsApp\". (R-1023)\n3. If your gym could not accept your join request, the Gym tab tells you kindly and shows how to reach the front desk. (R-1014)\n4. No plan yet? The Gym tab offers \"Become a member\" and \"Call the front desk\". (R-1014)\n5. New phone? MettleUp says \"Welcome back\" and brings your workouts back. (R-998)\n6. Large text: page titles and tabs no longer break a word in two. (R-985)\n7. On a day you move up a weight, the weight box says what earned it. (R-955)\n8. Privacy: the AI coach never sees your name, phone number or other personal details. (R-861)\n9. Stability improvements.\n\nGym panel update (separate, your yes given per item on 12 Dec): R-999 every plan list shows up to 100; R-861 AI privacy filter; R-1003; R-1000 set-up ticks per gym; R-1001 clearer WhatsApp code message; R-995 Add member step form; R-1013 Invite hint words (Play link switch stays OFF); R-894 \"1 member\" words; database change 0161 (declined join card) first.",
-   "links": [],
-   "imgs": [],
-   "decisions": [
+  "items": [
     {
-     "date": "12 Dec 2026",
-     "text": "The release starts only when every item is ready, never at a clock time and never on part of the set (your words, saved as a rule)."
+      "num": 115,
+      "title": "Release 0.84 (Android production + iPhone TestFlight by Monday morning) and the gym panel update",
+      "ui": false,
+      "before": "Members on 0.83 get the old sign-up: no sign in first on Android, a two-step gym join with \"Verify later\", no kind message when a gym declines them, and words that break in two at the largest text.",
+      "problem": "Your goal, 12 Dec 2026: \"the Android app ready in production by Monday morning and the iPhone app ready for test flight by Monday morning.\" And: \"I want the release to start when we have everything that we are building ready to release.\"",
+      "fix": "Full change list for 0.84 (pick your top 5; line 6 is always \"Stability improvements.\"):\n1. Android: new here? You sign in first, with Google or your phone number, then join your gym. (R-1011)\n2. Android: joining your gym is now one step: \"Join and verify with WhatsApp\". (R-1023)\n3. If your gym could not accept your join request, the Gym tab tells you kindly and shows how to reach the front desk. (R-1014)\n4. No plan yet? The Gym tab offers \"Become a member\" and \"Call the front desk\". (R-1014)\n5. New phone? MettleUp says \"Welcome back\" and brings your workouts back. (R-998)\n6. Large text: page titles and tabs no longer break a word in two. (R-985)\n7. On a day you move up a weight, the weight box says what earned it. (R-955)\n8. Privacy: the AI coach never sees your name, phone number or other personal details. (R-861)\n9. Stability improvements.\n\nGym panel update (separate, your yes given per item on 12 Dec): R-999 every plan list shows up to 100; R-861 AI privacy filter; R-1003; R-1000 set-up ticks per gym; R-1001 clearer WhatsApp code message; R-995 Add member step form; R-1013 Invite hint words (Play link switch stays OFF); R-894 \"1 member\" words; database change 0161 (declined join card) first.",
+      "links": [],
+      "imgs": [],
+      "decisions": [
+        {
+          "date": "12 Dec 2026",
+          "text": "The release starts only when every item is ready, never at a clock time and never on part of the set (your words, saved as a rule)."
+        },
+        {
+          "date": "13 Dec 2026",
+          "text": "R-952 (fading sets move up a weight) is out of the app, as you decided on 12 Dec (main e269faf83, card R-1024). Your Dumbbell Curl 20 kg x 18, 13, 11 now stays at 20 kg and aims 18, 13, 12, the same rule as 0.83. Phone runs 49011876348 (your phone settings) and 49007512881 passed, including turning the phone, Home and back, screen off and app killed. R-955's every-set move-up note stays."
+        },
+        {
+          "date": "12 Dec 2026",
+          "text": "R-894: the 3 older Renew and Freeze points went to the backlog as F384 (old money owed not shown on Renew, do first next release) and F385 (layout), your word \"Backlog them\"."
+        },
+        {
+          "date": "12 Dec 2026",
+          "text": "The 9 older cards in this tab were archived at the start of the night (your rule)."
+        },
+        {
+          "date": "13 Dec 2026",
+          "text": "The gym panel update also carries 2 small text lines from the sign-up work: a help line (\"On Android, first sign in...\") and the privacy line now says \"before you join\" instead of \"before you tap Join gym\". I did not put them live at night: they need your yes, and they should go live with the Android release so the help matches the app."
+        },
+        {
+          "date": "13 Dec 2026",
+          "text": "Backlog F387: in pounds view a 20 kg lift shows as 45 lb with fewer reps (already in the released app, not from this release)."
+        }
+      ],
+      "serious": [
+        "Known gap: iPhone keeps today's first screen and \"Verify later\" (sign in first on iPhone is a later card).",
+        "Not tested: a Google sign-in member may not get old workouts back from an older phone-number account.",
+        "The gym link opens Google Play only after Android production and your 2-minute phone check (switch JOIN_LINK_PLAY stays OFF until then).",
+        "Not yet proven on a real iPhone: on the Gym tab, \"Call the front desk\" opens the phone's call screen with the gym number, and the desk WhatsApp opens WhatsApp (R-1014). A simulator has no dialer or WhatsApp. A 2-minute check on your iPhone after TestFlight proves it."
+      ],
+      "needs_yes": "1) Your top 5 from the list. 2) Your yes to release 0.84 (version bump, tag, Android internal track, iPhone TestFlight). 3) After your phone test, your word \"production\" for Google Play production. 4) The gym panel deploy with database change 0161 first. 5) After TestFlight: the 2-minute iPhone check of \"Call the front desk\" and the desk WhatsApp.",
+      "status": "Full release tests on main e269faf83 (13 Dec ~01:00) came back RED in 7 places, so nothing is released yet. Android normal settings (49024087908): declined card (U1014), incline/lateral targets (U454), plates (U709), dots (U198). Android your settings (49024090248): U1014, U198, progress chart (U728). Gym journeys (49024092402): desk adds a new member (J4 step 1). iPhone (49024094520): photo viewer and save pictures missing (also red in the 12 Dec scheduled run). 06:35: two helpers are finding the real cause of each and fixing it; then the full runs go again. The release waits for all green.",
+      "reviewed": false,
+      "html": ""
     },
     {
-     "date": "13 Dec 2026",
-     "text": "R-952 (fading sets move up a weight) is out of the app, as you decided on 12 Dec (main e269faf83, card R-1024). Your Dumbbell Curl 20 kg x 18, 13, 11 now stays at 20 kg and aims 18, 13, 12, the same rule as 0.83. Phone runs 49011876348 (your phone settings) and 49007512881 passed, including turning the phone, Home and back, screen off and app killed. R-955's every-set move-up note stays."
-    },
-    {
-     "date": "12 Dec 2026",
-     "text": "R-894: the 3 older Renew and Freeze points went to the backlog as F384 (old money owed not shown on Renew, do first next release) and F385 (layout), your word \"Backlog them\"."
-    },
-    {
-     "date": "12 Dec 2026",
-     "text": "The 9 older cards in this tab were archived at the start of the night (your rule)."
-    },
-    {
-     "date": "13 Dec 2026",
-     "text": "The gym panel update also carries 2 small text lines from the sign-up work: a help line (\"On Android, first sign in...\") and the privacy line now says \"before you join\" instead of \"before you tap Join gym\". I did not put them live at night: they need your yes, and they should go live with the Android release so the help matches the app."
-    },
-    {
-     "date": "13 Dec 2026",
-     "text": "Backlog F387: in pounds view a 20 kg lift shows as 45 lb with fewer reps (already in the released app, not from this release)."
+      "num": 116,
+      "title": "The new sign-up on Android and iPhone, built from your prototype (night of 14-15 Dec)",
+      "ui": true,
+      "before": "Android: sign in with Google or a phone number, then the old two-step join. iPhone: the old first screen with \"Use without an account\", no Apple sign-in. Gym tab: \"Connect your gym membership\" and \"Tell my gym\".",
+      "problem": "Your words, 14 Dec ~23:40 IST: \"On both the apps, the onboarding journey exactly as the prototype. There should be no mistakes ... If there are any gaps that you identify, then you make the best decision to achieve this goal and complete this task. ... Both the onboarding journey should be accurately created and then released.\"",
+      "fix": "REMOVALS FIRST (each is its own commit, so one undo brings it back; nothing reaches members before your release word):\nR1. Sign-in screen: \"Continue with phone number\" and \"Other ways to start\" are gone in store builds. Why: the prototype shows neither, and you said an account is required. Test builds keep \"Other ways to start\" for the cloud phone tests only.\nR2. Sign-in screen: the \"Lost access\" link is gone (your own words, 14 Dec).\nR3. \"Use without an account\" is gone on both phones (your answer Q3 = B).\nR4. The old join screen inside the welcome (R-917) is gone. The prototype's join screen replaces it.\nR5. Gym tab: \"Is your gym not on MettleUp yet?\" and \"Check in at the desk with your phone.\" are gone. The prototype's lines replace them, with \"Recommend MettleUp to my gym\".\nR6. Find my gym: the \"You are a member of <gym>\" card, \"Tell my gym\" and the gym name and city boxes are gone. One gym found opens its join screen. Several gyms show a pick list. None shows \"Your gym is not on MettleUp yet\".\nR7. The \"Connect your gym\" page is gone. An old link to it opens the Gym tab.\n\nWHAT IS BUILT (Android and iPhone, from your prototype):\n- Sign in first: Android shows \"Continue with Google\". iPhone shows \"Continue with Apple\", then \"Continue with Google\". The 18+ tick is on the sign-in screen.\n- The join screen from the prototype, with \"Verify later\". A join always needs a verified number (your 10 Dec rule).\n- Welcome back after a reinstall: the usual join screen with \"Welcome back, <name>\". Workouts and photo come back by themselves.\n- \"This number is on another account\", with \"Sign in with that account\", \"Use another number\" and \"Verify later\".\n- Gym tab door and Find my gym exactly as the prototype.\n- Every way out of the app (WhatsApp, the join web page) has a way back and a next step.\n\nSHORT CHECKS ON YOUR OWN PHONE (about 2 minutes each, on the Play internal-testing build; the cloud phones cannot do these):\nC1. Welcome back: sign in with Google and log one workout. Uninstall MettleUp, install it again, and sign in with the same Google account. You should see \"Welcome back, <your name>\", and your workouts come back by themselves.\nC2. Number on another account: sign in with a second Google account, and verify with a number that your first account already uses. You should see \"This number is on another account\", with \"Sign in with that account\", \"Use another number\" and \"Verify later\".\nC3. Become a member, to the end: at a gym that does not have your number, tap \"Become a member\", send the join form, and go back to MettleUp. You should see \"Request sent\" with \"Continue\".\nC4. iPhone (TestFlight): \"Continue with Apple\" signs you in, and the join screen shows your name, or \"Add your name\" if Apple hides it.\nC5. Find my gym, verified: on the Gym tab tap \"Verify with my phone number\" and verify with WhatsApp at your own gym. Its join screen should say \"Membership verified\" and show your number as verified, with one button to join. (Test builds show the normal join screen here, because their WhatsApp answer is made up.)\n\nRELEASE NOTES - pick your top 5 (line 6 is always \"Stability improvements.\"):\n1. If you are new, sign in with Google first. On iPhone, you can also sign in with Apple.\n2. After you sign in, MettleUp backs up your workouts automatically and brings them back when you sign in on a new phone.\n3. To join your gym, verify your phone number with one WhatsApp message.\n4. On the Gym tab, tap \"Verify with my phone number\", and MettleUp finds your gym if it uses MettleUp.\n5. On a new phone, MettleUp says \"Welcome back\" and brings back your workouts. Verify your number to rejoin your gym.\n6. If your gym is not on MettleUp, tap \"Recommend MettleUp to my gym\" to send them a ready message.\n7. Stability improvements.",
+      "links": [
+        {
+          "label": "Your prototype (the design)",
+          "url": "https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan"
+        },
+        {
+          "label": "Pictures from the cloud phones (35 screens, light and dark)",
+          "url": "https://claude.ai/artifact/1JpduC76zu2ZgaWz21VQ7d"
+        }
+      ],
+      "imgs": [],
+      "decisions": [
+        {
+          "date": "15 Dec 2026",
+          "text": "Apple sign-in is on iPhone only. Android shows only \"Continue with Google\" (your 14 Dec words)."
+        },
+        {
+          "date": "15 Dec 2026",
+          "text": "Members who used the app before without an account see the sign-in screen once, with \"Not now\". Why: without it, an update would lock them out of their own workouts. Their workouts move to the account after sign-in."
+        },
+        {
+          "date": "15 Dec 2026",
+          "text": "The Apple button is black on the light look and white on the dark look. Why: Apple's own rule. The prototype shows black only."
+        },
+        {
+          "date": "15 Dec 2026",
+          "text": "\"Verify later\" never joins a gym. The Gym tab remembers the gym and shows \"Join <gym>\" on top (your 10 Dec rule: a verified number before every join)."
+        },
+        {
+          "date": "15 Dec 2026",
+          "text": "Welcome back: after the WhatsApp proof, the app finds her gym by her number. Her old gym: she joins it and lands on the Gym tab. Another gym: she confirms it. None: the Gym tab."
+        },
+        {
+          "date": "15 Dec 2026",
+          "text": "A number that is the sign-in of another account never joins. It shows \"This number is on another account\"."
+        },
+        {
+          "date": "15 Dec 2026",
+          "text": "Switching gyms: nothing changes before the WhatsApp proof. Open orders are asked about first. Back keeps her at her old gym."
+        },
+        {
+          "date": "15 Dec 2026",
+          "text": "If MettleUp's server does not answer at sign-in, a card says so, with \"Start a workout\" and \"Try again\"."
+        },
+        {
+          "date": "15 Dec 2026",
+          "text": "The privacy notice and the terms are updated (English and Hindi, dated 15 Dec). Members are asked once to accept the new terms. One line differs from the prototype on purpose: the sign-in screen says \"Your workouts and body weight are backed up to your account.\" Why: the app also saves body weight to the account, and the consent must name it (privacy review finding). The notice says the same."
+        },
+        {
+          "date": "15 Dec 2026",
+          "text": "The gym data agreement is NOT changed tonight. Why: a new version makes every gym owner accept it again, and that needs a database change first, or owners get locked out. It is a later card."
+        },
+        {
+          "date": "15 Dec 2026",
+          "text": "\"Become a member\" still opens the old join web page address. Why: the new address breaks the live page's ticket until the page is deployed. The page fix is ready; it goes live only with your yes."
+        },
+        {
+          "date": "15 Dec 2026",
+          "text": "Exit words use \"Try again\" and \"Verify your number again\", never \"Check again\" (your verify rule)."
+        },
+        {
+          "date": "15 Dec 2026",
+          "text": "Every new or changed line went through the Gemini English check (2 batches, 43 lines changed); I checked every fact after."
+        },
+        {
+          "date": "15 Dec 2026",
+          "text": "Not in tonight's build: cancelling the Apple sign-in when an account is deleted (an App Store rule; it needs an Apple key only you can make), and getting back in with a phone number after losing a Google account (R-1062). Both must ship before the App Store submission. Play internal and internal TestFlight are fine without them."
+        },
+        {
+          "date": "15 Dec 2026",
+          "text": "After her join form reaches the gym, the card says \"Request sent to <gym>\" with \"Continue\". \"Become a member\" does not show again on that card, so she does not send the form twice. Your prototype screen \"sent\" draws it this way."
+        },
+        {
+          "date": "15 Dec 2026",
+          "text": "Find my gym now also finds a member whose plan ended in the last 12 months or starts later, only when her first name matches the gym's list. A plan the gym cancelled counts the same way as the join already does (found only if she was added in the last 90 days). Archived members and suspended gyms are never shown, and these rows show no end date, money or visits. Database tests prove each of these rules."
+        },
+        {
+          "date": "15 Dec 2026",
+          "text": "No release tonight, even to internal testing. Why: the new app uses two database changes (0163 wider Find my gym, 0164 number on another account) that are not live, and live database changes need your yes. An app sent out first would fail at Find my gym and at joining. On your yes the order is: the 2 database changes, then the admin panel deploy, then the app release (Play internal testing and internal TestFlight)."
+        },
+        {
+          "date": "15 Dec 2026",
+          "text": "Two red phone tests from the workout-card change of 13-14 Dec (not from the sign-up work) also blocked this build. I fixed them on the same build: the \"Superset\" chip and the round rest button on the workout card had only 40 dp of tap area on Android (now 48 dp, same look), and one test still looked for old spacing in the totals line. Card R-1064."
+        }
+      ],
+      "serious": [],
+      "needs_yes": "1) Your top 5 release notes from the list. 2) The removals R1-R7 (each can be undone alone). 3) Live steps, in this order: database changes 0163 (wider Find my gym search) and 0164 (number on another account), then the admin panel deploy (join web page, delete-account page, help articles). 4) Your release word.",
+      "status": "15 Dec ~10:25 IST: every red test of the big Android phone run is explained and fixed (old test steps, plus 2 from the workout-card change, card R-1064). The last checks run now on the final copy: the whole Android phone run and the iPhone runs. When they pass, the build joins the main copy. Nothing is released.",
+      "reviewed": false,
+      "html": ""
     }
-   ],
-   "serious": [
-    "Known gap: iPhone keeps today's first screen and \"Verify later\" (sign in first on iPhone is a later card).",
-    "Not tested: a Google sign-in member may not get old workouts back from an older phone-number account.",
-    "The gym link opens Google Play only after Android production and your 2-minute phone check (switch JOIN_LINK_PLAY stays OFF until then).",
-    "Not yet proven on a real iPhone: on the Gym tab, \"Call the front desk\" opens the phone's call screen with the gym number, and the desk WhatsApp opens WhatsApp (R-1014). A simulator has no dialer or WhatsApp. A 2-minute check on your iPhone after TestFlight proves it."
-   ],
-   "needs_yes": "1) Your top 5 from the list. 2) Your yes to release 0.84 (version bump, tag, Android internal track, iPhone TestFlight). 3) After your phone test, your word \"production\" for Google Play production. 4) The gym panel deploy with database change 0161 first. 5) After TestFlight: the 2-minute iPhone check of \"Call the front desk\" and the desk WhatsApp.",
-   "status": "Full release tests on main e269faf83 (13 Dec ~01:00) came back RED in 7 places, so nothing is released yet. Android normal settings (49024087908): declined card (U1014), incline/lateral targets (U454), plates (U709), dots (U198). Android your settings (49024090248): U1014, U198, progress chart (U728). Gym journeys (49024092402): desk adds a new member (J4 step 1). iPhone (49024094520): photo viewer and save pictures missing (also red in the 12 Dec scheduled run). 06:35: two helpers are finding the real cause of each and fixing it; then the full runs go again. The release waits for all green.",
-   "reviewed": false,
-   "html": ""
-  },
-  {
-   "num": 116,
-   "title": "The new sign-up on Android and iPhone, built from your prototype (night of 14-15 Dec)",
-   "ui": true,
-   "before": "Android: sign in with Google or a phone number, then the old two-step join. iPhone: the old first screen with \"Use without an account\", no Apple sign-in. Gym tab: \"Connect your gym membership\" and \"Tell my gym\".",
-   "problem": "Your words, 14 Dec ~23:40 IST: \"On both the apps, the onboarding journey exactly as the prototype. There should be no mistakes ... If there are any gaps that you identify, then you make the best decision to achieve this goal and complete this task. ... Both the onboarding journey should be accurately created and then released.\"",
-   "fix": "REMOVALS FIRST (each is its own commit, so one undo brings it back; nothing reaches members before your release word):\nR1. Sign-in screen: \"Continue with phone number\" and \"Other ways to start\" are gone in store builds. Why: the prototype shows neither, and you said an account is required. Test builds keep \"Other ways to start\" for the cloud phone tests only.\nR2. Sign-in screen: the \"Lost access\" link is gone (your own words, 14 Dec).\nR3. \"Use without an account\" is gone on both phones (your answer Q3 = B).\nR4. The old join screen inside the welcome (R-917) is gone. The prototype's join screen replaces it.\nR5. Gym tab: \"Is your gym not on MettleUp yet?\" and \"Check in at the desk with your phone.\" are gone. The prototype's lines replace them, with \"Recommend MettleUp to my gym\".\nR6. Find my gym: the \"You are a member of <gym>\" card, \"Tell my gym\" and the gym name and city boxes are gone. One gym found opens its join screen. Several gyms show a pick list. None shows \"Your gym is not on MettleUp yet\".\nR7. The \"Connect your gym\" page is gone. An old link to it opens the Gym tab.\n\nWHAT IS BUILT (Android and iPhone, from your prototype):\n- Sign in first: Android shows \"Continue with Google\". iPhone shows \"Continue with Apple\", then \"Continue with Google\". The 18+ tick is on the sign-in screen.\n- The join screen from the prototype, with \"Verify later\". A join always needs a verified number (your 10 Dec rule).\n- Welcome back after a reinstall: the usual join screen with \"Welcome back, <name>\". Workouts and photo come back by themselves.\n- \"This number is on another account\", with \"Sign in with that account\", \"Use another number\" and \"Verify later\".\n- Gym tab door and Find my gym exactly as the prototype.\n- Every way out of the app (WhatsApp, the join web page) has a way back and a next step.\n\nSHORT CHECKS ON YOUR OWN PHONE (about 2 minutes each, on the Play internal-testing build; the cloud phones cannot do these):\nC1. Welcome back: sign in with Google and log one workout. Uninstall MettleUp, install it again, and sign in with the same Google account. You should see \"Welcome back, <your name>\", and your workouts come back by themselves.\nC2. Number on another account: sign in with a second Google account, and verify with a number that your first account already uses. You should see \"This number is on another account\", with \"Sign in with that account\", \"Use another number\" and \"Verify later\".\nC3. Become a member, to the end: at a gym that does not have your number, tap \"Become a member\", send the join form, and go back to MettleUp. You should see \"Request sent\" with \"Continue\".\nC4. iPhone (TestFlight): \"Continue with Apple\" signs you in, and the join screen shows your name, or \"Add your name\" if Apple hides it.\nC5. Find my gym, verified: on the Gym tab tap \"Verify with my phone number\" and verify with WhatsApp at your own gym. Its join screen should say \"Membership verified\" and show your number as verified, with one button to join. (Test builds show the normal join screen here, because their WhatsApp answer is made up.)\n\nRELEASE NOTES - pick your top 5 (line 6 is always \"Stability improvements.\"):\n1. If you are new, sign in with Google first. On iPhone, you can also sign in with Apple.\n2. After you sign in, MettleUp backs up your workouts automatically and brings them back when you sign in on a new phone.\n3. To join your gym, verify your phone number with one WhatsApp message.\n4. On the Gym tab, tap \"Verify with my phone number\", and MettleUp finds your gym if it uses MettleUp.\n5. On a new phone, MettleUp says \"Welcome back\" and brings back your workouts. Verify your number to rejoin your gym.\n6. If your gym is not on MettleUp, tap \"Recommend MettleUp to my gym\" to send them a ready message.\n7. Stability improvements.",
-   "links": [
-    {
-     "label": "Your prototype (the design)",
-     "url": "https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan"
+  ],
+  "order_html": "<p>Claude ranked all 368 open problems by how often members meet them, on 30 Nov at 10:43. Phone first, then watch, then the rest. Rare problems come last.</p><p><b>Being fixed now (met every workout):</b></p><ol><li>The rest time button must look like a button.</li><li>Show the \"i\" only where it explains something.</li><li>Shorter text behind the \"i\".</li><li>Completed sets do not repeat the same line.</li><li>The \"i\" shows that it is open.</li></ol><p><b>Next:</b> drag an exercise and the list scrolls; a new exercise in a routine shows your last numbers; the suggestion box says each thing once; one clear line on the finish screen after a weak day; the same number gets the same answer on every screen.</p><p class=\"note\">iPhone: 264 fixes come free from shared code, 28 must be rebuilt, 76 need a check on the iPhone.</p>",
+  "approvals": {
+    "36": {
+      "comment": "",
+      "ok": false,
+      "at": "1 Dec, 08:32 am"
     },
-    {
-     "label": "Pictures from the cloud phones (35 screens, light and dark)",
-     "url": "https://claude.ai/artifact/1JpduC76zu2ZgaWz21VQ7d"
+    "38": {
+      "comment": "I still dont see any pictures",
+      "ok": false,
+      "at": "4 Dec, 09:19 am",
+      "thread": [
+        {
+          "who": "you",
+          "text": "I still dont see any pictures",
+          "at": "4 Dec, 09:19 am"
+        }
+      ]
+    },
+    "39": {
+      "comment": "I will want to see the images for this whenever it's ready - Then only I can approve for release",
+      "ok": false,
+      "at": "1 Dec, 08:30 am",
+      "thread": [
+        {
+          "who": "you",
+          "text": "I will want to see the images for this whenever it's ready - Then only I can approve for release",
+          "at": "1 Dec, 08:30 am"
+        }
+      ]
+    },
+    "34": {
+      "comment": "This quiet message that the server is sending to the app, I hope you are considering all the scenarios where the message cannot reach the app, internet is turned off, the phone is off, the app was temporarily uninstalled, and any other scenario that you might be able to think of. And then what is the remediation for the scene?",
+      "ok": true,
+      "at": "4 Dec, 09:19 am",
+      "thread": [
+        {
+          "who": "you",
+          "text": "This quiet message that the server is sending to the app, I hope you are considering all the scenarios where the message cannot reach the app, internet is turned off, the phone is off, the app was temporarily uninstalled, and any other scenario that you might be able to think of. And then what is the remediation for the scene?",
+          "at": "4 Dec, 09:19 am"
+        }
+      ]
+    },
+    "21": {
+      "comment": "",
+      "ok": true,
+      "at": "4 Dec, 09:12 am"
+    },
+    "22": {
+      "comment": "",
+      "ok": true,
+      "at": "4 Dec, 09:16 am"
+    },
+    "23": {
+      "comment": "",
+      "ok": true,
+      "at": "4 Dec, 09:17 am"
+    },
+    "25": {
+      "comment": "",
+      "ok": false,
+      "at": "4 Dec, 09:18 am"
+    },
+    "93": {
+      "comment": "",
+      "ok": true,
+      "at": "10 Dec, 08:06 am"
+    },
+    "94": {
+      "comment": "",
+      "ok": true,
+      "at": "10 Dec, 08:41 am"
+    },
+    "95": {
+      "comment": "I want to push back on this functionality. Why do we have to even create a new entry if user is simply reinstalling the app with the same name and the same phone number? When we know it's a duplicate for sure, what is the value of telling the admin user that they have reinstalled the app? Can we just not resolve it ourselves and not change anything? I feel like we don't even have to change anything. For example, the date the user joined or the date the user installed the app for the first time, that can still remain. What value does the admin user or the GIM owner get just to know that someone reinstalled the app? I'm not pushing back. Now I'm actually asking you whether there is any value to this information.",
+      "ok": true,
+      "at": "10 Dec, 09:29 am",
+      "thread": [
+        {
+          "who": "you",
+          "text": "I want to push back on this functionality. Why do we have to even create a new entry if user is simply reinstalling the app with the same name and the same phone number? When we know it's a duplicate for sure, what is the value of telling the admin user that they have reinstalled the app? Can we just not resolve it ourselves and not change anything? I feel like we don't even have to change anything. For example, the date the user joined or the date the user installed the app for the first time, that can still remain. What value does the admin user or the GIM owner get just to know that someone reinstalled the app? I'm not pushing back. Now I'm actually asking you whether there is any value to this information.",
+          "at": "10 Dec, 08:43 am"
+        }
+      ]
+    },
+    "96": {
+      "comment": "Actually, this one has combined issues. So the only thing that I want to go to backlog is the previous numbers issue that we just discussed. But the two line target and the wrong current exercise, that can stay and that can be part of the release. So I'm going to click approve, ready for release, but it's not for all, but just the two.",
+      "ok": true,
+      "at": "10 Dec, 09:51 am",
+      "thread": [
+        {
+          "who": "you",
+          "text": "Okay, so the way you basically write English is kind of confusing to me, but I want to just summarize this thing in my head. What we are trying to achieve is any exercise that I'm doing in this routine should just show me the previous numbers from the last time I did this exercise in this folder, for example, if my settings are loud. The issue that I faced is I had the same exercise done in the same routine three days ago or around that time, but the previous was showing me the date that it was showing me on the exercise card was from 2024. So this to me sounds like a simple fix just correct the date but I see that you have some logic around you know it says when you have not done it in this routine for 8 weeks. I don't understand this part. What are you trying to build here? I mean the logic. Can you explain that to me please? \n\nI agree with the line total of all sets. I also always thought we need something like that. But this is a change throughout the app then for all the exercises, right? So we have to ensure that it's not specific to one scenario. I mean it's applied everywhere then, right? Wherever it is used.",
+          "at": "10 Dec, 08:48 am",
+          "legacy": true
+        },
+        {
+          "who": "you",
+          "text": "Actually, this one has combined issues. So the only thing that I want to go to backlog is the previous numbers issue that we just discussed. But the two line target and the wrong current exercise, that can stay and that can be part of the release. So I'm going to click approve, ready for release, but it's not for all, but just the two.",
+          "at": "10 Dec, 09:35 am"
+        }
+      ]
+    },
+    "97": {
+      "comment": "",
+      "ok": true,
+      "at": "10 Dec, 08:50 am"
+    },
+    "99": {
+      "comment": "I want to see pictures",
+      "ok": true,
+      "at": "10 Dec, in chat"
+    },
+    "100": {
+      "comment": "",
+      "ok": true,
+      "at": "11 Dec, 10:54 am"
+    },
+    "101": {
+      "comment": "",
+      "ok": true,
+      "at": "11 Dec, 10:54 am"
+    },
+    "102": {
+      "comment": "",
+      "ok": true,
+      "at": "11 Dec, 10:55 am"
+    },
+    "103": {
+      "comment": "",
+      "ok": true,
+      "at": "11 Dec, 10:55 am"
+    },
+    "104": {
+      "comment": "",
+      "ok": true,
+      "at": "11 Dec, 10:55 am"
+    },
+    "105": {
+      "comment": "",
+      "ok": true,
+      "at": "11 Dec, 10:55 am"
+    },
+    "115": {
+      "comment": "",
+      "ok": true,
+      "at": "13 Dec, 11:25 pm"
     }
-   ],
-   "imgs": [],
-   "decisions": [
-    {
-     "date": "15 Dec 2026",
-     "text": "Apple sign-in is on iPhone only. Android shows only \"Continue with Google\" (your 14 Dec words)."
-    },
-    {
-     "date": "15 Dec 2026",
-     "text": "Members who used the app before without an account see the sign-in screen once, with \"Not now\". Why: without it, an update would lock them out of their own workouts. Their workouts move to the account after sign-in."
-    },
-    {
-     "date": "15 Dec 2026",
-     "text": "The Apple button is black on the light look and white on the dark look. Why: Apple's own rule. The prototype shows black only."
-    },
-    {
-     "date": "15 Dec 2026",
-     "text": "\"Verify later\" never joins a gym. The Gym tab remembers the gym and shows \"Join <gym>\" on top (your 10 Dec rule: a verified number before every join)."
-    },
-    {
-     "date": "15 Dec 2026",
-     "text": "Welcome back: after the WhatsApp proof, the app finds her gym by her number. Her old gym: she joins it and lands on the Gym tab. Another gym: she confirms it. None: the Gym tab."
-    },
-    {
-     "date": "15 Dec 2026",
-     "text": "A number that is the sign-in of another account never joins. It shows \"This number is on another account\"."
-    },
-    {
-     "date": "15 Dec 2026",
-     "text": "Switching gyms: nothing changes before the WhatsApp proof. Open orders are asked about first. Back keeps her at her old gym."
-    },
-    {
-     "date": "15 Dec 2026",
-     "text": "If MettleUp's server does not answer at sign-in, a card says so, with \"Start a workout\" and \"Try again\"."
-    },
-    {
-     "date": "15 Dec 2026",
-     "text": "The privacy notice and the terms are updated (English and Hindi, dated 15 Dec). Members are asked once to accept the new terms. One line differs from the prototype on purpose: the sign-in screen says \"Your workouts and body weight are backed up to your account.\" Why: the app also saves body weight to the account, and the consent must name it (privacy review finding). The notice says the same."
-    },
-    {
-     "date": "15 Dec 2026",
-     "text": "The gym data agreement is NOT changed tonight. Why: a new version makes every gym owner accept it again, and that needs a database change first, or owners get locked out. It is a later card."
-    },
-    {
-     "date": "15 Dec 2026",
-     "text": "\"Become a member\" still opens the old join web page address. Why: the new address breaks the live page's ticket until the page is deployed. The page fix is ready; it goes live only with your yes."
-    },
-    {
-     "date": "15 Dec 2026",
-     "text": "Exit words use \"Try again\" and \"Verify your number again\", never \"Check again\" (your verify rule)."
-    },
-    {
-     "date": "15 Dec 2026",
-     "text": "Every new or changed line went through the Gemini English check (2 batches, 43 lines changed); I checked every fact after."
-    },
-    {
-     "date": "15 Dec 2026",
-     "text": "Not in tonight's build: cancelling the Apple sign-in when an account is deleted (an App Store rule; it needs an Apple key only you can make), and getting back in with a phone number after losing a Google account (R-1062). Both must ship before the App Store submission. Play internal and internal TestFlight are fine without them."
-    },
-    {
-     "date": "15 Dec 2026",
-     "text": "After her join form reaches the gym, the card says \"Request sent to <gym>\" with \"Continue\". \"Become a member\" does not show again on that card, so she does not send the form twice. Your prototype screen \"sent\" draws it this way."
-    },
-    {
-     "date": "15 Dec 2026",
-     "text": "Find my gym now also finds a member whose plan ended in the last 12 months or starts later, only when her first name matches the gym's list. A plan the gym cancelled counts the same way as the join already does (found only if she was added in the last 90 days). Archived members and suspended gyms are never shown, and these rows show no end date, money or visits. Database tests prove each of these rules."
-    },
-    {
-     "date": "15 Dec 2026",
-     "text": "No release tonight, even to internal testing. Why: the new app uses two database changes (0163 wider Find my gym, 0164 number on another account) that are not live, and live database changes need your yes. An app sent out first would fail at Find my gym and at joining. On your yes the order is: the 2 database changes, then the admin panel deploy, then the app release (Play internal testing and internal TestFlight)."
-    },
-    {
-     "date": "15 Dec 2026",
-     "text": "Two red phone tests from the workout-card change of 13-14 Dec (not from the sign-up work) also blocked this build. I fixed them on the same build: the \"Superset\" chip and the round rest button on the workout card had only 40 dp of tap area on Android (now 48 dp, same look), and one test still looked for old spacing in the totals line. Card R-1064."
-    }
-   ],
-   "serious": [],
-   "needs_yes": "1) Your top 5 release notes from the list. 2) The removals R1-R7 (each can be undone alone). 3) Live steps, in this order: database changes 0163 (wider Find my gym search) and 0164 (number on another account), then the admin panel deploy (join web page, delete-account page, help articles). 4) Your release word.",
-   "status": "15 Dec ~09:15 IST: every red test of the big Android phone run is explained. 5 were old test steps (fixed), 2 came from the workout-card change (fixed, card R-1064), and 1 is a start-up warning that is not from this work (watched). The last checks now run on the final copy: the whole Android phone run, the journeys run and 3 iPhone runs. When they pass, the build joins the main copy. Nothing is released.",
-   "reviewed": false,
-   "html": ""
   }
- ],
- "order_html": "<p>Claude ranked all 368 open problems by how often members meet them, on 30 Nov at 10:43. Phone first, then watch, then the rest. Rare problems come last.</p><p><b>Being fixed now (met every workout):</b></p><ol><li>The rest time button must look like a button.</li><li>Show the \"i\" only where it explains something.</li><li>Shorter text behind the \"i\".</li><li>Completed sets do not repeat the same line.</li><li>The \"i\" shows that it is open.</li></ol><p><b>Next:</b> drag an exercise and the list scrolls; a new exercise in a routine shows your last numbers; the suggestion box says each thing once; one clear line on the finish screen after a weak day; the same number gets the same answer on every screen.</p><p class=\"note\">iPhone: 264 fixes come free from shared code, 28 must be rebuilt, 76 need a check on the iPhone.</p>",
- "approvals": {
-  "36": {
-   "comment": "",
-   "ok": false,
-   "at": "1 Dec, 08:32 am"
-  },
-  "38": {
-   "comment": "I still dont see any pictures",
-   "ok": false,
-   "at": "4 Dec, 09:19 am",
-   "thread": [
-    {
-     "who": "you",
-     "text": "I still dont see any pictures",
-     "at": "4 Dec, 09:19 am"
-    }
-   ]
-  },
-  "39": {
-   "comment": "I will want to see the images for this whenever it's ready - Then only I can approve for release",
-   "ok": false,
-   "at": "1 Dec, 08:30 am",
-   "thread": [
-    {
-     "who": "you",
-     "text": "I will want to see the images for this whenever it's ready - Then only I can approve for release",
-     "at": "1 Dec, 08:30 am"
-    }
-   ]
-  },
-  "34": {
-   "comment": "This quiet message that the server is sending to the app, I hope you are considering all the scenarios where the message cannot reach the app, internet is turned off, the phone is off, the app was temporarily uninstalled, and any other scenario that you might be able to think of. And then what is the remediation for the scene?",
-   "ok": true,
-   "at": "4 Dec, 09:19 am",
-   "thread": [
-    {
-     "who": "you",
-     "text": "This quiet message that the server is sending to the app, I hope you are considering all the scenarios where the message cannot reach the app, internet is turned off, the phone is off, the app was temporarily uninstalled, and any other scenario that you might be able to think of. And then what is the remediation for the scene?",
-     "at": "4 Dec, 09:19 am"
-    }
-   ]
-  },
-  "21": {
-   "comment": "",
-   "ok": true,
-   "at": "4 Dec, 09:12 am"
-  },
-  "22": {
-   "comment": "",
-   "ok": true,
-   "at": "4 Dec, 09:16 am"
-  },
-  "23": {
-   "comment": "",
-   "ok": true,
-   "at": "4 Dec, 09:17 am"
-  },
-  "25": {
-   "comment": "",
-   "ok": false,
-   "at": "4 Dec, 09:18 am"
-  },
-  "93": {
-   "comment": "",
-   "ok": true,
-   "at": "10 Dec, 08:06 am"
-  },
-  "94": {
-   "comment": "",
-   "ok": true,
-   "at": "10 Dec, 08:41 am"
-  },
-  "95": {
-   "comment": "I want to push back on this functionality. Why do we have to even create a new entry if user is simply reinstalling the app with the same name and the same phone number? When we know it's a duplicate for sure, what is the value of telling the admin user that they have reinstalled the app? Can we just not resolve it ourselves and not change anything? I feel like we don't even have to change anything. For example, the date the user joined or the date the user installed the app for the first time, that can still remain. What value does the admin user or the GIM owner get just to know that someone reinstalled the app? I'm not pushing back. Now I'm actually asking you whether there is any value to this information.",
-   "ok": true,
-   "at": "10 Dec, 09:29 am",
-   "thread": [
-    {
-     "who": "you",
-     "text": "I want to push back on this functionality. Why do we have to even create a new entry if user is simply reinstalling the app with the same name and the same phone number? When we know it's a duplicate for sure, what is the value of telling the admin user that they have reinstalled the app? Can we just not resolve it ourselves and not change anything? I feel like we don't even have to change anything. For example, the date the user joined or the date the user installed the app for the first time, that can still remain. What value does the admin user or the GIM owner get just to know that someone reinstalled the app? I'm not pushing back. Now I'm actually asking you whether there is any value to this information.",
-     "at": "10 Dec, 08:43 am"
-    }
-   ]
-  },
-  "96": {
-   "comment": "Actually, this one has combined issues. So the only thing that I want to go to backlog is the previous numbers issue that we just discussed. But the two line target and the wrong current exercise, that can stay and that can be part of the release. So I'm going to click approve, ready for release, but it's not for all, but just the two.",
-   "ok": true,
-   "at": "10 Dec, 09:51 am",
-   "thread": [
-    {
-     "who": "you",
-     "text": "Okay, so the way you basically write English is kind of confusing to me, but I want to just summarize this thing in my head. What we are trying to achieve is any exercise that I'm doing in this routine should just show me the previous numbers from the last time I did this exercise in this folder, for example, if my settings are loud. The issue that I faced is I had the same exercise done in the same routine three days ago or around that time, but the previous was showing me the date that it was showing me on the exercise card was from 2024. So this to me sounds like a simple fix just correct the date but I see that you have some logic around you know it says when you have not done it in this routine for 8 weeks. I don't understand this part. What are you trying to build here? I mean the logic. Can you explain that to me please? \n\nI agree with the line total of all sets. I also always thought we need something like that. But this is a change throughout the app then for all the exercises, right? So we have to ensure that it's not specific to one scenario. I mean it's applied everywhere then, right? Wherever it is used.",
-     "at": "10 Dec, 08:48 am",
-     "legacy": true
-    },
-    {
-     "who": "you",
-     "text": "Actually, this one has combined issues. So the only thing that I want to go to backlog is the previous numbers issue that we just discussed. But the two line target and the wrong current exercise, that can stay and that can be part of the release. So I'm going to click approve, ready for release, but it's not for all, but just the two.",
-     "at": "10 Dec, 09:35 am"
-    }
-   ]
-  },
-  "97": {
-   "comment": "",
-   "ok": true,
-   "at": "10 Dec, 08:50 am"
-  },
-  "99": {
-   "comment": "I want to see pictures",
-   "ok": true,
-   "at": "10 Dec, in chat"
-  },
-  "100": {
-   "comment": "",
-   "ok": true,
-   "at": "11 Dec, 10:54 am"
-  },
-  "101": {
-   "comment": "",
-   "ok": true,
-   "at": "11 Dec, 10:54 am"
-  },
-  "102": {
-   "comment": "",
-   "ok": true,
-   "at": "11 Dec, 10:55 am"
-  },
-  "103": {
-   "comment": "",
-   "ok": true,
-   "at": "11 Dec, 10:55 am"
-  },
-  "104": {
-   "comment": "",
-   "ok": true,
-   "at": "11 Dec, 10:55 am"
-  },
-  "105": {
-   "comment": "",
-   "ok": true,
-   "at": "11 Dec, 10:55 am"
-  },
-  "115": {
-   "comment": "",
-   "ok": true,
-   "at": "13 Dec, 11:25 pm"
-  }
- }
 }
