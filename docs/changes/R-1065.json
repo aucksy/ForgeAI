@@ -52,27 +52,27 @@
   ],
   "gates": {
     "G0_family": {
-      "done": false,
-      "evidence": "docs/designs/R-1065.md section 2: searched every caller of termFromRow, the importTerms save paths (local.ts new and same-term, cloud.ts), parsePaidFlag/settlePaidColumns, AiLine column picker. 6 siblings: 1, 2, 6 fixed here; 3, 4, 5 must not change (tests).",
+      "done": true,
+      "evidence": "docs/designs/R-1065.md section 2 (revision 2): searched termFromRow callers, local.ts importTerms new and same-term paths, cloud.ts, parseImportMoney, parsePaidFlag/settlePaidColumns, AI column picker, every collected-money sum (homeTiles collectedOn, collections collectionSummary/paymentsInRange, branches/logic month total, weekSummary, assistant answer; businessGrowth already skips imports). 8 siblings: 1,2,3,7,8 fixed here; 4,5,6 must not change (tests).",
       "checks": {
-        "user_paths": "state: the price-only answer and the dues a term will make. Actions: open a sheet with price only -> question shows, default paid, dues line 0; flip to owes -> dues line = running plans only; flip back -> 0; change the column mapping (map a paid or balance column) -> question hides; switch sheet or branch -> re-worked; reload mid-review -> default again; Add -> saved dues == the line; Undo this import -> receipts and dues gone; import the same file again -> nothing added twice; desk role -> no question.",
+        "user_paths": "state: the price-only answer and the dues a term will make. Actions: open a sheet with price only -> question shows, default paid, dues line 0; flip to owes -> dues line = running plans only; flip back -> 0; change the column mapping (map a paid or balance column) -> question hides; switch sheet or branch -> re-worked; reload mid-review -> default again; Add -> saved dues == the line; Undo this import -> receipts and dues gone; import the same file again -> nothing added twice; desk role -> no question. Payments list where another row of the same plan carries money -> plan not price-only; row for a plan already in the gym -> no answer applied; unreadable cell (Pending/Baki/-) -> stays a due.",
         "actions_list": "added: owner answers 'Have they paid?' on the import review page",
         "leave_return": "none: nothing on the changed card leaves the app"
       }
     },
     "G1_design": {
       "done": false,
-      "evidence": "",
+      "evidence": "Plan docs/designs/R-1065.md (revision 2). Board docs/designs/R-1065-board.html: 6 frames, light and dark (today, Yes default, No + See who, paid column with blanks + branch not opened, no question, Today after Add). Claude Design not reachable from OpenCode: mock built from apps/dashboard theme tokens and kit Card/SectionTitle/tile pattern; shown to him in the OpenCode browser pane.",
       "checks": {
         "moment": "Gym owner at a laptop moving 200-1500 members over in one sitting; careful, reads the review page once before Add.",
-        "picture": "",
+        "picture": "docs/designs/R-1065-board.html (today frame 1 vs new frames 2-6); picture copy D:/Apps/ForgeAI/review-pictures/R-1065-board.html",
         "design_yes": "",
         "leader": ""
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "goldfish-critic (9 A, 4 B, 2 C) and goldfish-promises (4 A, 6 B, 2 C), fresh helpers, 15 Dec 2026. Every A and B fixed in plan revision 2 (docs/designs/R-1065.md section 14); C to later cards (C11 imported receipts sendable, C12 two older import findings, C14 plans before records began, C15 reminders flood after No). Round 1 found money, so the build gets the fresh-eyes code review at G5."
     },
     "G3_tests_first": {
       "done": false,
@@ -123,5 +123,14 @@
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "gate_log": [
+    {
+      "at": "2026-12-15",
+      "gate": "G2_goldfish",
+      "A": 13,
+      "B": 10,
+      "C": 4
+    }
+  ]
 }

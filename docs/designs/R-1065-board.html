@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R-1065 design: Import members, Plans and payments card</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  /* Real admin panel tokens: apps/dashboard/src/theme.ts + packages/theme/src/palette.ts */
+  .dark  { --bg:#07080C; --surface:#10131C; --sunken:#0B0D14; --ink:#F4F5F7; --ink2:#A9AFBD; --muted:#868D9C;
+           --accent:#FF7A3B; --accentBright:#FFA043; --accentSoft:rgba(255,122,59,.14); --border:rgba(255,255,255,.08);
+           --warn:#FAB219; }
+  .light { --bg:#F3F4F7; --surface:#FFFFFF; --sunken:#ECEEF2; --ink:#14161C; --ink2:#464D5B; --muted:#5E6574;
+           --accent:#D9571A; --accentBright:#A84200; --accentSoft:rgba(217,87,26,.12); --border:rgba(20,22,28,.20);
+           --warn:#8A5300; }
+  body { margin:0; background:#2a2d36; font-family:'Manrope',system-ui,sans-serif; color:#eee; }
+  header.board { padding:20px 28px; }
+  header.board h1 { font-family:'Sora',system-ui; font-size:20px; margin:0 0 6px; }
+  header.board p { margin:0; color:#c9ccd4; font-size:14px; max-width:980px; line-height:1.5; }
+  .row { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:24px; padding:0 28px 28px; }
+  .frame { background:var(--bg); border-radius:14px; padding:24px; }
+  .label { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 8px; font-weight:700; }
+  .page-title { font-family:'Sora',system-ui; font-weight:700; font-size:24px; color:var(--ink); margin:0 0 16px; letter-spacing:-.3px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:20px; margin-bottom:16px; }
+  .card h2 { font-family:'Sora',system-ui; font-size:16px; font-weight:600; color:var(--ink); margin:0 0 16px; }
+  .card p { margin:0; font-size:14px; color:var(--ink); line-height:1.5; }
+  .card p.q { margin-top:16px; font-weight:700; }
+  .tiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:8px; }
+  .tile { display:flex; align-items:center; gap:8px; min-height:52px; padding:8px 12px; border-radius:12px;
+          border:1.5px solid var(--border); background:var(--sunken); color:var(--ink); font:600 14px 'Manrope'; }
+  .tile.on { border-color:var(--accentBright); background:var(--accentSoft); }
+  .dot { width:16px; height:16px; border-radius:50%; border:2px solid var(--muted); flex-shrink:0; }
+  .tile.on .dot { border-color:var(--accentBright); box-shadow:inset 0 0 0 3px var(--surface); background:var(--accentBright); }
+  .hint { margin-top:8px; font-size:13px; color:var(--ink2); }
+  .money { margin-top:16px; border-top:1px solid var(--border); padding-top:12px; display:grid; gap:6px; }
+  .money p { font-size:14px; }
+  .due { font-weight:700; }
+  .see { margin-top:4px; font:700 14px 'Manrope'; color:var(--accentBright); background:none; border:0; padding:6px 0; cursor:pointer; justify-self:start; text-align:left; }
+  table { width:100%; border-collapse:collapse; margin-top:4px; font-size:13px; color:var(--ink); }
+  td { padding:6px 0; border-top:1px solid var(--border); }
+  td.r { text-align:right; font-variant-numeric:tabular-nums; }
+  .more { font-size:13px; color:var(--ink2); padding-top:6px; }
+  .note { font-size:13px; color:var(--muted); margin-top:8px; }
+  .today { opacity:.95; }
+  .strike { text-decoration:line-through; text-decoration-color:var(--warn); }
+  .pin { display:inline-block; font:700 11px 'Manrope'; color:#111; background:#FAB219; border-radius:999px; padding:2px 8px; margin-left:6px; vertical-align:middle; }
+</style>
+</head>
+<body>
+<header class="board">
+  <h1>R-1065 · Import members → review page → “Plans and payments” card (owner only)</h1>
+  <p>Only this card changes; the rest of the review page stays as it is. Same card, tile and text styles as the panel today.
+     Light and dark differ only in colour. Numbers are an example file: 820 members, 4 plan names, price column only.</p>
+</header>
+
+<!-- 1. TODAY -->
+<div class="row">
+  <div class="frame dark today">
+    <p class="label">1 · Today (dark): the problem</p>
+    <div class="page-title">Import members</div>
+    <div class="card">
+      <h2>Plans and payments</h2>
+      <p>820 members come with their plan and its dates (4 plan names). Expiry reminders work for them from day one.</p>
+      <p class="note">Says nothing about dues. After “Add”, Fees due shows <b>₹31,40,000 from 612 members</b><span class="pin">surprise</span></p>
+    </div>
+  </div>
+  <div class="frame light">
+    <p class="label">2 · New (light): file has no paid column → “Yes” chosen</p>
+    <div class="page-title">Import members</div>
+    <div class="card">
+      <h2>Plans and payments</h2>
+      <p>820 members come with their plan and its dates (4 plan names). Expiry reminders work for them from day one.</p>
+      <p class="q">612 members have a price but nothing paid in your file. Have they paid?</p>
+      <div class="tiles" role="radiogroup" aria-label="Have they paid?">
+        <div class="tile on" role="radio" aria-checked="true"><span class="dot"></span>Yes, they have paid</div>
+        <div class="tile" role="radio" aria-checked="false"><span class="dot"></span>No, they still owe</div>
+      </div>
+      <div class="money">
+        <p>Paid in your file: ₹2,10,000.</p>
+        <p>Marked paid by your answer: ₹31,40,000.</p>
+        <p class="due">This import adds no dues.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. NO chosen -->
+<div class="row">
+  <div class="frame dark">
+    <p class="label">3 · New (dark): owner picks “No, they still owe”, See who open</p>
+    <div class="page-title">Import members</div>
+    <div class="card">
+      <h2>Plans and payments</h2>
+      <p>820 members come with their plan and its dates (4 plan names). Expiry reminders work for them from day one.</p>
+      <p class="q">612 members have a price but nothing paid in your file. Have they paid?</p>
+      <div class="tiles" role="radiogroup" aria-label="Have they paid?">
+        <div class="tile" role="radio" aria-checked="false"><span class="dot"></span>Yes, they have paid</div>
+        <div class="tile on" role="radio" aria-checked="true"><span class="dot"></span>No, they still owe</div>
+      </div>
+      <p class="hint">Plans that ended more than 30 days ago are not counted as owed.</p>
+      <div class="money">
+        <p>Paid in your file: ₹2,10,000.</p>
+        <p class="due">This import adds ₹2,48,500 in dues for 41 members.</p>
+        <button class="see" aria-expanded="true">Hide who ▴</button>
+        <table>
+          <tr><td>Asha Verma</td><td>Quarterly</td><td class="r">₹7,500</td></tr>
+          <tr><td>Rohit Sharma</td><td>Annual</td><td class="r">₹24,000</td></tr>
+          <tr><td>Imran Khan</td><td>Monthly</td><td class="r">₹2,500</td></tr>
+          <tr><td>Priya Nair</td><td>Half Yearly</td><td class="r">₹13,000</td></tr>
+        </table>
+        <p class="more">and 37 more</p>
+      </div>
+    </div>
+  </div>
+  <div class="frame light">
+    <p class="label">4 · New (light): file HAS a paid column with blank cells → “No” chosen; a branch not opened</p>
+    <div class="page-title">Import members</div>
+    <div class="card">
+      <h2>Plans and payments</h2>
+      <p>820 members come with their plan and its dates (4 plan names). Expiry reminders work for them from day one.</p>
+      <p class="q">58 members have a price but nothing paid in your file. Have they paid?</p>
+      <div class="tiles" role="radiogroup" aria-label="Have they paid?">
+        <div class="tile" role="radio" aria-checked="false"><span class="dot"></span>Yes, they have paid</div>
+        <div class="tile on" role="radio" aria-checked="true"><span class="dot"></span>No, they still owe</div>
+      </div>
+      <p class="hint">Plans that ended more than 30 days ago are not counted as owed.</p>
+      <div class="money">
+        <p>Paid in your file: ₹14,62,000.</p>
+        <p class="due">This import adds ₹1,12,000 in dues for 19 members.</p>
+        <button class="see" aria-expanded="false">See who ▾</button>
+        <p class="note">Not counted: Andheri branch could not be opened.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. no question -->
+<div class="row">
+  <div class="frame dark">
+    <p class="label">5 · New (dark): every plan has paid or balance → no question</p>
+    <div class="page-title">Import members</div>
+    <div class="card">
+      <h2>Plans and payments</h2>
+      <p>820 members come with their plan and its dates (4 plan names). Expiry reminders work for them from day one.</p>
+      <div class="money">
+        <p>Paid in your file: ₹28,90,000.</p>
+        <p class="due">This import adds ₹96,000 in dues for 22 members.</p>
+        <button class="see" aria-expanded="false">See who ▾</button>
+      </div>
+    </div>
+  </div>
+  <div class="frame light">
+    <p class="label">6 · After “Add” (light): Today’s Collected does not jump</p>
+    <div class="page-title">Today</div>
+    <div class="card">
+      <h2>Money today</h2>
+      <p>Collected today: ₹4,500</p>
+      <p style="margin-top:8px">Fees due: ₹2,48,500 · 41 members</p>
+    </div>
+    <p class="note" style="color:#5E6574">No new words on Today: “Collected” simply leaves imported receipts out (it would have read ₹31,44,500). The member page shows the imported receipt as “Imported: marked paid at import”.</p>
+  </div>
+</div>
+</body>
+</html>
