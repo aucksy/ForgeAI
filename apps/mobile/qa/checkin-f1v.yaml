@@ -13,10 +13,17 @@ appId: com.mettleup.app
     id: find-gym-phone
 - eraseText: 20
 - inputText: "9876500002"
-- tapOn:
-    id: find-gym-name
-- eraseText: 40
-- inputText: "Qa"
+# R-1060 (night run 49453020533): Find my gym asks for the name only when the app does not know it. F1 joined
+# with a name, so the box is normally gone; typed only if it shows (same as uat-rel-r1060-door).
+- runFlow:
+    when:
+      visible:
+        id: "find-gym-name"
+    commands:
+      - tapOn:
+          id: "find-gym-name"
+      - eraseText: 40
+      - inputText: "Qa"
 - hideKeyboard
 - runFlow:
     file: sub-see.yaml

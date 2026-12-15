@@ -101,5 +101,7 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: "^Priya Sharma$"
-      - assertNotVisible: "(?i).*verify later.*"
+      # R-1059 D1 (the prototype): back online, the Quiet list has "Verify later" under the button again; only the
+      # old "Join now, verify later" must never come back (night run 49453020533).
+      - assertNotVisible: "(?i).*join now, verify later.*"
       - takeScreenshot: ${SHOT}-3-back-online
