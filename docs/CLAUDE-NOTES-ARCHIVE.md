@@ -2,6 +2,69 @@
 
 Older entries moved out of docs/CLAUDE-NOTES.md by scripts/trim_notes.py. Newest on top.
 
+## R-937. Target line wraps to 2 lines â€” 8 Dec 2026
+His words (picture from the gym, Dumbbell Curl): "To the backlog...this line that shows previous and next wraps to second line....i dont like it". Line: "Previous total: 980 kg Â· Today's target: 1,000 kg".
+Done: backlog row F349 (Planned, Member app). My view to him: shorter words ("Last 980 kg Â· Target 1,000 kg") + shrink before wrap. Not built.
+
+## R-936. Terms screen pushed away by the other-gym pop-up â€” 8 Dec 2026
+His words (at the gym, after updating): "it briefly showed me the new terms and conditions screen, but then immediately showed me another screen asking me if I want to join this another gym ... I'm also connected to the test gym Crispy Curves ... the first one was completely lost. I did not see it again." Then: after relaunch the terms screen showed, and the other-gym pop-up did not come back because he tapped "Stay with Ram Fitness".
+Done: backlog row F348 (Planned, Gym <-> member links). Family: T140 full-screen pop-ups decide on their own. Not built yet; needs a card + grill before code.
+
+## R-935. Chat button strip approved, 6 Dec 2026 night
+He saw the before/after pictures, suggested hiding the Help button during setup, then said: "Lets not this removal change now if you have fixed the original issue". So: the R-872 bottom strip stays (his yes); hide-during-setup NOT built now; he then said "Add it to backlog...we will hide it in later releases" -> backlog row "Hide the Help button during setup" (Planned, Member app, after F69).
+
+## 14 Dec 2026 - resume state: R-1051, R-1047, R-1052 (side chat 8ee9e67f, stopped for a laptop restart)
+None of the three is on main yet. Each branch passed its own checks; the land robot rebases them as main moves.
+- R-1051 (MettleUp could not start; stale database link at start-up; Full lane): land/r1051-start-db at 7d3d38f9f. CI 49255896315 running. Earlier CI 49210305251 green; phone run 49206039613 (u1051, 30 cold starts) green. NOT landed.
+- R-1047 (exercise card polish + night-run fixes): land/r1047-polish at a60cc7296 (robot rebase). CI 49262626288 running. Whole owner phone run 49201341375 (old commit ec9e71624, same app code) ended RED: not read yet. NOT landed.
+- R-1052 (no "i" on set numbers; box "i" stays): land/r1052-set-marks at 1cfb1ab0d, built on R-1047. CI 49262975264 running. Phone run 49203612759 green. NOT landed.
+Left to do:
+1. Read CI 49255896315 / 49262626288 / 49262975264; if red, fix and push to the same land branch (worktrees in the side chat scratchpad: wte=R-1051, wtb=R-1047, wtd=R-1052).
+2. Read why phone run 49201341375 failed (R-1047); fix or rerun with qa_dispatch.py.
+3. After R-1051 lands: fill G4-G7 in docs/changes/R-1051.json, link inbox F346, tell the release chat local_e76da16f.
+4. After R-1047 lands: rerun the nightly (gh workflow run nightly.yml), tell local_06ef9e06.
+5. After R-1052 lands: fill its gates; update the three system-map docs that still describe the set-number "i".
+6. iphone_build check still owed on R-1046, R-1047, R-1051, R-1052 (waits for the nightly iPhone build).
+
+## Onboarding night build, state at 15 Dec 2026 ~01:05 IST (chat 52546b4b)
+- Three branches, all pushed, none landed: land/r1057-signin (sign-in R-1057/R-1058), land/r1059-join (join,
+  welcome back, number on another account, come-back R-1059/R-1061/R-1063/R-1055), land/r1060-findgym (Gym tab door,
+  Find my gym, migration 0163 R-1060). Migration 0164 is on the join branch. Nothing is live.
+- First CI: all three red on test upkeep (backup keys, hidden test names, journeys, parity, old tests). Fix helpers run.
+- Plan: land as ONE integration branch (main + S + J + G + the 9 merge items in the scratchpad file final-merge.md),
+  then phone runs of the whole journey, then the words pass (batch 1 done: 23 changes), then Release approval 116.
+- Weekly usage 92% (his stop line for this chat: 97%).
+
+## 15 Dec 2026 ~04:45 IST - onboarding night build (chat 52546b4b, "Fix Onboarding for ver 85")
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Branch land/onboarding-night head 36aeb9d16: sign-in first + Quiet join + Gym tab door, both phones, all unit-test reds fixed. Phone-test flows updated for the new first screens (gate-demo answers the one-time sign-in ask; brand-welcome uses the new join; Find my gym flows wait for the new join heading).
+- Running: whole Android run 49411933271, night pictures 49411870325 (default) / 49411900817 (owner), journeys 49408036469. Landing waits for a green whole run + journeys on one commit, then a heads-up to the R-1054 chat.
+- Release approval item 116 lists removals R1-R7, decisions, release notes, and his 5 short phone checks C1-C5. Nothing released; live steps 0163/0164 + panel deploy wait for his release word.
+
+### 15 Dec 2026 ~09:05 IST: onboarding night build (land/onboarding-night, chat "Fix Onboarding for ver 85")
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+Head 90f7ccf0e. Night reds fixed: one app bug (the welcome's Hevy/Strong pick lost its import after Start training)
+and about 15 test flows out of date with the approved prototype. Journeys green (49428940357). Still open: the whole
+run on the final commit; an iPhone rerun (ios-r862-help showed an empty screen once); U637 card tap targets red on main
+since R-1047 (not ours, sent to the main chat). Not landed, not released.
+
+## 15 Dec 2026 ~10:05 IST: onboarding night build (chat 52546b4b, "Fix Onboarding for ver 85"), before compact
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Branch land/onboarding-night, head e1f675935 (worktree scratchpad/wt-int). Nothing released, tagged or deployed.
+- Reds fixed tonight after whole run 49423170195: old test steps (checkin-f1, invite-a/e, r1011-b/e, r461, redesign-r,
+  checkin-f1v, r1023-c back online). App fixes: R-1060 (Hevy/Strong pick keeps its import, 0bc5e51b4); NEW card R-1064
+  (workout card: Superset chip and round rest button were 40 dp on Android, now 48 dp, same look; r951 test words),
+  commits 22c747a52 + 00d8c3acc, critic done, C items for a later card (More button hitSlop, untagged name link ~44 dp).
+- U344C crash scan: caught '[ForgeErr] start/account' expo-sqlite 'already released' after kill+relaunch = R-1054 init
+  on main racing R-1051; not this branch; if it repeats, retry once with isPassingDbHiccup (tracker/phone/reminders.ts).
+- iPhone ios-r862-help reds (49414016062, 49442541286) = MY trial list lacked ios-share-r858; guard added to ios.yml
+  (0d169a950). Trial lists are COMMA separated.
+- Runs: whole 49453020533 (00d8c; reds U1023 c3 + INV-f1v, both fixed in e1f67 -> T-13 partials of pieces 7-uat-d and
+  2-gym-backup needed on the final commit), journeys 49453036717 GREEN, CI 00d8c GREEN, iPhone 49453631658
+  (full-workout,r951), 49453050660 (r950), 49453055429 (r1014), 49457907243 (gym group), 49442541286 (old, join group).
+- Pictures page: https://claude.ai/artifact/1JpduC76zu2ZgaWz21VQ7d (linked on review item 116).
+- Next: when all green, message the R-1054 chat and land via the land robot; publish the tracker once; no release.
+
 ## R-933. Owner answers, 6 Dec 2026 night
 He said: "I dont understand the chat button issue ..can you show me" / "Yes apply the database fix" / "Ok unlock the shared page frame... not sure what this is" / "Start them ON".
 Did: applied migration 0134 live (Supabase SQL editor, personal window; obj_description shows the 0134 note). Unlocked components/ui/Screen.tsx in CLAUDE.md (fix bottom bar on ~30 pages, one change). R-917 sharing switches stay ON (recorded on card). Chat button: showing him before/after pictures; strip still needs his yes.
