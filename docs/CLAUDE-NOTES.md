@@ -7,6 +7,21 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+**15 Dec 2026 ~13:15 IST onboarding release state (chat 52546b4b).** Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something. Release commit line: land/onboarding-night HEAD caf9a26c1 (0.85.0 at bc5b5bf41 + test fix). Green on bc5b5: CI 49474688814, journeys 49474749891. Running: whole Android 49474732820 (piece 2 red: INV-f1v test out of date, fixed in caf9a26c1), iPhone full 49474754069. Review fixes in: number check retry (bd7e5ed17), 15 s timer after picker (dfb67f86e), gym switch never cancels orders before a join that can fail (85254971f, was a SERIOUS money find). Next: partials on HEAD, cards G4-G6, land, panel deploy, tag v0.85.0 (Play internal + TestFlight only).
+
+**15 Dec 2026 ~12:00 IST: HIS RELEASE NOTES + REMOVALS YES (chat 52546b4b), quoted exactly:** "Release notes: Use this only: 1. Optimized app sign in and connect gym membership flow 2. stability improvements" and "and I am good with all R1 to R7 removals". Release commit = land/onboarding-night bc5b5bf41 (version 0.85.0, whatsNew 0.85.0: "Optimized app sign-in and connect gym membership flow." + Stability improvements). Final runs on it: whole Android 49474732820, journeys 49474749891, iPhone full 49474754069, CI 49474688814. Order after green: land -> panel deploy (deploy_gate) -> tag v0.85.0 (Play internal + TestFlight only; other tracks only when he says).
+
+**15 Dec 2026 ~11:00 IST: HIS APPROVALS for the onboarding night build (chat 52546b4b), quoted exactly:** "And the live steps, yeah, the database changes 0163 and 0164, you can do them. You have my approval. Yeah, also deploy the admin panel. And yeah, release whatever is done if it's ready." Also: "keep working past 97% of the limit also, because I need these onboarding changes released as soon as possible." He asked to SEE the release notes and did not know what removals R1-R7 are (explained again in chat; removals still need his yes by name). DONE ~11:05 IST: 0163 + 0164 applied live (Supabase SQL editor, his personal window, project hdxzqbdiokjklnypfisq); check: member_find_gyms and phone_sign_in_find hold _claim_recent_ok, member_number_taken exists. Panel deploy waits for the land (deploy_gate needs origin/main + cards G4-G6). Release (v0.85.0, Play internal + TestFlight) waits for: land, his top-5 notes pick, his yes on R1-R7.
+
+**15 Dec 2026 ~02:40 IST update (chat 52546b4b). Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.** land/onboarding-night head 2d93e5e29 (all words + help + picture flows merged); CI 49390346209 running; first integration CI (4884c0659) had reds listed in the night chat scratchpad ci/red-INT-4884.txt. No release tonight: the app needs live database changes 0163/0164 first (his yes) - decision in item 116. Weekly 94% (his line for this chat: 97%).
+
+**15 Dec 2026 ~02:10 IST: ONBOARDING NIGHT BUILD status (chat 52546b4b, away mode; his words 14 Dec ~23:40: "On both the apps, the onboarding journey exactly as the prototype ... accurately created and then released").**
+- Branches: land/r1057-signin (S: sign-in, Apple on iPhone, legal), land/r1059-join (J: join screen, welcome back, number on another account, come-back), land/r1060-findgym (G: Gym tab door, Find my gym, migration 0163). ALL merged into ONE branch land/onboarding-night (integration, head 4884c0659+); final-merge items + words batch 1/2 being applied there. Not landed on main yet.
+- Before landing: message the R-1054 chat (local_37db790d) - shared files SignFirst.tsx, signFirst.ts, WelcomeScreen.tsx, _layout.tsx, restoreGate*.
+- Morning review: docs/review-approval.json item 116 (removals R1-R7 first, 14 decisions, release notes list, live steps 0163/0164 + panel deploy). Item 115 untouched (main chat's).
+- Resume files (laptop scratchpad, may be cleared on reboot): state.md, decisions.md (D1-D35), final-merge.md, words/final-words*.md, scenario-flows.md, release-approval-116.md.
+- Nothing released, tagged, deployed or migrated live. Weekly usage 93% (his stop line for this chat: 97%).
+
 **14 Dec 2026 ~23:40 IST: ONBOARDING BUILD to the approved prototype (chat 52546b4b). Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.**
 - His answers (14 Dec ~23:00 IST): Q1 A (auto bring-back, Welcome back with no choice), Q2 A (R-808 off hold), Q3: sign-in MANDATORY (email via Google/Apple, or a checked phone number); "Use without an account" goes (his named removal). "go ahead and follow the aisd framework and build it". Full words: docs/audit/ONBOARDING-RECHECK-2026-12-14.md section 0.
 - Cards opened (all session 52546b4b): R-1057 Apple sign-in both phones + iPhone sign-in first (ACTIVE); R-1058 first screen; R-1059 C1 on every path; R-1060 find my gym; R-1061 Welcome back; R-1062 recovery / R-808; R-1063 iPhone Plus words (all "waiting", queued).
@@ -452,36 +467,3 @@ Done: backlog F351 (Idea). Levels proposed: copy-for-AI summary, CSV export, mem
 ## R-938. PREVIOUS shows 26 Dec 2024 though he did the exercise 1 Dec 2026 â€” 8 Dec 2026
 His words (2 pictures): "I did lat pulldown on Dec 1st..as attached in second screenshot / But today I added the exercise in another routine and it shows last exercise from 2024 / Not sure we have already have this in backlog". Pictures: Machine Lat Pulldown card "Previous: 26 Dec 2024", previous 105x12, 105x9, 105x8; Profile shows Tue 1 Dec 2026 Morning workout with 2 sets Machine Lat Pulldown.
 Done: backlog F350 (Planned). Not a duplicate; nearest is F285 (latest-anywhere fill for exercises new to a routine; built, not released). Cause not proven yet; app version on his phone unknown (0.82.0 internal?). Not built.
-
-## R-937. Target line wraps to 2 lines â€” 8 Dec 2026
-His words (picture from the gym, Dumbbell Curl): "To the backlog...this line that shows previous and next wraps to second line....i dont like it". Line: "Previous total: 980 kg Â· Today's target: 1,000 kg".
-Done: backlog row F349 (Planned, Member app). My view to him: shorter words ("Last 980 kg Â· Target 1,000 kg") + shrink before wrap. Not built.
-
-## R-936. Terms screen pushed away by the other-gym pop-up â€” 8 Dec 2026
-His words (at the gym, after updating): "it briefly showed me the new terms and conditions screen, but then immediately showed me another screen asking me if I want to join this another gym ... I'm also connected to the test gym Crispy Curves ... the first one was completely lost. I did not see it again." Then: after relaunch the terms screen showed, and the other-gym pop-up did not come back because he tapped "Stay with Ram Fitness".
-Done: backlog row F348 (Planned, Gym <-> member links). Family: T140 full-screen pop-ups decide on their own. Not built yet; needs a card + grill before code.
-
-## R-935. Chat button strip approved, 6 Dec 2026 night
-He saw the before/after pictures, suggested hiding the Help button during setup, then said: "Lets not this removal change now if you have fixed the original issue". So: the R-872 bottom strip stays (his yes); hide-during-setup NOT built now; he then said "Add it to backlog...we will hide it in later releases" -> backlog row "Hide the Help button during setup" (Planned, Member app, after F69).
-
-## 14 Dec 2026 - resume state: R-1051, R-1047, R-1052 (side chat 8ee9e67f, stopped for a laptop restart)
-None of the three is on main yet. Each branch passed its own checks; the land robot rebases them as main moves.
-- R-1051 (MettleUp could not start; stale database link at start-up; Full lane): land/r1051-start-db at 7d3d38f9f. CI 49255896315 running. Earlier CI 49210305251 green; phone run 49206039613 (u1051, 30 cold starts) green. NOT landed.
-- R-1047 (exercise card polish + night-run fixes): land/r1047-polish at a60cc7296 (robot rebase). CI 49262626288 running. Whole owner phone run 49201341375 (old commit ec9e71624, same app code) ended RED: not read yet. NOT landed.
-- R-1052 (no "i" on set numbers; box "i" stays): land/r1052-set-marks at 1cfb1ab0d, built on R-1047. CI 49262975264 running. Phone run 49203612759 green. NOT landed.
-Left to do:
-1. Read CI 49255896315 / 49262626288 / 49262975264; if red, fix and push to the same land branch (worktrees in the side chat scratchpad: wte=R-1051, wtb=R-1047, wtd=R-1052).
-2. Read why phone run 49201341375 failed (R-1047); fix or rerun with qa_dispatch.py.
-3. After R-1051 lands: fill G4-G7 in docs/changes/R-1051.json, link inbox F346, tell the release chat local_e76da16f.
-4. After R-1047 lands: rerun the nightly (gh workflow run nightly.yml), tell local_06ef9e06.
-5. After R-1052 lands: fill its gates; update the three system-map docs that still describe the set-number "i".
-6. iphone_build check still owed on R-1046, R-1047, R-1051, R-1052 (waits for the nightly iPhone build).
-
-## Onboarding night build, state at 15 Dec 2026 ~01:05 IST (chat 52546b4b)
-- Three branches, all pushed, none landed: land/r1057-signin (sign-in R-1057/R-1058), land/r1059-join (join,
-  welcome back, number on another account, come-back R-1059/R-1061/R-1063/R-1055), land/r1060-findgym (Gym tab door,
-  Find my gym, migration 0163 R-1060). Migration 0164 is on the join branch. Nothing is live.
-- First CI: all three red on test upkeep (backup keys, hidden test names, journeys, parity, old tests). Fix helpers run.
-- Plan: land as ONE integration branch (main + S + J + G + the 9 merge items in the scratchpad file final-merge.md),
-  then phone runs of the whole journey, then the words pass (batch 1 done: 23 changes), then Release approval 116.
-- Weekly usage 92% (his stop line for this chat: 97%).

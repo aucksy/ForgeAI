@@ -45,6 +45,104 @@
    "status": "Full release tests on main e269faf83 (13 Dec ~01:00) came back RED in 7 places, so nothing is released yet. Android normal settings (49024087908): declined card (U1014), incline/lateral targets (U454), plates (U709), dots (U198). Android your settings (49024090248): U1014, U198, progress chart (U728). Gym journeys (49024092402): desk adds a new member (J4 step 1). iPhone (49024094520): photo viewer and save pictures missing (also red in the 12 Dec scheduled run). 06:35: two helpers are finding the real cause of each and fixing it; then the full runs go again. The release waits for all green.",
    "reviewed": false,
    "html": ""
+  },
+  {
+   "num": 116,
+   "title": "The new sign-up on Android and iPhone, built from your prototype (night of 14-15 Dec)",
+   "ui": true,
+   "before": "Android: sign in with Google or a phone number, then the old two-step join. iPhone: the old first screen with \"Use without an account\", no Apple sign-in. Gym tab: \"Connect your gym membership\" and \"Tell my gym\".",
+   "problem": "Your words, 14 Dec ~23:40 IST: \"On both the apps, the onboarding journey exactly as the prototype. There should be no mistakes ... If there are any gaps that you identify, then you make the best decision to achieve this goal and complete this task. ... Both the onboarding journey should be accurately created and then released.\"",
+   "fix": "REMOVALS FIRST (each is its own commit, so one undo brings it back; nothing reaches members before your release word):\nR1. Sign-in screen: \"Continue with phone number\" and \"Other ways to start\" are gone in store builds. Why: the prototype shows neither, and you said an account is required. Test builds keep \"Other ways to start\" for the cloud phone tests only.\nR2. Sign-in screen: the \"Lost access\" link is gone (your own words, 14 Dec).\nR3. \"Use without an account\" is gone on both phones (your answer Q3 = B).\nR4. The old join screen inside the welcome (R-917) is gone. The prototype's join screen replaces it.\nR5. Gym tab: \"Is your gym not on MettleUp yet?\" and \"Check in at the desk with your phone.\" are gone. The prototype's lines replace them, with \"Recommend MettleUp to my gym\".\nR6. Find my gym: the \"You are a member of <gym>\" card, \"Tell my gym\" and the gym name and city boxes are gone. One gym found opens its join screen. Several gyms show a pick list. None shows \"Your gym is not on MettleUp yet\".\nR7. The \"Connect your gym\" page is gone. An old link to it opens the Gym tab.\n\nWHAT IS BUILT (Android and iPhone, from your prototype):\n- Sign in first: Android shows \"Continue with Google\". iPhone shows \"Continue with Apple\", then \"Continue with Google\". The 18+ tick is on the sign-in screen.\n- The join screen from the prototype, with \"Verify later\". A join always needs a verified number (your 10 Dec rule).\n- Welcome back after a reinstall: the usual join screen with \"Welcome back, <name>\". Workouts and photo come back by themselves.\n- \"This number is on another account\", with \"Sign in with that account\", \"Use another number\" and \"Verify later\".\n- Gym tab door and Find my gym exactly as the prototype.\n- Every way out of the app (WhatsApp, the join web page) has a way back and a next step.\n\nSHORT CHECKS ON YOUR OWN PHONE (about 2 minutes each, on the Play internal-testing build; the cloud phones cannot do these):\nC1. Welcome back: sign in with Google and log one workout. Uninstall MettleUp, install it again, and sign in with the same Google account. You should see \"Welcome back, <your name>\", and your workouts come back by themselves.\nC2. Number on another account: sign in with a second Google account, and verify with a number that your first account already uses. You should see \"This number is on another account\", with \"Sign in with that account\", \"Use another number\" and \"Verify later\".\nC3. Become a member, to the end: at a gym that does not have your number, tap \"Become a member\", send the join form, and go back to MettleUp. You should see \"Request sent\" with \"Continue\".\nC4. iPhone (TestFlight): \"Continue with Apple\" signs you in, and the join screen shows your name, or \"Add your name\" if Apple hides it.\nC5. Find my gym, verified: on the Gym tab tap \"Verify with my phone number\" and verify with WhatsApp at your own gym. Its join screen should say \"Membership verified\" and show your number as verified, with one button to join. (Test builds show the normal join screen here, because their WhatsApp answer is made up.)\n\nRELEASE NOTES - pick your top 5 (line 6 is always \"Stability improvements.\"):\n1. If you are new, sign in with Google first. On iPhone, you can also sign in with Apple.\n2. After you sign in, MettleUp backs up your workouts automatically and brings them back when you sign in on a new phone.\n3. To join your gym, verify your phone number with one WhatsApp message.\n4. On the Gym tab, tap \"Verify with my phone number\", and MettleUp finds your gym if it uses MettleUp.\n5. On a new phone, MettleUp says \"Welcome back\" and brings back your workouts. Verify your number to rejoin your gym.\n6. If your gym is not on MettleUp, tap \"Recommend MettleUp to my gym\" to send them a ready message.\n7. Stability improvements.",
+   "links": [
+    {
+     "label": "Your prototype (the design)",
+     "url": "https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan"
+    },
+    {
+     "label": "Pictures from the cloud phones (35 screens, light and dark)",
+     "url": "https://claude.ai/artifact/1JpduC76zu2ZgaWz21VQ7d"
+    }
+   ],
+   "imgs": [],
+   "decisions": [
+    {
+     "date": "15 Dec 2026",
+     "text": "Apple sign-in is on iPhone only. Android shows only \"Continue with Google\" (your 14 Dec words)."
+    },
+    {
+     "date": "15 Dec 2026",
+     "text": "Members who used the app before without an account see the sign-in screen once, with \"Not now\". Why: without it, an update would lock them out of their own workouts. Their workouts move to the account after sign-in."
+    },
+    {
+     "date": "15 Dec 2026",
+     "text": "The Apple button is black on the light look and white on the dark look. Why: Apple's own rule. The prototype shows black only."
+    },
+    {
+     "date": "15 Dec 2026",
+     "text": "\"Verify later\" never joins a gym. The Gym tab remembers the gym and shows \"Join <gym>\" on top (your 10 Dec rule: a verified number before every join)."
+    },
+    {
+     "date": "15 Dec 2026",
+     "text": "Welcome back: after the WhatsApp proof, the app finds her gym by her number. Her old gym: she joins it and lands on the Gym tab. Another gym: she confirms it. None: the Gym tab."
+    },
+    {
+     "date": "15 Dec 2026",
+     "text": "A number that is the sign-in of another account never joins. It shows \"This number is on another account\"."
+    },
+    {
+     "date": "15 Dec 2026",
+     "text": "Switching gyms: nothing changes before the WhatsApp proof. Open orders are asked about first. Back keeps her at her old gym."
+    },
+    {
+     "date": "15 Dec 2026",
+     "text": "If MettleUp's server does not answer at sign-in, a card says so, with \"Start a workout\" and \"Try again\"."
+    },
+    {
+     "date": "15 Dec 2026",
+     "text": "The privacy notice and the terms are updated (English and Hindi, dated 15 Dec). Members are asked once to accept the new terms. One line differs from the prototype on purpose: the sign-in screen says \"Your workouts and body weight are backed up to your account.\" Why: the app also saves body weight to the account, and the consent must name it (privacy review finding). The notice says the same."
+    },
+    {
+     "date": "15 Dec 2026",
+     "text": "The gym data agreement is NOT changed tonight. Why: a new version makes every gym owner accept it again, and that needs a database change first, or owners get locked out. It is a later card."
+    },
+    {
+     "date": "15 Dec 2026",
+     "text": "\"Become a member\" still opens the old join web page address. Why: the new address breaks the live page's ticket until the page is deployed. The page fix is ready; it goes live only with your yes."
+    },
+    {
+     "date": "15 Dec 2026",
+     "text": "Exit words use \"Try again\" and \"Verify your number again\", never \"Check again\" (your verify rule)."
+    },
+    {
+     "date": "15 Dec 2026",
+     "text": "Every new or changed line went through the Gemini English check (2 batches, 43 lines changed); I checked every fact after."
+    },
+    {
+     "date": "15 Dec 2026",
+     "text": "Not in tonight's build: cancelling the Apple sign-in when an account is deleted (an App Store rule; it needs an Apple key only you can make), and getting back in with a phone number after losing a Google account (R-1062). Both must ship before the App Store submission. Play internal and internal TestFlight are fine without them."
+    },
+    {
+     "date": "15 Dec 2026",
+     "text": "After her join form reaches the gym, the card says \"Request sent to <gym>\" with \"Continue\". \"Become a member\" does not show again on that card, so she does not send the form twice. Your prototype screen \"sent\" draws it this way."
+    },
+    {
+     "date": "15 Dec 2026",
+     "text": "Find my gym now also finds a member whose plan ended in the last 12 months or starts later, only when her first name matches the gym's list. A plan the gym cancelled counts the same way as the join already does (found only if she was added in the last 90 days). Archived members and suspended gyms are never shown, and these rows show no end date, money or visits. Database tests prove each of these rules."
+    },
+    {
+     "date": "15 Dec 2026",
+     "text": "No release tonight, even to internal testing. Why: the new app uses two database changes (0163 wider Find my gym, 0164 number on another account) that are not live, and live database changes need your yes. An app sent out first would fail at Find my gym and at joining. On your yes the order is: the 2 database changes, then the admin panel deploy, then the app release (Play internal testing and internal TestFlight)."
+    },
+    {
+     "date": "15 Dec 2026",
+     "text": "Two red phone tests from the workout-card change of 13-14 Dec (not from the sign-up work) also blocked this build. I fixed them on the same build: the \"Superset\" chip and the round rest button on the workout card had only 40 dp of tap area on Android (now 48 dp, same look), and one test still looked for old spacing in the totals line. Card R-1064."
+    }
+   ],
+   "serious": [],
+   "needs_yes": "Answered 15 Dec 2026: release notes = his own 2 lines; R1-R7 = yes to all; 0163 + 0164 + panel deploy = yes (0163 and 0164 live ~11:05 IST); release = yes when ready.",
+   "status": "15 Dec ~12:00 IST: 0163 and 0164 are live. Two fresh code reviews and a screen review are done; one money bug (a gym switch could cancel open orders before a join that then fails) is fixed, with tests. Version 0.85.0 with your notes is built; the final full test runs (Android, iPhone, journeys) are running on it. Then: land, admin panel live, then Play internal testing and TestFlight.",
+   "reviewed": false,
+   "html": ""
   }
  ],
  "order_html": "<p>Claude ranked all 368 open problems by how often members meet them, on 30 Nov at 10:43. Phone first, then watch, then the rest. Rare problems come last.</p><p><b>Being fixed now (met every workout):</b></p><ol><li>The rest time button must look like a button.</li><li>Show the \"i\" only where it explains something.</li><li>Shorter text behind the \"i\".</li><li>Completed sets do not repeat the same line.</li><li>The \"i\" shows that it is open.</li></ol><p><b>Next:</b> drag an exercise and the list scrolls; a new exercise in a routine shows your last numbers; the suggestion box says each thing once; one clear line on the finish screen after a weak day; the same number gets the same answer on every screen.</p><p class=\"note\">iPhone: 264 fixes come free from shared code, 28 must be rebuilt, 76 need a check on the iPhone.</p>",
