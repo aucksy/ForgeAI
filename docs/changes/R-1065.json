@@ -1,0 +1,127 @@
+{
+  "id": "R-1065",
+  "framework": 3,
+  "framework_rev": 3.8,
+  "title": "Member import never makes up dues: a price with no paid amount asks once, ended plans never owe, and the preview shows what will still be due",
+  "lane": "full",
+  "family": "A blank paid cell is read as 'paid nothing', so a price alone becomes a full due; and the import preview shows only money paid, never the dues it creates. Siblings in docs/designs/R-1065.md section 2.",
+  "touches": [
+    "screen",
+    "numbers",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "admin panel web page only (apps/dashboard); no phone or watch code",
+    "parity": "",
+    "real_iphone": [
+      "none: no phone code"
+    ]
+  },
+  "findings": [
+    "Admin re-check 15 Dec 2026 NEW-B: importTerms.ts termFromRow (price set, paid 0); ImportMembers.tsx TermsLine shows paid money only"
+  ],
+  "approved_by": "his words 15 Dec 2026 (OpenCode chat): \"lets fix this first: The import creates dues the preview never shows\"",
+  "status": "active",
+  "session_id": "ses_d8753668bffeuEMxhADMmnlQ7v",
+  "also_sessions": [],
+  "project_path": "",
+  "dark": false,
+  "plan": "docs/designs/R-1065.md",
+  "file_boundary": [
+    "apps/dashboard/src/crm/logic/importTerms.ts",
+    "apps/dashboard/src/crm/logic/importMembers.ts",
+    "apps/dashboard/src/crm/data/importPreview.ts",
+    "apps/dashboard/src/crm/ui/screens/ImportMembers.tsx",
+    "apps/dashboard/test/crm/importTerms.test.ts",
+    "apps/dashboard/test/crm/importMembers.test.ts",
+    "apps/dashboard/test/crm/importPreview.test.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "docs/designs/R-1065.md",
+    "docs/designs/R-1065-board.html",
+    "docs/changes/R-1065.json"
+  ],
+  "screens": [
+    "Import members: review page, Plans and payments card (owner)"
+  ],
+  "neighbour_screens": [
+    "Import members: review rows list",
+    "Money: Dues",
+    "Today"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": "docs/designs/R-1065.md section 2: searched every caller of termFromRow, the importTerms save paths (local.ts new and same-term, cloud.ts), parsePaidFlag/settlePaidColumns, AiLine column picker. 6 siblings: 1, 2, 6 fixed here; 3, 4, 5 must not change (tests).",
+      "checks": {
+        "user_paths": "state: the price-only answer and the dues a term will make. Actions: open a sheet with price only -> question shows, default paid, dues line 0; flip to owes -> dues line = running plans only; flip back -> 0; change the column mapping (map a paid or balance column) -> question hides; switch sheet or branch -> re-worked; reload mid-review -> default again; Add -> saved dues == the line; Undo this import -> receipts and dues gone; import the same file again -> nothing added twice; desk role -> no question.",
+        "actions_list": "added: owner answers 'Have they paid?' on the import review page",
+        "leave_return": "none: nothing on the changed card leaves the app"
+      }
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "moment": "Gym owner at a laptop moving 200-1500 members over in one sitting; careful, reads the review page once before Add.",
+        "picture": "",
+        "design_yes": "",
+        "leader": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": ""
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": "",
+        "plan_match": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": ""
+      },
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": "",
+        "exits": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
