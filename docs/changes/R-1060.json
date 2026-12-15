@@ -99,23 +99,54 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "",
+      "evidence": "Commits of R-1060 on land/onboarding-night: aa8135c41, 524c679b0, 12d71b13a, aeb55168b, e1f675935, 0d169a950, f9c391bd6, 747e403c9, 6640d88c3, 275dd288b, be2951cda, 0bc5e51b4, 20407f813, 36aeb9d16, 156dca732, b085d72fa, 564e4d7a1, 673259049, 28d82d61e, c1aa91437, 2e1f45d24, 357b0b2ce, 0fc82c635, 50ddfd753, cae95b21f, 11b7c9162, 6c137c8f2, 124061f33, c14bc8f76, 29850739c, 2ede82b4a, 45cf86ff7, 5b6af67f1, 1d32b6845, de1353bfd, e94ad155e, e5418a90f, ee2dcaa12, 7dafb9e3c, fd0c51840, 5cc60903e, 31df9f622, 2806bbb6f, d6a38b08b. Only files in the card's boundary. CI 49474688814 (ci.yml) on the release commit bc5b5bf41 (0.85.0) was still running when this was written (15 Dec 2026 ~12:10 IST); no earlier CI run on this branch finished green (49464738787 on aeb55168b failed; the runs on 12d71b13a, 524c679b0 and aa8135c41 were still running, the three on dfb67f86e/85254971f were cancelled). G4 is marked done only when 49474688814 ends green.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "49465891805 (ios.yml 'iPhone build (simulator)', success, head 12d71b13a on land/onboarding-night: builds every app commit of this card; also 49453631658, success, head 00d8c3acc)"
       }
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "Code review: 2 fresh worker reviewers (did not write it), 15 Dec ~11:00-11:25 IST, whole diff origin/main...land/onboarding-night. Found 1 serious (money) + 3 B, all fixed with tests: A1 a gym switch cancelled the old gym's open orders before a join that could fail (85254971f, test r1059SwitchOrders.test.ts); number check joined on a network error (bd7e5ed17, test reviewFixNumberCheckAndDownCount.test.ts); 15 s 'could not connect' timer started before the account picker (dfb67f86e, same test file); iPhone swipe-back during the join check (85254971f). Accepted with reason: held switch kept in memory only (app killed in WhatsApp: nothing joined or cancelled, she starts the switch again); Apple account on an Android phone losing sign-in (rare, own card). Checked correct: verify-first joins, welcome back, the skip-verify choice never joins, 0163 name guard, 0164 privacy, backPick list, leaveFlow order, join-online.html shows no other member's data. Pictures so far: 70 pictures (35 light, 35 dark) at his phone settings from Android picture runs 49371796143 plus the other night picture runs of 15 Dec 2026 (flows rel-night-a/d/g/k/n/u/up), pictures page https://claude.ai/artifact/1JpduC76zu2ZgaWz21VQ7d. G5 stays open because these pictures do not exist: pictures of 'Checking' and 'Pick your gym (several found)' (Android has door, find form, no gym found and the remembered-gym door: rel-night-g, k; iPhone door and lost-code pictures from 49371821130, dark).",
       "checks": {
         "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
-        "iphone_pictures": "",
-        "design_match": ""
+        "screen_facts": "By eye by the feel reviewer (no machine screen-facts script for these screens yet): repeated text (age tick wording twice, Learn more x3, gym name twice, links repeated), unlabelled numbers, long text and open/closed states were looked at on all 70 pictures; each is a row in feel_findings or matches the prototype.",
+        "feel_review": "1 fresh reviewer (fresh-eyes-screens, 15 Dec ~11:10 IST; lanes cut to 1 reviewer for now, his 29 Nov 2026 words), 24 findings, 0 needed a code change: the 2 'serious' ones were checked in code by the main chat (switches start ON = his 6 Dec 2026 decision; the 18+ box starts unticked, useTermsAgreement ticked=false) and every other one matches the approved prototype, the app outside this change, or a cloud-phone artefact. Rows for this card's screens are in feel_findings.",
+        "words": "member-words pass plus Gemini (gemini-4-neon, full context; facts checked by Claude after), 43 lines changed in 2 batches (batch 1: scratchpad/words/final-words.md, 23 changes; batch 2: help, store, Data Safety, toasts, Request sent, numberTaken). Prototype lines kept as he approved them.",
+        "iphone_pictures": "49371821130 (iPhone door pictures, dark: door, find form, lost code, no gym found) and 49453631658 (iPhone full workout run); no iPhone light pictures of this card's screens.",
+        "design_match": "Approved prototype https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan (ef9e5b51, version 1797270589-56d9) against the after pictures on https://claude.ai/artifact/1JpduC76zu2ZgaWz21VQ7d, light and dark. Differences: 2, both decided on tracker item 116 (Apple button white on dark; the body-weight consent line). No other difference found."
       },
-      "feel_findings": []
+      "feel_findings": [
+        {
+          "screen": "Gym tab door (not joined)",
+          "what": "Gym tab says Verify with WhatsApp after 'not on the list'",
+          "status": "not_a_problem",
+          "why": "Matches the prototype door; the not-on-list card offers Become a member and Call the front desk."
+        },
+        {
+          "screen": "Gym tab door (not joined)",
+          "what": "Three button names on the door; dark logo tile",
+          "status": "not_a_problem",
+          "why": "Matches the approved prototype (B, words checked by the member-words pass and Gemini)."
+        },
+        {
+          "screen": "Join screen (joinW verified, builder J)",
+          "what": "Verified number not carried to the phone box after Find my gym",
+          "status": "not_a_problem",
+          "why": "Test builds use a made-up WhatsApp answer (decision C5 on item 116); the real build shows 'Membership verified' with the number."
+        },
+        {
+          "screen": "Join screen (joinW verified, builder J)",
+          "what": "Sharing switches (coaching, gym crowd, gym news) start ON",
+          "status": "not_a_problem",
+          "why": "His own decision, 6 Dec 2026 (prototype SPEC 'Switches start ON (owner default)'); the name on the leaderboard is a separate setting, off until she turns it on (joinQuiet.ts, boardWords.ts)."
+        },
+        {
+          "screen": "Setup step 2 Start training (builder S)",
+          "what": "Empty middle on the setup step",
+          "status": "not_a_problem",
+          "why": "Matches the approved prototype (B, words checked by the member-words pass and Gemini)."
+        }
+      ]
     },
     "G6_proven": {
       "done": false,

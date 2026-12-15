@@ -76,19 +76,19 @@
     },
     "G4_build": {
       "done": false,
-      "evidence": "",
+      "evidence": "Commits of R-1064 on land/onboarding-night: 00d8c3acc, 22c747a52. Only files in the card's boundary. CI 49474688814 (ci.yml) on the release commit bc5b5bf41 (0.85.0) was still running when this was written (15 Dec 2026 ~12:10 IST); no earlier CI run on this branch finished green (49464738787 on aeb55168b failed; the runs on 12d71b13a, 524c679b0 and aa8135c41 were still running, the three on dfb67f86e/85254971f were cancelled). G4 is marked done only when 49474688814 ends green.",
       "checks": {
-        "iphone_build": ""
+        "iphone_build": "49465891805 (ios.yml 'iPhone build (simulator)', success, head 12d71b13a on land/onboarding-night: builds every app commit of this card; also 49453631658, success, head 00d8c3acc)"
       }
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "Code review: 2 fresh worker reviewers (did not write it), 15 Dec ~11:00-11:25 IST, whole diff origin/main...land/onboarding-night. Found 1 serious (money) + 3 B, all fixed with tests: A1 a gym switch cancelled the old gym's open orders before a join that could fail (85254971f, test r1059SwitchOrders.test.ts); number check joined on a network error (bd7e5ed17, test reviewFixNumberCheckAndDownCount.test.ts); 15 s 'could not connect' timer started before the account picker (dfb67f86e, same test file); iPhone swipe-back during the join check (85254971f). Accepted with reason: held switch kept in memory only (app killed in WhatsApp: nothing joined or cancelled, she starts the switch again); Apple account on an Android phone losing sign-in (rare, own card). Checked correct: verify-first joins, welcome back, the skip-verify choice never joins, 0163 name guard, 0164 privacy, backPick list, leaveFlow order, join-online.html shows no other member's data. Open for G5: the feel review of 15 Dec saw only onboarding pictures; the live workout card was not pictured or reviewed (U637 tap boxes, U951 totals line).",
       "checks": {
         "pictures": "",
         "screen_facts": "",
         "feel_review": "",
-        "words": "",
+        "words": "n/a: no words change (tap boxes and a test line only)",
         "iphone_pictures": "",
         "design_match": "n/a: no board"
       },
