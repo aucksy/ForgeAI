@@ -507,3 +507,20 @@ Head 90f7ccf0e. Night reds fixed: one app bug (the welcome's Hevy/Strong pick lo
 and about 15 test flows out of date with the approved prototype. Journeys green (49428940357). Still open: the whole
 run on the final commit; an iPhone rerun (ios-r862-help showed an empty screen once); U637 card tap targets red on main
 since R-1047 (not ours, sent to the main chat). Not landed, not released.
+
+## 15 Dec 2026 ~10:05 IST: onboarding night build (chat 52546b4b, "Fix Onboarding for ver 85"), before compact
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Branch land/onboarding-night, head e1f675935 (worktree scratchpad/wt-int). Nothing released, tagged or deployed.
+- Reds fixed tonight after whole run 49423170195: old test steps (checkin-f1, invite-a/e, r1011-b/e, r461, redesign-r,
+  checkin-f1v, r1023-c back online). App fixes: R-1060 (Hevy/Strong pick keeps its import, 0bc5e51b4); NEW card R-1064
+  (workout card: Superset chip and round rest button were 40 dp on Android, now 48 dp, same look; r951 test words),
+  commits 22c747a52 + 00d8c3acc, critic done, C items for a later card (More button hitSlop, untagged name link ~44 dp).
+- U344C crash scan: caught '[ForgeErr] start/account' expo-sqlite 'already released' after kill+relaunch = R-1054 init
+  on main racing R-1051; not this branch; if it repeats, retry once with isPassingDbHiccup (tracker/phone/reminders.ts).
+- iPhone ios-r862-help reds (49414016062, 49442541286) = MY trial list lacked ios-share-r858; guard added to ios.yml
+  (0d169a950). Trial lists are COMMA separated.
+- Runs: whole 49453020533 (00d8c; reds U1023 c3 + INV-f1v, both fixed in e1f67 -> T-13 partials of pieces 7-uat-d and
+  2-gym-backup needed on the final commit), journeys 49453036717 GREEN, CI 00d8c GREEN, iPhone 49453631658
+  (full-workout,r951), 49453050660 (r950), 49453055429 (r1014), 49457907243 (gym group), 49442541286 (old, join group).
+- Pictures page: https://claude.ai/artifact/1JpduC76zu2ZgaWz21VQ7d (linked on review item 116).
+- Next: when all green, message the R-1054 chat and land via the land robot; publish the tracker once; no release.
