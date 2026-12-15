@@ -4006,6 +4006,8 @@ part_u630() {
 # Also runs alone with only=u461. Pictures rel-r461-*.png.
 part_u461() {
   local rc=0
+  # R-1060: the found answer names the run's shop gym (TCODE); make it first, or a part run alone sends an empty code.
+  qa_gym shop || true
   gate_flow u461_seed gate-demo.yaml || { status=1; return 1; }
   uat_flow uatr461 uat-rel-r461-plus.yaml -e TCODE="$TCODE" || rc=1
   mkdir -p "$OUT/uat-release"

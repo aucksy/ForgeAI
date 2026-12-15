@@ -41,7 +41,7 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: "^Continue with phone number$"
+            FIND: "^Continue with Google$"
       - runFlow:
           file: sub-see.yaml
           env:
