@@ -51,7 +51,7 @@ import { shownNumber } from '@/shop/verifyMembership';
 import { NumberTaken } from '@/onboarding/components/NumberTaken';
 import { TextLink } from '@/onboarding/components/WelcomeParts';
 import { numberTakenButtons } from '@/onboarding/numberTaken';
-import { numberTakenNow } from '@/onboarding/numberTakenApi';
+import { numberCheckNow } from '@/onboarding/numberTakenApi';
 
 type Step = { kind: 'form' } | { kind: 'taken' } | { kind: 'waiting'; start: CheckStart } | { kind: 'checking' } | { kind: 'found'; gyms: FoundGym[]; proof: string } | { kind: 'none' };
 
@@ -142,9 +142,17 @@ export default function FindGymScreen() {
     setStep({ kind: 'checking' });
     // Final-merge item 7 (D18, G6): the proven number signs in ANOTHER MettleUp account: nothing is searched or
     // joined; "This number is on another account" (J's screen) offers another number or Verify later.
-    if (await numberTakenNow(proof)) {
+    const check = await numberCheckNow(proof);
+    if (check === 'taken') {
       setError(null);
       setStep({ kind: 'taken' });
+      return;
+    }
+    // Review fix (15 Dec 2026): no answer after one retry: nothing is searched or joined; the screen's own
+    // "did not work" line, and Start tries again.
+    if (check === 'no-answer') {
+      setError(findProblemWords('OTHER'));
+      setStep({ kind: 'form' });
       return;
     }
     const a = await findGyms(proof, first);

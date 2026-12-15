@@ -102,8 +102,8 @@ describe('wiring (both phones: no Platform gate on any of it)', () => {
   it('the proof asks numberTaken first, then the gym search; a join only after the proof', () => {
     const g = src('onboarding/gymFirstApi.ts');
     const fn = g.slice(g.indexOf('async function onBackProof'), g.indexOf('async function backGo'));
-    expect(fn.indexOf('numberTakenNow(proof)')).toBeGreaterThan(-1);
-    expect(fn.indexOf('numberTakenNow(proof)')).toBeLessThan(fn.indexOf('findGyms(proof'));
+    expect(fn.indexOf('numberCheckNow(proof)')).toBeGreaterThan(-1);
+    expect(fn.indexOf('numberCheckNow(proof)')).toBeLessThan(fn.indexOf('findGyms(proof'));
     expect(fn).not.toContain('joinGym(');
   });
 });

@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { quietJoinShown, welcomeJoinView, type HeldJoin } from '@/onboarding/joinQuiet';
 import { inviteJoinView, JOIN_VERIFIED_WORDS, laterPlan, switchSteps, VERIFY_LINES } from '@/onboarding/joinVerified';
-import { NUMBER_TAKEN_WORDS, numberTakenButtons, numberTakenFrom } from '@/onboarding/numberTaken';
+import { NUMBER_TAKEN_WORDS, numberCheckFrom, numberTakenButtons } from '@/onboarding/numberTaken';
 import { FRONT_DESK_WORDS } from '@/shop/frontDesk';
 
 // Flipped to true by the build commit (tests first: before it, each check is expected to fail).
@@ -139,16 +139,16 @@ describe('number on another account (J1, J11, D18): the join waits', () => {
     expect(Object.values(NUMBER_TAKEN_WORDS).map((v) => (typeof v === 'function' ? v('X') : v)).join(' ')).not.toMatch(/still in/i);
   });
 
-  itBuilt('the server answer: taken only on {ok, taken: true}', () => {
-    expect(numberTakenFrom({ ok: true, taken: true }, null)).toBe(true);
-    expect(numberTakenFrom({ ok: true, taken: false }, null)).toBe(false);
-    expect(numberTakenFrom({ error: 'BAD_PROOF' }, null)).toBe(false);
-    expect(numberTakenFrom(null, null)).toBe(false);
+  itBuilt('the server answer: taken only on {ok, taken: true}; a server error is "no answer", never "not taken"', () => {
+    expect(numberCheckFrom({ ok: true, taken: true }, null)).toBe('taken');
+    expect(numberCheckFrom({ ok: true, taken: false }, null)).toBe('free');
+    expect(numberCheckFrom({ error: 'BAD_PROOF' }, null)).toBe('no-answer');
+    expect(numberCheckFrom(null, null)).toBe('no-answer');
   });
 
-  itBuilt('an old server without the function answers "not taken", never a crash', () => {
-    expect(numberTakenFrom(null, { code: 'PGRST202' })).toBe(false);
-    expect(numberTakenFrom(null, { code: '42883' })).toBe(false);
+  itBuilt('an old server without the function answers "not taken", never a crash (accepted: 0164 is live)', () => {
+    expect(numberCheckFrom(null, { code: 'PGRST202' })).toBe('free');
+    expect(numberCheckFrom(null, { code: '42883' })).toBe('free');
   });
 
   itBuilt('"Sign in with that account" only when this phone holds no workouts of the current account', () => {
@@ -200,7 +200,7 @@ describe('numberTaken after EVERY proof, normal gym joins too (J1, J11)', () => 
   it('the proof asks "another account?" before the held join joins and before the claim', () => {
     const g = src('onboarding/gymFirstApi.ts');
     const on = g.indexOf('async function onProof(proof: string)');
-    const ask = g.indexOf('if (await numberTakenNow(proof))', on);
+    const ask = g.indexOf("if (check === 'taken')", on);
     const join = g.indexOf('await joinHeldNow()', on);
     const claim = g.indexOf('apiClaimPhone(link.memberKey, proof)', on);
     expect(ask).toBeGreaterThan(on);

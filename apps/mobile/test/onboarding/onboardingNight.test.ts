@@ -155,7 +155,7 @@ describe('item 7: Find my gym asks "another account?" first and shows "This numb
   it('the proof is checked before the gym search, and a taken number never searches or joins', () => {
     const f = src('app/find-gym.tsx');
     const fn = f.slice(f.indexOf('const search = useCallback('), f.indexOf('// R-1060 (D8)'));
-    const ask = fn.indexOf('if (await numberTakenNow(proof))');
+    const ask = fn.indexOf('const check = await numberCheckNow(proof);');
     expect(ask).toBeGreaterThan(-1);
     expect(ask).toBeLessThan(fn.indexOf('await findGyms(proof, first)'));
     expect(fn.slice(ask, fn.indexOf('await findGyms('))).toContain("setStep({ kind: 'taken' });");

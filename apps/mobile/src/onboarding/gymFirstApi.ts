@@ -36,7 +36,7 @@ import { ensureAlertPermission } from '@/tracker/services/workoutAlerts';
 import { GYM_FIRST_WORDS, parseCheck, parseJoined, signInAfterVerify, verifyOutcome, type JoinedGym } from './gymFirst';
 import { heldNextStep, parseHeldJoin, type HeldJoin } from './joinQuiet';
 import { JOIN_VERIFIED_WORDS } from './joinVerified';
-import { numberTakenNow } from './numberTakenApi';
+import { numberCheckNow } from './numberTakenApi';
 import { deviceProvenDeps, keepProvenPhone } from './provenPhone';
 import { backFindRoute, type BackFindRoute } from './welcomeBack';
 import { dropBackPick, holdBackPick } from './backPick';
@@ -671,9 +671,18 @@ async function onProof(proof: string): Promise<void> {
   if (takenAskedFor !== proof) {
     takenAskedFor = proof;
     useGymFirst.setState({ step: 'checking' });
-    if (await numberTakenNow(proof)) {
+    const check = await numberCheckNow(proof);
+    if (check === 'taken') {
       heldProof = null;
       useGymFirst.setState({ ...START, step: 'taken' });
+      return;
+    }
+    if (check === 'no-answer') {
+      // Review fix (15 Dec 2026): no answer after one retry never joins blind. The proof is kept in memory (the
+      // check does not use it up), so the button asks again without a second WhatsApp while it lives.
+      takenAskedFor = null;
+      if (useGymFirst.getState().held && heldProof?.proof !== proof) heldProof = { proof, at: Date.now() };
+      useGymFirst.setState({ ...START, error: GYM_FIRST_WORDS.verifyError });
       return;
     }
   }
@@ -927,8 +936,15 @@ async function onBackProof(proof: string): Promise<void> {
   await keepProvenPhone(s.triedNumber, s.attempt, deviceProvenDeps());
   // J1/J11: the number is the sign-in of another account: the join waits (numberTaken).
   takenAskedFor = proof;
-  if (await numberTakenNow(proof)) {
+  const check = await numberCheckNow(proof);
+  if (check === 'taken') {
     useGymFirst.setState({ ...START, backFind: { ...b, route: { kind: 'taken' } } });
+    return;
+  }
+  if (check === 'no-answer') {
+    // Review fix (15 Dec 2026): no answer after one retry: no search, no join; the form's line and button try again.
+    takenAskedFor = null;
+    useGymFirst.setState({ ...START, error: GYM_FIRST_WORDS.verifyError });
     return;
   }
   const a = await findGyms(proof, firstNameOf(b.first));
