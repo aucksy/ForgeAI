@@ -210,6 +210,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStabi
     date: '15 Dec 2026',
     stability: true,
     lines: [
+      // R-1057: sign in first and connect the gym membership, Android and iPhone (with R-1055, R-1059, R-1060, R-1061).
       { text: 'Optimized app sign-in and connect gym membership flow.' },
     ],
   },
