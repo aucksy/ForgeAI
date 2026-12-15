@@ -3,7 +3,8 @@
 #     terms and privacy notice." Nothing signs in. NEGATIVE: no Apple button on Android (D17), no gym join here.
 #  1b. R-1057 (brief S point 5): the small "I am under 18" link opens a kind stop, "MettleUp is for people aged 18 or
 #     older.", with Close; Close brings the sign-in buttons back. Nothing signs in.
-#  2. Tick, Google (QA stand-in answer=error) -> "Could not sign in with Google..." line; the screen stays.
+#  2. Tick, Google (QA stand-in answer=error) while online -> S3, never a dead end: "We could not connect to
+#     MettleUp. You can start a workout now and sign in later..." with "Start a workout" and "Try again".
 #     NEGATIVE (R-1058, D20): no "Continue with phone number" on the sign-in screen any more.
 # No `env:` default here (trap 22).
 appId: com.mettleup.app
@@ -65,6 +66,10 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Could not sign in with Google. Check your internet and try again.$"
+      FIND: "^We could not connect to MettleUp[.] You can start a workout now and sign in later[.].*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Try again$"
 - assertNotVisible: "^Continue with phone number$"
 - takeScreenshot: ${SHOT}-2-error

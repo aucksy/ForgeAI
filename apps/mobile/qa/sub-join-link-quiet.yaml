@@ -1,0 +1,35 @@
+# Sub-flow (called with runFlow; not a part of its own). R-1059 (D1): a gym's link (or its code) has opened the Quiet
+# join screen "Join <gym>" (src/onboarding/components/JoinQuiet.tsx, testID join-quiet); the old "Your name" join form
+# is gone. This joins it. The join waits for the WhatsApp proof: in QA builds the made-up answer "found"
+# (mettleup://qa-plan?find=found) stands in for it, and is cleared again at the end (find=off).
+#   - runFlow:
+#       file: sub-join-link-quiet.yaml
+#       env:
+#         CODE: "${TCODE}"
+#         FIRST: "QA"
+#         LAST: "Member"
+#         PHONE: "9876500041"
+# Ends with the join done (sub-after-join.yaml: the opening waited out, the home-screen icon pop-up closed).
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 45000
+- openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
+# The made-up answer's screen goes straight back; if this join screen did not come back, the link opens it again.
+- runFlow:
+    when:
+      notVisible:
+        id: "join-quiet"
+    commands:
+      - openLink: "mettleup://j/${CODE}"
+- runFlow:
+    file: sub-join-quiet-form.yaml
+    env:
+      FIRST: "${FIRST}"
+      LAST: "${LAST}"
+      PHONE: "${PHONE}"
+- runFlow: sub-after-join.yaml
+- openLink: "mettleup://qa-plan?find=off"

@@ -27,7 +27,11 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Log every set. Your workouts and body weight are backed up to your account.$"
-- assertNotVisible: "(?i).*under 18.*"
+# R-1057 (his approved sign-in screen): the first screen has the "I am under 18" link, the 18+ box's other answer.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^I am under 18$"
 - assertNotVisible: ".*Apple.*"
 - assertNotVisible: "^Join my gym$"
 - takeScreenshot: ${SHOT}-1-plain

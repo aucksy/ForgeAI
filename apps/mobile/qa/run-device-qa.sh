@@ -1344,7 +1344,7 @@ else
     esac
     free_maestro
     log "part INV-$step start (gym_preview probe: $INV_PROBE)"
-    maestro test -e "TCODE=$TCODE" -e "TGYM=$TGYM" -e "BCODE=$BCODE" -e "BGYM=$BGYM" -e "MSG_URL=$inv_url" -e "MSG_APIKEY=$inv_key" -e "MSG_KEY=${demo_key:-none}" --format junit --output "$OUT/part-inv-$step.xml" --test-output-dir "$OUT/part-inv-$step" "$QA_DIR/invite-$step.yaml"       > "$OUT/part-inv-$step.log" 2>&1 || { status=1; adb exec-out screencap -p > "$OUT/inv-$step-failed.png"; log "PART INV-$step FAILED (part-inv-$step.log, inv-$step-failed.png)"; }
+    maestro test -e "TCODE=$TCODE" -e "TGYM=$TGYM" -e "BCODE=$BCODE" -e "BGYM=$BGYM" -e "MSG_URL=$inv_url" -e "MSG_APIKEY=$inv_key" -e "MSG_KEY=${demo_key:-none}" -e "DCODE=${demo_code:-none}" --format junit --output "$OUT/part-inv-$step.xml" --test-output-dir "$OUT/part-inv-$step" "$QA_DIR/invite-$step.yaml"       > "$OUT/part-inv-$step.log" 2>&1 || { status=1; adb exec-out screencap -p > "$OUT/inv-$step-failed.png"; log "PART INV-$step FAILED (part-inv-$step.log, inv-$step-failed.png)"; }
   done
   mkdir -p "$OUT/invite"
   { find "$OUT"/part-inv-* -name "inv-*.png" 2>/dev/null; find "$PWD" -maxdepth 1 -name "inv-*.png" 2>/dev/null; }     | while read -r f; do cp "$f" "$OUT/invite/" 2>/dev/null; done
@@ -4388,7 +4388,7 @@ print(json.dumps({'p_key': key, 'p_base': 0, 'p_records': [{'k': 'member', 'id':
   pushed=$(r78_rpc crm_push "$body")
   log "UAT R781: online gym $code (roster push answered: $(printf '%s' "$pushed" | head -c 60))"
   inv_open "https://forgeai.aakashpahuja.in/j/$code"
-  uat_flow uatr781j checkin-f1.yaml || { status=1; return 1; }
+  uat_flow uatr781j checkin-f1.yaml -e CODE="$code" || { status=1; return 1; }
   # The card, the feedback sheet, then the card after each life event: still there, nothing checked in.
   inv_open "https://forgeai.aakashpahuja.in/j/$code"
   uat_flow uatr781a uat-rel-r781-a-card.yaml -e SHOT=rel-r781-a1-card -e FEEDBACK=yes || rc=1
