@@ -258,7 +258,9 @@ features:
       files: [src/app/session/active.tsx, src/app/plan/build.tsx, src/app/routines/first.tsx,
               src/onboarding/components/IntroSlides.tsx, src/onboarding/components/WelcomeScreen.tsx,
               src/components/settings/SettingsPage.tsx, src/app/terms-changed.tsx,
-              src/app/find-gym.tsx]
+              src/app/find-gym.tsx, src/shop/InviteScreen.tsx]
+      # R-1059 (review fix B1, 15 Dec 2026): the gym invite join screen holds Back the same way while the number is
+      # being verified: Android Back is held and iPhone's edge swipe is off (gestureEnabled), on again after it.
       # R-1060: Find my gym is shared code on both phones; while the number is being verified, Android Back is held
       # and iPhone's edge swipe is off (navigation gestureEnabled). The restore sign-in screen's Back (R-1054) is
       # covered under device-backup (integration: one entry per file).

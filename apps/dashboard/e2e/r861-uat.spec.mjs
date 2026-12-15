@@ -16,7 +16,9 @@ import { expect, test } from '@playwright/test';
 
 import { SIGN_IN_CODE, expectFitsPhone, open, openApp, see, typeSignIn } from './support.mjs';
 
-const BEFORE_COMMIT = '8203a0258';
+// The FULL commit id: `git fetch origin <id>` takes only a full id, and the commit left CI's depth-200 clone once
+// main moved 200 commits on (CI 49542397679, 15 Dec 2026: the 3 BEFORE tests could not find the page).
+const BEFORE_COMMIT = '8203a02584540b1efb166cae8ebf26a6d0a1457c';
 const PUB = new URL('../public/', import.meta.url);
 const CSP = /Content-Security-Policy: (.*)/.exec(readFileSync(new URL('_headers', PUB), 'utf8'))[1];
 const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', css: 'text/css' };
