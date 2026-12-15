@@ -73,7 +73,8 @@ interface AccountState {
   init: () => Promise<void>;
   refreshStatus: () => Promise<void>;
   /** Google, Apple (R-1057, iPhone: `way: 'apple'`), or (F237) the number just proved on WhatsApp: `phone`. */
-  signIn: (opts?: { fromWelcome?: boolean; phone?: PhoneSignIn; way?: 'google' | 'apple' }) => Promise<SignInOutcome>;
+  /** onPicked: called once Google's or Apple's account picker has returned (R-1057: the screen's 15 s count starts then). */
+  signIn: (opts?: { fromWelcome?: boolean; phone?: PhoneSignIn; way?: 'google' | 'apple'; onPicked?: () => void }) => Promise<SignInOutcome>;
   bringBack: () => Promise<string>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<string>;
@@ -115,11 +116,11 @@ function profileIn(items: readonly ServerItem[]): ProfileRow | null {
 }
 
 /** The sign-in way the caller asked for: the WhatsApp proof, Apple (iPhone) or Google. Null = she closed the sheet. */
-async function signInBy(opts: { phone?: PhoneSignIn; way?: 'google' | 'apple' }): Promise<StoredAccount | null> {
+async function signInBy(opts: { phone?: PhoneSignIn; way?: 'google' | 'apple'; onPicked?: () => void }): Promise<StoredAccount | null> {
   const { signInWithGoogle, signInWithPhoneProof } = await import('@/cloud/account');
   if (opts.phone) return signInWithPhoneProof(opts.phone.proof, opts.phone.firstName, opts.phone.mobile10);
-  if (opts.way === 'apple') return (await import('@/cloud/appleSignIn')).signInWithApple();
-  return signInWithGoogle();
+  if (opts.way === 'apple') return (await import('@/cloud/appleSignIn')).signInWithApple(opts.onPicked);
+  return signInWithGoogle(opts.onPicked);
 }
 
 async function refreshScreens(): Promise<void> {

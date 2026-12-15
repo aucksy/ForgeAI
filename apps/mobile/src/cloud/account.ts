@@ -59,7 +59,7 @@ export function lastGoogleNameParts(): NameParts | null {
  * Sign in. Returns the account, or null when the member closed Google's sheet. Every other failure
  * throws an AccountError with words to show (the reason itself only reaches the log).
  */
-export async function signInWithGoogle(): Promise<StoredAccount | null> {
+export async function signInWithGoogle(onPicked?: () => void): Promise<StoredAccount | null> {
   if (!isAccountConfigured()) throw new AccountError(ACCOUNT_WORDS.notInThisVersion, 'no googleWebClientId or Supabase config in this build');
   // Sign-in only (name and email): never Drive's permission. Drive sets its own again when used.
   // R-1057: Google sign-in on iPhone too, with its own iOS client id (app.json extra.googleIosClientId).
@@ -81,6 +81,8 @@ export async function signInWithGoogle(): Promise<StoredAccount | null> {
     throw new AccountError(ACCOUNT_WORDS.couldNotSignIn, `google sign-in failed: ${String(code ?? '')} ${(e as { message?: string })?.message ?? ''}`);
   }
   if ((res as { type?: string })?.type === 'cancelled') return null;
+  // R-1057 review fix: Google's account picker has returned; the screen's 15 s "could not connect" count starts now.
+  onPicked?.();
   const g = googleOf(res);
   lastNameParts = g.parts;
   if (!g.idToken) throw new AccountError(ACCOUNT_WORDS.notInThisVersion, 'Google returned no ID token: googleWebClientId is not the project’s WEB client id');

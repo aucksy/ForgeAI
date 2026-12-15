@@ -58,7 +58,7 @@ export function lastAppleNameParts(): { first: string | null; last: string | nul
  * Sign in with Apple (iPhone). Returns the account, or null when she closed Apple's sheet. Every other failure throws
  * an AccountError with words to show.
  */
-export async function signInWithApple(): Promise<StoredAccount | null> {
+export async function signInWithApple(onPicked?: () => void): Promise<StoredAccount | null> {
   const { ACCOUNT_WORDS, AccountError, copyFailureWords } = await import('./accountWords');
   if (Platform.OS !== 'ios') throw new AccountError(ACCOUNT_WORDS.couldNotSignIn, 'Apple sign-in is iPhone only (D17)');
   const { isAccountConfigured, adoptSignIn } = await import('./account');
@@ -77,6 +77,8 @@ export async function signInWithApple(): Promise<StoredAccount | null> {
     if ((e as { code?: unknown })?.code === APPLE_CANCEL_CODE) return null;
     throw new AccountError(ACCOUNT_WORDS.couldNotSignIn, `apple sign-in failed: ${(e as { message?: string })?.message ?? String(e)}`);
   }
+  // R-1057 review fix: Apple's sheet has returned; the screen's 15 s "could not connect" count starts now.
+  onPicked?.();
   if (!cred.identityToken) throw new AccountError(ACCOUNT_WORDS.couldNotSignIn, 'Apple returned no identity token');
   const { getSupabase } = await import('./client');
   const { data, error } = await getSupabase().auth.signInWithIdToken({ provider: 'apple', token: cred.identityToken, nonce: raw });

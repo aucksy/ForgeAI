@@ -231,7 +231,7 @@ export function SignFirst({
   };
 
   /** Google or Apple, or the QA stand-in's made-up answer (QA builds: the qa-google link answers both buttons). */
-  const ask = async (way: Way): Promise<SignInAnswer> => {
+  const ask = async (way: Way, onPicked: () => void): Promise<SignInAnswer> => {
     const qa = qaGoogleAnswer();
     if (qa) {
       setQaSaid(SIGN_FIRST_WORDS.qaSaid(way === 'apple' ? `Apple, ${qa.answer}` : qa.answer));
@@ -241,7 +241,7 @@ export function SignFirst({
       return { kind: 'signed-in', setUp: true, copyFailed: false, note: null };
     }
     if (useAccount.getState().busy) return { kind: 'busy' };
-    const r = await useAccount.getState().signIn({ fromWelcome: true, way });
+    const r = await useAccount.getState().signIn({ fromWelcome: true, way, onPicked });
     if (r.kind === 'cancelled') return { kind: 'closed', way };
     if (r.kind === 'error') return { kind: 'error', words: r.words, refused: r.refused, other: r.other, otherWay: r.otherWay };
     lastName.current = r.nameParts ?? googleNameParts({ name: r.name });
@@ -259,7 +259,12 @@ export function SignFirst({
     setLine(null);
     setRefused(null);
     // S3: a sign-in that has not answered in 15 s shows the down card (it may still finish: then it moves on).
-    const timer = setTimeout(() => setDown(true), DOWN_LIMIT_MS);
+    // R-1057 review fix: the 15 s count starts only once Google's or Apple's account picker has returned (the 18+
+    // tick check and her time in the picker never count), both phones.
+    const down: { timer: ReturnType<typeof setTimeout> | null } = { timer: null };
+    const startDownCount = (): void => {
+      if (down.timer == null) down.timer = setTimeout(() => setDown(true), DOWN_LIMIT_MS);
+    };
     try {
       if (!retry) {
         const notAgreed = await agreement.check();
@@ -271,7 +276,7 @@ export function SignFirst({
       }
       setSigning(way);
       lastWay.current = way;
-      const answer = await ask(way);
+      const answer = await ask(way, startDownCount);
       const offlineNow = answer.kind === 'error' ? await readOffline() : false;
       if (answer.kind === 'signed-in' && !answer.copyFailed) setRetry(false);
       if (answer.kind === 'signed-in') setDown(false);
@@ -280,7 +285,7 @@ export function SignFirst({
       console.warn('[signFirst] sign-in failed', e);
       handOver(afterSignIn({ kind: 'error', words: SIGN_FIRST_WORDS.failed(way) }, { gymCode: code != null, offlineNow: await readOffline(), name: null, iphone }));
     } finally {
-      clearTimeout(timer);
+      if (down.timer != null) clearTimeout(down.timer);
       setSigning(null);
       inFlight.current = false;
     }
