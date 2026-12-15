@@ -29,6 +29,8 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 | Other chats pushed notes to main 4 times (19:33, 20:07, 20:16) while the fix waited to land. Each push made the robot rebase the branch and run the build check again. Fixed by putting my notes on the land branch and starting the robot only when the branch check and main's check were both green. | ~1.5 h | Notes pushed to main while code waited on a branch (by other chats) | Yes |
 | iPhone full runs: GitHub had no free Mac 2 more times (normal Mac once, backup Mac for 4 of 5 groups). | ~1 h | Cloud problem (GitHub capacity, US morning) | Yes |
 | A short Android run could not download an Android tool (NDK). Started again. | ~10 min | Cloud problem (outside service) | Yes |
+| Both full Android runs had started at 20:27 on main's commit from just BEFORE the fixes landed (20:33). The default one stopped on a cloud phone crash (TF-109); the owner-phone one stopped on the already-fixed U942 (TF-101). Both started again on the fixed main. | ~3.3 h (the release moves from about 23:45 to about 01:30) | Full runs started on a commit that was about to be replaced; one cloud crash | Yes |
+| The cross-role journeys could not download a build plugin, second time today (TF-108). Started again. | ~40 min | Cloud problem (outside service) | Yes |
 
 **Real app bugs found by tests today:** none.
 
