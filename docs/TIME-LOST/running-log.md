@@ -26,6 +26,9 @@ Each entry says: what was being tested or released, the clock time it took, ever
 | That owner-phone run: one test did not scroll to a button that sits lower with bigger text (U942). | ~3.5 h (fix, land, full run again) | Test not run with the owner's phone settings before the release | Yes |
 | Default full run on main: one workout test red (U637, "Skip rest" stayed after the tap); the whole run stopped at the first red. The same test passed earlier on the same code. | ~3.5 h (full run again) | Suspected dropped tap on a busy screen; cause not proven | Unclear |
 | The release script refuses because the app version was raised early by hand. | Small; the tag is placed by hand | Release step done out of order | Yes |
+| An iPhone trial of only the rest-alert tests could not work: those tests need a workout that an earlier test starts. | ~40 min | Ran tests alone that cannot run alone | Yes |
+| The robot rebased the fix branch because notes went to main while it waited, so the build check ran again. | ~35 min | Notes pushed to main while code waited on a branch (second time today) | Yes |
+| The same owner-phone run: a second test red (U782B). The keyboard covered the "Last name" box at the bigger text. The shared join steps had this fix since 13 Dec; this one copy did not. Fixed before the next full run. | ~35 min (one more build check) | A test fix not spread to every copy of the same steps | Yes |
 
 **Real app bugs found by tests today:** none.
 
@@ -34,3 +37,5 @@ Each entry says: what was being tested or released, the clock time it took, ever
 2. Keep a green owner-phone full run on main every night, so the release never waits 3.5 hours for one.
 3. Fill the card proof as each change finishes, not on release day.
 4. Before a full run, run the changed tests alone with **both** phone settings (default and owner).
+5. When a test fix lands, search every test for the same steps and fix them all in the same change.
+6. Never push notes to main while a code branch waits for the robot.
