@@ -72,6 +72,12 @@ appId: com.mettleup.app
 - assertNotVisible:
     id: "restore-phone-back"
 # Other ways to start -> the existing "Use without an account" in its place.
+# R-1057 (owner-phone run 49514249894, U942 L-dark: at 360 dp / font 1.3 the button sits below the fold once the
+# phone-number line shows): bring it into view, centred, before the tap.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Other ways to start$"
 - tapOn:
     id: "sign-first-other-ways"
 - extendedWaitUntil:

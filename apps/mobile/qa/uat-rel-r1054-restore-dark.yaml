@@ -24,6 +24,12 @@ appId: com.mettleup.app
     visible: "You saved your workouts with your phone number ending in 43, not a Google account.*"
     timeout: 10000
 - takeScreenshot: rel-r1054-b-dark-02-phone-line
+# R-1057 (owner-phone run 49514249894, U942 L-dark: at 360 dp / font 1.3 the button sits below the fold once the
+# phone-number line shows): bring it into view, centred, before the tap.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Other ways to start$"
 - tapOn:
     id: "sign-first-other-ways"
 - extendedWaitUntil:
