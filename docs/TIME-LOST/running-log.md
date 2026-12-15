@@ -1,0 +1,36 @@
+# Running log: time lost in tests and releases
+
+Newest day first. One entry per test or release day, written the same day. Each red run also has a row, with its run number, in `docs/qa/test-faults.jsonl`.
+
+Each entry says: what was being tested or released, the clock time it took, every red or stuck run with its cause and cost, and what would stop it next time.
+
+---
+
+## 15 Dec 2026: release 0.85.0 (new sign-in and gym join on both phones)
+
+**The clock:** his release yes came at 10:31 IST: "release whatever is done if it's ready". At 18:00 IST the release was still not on Play. About **7.5 hours** of waiting, and more to come.
+
+**What cost time, in order:**
+
+| What happened | Time lost | Cause | Waste? |
+|---|---|---|---|
+| 3 test groups red in the full Android run on the release copy (U630, check-in, U917). All three were wrong tests: the app had changed on purpose, and the tests still expected the old screens. | ~1.5 h (fix, then re-run) | Tests not updated in the same change as the app | Yes |
+| Build check red: a hidden button name was left with no test, after the U917 test change. | ~45 min | A quick check (seconds on the laptop) was found in the cloud | Yes |
+| Release check: the What's new line had no card tag above it. | ~5 min, but it needed one more full run | Release paperwork found on release day | Yes |
+| Proof missing on 17 cards (runs named on the cards were too old or red). | ~1 h of writing; it waits for the final runs | Card proof left to release day | Yes |
+| iPhone full run: GitHub had no free Mac, twice, each time after a 15-minute wait. | ~35 min | Cloud problem | Yes |
+| iPhone run on the backup Mac: one rest-alert test red. The same test passed on the normal Mac with the same code. | ~1.5 h (re-run on the normal Mac) | Cloud phone difference (older iPhone system on the backup Mac) | Yes |
+| The land robot could not land the branch: a conflict on an old commit. Fixed by merging main into the branch. | ~30 min | Notes pushed to main while code waited on a branch | Yes |
+| Journeys on main red: a build tool could not be downloaded. A re-run passed. | ~40 min | Cloud problem (outside service) | Yes |
+| The release gate needs a full Android run **with the owner's phone settings**, green on the first try. None existed since 13 Dec. | ~3.5 h (one more full run) | A gate rule not known until the release dry run | Yes |
+| That owner-phone run: one test did not scroll to a button that sits lower with bigger text (U942). | ~3.5 h (fix, land, full run again) | Test not run with the owner's phone settings before the release | Yes |
+| Default full run on main: one workout test red (U637, "Skip rest" stayed after the tap); the whole run stopped at the first red. The same test passed earlier on the same code. | ~3.5 h (full run again) | Suspected dropped tap on a busy screen; cause not proven | Unclear |
+| The release script refuses because the app version was raised early by hand. | Small; the tag is placed by hand | Release step done out of order | Yes |
+
+**Real app bugs found by tests today:** none.
+
+**What would have saved most of the day:**
+1. Run the release dry run (`scripts/release.py <version> --approval ...`) the moment the last change lands, not after. It names every missing item in seconds.
+2. Keep a green owner-phone full run on main every night, so the release never waits 3.5 hours for one.
+3. Fill the card proof as each change finishes, not on release day.
+4. Before a full run, run the changed tests alone with **both** phone settings (default and owner).
