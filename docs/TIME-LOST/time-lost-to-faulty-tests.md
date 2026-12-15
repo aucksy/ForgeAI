@@ -100,5 +100,6 @@ Together these 4 causes are 60 of the 83 hours.
 | TF-104 | 2026-12-15 | iPhone rest alert, app closed (ios-rest-alert-closed), backup Mac | The test tapped the right tick button for set 3, and the app did not tick it. No app cause found; the same empty top layer is in passing tests. Same family as TF-102 (a tap with no effect right after a rest). |
 | TF-111 | 2026-12-15 | phone: finish workout, exercise chart (UAT5), owner phone | The test could not find the exercise chart; it was below the screen. Passed earlier today on the same app and test. | 49580169406 (also 49569558379) | about 25 per run |
 | TF-112 | 2026-12-15 | phone: exercise card row (U637), owner phone | The Leg Extension card's More button was above the top of the screen on both tries. Passed earlier today on the same app and test. | 49580169406 | about 20 |
+| TF-113 | 2026-12-15 | phone: workout left open with the app closed (U731), default phone | The app paused the workout correctly, but the phone stayed on its PIN lock screen, so the test could not see the app. | 49579825759 | about 85 |
 
 **Before 5 Dec 2026:** red tests were not sorted by cause, so faulty tests from 15 Nov to 4 Dec cannot be listed one by one. The month history file estimates them.
