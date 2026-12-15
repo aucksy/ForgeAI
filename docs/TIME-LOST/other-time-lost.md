@@ -31,6 +31,7 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 | A short Android run could not download an Android tool (NDK). Started again. | ~10 min | Cloud problem (outside service) | Yes |
 | Both full Android runs had started at 20:27 on main's commit from just BEFORE the fixes landed (20:33). The default one stopped on a cloud phone crash (TF-109); the owner-phone one stopped on the already-fixed U942 (TF-101). Both started again on the fixed main. | ~3.3 h (the release moves from about 23:45 to about 01:30) | Full runs started on a commit that was about to be replaced; one cloud crash | Yes |
 | The cross-role journeys could not download a build plugin, second time today (TF-108). Started again. | ~40 min | Cloud problem (outside service) | Yes |
+| The 2 new full Android runs (21:13) waited in line behind the 2 old full runs that had already failed, because a newer full run now waits instead of cancelling the old one (R-1050). The start script still checks for the old "cancel" case, so it gave no warning. They started only when I cancelled the old runs at 21:42. Fix proposed to him: the start script cancels an old full run that already failed, and refuses when the old one is still green. | ~30 min | Process (two locks disagree) | No, until the fix |
 
 **Real app bugs found by tests today:** none.
 
