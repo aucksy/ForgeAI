@@ -2,6 +2,28 @@
 
 Delays that were not a faulty test: cloud machines, release paperwork, process mistakes. Faulty tests have their own file: `time-lost-to-faulty-tests.md`. This file was `running-log.md` until 15 Dec 2026.
 
+## 16 Dec 2026 (night): release 0.85.0, still waiting for clean full runs
+
+**The clock:** at 03:05 IST the release still waited for one full Android run per phone that passes on the first try. New runs started on main 50696740e (default 49652586959, owner phone 49652014278, journeys 49652613516); expected about 06:15 IST.
+
+| What happened | Time lost | Cause | Waste? |
+|---|---|---|---|
+| Owner-phone full run 49580169406 red on two exercise-card tests that passed earlier on the same app (TF-111). Labelled only; a plain new run was started. | ~1.5 h | Test passes or fails by chance (cause not found) | Yes |
+| Default full run 49579825759 red on U731: the app paused the workout correctly, but the cloud phone stayed on its PIN lock screen (TF-113). | ~1.5 h (and it could not count as the clean run) | Test setup (unlock did not hold), cause not proven | Yes |
+| Owner-phone full run 49598722548 red on U782B: the 18+ box sat under the screen on the bigger text and the test ticked it only when visible (TF-114). Same picture showed a real words bug ("the box above" while the box is below). Both fixed in R-1059. | ~2 h | Wrong test; plus one real words bug | Test part yes; the words bug was worth finding |
+| My fault rows TF-111 and TF-112 named the same run, which the fault-log test forbids. Main's build check and the land branch went red. | ~25 min | My process miss: ran the quick check, not the fault-log unit test | Yes |
+| The land robot rebased onto a fix-me commit instead of landing, because main's own check was red (the row above). One more branch check. | ~40 min | Knock-on of the row above | Yes |
+| iPhone full runs: GitHub gave no Mac 4 times in a row (49561606726, 49594956995, 49599563061, 49618141564; TF-110). Paused; one retry set for 05:31 IST. | ~4 h of iPhone time (Android did not wait) | Cloud problem (GitHub capacity) | Yes |
+| The default phone needs a new full run too: its last clean full run is from 13 Dec, and the changes since then reach native code. I had wrongly counted the default phone as done after the U731 part passed alone. | ~3 h added in parallel | My reading of the gate | Partly |
+
+**Real app bugs found tonight:** one (the 18+ message said "above" on the join screen, where the box is below).
+
+**What stops it next time:**
+- Run `python -m pytest -q scripts/ci/test_test_faults.py` before pushing any fault row (lesson saved in the brain notes).
+- Ask the gate for each lane's base before starting partial runs (`nightly_base` per lane), not after.
+- Flows that tick a box "when visible" first look down for it (done in R-1059 for the 18+ box).
+- Start iPhone full runs outside US working hours when GitHub Mac capacity is short.
+
 ## 15 Dec 2026: release 0.85.0 (new sign-in and gym join on both phones)
 
 **The clock:** his release yes came at 10:31 IST: "release whatever is done if it's ready". At 18:00 IST the release was still not on Play. About **7.5 hours** of waiting, and more to come.
