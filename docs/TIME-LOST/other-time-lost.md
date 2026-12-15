@@ -26,6 +26,9 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 | The robot rebased the fix branch because notes went to main while it waited, so the build check ran again. | ~35 min | Notes pushed to main while code waited on a branch (second time today) | Yes |
 | The same owner-phone run: a second test red (U782B). The keyboard covered the "Last name" box at the bigger text. The shared join steps had this fix since 13 Dec; this one copy did not. Fixed before the next full run. | ~35 min (one more build check) | A test fix not spread to every copy of the same steps | Yes |
 | The build check on that fix was red on 3 old problems, none an app bug: a parity check that had been skipped before (a join screen missing from the iPhone list), two fault rows naming the same run, and an old browser test that broke because its old commit fell out of the cloud copy. | ~45 min (one more build check) | Checks that run only sometimes; a test that breaks with time | Yes |
+| Other chats pushed notes to main 4 times (19:33, 20:07, 20:16) while the fix waited to land. Each push made the robot rebase the branch and run the build check again. Fixed by putting my notes on the land branch and starting the robot only when the branch check and main's check were both green. | ~1.5 h | Notes pushed to main while code waited on a branch (by other chats) | Yes |
+| iPhone full runs: GitHub had no free Mac 2 more times (normal Mac once, backup Mac for 4 of 5 groups). | ~1 h | Cloud problem (GitHub capacity, US morning) | Yes |
+| A short Android run could not download an Android tool (NDK). Started again. | ~10 min | Cloud problem (outside service) | Yes |
 
 **Real app bugs found by tests today:** none.
 
