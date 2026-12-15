@@ -181,6 +181,7 @@ appId: com.mettleup.app
     visible:
       id: "join-quiet"
     timeout: 30000
+# in-view: the join screen opens at its top, where its heading is
 - assertVisible: "^Join (?!your gym$).+$"
 - takeScreenshot: ${SHOT}-6-found-join-screen
 - openLink: "mettleup://qa-plan?find=off&reset=1"

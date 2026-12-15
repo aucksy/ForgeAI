@@ -13,6 +13,7 @@ appId: com.mettleup.app
     optional: true
 # R-1058 (D28): part A loaded the demo data, and a demo load clears the note that the one-time sign-in ask was
 # answered, so this first restart can show it once (whole run 49411933271): "Not now" opens the app as before.
+# in-view: the tab bar is always on screen, and the ask's "Not now" sits on its first view
 - extendedWaitUntil:
     visible: "^Profile$|^Not now$"
     timeout: 60000
