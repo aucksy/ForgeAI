@@ -53,12 +53,13 @@ appId: com.mettleup.app
 # in-view: the sign-in buttons sit right under the title at the top
 - assertVisible:
     id: "sign-first-google"
-- runFlow: sub-other-ways.yaml
 - runFlow:
     file: sub-see-id.yaml
     env:
       FIND: "sign-first-google"
 - takeScreenshot: ios-r1023-${TAG}-01-sign-in
+# R-1060: "Other ways to start" leaves the sign-in screen, so it goes after the Google check and the picture.
+- runFlow: sub-other-ways.yaml
 - runFlow: ios-sub-welcome-quiet.yaml
 # ================================================================ 2. the Quiet list
 - runFlow:
