@@ -203,6 +203,17 @@ export function entryHeading(e: Pick<WhatsNewEntry, 'version' | 'date'>): string
  */
 export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStability([
   {
+    // 0.85.0 (R-1057 onboarding night build). The owner set these notes himself (15 Dec 2026): "Release notes: Use
+    // this only: 1. Optimized app sign in and connect gym membership flow 2. stability improvements". Only the
+    // capital letters and the full stop were added. Same line on Android and iPhone. No watch code changed.
+    version: '0.85.0',
+    date: '15 Dec 2026',
+    stability: true,
+    lines: [
+      { text: 'Optimized app sign-in and connect gym membership flow.' },
+    ],
+  },
+  {
     // 0.84.0 (R-1045). The owner picked these 4 himself from the full list of 8 (13 Dec 2026): "let's choose
     // number 1, number 2, number 3, but remove the word kindly from it. And then number 4, and then just do
     // stability improvements." Left out: Welcome back (R-998, back to design review as F390), large text (R-985),
