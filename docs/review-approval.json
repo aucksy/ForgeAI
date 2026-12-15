@@ -57,6 +57,10 @@
     {
      "label": "Your prototype (the design)",
      "url": "https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan"
+    },
+    {
+     "label": "Pictures from the cloud phones (35 screens, light and dark)",
+     "url": "https://claude.ai/artifact/1JpduC76zu2ZgaWz21VQ7d"
     }
    ],
    "imgs": [],
@@ -128,11 +132,15 @@
     {
      "date": "15 Dec 2026",
      "text": "No release tonight, even to internal testing. Why: the new app uses two database changes (0163 wider Find my gym, 0164 number on another account) that are not live, and live database changes need your yes. An app sent out first would fail at Find my gym and at joining. On your yes the order is: the 2 database changes, then the admin panel deploy, then the app release (Play internal testing and internal TestFlight)."
+    },
+    {
+     "date": "15 Dec 2026",
+     "text": "Two red phone tests from the workout-card change of 13-14 Dec (not from the sign-up work) also blocked this build. I fixed them on the same build: the \"Superset\" chip and the round rest button on the workout card had only 40 dp of tap area on Android (now 48 dp, same look), and one test still looked for old spacing in the totals line. Card R-1064."
     }
    ],
    "serious": [],
    "needs_yes": "1) Your top 5 release notes from the list. 2) The removals R1-R7 (each can be undone alone). 3) Live steps, in this order: database changes 0163 (wider Find my gym search) and 0164 (number on another account), then the admin panel deploy (join web page, delete-account page, help articles). 4) Your release word.",
-   "status": "15 Dec ~04:45 IST: the joined app copy passes its unit tests. The phone tests found old test steps that still expected the old first screens; those are fixed (not app bugs). The 'not on the list' and 'come back from the join page' pictures now pass on Android. Running now: the whole Android phone test, the cross-role journeys and the night picture runs (normal phone and your phone settings). Nothing is released.",
+   "status": "15 Dec ~09:15 IST: every red test of the big Android phone run is explained. 5 were old test steps (fixed), 2 came from the workout-card change (fixed, card R-1064), and 1 is a start-up warning that is not from this work (watched). The last checks now run on the final copy: the whole Android phone run, the journeys run and 3 iPhone runs. When they pass, the build joins the main copy. Nothing is released.",
    "reviewed": false,
    "html": ""
   }
