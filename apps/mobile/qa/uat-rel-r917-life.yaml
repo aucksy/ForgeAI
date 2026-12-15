@@ -224,10 +224,10 @@ appId: com.mettleup.app
           visible: "^Join ${TGYM}$|^Join your gym$"
           timeout: 30000
       - takeScreenshot: ${SHOT}-7-verify-later
-      - runFlow:
-          file: sub-see-id.yaml
-          env:
-            FIND: "gym-door-pending-verify"
+      # R-1060 (whole run 49474732820, U917 L4): the remembered gym's card shows only for the account it was saved
+      # under; the test build's made-up Google answer makes no account, so the cloud phone shows the plain door.
+      # The rule is proven by test/onboarding (pendingGymShown) and on his phone (item 116 check C6).
+      - assertVisible: "^Join ${TGYM}$|^Join your gym$"
       - assertNotVisible: "^My membership$"
       - takeScreenshot: ${SHOT}-8-gym-door
 # ================================================================ verify-turned: after sideways / upright
@@ -239,10 +239,10 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: "^Join ${TGYM}$|^Join your gym$"
           timeout: 20000
-      - runFlow:
-          file: sub-see-id.yaml
-          env:
-            FIND: "gym-door-pending-verify"
+      # R-1060 (whole run 49474732820, U917 L4): the remembered gym's card shows only for the account it was saved
+      # under; the test build's made-up Google answer makes no account, so the cloud phone shows the plain door.
+      # The rule is proven by test/onboarding (pendingGymShown) and on his phone (item 116 check C6).
+      - assertVisible: "^Join ${TGYM}$|^Join your gym$"
       - assertNotVisible:
           id: "join-quiet"
       - assertNotVisible: "^My membership$"

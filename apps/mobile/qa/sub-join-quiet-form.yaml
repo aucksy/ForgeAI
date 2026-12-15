@@ -17,6 +17,12 @@ appId: com.mettleup.app
     visible:
       id: "join-quiet"
     timeout: 45000
+# R-1060 (whole run 49474732820, U630): a caller may have scrolled down to the Join button first; bring the top of
+# the screen (the lead line, just above the name row) back into view, as a person scrolls back up.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-lead"
 # The name row starts open when a name part is missing; else it is one row "Name  <full name>  ›".
 - runFlow:
     when:
