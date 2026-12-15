@@ -29,6 +29,7 @@ Each entry says: what was being tested or released, the clock time it took, ever
 | An iPhone trial of only the rest-alert tests could not work: those tests need a workout that an earlier test starts. | ~40 min | Ran tests alone that cannot run alone | Yes |
 | The robot rebased the fix branch because notes went to main while it waited, so the build check ran again. | ~35 min | Notes pushed to main while code waited on a branch (second time today) | Yes |
 | The same owner-phone run: a second test red (U782B). The keyboard covered the "Last name" box at the bigger text. The shared join steps had this fix since 13 Dec; this one copy did not. Fixed before the next full run. | ~35 min (one more build check) | A test fix not spread to every copy of the same steps | Yes |
+| The build check on that fix was red on 3 old problems, none an app bug: a parity check that had been skipped before (a join screen missing from the iPhone list), two fault rows naming the same run, and an old browser test that broke because its old commit fell out of the cloud copy. | ~45 min (one more build check) | Checks that run only sometimes; a test that breaks with time | Yes |
 
 **Real app bugs found by tests today:** none.
 
