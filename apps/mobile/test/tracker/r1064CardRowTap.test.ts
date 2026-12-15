@@ -4,7 +4,7 @@
  * above the row's bottom and the "Superset A" chip and the rest button were only 40 dp tall (r637-targets.txt).
  * The drag bar's `marginTop: -8` stuck out of the head (the hold area) the same way. The head now takes both
  * pulls, so every tap box lies inside it and the card looks the same.
- * U951 red: the totals line joins its words with no-break spaces; the flow matches any character there.
+ * (U951, same night: the phone test itself proves its totals pattern; ci_scope keeps qa files out of unit tests.)
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,7 +12,6 @@ import { describe, expect, it } from 'vitest';
 
 const read = (p: string): string => readFileSync(join(__dirname, '../..', p), 'utf8').replace(/\r\n/g, '\n');
 const card = read('src/tracker/components/ExerciseLogCard.tsx');
-const flow = read('qa/uat-rel-r951.yaml');
 
 /** The opening tag of the View that holds the chip-and-rest row (the one with onLayout={onRowLayout}). */
 function rowTag(): string {
@@ -41,10 +40,5 @@ describe('R-1064: no tap box of the card head sticks out of the head (Android cu
     expect(at).toBeGreaterThan(0);
     expect(card.slice(at, card.indexOf('/>', at))).not.toMatch(/marginTop:\s*-/);
     expect(card).toMatch(/marginTop: canDrag \? -space\.sm : 0/);
-  });
-
-  it('U951: the totals line test matches the no-break spaces and keeps its heading and anchors', () => {
-    expect(flow).not.toContain('Previous 900.kg · Target');
-    expect(flow).toContain("'^(TOTAL OF ALL SETS: )?Previous.900.kg.· Target.[0-9,]+.kg$'");
   });
 });

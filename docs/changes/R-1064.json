@@ -67,7 +67,7 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "apps/mobile/test/tracker/r1064CardRowTap.test.ts (5 tests): row has no negative bottom margin (fails on the code before: 'marginBottom: compact ? 0 : -space.sm'); head pull only when cardRowShown && !compact; negative: no row -> no pull (shared cardRowShown expression); drag bar has no negative top margin, head moves up instead (fails before); U951 pattern with no-break spaces (fails before). Phone proof owed in G6: U637 r637-targets all >= 48 dp, U951 green.",
+      "evidence": "apps/mobile/test/tracker/r1064CardRowTap.test.ts (4 tests): row has no negative bottom margin (fails on the code before: 'marginBottom: compact ? 0 : -space.sm'); head pull only when cardRowShown && !compact; negative: no row -> no pull (shared cardRowShown expression); drag bar has no negative top margin, head moves up instead (fails before). U951: the phone flow itself is the test (red before on run 49423170195, its line now matches the no-break spaces). Phone proof owed in G6: U637 r637-targets all >= 48 dp, U951 green.",
       "checks": {
         "examples": "",
         "item_kinds": "",
