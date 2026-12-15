@@ -88,6 +88,13 @@ jobs:
           case ",$only," in *,ios-r783-cards,*)
             case ",$only," in *,ios-gate-qr,*) ;; *) echo "::error::ios-r783-cards reads the member ios-gate-qr makes: name both"; bad=1 ;; esac ;;
           esac
+          # R-1060 (15 Dec 2026, iPhone runs 49414016062 and 49442541286): ios-r862-help joins a gym from no gym. After
+          # ios-gate-qr the member is in its gym; ios-share-r858's clean install in between is what empties it.
+          case ",$only," in *,ios-r862-help,*)
+            case ",$only," in *,ios-gate-qr,*)
+              case ",$only," in *,ios-share-r858,*) ;; *) echo "::error::ios-r862-help after ios-gate-qr needs ios-share-r858 (its clean install): name it too"; bad=1 ;; esac ;;
+            esac ;;
+          esac
           # R-950: ios-r950's test build carries the 'memberPlan' stand-in (other flows would see the plan pages open):
           # it runs alone, with its own kept app.
           case ",$only," in *,ios-r950,*)
