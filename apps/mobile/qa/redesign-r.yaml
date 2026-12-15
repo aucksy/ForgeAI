@@ -1024,6 +1024,15 @@ appId: com.mettleup.app
 - tapOn:
     text: "^(Shop|Gym)$"
     index: 0
+# R-1059/R-1060: after a join the Gym tab opens on "My gym"; the products sit under its "Shop" tab at the top
+# (whole run 49423170195, part R).
+- scrollUntilVisible:
+    element: "^Shop$"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: "^Shop$"
+    index: 0
 # Owner profile (360 dp, font 1.3): membership, Check in and My orders fill the screen, so the
 # shop's first product is below the edge (run 40107401680): scroll to it as the list arrives.
 - scrollUntilVisible:
@@ -1137,6 +1146,15 @@ appId: com.mettleup.app
       GYM: "${TGYM}"
 - tapOn:
     text: "^(Shop|Gym)$"
+    index: 0
+# R-1059/R-1060: after a join the Gym tab opens on "My gym"; the products sit under its "Shop" tab at the top
+# (whole run 49423170195, part R).
+- scrollUntilVisible:
+    element: "^Shop$"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: "^Shop$"
     index: 0
 # Owner profile (360 dp, font 1.3): membership, Check in and My orders fill the screen, so the
 # shop's first product is below the edge (run 40107401680): scroll to it as the list arrives.
