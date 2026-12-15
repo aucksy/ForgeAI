@@ -8,7 +8,8 @@ This folder answers one question: **where do our hours go when we test and relea
 
 | File | What it holds |
 |---|---|
-| `running-log.md` | One dated entry for each test or release day: what went red or got stuck, how long it cost, and the cause. The newest entry is at the top. |
+| `time-lost-to-faulty-tests.md` | **Start here.** Every test that went red because the test was wrong (not the app), one row each, with its cause and the time it cost, plus a summary by cause. |
+| `other-time-lost.md` | One dated entry for each test or release day for every other delay: cloud machines, release paperwork, process mistakes. The newest entry is at the top. |
 | `history-2026-11-15-to-2026-12-15.md` | One month of history, measured from GitHub's own run records: 6,965 runs. |
 
 ## Words used here
@@ -22,6 +23,7 @@ This folder answers one question: **where do our hours go when we test and relea
 
 ## How it stays up to date
 
-- Every test or release day gets an entry in `running-log.md`, written the same day.
-- Each red run is also recorded, with its run number and cause, in `docs/qa/test-faults.jsonl` (the machine-readable fault list). The running log is the plain-English view of it.
+- Every faulty test gets a row in `time-lost-to-faulty-tests.md` the same day it goes red (owner, 15 Dec 2026).
+- Every test or release day gets an entry in `other-time-lost.md` for the other delays, written the same day.
+- Each red run is also recorded, with its run number and cause, in `docs/qa/test-faults.jsonl` (the machine-readable fault list). The two files here are the plain-English view of it.
 - The month history is measured again at the start of each month.

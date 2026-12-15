@@ -21,7 +21,7 @@ Full text of each: `D:\Brain\How I Like Things\<name>.md` (home: mettleup).
 - Anything one side does that the other side must see or act on (member -> admin, admin -> member, HQ -> gym) raises a notification; questions and feedback come as a batched digest with a setting for when.
 - Never read a gym's member records straight from the database; only inside a support window the gym opened, or a test gym with his named yes.
 - Never say "Last" or "Today" for workouts: always "Previous" and "Next" (set lines, goals, Profile, finished lines, watch, store pictures, mocks). A member VERIFIES a phone number with WhatsApp: never write "check" or "checked" for it.
-- HARD (15 Dec 2026): keep `docs/TIME-LOST/` current: every test or release day adds a `running-log.md` entry the same day (red or stuck runs, cause, cost, real bugs, what stops it next time); each month adds a history file measured from GitHub run records (note keep-the-time-lost-log-current).
+- HARD (15 Dec 2026): keep `docs/TIME-LOST/` current: every faulty test (red because the test was wrong, not the app) gets a row in `time-lost-to-faulty-tests.md` the same day, with its cause and cost (owner, 15 Dec 2026); every test or release day adds an `other-time-lost.md` entry for other delays; each month adds a history file measured from GitHub run records (note keep-the-time-lost-log-current).
 
 ## ⭐ Talk in plain English
 The owner is **not a developer**. In chat, lead with what changed for them and why. All technical

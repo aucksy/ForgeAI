@@ -1,10 +1,6 @@
-# Running log: time lost in tests and releases
+# Other time lost (not faulty tests)
 
-Newest day first. One entry per test or release day, written the same day. Each red run also has a row, with its run number, in `docs/qa/test-faults.jsonl`.
-
-Each entry says: what was being tested or released, the clock time it took, every red or stuck run with its cause and cost, and what would stop it next time.
-
----
+Delays that were not a faulty test: cloud machines, release paperwork, process mistakes. Faulty tests have their own file: `time-lost-to-faulty-tests.md`. This file was `running-log.md` until 15 Dec 2026.
 
 ## 15 Dec 2026: release 0.85.0 (new sign-in and gym join on both phones)
 
