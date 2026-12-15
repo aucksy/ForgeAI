@@ -4007,7 +4007,7 @@ part_u630() {
 part_u461() {
   local rc=0
   gate_flow u461_seed gate-demo.yaml || { status=1; return 1; }
-  uat_flow uatr461 uat-rel-r461-plus.yaml || rc=1
+  uat_flow uatr461 uat-rel-r461-plus.yaml -e TCODE="$TCODE" || rc=1
   mkdir -p "$OUT/uat-release"
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r461-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r461-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1

@@ -413,8 +413,10 @@ appId: com.mettleup.app
     env:
       FIND: "^Not now$"
 - tapOn: "^Not now$"
-# Found: the gym's join screen opens straight away (R-1060, D24: no "You are a member of" card in between).
-- openLink: "mettleup://qa-plan?find=found&findGym=QA%20UAT%20Gym&findCode=QAGYM1&findEnds=2026-12-31"
+# Found: the gym's join screen opens straight away (R-1060, D24: no "You are a member of" card in between). The join
+# screen loads the gym by its code, so the made-up answer names a real gym: the run's shop gym TCODE (whole run
+# 49423170195: the made-up code QAGYM1 is no gym, and the screen said "We couldn't find this gym").
+- openLink: "mettleup://qa-plan?find=found&findGym=QA%20UAT%20Gym&findCode=${TCODE}&findEnds=2026-12-31"
 - runFlow: sub-back-to-tabs.yaml
 # R-782 (owner, 2 Dec 2026: "One way in"): Find my gym also opens from the Plan page.
 - runFlow: sub-settings-open.yaml
@@ -457,10 +459,12 @@ appId: com.mettleup.app
     env:
       FIND: "^Verify with WhatsApp$"
 - tapOn: "^Verify with WhatsApp$"
-- assertNotVisible: "^You are a member of QA UAT Gym$"
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: ".*QA UAT Gym.*"
+- assertNotVisible: "^You are a member of .*"
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 30000
+# in-view: the join screen opens at its top, where its heading is
+- assertVisible: "^Join (?!your gym$).+$"
 - takeScreenshot: rel-r461-20-found
 - openLink: "mettleup://qa-plan?find=off&reset=1"
