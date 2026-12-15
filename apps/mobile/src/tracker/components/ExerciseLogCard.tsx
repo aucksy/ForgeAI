@@ -570,6 +570,9 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     setExerciseNote(exercise.key, t);
   };
 
+  // R-1064 (night run 15 Dec 2026, U637): whether the chip-and-rest row draws. One value for the row and for the
+  // head's pull below it, so the two never drift apart.
+  const cardRowShown = !(group == null && !(sourceLine && !compact) && editing);
   return (
     <CardWidthContext.Provider value={cardW}>
     <View
@@ -591,9 +594,13 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     >
       {/* header — the small picture opens the moving demo (never autoplays here) */}
       {(wrapHandle ?? noWrap)(
-      <View>
+      // R-1064 (night run 15 Dec 2026, U637 red): Android cuts a child's tap box to its parent's box. So the head takes
+      // the pulls its children used to take: up 8 dp for the drag bar (the bar stays inside the hold area) and, when the
+      // chip-and-rest row shows on a full card, 8 dp back from the card's gap below it (the row's 48 dp tap boxes stay
+      // inside the head; before, the head ended 8 dp above them and cut them to 40 dp). The card looks the same.
+      <View style={{ marginTop: canDrag ? -space.sm : 0, marginBottom: cardRowShown && !compact ? -space.sm : 0 }}>
       {/* Inside the hold area (the name row's wrap), so holding the bar itself lifts the card. */}
-      {canDrag ? <DragGrip style={{ marginTop: -space.sm, marginBottom: space.sm - space.xs }} /> : null}
+      {canDrag ? <DragGrip style={{ marginBottom: space.sm - space.xs }} /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
         <ExerciseThumb
           catalogKey={exercise.catalogKey ?? null}
@@ -655,8 +662,9 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
       {/* Night run 14 Dec 2026 (U637, 360 dp, text 1.3): when the rest button wraps under the Superset chip, the row's
           height left out the gap between its two lines, so the rest button's 48 dp target was cut to 40 dp (its
           bottom 8 dp took no taps). No gap between lines: each 48 dp target already holds its own air. */}
-      {group == null && !(sourceLine && !compact) && editing ? null : (
-      <View onLayout={onRowLayout} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: 0, marginTop: -space.xs, marginBottom: compact ? 0 : -space.sm }}>
+      {/* R-1064: the 8 dp given back to the card's gap is now the head's own margin (above), not this row's. */}
+      {!cardRowShown ? null : (
+      <View onLayout={onRowLayout} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: 0, marginTop: -space.xs }}>
         {group != null ? (
           <Pressable
             onPress={() => setSheet('superset')}

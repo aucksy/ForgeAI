@@ -173,7 +173,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^(TOTAL OF ALL SETS: )?Previous 900.kg · Target [0-9,]+.kg$'
+      FIND: '^(TOTAL OF ALL SETS: )?Previous.900.kg.· Target.[0-9,]+.kg$'
 - assertVisible:
     id: "target-box-Barbell Curl"
 - assertNotVisible: ".*Previous total.*"

@@ -1,0 +1,127 @@
+{
+  "id": "R-1064",
+  "framework": 3,
+  "framework_rev": 3.7,
+  "title": "Two night-run reds on the live workout card: superset chip and rest button cut to 40 dp (U637), totals words test (U951)",
+  "lane": "standard",
+  "family": "A wrapper View shorter than its last row (negative bottom margin) cuts the row's tap boxes on Android. Siblings searched: every negative marginBottom in tracker/components on a row that holds a Pressable. Same family (critic): the drag bar's marginTop -8 sticks above the head wrapper (hold area). Left for a later card (C): More button hitSlop and the untagged name link.",
+  "touches": [
+    "screen"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "shared layout code; iOS does not cut child touch boxes to the parent the same way, so the iPhone run proves nothing changed there",
+    "parity": "",
+    "real_iphone": [
+      "none: layout only, proven on the simulator"
+    ]
+  },
+  "findings": [
+    "U637 red in whole run 49423170195 and main partial 49367157527",
+    "U951 red in whole run 49423170195"
+  ],
+  "approved_by": "away: 15 Dec 2026, owner asleep; his words 14 Dec ~23:40 IST: 'If there are any gaps that you identify, then you make the best decision to achieve this goal and complete this task.' These reds block landing the onboarding build.",
+  "status": "active",
+  "session_id": "52546b4b-834e-496e-ab67-0fe194c56c81",
+  "also_sessions": [],
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx",
+    "apps/mobile/test/tracker/r1064CardRowTap.test.ts",
+    "apps/mobile/qa/uat-rel-r951.yaml",
+    "docs/designs/R-1064.md",
+    "docs/changes/R-1064.json"
+  ],
+  "screens": [
+    "Live workout exercise card (chip and rest row)"
+  ],
+  "neighbour_screens": [
+    "Live workout totals box"
+  ],
+  "plan": "docs/designs/R-1064.md",
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Cause: ExerciseLogCard row marginBottom -space.sm inside the header wrapper View (R-1047). Searched: grep marginBottom: -space in apps/mobile/src/tracker/components; the only negative bottom margin on a row holding Pressables inside a wrapper is this one (DragGrip's -space.sm is a top margin on a non-tap bar). U951: grep 'TOTAL OF ALL SETS' in apps/mobile/qa: 17 lines, 16 already match any character; only uat-rel-r951:176 has plain spaces. iPhone twin: on iPhone, React Native passes a tap to a child that sticks out of its parent when the parent does not clip (the head has no overflow hidden), so the row's buttons and the drag bar were not cut there; the same layout code runs on both phones, and the fix keeps every box inside its parent on both. iPhone proof: ios-full-workout on the fix commit.",
+      "checks": {
+        "user_paths": "State: the chip-and-rest row's tap boxes. Ways in: plain card with Previous line -> rest button 48 dp; plain card without Previous -> rest button 48 dp; superset card -> chip and rest 48 dp; 360 dp at his text size, row wraps to 2 lines -> both 48 dp; editing mode -> rest hidden, row hidden when no group and no source, no pull; compact drag mode -> no pull; add or remove a superset mid-workout -> row redraws, pull follows the row; app killed and resumed -> same layout.",
+        "actions_list": "no new action: the same two buttons, only their tap box size",
+        "leave_return": "none: the two buttons open sheets inside the app; nothing leaves the app"
+      }
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "Plan docs/designs/R-1064.md: move the -8 bottom pull from the row to the header wrapper (only when the row shows and not compact); fix uat-rel-r951 line 176 to match no-break spaces. Look unchanged.",
+      "checks": {
+        "moment": "A member between sets, sweaty hands, one glance, taps Round rest or the Superset chip with a thumb.",
+        "picture": "scratchpad/wr/d/feel/r637-targets.png (today's superset card; the change is invisible: only the tap boxes grow back to 48 dp)",
+        "design_yes": "no new design: the look does not change; only the invisible tap box of two buttons grows back to 48 dp",
+        "leader": "",
+        "not_screens": ""
+      }
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic on docs/designs/R-1064.md, 15 Dec 2026 ~08:50 IST: no serious find. A: U951 pattern keeps prefix and anchors (plan fixed); drag bar marginTop -8 sticks out of the hold area (added as fix 3). B: one shared cardRowShown value (fix 4); name-link claim corrected. C: More button hitSlop above the head on a one-exercise card (~44 dp) and the name link without a body-part tag (~44 dp): later card, visible change."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/tracker/r1064CardRowTap.test.ts (5 tests): row has no negative bottom margin (fails on the code before: 'marginBottom: compact ? 0 : -space.sm'); head pull only when cardRowShown && !compact; negative: no row -> no pull (shared cardRowShown expression); drag bar has no negative top margin, head moves up instead (fails before); U951 pattern with no-break spaces (fails before). Phone proof owed in G6: U637 r637-targets all >= 48 dp, U951 green.",
+      "checks": {
+        "examples": "",
+        "item_kinds": "",
+        "platform_sides": "No Platform branch touched: the same layout on both phones; iPhone proof = ios-full-workout run (G4/G6)."
+      }
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "iphone_build": ""
+      }
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "pictures": "",
+        "screen_facts": "",
+        "feel_review": "",
+        "words": "",
+        "iphone_pictures": "",
+        "design_match": "n/a: no board"
+      },
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "",
+      "checks": {
+        "life_events": "",
+        "regression_30d": "",
+        "untested_neighbours": "",
+        "new_person": "",
+        "paired": "",
+        "iphone_flows": "",
+        "iphone_life_events": "",
+        "exits": ""
+      }
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "decisions": [],
+  "gate_log": [
+    {
+      "time": "2026-12-15T08:50+05:30",
+      "gate": "G2",
+      "A": 2,
+      "B": 3,
+      "C": 2
+    }
+  ]
+}
