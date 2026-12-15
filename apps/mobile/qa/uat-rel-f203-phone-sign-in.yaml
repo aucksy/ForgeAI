@@ -15,7 +15,7 @@
 #     every old way in is still there).
 #  3. Skip: back to the first screen, exactly as today (regression).
 #  4. negative: "Verify with WhatsApp" with no number says "Type your 10-digit mobile number." and finds nothing.
-#  4b. R-587 negative: a number and a name but no 18+ tick: "Please tick the box above..." and nothing is checked.
+#  4b. R-587 negative: a number and a name but no 18+ tick: "Please tick the box to confirm..." and nothing is checked.
 #  5. not found: "We did not find your number at a gym on MettleUp", "Set up the app" and "Try another number";
 #     Try another number = the boxes again.
 #  6. found at 2 gyms: "We found you at 2 gyms...", "We found you: trainer at QA UAT Gym.", "We found you: member of
@@ -201,7 +201,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Please tick the box above\\..*"
+      FIND: "^Please tick the box to confirm .*"
 - assertNotVisible: "^We did not find your number at a gym on MettleUp$"
 - takeScreenshot: rel-f203-4b-needs-tick
 - runFlow: sub-agree.yaml

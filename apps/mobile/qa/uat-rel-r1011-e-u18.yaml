@@ -1,5 +1,5 @@
 # R-1011 (ledger ON-A): the 18+ box and a Google failure. SHOT = picture prefix.
-#  1. Google tapped with the box NOT ticked -> "Please tick the box above. You need to be 18 or older and agree to the
+#  1. Google tapped with the box NOT ticked -> "Please tick the box to confirm you are 18 or older and agree to the
 #     terms and privacy notice." Nothing signs in. NEGATIVE: no Apple button on Android (D17), no gym join here.
 #  1b. R-1057 (brief S point 5): the small "I am under 18" link opens a kind stop, "MettleUp is for people aged 18 or
 #     older.", with Close; Close brings the sign-in buttons back. Nothing signs in.
@@ -34,7 +34,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Please tick the box above. You need to be 18 or older and agree to the terms and privacy notice.$"
+      FIND: "^Please tick the box to confirm you are 18 or older and agree to the terms and privacy notice.$"
 - assertNotVisible: ".*Apple.*"
 - assertNotVisible: "^Join my gym$"
 - takeScreenshot: ${SHOT}-1-tick-needed

@@ -36,7 +36,7 @@ const read = (p: string): string => readFileSync(resolve(__dirname, '../../src',
 // Launch plan D5/D6 (21 Oct 2026): joining a gym needs the 18+ / terms box ticked.
 describe('join agreement', () => {
   it('blocks a join until the box is ticked, and names what to do', () => {
-    expect(agreementWords(false)).toMatch(/^Please tick the box above\./);
+    expect(agreementWords(false)).toMatch(/^Please tick the box to confirm you are 18 or older/);
     expect(agreementWords(false)).toMatch(/18 or older/);
     expect(agreementWords(false)).toMatch(/terms and privacy notice/);
     expect(agreementWords(true)).toBeNull();

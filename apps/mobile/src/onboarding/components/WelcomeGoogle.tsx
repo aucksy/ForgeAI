@@ -19,7 +19,7 @@
  *
  * D7 (owner, 10 Nov 2026, "all as recommended"): above the button, the same "I'm 18 or older, and I agree to
  * MettleUp's terms and privacy notice" box as a gym join (shop/JoinAgreement). Google's sign-in starts only
- * with it ticked; a tap without it says "Please tick the box above...". Once ticked on this phone it is remembered
+ * with it ticked; a tap without it says "Please tick the box to confirm...". Once ticked on this phone it is remembered
  * (shop/useTermsAgreement.ts), so the box is not shown again.
  *
  * 0.57.1 review: one sign-in and one restore at a time (a ref, not the drawn phase: two taps in one frame

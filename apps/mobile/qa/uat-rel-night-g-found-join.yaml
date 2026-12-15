@@ -118,6 +118,13 @@ appId: com.mettleup.app
             - hideKeyboard
 # D3: the 18+ box shows here only when this phone has no tick yet. Android starts from the demo data and "Not now" on
 # the sign-in ask (gate-demo.yaml), so no sign-in took the tick: tick it, as sub-join-quiet-form.yaml does.
+# R-1059 (TF-114): on the owner phone's bigger text the 18+ box sits under the screen, and "when visible" skipped
+# the tick. Look down for it first; it may be absent on purpose (the sign-in already took the tick).
+- scrollUntilVisible:
+    element: "I'm 18 or older.*"
+    direction: DOWN
+    timeout: 8000
+    optional: true
 - runFlow:
     when:
       visible:

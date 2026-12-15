@@ -2,8 +2,8 @@
 # older, and I agree to MettleUp's terms and privacy notice" box before "Continue with Google", on the
 # welcome screen and in Settings -> "Backup and restore" (src/shop/useTermsAgreement.ts, joinTerms.ts).
 #  1. Fresh install: the box sits above "Continue with Google", not ticked, with "Terms" and "Privacy notice";
-#     no message yet (negative: nothing says "Please tick the box above" before a tap).
-#  2. "Continue with Google" without the tick: "Please tick the box above. You need to be 18 or older and agree
+#     no message yet (negative: nothing says "Please tick the box to confirm" before a tap).
+#  2. "Continue with Google" without the tick: "Please tick the box to confirm you are 18 or older and agree
 #     to the terms and privacy notice." and Google's sign-in does not open (the welcome stays: "Join my gym" is still there).
 #  3. Tick: the message goes. Untick + tap again: the message is back (an untick takes the tick back).
 #  4. Interruption: ticked, the app killed and opened again: the box is remembered (not shown again).
@@ -59,7 +59,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '^Privacy notice$'
-- assertNotVisible: "Please tick the box above.*"
+- assertNotVisible: "Please tick the box to confirm.*"
 - takeScreenshot: rel-d7-1-welcome-box
 # ---------------------------------------------------------------- 2. Continue without the tick
 - runFlow:
@@ -68,13 +68,13 @@ appId: com.mettleup.app
       FIND: '^Continue with Google$'
 - tapOn: "^Continue with Google$"
 - extendedWaitUntil:
-    visible: "^Please tick the box above\\. You need to be 18 or older and agree to the terms and privacy notice\\.$"
+    visible: "^Please tick the box to confirm you are 18 or older and agree to the terms and privacy notice\\.$"
     timeout: 10000
     optional: true  # then sub-see
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Please tick the box above\. You need to be 18 or older and agree to the terms and privacy notice\.$'
+      FIND: '^Please tick the box to confirm you are 18 or older and agree to the terms and privacy notice\.$'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -94,7 +94,7 @@ appId: com.mettleup.app
 - assertVisible:
     text: "I'm 18 or older.*"
     checked: true
-- assertNotVisible: "Please tick the box above.*"
+- assertNotVisible: "Please tick the box to confirm.*"
 - takeScreenshot: rel-d7-3-welcome-ticked
 - runFlow:
     file: sub-see.yaml
@@ -114,13 +114,13 @@ appId: com.mettleup.app
       FIND: '^Continue with Google$'
 - tapOn: "^Continue with Google$"
 - extendedWaitUntil:
-    visible: "^Please tick the box above\\. You need to be 18 or older and agree to the terms and privacy notice\\.$"
+    visible: "^Please tick the box to confirm you are 18 or older and agree to the terms and privacy notice\\.$"
     timeout: 10000
     optional: true  # then sub-see
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Please tick the box above\. You need to be 18 or older and agree to the terms and privacy notice\.$'
+      FIND: '^Please tick the box to confirm you are 18 or older and agree to the terms and privacy notice\.$'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -163,7 +163,7 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 20000
 - assertNotVisible: "I'm 18 or older.*"
-- assertNotVisible: "Please tick the box above.*"
+- assertNotVisible: "Please tick the box to confirm.*"
 - takeScreenshot: rel-d7-4-welcome-remembered
 # ---------------------------------------------------------------- 5. Settings, after the demo started the phone afresh
 - scrollUntilVisible:
@@ -200,20 +200,20 @@ appId: com.mettleup.app
 - assertVisible:
     text: "I'm 18 or older, and I agree to MettleUp's terms and privacy notice"
     checked: false
-- assertNotVisible: "Please tick the box above.*"
+- assertNotVisible: "Please tick the box to confirm.*"
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: '^Use Google instead$'
 - tapOn: "^Use Google instead$"
 - extendedWaitUntil:
-    visible: "^Please tick the box above\\. You need to be 18 or older and agree to the terms and privacy notice\\.$"
+    visible: "^Please tick the box to confirm you are 18 or older and agree to the terms and privacy notice\\.$"
     timeout: 10000
     optional: true  # then sub-see
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Please tick the box above\. You need to be 18 or older and agree to the terms and privacy notice\.$'
+      FIND: '^Please tick the box to confirm you are 18 or older and agree to the terms and privacy notice\.$'
 # Google's sign-in did not open: still on the page, the button right above the line (the card's title is
 # scrolled off the top on his phone, run 42992878027).
 - runFlow:
@@ -242,20 +242,20 @@ appId: com.mettleup.app
 - assertVisible:
     text: "I'm 18 or older, and I agree to MettleUp's terms and privacy notice"
     checked: false
-- assertNotVisible: "Please tick the box above.*"
+- assertNotVisible: "Please tick the box to confirm.*"
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: '^Find my Drive backup$'
 - tapOn: "^Find my Drive backup$"
 - extendedWaitUntil:
-    visible: "^Please tick the box above\\. You need to be 18 or older and agree to the terms and privacy notice\\.$"
+    visible: "^Please tick the box to confirm you are 18 or older and agree to the terms and privacy notice\\.$"
     timeout: 10000
     optional: true  # then sub-see
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Please tick the box above\. You need to be 18 or older and agree to the terms and privacy notice\.$'
+      FIND: '^Please tick the box to confirm you are 18 or older and agree to the terms and privacy notice\.$'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -288,7 +288,7 @@ appId: com.mettleup.app
 - assertVisible:
     text: "I'm 18 or older.*"
     checked: true
-- assertNotVisible: "Please tick the box above.*"
+- assertNotVisible: "Please tick the box to confirm.*"
 - takeScreenshot: rel-d7-6-settings-ticked
 - runFlow: sub-back-to-tabs.yaml
 - runFlow:

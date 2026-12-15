@@ -14,7 +14,7 @@ export const TERMS_URL = `${LEGAL_BASE}/terms.html`;
 
 export const AGREE_LABEL = "I'm 18 or older, and I agree to MettleUp's terms and privacy notice";
 // member-words (10 Nov 2026, fresh-reader check): say where the box is; name both documents, as the box does.
-export const AGREE_NEEDED = 'Please tick the box above. You need to be 18 or older and agree to the terms and privacy notice.';
+export const AGREE_NEEDED = 'Please tick the box to confirm you are 18 or older and agree to the terms and privacy notice.';
 
 /** Join may go ahead only with the box ticked. */
 export function agreementWords(agreed: boolean): string | null {
