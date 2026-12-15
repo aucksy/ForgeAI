@@ -40,6 +40,15 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^${GYM}$"
     timeout: 45000
+# R-1059/R-1060: after a join the Gym tab opens on "My gym" (her membership first); the products sit under its
+# "Shop" tab at the top (journeys run 49423190236 looked for them on "My gym").
+- scrollUntilVisible:
+    element: "^Shop$"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: "^Shop$"
+    index: 0
 # Release A: the Gym tab, membership and Check in first; its "Shop" part once the list arrives.
 - scrollUntilVisible:
     element: "QA Bottle, .*"
