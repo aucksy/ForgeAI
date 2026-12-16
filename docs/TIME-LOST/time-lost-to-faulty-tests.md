@@ -41,6 +41,8 @@ This section is written for a reviewer who has not seen these chats. It states f
 | TF-113 | unknown | default phone, U731: the app paused the workout correctly, but the phone stayed on its PIN lock screen | 1 (partial re-run made it count) |
 | TF-114 | wrong test, flow-scroll | owner phone, U782B: the 18+ box sat under the screen, and the test ticked it only "when visible" | 1 |
 | TF-115 | unknown | iPhone App Store pictures trial never reached the workout screen | 0 (tooling) |
+| TF-116 | 2026-12-16 | iPhone: gym link opens the app (ios-r950, big iPhone) | The app opened on the plain sign-in screen instead of the gym's sign-in screen. Small iPhone passed. Suspected app bug (link lost while the app starts); not proven. | 49709860963 | about 35 |
+| TF-117 | 2026-12-16 | iPhone: returning member (ios-r998, big iPhone) | The saved screen showed no app at all. Small iPhone passed. May share TF-116's cause. | 49701714479 | about 10 |
 
 The pattern: **4 of the 6 owner-phone reds were about scrolling** (something above, below or under the keyboard at the owner's bigger text). The other 2 are taps with no effect right after a rest (cause never found).
 
