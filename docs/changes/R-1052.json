@@ -72,16 +72,23 @@
       "evidence": "apps/mobile/test/tracker/r1052NoSetMarks.test.ts, local vitest 14 Dec 2026. Before the code change: 2 failed (set row still has 'set-why-'; card still passes whyMark/markedSets), 3 passed (box 'i' checks). After: 5/5 passed. r707TopFive F253 set-row look test replaced by a no-mark check."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI ci.yml 49652840750 green on the release copy 50696740e (15 Dec 2026), first attempt, at or after this card's last code commit.",
+      "checks": {
+        "iphone_build": "iPhone full run ios.yml 49677178700 green on 50696740e: simulator build, launch check and every iPhone flow group."
+      }
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Code review 15 Dec 2026 ~14:55 IST by a fresh worker reviewer that did not write it (read-only, every code commit of the card since v0.84.0). 1 commit, A=0, B=1: three flows still name set-why-* only in assertNotVisible guards (on purpose, the card's plan keeps them). The reason stays on the target box 'i'.",
+      "checks": {
+        "pictures": "Workout pictures of run 49652586959 (u454, u576): no 'i' on set numbers, the box 'i' kept.",
+        "iphone_pictures": "iPhone full run 49677178700 pictures (small and big iPhone, light and dark) read."
+      }
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "No 'i' on set numbers: u454, u576 flows keep assertNotVisible set-why guards; unit r1052NoSetMarks. Release copy 50696740e (15 Dec 2026): CI ci.yml 49652840750 green (unit tests incl. the card's own tests, panel and admin checks); Android whole phone run qa-device.yml 49652586959 green (every part, default profile, API 34, normal text, light and dark parts); iPhone full run ios.yml 49677178700 green (small and big iPhone, normal text, light and dark groups); cross-role journeys qa-journeys.yml 49652613516 green."
     },
     "G7_delivered": {
       "done": false,

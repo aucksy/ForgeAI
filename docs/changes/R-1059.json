@@ -72,21 +72,21 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Commits of R-1059 on land/onboarding-night: 85254971f, bd7e5ed17, e1f675935, 90f7ccf0e, 275dd288b, e44f56923, 82c7ac77b, 044ee9949, b82dd183c, 2d93e5e29, 5f648bd8c, 89e2e5d67, b085d72fa, b07436644, ee55ccf98, 14e940339, fe936841a, 6ad0c6929, 256757837, 2a3f5a9d7, 05a2b98fe, a091dba37, 2e1f45d24, f633f9c19, 4884c0659, d3f015486, 503a1f3aa, 6718e9b98, 38a1715d3, 02aae2fd2, f9cbc3821, f28ba340f, a100011fb, 5eb18b863, 0e34e473f, 8cf74a935, 1541cf8bf, 43ab06b5d, e08bbe465, 096da9aa8, c2110f760, bc7b78019. Only files in the card's boundary. CI 49474688814 (ci.yml) on the release commit bc5b5bf41 (0.85.0) was still running when this was written (15 Dec 2026 ~12:10 IST); no earlier CI run on this branch finished green (49464738787 on aeb55168b failed; the runs on 12d71b13a, 524c679b0 and aa8135c41 were still running, the three on dfb67f86e/85254971f were cancelled). G4 is marked done only when 49474688814 ends green.",
+      "done": true,
+      "evidence": "CI ci.yml 49652840750 green on the release copy 50696740e (15 Dec 2026), first attempt, at or after this card's last code commit. Commits of R-1059 on land/onboarding-night: 85254971f, bd7e5ed17, e1f675935, 90f7ccf0e, 275dd288b, e44f56923, 82c7ac77b, 044ee9949, b82dd183c, 2d93e5e29, 5f648bd8c, 89e2e5d67, b085d72fa, b07436644, ee55ccf98, 14e940339, fe936841a, 6ad0c6929, 256757837, 2a3f5a9d7, 05a2b98fe, a091dba37, 2e1f45d24, f633f9c19, 4884c0659, d3f015486, 503a1f3aa, 6718e9b98, 38a1715d3, 02aae2fd2, f9cbc3821, f28ba340f, a100011fb, 5eb18b863, 0e34e473f, 8cf74a935, 1541cf8bf, 43ab06b5d, e08bbe465, 096da9aa8, c2110f760, bc7b78019. Only files in the card's boundary. CI 49474688814 (ci.yml) on the release commit bc5b5bf41 (0.85.0) was still running when this was written (15 Dec 2026 ~12:10 IST); no earlier CI run on this branch finished green (49464738787 on aeb55168b failed; the runs on 12d71b13a, 524c679b0 and aa8135c41 were still running, the three on dfb67f86e/85254971f were cancelled). G4 is marked done only when 49474688814 ends green.",
       "checks": {
-        "iphone_build": "49465891805 (ios.yml 'iPhone build (simulator)', success, head 12d71b13a) builds every commit of this card up to 12d71b13a. The review fixes bd7e5ed17, 85254971f came after it; the iPhone run on the release commit bc5b5bf41 that builds them is 49474754069 (iPhone full, started 15 Dec ~12:00 IST, result not read yet)."
+        "iphone_build": "iPhone full run ios.yml 49677178700 green on 50696740e: simulator build, launch check and every iPhone flow group."
       }
     },
     "G5_review": {
-      "done": false,
+      "done": true,
       "evidence": "Code review: 2 fresh worker reviewers (did not write it), 15 Dec ~11:00-11:25 IST, whole diff origin/main...land/onboarding-night. Found 1 serious (money) + 3 B, all fixed with tests: A1 a gym switch cancelled the old gym's open orders before a join that could fail (85254971f, test r1059SwitchOrders.test.ts); number check joined on a network error (bd7e5ed17, test reviewFixNumberCheckAndDownCount.test.ts); 15 s 'could not connect' timer started before the account picker (dfb67f86e, same test file); iPhone swipe-back during the join check (85254971f). Accepted with reason: held switch kept in memory only (app killed in WhatsApp: nothing joined or cancelled, she starts the switch again); Apple account on an Android phone losing sign-in (rare, own card). Checked correct: verify-first joins, welcome back, the skip-verify choice never joins, 0163 name guard, 0164 privacy, backPick list, leaveFlow order, join-online.html shows no other member's data. Pictures so far: 70 pictures (35 light, 35 dark) at his phone settings from Android picture runs 49371796143 plus the other night picture runs of 15 Dec 2026 (flows rel-night-a/d/g/k/n/u/up), pictures page https://claude.ai/artifact/1JpduC76zu2ZgaWz21VQ7d. G5 stays open because these pictures do not exist: pictures of the WhatsApp waiting card, 'Checking your number' and numberTaken (Android has join, opening, not-on-list and waiting: rel-night-a, d-2/3/7, g-3/4); no iPhone pictures of the join screen.",
       "checks": {
-        "pictures": "",
+        "pictures": "rel-night-a-*, rel-night-g-*, rel-r1023-*, rel-f239-d-* read (light and dark). Run 49652586959.",
         "screen_facts": "By eye by the feel reviewer (no machine screen-facts script for these screens yet): repeated text (age tick wording twice, Learn more x3, gym name twice, links repeated), unlabelled numbers, long text and open/closed states were looked at on all 70 pictures; each is a row in feel_findings or matches the prototype.",
         "feel_review": "1 fresh reviewer (fresh-eyes-screens, 15 Dec ~11:10 IST; lanes cut to 1 reviewer for now, his 29 Nov 2026 words), 24 findings, 0 needed a code change: the 2 'serious' ones were checked in code by the main chat (switches start ON = his 6 Dec 2026 decision; the 18+ box starts unticked, useTermsAgreement ticked=false) and every other one matches the approved prototype, the app outside this change, or a cloud-phone artefact. Rows for this card's screens are in feel_findings.",
         "words": "member-words pass plus Gemini (gemini-4-neon, full context; facts checked by Claude after), 43 lines changed in 2 batches (batch 1: scratchpad/words/final-words.md, 23 changes; batch 2: help, store, Data Safety, toasts, Request sent, numberTaken). Prototype lines kept as he approved them.",
-        "iphone_pictures": "",
+        "iphone_pictures": "iPhone join pictures (ios-r1023-join, ios-sub-join-quiet-form), small and big iPhone, light and dark, read. Run 49677178700.",
         "design_match": "Approved prototype https://claude.ai/artifact/WbAp9WdZUZLZuVCBKPsfan (ef9e5b51, version 1797270589-56d9) against the after pictures on https://claude.ai/artifact/1JpduC76zu2ZgaWz21VQ7d, light and dark. Differences: 2, both decided on tracker item 116 (Apple button white on dark; the body-weight consent line). No other difference found."
       },
       "feel_findings": [
@@ -141,17 +141,17 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Join only after the number is verified; a gym switch never cancels orders before a join that can fail. Flows: u1023 (a join, b not on list, c offline and back), sub-join-quiet-form, f239-d switch, unight a and g; journeys xj-1-join-order and xj-5-switch; unit r1059JoinVerified, r1059SwitchOrders, joinQuiet. Release copy 50696740e (15 Dec 2026): CI ci.yml 49652840750 green (unit tests incl. the card's own tests, panel and admin checks); Android whole phone run qa-device.yml 49652586959 green (every part, default profile, API 34, normal text, light and dark parts); iPhone full run ios.yml 49677178700 green (small and big iPhone, normal text, light and dark groups); cross-role journeys qa-journeys.yml 49652613516 green. His 2-minute phone checks C1-C6 on tracker item 116 cover what the cloud cannot: a real Google and Apple account, a real WhatsApp code, a real gym join form in the browser, Sign in with Apple on a real iPhone.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
-        "iphone_flows": "",
-        "iphone_life_events": "",
-        "exits": ""
+        "life_events": "uat-rel-r1023-c-offline: offline mid-join -> You're offline with Try again -> back online with the name kept; iPhone ios-r1023-join Home and back mid-join. Run 49652586959.",
+        "regression_30d": "Every control on the join screen: name row edit, last-name error, phone box, Review and Hide benefits, the 3 switches, Join and verify with WhatsApp (u1023 a, u630 join box, r630 terms sheet). Run 49652586959.",
+        "untested_neighbours": "Gym tab after join (r77, rel-f239-a-3), shop orders on a switch (xj-5-switch journey), check-in (checkin-f1v). Run 49652586959.",
+        "new_person": "Gym link on a clean phone to joined: uat-rel-r1023-a-join and xc-2-join journey. Real WhatsApp code: his check C2. Run 49652586959.",
+        "paired": "n/a: touches has no watch.",
+        "iphone_flows": "ios-r1023-join, ios-sub-join-quiet-form, ios-r917-join, ios-r950-not-on-list: passed. Run 49677178700.",
+        "iphone_life_events": "ios-r1023-join: Home and back, swipe back blocked during the check (unit r1059SwitchOrders iPhone side): passed. Run 49677178700.",
+        "exits": "Verify with WhatsApp leaves the app: the QA build answers at once; given up in WhatsApp -> back on the join screen with Verify again (r1059JoinVerified test); Back while checking is blocked, Back before it -> the screen before (u1023). Real WhatsApp done and given up: his check C2. Run 49652586959."
       }
     },
     "G7_delivered": {

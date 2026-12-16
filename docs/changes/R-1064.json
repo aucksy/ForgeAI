@@ -75,37 +75,68 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Commits of R-1064 on land/onboarding-night: 00d8c3acc, 22c747a52. Only files in the card's boundary. CI 49474688814 (ci.yml) on the release commit bc5b5bf41 (0.85.0) was still running when this was written (15 Dec 2026 ~12:10 IST); no earlier CI run on this branch finished green (49464738787 on aeb55168b failed; the runs on 12d71b13a, 524c679b0 and aa8135c41 were still running, the three on dfb67f86e/85254971f were cancelled). G4 is marked done only when 49474688814 ends green.",
+      "done": true,
+      "evidence": "CI ci.yml 49652840750 green on the release copy 50696740e (15 Dec 2026), first attempt, at or after this card's last code commit. Commits of R-1064 on land/onboarding-night: 00d8c3acc, 22c747a52. Only files in the card's boundary. CI 49474688814 (ci.yml) on the release commit bc5b5bf41 (0.85.0) was still running when this was written (15 Dec 2026 ~12:10 IST); no earlier CI run on this branch finished green (49464738787 on aeb55168b failed; the runs on 12d71b13a, 524c679b0 and aa8135c41 were still running, the three on dfb67f86e/85254971f were cancelled). G4 is marked done only when 49474688814 ends green.",
       "checks": {
-        "iphone_build": "49465891805 (ios.yml 'iPhone build (simulator)', success, head 12d71b13a on land/onboarding-night: builds every app commit of this card; also 49453631658, success, head 00d8c3acc)"
+        "iphone_build": "iPhone full run ios.yml 49677178700 green on 50696740e: simulator build, launch check and every iPhone flow group."
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "Code review: 2 fresh worker reviewers (did not write it), 15 Dec ~11:00-11:25 IST, whole diff origin/main...land/onboarding-night. Found 1 serious (money) + 3 B, all fixed with tests: A1 a gym switch cancelled the old gym's open orders before a join that could fail (85254971f, test r1059SwitchOrders.test.ts); number check joined on a network error (bd7e5ed17, test reviewFixNumberCheckAndDownCount.test.ts); 15 s 'could not connect' timer started before the account picker (dfb67f86e, same test file); iPhone swipe-back during the join check (85254971f). Accepted with reason: held switch kept in memory only (app killed in WhatsApp: nothing joined or cancelled, she starts the switch again); Apple account on an Android phone losing sign-in (rare, own card). Checked correct: verify-first joins, welcome back, the skip-verify choice never joins, 0163 name guard, 0164 privacy, backPick list, leaveFlow order, join-online.html shows no other member's data. Open for G5: the feel review of 15 Dec saw only onboarding pictures; the live workout card was not pictured or reviewed (U637 tap boxes, U951 totals line).",
+      "done": true,
+      "evidence": "Feel review 15 Dec 2026 ~14:50 IST: 1 fresh-eyes-screens reviewer, 10 workout pictures (whole run 49474732820 piece 4, workout code unchanged since), 16 findings (4 A, 12 B); the main chat checked each A in the pictures and flows: all 4 not_a_problem (test typed 70 kg by hand for a record; I'm back ends the rest; orange = the exercise's own saved rest; In use lines as approved in R-346). The 12 B match the approved R-1020 board O4/O5/O7 (his yes 13 Dec) or the screen before 0.85. Notes: scratchpad g5-results.md. Code: the main chat's whole-diff review on 15 Dec (two worker reviewers) found nothing on the card row. Code review: 2 fresh worker reviewers (did not write it), 15 Dec ~11:00-11:25 IST, whole diff origin/main...land/onboarding-night. Found 1 serious (money) + 3 B, all fixed with tests: A1 a gym switch cancelled the old gym's open orders before a join that could fail (85254971f, test r1059SwitchOrders.test.ts); number check joined on a network error (bd7e5ed17, test reviewFixNumberCheckAndDownCount.test.ts); 15 s 'could not connect' timer started before the account picker (dfb67f86e, same test file); iPhone swipe-back during the join check (85254971f). Accepted with reason: held switch kept in memory only (app killed in WhatsApp: nothing joined or cancelled, she starts the switch again); Apple account on an Android phone losing sign-in (rare, own card). Checked correct: verify-first joins, welcome back, the skip-verify choice never joins, 0163 name guard, 0164 privacy, backPick list, leaveFlow order, join-online.html shows no other member's data. Open for G5: the feel review of 15 Dec saw only onboarding pictures; the live workout card was not pictured or reviewed (U637 tap boxes, U951 totals line).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
+        "pictures": "10 workout pictures from whole run 49474732820 piece 4 (same workout code) read by a fresh reviewer; plus this run's rel-r637-* and rel-r951-*. Run 49652586959.",
+        "screen_facts": "Checked by eye by the feel reviewer (no machine script yet): repeated text, unlabelled numbers, cut-off text, open/closed state.",
+        "feel_review": "1 fresh-eyes-screens reviewer, 16 findings, 0 fixed (all checked not_a_problem), see feel_findings.",
         "words": "n/a: no words change (tap boxes and a test line only)",
-        "iphone_pictures": "",
+        "iphone_pictures": "ios-full-workout and ios-r951-active pictures read. Run 49677178700.",
         "design_match": "n/a: no board"
       },
-      "feel_findings": []
+      "feel_findings": [
+        {
+          "screen": "workout card",
+          "what": "advice says 60 kg, rows say 70 (rel-359-01)",
+          "status": "not_a_problem",
+          "why": "the flow types 70 kg by hand for a record; later rows follow the typed weight; the box keeps the app's target"
+        },
+        {
+          "screen": "workout card",
+          "what": "no rest countdown after set 1 (rel-30b)",
+          "status": "not_a_problem",
+          "why": "the flow tapped I'm back, which ends the rest"
+        },
+        {
+          "screen": "workout card",
+          "what": "orange Rest 0:30 after all sets (rel-40, rel-41)",
+          "status": "not_a_problem",
+          "why": "orange marks the exercise's own saved rest (R-637), approved design"
+        },
+        {
+          "screen": "In use",
+          "what": "Previous 60 kg x 8 reads like the set just done",
+          "status": "not_a_problem",
+          "why": "the watch lines approved in R-346"
+        },
+        {
+          "screen": "workout card",
+          "what": "12 B items: label on scroll, Target wraps, Previous four ways, medal icon, advice length, spacing, link look",
+          "status": "not_a_problem",
+          "why": "match the approved R-1020 board O4/O5/O7 (13 Dec) or the screen before 0.85"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Live workout card: superset chip and rest button keep their 48 dp, totals words. Flows u637 (uat-rel-r637-card-row, -routine-row, -keyboard), u951 (uat-rel-r951), w; unit r1064CardRowTap, r637FeelReview. Release copy 50696740e (15 Dec 2026): CI ci.yml 49652840750 green (unit tests incl. the card's own tests, panel and admin checks); Android whole phone run qa-device.yml 49652586959 green (every part, default profile, API 34, normal text, light and dark parts); iPhone full run ios.yml 49677178700 green (small and big iPhone, normal text, light and dark groups); cross-role journeys qa-journeys.yml 49652613516 green. His 2-minute phone checks C1-C6 on tracker item 116 cover what the cloud cannot: a real Google and Apple account, a real WhatsApp code, a real gym join form in the browser, Sign in with Apple on a real iPhone.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
-        "iphone_flows": "",
-        "iphone_life_events": "",
-        "exits": ""
+        "life_events": "u763 home/kill flows reopen the workout; uat-rel-r345 Home and back, shade down (rel-345-10, -11). Run 49652586959.",
+        "regression_30d": "Card row tap, superset chip, rest button, In use, totals box driven (u637, u951, rel-345 series). Run 49652586959.",
+        "untested_neighbours": "Finish screen (uat-rel-5-finish), rest alert (ios-rest-alert). Run 49652586959.",
+        "new_person": "n/a: no link or QR.",
+        "paired": "n/a: touches has no watch.",
+        "iphone_flows": "ios-full-workout, ios-r951-active, ios-rest-alert*: passed. Run 49677178700.",
+        "iphone_life_events": "ios-rest-alert-closed (app in the background), ios-r951-active: passed. Run 49677178700.",
+        "exits": "n/a: no control on the card leaves the app."
       }
     },
     "G7_delivered": {

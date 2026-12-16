@@ -66,7 +66,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "CI green on land/r1049-upright-turn; the landing robot put it on main as b413c757a + 32d3febec (14 Dec 2026, before 00:30 IST)."
+      "evidence": "CI ci.yml 49652840750 green on the release copy 50696740e (15 Dec 2026), first attempt, at or after this card's last code commit. Earlier proof: CI green on land/r1049-upright-turn; the landing robot put it on main as b413c757a + 32d3febec (14 Dec 2026, before 00:30 IST)."
     },
     "G5_review": {
       "done": true,
@@ -83,7 +83,7 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "Phone run 49136794433 (only=u690,u791,u942,u952,u704,u917, profile owner, API 34) on a0085d32a: SUCCESS. Timeline: 7 'TURN OK ... the app stayed upright' lines, no 'TURN FAILED'; the parts' own checks (r690 box sizes, r704 no bar, r917 typed name survives the turn) still pass."
+      "evidence": "Release copy 50696740e (15 Dec 2026): CI ci.yml 49652840750 green (unit tests incl. the card's own tests, panel and admin checks); Android whole phone run qa-device.yml 49652586959 green (every part, default profile, API 34, normal text, light and dark parts); iPhone full run ios.yml 49677178700 green (small and big iPhone, normal text, light and dark groups); cross-role journeys qa-journeys.yml 49652613516 green. Earlier proof: Phone run 49136794433 (only=u690,u791,u942,u952,u704,u917, profile owner, API 34) on a0085d32a: SUCCESS. Timeline: 7 'TURN OK ... the app stayed upright' lines, no 'TURN FAILED'; the parts' own checks (r690 box sizes, r704 no bar, r917 typed name survives the turn) still pass."
     },
     "G7_delivered": {
       "done": true,

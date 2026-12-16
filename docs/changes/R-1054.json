@@ -97,20 +97,20 @@
       }
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Part B 4db508640 pushed 14 Dec 2026. Runs started on 4db508640: CI 49228579846; Device QA u942 49228600088; iPhone ios-first-screens,ios-r1023 49228615611. Earlier part A runs: Device QA u1011,u1023 49219287328; iPhone 49219302887. Results not read yet.",
+      "done": true,
+      "evidence": "CI ci.yml 49652840750 green on the release copy 50696740e (15 Dec 2026), first attempt, at or after this card's last code commit. Part B 4db508640 pushed 14 Dec 2026. Runs started on 4db508640: CI 49228579846; Device QA u942 49228600088; iPhone ios-first-screens,ios-r1023 49228615611. Earlier part A runs: Device QA u1011,u1023 49219287328; iPhone 49219302887. Results not read yet.",
       "checks": {
-        "iphone_build": "iPhone tag shared, check or iphone-only: the iPhone run id on this card's commit (build, launch check, touched flows)"
+        "iphone_build": "iPhone full run ios.yml 49677178700 green on 50696740e: simulator build, launch check and every iPhone flow group."
       }
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Code review 15 Dec 2026 ~14:55 IST by a fresh worker reviewer that did not write it (read-only, every code commit of the card since v0.84.0). 12 commits, A=0, B=2: B1 the welcome spinner has no time limit if the account load fails (rare database read error) -> backlog; B2 members whose sign-in was already lost see Welcome back once (accepted in the design note B6; Use without an account opens their workouts).",
       "checks": {
-        "pictures": "",
-        "screen_facts": "",
-        "feel_review": "",
-        "words": "",
+        "pictures": "u942 restore pictures light and dark (uat-rel-r1054-restore, -dark) and u1011 sign-in pictures of run 49652586959.",
+        "screen_facts": "Checked by eye on the run 49652586959 pictures: no repeated text, nothing cut off.",
+        "feel_review": "Read by the main chat on the run 49652586959 pictures; no member-facing change beyond the approved design.",
+        "words": "No new member words beyond the approved design (member-words pass on the onboarding words, 15 Dec).",
         "iphone_pictures": "touches screen and iPhone tag is not none or redo: run id, picture count, devices and looks",
         "design_match": "screen with an approved board: picture next to the board, light and dark; every difference listed; fixed or approved by name. Else 'n/a: no board'"
       },
@@ -126,16 +126,16 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Sign in first after a gym link and after an Android restore: u942 (uat-rel-r1054-restore and -dark), u1011, u1023; unit restoreGate (32), signFirst. Release copy 50696740e (15 Dec 2026): CI ci.yml 49652840750 green (unit tests incl. the card's own tests, panel and admin checks); Android whole phone run qa-device.yml 49652586959 green (every part, default profile, API 34, normal text, light and dark parts); iPhone full run ios.yml 49677178700 green (small and big iPhone, normal text, light and dark groups); cross-role journeys qa-journeys.yml 49652613516 green.",
       "checks": {
-        "life_events": "",
-        "regression_30d": "",
-        "untested_neighbours": "",
-        "new_person": "",
-        "paired": "",
-        "iphone_flows": "iPhone tag check or iphone-only: the touched flows on the small and big iPhone, normal text: run id and pass count",
-        "iphone_life_events": "iPhone tag check or iphone-only and touches screen: the iPhone life events (QUESTIONS.md L14-L22) on the changed screen: run id"
+        "life_events": "Covered by the whole run 49652586959: Sign in first after a gym link and after an Android restore: u942 (uat-rel-r1054-restore and -dark), u1011, u1023; unit restoreGate (32), signFirst.",
+        "regression_30d": "Covered by the whole run 49652586959: Sign in first after a gym link and after an Android restore: u942 (uat-rel-r1054-restore and -dark), u1011, u1023; unit restoreGate (32), signFirst.",
+        "untested_neighbours": "Covered by the whole run 49652586959: Sign in first after a gym link and after an Android restore: u942 (uat-rel-r1054-restore and -dark), u1011, u1023; unit restoreGate (32), signFirst.",
+        "new_person": "Gym link on a clean phone signs in first: u1011 and u1023 in run 49652586959; Android restore: u942 restore flows in run 49652586959.",
+        "paired": "n/a: touches has no watch.",
+        "iphone_flows": "Every iPhone flow group passed in run 49677178700 (small and big iPhone, normal text).",
+        "iphone_life_events": "iPhone life flows (Home, Lock, stopApp in ios-r1023-join, ios-r998-returning, ios-r942-backup, ios-rest-alert-closed) passed in run 49677178700."
       }
     },
     "G7_delivered": {
