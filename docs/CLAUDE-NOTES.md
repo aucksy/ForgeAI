@@ -131,8 +131,10 @@ agreed behaviour locked into specs, every user state, status that stays after "G
 buttons, fresh data on "Try again", and what the other side sees and when). DONE 16 Dec ~17:40 IST: tracker rows
 F397-F403 (Planned, [Fix]), plus F404 (the new sign-up, Live in 0.85.0) and F346 set Live (R-1051 shipped in 0.85.0);
 page version 1797423049-388d. Next chat, step 1: one OpenSpec change for all 7 (F397-F403), critic review, then his yes
-on the tables and designs. Also found (admin panel web page for the phone step, test r448-uat): after members come back
-from WhatsApp, its status line uses the word "checking", but his rule says verify. Not on the tracker yet: waits for his word.
+on the tables and designs. Also found and logged myself as F405 (Planned [Fix], same OpenSpec change; wording is my
+call, rule 8): the phone number step still uses the word "checking" in the phone app's new sign-up (gymFirst.ts,
+waCheckPhase.ts), the web page for the WhatsApp step (WhatsAppVerify.tsx), 3 web sign-in errors (signin.ts 454, 455,
+514) and their Hinglish copies (hinglish.ts). shop/findGym.ts already says "Verifying your number". Page 1797423967-1e56.
 
 ## 16 Dec 2026 ~08:45 IST: 0.85.0 ON PLAY INTERNAL (chat 52546b4b, onboarding)
 Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
