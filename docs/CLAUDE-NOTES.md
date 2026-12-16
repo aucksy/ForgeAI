@@ -112,6 +112,26 @@ Built from main 262fec830 (R-914 terms version 11 Dec, his "Yes, go live" ~10:00
 
 **STATE 10 Dec ~12:30 IST (chat 70b71f32):** HIS 10 Dec yes: DB live steps for 950/914/0146 + 'Yes, run them' (0136/0139/0140) -> applied live: 0149 0136 0139 0140 0146 0147 0148 0150. F357 Settings switch ON HOLD until he says build. WAITING ON HIM: yes/no on (1) admin panel deploy (R-950 gym phone + WhatsApp, Enquiries pay line + join photo, R-914 Possible duplicate) - add ADMIN_NEWS first; (2) join page + payment server deploy; (3) HQ nightly delete job R-944 (my pick later); (4) R-950 privacy lines; card 95 pick A/B; App Store Connect sign-in in simpleapps108 window. R-950 built on main (app 21e28024a); iPhone run 48461730802 pending -> G6; renew-pay has no UAT yet + UPI-after-Approve gap. R-791 on main 08eff4cb6. R-956 on land branch 281110e7f (landing robot). R-957 TOTAL OF ALL SETS on land/r957-total-everywhere, CI 48468045369, picture runs 48468119327/141698/158489 (before) 48468168717/189436/205979 (after); then feel review + item 96. Helpers a2da8421405893d34 and a77ed3dc1c1bf0b56 still own those. Then republish tracker.
 
+## 16 Dec 2026 ~17:45 IST: his 7 onboarding issues from testing 0.85.0 (chat 6917e0ed, framework reset)
+His words (16 Dec 2026, verbatim):
+> The user's name is not automatically filled in after the email verification.
+> I scanned the QR code on the Android phone, and it directed me to a webpage prompting users to join the application. However, we have decided that for Android phones, it should lead directly to the Google Play Store. Regarding iPhones, I would like users to be directed to the invite link for the time being.
+> Above 2 were discussed and it still made the mistake
+> When a returning member launches the application, the first screen automatically displays the name of the gym and prompts them to sign in with Google to access the facility. Subsequently, the second screen requests that the member join the gym by verifying their phone number. This screen should be updated to state "Verify your gym membership to unlock Metal Up Plus," followed by the remaining steps.
+> This one was not discussed. I wish it could catch these things itself..may be at the design stage but you decide
+> The "try again" button is unresponsive following the WhatsApp journey. Although I have added the member via the admin panel and attempted to retry the process, the button remains non-functional.
+> I tested the pause function for my planned journey. I submitted the request and encountered a text element that did not appear to be a button, labeled "take back my request." Selecting this text resulted in no immediate action; however, after a few seconds, the request was retracted without any confirmation. The development of this interface feature is inadequate.
+> I have approved the pause request. Initially, the admin panel contains a header labeled "requests" from the application; however, it does not clearly specify the nature of the request, even at the bottom of the page. Furthermore, after approving the request, there is no immediate notification or change reflected in the member application. After approximately 2 to 3 minutes, the plan status is updated to paused. There should be a notification regarding these actions.
+> The information on my membership card indicated that my plan was paused, and a "Got it" button was displayed. After I clicked the button, the notification disappeared. Currently, there is no indication that the plan is paused, and the "Pause my plan" button has reappeared. This design is confusing.
+> I feel like it's a gap in planning and self-verifying its work.
+
+What I did: nothing built yet (his stop point: "Stop here and wait for me to restart Claude Code before starting any bug
+fixes."). This chat replaced change-360 with OpenSpec (openspec/config.yaml holds a checklist made from these 7: his
+agreed behaviour locked into specs, every user state, status that stays after "Got it", controls that look and act like
+buttons, fresh data on "Try again", and what the other side sees and when). Next chat, step 1: a tracker backlog row
+for each issue (project-tracker skill), then one OpenSpec change for all 7, critic review, then his yes on the tables
+and designs.
+
 ## 16 Dec 2026 ~08:45 IST: 0.85.0 ON PLAY INTERNAL (chat 52546b4b, onboarding)
 Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
 - Tag v0.85.0 on 961cd9568 (annotated, quotes his 15 Dec 10:31 and 11:21 words). release-apk.yml 49701497867 green: phone internal and wear:internal hold 0.85.0 (versionCode 1000085000). Release pre-check PASS on 961cd9568.
