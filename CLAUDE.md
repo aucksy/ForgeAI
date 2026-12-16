@@ -86,7 +86,7 @@ flow in the qa-device "uat" part (real app, cloud emulator, exact words, picture
 - A v* tag builds the signed APK + AAB in GitHub Actions; a plain push to main does not build. The release keystore
   and Actions secrets are his: never create, print or hardcode them, never make a keystore in a workflow. No expo
   prebuild unless a new native module truly needs autolinking.
-- After every release, deploy, live change and finished task, update the tracker page (project-tracker skill). Before
+- In the same task, fix only the tracker rows it touches, found by number; rebuild the page only when he asks. Before
   each release or deploy, a fresh-eyes review of every changed screen.
 
 ## Tests, environment and git
