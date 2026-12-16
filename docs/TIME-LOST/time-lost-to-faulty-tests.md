@@ -13,6 +13,7 @@
 **What belongs in this file (owner, 16 Dec 2026):** "Time lost because of faulty test should only gets the documentation around time lost because of faulty test or wrong test setup. Real app bugs is not time wasted during tested and these issues should be fixed." So this file holds only red tests where the **test or its setup** was wrong. Real app bugs (and suspected ones) are not wasted time: they are fixed and tracked on the tracker. Cloud machine problems and process delays are in `other-time-lost.md`.
 
 This section is written for a reviewer who has not seen these chats. Nothing below has been built as a fix; the ideas in part 6 are only ideas.
+**The review (16 Dec 2026):** `rca-2026-12-16.md` sorts every row into five kinds of fault, measures their hours from GitHub's run records, replays old failures, and gives the plan (tracker row F406).
 
 ### 1. Release 0.85.0: time lost to faulty tests
 
