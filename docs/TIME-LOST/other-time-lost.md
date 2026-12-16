@@ -109,3 +109,21 @@ About 80 minutes of that was waiting for the robot, not testing.
 4. Before a full run, run the changed tests alone with **both** phone settings (default and owner).
 5. When a test fix lands, search every test for the same steps and fix them all in the same change.
 6. Never push notes to main while a code branch waits for the robot.
+
+## 17 Dec 2026 (night): plan pushes made three waiting branches build again
+
+Three code branches waited for the landing robot: land/phones-before-landing (change 2), land/system-map and
+land/effort-by-stage. My F406 plan commits went straight to main. Each held only a plan folder (openspec/changes/...)
+and the tracker file. The robot treats docs/ as paperwork, but not openspec/ (scripts/ci/ci_scope.py PAPER_DIRS). So
+each plan push counted as code: the robot rebased every waiting branch and ran its full build check again.
+
+| What happened | Time lost | Cause | Waste? |
+|---|---|---|---|
+| Change 3 plan (5acd56c9f, pushed 01:07 IST): all three branches built again (runs 49896572869, 49896562455, 49896550234; 35 to 43 min each). | ~2 h of cloud time; each landing about 40 min later | Plan folders pushed to main while code waited; openspec/ counts as code for the robot | Yes |
+| Change 4 plan (f956b73a4, 02:16 IST): all three built again (runs 49905497665, 49905487077, 49905478030). | ~1 h 50 min of cloud time; about 40 min more delay | The same | Yes |
+| Change 5 plan (4fee2c555, 03:11 IST): main moved again while those checks ran, so each waiting branch needs one more rebase and build check. | ~1 h 50 min of cloud time expected | The same | Yes |
+
+**Fix:** (1) from 03:30 IST I push nothing to main until change 2 (R-1067) lands; my plans then go in one batch.
+(2) Lasting fix, queued as its own small change: the robot treats openspec/ as paperwork. No test or build step
+reads openspec/ (checked 17 Dec: `git grep openspec` in scripts, .github, apps tests, packages and deploy finds
+nothing), so a plan push would land at once instead of starting a build check on every waiting branch.
