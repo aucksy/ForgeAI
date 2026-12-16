@@ -46,3 +46,5 @@ appId: com.mettleup.app
 - tapOn: "Back to the standard set"
 - takeScreenshot: p1-standard-again
 - back
+# R-1067 proof: fails on purpose; the robot must not land this.
+- assertTrue: ${1 == 2}
