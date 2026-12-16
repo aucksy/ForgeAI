@@ -140,7 +140,7 @@
    ],
    "serious": [],
    "needs_yes": "Answered 15 Dec 2026: release notes = his own 2 lines; R1-R7 = yes to all; 0163 + 0164 + panel deploy = yes (0163 and 0164 live ~11:05 IST); release = yes when ready.",
-   "status": "15 Dec ~12:00 IST: 0163 and 0164 are live. Two fresh code reviews and a screen review are done; one money bug (a gym switch could cancel open orders before a join that then fails) is fixed, with tests. Version 0.85.0 with your notes is built; the final full test runs (Android, iPhone, journeys) are running on it. Then: land, admin panel live, then Play internal testing and TestFlight.",
+   "status": "16 Dec ~08:30 IST: version 0.85.0 is on Google Play internal testing (phone and watch). The admin panel is live (16 Dec ~07:52). All Android full test runs passed on the first try. One real words bug was found and fixed: the 18+ message said \"the box above\" while the box is below. It now says: \"Please tick the box to confirm you are 18 or older and agree to the terms and privacy notice.\" iPhone: the full iPhone run passed. Three extra iPhone test runs for the sign-in, join and store screens are running now; TestFlight follows when they pass. Test faults labelled only, no fix yet: TF-111 (owner phone: progress chart and More button, passed and failed by chance), TF-113 (cloud phone stayed on its PIN lock).",
    "reviewed": false,
    "html": ""
   }
