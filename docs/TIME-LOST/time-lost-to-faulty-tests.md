@@ -10,90 +10,68 @@
 ## Learnings for a fresh review (written 16 Dec 2026, after release 0.85.0)
 
 **The owner's words (16 Dec 2026, ~09:30 IST):** "just add all the learnings in detail in the documentation that we're creating about time lost because of faulty tests. I will use a better AI model than yourself to look into this because I have trusted you to fix this for more than a month now, and you just keep coming back with same issues and giving me same reasons ... Just keep documenting everything."
+**What belongs in this file (owner, 16 Dec 2026):** "Time lost because of faulty test should only gets the documentation around time lost because of faulty test or wrong test setup. Real app bugs is not time wasted during tested and these issues should be fixed." So this file holds only red tests where the **test or its setup** was wrong. Real app bugs (and suspected ones) are not wasted time: they are fixed and tracked on the tracker. Cloud machine problems and process delays are in `other-time-lost.md`.
 
-This section is written for a reviewer who has not seen these chats. It states facts, numbers and where to find the raw data. Nothing below has been built as a fix; the ideas in part 6 are only ideas.
+This section is written for a reviewer who has not seen these chats. Nothing below has been built as a fix; the ideas in part 6 are only ideas.
 
-### 1. Release 0.85.0 in numbers
+### 1. Release 0.85.0: time lost to faulty tests
 
-- Owner's release yes: 15 Dec 2026, 10:31 IST. Android 0.85.0 on Google Play internal testing (phone and watch): 16 Dec 2026, 08:30 IST. **About 22 hours.**
-- A clean release needs about 5 hours: one full Android run per phone setting (about 3 h 15 min, they run side by side), the build check (about 25 min), the tag and the store upload (about 30 min).
-- **About 17 hours were lost.** Many delays ran side by side, so the rows of `other-time-lost.md` add up to more than 17.
-- Rough split of the 17 hours (wall clock, Android only):
-  - Faulty tests (the test was wrong, or passed and failed by chance): about 8 h.
-  - Our own process (gate rules found on release day, notes pushed to main while code waited, runs started on the wrong commit, runs waiting behind failed runs, card paperwork on release day, two fault-log mistakes): about 6 h.
-  - Cloud problems (downloads failed, a cloud phone crashed): about 2 h.
-  - iPhone: about 6 more hours (GitHub gave no Mac 6 times; trials re-run). Android did not wait for it.
-- **Real app bugs found by all these runs: one.** The 18+ message said "the box above" while the box is below (fixed in R-1059).
+- Owner's release yes: 15 Dec 2026, 10:31 IST. Android 0.85.0 on Play internal testing: 16 Dec 2026, 08:30 IST (about 22 hours; a clean release needs about 5).
+- **Faulty tests or wrong test setup cost about 8 hours** of that delay (Android). Each red full run costs about 3 h 15 min, because the release needs a full run that passes on the first try.
+- The rest of the delay (cloud machines, process) is in `other-time-lost.md`, entries of 15 and 16 Dec.
 
-### 2. Every red test during the 0.85.0 release (15-16 Dec)
+### 2. Every faulty-test red during the 0.85.0 release (15-16 Dec)
 
-| Row | Verdict | What went wrong | Full runs lost |
+| Row | Verdict | What went wrong in the test | Full runs lost |
 |---|---|---|---|
 | (15 Dec, before TF-101) | wrong test | 3 test groups (U630, check-in, U917) still expected screens the release changed on purpose | 1 |
-| (15 Dec) | wrong checker | a hidden button name had no test after the U917 change (found in the cloud, not on the laptop) | 0 (one build check) |
+| (15 Dec) | wrong test setup | a hidden button name had no test after the U917 test change (a laptop check that was first run in the cloud) | 0 (one build check) |
 | TF-101 | wrong test, flow-scroll | owner phone (bigger text): U942 tapped "Other ways to start" below the screen; U782B tapped "Last name" under the open keyboard | 1 |
-| TF-102 | unknown | U637: "Skip rest" still showed 10 s after the tap; passed on the same code before | 1 |
-| TF-104 | unknown | iPhone: the tick for set 3 was tapped and not taken, right after a rest (same family as TF-102) | 0 (iPhone) |
-| TF-108 | cloud | journeys could not download a build plugin (second time that day) | 0 (journeys re-run) |
-| TF-109 | cloud | default full run: the cloud phone's test driver crashed | 1 |
-| TF-110 | cloud | iPhone: GitHub gave no Mac, 6 runs | 0 (iPhone) |
-| TF-111 | unknown | owner phone: UAT5 could not find the chart below the screen; U637 found the "More" button above the screen on both tries; both passed earlier the same day | 1 |
-| TF-113 | unknown | default phone, U731: the app paused the workout correctly, but the phone stayed on its PIN lock screen | 1 (partial re-run made it count) |
 | TF-114 | wrong test, flow-scroll | owner phone, U782B: the 18+ box sat under the screen, and the test ticked it only "when visible" | 1 |
-| TF-115 | unknown | iPhone App Store pictures trial never reached the workout screen | 0 (tooling) |
-| TF-116 | 2026-12-16 | iPhone: gym link opens the app (ios-r950, big iPhone) | The app opened on the plain sign-in screen instead of the gym's sign-in screen. Small iPhone passed. Suspected app bug (link lost while the app starts); not proven. | 49709860963 | about 35 |
-| TF-117 | 2026-12-16 | iPhone: returning member (ios-r998, big iPhone) | The saved screen showed no app at all. Small iPhone passed. May share TF-116's cause. | 49701714479 | about 10 |
+| TF-102 | cause not found | U637: "Skip rest" still showed 10 s after the tap; passed on the same code before | 1 |
+| TF-104 | cause not found | iPhone: the tick for set 3 was tapped and not taken, right after a rest (same family as TF-102) | 0 (iPhone) |
+| TF-111 | cause not found | owner phone: UAT5 could not find the chart below the screen; U637 found the "More" button above the screen on both tries; both passed earlier the same day | 1 |
+| TF-113 | cause not found (test setup suspected) | default phone, U731: the app paused the workout correctly, but the test's phone unlock did not hold, so the PIN lock screen stayed up | 1 |
+| TF-115 | cause not found | iPhone App Store pictures trial never reached the workout screen | 0 (tooling) |
+| TF-117 | cause not found | iPhone, big phone only: ios-r998 saved screen showed no app drawn | 0 (iPhone) |
 
-The pattern: **4 of the 6 owner-phone reds were about scrolling** (something above, below or under the keyboard at the owner's bigger text). The other 2 are taps with no effect right after a rest (cause never found).
+The pattern: **all the proven faulty tests on the owner phone were about scrolling** (something above, below or under the keyboard at the owner's bigger text). The "cause not found" rows stay here until each is proven a test fault (they stay) or an app bug (they move out to the tracker and get fixed).
 
-### 3. The same causes came back after they were "fixed" (the core of the owner's complaint)
+### 3. The same test causes came back after they were "fixed" (the core of the owner's complaint)
 
-The fault tool keeps a "lock" for each fixed cause: a commit meant to stop that cause from coming back. Its report (`python scripts/ci/test_faults.py report`) lists every lock that failed. On 16 Dec 2026 it lists these leaks:
+The fault tool keeps a "lock" for each fixed cause: a commit meant to stop it coming back. Its report (`python scripts/ci/test_faults.py report`) lists every lock that failed. On 16 Dec 2026:
 
 | Cause | The lock (date) | Came back as | Times it came back |
 |---|---|---|---|
 | Test still expects old words | TF-031 lock f216aa4d1 (7 Dec); TF-016/028/034/060 lock 1fbf7e492 (11 Dec) | TF-060, TF-071, TF-081, TF-084, TF-094 | 5 |
 | New test not run alone first | TF-026 lock d49415f1c (6 Dec) | TF-063, TF-066 | 2 |
-| Card paperwork (proof missing or wrong) | TF-007/044/045/055/068 lock b2c36dea2 (11 Dec) | TF-099, TF-100, and on 16 Dec 43 missing card proofs found on release day | 3 |
-| Test taps off screen (scrolling) | TF-033 lock 6559291d3 (11 Dec) | TF-101, TF-114 (plus TF-111 suspected) | 2-3 |
-| Outside service download failed | TF-054 lock b273dc65d (9 Dec) | TF-093, TF-103, TF-107, TF-108 | 4 |
+| Test taps off screen (scrolling) | TF-033 lock 6559291d3 (11 Dec) | TF-101, TF-114 (TF-111 suspected) | 2-3 |
+| Card paperwork checked by a test (proof missing or wrong) | TF-007/044/045/055/068 lock b2c36dea2 (11 Dec) | TF-099, TF-100 | 2 |
 
-Process misses that also repeated (from `D:/Brain/Dev-Framework/misses-log.md` and `other-time-lost.md`):
-- **Notes pushed to main while code waited to land.** Each push makes the landing robot rebase the code branch and run the build check again (about 25-40 min each). Logged on 15 Dec twice by this chat, then 4 more times by other chats the same evening (about 1.5 h). It happened again on 16 Dec ~02:25 (a fix-me commit). No machine stops it.
-- **A failed full run blocks the next one.** Since R-1050 (13 Dec) a new full run waits behind a running one instead of cancelling it. The start script (`qa_dispatch.py`) still warns about the old "cancel" case, so nobody is told. A lesson existed ("never cancel a Device QA run"), and it was read the wrong way. Cost 30 min on 15 Dec.
-- **Gate rules found only on release day.** The phone gate needs, per phone setting, a full run green on its first try on an ancestor of the release. On 15 Dec the owner-phone lane had none since 13 Dec, and on 16 Dec the default lane's base was from 13 Dec too. Each discovery cost one full run (about 3.5 h).
-- **Card proof filled by script from the plan, not from the run.** On 16 Dec the cards named iPhone tests as "passed" in a run that never ran them (those tests run only when started by name). The release card check only looks for a run number, so it passed. Found by reading the run's files by hand.
-- **Fault-log mistakes by the AI.** Two rows named the same run (forbidden by the fault-log unit test); a wrong cause name. Each turned main's build check red for about 25-40 min.
+### 4. Why the test fixes did not hold (the AI's own reading; the reviewer should check it)
 
-### 4. Why the fixes did not hold (the AI's own reading; the reviewer should check it)
-
-1. **Fixes were narrow.** Each lock fixed the one test or one copy of a test step that failed. Example: the owner-phone scroll fix of 13 Dec went into the shared join steps, but one copy of the same steps (U782B) did not get it, and two days later a third copy (the 18+ tick) failed the same way.
-2. **Many locks are written rules or notes, not machine checks.** A rule that says "search every test for old words" depends on the AI remembering it; it did not, 5 times.
-3. **The owner's phone setting (bigger text) is tested only in the full run.** A change lands after a partial run on the default phone; the owner-phone break shows up hours later, in the next full run, often on release day.
-4. **A full run stops at its first red.** One faulty test hides the next one, so each fault costs a full run (about 3 h 15 min) and the faults are found one at a time.
-5. **Taps that do nothing right after a rest (TF-102, TF-104, TF-111) were never root-caused.** They were labelled "unknown" and re-run. Nobody has looked at whether the app ignores input for a moment after the rest ends (which would be an app bug a member could feel).
-6. **Release checks run only on release day.** Card proof, gate bases and release paperwork were all first checked after the owner said "release".
-7. **The AI wrote proof from what should have happened.** The 16 Dec iPhone card lines are the clearest case.
-8. **Cloud capacity (Macs, downloads) is outside our control,** but each blip costs a whole re-run because nothing retries only the failed step.
+1. **Fixes were narrow.** Each lock fixed the one test, or one copy of a test step, that failed. The owner-phone scroll fix of 13 Dec went into the shared join steps, but one copy of the same steps (U782B) did not get it, and two days later a third copy (the 18+ tick) failed the same way.
+2. **Many locks are written rules, not machine checks.** "Search every test for the old words" depends on the AI remembering it; it did not, 5 times.
+3. **The owner's phone setting (bigger text) is tested only in the full run.** A change lands after a partial run on the default phone; the owner-phone test break shows up hours later, often on release day.
+4. **A full run stops at its first red.** One faulty test hides the next, so faults are found one at a time, each costing a full run.
+5. **Taps that do nothing right after a rest (TF-102, TF-104, TF-111) were never root-caused.** Labelled "unknown" and re-run. They must be settled one way or the other: a test problem (stays here) or an app problem a member could feel (goes to the tracker and gets fixed).
+6. **Some tests run only when started by name** (iPhone trial-only tests). They were never run before release day, so their faults showed up on release day.
 
 ### 5. Where the raw data is
 
-- Every red test with its verdict and cause: `docs/qa/test-faults.jsonl` (one row per run; 107 rows on 16 Dec).
+- Every red test with its verdict and cause: `docs/qa/test-faults.jsonl`.
 - Leaked and owed locks: `python scripts/ci/test_faults.py report` (and `overdue`).
-- One month of run hours by kind and by week: `docs/TIME-LOST/history-2026-11-15-to-2026-12-15.md` (red or cancelled phone and iPhone runs: about 400 hours of cloud time in that month).
-- Every other delay, day by day: `docs/TIME-LOST/other-time-lost.md`.
-- The AI's process misses: `D:/Brain/Dev-Framework/misses-log.md`.
-- The release gate and the run rules: `scripts/ci/phone_gate.py`, `scripts/ci/card_check.py`, `scripts/ci/qa_dispatch.py`, `.github/workflows/qa-device.yml`, `.github/workflows/ios.yml`, `.github/workflows/land.yml`.
+- One month of run hours: `docs/TIME-LOST/history-2026-11-15-to-2026-12-15.md`.
+- Cloud and process delays: `docs/TIME-LOST/other-time-lost.md`. The AI's process misses: `D:/Brain/Dev-Framework/misses-log.md`.
+- The test runs and gates: `.github/workflows/qa-device.yml`, `.github/workflows/ios.yml`, `scripts/ci/phone_gate.py`, `scripts/ci/card_check.py`.
 
-### 6. Ideas raised, none built (for the reviewer to judge)
+### 6. Test ideas raised, none built (for the reviewer to judge)
 
-- The landing robot does not re-run the build check when main moved only by notes or docs.
 - Every change that touches a screen runs its partial test on the owner's phone setting too, before it lands.
-- A practice release (dry run of `scripts/release.py`) every night, so gate and card gaps show the night before.
-- The full run keeps going after a red, so one run shows every red.
-- `qa_dispatch.py` cancels an old full run that already failed, and refuses while one is still green.
-- `card_check.py` refuses an iPhone or Android proof that names a test not found in that run's files.
-- A root-cause look at "tap ignored right after a rest" (TF-102, TF-104, TF-111), on the app side.
+- The full run keeps going after a red, so one run shows every faulty test at once.
+- A machine check (not a written rule) for each lock: old words still in tests, a tap with no scroll first, a new test never run alone.
+- Trial-only iPhone tests run every night, not only on release day.
+- Settle TF-102, TF-104, TF-111 (taps ignored right after a rest): test or app.
 
 ## Summary by cause (5 Dec to 15 Dec 2026)
 

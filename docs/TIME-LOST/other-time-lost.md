@@ -2,6 +2,23 @@
 
 Delays that were not a faulty test: cloud machines, release paperwork, process mistakes. Faulty tests have their own file: `time-lost-to-faulty-tests.md`. This file was `running-log.md` until 15 Dec 2026.
 
+## Release 0.85.0: cloud and process learnings (moved here 16 Dec 2026)
+
+These were first written in the faulty-tests file. On 16 Dec 2026 the owner said that file holds only faulty tests and wrong test setup, so they live here.
+
+**Process misses that repeated:**
+- **Notes pushed to main while code waited to land.** Each push makes the landing robot rebase the code branch and run the build check again (about 25-40 min each). It happened about 6 times on 15-16 Dec (about 3 h). No machine stops it.
+- **A failed full run blocks the next one.** Since R-1050 (13 Dec) a new full run waits behind a running one. The start script (qa_dispatch.py) still warns about the old "cancel" case, so nobody is told (30 min on 15 Dec).
+- **Gate rules found only on release day.** The phone gate needs, per phone setting, a full run green on its first try. On 15 Dec the owner-phone lane had none since 13 Dec; on 16 Dec the default lane's base was from 13 Dec too. Each cost one full run (about 3.5 h).
+- **Card proof filled by a script from the plan, not from the run.** On 16 Dec the cards named iPhone tests as passed in a run that never ran them. The release card check looks only for a run number.
+- **Fault-log mistakes by the AI** (two rows naming one run; a wrong cause name). Each turned main's build check red for about 25-40 min.
+
+**Cloud:** GitHub gave no Mac 6 times (TF-110); downloads failed 4 times after their 9 Dec lock (TF-093, TF-103, TF-107, TF-108); one cloud phone crash (TF-109). Nothing retries only the failed step, so each blip costs a whole re-run.
+
+**Real app bugs (not wasted time; fixed or on the tracker):** the 18+ message said "the box above" while the box is below (fixed in R-1059); a suspected iPhone gym-link problem (TF-116, tracker F396, backlog by the owner's words).
+
+**Process ideas raised, none built:** the landing robot does not re-run the build check when main moved only by notes; a practice release every night; qa_dispatch cancels a full run that already failed; card_check refuses a test name not found in that run's files.
+
 ## 16 Dec 2026 (morning): release 0.85.0 sent to Play internal testing
 
 **The clock:** his approval was 15 Dec 10:31 IST. Android 0.85.0 reached Play internal testing (phone and watch) on 16 Dec at 08:30 IST: about 22 hours. iPhone TestFlight still waits (rows below).
