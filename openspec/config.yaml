@@ -53,6 +53,7 @@ rules:
     - "Design call: a Claude Design board is needed only for a new screen, card, pop-up or page, or a big change to an existing screen's layout or flow. Words, colours, spacing, or behaviour with the same layout need none: write 'No new design: <reason>' in the Gate and put the before and after words in the owner summary. The critic checks this call."
     - "When a design is needed, follow the design method in D:/Brain/Playbooks/product-ux.md section 4: the claude-artifacts guide topic 'design' and the Design type (never a hand-made HTML, SVG or chat mock); the impeccable skill (plus ui-ux-pro-max for app screens); the real screens copied from the live code; a parity table so every live field and feature stays; light and dark; iPhone shown where it differs; an impeccable critique fixed before he sees it. The board's version label names the change: 'change <id> design'."
   tasks:
+    - "Write every task for a medium-effort builder who has read only this change folder (his hard rule, 16 Dec 2026): the exact files, the exact change, the exact words users read (quoted), the scenario titles it serves, and its proof. Every choice is made in design.md first; a task never says decide, choose, maybe, TBD, either or as needed. End tasks.md with an empty '## Open from build' section: the builder writes a question there and stops; the planning chat (extra high effort) answers it on the same line with 'Answer:' through openspec-update-change before the build goes on."
     - "List every step the quality needs; there is no task cap. Group the tasks in numbered sections by app area and platform (for example '## 1. Member app', '## 2. iPhone', '## 3. Admin panel', '## 4. Tests and UAT'). Each task is small enough to build and prove in one go."
     - "Each task names its app area: apps/mobile, apps/dashboard, apps/hq, deploy/panel, deploy/hq, deploy/gate, supabase, packages, .github, .maestro or scripts."
     - Each task names the proof for its scenarios - a test that fails before and passes after, a negative test (the wrong thing does not happen), or a UAT step on the real screen. The owner's reported case is in the test set.
@@ -62,6 +63,7 @@ rules:
 operations:
   apply:
     guidance:
+      - The build runs in a fresh chat at medium effort (Full lane - high) that is given only this change folder. Follow tasks.md exactly and never improvise. A surprise, a missing detail or a red run with an unclear cause goes under '## Open from build' in tasks.md, and the build stops until the plan answers it.
       - Build only what the proposal, specs and design say. A new decision from the owner goes into the specs first (openspec-update-change), in the same turn.
       - Run the impact scan again on the files really changed. A new neighbour found now goes into the impact map and the specs before anything ships.
       - Fix by family - find every other place with the same cause and fix it in the same change.
