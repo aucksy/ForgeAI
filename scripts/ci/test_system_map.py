@@ -373,9 +373,20 @@ class GoneAndStable(unittest.TestCase):
         self.assertNotRegex(sm.to_json(a) + sm.to_markdown(a, feats), r"20\d\d-\d\d-\d\d")
 
 
+# Every git run in these tests acts like git on the GitHub runner (Linux): it keeps line endings as they are.
+# Git for Windows turns on core.autocrlf in its own settings file; then a rewritten file with the same text can
+# look changed to `git status` while `git add` finds nothing.
+RUNNER_GIT = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "core.autocrlf", "GIT_CONFIG_VALUE_0": "false"}
+
+
 def git(root, *args):
     subprocess.run(["git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True,
-                   capture_output=True)
+                   capture_output=True, env=dict(os.environ, **RUNNER_GIT))
+
+
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
 
 
 class RepoRuns(unittest.TestCase):
@@ -418,6 +429,160 @@ class RepoRuns(unittest.TestCase):
         git(self.root, "commit", "-q", "-m", "two")
         self.assertEqual(sm.renamed_to(self.root, GYM_FIRST), "apps/mobile/src/onboarding/gymPick.ts")
         self.assertEqual(sm.renamed_to(self.root, "apps/mobile/src/never.ts"), "")
+
+
+WORKFLOW = os.path.join(HERE, "..", "..", ".github", "workflows", "system-map.yml")
+PUSH_STEP = "- name: Push to land/system-map and start the build check"
+MAP_FILES = "docs/system-map/impact.json docs/system-map/gaps.json docs/system-map/GAPS.md"
+FAKE_TOOL = '''import os, subprocess, sys
+n = len([p for p in subprocess.run(["git", "ls-files"], capture_output=True, text=True).stdout.split()
+         if p.startswith("apps/")])
+line = "%d app code files" % n
+if "--counts" in sys.argv:
+    print(line)
+    sys.exit(0)
+with open("docs/system-map/gaps.json", "w", newline="\\n") as f:
+    f.write('{"files": %d}\\n' % n)
+with open("docs/system-map/GAPS.md", "w", newline="\\n") as f:
+    f.write(line + "\\n")
+'''
+FAKE_TEST = "import unittest\n\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n        pass\n"
+INDEX = '{"journeys": 1}\n'
+BASH = shutil.which("bash") or "bash"  # on Windows: Git's bash from PATH, never System32's
+
+
+def push_step_script():
+    """The `run:` block of the job's push step, exactly as GitHub runs it."""
+    with open(WORKFLOW, encoding="utf-8") as f:
+        lines = f.read().splitlines()
+    start = next(i for i, line in enumerate(lines) if line.strip() == PUSH_STEP)
+    run = next(i for i in range(start, len(lines)) if lines[i].strip() == "run: |")
+    indent = len(lines[run + 1]) - len(lines[run + 1].lstrip())
+    body = []
+    for line in lines[run + 1:]:
+        if line.strip() and len(line) - len(line.lstrip()) < indent:
+            break
+        body.append(line[indent:])
+    return "\n".join(body) + "\n"
+
+
+@unittest.skipUnless(os.name != "nt" or os.environ.get("SYSTEM_MAP_BASH_TESTS") == "1",
+                     "the job's push step is bash: runs in GitHub Actions (set SYSTEM_MAP_BASH_TESTS=1 to run here)")
+class JobPushStep(unittest.TestCase):
+    """The System map job's push step (.github/workflows/system-map.yml) run for real in bash, against a local
+    "origin" repo, with stand-ins for node (the connection index script) and gh. The repo's gap list tool is a
+    stand-in too: it counts the files under apps/."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.origin = os.path.join(self.tmp, "origin.git")
+        self.seed = os.path.join(self.tmp, "seed")
+        self.work = os.path.join(self.tmp, "work")
+        self.bin = os.path.join(self.tmp, "bin")
+        self.runner = os.path.join(self.tmp, "runner")
+        for d in (self.bin, self.runner):
+            os.makedirs(d)
+        self.gh_log = os.path.join(self.tmp, "gh.log")
+        self.summary = os.path.join(self.tmp, "summary.md")
+        self.stub("node", '#!/bin/sh\ncase " $* " in *" --check "*) exit 0;; esac\n'
+                          "printf '%s' '" + INDEX.strip() + "' > docs/system-map/impact.json\n"
+                          "printf '\\n' >> docs/system-map/impact.json\n")
+        self.stub("gh", '#!/bin/sh\necho "$*" >> "$GH_LOG"\n')
+        self.stub("python3", '#!/bin/sh\nexec "%s" "$@"\n' % sys.executable.replace("\\", "/"))
+        git(self.tmp, "init", "-q", "--bare", "--initial-branch=main", self.origin)
+        git(self.tmp, "clone", "-q", self.origin, self.seed)
+        git(self.seed, "checkout", "-q", "-b", "main")
+        for rel, text in (("scripts/ci/system_map.py", FAKE_TOOL), ("scripts/ci/test_system_map.py", FAKE_TEST),
+                          ("docs/system-map/impact.json", INDEX), ("apps/a.ts", "")):
+            self.put(self.seed, rel, text)
+        self.commit(self.seed, "A")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def stub(self, name, text):
+        p = os.path.join(self.bin, name)
+        with open(p, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        os.chmod(p, 0o755)
+
+    def put(self, root, rel, text):
+        p = os.path.join(root, rel)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+
+    def commit(self, root, msg):
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", msg)
+        git(root, "push", "-q", "origin", "HEAD:refs/heads/main")
+        return self.out(root, "rev-parse", "HEAD")
+
+    def out(self, root, *args):
+        return subprocess.run(["git", "-C", root, *args], capture_output=True, text=True,
+                              env=dict(os.environ, **RUNNER_GIT)).stdout.strip()
+
+    def build_at_newest_main(self):
+        """What the job does before its push step: start from the newest main and build the map files."""
+        git(self.tmp, "clone", "-q", self.origin, self.work)
+        git(self.work, "checkout", "-q", "--detach", "origin/main")
+        env = self.env()
+        for cmd in (["node", "docs/system-map/_tools/impact.mjs"], ["python3", "scripts/ci/system_map.py"]):
+            subprocess.run([BASH, "-c", " ".join(cmd)], cwd=self.work, env=env, check=True, capture_output=True)
+
+    def env(self):
+        env = dict(os.environ, MAP_FILES=MAP_FILES, RUNNER_TEMP=self.runner, GITHUB_RUN_ID="123", GH_TOKEN="x",
+                   GH_LOG=self.gh_log, GITHUB_STEP_SUMMARY=self.summary, **RUNNER_GIT)
+        env["PATH"] = self.bin + os.pathsep + env.get("PATH", "")
+        return env
+
+    def run_push_step(self):
+        script = os.path.join(self.tmp, "step.sh")
+        with open(script, "w", encoding="utf-8", newline="\n") as f:
+            f.write(push_step_script())
+        r = subprocess.run([BASH, "-e", script], cwd=self.work, env=self.env(), capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return r.stdout
+
+    def gh_calls(self):
+        return read(self.gh_log) if os.path.exists(self.gh_log) else ""
+
+    def test_something_new_is_one_commit_of_map_files_on_land_system_map_and_the_build_check_starts(self):
+        main = self.out(self.seed, "rev-parse", "HEAD")
+        self.build_at_newest_main()
+        out = self.run_push_step()
+        branch = self.out(self.seed, "ls-remote", "origin", "refs/heads/land/system-map").split()[0]
+        git(self.seed, "fetch", "-q", "origin")
+        self.assertEqual(self.out(self.seed, "rev-parse", branch + "^"), main)
+        self.assertEqual(self.out(self.seed, "show", "--name-only", "--format=", branch).split(),
+                         ["docs/system-map/GAPS.md", "docs/system-map/gaps.json"])
+        self.assertIn("1 app code files", self.out(self.seed, "log", "-1", "--format=%B", branch))
+        self.assertEqual(self.gh_calls().strip(), "workflow run ci.yml --ref land/system-map")
+        self.assertIn("Pushed", out)
+        self.assertIn("land/system-map", read(self.summary))
+
+    def test_main_moves_during_a_run(self):
+        self.build_at_newest_main()
+        self.put(self.seed, "apps/b.ts", "")  # main gets a new commit while the run builds
+        newest = self.commit(self.seed, "B")
+        out = self.run_push_step()
+        self.assertIn(f"Main moved to {newest[:12]} during the run: building again from it (try 1).", out)
+        branch = self.out(self.seed, "ls-remote", "origin", "refs/heads/land/system-map").split()[0]
+        git(self.seed, "fetch", "-q", "origin")
+        self.assertEqual(self.out(self.seed, "rev-parse", branch + "^"), newest)
+        self.assertIn("2 app code files", self.out(self.seed, "log", "-1", "--format=%B", branch))
+
+    def test_a_run_with_nothing_new_pushes_nothing_and_deletes_a_waiting_map_branch(self):
+        self.put(self.seed, "docs/system-map/gaps.json", '{"files": 1}\n')  # main already holds the current files
+        self.put(self.seed, "docs/system-map/GAPS.md", "1 app code files\n")
+        current = self.commit(self.seed, "map files")
+        git(self.seed, "push", "-q", "origin", current + "~1:refs/heads/land/system-map")  # an older waiting branch
+        self.build_at_newest_main()
+        out = self.run_push_step()
+        self.assertIn(f"The map is already current at {current[:12]}: nothing to land. Deleted the waiting "
+                      "land/system-map, which was older.", out)
+        self.assertEqual(self.out(self.seed, "ls-remote", "origin", "refs/heads/land/system-map"), "")
+        self.assertEqual(self.gh_calls(), "")
 
 
 if __name__ == "__main__":

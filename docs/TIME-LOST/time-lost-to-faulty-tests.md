@@ -152,6 +152,12 @@ Together these 4 causes are 60 of the 83 hours.
 | 2026-12-15 | Build check, R-861 privacy page "before" pictures (3 browser tests) | The test broke when time passed | The test fetched an old commit by its short name. Once main moved 200 commits on, the cloud copy no longer had it, and a short name cannot be fetched. Fixed: the full name (b5b264ed8). |
 | 2026-12-15 | Build check, iPhone parity list | An automatic checker ran only sometimes | The gym invite join screen was missing from the iPhone list. The check had been skipped on earlier runs, so the gap showed only now. Fixed (b5b264ed8). |
 
+## 16 Dec 2026 laptop case (no cloud run, so not in the fault log)
+
+| Date | Test | Cause | What happened |
+|---|---|---|---|
+| 2026-12-16 | scripts/ci/test_system_map.py, the System map job's push step (a run with nothing new), on the laptop | The test's setup was not the same as the cloud machine | Git for Windows turns line ends into CRLF (core.autocrlf=true), so git status saw an unchanged map file as changed, and the test expected a push that the real job never makes. 1 red laptop run, about 10 minutes. Fixed in the test: every git call in it sets core.autocrlf=false, as on the Linux runner (OpenSpec change keep-system-map-current). |
+
 ## Cases with no cause found yet
 
 | Row | Date | Test | What happened | Red runs | Minutes |

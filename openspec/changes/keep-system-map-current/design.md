@@ -68,6 +68,13 @@ run started by hand always gets the full build check (scripts/ci/ci_scope.py: an
    per group, so a third start replaces the waiting one; that loses nothing, because every run builds from the
    newest main). A main run checks out the newest main, and just before pushing fetches main again; if main moved,
    it rebuilds from the new main (up to 3 times).
+3b. **The push step is tested as written.** test_system_map.py reads the step's own `run:` block from the job file
+   and runs it in bash against a local "origin" repo, with stand-ins for node, gh and the gap list tool: something
+   new (one commit of map files on land/system-map, build check started), main moves during the run (built again
+   from the new main), nothing new (nothing pushed, the waiting map branch deleted). These three run on Linux (the
+   build check and the job). On Windows they run only with SYSTEM_MAP_BASH_TESTS=1, so the laptop pre-push check
+   stays fast. The tests set core.autocrlf=false like the Linux runner: Git for Windows turns it on in its own
+   settings file, and then a rewritten file with the same text looks changed to `git status`.
 4. **Gap list tool in Python (scripts/ci/system_map.py), standard library only.** It sits with the other CI robot
    scripts, its tests run in the build check's cheap part on every push (one new step), and Python tests can be run
    on the laptop one file at a time when needed. impact.mjs stays as it is (proven, Node, run in CI). Alternative
@@ -111,30 +118,42 @@ run started by hand always gets the full build check (scripts/ci/ci_scope.py: an
    (`pg_temp.` functions, temp tables) never count.
 9. **No date in the output.** The same commit gives the same bytes; the git history of GAPS.md says when it changed.
    A date would make a commit every week and hide how old the judged map really is.
-10. **Plans see the gap through the impact scan** (D:/Brain/tools/openspec/impact_scan.py, outside the repo): it
-    reads gaps.json when present; old copies without it scan as before. features.json always wins: a file it names
-    shows its rows even if an older gap list still lists it. The header shows the coverage line and two dates: when
-    features.json or journeys last changed, and when gaps.json last changed (critic B12). This edit waits for the
-    owner's yes (global rule 9: tool changes).
+10. **Plans see the gap in docs/system-map** (GAPS.md for people, gaps.json for tools), the folder every plan reads
+    before planning. The impact scan (D:/Brain/tools/openspec/impact_scan.py, outside the repo) prints it for each
+    changed file (the asking session's yes, 16 Dec 2026: "Yes: the impact_scan.py change is covered. Apply it."): it
+    reads gaps.json when present (old copies without it scan as before), features.json always wins, and the header
+    shows the coverage line and two dates, when the map rows last changed and when gaps.json last changed (critic
+    B12). Its advice says to name the file in a feature's entry list, the same rule the guard checks (decision 12).
+    Its tests: D:/Brain/tools/openspec/test_impact_scan.py (a throwaway repo with a tiny map; no network).
 11. **Schedule: Sunday 22:30 UTC (Monday 04:00 India time)**, so Monday plans start from a fresh map, away from the
     land robot's :07/:37 sweeps.
+12. **The archive waits for the map** (the asking session, 16 Dec 2026: "the owner wants the map update ENFORCED,
+    not just written"). In ~/.claude/hooks/openspec_guard.py, `map_gaps()` runs in the archive check after the
+    verify.md rules, for `openspec archive <id>` and for a hand move into changes/archive. It reads the change's
+    tasks.md, finds every file gaps.json lists (whole paths only: a longer or deeper path never counts), drops the
+    ones a features.json entry now names (so a plan can fix the map and archive in one push, without waiting about an
+    hour for the job and the robot), and refuses with "add these files to the system map first:" and the first 3.
+    No gaps.json, or one that does not parse: no check. The ask named tasks.md or design.md; only tasks.md is read
+    (constant MAP_CHECK_FILES), because design.md also names examples and neighbours: on this change it names 2
+    gap-list files it never touches (apps/mobile/index.js, gymFirst.ts) and none that tasks.md misses. Adding
+    design.md back is one line. Tests: 6 cases in ~/.claude/hooks/test_openspec_guard.py.
 
 ## Who sees what
 
 | Role or user state | What they see | What they can do |
 |---|---|---|
 | Members, gym owners, staff, trainers, HQ (every user state) | Nothing changes in any app, panel, page or message | Nothing new |
-| Planning session (Claude making an OpenSpec plan) | The impact scan's coverage line, and for a changed file the map does not know its script links or "needs a person" | Confirm the links and add the file to its features in the map |
+| Planning session (Claude making an OpenSpec plan) | GAPS.md: every app code file the map does not know, with its script links or why it needs a person | Confirm the links and add the files to the map |
 | Owner | GAPS.md on GitHub (counts per app area); the System map run in the Actions tab | Start the job by hand (Run workflow, dry or not) |
 
 ## Other side
 
-| Action | What the other side shows | When | How they are told |
-|---|---|---|---|
-| The Monday run finds a change | The landing robot's run lands land/system-map on main | After its build check passes, about 40-60 minutes | The robot's run summary; the commit on main; no message to anyone |
-| Someone starts the job by hand | The run summary shows the counts and the files that need a person | About 2 minutes | The Actions page; the files are a download of the run |
-| A plan edits features.json or journeys on main (direct, or landed by the robot) | The job rebuilds and replaces the waiting map branch | Within minutes of the push or the landing | Its run summary; no message to anyone |
-| The map branch's build check is red | The robot keeps the branch and says why in its summary | At its next sweep (every 30 minutes) | Robot summary; the next Monday run replaces the branch |
+| Action | Who must know | What their screen shows | How they are told | How fast |
+|---|---|---|---|---|
+| The Monday run finds a change | Planning sessions | The landing robot lands land/system-map; the new map files are on main | The robot's run summary; the commit on main; no message to anyone | About 40-60 minutes (build check, then the robot) |
+| Someone starts the job by hand | Whoever started it | The run summary shows the counts and the files that need a person; the files are a download of the run | The Actions page | About 120 seconds |
+| A plan edits features.json or journeys on main (direct, or landed by the robot) | Planning sessions | The job rebuilds and replaces the waiting map branch; the rebuilt files land on main | Its run summary; the commit on main; no message to anyone | The run within about 300 seconds; on main in about 40-60 minutes |
+| The map branch's build check is red | The owner, at his next robot summary | The robot keeps the branch and says why; the next run replaces the branch | Robot summary | At its next sweep, at most 1,800 seconds |
 
 ## Source of truth and refresh
 
@@ -153,16 +172,17 @@ No difference: nothing on the phones changes.
 Made with `python D:/Brain/tools/openspec/impact_scan.py <repo> .github/workflows/ci.yml docs/system-map/_tools/impact.mjs scripts/ci/land.py`
 plus a read of every consumer of the map files.
 
-| Place | What this change does to it | Still-works scenario |
-|---|---|---|
-| Build check on every push (ci.yml; map feature F-server-602, 9 journeys) | One new step of seconds: the gap list tests | still works: build check on every push |
-| Laptop pre-push hook (scripts/githooks/pre-push runs every quick ci.yml step, scripts/ci/prepush_fast.py) | Runs the new step before each push from the laptop: seconds, no network, temp files only | still works: laptop pre-push check |
-| Scope guard (scripts/ci/ci_scope.py --guard scans ci.yml for docs paths) | The new step names no docs path, so map files stay paperwork | still works: scope sorting of pushes |
-| Landing robot (land.yml, scripts/ci/land.py) | Lands land/system-map like any land/ branch; robot code unchanged | still works: other land branches land |
-| Impact scan for every plan (impact_scan.py) | Reads the rebuilt impact.json in the same format; reads gaps.json when present | still works: impact scan for files the map knows |
-| Audit tools (coverage.mjs reads impact.json; merge.mjs writes features.json and journeys) | impact.json made by the same unchanged script; features.json and journeys never written by the job | still works: audit tools read the same format |
-| Release gate (scripts/ci/phone_gate.py reads ci.yml's result on the release commit) | Main only moves to the map commit whose build check passed | still works: release gate on main |
-| Legal data-flow test (apps/dashboard/test/legal/dataFlows.test.ts reads findings.jsonl) | The job never writes findings.jsonl | still works: legal data-flow test |
+| Touched part | Also used by | Still-works scenario | Test or flow that proves it |
+|---|---|---|---|
+| Build check on every push (ci.yml; map feature F-server-602, 9 journeys): one new step of seconds | Every push of every session; the robot's landing rule | still works: build check on every push | The build check runs on this change's land branch and on the map branch, all jobs green (run ids in verify.md) |
+| Laptop pre-push hook (scripts/githooks/pre-push runs every quick ci.yml step, scripts/ci/prepush_fast.py): runs the new step | Every push from the laptop | still works: laptop pre-push check | The hook's output on this change's push: the new step ok in seconds, the push clean |
+| Scope guard (scripts/ci/ci_scope.py --guard scans ci.yml for docs paths): the new step names no docs path | The scope of every push (paperwork, flows, full) | still works: scope sorting of pushes | The step "Build-check scope guard (R-887)" green in the pre-push hook and the build check |
+| Landing robot (land.yml, scripts/ci/land.py): lands land/system-map; robot code unchanged | Every other land/ branch | still works: other land branches land | The robot's run summaries while the map branch waits (each other branch handled by the same rules) |
+| Impact scan for every plan (impact_scan.py, now reads gaps.json too): reads the rebuilt impact.json | Every OpenSpec plan, in every project with a docs/system-map | still works: impact scan for files the map knows | test_impact_scan.py (a known file shows its features as before; no gaps.json scans as before); the scan on main after the map commit lands |
+| OpenSpec guard (~/.claude/hooks/openspec_guard.py): a new archive check | Every edit, commit and archive in every repo with an openspec/ folder | still works: the OpenSpec guard's other checks | test_openspec_guard.py, the whole file: ALL PASS |
+| Audit tools (coverage.mjs reads impact.json; merge.mjs writes features.json and journeys) | The next audit | still works: audit tools read the same format | impact.mjs --check green in every job run; the map commit changes only the three script-made files |
+| Release gate (scripts/ci/phone_gate.py reads ci.yml's result on the release commit) | The next release | still works: release gate on main | Main's newest commit after each landing has a green build check (run id) |
+| Legal data-flow test (apps/dashboard/test/legal/dataFlows.test.ts reads findings.jsonl) | The legal pages' promises | still works: legal data-flow test | The admin app's unit tests green in the build check; findings.jsonl not in the map commit |
 
 ## Risks / Trade-offs
 

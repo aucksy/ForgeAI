@@ -19,6 +19,22 @@ These were first written in the faulty-tests file. On 16 Dec 2026 the owner said
 
 **Process ideas raised, none built:** the landing robot does not re-run the build check when main moved only by notes; a practice release every night; qa_dispatch cancels a full run that already failed; card_check refuses a test name not found in that run's files.
 
+## 16 Dec 2026 (evening): system map upkeep waited on the landing robot
+
+**The clock (UTC):** the change keep-system-map-current was first green at 14:39. Its map branch landed at 16:51.
+About 80 minutes of that was waiting for the robot, not testing.
+
+| What happened | Time lost | Cause | Waste? |
+|---|---|---|---|
+| land/system-map-upkeep was green at 14:39, but main had moved by the OpenSpec rules v2 commits (698f3c9df, 2e256c7dd), which the robot counts as code. It rebased and ran the full build check again (run 49822416489, 14:40-15:15). | ~35 min | Rules pushed to main while code waited to land | Yes |
+| The robot started that build check itself, and a check the robot starts never wakes the robot. The branch waited until a sweep started by hand at 15:26 (robot run 49832552953); the timed sweep runs at :07 and :37. | ~11 min | Robot gap: a check started with the robot's own token starts no workflow_run | Yes |
+| The map branch land/system-map changes two docs files only. It was green at 16:12. Main had moved by paperwork only (8ec25ac06, e0d0d19a1: CLAUDE.md, PROGRESS.md, docs/history), but main's own build check on e0d0d19a1 still ran (15:44-16:15). The robot lands at once only when main is green, so it rebased and ran a third full build check (run 49843147215, 16:13-16:49) for files no test reads. Its log said "main moved on (code)", which was wrong. | ~35 min | A map-only branch takes the full robot path; the robot does not wait a few minutes for main's own check | Yes |
+
+**What stops it next time:**
+- A light robot path for map-only branches (review C1 of keep-system-map-current; waits for the owner's yes).
+- The robot can wait for main's own check to finish when main moved only by paperwork, instead of a new full check. Its log line should then say "main's check still runs", not "code".
+- The weekly map run starts on Monday at 04:00 IST, when few other pushes land, so a rebase is less likely.
+
 ## 16 Dec 2026 (morning): release 0.85.0 sent to Play internal testing
 
 **The clock:** his approval was 15 Dec 10:31 IST. Android 0.85.0 reached Play internal testing (phone and watch) on 16 Dec at 08:30 IST: about 22 hours. iPhone TestFlight still waits (rows below).

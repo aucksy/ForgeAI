@@ -8,6 +8,20 @@ as new, signed out, unverified or offline do not apply; the readers are planning
 
 ## ADDED Requirements
 
+### Requirement: How the system map is made and read (today)
+Before this change, the system map in docs/system-map SHALL be what the November 2026 audit made: people and helpers
+wrote features.json and journeys/ through the audit's merge tool, and the audit's impact script made impact.json from
+them when someone ran it by hand (last on 21 Nov 2026). Plans read the map through the impact scan, which also
+searches the live code. The build check runs on every push, and the landing robot puts green land/ branches on main.
+
+#### Scenario: A plan reads the map (today)
+- **WHEN** a plan runs the impact scan on a file that a map row names
+- **THEN** the scan shows that row's features and their journeys from features.json and impact.json
+
+#### Scenario: Newer code is found only by the code search (today)
+- **WHEN** a plan scans a file added after the map was built, such as the December sign-up files
+- **THEN** the scan says the file is not in the map, and only the live code search finds the files that use it
+
 ### Requirement: The map's script-made parts are rebuilt every week, on demand and after map edits
 The System map job SHALL run every Monday at 04:00 India time, when started by hand, and after a push to main that
 changes the map's features, its journeys or the tool. On main it SHALL build from the newest main and, when the
@@ -35,8 +49,8 @@ no pull request.
 
 #### Scenario: A dry run shows the result and pushes nothing
 - **WHEN** someone starts the job by hand with dry set to true
-- **THEN** it builds the gap list, shows the counts and the files that need a person in its run summary, keeps the
-  built files as a download of the run, and pushes nothing
+- **THEN** it builds the gap list, shows the counts and the first 20 files that need a person in its run summary
+  (GAPS.md lists all of them), keeps the built files as a download of the run, and pushes nothing
 
 #### Scenario: A run away from main never pushes
 - **WHEN** a push to a land/ branch changes the gap list tool, its tests, the connection index script, the job, the
@@ -168,36 +182,81 @@ The build check SHALL run the gap list tool's tests on every push, in seconds an
 - **WHEN** a push breaks the gap list tool so one of its tests fails
 - **THEN** the build check's gap list step is red, so the landing robot never lands that commit
 
-### Requirement: Each plan sees the gap
-The impact scan that every plan runs SHALL read the gap list when the repo has one. Its header SHALL say how much of
-the app code the map knows and when the map rows and the gap list last changed. For a changed file, the map's own
-rows SHALL win; a file the map does not know SHALL show its links or why it needs a person.
+### Requirement: Each plan can see the gap
+The gap list SHALL sit in docs/system-map next to the map, as GAPS.md for people and gaps.json for tools, so a plan
+that reads the map before planning also finds what the map does not know. The impact scan SHALL read gaps.json and
+show it for each changed file the map does not know.
 
-#### Scenario: A changed file the map does not know shows its links
-- **WHEN** a plan scans a changed file that the gap list marks "linked"
-- **THEN** the scan says the file is not in the map, shows the linked features with their journeys and how they were
-  found, and asks the planner to confirm them and add the file to the map
+#### Scenario: A plan finds a changed file in the gap list
+- **WHEN** a plan reads docs/system-map/GAPS.md on main for a file the map does not know
+- **THEN** the file is listed under its app area with its linked features and how they were found, or with the reason
+  it needs a person
 
-#### Scenario: A changed file that needs a person says why
-- **WHEN** a plan scans a changed file that the gap list marks "needs a person"
-- **THEN** the scan says the file is not in the map and gives the reason from the gap list
+#### Scenario: The gap list says how much the map knows
+- **WHEN** a plan opens GAPS.md
+- **THEN** its first lines give the counts of app code files, files in the map, linked files, files that need a
+  person and gone map entries in total, and a table gives the first four counts for each app area
 
-#### Scenario: The map's own rows win over the gap list
-- **WHEN** features.json names a file that an older gap list still lists
-- **THEN** the scan shows the features from features.json and ignores the gap list for that file
+#### Scenario: The impact scan shows the likely features of a file the map does not know
+- **WHEN** a plan runs the impact scan on a changed file that gaps.json lists as linked
+- **THEN** the scan says the file is not in the map, how the script linked it (the map's sources, the files that use
+  it with the number of steps, or shared database parts), its likely features with their journeys, and to name the
+  file in the entry list of those features
 
-#### Scenario: The scan header shows coverage and both dates
-- **WHEN** a plan runs the impact scan on a repo with a gap list
-- **THEN** the first lines say how many app code files the map knows, how many more are linked, how many need a
-  person, when the map rows last changed and when the gap list was rebuilt
+#### Scenario: The impact scan says why a file needs a person
+- **WHEN** a plan runs the impact scan on a changed file that gaps.json lists as needing a person
+- **THEN** the scan says the file is not in the map, gives the reason for its kind, and says to list its features by
+  hand and name the file in their entry list
 
-#### Scenario: A repo copy without a gap list still scans
-- **WHEN** a plan runs the impact scan on an older copy that has no gap list
-- **THEN** the scan runs as before, with no error
+#### Scenario: The impact scan shows how much the map knows and how old it is
+- **WHEN** a plan runs the impact scan in a repo with gaps.json
+- **THEN** the scan's first lines give the date the map rows last changed, the date the gap list was rebuilt, and how
+  many app code files are in the map, linked by script and need a person
+
+#### Scenario: The impact scan without a gap list scans as before
+- **WHEN** a plan runs the impact scan in a repo or an older copy that has no gaps.json
+- **THEN** a file the map does not know shows "NOT IN THE MAP: list its features by hand", and nothing fails
+
+### Requirement: An archive waits until the map knows every file the change builds
+The OpenSpec guard SHALL refuse `openspec archive <id>`, and a hand move of the change into changes/archive, while a
+file the change's tasks.md names is listed in docs/system-map/gaps.json and no features.json entry names it. The
+refusal SHALL say "add these files to the system map first:" with the first 3 files. Without gaps.json the check
+SHALL do nothing. Files named only in design.md SHALL never block.
+
+#### Scenario: An archive is refused while tasks.md names a file the gap list lists
+- **WHEN** a plan runs `openspec archive <id>` and the change's tasks.md names two files that gaps.json lists
+- **THEN** the archive is refused with "add these files to the system map first:" and those files, in the order
+  tasks.md names them
+
+#### Scenario: A hand move into the archive is refused the same way
+- **WHEN** a plan moves the change folder into changes/archive by hand while its tasks.md names a gap-list file
+- **THEN** the move is refused with the same words
+
+#### Scenario: A file added to a feature's entry list counts as known at once
+- **WHEN** the plan names those files in a features.json entry list before the job has rebuilt gaps.json
+- **THEN** the archive goes ahead
+
+#### Scenario: An archive with no gap-list file in tasks.md goes ahead
+- **WHEN** no file that tasks.md names is in gaps.json, even when a longer or deeper path contains one
+- **THEN** the archive goes ahead
+
+#### Scenario: Files named only in design.md never block
+- **WHEN** a gap-list file is named only in design.md, as an example or a neighbour
+- **THEN** the archive goes ahead
+
+#### Scenario: Without a gap list the check does nothing
+- **WHEN** the repo has no docs/system-map/gaps.json
+- **THEN** the archive goes ahead as before
+
+#### Scenario: This change's own job is in the map
+- **WHEN** this change is archived
+- **THEN** features.json has a row for the System map job whose entry list names .github/workflows/system-map.yml,
+  with its journeys, so the change passes its own check
 
 ### Requirement: Neighbours keep working
 The build check, the laptop pre-push check, the build check's scope sorting, the landing robot, the impact scan, the
-audit tools, the release gate and the legal data-flow test SHALL keep working as before this change.
+audit tools, the release gate, the legal data-flow test and the OpenSpec guard's other checks SHALL keep working as
+before this change.
 
 #### Scenario: still works: build check on every push
 - **WHEN** this change's branch and the map branch run the build check
@@ -231,3 +290,7 @@ audit tools, the release gate and the legal data-flow test SHALL keep working as
 #### Scenario: still works: legal data-flow test
 - **WHEN** the legal data-flow test reads the map's findings after a weekly run
 - **THEN** it reads the same findings file, because the job never writes it
+
+#### Scenario: still works: the OpenSpec guard's other checks
+- **WHEN** the guard's whole test file runs after the archive check is added
+- **THEN** every earlier case still passes (edits, commits, the verify.md archive rules, design boards, size caps)
