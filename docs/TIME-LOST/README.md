@@ -11,6 +11,7 @@ This folder answers one question: **where do our hours go when we test and relea
 | `time-lost-to-faulty-tests.md` | **Start here.** Every test that went red because the test was wrong (not the app), one row each, with its cause and the time it cost, plus a summary by cause. |
 | `other-time-lost.md` | One dated entry for each test or release day for every other delay: cloud machines, release paperwork, process mistakes. The newest entry is at the top. |
 | `rca-2026-12-16.md` | The root-cause review of 16 Dec 2026: the measured baseline, the five kinds of test fault with their hours, the proof replays, and the 4-part plan that waits for the owner's yes. |
+| `plan-strict-and-fast-tests-2026-12-16.md` | The ONE plan (F406) that waits for the owner's yes: tests come from what he agreed, act like real people, and stop wasting hours; with the replay on 0.85.0's 7 issues. |
 | `history-2026-11-15-to-2026-12-15.md` | One month of history, measured from GitHub's own run records: 6,965 runs. |
 
 ## Words used here
