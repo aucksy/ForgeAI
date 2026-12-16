@@ -1,0 +1,70 @@
+"""F406 part 1 (flaky-fence-honest-results, 16 Dec 2026): no iPhone flow uses a step the iPhone simulator ignores.
+
+The simulator has no airplane mode a test can switch and no Back key, so such a step passes while testing nothing.
+Also checks that ios.yml keeps its do-not-retry list. Seconds:
+    python3 -m unittest discover -s scripts/ci -p 'test_ios_flow_lint.py'
+"""
+import glob
+import os
+import re
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+
+BAD = [
+    ("setAirplaneMode", re.compile(r"\bsetAirplaneMode\b", re.I)),
+    ("toggleAirplaneMode", re.compile(r"\btoggleAirplaneMode\b", re.I)),
+    ("- back", re.compile(r"^\s*-\s*back\s*$", re.I)),
+    ("pressKey: back", re.compile(r"\bpressKey\s*:\s*[\"']?back\b", re.I)),
+]
+
+
+def problems(text, name):
+    """['<file>:<line>: <step>'] for every step the iPhone simulator ignores. Comments are not steps."""
+    out = []
+    for n, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith("#"):
+            continue
+        code = re.split(r"\s#", line, maxsplit=1)[0]
+        for step, rx in BAD:
+            if rx.search(code):
+                out.append(f"{name}:{n}: {step}")
+    return out
+
+
+def ios_flows():
+    return sorted(glob.glob(os.path.join(ROOT, "apps", "mobile", "qa", "ios-*.yaml"))
+                  + glob.glob(os.path.join(ROOT, ".maestro", "ios", "*.yaml")))
+
+
+class IosFlowSteps(unittest.TestCase):
+    def test_sample_bad_flow_fails(self):
+        sample = "appId: com.mettleup.app\n---\n- launchApp\n- setAirplaneMode: enabled\n- Back\n" \
+                 "- pressKey: Back\n- toggleAirplaneMode\n# - back in a comment is fine\n"
+        found = problems(sample, "sample.yaml")
+        self.assertEqual(found, ["sample.yaml:4: setAirplaneMode", "sample.yaml:5: - back",
+                                 "sample.yaml:6: pressKey: back", "sample.yaml:7: toggleAirplaneMode"])
+
+    def test_todays_ios_flows_pass(self):
+        files = ios_flows()
+        self.assertTrue(files, "no iPhone flow files found")
+        bad = []
+        for p in files:
+            with open(p, encoding="utf-8") as f:
+                bad += problems(f.read(), os.path.relpath(p, ROOT).replace(os.sep, "/"))
+        self.assertEqual(bad, [], "iPhone flows use steps the iPhone simulator ignores (they test nothing there):\n"
+                         + "\n".join(bad))
+
+    def test_ios_yml_keeps_the_do_not_retry_list(self):
+        with open(os.path.join(ROOT, ".github", "workflows", "ios.yml"), encoding="utf-8") as f:
+            text = f.read()
+        m = re.search(r"^\s*IOS_NO_RETRY:\s*\"([^\"]*)\"", text, re.M)
+        self.assertIsNotNone(m, "ios.yml has no IOS_NO_RETRY line")
+        pats = m.group(1).split()
+        for p in ("ios-r866-verify", "r878-camera-b", "*verify*", "*plus*", "*sell*", "ios-rest-alert*"):
+            self.assertIn(p, pats)
+
+
+if __name__ == "__main__":
+    unittest.main()

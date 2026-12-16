@@ -29,6 +29,8 @@ Open https://github.com/aucksy/ForgeAI/settings/secrets/actions → **New reposi
 - Name `TEST_LAB_PROJECT`, value: your Project ID.
 - Name `TEST_LAB_KEY`, value: open the downloaded file in Notepad, copy ALL of it, paste.
 
+Set the repository variable TEST_LAB_READY to true (GitHub: Settings, Secrets and variables, Actions, Variables). Until then the robot is skipped.
+
 Then delete the downloaded file from your computer.
 
 ## 5. Tell Claude "Test Lab is set up"

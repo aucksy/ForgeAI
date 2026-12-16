@@ -14,6 +14,8 @@ This folder answers one question: **where do our hours go when we test and relea
 | `plan-strict-and-fast-tests-2026-12-16.md` | The ONE plan (F406) that waits for the owner's yes: tests come from what he agreed, act like real people, and stop wasting hours; with the replay on 0.85.0's 7 issues. |
 | `history-2026-11-15-to-2026-12-15.md` | One month of history, measured from GitHub's own run records: 6,965 runs. |
 
+A panel test or iPhone flow that passes on its second try is not a red run: the run summary lists it as FLAKY. Protected tests get no second try. An unexplained red needs a verdict within 2 days, or pushes stop.
+
 ## Words used here
 
 - **Run:** one job in the cloud that builds or tests the app (Android phone tests, iPhone tests, build checks).

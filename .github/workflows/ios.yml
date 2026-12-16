@@ -397,11 +397,16 @@ jobs:
       # 3 Dec 2026 (run 47122703945): Maestro's iPhone driver can take minutes to start on a simulator still settling
       # after boot (the R-866 small iPhone: "iOS driver not ready in time"). Whole runs had no limit set; trials did.
       MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
+      # F406 part 1 (16 Dec 2026): flows that never get the wrapper's second try: every protected flow (verify, sell,
+      # rest alert, Plus purchase, join, gate, sign-in, Apple) and the flows that need the flow before them.
+      IOS_NO_RETRY: "*verify* *sell* ios-rest-alert* *plus* *join* *gate* *signin* *apple* ios-r866-verify r878-camera-b"
     steps:
       - name: Checkout
+        id: checkout
         uses: actions/checkout@v4
 
       - name: Xcode 26 on a macos-15 runner (R-902)
+        id: xcode
         if: inputs.mac == 'macos-15'
         run: |
           x=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
@@ -410,12 +415,14 @@ jobs:
           xcodebuild -version
 
       - name: Get the app from the build (R-963)
+        id: get_app
         uses: actions/download-artifact@v4
         with:
           name: iphone-app
           path: ${{ runner.temp }}/app
 
       - name: Unpack the app (R-963)
+        id: unpack
         run: |
           mkdir -p "$OUT/shots"
           tar -xzf "$RUNNER_TEMP/app/iphone-app.tgz" -C "$RUNNER_TEMP/app"
@@ -426,6 +433,7 @@ jobs:
           sw_vers
           xcrun simctl list runtimes | grep -i ios || true
       - name: Boot an iPhone simulator
+        id: boot
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "
           import json, sys, re
@@ -465,12 +473,14 @@ jobs:
       # that filled the whole screen longest between the launch and the app's first screen; the step fails
       # if no frame in that stretch is plain (a logo or text would show as "other pixels in the middle").
       - name: Picture tools (Pillow, ffmpeg)
+        id: pic_tools
         if: env.TRIAL != '1' && matrix.group == 'launch'
         run: |
           python3 -m pip install --quiet --break-system-packages pillow imageio-ffmpeg || python3 -m pip install --quiet pillow imageio-ffmpeg
           python3 -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())"
 
       - name: Install, open and photograph (simctl)
+        id: launch_shots
         if: env.TRIAL != '1' && matrix.group == 'launch'
         run: |
           xcrun simctl install "$UDID" "$APP"
@@ -609,6 +619,7 @@ jobs:
       # that. Now a trial opens the app once too, and Maestro gets 5 minutes to start its helper.
       # R-963: whole-run groups other than launch install the same way (only launch takes the launch pictures).
       - name: Install (R-874 trial)
+        id: install
         if: env.TRIAL == '1' || matrix.group != 'launch'
         run: |
           xcrun simctl install "$UDID" "$APP"
@@ -660,6 +671,7 @@ jobs:
       # <flow>-failed.json when it failed), so the next test is written from what is really on screen. 180 s limit
       # each. TREE_HIDE (one value a line) is blanked out first: gym codes, keys, test numbers.
       - name: Screen tree saver (R-874)
+        id: saver
         if: steps.maestro.outcome == 'success'
         run: |
           cat > "$RUNNER_TEMP/save_tree.sh" <<'SH'
@@ -693,24 +705,80 @@ jobs:
           # 48372883817 and 48425329645) and the flow fails before the app opens. A 'maestro' stand-in placed ahead of
           # the real one on PATH retries a 'test' call ONCE, and only when its output says the driver did not start and
           # no flow step COMPLETED; it stops the stuck driver first. Every other failure (the app breaking) still fails.
+          # F406 part 1 (flaky-fence-honest-results, 16 Dec 2026): any OTHER red exit of a flow whose name matches no
+          # IOS_NO_RETRY pattern (the job's env) gets one second try: the first try's log, Maestro output and pictures
+          # move to $RUNNER_TEMP/try1/<flow>/ (outside every picture folder and the artifact, so no stale picture or
+          # failure record is read as this run's), the app is uninstalled and installed again on the same simulator,
+          # and the flow runs once more. A pass prints "FLAKY <flow>"; a second red prints "FAILED TWICE <flow>" and
+          # keeps the red exit code. Protected flows and flows that need the flow before them run once, as before.
           mkdir -p "$RUNNER_TEMP/mwrap"
           cat > "$RUNNER_TEMP/mwrap/maestro" <<'WRAP'
           #!/bin/bash
           REAL="$HOME/.maestro/bin/maestro"
           case " $* " in *" test "*) ;; *) exec "$REAL" "$@" ;; esac
-          dev=""; prev=""
-          for a in "$@"; do [ "$prev" = "--device" ] && dev="$a"; prev="$a"; done
+          dev=""; prev=""; flow=""; outdirs=(); seen_test=0
+          for a in "$@"; do
+            [ "$prev" = "--device" ] && dev="$a"
+            case "$prev" in --test-output-dir|--debug-output) outdirs+=("$a") ;; esac
+            # The flow: the first .yaml or .yml file named after "test" (values of -e and the other options are not).
+            if [ "$seen_test" = 1 ] && [ -z "$flow" ]; then case "$a" in *.yaml|*.yml) flow="$a" ;; esac; fi
+            [ "$a" = test ] && seen_test=1
+            prev="$a"
+          done
+          name=$(basename "${flow%.yaml}"); name=${name%.yml}
+          marker=$(mktemp); sleep 1
           log=$(mktemp)
           "$REAL" "$@" > "$log" 2>&1; rc=$?
           cat "$log"
+          driver=0
           if [ $rc -ne 0 ] && grep -qE "iOS driver not ready in time|IOSDriverTimeoutException|MaestroDriverStartupException" "$log"              && ! grep -q "COMPLETED" "$log"; then
+            driver=1
             echo "::warning::R-956: Maestro's iPhone driver did not start before the app opened; stopping it and trying once more"
             pkill -f "maestro-driver-ios" 2>/dev/null || true
             [ -n "$dev" ] && xcrun simctl terminate "$dev" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
             sleep 10
             "$REAL" "$@"; rc=$?
           fi
-          rm -f "$log"
+          if [ $rc -ne 0 ] && [ $driver = 0 ] && [ -n "$name" ]; then
+            protected=0
+            # A pattern matches the flow's name with or without its "ios-" start (r878-camera-b is ios-r878-camera-b).
+            set -f
+            for pat in ${IOS_NO_RETRY:-}; do
+              case "$name" in $pat) protected=1 ;; esac
+              case "${name#ios-}" in $pat) protected=1 ;; esac
+            done
+            set +f
+            bundle=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['expo']['ios']['bundleIdentifier'])" "$GITHUB_WORKSPACE/apps/mobile/app.json" 2>/dev/null)
+            if [ $protected = 1 ]; then
+              echo "$name is on the do-not-retry list (IOS_NO_RETRY): no second try"
+            elif [ -z "$dev" ] || [ -z "${APP:-}" ] || [ -z "$bundle" ]; then
+              echo "::warning::$name: no second try (device id, built app or bundle id missing)"
+            else
+              keep="$RUNNER_TEMP/try1/$name"
+              mkdir -p "$keep"
+              cp "$log" "$keep/maestro-output.log"
+              # Everything this flow wrote since it started: Maestro's output folders and the pictures in this folder.
+              for d in "${outdirs[@]}"; do
+                [ -d "$d" ] || continue
+                find "$d" -type f -newer "$marker" | while IFS= read -r f; do
+                  rel=${f#"$d"/}; mkdir -p "$keep/out/$(basename "$d")/$(dirname "$rel")"; mv "$f" "$keep/out/$(basename "$d")/$rel"
+                done
+              done
+              find . -type f -name '*.png' -newer "$marker" | while IFS= read -r f; do
+                rel=${f#./}; mkdir -p "$keep/pictures/$(dirname "$rel")"; mv "$f" "$keep/pictures/$rel"
+              done
+              echo "::warning::$name failed on its first try (exit $rc); its log and pictures are in try1/$name; installing the app again and trying once more"
+              pkill -f "maestro-driver-ios" 2>/dev/null || true
+              xcrun simctl terminate "$dev" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
+              xcrun simctl uninstall "$dev" "$bundle" || true
+              xcrun simctl install "$dev" "$APP"
+              sleep 5
+              "$REAL" "$@"; rc=$?
+              if [ $rc -eq 0 ]; then echo "FLAKY $name"; echo "FLAKY $name" >> "$RUNNER_TEMP/flaky-lines.txt"; echo "::warning::FLAKY $name passed on its second try"
+              else echo "FAILED TWICE $name"; echo "::error::FAILED TWICE $name"; fi
+            fi
+          fi
+          rm -f "$log" "$marker"
           exit $rc
           WRAP
           chmod +x "$RUNNER_TEMP/mwrap/maestro"
@@ -2133,6 +2201,96 @@ jobs:
             esac
           done
           [ "${CRASHED:-0}" = 1 ] && { echo "::error::MettleUp crashed (crash reports in the artifact)"; bad=1; }
+          exit $bad
+
+      # F406 part 1 (flaky-fence-honest-results, 16 Dec 2026): the job's true colour. Every flow step above keeps
+      # continue-on-error, so before this a job could end green with a red flow. Red here when a flow step failed (on
+      # both tries, or once for a do-not-retry flow), or when a flow this group should run was skipped because a setup
+      # step failed or the app crashed. Each such flow is named in the summary with its log file.
+      - name: Verdict (every flow)
+        if: always()
+        env:
+          S_CHECKOUT: ${{ steps.checkout.outcome }}
+          S_XCODE: ${{ steps.xcode.outcome }}
+          S_GET_APP: ${{ steps.get_app.outcome }}
+          S_UNPACK: ${{ steps.unpack.outcome }}
+          S_BOOT: ${{ steps.boot.outcome }}
+          S_PIC_TOOLS: ${{ steps.pic_tools.outcome }}
+          S_LAUNCH_SHOTS: ${{ steps.launch_shots.outcome }}
+          S_INSTALL: ${{ steps.install.outcome }}
+          S_MAESTRO: ${{ steps.maestro.outcome }}
+          S_SAVER: ${{ steps.saver.outcome }}
+          F_FIRST_SCREENS: ${{ steps.first_screens.outcome }}
+          F_FULL_WORKOUT: ${{ steps.full_workout.outcome }}
+          F_R731: ${{ steps.r731.outcome }}
+          F_STORE_SHOTS: ${{ steps.store_shots.outcome }}
+          F_GALLERY: ${{ steps.gallery.outcome }}
+          F_REST_ALERT_FLOWS: ${{ steps.rest_alert_flows.outcome }}
+          F_DOOR_LIGHT: ${{ steps.door_light.outcome }}
+          F_GATE_QR: ${{ steps.gate_qr.outcome }}
+          F_SHARE_R858: ${{ steps.share_r858.outcome }}
+          F_R783_CARDS: ${{ steps.r783_cards.outcome }}
+          F_R862_HELP: ${{ steps.r862_help.outcome }}
+          F_R878_CAMERA: ${{ steps.r878_camera.outcome }}
+          F_R899_PLUS: ${{ steps.r899_plus.outcome }}
+          F_R917: ${{ steps.r917.outcome }}
+          F_R942: ${{ steps.r942.outcome }}
+          F_R951: ${{ steps.r951.outcome }}
+          F_R791: ${{ steps.r791.outcome }}
+          F_R985: ${{ steps.r985.outcome }}
+          F_R950: ${{ steps.r950.outcome }}
+          F_R1014: ${{ steps.r1014.outcome }}
+          F_R1023: ${{ steps.r1023.outcome }}
+          F_R998: ${{ steps.r998.outcome }}
+          F_R866: ${{ steps.r866.outcome }}
+        run: |
+          bad=0; setup_bad=""
+          for pair in "checkout:$S_CHECKOUT" "xcode:$S_XCODE" "get_app:$S_GET_APP" "unpack:$S_UNPACK" "boot:$S_BOOT" "pic_tools:$S_PIC_TOOLS" "launch_shots:$S_LAUNCH_SHOTS" "install:$S_INSTALL" "maestro:$S_MAESTRO" "saver:$S_SAVER"; do
+            [ "${pair#*:}" = failure ] && setup_bad="$setup_bad ${pair%%:*}"
+          done
+          {
+            echo "### Verdict (every flow), group ${{ matrix.group }}"
+            echo
+            if [ -n "$setup_bad" ]; then
+              echo "Setup step(s) failed:$setup_bad. The flows after them did not run."; echo; bad=1
+            fi
+            [ "${CRASHED:-0}" = 1 ] && { echo "MettleUp crashed after launch: the flows after it did not run (crash reports in the artifact)."; echo; bad=1; }
+            for row in "first_screens|ios-first-screens|maestro.log|$F_FIRST_SCREENS" \
+                   "full_workout|ios-full-workout|maestro-workout.log|$F_FULL_WORKOUT" \
+                   "r731|ios-full-workout|maestro-r731-*.log|$F_R731" \
+                   "store_shots|ios-store-shots|maestro-ios-store-*.log|$F_STORE_SHOTS" \
+                   "gallery|ios-save-to-gallery|maestro-gallery.log|$F_GALLERY" \
+                   "rest_alert_flows|ios-rest-alert|maestro-ios-rest-alert*.log|$F_REST_ALERT_FLOWS" \
+                   "door_light|ios-gate-qr|maestro-door-light.log|$F_DOOR_LIGHT" \
+                   "gate_qr|ios-gate-qr|maestro-gateqr.log|$F_GATE_QR" \
+                   "share_r858|ios-share-r858|maestro-r858-*.log|$F_SHARE_R858" \
+                   "r783_cards|ios-r783-cards|maestro-r783.log|$F_R783_CARDS" \
+                   "r862_help|ios-r862-help|maestro-r862*.log|$F_R862_HELP" \
+                   "r878_camera|ios-r878-camera|maestro-r878-*.log|$F_R878_CAMERA" \
+                   "r899_plus|ios-r899-plus|maestro-r899-*.log|$F_R899_PLUS" \
+                   "r917|ios-r917|maestro-r917-*.log|$F_R917" \
+                   "r942|ios-r942|maestro-r942-*.log|$F_R942" \
+                   "r951|ios-r951|maestro-r951-*.log|$F_R951" \
+                   "r791|ios-r791|maestro-r791-*.log|$F_R791" \
+                   "r985|ios-r985|maestro-r985-*.log|$F_R985" \
+                   "r950|ios-r950|maestro-r950-*.log|$F_R950" \
+                   "r1014|ios-r1014|maestro-r1014-*.log|$F_R1014" \
+                   "r1023|ios-r1023|maestro-r1023-*.log|$F_R1023" \
+                   "r998|ios-r998|maestro-r998-*.log|$F_R998" \
+                   "r866|ios-r866|maestro-r866-*.log, maestro-r878-*-small.log|$F_R866"; do
+              IFS='|' read -r sid flow log outcome <<< "$row"
+              case ",${MINE:-}," in *",$flow,"*) ;; *) continue ;; esac
+              if [ "$outcome" = failure ]; then
+                echo "- FAILED: $flow (step $sid), log $log"; echo "::error::$flow failed (step $sid), log $log" >&2; bad=1
+              elif [ "$outcome" != success ] && { [ -n "$setup_bad" ] || [ "${CRASHED:-0}" = 1 ]; }; then
+                echo "- DID NOT RUN: $flow (step $sid, ${outcome:-not started}), log $log"; echo "::error::$flow did not run (step $sid)" >&2; bad=1
+              fi
+            done
+            n=0; [ -f "$RUNNER_TEMP/flaky-lines.txt" ] && n=$(grep -c "^FLAKY " "$RUNNER_TEMP/flaky-lines.txt")
+            [ "$n" -gt 0 ] && { echo; cat "$RUNNER_TEMP/flaky-lines.txt"; echo; }
+            [ $bad = 0 ] && echo "Every flow ran and passed (second tries: $n FLAKY lines)"
+          } > "$RUNNER_TEMP/verdict.md"
+          cat "$RUNNER_TEMP/verdict.md" | tee -a "$GITHUB_STEP_SUMMARY"
           exit $bad
 
   # R-963: one artifact "iphone-screens" again, one folder per group (iphone-screens-<group>/shots/...).

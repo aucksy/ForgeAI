@@ -1,0 +1,80 @@
+{
+  "id": "R-1066",
+  "title": "A flaky test never turns a cloud run red, and no run shows green without testing",
+  "lane": "standard",
+  "family": "A test that fails once by chance turns a whole cloud run red, and failed iPhone flows hide inside green jobs (gap types FLAKY-TEST-NO-SECOND-TRY and silent green)",
+  "findings": [
+    "openspec/changes/flaky-fence-honest-results",
+    "F406",
+    "iPhone run 49677178700 shows green with 2 failed flows (ios-gate-qr, plus-monthly)"
+  ],
+  "approved_by": "",
+  "status": "active",
+  "session_id": "07c378ff-1964-4e94-8acb-23743e1b6fb0",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/ios.yml",
+    ".github/workflows/test-lab.yml",
+    "apps/dashboard/playwright.config.mjs",
+    "docs/TIME-LOST/README.md",
+    "docs/changes/R-1066.json",
+    "docs/uat/TEST-LAB-SETUP.md",
+    "openspec/changes/flaky-fence-honest-results/.openspec.yaml",
+    "openspec/changes/flaky-fence-honest-results/proposal.md",
+    "openspec/changes/flaky-fence-honest-results/tasks.md",
+    "scripts/ci/playwright_flaky.py",
+    "scripts/ci/prepush_fast.py",
+    "scripts/ci/test_faults.py",
+    "scripts/ci/test_ios_flow_lint.py",
+    "scripts/ci/test_prepush_fast.py",
+    "scripts/ci/test_test_faults.py",
+    "scripts/ci/test_test_trust.py"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "test workflows and scripts only; no app code",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/flaky-fence-honest-results/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md (goldfish-critic, 16 Dec 2026)"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

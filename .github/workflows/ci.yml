@@ -311,6 +311,9 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_fix_me.py' && python3 -m unittest discover -s scripts/ci -p 'test_phone_gate.py'
           # R-928: the test-fault log's tool, and every committed row valid (fixed verdicts and causes, fix + lock).
           python3 -m unittest discover -s scripts/ci -p 'test_test_faults.py'
+          # F406 part 1: the panel second try (projects, FLAKY lines) and the iPhone flow steps the simulator ignores.
+          python3 -m unittest discover -s scripts/ci -p 'test_test_trust.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_ios_flow_lint.py'
           # R-993: the pre-push hook runs every quick step of this job, read from this file.
           python3 -m unittest discover -s scripts/ci -p 'test_prepush_fast.py'
           # R-929: the landing robot's rules, and the guard that every workflow a push to main starts is still started
@@ -528,6 +531,12 @@ jobs:
         if: ${{ !cancelled() && env.HEAVY == 'true' && steps.build.outcome == 'success' }}
         working-directory: apps/dashboard
         run: npx playwright test
+
+      # F406 part 1 (flaky-fence-honest-results, 16 Dec 2026): an unprotected panel test gets one second try in CI
+      # (apps/dashboard/playwright.config.mjs, project "panel"); each pass on that try is listed here as FLAKY.
+      - name: Panel tests that passed on the second try
+        if: always()
+        run: python3 scripts/ci/playwright_flaky.py apps/dashboard/e2e/.results/results.json
 
       - name: Admin journeys - traces of a failure
         if: failure() && env.HEAVY == 'true'

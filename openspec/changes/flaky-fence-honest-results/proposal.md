@@ -119,6 +119,6 @@ See design.md, "Impact map".
 
 - Lane: Standard
 - Source: his test
-- Chat: 934d14cf-54bc-4a3a-b0ea-42336fae3446
-- Critic review: goldfish-critic, 16 Dec 2026, 9 A and 6 B findings, all answered in the plan (review.md); 2 C are later work
+- Chat: 934d14cf-54bc-4a3a-b0ea-42336fae3446 (plan); build: 07c378ff-1964-4e94-8acb-23743e1b6fb0
+- Critic review: goldfish-critic, 16 Dec 2026, 9 A and 6 B findings, all answered in the plan (review.md); 2 C go to a future change
 - No new design: no screen changes; test settings, workflows, scripts and the pre-push hook only

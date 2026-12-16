@@ -9,7 +9,9 @@
 # Needs two repository secrets (the owner makes them; docs/uat/TEST-LAB-SETUP.md):
 #   TEST_LAB_PROJECT  the Firebase project id
 #   TEST_LAB_KEY      the JSON key of a service account in that project
-# Without them the run says so and stops green (nothing to test against yet).
+# F406 part 1 (flaky-fence-honest-results, 16 Dec 2026): the robot runs only when the repository variable
+# TEST_LAB_READY is true (set after the secrets; until then every run is skipped, grey). A run that could not test
+# (inconclusive, no quota, no phone, no result) says "Not tested" and ends cancelled or red, never green.
 name: Test Lab (real phones)
 run-name: Test Lab robot crawl (${{ inputs.tag || github.event.workflow_run.head_branch || 'latest' }})
 
@@ -39,22 +41,16 @@ concurrency:
 jobs:
   robo:
     # After a release only when it published (tags), never after a dry run on main.
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v'))
+    if: (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v'))) && vars.TEST_LAB_READY == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    env:
-      HAS_KEY: ${{ secrets.TEST_LAB_KEY != '' && secrets.TEST_LAB_PROJECT != '' }}
+    permissions:
+      contents: read
+      actions: write
     steps:
       - uses: actions/checkout@v4
 
-      - name: Not set up yet
-        if: env.HAS_KEY != 'true'
-        run: |
-          echo "::notice::Test Lab is not set up yet: add the TEST_LAB_PROJECT and TEST_LAB_KEY secrets (docs/uat/TEST-LAB-SETUP.md)."
-          echo "Test Lab is not set up yet (secrets TEST_LAB_PROJECT / TEST_LAB_KEY missing). Nothing was tested." >> "$GITHUB_STEP_SUMMARY"
-
       - name: Which release
-        if: env.HAS_KEY == 'true'
         id: rel
         env:
           GH_TOKEN: ${{ github.token }}
@@ -73,18 +69,15 @@ jobs:
           echo "apk=$apk" >> "$GITHUB_OUTPUT"
 
       - name: Sign in to Google Cloud
-        if: env.HAS_KEY == 'true'
         uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.TEST_LAB_KEY }}
           project_id: ${{ secrets.TEST_LAB_PROJECT }}
 
       - name: Set up gcloud
-        if: env.HAS_KEY == 'true'
         uses: google-github-actions/setup-gcloud@v2
 
       - name: Pick the phones
-        if: env.HAS_KEY == 'true'
         id: phones
         run: |
           gcloud firebase test android models list --format=json > models.json
@@ -92,7 +85,6 @@ jobs:
           cat devices.txt
 
       - name: Robot crawl
-        if: env.HAS_KEY == 'true'
         id: run
         env:
           TAG: ${{ steps.rel.outputs.tag }}
@@ -109,7 +101,7 @@ jobs:
           echo "code=$code" >> "$GITHUB_OUTPUT"
 
       - name: Report
-        if: env.HAS_KEY == 'true' && always()
+        if: always()
         env:
           TAG: ${{ steps.rel.outputs.tag }}
           CODE: ${{ steps.run.outputs.code }}
@@ -138,7 +130,7 @@ jobs:
           grep -o 'https://console.firebase.google.com[^ ]*' run.log | head -1 || true
 
       - name: Keep the result
-        if: env.HAS_KEY == 'true' && always()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-lab-${{ steps.rel.outputs.tag }}
@@ -150,7 +142,28 @@ jobs:
           retention-days: 14
 
       - name: Fail on a real problem
-        if: env.HAS_KEY == 'true' && steps.run.outputs.code == '10'
+        if: steps.run.outputs.code == '10'
         run: |
           echo "::error::The robot found a problem on a real phone. See the summary and the Firebase console link."
+          exit 1
+
+      # F406 part 1: a run that could not test never ends green. Any result other than 0 (passed) and 10 (a problem
+      # found), and no result at all, says why in the summary, cancels the run and fails.
+      - name: Not tested
+        if: always() && steps.run.outputs.code != '0' && steps.run.outputs.code != '10'
+        env:
+          CODE: ${{ steps.run.outputs.code }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$CODE" in
+            15) why="15: inconclusive (Google's side)" ;;
+            18) why="18: no free quota left today" ;;
+            19) why="19: a phone was not available" ;;
+            "") why="no result code: the robot crawl did not finish (an earlier step stopped it)" ;;
+            *) why="$CODE: gcloud stopped with this code" ;;
+          esac
+          echo "Not tested: $why" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::Not tested: $why"
+          gh run cancel ${{ github.run_id }} --repo "$GITHUB_REPOSITORY" || true
+          sleep 60
           exit 1

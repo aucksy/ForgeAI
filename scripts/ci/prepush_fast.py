@@ -165,6 +165,26 @@ def to_main(ref):
     return ref in ("refs/heads/main", "refs/heads/master")
 
 
+# F406 part 1 (flaky-fence-honest-results, owner's yes 16 Dec 2026): an unexplained red (verdict UNKNOWN in the fault
+# log on origin/main) older than 2 days stops pushes to main and land/ branches until a chat writes its verdict. A push
+# that changes the fault log goes through (it settles the row), and so do the pushes land.py exempts from its owed-lock
+# hold: release branches and red-main fixes ("Fixes red: <run>" on the tip).
+FAULT_LOG = "docs/qa/test-faults.jsonl"
+
+
+def unknown_hold(ref, main_rows, files, tip_message, today):
+    """None, or the refusal line for this push. PURE."""
+    import land
+    import test_faults as tf
+    branch = ref[len("refs/heads/"):] if ref.startswith("refs/heads/") else ref
+    if not (to_main(ref) or branch.startswith(land.LAND_PREFIX)):
+        return None
+    late = tf.overdue_unknowns(main_rows, today)
+    if not late or FAULT_LOG in files or land.is_release_branch(branch) or land.FIXES_RED_RE.search(tip_message or ""):
+        return None
+    return f"Unexplained test reds: {', '.join(late)}. Write a verdict in docs/qa/test-faults.jsonl first."
+
+
 PY_TEST = re.compile(r"^scripts/(.*/)?test_[^/]+\.py$")
 NODE_TEST = re.compile(r"^(deploy|scripts|apps/hq/test)/.*\.test\.mjs$")
 VITEST = re.compile(r"^apps/(mobile|dashboard)/.*\.test\.tsx?$")
@@ -450,6 +470,17 @@ def check_push(p, python, node, fetch=True):
                       "Push to land/<topic> instead.")
             return 2
     files = [f for f in git("diff", "--name-only", "--diff-filter=AMR", f"{base}..{sha}").splitlines() if f]
+    try:
+        import test_faults as tf
+        main_rows = tf.load(git("show", f"refs/remotes/origin/main:{FAULT_LOG}"))
+        today = time.strftime("%Y-%m-%d", time.gmtime())
+        hold = unknown_hold(ref, main_rows, files, git("log", "-1", "--format=%B", sha), today)
+    except ValueError as e:  # a broken fault log is the check job's to report; it never traps the push here
+        hold = None
+        print(f"  (could not read {FAULT_LOG} on origin/main: {e})")
+    if hold:
+        print(hold)
+        return 1
     head = git("rev-parse", "HEAD")
     dirty = git("status", "--porcelain", "--untracked-files=no")
     work, tmp = ROOT, None

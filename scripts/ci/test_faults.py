@@ -167,6 +167,21 @@ def overdue(rows, today):
     return [r for r in rows if str(r.get("lock", "")).startswith("owed:") and owed_due(r) < today]
 
 
+# F406 part 1 (flaky-fence-honest-results, owner's yes 16 Dec 2026): an unexplained red (verdict UNKNOWN) gets a verdict
+# within 2 days, or the pre-push hook refuses pushes to main and land/ branches. Rows from before the rule never count.
+UNKNOWN_RULE_START = "2026-12-17"
+UNKNOWN_DAYS = 2
+
+
+def overdue_unknowns(rows, today):
+    """PURE. Ids of rows with verdict UNKNOWN dated UNKNOWN_RULE_START or later and UNKNOWN_DAYS or more days before
+    `today` (a date or an ISO day, UTC)."""
+    day = today if isinstance(today, dt.date) else dt.date.fromisoformat(str(today)[:10])
+    last = (day - dt.timedelta(days=UNKNOWN_DAYS)).isoformat()
+    return [r.get("id") for r in rows
+            if r.get("verdict") == "UNKNOWN" and UNKNOWN_RULE_START <= str(r.get("date", "")) <= last]
+
+
 def today_ist():
     return (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)).date().isoformat()
 

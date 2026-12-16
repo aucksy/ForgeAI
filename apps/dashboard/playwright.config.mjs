@@ -10,6 +10,18 @@ import { defineConfig } from '@playwright/test';
 const PORT = 4181;
 const chrome = process.env.E2E_CHROME || process.env.CRAWL_CHROME;
 
+// F406 part 1 (flaky-fence-honest-results, 16 Dec 2026): the money and member-data journeys that
+// ci.yml's "Admin journeys" comment names (sell, collect, cancel a receipt, renew: money.spec J2-J5;
+// import + undo: desk.spec J9 and import.spec J18-J19; load demo / erase: settings.spec J10b) run
+// once, never retried. Every other panel spec gets one second try in CI only; a pass on that try is
+// listed as FLAKY in the run summary (scripts/ci/playwright_flaky.py). Laptop runs keep 0 retries.
+const PROTECTED = [
+  '**/money.spec.mjs',
+  '**/desk.spec.mjs',
+  '**/import.spec.mjs',
+  '**/settings.spec.mjs',
+];
+
 export default defineConfig({
   testDir: 'e2e',
   outputDir: 'e2e/.results',
@@ -17,9 +29,14 @@ export default defineConfig({
   expect: { timeout: 8_000 },
   fullyParallel: true,
   workers: process.env.CI ? 2 : 4,
-  retries: 0,
   forbidOnly: Boolean(process.env.CI),
-  reporter: process.env.CI ? [['list'], ['github']] : [['list']],
+  reporter: process.env.CI
+    ? [['list'], ['github'], ['json', { outputFile: 'e2e/.results/results.json' }]]
+    : [['list']],
+  projects: [
+    { name: 'protected', testMatch: PROTECTED, retries: 0 },
+    { name: 'panel', testIgnore: PROTECTED, retries: process.env.CI ? 1 : 0 },
+  ],
   use: {
     baseURL: `http://localhost:${PORT}/`,
     // A phone: 390 x 844 with touch, Indian English, India time.

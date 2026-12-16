@@ -130,6 +130,29 @@ class OwedLocksExpire(unittest.TestCase):
         self.assertFalse(tf.is_check_path("apps/mobile/src/app/index.tsx"))
 
 
+class UnexplainedRedsExpire(unittest.TestCase):
+    """F406 part 1: an UNKNOWN row is overdue 2 days after its date; rows from before 17 Dec 2026 never are."""
+
+    def rows(self):
+        return [{"id": "TF-101", "date": "2026-12-17", "verdict": "UNKNOWN"},
+                {"id": "TF-102", "date": "2026-12-18", "verdict": "UNKNOWN"},
+                {"id": "TF-103", "date": "2026-12-16", "verdict": "UNKNOWN"},
+                {"id": "TF-104", "date": "2026-12-17", "verdict": "WRONG_TEST"}]
+
+    def test_two_days_ago_is_overdue_yesterday_is_not(self):
+        self.assertEqual(tf.overdue_unknowns(self.rows(), "2026-12-19"), ["TF-101"])
+
+    def test_before_the_rule_never_overdue(self):
+        self.assertNotIn("TF-103", tf.overdue_unknowns(self.rows(), "2027-01-30"))
+
+    def test_other_verdicts_never_overdue(self):
+        self.assertNotIn("TF-104", tf.overdue_unknowns(self.rows(), "2027-01-30"))
+
+    def test_takes_a_date_too(self):
+        import datetime as dt
+        self.assertEqual(tf.overdue_unknowns(self.rows(), dt.date(2026, 12, 20)), ["TF-101", "TF-102"])
+
+
 class Repeats(unittest.TestCase):
     """R-993: the tracker's weekly line, "Repeats this week: N", and what each cost in run hours."""
 

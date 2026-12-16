@@ -158,6 +158,32 @@ class HeavyStepsGoToLandCi(unittest.TestCase):
         self.assertLess(pf.HEAVY_S, pf.STEP_TIMEOUT)
 
 
+class UnexplainedRedsStopPushes(unittest.TestCase):
+    """F406 part 1: an UNKNOWN fault-log row 2+ days old stops pushes to main and land/ until its verdict is written."""
+    ROWS = [{"id": "TF-201", "date": "2026-12-17", "verdict": "UNKNOWN"}]
+
+    def hold(self, ref="refs/heads/land/x", rows=None, files=(), tip="a change", today="2026-12-19"):
+        return pf.unknown_hold(ref, self.ROWS if rows is None else rows, list(files), tip, today)
+
+    def test_refused(self):
+        self.assertEqual(self.hold(), "Unexplained test reds: TF-201. Write a verdict in docs/qa/test-faults.jsonl first.")
+        self.assertIsNotNone(self.hold(ref="refs/heads/main"))
+
+    def test_allowed_when_the_fault_log_changes(self):
+        self.assertIsNone(self.hold(files=["docs/qa/test-faults.jsonl", "a.py"]))
+
+    def test_allowed_when_nothing_is_overdue(self):
+        self.assertIsNone(self.hold(today="2026-12-18"))
+        self.assertIsNone(self.hold(rows=[]))
+
+    def test_allowed_for_other_branches(self):
+        self.assertIsNone(self.hold(ref="refs/heads/wip/x"))
+
+    def test_allowed_when_exempt(self):
+        self.assertIsNone(self.hold(ref="refs/heads/land/release-1.2.3"))
+        self.assertIsNone(self.hold(tip="Fixes red: 123456789"))
+
+
 class Wiring(unittest.TestCase):
     def test_the_git_hook_calls_prepush_fast(self):
         p = os.path.join(ROOT, "scripts", "githooks", "pre-push")
