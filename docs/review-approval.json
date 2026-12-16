@@ -143,6 +143,99 @@
    "status": "16 Dec ~08:30 IST: version 0.85.0 is on Google Play internal testing (phone and watch). The admin panel is live (16 Dec ~07:52). All Android full test runs passed on the first try. One real words bug was found and fixed: the 18+ message said \"the box above\" while the box is below. It now says: \"Please tick the box to confirm you are 18 or older and agree to the terms and privacy notice.\" iPhone: the full iPhone run passed. Three extra iPhone test runs for the sign-in, join and store screens are running now; TestFlight follows when they pass. Test faults labelled only, no fix yet: TF-111 (owner phone: progress chart and More button, passed and failed by chance), TF-113 (cloud phone stayed on its PIN lock).",
    "reviewed": false,
    "html": ""
+  },
+  {
+   "num": 117,
+   "title": "Cloud tests that never go red because a test was wrong (F406): what I decided while you slept",
+   "ui": false,
+   "before": "71% of red cloud-run hours (about 91 hours a week) came from wrong or flaky tests, not from app bugs. The phone tests ran only after a change was already on main. In 0.85.0, 5 of your 7 issues were never tested.",
+   "problem": "Your words, 16 Dec 2026: \"I just do not want to say that a cloud test run failed because of a faulty test ever again ... So you have my permission to make changes to achieve this goal.\" And at night: \"keep working on that all night. You guys make the best decisions.\"",
+   "fix": "Four changes, one at a time, each through the landing robot:\n1. Flaky fence and honest results: LANDED 16 Dec (card R-1066).\n2. Phone tests before landing: being built now (card R-1067).\n3. A faster check (about 8 to 10 minutes instead of 35-39): planned and critic-reviewed (card R-1068).\n4. The release check counts each test, and one fix list for Android and iPhone: being planned.\nThen: tests written from what you agreed, and tests that act like real people (every button, leave and come back, no internet, member-and-gym timing).",
+   "links": [],
+   "imgs": [],
+   "decisions": [
+    {
+     "date": "16 Dec 2026",
+     "text": "Change 1: panel tests and iPhone tests get ONE more try. A pass on that try is shown as FLAKY in the run summary, never hidden. Money, login and member-data tests get no second try. Unit tests get none."
+    },
+    {
+     "date": "16 Dec 2026",
+     "text": "Change 1: an iPhone job with a failed or skipped flow now shows red. Before, some failures hid inside green jobs (a Plus purchase test among them)."
+    },
+    {
+     "date": "16 Dec 2026",
+     "text": "Change 1: a red run with no known cause must get its reason within 2 days. After that, Claude chats cannot push until they write the reason."
+    },
+    {
+     "date": "16 Dec 2026",
+     "text": "Change 1: the real-phone robot (Test Lab) shows skipped when its keys are missing, never green. iPhone tests may not use steps the iPhone simulator ignores (airplane mode, the Back key)."
+    },
+    {
+     "date": "16 Dec 2026",
+     "text": "Change 2: the landing robot runs the phone tests a change touches BEFORE it lands: Android (your phone's settings and normal settings), iPhone, and the member-and-gym journeys when touched. A red result stops the landing. Main never gets the change."
+    },
+    {
+     "date": "16 Dec 2026",
+     "text": "Change 2: a big change (more than 12 test parts, or a broad change) runs the whole Android round. A small change runs only its parts. Times: about 45-90 minutes for a small change, about 2 hours for a big one. Cost: Rs 0."
+    },
+    {
+     "date": "16 Dec 2026",
+     "text": "Change 2: a run cancelled once restarts by itself. Cancelled twice, it counts as red. A pass on a re-run is logged as FLAKY."
+    },
+    {
+     "date": "16 Dec 2026",
+     "text": "Change 2: two ways past the phone tests, both written in the log: a fix for a red main (\"Fixes red:\"), and \"Phones-skip: <reason>\" for an emergency. Release branches never wait for phone tests (the release round tests them)."
+    },
+    {
+     "date": "16 Dec 2026",
+     "text": "Change 2: only one member-and-gym journeys run at a time in the whole project, because it makes test gyms on the live server."
+    },
+    {
+     "date": "16 Dec 2026",
+     "text": "Change 2: a fresh reviewer found 5 serious and 9 smaller problems in my plan. I fixed all 14 before the build started (list in the change's review.md)."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 3: the build check every change passes (35-39 minutes) runs as parallel parts on up to 9 machines instead of one long line: about 8 to 10 minutes (an estimate; its own first run measures it, and over 12 minutes fails the change). No check is removed; a test pins that every old check still runs."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 3: the 454 admin journey tests (19 of those minutes) run in 3 parts on 3 machines, not 4: GitHub runs at most 20 jobs at once for your whole account, and 3 parts keep two checks side by side inside that. Their pictures still come as one download."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 3: on a land branch, a newer push stops the older build check of that branch (it can never land). Main is never stopped."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 3: the \"Journeys-checked:\" line is no longer needed on a land branch the robot tests: the robot runs those journeys itself before landing (change 2). Where the robot does not run them (a skip line, a release branch, a direct push to main), the old rule stays, so no code lands without its journeys checked (critic's serious find, fixed in the plan). The check for removed words still blocks everywhere."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 3: a notes push always runs the check that reads it (on 16 Dec a wrong fault-log row reached main because the laptop skipped that check)."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 3: the landing robot reads each GitHub list once per run. Only when fewer than 300 GitHub calls are left in the hour does it leave branches untouched for 3 days to its timer runs (GitHub can drop timer runs, so it never relies on them otherwise). Under 100 calls left it starts no phone run but still stops old ones. GitHub allows about 1,000 an hour."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 3, NOT built: landing several waiting changes together (with an 8 to 10 minute check it saves little and it would clash with change 2), and a 3-day warn-only trial for new checkers (it would let real faults land; no wrong checker since 11 Dec)."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 3: a fresh critic found 1 serious gap and 9 smaller ones; all are fixed in the plan (review.md in the change folder). The serious one: with the journeys rule off everywhere, code could land with no journey run. Now it is off only where the robot runs them."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 3: a notes push also runs the stale-date check when it changes that check's allow list, and a test now fails when a quick check starts to read a new notes file nobody listed."
+    }
+   ],
+   "serious": [],
+   "needs_yes": "Nothing waits for you now. Read the decisions. Say \"undo\" and the number of any decision you do not want. Anything that costs money (for example a paid device farm or a paid explorer robot) waits for your yes with the exact cost.",
+   "status": "17 Dec ~03:00 IST: change 1 is on main. Change 2 is being built. Change 3 (faster check) is planned and critic-reviewed (1 serious and 9 smaller finds, all fixed in the plan); it builds after change 2 lands. Change 4 is next. Nothing is released, tagged or sent to members.",
+   "reviewed": false,
+   "html": ""
   }
  ],
  "order_html": "<p>Claude ranked all 368 open problems by how often members meet them, on 30 Nov at 10:43. Phone first, then watch, then the rest. Rare problems come last.</p><p><b>Being fixed now (met every workout):</b></p><ol><li>The rest time button must look like a button.</li><li>Show the \"i\" only where it explains something.</li><li>Shorter text behind the \"i\".</li><li>Completed sets do not repeat the same line.</li><li>The \"i\" shows that it is open.</li></ol><p><b>Next:</b> drag an exercise and the list scrolls; a new exercise in a routine shows your last numbers; the suggestion box says each thing once; one clear line on the finish screen after a weak day; the same number gets the same answer on every screen.</p><p class=\"note\">iPhone: 264 fixes come free from shared code, 28 must be rebuilt, 76 need a check on the iPhone.</p>",
