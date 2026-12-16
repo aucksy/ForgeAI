@@ -2,6 +2,17 @@
 
 Delays that were not a faulty test: cloud machines, release paperwork, process mistakes. Faulty tests have their own file: `time-lost-to-faulty-tests.md`. This file was `running-log.md` until 15 Dec 2026.
 
+## 16 Dec 2026 (morning): release 0.85.0 sent to Play internal testing
+
+**The clock:** his approval was 15 Dec 10:31 IST. Android 0.85.0 reached Play internal testing (phone and watch) on 16 Dec at 08:30 IST: about 22 hours. iPhone TestFlight still waits (rows below).
+
+| What happened | Time lost | Cause | Waste? |
+|---|---|---|---|
+| The release card check found 43 missing proof lines on 17 cards. My fill script fixed most; 15 more were feel findings with screen names that did not match the card list exactly, and one card still held the template text. | ~40 min | Paperwork format (exact screen names) | Yes |
+| The iPhone proof lines ended with "run 49677178700." and the full stop hid the run number from the checker. | ~10 min | Checker reads a number only without a dot after it | Yes |
+| The cards named iPhone tests (ios-r1023-join, ios-r998-returning, ios-r942-backup, store pictures, ios-r950) as passed in the whole iPhone run, but those tests run only when started by name. Three iPhone trial runs were started at 07:57 IST to prove them for real. | ~1 h of iPhone time (Android did not wait) | My fill script wrote test names from the plan, not from the run | Yes |
+| The version step of the release command refused, because the version was already 0.85.0 from 15 Dec. I tagged by hand after the full release pre-check passed. | ~5 min | Release command has no path for a version already set | Small |
+
 ## 16 Dec 2026 (night): release 0.85.0, still waiting for clean full runs
 
 **The clock:** at 03:05 IST the release still waited for one full Android run per phone that passes on the first try. New runs started on main 50696740e (default 49652586959, owner phone 49652014278, journeys 49652613516); expected about 06:15 IST.
