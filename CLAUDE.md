@@ -2,7 +2,7 @@
 
 **MettleUp only:** these rules apply to MettleUp work (repo aucksy/ForgeAI). They load in every chat through
 ~/.claude/CLAUDE.md (copy D:/Brain/MettleUp-CLAUDE.md, refreshed from GitHub main at each chat start). Status lives in
-CONTEXT.md and PROGRESS.md (read them first); rules live only here and in ~/.claude/CLAUDE.md. Max 100 lines.
+CONTEXT.md (read first) and PROGRESS.md (search it); rules live only here and in ~/.claude/CLAUDE.md. Max 100 lines.
 
 ## System map (full map: docs/system-map - read its rows before a plan, update them in the same push)
 - Member app: apps/mobile (Expo; Android com.mettleup.app, iPhone build via ios.yml, Wear OS in
