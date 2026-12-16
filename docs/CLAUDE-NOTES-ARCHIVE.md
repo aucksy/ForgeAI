@@ -2,6 +2,24 @@
 
 Older entries moved out of docs/CLAUDE-NOTES.md by scripts/trim_notes.py. Newest on top.
 
+## R-940. X to close coach tips on exercise cards â€” 8 Dec 2026
+His words (picture, Pull-Up card with a 5-line tip under the target): "Backlog / Need X button to remove these suggestions".
+Done: backlog F352 (Planned, Member app). Family T137. Not built.
+
+## R-939. Idea: connect the app to ChatGPT / Claude / Gemini for analysis â€” 8 Dec 2026
+His words: "Add to backlog a functionality which allows the users to connect this app to Google or ChatGPT or Claude for their analysis. I don't know. Maybe as an MCP. There may be different levels to this, but we'll see."
+Done: backlog F351 (Idea). Levels proposed: copy-for-AI summary, CSV export, member MCP connector (read-only, revocable). Grill + demand research before any build. Ties to R-861.
+
+## R-938. PREVIOUS shows 26 Dec 2024 though he did the exercise 1 Dec 2026 â€” 8 Dec 2026
+His words (2 pictures): "I did lat pulldown on Dec 1st..as attached in second screenshot / But today I added the exercise in another routine and it shows last exercise from 2024 / Not sure we have already have this in backlog". Pictures: Machine Lat Pulldown card "Previous: 26 Dec 2024", previous 105x12, 105x9, 105x8; Profile shows Tue 1 Dec 2026 Morning workout with 2 sets Machine Lat Pulldown.
+Done: backlog F350 (Planned). Not a duplicate; nearest is F285 (latest-anywhere fill for exercises new to a routine; built, not released). Cause not proven yet; app version on his phone unknown (0.82.0 internal?). Not built.
+
+## 15 Dec 2026 ~17:40 IST, onboarding 0.85.0 (chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something)
+- He archived the other chats (15 Dec): "So it's just you, okay? Figure things out." This chat does the release alone.
+- Onboarding night build LANDED on main 124ea4fbf (land robot). Release copy app code = 5324450a2 (+ notes).
+- Main runs: owner-phone whole run found a wrong test (U942 restore, no scroll at font 1.3) -> fixed on land/onboarding-qa (91c51c0f1, TF-101). U637 'Skip rest' red = TF-102 UNKNOWN (suspected dropped tap; passed on the same code before). Journeys red = Gradle download blip (TF-103).
+- Release steps left: green default + owner whole runs on main after land/onboarding-qa lands, card proof, panel deploy, tag v0.85.0 (Play internal + TestFlight if the iPhone gate passes). His release approval: 15 Dec 2026 10:31 IST; notes + R1-R7 yes 11:21 IST.
+
 ## R-937. Target line wraps to 2 lines â€” 8 Dec 2026
 His words (picture from the gym, Dumbbell Curl): "To the backlog...this line that shows previous and next wraps to second line....i dont like it". Line: "Previous total: 980 kg Â· Today's target: 1,000 kg".
 Done: backlog row F349 (Planned, Member app). My view to him: shorter words ("Last 980 kg Â· Target 1,000 kg") + shrink before wrap. Not built.
