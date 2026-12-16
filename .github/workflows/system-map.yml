@@ -1,0 +1,149 @@
+name: System map
+
+# OpenSpec change keep-system-map-current (16 Dec 2026). Goal: every connected journey is found before a build, and
+# the system map stays current without anyone remembering to rebuild it. People and helpers name the map's features
+# and write its journeys; a script cannot. This job rebuilds what a script CAN make:
+#   docs/system-map/impact.json         which journeys share data and code (docs/system-map/_tools/impact.mjs, from the
+#                                       map's own features.json and journeys/)
+#   docs/system-map/gaps.json, GAPS.md  every app code file the map does not know, with the features a script links it
+#                                       to (scripts/ci/system_map.py)
+# When: every Monday 04:00 India time, by hand (Run workflow, dry or not), and after a push to main that changes the
+# map's features or journeys or this tool (the landing robot also starts it after it lands such a commit: land.py
+# followups). On main, when a map file changed: one commit to land/system-map, built from the newest main, then the
+# build check is started there (a push made with this job's token starts no workflow). The landing robot (land.yml)
+# puts it on main once the build check passed. No pull request. When nothing changed: no push, and a waiting
+# land/system-map is deleted so an older one never lands. Away from main every run is dry: it shows, it pushes nothing.
+# The map branch changes only the three files above, which start nothing here, so there is no loop.
+on:
+  schedule:
+    - cron: '30 22 * * 0'  # Sunday 22:30 UTC = Monday 04:00 India time, away from the robot's :07/:37 sweeps
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "true = build and show the gap list only; push nothing"
+        required: false
+        default: "false"
+  push:
+    branches: [main, 'land/**']
+    paths:
+      - scripts/ci/system_map.py
+      - scripts/ci/test_system_map.py
+      - docs/system-map/_tools/impact.mjs
+      - docs/system-map/features.json
+      - docs/system-map/journeys/**
+      - .github/workflows/system-map.yml
+
+concurrency:
+  group: system-map
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # Only a run on main that is not dry may push. A schedule or robot start has no dry value: a real run.
+      DRY: ${{ github.ref != 'refs/heads/main' || inputs.dry == 'true' }}
+      MAP_FILES: docs/system-map/impact.json docs/system-map/gaps.json docs/system-map/GAPS.md
+    steps:
+      - name: Checkout (full history, for renamed files)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Start from the newest main
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          git fetch -q origin main
+          git checkout -q --detach FETCH_HEAD
+          echo "Building from main at $(git rev-parse --short HEAD)."
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Gap list tests (a failure stops the run before anything is written)
+        run: python3 -m unittest discover -s scripts/ci -p 'test_system_map.py'
+
+      - name: Rebuild the connection index (impact.json)
+        run: |
+          node docs/system-map/_tools/impact.mjs > "$RUNNER_TEMP/impact.log"
+          head -n 1 "$RUNNER_TEMP/impact.log"
+          node docs/system-map/_tools/impact.mjs --check
+
+      - name: Write the gap list (gaps.json, GAPS.md)
+        run: python3 scripts/ci/system_map.py --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the built files with this run
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: system-map-${{ github.run_id }}
+          path: |
+            docs/system-map/impact.json
+            docs/system-map/gaps.json
+            docs/system-map/GAPS.md
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Push to land/system-map and start the build check
+        if: ${{ env.DRY != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2086 # MAP_FILES is a list of paths
+          built=$(git rev-parse HEAD)
+          # Main moved while this run built: build again from the newest main (up to 3 times), so the branch always
+          # starts from the newest main.
+          for try in 1 2 3; do
+            git fetch -q origin main
+            newest=$(git rev-parse FETCH_HEAD)
+            [ "$newest" = "$built" ] && break
+            echo "Main moved to ${newest:0:12} during the run: building again from it (try $try)."
+            git reset -q --hard
+            git clean -q -f -- $MAP_FILES
+            git checkout -q --detach "$newest"
+            built=$newest
+            python3 -m unittest discover -s scripts/ci -p 'test_system_map.py'
+            node docs/system-map/_tools/impact.mjs > "$RUNNER_TEMP/impact.log"
+            node docs/system-map/_tools/impact.mjs --check
+            python3 scripts/ci/system_map.py
+          done
+          if [ -z "$(git status --porcelain -- $MAP_FILES)" ]; then
+            msg="The map is already current at ${built:0:12}: nothing to land."
+            if git ls-remote --exit-code --heads origin land/system-map > /dev/null; then
+              git push -q origin --delete land/system-map || true
+              msg="$msg Deleted the waiting land/system-map, which was older."
+            fi
+            echo "$msg" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- $MAP_FILES
+          counts=$(python3 scripts/ci/system_map.py --counts)
+          printf 'System map: rebuild of the connection index and the gap list\n\n%s.\n\nMade by .github/workflows/system-map.yml, run %s (OpenSpec change keep-system-map-current).\nOnly the script-made map files; features and journeys are made by people.\n' \
+            "$counts" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/msg.txt"
+          git commit -q -F "$RUNNER_TEMP/msg.txt"
+          git push -q --force origin HEAD:refs/heads/land/system-map
+          sha=$(git rev-parse --short HEAD)
+          if gh workflow run ci.yml --ref land/system-map; then
+            started="started the build check on it"
+          else
+            started="could not start the build check (the landing robot starts it 10 minutes after the push)"
+            echo "::warning::gh workflow run ci.yml failed; land.py starts the build check after 10 minutes"
+          fi
+          echo "Pushed $sha (built from main at ${built:0:12}) to land/system-map and $started. The landing robot puts it on main once the build check passed." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Dry run (push nothing)
+        if: ${{ env.DRY == 'true' }}
+        run: |
+          # shellcheck disable=SC2086
+          changed=$(git status --porcelain -- $MAP_FILES | wc -l)
+          echo "Dry run on ${GITHUB_REF_NAME}: nothing pushed. Map files that would change: ${changed}. The built files are this run's download." | tee -a "$GITHUB_STEP_SUMMARY"

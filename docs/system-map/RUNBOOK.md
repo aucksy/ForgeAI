@@ -27,6 +27,9 @@ You do no audit work yourself.
 - _sources/: script-made lists and the redacted note copies.
 - Lock file: D:\Apps\ForgeAI\audit-pacer.lock.
 - The blind pattern file lives OUTSIDE the repo (coordinator only). Pass its path to merge.mjs with --blind.
+- impact.json, gaps.json and GAPS.md are rebuilt by .github/workflows/system-map.yml every Monday, when started by
+  hand, and after any map edit on main; they land through land/system-map. gaps.json and GAPS.md (scripts/ci/system_map.py) list every app code file the map
+  does not know, with the features a script links it to. Never edit these three by hand.
 
 ## One pacer run
 1. Quick exits: status DONE; or the lock is fresh (last beat under 75 minutes old). Then end at once.

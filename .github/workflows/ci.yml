@@ -273,6 +273,12 @@ jobs:
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: python3 -m unittest discover -s scripts/ci -p 'test_test_gym_mark.py'
 
+      # System map upkeep (keep-system-map-current, 16 Dec 2026): the weekly gap list's own tests
+      # (scripts/ci/system_map.py; the job is .github/workflows/system-map.yml). Seconds, sample files only.
+      - name: System map gap list tests
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: python3 -m unittest discover -s scripts/ci -p 'test_system_map.py'
+
       # No Gaps framework (owner, 27 Nov 2026: "Yes build this framework"). From R-630 every change that touches
       # app files carries a card (docs/changes/R-<n>.json); a card marked done has every gate of its lane done,
       # with real proof (never only "read the code"). Seconds.
