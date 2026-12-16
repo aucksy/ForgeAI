@@ -41,3 +41,29 @@ other land branch ("held: ... TF-nnn ...") until a branch builds an overdue lock
 row's lock). Release branches and a tip that says `Fixes red: <run>` still land. See what is due:
 `python scripts/ci/test_faults.py report` (each OWED line shows its due day) or `test_faults.py overdue`.
 
+## Phone tests before landing (R-1067, 16 Dec 2026)
+
+A land/ branch that changes app screens (apps/mobile/src, apps/dashboard/src) or phone tests (apps/mobile/qa,
+.maestro/ios) lands only after the phone tests it touches pass on the branch:
+
+- Android: the parts flows_to_check.py names, on both phones (default and owner), API 34. A change that reaches most
+  screens, or more than 12 parts, runs the whole round on both phones.
+- iPhone: the trials flows_to_check.py names (ios-r950 and ios-r1014 alone; never ios-store-shots).
+- Journeys: when the change reaches one (one journeys run at a time on the whole repo).
+
+The robot starts them at once, at the same time as the build check, with the branch's change key in each run's name
+("[land <key>]"). A clean rebase keeps the key and the results. A new push changes the key: the robot cancels the old
+runs and starts new ones. What you do:
+
+- PHONES RED in the robot log: open the named run. An app bug: fix the app. A wrong test: fix the test in the same
+  branch. Then push; the robot runs the tests again.
+- A runner fault with no file change (no Mac, a lost emulator): `gh run rerun <id> --failed`; the robot reads the new
+  result.
+- Waiting: the robot log names each item and its run.
+- A change the phone tests cannot pass before it deploys (a new server function the journeys or gym flows call): put a
+  line `Phones-skip: <the reason>` in the branch's newest commit message; the robot lands it without phone runs and
+  writes the reason in its log. A `Fixes red:` line does the same for a fix of a red main.
+- Do not start iPhone trials by hand on a land/ branch: ios.yml cancels an older trial with the same names on the
+  same branch, so a hand trial and the robot's trial cancel each other.
+
+Release branches (land/release-*) and branches without app or phone-test files land as before.

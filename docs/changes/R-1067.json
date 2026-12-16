@@ -1,0 +1,84 @@
+{
+  "id": "R-1067",
+  "title": "The phone tests a change touches run before it lands",
+  "lane": "standard",
+  "family": "Changes broke phone tests that nobody ran until the nightly or the release round (gap type TEST-NOT-RUN-BEFORE-LANDING)",
+  "findings": [
+    "openspec/changes/phones-before-landing",
+    "F406",
+    "docs/TIME-LOST/rca-2026-12-16.md: 14 cases, 39 h"
+  ],
+  "approved_by": "",
+  "status": "active",
+  "session_id": "1ba0d6d5-b891-4686-b9e5-080272509fa8",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/ios.yml",
+    ".github/workflows/land.yml",
+    ".github/workflows/qa-autostart.yml",
+    ".github/workflows/qa-device.yml",
+    ".github/workflows/qa-journeys.yml",
+    "docs/LANDING.md",
+    "docs/TIME-LOST/README.md",
+    "docs/changes/R-1067.json",
+    "docs/system-map/features.json",
+    "openspec/changes/phones-before-landing/.openspec.yaml",
+    "openspec/changes/phones-before-landing/tasks.md",
+    "openspec/changes/phones-before-landing/verify.md",
+    "scripts/ci/flow_scroll_lint.py",
+    "scripts/ci/flows_to_check.py",
+    "scripts/ci/land.py",
+    "scripts/ci/nightly.py",
+    "scripts/ci/phone_gate.py",
+    "scripts/ci/test_flows_gate.py",
+    "scripts/ci/test_land.py",
+    "scripts/ci/test_nightly.py",
+    "scripts/ci/test_r874_test_guards.py"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "test workflows and scripts only; no app code",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/phones-before-landing/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md (goldfish-critic, 16 Dec 2026)"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

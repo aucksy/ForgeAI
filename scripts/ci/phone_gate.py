@@ -1032,7 +1032,8 @@ def ios_gate(sha):
     return 0 if ok else 1
 
 
-IOS_TRIAL_TITLE = re.compile(r"^iPhone trial only=(.+)$")
+# R-1067: a trial the landing robot started ends with " [land <key>]"; the names never include it.
+IOS_TRIAL_TITLE = re.compile(r"^iPhone trial only=(.+?)(?: \[land [0-9a-f]{12}\])?$")
 
 
 def ios_trials(heads):

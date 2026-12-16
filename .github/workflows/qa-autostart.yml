@@ -115,7 +115,7 @@ jobs:
           echo "Version change ($WHY) on ${SHA:0:12}: whole phone round started on profile default and owner, api 34, $journeys." | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Start the pre-flight on both phones
-        if: steps.plan.outputs.mode == 'preflight'
+        if: steps.plan.outputs.mode == 'preflight' && inputs.live != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ inputs.live == 'true' && inputs.after || github.sha }}
@@ -127,6 +127,10 @@ jobs:
           done
           note=""; [ "$now" != "$SHA" ] && note=" (main had already moved on to ${now:0:12}; the runs test that newer main, which holds this change)"
           echo "Pre-flight of the changed phone-test flows: parts $PARTS on profile default and owner, api 34$note." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Pre-flight ran before landing
+        if: steps.plan.outputs.mode == 'preflight' && inputs.live == 'true'
+        run: echo "The changed flows ran on the land branch before the robot landed it (R-1067, docs/LANDING.md); no pre-flight started." | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Nothing to start
         if: steps.plan.outputs.mode != 'full' && steps.plan.outputs.mode != 'preflight'

@@ -132,7 +132,7 @@ class IphoneList(unittest.TestCase):
 
     def test_changed_numpad_step_lists_gate_qr(self):
         rep = F.report("", "", ["apps/mobile/qa/step-ios-numpad-close.yaml"])
-        self.assertEqual(rep["ios"], ["ios-gate-qr"])
+        self.assertEqual(rep["ios"], ["ios-gate-qr", "ios-r866"])
 
     def test_env_values_are_filled_into_a_sub_flow(self):
         self.assertEqual(F.expand_env("Mark ${EX} ${ROW} complete", {"EX": "Dips", "ROW": "set 1"}),

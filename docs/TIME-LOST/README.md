@@ -15,6 +15,7 @@ This folder answers one question: **where do our hours go when we test and relea
 | `history-2026-11-15-to-2026-12-15.md` | One month of history, measured from GitHub's own run records: 6,965 runs. |
 
 A panel test or iPhone flow that passes on its second try is not a red run: the run summary lists it as FLAKY. Protected tests get no second try. An unexplained red needs a verdict within 2 days, or pushes stop.
+- 16 Dec 2026 (R-1067, openspec/changes/phones-before-landing): the landing robot runs the phone, iPhone and journey tests a change touches on its branch, on both phone sizes, and lands it only after they pass.
 
 ## Words used here
 

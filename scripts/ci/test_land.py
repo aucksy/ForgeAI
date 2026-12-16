@@ -241,5 +241,269 @@ class LocksFollowARebase(unittest.TestCase):
         text = '{"id": "TF-001", "lock": "ccccccccc"}\n'
         self.assertIs(land.remap_locks(text, {"a" * 40: "b" * 40}), text)
 
+K = "0123456789ab"
+PLAN_AC = {"parts": ["a", "c"], "broad": [], "ios": [], "journeys": []}
+
+
+class PhonesBeforeLanding(unittest.TestCase):
+    """R-1067 (openspec/changes/phones-before-landing): the phone tests a land branch touches run before it lands."""
+
+    def item(self):
+        return land.phone_items(PLAN_AC, K)[0]
+
+    def test_a_branch_without_app_files_needs_no_phones(self):
+        self.assertFalse(land.needs_phones("land/x", ["scripts/ci/land.py", "docs/LANDING.md"]))
+        self.assertTrue(land.needs_phones("land/x", ["apps/mobile/src/app/settings/about.tsx"]))
+        self.assertTrue(land.needs_phones("land/x", [".maestro/ios/plus-monthly.yaml"]))
+
+    def test_a_release_branch_needs_no_phones(self):
+        self.assertFalse(land.needs_phones("land/release-0.86.0", ["apps/mobile/src/app/settings/about.tsx"]))
+
+    def test_partial_items_on_both_phones(self):
+        items = land.phone_items(PLAN_AC, K)
+        self.assertEqual([i["title"] for i in items],
+                         ["Device QA (partial a,c, api 34, profile default) [land 0123456789ab]",
+                          "Device QA (partial a,c, api 34, profile owner) [land 0123456789ab]"])
+        self.assertEqual([i["inputs"] for i in items],
+                         [{"only": "a,c", "api": "34", "profile": "default", "key": K},
+                          {"only": "a,c", "api": "34", "profile": "owner", "key": K}])
+
+    def test_broad_or_many_parts_make_whole_runs(self):
+        for plan in ({"parts": [], "broad": ["x"], "ios": [], "journeys": []},
+                     {"parts": [f"p{n}" for n in range(13)], "broad": [], "ios": [], "journeys": []}):
+            items = land.phone_items(plan, K)
+            self.assertEqual([i["title"] for i in items], ["Device QA (Android emulator) [land 0123456789ab]",
+                                                           "Device QA (owner phone, api 34) [land 0123456789ab]"])
+            self.assertTrue(all("only" not in i["inputs"] for i in items))
+
+    def test_iphone_items_alone_and_no_store_pictures(self):
+        items = land.phone_items({"parts": [], "broad": [], "ios": ["ios-gate-qr", "ios-r950", "ios-store-shots"],
+                                  "journeys": []}, K)
+        self.assertEqual([i["title"] for i in items], ["iPhone trial only=ios-gate-qr [land 0123456789ab]",
+                                                       "iPhone trial only=ios-r950 [land 0123456789ab]"])
+
+    def test_journeys_item(self):
+        items = land.phone_items({"journeys": ["J4"]}, K)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["workflow"], "qa-journeys.yml")
+        self.assertEqual(items[0]["inputs"], {"key": K})
+        self.assertEqual(items[0]["title"], "Cross-role journeys (owner phone, api 34) [land 0123456789ab]")
+
+    def test_item_results(self):
+        it = self.item()
+        t = it["title"]
+        r = lambda **k: {"id": 1, "display_title": t, "status": "completed", "conclusion": "success", **k}  # noqa: E731
+        self.assertEqual(land.item_result(it, [r()])[0], "pass")
+        self.assertEqual(land.item_result(it, [r(status="in_progress", conclusion=None)])[0], "wait")
+        self.assertEqual(land.item_result(it, [r(conclusion="failure")])[0], "fail")
+        self.assertEqual(land.item_result(it, [r(conclusion="cancelled")])[0], "retry")
+        self.assertEqual(land.item_result(it, [r(conclusion="cancelled"), r(id=2, conclusion="cancelled")])[0], "fail")
+        self.assertEqual(land.item_result(it, []), ("missing", None))
+        other = r(display_title=t.replace(K, "fedcba987654"))
+        self.assertEqual(land.item_result(it, [other]), ("missing", None))
+
+    def test_phones_verdict(self):
+        r = {"id": 1}
+        self.assertEqual(land.phones_verdict({"a": ("pass", r), "b": ("wait", r)}), "wait")
+        self.assertEqual(land.phones_verdict({"a": ("pass", r), "b": ("fail", r)}), "fail")
+        self.assertEqual(land.phones_verdict({"a": ("pass", r), "b": ("pass", r)}), "pass")
+        self.assertEqual(land.phones_verdict({}), "pass")
+        self.assertEqual(land.phones_verdict({"a": ("pass", r), "b": ("missing", None)}), "wait")
+        self.assertEqual(land.phones_verdict({"a": ("retry", r)}), "wait")
+
+    def test_gate_phones(self):
+        g = land.gate_phones
+        self.assertEqual(g("land", "wait"), "phones_wait")
+        self.assertEqual(g("rebase_land", "wait"), "phones_wait")
+        self.assertEqual(g("rebase", "wait"), "rebase")
+        self.assertEqual(g("land", "fail"), "phones_red")
+        self.assertEqual(g("rebase", "fail"), "phones_red")
+        self.assertEqual(g("land", "pass"), "land")
+        self.assertEqual(g("red", "wait"), "red")
+        self.assertEqual(g("land", "none"), "land")
+
+    def test_stale_runs(self):
+        base = "Device QA (partial a,c, api 34, profile default)"
+        old = {"id": 1, "display_title": f"{base} [land fedcba987654]", "status": "in_progress"}
+        self.assertEqual(land.stale_runs([old], K), [old])
+        self.assertEqual(land.stale_runs([{**old, "status": "completed"}], K), [])
+        self.assertEqual(land.stale_runs([{**old, "display_title": f"{base} [land {K}]"}], K), [])
+        self.assertEqual(land.stale_runs([{**old, "display_title": base}], K), [])
+
+    def _git(self, d, *a):
+        import subprocess
+        return subprocess.run(["git", *a], cwd=d, capture_output=True, text=True, check=True).stdout.strip()
+
+    def _repo(self, d, text):
+        g = lambda *a: self._git(d, *a)  # noqa: E731
+        g("init", "-q", "-b", "main")
+        g("config", "user.name", "t")
+        g("config", "user.email", "t@example.com")
+        g("config", "commit.gpgsign", "false")
+        with open(os.path.join(d, "a.txt"), "w", newline="\n") as f:
+            f.write(text)
+        g("add", "a.txt")
+        g("commit", "-q", "-m", "base")
+        return g, g("rev-parse", "HEAD")
+
+    def _write(self, d, name, text):
+        os.makedirs(os.path.dirname(os.path.join(d, name)) or d, exist_ok=True)
+        with open(os.path.join(d, name), "w", newline="\n") as f:
+            f.write(text)
+
+    def test_a_clean_rebase_keeps_the_change_key(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            g, base = self._repo(d, "1\n2\n3\n")
+            g("checkout", "-q", "-b", "land/x")
+            self._write(d, "a.txt", "1\n2\nthree\n")
+            g("commit", "-q", "-am", "head1")
+            head1 = g("rev-parse", "HEAD")
+            g("checkout", "-q", "main")
+            self._write(d, "b.txt", "b\n")
+            g("add", "b.txt")
+            g("commit", "-q", "-m", "main2")
+            main2 = g("rev-parse", "HEAD")
+            g("checkout", "-q", "land/x")
+            g("rebase", "-q", "main")
+            head2 = g("rev-parse", "HEAD")
+            k1 = land.change_key(base, head1, cwd=d)
+            self.assertEqual(k1, land.change_key(main2, head2, cwd=d))
+            self.assertEqual(len(k1), 12)
+            self._write(d, "a.txt", "one\n2\nthree\n")
+            g("commit", "-q", "-am", "head3")
+            self.assertNotEqual(k1, land.change_key(main2, g("rev-parse", "HEAD"), cwd=d))
+            self.assertIsNone(land.change_key(head1, head1, cwd=d))
+        with tempfile.TemporaryDirectory() as d:
+            g, base = self._repo(d, "1\n2\n3\n4\n5\n6\n7\n")
+            g("checkout", "-q", "-b", "land/x")
+            self._write(d, "a.txt", "1\n2\n3\n4\nfive\n6\n7\n")
+            g("commit", "-q", "-am", "head1")
+            head1 = g("rev-parse", "HEAD")
+            k1 = land.change_key(base, head1, cwd=d)
+            g("checkout", "-q", "main")
+            self._write(d, "a.txt", "1\ntwo\n3\n4\n5\n6\n7\n")
+            g("commit", "-q", "-am", "main2")
+            main2 = g("rev-parse", "HEAD")
+            g("checkout", "-q", "land/x")
+            g("rebase", "-q", "main")
+            head2 = g("rev-parse", "HEAD")
+            self.assertEqual(k1, land.change_key(main2, head2, cwd=d))
+            self._write(d, "docs/notes.md", "notes\n")
+            g("add", "docs/notes.md")
+            g("commit", "-q", "-m", "docs")
+            self.assertEqual(k1, land.change_key(main2, g("rev-parse", "HEAD"), cwd=d))
+
+    def _state_patches(self, phones, runs, tip="t"):
+        from unittest import mock
+
+        def fake_git(*a, **k):
+            return "1700000000" if "--format=%ct" in a else ""
+        return [mock.patch.object(land, "git", fake_git), mock.patch.object(land, "git_ok", lambda *a, **k: True),
+                mock.patch.object(land, "ci_runs", lambda *a, **k: runs),
+                mock.patch.object(land, "log_at", lambda *a, **k: []),
+                mock.patch.object(land, "owed_hold", lambda *a, **k: None),
+                mock.patch.object(land, "phones_state", mock.Mock(return_value=phones))]
+
+    def _with(self, patches, fn):
+        from contextlib import ExitStack
+        with ExitStack() as st:
+            for p in patches:
+                st.enter_context(p)
+            return fn()
+
+    def test_state_waits_for_phones_before_landing(self):
+        green = [{"status": "completed", "conclusion": "success", "event": "push"}]
+        for verdict, action in (("wait", "phones_wait"), ("fail", "phones_red")):
+            ph = {"key": K, "items": [self.item()], "results": {"android-default": ("wait", None)}, "verdict": verdict,
+                  "stale": []}
+            st = self._with(self._state_patches(ph, green),
+                            lambda: land.state("land/x", "h" * 40, "m" * 40, False, 1700000600))
+            self.assertEqual(st["action"], action)
+
+    def test_state_without_phone_files_lands_as_before(self):
+        green = [{"status": "completed", "conclusion": "success", "event": "push"}]
+        none = {"key": None, "items": [], "results": {}, "verdict": "pass", "stale": []}
+        st = self._with(self._state_patches(none, green),
+                        lambda: land.state("land/x", "h" * 40, "m" * 40, False, 1700000600))
+        self.assertEqual(st["action"], "land")
+        patches = self._state_patches(none, [])
+        mock_ps = patches[-1].new
+
+        st = self._with(patches, lambda: land.state("land/x", "h" * 40, "m" * 40, False, 1700000300))
+        mock_ps.assert_not_called()
+        self.assertEqual(st["action"], "wait")
+
+    def test_sweep_starts_missing_items_and_names_phones_red(self):
+        from unittest import mock
+        it = self.item()
+
+        def fake_git(*a, **k):
+            return "m" * 40 if "rev-parse" in a else ""
+
+        def go(st, dry=False):
+            disp = mock.Mock()
+            with mock.patch.object(land, "git", fake_git), mock.patch.object(land, "git_ok", lambda *a, **k: False), \
+                    mock.patch.object(land, "branches", lambda *a, **k: [("land/x", "h" * 40)]), \
+                    mock.patch.object(land, "write_summary", lambda *a, **k: None), \
+                    mock.patch.object(land, "api", lambda *a, **k: {"workflow_runs": []}), \
+                    mock.patch.object(land, "dispatch", disp), mock.patch.object(land, "state", lambda *a, **k: st):
+                return land.sweep(dry=dry), disp
+        st = {"branch": "land/x", "head": "h" * 40, "verdict": "pass", "action": "phones_wait", "age": 10, "retries": 0,
+              "red_run": None, "hold": None,
+              "phones": {"key": K, "items": [it], "results": {"android-default": ("missing", None)}, "verdict": "wait",
+                         "stale": []}}
+        _, disp = go(st)
+        disp.assert_called_once_with("qa-device.yml", "land/x", it["inputs"])
+        _, disp = go(st, dry=True)
+        disp.assert_not_called()
+        red = {**st, "action": "phones_red",
+               "phones": {**st["phones"], "verdict": "fail",
+                          "results": {"android-default": ("fail", {"id": 7, "html_url": "u", "conclusion": "failure"})}}}
+        lines, disp = go(red)
+        text = "\n".join(lines)
+        self.assertIn("**land/x: PHONES RED**", text)
+        self.assertIn("run 7", text)
+        disp.assert_not_called()
+
+    def test_fixes_red_and_phones_skip_pass_the_gate(self):
+        from unittest import mock
+        for tip, skip in (("Phones-skip: needs the new server function", "needs the new server function"),
+                          ("Fixes red: #12", True), ("Phones-skip: x", None)):
+            def fake_git(*a, **k):
+                if "merge-base" in a:
+                    return "m" * 40
+                if "--name-only" in a:
+                    return "apps/mobile/src/app/settings/about.tsx"
+                if "--format=%B" in a:
+                    return tip
+                return ""
+            plan = mock.Mock(return_value={"parts": [], "broad": [], "ios": [], "journeys": []})
+            with mock.patch.object(land, "git", fake_git), mock.patch.object(land, "phone_plan", plan), \
+                    mock.patch.object(land, "change_key", lambda *a, **k: None):
+                ph = land.phones_state("land/x", "h" * 40, "m" * 40)
+            if skip is None:
+                self.assertNotIn("skip", ph, tip)
+                continue
+            self.assertEqual(ph["verdict"], "pass")
+            self.assertTrue(ph.get("skip"))
+            if isinstance(skip, str):
+                self.assertEqual(ph["skip"], skip)
+            self.assertEqual(ph["items"], [])
+            plan.assert_not_called()
+
+    def test_a_red_canary_is_red_not_a_cancel(self):
+        it = self.item()
+        runs = [{"id": 9, "display_title": it["title"], "status": "completed", "conclusion": "cancelled"}]
+        self.assertEqual(land.item_result(it, runs), ("retry", runs[0]))
+        self.assertEqual(land.item_result(it, runs, {9}), ("fail", runs[0]))
+
+    def test_a_pass_on_a_rerun_is_logged_flaky(self):
+        it = self.item()
+        ph = lambda n: {"key": K, "items": [it], "results": {it["id"]: ("pass", {"id": 3, "run_attempt": n})}}  # noqa: E731
+        self.assertIn("FLAKY", land.phone_line(ph(2)))
+        self.assertNotIn("FLAKY", land.phone_line(ph(1)))
+
+
 if __name__ == "__main__":
     unittest.main()

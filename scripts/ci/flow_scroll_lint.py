@@ -54,7 +54,8 @@ try:
 except ImportError:  # the release gate imports flows_to_check (which imports this) without pyyaml; it reads no yaml
     yaml = None
 
-ROOT = Path(__file__).resolve().parents[2]
+# R-1067: the landing robot points this at a land branch's worktree (FLOWS_ROOT); unset = this repo, as before.
+ROOT = Path(os.environ["FLOWS_ROOT"]).resolve() if os.environ.get("FLOWS_ROOT") else Path(__file__).resolve().parents[2]
 QA = ROOT / "apps" / "mobile" / "qa"
 SRC = ROOT / "apps" / "mobile" / "src"
 APP = SRC / "app"

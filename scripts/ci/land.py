@@ -21,6 +21,14 @@ every branch); .github/workflows/land.yml runs this script after every CI run an
                                          tag: only its version bump lands)
   a fault-log lock owed past 7 days    -> held (R-993): only a branch that builds an overdue lock, a release branch or
                                          a "Fixes red:" tip lands (owed_hold)
+  phone tests (R-1067)                 -> a branch whose own diff touches apps/mobile/src, apps/dashboard/src,
+                                         apps/mobile/qa or .maestro/ios: flows_to_check.py --json (from main, on the
+                                         branch's files) names its Android parts (both phones; a whole run when broad
+                                         or over 12 parts), iPhone trials and journeys; the robot starts them on the
+                                         branch with the change key in the run name, cancels runs of an older push,
+                                         and lands only when every one passed (a red one: PHONES RED, branch kept;
+                                         cancelled twice: red). Never for land/release-* (the release round follows);
+                                         a tip with "Fixes red:" or "Phones-skip: <reason>" passes, logged.
 
 Every run looks at EVERY land/ branch, so a run that GitHub drops from the one-at-a-time queue loses nothing.
 
@@ -43,6 +51,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -294,6 +303,199 @@ def log_at(rev):
     return tf.load(p.stdout) if p.returncode == 0 else []
 
 
+# ------------------------------------------------------------------------------------------------- phone tests (R-1067)
+# The phone tests a land branch touches run on the branch before it lands (owner, 16 Dec 2026: "I just do not want to
+# say that a cloud test run failed because of a faulty test ever again"). openspec/changes/phones-before-landing.
+PHONE_DIRS = ("apps/mobile/src/", "apps/dashboard/src/", "apps/mobile/qa/", ".maestro/ios/")
+WHOLE_OVER = 12  # more parts than this = a whole run on each phone (the pre-flight's limit in qa-autostart.yml)
+QA_WF, IOS_WF, JOURNEYS_WF = "qa-device.yml", "ios.yml", "qa-journeys.yml"
+IOS_ALONE = ("ios-r950", "ios-r1014")  # ios.yml refuses them with other names: their test build differs
+IOS_SKIP = ("ios-store-shots",)  # App Store pictures: it tests nothing
+LAND_KEY_RE = re.compile(r" \[land ([0-9a-f]{12})\]$")
+PHONES_SKIP_RE = re.compile(r"(?im)^\s*Phones-skip:\s*(\S.{2,})$")
+PLAN_BUDGET_S = 12 * 60  # a robot run works out new plans for 12 minutes at most; the rest wait for the next run
+
+
+def needs_phones(branch, paths):
+    """PURE. A land branch needs phone tests when its own diff touches app or phone-test files. Never a release
+    branch: the release round on both phones starts after its version bump lands (qa-autostart.yml, R-885)."""
+    return not is_release_branch(branch) and any(p.startswith(PHONE_DIRS) for p in paths)
+
+
+def phone_items(plan, key):
+    """PURE. The runs a branch needs, from flows_to_check.py --json: each with its workflow, inputs and exact title."""
+    items = []
+    parts, broad = plan.get("parts") or [], plan.get("broad") or []
+    if broad or len(parts) > WHOLE_OVER:
+        for prof, title in (("default", "Device QA (Android emulator)"), ("owner", "Device QA (owner phone, api 34)")):
+            items.append({"id": f"android-{prof}", "workflow": QA_WF, "inputs": {"api": "34", "profile": prof, "key": key},
+                          "title": f"{title} [land {key}]"})
+    elif parts:
+        only = ",".join(parts)
+        for prof in ("default", "owner"):
+            items.append({"id": f"android-{prof}", "workflow": QA_WF,
+                          "inputs": {"only": only, "api": "34", "profile": prof, "key": key},
+                          "title": f"Device QA (partial {only}, api 34, profile {prof}) [land {key}]"})
+    names = [n for n in plan.get("ios") or [] if n not in IOS_SKIP]
+    rest = [n for n in names if n not in IOS_ALONE]
+    for item_id, ns in ([("ios", rest)] if rest else []) + [(n, [n]) for n in IOS_ALONE if n in names]:
+        only = ",".join(ns)
+        items.append({"id": item_id, "workflow": IOS_WF, "inputs": {"only": only, "key": key},
+                      "title": f"iPhone trial only={only} [land {key}]"})
+    if plan.get("journeys"):
+        items.append({"id": "journeys", "workflow": JOURNEYS_WF, "inputs": {"key": key},
+                      "title": f"Cross-role journeys (owner phone, api 34) [land {key}]"})
+    return items
+
+
+def item_result(item, runs, red_ids=()):
+    """PURE. (result, run) of one phone item: pass | wait | fail | retry | missing. Only runs whose title is exactly
+    the item's title count; the newest first. red_ids: cancelled runs with a failed job (a red canary) count as red."""
+    mine = sorted((r for r in runs if r.get("display_title") == item["title"]),
+                  key=lambda r: r.get("created_at") or "", reverse=True)
+    ok = next((r for r in mine if r.get("status") == "completed" and r.get("conclusion") == "success"), None)
+    if ok:
+        return "pass", ok
+    going = next((r for r in mine if r.get("status") != "completed"), None)
+    if going:
+        return "wait", going
+    red = next((r for r in mine if r.get("conclusion") in RED or r.get("id") in red_ids), None)
+    if red:
+        return "fail", red
+    if mine:  # only cancelled or skipped runs
+        return ("retry", mine[0]) if len(mine) < 2 else ("fail", mine[0])
+    return "missing", None
+
+
+def phones_verdict(results):
+    """PURE. pass | wait | fail for all items (no items = pass)."""
+    rs = [r for r, _ in results.values()]
+    if "fail" in rs:
+        return "fail"
+    if all(r == "pass" for r in rs):
+        return "pass"
+    return "wait"
+
+
+def gate_phones(action, phones):
+    """PURE. The robot's action once the phone verdict is known ("none" = not worked out: the action stays)."""
+    if phones == "fail" and action in ("land", "rebase", "rebase_land"):
+        return "phones_red"
+    if phones == "wait" and action in ("land", "rebase_land"):
+        return "phones_wait"
+    return action
+
+
+def stale_runs(runs, key):
+    """PURE. Runs of another change key still queued or running on the branch: they test an older push."""
+    out = []
+    for r in runs:
+        m = LAND_KEY_RE.search(r.get("display_title") or "")
+        if m and m.group(1) != key and r.get("status") != "completed":
+            out.append(r)
+    return out
+
+
+def phone_line(ph):
+    """PURE. One line for the robot log: each item's result and run."""
+    bits = []
+    for it in ph["items"]:
+        res, run = ph["results"][it["id"]]
+        flaky = res == "pass" and run and (run.get("run_attempt") or 1) > 1
+        bits.append(f"{it['id']} {res}" + (f" (run {run['id']})" if run else "")
+                    + (f" FLAKY: passed on re-run attempt {run['run_attempt']}" if flaky else ""))
+    if ph.get("skip"):
+        return f"phones skipped: {ph['skip']}"
+    if ph.get("later"):
+        return "phones: plan at the next robot run (time budget)"
+    return f"phones [{ph['key']}]: " + ", ".join(bits) if bits else "phones: none needed"
+
+
+def change_key(base, head, cwd=None):
+    """The first 12 characters of the stable patch-id of the branch's own code diff with no context lines (git diff
+    -U0; paperwork, *.md, docs/ and openspec/ left out). A clean rebase, an edit on main next to the branch's lines and
+    a card or notes push keep it; a new code push changes it. None when there is no code diff."""
+    names = subprocess.run(["git", "diff", "--name-only", base, head], capture_output=True, text=True,
+                           cwd=cwd).stdout.splitlines()
+    code = [p for p in names if p and not ci_scope.is_paper(p) and not p.endswith(".md")
+            and not p.startswith(("docs/", "openspec/"))]
+    if not code:
+        return None
+    d = subprocess.run(["git", "diff", "-U0", base, head, "--", *code], capture_output=True, cwd=cwd).stdout
+    if not d.strip():
+        return None
+    p = subprocess.run(["git", "patch-id", "--stable"], input=d, capture_output=True, cwd=cwd).stdout.decode().split()
+    return p[0][:12] if p else None
+
+
+def phone_plan(mb, head):
+    """flows_to_check.py --json from main's own scripts, run on the branch's files (a temporary worktree of head)."""
+    wt = os.path.join(os.environ.get("RUNNER_TEMP") or "/tmp", "land-plan-" + head[:12])
+    git("worktree", "add", "--quiet", "--detach", wt, head)
+    try:
+        r = subprocess.run([sys.executable, os.path.join(HERE, "flows_to_check.py"), "--json", "--base", mb,
+                            "--head", head], cwd=wt, env={**os.environ, "FLOWS_ROOT": wt}, capture_output=True,
+                           text=True, encoding="utf-8", errors="replace", timeout=600)
+        if r.returncode != 0 or not r.stdout.strip():
+            raise RuntimeError(f"flows_to_check.py --json failed on {head[:12]}: {(r.stderr or '').strip()[-300:]}")
+        return json.loads(r.stdout.strip().splitlines()[-1])
+    finally:
+        git("worktree", "remove", "--force", wt, check=False)
+
+
+def branch_runs(branch, workflow):
+    q = urllib.parse.quote(branch, safe="")
+    return api(f"/repos/{REPO}/actions/workflows/{workflow}/runs?branch={q}&per_page=100").get("workflow_runs", [])
+
+
+def phones_state(branch, head, main_sha, deadline=None):
+    """The phone tests of one branch: key, items, each item's result, the verdict and the old-key runs to cancel."""
+    none = {"key": None, "items": [], "results": {}, "verdict": "pass", "stale": []}
+    mb = git("merge-base", main_sha, head, check=False)
+    paths = git("diff", "--name-only", mb, head, check=False).splitlines() if mb else []
+    if not mb or not needs_phones(branch, paths):
+        return none
+    tip = git("log", "-1", "--format=%B", head, check=False)
+    skip = PHONES_SKIP_RE.search(tip)
+    if FIXES_RED_RE.search(tip) or skip:
+        return {**none, "skip": skip.group(1).strip() if skip else "the tip says Fixes red:"}
+    key = change_key(mb, head)
+    if not key:
+        return none
+    if deadline and time.time() > deadline:
+        return {**none, "key": key, "verdict": "wait", "later": True}
+    items = phone_items(phone_plan(mb, head), key)
+    runs = {wf: branch_runs(branch, wf) for wf in (QA_WF, IOS_WF, JOURNEYS_WF)}
+    red_ids = {r["id"] for rs in runs.values() for r in rs if r.get("conclusion") == "cancelled"
+               and (r.get("display_title") or "").endswith(f"[land {key}]") and failed_jobs(r["id"])}
+    results = {i["id"]: item_result(i, runs[i["workflow"]], red_ids) for i in items}
+    stale = [r for rs in runs.values() for r in stale_runs(rs, key)]
+    return {"key": key, "items": items, "results": results, "verdict": phones_verdict(results), "stale": stale}
+
+
+def journeys_busy():
+    rs = api(f"/repos/{REPO}/actions/workflows/{JOURNEYS_WF}/runs?per_page=30").get("workflow_runs", [])
+    return any(r.get("status") != "completed" for r in rs)
+
+
+def start_phones(st, lines, budget):
+    """Cancel old-key runs, then start every missing or cancelled-once item; one journeys start per robot run."""
+    ph, b = st["phones"], st["branch"]
+    for r in ph["stale"]:
+        api(f"/repos/{REPO}/actions/runs/{r['id']}/cancel", {})
+        say(lines, f"  {b}: cancelled run {r['id']} ({r.get('display_title')}): it tests an older push")
+    for it in ph["items"]:
+        if ph["results"][it["id"]][0] not in ("missing", "retry"):
+            continue
+        if it["id"] == "journeys":
+            if budget["journeys"] or journeys_busy():
+                say(lines, f"  {b}: journeys wait: a journeys run is already queued or running")
+                continue
+            budget["journeys"] = True
+        dispatch(it["workflow"], b, it["inputs"])
+        say(lines, f"  {b}: started {it['workflow']} \"{it['title']}\"")
+
+
 # ------------------------------------------------------------------------------------------------- git and GitHub
 def git(*args, check=True, capture=True):
     r = subprocess.run(["git", *args], capture_output=capture, text=True, encoding="utf-8", errors="replace")
@@ -346,7 +548,7 @@ def branches():
     return res
 
 
-def state(branch, head, main_sha, paused, now):
+def state(branch, head, main_sha, paused, now, deadline=None):
     git("fetch", "--quiet", "origin", f"+refs/heads/{branch}:refs/remotes/origin/{branch}")
     runs = ci_runs(head)
     v = verdict(runs)
@@ -362,6 +564,10 @@ def state(branch, head, main_sha, paused, now):
     action = decide(verdict=v, main_inside=inside, paper_drift=paper, main_green=green,
                     paused=paused and not is_release_branch(branch),
                     retries=retries, head_age_s=age)
+    phones = None
+    if v in ("wait", "pass") and action != "paused":
+        phones = phones_state(branch, head, main_sha, deadline)
+        action = gate_phones(action, phones["verdict"])
     red_run = next((r for r in runs if r.get("conclusion") in RED), None)
     hold = None
     if action in ("land", "rebase", "rebase_land"):
@@ -371,7 +577,7 @@ def state(branch, head, main_sha, paused, now):
         if hold:
             action = "held"
     return {"branch": branch, "head": head, "verdict": v, "action": action, "age": age, "retries": retries,
-            "red_run": red_run, "hold": hold}
+            "red_run": red_run, "hold": hold, "phones": phones}
 
 
 def say(lines, text):
@@ -450,21 +656,30 @@ def sweep(dry=False, only=None):
     if not found:
         say(lines, "No land/ branches." if only is None else f"{only}: no such land branch (landed or deleted?)")
     now = int(time.time())
+    budget = {"journeys": False}
+    deadline = time.time() + PLAN_BUDGET_S
     states = []
     for b, head in found:
         try:
-            states.append(state(b, head, main_sha, paused, now))
+            states.append(state(b, head, main_sha, paused, now, deadline))
         except Exception as e:  # one broken branch never stops the others
             say(lines, f"- {b}: could not read its state ({type(e).__name__}: {e})")
-    stuck = [s for s in states if s["action"] in ("red",) and s["age"] >= STUCK_AFTER_S]
+    stuck = [s for s in states if s["action"] in ("red", "phones_red", "phones_wait") and s["age"] >= STUCK_AFTER_S]
     if stuck:
         say(lines, "**Stuck over 24 h:** " + ", ".join(s["branch"] for s in stuck))
     for st in sorted(states, key=lambda s: -s["age"]):
         a, b = st["action"], st["branch"]
-        if dry or a in ("wait", "paused", "held"):
+        ph = st.get("phones")
+        if ph and ph.get("skip"):
+            say(lines, f"  {b}: phone tests skipped: {ph['skip']}")
+        if ph and ph["key"] and ph["items"] and not dry and not paused:
+            start_phones(st, lines, budget)
+        if dry or a in ("wait", "paused", "held", "phones_wait"):
             extra = f" ({st['hold']})" if st.get("hold") else ""
             if st["red_run"]:
                 extra += f" (red run {st['red_run']['id']}: {st['red_run'].get('html_url', '')})"
+            if ph:
+                extra += " " + phone_line(ph)
             say(lines, f"- {b}: {a} (CI {st['verdict']} on {st['head'][:12]}){extra}")
             continue
         try:
@@ -481,6 +696,14 @@ def sweep(dry=False, only=None):
                 jobs = ", ".join(failed_jobs(rr["id"])) if rr else "only cancelled runs"
                 say(lines, f"- **{b}: RED** on {st['head'][:12]}; main untouched, branch kept for its owner. "
                            + (f"Run {rr['id']} ({rr.get('html_url', '')}), failed: {jobs}" if rr else jobs))
+            elif a == "phones_red":
+                bad = [(it["id"], st["phones"]["results"][it["id"]][1]) for it in st["phones"]["items"]
+                       if st["phones"]["results"][it["id"]][0] == "fail"]
+                txt = "; ".join(f"{i}: run {r['id']} ({r.get('html_url', '')})"
+                                + ("" if r.get("conclusion") in RED else ", cancelled twice") for i, r in bad)
+                say(lines, f"- **{b}: PHONES RED** on {st['head'][:12]} (change key {st['phones']['key']}); main "
+                           f"untouched, branch kept for its owner. {txt}. Fix the app or the test and push; a runner "
+                           "fault with no file change: gh run rerun <id> --failed")
         except LandError as e:
             say(lines, f"- **{b}: ROBOT ERROR** {e}")
             write_summary(lines)

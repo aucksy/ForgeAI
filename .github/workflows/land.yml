@@ -7,9 +7,12 @@ name: Land (main moves only to a tested commit)
 # Paperwork (docs, *.md, cards, the version bump) and v* tags still go straight to main. All rules and their tests:
 # scripts/ci/land.py, scripts/ci/test_land.py. How to use it: docs/LANDING.md.
 # GITHUB_TOKEN only (no key). Its pushes start no workflow, so land.py starts CI and the push-on-main workflows itself.
+# R-1067: a push to a land/ branch and the end of its phone runs start the robot at once; it starts and waits for the phone tests the branch touches (scripts/ci/land.py, docs/LANDING.md).
 on:
+  push:
+    branches: ['land/**']
   workflow_run:
-    workflows: ["CI"]
+    workflows: ["CI", "Device QA (Android emulator)", "iPhone build (simulator)", "Cross-role journeys (phone + admin app + server)"]
     types: [completed]
   # A safety sweep: a run GitHub dropped from the queue below, or a lost CI event, is picked up within 30 minutes.
   schedule:
@@ -38,7 +41,7 @@ jobs:
       (startsWith(github.event.workflow_run.head_branch, 'land/') &&
        github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - name: Checkout main (full history, for rebases)
         uses: actions/checkout@v4

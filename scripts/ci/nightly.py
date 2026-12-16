@@ -159,6 +159,9 @@ def start(ref):
         out.append(f"- Whole phone run, profile {profile}: {what}")
     runs = pg.api(f"/repos/{pg.REPO}/actions/workflows/{pg.JOURNEY_WORKFLOW}/runs?branch="
                   f"{urllib.parse.quote(ref, safe='')}&per_page=30").get("workflow_runs", [])
+    going = pg.api(f"/repos/{pg.REPO}/actions/workflows/{pg.JOURNEY_WORKFLOW}/runs?per_page=30").get("workflow_runs", [])
+    # R-1067: a journeys run going on any branch (a land branch's) counts too: two at once collide on the live server.
+    runs = runs + [r for r in going if r.get("status") != "completed" and r not in runs]
     go, why = journeys_decision(runs, head)
     if go:
         pg.api_post(f"/repos/{pg.REPO}/actions/workflows/{pg.JOURNEY_WORKFLOW}/dispatches", {"ref": ref})

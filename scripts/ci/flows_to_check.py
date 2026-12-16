@@ -23,6 +23,7 @@ Usage:
        --summary FILE                                 also write the report as Markdown (job summary)
        --parts                                        print only the `only` list (one line; empty = none)
        --ios                                          print only the iPhone trial list (ios.yml `only`, R-874)
+       --json                                         print the plan for the landing robot: {"parts", "broad", "ios", "journeys"} (R-1067)
        --files a b c                                  use these changed files instead of git (tests)
        --gate                                         R-895: FAIL when a journey or flow checks what changed and
                                                       was not updated (or, for a journey, named as checked)
@@ -47,6 +48,7 @@ SPECS = [ROOT / "apps" / "dashboard" / "e2e", ROOT / "apps" / "dashboard" / "e2e
 SPEC_EXTS = ("*.ts", "*.mjs")
 JOURNEYS = QA / "run-journeys.sh"
 LIVE = ROOT / "apps" / "dashboard" / "e2e-live"
+MAESTRO_IOS = ROOT / ".maestro" / "ios"
 APP_DIRS = ("apps/mobile/src/",)
 PANEL_DIRS = ("apps/dashboard/src/",)
 # A changed file whose words reach more than this share of all flows is "broad" (a shared word list, the
@@ -258,10 +260,26 @@ IOS_TRIAL = {
     "ios-save-to-gallery": ["ios-save-to-gallery.yaml"],
     "ios-rest-alert": ["ios-rest-alert.yaml", "ios-rest-alert-open.yaml", "ios-rest-alert-closed.yaml",
                        "ios-rest-alert-denied.yaml"],
+    "ios-store-shots": ["ios-store-a1.yaml", "ios-store-a2.yaml", "ios-store-b.yaml", "ios-store-c.yaml",
+                        "ios-store-c2.yaml", "ios-store-d1.yaml", "ios-store-d2.yaml", "ios-store-d3.yaml"],
     "ios-gate-qr": ["ios-gate-qr.yaml", "ios-r1060-door-light.yaml"],
-    "ios-share-r858": ["ios-share-r858-a.yaml", "ios-share-r858-b.yaml"],
+    "ios-share-r858": ["ios-share-r858-a.yaml", "ios-share-r858-b.yaml", "ios-share-r858-life.yaml",
+                       "ios-share-r858-life-lock.yaml", "ios-share-r858-life-swipe.yaml"],
     "ios-r783-cards": ["ios-r783-cards.yaml"],
     "ios-r862-help": ["ios-r862-help.yaml", "ios-r862-life.yaml", "ios-r862-life-turn.yaml"],
+    "ios-r878-camera": ["ios-r878-camera.yaml", "ios-r878-camera-b.yaml"],
+    "ios-r899-plus": ["plus-monthly.yaml", "plus-yearly.yaml", "plus-lifetime.yaml", "plus-restore.yaml",
+                      "plus-life.yaml"],
+    "ios-r917": ["ios-r917-join.yaml"],
+    "ios-r942": ["ios-r942-backup.yaml"],
+    "ios-r951": ["ios-r951-active.yaml"],
+    "ios-r791": ["ios-r791-ranges.yaml"],
+    "ios-r985": ["ios-r985-whole-words.yaml"],
+    "ios-r950": ["ios-r950-not-on-list.yaml"],
+    "ios-r1014": ["ios-r1014-declined.yaml"],
+    "ios-r1023": ["ios-r1023-join.yaml"],
+    "ios-r998": ["ios-r998-returning.yaml"],
+    "ios-r866": ["ios-r866-new-person.yaml", "ios-r866-verify.yaml"],
 }
 # A trial name that leans on another one (the R-783 cards read the member the gate QR flow made).
 IOS_NEEDS = {"ios-r783-cards": "ios-gate-qr"}
@@ -285,6 +303,9 @@ def ios_list(hits) -> list[str]:
     for n in list(want):
         if n in IOS_NEEDS:
             want.add(IOS_NEEDS[n])
+    # R-1060 (ios.yml refuses it otherwise): ios-r862-help after ios-gate-qr needs ios-share-r858's clean install.
+    if "ios-r862-help" in want and "ios-gate-qr" in want:
+        want.add("ios-share-r858")
     order = list(IOS_TRIAL)
     return sorted(want, key=order.index)
 
@@ -334,7 +355,7 @@ def flow_strings_with_steps(path: Path, env: dict | None = None, depth: int = 0,
     out = [expand_env(s, env) for s in flow_strings(path, positive)]
     if depth < 5:
         for sub, call_env in runflow_calls(path):
-            sp = QA / sub
+            sp = QA / sub if (QA / sub).is_file() else (path.parent / sub).resolve()
             if sp.is_file() and sp != path:
                 merged = {**env, **{k: expand_env(v, env) for k, v in call_env.items()}}
                 out += flow_strings_with_steps(sp, merged, depth + 1, positive)
@@ -372,7 +393,7 @@ def matches(target: str, words: set[str], lower: dict[str, str], loose: bool = F
 
 def report(base: str, head: str, files: list[str] | None = None) -> dict:
     files = files if files is not None else changed_files(base, head)
-    flows = sorted(p for p in QA.glob("*.yaml") if p.name != L.SCREENS.name)
+    flows = sorted(p for p in QA.glob("*.yaml") if p.name != L.SCREENS.name) + sorted(MAESTRO_IOS.glob("*.yaml"))
     fstr = {p.name: flow_strings_with_steps(p) for p in flows}
     fraw = {p.name: p.read_text(encoding="utf-8", errors="replace") for p in flows}
     hits: dict[str, list[str]] = {}  # flow -> reasons
@@ -391,6 +412,17 @@ def report(base: str, head: str, files: list[str] | None = None) -> dict:
                 continue
             for f, why in flows_reached([path]).items():
                 add(f, why)
+            seen_files.append(path)
+            continue
+        if path.startswith(".maestro/ios/") and path.endswith(".yaml"):
+            # R-1067: the iPhone Plus flows live in .maestro/ios; a changed one reaches itself and every flow there
+            # that names it (its callers).
+            name = path.rsplit("/", 1)[-1]
+            if (MAESTRO_IOS / name).is_file():
+                add(name, "changed itself")
+            for q in sorted(MAESTRO_IOS.glob("*.yaml")):
+                if q.name != name and name in q.read_text(encoding="utf-8", errors="replace"):
+                    add(q.name, f"runs the changed sub-flow {name}")
             seen_files.append(path)
             continue
         if not path.startswith(APP_DIRS + PANEL_DIRS) or not path.endswith((".ts", ".tsx")):
@@ -445,8 +477,8 @@ def report(base: str, head: str, files: list[str] | None = None) -> dict:
                         break
     pmap = part_map()
     parts = pick_parts(hits, pmap)
-    return {"base": base, "head": head, "files": seen_files, "flows": hits, "broad": broad, "specs": specs,
-            "parts": parts, "ios": ios_list(hits), "unmapped": sorted(f for f in hits if f not in pmap and not f.startswith(("xc-", "xj-", "ios-")))}
+    return {"base": base, "head": head, "files": seen_files, "flows": {k: v for k, v in hits.items() if (QA / k).is_file() or not (MAESTRO_IOS / k).is_file()}, "broad": broad, "specs": specs,
+            "parts": parts, "ios": ios_list(hits), "unmapped": sorted(f for f in hits if f not in pmap and not f.startswith(("xc-", "xj-", "ios-", "plus-", "apple-")))}
 
 
 def pick_parts(hits: dict, pmap: dict[str, set[str]]) -> list[str]:
@@ -927,6 +959,10 @@ def main(argv):
         for p in problems:
             print(f"::error::{p}")
         return 1 if problems else 0
+    if "--json" in args:  # R-1067: the landing robot's plan for a land branch
+        print(json.dumps({"parts": rep["parts"], "broad": rep["broad"], "ios": rep["ios"],
+                          "journeys": sorted(journeys_reached(rep["files"], rep["flows"]))}))
+        return 0
     if "--ios" in args:
         print(",".join(rep["ios"]))
         return 0

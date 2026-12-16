@@ -326,5 +326,99 @@ class R985UnitTests(unittest.TestCase):
         self.assertTrue(any(n.startswith("deploy/") and n.endswith(".test.mjs") for n in names))
 
 
+class PhonesBeforeLanding(unittest.TestCase):
+    """R-1067 (openspec/changes/phones-before-landing): the landing robot's plan and the run names it reads."""
+    ROOT = Path(F.ROOT)
+
+    def _text(self, rel):
+        return (self.ROOT / rel).read_text(encoding="utf-8")
+
+    def test_every_ios_trial_name_is_mapped(self):
+        import re
+        lines = self._text(".github/workflows/ios.yml").splitlines()
+        i = next(n for n, line in enumerate(lines) if "groups = [" in line)
+        names = set()
+        for line in lines[i + 1:]:
+            if line.strip() == "]":
+                break
+            names.update(re.findall(r'"(ios-[a-z0-9-]+)"', line))
+        self.assertEqual(names, set(F.IOS_TRIAL))
+
+    def test_every_mapped_file_exists(self):
+        for name, files in F.IOS_TRIAL.items():
+            for f in files:
+                self.assertTrue((self.ROOT / "apps/mobile/qa" / f).is_file() or (self.ROOT / ".maestro/ios" / f).is_file(),
+                                f"{name}: {f} is in neither apps/mobile/qa nor .maestro/ios")
+
+    def test_every_ios_flow_file_is_mapped(self):
+        mapped = {f for files in F.IOS_TRIAL.values() for f in files}
+        for p in sorted((self.ROOT / "apps/mobile/qa").glob("ios-*.yaml")):
+            if p.name.startswith("ios-sub-") or p.name == "ios-r908-terms.yaml":
+                continue
+            self.assertIn(p.name, mapped)
+
+    def test_a_plus_flow_change_reaches_the_plus_trial(self):
+        rep = F.report("", "HEAD", files=[".maestro/ios/plus-monthly.yaml"])
+        self.assertIn("ios-r899-plus", rep["ios"])
+        self.assertNotIn("plus-monthly.yaml", rep["flows"])
+
+    def test_json_prints_the_plan(self):
+        import json
+        import subprocess
+        r = subprocess.run([sys.executable, "scripts/ci/flows_to_check.py", "--json", "--files",
+                            "apps/mobile/qa/ios-gate-qr.yaml"], cwd=self.ROOT, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        plan = json.loads(r.stdout.strip().splitlines()[-1])
+        self.assertEqual(set(plan), {"parts", "broad", "ios", "journeys"})
+        self.assertIn("ios-gate-qr", plan["ios"])
+
+    def test_flows_root_moves_the_root(self):
+        import subprocess
+        code = "import flow_scroll_lint as L; print(L.ROOT)"
+        with tempfile.TemporaryDirectory() as d:
+            out = subprocess.run([sys.executable, "-c", code], cwd=self.ROOT / "scripts" / "ci",
+                                 env={**os.environ, "FLOWS_ROOT": d}, capture_output=True, text=True).stdout.strip()
+            self.assertEqual(out, str(Path(d).resolve()))
+        env = {k: v for k, v in os.environ.items() if k != "FLOWS_ROOT"}
+        out = subprocess.run([sys.executable, "-c", code], cwd=self.ROOT / "scripts" / "ci", env=env,
+                             capture_output=True, text=True).stdout.strip()
+        self.assertEqual(out, str(self.ROOT.resolve()))
+
+    def test_run_names_end_with_the_land_key(self):
+        for wf in ("qa-device.yml", "ios.yml", "qa-journeys.yml"):
+            t = self._text(f".github/workflows/{wf}")
+            self.assertIn("format(' [land {0}]', inputs.key)", t, wf)
+            self.assertIn("      key:", t.splitlines(), wf)
+        t = self._text(".github/workflows/qa-journeys.yml")
+        self.assertIn("    inputs:\n      key:", t)
+
+    def test_land_yml_starts_on_pushes_and_phone_runs(self):
+        t = self._text(".github/workflows/land.yml")
+        for s in ("branches: ['land/**']", '"Device QA (Android emulator)"', '"iPhone build (simulator)"',
+                  '"Cross-role journeys (phone + admin app + server)"', "timeout-minutes: 30"):
+            self.assertIn(s, t)
+
+    def test_qa_autostart_skips_the_preflight_the_robot_ran(self):
+        t = self._text(".github/workflows/qa-autostart.yml")
+        self.assertIn("steps.plan.outputs.mode == 'preflight' && inputs.live != 'true'", t)
+        self.assertIn("- name: Pre-flight ran before landing", t)
+
+    def test_release_check_reads_land_run_names(self):
+        import phone_gate
+        t = phone_gate.IOS_TRIAL_TITLE
+        self.assertEqual(t.match("iPhone trial only=ios-gate-qr,ios-r783-cards [land 0123456789ab]").group(1),
+                         "ios-gate-qr,ios-r783-cards")
+        self.assertEqual(t.match("iPhone trial only=ios-gate-qr").group(1), "ios-gate-qr")
+        self.assertEqual(t.match("iPhone trial only=ios-gate-qr, ios-r783-cards").group(1), "ios-gate-qr, ios-r783-cards")
+        title = "Device QA (partial a,c, api 34, profile owner) [land 0123456789ab]"
+        self.assertEqual(phone_gate.partial_parts(title), {"a", "c"})
+        self.assertEqual(phone_gate.partial_kind(title), "owner")
+        self.assertEqual(phone_gate.run_kind("Device QA (owner phone, api 34) [land 0123456789ab]"), "owner")
+
+    def test_r862_with_gate_qr_brings_share_r858(self):
+        self.assertIn("ios-share-r858", F.ios_list({"ios-gate-qr.yaml": ["x"], "ios-r862-help.yaml": ["x"]}))
+        self.assertNotIn("ios-share-r858", F.ios_list({"ios-r862-help.yaml": ["x"]}))
+
+
 if __name__ == "__main__":
     unittest.main()

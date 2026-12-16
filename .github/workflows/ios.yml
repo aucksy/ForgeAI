@@ -1,5 +1,5 @@
 name: iPhone build (simulator)
-run-name: ${{ inputs.only && format('iPhone trial only={0}', inputs.only) || 'iPhone build (simulator)' }}
+run-name: ${{ format('{0}{1}', inputs.only && format('iPhone trial only={0}', inputs.only) || 'iPhone build (simulator)', inputs.key && format(' [land {0}]', inputs.key) || '') }}
 
 # R-339 (5 Nov 2026, docs/ios/RESEARCH.md plan step 3): build the iPhone app on GitHub's free Mac
 # runner (public repo = free standard runners), install it on an iPhone simulator, open it and
@@ -31,6 +31,10 @@ on:
         description: "R-902: the Mac to run on. Empty = macos-26 (as always). macos-15 = when GitHub has no macos-26 free (runs 47381682810, 47394581374 were never picked up); the newest Xcode 26 on it is selected."
         required: false
         default: ''
+      key:
+        description: "Set only by the landing robot (R-1067): the change key of a land/ branch; the run name then ends with [land <key>]. Empty for every other run."
+        required: false
+        default: ""
 
 # Other work pushes to main often: a running whole run always finishes (40 min of Mac time is not
 # thrown away); only the newest waiting one is kept.

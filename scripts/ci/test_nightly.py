@@ -61,6 +61,15 @@ class Report(unittest.TestCase):
 
 
 class NeverCancelNeverRepeat(unittest.TestCase):
+    def test_nightly_sees_a_land_branch_journeys_run(self):
+        land_run = {"id": 9, "path": ".github/workflows/qa-journeys.yml", "status": "in_progress", "head_sha": "b" * 40,
+                    "display_title": "Cross-role journeys (owner phone, api 34) [land 0123456789ab]"}
+        go, why = n.journeys_decision([land_run], "a" * 40)
+        self.assertFalse(go)
+        self.assertIn("still running", why)
+        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "nightly.py"), encoding="utf-8").read()
+        self.assertIn("R-1067: a journeys run going on any branch", src)
+
     def test_journeys_wait_for_a_running_one(self):
         go, why = n.journeys_decision([run(9, JRN, "Cross-role journeys (owner phone, api 34)", sha="c" * 40,
                                            status="in_progress", conclusion=None)], "a" * 40)

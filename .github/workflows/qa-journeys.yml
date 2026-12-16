@@ -18,9 +18,14 @@ name: Cross-role journeys (phone + admin app + server)
 # each journey's log, the timeline, the summary on the run page).
 on:
   workflow_dispatch:
+    inputs:
+      key:
+        description: "Set only by the landing robot (R-1067): the change key of a land/ branch; the run name then ends with [land <key>]. Empty for every other run."
+        required: false
+        default: ""
   workflow_call:
 
-run-name: Cross-role journeys (owner phone, api 34)
+run-name: ${{ format('Cross-role journeys (owner phone, api 34){0}', inputs.key && format(' [land {0}]', inputs.key) || '') }}
 
 # R-653 (C-01): the test runs' secret that MARKS each gym they make on the live server as a test gym
 # (apps/mobile/qa/xj_server.py mark_test_gym). Missing = gyms are not marked and stay (the safe side).
