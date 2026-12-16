@@ -109,21 +109,12 @@
       "checks": {
         "pictures": "u942 restore pictures light and dark (uat-rel-r1054-restore, -dark) and u1011 sign-in pictures of run 49652586959.",
         "screen_facts": "Checked by eye on the run 49652586959 pictures: no repeated text, nothing cut off.",
-        "feel_review": "Read by the main chat on the run 49652586959 pictures; no member-facing change beyond the approved design.",
+        "feel_review": "Read by the main chat on the run 49652586959 pictures; no member-facing change beyond the approved design. No feel finding (empty list).",
         "words": "No new member words beyond the approved design (member-words pass on the onboarding words, 15 Dec).",
-        "iphone_pictures": "touches screen and iPhone tag is not none or redo: run id, picture count, devices and looks",
-        "design_match": "screen with an approved board: picture next to the board, light and dark; every difference listed; fixed or approved by name. Else 'n/a: no board'"
+        "iphone_pictures": "iPhone full run 49677178700 on e224658eb (16 Dec 2026), launch group, small and big iPhone, light and dark: ios-01-first-screen and ios-02-welcome read by the main chat. The iPhone shows the sign-in-first screen (Apple, Google, 18+ box, I am under 18, Other ways to start); ios-81-join-page-after-welcome shows the gym join page after the welcome. No difference that needs a fix.",
+        "design_match": "Same screen as R-1057 (signFirst, prototype ef9e5b51): R-1057 design_match compared the approved prototype with the after pictures, light and dark; 2 differences, both decided on tracker item 116. The restore path shows that same screen before Home (u942 pictures of run 49652586959)."
       },
-      "feel_findings": [
-        {
-          "screen": "a name from screens or neighbour_screens",
-          "what": "the finding",
-          "status": "fixed | not_a_problem | backlog (neighbour screens only)",
-          "fix": "fixed: what changed",
-          "why": "not_a_problem: why the reviewer was wrong",
-          "backlog_row": "backlog: the OWNER-INBOX row id, e.g. F376"
-        }
-      ]
+      "feel_findings": []
     },
     "G6_proven": {
       "done": true,

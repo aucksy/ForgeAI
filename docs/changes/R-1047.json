@@ -97,31 +97,31 @@
       "evidence": "Code review 15 Dec 2026 ~14:55 IST by a fresh worker reviewer that did not write it (read-only, every code commit of the card since v0.84.0). 11 commits, A=0, B=0: no typed number lost when Finish moved to the list end (SetRow saves on each keystroke), 48 dp tap boxes kept, In use inside the rest clock. Feel review 15 Dec 2026 ~14:50 IST: 1 fresh-eyes-screens reviewer, 10 workout pictures (whole run 49474732820 piece 4, workout code unchanged since), 16 findings (4 A, 12 B); the main chat checked each A in the pictures and flows: all 4 not_a_problem (test typed 70 kg by hand for a record; I'm back ends the rest; orange = the exercise's own saved rest; In use lines as approved in R-346). The 12 B match the approved R-1020 board O4/O5/O7 (his yes 13 Dec) or the screen before 0.85. Notes: scratchpad g5-results.md.",
       "feel_findings": [
         {
-          "screen": "workout card",
+          "screen": "Live workout screen (top bar, exercise cards, totals box, set rows, rest bar, Finish at the list end)",
           "what": "advice says 60 kg, rows say 70 (rel-359-01)",
           "status": "not_a_problem",
-          "why": "the flow types 70 kg by hand for a record; later rows follow the typed weight; the box keeps the app's target"
+          "why": "the flow types 70 kg by hand for a record; the rows after it follow the typed weight; the box keeps the app's target"
         },
         {
-          "screen": "workout card",
+          "screen": "Live workout screen (top bar, exercise cards, totals box, set rows, rest bar, Finish at the list end)",
           "what": "no rest countdown after set 1 (rel-30b)",
           "status": "not_a_problem",
           "why": "the flow tapped I'm back, which ends the rest"
         },
         {
-          "screen": "workout card",
+          "screen": "Live workout screen (top bar, exercise cards, totals box, set rows, rest bar, Finish at the list end)",
           "what": "orange Rest 0:30 after all sets (rel-40, rel-41)",
           "status": "not_a_problem",
           "why": "orange marks the exercise's own saved rest (R-637), approved design"
         },
         {
-          "screen": "In use",
+          "screen": "In use sheet (opened from the rest clock)",
           "what": "Previous 60 kg x 8 reads like the set just done",
           "status": "not_a_problem",
           "why": "the watch lines approved in R-346"
         },
         {
-          "screen": "workout card",
+          "screen": "Live workout screen (top bar, exercise cards, totals box, set rows, rest bar, Finish at the list end)",
           "what": "12 B items: label on scroll, Target wraps, Previous four ways, medal icon, advice length, spacing, link look",
           "status": "not_a_problem",
           "why": "match the approved R-1020 board O4/O5/O7 (13 Dec) or the screen before 0.85"

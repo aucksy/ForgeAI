@@ -37,7 +37,8 @@
     "Live workout exercise card (chip and rest row)"
   ],
   "neighbour_screens": [
-    "Live workout totals box"
+    "Live workout totals box",
+    "In use sheet (opened from the rest clock)"
   ],
   "plan": "docs/designs/R-1064.md",
   "gates": {
@@ -94,31 +95,31 @@
       },
       "feel_findings": [
         {
-          "screen": "workout card",
+          "screen": "Live workout exercise card (chip and rest row)",
           "what": "advice says 60 kg, rows say 70 (rel-359-01)",
           "status": "not_a_problem",
-          "why": "the flow types 70 kg by hand for a record; later rows follow the typed weight; the box keeps the app's target"
+          "why": "the flow types 70 kg by hand for a record; the rows after it follow the typed weight; the box keeps the app's target"
         },
         {
-          "screen": "workout card",
+          "screen": "Live workout exercise card (chip and rest row)",
           "what": "no rest countdown after set 1 (rel-30b)",
           "status": "not_a_problem",
           "why": "the flow tapped I'm back, which ends the rest"
         },
         {
-          "screen": "workout card",
+          "screen": "Live workout exercise card (chip and rest row)",
           "what": "orange Rest 0:30 after all sets (rel-40, rel-41)",
           "status": "not_a_problem",
           "why": "orange marks the exercise's own saved rest (R-637), approved design"
         },
         {
-          "screen": "In use",
+          "screen": "In use sheet (opened from the rest clock)",
           "what": "Previous 60 kg x 8 reads like the set just done",
           "status": "not_a_problem",
           "why": "the watch lines approved in R-346"
         },
         {
-          "screen": "workout card",
+          "screen": "Live workout exercise card (chip and rest row)",
           "what": "12 B items: label on scroll, Target wraps, Previous four ways, medal icon, advice length, spacing, link look",
           "status": "not_a_problem",
           "why": "match the approved R-1020 board O4/O5/O7 (13 Dec) or the screen before 0.85"

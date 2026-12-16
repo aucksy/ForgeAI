@@ -83,8 +83,10 @@
       "evidence": "Code review 15 Dec 2026 ~14:55 IST by a fresh worker reviewer that did not write it (read-only, every code commit of the card since v0.84.0). 1 commit, A=0, B=1: three flows still name set-why-* only in assertNotVisible guards (on purpose, the card's plan keeps them). The reason stays on the target box 'i'.",
       "checks": {
         "pictures": "Workout pictures of run 49652586959 (u454, u576): no 'i' on set numbers, the box 'i' kept.",
-        "iphone_pictures": "iPhone full run 49677178700 pictures (small and big iPhone, light and dark) read."
-      }
+        "iphone_pictures": "iPhone full run 49677178700 pictures (small and big iPhone, light and dark) read.",
+        "feel_review": "Read by the main chat on 16 Dec 2026 on run 49652586959 (u454, u576) and iPhone run 49677178700 (ios-11-set-1-rest): set numbers show no 'i', the target box keeps its 'i'. No feel finding."
+      },
+      "feel_findings": []
     },
     "G6_proven": {
       "done": true,
