@@ -17,18 +17,18 @@ CONTEXT.md (read first) and PROGRESS.md (search it); rules live only here and in
 - CI: .github/workflows (ci.yml, qa-device.yml with Maestro flows in .maestro/, nightly.yml, ios.yml, wear-build.yml).
 - Every plan traces both sides: member acts -> what the panel shows and who is told; panel or HQ acts -> what the
   member app shows, when (app to front, push, poll) and how the member is told.
-
 ## How a change runs (OpenSpec, since 16 Dec 2026)
-He never types commands: plain English starts the OpenSpec skills. Work in a fresh worktree of origin/main.
-1. His issue or idea -> a tracker row the same turn. Proposal "## Mentor view" first: as an expert product manager,
-   push back on an ask that is not ideal and show him the better way before planning further.
-2. openspec-propose (rules: openspec/config.yaml): owner summary, agreed-behaviour lock, impact map (run
-   D:/Brain/tools/openspec/impact_scan.py; read docs/system-map and openspec/specs), "Who sees what" and "Other
-   side" tables, WHEN/THEN for every user state, handoff and "still works" neighbour, tasks grouped by area (no cap).
+Plain English starts the OpenSpec skills; fresh worktree of origin/main. Effort (HARD): steps 1-4 extra high,
+5 medium in a fresh build chat (Full lane: high), 6 high (quality playbook).
+1. His issue or idea -> a tracker row the same turn; proposal "## Mentor view" first (push back as an expert PM).
+2. openspec-propose (openspec/config.yaml): owner summary, lock, impact map (D:/Brain/tools/openspec/impact_scan.py,
+   docs/system-map, openspec/specs), "Who sees what"/"Other side" tables, WHEN/THEN per user state, handoffs,
+   "still works" neighbours, tasks a medium builder follows with no decision (exact files, words, proof).
 3. goldfish-critic gets the change, the system map, openspec/specs and the code; save review.md; fix the plan.
 4. Claude Design board only for a new screen or a big layout change (product-ux playbook method). He reads the one-
    page owner summary; his yes goes into the Gate as: Owner yes: "<his words>" (date time).
-5. openspec-apply-change on a land/ branch; CI; UAT by lane on Android and iPhone; fresh-eyes review of the pictures.
+5. openspec-apply-change in a fresh build chat given only the change folder, on a land/ branch; CI; UAT by lane on
+   Android and iPhone; fresh-eyes review. A surprise: stop, ask under "## Open from build", the plan answers it.
 6. A fresh agent runs openspec-verify-change: verify.md names every scenario with built, proof and PASS.
 7. openspec-archive-change: openspec/specs and docs/system-map now say how the app works; the next plan reads them.
 His decisions go into the specs the same turn (openspec-update-change). openspec_guard refuses skipped steps.
