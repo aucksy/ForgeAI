@@ -1,16 +1,22 @@
 schema: spec-driven
 
-# MettleUp OpenSpec rules (set up 16 Dec 2026 on the owner's reset request).
-# The owner is a product manager, not a coder. He reads the proposal, the two tables in the design, and the
-# verify report. Everything else is for the builder.
+# MettleUp OpenSpec rules. Set up 16 Dec 2026 on the owner's reset request; revised the same evening after his
+# review of the pipeline (mentor view, impact map and "still works" scenarios, design only when needed, no task cap,
+# a critic that knows the code, one page for him to read).
+# The owner is a product manager, not a coder. He reads ONE page: the "Owner summary" at the top of the proposal.
+# Everything else is for the builder, the critic and the verifier.
 
 context: |
-  Reader: the owner is a product manager, not a coder. Write the proposal, the tables he reads and the verify
+  Reader: the owner is a product manager, not a coder. Write the owner summary, the tables he reads and the verify
   report in plain English: short complete sentences, no file paths, function names or issue codes in them.
   Surfaces that talk to each other: member app (Android, iPhone, Wear OS, Apple Watch), the gym panel for
   owners, staff and trainers (app.mettleup.fit), HQ (hq.mettleup.fit), the Supabase database, messages
   (WhatsApp, email, push), the public website and join links. An action on one surface often changes what
   another surface shows. Trace both sides every time.
+  How the app works today: openspec/specs (it grows with every archived change) and docs/system-map
+  (features.json, journeys/, impact.json; built 21 Nov 2026, so newer files are found only by code search).
+  Read both before planning. Run python D:/Brain/tools/openspec/impact_scan.py <repo> <each changed file>
+  "<each changed word>" for the impact map; add every file the map does not know to docs/system-map.
   Every member-facing change ships on Android and iPhone in the same batch. A journey missing on one platform
   needs the owner's yes by name (docs/ios/PARITY.yaml).
   Words: "Previous" and "Next", never "Last" or "Today". A member verifies with WhatsApp; never "check" for
@@ -21,37 +27,47 @@ context: |
 
 rules:
   proposal:
-    - "Agreed-behaviour lock: list every behaviour the owner agreed in chat, in his words, with the date. Each one becomes a requirement in the specs. Nothing he decided stays only in the chat."
+    - "Start with '## Owner summary', at most one page: what he asked (his words), my mentor view in 3 short lines, what changes for each role, the 'Who sees what' and 'Other side' tables copied from the design, the design board link (or the before and after words when no design is needed), and at most 5 questions, each with my recommended answer."
+    - "'## Mentor view': think as an expert product manager before planning. Is this the right problem? Do most users need it (our data, his gym visits, leading apps)? Is there a simpler or better way? What should we not build? What does it cost, risk or push aside? End with my recommendation. When I disagree with his ask, show him this section FIRST and wait for his pick before writing the specs. A clear bug still gets a short mentor view: is this the right fix, and does it fix the whole family?"
+    - "Agreed-behaviour lock: list every behaviour the owner already agreed, in his words, with the date and where it was said. Search his chat, docs/CLAUDE-NOTES.md and its archive, the tracker row and its questions, openspec/specs and the old change cards in docs/changes. Each one becomes a requirement in the specs. Nothing he decided stays only in a chat."
     - Name every role the change touches (member, owner, staff, trainer, HQ) and every surface.
     - Say what is out of scope.
     - Name anything users see that goes away or gets hidden, and say his yes for that removal is needed first.
-    - "End with a '## Gate' section of plain lines: 'Lane: Light|Standard|Full' (money, member data, login, workout logging, notifications, watch sync and app upgrades are Full); 'Chat: <this chat's session id>'; 'Critic review: <reviewer>, <date>, <result>' (Standard and Full; the goldfish-critic reviews the proposal, specs and design before the owner sees them); and one of 'Owner yes: \"<his exact words>\" (<date time>)', 'No new design: <reason>' or 'Away: <date>' (only while he is away overnight)."
+    - "If the work needs more than about 30 tasks or more than one release, split it into linked changes that each ship on their own, and list them in order here."
+    - "End with a '## Gate' section of plain lines: 'Lane: Light|Standard|Full' (money, member data, login, workout logging, notifications, watch sync and app upgrades are Full); 'Chat: <this chat's session id>'; 'Critic review: <reviewer>, <date>, <result>' (Standard and Full); one of 'Owner yes: \"<his exact words>\" (<date time>)', 'No new design: <reason>' or 'Away: <date>' (only while he is away overnight); and, when a design is needed, 'Design board: <link> (slug <artifact slug>)'."
   specs:
-    - "User-state matrix: every requirement has a WHEN/THEN scenario for each user state that applies (new, returning, signed out, unverified, verified, paused, request pending, plan expired, no gym, offline, slow network). Say which states do not apply and why."
+    - "Baseline first: when openspec/specs has no spec for an area this change touches, first write how that area works TODAY (from the live code, the system map and his past decisions) as requirements whose names end in '(today)', then the change. This is how the map of the app grows."
+    - "User-state matrix: every requirement has a WHEN/THEN scenario for each user state that applies (new, returning, signed out, unverified, verified, paused, request pending, plan expired, no gym, offline, slow network, app killed mid-step, second phone). Say which states do not apply and why."
     - "Persistent state vs one-time notice: a status that stays true (paused, request pending, plan expired) stays shown until the state changes. Closing a notice never hides the status, and a control that no longer applies never comes back."
     - "Action polish: every control looks tappable, reacts at once (pressed or loading state), asks before anything destructive or hard to undo, and shows the result. 'Try again' and refresh actions fetch fresh data, never a cached copy."
-    - "Cross-surface handoff: when one side acts (a member asks, an owner approves), add a scenario for what the other side sees, how fast (a target time), and how they are told (push, WhatsApp or in-app). Name the kind of request in plain words on both sides."
+    - "Cross-surface handoff: when one side acts (a member asks, an owner approves), add a scenario for what the other side sees, how fast (a target in seconds), and how they are told (push, WhatsApp or in-app). Name the kind of request in plain words on both sides."
+    - "Still works: every row of the design's impact map gets a scenario named 'still works: <journey>' that says what must stay the same, so the fresh check proves it."
     - Every error or empty state offers a next step.
   design:
+    - "An 'Impact map' table, made BEFORE the specs are final: one row per place the change touches beyond its own screen. Find them with the impact scan (system map features and journeys, every file that imports a changed file, every copy of a changed word including Hinglish, help articles and messages, every test and flow that names it), plus openspec/specs and past tracker rows for the area. Columns: touched part | also used by (screen, journey, other app, server) | still-works scenario | test or flow that proves it. At least 2 rows, or 'none: <reason>'."
     - "A 'Who sees what' table: one row per role or user state, saying what they see and what they can do. At least 2 rows, or 'none: <reason>'."
-    - "An 'Other side' table: one row per action, saying what the other surface shows, when, and how that person is told. At least 2 rows, or 'none: <reason>'."
+    - "An 'Other side' table: one row per action, saying who must know, what their screen shows, how they are told, and how fast (a target in seconds). At least 2 rows, or 'none: <reason>'."
     - Name the source of truth for each piece of data and how each screen refreshes (app comes to the front, push, poll, pull to refresh).
     - Say where Android and iPhone look or work differently.
-    - Screens the owner will see are designed in Claude Design from copies of the real screens (light and dark, iPhone shown where it differs) and shown to him before any build.
+    - "Design call: a Claude Design board is needed only for a new screen, card, pop-up or page, or a big change to an existing screen's layout or flow. Words, colours, spacing, or behaviour with the same layout need none: write 'No new design: <reason>' in the Gate and put the before and after words in the owner summary. The critic checks this call."
+    - "When a design is needed, follow the design method in D:/Brain/Playbooks/product-ux.md section 4: the claude-artifacts guide topic 'design' and the Design type (never a hand-made HTML, SVG or chat mock); the impeccable skill (plus ui-ux-pro-max for app screens); the real screens copied from the live code; a parity table so every live field and feature stays; light and dark; iPhone shown where it differs; an impeccable critique fixed before he sees it. The board's version label names the change: 'change <id> design'."
   tasks:
-    - At most 10 tasks. Split bigger work into more changes.
+    - "List every step the quality needs; there is no task cap. Group the tasks in numbered sections by app area and platform (for example '## 1. Member app', '## 2. iPhone', '## 3. Admin panel', '## 4. Tests and UAT'). Each task is small enough to build and prove in one go."
     - "Each task names its app area: apps/mobile, apps/dashboard, apps/hq, deploy/panel, deploy/hq, deploy/gate, supabase, packages, .github, .maestro or scripts."
     - Each task names the proof for its scenarios - a test that fails before and passes after, a negative test (the wrong thing does not happen), or a UAT step on the real screen. The owner's reported case is in the test set.
-    - "The last tasks are always: push to a land/ branch and read the GitHub Actions result; UAT for the lane on Android and iPhone with pictures; a fresh agent runs openspec-verify-change and writes verify.md (one row per scenario: built, proof, PASS)."
+    - "Every still-works scenario has a task: the existing test or flow that proves it runs again (regression), or a new one is added when none exists."
+    - "The last tasks are always: push to a land/ branch and read the GitHub Actions result; UAT for the lane on Android and iPhone with pictures; for a screen change, a fresh-eyes review of the pictures (fresh-eyes-screens helper) with every real finding fixed; a fresh agent runs openspec-verify-change and writes verify.md with one row per scenario, using the scenario's exact title, saying built, the proof (run id, picture or test name) and PASS."
 
 operations:
   apply:
     guidance:
       - Build only what the proposal, specs and design say. A new decision from the owner goes into the specs first (openspec-update-change), in the same turn.
+      - Run the impact scan again on the files really changed. A new neighbour found now goes into the impact map and the specs before anything ships.
       - Fix by family - find every other place with the same cause and fix it in the same change.
       - Update every test the change touches in the same commit. Never change what a test expects just to make it pass.
       - Nothing heavy on the laptop - push and read the cloud result.
   archive:
     guidance:
-      - "Archive only when verify.md, written by a fresh agent and not the builder, shows every scenario as built and proven (a run id or a picture), with no NOT BUILT, FAIL or PENDING rows."
+      - "Archive only when verify.md, written by a fresh agent and not the builder, names every scenario of the change (still-works ones too) as built and proven (a run id, a picture or a test name), with no NOT BUILT, FAIL or PENDING rows. The openspec_guard hook checks this."
+      - Update the docs/system-map rows of every touched feature in the same push, so the next plan starts from the truth.
       - Before archiving, say in plain words what changed for each role, and which tracker item it closes.

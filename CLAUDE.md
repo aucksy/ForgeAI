@@ -20,18 +20,18 @@ CONTEXT.md and PROGRESS.md (read them first); rules live only here and in ~/.cla
 
 ## How a change runs (OpenSpec, since 16 Dec 2026)
 He never types commands: plain English starts the OpenSpec skills. Work in a fresh worktree of origin/main.
-1. His issue or idea -> a tracker backlog row the same turn (project-tracker skill).
-2. openspec-explore, then openspec-propose: proposal, specs (WHEN/THEN for every user state and every handoff),
-   design ("Who sees what" and "Other side" tables), tasks (at most 10, each naming its app area and its proof).
-   The rules for each part are in openspec/config.yaml.
-3. goldfish-critic reviews the change (its prompt names the change id); save its findings as review.md; fix the plan.
-4. Show him the agreed-behaviour lock, the two tables and the Claude Design screens. His yes goes into the proposal's
-   "## Gate" as: Owner yes: "<his words>" (date time).
-5. openspec-apply-change on a land/ branch; CI in GitHub Actions; UAT by lane on Android and iPhone, with pictures.
-6. A fresh agent runs openspec-verify-change and writes verify.md (each scenario: built, proof, PASS).
-7. openspec-archive-change: openspec/specs/ now says how the app behaves.
-His decisions in chat go into the change's specs the same turn (openspec-update-change). The openspec_guard hook
-refuses code edits, commits, design boards and archives that skip a step.
+1. His issue or idea -> a tracker row the same turn. Proposal "## Mentor view" first: as an expert product manager,
+   push back on an ask that is not ideal and show him the better way before planning further.
+2. openspec-propose (rules: openspec/config.yaml): owner summary, agreed-behaviour lock, impact map (run
+   D:/Brain/tools/openspec/impact_scan.py; read docs/system-map and openspec/specs), "Who sees what" and "Other
+   side" tables, WHEN/THEN for every user state, handoff and "still works" neighbour, tasks grouped by area (no cap).
+3. goldfish-critic gets the change, the system map, openspec/specs and the code; save review.md; fix the plan.
+4. Claude Design board only for a new screen or a big layout change (product-ux playbook method). He reads the one-
+   page owner summary; his yes goes into the Gate as: Owner yes: "<his words>" (date time).
+5. openspec-apply-change on a land/ branch; CI; UAT by lane on Android and iPhone; fresh-eyes review of the pictures.
+6. A fresh agent runs openspec-verify-change: verify.md names every scenario with built, proof and PASS.
+7. openspec-archive-change: openspec/specs and docs/system-map now say how the app works; the next plan reads them.
+His decisions go into the specs the same turn (openspec-update-change). openspec_guard refuses skipped steps.
 
 ## MettleUp rules
 - I make UX, UI and major-impact decisions and keep fixing, logged on the tracker's Release approval tab; every new or
