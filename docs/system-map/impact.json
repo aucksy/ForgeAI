@@ -1,8 +1,8 @@
 {
 "_note": "Made by _tools/impact.mjs (step A6). Never edit by hand. journeys[id] = [feature, tier, secondary_count, secondary_tier1_count, secondary_feature_count]. Expand a journey: union of readers_of[e] for e in its writes (journeys/<feature>.json), plus every journey of features_by_file[f] for f in shared_code[its feature]; minus itself.",
 "counts": {
-  "journeys": 24646,
-  "tier1": 7839,
+  "journeys": 24649,
+  "tier1": 7842,
   "entities_read": 97,
   "entities_written": 93,
   "shared_files": 393
@@ -25195,6 +25195,9 @@
   "J-F-server-621-04": ["F-server-621",1,0,0,0],
   "J-F-server-621-05": ["F-server-621",1,0,0,0],
   "J-F-server-621-g-hq-admin-t5-midnight": ["F-server-621",2,0,0,0],
+  "J-F-server-622-01": ["F-server-622",1,0,0,0],
+  "J-F-server-622-02": ["F-server-622",1,0,0,0],
+  "J-F-server-622-03": ["F-server-622",1,0,0,0],
   "J-F-watch-100-01": ["F-watch-100",1,115,53,11],
   "J-F-watch-100-02": ["F-watch-100",1,115,53,11],
   "J-F-watch-100-03": ["F-watch-100",1,115,53,11],
