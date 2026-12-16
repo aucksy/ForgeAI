@@ -1,0 +1,148 @@
+# test-trust (delta: release-gate-per-test)
+
+## Purpose
+
+A release re-runs only the tests that failed in the newest finished round, never a whole new round for one red test,
+and never counts a test that did not really pass on the release commit.
+
+## ADDED Requirements
+
+### Requirement: Whole rounds run every part to its end
+
+qa-device.yml SHALL NOT set QA_FAILFAST for any run. A red canary SHALL still cancel the whole round. The runner's
+upart() SHALL print "PART <U> PASSED on its first try" when a u-part passes on its first try.
+
+#### Scenario: a red part does not stop its piece
+- **WHEN** part u750 fails twice in a piece of a whole round
+- **THEN** the piece runs its later parts too, and each later u-part that passes prints its own green end line
+
+#### Scenario: a red canary still stops the round (still works)
+- **WHEN** the 0-canary piece fails, not only from cloud-machine faults
+- **THEN** the step "A red canary stops the round" cancels the run, as before
+
+### Requirement: Each phone lane starts from its newest finished round
+
+For the default and owner phones the release check SHALL take as base the newest whole round on main on an ancestor
+of the release commit (newest commit time first, then newest run) that ended green, red or timed out and whose plan
+and build jobs passed. A cancelled round SHALL never be the base, and every cancelled round newer than the base SHALL
+add the canary parts to the parts that must pass again.
+
+#### Scenario: a red round is the base
+- **WHEN** round 2 on commit C is red and round 1 on older commit A was green on its first try
+- **THEN** round 2 is the base and only its red parts, and the parts the changes after C reach, must pass again
+
+#### Scenario: a round made last on older code is not newer
+- **WHEN** a round on older commit A was started after the round on commit C
+- **THEN** the round on C is the base
+
+#### Scenario: a round whose build failed says nothing
+- **WHEN** the newest round's build job failed
+- **THEN** the check passes over it, says why, and takes the next older round
+
+#### Scenario: a round with one odd piece still counts
+- **WHEN** the newest round has a piece with no job
+- **THEN** the round is still the base, and every part of that piece must pass again
+
+#### Scenario: the newest round cannot be read
+- **WHEN** reading the newest red round's jobs fails
+- **THEN** the release is blocked with a line naming that round and "could not be read", the report names the lane
+  "re-check", and release_preflight starts no run for it
+
+#### Scenario: a cancelled newer round
+- **WHEN** a round newer than the base was cancelled
+- **THEN** the canary parts (u444, u401) must pass again on the release commit
+
+#### Scenario: a green whole round on the release commit (still works)
+- **WHEN** a whole round on the release commit was green on its first try and nothing changed after it
+- **THEN** the phone lane passes with nothing to re-run
+
+### Requirement: The red parts come from each part's own end line
+
+A piece that failed by itself on its first try, with a readable log, SHALL re-run every part except a part with its
+own green end line ("PART <U> PASSED on its first try" or "FLAKY <U>:") and no red end line ("PART <U> FAILED
+TWICE", "NO RETRY <U>:"). A piece SHALL re-run ALL its parts when it was cancelled or timed out, has no job, ran again
+after a re-run, or its log cannot be read. A red or unknown part of the A..R chain SHALL bring the whole chain. A
+round that is not green but has no red piece SHALL need a whole round.
+
+#### Scenario: only the red u-part
+- **WHEN** a failed piece's log shows u750 FAILED TWICE, u702 PASSED on its first try and u439 FLAKY
+- **THEN** only u750 (with the changed parts) must pass again; u702 and u439 count from the round
+
+#### Scenario: a part that stopped halfway
+- **WHEN** a failed piece's log shows clip began and no end line for it
+- **THEN** clip must pass again
+
+#### Scenario: a round older than this change
+- **WHEN** a failed piece's log has no green end line at all
+- **THEN** every part of that piece must pass again
+
+#### Scenario: a red chain part
+- **WHEN** chain part j is red and k to r passed after it
+- **THEN** the whole A..R chain must pass again, in one run from part A
+
+#### Scenario: red only in the report job
+- **WHEN** a round is red while every piece passed (more than 2 start-state resets, or a part that never ran)
+- **THEN** a whole round on the release commit is needed, and the block line says "red outside its pieces"
+
+### Requirement: A partial run counts only for what it proved
+
+A green partial run on the release commit (or a paperwork-only commit just before it) SHALL count for the parts its
+name lists plus the A..R chain parts the runner runs first, minus any part it logged as skipped; an unreadable log
+SHALL prove nothing. A part that runs a protected test SHALL count only from a run green on its first attempt in which
+it did not pass only on the runner's own retry ("FLAKY <U>:").
+
+#### Scenario: a chain part brings in the earlier ones
+- **WHEN** a green partial run named only part d
+- **THEN** it proves a, b, c and d
+
+#### Scenario: a skipped part
+- **WHEN** a green partial run named br and u750 and logged "PART BR SKIPPED (partial run)"
+- **THEN** it proves u750 only
+
+#### Scenario: a protected part that passed only on its retry
+- **WHEN** a protected part's partial run logged "FLAKY U750:"
+- **THEN** that run does not count for u750
+
+### Requirement: The re-runs start side by side and the release waits for them
+
+The check SHALL pack the parts to re-run into at most 3 partial runs per phone (every A..R chain part in one run), give
+them as "only1;only2" in its report, and ask for a whole round when one run would take over 240 minutes.
+release_preflight.py SHALL start one run per item; for "fix-me list", "owner recheck" and "re-check" it SHALL start
+nothing. While a blocked lane's partial runs are queued or running on the release commit, the check SHALL wait (up to
+PHONE_WAIT_SECONDS) and look again.
+
+#### Scenario: three runs
+- **WHEN** the parts to re-run are c, j and u750
+- **THEN** the report says "c,j;u750" and release_preflight starts two partial runs
+
+#### Scenario: a fix-me blocker
+- **WHEN** the report's missing list holds "fix-me list"
+- **THEN** release_preflight starts no run for it and prints "fix-me list: needs a fix first"
+
+#### Scenario: the re-runs are still running
+- **WHEN** the release check runs while the red parts' partial runs run on the release commit
+- **THEN** it waits, looks again every PHONE_POLL_SECONDS, and passes once they end green
+
+### Requirement: The iPhone gate counts each group's newest result
+
+Before TestFlight the iPhone check SHALL take as base the newest iPhone whole run on main on an ancestor whose build job
+passed and whose every group job ended. Every name of a group that was red, cancelled, timed out or ran again, with its
+IOS_NEEDS partner, SHALL need an iPhone trial green on its first try on the release commit.
+
+#### Scenario: one red group
+- **WHEN** the newest iPhone run is red only in group gym
+- **THEN** the check asks for a trial with `only` = every name of group gym, and passes once that trial is green on
+  its first try
+
+#### Scenario: a 15-minute set-up failure
+- **WHEN** the newest iPhone run's build job failed
+- **THEN** the check passes over it and takes the next older run
+
+### Requirement: Journeys count from their newest finished run
+
+The journeys lane SHALL take the newest finished journeys run on an ancestor; when it is red, green only after a
+re-run, or the changes since it reach the journeys, a green journeys run on the release commit SHALL be needed.
+
+#### Scenario: a red journeys run
+- **WHEN** the newest finished journeys run is red
+- **THEN** the release is blocked until a journeys run on the release commit is green
