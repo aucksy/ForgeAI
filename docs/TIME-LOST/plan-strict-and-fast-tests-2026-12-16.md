@@ -1,6 +1,7 @@
 # One plan: tests that catch what you would find, and stop wasting hours (F406, 16 Dec 2026)
 
-Status: waiting for the owner's yes. Nothing in it is built. No hook, rule, workflow or test has changed.
+Status: the owner's yes, 16 Dec 2026: "So you have my permission to make changes to achieve this goal." Layer 3
+is built first (his goal: never again a cloud run that failed because a test was wrong), then Layers 1 and 2.
 Root-cause review of the wasted hours: `rca-2026-12-16.md` (this folder). This plan replaces that file's plan table:
 its parts A to D are Layer 3 here.
 
@@ -40,8 +41,11 @@ you the same way, so this plan treats both. The second measure: wrong-test red h
   second try on a fresh machine and a 7-day fix limit. The release re-runs only what failed. The build check gets
   faster. A test that tested nothing shows "not tested", never green.
 
-**What it costs.** ₹0: GitHub Actions is free for this public repo. About 2½ weeks of AI work; the hours win (Layer
-3) lands first, in about 3 days. A change waits about 1¼ hours to land instead of 3 (the iPhone part takes about
+**What it costs.** ₹0 in money: GitHub Actions is free for this public repo. Tokens: about 3,100 model calls for all
+four changes and the back-fill, about $230 to $310 at API prices. That is about 2 to 2½% of one month of your Claude use
+(your last 30 days: about $12,100 at API prices). Plans run at extra high effort, builds at medium in fresh chats,
+checks at high. It should pay back in about 2 weeks, because each wrong-test red today costs tokens to read, fix and
+log. About 2½ weeks of AI work; the hours win (Layer 3) lands first, in about 3 days. A change waits about 1¼ hours to land instead of 3 (the iPhone part takes about
 an hour). A release takes about 5 to 6 hours instead of 22.
 
 **Proof it works (the replay).** A first scanner already flags 6 of your 7 issues on the 0.85.0 code by machine. The
@@ -78,7 +82,7 @@ guard the fixes for F397 to F403.
   Layer 2 cells. Each cell gets a scenario with exact words, or "does not apply: <reason>"; the critic checks the
   reasons. Replaces: the critic's eye-only user-state check.
 - **1.2 A different AI writes the acceptance tests, first.** A fresh agent reads only the specs, the owner summary and
-  the screen-id list, never the code. Before the build it writes the Android flow, the iPhone flow, the panel test
+  the screen-id list, never the code. It runs at high effort, like the verify agent. Before the build it writes the Android flow, the iPhone flow, the panel test
   and the live journey for each scenario. For a new screen the author names the ids and the builder adds them. The
   builder never changes what they expect. A test that misreads the spec
   goes back to the author agent with "Test changed because: <spec line>" (the red-main guard already asks for that
@@ -154,12 +158,35 @@ guard the fixes for F397 to F403.
 
 ## Build order (four OpenSpec changes, each ships alone)
 
-| # | Change | Holds | AI work |
-|---|---|---|---|
-| 1 | Wrong tests stop costing hours | A, B, D, no silent green, honest Test Lab | about 3 days |
-| 2 | Tests come from what was agreed | 1.2 to 1.5; first task: the 0.85.0 replay (7 tests red on 0.85.0) | about 4 days |
-| 3 | Tests act like real people | 1.1 plan grid, 2.1 to 2.3 | about 5 days |
-| 4 | Release gate per test, explorer trial | C, 2.4; then back-fill the mean-user list for the Full-lane screens (joining, money, plan requests first) | about 2 days, back-fill over 2 weeks |
+Each change follows the hard rule plan-hard-build-medium (16 Dec 2026). It is planned at extra high effort in a
+planning chat, and built at medium in a fresh chat that gets only the change folder. Its tasks name the exact files,
+the exact change, the exact words users read and the proof, with no open words ("decide", "choose", "maybe", "TBD",
+"either", "as needed"); tasks.md ends with "## Open from build". All four are Standard lane: they change tests and CI,
+not what members see. So the builds run at medium and the verify agent at high.
+
+| # | Change | Holds | AI work | Plan, extra high (model calls) | Build, medium, fresh chat (calls) | Verify and test reading, high (calls) |
+|---|---|---|---|---|---|---|
+| 1 | Wrong tests stop costing hours | A, B, D, no silent green, honest Test Lab | about 3 days | about 150 | about 350 | about 80 |
+| 2 | Tests come from what was agreed | 1.2 to 1.5; first task: the 0.85.0 replay (7 tests red on 0.85.0) | about 4 days | about 180 | about 400 | about 100 |
+| 3 | Tests act like real people | 1.1 plan grid, 2.1 to 2.3 | about 5 days | about 200 | about 500 | about 120 |
+| 4 | Release gate per test, explorer trial | C, 2.4 | about 2 days | about 120 | about 250 | about 60 |
+| - | Back-fill: the mean-user list for the Full-lane screens (joining, money, plan requests first) | old screens | over 2 weeks | - | about 600 (the test author, high) | - |
+| | **All** | | | **about 650** | **about 2,100** | **about 360** |
+
+**Token cost, and how I counted it.**
+- Price of one model call: about $0.075 at API prices, from your 30-day study (12 Nov to 12 Dec 2026: 161,000 calls,
+  about $12,100). Extra-high steps think longer, so I count $0.075 to $0.10 a call.
+- A real sample: the last hour of this review used 190 model calls (its 2 helpers included) and about 35 million
+  tokens, almost all re-reads of the cache. This review ran at max effort, set when its chat started; the rule says
+  extra high for planning, and the four changes will run at the rule's levels.
+- The four changes and the back-fill: about 3,100 calls, about $230 to $310, about 2 to 2½% of one month of your use.
+  Plans are about a fifth of it, builds about two thirds, checks the rest. The call counts per stage are my estimates.
+- Each later change: the test author adds about 40 to 80 calls. The builder no longer writes the acceptance tests and
+  the verify agent no longer hunts for proof, which saves about 40 to 70. Net: about the same as today.
+- The saving: 78 wrong-test reds in 12 days, about 45 a week. If each costs about 40 calls to read, fix and log (an
+  estimate, not measured), that is about 1,800 calls a week, about $135 to $180. Layer 3 removes most of them, so the
+  one-time cost pays back in about 2 weeks.
+- Not counted: the cloud runs (₹0) and your own time.
 
 Every machine check ships with a test that shows its refusal. Changes to openspec/config.yaml are coordinated with the
 system-map chat, which owns that folder today.
