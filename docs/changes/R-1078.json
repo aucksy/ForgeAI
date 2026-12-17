@@ -1,0 +1,80 @@
+{
+  "id": "R-1078",
+  "title": "Test builds keep the same My membership answer in every save (U1014 offline step)",
+  "lane": "standard",
+  "family": "TWO-WRITERS-ONE-KEPT-COPY: two parts of the app save different answers to the same offline copy; the last save wins",
+  "findings": [
+    "openspec/changes/gym-card-offline-line",
+    "F410"
+  ],
+  "approved_by": "Owner yes 17 Dec 2026 evening IST: \"If this bug about no internet is going to hold the release for testing framework, then yes, fix it. I'm telling you, I need the testing framework out, whatever it takes.\"",
+  "status": "active",
+  "session_id": "934d14cf-54bc-4a3a-b0ea-42336fae3446",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/shop/membership.ts",
+    "apps/mobile/src/shop/membershipQa.ts",
+    "apps/mobile/src/shop/membershipThisBuild.ts",
+    "apps/mobile/src/shop/gymReminders.ts",
+    "apps/mobile/src/shop/MembershipCard.tsx",
+    "apps/mobile/src/shop/PlanEndsCard.tsx",
+    "apps/mobile/src/plan/planSync.ts",
+    "apps/mobile/test/shop/u1014OfflineLine.test.ts",
+    "docs/changes/R-1078.json",
+    "docs/system-map/features.json",
+    "docs/qa/fix-me.json",
+    "docs/OWNER-INBOX.md",
+    "PROGRESS.md",
+    "openspec/changes/gym-card-offline-line/proposal.md",
+    "openspec/changes/gym-card-offline-line/tasks.md",
+    "openspec/changes/gym-card-offline-line/verify.md"
+  ],
+  "screens": [],
+  "neighbour_screens": [
+    "Gym tab My membership card",
+    "Workout tab Your plan ends card"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "shared TypeScript in apps/mobile/src; no iPhone-only file and no screen or word change; iPhone trials ios-r1014 and ios-r917 run as regression (tasks 4.9, 4.10)",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/gym-card-offline-line/proposal.md Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/gym-card-offline-line/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/gym-card-offline-line/review.md (goldfish-critic, 17 Dec 2026)"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
