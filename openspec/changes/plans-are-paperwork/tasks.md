@@ -119,7 +119,7 @@ Serves: every scenario of specs/test-trust/spec.md.
 
 - [x] 4.1 docs: fill the card: G3 the fail-before line of 1.2; G4 the CI run of 2.1; G5 "no screen: no picture
   review"; G6 "verify.md, PASS N FAIL 0"; G7 the landed commit and the robot run of 2.2, and the runs of 3.3. status "done" after 4.2.
-- [ ] 4.2 openspec: a fresh agent (not the builder) runs openspec-verify-change and writes
+- [x] 4.2 openspec: a fresh agent (not the builder) runs openspec-verify-change and writes
   `openspec/changes/plans-are-paperwork/verify.md`: one row per scenario of specs/test-trust/spec.md, with the
   scenario's exact title, "built", the proof (run id, log line or test name from tasks 1 to 3) and PASS. Push
   verify.md and the card straight to main (both are paperwork now). verify.md never cites its own push.
