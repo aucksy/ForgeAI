@@ -132,3 +132,13 @@ each plan push counted as code: the robot rebased every waiting branch and ran i
 reads openspec/ (checked 17 Dec: `git grep openspec` in scripts, .github, apps tests, packages and deploy finds
 nothing), so a plan push would land at once instead of starting a build check on every waiting branch. Planned as OpenSpec change plans-are-paperwork (card R-1076, 17 Dec 2026); it also lets the robot look past fix-me list saves, which start no build check.
 (3) The robot crash: change 2's tasks 6.1a-6.1b (planned 17 Dec 05:40 IST, main 90259bb90). The robot prints GitHub's reason, one branch never stops it, and the fix goes straight to main through the emergency door of docs/LANDING.md, because the robot cannot land anything while it crashes. Lesson for every robot change: its plan names the branches already waiting (cut before the change) as a user state, and its proof runs `land.py status` on them before it lands.
+
+## 18 Dec 2026 (night): cloud APK builds failed on the gym-card-offline-line phone runs (R-1078)
+
+No phone test ran in these four runs: each one died in the cloud APK build, before any test. No app or test change.
+
+| What happened | Time lost | Cause | Waste? |
+|---|---|---|---|
+| The landing robot's owner-phone whole run 50126119201 (land/gym-card-offline-line, 17 Dec 18:27 to 18:40 UTC): the APK build could not install NDK 27.1.12297006 ("Archive is not a ZIP archive"). | 13 min of cloud time; the robot still has no owner-phone result for this change | Cloud: the NDK download arrived broken | Yes |
+| Owner-phone partial runs 50134425346 (u1014,u917) and 50134461383 (u1014), started 19:08 UTC: the same NDK fault at 19:12 UTC. The runs only ended at 20:16 and 20:20 UTC (their report job waited about an hour for a machine), so the restart came at 21:14 UTC. | About 2 h before the owner-phone proof could start again | Cloud: the same broken NDK download | Yes |
+| The restart 50159198329 (u1014,u917, 21:14 UTC) died in the APK build at 21:16 UTC: Gradle could not fetch the foojay-resolver plugin 0.5.0 from the Gradle plugin portal (the same kind as TF-089 and TF-090). Started again as 50162069896 at 21:28 UTC. | 15 min | Cloud: the Gradle plugin portal did not answer | Yes |
