@@ -7,10 +7,13 @@ section 2 start at apps/mobile/. A test "fails before" means: written first, pus
 
 ## 1. Database (supabase)
 
-- [ ] 1.0 Design board (before his yes; design.md "Design call"): one Claude Design board for the panel card "Members
+- [x] 1.0 Design board (before his yes; design.md "Design call"): one Claude Design board for the panel card "Members
   not on your list" (a plain row, a row with "You already have…" lines as owner and as desk, the "used in the app on
   another phone" line, an old-record row, the offline state, both confirms) made with the product-ux design method;
   the build follows the board he approves. Proof: the board link and his pick in the Gate.
+  Made 17 Dec 2026: https://claude.ai/artifact/3yDjr1m4UaSSwgJ8FFYYqE (4 screens: 1 owner view, 2 desk view with the
+  in-use, offline and "someone else" states, 3 confirm number change, 4 confirm close). Panel dark look (palette.ts,
+  theme.ts ember button), words from design.md "Words". His pick goes in the Gate.
 - [ ] 1.1 supabase: create `supabase/migrations/0167_desk_ask.sql` (if 0167 is taken on origin/main at build time, the
   next free number; header lines like 0161: owner yes needed, re-runnable, "Apply after 0161", test file, undo). In it:
   `member_ask_desk` (design E1: gym check, gym row lock, limits, one enquiry per app member, Joined-online skip, old

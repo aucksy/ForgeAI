@@ -58,15 +58,27 @@ after words in design.md, section "Words").
 **Time and money.** About 2 days of build and checks, both phones. Rs 0.
 
 **Questions (each with my pick).**
-1. iPhone QR. You asked for the TestFlight invite link. I push back: our own store rule says the iPhone build stays on
-   internal TestFlight until 3 Apple blockers are built (none is), the public link holds old 0.83.0, test builds expire
-   every 90 days, and Apple forbids giving test builds as part of a paid membership. A: keep today's iPhone gym page
-   (join on the web, or the desk adds them) until the App Store listing is live; then one setting sends iPhones to the
-   App Store. B: build the 3 blockers first (about 3 days, a separate change), then the invite link. My pick: A.
-2. Gym logo pop-up: once, after the first finished workout? My pick: yes. The other way: only in Settings, never a
-   pop-up.
-3. Android Chrome QR scans skip the web "Become a member" page (they reach it from the app's own "Become a member"
-   button). My pick: yes. The other way: Android keeps the web page with a Play button (today).
+1. Where an iPhone goes when it scans the gym's QR code. You asked (17 Dec) to send iPhones to "the invite link",
+   which is Apple's TestFlight link (TestFlight = Apple's app for test versions). I cannot do that safely yet:
+   - A public TestFlight link needs an Apple review first. Our iPhone store note (docs/ios/APP-STORE-LISTING.md) says
+     we send nothing to Apple review until 3 things are built, and none is built: (a) when a member deletes the
+     account, we also cancel their "Sign in with Apple"; (b) a member who loses their sign-in can get the account
+     back; (c) a test phone number, so that Apple's reviewer can get past the WhatsApp step.
+   - A TestFlight version stops working 90 days after it is made, so members would lose the app.
+   - Apple does not allow test versions to be given in return for payment, and a gym membership is paid.
+   A: iPhones keep today's gym web page (they join on the web, or the desk adds them) until the real App Store
+   listing is live; then one setting sends iPhones to the App Store. Cost: no work now. B: first build the 3 missing
+   things (about 3 days, a separate plan), then send iPhones to the TestFlight link. Cost: 3 days, and the 90-day and
+   payment problems stay. My pick: A, because the App Store needs those 3 things anyway, so we build them once, for
+   the App Store.
+2. When the app offers "Add {gym} to your home screen" (a home-screen icon with the gym's logo). Today the pop-up
+   comes right after a member links the gym, in the middle of sign-up (F423). A: show it once, after the member's
+   first finished workout. B: never as a pop-up; only as a button in Settings. My pick: A, because after a workout
+   the member has time and a reason to keep the gym close.
+3. What an Android phone opens when it scans the gym's QR code with the camera. Today it opens our web page "Become
+   a member" with a Play Store button. A: go straight to the Play Store (one tap less; the member still finds
+   "Become a member" inside the app). WhatsApp and Instagram scans keep the web page, because a jump from there
+   opens Play inside the chat app. B: keep today's web page. My pick: A, because that is what you asked for (F398).
 ## Mentor view
 
 - Right problem: yes. Every new member passes these screens; each flaw costs trust in the first two minutes.

@@ -54,14 +54,21 @@ is a new card (the "You already have {name}…" lines with their own buttons), s
 migration) needs your yes naming it.
 
 **Questions (each with my pick).**
-1. May I apply the database changes live: 0167 (the request, two alert kinds, two triggers) and, if they are not live
-   yet, 0153 and 0161 (the join-waiting answers 0167 builds on), and deploy the panel after all checks? My pick: yes.
-   The build reads which are live first and names them to you.
-2. Who may use "Update number on this record": owner only, or owner and desk? My pick: owner only for now (a wrong tap
-   could hand a member's record to a stranger; it is also hidden when another phone uses that record, and you get a
-   news line each time). The other way: owner and desk.
-3. The panel card is new (the critic's call), so it needs a design board before your yes. My pick: I make the board
-   next and show it with this summary.
+1. A live database change. This plan needs 1 new database update (file 0167: it stores the member's "Ask the desk
+   to add me" request, sends the desk an alert, and tells the member when the desk acts). It builds on 2 older
+   updates (files 0153 and 0161, which give the member the "the desk has not added you yet" answers). Those 2 may
+   not be live yet. Every live database change needs your yes by name. A: yes to 0167, and to 0153 and 0161 if the
+   build finds they are not live; the build reads which are live first and tells you; the panel goes live only after
+   all checks pass. B: no; the plan waits. My pick: A, because without 0167 the new button does nothing.
+2. Who may tap "Update number on this record". This button appears when the member who asks has the same name as a
+   member already on the gym's list, but with an old number. One tap changes that record's phone number to the new
+   one, so the person who asks gets that member's plan in the app. A: the owner only, for now. B: the owner and desk staff. My pick: A, because a wrong tap could
+   give a real member's record to a stranger with the same name. Safety in both cases: the button is hidden when
+   another phone already uses that record, and the owner gets a news line after every change.
+3. The design board for the new panel card "Members not on your list": https://claude.ai/artifact/3yDjr1m4UaSSwgJ8FFYYqE
+   (4 phone screens: the owner's view, the desk's view with the special cases, and the 2 "are you sure?" questions).
+   A: yes, build it as drawn. B: tell me what to change first. My pick: A, because it copies the "Joined online"
+   card the desk already knows.
 
 ## Mentor view
 
@@ -143,5 +150,6 @@ shop/comeBack.ts, onboarding/gymFirstApi.ts, shop/MembershipCard.tsx, shop/gymAp
 - Chat: local_2181c11d (planning side session of local_3a80703d)
 - Preview: yes: it changes what a member sees in the Android app
 - Critic review: review.md (goldfish-critic and goldfish-promises, 17 Dec 2026); every SERIOUS and A finding fixed
-- Design board: NEEDED (critic, review.md B); task 1.0; not made yet
+- Design board: https://claude.ai/artifact/3yDjr1m4UaSSwgJ8FFYYqE (made 17 Dec 2026, task 1.0; critic, review.md B);
+  waiting for his pick (owner summary question 3)
 - Owner yes: (waiting)
