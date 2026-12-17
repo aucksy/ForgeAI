@@ -1,5 +1,5 @@
 {
- "_about": "Flaky phone-test flows (R-1050). Written by scripts/ci/fix_me.py from finished qa-device runs (fix-me.yml); read by scripts/ci/phone_gate.py. Remove an entry by hand only when its test is fixed.",
+ "_about": "Flaky tests by kind (R-1050, R-1075): android (phone tests, qa-device.yml), iphone (ios.yml) and panel (admin panel tests, ci.yml). Written by scripts/ci/fix_me.py; read by scripts/ci/phone_gate.py (android; --ios: iphone) and scripts/ci/deploy_gate.py panel (panel). Do not edit by hand except to remove a fixed entry.",
  "entries": [],
  "protected_reds": [
   {
@@ -699,5 +699,6 @@
   49760994689,
   49954309278,
   49954327954
- ]
+ ],
+ "read": {}
 }
