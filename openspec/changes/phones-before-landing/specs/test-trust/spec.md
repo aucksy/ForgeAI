@@ -103,6 +103,11 @@ qa-journeys.yml run is queued or running anywhere, and at most one per robot run
 - **WHEN** a branch needs the journeys and the nightly journeys run is in progress
 - **THEN** the robot does not start them and starts them at a later robot run once none is running
 
+#### Scenario: GitHub refuses one branch's phone start
+- **WHEN** GitHub answers 422 to the phone start of one land/ branch
+- **THEN** the robot prints "<branch>: the phone tests could not start (HTTPError: HTTP Error 422: ...: <GitHub's
+  reason>)" and goes on with every other land/ branch
+
 ### Requirement: flows_to_check.py knows every iPhone trial and the Plus flows
 flows_to_check.py SHALL map every trial name in ios.yml's check groups (21 names) to its flow files, SHALL read the
 flows in `.maestro/ios/` like those in `apps/mobile/qa/`, and SHALL print the plan as JSON with `--json`.

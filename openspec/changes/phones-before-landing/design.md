@@ -96,6 +96,132 @@ quoted text when lines moved.
 13. **One journeys run at a time, also for the nightly.** nightly.py checks for a running journeys run on every branch,
     not only on main, so the nightly never starts journeys next to a land branch's journeys run (review B4).
 
+## Code for the builder (land.py and test_land.py, task 6.1a)
+
+Answer to "Open from build" (17 Dec 2026, planning chat 934d14cf).
+
+**What happened.** Both crashed robot runs (49934042187 at 23:41 UTC and 49934649778 at 23:45 UTC, 16 Dec) crashed
+right after the line "land/r914-board: RED", on the next-oldest branch (the robot works oldest first), never on
+land/phones-proof. 14 of the 15 waiting land/ branches were cut before main b1bb10472, so their own
+`.github/workflows/qa-device.yml` has the inputs only, extra, api, profile and env, and no `key`. GitHub reads the
+workflow file of the branch it starts, and it refuses (422) an input the file does not have. So every robot run
+crashes on the first old branch that needs phone tests, and no land/ branch can land, not even this fix.
+
+**The fix.** These four edits make GitHub's reason visible and keep one branch's failure its own: an old branch gets
+one ::error:: line per robot run, its runs stay "missing", and it lands only after it is rebased onto main (the robot
+does that itself when its action is "rebase"; a held or red branch waits for its owner, as today). Apply each block
+exactly; each old text is found once.
+
+**How it reaches main.** The robot crashes before it reaches any new branch, so it cannot land this fix. The fix goes
+straight to main through the emergency door of docs/LANDING.md: its one commit carries the line `Direct to main
+because: <reason>` (the pre-push hook and red_main_guard.py accept it; R-1043 and R-1007 used it). The pre-push hook
+still runs the quick checks of ci.yml and test_land.py alone, and ci.yml runs on main after the push.
+
+### 1. land.py `api()`: replace its last three lines
+
+Old:
+
+```python
+    with urllib.request.urlopen(req, timeout=30) as r:
+        raw = r.read()
+        return json.loads(raw) if raw else {}
+```
+
+New:
+
+```python
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            raw = r.read()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as e:
+        # R-1067 task 6.2: GitHub's answer says WHY it refused (a 422 names the input or the ref)
+        body = (e.read() or b"").decode("utf-8", "replace")[:500]
+        print(f"::error::GitHub {e.code} on {req.get_method()} {path.split('?')[0]}: {body}", flush=True)
+        e.msg = f"{e.msg}: {body}"
+        raise
+```
+
+### 2. land.py: add this function right after `start_phones` (before the line `# ---...--- git and GitHub`)
+
+```python
+def start_phones_safely(st, lines, budget):
+    """R-1067 task 6.2: start one branch's phone runs. An error is that branch's alone: said, never raised, so one
+    branch whose phone start fails never stops the robot for every other land/ branch."""
+    try:
+        start_phones(st, lines, budget)
+        return True
+    except Exception as e:  # noqa: BLE001
+        msg = f"{st['branch']}: the phone tests could not start ({type(e).__name__}: {e})"
+        print("::error::" + msg, flush=True)
+        say(lines, f"- **{msg}**; the robot goes on with the other branches")
+        return False
+```
+
+### 3. land.py `sweep()`: replace two lines
+
+Old:
+
+```python
+        if ph and ph["key"] and ph["items"] and not dry and not paused:
+            start_phones(st, lines, budget)
+```
+
+New:
+
+```python
+        if ph and ph["key"] and ph["items"] and not dry and not paused:
+            start_phones_safely(st, lines, budget)
+```
+
+No `continue`: the branch still gets its normal line ("phones_wait" with its phone list, or "wait"), and a rebase
+still happens when main moved. A failed start leaves its runs "missing", so the branch waits and the next robot run
+tries again (and prints GitHub's reason again). After 24 h of "phones_wait" it is on the robot's stuck list. The same
+guard also covers a failed cancel of an old run (GitHub answers 409 when that run has already ended).
+
+### 4. test_land.py: add this class right before `class PhoneGateAcceptsLandRuns`
+
+```python
+class OneBranchNeverStopsTheRobot(unittest.TestCase):
+    """R-1067 task 6.2 (17 Dec 2026): GitHub refused a phone start with 422; the robot printed no reason and stopped
+    for every land/ branch."""
+
+    def test_a_github_refusal_names_its_reason(self):
+        import io
+        import urllib.error
+        import urllib.request
+
+        def refuse(req, timeout=30):
+            raise urllib.error.HTTPError(req.full_url, 422, "Unprocessable Entity", {},
+                                         io.BytesIO(b'{"message":"Unexpected inputs provided: key"}'))
+
+        saved = urllib.request.urlopen
+        self.addCleanup(setattr, urllib.request, "urlopen", saved)
+        urllib.request.urlopen = refuse
+        with self.assertRaises(urllib.error.HTTPError) as c:
+            land.dispatch("qa-device.yml", "land/x", {"key": "k"})
+        self.assertIn("Unexpected inputs provided", str(c.exception))
+
+    def test_a_failed_phone_start_is_that_branchs_alone(self):
+        import inspect
+        import urllib.error
+
+        def boom(st, lines, budget):
+            raise urllib.error.HTTPError("u", 422, "Unprocessable Entity: no ref", {}, None)
+
+        saved = land.start_phones
+        self.addCleanup(setattr, land, "start_phones", saved)
+        land.start_phones = boom
+        lines = []
+        self.assertFalse(land.start_phones_safely({"branch": "land/x"}, lines, {"journeys": False}))
+        self.assertTrue(any("land/x: the phone tests could not start" in l for l in lines), lines)
+        src = inspect.getsource(land.sweep)
+        self.assertIn("start_phones_safely(st, lines, budget)", src)
+        self.assertNotIn("            start_phones(st, lines, budget)", src)
+
+
+```
+
 ## Source of truth and refresh
 
 The plan comes from flows_to_check.py on main, run on the branch's files, every sweep (no stored copy). The results
