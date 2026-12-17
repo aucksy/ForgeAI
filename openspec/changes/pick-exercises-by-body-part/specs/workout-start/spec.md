@@ -1,0 +1,205 @@
+## ADDED Requirements
+
+### Requirement: Start empty workout (today)
+The Workout tab SHALL offer "Start empty workout". It opens a workout at once. The workout gets the exercises of the
+member's previous finished empty workout, in their order and with their set counts, and a "Start blank" line that
+removes them (R-436, owner 10 Nov 2026). With nothing remembered, the workout opens with no exercises. While a
+workout is open, the button is hidden and the Up next card offers Resume.
+
+#### Scenario: still works: start empty workout with a remembered list
+- **WHEN** a member who finished an empty workout before taps "Start empty workout"
+- **THEN** the workout opens with that workout's exercises and set counts, and the line "We added the exercises from your last empty workout." with "Start blank"
+
+#### Scenario: still works: start empty workout with nothing remembered
+- **WHEN** a member who never finished an empty workout taps "Start empty workout"
+- **THEN** the workout opens with no exercises and the "+ Add exercise" button
+
+#### Scenario: still works: a workout is already open
+- **WHEN** a workout is open and the member opens the Workout tab
+- **THEN** the Up next card shows Resume, and neither "Start empty workout" nor the body-part card shows
+
+### Requirement: Up next card (today)
+The Up next card SHALL sit at the top of the Workout tab. With a workout open it offers "Resume workout"; with an edit
+open, "Resume editing". A plan follower sees the plan's next day ("Up next: <day>", "Start", "See exercises") or
+"Done: <name>" after a workout. A member without a plan who has routines sees a routine picked from all their folders
+the same way (Redesign R1). With no plan and no routines the card does not show.
+
+#### Scenario: still works: open workout on top
+- **WHEN** a workout is open
+- **THEN** "Workout in progress" with "Resume workout" and "Discard workout" shows on top, as today
+
+### Requirement: Body-part card on the Workout tab
+The Workout tab SHALL show the body-part card to every member with no workout open, from the very first open after
+sign-up (owner, 17 Dec 2026: "to tap directly the body part is actually better"), with no separate first-workout
+card. It SHALL sit where "Start empty workout" sits today, above the Routines heading. Its heading SHALL be "Which
+body parts do you want to train?" in every state.
+
+#### Scenario: the card sits above the Routines heading
+- **WHEN** a member with no workout open opens the Workout tab
+- **THEN** the body-part card shows above the Routines heading, with the heading "Which body parts do you want to train?"
+
+### Requirement: Tiles of the full card
+The full card SHALL show 6 tiles in this order: Chest, Back, Shoulders, Arms, Legs, Core. Each tile SHALL show the
+member's "Body figure" (male or female) with that part's muscles in the app's accent colour (the gym's colour for a
+branded gym). Under the tiles SHALL be one button and the link "Start empty workout".
+
+#### Scenario: six tiles in order
+- **WHEN** the full card shows
+- **THEN** the tiles read Chest, Back, Shoulders, Arms, Legs, Core, each with its body drawing
+
+#### Scenario: new member sees the full card first
+- **WHEN** a member with no workouts and no routines opens the Workout tab for the first time after sign-up
+- **THEN** the full body-part card shows with the heading "Which body parts do you want to train?", the 6 tiles, the disabled button "Pick a body part" and the link "Start empty workout", and no other start card shows
+
+#### Scenario: returning member who picks by body part sees the same full card
+- **WHEN** a member without a followed plan, who started fewer than 2 of their previous 3 finished workouts from a routine, opens the Workout tab
+- **THEN** the full card with the same heading shows, and no "Up next: <routine>" card shows above it (their routines stay in the Routines section below)
+
+#### Scenario: gym colour reaches the drawings
+- **WHEN** a member of a gym with its own colour opens the Workout tab
+- **THEN** the lit muscles in the 6 tiles use the gym's accent colour, the same colour as the app's buttons
+
+#### Scenario: female figure
+- **WHEN** a member chose the female figure in Profile, "Body figure"
+- **THEN** every tile draws the female figure
+
+#### Scenario: light look
+- **WHEN** the app shows its light look
+- **THEN** the tiles use the light body colours of the Progress body map and stay readable
+
+### Requirement: What sits on top follows how the member starts workouts
+The top of the Workout tab SHALL follow what the member does (owner, 17 Dec 2026: "once people have saved their
+routines, there has to be a way to then probably make it secondary"). A member "starts from routines" when they
+follow a plan, or when at least 2 of their previous 3 finished workouts were started from a routine. It SHALL be
+worked out again each time the tab comes into view, from data on the phone only.
+
+#### Scenario: member moves to routines
+- **WHEN** a member without a plan started 2 of their previous 3 finished workouts from a routine and opens the Workout tab
+- **THEN** "Up next: <routine>" shows on top with "Start" as today, and the slim body-part row shows under it
+
+#### Scenario: member goes back to body parts
+- **WHEN** that member then starts 2 workouts in a row from the body-part card and finishes them
+- **THEN** the full body-part card is on top again and no "Up next: <routine>" card shows
+
+#### Scenario: one routine workout does not move the card
+- **WHEN** a new member saved their first workout as a routine and started their second workout from that routine
+- **THEN** the full body-part card stays on top (1 of the previous 3 started from a routine)
+
+#### Scenario: saving a routine does not count as starting from it
+- **WHEN** a member finishes a body-part workout and saves it as a routine
+- **THEN** that workout still counts as not started from a routine (saving does not link the finished workout)
+
+#### Scenario: member who follows a plan
+- **WHEN** a member who follows a plan (a gym's plan or a program) opens the Workout tab
+- **THEN** the Up next card shows as today, and the slim body-part row with the "Start empty workout" link shows under it in place of today's "Start empty workout" button
+
+#### Scenario: slim row opens the full card
+- **WHEN** a member taps the slim row
+- **THEN** the full card opens in place with the 6 tiles, the button and the link, and the down arrow turns to an up arrow; a second tap on the heading row makes it slim again
+
+#### Scenario: still works: a long-time member with many workouts and no routines
+- **WHEN** a member with 500 finished empty workouts and no routines opens the Workout tab
+- **THEN** the full card shows on top; "Start empty workout" in the card starts the remembered empty workout as today
+
+#### Scenario: gym colour reaches the drawings
+- **WHEN** a member of a gym with its own colour opens the Workout tab
+- **THEN** the lit muscles in the 6 tiles use the gym's accent colour, the same colour as the app's buttons
+
+#### Scenario: female figure
+- **WHEN** a member chose the female figure in Profile, "Body figure"
+- **THEN** every tile draws the female figure
+
+#### Scenario: light look
+- **WHEN** the app shows its light look
+- **THEN** the tiles use the light body colours of the Progress body map and stay readable
+
+### Requirement: Slim card for members who start from routines
+A member who starts from routines SHALL see the Up next card on top exactly as today, and the body-part card in its
+slim size under it: one row with a small body drawing, the heading "Which body parts do you want to train?" and a
+down arrow, and under that row the link "Start empty workout". A tap on the row SHALL open the full card in place. It
+stays open while the app stays open and is slim again at the next app open.
+
+#### Scenario: slim row with the link
+- **WHEN** a member who starts from routines opens the Workout tab
+- **THEN** the slim row and the "Start empty workout" link show under the Up next card
+
+### Requirement: Full card hides the routine suggestion
+Every member who does not start from routines SHALL see the full card on top, and the Up next card SHALL NOT show a
+routine ("Up next: <routine>" or "Done: <name>"). It still shows "Resume workout" and "Resume editing" as today.
+
+#### Scenario: no routine suggestion above the full card
+- **WHEN** a member without a plan, with saved routines and no routine starts in the previous 3 workouts, opens the Workout tab
+- **THEN** the full card is the first start card on the tab and no "Up next: <routine>" card shows
+
+### Requirement: Picking body parts on the card
+A tap on a tile SHALL tick it (a check mark and an accent border) and a second tap SHALL untick it. One or more tiles
+can be ticked. With no tile ticked, the button SHALL read "Pick a body part" and be disabled. With one or more
+ticked, it SHALL read "Next" and open "Pick exercises" with those parts. Each tap SHALL give a light tap feel and an
+at-once visual change.
+
+#### Scenario: one body part
+- **WHEN** the member taps "Chest" and then "Next"
+- **THEN** "Pick exercises" opens with the Chest section
+
+#### Scenario: several body parts
+- **WHEN** the member taps "Chest" and "Arms" and then "Next"
+- **THEN** "Pick exercises" opens with a Chest section and an Arms section, in that order
+
+#### Scenario: untick the only part
+- **WHEN** the member taps "Chest" twice
+- **THEN** no tile is ticked and the button reads "Pick a body part" and is disabled
+
+### Requirement: Ticks are kept until a workout starts
+The ticks SHALL stay while the app stays open, so a member who comes back from "Pick exercises" finds them. They
+SHALL clear when a workout starts from "Pick exercises".
+
+#### Scenario: back from the exercises keeps the ticks
+- **WHEN** the member goes back from "Pick exercises" to the Workout tab
+- **THEN** the same tiles are still ticked and the button reads "Next"
+
+#### Scenario: app killed before a start
+- **WHEN** the app is closed and opened again before a workout starts
+- **THEN** the card shows with no tile ticked (nothing is lost: no workout had started)
+
+### Requirement: Start empty workout inside the card
+The link "Start empty workout" inside the body-part card SHALL do exactly what today's button does (R-436), with the
+same words.
+
+#### Scenario: link starts the remembered empty workout
+- **WHEN** a member taps "Start empty workout" in the full card or under the slim row
+- **THEN** the workout opens as in "still works: start empty workout with a remembered list"
+
+#### Scenario: still works: test flows that tap Start empty workout
+- **WHEN** a test flow on a fresh install taps the words "Start empty workout" on the Workout tab
+- **THEN** a workout opens, as before this change
+
+### Requirement: Card states that do not apply
+The card SHALL NOT show while a workout is open or while an edit of a past workout is open (the Up next card's
+"Resume" or "Resume editing" stays on top as today). Signed-out members, members with no gym and offline members
+SHALL see the card like any other member: it needs no network and no account. Members in the demo SHALL see it as
+well.
+
+#### Scenario: offline
+- **WHEN** a member without a plan opens the Workout tab with no network
+- **THEN** the card shows and "Next" opens "Pick exercises" with the exercises from the phone
+
+#### Scenario: second phone or restored backup
+- **WHEN** a member restores a backup on a new phone
+- **THEN** the card shows in the size their restored workouts give; no tile is ticked
+
+### Requirement: Still works around the card
+The rest of the Workout tab SHALL keep working as today: the notices, the gym's workout of the day, the Hevy and
+Strong import offer on an empty app, the Routines heading with "New routine" and "Find a plan", folders, routine
+cards and their Start buttons, the Easy week notes and the muscle tips.
+
+#### Scenario: still works: gym workout of the day
+- **WHEN** the member's gym set a workout of the day
+- **THEN** its card shows above the body-part card and starts as today
+
+#### Scenario: still works: import offer on an empty app
+- **WHEN** a member with no workouts opens the Workout tab
+- **THEN** the "Moving from Hevy or Strong?" offer shows above the body-part card and opens the import as today
+
+#### Scenario: still works: new routine and find a plan
+- **WHEN** the member taps "New routine" or "Find a plan" below the card
+- **THEN** they open as today
