@@ -1,10 +1,703 @@
 {
  "_about": "Flaky phone-test flows (R-1050). Written by scripts/ci/fix_me.py from finished qa-device runs (fix-me.yml); read by scripts/ci/phone_gate.py. Remove an entry by hand only when its test is fixed.",
  "entries": [],
- "protected_reds": [],
+ "protected_reds": [
+  {
+   "flow": "uat-rel-r957.yaml",
+   "part": null,
+   "date": "2026-12-13",
+   "run": 49051912514,
+   "sha": "0ad65eafb7bb6bf009f7da7e266b7e007bc53d86",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r439-b-same-set.yaml",
+   "part": "u439",
+   "date": "2026-12-13",
+   "run": 49051917125,
+   "red_run": 49051917125,
+   "sha": "0ad65eafb7bb6bf009f7da7e266b7e007bc53d86",
+   "green_after": true,
+   "why": "uat-rel-r439-b-same-set: UNKNOWN: wanted text '${EX} set ${N} reps': not on the saved screen (no after-failure look); the screen shows '2 sets', '8.5', '40 reps', '\u2014', 'Add set'"
+  },
+  {
+   "flow": "uat-r1014-declined.yaml",
+   "part": null,
+   "date": "2026-12-13",
+   "run": 49051917125,
+   "sha": "0ad65eafb7bb6bf009f7da7e266b7e007bc53d86",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r951.yaml",
+   "part": null,
+   "date": "2026-12-13",
+   "run": 49051917125,
+   "sha": "0ad65eafb7bb6bf009f7da7e266b7e007bc53d86",
+   "green_after": false
+  },
+  {
+   "flow": "uat-r1014-declined.yaml",
+   "part": null,
+   "date": "2026-12-13",
+   "run": 49055792454,
+   "sha": "0ad65eafb7bb6bf009f7da7e266b7e007bc53d86",
+   "green_after": false
+  },
+  {
+   "flow": "uat-r1014-declined.yaml",
+   "part": null,
+   "date": "2026-12-13",
+   "run": 49055794410,
+   "sha": "0ad65eafb7bb6bf009f7da7e266b7e007bc53d86",
+   "green_after": false
+  },
+  {
+   "flow": "uat-r1014-declined.yaml",
+   "part": null,
+   "date": "2026-12-13",
+   "run": 49062045374,
+   "sha": "01026c1a79bf198df0f52378c40eff04732b44e5",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r957.yaml",
+   "part": null,
+   "date": "2026-12-13",
+   "run": 49062045374,
+   "sha": "01026c1a79bf198df0f52378c40eff04732b44e5",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r951.yaml",
+   "part": null,
+   "date": "2026-12-13",
+   "run": 49062045374,
+   "sha": "01026c1a79bf198df0f52378c40eff04732b44e5",
+   "green_after": false
+  },
+  {
+   "flow": "part u891",
+   "part": "u891",
+   "date": "2026-12-13",
+   "run": 49062047107,
+   "red_run": 49062047107,
+   "sha": "01026c1a79bf198df0f52378c40eff04732b44e5",
+   "green_after": true,
+   "why": "uat-rel-r891-c-still: UNKNOWN: no Maestro step record (the flow may not have started): 1/1 Flow Failed"
+  },
+  {
+   "flow": "uat-r1014-declined.yaml",
+   "part": null,
+   "date": "2026-12-13",
+   "run": 49062047107,
+   "sha": "01026c1a79bf198df0f52378c40eff04732b44e5",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r750-life-b.yaml",
+   "part": null,
+   "date": "2026-12-13",
+   "run": 49062047107,
+   "sha": "01026c1a79bf198df0f52378c40eff04732b44e5",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r957.yaml",
+   "part": null,
+   "date": "2026-12-13",
+   "run": 49062047107,
+   "sha": "01026c1a79bf198df0f52378c40eff04732b44e5",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r439-b-same-set.yaml",
+   "part": null,
+   "date": "2026-12-13",
+   "run": 49062047107,
+   "sha": "01026c1a79bf198df0f52378c40eff04732b44e5",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r728-a-progress.yaml",
+   "part": "u728",
+   "date": "2026-12-13",
+   "run": 49088208127,
+   "red_run": 49088208127,
+   "sha": "704a7ac7f569be8eec3e943ca29579c35bd76b17",
+   "green_after": true,
+   "why": "uat-rel-r728-a-progress: UNKNOWN: wanted text '${FIND}': not on the saved screen, nor after scrolling; the screen shows 'Charts', 'Last 7 days', '2 workouts', '7 days', '30 days'"
+  },
+  {
+   "flow": "uat-rel-r482-d-swap.yaml",
+   "part": "u482",
+   "date": "2026-12-13",
+   "run": 49088208127,
+   "red_run": 49088208127,
+   "sha": "704a7ac7f569be8eec3e943ca29579c35bd76b17",
+   "green_after": true,
+   "why": "uat-rel-r482-d-swap: UNKNOWN: wanted text 'Seated Leg Curl added to your Legs routine\\.': not on the saved screen, nor after scrolling; the screen shows 'Add', 'Swap', 'Not now', 'Keep as is', 'Start'"
+  },
+  {
+   "flow": "part u750",
+   "part": "u750",
+   "date": "2026-12-13",
+   "run": 49112342583,
+   "red_run": 49112342583,
+   "sha": "b7423742129fb3f4d95d42e4f2997f20741fc99b",
+   "green_after": true,
+   "why": "uat-rel-r750-big-text: UNKNOWN: wanted text '^Your Overhead Press .*: .*': not on the saved screen (no after-failure look); the screen shows 'WORKOUT DURATION', 'TOTAL OF ALL SETS', 'Previous 945 kg \u00b7"
+  },
+  {
+   "flow": "uat-r1014-declined.yaml",
+   "part": "u1014",
+   "date": "2026-12-13",
+   "run": 49112342583,
+   "red_run": 49112342583,
+   "sha": "b7423742129fb3f4d95d42e4f2997f20741fc99b",
+   "green_after": true,
+   "why": "uat-r1014-declined: UNKNOWN: wanted text '^No internet\\..*': not on the saved screen, nor after scrolling; the screen shows 'QA Test Gym', 'Pay at the desk', 'Shop', 'My gym', 'Ranking'"
+  },
+  {
+   "flow": "uat-rel-r482-d-swap.yaml",
+   "part": "u482",
+   "date": "2026-12-13",
+   "run": 49112342583,
+   "red_run": 49112342583,
+   "sha": "b7423742129fb3f4d95d42e4f2997f20741fc99b",
+   "green_after": true,
+   "why": "uat-rel-r482-d-swap: UNKNOWN: wanted text 'Seated Leg Curl added to your Legs routine\\.': not on the saved screen, nor after scrolling; the screen shows 'Add', 'Swap', 'Not now', 'Keep as is', 'Start'"
+  },
+  {
+   "flow": "part u725",
+   "part": "u725",
+   "date": "2026-12-13",
+   "run": 49177022695,
+   "red_run": 49177022695,
+   "sha": "a7b8b71f49926991ff419d956bd695034b2ff0e0",
+   "green_after": true,
+   "why": ""
+  },
+  {
+   "flow": "phase1-b.yaml",
+   "part": null,
+   "date": "2026-12-13",
+   "run": 49177022695,
+   "sha": "a7b8b71f49926991ff419d956bd695034b2ff0e0",
+   "green_after": false
+  },
+  {
+   "flow": "uat-r.yaml",
+   "part": null,
+   "date": "2026-12-13",
+   "run": 49177022695,
+   "sha": "a7b8b71f49926991ff419d956bd695034b2ff0e0",
+   "green_after": false
+  },
+  {
+   "flow": "uat-f3.yaml",
+   "part": null,
+   "date": "2026-12-13",
+   "run": 49177022695,
+   "sha": "a7b8b71f49926991ff419d956bd695034b2ff0e0",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r951.yaml",
+   "part": null,
+   "date": "2026-12-13",
+   "run": 49177022695,
+   "sha": "a7b8b71f49926991ff419d956bd695034b2ff0e0",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r673-f-easy-week.yaml",
+   "part": null,
+   "date": "2026-12-13",
+   "run": 49177022695,
+   "sha": "a7b8b71f49926991ff419d956bd695034b2ff0e0",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r705-finish.yaml",
+   "part": null,
+   "date": "2026-12-13",
+   "run": 49177022695,
+   "sha": "a7b8b71f49926991ff419d956bd695034b2ff0e0",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r731-idle-closed.yaml",
+   "part": null,
+   "date": "2026-12-13",
+   "run": 49177022695,
+   "sha": "a7b8b71f49926991ff419d956bd695034b2ff0e0",
+   "green_after": false
+  },
+  {
+   "flow": "uat-r.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49201341375,
+   "sha": "ec9e716244e7fe2d13ecd9a5e2e9cf0645be2f08",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r951.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49201341375,
+   "sha": "ec9e716244e7fe2d13ecd9a5e2e9cf0645be2f08",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r795-coach-delete-card.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49201341375,
+   "sha": "ec9e716244e7fe2d13ecd9a5e2e9cf0645be2f08",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r1023-a-join.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49219287328,
+   "sha": "4698227a48ff5e2d89a50f6dc67f6ea761c53f77",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r1054-restore.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49228684249,
+   "sha": "4455071835827b53820e2989ec04af1723a04603",
+   "green_after": false
+  },
+  {
+   "flow": "phase1-b.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49240872842,
+   "sha": "423d818096717f93fcfc41cde8b9343264d5dde2",
+   "green_after": false
+  },
+  {
+   "flow": "phase1-b.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49240876814,
+   "sha": "423d818096717f93fcfc41cde8b9343264d5dde2",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r1054-restore.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49240876814,
+   "sha": "423d818096717f93fcfc41cde8b9343264d5dde2",
+   "green_after": false
+  },
+  {
+   "flow": "phase1-b.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49249389542,
+   "sha": "a1b0a8de43a4cc707091e92277a6ddf388059c3e",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r673-f-easy-week.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49249389542,
+   "sha": "a1b0a8de43a4cc707091e92277a6ddf388059c3e",
+   "green_after": false
+  },
+  {
+   "flow": "uat-r.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49249389542,
+   "sha": "a1b0a8de43a4cc707091e92277a6ddf388059c3e",
+   "green_after": false
+  },
+  {
+   "flow": "uat-f3.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49249389542,
+   "sha": "a1b0a8de43a4cc707091e92277a6ddf388059c3e",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-9-demo-first.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49249389542,
+   "sha": "a1b0a8de43a4cc707091e92277a6ddf388059c3e",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r951.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49249389542,
+   "sha": "a1b0a8de43a4cc707091e92277a6ddf388059c3e",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r705-finish.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49249389542,
+   "sha": "a1b0a8de43a4cc707091e92277a6ddf388059c3e",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r731-idle-closed.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49249389542,
+   "sha": "a1b0a8de43a4cc707091e92277a6ddf388059c3e",
+   "green_after": false
+  },
+  {
+   "flow": "phase1-b.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49249411511,
+   "sha": "a1b0a8de43a4cc707091e92277a6ddf388059c3e",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r1054-restore.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49249411511,
+   "sha": "a1b0a8de43a4cc707091e92277a6ddf388059c3e",
+   "green_after": false
+  },
+  {
+   "flow": "uat-r.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49249411511,
+   "sha": "a1b0a8de43a4cc707091e92277a6ddf388059c3e",
+   "green_after": false
+  },
+  {
+   "flow": "uat-f3.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49249411511,
+   "sha": "a1b0a8de43a4cc707091e92277a6ddf388059c3e",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-9-demo-first.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49249411511,
+   "sha": "a1b0a8de43a4cc707091e92277a6ddf388059c3e",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r951.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49249411511,
+   "sha": "a1b0a8de43a4cc707091e92277a6ddf388059c3e",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r673-e-history.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49249411511,
+   "sha": "a1b0a8de43a4cc707091e92277a6ddf388059c3e",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r705-finish.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49249411511,
+   "sha": "a1b0a8de43a4cc707091e92277a6ddf388059c3e",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r1054-restore.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49258578037,
+   "sha": "1c96c5143c930085350b8b2fca11eadcde4b7e9a",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r1054-restore-dark.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49261180371,
+   "sha": "f97e44ae7d956d15ec6644731483dceceec0a9e3",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r1011-b-cancel.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49379903048,
+   "sha": "91e214f905457b2dc8c4ef086236966e5cf5bbc7",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r942-backup-stopped.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49379903048,
+   "sha": "91e214f905457b2dc8c4ef086236966e5cf5bbc7",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-night-d-comeback.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49394242496,
+   "sha": "b82dd183ca9597a978909b7faacd637e3f13464e",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-night-d-comeback.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49394275700,
+   "sha": "b82dd183ca9597a978909b7faacd637e3f13464e",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-night-g-found-join.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49403009542,
+   "sha": "5a1a5bc6a632ee791655edee5f2dde5434900004",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-night-g-found-join.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49403038868,
+   "sha": "5a1a5bc6a632ee791655edee5f2dde5434900004",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-night-g-found-join.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49411870325,
+   "sha": "36aeb9d163be3c1a2ed04faf469ee4f6a91834bd",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r1060-door.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49419781710,
+   "sha": "82c7ac77bafbb47b3f0b871e53f490084716d878",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r1011-b-cancel.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49423170195,
+   "sha": "0bc5e51b480cfa7b12b7ad63b2ca760536d1a8fb",
+   "green_after": false
+  },
+  {
+   "flow": "invite-a.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49423170195,
+   "sha": "0bc5e51b480cfa7b12b7ad63b2ca760536d1a8fb",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r461-plus.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49423170195,
+   "sha": "0bc5e51b480cfa7b12b7ad63b2ca760536d1a8fb",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r951.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49423170195,
+   "sha": "0bc5e51b480cfa7b12b7ad63b2ca760536d1a8fb",
+   "green_after": false
+  },
+  {
+   "flow": "checkin-f1.yaml",
+   "part": null,
+   "date": "2026-12-14",
+   "run": 49423170195,
+   "sha": "0bc5e51b480cfa7b12b7ad63b2ca760536d1a8fb",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r1011-e-u18.yaml",
+   "part": null,
+   "date": "2026-12-15",
+   "run": 49427645482,
+   "sha": "be2951cdab8a69b363fbf47b1e99c01c07e633cb",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r1011-e-u18.yaml",
+   "part": null,
+   "date": "2026-12-15",
+   "run": 49427671276,
+   "sha": "be2951cdab8a69b363fbf47b1e99c01c07e633cb",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r630-a-join-box.yaml",
+   "part": null,
+   "date": "2026-12-15",
+   "run": 49474732820,
+   "sha": "bc5b5bf4100b33c411fa1ba7c10b3d6ff8b9d124",
+   "green_after": false
+  },
+  {
+   "flow": "checkin-f1v.yaml",
+   "part": null,
+   "date": "2026-12-15",
+   "run": 49474732820,
+   "sha": "bc5b5bf4100b33c411fa1ba7c10b3d6ff8b9d124",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r917-life.yaml",
+   "part": null,
+   "date": "2026-12-15",
+   "run": 49474732820,
+   "sha": "bc5b5bf4100b33c411fa1ba7c10b3d6ff8b9d124",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r673-e-history.yaml",
+   "part": "u673",
+   "date": "2026-12-15",
+   "run": 49514249894,
+   "red_run": 49514249894,
+   "sha": "124ea4fbf100f3bfbe9fe3ae53e956e943a8f0ca",
+   "green_after": true,
+   "why": "uat-rel-r673-e-history: UNKNOWN: wanted text '${FIND}': not on the saved screen, nor after scrolling; the screen shows 'Profile', 'Evening workout', 'Time', 'Kg lifted', 'Records'"
+  },
+  {
+   "flow": "uat-rel-r1054-restore-dark.yaml",
+   "part": null,
+   "date": "2026-12-15",
+   "run": 49514249894,
+   "sha": "124ea4fbf100f3bfbe9fe3ae53e956e943a8f0ca",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r782-d-join.yaml",
+   "part": null,
+   "date": "2026-12-15",
+   "run": 49514249894,
+   "sha": "124ea4fbf100f3bfbe9fe3ae53e956e943a8f0ca",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r731-idle-closed.yaml",
+   "part": null,
+   "date": "2026-12-15",
+   "run": 49579825759,
+   "sha": "47d87cd0ea718c4cc88c903e8d9aa5d472d7c88e",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r1023-c-offline.yaml",
+   "part": "u1023",
+   "date": "2026-12-15",
+   "run": 49652586959,
+   "red_run": 49652586959,
+   "sha": "50696740ecc0921408421058e05ba0a09efb4344",
+   "green_after": true,
+   "why": "uat-rel-r1023-c-offline: UNKNOWN: wanted id 'join-quiet': not on the saved screen, nor after scrolling; the screen shows 'No internet. Try again when you're on...', 'Try again', 'Not your gym? Other w"
+  },
+  {
+   "flow": "uat-rel-5-finish.yaml",
+   "part": null,
+   "date": "2026-12-16",
+   "run": 49760994689,
+   "sha": "1d24a66b17c2e3f8c0c99d3613ad0a8111a5ae67",
+   "green_after": false
+  },
+  {
+   "flow": "uat-r1014-declined.yaml",
+   "part": null,
+   "date": "2026-12-17",
+   "run": 49940420957,
+   "sha": "7a7839b4aaaac6b036986cbdabe87696b4b53532",
+   "green_after": false
+  },
+  {
+   "flow": "uat-r1014-declined.yaml",
+   "part": "u1014",
+   "date": "2026-12-17",
+   "run": 49940423977,
+   "red_run": 49940423977,
+   "sha": "7a7839b4aaaac6b036986cbdabe87696b4b53532",
+   "green_after": true,
+   "why": "uat-r1014-declined: UNKNOWN: wanted text '^No internet\\..*': not on the saved screen, nor after scrolling; the screen shows 'QA Test Gym', 'Pay at the desk', 'Shop', 'My gym', 'Ranking'"
+  },
+  {
+   "flow": "p1-plates.yaml",
+   "part": null,
+   "date": "2026-12-17",
+   "run": 49940840403,
+   "sha": "fcd1e9c9bb443f6f5906beb4835d5acef2c6e79d",
+   "green_after": false
+  },
+  {
+   "flow": "p1-plates.yaml",
+   "part": null,
+   "date": "2026-12-17",
+   "run": 49940843448,
+   "sha": "fcd1e9c9bb443f6f5906beb4835d5acef2c6e79d",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r482-d-swap.yaml",
+   "part": null,
+   "date": "2026-12-17",
+   "run": 49954327954,
+   "sha": "1c72898a2eacfd31ed81ab2e71350809da3af58d",
+   "green_after": false
+  }
+ ],
  "nights": [
   49579825759,
   49652014278,
-  49652586959
+  49652586959,
+  49062045374,
+  49062047107,
+  49088205412,
+  49088208127,
+  49112342583,
+  49177007417,
+  49177022695,
+  49249389542,
+  49249411511,
+  49514249894,
+  49760969607,
+  49760994689,
+  49954309278,
+  49954327954
  ]
 }
