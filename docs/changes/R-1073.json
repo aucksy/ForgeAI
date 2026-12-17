@@ -16,7 +16,7 @@
     "F406"
   ],
   "approved_by": "",
-  "status": "active",
+  "status": "done",
   "session_id": "b0462479-b45d-45de-bf02-6f05ca40ed66",
   "dark": false,
   "file_boundary": [
@@ -49,24 +49,25 @@
       "evidence": "openspec/changes/wait-guard/review.md (goldfish-critic, 17 Dec 2026)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Task 1.2: new tests red before the code: 'Ran 21 tests ... FAILED (failures=3, errors=18)'; after the code 109 tests OK."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Commit 22e812d22 on main (built as 9abe0bfd0 on land/wait-guard; the robot rebased it)."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "no screens: review.md and verify.md",
+      "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Landing robot run 50133955178 'land/wait-guard: LANDED main 79a327b3b117 -> d0b8de21f754'; CI 50121697206 passed on d0b8de21f; openspec/changes/wait-guard/verify.md 23 PASS, 0 FAIL (fresh agent)."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Main commit d0b8de21f holds the change (scripts/CI only: no app release or deploy needed)."
     }
   },
   "escapes": []
