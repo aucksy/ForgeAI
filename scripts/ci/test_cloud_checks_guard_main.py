@@ -168,6 +168,8 @@ class FasterCheck(unittest.TestCase):
     def test_one_run_uses_at_most_9_machines_at_once(self):
         # GitHub runs at most 20 jobs at once for the whole account (plan review B4): two runs side by side still fit.
         small = ("scope", "inherit", "journeys-pictures")  # seconds long, before or after the others
+        # R-1077: tell-robot needs every other job, so it starts only after all of them have ended (seconds long).
+        small += ("tell-robot",)
         n = sum(len(j.get("strategy", {}).get("matrix", {}).get("shard", [1])) for k, j in self.jobs.items()
                 if k not in small)
         self.assertLessEqual(n, 9, n)

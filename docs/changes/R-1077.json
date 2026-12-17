@@ -30,6 +30,7 @@
     "openspec/changes/robot-starts-after-phones/tasks.md",
     "openspec/changes/robot-starts-after-phones/verify.md",
     "scripts/ci/run_end.py",
+    "scripts/ci/test_cloud_checks_guard_main.py",
     "scripts/ci/test_run_end.py"
   ],
   "screens": [],
