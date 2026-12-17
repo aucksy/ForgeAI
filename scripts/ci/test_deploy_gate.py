@@ -40,5 +40,53 @@ class DeployGate(unittest.TestCase):
         self.assertEqual(workers, set(G.NAMES), "a new Worker needs its name in deploy_gate.NAMES and the build line")
 
 
+class PanelFixList(unittest.TestCase):
+    """R-1075 (fixlist-per-kind): a panel deploy reads only the admin panel part of origin/main's fix list.
+    Each test builds its own list text: no test reads the live docs/qa/fix-me.json."""
+
+    TODAY = "2026-12-20"
+
+    def list_text(self, *rows):
+        import json
+        import fix_me
+        d = fix_me.blank()
+        for kind, first in rows:
+            d["entries"].append({"kind": kind, "flow": f"{kind}-test", "part": "p", "first_seen": first,
+                                 "last_seen": first, "runs": [1], "green_dates": [], "last_flaky_at": first + "T00:00:00Z"})
+        return json.dumps(d)
+
+    def test_only_an_old_panel_entry_stops_the_panel_deploy(self):
+        shown, blocks = G.fixme_problems(self.list_text(("panel", "2026-12-01")), self.TODAY)
+        self.assertEqual(len(blocks), 1)
+        self.assertIn("admin panel panel-test", blocks[0])
+        self.assertTrue(any("panel-test" in s for s in shown), shown)
+        import fix_me
+        self.assertEqual(shown[-1], fix_me.FIX_STEPS, "critic A2: the stop says the way out")
+        self.assertFalse(any(s.startswith("BLOCKS:") for s in shown), "each block is printed once, as a FAIL line")
+
+    def test_a_new_panel_entry_shows_but_does_not_stop_the_deploy(self):
+        shown, blocks = G.fixme_problems(self.list_text(("panel", "2026-12-18")), self.TODAY)
+        self.assertEqual(blocks, [])
+        self.assertTrue(any("panel-test" in s for s in shown), shown)
+
+    def test_old_phone_and_iphone_entries_never_stop_a_panel_deploy(self):
+        shown, blocks = G.fixme_problems(self.list_text(("android", "2026-11-01"), ("iphone", "2026-11-01")), self.TODAY)
+        self.assertEqual(blocks, [])
+        self.assertFalse(any("android-test" in s or "iphone-test" in s for s in shown), shown)
+
+    def test_a_list_it_cannot_read_stops_the_deploy(self):
+        for bad in ("", "{not json", "[]"):
+            shown, blocks = G.fixme_problems(bad, self.TODAY)
+            self.assertEqual(len(blocks), 1, bad)
+            self.assertIn("could not read docs/qa/fix-me.json on origin/main", blocks[0])
+
+    def test_only_the_panel_deploy_reads_the_fix_list_from_origin_main(self):
+        with open(os.path.join(ROOT, "scripts", "ci", "deploy_gate.py"), encoding="utf-8") as f:
+            src = f.read()
+        self.assertIn('    if name == "panel":  # R-1075', src)
+        self.assertIn('git("show", "origin/main:docs/qa/fix-me.json")', src)
+        self.assertEqual(src.count("fix-me.json\")"), 1, "one read only, inside the panel branch")
+
+
 if __name__ == "__main__":
     unittest.main()

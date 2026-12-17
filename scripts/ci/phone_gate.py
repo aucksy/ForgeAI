@@ -1177,11 +1177,12 @@ def nightly_path(sha):
     NIGHT_LANES.clear()
     UNREAD.clear()
     data = fix_me.load()
-    for l in fix_me.report_lines(data, fix_me.today_ist()):
+    # R-1075: the Android release reads only the android part of the fix list (iPhone: ios_gate; panel: deploy_gate).
+    for l in fix_me.report_lines(data, fix_me.today_ist(), "android"):
         say(l)
-    FIXME_BLOCK.extend(fix_me.blockers(data, fix_me.today_ist()))
+    FIXME_BLOCK.extend(fix_me.blockers(data, fix_me.today_ist(), "android"))
     cfg = rs.load_areas()
-    fixme = fix_me.listed(data)
+    fixme = fix_me.listed(data, "android")
     ok = True
     for lane in NIGHTLY_LANES:
         good, what = nightly_lane(sha, lane, fixme, cfg)
@@ -1192,6 +1193,25 @@ def nightly_path(sha):
     return ok and not NIGHT_BLOCK and not FIXME_BLOCK
 
 
+def ios_fixme_blocks():
+    """R-1075: the iPhone part of the fix list (kind iphone): its lines are printed and its blockers stop the
+    TestFlight upload (an iPhone entry older than 7 days; a protected iPhone flow red then green twice in 7 days).
+    The Android and panel parts never block TestFlight."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import fix_me
+    data = fix_me.load()
+    today = fix_me.today_ist()
+    for l in fix_me.report_lines(data, today, "iphone"):
+        if not l.startswith("BLOCKS: "):  # each block is said once, as the error line below
+            say("iPhone: " + l)
+    out = fix_me.blockers(data, today, "iphone")
+    for b in out:
+        say("::error::iPhone: " + b)
+    if out:
+        say("iPhone: " + fix_me.FIX_STEPS)
+    return out
+
+
 def ios_gate(sha):
     """R-1050, R-1069, before TestFlight: the newest finished iPhone whole run (ios.yml) on an ancestor on main, red
     or green (was: green on its first try, and any red after it blocked: "fix it first"). Its red names, and every
@@ -1200,6 +1220,7 @@ def ios_gate(sha):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import flows_to_check as ftc
     import nightly
+    blocks = ios_fixme_blocks()  # R-1075: printed first; they block whatever the runs below say
     runs = []
     for page in range(1, LANE_PAGES + 1):
         got = api(f"/repos/{REPO}/actions/workflows/{nightly.IOS_WORKFLOW}/runs?branch=main&per_page=100&page={page}"
@@ -1224,7 +1245,7 @@ def ios_gate(sha):
     sc = release_scope_of(base["head_sha"], sha)
     ok, why = ios_cover(sc, heads, runs, ios_trials(heads), red)
     say(("" if ok else "::error::") + why)
-    return 0 if ok else 1
+    return 0 if ok and not blocks else 1
 
 
 IOS_GROUP_LINE = re.compile(r"^([a-z0-9-]+) ,([A-Za-z0-9,_-]*),\s*$")

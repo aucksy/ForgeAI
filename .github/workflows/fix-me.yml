@@ -4,7 +4,13 @@ name: Fix-me list (flaky phone tests)
 # green by "Re-run failed jobs") to docs/qa/fix-me.json, keeps every first-try red of a protected flow, and counts the
 # nightly whole runs (5 green nights in a row: the entry leaves). phone_gate.py reads the list at release.
 # The list is paperwork (docs/), so this job commits it straight to main (docs/LANDING.md), like store-truth.yml.
+# R-1075 (fixlist-per-kind): job `sweep` records the iPhone runs (ios.yml) and the build checks with admin panel
+# tests (ci.yml) that finished on main, every 2 hours (kinds iphone and panel). A sweep, not workflow_run: GitHub
+# raises no workflow_run event for a run the workflow key started (8 of 34 panel-test runs on main, 14-17 Dec
+# 2026), and ci.yml runs on every branch. Each release check reads only its own kind.
 on:
+  schedule:
+    - cron: '41 */2 * * *'  # R-1075: job `sweep` only
   workflow_run:
     workflows: ["Device QA (Android emulator)"]
     types: [completed]
@@ -54,4 +60,37 @@ jobs:
             sleep $((RANDOM % 20 + 5))
           done
           echo "::error::Could not push the fix-me list after 5 tries."
+          exit 1
+
+  # R-1075: the iPhone runs and the build checks on main of the last 3 days that the list has not read yet
+  # (docs/qa/fix-me.json "read"), oldest first. A read that failed is named, the rest is kept, the job ends red,
+  # and the next sweep reads that run again.
+  sweep:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Sweep the iPhone and panel runs onto the fix-me list
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            # rc 0 = read; 3 = saved, but a run could not be read (named in the log; the next sweep tries it again).
+            rc=0
+            python3 scripts/ci/fix_me.py sweep | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?
+            python3 scripts/ci/fix_me.py report >> "$GITHUB_STEP_SUMMARY" || true
+            git diff --quiet -- docs/qa/fix-me.json && exit $rc
+            git add docs/qa/fix-me.json
+            git commit -q -m "R-1075: fix-me list after the iPhone and panel sweep"
+            if git push -q origin HEAD:main; then exit $rc; fi
+            sleep $((RANDOM % 20 + 5))
+          done
+          echo "::error::Could not push the fix-me list after the sweep (5 tries)."
           exit 1

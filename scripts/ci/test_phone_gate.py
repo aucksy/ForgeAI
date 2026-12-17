@@ -1353,3 +1353,81 @@ class NightlyLane(unittest.TestCase):
         self.red_flows[9] = {"phase1-a.yaml"}
         ok, why = pg.nightly_lane("B", "default", {}, self.cfg)
         self.assertIn("red twice", why)
+
+
+class FixListKinds(unittest.TestCase):
+    """R-1075 (fixlist-per-kind): the Android release reads only the android part of the fix list, the TestFlight
+    upload only the iphone part. A test never reads the live list: each test hands fix_me.load its own data."""
+
+    def list_with(self, *kinds):
+        import fix_me
+        d = fix_me.blank()
+        for k in kinds:
+            row = {"kind": k, "flow": f"old-{k}.yaml", "part": "p", "first_seen": "2026-11-01", "last_seen": "2026-11-01",
+                   "runs": [1], "green_dates": [], "last_flaky_at": "2026-11-01T00:00:00Z"}
+            if k == "android":
+                row = {"flow": "uat-rel-look.yaml", "part": "ulook", "first_seen": "2026-11-01", "runs": [1],
+                       "green_nights": 0, "red_nights": 0}  # a row written before R-1075: no kind = android
+            d["entries"].append(row)
+        saved = fix_me.load
+        self.addCleanup(setattr, fix_me, "load", saved)
+        fix_me.load = lambda path=None: d
+        return d
+
+    def fake_lanes(self):
+        saved = {n: getattr(pg, n) for n in ("nightly_lane", "say")}
+        self.addCleanup(lambda: [setattr(pg, n, v) for n, v in saved.items()])
+        self.addCleanup(lambda: [x.clear() for x in (pg.NIGHT_LANES, pg.NIGHT_BLOCK, pg.FIXME_BLOCK)])
+        got = []
+        pg.nightly_lane = lambda sha, lane, fixme, cfg: (got.append(dict(fixme)), (True, {}))[1]
+        said = []
+        pg.say = said.append
+        return got, said
+
+    def test_the_android_release_reads_only_the_android_part(self):
+        got, said = self.fake_lanes()
+        self.list_with("iphone", "panel")
+        self.assertTrue(pg.nightly_path("B"), "an old iPhone or panel entry never blocks the Android release")
+        self.assertEqual(pg.FIXME_BLOCK, [])
+        self.assertTrue(all(f == {} for f in got), got)
+        self.assertNotIn("old-iphone.yaml", "\n".join(said))
+        self.list_with("iphone", "panel", "android")
+        self.assertFalse(pg.nightly_path("B"))
+        self.assertEqual(len(pg.FIXME_BLOCK), 1)
+        self.assertIn("uat-rel-look.yaml", pg.FIXME_BLOCK[0])
+        self.assertEqual(sorted(got[-1]), ["uat-rel-look.yaml"])
+
+    def test_testflight_reads_only_the_iphone_part(self):
+        said = []
+        saved = pg.say
+        self.addCleanup(setattr, pg, "say", saved)
+        pg.say = said.append
+        self.list_with("android", "panel")
+        self.assertEqual(pg.ios_fixme_blocks(), [])
+        self.assertIn("iPhone: Fix-me list (iPhone): empty.", said)
+        self.list_with("android", "panel", "iphone")
+        blocks = pg.ios_fixme_blocks()
+        self.assertEqual(len(blocks), 1)
+        self.assertIn("old-iphone.yaml", blocks[0])
+        self.assertTrue(any(s.startswith("::error::iPhone: fix-me iPhone old-iphone.yaml") for s in said), said)
+        self.assertFalse(any(s.startswith("iPhone: BLOCKS:") for s in said), "each block is said once")
+        import fix_me
+        self.assertEqual(said[-1], "iPhone: " + fix_me.FIX_STEPS, "the stop line says the way out")
+
+    def test_an_old_iphone_entry_stops_the_testflight_upload(self):
+        names = ("api", "is_ancestor", "ios_reader", "paperwork_heads", "release_scope_of", "ios_trials", "say")
+        saved = {n: getattr(pg, n) for n in names}
+        self.addCleanup(lambda: [setattr(pg, n, v) for n, v in saved.items()])
+        run = {"id": 2, "head_sha": "B", "conclusion": "success", "run_attempt": 1, "status": "completed",
+               "path": ".github/workflows/ios.yml", "display_title": "iPhone build (simulator)"}
+        pg.api = lambda path: {"workflow_runs": [run]}
+        pg.is_ancestor = lambda a, b: True
+        pg.ios_reader = lambda r: ([], {}, {})
+        pg.paperwork_heads = lambda sha: [sha]
+        pg.release_scope_of = lambda base, sha: {"ios_whole": [], "ios": []}
+        pg.ios_trials = lambda heads: []
+        pg.say = lambda m: None
+        self.list_with("android", "panel")
+        self.assertEqual(pg.ios_gate("R"), 0, "a green newest run and no iPhone entry: TestFlight may go")
+        self.list_with("iphone")
+        self.assertEqual(pg.ios_gate("R"), 1)
