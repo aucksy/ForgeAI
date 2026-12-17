@@ -17,7 +17,7 @@ Build at medium effort in a fresh chat that reads only this folder (hard rule pl
 
 ## 2. Landing (app areas: .github, scripts)
 
-- [ ] 2.1 .github: push land/fix-list-records and let the landing robot test and land it. No phone runs are expected (flows_to_check.py names no flow for this runner change, checked 17 Dec); if the robot starts phone runs, wait for them, and never add a "Phones-skip:" line. Proof: the robot's line "landed" for this branch, and the CI run of the landed commit on main is green (`gh run list --workflow ci.yml --branch main --limit 3`).
+- [x] 2.1 .github: push land/fix-list-records and let the landing robot test and land it. No phone runs are expected (flows_to_check.py names no flow for this runner change, checked 17 Dec); if the robot starts phone runs, wait for them, and never add a "Phones-skip:" line. Proof: the robot's line "landed" for this branch, and the CI run of the landed commit on main is green (`gh run list --workflow ci.yml --branch main --limit 3`).
 
 ## 3. Proof on real runs (app areas: scripts, .github, docs)
 
@@ -26,7 +26,7 @@ Build at medium effort in a fresh chat that reads only this folder (hard rule pl
 
 ## 4. Checks (app area: openspec)
 
-- [ ] 4.1 openspec: write `openspec/changes/fix-list-records/verify-map.md` with one table row per scenario of specs/fix-list/spec.md naming the test that proves it (test_qa_label.py KeyStaysOnGitHub; test_fix_me.py RealLabels; test_phone_gate.py for "a red run with a crash row") or the task 1.4, 3.1 or 3.2 proof. Proof: every "#### Scenario" heading of the spec appears once in the table (`grep -c "#### Scenario" specs/fix-list/spec.md` equals the table's row count).
+- [x] 4.1 openspec: write `openspec/changes/fix-list-records/verify-map.md` with one table row per scenario of specs/fix-list/spec.md naming the test that proves it (test_qa_label.py KeyStaysOnGitHub; test_fix_me.py RealLabels; test_phone_gate.py for "a red run with a crash row") or the task 1.4, 3.1 or 3.2 proof. Proof: every "#### Scenario" heading of the spec appears once in the table (`grep -c "#### Scenario" specs/fix-list/spec.md` equals the table's row count).
 - [ ] 4.2 openspec: a fresh agent at high effort runs openspec-verify-change on this folder and writes verify.md (every scenario: built, proof, PASS). Proof: verify.md lists every scenario with PASS.
 
 ## Build notes (build chat 2d3d86a2, 17 Dec 2026)
@@ -43,4 +43,16 @@ Build at medium effort in a fresh chat that reads only this folder (hard rule pl
   (also "uat-r1014-declined.yaml: protected first-try red kept", "uat-rel-r951.yaml: protected first-try red kept");
   `git status --short docs/qa` printed nothing.
 
+- 2.1: robot line "**land/fix-list-records: LANDED** main 76f7bbf1de5a -> 70d09ab5cdc3 (the commit CI passed on)" (08:37 UTC);
+  CI of the landed commit 70d09ab5c green: run 50004467893. No phone runs ("phones: none needed"). It took 4 CI runs:
+  main moved 3 times while CI ran, so the robot rebased 3 times (about 4 hours, not a test fault).
+- 4.1: verify-map.md has 16 rows; `grep -c "#### Scenario" specs/fix-list/spec.md` = 16.
+
 ## Open from build
+
+- 3.1 (17 Dec 2026, build chat 2d3d86a2): SERIOUS. fix-me.yml never runs after a phone run the robot started. GitHub
+  fires no `workflow_run` when the finished run was started with GITHUB_TOKEN (actor github-actions[bot]). fix-me ran
+  only after phone runs started by aucksy (last: 16 Dec 00:37); no fix-me run exists after any bot-started phone run
+  (15 Dec 13:36, 15:11, 16:10; 16 Dec 11:58, 12:03; 17 Dec 05:41, 06:06, 07:55). Since R-1067 the robot starts all
+  phone runs, so 3.1 cannot happen as written. Asked the planning chat: A (pick) dispatch fix-me.yml by hand for the
+  first phone run after landing, run 3.2 now, trigger fix as a new change; B stop and fold the trigger fix in here.
