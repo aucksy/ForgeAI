@@ -132,6 +132,10 @@ section 2 start at apps/mobile/. A test "fails before" means: written first, pus
 - [ ] 3.7 docs and public: privacy notice per design E17 (English and Hindi, the "what goes to your gym" row, the keep
   rows, the "What changed" line), the public copy rebuilt by its usual script, `docs/legal/data-flows.json` entry
   (line 875). Ships with the panel deploy. Proof: the notice test (if any) green and the diff.
+  Date and re-ask (decided 17 Dec 2026, build 1a task 3.4 answer): this change moves "Last updated" in the English and
+  Hindi notices to its deploy day and sets `TERMS_AGREED_VERSION` (apps/mobile/src/shop/joinTerms.ts) to the same
+  date, with a new line in `test/shop/termsReask.test.ts`'s history comment. Members are asked to tick once. The
+  "What changed" line names both the desk request (E17) and the TestFlight lines that 1a added without a new date.
 
 ## 4. Tests and UAT (Full lane)
 
