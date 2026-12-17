@@ -313,6 +313,10 @@
     {
      "text": "40. Change 7a (plans are paperwork, card R-1076) is planned. Plans now count as notes for the build check, the landing robot and the release check. The robot waits for the main copy's check instead of testing waiting changes again. The plan review found that two waiting changes could land without being tested together; that is fixed in the same change. It saves waiting time, not machine time. It can build now, next to change 3. Claude, 17 Dec 2026 (decision 39).",
      "date": "17 Dec 2026"
+    },
+    {
+     "text": "41. A red test is called 'a faulty test' a second time only after a check: list every part of the app that saves the data the failing step reads. This catches an app bug that looks like a faulty test (six 'No internet' reds were blamed on a test, but the app was at fault; gap type FLAKE-IS-TEST-BUILD-RACE in test-time-rca.md). Claude's decision, because you said on 17 Dec 2026: \"I do not understand the testing part of things... I am relying on you guys to take the best decision.\"",
+     "date": "17 Dec 2026"
     }
    ],
    "serious": [
