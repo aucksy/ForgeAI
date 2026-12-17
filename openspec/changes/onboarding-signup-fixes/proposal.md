@@ -46,8 +46,13 @@ F400, F425 and F426 and is built after this one lands.
   "Join a different gym" link opens the other ways.
 - "Used MettleUp before? Bring back your workouts" goes from the welcome. Google or Apple sign-in brings workouts back.
 - Scanning the gym QR with an Android camera opens MettleUp on Google Play with the gym kept (only once the public Play
-  app is 0.83.0 or newer; the build reads that first). In WhatsApp or Instagram's own browser, and on iPhone, today's
-  gym page stays.
+  app is 0.83.0 or newer; the build reads that first). In WhatsApp or Instagram's own browser on Android, today's gym
+  page stays.
+- Scanning the gym QR with an iPhone opens Apple's TestFlight page for the MettleUp test app (your decision, 17 Dec),
+  once the iPhone test version with these fixes has passed Apple's beta review. An iPhone cannot carry the gym through
+  the install (Apple has no install referrer), so after install the app's existing iPhone step "Find your gym" offers "Scan the gym's QR again" and "Type
+  a gym code" (R-1060). The
+  day the App Store listing is live, the App Store address takes over with no code change.
 
 **Who sees what and the other side:** design.md. Gym staff see nothing new; the join web page and the panel sign-in
 only change words.
@@ -58,19 +63,14 @@ after words in design.md, section "Words").
 **Time and money.** About 2 days of build and checks, both phones. Rs 0.
 
 **Questions (each with my pick).**
-1. Where an iPhone goes when it scans the gym's QR code. You asked (17 Dec) to send iPhones to "the invite link",
-   which is Apple's TestFlight link (TestFlight = Apple's app for test versions). I cannot do that safely yet:
-   - A public TestFlight link needs an Apple review first. Our iPhone store note (docs/ios/APP-STORE-LISTING.md) says
-     we send nothing to Apple review until 3 things are built, and none is built: (a) when a member deletes the
-     account, we also cancel their "Sign in with Apple"; (b) a member who loses their sign-in can get the account
-     back; (c) a test phone number, so that Apple's reviewer can get past the WhatsApp step.
-   - A TestFlight version stops working 90 days after it is made, so members would lose the app.
-   - Apple does not allow test versions to be given in return for payment, and a gym membership is paid.
-   A: iPhones keep today's gym web page (they join on the web, or the desk adds them) until the real App Store
-   listing is live; then one setting sends iPhones to the App Store. Cost: no work now. B: first build the 3 missing
-   things (about 3 days, a separate plan), then send iPhones to the TestFlight link. Cost: 3 days, and the 90-day and
-   payment problems stay. My pick: A, because the App Store needs those 3 things anyway, so we build them once, for
-   the App Store.
+1. DECIDED by you (17 Dec): iPhones that scan the gym QR go to the TestFlight public link (Apple's test-app link,
+   https://testflight.apple.com/join/g6kf32E3, group "Friends test") until the App Store listing is live. The 3 App
+   Store items (cancel "Sign in with Apple" when a member deletes the account; get an account back after a lost
+   sign-in; a test phone number for Apple's reviewer) go to the backlog as F439, to build before the App Store. You
+   accept the 90-day limit of test versions. NEW question: that link lets only 5 people join today, so the 6th
+   iPhone member who scans the QR sees Apple's page "This beta is full" and cannot get the app. A: I raise the limit
+   to 1,000 (Apple allows up to 10,000; it costs nothing and needs no review). B: keep 5; members after the 5th wait
+   for the App Store. My pick: A, because every iPhone member who scans the QR should get the app.
 2. When the app offers "Add {gym} to your home screen" (a home-screen icon with the gym's logo). Today the pop-up
    comes right after a member links the gym, in the middle of sign-up (F423). A: show it once, after the member's
    first finished workout. B: never as a pop-up; only as a button in Settings. My pick: A, because after a workout
@@ -85,8 +85,8 @@ after words in design.md, section "Words").
 - Is the fix the whole family? F405 fixes every old-word line on the number step in all three surfaces (app, join web
   page, panel sign-in, English and Hinglish), not only the two he saw. F427 covers every name and phone box, not only
   the Gym tab. F433 covers every card of the Gym section, not only the membership card.
-- Simpler way: the F398 Android link needs only a switch turned on, after one read in Play Console. The iPhone already
-  has a setting (the App Store address) that moves it the day the listing is live.
+- Simpler way: the F398 Android link needs only a switch turned on, after one read in Play Console. The iPhone gets one
+  new setting (the TestFlight address); the App Store address wins over it the day the listing is live.
 - What I would not build: a "Did WhatsApp open?" question, or a separate F399 screen. The heading change is enough.
 - Risk: in-app browsers (WhatsApp, Instagram) open the Play web page inside the chat app, not the Play app, so they
   keep today's page with its Play button. A camera scan opens Chrome, so the gym QR goes to Play as he asked.
@@ -98,8 +98,9 @@ after words in design.md, section "Words").
 
 - L1 "Android goes straight to the Google Play Store" from the gym QR or link (R-1013, his "Yes to all", 6 Dec 2026,
   prototype v2.2 point 1; F398 row; R-1080 #19, 17 Dec).
-- L2 iPhone opens "the invite link for the time being" (R-1080 #19, 17 Dec 2026). Conflicts with the iPhone store
-  rule (docs/ios/APP-STORE-LISTING.md:124-130, internal TestFlight only until 3 blockers): owner question Q1.
+- L2 iPhone opens "the invite link for the time being" (R-1080 #19, 17 Dec 2026): the TestFlight public link, once a
+  build with this change has passed Beta App Review. His decision, 17 Dec 2026, overrides the old "internal TestFlight
+  only" line in docs/ios/APP-STORE-LISTING.md (now changed): the 3 Apple items block the App Store only (F439).
 - L3 The join screen keeps the approved Quiet list layout (board pick "Quiet list", 6 Dec 12:09; prototype v1796836800-d909).
 - L4 Second screen heading "Verify your gym membership to unlock MettleUp Plus", then the same steps, for a returning
   or a new member (F399 row, 16 Dec; R-1080 #20, 17 Dec).
@@ -155,7 +156,8 @@ agreement; his new asks are marked "new ask".
   phone box; one loading state on the Gym section; one join card after a half-done sign-up; "Used MettleUp before?"
   removed.
 - Join web page (apps/dashboard/public/join-online.html) and panel sign-in (apps/dashboard crm/auth): number-step words.
-- Panel Worker (deploy/panel): Android Chrome to Play from /j/<code>, after the Play production read; iPhone and in-app
+- Panel Worker (deploy/panel): Android Chrome to Play from /j/<code>, after the Play production read; iPhone (any
+  browser) to the TestFlight public link from /j/<code> and /app, after the Beta App Review read; Android in-app
   browsers unchanged.
 
 ## Out of scope
@@ -173,7 +175,10 @@ agreement; his new asks are marked "new ask".
   keeps its line (the member asked to save there).
 - The gym logo pop-up right after joining moves (not removed): it comes after the first finished workout.
 - Android Chrome visitors from the gym QR no longer see the web "Become a member" page (owner question Q3). They reach
-  it from the app's "Become a member" button. In-app browsers and iPhone keep it.
+  it from the app's "Become a member" button. Android in-app browsers keep it.
+- iPhone visitors from the gym QR no longer see the gym web page ("Become a member" on the web, the front desk line);
+  they go to the TestFlight link. His decision covers it: "Regarding iPhones, I would like users to be directed to the
+  invite link for the time being" and "this link can be used in the interim after the QR scan" (17 Dec 2026).
 
 ## Capabilities
 
@@ -199,4 +204,8 @@ article (deploy/panel/helpArticles.js), docs/system-map rows.
 - Owner yes (removal only): "Yes, remove it" (17 Dec 2026, intake chat; #105 question 1; main 11f6b1b09). It covers
   only the removal of "Used MettleUp before? Bring back your workouts" and the one pending-gym card (F437); it is not
   his yes for the whole plan.
+- Owner decision (iPhone QR, question 1): "So all those 3 items, can we just not backlog them and still release the
+  iPhone app on the public link for testing? ... this link can be used in the interim after the QR scan" and "I want
+  the onboarding journey perfected on both the phones" (17 Dec 2026, this chat). It decides question 1 only; it is
+  not his yes for the whole plan, and each iPhone build still goes to the link only on his "release".
 - Owner yes: (waiting for the owner-summary step)

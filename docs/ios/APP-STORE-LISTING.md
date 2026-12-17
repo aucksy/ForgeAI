@@ -121,8 +121,12 @@ No Android pictures.
 Apple ID, so no demo login is given).
 **Contact:** the owner's name, phone and email (only he fills these).
 
-**BLOCKERS before any App Store or external TestFlight review (review fixes S10, S18; R-1057 note
-sections 8.5 and 10.4).** Until all three are done, the iPhone build goes to INTERNAL TestFlight only:
+**BLOCKERS before the App Store review (review fixes S10, S18; R-1057 note sections 8.5 and 10.4).**
+Owner decision, 17 Dec 2026: "So all those 3 items, can we just not backlog them and still release the iPhone app on
+the public link for testing?" They block the App Store only, tracked as F439. External TestFlight (the "Friends test"
+public link https://testflight.apple.com/join/g6kf32E3, with Beta App Review) goes ahead without them, on his
+"release" for each build (as he already said for 0.83.0 on 11 Dec 2026: "Yes, public too"). The gym QR sends iPhones
+to that link until the App Store listing is live (change onboarding-signup-fixes, D12). The three:
 1. Cancel Apple's sign-in token when a member deletes an account (Apple rule 5.1.1(v); its own card).
 2. R-1062: a member who loses her sign-in can get her account back.
 3. The review number: the Worker accepts one review phone number with a fixed code (Worker secret
@@ -130,7 +134,7 @@ sections 8.5 and 10.4).** Until all three are done, the iPhone build goes to INT
    Without it the reviewer cannot finish the gym verify step (rule 2.1, full access). Not built yet.
 Also `docs/ios/PARITY.yaml`, feature apple-sign-in.
 
-**Notes** (send only when the three blockers are done):
+**Notes** (for the App Store review; send only when the three blockers are done):
 ```
 MettleUp asks you to sign in on the first screen. Please use your own Apple ID: tap "Continue with Apple". Tick the box first to confirm you are 18 or older and agree to the terms.
 

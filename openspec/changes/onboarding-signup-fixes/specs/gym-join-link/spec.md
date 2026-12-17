@@ -9,9 +9,10 @@ runs before the app).
 
 ### Requirement: The gym link by phone kind
 /j/{code} (the gym QR and the invite link) sends Android Chrome to Google Play with the gym in the install referrer,
-keeps today's gym page for Android in-app browsers and iPhone, the QR page for a computer, and the preview page for a
-link preview bot (L1; L2 as changed by the owner's answer to Q1). The Android switch turns on only when the public Play
-production app is 0.83.0 or newer.
+sends every iPhone to the TestFlight public link (owner decision, 17 Dec 2026) until the App Store address is set,
+keeps today's gym page for Android in-app browsers, the QR page for a computer, and the preview page for a link
+preview bot (L1, L2). The Android switch turns on only when the public Play production app is 0.83.0 or newer. The
+iPhone link is set only when a build with this change has passed Apple's beta review.
 
 #### Scenario: Android browser goes to Play (owner's case F398)
 - WHEN an Android phone opens /j/CRISPY in Chrome (the camera's QR scan) and the switch is on
@@ -21,13 +22,31 @@ production app is 0.83.0 or newer.
 - WHEN WhatsApp or Instagram opens /j/CRISPY inside its own browser on Android
 - THEN the gym page shows with its "Get it on Google Play" button (today's R-579 page), never a 302
 
-#### Scenario: iPhone keeps the page until the App Store
-- WHEN an iPhone opens /j/CRISPY while the App Store address is empty
-- THEN today's gym page shows ("Become a member" on the web, and the front desk line); never a TestFlight link
+#### Scenario: iPhone goes to the TestFlight link (owner's ask F398)
+- WHEN an iPhone opens /j/CRISPY (Safari or an in-app browser) while IPHONE_TEST_URL is the TestFlight public link
+  and the App Store address is empty
+- THEN the answer is a 302 to https://testflight.apple.com/join/g6kf32E3; /app does the same
+
+#### Scenario: iPhone before the test build is approved
+- WHEN IPHONE_TEST_URL is empty (task 4.3 has not found an APPROVED build with this change)
+- THEN an iPhone gets today's gym page ("Become a member" on the web, and the front desk line)
+
+#### Scenario: a wrong TestFlight address is ignored
+- WHEN IPHONE_TEST_URL holds anything but https://testflight.apple.com/join/<letters and digits>
+- THEN an iPhone gets today's gym page, never a 302 to that address
 
 #### Scenario: App Store address wins later
-- WHEN the App Store address is set
+- WHEN the App Store address is set (with or without IPHONE_TEST_URL)
 - THEN an iPhone goes to the App Store, as today
+
+#### Scenario: iPhone member finds the gym after install
+- WHEN an iPhone member installs MettleUp from the TestFlight link and signs in
+- THEN after the setup steps the app opens "Find your gym" with "Scan the gym's QR again" and "Type a gym code"
+  (R-1060 D15; the gym code cannot ride through an iPhone install)
+
+#### Scenario: the TestFlight link has room
+- WHEN task 4.3 reads the link's tester limit
+- THEN it is the limit he chose in question 1 (1,000 for A); with 5, the change records "iPhone link limited to 5"
 
 #### Scenario: Play production not ready
 - WHEN task 4.0 reads that Play production is not "Available on Google Play" with 0.83.0 or newer
