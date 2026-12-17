@@ -76,7 +76,7 @@ export const START_FRESH_WORDS = {
     ), // member-words
   get body2b() {
     return t(
-      'We keep an app account that was made before they joined this gym, or that is also used at a real gym, by gym staff, by another gym member or for MettleUp Plus. We tell you if that happens.',
+      'We keep an app account that is also used at a real gym, by gym staff, by another gym member or for MettleUp Plus. We tell you if that happens.',
     ); // member-words
   },
   get confirm() {
@@ -126,6 +126,8 @@ export const START_FRESH_WORDS = {
   get reasonOtherMember() {
     return t('is also used by another gym member'); // member-words
   },
+  // 0166 (owner, 17 Dec 2026: "Yes, delete it"): the server no longer keeps an older account. This line stays only
+  // for a stored answer from before 0166 (a repeat tap within 30 minutes).
   get reasonOlder() {
     return t('was made before they joined this gym'); // member-words
   },

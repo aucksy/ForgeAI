@@ -9,7 +9,7 @@
 //   popup              the "Start ... again as a new member?" pop-up
 //   members-done       Members with the done line (an account deleted)
 //   members-kept       Members with the kept line (staff)
-//   members-mixed      Members with the mixed line (one deleted, one kept: made before they joined)
+//   members-mixed      Members with the mixed line (one deleted, one kept: also used by another gym member)
 //   members-none       Members with the no-account line
 //   remove-still-works "Remove test member" still removes, with its own line
 //   popup-hinglish     the pop-up in Hinglish
@@ -127,7 +127,7 @@ for (const size of ['phone', 'computer']) {
       await see(pop.getByText('You cannot undo this.', { exact: true }));
       // Only one Asha Verma here, so the pop-up names no other person (R-874: the who line's test name).
       await expect(pop.getByTestId('start-as-new-member-who')).toHaveCount(0);
-      await see(pop.getByText(/We keep an app account that was made before they joined this gym/));
+      await see(pop.getByText(/^We keep an app account that is also used at a real gym, by gym staff, by another gym member or for MettleUp Plus\. We tell you if that happens\.$/));
       await expect(pop.getByTestId('start-as-new-member-confirm')).toHaveText('Start as new');
       await expect(pop.getByTestId('start-as-new-member-keep')).toHaveText('Keep member');
       await fits('in the pop-up');
@@ -157,12 +157,12 @@ for (const size of ['phone', 'computer']) {
       await expect(notice(page, 'You removed Bala Iyer')).toContainText(PHONE_STEP_END);
       await shot('members-kept');
 
-      // 5. Mixed: one deleted, one kept (made before they joined).
-      state.accounts = { reset: 1, kept: ['OLDER'] };
+      // 5. Mixed: one deleted, one kept (also used by another gym member). 0166: an older account is reset, never kept.
+      state.accounts = { reset: 1, kept: ['OTHER_MEMBER'] };
       await addMember(page, { name: 'Chitra Das', phone: '98290 41003' });
       await main.getByTestId('start-as-new-member').tap();
       await sheet(page, 'Start Chitra Das again as a new member?').getByTestId('start-as-new-member-confirm').tap();
-      await see(notice(page, 'You removed Chitra Das from this gym and deleted 1 of their MettleUp app accounts. We kept another one, because it was made before they joined this gym.'));
+      await see(notice(page, 'You removed Chitra Das from this gym and deleted 1 of their MettleUp app accounts. We kept another one, because it is also used by another gym member.'));
       await expect(notice(page, 'You removed Chitra Das')).toHaveAttribute('data-warn', 'true'); // amber: the job is not finished
       await shot('members-mixed');
 

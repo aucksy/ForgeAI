@@ -24,9 +24,9 @@ second-tap answer, the words and the UAT set-up changed.
      profile whose gym is such a gym, or the proven number checked at such a gym.
   4. OTHER_MEMBER: a sign-in link of the account to any gym member that is not one of this person's app rows (two
      test members on one phone share one account), at any gym that is not a demo gym.
-  5. OLDER: the account was made more than 1 day before the person's FIRST join at this gym (min joined_at of their
-     app rows). This keeps any personal or older account, including his own and a parent's real one: only an account
-     made for this test can go.
+  5. (Dropped by 0166.) OLDER: the account was made more than 1 day before the person's FIRST join at this gym. The
+     owner, 17 Dec 2026, about 15:55 IST, picked "Yes, delete it" for "Should the reset also delete an older account
+     like your parent's?": "I am testing on my mother or father's phone. They only have one account... I need to be able to use the same email address and be able to reset a member so I can use same email address to test the journey as a fresh member again." Since 0166 an older account is reset like any other; 0165 had kept it.
   Every other found account is reset.
 - E4 Reset = 0125's member_account_delete steps for that account: copy rows go to member_copy_trash (support can bring
   them back for 7 days), then member_items (only when it has rows: an empty delete would let 0124's Plus clean-up
@@ -47,8 +47,8 @@ second-tap answer, the words and the UAT set-up changed.
   - body1 "This removes {name} from this gym and deletes everything about them here, the same as \"Remove test member\". It also deletes their MettleUp app account and the workouts saved in it." /
     "{name} is gym se hat jayenge aur yahan unki saari jaankari mit jayegi, bilkul \"Remove test member\" ki tarah. Unka MettleUp app account aur usme save workouts bhi mit jayenge."
   - body2a stays the R-915 "You cannot undo this."
-  - body2b "We keep an app account that was made before they joined this gym, or that is also used at a real gym, by gym staff, by another gym member or for MettleUp Plus. We tell you if that happens." /
-    "Jo app account is gym ko join karne se pehle bana tha, ya kisi asli gym mein, gym staff ke liye, kisi aur gym member ke liye ya MettleUp Plus ke liye bhi use hota hai, use hum rakhte hain. Aisa hone par hum aapko batayenge."
+  - body2b (0166 words) "We keep an app account that is also used at a real gym, by gym staff, by another gym member or for MettleUp Plus. We tell you if that happens." /
+    "Jo app account kisi asli gym mein, gym staff ke liye, kisi aur gym member ke liye ya MettleUp Plus ke liye bhi use hota hai, use hum rakhte hain. Aisa hone par hum aapko batayenge."
   - keep "Keep member" (R-915's); confirm "Start as new" / "Naye sire se shuru karein"; busy "Starting again…" / "Dobara shuru ho raha hai…"
   - phoneStep "To clear the app on an Android phone, press and hold the app's icon, tap \"App info\", then \"Storage\", then \"Clear storage\" (some phones say \"Clear data\"). On an iPhone, delete the app and install it again." /
     "Android phone par app clear karne ke liye app ke icon ko dabakar rakhein, \"App info\" dabayein, phir \"Storage\", phir \"Clear storage\" (kuch phones par \"Clear data\"). iPhone par app delete karke dobara install karein."
