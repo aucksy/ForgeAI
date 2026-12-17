@@ -87,8 +87,9 @@ and its link.
 
 ### Requirement: Phone runs start early and one journeys run at a time
 The robot SHALL start missing items at the first robot run that sees the branch while its build check is waiting or
-passed, not after the build check ends, and SHALL not start them while landing is paused. A push to a land/ branch and
-the end of a phone run on a land/ branch SHALL start the robot. The robot SHALL start a journeys item only when no
+passed, not after the build check ends, and SHALL not start them while landing is paused. A push to a land/ branch SHALL start the robot; after a phone run on a land/ branch ends, the robot's
+timer (every 30 minutes) or the next push SHALL start it (GitHub raises no event for runs the robot started with its
+own key; planning answer 17 Dec 2026; the faster start is planned as its own change). The robot SHALL start a journeys item only when no
 qa-journeys.yml run is queued or running anywhere, and at most one per robot run.
 
 #### Scenario: A new branch is pushed

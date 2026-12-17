@@ -512,3 +512,43 @@ In `sweep()`:
                            f"untouched, branch kept for its owner. {txt}. Fix the app or the test and push; a runner "
                            "fault with no file change: gh run rerun <id> --failed")
 ```
+
+## Code for the builder (test_land.py, task 6.4b)
+
+Planning answer 17 Dec 2026 (verify.md FAIL "Journeys busy"). Paste this block into scripts/ci/test_land.py right above the last two lines (`if __name__ == "__main__":` and `unittest.main()`). Proved by the planning chat on main 970d2d0f5: 3 tests OK; with the `if budget["journeys"] or journeys_busy():` line made `if False:`, 2 of them fail.
+
+```python
+from unittest import mock  # noqa: E402 (test_land.py imports mock only inside functions)
+
+
+def _jb_st(b):
+    return {"branch": b, "phones": {"stale": [], "results": {"journeys": ("missing", "")},
+            "items": [{"id": "journeys", "workflow": "qa-journeys.yml", "inputs": {}, "title": "journeys"}]}}
+
+
+class JourneysBusy(unittest.TestCase):
+    """R-1067 scenario "Journeys busy" (verify.md FAIL, planning answer 17 Dec 2026)."""
+
+    def test_a_running_journeys_run_makes_the_branch_wait(self):
+        disp, lines = mock.Mock(), []
+        with mock.patch.object(land, "journeys_busy", lambda: True), mock.patch.object(land, "dispatch", disp):
+            land.start_phones(_jb_st("land/a"), lines, {"journeys": False})
+        disp.assert_not_called()
+        self.assertTrue(any("land/a: journeys wait" in l for l in lines), lines)
+
+    def test_two_branches_in_one_robot_run_start_the_journeys_once(self):
+        disp, lines, budget = mock.Mock(), [], {"journeys": False}
+        with mock.patch.object(land, "journeys_busy", lambda: False), mock.patch.object(land, "dispatch", disp):
+            land.start_phones(_jb_st("land/a"), lines, budget)
+            land.start_phones(_jb_st("land/b"), lines, budget)
+        self.assertEqual(disp.call_count, 1)
+        self.assertEqual(disp.call_args[0][1], "land/a")
+        self.assertTrue(any("land/b: journeys wait" in l for l in lines), lines)
+
+    def test_a_later_robot_run_starts_them_once_none_is_running(self):
+        disp, lines = mock.Mock(), []
+        with mock.patch.object(land, "journeys_busy", lambda: False), mock.patch.object(land, "dispatch", disp):
+            land.start_phones(_jb_st("land/b"), lines, {"journeys": False})
+        disp.assert_called_once()
+        self.assertEqual(disp.call_args[0][1], "land/b")
+```
