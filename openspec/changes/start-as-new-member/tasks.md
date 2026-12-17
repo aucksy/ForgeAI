@@ -45,3 +45,5 @@ Preview: no (no member app change), so this change goes straight to land/.
 - [ ] 4.6 openspec: a fresh agent (not the builder) runs openspec-verify-change and writes verify.md, one row per scenario title, with proof and PASS. Proof: verify.md.
 
 ## Open from build
+
+- 2.1 noAccount words (build chat af7fa1ce, 17 Dec 2026): `git grep` found every label exact ("Profile", "Your data", "Erase all data", "Delete my account"), but the app's real path also has the gear "Settings" (Profile, top right) and the row "Erase or start over" (under "Your data"); "Erase all data" is on that page. Answer: words are the builder's call (global rule 8, design E7 note); the line now names the full path: "...open it there. Go to the "Profile" tab, tap "Settings" (the gear at the top right), tap "Erase or start over" under "Your data", tap "Erase all data" and choose "Delete my account"." Member-words pass with Gemini (gemini-4-argon) and the app labels checked; design E7 and the owner summary updated in the same commit.

@@ -179,7 +179,7 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
     // Admin panel deploy 5 Dec 2026 (owner "A", 5 Dec ~19:45 IST): R-893 discount with a reason, pay-by day and the
     // "Due amount reminders" bell card (0126 + 0127 live), R-894 joining fee on the first plan only and "1 member".
-    // Not listed: R-915 "Remove test member" (shows only on the owner's own test gym, 0132 live), R-899 legal words.
+    // Not listed: R-915 "Remove test member" (shows only on the owner's own test gym, 0132 live), F395 "Start as a new member" (same test gym only), R-899 legal words.
     // Still pending: R-911's link page line (waits for its own deploy). Words: member-words + Gemini, 5 Dec 2026.
     id: '2026-12-05',
     lines: [

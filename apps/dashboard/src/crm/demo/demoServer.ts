@@ -517,6 +517,7 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
         return false;
       case 'owner_remove_test_member':
       case 'owner_test_removed_ids':
+      case 'owner_start_test_member_fresh':
         throw refusal('NOT_TEST_GYM');
 
       // Messages & offers

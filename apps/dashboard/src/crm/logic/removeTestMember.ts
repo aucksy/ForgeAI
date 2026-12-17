@@ -16,7 +16,8 @@ export const REMOVE_TEST_WORDS = {
     return t('Remove test member'); // member-words
   },
   get caption() {
-    return t('This button only shows on your test gym.'); // member-words
+    // F395: one caption under both buttons ("Start as a new member" and "Remove test member").
+    return t('These buttons only show on your test gym.'); // member-words
   },
   title: (name: string) => t('Remove {name} completely?', { name }), // member-words
   body1: (name: string) =>
@@ -55,6 +56,113 @@ export const REMOVE_TEST_WORDS = {
       { name },
     ), // member-words
 };
+
+/**
+ * F395 (owner, 16-17 Dec 2026): "Start as a new member", next to "Remove test member" on the Crispy Curves test gym.
+ * It removes the person exactly as "Remove test member" does AND deletes the MettleUp app account made for the test
+ * (supabase 0165 owner_start_test_member_fresh). Words: openspec/changes/start-as-new-member/design.md E7 (final).
+ * The no-account line names the member app's real path (Profile, Settings, "Erase or start over"), checked against
+ * the app's labels at build (tasks.md "Open from build").
+ */
+export const START_FRESH_WORDS = {
+  get button() {
+    return t('Start as a new member'); // member-words
+  },
+  title: (name: string) => t('Start {name} again as a new member?', { name }), // member-words
+  body1: (name: string) =>
+    t(
+      'This removes {name} from this gym and deletes everything about them here, the same as "Remove test member". It also deletes their MettleUp app account and the workouts saved in it.',
+      { name },
+    ), // member-words
+  get body2b() {
+    return t(
+      'We keep an app account that was made before they joined this gym, or that is also used at a real gym, by gym staff, by another gym member or for MettleUp Plus. We tell you if that happens.',
+    ); // member-words
+  },
+  get confirm() {
+    return t('Start as new'); // member-words
+  },
+  get busy() {
+    return t('Starting again…'); // member-words
+  },
+  get phoneStep() {
+    // A template literal: the line holds both ' and " (hinglish.test.ts finds it in this form).
+    return t(
+      `To clear the app on an Android phone, press and hold the app's icon, tap "App info", then "Storage", then "Clear storage" (some phones say "Clear data"). On an iPhone, delete the app and install it again.`,
+    ); // member-words
+  },
+  done: (name: string) =>
+    t('{name} can start again as a new member. We deleted their MettleUp app account. Now clear the app on their phone.', { name }) +
+    ' ' +
+    START_FRESH_WORDS.phoneStep, // member-words
+  kept: (name: string, reason: string) =>
+    t(
+      'You removed {name} from this gym. We kept their MettleUp app account, because it {reason}. To test as a new member on that phone, clear the app and sign in with a different account.',
+      { name, reason },
+    ) +
+    ' ' +
+    START_FRESH_WORDS.phoneStep, // member-words
+  mixed: (name: string, count: number, reason: string) =>
+    t(
+      'You removed {name} from this gym and deleted {count} of their MettleUp app accounts. We kept another one, because it {reason}. To test as a new member on that phone, clear the app and sign in with a different account.',
+      { name, count, reason },
+    ) +
+    ' ' +
+    START_FRESH_WORDS.phoneStep, // member-words
+  noAccount: (name: string) =>
+    t(
+      'You removed {name} from this gym. We could not find a MettleUp app account to delete from here. If they used the app on a test phone, open it there. Go to the "Profile" tab, tap "Settings" (the gear at the top right), tap "Erase or start over" under "Your data", tap "Erase all data" and choose "Delete my account".',
+      { name },
+    ), // member-words
+  get reasonStaff() {
+    return t('is also used by gym staff'); // member-words
+  },
+  get reasonPlus() {
+    return t('was used for MettleUp Plus'); // member-words
+  },
+  get reasonRealGym() {
+    return t('is also used at a real gym'); // member-words
+  },
+  get reasonOtherMember() {
+    return t('is also used by another gym member'); // member-words
+  },
+  get reasonOlder() {
+    return t('was made before they joined this gym'); // member-words
+  },
+};
+
+/** Why the server kept an account (0165), in the order the line names the first one. */
+export type StartFreshKept = 'STAFF' | 'PLUS' | 'REAL_GYM' | 'OTHER_MEMBER' | 'OLDER';
+
+const KEPT_ORDER: readonly StartFreshKept[] = ['STAFF', 'PLUS', 'REAL_GYM', 'OTHER_MEMBER', 'OLDER'];
+
+function keptReason(code: StartFreshKept): string {
+  switch (code) {
+    case 'STAFF':
+      return START_FRESH_WORDS.reasonStaff;
+    case 'PLUS':
+      return START_FRESH_WORDS.reasonPlus;
+    case 'REAL_GYM':
+      return START_FRESH_WORDS.reasonRealGym;
+    case 'OTHER_MEMBER':
+      return START_FRESH_WORDS.reasonOtherMember;
+    default:
+      return START_FRESH_WORDS.reasonOlder;
+  }
+}
+
+/**
+ * The one-time line on Members after "Start as a new member" (design E8). Only one reason is named: the first known
+ * kept code in the fixed order. Unknown codes are ignored. A repeat answer (again: true) gets the same line. PURE.
+ */
+export function startFreshDoneWords(name: string, accounts: { reset: number; kept: readonly string[] }): string {
+  const reset = Number.isFinite(accounts.reset) && accounts.reset > 0 ? Math.floor(accounts.reset) : 0;
+  const first = KEPT_ORDER.find((c) => accounts.kept.includes(c));
+  if (first && reset === 0) return START_FRESH_WORDS.kept(name, keptReason(first));
+  if (first) return START_FRESH_WORDS.mixed(name, reset, keptReason(first));
+  if (reset > 0) return START_FRESH_WORDS.done(name);
+  return START_FRESH_WORDS.noAccount(name);
+}
 
 /** What the button needs to know. `status`: the server's owner_test_gym_status (null = not known / older server). */
 export interface RemoveShowInput {

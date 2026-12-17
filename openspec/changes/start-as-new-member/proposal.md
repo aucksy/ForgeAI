@@ -38,8 +38,9 @@ parent's phone for each fresh test series, not the parent's own account.
   account." (other reasons: "is also used by gym staff", "was used for MettleUp Plus", "is also used at a real gym",
   "is also used by another gym member"), then the same phone step.
 - If no account was found: "You removed {name} from this gym. We could not find a MettleUp app account to delete from
-  here. If they used the app on a test phone, open it there, go to Profile, then Your data, tap "Erase all data" and
-  choose "Delete my account"."
+  here. If they used the app on a test phone, open it there. Go to the "Profile" tab, tap "Settings" (the gear at the top
+  right), tap "Erase or start over" under "Your data", tap "Erase all data" and choose "Delete my account". (Build, 17 Dec
+  2026: the app's real path also has "Settings" and "Erase or start over"; tasks.md "Open from build".)"
 
 **Who sees what and the other side:** see design.md. Real gyms never see the button; the server refuses them too.
 
