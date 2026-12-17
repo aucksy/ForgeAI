@@ -16,7 +16,7 @@ CI runs on the branch. The robot (`.github/workflows/land.yml`, rules in `script
 Check a branch (plain script, no waiting helper needed): `python scripts/ci/land.py status land/<short-topic>`.
 After the robot rebased your branch, `git pull --rebase` before pushing to it again.
 
-**Paperwork** may still go straight to main: `docs/**` (not the docs code reads), `*.md`, cards in `docs/changes/`
+**Paperwork** may still go straight to main: `docs/**` (not the docs code reads), `openspec/**` (plans, R-1076), `*.md`, cards in `docs/changes/`
 (they must pass the card check), and the release bump (only the `"version"` line of `apps/mobile/app.json`).
 v* tags are pushed as before.
 

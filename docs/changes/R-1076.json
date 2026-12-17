@@ -1,0 +1,74 @@
+{
+  "id": "R-1076",
+  "title": "Plans are paperwork: a plan push never re-tests waiting changes",
+  "lane": "standard",
+  "family": "NEW-FOLDER-UNSORTED: openspec/ was code to every paperwork list (F406 change 7a)",
+  "findings": [
+    "openspec/changes/plans-are-paperwork",
+    "F406"
+  ],
+  "approved_by": "",
+  "status": "active",
+  "session_id": "5d3e1b9a-34c0-4ea0-a861-70bfbfb4716e",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/land.yml",
+    "docs/LANDING.md",
+    "docs/TIME-LOST/other-time-lost.md",
+    "docs/changes/R-1076.json",
+    "openspec/changes/plans-are-paperwork/.openspec.yaml",
+    "openspec/changes/plans-are-paperwork/tasks.md",
+    "openspec/changes/plans-are-paperwork/verify.md",
+    "scripts/ci/ci_scope.py",
+    "scripts/ci/land.py",
+    "scripts/ci/phone_gate.py",
+    "scripts/ci/release_scope.py",
+    "scripts/ci/test_ci_scope.py",
+    "scripts/ci/test_phone_gate.py"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "CI scripts only; no app code",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/plans-are-paperwork/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/plans-are-paperwork/review.md (goldfish-critic, 17 Dec 2026)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Before the code edit (tests only, 17 Dec 2026): test_ci_scope 'FAILED (failures=5, errors=11)'; test_phone_gate.PlansArePaperwork 'FAILED (failures=4)'. After: 37 tests OK; PlansArePaperwork OK; guard 52 read, 0 not covered, 0 folders unsorted."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

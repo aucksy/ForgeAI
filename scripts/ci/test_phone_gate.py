@@ -600,6 +600,55 @@ class G5Review(unittest.TestCase):
                                                "RM", "REL", lambda a, b: True))
 
 
+class PlansArePaperwork(unittest.TestCase):
+    """R-1076 (openspec/changes/plans-are-paperwork): a plan saved after a run never asks the release for a new run."""
+
+    def test_a_plan_is_release_paperwork_and_build_paperwork(self):
+        for p in ("openspec/changes/x/proposal.md", "openspec/changes/x/.openspec.yaml", "openspec/config.yaml"):
+            self.assertTrue(pg.is_paperwork_path(p), p)
+            self.assertTrue(pg.is_build_paperwork_path(p), p)
+
+    def test_a_look_alike_is_not_paperwork(self):
+        for p in ("openspecs/a.md", "apps/mobile/src/openspec.ts"):
+            self.assertFalse(pg.is_paperwork_path(p), p)
+            self.assertFalse(pg.is_build_paperwork_path(p), p)
+
+    def test_a_plan_after_the_tested_commit_needs_no_new_run(self):
+        saved_api, saved_say = pg.api, pg.say
+        self.addCleanup(setattr, pg, "api", saved_api)
+        self.addCleanup(setattr, pg, "say", saved_say)
+        pg.say = lambda m: None
+        files = [{"filename": "openspec/changes/x/tasks.md", "status": "added"},
+                 {"filename": "openspec/config.yaml", "status": "modified"}]
+        pg.api = lambda path: {"status": "ahead", "ahead_by": 1, "files": files}
+        self.assertIs(pg.only_paperwork("A", "B"), True)
+        self.assertIs(pg.only_paperwork("A", "B", build_check=True), True)
+        pg.api = lambda path: {"status": "ahead", "ahead_by": 1,
+                               "files": files + [{"filename": "apps/mobile/src/lib/whatsNew.ts", "status": "modified"}]}
+        self.assertIs(pg.only_paperwork("A", "B"), False)  # a plan with app code still needs the run
+
+    def test_a_plan_asks_for_no_phone_run_at_release(self):
+        import release_scope as rs
+        cfg = rs.load_areas()
+        for p in ("openspec/config.yaml", "openspec/changes/x/.openspec.yaml", "openspec/changes/x/tasks.md"):
+            self.assertEqual(rs.classify(p, cfg)[0], "skip", p)
+        self.assertNotEqual(rs.classify("apps/mobile/src/lib/whatsNew.ts", cfg)[0], "skip")
+
+    def test_every_paperwork_folder_is_paperwork_in_every_list(self):
+        # R-1076 stage fix (gap type NEW-FOLDER-UNSORTED, critic B8 and B9): a folder the build check calls paperwork is
+        # paperwork for the release check, the build-paperwork rule and the release scope too. The path also matches
+        # the whole-run list's "*/wear/*".
+        import ci_scope as cs
+        import release_scope as rs
+        cfg = rs.load_areas()
+        for d in cs.PAPER_DIRS:
+            p = d + "specs/wear/spec.md"
+            self.assertTrue(pg.is_paperwork_path(p), p)
+            self.assertTrue(pg.is_build_paperwork_path(p), p)
+            self.assertEqual(rs.classify(p, cfg)[0], "skip", p)
+        self.assertEqual(rs.classify("apps/mobile/android/wear/src/x.kt", cfg)[0], "whole")  # the watch code still is
+
+
 if __name__ == "__main__":
     unittest.main()
 

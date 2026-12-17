@@ -130,5 +130,5 @@ each plan push counted as code: the robot rebased every waiting branch and ran i
 **Fix:** (1) from 03:30 IST I push nothing to main until change 2 (R-1067) lands; my plans then go in one batch.
 (2) Lasting fix, queued as its own small change: the robot treats openspec/ as paperwork. No test or build step
 reads openspec/ (checked 17 Dec: `git grep openspec` in scripts, .github, apps tests, packages and deploy finds
-nothing), so a plan push would land at once instead of starting a build check on every waiting branch.
+nothing), so a plan push would land at once instead of starting a build check on every waiting branch. Planned as OpenSpec change plans-are-paperwork (card R-1076, 17 Dec 2026); it also lets the robot look past fix-me list saves, which start no build check.
 (3) The robot crash: change 2's tasks 6.1a-6.1b (planned 17 Dec 05:40 IST, main 90259bb90). The robot prints GitHub's reason, one branch never stops it, and the fix goes straight to main through the emergency door of docs/LANDING.md, because the robot cannot land anything while it crashes. Lesson for every robot change: its plan names the branches already waiting (cut before the change) as a user state, and its proof runs `land.py status` on them before it lands.

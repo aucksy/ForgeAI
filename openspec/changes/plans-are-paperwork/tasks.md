@@ -14,10 +14,10 @@ build check's own logs, and no fresh-eyes picture review applies.
 
 ## 0. Change folder and card (app areas: openspec, docs)
 
-- [ ] 0.1 openspec: in the first commit on `land/plans-are-paperwork` add `openspec/changes/plans-are-paperwork/.openspec.yaml`
+- [x] 0.1 openspec: in the first commit on `land/plans-are-paperwork` add `openspec/changes/plans-are-paperwork/.openspec.yaml`
   with the two lines `schema: spec-driven` and `created: 2026-12-17` (until this change lands, the landing lock
   refuses that file on a direct push to main). Proof: `git show --stat HEAD` lists it.
-- [ ] 0.2 docs: add `docs/changes/R-1076.json` copied from `docs/changes/_TEMPLATE.json` (use R-1076 when
+- [x] 0.2 docs: add `docs/changes/R-1076.json` copied from `docs/changes/_TEMPLATE.json` (use R-1076 when
   `git ls-tree --name-only origin/main docs/changes/` and every `origin/land/*` branch hold no `R-1076.json`; else the
   next free number, used in every commit subject), with: id; title "Plans are paperwork: a plan push never re-tests
   waiting changes"; lane "standard"; family "NEW-FOLDER-UNSORTED: openspec/ was code to every paperwork list (F406
@@ -33,17 +33,17 @@ build check's own logs, and no fresh-eyes picture review applies.
 
 Serves: every scenario of specs/test-trust/spec.md.
 
-- [ ] 1.1 scripts: save the two blocks of design.md "Appendix A" (c7a_edit.py, c7a_tests.py) into one scratchpad
+- [x] 1.1 scripts: save the two blocks of design.md "Appendix A" (c7a_edit.py, c7a_tests.py) into one scratchpad
   folder (never inside the repo). Proof: `python -c "import ast,sys;[ast.parse(open(f,encoding='utf-8').read()) for f in sys.argv[1:]]" <the two paths>`
   prints nothing; their sha256 (LF line ends) match the two values in Appendix A; when a value differs, compare the
   file with the block again before going on.
-- [ ] 1.2 scripts: tests first. From the repo root run `python <folder>/c7a_tests.py`; it prints "edited
+- [x] 1.2 scripts: tests first. From the repo root run `python <folder>/c7a_tests.py`; it prints "edited
   scripts/ci/test_ci_scope.py (2 insert(s))" and "edited scripts/ci/test_phone_gate.py (1 insert(s))". Then
   `cd scripts/ci && python -m unittest test_ci_scope` must end "FAILED (failures=5, errors=11)" and
   `python -m unittest test_phone_gate.PlansArePaperwork` must end "FAILED (failures=4)" (the new tests fail on the old
   code: the fail-before proof; write both lines in the card's G3 evidence). Any other count: stop and write the
   output under "Open from build".
-- [ ] 1.3 scripts, docs: from the repo root run `python <folder>/c7a_edit.py`; it prints one "edited ..." line for
+- [x] 1.3 scripts, docs: from the repo root run `python <folder>/c7a_edit.py`; it prints one "edited ..." line for
   scripts/ci/ci_scope.py (8 edits), scripts/ci/phone_gate.py (4), scripts/ci/release_scope.py (2), scripts/ci/land.py
   (10), .github/workflows/land.yml (2) and docs/LANDING.md (1). An AssertionError means the file changed since this
   plan: stop, and write the error under "Open from build". Proof: `cd scripts/ci && python -m unittest test_ci_scope`
@@ -52,13 +52,13 @@ Serves: every scenario of specs/test-trust/spec.md.
   `python scripts/ci/ci_scope.py --guard` prints "0 not covered" and "0 top-level folders in neither list (R-1076)"
   and exits 0; `python -c "import yaml;yaml.safe_load(open('.github/workflows/land.yml',encoding='utf-8'))"` prints
   nothing.
-- [ ] 1.4 docs: in `docs/TIME-LOST/other-time-lost.md`, section "## 17 Dec 2026 (night): plan pushes made three
+- [x] 1.4 docs: in `docs/TIME-LOST/other-time-lost.md`, section "## 17 Dec 2026 (night): plan pushes made three
   waiting branches build again", find the text `so a plan push would land at once instead of starting a build check
   on every waiting branch.` (exactly once) and add right after it: ` Planned as OpenSpec change plans-are-paperwork
   (card R-1076, 17 Dec 2026); it also lets the robot look past fix-me list saves, which start no build
   check.` Add no new row (the 5 runs are already the row "Change 2's builder counted 5 extra build checks").
   Proof: `git diff -- docs/TIME-LOST/other-time-lost.md` shows only that sentence added.
-- [ ] 1.5 docs: `git grep -n -F "openspec/**" -- docs/LANDING.md scripts/ci/land.py` prints exactly 2 lines: the
+- [x] 1.5 docs: `git grep -n -F "openspec/**" -- docs/LANDING.md scripts/ci/land.py` prints exactly 2 lines: the
   paperwork line of docs/LANDING.md and the landing-lock help in scripts/ci/land.py. Proof: that output.
 
 ## 2. Push and land (app area: .github)

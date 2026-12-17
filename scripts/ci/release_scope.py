@@ -38,7 +38,11 @@ VERSION_LINE = re.compile(r'^\s*"version"\s*:\s*"[^"]*"\s*,?\s*$')
 RETIRED_PARTS = {"p7", "p7big", "p7nav3"}
 # Files that never reach the phone app or the server (notes, unit tests, CI scripts, test-only folders).
 NOT_SHIPPED_DIRS = ("docs/", "apps/mobile/test/", "scripts/", "apps/dashboard/e2e-live/", "apps/dashboard/e2e/",
-                    "apps/dashboard/test/", "apps/hq/", "deploy/hq/", ".github/", "marketing/", "branding/", "tools/")
+                    "apps/dashboard/test/", "apps/hq/", "deploy/hq/", ".github/", "marketing/", "branding/", "tools/",
+                    "openspec/")  # R-1076: plans are never shipped
+# R-1076: notes and plans are sorted before the whole-run list, whose "*/wear/*" also matches a note or a plan about
+# the watch. Every ci_scope.PAPER_DIRS folder is here (test_phone_gate.PlansArePaperwork).
+NOTES_AND_PLANS = ("docs/", "notes/", "openspec/")
 NOT_SHIPPED_FILES = {"PROGRESS.md", "CONTEXT.md", "CLAUDE.md", "README.md", "eslint.config.mjs"}
 
 
@@ -75,6 +79,8 @@ def is_protected_flow(flow, cfg):
 
 def classify(path, cfg):
     """PURE. ('whole', why) | ('area', name) | ('flow', None) | ('ios', None) | ('skip', why) for one changed file."""
+    if path.startswith(NOTES_AND_PLANS):
+        return "skip", "not shipped (notes or plans)"
     if _match(path, cfg["whole_run"]):
         return "whole", f"{path} is shared or native code (the whole-run list)"
     if path.startswith(QA_DIR) and path.endswith(".yaml"):

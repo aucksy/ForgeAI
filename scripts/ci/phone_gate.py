@@ -20,7 +20,7 @@ Each phone passes when ONE of these is true:
   1. A qa-device.yml run of that kind with conclusion "success" exists for the tagged commit itself.
   2. One passed on a recent first-parent ANCESTOR (up to MAX_WALK commits back),
      AND the ancestor -> tag diff touches ONLY things that never change the installed app:
-       - PROGRESS.md, CONTEXT.md, anything under docs/
+       - PROGRESS.md, CONTEXT.md, anything under docs/, notes/ or openspec/ (plans, R-1076)
        - unit tests (apps/mobile/test/**), the CI scripts (scripts/ci/**) and the journey tests
          (apps/dashboard/e2e-live/**: Playwright code that drives the admin app; never in the APK)
        - apps/mobile/app.json, where every changed line is the "version" line
@@ -82,7 +82,10 @@ PAPERWORK_FILES = {"PROGRESS.md", "CONTEXT.md", "CLAUDE.md"}  # CLAUDE.md: worki
 # None of these is built into the APK: notes, unit tests (vitest only), the CI check scripts and the
 # journey tests (Playwright for the admin app). R-407: HQ (the owner's own web panel, apps/hq + its Worker
 # deploy/hq) is never built into the APK either.
-PAPERWORK_DIRS = ("docs/", "apps/mobile/test/", "scripts/ci/", "apps/dashboard/e2e-live/", "apps/hq/", "deploy/hq/")
+# R-1076 (openspec/changes/plans-are-paperwork): plans (openspec/) and notes (notes/) are never built into anything
+# either; every ci_scope.PAPER_DIRS folder is here (test_phone_gate.PlansArePaperwork).
+PAPERWORK_DIRS = ("docs/", "notes/", "openspec/", "apps/mobile/test/", "scripts/ci/", "apps/dashboard/e2e-live/",
+                  "apps/hq/", "deploy/hq/")
 MAX_WALK = 25  # 13 Dec 2026 (owner blanket OK to change the gate): notes and card pushes after a run must not force a new run; every file in between is still checked
 QA_DIR = "apps/mobile/qa/"
 # R-375: what the release run says when a phone-test fix still needs its partial run (kind -> text).
@@ -360,7 +363,8 @@ _CI_ANCESTOR = {}
 
 def ci_ancestor(sha):
     """R-898. (commit, run) of a green build check on the nearest first-parent ancestor that has one, when
-    everything after it is build paperwork (docs/, PROGRESS.md, CONTEXT.md, the app.json version line); else None.
+    everything after it is build paperwork (docs/, notes/, openspec/, PROGRESS.md, CONTEXT.md, the app.json version
+    line); else None.
     A red or running build check on that ancestor stops the walk (it does not cover)."""
     if sha in _CI_ANCESTOR:
         return _CI_ANCESTOR[sha]
@@ -457,8 +461,8 @@ def is_paperwork_path(name):
 
 
 def is_build_paperwork_path(name):
-    """R-898: what the build check (ci.yml) never needs to see again: notes and cards only."""
-    return name in PAPERWORK_FILES or name.startswith("docs/")
+    """R-898: what the build check (ci.yml) never needs to see again: notes, cards and (R-1076) plans."""
+    return name in PAPERWORK_FILES or name.startswith(("docs/", "notes/", "openspec/"))
 
 
 def running_runs(sha, kind):

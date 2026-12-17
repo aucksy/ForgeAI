@@ -9,8 +9,10 @@ every branch); .github/workflows/land.yml runs this script after every CI run an
   green, main inside the branch       -> main is fast-forwarded to that exact commit (no merge commit, no force),
                                          the workflows a push to main would have started are started, branch deleted
   green, main moved on by paperwork    -> rebase, land at once, then ci.yml is started on main for the landed commit
-    only (ci_scope.is_paper) and main's  (the R-887 rule: paperwork is never read by a test)
-    tip is green
+    only (ci_scope.is_paper: notes,      (the R-887 rule: paperwork is never read by a test). R-1076: a fix-me list
+    plans) and main's tip is green       save with no check of its own counts as the commit below it; while main's
+                                         check runs the robot waits (land.yml starts again when it passes); once
+                                         this run has moved main, a later branch is rebased and tested instead
   green, main moved on by code         -> rebase onto main, push the branch, start ci.yml on it (a GITHUB_TOKEN push
                                          starts no workflow), land on the next green
   red                                  -> main untouched, the branch stays for its owner; the summary says why
@@ -386,6 +388,20 @@ def gate_phones(action, phones):
     return action
 
 
+def hold_for_main(action, main_state):
+    """PURE. R-1076: main moved only by paperwork and main's build check is still going ('wait'): wait for it (land.yml
+    starts again when it passes) instead of testing the branch again. Runs after gate_phones, so red phones still
+    show as phones_red."""
+    return "wait" if action == "rebase" and main_state == "wait" else action
+
+
+def after_move(action, start_main, main_now):
+    """PURE. R-1076 (critic A1): every action was worked out against main as it was when this robot run started.
+    Once this run has moved main (it landed a branch), a later "rebase and land at once" would put two changes on
+    main that were never tested together: it becomes a plain rebase, so the branch is tested with the new main."""
+    return "rebase" if action == "rebase_land" and main_now != start_main else action
+
+
 def stale_runs(runs, key):
     """PURE. Runs of another change key still queued or running on the branch: they test an older push."""
     out = []
@@ -558,6 +574,47 @@ def dispatch(workflow, ref, inputs=None):
     api(f"/repos/{REPO}/actions/workflows/{workflow}/dispatches", {"ref": ref, "inputs": inputs or {}})
 
 
+# R-1076 (plans-are-paperwork): a commit with no build check of its own that the robot may look past to the commit
+# below it. Only the fix-me list: fix-me.yml writes it with scripts/ci/fix_me.py and pushes it with the workflow key,
+# which starts no check. Not docs/release/store-truth.json: the store-claims check on every push reads it.
+WALK_PAST = ("docs/qa/fix-me.json",)
+MAX_PAPER_WALK = 25
+_MAIN_CHECK = {}
+
+
+def walk_past(files):
+    """PURE. R-1076: True when a commit's files are all ones the robot may look past (WALK_PAST)."""
+    return bool(files) and all(f in WALK_PAST for f in files)
+
+
+def fix_list_parent(sha):
+    """R-1076. The first parent of `sha` when that commit only saves the fix-me list, else None."""
+    parent = git("rev-parse", "-q", "--verify", f"{sha}^", check=False)
+    if not parent:
+        return None
+    files = git("diff", "--no-renames", "--name-only", parent, sha, check=False).split()
+    return parent if walk_past(files) else None
+
+
+def main_check(main_sha, runs_of=None, parent_of=None):
+    """R-1076. 'pass' | 'wait' | 'no': the build check of main's tip. A tip with no check (or only cancelled ones)
+    that only saves the fix-me list is as green as the commit below it. The walk stops at a verdict, at any other
+    commit with no verdict ('no') or after MAX_PAPER_WALK commits ('no')."""
+    runs_of = runs_of or ci_runs
+    parent_of = parent_of or fix_list_parent
+    sha = main_sha
+    for _ in range(MAX_PAPER_WALK):
+        v = verdict(runs_of(sha))
+        if v in ("pass", "wait"):
+            return v
+        if v not in ("none", "cancelled"):
+            return "no"
+        sha = parent_of(sha)
+        if not sha:
+            return "no"
+    return "no"
+
+
 # ------------------------------------------------------------------------------------------------- the sweep
 def branches():
     out = git("ls-remote", "--heads", "origin", f"refs/heads/{LAND_PREFIX}*")
@@ -574,12 +631,17 @@ def state(branch, head, main_sha, paused, now, deadline=None):
     v = verdict(runs)
     retries = sum(1 for r in runs if r.get("event") == "workflow_dispatch")
     inside = git_ok("merge-base", "--is-ancestor", main_sha, head)
-    paper, green = False, False
+    paper, green, mc = False, False, None
     if not inside:
         mb = git("merge-base", main_sha, head, check=False)
-        moved = git("diff", "--name-only", mb, main_sha, check=False).split() if mb else []
+        # R-1076: --no-renames, so a file moved from code into docs/ shows its old (code) name too
+        moved = git("diff", "--no-renames", "--name-only", mb, main_sha, check=False).split() if mb else []
         paper = bool(mb) and bool(moved) and all(ci_scope.is_paper(p) for p in moved)
-        green = paper and verdict(ci_runs(main_sha)) == "pass"
+        if paper:  # R-1076: main's check, looking below a fix-me list save that has no check of its own
+            if main_sha not in _MAIN_CHECK:
+                _MAIN_CHECK[main_sha] = main_check(main_sha)
+            mc = _MAIN_CHECK[main_sha]
+            green = mc == "pass"
     age = now - int(git("log", "-1", "--format=%ct", head) or now)
     action = decide(verdict=v, main_inside=inside, paper_drift=paper, main_green=green,
                     paused=paused and not is_release_branch(branch),
@@ -588,6 +650,7 @@ def state(branch, head, main_sha, paused, now, deadline=None):
     if v in ("wait", "pass") and action != "paused":
         phones = phones_state(branch, head, main_sha, deadline)
         action = gate_phones(action, phones["verdict"])
+    action = hold_for_main(action, mc)  # R-1076
     red_run = next((r for r in runs if r.get("conclusion") in RED), None)
     hold = None
     if action in ("land", "rebase", "rebase_land"):
@@ -669,6 +732,7 @@ def sweep(dry=False, only=None):
     lines = []
     git("fetch", "--quiet", "origin", "+refs/heads/main:refs/remotes/origin/main")
     main_sha = git("rev-parse", "refs/remotes/origin/main")
+    start_main = main_sha  # R-1076: after_move() compares with it
     paused = git_ok("cat-file", "-e", f"{main_sha}:{PAUSE_FILE}")
     if paused:
         say(lines, f"**Landing paused**: {PAUSE_FILE} is on main (a release is between approval and its tag).")
@@ -688,7 +752,7 @@ def sweep(dry=False, only=None):
     if stuck:
         say(lines, "**Stuck over 24 h:** " + ", ".join(s["branch"] for s in stuck))
     for st in sorted(states, key=lambda s: -s["age"]):
-        a, b = st["action"], st["branch"]
+        a, b = after_move(st["action"], start_main, main_sha), st["branch"]
         ph = st.get("phones")
         if ph and ph.get("skip"):
             say(lines, f"  {b}: phone tests skipped: {ph['skip']}")
@@ -758,7 +822,7 @@ def direct_check(base, head):
                        + ", ".join(names[:8]) + (" ..." if len(names) > 8 else "")
                        + "\nPush it to a land branch instead (the robot fast-forwards main after CI is green):\n"
                        "  git push origin HEAD:land/<short-topic>\nCheck it later with: python scripts/ci/land.py "
-                       "status land/<short-topic>\nPaperwork may still go direct: docs/**, *.md, cards, the "
+                       "status land/<short-topic>\nPaperwork may still go direct: docs/**, openspec/** (plans), *.md, cards, the "
                        "app.json version line. Real emergency only: a line 'Direct to main because: <reason>' in EVERY "
                        "code commit of the push.")
     touched_cards = [p for p in git("diff", "--name-only", base, head).split() if p.startswith("docs/changes/")]
