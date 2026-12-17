@@ -125,6 +125,12 @@ Paths in section 1 start at apps/mobile/. A test "fails before" means: written f
   (ios.yml, the flows found with `grep -rl "join-quiet\|wa-check\|gym-door" apps/mobile/qa/ios .maestro`), updated for
   the new words. Scenarios: "iPhone heading never says Plus", "Apple name fills the join screen (iPhone)". Proof:
   ios.yml run id green and its pictures read.
+- [ ] 2.2 iPhone QR path (owner decision 17 Dec 2026): in the same ios.yml run, the flow for an iPhone install with
+  the gym code lost (R-1060 D15: sign-in, setup steps, "Find your gym", "Type a gym code" with the Crispy Curves code,
+  then "Verify your gym membership" with the name filled). The "Scan the gym's QR again" leg depends on F396 (an
+  installed iPhone app opened by a gym link may show the plain sign-in screen): when F396 is not fixed on main, write
+  "2.2 QR leg waits for F396" under "Open from build" and run only the "Type a gym code" leg. Scenario: "iPhone member
+  finds the gym after install". Proof: run id and pictures read.
 
 ## 3. Join web page and panel sign-in (apps/dashboard)
 
@@ -146,6 +152,16 @@ Paths in section 1 start at apps/mobile/. A test "fails before" means: written f
   `/\b[Cc]heck(s|ing|ed)?\b(?! ?in)/` AND contains "number", "WhatsApp", "message" or "code" (check-in lines pass). Any
   hit not in design "Words" is fixed with "verify" in the same commit. Scenario: "no old word left". Proof: red before
   1.4 and 3.1-3.2, green after.
+- [ ] 3.4 Privacy notice (TestFlight, owner decision 17 Dec 2026; review P3 again applies). The Apple row of the table
+  "who else gets your data", in BOTH `apps/dashboard/public/privacy.html:198` and `docs/legal/privacy.body.html:185`
+  (same words in both). "What for" cell: after "…made on iPhone for us" add ". Gives you the iPhone test version of
+  MettleUp through Apple's TestFlight app, and sends us any crash reports or feedback you choose to share". "What
+  data" cell: after "…the purchase code of a MettleUp Plus purchase" add "; through TestFlight: the crash reports your
+  iPhone shares with app makers, and any feedback (text and screenshots) you choose to send, with your iPhone model
+  and iOS version. TestFlight does not give us your name or email when you install from our public test link". Words
+  passed member-words (Gemini, 17 Dec 2026). The Hindi notice `docs/legal/privacy-hi.body.html:185` (Apple row) gets
+  the same two facts in Hindi, in the style of that row. The notice's "last changed" date becomes the panel deploy
+  day. Proof: a linkPages or privacy test that finds "TestFlight" in both English files and the Hindi file.
 
 ## 4. Panel Worker (deploy/panel)
 
@@ -155,17 +171,37 @@ Paths in section 1 start at apps/mobile/. A test "fails before" means: written f
   "4.1 waits: <status, version>" under "Open from build" and continue with section 5 (the rest of the change ships).
 - [ ] 4.1 deploy/panel: `wrangler.jsonc`: `"JOIN_LINK_PLAY": "on"`, with the comment line "R-1080 F398: Android Chrome
   QR scans go to Play; production 0.83.0+ read on <date> (task 4.0)". `appLink.js`: no change to the in-app browser
-  branch (WhatsApp, Instagram and other in-app browsers keep the page with its Play button); no iPhone change (iPhone
-  keeps the page until `APP_STORE_URL` is set; no TestFlight link). Update the R-579 comment block and
-  `appLink.test.mjs:256-259` (the pinned "off" becomes the new rule). Scenarios: all of gym-join-link. Proof:
-  appLink.test.mjs and linkPages.test.mjs cases per scenario (Android Chrome UA, Android WebView UA "; wv)", Google app
-  UA, iPhone UA with and without APP_STORE_URL, WhatsApp bot UA, desktop UA, wrong code); fail before where behaviour
-  changes.
+  branch (WhatsApp, Instagram and other in-app browsers keep the page with its Play button). iPhone (design D12, owner
+  decision 17 Dec 2026): add `iphoneTestUrl(env)` and `iphoneTarget(env)` exactly as D12 says; `joinRedirect` and
+  `handleAppLink` use `iphoneTarget` for 'ios'; `appBoot` unchanged. `wrangler.jsonc`: `"IPHONE_TEST_URL": ""` with the
+  comment line "R-1080 F398: iPhone QR scans go to the TestFlight public link; set only by task 4.3". Update the R-579
+  comment block (iPhone line) and `appLink.test.mjs:256-259` (the pinned "off" becomes the new rule). Scenarios: all of
+  gym-join-link. Proof: appLink.test.mjs and linkPages.test.mjs cases per scenario (Android Chrome UA, Android WebView
+  UA "; wv)", Google app UA, iPhone Safari UA and iPhone Instagram UA with IPHONE_TEST_URL empty, set, and set to
+  "https://example.com/join/x" (ignored), iPhone with both APP_STORE_URL and IPHONE_TEST_URL (App Store wins), /app on
+  iPhone, WhatsApp bot UA, desktop UA, wrong code); fail before where behaviour changes.
 - [ ] 4.2 deploy/panel: ADMIN_NEWS is not needed (no panel feature change). After landing, the panel deploys through
   its normal deploy gate with the Gate's owner yes (it changes a live Worker setting). Then read the live setting:
   `curl -sI https://app.mettleup.fit/j/<Crispy Curves code> -A "Mozilla/5.0 (Linux; Android 14; Pixel 8)"` shows
   `Location: https://play.google.com/store/apps/details?id=com.mettleup.app&referrer=gym%3D<code>`, and the same with an
-  iPhone UA shows status 200 (the page). Scenario: "the live switch is on". Proof: both curl lines pasted in this file.
+  iPhone UA shows status 200 (the page, while IPHONE_TEST_URL is still ""). Scenario: "the live switch is on". Proof:
+  both curl lines pasted in this file.
+- [ ] 4.3 Gate for the iPhone link (after his "release" puts an iPhone build with this change, and with the F396 fix,
+  on TestFlight; rule 10: never without it). `scripts/ci/asc_beta.py`: (a) in `--read-only` mode also print the group's
+  `publicLinkEnabled`, `publicLinkLimit` and `publicLink` (GET /v1/betaGroups/<id>); (b) new option `--link-limit N`
+  that PATCHes `publicLinkLimit` to N (with `publicLinkLimitEnabled` true) and reads it back. Run it in the cloud job
+  `.github/workflows/ios-beta-review.yml` (workflow_dispatch with read-only), never on this laptop. Continue only when
+  the build's Beta App Review state is APPROVED, the public link is on and is https://testflight.apple.com/join/g6kf32E3.
+  Tester limit: his answer to owner question 1 (A: run `--link-limit 1000` once; B: leave 5 and write "iPhone link
+  limited to 5" under "Open from build"). Then set `"IPHONE_TEST_URL": "https://testflight.apple.com/join/g6kf32E3"`
+  in wrangler.jsonc with the comment "approved build <version> read on <date> (task 4.3)" and deploy the panel through
+  its normal gate. If any read fails: leave "", write "4.3 waits: <what was read>" and stop this task (no decision).
+  Scenarios: "iPhone before the test build is approved", "the TestFlight link has room". Proof: the run id and the
+  printed state pasted here.
+- [ ] 4.4 After 4.3: `curl -sI https://app.mettleup.fit/j/<Crispy Curves code> -A "Mozilla/5.0 (iPhone; CPU iPhone OS
+  18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"` shows
+  `Location: https://testflight.apple.com/join/g6kf32E3`; the same for `/app`. Scenario: "iPhone goes to the TestFlight
+  link". Proof: both curl lines pasted here.
 
 ## 5. Tests and UAT (Full lane)
 

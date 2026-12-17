@@ -98,11 +98,24 @@ All member-app code is shared by Android and iPhone (React Native). Paths under 
   - The switch flips only after a gate task reads, in Play Console (simpleapps108 window), that the PRODUCTION track
     is "Available on Google Play" with version 0.83.0 or newer (appLink.js:15 rule). If not, the switch stays "off",
     the task stops and the build reports it (no decision for the builder).
-  - iPhone: NO TestFlight redirect. docs/ios/APP-STORE-LISTING.md:124-130 says the iPhone build goes to INTERNAL
-    TestFlight only until three blockers are done (none is built), the public link carries old 0.83.0, TestFlight builds
-    expire after 90 days, and Apple rule 2.2 forbids giving test builds as part of a paid membership. iPhone keeps
-    today's page (Become a member on the web, "your gym's front desk can add you") until `APP_STORE_URL` is set; then the
-    existing App Store redirect wins. This is owner question Q1 (his ask said invite link).
+  - iPhone (owner decision, 17 Dec 2026, proposal Gate): the TestFlight public link until the App Store listing is
+    live. New Worker var `IPHONE_TEST_URL` (wrangler.jsonc, default ""). New PURE `iphoneTestUrl(env)`: the trimmed
+    value only when it is `https://testflight.apple.com/join/<letters and digits>`, else '' (a typo never sends people
+    elsewhere, as `appStoreUrl`). New PURE `iphoneTarget(env)` = `appStoreUrl(env) || iphoneTestUrl(env)` (the App
+    Store wins). `joinRedirect` and `handleAppLink` use `iphoneTarget` in place of `appStoreUrl` for 'ios', so /j/<code>
+    and /app both send every iPhone (Safari and in-app browsers alike, as the App Store rule does today) with a 302.
+    The 302 stays before the gym lookup, as today (worker.js:116): a wrong code also goes to TestFlight, and the app's
+    own gym search handles it. `appBoot` keeps `appStore: appStoreUrl(env)` only, so the pages'
+    "App Store coming soon" words do not change. The gym cannot ride through an iPhone install (no install referrer):
+    after install the app's existing iPhone step opens (R-1060 D15: setup steps, then "Find your gym" with "Scan the
+    gym's QR again", "Type a gym code" and "Skip"), as the App Store path will.
+  - The var is set only by task 4.3, after it reads through the App Store Connect API (cloud job, as
+    scripts/ci/asc_beta.py) that group "Friends test" has its public link on, holds a build with this change whose
+    Beta App Review state is APPROVED, and its tester limit (question 1). Until then it stays "" and iPhone keeps
+    today's page. Each iPhone build still reaches the link only on his "release" (rule 10).
+  - The old "internal TestFlight only" line in docs/ios/APP-STORE-LISTING.md is changed by his decision: the three
+    Apple items block the App Store only (F439). He accepts the 90-day life of a test build: each iPhone release puts a
+    new build on the link.
   - Removal named for his yes: Android Chrome visitors who are not yet members no longer see the web "Become a member"
     page from the gym QR; they reach the same page from the app's "Become a member" button (R-950). In-app browsers and
     iPhone keep it.
@@ -178,7 +191,8 @@ Lines that stay: PHONE_ACCOUNT_WORDS.saving in Settings backup (D6); every "chec
 |---|---|---|
 | New member, gym QR, Android | Play page for MettleUp, then sign-in, then "Verify your gym membership to unlock MettleUp Plus" with the name filled | Join and verify with WhatsApp |
 | New member, gym QR, Android in WhatsApp or Instagram | today's gym page with the Play button (unchanged) | open Play |
-| New member, gym QR, iPhone | today's gym page: Become a member on the web, "your gym's front desk can add you" (unchanged until the App Store listing) | join on the web |
+| New member, gym QR, iPhone | Apple's TestFlight page "Join the MettleUp beta" (once task 4.3 sets the link; before that, today's gym page), then install, sign-in, setup steps, "Find your gym" ("Scan the gym's QR again" or "Type a gym code"), "Verify your gym membership" | install from TestFlight |
+| New member, gym QR, iPhone, link full | Apple's page "This beta is full" (only while the tester limit is 5; question 1 asks to raise it) | none: the reason for question 1 |
 | Returning member with a gym link | the same heading as a new member, name from Google or Apple | Join and verify with WhatsApp |
 | Returning member, no gym link | "Welcome back, {first}" (unchanged) | Verify with WhatsApp |
 | Member who left on the join screen | Gym tab: only "Join {gym}" card + "Join a different gym" link | reopen the join screen with the name filled (number empty) |
@@ -199,6 +213,7 @@ key `pending_gym` (this phone). The Gym section: each card's own server read, on
 
 ## Android and iPhone differences
 
-iPhone heading and lead use the EVERY words of D3 (no unlock claim, L8). Android Chrome QR scans go to Play; iPhone
-and in-app browsers keep today's gym page (D12).
+iPhone heading and lead use the EVERY words of D3 (no unlock claim, L8). Android Chrome QR scans go to Play with the
+gym kept; iPhone QR scans go to the TestFlight link, and after install the member gets "Find your gym" (R-1060 D15) (Apple has no
+install referrer); Android in-app browsers keep today's gym page (D12).
 `importantForAutofill` is Android only (ignored on iPhone); `textContentType` is iPhone only.
