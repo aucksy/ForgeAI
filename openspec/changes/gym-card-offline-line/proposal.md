@@ -141,7 +141,7 @@ None (no spec exists yet for this area; the baseline is written as new).
 
 - Lane: Standard
 - Source: my find (the cloud phone test U1014 and an earlier helper's code trace, 17 Dec 2026)
-- Chat: local_153621e5-bc1c-4403-a324-863b23bb5158 (plan helper; his yes is in the main chat that sent this plan)
+- Chat: 934d14cf-54bc-4a3a-b0ea-42336fae3446 (build chat, took the change over 17 Dec 2026; planned by local_153621e5-bc1c-4403-a324-863b23bb5158, the plan helper; his yes is in the main chat that sent this plan)
 - Preview: no: test builds only; a store-build member sees nothing different, so there is nothing for him to try
 - Critic review: goldfish-critic, 17 Dec 2026: no serious find; 3 A, 4 B and 3 C, every one answered in the plan (review.md)
 - Owner yes: "If this bug about no internet is going to hold the release for testing framework, then yes, fix it. I'm telling you, I need the testing framework out, whatever it takes." (17 Dec 2026, evening IST, main chat)

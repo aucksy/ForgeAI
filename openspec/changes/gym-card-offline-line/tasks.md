@@ -404,3 +404,5 @@ describe('U1014 negative: nothing made up keeps the server answer, unchanged', (
   or test name) and PASS (proof: verify.md with no NOT BUILT, FAIL or PENDING row).
 
 ## Open from build
+
+- Gate Chat line named the plan helper session local_153621e5-bc1c-4403-a324-863b23bb5158, not the owner's chat; the build chat 934d14cf-54bc-4a3a-b0ea-42336fae3446 took the change over and wrote its own id there (the gate needs the building chat's id). Answer: the owner's yes is quoted in the Gate from his main chat (17 Dec 2026 evening IST) and repeated in the build brief; the plan helper never held his yes itself, so the takeover changes nothing the owner agreed.
