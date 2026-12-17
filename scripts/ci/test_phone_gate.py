@@ -15,6 +15,22 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import phone_gate as pg  # noqa: E402
 
+
+def setUpModule():
+    """R-1070 back-fill (17 Dec 2026): docs/qa/fix-me.json now holds real blocks (uat-r1014-declined.yaml,
+    uat-rel-r482-d-swap.yaml), and every release check read it, so these tests went red (ci.yml run 50014044831).
+    A test never reads the live fix list: here it reads an empty one; a test that names its own file still reads it."""
+    import fix_me
+    global _REAL_FIX_ME_LOAD
+    _REAL_FIX_ME_LOAD = fix_me.load
+    fix_me.load = lambda path=None: (fix_me.blank() if path in (None, fix_me.LIST_PATH)
+                                     else _REAL_FIX_ME_LOAD(path))
+
+
+def tearDownModule():
+    import fix_me
+    fix_me.load = _REAL_FIX_ME_LOAD
+
 DEFAULT = "Device QA (Android emulator)"
 DEFAULT_EXTRA = "Device QA (Android emulator, + mk)"
 OWNER = "Device QA (owner phone, api 34)"
