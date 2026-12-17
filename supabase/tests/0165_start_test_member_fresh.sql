@@ -93,8 +93,8 @@ begin
   insert into public.gym_staff(gym_id, name, phone, role) values (gid, 'Desk Mohan', '9876516502', 'staff') returning staff_id into s_staff;
   insert into public.gym_staff(gym_id, name, phone, role) values (g2, 'Second Owner', '9876516503', 'owner') returning staff_id into s2_owner;
   insert into public.gym_staff(gym_id, name, phone, role) values (rid, 'Real Owner', '9876516504', 'owner') returning staff_id into r_owner;
-  -- c6: a live staff member of the real gym whose number is the c6 person's proven number.
-  insert into public.gym_staff(gym_id, name, phone, role) values (rid, 'Trainer Dev', '9811116506', 'trainer') returning staff_id into s_realstaff;
+  -- c6: a live staff member (front desk) of the real gym whose number is the c6 person's proven number.
+  insert into public.gym_staff(gym_id, name, phone, role) values (rid, 'Desk Dev', '9811116506', 'staff') returning staff_id into s_realstaff;
   insert into public.gym_sessions(staff_id, key_hash) values
     (s_owner, public._hash_key(kop)), (s_staff, public._hash_key(ks)), (s2_owner, public._hash_key(k2)), (r_owner, public._hash_key(krop));
 
@@ -127,7 +127,7 @@ begin
   uc := pg_temp.t165_user('chetan.t165@example.com', 'google', now()); perform pg_temp.t165_link(ac, uc);
   insert into public.profiles(id, role) values (uc, 'owner');
   perform pg_temp.t165_items(uc, 1);
-  -- c6 Deepa: proven number = a live staff number (real gym's trainer).
+  -- c6 Deepa: proven number = a live staff number (real gym's front desk).
   ad := pg_temp.t165_app(gid, 'Deepa', '9811116506', null, true);
   ud := pg_temp.t165_user(pg_temp.t165_pmail('9811116506', secret), 'phone', now());
   -- c7 Esha: a Plus purchase.
