@@ -15,7 +15,7 @@ import { Linking } from 'react-native';
 import { create } from 'zustand';
 
 import { findLatest, findReleaseNews, readUpdateMeta, writeUpdateMeta, type ReleaseNews } from '@/lib/appUpdate';
-import { offersGithubUpdate, readInstaller } from '@/lib/installSource';
+import { isPreviewBuild, offersGithubUpdate, readInstaller } from '@/lib/installSource';
 import { onIphone } from '@/lib/onIphone';
 import {
   countLaunch,
@@ -176,7 +176,9 @@ export const useAppUpdate = create<UpdateState>()((set, get) => ({
             staleDays = info.staleDays;
             playStatus = info.status;
           }
-        } else {
+        } else if (!isPreviewBuild(Constants.expoConfig?.extra)) {
+          // F408: the MettleUp Preview test app never offers the real app as an update (another app id: it would
+          // install a second app). With no update found the card stays off below.
           const u = await findLatest(current, now);
           if (u) {
             key = u.version;
