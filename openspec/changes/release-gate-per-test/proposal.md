@@ -33,6 +33,18 @@ Money: Rs 0 (GitHub runners are free for this public repo).
 
 **Design:** no new design (no screen changes).
 
+**Your two decisions of 17 Dec 2026 (added the same day).**
+- "if it keeps changing the test runner ... we are back into the full runs again and again. So let's ensure that's
+  not happening": an edit of the phone-test runner now re-runs only the tests whose lines it changed. Replayed on the
+  30 runner edits of 10 to 17 Dec 2026: 23 would re-run only their own tests, 1 changed only notes, 6 changed shared
+  lines (start-up, the phone set-up, the part lists) and still need a whole round. A runner edit no longer asks for an
+  iPhone or journeys run at all (they do not use that file).
+- "why a whole run is needed when the newest whole run broke only in its final report step?": a round that fails only
+  in its report step now re-runs only the tests that step names (a test that never ran; every test of a piece that
+  had a start-state reset when the round had more than 2). A whole round is needed only when that step's log names no
+  cause the check knows (for example its evidence download failed); then "Re-run failed jobs" on that round (about 5
+  minutes) may clear it.
+
 **Questions:** none. Your yes above covers this change. One earlier rule of yours changes and is listed for your
 morning review: "fail fast" (11 Nov 2026) for whole rounds.
 
@@ -66,13 +78,22 @@ it in that piece: still 1.5 to 3 hours.
   commit, red or green (newest code first). In a red piece, a part counts from the round only with its own green end
   line and no red one; every other part of that piece runs again. A cancelled, timed-out, re-run or unreadable piece
   runs all its parts again; a red A..R chain part runs the whole chain again; a round red only in its report job needs
-  a whole round; a cancelled newer round adds the canary parts. Those parts and the parts the changes since that round
+  the parts its report job names (a part that never ran; every part of each piece with a start-state reset when the
+  round had more than 2; a green piece whose evidence was wrong), a whole round only when that job's log names no cause
+  the check knows (D5, owner 17 Dec 2026); a cancelled newer round adds the canary parts. Those parts and the parts the changes since that round
   reach must pass in partial runs on the release commit: up to 3 runs per phone, side by side; the A..R chain parts in
   one run. A partial run counts only for the parts it really ran (its log: the chain parts the runner adds, minus a
   part it skipped). The release check waits while those runs run.
 - phone_gate.py, journeys: the start is the newest finished journeys run; red = a green journeys run on the release.
 - phone_gate.py, iPhone: the start is the newest finished iPhone whole run whose build passed; every name of a red
   group must pass in an iPhone trial on the release commit, instead of "fix it first".
+- release_scope.py (D15, owner 17 Dec 2026): an edit of the phone-test runner (run-device-qa.sh) asks only for the
+  parts its changed lines belong to (a part's own lines, a helper only those parts call, a new part's list entry);
+  shared lines (start-up, install, waits, the start-state reset, a part list that lost or moved a name, a helper more
+  than 12 parts call) still ask for the whole round. A runner edit never asks for a journeys or iPhone run. Each release
+  check prints how many runner edits since its base were part-only and how many shared.
+- qa-device.yml: the report job's part check runs even when its reset check failed, so a red report job always says
+  which parts never ran.
 - release_preflight.py starts each partial run of a phone side by side; a fix-me blocker or an unreadable round
   ("re-check") starts nothing.
 - Removed: the T-13 special path (R-885) and the "newest plain-green round" start (R-1050), both replaced by the rule
@@ -150,6 +171,6 @@ See design.md, "Impact map".
 - Lane: Standard
 - Source: his test
 - Chat: 934d14cf-54bc-4a3a-b0ea-42336fae3446
-- Critic review: done (review.md: goldfish-critic 5 A, 6 B, 4 C, plus 1 self-review find; every one answered in design.md "Critic answers")
+- Critic review: done (review.md: round 1 goldfish-critic 5 A, 6 B, 4 C, plus 1 self-review find; round 2 on the 17 Dec additions; every one answered in design.md "Critic answers")
 - Owner yes: "So you have my permission to make changes to achieve this goal." (16 Dec 2026 16:58 UTC)
 - No new design: no screen changes; workflows and scripts only
