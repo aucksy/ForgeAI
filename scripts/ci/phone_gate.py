@@ -155,6 +155,19 @@ def job_log(job_id):
     return api_text(f"/repos/{REPO}/actions/jobs/{job_id}/logs")
 
 
+def job_log_or_none(job):
+    """The log of one job, or None when the job was cancelled or skipped and GitHub has no log for it (HTTP 404:
+    a job cancelled before a runner took it never writes one). Build find, 17 Dec 2026 (iPhone runs 50024339001 and
+    49818635680): reading such a job raised and blocked the check for good. A missing piece log already means every
+    part of that piece runs again (piece_red_parts, report_red_parts). Any other unreadable log still raises."""
+    try:
+        return job_log(job["id"])
+    except urllib.error.HTTPError as e:
+        if e.code == 404 and job.get("conclusion") in ("cancelled", "skipped"):
+            return None
+        raise
+
+
 def summary(ok, headline):
     path = os.environ.get("GITHUB_STEP_SUMMARY")
     if not path:
@@ -945,7 +958,7 @@ def _read_round(run):
     for j in jobs:
         m = PIECE.match(j.get("name") or "")
         if m and (j.get("conclusion") != "success" or int(j.get("run_attempt") or 1) > 1):
-            logs[m.group(1)] = job_log(j["id"])
+            logs[m.group(1)] = job_log_or_none(j)
     rep = next((j for j in jobs if j.get("name") == REPORT_JOB), None)
     if run.get("conclusion") != "success" and rep and rep.get("conclusion") == "failure":
         logs[REPORT_LOG] = job_log(rep["id"])
@@ -954,7 +967,7 @@ def _read_round(run):
             for j in jobs:
                 m = PIECE.match(j.get("name") or "")
                 if m and m.group(1) not in logs:
-                    logs[m.group(1)] = job_log(j["id"])
+                    logs[m.group(1)] = job_log_or_none(j)
     elif run.get("conclusion") != "success" and (rep or {}).get("conclusion") != "success":
         # Critic round 3: a report job that timed out, was cancelled or is missing ran no part check this gate can
         # trust: an empty log names no cause (report_red_parts), so only a whole round can tell.
@@ -1279,12 +1292,18 @@ def ios_reader(run):
     """(jobs, groups, {group: log}) of a finished iPhone whole run: the logs of its groups that did not pass."""
     jobs = run_jobs(run["id"])
     build = next((j for j in jobs if j.get("name") == "build"), None)
-    groups = ios_groups_from_log(job_log(build["id"])) if build else {}
+    # Build find (17 Dec 2026, run 50024339001): a build job that did not pass may have no log at all (cancelled
+    # early: HTTP 404). Such a run says nothing (ios_round_red), so its log is never read; reading it blocked the
+    # check for good.
+    ok = bool(build) and build.get("conclusion") == "success"
+    groups = ios_groups_from_log(job_log(build["id"])) if ok else {}
+    if not ok:
+        return jobs, groups, {}
     logs = {}
     for j in jobs:
         m = re.match(r"^checks \((.+)\)$", j.get("name") or "")
         if m and j.get("conclusion") != "success":
-            logs[m.group(1)] = job_log(j["id"])
+            logs[m.group(1)] = job_log_or_none(j)
     return jobs, groups, logs
 
 

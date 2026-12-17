@@ -524,6 +524,51 @@ class IosRound(unittest.TestCase):
         self.assertTrue(any("build" in n for n in notes))
         self.assertEqual(pg.ios_round(runs[:1], "T", lambda a, b: True, read)[:2], (runs[0], set()))
 
+    def test_a_cancelled_build_with_no_log_is_passed_over(self):
+        # Build find, 17 Dec 2026 (task 4.3): run 50024339001's build job was cancelled and has no log (HTTP 404
+        # "The specified blob does not exist"). Reading it blocked the iPhone check for good ("run the check again"
+        # can never help); a build that did not pass says nothing, so its log is never read.
+        names = ("run_jobs", "job_log")
+        saved = {n: getattr(pg, n) for n in names}
+        self.addCleanup(lambda: [setattr(pg, n, v) for n, v in saved.items()])
+        groups = pg.ios_groups_from_log(self.LOG)
+        jobs = {3: [{"id": 30, "name": "build", "conclusion": "cancelled"},
+                    {"id": 31, "name": "screens", "conclusion": "success"}],
+                2: [dict(j, id=20 + i) for i, j in enumerate(self.jobs(gym="failure"))]}
+        pg.run_jobs = lambda run_id: jobs[run_id]
+
+        def job_log(job_id):
+            if job_id == 30:
+                raise OSError("HTTP Error 404: The specified blob does not exist.")
+            return self.LOG if job_id == 20 else "- FAILED: ios-gate-qr (step gate_qr), log x\n"
+        pg.job_log = job_log
+        runs = [{"id": i, "head_sha": "S%d" % i, "conclusion": "failure", "run_attempt": 1, "status": "completed",
+                 "head_commit": {"timestamp": "2026-12-0%d" % i}} for i in (2, 3)]
+        base, red, notes = pg.ios_round(runs, "T", lambda a, b: True, pg.ios_reader)
+        self.assertEqual((base["id"], red), (2, set(groups["gym"])))
+        self.assertTrue(any("run 3: its build job did not pass" in n for n in notes), notes)
+
+    def test_a_cancelled_job_with_no_log_counts_as_unread(self):
+        # Build find, 17 Dec 2026 (run 49818635680): four check groups cancelled before a runner took them have no
+        # log. A cancelled or skipped job's missing log is None (all its names or parts run again); a failed job's
+        # missing log still blocks (critic 9: the gate names the round as unreadable).
+        import io
+        import urllib.error
+        saved = pg.job_log
+        self.addCleanup(lambda: setattr(pg, "job_log", saved))
+
+        def gone(job_id):
+            raise urllib.error.HTTPError("u", 404, "The specified blob does not exist.", {}, io.BytesIO(b""))
+        pg.job_log = gone
+        self.assertIsNone(pg.job_log_or_none({"id": 1, "conclusion": "cancelled"}))
+        self.assertIsNone(pg.job_log_or_none({"id": 1, "conclusion": "skipped"}))
+        with self.assertRaises(urllib.error.HTTPError):
+            pg.job_log_or_none({"id": 1, "conclusion": "failure"})
+        groups = pg.ios_groups_from_log(self.LOG)
+        jobs = self.jobs(gym="cancelled")
+        self.assertEqual(pg.ios_round_red(jobs, groups, {"gym": None}), (None, set(groups["gym"])))
+        self.assertEqual(pg.piece_red_parts(["u1", "u2"], "cancelled", False, None), {"u1", "u2"})
+
     def test_red_names_need_a_green_first_try_trial(self):
         sc = {"ios_whole": [], "ios": []}
         t = {"display_title": "iPhone trial only=ios-gate-qr,ios-r783-cards", "status": "completed",

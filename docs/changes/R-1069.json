@@ -56,8 +56,8 @@
       "evidence": "review.md (goldfish-critic, 17 Dec 2026)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Before the code edit (17 Dec 2026, task 1.2): test_phone_gate.py 'Ran 101 tests' 'FAILED (failures=2, errors=57)' with the four named ERROR lines; build find: IosRound.test_a_cancelled_build_with_no_log_is_passed_over 'FAILED (failures=1)' before the fix. After: test_phone_gate.py 103 OK, test_qa_shards.py 20 OK, Preflight 3 OK."
     },
     "G4_build": {
       "done": false,
