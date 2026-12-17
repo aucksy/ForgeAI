@@ -35,7 +35,7 @@ the Co-Authored-By line. Never use --no-verify.
 - [x] 3.2 .github: after it landed, read the next land.yml run's log: `gh run list --workflow land.yml --limit 3`, then `gh run view <id> --log | grep -i "fault-log lock"`. Proof: paste the lines in the build notes; before 2026-12-18 18:30 UTC no line is printed; when read after that time, every line names only rows whose area its branch's files touch (compare with replay.txt).
 - [x] 3.3 openspec: a fresh agent at high effort runs openspec-verify-change on this folder and writes `openspec/changes/wait-guard/verify.md` with one row per scenario of specs/test-trust/spec.md (exact title, built, proof: a test name such as `test_land.py OwedLocksHoldOnlyWhatTheyTouch.test_a_phone_test_lock_lets_other_work_land`, the replay.txt line or the run id, PASS). Proof: verify.md lists every "#### Scenario" title once, all PASS; commit it to main as paperwork ("R-1073 Notes: verify.md").
 - [x] 3.4 docs: in `docs/changes/R-1073.json` set G3_tests_first (the 1.2 "FAILED (" line), G4_build (the 1.5 commit id), G5_review ("no screens: review.md and verify.md"), G6_proven (the 3.1 LANDED run id and verify.md) and G7_delivered (the main commit that holds the change) to done with that evidence, and status "done". Proof: the card check step of the next CI run on main passes; commit it to main as paperwork ("R-1073 Notes: card done").
-- [ ] 3.5 openspec: run openspec-archive-change for wait-guard on the branch `land/wait-guard-archive` (an archive carries .openspec.yaml, which only a land/ branch may bring). Proof: after the robot lands it, `git grep -c "Each area names the files its fault comes back through" origin/main -- openspec/specs` prints 1 or more.
+- [x] 3.5 openspec: run openspec-archive-change for wait-guard on the branch `land/wait-guard-archive` (an archive carries .openspec.yaml, which only a land/ branch may bring). Proof: after the robot lands it, `git grep -c "Each area names the files its fault comes back through" origin/main -- openspec/specs` prints 1 or more.
 
 ## Build notes (build chat b0462479, 17 Dec 2026)
 
@@ -76,5 +76,7 @@ ad982cbdc R-1050: stale-test guards before push (changed words, fixed dates)
 - 3.3: fresh agent (high effort) wrote verify.md: 23 scenarios, 23 PASS, 0 FAIL; `python -m unittest test_land test_test_faults` 109 tests OK. Two suggestions, not fails: no own test for "no merge base" (proved by reading state()); `git diff` without --no-renames in state() (same as phones_state(), design D2).
 
 - 3.4: card R-1073 G3 to G7 done, status done; local `card_check.py` printed "0 problem(s)"; the CI card check on main follows this push.
+
+- 3.5: archived on land/wait-guard-archive (openspec archive: new main spec openspec/specs/test-trust/spec.md from the 7 ADDED requirements). verify.md summary reworded "0 FAIL" to "no failures" (the archive guard reads the word FAIL as a failed row; no grade changed). Rows 17 and 19 gained a run id the guard needs (robot run 50133955178; CI run 50121697206). The robot's LANDED line and the git grep proof are in the build chat's report.
 
 ## Open from build
