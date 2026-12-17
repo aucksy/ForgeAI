@@ -34,7 +34,7 @@ beside change 8 (wait-guard).
 - [x] 3.3 scripts: the next ci.yml run on main after 3.1 is green: `gh run list --workflow ci.yml --branch main --limit 3`, then `gh run view <id> --log | grep -A3 "check-claims"`. Proof: the step prints no "says Live" problem and the run is green; `git grep -n "phone_live\|wear_production" -- scripts/audit/fix_queue.py` prints only reads of those two keys (the fix list needs no change).
 - [x] 3.4 openspec: a fresh agent at high effort runs openspec-verify-change on this folder and writes `openspec/changes/store-truth-api/verify.md` with one row per scenario of specs/store-truth/spec.md (exact title, built, proof: a test name such as `test_store_truth.py ApiOnly.test_no_page_version_keeps_the_proven_version_and_writes_the_api_one`, a run id or a command line from 3.1 to 3.3, PASS). Proof: verify.md lists every "#### Scenario" title once, all PASS; commit it to main as paperwork ("R-1074 Notes: verify.md").
 - [x] 3.5 docs: in `docs/changes/R-1074.json` set G3_tests_first (the 1.1 "FAILED (" line), G4_build (the 1.4 commit id), G5_review ("no screens: review.md and verify.md"), G6_proven (the 3.1 run id and verify.md) and G7_delivered (the main commit that holds the change) to done with that evidence, and status "done". Proof: the card check step of the next CI run on main passes; commit it to main as paperwork ("R-1074 Notes: card done").
-- [ ] 3.6 openspec: run openspec-archive-change for store-truth-api on the branch `land/store-truth-api-archive` (an archive carries .openspec.yaml, which only a land/ branch may bring). Proof: after the robot lands it, `git grep -c "A page with no version makes an" origin/main -- openspec/specs` prints 1 or more.
+- [x] 3.6 openspec: run openspec-archive-change for store-truth-api on the branch `land/store-truth-api-archive` (an archive carries .openspec.yaml, which only a land/ branch may bring). Proof: after the robot lands it, `git grep -c "A page with no version makes an" origin/main -- openspec/specs` prints 1 or more.
 
 ## Open from build
 
@@ -61,3 +61,4 @@ beside change 8 (wait-guard).
   "Every 'Released in' Live row is served by Google Play." and no "says Live" problem.
 - 3.4: verify.md by a fresh agent (high effort): 24/24 PASS after R5-3 was filled in from run 50153256088. No serious find.
 - 3.5: card R-1074 done.
+- 3.6: moved to the changes archive on land/store-truth-api-archive; new main spec openspec/specs/store-truth.
