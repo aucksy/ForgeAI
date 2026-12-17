@@ -62,7 +62,9 @@ A piece that failed by itself on its first try, with a readable log, SHALL re-ru
 own green end line ("PART <U> PASSED on its first try" or "FLAKY <U>:") and no red end line ("PART <U> FAILED
 TWICE", "NO RETRY <U>:"). A piece SHALL re-run ALL its parts when it was cancelled or timed out, has no job, ran again
 after a re-run, or its log cannot be read. A red or unknown part of the A..R chain SHALL bring the whole chain. A
-round that is not green but has no red piece SHALL need a whole round.
+round that is not green but has no red piece SHALL re-run only the parts its report job names (a part that never
+ran) and every part of a piece that needed more than 2 start-state resets; it SHALL need a whole round only when the
+report job's own log cannot be read (owner, 17 Dec 2026: "let's ensure that's not happening").
 
 #### Scenario: only the red u-part
 - **WHEN** a failed piece's log shows u750 FAILED TWICE, u702 PASSED on its first try and u439 FLAKY
@@ -80,9 +82,42 @@ round that is not green but has no red piece SHALL need a whole round.
 - **WHEN** chain part j is red and k to r passed after it
 - **THEN** the whole A..R chain must pass again, in one run from part A
 
-#### Scenario: red only in the report job
-- **WHEN** a round is red while every piece passed (more than 2 start-state resets, or a part that never ran)
+#### Scenario: red only in the report job, a part that never ran
+- **WHEN** a round is red while every piece passed, and its report job names part u702 as a part that never ran
+- **THEN** only u702 (with the changed parts) must pass again on the release commit; no whole round is needed
+
+#### Scenario: red only in the report job, too many start-state resets
+- **WHEN** a round is red while every piece passed, and piece 5-uat-b needed 3 start-state resets
+- **THEN** every part of piece 5-uat-b must pass again on the release commit; no whole round is needed
+
+#### Scenario: red only in the report job, and its log cannot be read
+- **WHEN** a round is red while every piece passed, and its report job's log cannot be read
 - **THEN** a whole round on the release commit is needed, and the block line says "red outside its pieces"
+
+### Requirement: A test-runner edit re-runs only the parts it touches
+
+Owner, 17 Dec 2026: "if it keeps changing the test runner ... we are back into the full runs again and again. So
+let's ensure that's not happening." The runner file apps/mobile/qa/run-device-qa.sh changed 32 times in the 7 days
+to 17 Dec 2026, mostly to add or change one test part. An edit of the runner that changes only the lines of named
+parts SHALL re-run only those parts on the release commit. Only an edit of the runner's shared lines (start-up,
+install, waits, start-state reset, the part list order, anything outside a named part) SHALL need a whole round.
+Each release check SHALL print how many runner edits since its base were part-only and how many were shared.
+
+#### Scenario: a new test part is added to the runner
+- **WHEN** the only runner change since the base adds part u1051's lines
+- **THEN** only u1051 must pass on the release commit; no whole round is needed
+
+#### Scenario: one test part's lines change
+- **WHEN** the only runner change since the base edits the lines of part u461
+- **THEN** only u461 must pass again on the release commit; no whole round is needed
+
+#### Scenario: the runner's shared lines change
+- **WHEN** a runner change since the base edits the app install or the start-state reset lines
+- **THEN** a whole round on the release commit is needed, and the block line names the shared lines that changed
+
+#### Scenario: still works: an app file on the whole-run list changes
+- **WHEN** a change since the base edits apps/mobile/src/db/ code
+- **THEN** a whole round on the release commit is needed, as before
 
 ### Requirement: A partial run counts only for what it proved
 
