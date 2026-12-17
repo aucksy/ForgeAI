@@ -56,8 +56,8 @@
       "evidence": "openspec/changes/gym-card-offline-line/review.md (goldfish-critic, 17 Dec 2026)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Before the code (test only): CI run 50069496029 on red/gym-card-offline-line, the two U1014 his-case tests red in 3 time zones (expected false to be true on isJoinDeclined), 622 other files green. After: the land/ CI run (task 4.4)."
     },
     "G4_build": {
       "done": false,

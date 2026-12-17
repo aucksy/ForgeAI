@@ -8,7 +8,7 @@ stop.
 
 ## 1. Tests first (apps/mobile): his case runs red on today's code
 
-- [ ] 1.1 Create apps/mobile/test/shop/u1014OfflineLine.test.ts with exactly the code below (proof: the CI run in 1.2
+- [x] 1.1 Create apps/mobile/test/shop/u1014OfflineLine.test.ts with exactly the code below (proof: the CI run in 1.2
   shows the two tests in "U1014 his case" red; serves "His case: made-up "declined", the server says "Verify your
   membership"" and "The save order no longer matters").
 
@@ -82,7 +82,7 @@ describe('U1014 his case: the reminders read keeps what this build shows', () =>
 });
 ```
 
-- [ ] 1.2 Fail-first CI proof for u1014OfflineLine.test.ts. Commit only that test file (message: "U1014 fail-first: the reminders read keeps the raw server answer
+- [x] 1.2 Fail-first CI proof for u1014OfflineLine.test.ts. Commit only that test file (message: "U1014 fail-first: the reminders read keeps the raw server answer
   (gym-card-offline-line task 1.1)") and push it to a new branch `red/gym-card-offline-line`; read its ci.yml run
   (`gh run list --branch red/gym-card-offline-line --workflow ci.yml --limit 1`, then `gh run view <id> --log-failed`).
   Proof: exactly the two "U1014 his case" tests fail, each on `expect(isJoinDeclined(...)).toBe(true)`. Write the run
@@ -91,7 +91,8 @@ describe('U1014 his case: the reminders read keeps what this build shows', () =>
 
 ## 2. Member app code (apps/mobile), Android and iPhone share it
 
-- [ ] 2.1 apps/mobile/src/shop/membership.ts (proof: the 4.1 tests): append the code below at the end of the file, after `withQaPassStandIn`
+  - Built 17 Dec 2026: CI run 50069496029 on red/gym-card-offline-line (eba8059e4): in all 3 unit-test steps (UTC, Asia/Kolkata, America/New_York) exactly 1 file failed, 622 passed: the two "U1014 his case" tests, each "expected false to be true" on isJoinDeclined. No other red.
+- [x] 2.1 apps/mobile/src/shop/membership.ts (proof: the 4.1 tests): append the code below at the end of the file, after `withQaPassStandIn`
   (proof: tests 4.1 "store-build inputs return the very same answer" and "the made-up answer wins"; serves "Store-build
   inputs return the very same answer").
 
@@ -122,7 +123,7 @@ export function membershipThisBuildShows(server: MembershipAnswer, lens: QaMembe
 }
 ```
 
-- [ ] 2.2 apps/mobile/src/shop/membershipQa.ts (proof: the 4.1 pass test): insert the code below right after the line
+- [x] 2.2 apps/mobile/src/shop/membershipQa.ts (proof: the 4.1 pass test): insert the code below right after the line
   `const QA_DESK = { phone: '+919000000001', whatsApp: false };` (proof: test 4.1 "pass stand-in build"; serves
   "Pass stand-in build" and "still works: app start sets the test flags").
 
@@ -142,7 +143,7 @@ export function qaPassStandInBuild(): boolean {
 }
 ```
 
-- [ ] 2.3 Create apps/mobile/src/shop/membershipThisBuild.ts with exactly the code below (proof: tests 1.1 and 4.1 run
+- [x] 2.3 Create apps/mobile/src/shop/membershipThisBuild.ts with exactly the code below (proof: tests 1.1 and 4.1 run
   through it; serves "Every save of the offline copy keeps what this build shows").
 
 ```ts
@@ -171,7 +172,7 @@ export function membershipForThisBuild(server: MembershipAnswer, link: Pick<GymL
 }
 ```
 
-- [ ] 2.4 apps/mobile/src/shop/gymReminders.ts (proof: the 1.1 tests go green): add `import { membershipForThisBuild } from './membershipThisBuild';`
+- [x] 2.4 apps/mobile/src/shop/gymReminders.ts (proof: the 1.1 tests go green): add `import { membershipForThisBuild } from './membershipThisBuild';`
   on a new line right after `import { keepMembership, readKeptMembership } from './membershipKept';`, and replace the
   line `    if (plan.ok) await keepMembership(link.memberId, plan.data);` with the three lines below (proof: test 1.1 turns
   green in 4.4; serves "His case" and "The save order no longer matters").
@@ -182,7 +183,7 @@ export function membershipForThisBuild(server: MembershipAnswer, link: Pick<GymL
     if (plan.ok) await keepMembership(link.memberId, membershipForThisBuild(plan.data, link));
 ```
 
-- [ ] 2.5 apps/mobile/src/shop/MembershipCard.tsx: make these exact edits (proof: CI typecheck and lint green in 4.4,
+- [x] 2.5 apps/mobile/src/shop/MembershipCard.tsx: make these exact edits (proof: CI typecheck and lint green in 4.4,
   r917FoundShowsPlan.test.ts and r1014Declined.test.ts green; serves "still works: the Gym tab card online").
   (a) Delete the line `import Constants from 'expo-constants';`.
   (b) Replace `import { clockTime, todayISO } from '@/lib/date';` with `import { clockTime } from '@/lib/date';`.
@@ -202,7 +203,7 @@ export function membershipForThisBuild(server: MembershipAnswer, link: Pick<GymL
 
   Leave the made-up branch above it (`if (qaAnswer && !noSignal) { ... }`) and every other line unchanged.
 
-- [ ] 2.6 apps/mobile/src/shop/PlanEndsCard.tsx (proof: planEnds.test.ts and uat8): add `import { membershipForThisBuild } from './membershipThisBuild';`
+- [x] 2.6 apps/mobile/src/shop/PlanEndsCard.tsx (proof: planEnds.test.ts and uat8): add `import { membershipForThisBuild } from './membershipThisBuild';`
   on a new line right after `import { keepMembership, readKeptMembership } from './membershipKept';`, then replace the
   two lines `          show(r.data);` and `          void keepMembership(memberId, r.data).then(() => refreshGymReminders());`
   inside `if (r.ok) {` with the code below (proof: planEnds.test.ts and d24Freshness.test.ts green in 4.4; serves
@@ -219,7 +220,7 @@ export function membershipForThisBuild(server: MembershipAnswer, link: Pick<GymL
           void keepMembership(memberId, answer).then(() => refreshGymReminders());
 ```
 
-- [ ] 2.7 apps/mobile/src/plan/planSync.ts (proof: r1058FreeMonthAtSignIn.test.ts green): add the two import lines `import { hasQaPassStandIn } from '@/shop/membership';`
+- [x] 2.7 apps/mobile/src/plan/planSync.ts (proof: r1058FreeMonthAtSignIn.test.ts green): add the two import lines `import { hasQaPassStandIn } from '@/shop/membership';`
   and `import { setQaPassStandInBuild } from '@/shop/membershipQa';` right after `import { useGymShop } from '@/shop/gymStore';`;
   in `startPlanSync`, add `    setQaPassStandInBuild(hasQaPassStandIn(Constants.expoConfig?.extra));` as the last line
   inside the `try {` (after the `setQaJoinProofBuild(...)` line), with the comment line
@@ -236,7 +237,7 @@ export function membershipForThisBuild(server: MembershipAnswer, link: Pick<GymL
 
 ## 4. Tests and UAT
 
-- [ ] 4.1 apps/mobile/test/shop/u1014OfflineLine.test.ts: add the imports `import { readdirSync, readFileSync } from
+- [x] 4.1 apps/mobile/test/shop/u1014OfflineLine.test.ts: add the imports `import { readdirSync, readFileSync } from
   'node:fs';` and `import { join } from 'node:path';` above the vitest import, `import { noteQaFound, setQaFind } from
   '@/shop/findGymApi';`, add `QA_FOUND_PLAN_NAME` and `membershipThisBuildShows` to the `@/shop/membership` import,
   add `setQaPassStandInBuild` to the `@/shop/membershipQa` import, add the two lines `  setQaFind({ find: 'off' });`
@@ -329,15 +330,22 @@ describe('U1014 negative: nothing made up keeps the server answer, unchanged', (
 });
 ```
 
-- [ ] 4.2 Impact scan proof with impact_scan.py, run again on the files really changed:
+- [x] 4.2 Impact scan proof with impact_scan.py, run again on the files really changed:
   `python D:/Brain/tools/openspec/impact_scan.py . apps/mobile/src/shop/membership.ts apps/mobile/src/shop/membershipQa.ts apps/mobile/src/shop/membershipThisBuild.ts apps/mobile/src/shop/gymReminders.ts apps/mobile/src/shop/MembershipCard.tsx apps/mobile/src/shop/PlanEndsCard.tsx apps/mobile/src/plan/planSync.ts`
   and compare its "used by" and test lists with the design.md impact map (proof: no user of a changed file is missing
   from the map; a new one goes under "Open from build" and you stop).
-- [ ] 4.3 Grep check, no build (proof: the grep output pasted under this task): `git grep -n "keepMembership(" -- apps/mobile/src`
+  - Built: scan re-run on the 7 files. Used by (mobile): membershipQa.ts -> qa-plan, planSync, CheckInScreen, MembershipCard, PlanRequestPanel; membershipThisBuild.ts -> MembershipCard, PlanEndsCard, gymReminders; gymReminders.ts -> GymSettings, MembershipCard, PlanEndsCard; MembershipCard -> ShopScreen; PlanEndsCard -> workout tab; planSync -> root layout. All covered by the impact map rows (GymSettings only loads the reminders file: the "gymReminders.ts imports" row). No new user.
+- [x] 4.3 Grep check, no build (proof: the grep output pasted under this task): `git grep -n "keepMembership(" -- apps/mobile/src`
   shows the definition in membershipKept.ts and exactly four calls: MembershipCard.tsx twice (the made-up branch with `qaAnswer`, the `r.ok` branch with
   `answer`), gymReminders.ts once with `membershipForThisBuild(`, PlanEndsCard.tsx once with `answer`; and
   `git grep -nE "from 'expo-constants'|require\('expo-constants'\)" -- apps/mobile/src/shop/membershipThisBuild.ts apps/mobile/src/shop/membershipQa.ts apps/mobile/src/shop/gymReminders.ts`
   prints nothing (the comments that name expo-constants do not match).
+  - Built: `git grep -n "keepMembership(" -- apps/mobile/src`:
+    MembershipCard.tsx:99 `void keepMembership(link.memberId, qaAnswer);`
+    MembershipCard.tsx:108 `void keepMembership(link.memberId, answer).then(() => refreshGymReminders());`
+    PlanEndsCard.tsx:66 `void keepMembership(memberId, answer).then(() => refreshGymReminders());`
+    gymReminders.ts:178 `if (plan.ok) await keepMembership(link.memberId, membershipForThisBuild(plan.data, link));`
+    membershipKept.ts:25 the definition. The expo-constants grep printed nothing (exit 1).
 - [ ] 4.4 CI proof on land/gym-card-offline-line: commit sections 2 and 4.1 (staged by path) on top of the 1.2 commit and push that head to
   `land/gym-card-offline-line`; read the GitHub Actions result (ci.yml: unit tests in 3 time zones, typecheck, lint). Proof: the run id written here; the
   new test file all green; the regression tests named in the design.md impact map green (gymReminders.test.ts,
@@ -375,7 +383,7 @@ describe('U1014 negative: nothing made up keeps the server answer, unchanged', (
 
 ## 5. Docs, map, release block, land and verify
 
-- [ ] 5.1 docs/system-map/features.json (proof: the 4.2 scan run again): in the line with `"id":"F-phone-313"`, replace
+- [x] 5.1 docs/system-map/features.json (proof: the 4.2 scan run again): in the line with `"id":"F-phone-313"`, replace
   `"entry":["apps/mobile/src/shop/MembershipCard.tsx:31"]` with
   `"entry":["apps/mobile/src/shop/MembershipCard.tsx:61","apps/mobile/src/shop/membershipQa.ts:38","apps/mobile/src/shop/membershipThisBuild.ts:15"]`
   after confirming each number with `git grep -n "export function MembershipCard" apps/mobile/src/shop/MembershipCard.tsx`
@@ -383,6 +391,7 @@ describe('U1014 negative: nothing made up keeps the server answer, unchanged', (
   `git grep -n "export function membershipForThisBuild" apps/mobile/src/shop/membershipThisBuild.ts` (15); a
   different number is written as printed (proof: the impact scan in 4.2 run again no longer prints "NOT IN THE MAP"
   for either file).
+  - Built: the three numbers printed 61, 38 and 15 as planned; the scan re-run maps membershipQa.ts and membershipThisBuild.ts to F-phone-313 (no "NOT IN THE MAP").
 - [ ] 5.2 docs/qa/fix-me.json (proof: fix_me.py report): only after all 6 runs of 4.5 and 4.6 passed on the first try, remove every `protected_reds` row
   whose `"flow"` is `"uat-r1014-declined.yaml"` with
   `python -c "import json;p='docs/qa/fix-me.json';d=json.load(open(p,encoding='utf-8'));d['protected_reds']=[r for r in d['protected_reds'] if r.get('flow')!='uat-r1014-declined.yaml'];open(p,'w',encoding='utf-8',newline='\n').write(json.dumps(d,indent=1)+'\n')"`,
