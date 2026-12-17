@@ -297,14 +297,18 @@
     {
      "date": "17 Dec 2026",
      "text": "Change 3 (faster check) edits the same robot code, so its plan stopped fitting. I updated its plan to keep the new fix and proved it again: all 4 of its edit steps apply on today's main and all 68 robot tests pass. It can be built now."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "One cloud test run went red twice in a row for two reasons: once the cloud iPhone closed the app by itself (a cloud fault), and once a test waited too short (a wrong test). The fault list keeps one line per run, so the run's hours count once. I decided: the run's line names the wrong test, because that is what made the run end red; the cloud fault goes to the cloud-delay log. The guard that stops too-short waits is planned next and must land before 24 Dec, or the robot holds every change."
     }
    ],
    "serious": [
     "Found 17 Dec 2026 (proven): the fix list of flaky phone tests (your 13 Dec rule) saved nothing from 13 to 17 Dec. A download fault made it read 'nothing'. In that time protected tests (login, workout logging, member data, tests with no area) passed only on their second try. One of them, u482, did that twice on 13 Dec; your rule says that blocks the next release until the cause is found. Release 0.85.0 went out on 16 Dec without that check. No member harm is known; the test may be the flaky part, not the app. Fix: change 5 (card R-1070).",
-    "Found 17 Dec 2026 (proven): from 05:11 IST no change could land: the landing robot crashed on every run (decision 35). Members and gyms saw nothing. The fix is on main since 05:35 IST; a robot run that ends well will prove it."
+    "Found 17 Dec 2026 (proven): from 05:11 IST no change could land: the landing robot crashed on every run (decision 35). Members and gyms saw nothing. Fixed and proven: the fix is on main since 05:35 IST, and the robot run at 05:41 IST ended well. GitHub's own reason for the old changes: 'Unexpected inputs provided: key'."
    ],
    "needs_yes": "Read the decisions. Say \"undo\" and the number of any decision you do not want. Anything that costs money (for example a paid device farm or a paid explorer robot) waits for your yes with the exact cost. Waits for your yes (a change to how I work): every new script that reads cloud test results gets one live check on a real run before it lands (proposed after the fix-list fault; it would have caught it on 13 Dec).",
-   "status": "17 Dec ~05:45 IST: change 2's robot crash fix is on main; change 2 goes on with its phone proof. Change 3 (faster check) and change 5 (the fix list really records) are planned, critic-reviewed and can build now. Change 4 builds after change 3. Change 6 (one fix list per kind) is next to plan. Nothing is released, tagged or sent to members.",
+   "status": "17 Dec ~05:45 IST: change 2's robot crash fix is on main and proven; change 2 goes on with its phone proof. Change 3 (faster check) and change 5 (the fix list really records) are planned, critic-reviewed and can build now. Change 4 builds after change 3. Change 6 (one fix list per kind) is next to plan. Nothing is released, tagged or sent to members.",
    "reviewed": false,
    "html": ""
   }
