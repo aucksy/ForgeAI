@@ -23,7 +23,7 @@ vi.mock('@/shop/gymApi', () => ({
   apiMembership: async () => api.plan,
 }));
 
-import { noteQaFound, setQaFind } from '@/shop/findGymApi';
+import { noteQaFound, setQaFind } from '@/shop/findGymQa';
 import { useGymShop } from '@/shop/gymStore';
 import { setGymNotificationsForTest, syncGymReminders } from '@/shop/gymReminders';
 import { isJoinDeclined, membershipFromRow, membershipThisBuildShows, QA_FOUND_PLAN_NAME, staleAfterVerify, type MembershipAnswer } from '@/shop/membership';
