@@ -50,17 +50,17 @@ is never overwritten. They stay after the gym preview loads and after "Not your 
 
 ### Requirement: The join screen heading says what verifying unlocks
 For a new member and for a returning member with a gym link, the join screen heading on Android is "Verify your gym
-membership to unlock MettleUp Plus" with the lead "{gym} members get MettleUp Plus free while their plan is active."
+membership to unlock MettleUp Plus" with the lead "{gym} members get MettleUp Plus free while their gym plan is active."
 On iPhone (payments off, verifying unlocks nothing, L8) the heading is "Verify your gym membership" with the lead "Link
 the app to {gym} with one WhatsApp message." The gym logo stays. All other rows and the button stay.
 
 #### Scenario: Android heading (owner's case F399)
 - WHEN a member reaches the join screen for Crispy Curves on Android
-- THEN the heading reads "Verify your gym membership to unlock MettleUp Plus" and the lead reads "Crispy Curves members get MettleUp Plus free while their plan is active."
+- THEN the heading reads "Verify your gym membership to unlock MettleUp Plus" and the lead reads "Crispy Curves members get MettleUp Plus free while their gym plan is active."
 
 #### Scenario: iPhone heading never says Plus
 - WHEN the same member uses an iPhone while iPhone payments are off
-- THEN the heading reads "Verify your gym membership", the lead reads "Link the app to Crispy Curves with one WhatsApp message." and no line on the screen contains "Plus", "unlock" or "free"
+- THEN the heading reads "Verify your gym membership", the lead reads "Send one WhatsApp message to verify your number and link the app to Crispy Curves." and no line on the screen contains "Plus", "unlock" or "free"
 
 #### Scenario: verified face keeps its heading
 - WHEN the join screen shows verified (from Find my gym)
@@ -107,7 +107,7 @@ in English and Hinglish, in the member app, the join web page and the panel sign
 
 #### Scenario: app waiting lines
 - WHEN the member is back from WhatsApp
-- THEN the line reads "Verifying your number…" and the slow line reads "Still waiting for your message…"
+- THEN the line reads "Verifying your number…" and the slow line reads "Still waiting for your WhatsApp message…"
 
 #### Scenario: join web page lines (English and Hindi)
 - WHEN a visitor verifies on the join web page and comes back

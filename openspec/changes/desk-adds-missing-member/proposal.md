@@ -22,23 +22,23 @@ Tracker rows: F425, F400, F426. Built after change 1a (onboarding-signup-fixes) 
 **What changes for the member (Android and iPhone).**
 - "Your number is not on the list" offers "Ask the desk to add me" (it was "Contact the front desk", which opened
   WhatsApp). One tap sends their name and verified number to the gym's panel. The card then says "Request sent to
-  {gym}. The desk will add you soon. We will tell you when it is done."
+  {gym}. The desk will add you soon. We will tell you when they reply."
 - "Become a member" stays for people who are new to the gym.
 - Members under 18 keep today's "Contact the front desk" (WhatsApp or call): nothing is kept for children.
-- "Try again" shows "Verifying…" on the button, asks the server fresh, and moves them in as soon as the desk added them.
-  If not yet: "The desk has not added you yet. We will tell you when they do."
+- "Try again" shows "Trying again…" on the button, asks the server fresh, and moves them in as soon as the desk added them.
+  If not yet: "The desk has not replied yet. We will tell you as soon as they do."
 - Back from that card goes to the step before (the join screen with their number), never straight into the app.
 - The Gym tab shows one card, "Your request is with the desk", until the desk adds them. Then the app shows their plan
-  by itself and sends an alert: "{gym} added you. Your membership is verified."
+  by itself and sends an alert: "{gym} added your number. Open the app to see your membership."
 
 **What changes for the desk and owner (admin panel).**
-- A new request on Today, "Not on your list", with the member's name and verified number filled in, and an alert in the
-  bell: "{first} says they are a member, but their number is not on your list. See the request on Today."
+- A new request on Today, "Members not on your list", with the member's name and verified number filled in, and an alert in the
+  bell: "{first} says they are a member, but their number is not on your list. Open "Today" to see the request."
 - "Add as member": the usual Add member form, filled in, then Sell membership on the plan the desk picks.
-- If the list has someone with the same name and another number: "Same person?" with "Use this record" changes that
+- If the list has someone with the same name and another number: "Same person?" with "Update number on this record" changes that
   record's number to the verified one (asks first; the old number stays in the record's notes). The member is let in
   at once and told.
-- "Not our member": closes the request; the member's app says the desk could not find them and offers "Become a member".
+- "Close as not a member": closes the request; the member's app says the desk could not find them and offers "Become a member".
 
 **Who sees what and the other side:** design.md tables (both roles, how fast, how told).
 
@@ -103,8 +103,8 @@ migration) needs your yes naming it.
   (add or number change), the request closed when linked, `member_membership` says "request with the desk".
 - Member app: "Ask the desk to add me", the request-sent and waiting cards, Try again with fresh data, Back to the
   step before, the alert tap opens the Gym tab.
-- Admin panel: the "Not on your list" request on Today and in the bell; "Add as member"; "Same person? Use their
-  record"; "Not our member".
+- Admin panel: the "Members not on your list" request on Today and in the bell; "Add as member"; "Same person? Use their
+  record"; "Close as not a member".
 
 ## Out of scope
 

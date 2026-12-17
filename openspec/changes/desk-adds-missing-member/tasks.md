@@ -34,7 +34,7 @@ section 2 start at apps/mobile/. A test "fails before" means: written first, pus
 - [ ] 2.2 apps/mobile: `src/shop/frontDesk.ts` FRONT_DESK_WORDS: add `askDesk: 'Ask the desk to add me'`, `sending:
   'Sending…'`, `askNoProof`, `askFailed`, `askedLines` (2 lines), `deskAskTitle(gym)`, `deskAskLine`, `useAnother: 'Use
   another number'`, `askDeclinedTitle(gym)`, `askDeclinedLine` with the words of design "Words". `src/shop/comeBack.ts`
-  COME_BACK_WORDS: `deskNotYet` = "The desk has not added you yet. We will tell you when they do."; add `verifying:
+  COME_BACK_WORDS: `deskNotYet` = "The desk has not replied yet. We will tell you as soon as they do."; add `verifying:
   'Verifying…'`. `notOnListButtons` gains `ask: boolean` (adult, a pending proof exists) and keeps `desk` for under 18
   only. Proof: frontDesk.test.ts and comeBack.test.ts cases (adult -> ask, no desk; under 18 -> desk, no ask).
 - [ ] 2.3 apps/mobile: `src/onboarding/gymFirstApi.ts`: new `askDesk()` (design E8: `asking` store flag; linked ->
@@ -49,7 +49,7 @@ section 2 start at apps/mobile/. A test "fails before" means: written first, pus
   `verify-membership-ask-desk`) where `buttons.ask`, primary when "Become a member" is not shown, else a NamedGhost
   under it; label `FRONT_DESK_WORDS.sending` and disabled while `asking`. `contactDesk` buttons only where
   `buttons.desk` (under 18). The 'asked' view: `COME_BACK_WORDS.sentTitle(gym)`, the two `askedLines`, "Try again"
-  (testID `verify-membership-try-again`, label `COME_BACK_WORDS.verifying` and disabled while `reading`), "Skip for
+  (testID `verify-membership-try-again`, label `COME_BACK_WORDS.tryingAgain` and disabled while `reading`), "Skip for
   now". The 'deskWait' line: `COME_BACK_WORDS.deskNotYet` when `notYet`, else the two `askedLines`. The 'declined'
   view: design E11 words, "Become a member" when `buttons.become`, the desk button when a desk number is known. Proof:
   VerifyMembership render tests per view (adult, under 18, asked, reading, not yet, declined, offline).
@@ -60,8 +60,8 @@ section 2 start at apps/mobile/. A test "fails before" means: written first, pus
   card". Proof: comeBack.test.ts table (old 'skip' row becomes 'form'; 'waiting' still 'startAgain'); fails before.
 - [ ] 2.6 apps/mobile: `src/shop/MembershipCard.tsx`: when the answer has `deskAsk`, draw the waiting card's look
   (the joinWaiting branch) with `FRONT_DESK_WORDS.deskAskTitle(gym)`, `deskAskLine`, "Try again" (testID
-  `gym-desk-ask-try-again`, runs `apiDeskRead`, label "Verifying…" while it runs, 'in' -> reload the card) and the small
-  "Use another number" (opens the Verify screen at the number step). Card testID `gym-desk-ask-card`. On focus with a
+  `gym-desk-ask-try-again`, runs `apiDeskRead`, label "Trying again…" while it runs, 'in' -> reload the card) and the small
+  "Use a different number" (opens the Verify screen at the number step). Card testID `gym-desk-ask-card`. On focus with a
   kept `deskAsk` answer, run `apiDeskRead` once. With `deskAskDeclined`: the declined words (E11). No other verify card
   renders with it (the Gym tab door and ShopScreen keep one membership card). Scenarios: "Gym tab while waiting (owner's
   case F426)", "app killed while waiting", "still works: Gym tab for a verified member". Proof: MembershipCard render
@@ -79,9 +79,9 @@ section 2 start at apps/mobile/. A test "fails before" means: written first, pus
   missing, damaged, same name with other number, same number excluded, archived excluded, "sita  SHARMA" matches).
 - [ ] 3.2 apps/dashboard: `src/crm/ui/DeskAskCard.tsx` (design E14; testID `desk-ask-card`; rows testID
   `desk-ask-row`); render it right below `<JoinedOnlineCard />` in `src/crm/ui/screens/Today.tsx`. "Add as member" opens
-  `MakeMemberFlow` (from `./screens/Enquiries`) with the enquiry. "Use this record": confirm dialog (the kit's confirm
+  `MakeMemberFlow` (from `./screens/Enquiries`) with the enquiry. "Update number on this record": confirm dialog (the kit's confirm
   used by JoinedOnlineCard's decline), then save the member's phone and note through the store's member save, then the
-  enquiry patch `{ status: 'won', memberId }`. "Not our member": confirm, then `declinePatch` (logic/decline.ts) through
+  enquiry patch `{ status: 'won', memberId }`. "Close as not a member": confirm, then `declinePatch` (logic/decline.ts) through
   the store's enquiry save. Buttons only when the same permission as JoinedOnlineCard's "Make member" allows. Proof:
   render tests (hidden when empty; a row; same-name line; trainer sees no buttons; error banner on a failed save).
 - [ ] 3.3 apps/dashboard: alerts: add 'desk_ask' to `src/crm/logic/gymAlerts.ts` kinds (type and list),
@@ -104,13 +104,13 @@ section 2 start at apps/mobile/. A test "fails before" means: written first, pus
 
 - [ ] 4.1 .maestro / apps/mobile/qa: Android UAT flow `uat-1b-desk` (qa-device "uat" part, owner phone profile) with
   the QA gym and a QA number not on its list: verify -> "Your number is not on the list" -> tap
-  `verify-membership-ask-desk` -> assert "Request sent to"; tap Try again -> assert "Verifying…" then the not-yet line;
+  `verify-membership-ask-desk` -> assert "Request sent to"; tap Try again -> assert "Trying again…" then the not-yet line;
   press Back -> assert the number step with the number in the box; open the Gym tab -> assert `gym-desk-ask-card` only;
   then the flow's server step adds the number to the QA gym's list record (the qa-device seed helper, as the u950 flow
   does) -> tap `gym-desk-ask-try-again` -> assert the membership card. Pictures at each step. Proof: run id, pictures
   read.
 - [ ] 4.2 apps/dashboard e2e: a Playwright spec `e2e/r1082-desk-ask.spec.ts` on the demo or QA gym: the card shows,
-  "Add as member" opens the filled form, "Use this record" asks and saves, "Not our member" asks and closes, the bell
+  "Add as member" opens the filled form, "Update number on this record" asks and saves, "Close as not a member" asks and closes, the bell
   item's "See request" scrolls to the card. Proof: run id.
 - [ ] 4.3 Timed live journey (F406 2.3, HANDOFF-UNTIMED): on the QA gym (after the owner's live yes), member asks on
   the QA phone -> time until the panel bell shows it; desk sells a plan -> time until the phone's note and until "Try

@@ -30,7 +30,7 @@ F400, F425 and F426 and is built after this one lands.
 **What changes for a member (Android and iPhone).**
 - After Google (or Apple) sign-in, the first and last name are already filled in on the join screen.
 - The join screen heading says "Verify your gym membership to unlock MettleUp Plus". iPhone says "Verify your gym
-  membership" with "Link the app to {gym} with one WhatsApp message." (verifying unlocks nothing on iPhone while iPhone
+  membership" with "Send one WhatsApp message to verify your number and link the app to {gym}." (verifying unlocks nothing on iPhone while iPhone
   payments are off, so no unlock promise). The gym's name and logo stay on the screen.
 - Tapping "Join and verify with WhatsApp" goes straight to WhatsApp. A short "Opening WhatsApp…" shows for that moment.
   The "Open WhatsApp" button shows only if WhatsApp did not open, or the member comes back without sending.

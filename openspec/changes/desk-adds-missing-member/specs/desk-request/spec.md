@@ -24,7 +24,7 @@ WhatsApp opens. A repeat tap never makes a second request or a second alert with
 
 #### Scenario: request sent (owner's case F425)
 - WHEN Sita (adult, verified 9876543210) taps "Ask the desk to add me" at Crispy Curves
-- THEN the card shows "Request sent to Crispy Curves", "The desk will add you to their list soon." and "We will tell you when it is done.", and the panel's Today shows her row in "Not on your list"
+- THEN the card shows "Request sent to Crispy Curves", "We sent your name and number to the {gym} desk." and "We will tell you when they reply.", and the panel's Today shows her row in "Members not on your list"
 
 #### Scenario: the list already has her number
 - WHEN the desk added her number a minute before she taps
@@ -32,7 +32,7 @@ WhatsApp opens. A repeat tap never makes a second request or a second alert with
 
 #### Scenario: old proof
 - WHEN her pending number is older than 30 days
-- THEN the card says "Your verification has run out. Verify your number again to send the request." with "Verify your number again"
+- THEN the card says "Your number verification has expired. Verify your number again to send your request." with "Verify your number again"
 
 #### Scenario: offline
 - WHEN she taps with no internet
@@ -43,8 +43,8 @@ WhatsApp opens. A repeat tap never makes a second request or a second alert with
 - THEN the same request is kept (one row), and the desk gets at most one alert per 24 hours
 
 ### Requirement: The desk sees the request and adds or fixes in one place
-Owner and desk see "Not on your list" on Today and an alert in the bell: "{first} says they are a member, but their
-number is not on your list. See the request on Today." Each row has "Add as member" and "Not our member", and "Same
+Owner and desk see "Members not on your list" on Today and an alert in the bell: "{first} says they are a member, but their
+number is not on your list. Open "Today" to see the request." Each row has "Add as member" and "Close as not a member", and "Same
 person?" lines when the list has the same name with another number.
 
 #### Scenario: add as member
@@ -52,15 +52,15 @@ person?" lines when the list has the same name with another number.
 - THEN the Add member form opens with "Sita Sharma" and 9876543210 filled in; after saving, Sell membership opens; after the sale the row leaves Today
 
 #### Scenario: same person with an old number
-- WHEN the list has "Sita Sharma" with 9123456780 and an active plan, and the desk taps "Use this record" then "Change number"
-- THEN that record's number becomes 9876543210, its notes keep "Number changed from 9123456780 on {date} (app request)", and the row leaves Today
+- WHEN the list has "Sita Sharma" with 9123456780 and an active plan, and the desk taps "Update number on this record" then "Change number"
+- THEN that record's number becomes 9876543210, its notes keep "Number changed from 9123456780 on {date} after a request from the member app.", and the row leaves Today
 
 #### Scenario: no same-name record
 - WHEN no list member has the same first and last name
 - THEN no "Same person?" line shows
 
 #### Scenario: not our member
-- WHEN the desk taps "Not our member" then "Close request"
+- WHEN the desk taps "Close as not a member" then "Close request"
 - THEN the row leaves Today and the member is told (see the member requirement)
 
 #### Scenario: trainer
@@ -69,11 +69,11 @@ person?" lines when the list has the same name with another number.
 
 #### Scenario: bell opens the request
 - WHEN the owner taps "See request" on the bell item
-- THEN Today opens scrolled to "Not on your list"
+- THEN Today opens scrolled to "Members not on your list"
 
 #### Scenario: save fails
 - WHEN a button's save fails
-- THEN the row shows "That did not save. Please try again." and stays
+- THEN the row shows "We could not save your change. Please try again." and stays
 
 ### Requirement: The member is let in and told
 When the desk sells her first plan, or changes a list record's number to hers, the server links her app and sends one
@@ -84,8 +84,8 @@ note. The app shows her membership at the next read (app to front, Gym tab, Try 
 - THEN Sita's phone gets "Welcome! You are a member now. Your Monthly plan starts on {day}." and, at her next app open or "Try again", the Gym tab shows her plan
 
 #### Scenario: desk fixed the number
-- WHEN the desk uses "Use this record" for Sita
-- THEN Sita's phone gets "Crispy Curves added you. Your membership is verified." and the Gym tab shows her plan
+- WHEN the desk uses "Update number on this record" for Sita
+- THEN Sita's phone gets "Crispy Curves added your number. Open the app to see your membership." and the Gym tab shows her plan
 
 #### Scenario: desk added her without a plan
 - WHEN the desk adds Sita and closes Sell membership without a sale
@@ -97,19 +97,19 @@ note. The app shows her membership at the next read (app to front, Gym tab, Try 
 
 #### Scenario: declined
 - WHEN the desk closes the request
-- THEN Sita's phone gets "Crispy Curves could not find your membership. Open the app to see what you can do." and the app shows "Crispy Curves could not find your membership" with "Ask at the front desk. New here? Become a member." and its buttons
+- THEN Sita's phone gets "Crispy Curves could not find your membership. Open the app to see what to do next." and the app shows "Crispy Curves could not find your membership" with "If you are already a member, talk to the front desk. If you are new to {gym}, tap "Become a member". (When the gym takes no members online: only the first sentence.)" and its buttons
 
 ### Requirement: Try again asks the server fresh
-"Try again" shows "Verifying…" and reads the server again each time (link, then membership). In -> the app moves on.
-Not yet -> "The desk has not added you yet. We will tell you when they do."
+"Try again" shows "Trying again…" and reads the server again each time (link, then membership). In -> the app moves on.
+Not yet -> "The desk has not replied yet. We will tell you as soon as they do."
 
 #### Scenario: Try again after the desk sold the plan (owner's case F400)
 - WHEN the desk sold the plan (her pending number is already used) and she taps "Try again"
-- THEN the button shows "Verifying…" and the app moves her in
+- THEN the button shows "Trying again…" and the app moves her in
 
 #### Scenario: Try again before the desk acted
 - WHEN she taps "Try again" and the desk has done nothing
-- THEN after "Verifying…" the line "The desk has not added you yet. We will tell you when they do." shows
+- THEN after "Trying again…" the line "The desk has not replied yet. We will tell you as soon as they do." shows
 
 #### Scenario: Try again offline
 - WHEN she taps "Try again" with no internet
@@ -118,7 +118,7 @@ Not yet -> "The desk has not added you yet. We will tell you when they do."
 ### Requirement: Back goes to the step before, and the Gym tab shows one waiting card
 Android Back or iPhone swipe-back on "Your number is not on the list" or "Request sent" goes to the number step with
 the tried number in the box, never straight into the app. While a request waits, the Gym tab shows one card "Your
-request is with {gym}" with "Try again" and "Use another number".
+request is with {gym}" with "Try again" and "Use a different number".
 
 #### Scenario: Back from Try again screen (owner's case F426)
 - WHEN she presses Back on "Request sent to Crispy Curves"
@@ -126,11 +126,11 @@ request is with {gym}" with "Try again" and "Use another number".
 
 #### Scenario: Gym tab while waiting (owner's case F426)
 - WHEN she skips and opens the Gym tab while the request waits
-- THEN only "Your request is with Crispy Curves" shows, with "Try again" and "Use another number"
+- THEN only "Your request is with the Crispy Curves desk" shows, with "Try again" and "Use a different number"
 
 #### Scenario: app killed while waiting
 - WHEN the app is killed and opened the next day while the request waits
-- THEN the Gym tab shows "Your request is with Crispy Curves"
+- THEN the Gym tab shows "Your request is with the Crispy Curves desk"
 
 #### Scenario: still works: Back on the WhatsApp waiting card
 - WHEN she presses Back while waiting for the WhatsApp message

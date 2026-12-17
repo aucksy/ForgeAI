@@ -110,3 +110,10 @@ Not read by the critic: finish.tsx, GymIconOffer.tsx, MembershipCard.tsx, Verify
 Personal data: nothing new reaches the server; the pending gym now keeps the typed name on this phone only (never the
 number). Money: no money taken; only P4. Words for his yes: "unlock MettleUp Plus" and "{gym} members get MettleUp Plus
 free while their plan is active." (matches terms "at least 7 days after", terms.body.html:31): in the owner summary.
+
+## member-words pass (17 Dec 2026, Gemini gemini-4-argon, style only; facts checked after)
+
+Taken: Android lead says "gym plan"; iPhone lead "Send one WhatsApp message to verify your number and link the app to
+{gym}."; the slow line names WhatsApp ("Still waiting for your WhatsApp message…") in the app, web page and panel.
+Kept against Gemini: the owner's own heading "Verify your gym membership to unlock MettleUp Plus" (lock L4); "Join a
+different gym" (matches the "Join {gym}" card); busy labels ending in "…" (standard pattern).

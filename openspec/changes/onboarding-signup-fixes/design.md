@@ -21,12 +21,12 @@ All member-app code is shared by Android and iPhone (React Native). Paths under 
 - D3 (F399, promises review 2) JoinQuiet, not verified, not back mode: heading = `plus.verifyTitle`, lead =
   `plus.verifyLead(gym)`. New fields in `PlusWords` (onboarding/plusWords.ts):
   - PLUS.verifyTitle "Verify your gym membership to unlock MettleUp Plus"
-  - PLUS.verifyLead(gym) "{gym} members get MettleUp Plus free while their plan is active."
+  - PLUS.verifyLead(gym) "{gym} members get MettleUp Plus free while their gym plan is active."
     Drawn as today's three-part text: verifyLeadPre(gym) "{gym} members get ", accent "MettleUp Plus free",
-    verifyLeadPost " while their plan is active."
+    verifyLeadPost " while their gym plan is active."
   - EVERY (iPhone, IPHONE_PAYMENTS_LIVE false: verifying unlocks nothing, plusWords.ts:5 rule "never point to a way to
-    unlock features it does not sell there"): verifyTitle "Verify your gym membership", verifyLead(gym) "Link the app to
-    {gym} with one WhatsApp message." (no accent part: verifyLeadPre = the whole line, accent "", post ""). This also
+    unlock features it does not sell there"): verifyTitle "Verify your gym membership", verifyLead(gym) "Send one WhatsApp
+    message to verify your number and link the app to {gym}." (no accent part: verifyLeadPre = the whole line, accent "", post ""). This also
     replaces today's iPhone lead (JoinQuiet.tsx:312), which made the same false claim.
   The gym logo stays above the heading. Verified face (from Find my gym) keeps "Join {gym}" and its verified
   line. Back mode keeps "Welcome back, {first}". Button unchanged: "Join and verify with WhatsApp".
@@ -116,13 +116,13 @@ All member-app code is shared by Android and iPhone (React Native). Paths under 
 | src/onboarding/gymFirst.ts | verifyWaitingBody | After you send the WhatsApp message, come back here. We verify your number as soon as the message arrives. |
 | src/onboarding/gymFirst.ts | verifyError | We could not verify your number. Please try again. |
 | src/onboarding/waCheckPhase.ts | WA_CHECK_WORDS.checkingTitle | Verifying your number… |
-| src/onboarding/waCheckPhase.ts | WA_CHECK_WORDS.stillChecking | Still waiting for your message… |
+| src/onboarding/waCheckPhase.ts | WA_CHECK_WORDS.stillChecking | Still waiting for your WhatsApp message… |
 | src/onboarding/waCheckPhase.ts | WA_CHECK_WORDS.opening (new) | Opening WhatsApp… |
 | src/onboarding/plusWords.ts | verifyTitle, verifyLead (new) | see D3 |
 | src/shop/ShopScreen.tsx | Gym section loading (new) | Loading your gym… |
 | src/onboarding/pendingGym.ts | otherGym (new) | Join a different gym |
 | apps/dashboard/public/join-online.html | waChecking (English) | Verifying your number… This takes a few seconds. |
-| apps/dashboard/public/join-online.html | waStillChecking (English) | Still waiting for your message… |
+| apps/dashboard/public/join-online.html | waStillChecking (English) | Still waiting for your WhatsApp message… |
 | apps/dashboard/public/join-online.html | PROOF_AGAIN (English) | Please verify your number with WhatsApp again. |
 | apps/dashboard/public/join-online.html | waChecking (Hindi) | आपका नंबर वेरिफ़ाई हो रहा है… इसमें बस कुछ सेकंड लगते हैं। |
 | apps/dashboard/public/join-online.html | verifyWhy (English, lines 170 and 372) | We verify that this number is yours. You send one WhatsApp message to MettleUp. It is free. |
@@ -131,8 +131,8 @@ All member-app code is shared by Android and iPhone (React Native). Paths under 
 | apps/dashboard/public/join-online.html | V_OFF (Hindi, line 503) | first sentence becomes "अभी नंबर वेरिफ़ाई नहीं हो पा रहे हैं।"; the rest unchanged |
 | apps/dashboard/src/crm/auth/WhatsAppVerify.tsx | checkingTitle (line 58) | Verifying your number… |
 | apps/dashboard/src/crm/auth/WhatsAppVerify.tsx | checkingDesk (line 60) | Verifying your number… The code works for {time} more minutes. |
-| apps/dashboard/src/crm/auth/WhatsAppVerify.tsx | stillChecking (line 62) | Still waiting for your message… |
-| apps/dashboard/src/crm/auth/WhatsAppVerify.tsx | stillCheckingDesk (line 63) | Still waiting for your message. The code works for {time} more minutes. |
+| apps/dashboard/src/crm/auth/WhatsAppVerify.tsx | stillChecking (line 62) | Still waiting for your WhatsApp message… |
+| apps/dashboard/src/crm/auth/WhatsAppVerify.tsx | stillCheckingDesk (line 63) | Still waiting for your WhatsApp message. The code works for {time} more minutes. |
 | apps/dashboard/src/crm/auth/WhatsAppVerify.tsx | line 108 (service off) | Verifying by WhatsApp is not working right now. Please try again later. |
 | apps/dashboard/src/crm/auth/WhatsAppVerify.tsx | line 215 (done label) | Number verified |
 | apps/dashboard/src/crm/auth/WhatsAppVerify.tsx | line 235 (offline) | Can’t reach the internet. We keep trying when it is back. |
