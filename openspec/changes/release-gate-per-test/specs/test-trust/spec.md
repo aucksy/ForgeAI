@@ -62,12 +62,21 @@ A piece that failed by itself on its first try, with a readable log, SHALL re-ru
 own green end line ("PART <U> PASSED on its first try" or "FLAKY <U>:") and no red end line ("PART <U> FAILED
 TWICE", "NO RETRY <U>:"). A piece SHALL re-run ALL its parts when it was cancelled or timed out, has no job, ran again
 after a re-run, or its log cannot be read. A red or unknown part of the A..R chain SHALL bring the whole chain. A
-piece that failed while every one of its parts shows its own green end line SHALL re-run all its parts. When a
+piece that failed while every one of its parts shows its own green end line SHALL re-run all its parts. A piece whose
+log does not show "status outside the u-parts: 0" (something outside its u-parts failed, such as the crash scan after
+them, or the round is older than this change) SHALL re-run all its parts. A u-part whose function the runner cannot
+find (exit 127) SHALL end red, and a command or function the shell cannot find anywhere in the run SHALL leave a
+"[qa] COMMAND NOT FOUND" line and end the run red, outside the u-parts. When a
 round's report job failed, the release check SHALL also re-run the parts that job's log names: a part that never ran;
 every part of a piece that passed but whose evidence the job found wrong; and, when the round had more than 2
 start-state resets, every part of each piece that had one (owner, 17 Dec 2026: "let's ensure that's not happening").
-It SHALL need a whole round only when that log names no cause the check knows; when that log cannot be read, the check
-SHALL name the round as unreadable and start nothing, as for any round it cannot read.
+A cause SHALL count only from a line the part check printed itself ("shard check: ..." or "SHARD CHECK FAILED: ..."),
+never from a step's script that the job log prints. It SHALL need a whole round, and say that "Re-run failed jobs" on
+that round may clear it, only when that log names no cause the check knows, when a report step before the part check
+(checkout, evidence download, evidence gather) did not end green, when no piece's evidence reached the part check,
+when the report job timed out, was cancelled or is missing, or when a report step failed that the log does not explain;
+when that log cannot be read, the check SHALL name the round as unreadable and start nothing, as for any round it
+cannot read.
 
 #### Scenario: only the red u-part
 - **WHEN** a failed piece's log shows u750 FAILED TWICE, u702 PASSED on its first try and u439 FLAKY
@@ -76,6 +85,23 @@ SHALL name the round as unreadable and start nothing, as for any round it cannot
 #### Scenario: a part that stopped halfway
 - **WHEN** a failed piece's log shows clip began and no end line for it
 - **THEN** clip must pass again
+
+#### Scenario: a failure outside the u-parts (the crash scan)
+- **WHEN** a failed piece's log shows u750 FAILED TWICE and u702 PASSED on its first try, and it ends with "status
+  outside the u-parts: 1" because the crash scan after its parts found an app crash
+- **THEN** every part of that piece must pass again, u702 too
+
+#### Scenario: a u-part whose function is missing
+- **WHEN** the runner calls part u1051 and its function is not in the runner (the shell says "command not found",
+  exit 127)
+- **THEN** the runner logs "PART U1051 FAILED: its function part_u1051 was not found (exit 127)", the piece ends red,
+  and u1051 must pass again
+
+#### Scenario: a function the runner cannot find outside upart
+- **WHEN** a runner edit moved part_uat_core below its call (the runner calls it straight), or a helper inside u439 is
+  gone
+- **THEN** the run logs "[qa] COMMAND NOT FOUND: <name>" and ends with "status outside the u-parts: 1"; every part
+  of that piece must pass again, and a partial run whose log has that line proves nothing
 
 #### Scenario: a round older than this change
 - **WHEN** a failed piece's log has no green end line at all
@@ -101,10 +127,22 @@ SHALL name the round as unreadable and start nothing, as for any round it cannot
 - **WHEN** piece 8-x is red in u750 only and the report job says u461 (in a green piece) never ran
 - **THEN** u750 and u461 must pass again on the release commit, and no other part of piece 8-x
 
-#### Scenario: red only in the report job, and its log names no known cause
-- **WHEN** a round is red while every piece passed, and its report job failed before its checks (its evidence download failed)
+#### Scenario: red only in the report job, and its evidence did not arrive
+- **WHEN** a round is red while every piece passed, and its report job's evidence download step failed, or its part
+  check says "has no shard-done.txt" for every piece
 - **THEN** a whole round on the release commit is needed, the block line says "red outside its pieces", and it says
   that "Re-run failed jobs" on that round may clear it
+
+#### Scenario: red only in the report job, and its log names no known cause
+- **WHEN** a round is red while every piece passed, and its report job's log prints the part check's script but no
+  line the part check printed itself (the check did not run)
+- **THEN** a whole round on the release commit is needed, the block line says "red outside its pieces", and it says
+  that "Re-run failed jobs" on that round may clear it
+
+#### Scenario: a red piece, and the report job timed out
+- **WHEN** a round is red in piece 8-x, and its report job timed out or was cancelled (its part check never ran)
+- **THEN** a whole round on the release commit is needed, and the block line says that "Re-run failed jobs" on that
+  round may clear it
 
 #### Scenario: red only in the report job, and its log cannot be read
 - **WHEN** a round is red while every piece passed, and its report job's log cannot be read
@@ -119,7 +157,11 @@ parts SHALL re-run only those parts on the release commit. Only an edit of the r
 install, waits, start-state reset, a part list that lost or moved a name, a helper more than 12 parts call, any line
 outside a named part that no part's code owns) SHALL need a whole round. A helper function counts as the lines of
 every part whose code calls it. A runner edit SHALL NOT ask for a journeys or iPhone run (they do not use the runner).
-Each release check SHALL print how many runner edits since its base were part-only and how many were shared.
+Each release check SHALL print how many runner edits since its base were part-only and how many were shared. A changed
+or removed line that starts a part (`qa_runs <part>`) SHALL count as shared, except the start line of a part the same
+edit adds. A helper of the uat chain SHALL ask for the uat chain itself (uatc), never for the chain with every u-part.
+A runner that is among the changed files but whose diff or text git cannot give SHALL count as shared. Line numbers
+SHALL be counted as git counts them.
 
 #### Scenario: a new test part is added to the runner
 - **WHEN** the only runner change since the base adds part u1051's lines
@@ -141,6 +183,20 @@ Each release check SHALL print how many runner edits since its base were part-on
 - **WHEN** a runner change since the base edits the app install or the start-state reset lines
 - **THEN** a whole round on the release commit is needed, and the block line names the shared lines that changed
 
+#### Scenario: a part's start line changes
+- **WHEN** a runner change since the base deletes the `qa_runs u461` line, puts a new condition on it, or renames the
+  function it calls
+- **THEN** a whole round on the release commit is needed, and the block line names that line as shared
+
+#### Scenario: a helper of the uat chain changes
+- **WHEN** the only runner change since the base edits a helper that only the uat chain's own functions call
+- **THEN** only the uat chain (uatc) must pass again; the release check does not ask for every u-part
+
+#### Scenario: the runner's diff cannot be read
+- **WHEN** the runner is among the changed files but git gives no diff or no text for it
+- **THEN** a whole round on the release commit is needed, and the block line says "the runner's diff or text could
+  not be read from git"
+
 #### Scenario: still works: an app file on the whole-run list changes
 - **WHEN** a change since the base edits apps/mobile/src/db/ code
 - **THEN** a whole round on the release commit is needed, as before
@@ -150,7 +206,8 @@ Each release check SHALL print how many runner edits since its base were part-on
 A green partial run on the release commit (or a paperwork-only commit just before it) SHALL count for the parts its
 name lists plus the A..R chain parts the runner runs first, minus any part it logged as skipped; an unreadable log
 SHALL prove nothing. A part that runs a protected test SHALL count only from a run green on its first attempt in which
-it did not pass only on the runner's own retry ("FLAKY <U>:").
+it did not pass only on the runner's own retry ("FLAKY <U>:"). A u-part the run's name lists SHALL count only when
+that run's log shows its own green end line and no red end line for it.
 
 #### Scenario: a chain part brings in the earlier ones
 - **WHEN** a green partial run named only part d
@@ -159,6 +216,11 @@ it did not pass only on the runner's own retry ("FLAKY <U>:").
 #### Scenario: a skipped part
 - **WHEN** a green partial run named br and u750 and logged "PART BR SKIPPED (partial run)"
 - **THEN** it proves u750 only
+
+#### Scenario: a named u-part that never ran
+- **WHEN** a green partial run named u750 and u702, and its log shows "PART U750 PASSED on its first try" and no end
+  line for u702
+- **THEN** it proves u750 only; u702 must still pass
 
 #### Scenario: a protected part that passed only on its retry
 - **WHEN** a protected part's partial run logged "FLAKY U750:"
