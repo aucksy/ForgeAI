@@ -1,0 +1,55 @@
+{
+  "id": "R-1072",
+  "title": "Start as a new member on the test gym",
+  "lane": "full",
+  "family": "TEST-RESET-ONE-BUTTON (F395)",
+  "findings": [
+    "openspec/changes/start-as-new-member",
+    "F395"
+  ],
+  "approved_by": "\"Yeah, do apply the database chain 0165 just to be extra sure and ensure this is only crispy curves.\" (17 Dec 2026 10:16, chat 44cff6d5-e187-467a-93ea-a8345c2ce441)",
+  "status": "active",
+  "session_id": "af7fa1ce-91ce-44d6-8226-512781a3f133",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/start-fresh-uat.spec.mjs",
+    "apps/dashboard/src/crm/demo/demoServer.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/removeTestMember.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/shop/api.ts",
+    "apps/dashboard/src/crm/ui/RemoveTestMember.tsx",
+    "apps/dashboard/test/crm/removeTestMember.test.ts",
+    "docs/changes/R-1072.json",
+    "docs/release/live-db.json",
+    "docs/system-map/features.json",
+    "openspec/changes/start-as-new-member/.openspec.yaml",
+    "openspec/changes/start-as-new-member/proposal.md",
+    "openspec/changes/start-as-new-member/tasks.md",
+    "openspec/changes/start-as-new-member/verify.md",
+    "supabase/migrations/0151_reinstall_joins_up.sql",
+    "supabase/migrations/0165_start_test_member_fresh.sql",
+    "supabase/tests/0165_start_test_member_fresh.sql",
+    "supabase/tests/security.sql"
+  ],
+  "screens": ["admin member page", "Joined in the app card"],
+  "neighbour_screens": ["Members list"],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "admin panel and database only; no app change",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {"done": true, "evidence": "proposal.md Mentor view"},
+    "G1_design": {"done": true, "evidence": "design.md"},
+    "G2_goldfish": {"done": true, "evidence": "review.md"},
+    "G3_tests_first": {"done": false, "evidence": ""},
+    "G4_build": {"done": false, "evidence": ""},
+    "G5_review": {"done": false, "evidence": "", "feel_findings": []},
+    "G6_proven": {"done": false, "evidence": ""},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "escapes": []
+}
