@@ -42,7 +42,7 @@ import { askSwitchFirst } from './leaveFlow';
 import { apiPreview } from './gymApi';
 import { claimIfJoined, foundForJoin, proofWaiting } from './findGymApi';
 import { JoinQuiet } from '@/onboarding/components/JoinQuiet';
-import { clearJoined, dropHeldJoin, holdSwitch, useGymFirst } from '@/onboarding/gymFirstApi';
+import { clearJoined, dropHeldJoin, holdSwitch, showBackupNoteOnce, useGymFirst } from '@/onboarding/gymFirstApi';
 import { quietStartName, verifiedFace } from '@/onboarding/joinQuiet';
 import { switchNameWords } from '@/onboarding/switchJoin';
 import { inviteJoinView, inviteProgress, JOIN_VERIFIED_WORDS, laterPlan } from '@/onboarding/joinVerified';
@@ -231,6 +231,7 @@ export function InviteScreen() {
   /** Found (or "Skip for now" after the proof joined): the Gym tab's "My gym", or the check-in it came for. */
   const toGym = (): void => {
     clearJoined();
+    showBackupNoteOnce();
     void clearPendingGym();
     const to = code ? afterJoinPath(code, params.then) : '/shop';
     if (to !== '/workout') return router.replace(to as never);

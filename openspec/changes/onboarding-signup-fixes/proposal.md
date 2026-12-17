@@ -196,7 +196,7 @@ article (deploy/panel/helpArticles.js), docs/system-map rows.
 
 - Lane: Full (login and member data)
 - Source: his test (0.85.0, 16 and 17 Dec 2026)
-- Chat: local_2181c11d (planning side session of local_3a80703d)
+- Chat: local_2181c11d (planning side session of local_3a80703d); build chat 57d86346-3e0a-49f0-bd46-7bd8a8d69910 (build side session started by local_2181c11d, 17 Dec 2026)
 - Preview: yes: it changes what a member sees in the Android app
 - Critic review: review.md (goldfish-critic and goldfish-promises, 17 Dec 2026); every A and SERIOUS finding fixed in
   the plan; B3 "No new design" kept (one text link and one loading row on existing screens)
@@ -208,6 +208,6 @@ article (deploy/panel/helpArticles.js), docs/system-map rows.
   iPhone app on the public link for testing? ... this link can be used in the interim after the QR scan" and "I want
   the onboarding journey perfected on both the phones" (17 Dec 2026, this chat). It decides question 1 only; it is
   not his yes for the whole plan, and each iPhone build still goes to the link only on his "release".
-- Owner yes: "Yes, build 1a" (17 Dec 2026 21:01 IST, this chat), with my picks: question 1 A (raise the TestFlight
+- Owner yes: "Yes, build 1a" (17 Dec 2026 21:01 IST, planning chat, transcript 94e9afeb-3149-4288-9c1e-fd6b5d98ef55), with my picks: question 1 A (raise the TestFlight
   link limit to 1,000), question 2 A (logo pop-up once after the first finished workout), question 3 A (Android
   camera QR straight to Play)

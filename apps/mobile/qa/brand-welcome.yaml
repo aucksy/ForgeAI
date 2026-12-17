@@ -34,7 +34,7 @@ appId: com.mettleup.app
 - openLink: "mettleup://j/${BCODE}"
 # in-view: either screen opens at its top, where its heading is
 - extendedWaitUntil:
-    visible: "^Sign in to join ${BGYM}$|^Join ${BGYM}$"
+    visible: "^Sign in to join ${BGYM}$|^Verify your gym membership to unlock MettleUp Plus$"
     timeout: 60000
 - runFlow:
     when:
@@ -51,7 +51,7 @@ appId: com.mettleup.app
     visible:
       id: "join-quiet"
     timeout: 60000
-- assertVisible: "^Join ${BGYM}$"
+- assertVisible: "^Verify your gym membership to unlock MettleUp Plus$"
 - takeScreenshot: br-w00-invite
 - runFlow:
     file: sub-join-quiet-form.yaml

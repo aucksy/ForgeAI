@@ -4,7 +4,7 @@
 # iPhone, with a fresh ONLINE test gym the workflow made ("QA Invite Gym"): CODE. TAG = picture tag. NUM = a fresh
 # number per run and size (one fixed number hit the live server's daily limit, trial 47649913666).
 # The path:
-#  1. a clean install, closed; the gym's link opens it on the Quiet join screen "Join QA Invite Gym" (behind the
+#  1. a clean install, closed; the gym's link opens it on the Quiet join screen "Verify your gym membership" (behind the
 #     sign-in screen's "Other ways to start" in this test build: ios-sub-welcome-quiet.yaml)
 #  2. name and number typed; Home and back, a swipe from the left edge, lock and unlock: still the join screen, the
 #     name and the number kept, nothing joined

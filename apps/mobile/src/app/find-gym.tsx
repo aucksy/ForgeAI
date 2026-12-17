@@ -203,7 +203,7 @@ export default function FindGymScreen() {
       if (!stillHere()) return;
       if (!r.ok) return setError(checkProblemWords(r.problem));
       setStep({ kind: 'waiting', start: r.start });
-      openWhatsApp(r.start);
+      openWa(r.start);
     } finally {
       setBusy(false);
     }
@@ -214,7 +214,13 @@ export default function FindGymScreen() {
   const waiting = step.kind === 'waiting' ? step.start : null;
   // R-658: back from WhatsApp, "Checking your number…" at once; after 20 s with nothing, "not got it yet".
   const [noAnswer, setNoAnswer] = useState(false);
-  const phase = useWaCheckPhase(waiting !== null, error !== null);
+  // R-1081 F422: when this screen last opened WhatsApp ("Opening WhatsApp…" until the app leaves, at most 4 s).
+  const [openedAt, setOpenedAt] = useState<number | null>(null);
+  const openWa = (s: CheckStart): void => {
+    setOpenedAt(Date.now());
+    openWhatsApp(s);
+  };
+  const phase = useWaCheckPhase(waiting !== null, error !== null, openedAt);
   useEffect(() => {
     if (!waiting) return;
     let live = true;
@@ -370,7 +376,7 @@ export default function FindGymScreen() {
             noAnswer={noAnswer}
             openLabel={FIND_GYM.openWhatsApp}
             startAgainLabel={FIND_GYM.startAgain}
-            onOpen={() => openWhatsApp(step.start)}
+            onOpen={() => openWa(step.start)}
             onStartAgain={restart}
             testID="find-gym-waiting"
           />

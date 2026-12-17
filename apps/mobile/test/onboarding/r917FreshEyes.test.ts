@@ -68,7 +68,7 @@ describe('R-917 fresh eyes 2: a check-in line under a "Check in" button says to 
 describe('R-917 words pass: the verify wait names the message, not a gym search', () => {
   it('uses its own line on the verify screen', async () => {
     const { GYM_FIRST_WORDS } = await import('@/onboarding/gymFirst');
-    expect(GYM_FIRST_WORDS.verifyWaitingBody).toBe('After you send the WhatsApp message, come back here. We check your number as soon as the message arrives.');
+    expect(GYM_FIRST_WORDS.verifyWaitingBody).toBe('After you send the WhatsApp message, come back here. We verify your number as soon as the message arrives.');
     const v = read('shop/VerifyMembership.tsx');
     expect(v).toContain('body={GYM_FIRST_WORDS.verifyWaitingBody}');
     expect(v).not.toContain('body={FIND_GYM.waitingBody}');

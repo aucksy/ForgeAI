@@ -83,6 +83,16 @@ export function joinQuietFace(i: { look: 'loading' | 'found' | 'none' | 'failed'
 }
 
 /** The prototype's nameOk: a first name, and a last name (one letter is fine). Null when both are there. PURE. */
+/**
+ * R-1081 F397 (design D1): a name box's value when the sign-in name arrives (often after the screen drew: the real
+ * Google sign-in marks the account signed in before its name read finishes). The late name fills a box that is empty
+ * and never typed in; a held join's name (held) wins; a box the member typed in is never overwritten. PURE.
+ */
+export function lateNameFill(i: { current: string; incoming: string; typed: boolean; held: boolean }): string {
+  if (i.held || i.typed || !i.incoming || i.current) return i.current;
+  return i.incoming;
+}
+
 export function nameCheck(first: string, last: string): string | null {
   if (!first.trim()) return JOIN_QUIET_WORDS.firstMissing;
   if (!last.trim()) return JOIN_QUIET_WORDS.lastMissing;

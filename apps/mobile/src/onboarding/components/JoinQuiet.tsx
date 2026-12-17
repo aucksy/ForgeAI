@@ -11,7 +11,7 @@
 import { mobileInput } from '@forgeai/theme';
 import NetInfo from '@react-native-community/netinfo';
 import { Image } from 'expo-image';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, InputAccessoryView, Keyboard, Platform, Pressable, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { pictureUrl } from '@/cloud/picture';
@@ -30,7 +30,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 
 import { GYM_FIRST_WORDS } from '../gymFirst';
 import { setVerifyNumber, startBackFind, startJoinVerify, useGymFirst, type VerifyHost } from '../gymFirstApi';
-import { allBenefitsOn, benefitsSummary, JOIN_QUIET_WORDS as W, joinQuietFace, joinQuietStack, nameCheck, setAllBenefits } from '../joinQuiet';
+import { allBenefitsOn, benefitsSummary, JOIN_QUIET_WORDS as W, joinQuietFace, joinQuietStack, lateNameFill, nameCheck, setAllBenefits } from '../joinQuiet';
 import { JOIN_VERIFIED_WORDS, VERIFY_LINES } from '../joinVerified';
 import { plusWords } from '../plusWords';
 import { isOffline } from '../signFirst';
@@ -144,6 +144,18 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
   const [first, setFirst] = useState(keep?.first ?? start.first);
   const [last, setLast] = useState(keep?.last ?? start.last);
   const [nameOpen, setNameOpen] = useState(() => !(keep?.first ?? start.first).trim() || !(keep?.last ?? start.last).trim());
+  // R-1081 F397 (design D1): the real Google sign-in marks the account signed in before its name arrives, so this
+  // screen often draws with an empty `start`. Take the late name into a box that is still empty and that the member
+  // has never typed in; a held join's name (keep) wins. nameOpen is left as it is.
+  const typedFirst = useRef(false);
+  const typedLast = useRef(false);
+  useEffect(() => {
+    const held = keep != null;
+    setFirst((f) => lateNameFill({ current: f, incoming: start.first, typed: typedFirst.current, held }));
+    setLast((l) => lateNameFill({ current: l, incoming: start.last, typed: typedLast.current, held }));
+    // keep is read for its presence only; the late name is the trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [start.first, start.last]);
   const [choice, setChoice] = useState<SharingChoice>(() => keep?.choice ?? joinFeaturesStart(Platform.OS));
   const [featOpen, setFeatOpen] = useState(false);
   const [more, setMore] = useState<string | null>(null);
@@ -300,17 +312,24 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
           <BackInitial name={back?.firstName ?? ''} />
         )}
         <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, textAlign: 'center', marginTop: space.sm }} testID={head ? 'join-quiet-back-title' : undefined}>
-          {head ? head.title : W.title(gym.gymName)}
+          {/* R-1081 F399 (D3): not verified, not back: "Verify your gym membership..." (iPhone: no Plus words, L8). */}
+          {head ? head.title : verified ? W.title(gym.gymName) : plus.verifyTitle}
         </WholeWordsText>
         {head ? (
           <Text style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary, textAlign: 'center', maxWidth: 300 }} testID="join-quiet-back-line">
             {head.body}
           </Text>
+        ) : verified ? (
+          <Text style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary, textAlign: 'center', maxWidth: 300 }} testID="join-quiet-lead">
+            {W.verifiedPre}
+            <Text style={{ fontFamily: type.bodySemi, color: color.accent }}>{plus.verified}</Text>
+            {W.verifiedPost}
+          </Text>
         ) : (
           <Text style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary, textAlign: 'center', maxWidth: 300 }} testID="join-quiet-lead">
-            {verified ? W.verifiedPre : W.leadPre}
-            <Text style={{ fontFamily: type.bodySemi, color: color.accent }}>{verified ? plus.verified : plus.lead}</Text>
-            {verified ? W.verifiedPost : W.leadPost}
+            {plus.verifyLeadPre(gym.gymName)}
+            {plus.verifyAccent ? <Text style={{ fontFamily: type.bodySemi, color: color.accent }}>{plus.verifyAccent}</Text> : null}
+            {plus.verifyLeadPost}
           </Text>
         )}
       </View>
@@ -338,6 +357,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
                 <TextInput
                   value={first}
                   onChangeText={(t) => {
+                    typedFirst.current = true;
                     setFirst(t.slice(0, 40));
                     setError(null);
                   }}
@@ -355,6 +375,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
                 <TextInput
                   value={last}
                   onChangeText={(t) => {
+                    typedLast.current = true;
                     setLast(t.slice(0, 40));
                     setError(null);
                   }}

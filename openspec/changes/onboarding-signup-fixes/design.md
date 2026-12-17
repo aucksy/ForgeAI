@@ -59,7 +59,7 @@ All member-app code is shared by Android and iPhone (React Native). Paths under 
   is seen at the next app-to-front.
 - D8 (F427) One helper `phoneBoxProps()` in `src/components/phoneBox.ts` returns
   `{ keyboardType: 'phone-pad', autoComplete: 'tel', textContentType: 'telephoneNumber', importantForAutofill: 'yes' }`.
-  Every phone TextInput spreads it (the 8 files in the impact map plus components/settings/ProfileCard.tsx:634,
+  Every phone TextInput spreads it (the 8 files in the table of touched parts below plus components/settings/ProfileCard.tsx:634,
   promises review 7). Name boxes: first `autoComplete="given-name"` + `textContentType="givenName"`; last
   `family-name`/`familyName`; one full-name box `name`/`name`. Name boxes to cover: JoinQuiet, WelcomeScreen,
   app/edit-profile.tsx:374, shop/InviteScreen.tsx:393, app/find-gym.tsx:338, onboarding/components/WelcomePhone.tsx:396.
@@ -153,6 +153,7 @@ All member-app code is shared by Android and iPhone (React Native). Paths under 
 | apps/dashboard/src/crm/auth/ForgotPin.tsx | line 270 | First we verify that this mobile number is yours. You send us one WhatsApp message. It is free. |
 | apps/dashboard/src/crm/auth/changeNumber.ts | line 21 | the same line with "You check the number on WhatsApp" replaced by "You verify the number on WhatsApp" |
 | apps/dashboard/src/crm/auth/changeNumber.ts | confirmLineMe (line 28) | Saving does not switch it yet. Your current number keeps working until you verify the new one on WhatsApp. |
+| apps/dashboard/public/privacy.html, docs/legal/privacy.body.html | privacy notice, Apple row (TestFlight) | What for: after "…made on iPhone for us" add ". Gives you the iPhone test version of MettleUp through Apple's TestFlight app, and sends us any crash reports or feedback you choose to share". What data: after "…the purchase code of a MettleUp Plus purchase" add "; through TestFlight: the crash reports your iPhone shares with app makers, and any feedback (text and screenshots) you choose to send, with your iPhone model and iOS version. TestFlight does not give us your name or email when you install from our public test link". |
 | deploy/panel/helpArticles.js | line 237 | "verify their number with one WhatsApp message" in place of the old phrase; and "They pay at the desk, not online" becomes "They pay online on the page or at the desk." (JOIN_PAY is live) |
 | docs/legal/privacy.body.html | lines 183 and 188 | "Number checks" becomes "Number verification"; "phone checks" becomes "phone verification" |
 | docs/legal/privacy-hi.body.html | the two rows that translate lines 183 and 188 | "जाँच" becomes "वेरिफ़िकेशन" in those two rows only |

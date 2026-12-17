@@ -59,7 +59,7 @@ appId: com.mettleup.app
     visible:
       id: "join-quiet"
     timeout: 45000
-- assertVisible: "^Join ${GYM}$"
+- assertVisible: "^Verify your gym membership to unlock MettleUp Plus$"
 # D2: no 18+ / terms tick and no old "Your name" form on the join screen.
 - assertNotVisible: "^Your name$"
 - runFlow:

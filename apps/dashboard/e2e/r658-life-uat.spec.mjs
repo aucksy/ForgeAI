@@ -32,9 +32,9 @@ const GYM = {
 const EN = {
   open: 'Open WhatsApp',
   openAgain: 'Open WhatsApp again',
-  checking: 'Checking your number… This takes a few seconds.',
+  checking: 'Verifying your number… This takes a few seconds.',
   slowTitle: 'We have not got your message yet',
-  stillChecking: 'Still checking for your message…',
+  stillChecking: 'Still waiting for your WhatsApp message…',
   expired: 'Time ran out. Tap "Verify with WhatsApp" again.',
 };
 

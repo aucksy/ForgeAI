@@ -171,3 +171,21 @@ test('R-911 the check-in page is told the visitor\'s kind and the stores (its iP
     rt.restore();
   }
 });
+
+test('R-1080 F398 the TestFlight link reaches iPhones only from /j/ and /app: the check-in page still draws, still "App Store coming soon"', async () => {
+  const rt = runtime();
+  const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Version/18.1 Mobile/15E148 Safari/604.1';
+  const tfEnv = { ...env, IPHONE_TEST_URL: 'https://testflight.apple.com/join/g6kf32E3' };
+  try {
+    const worker = (await import('./worker.js')).default;
+    const res = await worker.fetch(new Request('https://app.mettleup.fit/c/QA0002', { headers: { 'User-Agent': iphone } }), tfEnv, { waitUntil() {} });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('Location'), null);
+    assert.ok(rt.seen.appended.some((x) => x.startsWith('<script>window.__APP__=') && x.includes('"device":"ios"') && x.includes('"appStore":""')));
+    const join = await worker.fetch(new Request('https://app.mettleup.fit/j/QA0002', { headers: { 'User-Agent': iphone } }), tfEnv, { waitUntil() {} });
+    assert.equal(join.status, 302);
+    assert.equal(join.headers.get('Location'), 'https://testflight.apple.com/join/g6kf32E3');
+  } finally {
+    rt.restore();
+  }
+});

@@ -15,6 +15,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Linking, Platform, type NativeEventSubscription } from 'react-native';
 import { create } from 'zustand';
 
+import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { useRestoreAsk } from '@/cloud/restoreAsk';
 import { applyQaPlan, isQaJoinProofBuild } from '@/plan/memberPlanStore';
 import { checkProblemWords, findProblemWords, firstNameOf, stateWords, whatsAppLink, type CheckStart, type FoundGym } from '@/shop/findGym';
@@ -33,9 +34,10 @@ import { useAccount } from '@/store/accountStore';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import { ensureAlertPermission } from '@/tracker/services/workoutAlerts';
 
-import { GYM_FIRST_WORDS, parseCheck, parseJoined, signInAfterVerify, verifyOutcome, type JoinedGym } from './gymFirst';
+import { GYM_FIRST_WORDS, parseCheck, parseJoined, signInAfterVerify, verifyOutcome, watchProofSignIn, type JoinedGym } from './gymFirst';
 import { heldNextStep, parseHeldJoin, type HeldJoin } from './joinQuiet';
 import { JOIN_VERIFIED_WORDS } from './joinVerified';
+import { showLaterNote } from './laterNote';
 import { numberCheckNow } from './numberTakenApi';
 import { deviceProvenDeps, keepProvenPhone } from './provenPhone';
 import { switchJoin } from './switchJoin';
@@ -78,6 +80,12 @@ interface GymFirstState {
   /** Straight in after a verified welcome: the app opens once on the Gym tab (app/_layout.tsx takes it). */
   landOnGym: boolean;
   /**
+   * R-1081 F421 (design D6, review B1): signing in with the proof ended in failure (the sign-in itself answered an
+   * error, also after the 20-second cap). The app shows PHONE_ACCOUNT_WORDS.backupOff once after landing
+   * (showBackupNoteOnce), never on the waiting card. Passing the cap alone never sets it: the sign-in keeps going.
+   */
+  backupNote: boolean;
+  /**
    * R-950: the proof of the number just checked, kept in memory only (never saved), for "Become a member" (the join
    * ticket). The server takes it for about 20 minutes; after that "Become a member" says to check again.
    */
@@ -93,6 +101,11 @@ interface GymFirstState {
    * "Checking your number…" step after the member comes back.
    */
   saveFailed: boolean;
+  /**
+   * R-1081 F422 (design D4): when the app last opened WhatsApp by itself or from "Open WhatsApp" (null = not yet).
+   * The waiting card shows "Opening WhatsApp…" for up to 4 seconds from here instead of the send look.
+   */
+  openedAt: number | null;
   /**
    * R-1061 (scenario H): welcome-back mode with NO gym code. Her WhatsApp proof finds her gym by her number; `route`
    * says what comes next (welcomeBack.backFindRoute). Memory only: a killed app reopens back mode (D34) and she taps
@@ -121,7 +134,7 @@ export interface BackFind {
   route: BackFindRoute<FoundGym> | null;
 }
 
-const START: Pick<GymFirstState, 'step' | 'start' | 'error' | 'noAnswer' | 'qa' | 'proof' | 'notOnList' | 'becoming' | 'becomeError' | 'saveFailed' | 'left' | 'comeBack' | 'proofAt'> = {
+const START: Pick<GymFirstState, 'step' | 'start' | 'error' | 'noAnswer' | 'qa' | 'proof' | 'notOnList' | 'becoming' | 'becomeError' | 'saveFailed' | 'openedAt' | 'left' | 'comeBack' | 'proofAt'> = {
   step: 'form',
   left: null,
   comeBack: null,
@@ -129,6 +142,7 @@ const START: Pick<GymFirstState, 'step' | 'start' | 'error' | 'noAnswer' | 'qa' 
   start: null,
   error: null,
   saveFailed: false,
+  openedAt: null,
   noAnswer: false,
   qa: false,
   proof: null,
@@ -154,6 +168,7 @@ export const useGymFirst = create<GymFirstState>(() => ({
   finding: false,
   playCode: null,
   landOnGym: false,
+  backupNote: false,
   backFind: null,
 }));
 
@@ -557,7 +572,8 @@ async function startChecked(mobile: string, mine: number): Promise<void> {
     useGymFirst.setState({ error: checkProblemWords(r.problem) });
     return;
   }
-  useGymFirst.setState({ step: 'waiting', start: r.start, noAnswer: false });
+  // R-1081 F422: WhatsApp opens on its own in a moment (after the save below): "Opening WhatsApp…", never the send look.
+  useGymFirst.setState({ step: 'waiting', start: r.start, noAnswer: false, openedAt: Date.now() });
   const now = useGymFirst.getState();
   // G2 A1: saved BEFORE WhatsApp opens: the phone may close the app the moment WhatsApp is in front.
   const saved = now.joined ? await saveCheck({ code: now.joined.code, host: now.host, start: r.start, mobile, attempt: now.attempt }) : true;
@@ -569,13 +585,14 @@ async function startChecked(mobile: string, mine: number): Promise<void> {
   // R-972: the phone refused the save, so a closed app would lose this check: WhatsApp is not opened by itself; the
   // waiting card says to keep MettleUp open and to tap Open WhatsApp (the poll runs, so staying in the app works).
   if (!saved) {
-    useGymFirst.setState({ saveFailed: true });
+    useGymFirst.setState({ saveFailed: true, openedAt: null });
     return;
   }
   openWhatsApp(r.start);
 }
 
 export function openWhatsApp(start: CheckStart): void {
+  useGymFirst.setState({ openedAt: Date.now() });
   Linking.openURL(whatsAppLink(start)).catch((e: unknown) => console.warn('[gym-first] WhatsApp did not open', e));
 }
 
@@ -662,12 +679,8 @@ async function signInWithProof(proof: string, firstName: string, mobile: string)
     const { profileUnder18 } = await import('@/cloud/copySync');
     if (!signInAfterVerify({ signedIn: acc.account != null, under18: await profileUnder18() })) return;
     useGymFirst.setState({ step: 'saving' });
-    const done = acc
-      .signIn({ phone: { proof, firstName, mobile10: mobile } })
-      .then((r) => {
-        if (r.kind === 'error') console.warn('[gym-first] the sign-in with the gym check did not go through', r.words);
-      })
-      .catch((e: unknown) => console.warn('[gym-first] the sign-in with the gym check failed', e));
+    // R-1081 F421 (D6, B1): only the sign-in's own failure sets the backup note; the 20 s cap below never does.
+    const done = watchProofSignIn(acc.signIn({ phone: { proof, firstName, mobile10: mobile } }), () => useGymFirst.setState({ backupNote: true }));
     await Promise.race([done, new Promise<void>((r) => setTimeout(r, BACKUP_WAIT_MS))]);
     if (useRestoreAsk.getState().open) await done;
   } catch (e) {
@@ -860,7 +873,10 @@ async function onFound(): Promise<void> {
   useGymFirst.setState({ step: 'found', landOnGym: true });
   try {
     const r = await finishStraightIn(firstNameOf(j.firstName), j.gymName);
-    if (r === 'in') clearJoined();
+    if (r === 'in') {
+      clearJoined();
+      showBackupNoteOnce();
+    }
     else useGymFirst.setState({ landOnGym: false });
   } catch (e) {
     console.warn('[gym-first] the app could not be set up after the verify; asking the questions', e);
@@ -869,6 +885,17 @@ async function onFound(): Promise<void> {
   } finally {
     useStraightIn.setState({ gymName: null });
   }
+}
+
+/**
+ * R-1081 F421 (D6): after landing (the welcome's Gym tab, the app's own join), the backup note once when signing in
+ * with the proof failed; then it is cleared. Returns true when it showed.
+ */
+export function showBackupNoteOnce(): boolean {
+  if (!useGymFirst.getState().backupNote) return false;
+  useGymFirst.setState({ backupNote: false });
+  showLaterNote(PHONE_ACCOUNT_WORDS.backupOff);
+  return true;
 }
 
 /** The app opened after a verified welcome: the Gym tab, once. */

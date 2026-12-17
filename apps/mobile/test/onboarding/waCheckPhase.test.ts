@@ -1,5 +1,5 @@
 /**
- * R-658 (F292): back from WhatsApp, the number check says "Checking your number…" at once and the big
+ * R-658 (F292): back from WhatsApp, the number check says "Verifying your number…" at once and the big
  * "Open WhatsApp" button goes away; only after 20 s with no message does it say so and offer "Open WhatsApp again".
  * Design: docs/designs/R-658.md. The rule is pure (waCheckPhase.ts); the 3 phone screens that run the check must all
  * draw it through the one shared view (WaCheckWaiting.tsx), so no screen keeps its own "before you send" copy.
@@ -10,7 +10,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { BANNED_MEMBER_WORDS } from '@/lib/words';
-import { CHECK_MS, WA_CHECK_WORDS, awayAfter, waCheckPhase } from '@/onboarding/waCheckPhase';
+import { CHECK_MS, OPENING_MS, WA_CHECK_WORDS, awayAfter, waCheckPhase } from '@/onboarding/waCheckPhase';
 
 const read = (p: string) => readFileSync(resolve(__dirname, '../../src', p), 'utf8');
 
@@ -39,7 +39,63 @@ describe('waCheckPhase: what the waiting screen shows', () => {
   });
 });
 
-describe('awayAfter: only going to the background counts as leaving', () => {
+describe("R-1081 F422 (design D4): 'opening' while the app opens WhatsApp, never the send look", () => {
+  const t0 = 3_000_000;
+
+  it('opened at t0: "Opening WhatsApp…" at 0 ms and at 3,999 ms', () => {
+    expect(OPENING_MS).toBe(4000);
+    expect(waCheckPhase(null, t0, false, t0)).toBe('opening');
+    expect(waCheckPhase(null, t0 + 3_999, false, t0)).toBe('opening');
+  });
+
+  it('still in front at 4,000 ms: WhatsApp did not open, the send look', () => {
+    expect(waCheckPhase(null, t0 + 4_000, false, t0)).toBe('send');
+  });
+
+  it('iPhone open prompt: the app is inactive (away), so "Opening WhatsApp…" stays past 4 s', () => {
+    expect(waCheckPhase(null, t0 + 6_000, false, t0, true)).toBe('opening');
+  });
+
+  it('back without sending: verifying, then the slow look', () => {
+    expect(waCheckPhase(t0 + 2_000, t0 + 2_500, false, t0)).toBe('checking');
+    expect(waCheckPhase(t0 + 2_000, t0 + 22_000, false, t0)).toBe('slow');
+  });
+
+  it('a problem from the server: the send look with its line', () => {
+    expect(waCheckPhase(null, t0 + 100, true, t0)).toBe('send');
+  });
+
+  it('save failed (R-972): openedAt null, the send look at once', () => {
+    expect(waCheckPhase(null, t0, false, null)).toBe('send');
+  });
+
+  it('the shared view draws it: spinner, "Opening WhatsApp…", the small Start again, no big button', () => {
+    expect(WA_CHECK_WORDS.opening).toBe('Opening WhatsApp…');
+    const view = read('onboarding/components/WaCheckWaiting.tsx');
+    const opening = view.slice(view.indexOf("phase === 'opening' ?"), view.indexOf("phase === 'checking' ?"));
+    expect(opening).toContain('testID="wa-check-opening"');
+    expect(opening).toContain('WA_CHECK_WORDS.opening');
+    expect(opening).toContain('onStartAgain');
+    expect(opening).not.toContain('PrimaryButton');
+  });
+
+  it.each(['onboarding/components/WelcomePhone.tsx', 'app/find-gym.tsx', 'components/settings/PhoneBackup.tsx'])('%s notes when it opened WhatsApp and passes it on', (p) => {
+    const src = read(p);
+    expect(src).toContain('setOpenedAt(Date.now());');
+    expect(src).toContain(', openedAt);');
+    expect(src).not.toMatch(/[^n] openWhatsApp\((r\.)?start\)|onOpen=\{\(\) => openWhatsApp\(/);
+  });
+
+  it('the gym verify screen reads openedAt from the store, set when WhatsApp opens and cleared when the save failed', () => {
+    expect(read('shop/VerifyMembership.tsx')).toContain("useWaCheckPhase(step === 'waiting', error !== null, openedAt)");
+    const api = read('onboarding/gymFirstApi.ts');
+    expect(api).toContain("useGymFirst.setState({ step: 'waiting', start: r.start, noAnswer: false, openedAt: Date.now() });");
+    expect(api).toContain('useGymFirst.setState({ saveFailed: true, openedAt: null });');
+    expect(api).toMatch(/export function openWhatsApp\(start: CheckStart\): void \{\s*useGymFirst\.setState\(\{ openedAt: Date\.now\(\) \}\);/);
+  });
+});
+
+describe('awayAfter: the background, or inactive (review B2: the iPhone open prompt), counts as leaving', () => {
   const t0 = 2_000_000;
   const start = { away: false, backAt: null };
 
@@ -49,9 +105,10 @@ describe('awayAfter: only going to the background counts as leaving', () => {
     expect(awayAfter(away, 'active', t0 + 7_000)).toEqual({ away: false, backAt: t0 + 7_000 });
   });
 
-  it('the notification shade (inactive) is not leaving', () => {
-    const shade = awayAfter(start, 'inactive', t0);
-    expect(awayAfter(shade, 'active', t0 + 1_000)).toEqual({ away: false, backAt: null });
+  it('R-1081 (B2): inactive (the iPhone "Open in WhatsApp?" prompt) counts as leaving', () => {
+    const prompt = awayAfter(start, 'inactive', t0);
+    expect(prompt).toEqual({ away: true, backAt: null });
+    expect(awayAfter(prompt, 'active', t0 + 1_000)).toEqual({ away: false, backAt: t0 + 1_000 });
   });
 
   it('each new return starts the 20 seconds again', () => {
@@ -68,7 +125,7 @@ describe('awayAfter: only going to the background counts as leaving', () => {
 
 describe('the words (member-words, R-658)', () => {
   it('checking: a spinner line and a short reason, never "send"', () => {
-    expect(WA_CHECK_WORDS.checkingTitle).toBe('Checking your number…');
+    expect(WA_CHECK_WORDS.checkingTitle).toBe('Verifying your number…');
     expect(WA_CHECK_WORDS.checkingBody).toBe('This takes a few seconds.');
     expect(`${WA_CHECK_WORDS.checkingTitle} ${WA_CHECK_WORDS.checkingBody}`.toLowerCase()).not.toContain('send');
   });
@@ -77,7 +134,7 @@ describe('the words (member-words, R-658)', () => {
     expect(WA_CHECK_WORDS.slowTitle).toBe('We have not got your message yet');
     expect(WA_CHECK_WORDS.slowBody).toContain('Open WhatsApp again');
     // Feel review (G5): the slow look says the app is still checking (not when there is no internet).
-    expect(WA_CHECK_WORDS.stillChecking).toBe('Still checking for your message…');
+    expect(WA_CHECK_WORDS.stillChecking).toBe('Still waiting for your WhatsApp message…');
     expect(read('onboarding/components/WaCheckWaiting.tsx')).toContain("phase === 'slow' && !noAnswer ?");
     expect(WA_CHECK_WORDS.openAgain).toBe('Open WhatsApp again');
   });
@@ -107,7 +164,8 @@ describe('the family: all 3 phone screens draw the shared waiting view', () => {
     expect(view).toContain('testID="wa-check-checking"');
     expect(view).toContain('awayAfter(');
     // A way out stays while checking (G2: someone who came back without sending).
-    const checking = view.slice(view.indexOf("phase === 'checking' ?"), view.indexOf(') : ('));
+    const at = view.indexOf("phase === 'checking' ?");
+    const checking = view.slice(at, view.indexOf(') : (', at));
     expect(checking).toContain('onStartAgain');
     expect(checking).not.toContain('PrimaryButton');
   });

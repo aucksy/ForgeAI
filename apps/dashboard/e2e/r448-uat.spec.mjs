@@ -343,7 +343,7 @@ test.describe('R448-3 Verify with WhatsApp: coming back to the page', () => {
 
     // Back from WhatsApp.
     await leaveAndComeBack(page);
-    await expect(status).toContainText('Checking your number…');
+    await expect(status).toContainText('Verifying your number…');
     await expect(status).toContainText('This takes a few seconds.');
     // R-658: for 20 seconds nothing says "send": no send title, no message box, no green button. The way out stays.
     await expect(forgot.getByRole('heading', { name: 'Send the message in WhatsApp' })).toHaveCount(0);
@@ -362,7 +362,7 @@ test.describe('R448-3 Verify with WhatsApp: coming back to the page', () => {
     await expect(note).toHaveText('In WhatsApp, make sure the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.');
     await expect(forgot.getByRole('link', { name: 'Open WhatsApp again' })).toBeVisible();
     // Feel review (G5): never "Waiting…" next to "We have not got your message yet".
-    await expect(status).toContainText('Still checking for your message…');
+    await expect(status).toContainText('Still waiting for your WhatsApp message…');
     await expect(forgot.getByRole('alert')).toHaveCount(0);
     await expectFitsPhone(page, 'with the no-message-yet line');
     // Fresh-eyes finding: a way out stays on screen while we wait.
@@ -379,7 +379,7 @@ test.describe('R448-3 Verify with WhatsApp: coming back to the page', () => {
     w.hint = null;
     w.state = 'verified';
     await leaveAndComeBack(page);
-    await expect(forgot.getByRole('status')).toContainText('Number checked', { timeout: 10_000 });
+    await expect(forgot.getByRole('status')).toContainText('Number verified', { timeout: 10_000 });
     await expect(forgot.getByRole('button', { name: 'Can’t use WhatsApp? Other ways back in' })).toHaveCount(0);
     await shot(page, 'phone-verify-checked');
   });
@@ -397,7 +397,7 @@ test.describe('R448-3 Verify with WhatsApp: coming back to the page', () => {
     await expect(page.getByText(`MettleUp code ${CODE}. Yeh bhejne ke baad MettleUp page par wapas jao.`)).toBeVisible();
     await leaveAndComeBack(page);
     const hiForm = page.getByRole('form', { name: 'PIN bhool gaye?' });
-    await expect(hiForm.getByRole('status')).toContainText('Aapka number check ho raha hai…');
+    await expect(hiForm.getByRole('status')).toContainText('Aapka number verify ho raha hai…');
     await shot(page, 'phone-verify-checking-hinglish');
     await wait(page, 21_000);
     await expect(hiForm.getByRole('heading', { name: 'Aapka message abhi tak nahi mila' })).toBeVisible();
@@ -418,7 +418,7 @@ test.describe('R448-3 Verify with WhatsApp: coming back to the page', () => {
     await expect(status).toContainText(/Waiting for your message\. The code works for (10:00|9:\d\d) more minutes\./);
     await shot(page, 'computer-verify-before', true);
     await leaveAndComeBack(page);
-    await expect(status).toContainText(/Checking your number… The code works for (10:00|9:\d\d) more minutes\./);
+    await expect(status).toContainText(/Verifying your number… The code works for (10:00|9:\d\d) more minutes\./);
     // R-658: on a computer nothing is hidden: the person still needs the QR code.
     await expect(forgot.getByRole('img', { name: 'QR code that opens WhatsApp with the message ready' })).toBeVisible();
     await shot(page, 'computer-verify-checking', true);
@@ -426,7 +426,7 @@ test.describe('R448-3 Verify with WhatsApp: coming back to the page', () => {
     const deskNote = forgot.getByRole('note');
     await expect(deskNote).toContainText('We have not got your message yet');
     await expect(deskNote).toContainText('On your phone, make sure the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.');
-    await expect(status).toContainText(/Still checking for your message\. The code works for (10:00|9:\d\d) more minutes\./);
+    await expect(status).toContainText(/Still waiting for your WhatsApp message\. The code works for (10:00|9:\d\d) more minutes\./);
     await shot(page, 'computer-verify-still-nothing', true);
   });
 });

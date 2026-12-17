@@ -169,20 +169,20 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Send code on WhatsApp': 'WhatsApp par code bhejo',
   'Send a new code': 'Naya code bhejo',
   'Back to sign in': 'Wapas sign in par jao',
-  'You sign in with this number. We check it with a code on WhatsApp.':
-    'Aap is number se sign in karenge. Hum WhatsApp par code bhejkar ise check karte hain.',
+  'You sign in with this number. We verify it with a code on WhatsApp.':
+    'Aap is number se sign in karenge. Hum WhatsApp par code bhejkar ise verify karte hain.',
   'We sent a 6-digit code to {phone} on WhatsApp. It works for 10 minutes.':
     'Humne {phone} par WhatsApp se 6-digit code bheja hai. Yeh 10 minute tak chalega.',
   'Get code on WhatsApp': 'WhatsApp par code lo',
   // "Verify with WhatsApp" (8 Nov 2026): the person sends us one WhatsApp message (auth/WhatsAppVerify.tsx).
   'Verify with WhatsApp': 'WhatsApp se verify karo',
   'Tick the box to agree to the terms. Then tap “Verify with WhatsApp”.': 'Terms maanne ke liye box par tick karo. Phir “WhatsApp se verify karo” dabao.',
-  'First we check that this mobile number is yours. You send us one WhatsApp message. It is free.':
-    'Pehle hum check karte hain ki yeh mobile number aapka hai. Aap humein ek WhatsApp message bhejenge. Yeh free hai.',
+  'First we verify that this mobile number is yours. You send us one WhatsApp message. It is free.':
+    'Pehle hum verify karte hain ki yeh mobile number aapka hai. Aap humein ek WhatsApp message bhejenge. Yeh free hai.',
   'What happens': 'Kya hoga',
   '1. WhatsApp opens with a message ready to send.': '1. WhatsApp khulega, message pehle se likha hoga.',
   '2. Tap Send. Do not change the message.': '2. Send dabao. Message mein kuch mat badlo.',
-  '3. Come back here. We check it in a few seconds.': '3. Yahan wapas aao. Hum kuch second mein check kar lenge.',
+  '3. Come back here. We verify it in a few seconds.': '3. Yahan wapas aao. Hum kuch second mein verify kar lenge.',
   'Send it from the WhatsApp on this number. A message from another number does not work.':
     'Isi number wale WhatsApp se bhejo. Doosre number se aaya message nahi chalega.',
   'Send the message in WhatsApp': 'WhatsApp mein message bhejo',
@@ -197,11 +197,11 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'WhatsApp did not open? Send "{text}" to {number} yourself.': 'WhatsApp nahi khula? "{text}" khud {number} par bhejo.',
   // R-448: back on the page after WhatsApp.
   // R-658: the "came back" phases (WhatsAppVerify.tsx WAIT_WORDS).
-  'Checking your number…': 'Aapka number check ho raha hai…',
+  'Verifying your number…': 'Aapka number verify ho raha hai…',
   'This takes a few seconds.': 'Isme bas kuch second lagte hain.',
-  'Checking your number… The code works for {time} more minutes.': 'Aapka number check ho raha hai… Code {time} minute aur chalega.',
-  'Still checking for your message…': 'Aapke message ka abhi bhi intezaar hai…',
-  'Still checking for your message. The code works for {time} more minutes.': 'Aapke message ka abhi bhi intezaar hai. Code {time} minute aur chalega.',
+  'Verifying your number… The code works for {time} more minutes.': 'Aapka number verify ho raha hai… Code {time} minute aur chalega.',
+  'Still waiting for your WhatsApp message…': 'Aapke message ka abhi bhi intezaar hai…',
+  'Still waiting for your WhatsApp message. The code works for {time} more minutes.': 'Aapke message ka abhi bhi intezaar hai. Code {time} minute aur chalega.',
   'We have not got your message yet': 'Aapka message abhi tak nahi mila',
   'In WhatsApp, make sure the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.':
     'WhatsApp mein dekho ki MettleUp ko message gaya ya nahi. Agar nahi gaya, to “WhatsApp dobara kholo” dabao aur Send dabao.',
@@ -214,7 +214,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '2. WhatsApp opens with the message ready. Tap Send.': '2. WhatsApp mein message likha hua khulega. Send dabao.',
   '3. This page turns green by itself.': '3. Yeh page apne aap green ho jayega.',
   'No camera? Send "{text}" to {number} on WhatsApp.': 'Camera nahi hai? WhatsApp par {number} ko "{text}" bhejo.',
-  'Number checked': 'Number check ho gaya',
+  'Number verified': 'Number verify ho gaya',
   '{phone} is yours.': '{phone} aapka hi hai.',
   'Save new PIN': 'Naya PIN save karo',
   'We got your message from a different number. Send it from the WhatsApp on {phone}.':
@@ -224,16 +224,16 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'We could not find the code in your message. Tap "Open WhatsApp again" and send it without changes.':
     'Aapke message mein code nahi mila. "WhatsApp dobara kholo" dabao aur bina badle bhejo.',
   'Too many tries for this number. Wait an hour, then try again.': 'Is number se bahut baar try hua. Ek ghanta ruko, phir try karo.',
-  'Can’t reach the internet. We keep checking when it is back.': 'Internet nahi mil raha. Internet aate hi hum check karte rahenge.',
+  'Can’t reach the internet. We keep trying when it is back.': 'Internet nahi mil raha. Internet aate hi hum verify karte rahenge.',
   'You tapped "Verify with WhatsApp" a moment ago. Wait {n} seconds, then try again.':
     'Aapne abhi "WhatsApp se verify karo" dabaya tha. {n} second ruko, phir try karo.',
   'You tapped "Verify with WhatsApp" a moment ago. Wait 1 second, then try again.':
     'Aapne abhi "WhatsApp se verify karo" dabaya tha. 1 second ruko, phir try karo.',
-  'Checking by WhatsApp is not working right now. Please try again later.': 'WhatsApp se verify abhi nahi chal raha. Thodi der baad try karo.',
-  'This check has run out. Tap "Verify with WhatsApp" to check your number again.':
+  'Verifying by WhatsApp is not working right now. Please try again later.': 'WhatsApp se verify abhi nahi chal raha. Thodi der baad try karo.',
+  'This verification has run out. Tap "Verify with WhatsApp" to verify your number again.':
     'Yeh check khatam ho gaya. Number dobara verify karne ke liye "WhatsApp se verify karo" dabao.',
-  'You sign in with this number. You check it by sending us one WhatsApp message. It is free.':
-    'Aap is number se sign in karenge. Ise check karne ke liye humein ek WhatsApp message bhejo. Yeh free hai.',
+  'You sign in with this number. You verify it by sending us one WhatsApp message. It is free.':
+    'Aap is number se sign in karenge. Ise verify karne ke liye humein ek WhatsApp message bhejo. Yeh free hai.',
   'Sign in instead': 'Iske badle sign in karo',
   'Setting up…': 'Gym ban raha hai…',
   'Create my gym': 'Gym banao',

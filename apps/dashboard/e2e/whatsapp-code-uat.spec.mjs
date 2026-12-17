@@ -211,7 +211,7 @@ for (const size of ['phone', 'computer']) {
     await start.getByLabel('Gym name').fill('Shakti Gym');
     await start.getByLabel('Your name').fill('Ramesh Sharma');
     await start.getByLabel('Your mobile number').fill(OWNER_PHONE);
-    await expect(start).toContainText('You sign in with this number. We check it with a code on WhatsApp.');
+    await expect(start).toContainText('You sign in with this number. We verify it with a code on WhatsApp.');
     await fillNewPin(start, '271828');
     await start.getByRole('checkbox', { name: /I agree to the MettleUp terms and the data agreement/ }).check();
     const alert = start.getByRole('alert');
@@ -233,7 +233,7 @@ for (const size of ['phone', 'computer']) {
     // Right code, but the server does not take the check: plain words, and the code is asked again.
     await start.getByLabel('Code from WhatsApp').fill(RIGHT);
     await start.getByRole('button', { name: 'Create my gym' }).tap();
-    await expect(alert).toHaveText('We could not check your mobile number. Ask for a new code on WhatsApp and try again.');
+    await expect(alert).toHaveText('We could not verify your mobile number. Ask for a new code on WhatsApp and try again.');
     await start.getByRole('button', { name: 'Get code on WhatsApp' }).tap();
     await expect(start.getByLabel('Code from WhatsApp')).toHaveValue('');
     await start.getByLabel('Code from WhatsApp').fill(RIGHT);

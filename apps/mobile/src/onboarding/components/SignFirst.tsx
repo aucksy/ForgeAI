@@ -48,6 +48,7 @@ import {
   eraseSheetBody,
   isOffline,
   otherWaysShown,
+  QA_LATE_NAME_MS,
   SIGN_FIRST_WORDS,
   signFirstFace,
   signInAsLine,
@@ -128,6 +129,10 @@ export function SignFirst({
   /** The way of the last sign-in: "Try again" (workouts did not come back) uses it again. */
   const lastWay = useRef<Way>('google');
   const lastName = useRef<NameParts>({ first: null, last: null, full: null });
+  /** R-1081 (D1b): this sign-in was answered by the QA stand-in (only then can the late-name mode run). */
+  const usedQa = useRef(false);
+  /** The QA stand-in asked for the late-name order (link late=1 or EXPO_PUBLIC_QA_LATE_NAME=1 in the build). */
+  const qaLate = useRef(false);
   // D2 / D-S5: the tick is asked every time the sign-in screen shows (it is the consent for the account).
   const agreement = useTermsAgreement('google', { always: true });
   const iphone = Platform.OS === 'ios';
@@ -200,6 +205,14 @@ export function SignFirst({
         return;
       case 'join':
         success();
+        // R-1081 F397 (design D1b): QA "late name" mode, the real Google order: the account counts as signed in
+        // first (the join screen draws with no name) and the name arrives 1,500 ms later. Test builds only.
+        if (usedQa.current && qaLate.current) {
+          const name = lastName.current;
+          onDone({ kind: 'join', name: { first: null, last: null, full: null } });
+          setTimeout(() => onDone({ kind: 'join', name }), QA_LATE_NAME_MS);
+          return;
+        }
         onDone({ kind: 'join', name: lastName.current });
         return;
       case 'setup':
@@ -233,6 +246,8 @@ export function SignFirst({
   /** Google or Apple, or the QA stand-in's made-up answer (QA builds: the qa-google link answers both buttons). */
   const ask = async (way: Way, onPicked: () => void): Promise<SignInAnswer> => {
     const qa = qaGoogleAnswer();
+    usedQa.current = qa != null;
+    qaLate.current = qa != null && (qa.late === true || process.env.EXPO_PUBLIC_QA_LATE_NAME === '1');
     if (qa) {
       setQaSaid(SIGN_FIRST_WORDS.qaSaid(way === 'apple' ? `Apple, ${qa.answer}` : qa.answer));
       if (qa.answer === 'cancel') return { kind: 'closed', way };

@@ -393,11 +393,11 @@ appId: com.mettleup.app
     visible:
       id: "join-quiet"
     timeout: 60000
-# R-917: the join screen's heading is "Join <gym>".
+# R-917: the join screen's heading is "Verify your gym membership to unlock MettleUp Plus".
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Join ${GYM}$"
+      FIND: "^Verify your gym membership to unlock MettleUp Plus$"
 - takeScreenshot: rel-f203-9-gym-join-screen
 - runFlow:
     file: sub-join-quiet-form.yaml

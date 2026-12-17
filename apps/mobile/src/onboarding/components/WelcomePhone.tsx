@@ -43,6 +43,7 @@ import { useAccount } from '@/store/accountStore';
 import { useRestoreAsk } from '@/cloud/restoreAsk';
 import { color, radius, space, type } from '@/theme/tokens';
 
+import { GYM_FIRST_WORDS } from '../gymFirst';
 import {
   goesStraightIn,
   foundBody,
@@ -259,7 +260,7 @@ export function WelcomePhone({
         setQa(true);
         const start = qaWaitStart(Date.now());
         setStep({ kind: 'waiting', start });
-        openWhatsApp(start);
+        openWa(start);
         return;
       }
       const stand = qaSignInAnswer();
@@ -281,7 +282,7 @@ export function WelcomePhone({
       if (!stillHere()) return;
       if (!r.ok) return setError(signInProblemWords(r.problem));
       setStep({ kind: 'waiting', start: r.start });
-      openWhatsApp(r.start);
+      openWa(r.start);
     } finally {
       setBusy(false);
     }
@@ -292,7 +293,13 @@ export function WelcomePhone({
   const waiting = step.kind === 'waiting' ? step.start : null;
   // R-658: back from WhatsApp, "Checking your number…" at once; after 20 s with nothing, "not got it yet".
   const [noAnswer, setNoAnswer] = useState(false);
-  const phase = useWaCheckPhase(waiting !== null, error !== null);
+  // R-1081 F422: when this screen last opened WhatsApp ("Opening WhatsApp…" until the app leaves, at most 4 s).
+  const [openedAt, setOpenedAt] = useState<number | null>(null);
+  const openWa = (s: CheckStart): void => {
+    setOpenedAt(Date.now());
+    openWhatsApp(s);
+  };
+  const phase = useWaCheckPhase(waiting !== null, error !== null, openedAt);
   useEffect(() => {
     // The QA made-up check (R-658) asks no server: the screen just waits.
     if (!waiting || waiting.id === QA_WAIT_ID) return;
@@ -446,7 +453,7 @@ export function WelcomePhone({
           noAnswer={noAnswer}
           openLabel={SIGN_IN.openWhatsApp}
           startAgainLabel={SIGN_IN.startAgain}
-          onOpen={() => openWhatsApp(step.start)}
+          onOpen={() => openWa(step.start)}
           onStartAgain={restart}
           testID="welcome-phone-waiting"
         />
@@ -455,7 +462,7 @@ export function WelcomePhone({
       {step.kind === 'saving' ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }} accessibilityLiveRegion="polite">
           <ActivityIndicator color={color.accent} />
-          <Text style={{ ...body, color: color.ink }}>{PHONE_ACCOUNT_WORDS.saving}</Text>
+          <Text style={{ ...body, color: color.ink }}>{GYM_FIRST_WORDS.checking}</Text>
         </View>
       ) : null}
 

@@ -56,7 +56,7 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: "^Join ${TGYM}$"
+            FIND: "^Verify your gym membership to unlock MettleUp Plus$"
       - runFlow:
           file: sub-see.yaml
           env:
@@ -180,7 +180,7 @@ appId: com.mettleup.app
       - openLink: "mettleup://qa-google?answer=ok&first=Riya&last=Life"
       # in-view: the top of the screen the app reopened on (the gym code waits on the phone)
       - extendedWaitUntil:
-          visible: "^Sign in to join ${TGYM}$|^Join ${TGYM}$"
+          visible: "^Sign in to join ${TGYM}$|^Verify your gym membership to unlock MettleUp Plus$"
           timeout: 60000
       - takeScreenshot: ${SHOT}-5-killed-reopened
       # in-view: the top of the screen the app reopened on

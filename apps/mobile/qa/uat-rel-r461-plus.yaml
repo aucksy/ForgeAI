@@ -465,6 +465,6 @@ appId: com.mettleup.app
       id: "join-quiet"
     timeout: 30000
 # in-view: the join screen opens at its top, where its heading is
-- assertVisible: "^Join (?!your gym$).+$"
+- assertVisible: "^Verify your gym membership to unlock MettleUp Plus$"
 - takeScreenshot: rel-r461-20-found
 - openLink: "mettleup://qa-plan?find=off&reset=1"

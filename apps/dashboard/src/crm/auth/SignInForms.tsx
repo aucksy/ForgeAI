@@ -310,9 +310,9 @@ export function StartGymForm({ onSignInInstead }: { onSignInInstead?: (phone: st
         placeholder="98290 12345"
         hint={
           inbound
-            ? t('You sign in with this number. You check it by sending us one WhatsApp message. It is free.')
+            ? t('You sign in with this number. You verify it by sending us one WhatsApp message. It is free.')
             : whatsApp
-              ? t('You sign in with this number. We check it with a code on WhatsApp.')
+              ? t('You sign in with this number. We verify it with a code on WhatsApp.')
               : t('You sign in with this number on any phone or computer.')
         }
       />

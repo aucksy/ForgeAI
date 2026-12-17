@@ -234,7 +234,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'New people join online, on a phone or a computer ("Your gym’s join link")',
     text:
       'New people can ask to become members from a phone or a computer, with no app. Open Settings, then "Invite members", and under "Your gym’s join link" tap "Send join link on WhatsApp", copy the link, or download the join poster. ' +
-      'They type their name, check their number with one WhatsApp message, pick one of your plans and a start day. They pay at the desk, not online. ' +
+      'They type their name, verify their number with one WhatsApp message, pick one of your plans and a start day. They pay online on the page or at the desk.' +
       'The request shows on Today under "Joined online". When they come in, tap "Make member": one form opens with their details, the plan they picked and the payment. Type what they paid and tap "Approve and make member". To say no, tap "Decline".',
   },
   {
@@ -556,6 +556,8 @@ export const ALL_HELP_ARTICLES = [
       '2. Tap "Verify with my phone number", then use WhatsApp to verify the number you gave your gym. You can also tap "Scan the QR code at your gym", or tap "Type a gym code", enter the code, and tap "Next". ' +
       '3. Check your name. Switch off "Additional benefits" if you do not want them. ' +
       '4. Tap "Join and verify with WhatsApp", send the message, and come back to the app. If your number is already verified, tap the join button. ' +
+      'The join screen asks you to verify your gym membership. If Google or Apple shared your name, it is filled in. ' +
+      'If you leave before verifying, the Gym tab keeps your gym\'s card. Tap "Verify with WhatsApp" to carry on. ' +
       'If your gym does not use MettleUp yet, tap "Recommend MettleUp to my gym".',
     screens: [
       'apps/mobile/src/app/(tabs)/shop.tsx',

@@ -11,6 +11,8 @@ export interface QaGoogle {
   answer: QaGoogleAnswer;
   first: string | null;
   last: string | null;
+  /** R-1081 (D1b): late=1: the name comes 1,500 ms after the account counts as signed in (the real Google order). */
+  late?: boolean;
 }
 
 /** Does this build carry the stand-in? Pass Constants.expoConfig?.extra. PURE. */
@@ -27,7 +29,7 @@ export function qaGoogleFrom(p: Record<string, string | undefined>): QaGoogle | 
     const t = (s ?? '').trim();
     return t ? t : null;
   };
-  return { answer: a, first: name(p.first), last: name(p.last) };
+  return { answer: a, first: name(p.first), last: name(p.last), ...(p.late === '1' ? { late: true } : {}) };
 }
 
 /** mettleup://qa-google?answer=... (two or three slashes). null = not a qa-google link with a valid answer. PURE. */

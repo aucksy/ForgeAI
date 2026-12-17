@@ -87,9 +87,22 @@ appId: com.mettleup.app
 # in-view: the prototype's join screen (Quiet list) opens at its top, where its heading is. A real phone shows it
 # verified ("Membership verified", the number locked); this QA build has no real proof (find-gym.tsx keeps none for
 # the made-up answer), so it shows the normal join screen; the verified look is his 2-minute check C5.
-- extendedWaitUntil:
-    visible: "^Join ${TGYM}$"
-    timeout: 30000
+# R-1081 (D3): the normal join screen's heading is "Verify your gym membership to unlock MettleUp Plus" on Android
+# and "Verify your gym membership" on the iPhone (no Plus words there).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: "^Verify your gym membership to unlock MettleUp Plus$"
+          timeout: 30000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: "^Verify your gym membership$"
+          timeout: 30000
 - assertNotVisible: "^You are a member of .*"
 - takeScreenshot: ${SHOT}-3-found-join-screen
 # D1: a join needs a verified number. Normal mode asks for the number here (the made-up answer stands in again);

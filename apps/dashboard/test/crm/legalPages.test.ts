@@ -125,6 +125,24 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
     for (const body of [en, hi]) expect(page).toContain(body.trimEnd());
   });
 
+  // onboarding-signup-fixes task 3.4 (owner, 17 Dec 2026): the Apple row of "Who else gets your data" names TestFlight
+  // (the iPhone test version) and what it sends us, in the English source, the Hindi source and the published page.
+  it('TestFlight: the Apple row says what TestFlight sends us, in English, Hindi and the published page', () => {
+    const en = src('privacy.body.html');
+    const hi = src('privacy-hi.body.html');
+    const page = readFileSync(pub('privacy.html'), 'utf8').replace(/\r\n/g, '\n');
+    const appleRow = (body: string) => body.slice(body.indexOf('<tr><td>Apple</td>'), body.indexOf('</tr>', body.indexOf('<tr><td>Apple</td>')));
+    for (const [name, body] of [['privacy.body.html', en], ['privacy-hi.body.html', hi], ['privacy.html', page]] as const) {
+      expect(body, name).toContain('TestFlight');
+      expect(appleRow(body), name).toContain('TestFlight');
+    }
+    expect(appleRow(en)).toContain("Gives you the iPhone test version of MettleUp through Apple's TestFlight app, and sends us any crash reports or feedback you choose to share");
+    expect(appleRow(en)).toContain('TestFlight does not give us your name or email when you install from our public test link');
+    // The negative: the old phone wording is gone from both English rows.
+    expect(en).not.toContain('Number checks');
+    expect(en).not.toContain('phone checks');
+  });
+
   // R-480 (owner, 13 Nov 2026: "privacy and policy wording are approved"): the 4 policy pages payment companies
   // look for are live, built from docs/legal like the others, with no draft line or blank slot left on them.
   it('R-480: refunds, shipping and delivery, contact and about are published from their approved source', () => {

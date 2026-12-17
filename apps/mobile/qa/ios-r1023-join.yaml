@@ -5,7 +5,7 @@
 #  1. a clean install, closed; the gym's link opens it on "Sign in to join QA Invite Gym" (R-1057 I1, I2: Google's
 #     button there); this test build opens the join screen behind "Other ways to start" (D20: store builds never show
 #     that link).
-#  2. the Quiet list "Join QA Invite Gym": the Plus line, the Name row, the Phone box with its caption and privacy
+#  2. the Quiet list "Verify your gym membership": the Plus line, the Name row, the Phone box with its caption and privacy
 #     line (D22), "Additional benefits" with its switch, "Review benefits", "Not your gym? Other ways to start",
 #     "Join and verify with WhatsApp", then "Verify later" (D1: it never joins).
 #  3. NEGATIVE: no "Join now, verify later", no old join form (no name box "gym-first-name", no "Join gym" button).

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { JOIN_QUIET_WORDS } from '@/onboarding/joinQuiet';
-import { plusWords } from '@/onboarding/plusWords';
+import { plusWords, type PlusWords } from '@/onboarding/plusWords';
 import { membershipView, type MembershipAnswer } from '@/shop/membership';
 
 // Flipped to true by the build commit (tests first: before it, each check is expected to fail).
@@ -16,11 +16,17 @@ const itBuilt = BUILT ? it : it.fails;
 const CARD_BUILT = false;
 const itCard = CARD_BUILT ? it : it.fails;
 
+/** The Gym tab and lead words (the verify words of R-1081 hold a function and are tested on their own). */
+function tabWords(w: PlusWords): Pick<PlusWords, 'lead' | 'verified' | 'unlock' | 'door' | 'stays'> {
+  return { lead: w.lead, verified: w.verified, unlock: w.unlock, door: w.door, stays: w.stays };
+}
+
 const NO_PHONE: MembershipAnswer = { ok: false, problem: 'NO_PHONE', gymName: 'Crispy Curves' };
 
 describe('plusWords on each phone', () => {
   itBuilt('Android: the prototype Plus words', () => {
-    expect(plusWords(false, false)).toEqual({
+    // R-1081 (D3): the join screen's verify words are checked in plusWords.test.ts; the Gym tab words here.
+    expect(tabWords(plusWords(false, false))).toEqual({
       lead: 'MettleUp Plus free',
       verified: 'MettleUp Plus is free',
       unlock: 'Unlock MettleUp Plus free',
@@ -30,7 +36,7 @@ describe('plusWords on each phone', () => {
   });
 
   itBuilt('iPhone with payments not live: every MettleUp feature free, never the word Plus', () => {
-    const w = plusWords(true, false);
+    const w = tabWords(plusWords(true, false));
     expect(w).toEqual({
       lead: 'every MettleUp feature free',
       verified: 'every MettleUp feature is free',
@@ -42,11 +48,13 @@ describe('plusWords on each phone', () => {
   });
 
   itBuilt('iPhone once payments are live: the same words as Android', () => {
-    expect(plusWords(true, true)).toEqual(plusWords(false, false));
+    expect(tabWords(plusWords(true, true))).toEqual(tabWords(plusWords(false, false)));
+    expect(plusWords(true, true).verifyTitle).toBe(plusWords(false, false).verifyTitle);
   });
 
   itBuilt('Android never reads the iPhone switch', () => {
-    expect(plusWords(false, true)).toEqual(plusWords(false, false));
+    expect(tabWords(plusWords(false, true))).toEqual(tabWords(plusWords(false, false)));
+    expect(plusWords(false, true).verifyTitle).toBe(plusWords(false, false).verifyTitle);
   });
 });
 

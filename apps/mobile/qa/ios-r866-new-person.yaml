@@ -2,8 +2,8 @@
 # the end. Run by .github/workflows/ios.yml on a SMALL iPhone simulator of its own (normal text size), with a fresh
 # ONLINE test gym the workflow made ("QA Invite Gym"): CODE.
 # The path: a fresh install (clearState), the app NOT running, then the invite link opens it (as tapping the link in
-# WhatsApp does once the app is installed). R-1059 (D1, D21): the welcome opens on the Quiet join screen "Join QA
-# Invite Gym" (behind the sign-in screen's "Other ways to start" in this test build, ios-sub-welcome-quiet.yaml); the
+# WhatsApp does once the app is installed). R-1059 (D1, D21): the welcome opens on the Quiet join screen "Verify your
+# gym membership" (behind the sign-in screen's "Other ways to start" in this test build, ios-sub-welcome-quiet.yaml); the
 # person fills it and taps "Join and verify with WhatsApp". The join waits for the WhatsApp proof: the test build's
 # 'joinProof' stand-in (mettleup://qa-plan?find=found, said on screen) answers "found", so the app opens on the Gym
 # tab with no setup questions. A real App Store install cannot be done in the cloud (the iPhone app is not on the App

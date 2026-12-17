@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { PLAY_URL, appBoot, appStoreUrl, deviceOf, inAppBrowser, joinPlayTarget, joinRedirect, joinSkipsPage, playForGym } from './appLink.js';
+import { PLAY_URL, appBoot, appStoreUrl, deviceOf, inAppBrowser, iphoneTarget, iphoneTestUrl, joinPlayTarget, joinRedirect, joinSkipsPage, playForGym } from './appLink.js';
 import worker from './worker.js';
 
 const UA = {
@@ -253,10 +253,15 @@ test('/j/<CODE> with the R-1013 switch off (main today): Android, a computer and
 
 // ---------------------------------------------------------------- R-1013: the gym link skips the page on Android
 
-test('R-1013 the switch JOIN_LINK_PLAY stays "off" on main until app 0.83.0+ is the production Android app', () => {
+test('R-1080 F398 the switches in wrangler.jsonc: JOIN_LINK_PLAY "off" or "on" (on only after task 4.0), IPHONE_TEST_URL empty until task 4.3', () => {
   const wr = readFileSync(new URL('./wrangler.jsonc', import.meta.url), 'utf8');
   const vars = JSON.parse(/"vars": (\{[^}]*\})/.exec(wr)[1]);
-  assert.equal(vars.JOIN_LINK_PLAY, 'off', 'turned on in one commit, with the deploy, once the app with the not-on-list journey (R-950) is in production');
+  assert.ok(['off', 'on'].includes(vars.JOIN_LINK_PLAY), `JOIN_LINK_PLAY is exactly "off" or "on", not ${JSON.stringify(vars.JOIN_LINK_PLAY)}`);
+  // "on" only with the task 4.0 gate line beside it (Play production 0.83.0+ read in Play Console).
+  assert.match(wr, /R-1080 F398: set to "on" only after task 4\.0 reads Play production 0\.83\.0\+/);
+  assert.equal(vars.IPHONE_TEST_URL, '', 'set only by task 4.3, after Apple approves a beta build with this change');
+  assert.match(wr, /IPHONE_TEST_URL {4}R-1080 F398: iPhone QR scans go to the TestFlight public link; set only by task 4\.3/);
+  assert.equal(iphoneTarget(vars), '', 'main today: an iPhone keeps the page');
 });
 
 test('R-1013 in-app browsers: every Android WebView (Instagram, Facebook, the Google app, any app) keeps the page; real browsers do not', () => {
@@ -417,4 +422,149 @@ test('the gym page and the app page: what each kind of phone is shown, and the Q
   assert.doesNotMatch(join + PAGE, /\b(available now on iPhone|download for iPhone)\b/i);
   const headers = readFileSync(new URL('../../apps/dashboard/public/_headers', import.meta.url), 'utf8');
   assert.match(headers, /\/get-app\r?\n {2}! Content-Security-Policy\r?\n\/get-app\.html\r?\n {2}! Content-Security-Policy/);
+});
+
+// ---------------------------------------------------------------- R-1080 F398: the gym QR by phone kind (gym-join-link spec)
+
+const TF = 'https://testflight.apple.com/join/g6kf32E3';
+const IPHONE_INSTAGRAM = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 Instagram 356.0.0.21.107 (iPhone15,3; iOS 18_1; en_IN; en; scale=3.00; 1290x2796; 653440000)';
+const GYM = { gymName: 'Shakti Gym', joinCode: 'QA0002' };
+
+test('R-1080 F398 iphoneTestUrl: only https://testflight.apple.com/join/<letters and digits>; iphoneTarget: the App Store wins', () => {
+  assert.equal(iphoneTestUrl({ IPHONE_TEST_URL: TF }), TF);
+  assert.equal(iphoneTestUrl({ IPHONE_TEST_URL: `  ${TF} ` }), TF, 'trimmed');
+  for (const bad of ['', 'https://example.com/join/x', 'http://testflight.apple.com/join/g6kf32E3', 'https://testflight.apple.com/join/', 'https://testflight.apple.com/join/g6kf32E3/', 'https://testflight.apple.com/join/g6k-f32', 'https://testflight.apple.com.evil.example/join/g6kf32E3', 'https://testflight.apple.com/join/g6kf32E3?x=1', 'testflight.apple.com/join/g6kf32E3', 'yes']) {
+    assert.equal(iphoneTestUrl({ IPHONE_TEST_URL: bad }), '', bad);
+  }
+  assert.equal(iphoneTestUrl({}), '');
+  assert.equal(iphoneTestUrl(undefined), '');
+  assert.equal(iphoneTarget({}), '');
+  assert.equal(iphoneTarget({ IPHONE_TEST_URL: TF }), TF);
+  assert.equal(iphoneTarget({ APP_STORE_URL: STORE }), STORE);
+  assert.equal(iphoneTarget({ APP_STORE_URL: STORE, IPHONE_TEST_URL: TF }), STORE, 'App Store address wins later');
+  assert.equal(iphoneTarget({ IPHONE_TEST_URL: 'https://example.com/join/x' }), '');
+  // The pages keep "App Store coming soon": appBoot never carries the TestFlight link.
+  assert.equal(appBoot({ IPHONE_TEST_URL: TF }, 'ios'), appBoot({}, 'ios'));
+});
+
+test('R-1080 F398 Android browser goes to Play: Chrome (and a Chrome tab from Lens or the Google app) with the switch on -> 302 with gym%3D<code>', async () => {
+  const rt = serverSays(GYM);
+  try {
+    for (const vars of [{ JOIN_LINK_PLAY: 'on' }, { JOIN_LINK_PLAY: 'on', IPHONE_TEST_URL: TF }]) {
+      const { env, seen } = fakeEnv(vars);
+      const res = await ask(env, '/j/QA0002', UA.androidChrome);
+      assert.equal(res.status, 302);
+      assert.equal(res.headers.get('Location'), 'https://play.google.com/store/apps/details?id=com.mettleup.app&referrer=gym%3DQA0002');
+      assert.deepEqual(seen, []);
+    }
+  } finally {
+    rt.restore();
+  }
+});
+
+test('R-1080 F398 Android in-app browser keeps the page: any "; wv)" WebView, Instagram and the Google app\'s own view, never a 302', async () => {
+  const rt = serverSays(GYM);
+  try {
+    for (const k of ['anyWebView', 'instagram', 'googleApp', 'facebookInApp']) {
+      rt.appended.length = 0;
+      const vars = { JOIN_LINK_PLAY: 'on', IPHONE_TEST_URL: TF };
+      const { env, seen } = fakeEnv(vars);
+      const res = await ask(env, '/j/QA0002', UA[k]);
+      assert.equal(res.status, 200, k);
+      assert.equal(res.headers.get('Location'), null, k);
+      assert.deepEqual(seen, ['/join'], k);
+      assert.ok(rt.appended.includes(appBoot(vars, 'android')), k);
+    }
+  } finally {
+    rt.restore();
+  }
+});
+
+test('R-1080 F398 iPhone (Safari and Instagram): page while IPHONE_TEST_URL is empty or wrong; 302 to TestFlight once set; the App Store wins', async () => {
+  const rt = serverSays(GYM);
+  try {
+    for (const ua of [UA.iphoneSafari, IPHONE_INSTAGRAM]) {
+      assert.equal(deviceOf(ua), 'ios');
+      for (const vars of [{}, { IPHONE_TEST_URL: '' }, { IPHONE_TEST_URL: 'https://example.com/join/x' }]) {
+        rt.appended.length = 0;
+        const { env, seen } = fakeEnv({ JOIN_LINK_PLAY: 'on', ...vars });
+        const res = await ask(env, '/j/QA0002', ua);
+        assert.equal(res.status, 200, `${JSON.stringify(vars)} ${ua}`);
+        assert.equal(res.headers.get('Location'), null);
+        assert.deepEqual(seen, ['/join']);
+        assert.ok(rt.appended.includes(appBoot({}, 'ios')), 'the page still says "App Store coming soon"');
+      }
+      const tf = await ask(fakeEnv({ JOIN_LINK_PLAY: 'on', IPHONE_TEST_URL: TF }).env, '/j/QA0002', ua);
+      assert.equal(tf.status, 302, ua);
+      assert.equal(tf.headers.get('Location'), TF, ua);
+      assert.equal(tf.headers.get('Cache-Control'), 'no-store');
+      assert.equal(tf.headers.get('Vary'), 'User-Agent');
+      const both = await ask(fakeEnv({ APP_STORE_URL: STORE, IPHONE_TEST_URL: TF }).env, '/j/QA0002', ua);
+      assert.equal(both.status, 302);
+      assert.equal(both.headers.get('Location'), STORE, 'App Store address wins later');
+    }
+  } finally {
+    rt.restore();
+  }
+});
+
+test('R-1080 F398 /app on an iPhone: 302 to TestFlight once set; a wrong address keeps the "coming soon" page; the App Store wins', async () => {
+  const set = fakeEnv({ IPHONE_TEST_URL: TF });
+  for (const ua of [UA.iphoneSafari, IPHONE_INSTAGRAM, UA.ipad]) {
+    const res = await ask(set.env, '/app', ua);
+    assert.equal(res.status, 302, ua);
+    assert.equal(res.headers.get('Location'), TF, ua);
+  }
+  assert.deepEqual(set.seen, []);
+  const wrong = await ask(fakeEnv({ IPHONE_TEST_URL: 'https://example.com/join/x' }).env, '/app', UA.iphoneSafari);
+  assert.equal(wrong.status, 200);
+  assert.match(await wrong.text(), /"appStore":""/);
+  const both = await ask(fakeEnv({ APP_STORE_URL: STORE, IPHONE_TEST_URL: TF }).env, '/app', UA.iphoneSafari);
+  assert.equal(both.headers.get('Location'), STORE);
+  // Android /app is unchanged: Google Play.
+  const android = await ask(set.env, '/app', UA.androidChrome);
+  assert.equal(android.headers.get('Location'), PLAY_URL);
+});
+
+test('R-1080 F398 still works: WhatsApp previews get the page and a computer gets the QR page, with both switches set', async () => {
+  const rt = serverSays(GYM);
+  try {
+    const vars = { JOIN_LINK_PLAY: 'on', IPHONE_TEST_URL: TF };
+    for (const [k, device] of [['whatsappAndroid', 'bot'], ['whatsappIphone', 'bot'], ['windows', 'other'], ['mac', 'other']]) {
+      rt.appended.length = 0;
+      const { env, seen } = fakeEnv(vars);
+      const res = await ask(env, '/j/QA0002', UA[k]);
+      assert.equal(res.status, 200, k);
+      assert.equal(res.headers.get('Location'), null, k);
+      assert.deepEqual(seen, ['/join'], k);
+      assert.ok(rt.appended.includes(appBoot(vars, device)), `${k} is told it is "${device}"`);
+    }
+    for (const k of ['whatsappIphone', 'windows']) {
+      const res = await ask(fakeEnv(vars).env, '/app', UA[k]);
+      assert.equal(res.status, 200, `/app ${k}`);
+    }
+  } finally {
+    rt.restore();
+  }
+});
+
+test('R-1080 F398 wrong code: Android Chrome and a computer get the 404 page; an iPhone goes to TestFlight before any gym lookup (design D12)', async () => {
+  const rt = serverSays(null);
+  try {
+    const vars = { JOIN_LINK_PLAY: 'on', IPHONE_TEST_URL: TF };
+    for (const k of ['androidChrome', 'windows']) {
+      const { env, seen } = fakeEnv(vars);
+      const res = await ask(env, '/j/NOPE00', UA[k]);
+      assert.equal(res.status, 404, k);
+      assert.equal(res.headers.get('Location'), null, k);
+      assert.deepEqual(seen, ['/join'], k);
+    }
+    rt.calls.length = 0;
+    const ios = await ask(fakeEnv(vars).env, '/j/NOPE00', UA.iphoneSafari);
+    assert.equal(ios.status, 302);
+    assert.equal(ios.headers.get('Location'), TF, 'the app\'s own gym search handles a wrong code');
+    assert.deepEqual(rt.calls, [], 'no gym lookup for an iPhone');
+  } finally {
+    rt.restore();
+  }
 });

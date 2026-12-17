@@ -1,5 +1,5 @@
 # Part UAT, R-658 (F292, owner 29 Nov 2026): back from WhatsApp, the phone sign-in on the welcome screen says
-# "Checking your number…" AT ONCE (spinner, "This takes a few seconds.", no big "Open WhatsApp", no send words, no
+# "Verifying your number…" AT ONCE (spinner, "This takes a few seconds.", no big "Open WhatsApp", no send words, no
 # code line), and only 20 seconds after coming back with still no message "We have not got your message yet" with
 # what to check, the code line and a big "Open WhatsApp again". A small "Start again" is there the whole time.
 # Design: docs/designs/R-658.md sections 4 and 4b. Rule: src/onboarding/waCheckPhase.ts; view: WaCheckWaiting.tsx.
@@ -11,7 +11,7 @@
 # launchApp with stopApp: false (Maestro's launchApp stops the app unless told not to), as uat-rel-r436-a-memory.yaml
 # does. Only Android's background counts as leaving (awayAfter). RISKS, read the failure picture first:
 #  - if the browser opened INSIDE the app's own task, launchApp brings back the browser page, not the app (the
-#    wait for "Checking your number" fails with the browser in the picture);
+#    wait for "Verifying your number" fails with the browser in the picture);
 #  - if the app went to the background before the waiting screen's AppState listener was on (WhatsApp/browser
 #    opened faster than React drew the screen), the return is not seen and the send look stays: that would be a
 #    real app bug (the same race exists on a real phone), not a flow problem.
@@ -19,12 +19,12 @@
 # the thing is absent) between launchApp and those checks; taps on the spinner screen get waitToSettleTimeoutMs:
 # 300 (D:/Brain/Lessons/maestro-tap-on-a-ticking-screen.md: an animated screen never settles).
 # Types (R-364):
-#  1. happy path: send look before leaving (only when nothing opened, see 2); back: "Checking your number…" and
+#  1. happy path: send look before leaving (only when nothing opened, see 2); back: "Verifying your number…" and
 #     "This takes a few seconds."; still checking about 10 s later; at 20 s "We have not got your message yet",
 #     its body, the code line, "Open WhatsApp again", "Start again".
 #  2. negative (assertNotVisible): while checking, no "Open WhatsApp", no "Send the message in WhatsApp", no code
 #     line, no "We have not got your message yet"; in the slow look no plain "Open WhatsApp" and no spinner line.
-#  3. interruption, again: "Open WhatsApp again", leave and come back: "Checking your number…" for 20 s again
+#  3. interruption, again: "Open WhatsApp again", leave and come back: "Verifying your number…" for 20 s again
 #     (each return starts the 20 s again, section 4 point 4).
 #  4. "Start again" from the slow look and from the checking look: back to the number box ("Verify with WhatsApp").
 # Its own fresh install (clearState). Runs inside part u203 (run-device-qa.sh), alone with only=u203 and in the
@@ -115,9 +115,9 @@ appId: com.mettleup.app
       - assertVisible: "^To \\+91 90000 99999: MettleUp code 123456$"
       # in-view: the same card.
       - assertVisible: "^Start again$"
-      - assertNotVisible: "^Checking your number.*"
+      - assertNotVisible: "^Verifying your number.*"
       - takeScreenshot: rel-r658-2-send-look
-# ---------------------------------------------------------------- 2. leave, come back: "Checking your number…" at once
+# ---------------------------------------------------------------- 2. leave, come back: "Verifying your number…" at once
 - pressKey: Home
 - launchApp:
     stopApp: false
@@ -129,7 +129,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Checking your number…$"
+      FIND: "^Verifying your number…$"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -156,7 +156,7 @@ appId: com.mettleup.app
     timeout: 9000
     optional: true
 # in-view: the same card, not moved since the last check.
-- assertVisible: "^Checking your number…$"
+- assertVisible: "^Verifying your number…$"
 - assertNotVisible: "^We have not got your message yet$"
 # ---------------------------------------------------------------- 3. 20 s after the return, still nothing: "not got it yet"
 # in-view: the title replaces the spinner line in the same card.
@@ -176,7 +176,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Still checking for your message…$"
+      FIND: "^Still waiting for your WhatsApp message…$"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -190,7 +190,7 @@ appId: com.mettleup.app
     env:
       FIND: "^Start again$"
 - assertNotVisible: "^Open WhatsApp$"
-- assertNotVisible: "^Checking your number…$"
+- assertNotVisible: "^Verifying your number…$"
 - assertNotVisible: "^This takes a few seconds\\.$"
 - assertNotVisible: "^Send the message in WhatsApp$"
 # No internet problem here (the made-up check asks no server): never the offline words.
@@ -213,7 +213,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Checking your number…$"
+      FIND: "^Verifying your number…$"
 - assertNotVisible: "^We have not got your message yet$"
 - assertNotVisible: "^Open WhatsApp again$"
 - assertNotVisible: "^Open WhatsApp$"
@@ -243,7 +243,7 @@ appId: com.mettleup.app
       FIND: "^Your mobile number$"
 - assertNotVisible: "^We have not got your message yet$"
 - assertNotVisible: "^Open WhatsApp again$"
-- assertNotVisible: "^Checking your number…$"
+- assertNotVisible: "^Verifying your number…$"
 - takeScreenshot: rel-r658-6-start-again-from-slow
 # ---------------------------------------------------------------- 4b. "Start again" while checking: the number box
 # The boxes keep what was typed (Start again only goes back to the form).
@@ -263,7 +263,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Checking your number…$"
+      FIND: "^Verifying your number…$"
 # The spinner never lets the screen settle: tap without waiting for it.
 - tapOn:
     text: "^Start again$"
@@ -277,7 +277,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Verify with WhatsApp$"
-- assertNotVisible: "^Checking your number…$"
+- assertNotVisible: "^Verifying your number…$"
 - assertNotVisible: "^We have not got your message yet$"
 # The old check's 20-second timer must not bring the slow look back: back on the form, nothing comes up.
 # in-view: the form at the top of the welcome page; this wait is a 22-second pause.

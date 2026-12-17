@@ -125,7 +125,7 @@ import { JoinQuiet } from './JoinQuiet';
 import { JOIN_QUIET_WORDS, quietJoinShown, quietStartName, welcomeJoinView } from '../joinQuiet';
 import { firstScreen, isOffline } from '../signFirst';
 import { GYM_FIRST_WORDS } from '../gymFirst';
-import { backTryAnother, clearJoined, dropBackFind, dropHeldJoin, joinBackFound, restartVerify, resumeHeld, resumeJoined, useGymFirst } from '../gymFirstApi';
+import { backTryAnother, clearJoined, dropBackFind, dropHeldJoin, joinBackFound, restartVerify, resumeHeld, resumeJoined, showBackupNoteOnce, useGymFirst } from '../gymFirstApi';
 import { backPressAction, type BackStep } from '@/shop/comeBack';
 import { numberTakenButtons } from '../numberTaken';
 import { NumberTaken } from './NumberTaken';
@@ -554,7 +554,10 @@ export function WelcomeScreen() {
     useGymFirst.setState({ landOnGym: true });
     try {
       const r = await finishStraightIn(first, gymName);
-      if (r === 'in') clearJoined();
+      if (r === 'in') {
+        clearJoined();
+        showBackupNoteOnce();
+      }
       else useGymFirst.setState({ landOnGym: false });
     } catch (e) {
       console.warn('[welcome] could not finish after Verify later; asking the questions', e);

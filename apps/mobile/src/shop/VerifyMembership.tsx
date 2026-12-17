@@ -10,7 +10,6 @@ import { mobileInput } from '@forgeai/theme';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, Text, TextInput, View } from 'react-native';
 
-import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { Card, GhostButton, PrimaryButton, type GhostButtonProps } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { NumberTaken } from '@/onboarding/components/NumberTaken';
@@ -83,7 +82,8 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
   const signedIn = useAccount((s) => s.account != null);
   const [under18, setUnder18] = useState(false);
   const [busy, setBusy] = useState(false);
-  const phase = useWaCheckPhase(step === 'waiting', error !== null);
+  const openedAt = useGymFirst((s) => s.openedAt);
+  const phase = useWaCheckPhase(step === 'waiting', error !== null, openedAt);
 
   useEffect(() => {
     let live = true;
@@ -172,7 +172,7 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
           startAgainLabel={FIND_GYM.startAgain}
           onOpen={() => openWhatsApp(start)}
           onStartAgain={restartVerify}
-          busyLine={step === 'saving' ? PHONE_ACCOUNT_WORDS.saving : step === 'checking' ? GYM_FIRST_WORDS.checking : null}
+          busyLine={step === 'saving' || step === 'checking' ? GYM_FIRST_WORDS.checking : null}
           testID="verify-membership-waiting"
         />
       ) : null}

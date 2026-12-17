@@ -1,7 +1,7 @@
 /**
  * R-972 (10 Dec 2026): two gaps in R-917's "Verify with WhatsApp" (found by the R-967 goldfish critic).
  *  1. The phone refuses to save the running check: WhatsApp is NOT opened by itself, and the waiting card says to
- *     keep MettleUp open (its own field, so R-658's "Checking your number…" step still runs after the member is back).
+ *     keep MettleUp open (its own field, so R-658's "Verifying your number…" step still runs after the member is back).
  *  2. A fast double tap starts ONE check (one server check, one WhatsApp open). A check that answers after the screen
  *     was reset (Start again, Erase, Leave gym) is dropped.
  * Design: docs/designs/R-972.md.
@@ -131,7 +131,7 @@ describe('gap 1: the phone refuses to save the running check', () => {
     expect(s.step).toBe('waiting');
     expect(s.start?.id).toBe('chk-1');
     expect(s.saveFailed).toBe(true);
-    // Its own field: `error` stays empty so R-658's "Checking your number…" step still runs after the member is back.
+    // Its own field: `error` stays empty so R-658's "Verifying your number…" step still runs after the member is back.
     expect(s.error).toBeNull();
     expect(GYM_FIRST_WORDS.saveFailed).toMatch(/Keep MettleUp open, then tap Open WhatsApp/);
   });
