@@ -40,9 +40,10 @@ happens or not at all.
 - WHEN a number has two phone accounts (an old one and a newer one)
 - THEN only the newer one is looked at; the old one stays, whatever happens to the newer one
 
-#### Scenario: an account older than the test is kept
-- WHEN the found account was made more than 1 day before the person first joined this gym (a personal account)
-- THEN it stays untouched and the panel says "because it was made before they joined this gym"
+#### Scenario: an account older than the test is reset too (0166)
+- WHEN the found account was made more than 1 day before the person first joined this gym (for example a parent's own account on the test phone)
+- THEN it is reset like any other found account, unless a keep rule (staff, Plus, real gym, another gym member) holds
+- AND the pop-up no longer says an account made before they joined is kept (owner, 17 Dec 2026: "Yes, delete it")
 
 #### Scenario: an account shared with another test member is kept
 - WHEN the found account is also linked to another gym member
@@ -130,7 +131,7 @@ happens or not at all.
 
 #### Scenario: the panel says why an account was kept
 - WHEN an account was kept and none reset
-- THEN Members shows the kept line with the first reason in the order staff, Plus, real gym, another gym member, older
+- THEN Members shows the kept line with the first reason in the order staff, Plus, real gym, another gym member (older only for a stored answer from before 0166)
 - AND that line, the mixed line and the no-account line have the amber warning border; a full reset keeps the plain border (build, 3.2 review)
 
 #### Scenario: Hinglish

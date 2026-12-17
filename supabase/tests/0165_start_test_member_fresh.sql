@@ -1,4 +1,4 @@
--- F395 test (0165: "Start as a new member", the Crispy Curves test gym only). Runs in CI after every migration
+-- F395 test (0165 + 0166: "Start as a new member", the Crispy Curves test gym only). Runs in CI after every migration
 -- (scripts/ci/db_checks.sh). Built like 0132_remove_test_member.sql. It ALWAYS ends in an error:
 --   "RESULT PASS (n checks)"  - everything worked; the error only undoes the test rows;
 --   "RESULT FAIL: ..."         - the checks that failed (label:what came back).
@@ -248,11 +248,11 @@ begin
   fails := fails || pg_temp.t165_is('c9 phone account of the typed number still there', (select count(*)::text from auth.users where id = uh), '1');
   checks := checks + 2;
 
-  -- c15 Jaya: older personal account.
+  -- c15 Jaya: older personal account (a parent's phone). 0166 (owner, 17 Dec 2026: "Yes, delete it"): reset too.
   r := pg_temp.t165_go(kop, null, aj);
-  fails := fails || pg_temp.t165_is('c15 older account kept', (r->'accounts'->>'reset') || '/' || (r->'accounts'->'kept')::text, '0/["OLDER"]');
-  fails := fails || pg_temp.t165_is('c15 user and items still there', (
-      (select count(*) from auth.users where id = uj) + (select count(*) from public.member_items where member_id = uj))::text, '2');
+  fails := fails || pg_temp.t165_is('c15 older account reset', (r->'accounts'->>'reset') || '/' || (r->'accounts'->'kept')::text, '1/[]');
+  fails := fails || pg_temp.t165_is('c15 user and items gone', (
+      (select count(*) from auth.users where id = uj) + (select count(*) from public.member_items where member_id = uj))::text, '0');
   checks := checks + 2;
 
   -- c16 Kiran: only the newest phone account of the number.

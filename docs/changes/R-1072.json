@@ -33,6 +33,7 @@
     "openspec/changes/start-as-new-member/verify.md",
     "supabase/migrations/0151_reinstall_joins_up.sql",
     "supabase/migrations/0165_start_test_member_fresh.sql",
+    "supabase/migrations/0166_start_fresh_older_too.sql",
     "supabase/tests/0165_start_test_member_fresh.sql",
     "supabase/tests/security.sql"
   ],
