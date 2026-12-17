@@ -168,6 +168,8 @@ declare
     'member_plan_day',
     -- 0132 (R-915): "Remove test member" on the owner's TEST gym (each checks the key itself via _owner_gym; owner only).
     'owner_test_gym_status','owner_remove_test_member','owner_test_removed_ids',
+    -- 0165 (F395): "Start as a new member" on the owner's TEST gym (checks the key itself via _owner_gym; owner only).
+    'owner_start_test_member_fresh',
     -- 0146 (R-914): remove the older of a "Possible duplicate" pair, or keep both (checks the key itself: _owner_only_gym).
     'owner_app_member_twin'];
   -- 0032: the member's own cloud copy and "Delete my account" (each acts on auth.uid() only).
