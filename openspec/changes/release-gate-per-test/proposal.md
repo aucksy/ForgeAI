@@ -179,4 +179,5 @@ See design.md, "Impact map".
 - Chat: 934d14cf-54bc-4a3a-b0ea-42336fae3446
 - Critic review: done (review.md: round 1 goldfish-critic 5 A, 6 B, 4 C, plus 1 self-review find; round 2 on the 17 Dec additions 3 A, 6 B, 3 C, plus 1 self-review find; round 3 on the A fixes 2 A, 1 B; every one answered in design.md "Critic answers")
 - Owner yes: "So you have my permission to make changes to achieve this goal." (16 Dec 2026 16:58 UTC)
+- Owner yes: "Man, I need this testing framework ready as soon as possible, so you don't have to wait for me to start builds and all. Just do it. Just get it done." (17 Dec 2026, evening IST; item 117 decisions delegated to Claude, decision 39)
 - No new design: no screen changes; workflows and scripts only

@@ -316,6 +316,16 @@ class Preflight(unittest.TestCase):
                          [("qa", "", "default")])
         self.assertEqual(rp.dispatch_plan({"ci": "wait", "missing": []}), [])
 
+    def test_several_partial_runs_start_side_by_side(self):
+        # R-1069: the gate asks for up to 3 partial runs per phone ("only1;only2"); a fix-me blocker starts nothing.
+        rep = {"ci": "pass", "missing": ["default", "owner", "fix-me list"], "partial": {"default": "c,j;u750", "owner": ""}}
+        self.assertEqual(rp.dispatch_plan(rep), [("qa", "c,j", "default"), ("qa", "u750", "default"), ("qa", "", "owner")])
+        self.assertEqual(rp.missing_lines(rep), [
+            "phone run, profile default: a green partial run with only=c,j",
+            "phone run, profile default: a green partial run with only=u750",
+            "phone run, profile owner: a green whole run on API 34 covering this commit",
+            "fix-me list: needs a fix first (the release check's summary says what)"])
+
     def test_missing_lines_say_exactly_what(self):
         out = rp.missing_lines({"ci": "wait", "missing": ["default"], "partial": {"default": "u731,uat"}})
         self.assertEqual(out, ["build check (ci.yml): still running",

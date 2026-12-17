@@ -1,0 +1,80 @@
+{
+  "id": "R-1069",
+  "title": "A release re-runs only the tests that failed",
+  "lane": "standard",
+  "family": "Slow releases: one red test meant a new 3 to 4.5 hour whole round (F406 part C)",
+  "findings": [
+    "openspec/changes/release-gate-per-test",
+    "F406",
+    "docs/TIME-LOST/rca-2026-12-16.md part C"
+  ],
+  "approved_by": "",
+  "status": "active",
+  "session_id": "57770703-8780-44b6-9006-ae1f525e0729",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/qa-autostart.yml",
+    ".github/workflows/qa-device.yml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "docs/changes/R-1069.json",
+    "docs/system-map/journeys/F-server-613.json",
+    "openspec/changes/release-gate-per-test/.openspec.yaml",
+    "openspec/changes/release-gate-per-test/proposal.md",
+    "openspec/changes/release-gate-per-test/tasks.md",
+    "openspec/changes/release-gate-per-test/verify-map.md",
+    "openspec/changes/release-gate-per-test/verify.md",
+    "scripts/ci/phone_gate.py",
+    "scripts/ci/qa_dispatch.py",
+    "scripts/ci/qa_shards.py",
+    "scripts/ci/release_preflight.py",
+    "scripts/ci/release_scope.py",
+    "scripts/ci/test_phone_gate.py",
+    "scripts/ci/test_qa_shards.py",
+    "scripts/ci/test_release_speed.py"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "release-check scripts and test workflows only; no app code",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/release-gate-per-test/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md (goldfish-critic, 17 Dec 2026)"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

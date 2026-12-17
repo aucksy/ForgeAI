@@ -30,14 +30,26 @@ log() {
   case "$*" in "part "*" start"*|"gate part "*" begins"*) qa_failfast ;; esac
   echo "[qa] $*" | tee -a "$OUT/timeline.txt"
 }
+# R-1069 (critic round 3): bash runs this when it cannot find a command or function (a part or helper function moved
+# below its call, renamed or deleted). It runs in a subshell, so it cannot set status: it leaves a line in
+# not-found.txt, and the run's end turns red on it (the last lines of this file).
+rm -f "$OUT/not-found.txt"
+command_not_found_handle() {
+  echo "[qa] COMMAND NOT FOUND: $1" | tee -a "$OUT/timeline.txt" >&2
+  echo "$1" >> "$OUT/not-found.txt"
+  return 127
+}
 # 12 Nov 2026 (owner, 11 Nov: "fail fast"): with QA_FAILFAST=1 (every piece of a whole run, qa-device.yml) the
 # emulator stops before the NEXT part once a part failed, instead of running the rest for hours; the matrix
 # then cancels the other shards of the round. The failed part still finishes (its screenshot, hierarchy and
 # FAILED line), and the evidence so far is uploaded. Checked where every part starts (its "part X start" line).
 qa_failfast() {
-  [ "${QA_FAILFAST:-}" = 1 ] && [ "${status:-0}" != 0 ] || return 0
+  [ "${QA_FAILFAST:-}" = 1 ] || return 0
   # R-884 (T-03): inside a u-part that may still run again whole (upart below), fail fast waits for its end.
   [ -z "${UPART:-}" ] || return 0
+  # R-1069: a red u-part keeps status as it was and goes on UPART_REDS (upart below)
+  [ -z "${UPART_REDS:-}" ] || status=1
+  [ "${status:-0}" != 0 ] || return 0
   echo "[qa] FAIL FAST: a part failed (the FAILED line above); this emulator stops here, before the next part." | tee -a "$OUT/timeline.txt"
   if [ -n "${QA_SHARD_LIST:-}" ]; then
     printf 'parts=%s\nextra=%s\nstatus=%s\nstopped=fail-fast\n' "$QA_SHARD_LIST" "${QA_EXTRA_LIST:-}" "$status" > "$OUT/shard-done.txt"
@@ -5528,21 +5540,33 @@ phone_restore() {
   fi
   log "phone put back for the second try: clock $(adb shell date 2>/dev/null | tr -d '\r'), settings$PH_VALS, size ${PH_SIZE:-default}, density ${PH_DENS:-default}, dark mode ${PH_NIGHT:-?}"
 }
+UPART_REDS=""  # R-1069: the u-parts that ended red (upart); the run ends red when any did (its last lines)
 upart() {  # $1 = u-part name, $2 = its function (named on the line for flows_to_check.py): runs it, and once
   # more whole when the first try is red (T-03)
-  local n="$1" fn="${2:-part_$1}" up prev first f w0
+  local n="$1" fn="${2:-part_$1}" up prev first f w0 rc
   up=$(echo "$n" | tr '[:lower:]' '[:upper:]')
   log "gate part $up begins"
-  case " $NO_RETRY " in *" $n "*) "$fn"; return ;; esac
+  # R-1069: a NO_RETRY part runs once, with its own status like any u-part, and ends with a line of its own
+  case " $NO_RETRY " in *" $n "*)
+    prev=$status; status=0
+    "$fn"; rc=$?
+    [ "$rc" != 127 ] || { status=1; log "PART $up FAILED: its function $fn was not found (exit 127)"; }
+    if [ "$status" = 0 ]; then log "PART $up PASSED on its first try (it never runs twice)"; status=$prev; return 0; fi
+    log "NO RETRY $up: red on its only try (this part never runs twice)"
+    UPART_REDS="$UPART_REDS $n"; status=$prev; return 1 ;;
+  esac
   prev=$status; status=0; UPART=$n; UPART_APPBUG=0; UPART_FLOWS=""
   phone_snapshot
   # R-1070: count the WHY lines before the first try, so "first" below is this part's own (or empty: part X)
   w0=$(grep -c "\[qa\] WHY " "$OUT/timeline.txt" 2>/dev/null); w0=${w0:-0}
-  "$fn"
-  if [ "$status" = 0 ]; then UPART=""; status=$prev; return 0; fi
+  "$fn"; rc=$?
+  # R-1069 (critic round 2, A3): a part function the runner cannot find (moved below its call, renamed) is red
+  [ "$rc" != 127 ] || { status=1; log "PART $up FAILED: its function $fn was not found (exit 127)"; }
+  # R-1069: the release gate counts a u-part of a red piece only from this green end line (or FLAKY below)
+  if [ "$status" = 0 ]; then log "PART $up PASSED on its first try"; UPART=""; status=$prev; return 0; fi
   if [ "$UPART_APPBUG" = 1 ] || [ "${QA_RETRY:-1}" = 0 ]; then
     [ "$UPART_APPBUG" = 1 ] && log "NO RETRY $up: the first try showed an APP BUG (the WHY line above)"
-    UPART=""; status=1; return 1
+    UPART=""; UPART_REDS="$UPART_REDS $n"; status=$prev; return 1
   fi
   first=$(grep "\[qa\] WHY " "$OUT/timeline.txt" 2>/dev/null | tail -n +$((w0 + 1)) | tail -1 | sed 's/^\[qa\] WHY //' | cut -c1-300)
   log "RETRY $up: the part failed once (${first:-see the FAILED line above}); the phone is put back and the whole part runs once more from its own start"
@@ -5554,7 +5578,8 @@ upart() {  # $1 = u-part name, $2 = its function (named on the line for flows_to
   done
   phone_restore
   status=0; UPART_APPBUG=0; UPART_FLOWS=""
-  "$fn"
+  "$fn"; rc=$?
+  [ "$rc" != 127 ] || { status=1; log "PART $up FAILED: its function $fn was not found (exit 127)"; }
   UPART=""
   if [ "$status" = 0 ]; then
     log "FLAKY $up: failed on the first try, passed when the whole part ran again; not a blocker (qa-out/flaky.jsonl)"
@@ -5563,7 +5588,8 @@ upart() {  # $1 = u-part name, $2 = its function (named on the line for flows_to
     return 0
   fi
   log "PART $up FAILED TWICE (the first try is kept in try1/)"
-  status=1
+  # R-1069 (critic round 2, A1): status stays what it was outside the u-parts; the run ends red through UPART_REDS
+  UPART_REDS="$UPART_REDS $n"; status=$prev
   return 1
 }
 qa_runs u701 && ! qa_runs uat && { upart u701 part_u701; }
@@ -6330,6 +6356,15 @@ python3 "$QA_DIR/qa_report.py" scan "$OUT" | tee -a "$OUT/timeline.txt"
 # Every step Maestro did not run (a conditional whose condition was false, an optional tap whose
 # target was not on screen), as SKIPPED lines in the timeline (audit QA-10).
 python3 "$QA_DIR/qa_report.py" skipped "$OUT" | tee -a "$OUT/timeline.txt"
+# R-1069 (critic round 2, A1): a red u-part left status as it was (upart), so this line says whether anything OUTSIDE
+# the u-parts failed (start-up, an old part, a fixture, the crash scan above): the release gate counts a green u-part
+# end line of a red piece only when it says 0. Then the run ends red when any u-part was red. Critic round 3: a
+# command the shell could not find anywhere in the run counts as outside the u-parts (every part of the piece again).
+if [ -s "$OUT/not-found.txt" ]; then
+  status=1; log "COMMAND NOT FOUND in this run: $(sort -u "$OUT/not-found.txt" | tr '\n' ' ')"
+fi
+log "status outside the u-parts: $status (red u-parts:${UPART_REDS:- none})"
+[ -z "${UPART_REDS:-}" ] || status=1
 log "done, status $status"
 if [ -n "$QA_SHARD_LIST" ]; then
   printf 'parts=%s\nextra=%s\nstatus=%s\n' "$QA_SHARD_LIST" "$QA_EXTRA_LIST" "$status" > "$OUT/shard-done.txt"

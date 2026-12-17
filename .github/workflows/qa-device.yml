@@ -23,8 +23,10 @@ name: Device QA (Android emulator)
 #   0-affected the parts that use what changed since the last green whole run of this phone
 #              (scripts/ci/flows_to_check.py; skipped when none, or more than AFFECTED_MAX);
 #   1..6       the shards (no shard over ~2 h; the opt-in "uat" chain is split over 4-6).
-# Fail fast (R-884, 4 Dec 2026): a red canary cancels the whole round; a red part anywhere else stops only
-# its own piece (the emulator stops before its next part, QA_FAILFAST) and the other shards run on.
+# Fail fast (R-884, 4 Dec 2026): a red canary cancels the whole round. R-1069 (17 Dec 2026, F406 part 4): a red
+# part anywhere else no longer stops its piece (QA_FAILFAST is not set): every part runs to its end, so the release
+# gate re-runs only the red parts (phone_gate.py), not every part after them. A red piece now runs to its end
+# instead of stopping early, so a red round can take as long as a green one (its longest piece, about 130 min).
 # A newer whole run on the same branch and phone waits for an older one still running (R-1050; concurrency below).
 # After fixing a phone-test file, do NOT re-run the failed jobs: a re-run uses the OLD commit's test files.
 # Start a new partial run (input only=<the red parts>) on the new commit; the release gate decides
@@ -222,8 +224,8 @@ jobs:
     timeout-minutes: 330
     strategy:
       # 12 Nov 2026 (owner: "fail fast"): the first red piece cancelled the rest of the round. R-884 (4 Dec 2026):
-      # now only a red canary does (its last step below); a red part stops only its own piece (QA_FAILFAST), so
-      # the green shards keep their evidence and a test-only fix reruns just the red pieces (R-885). Last night
+      # now only a red canary does (its last step below); a red part stops nothing (R-1069: every part runs), so
+      # the green shards keep their evidence and a test-only fix reruns just the red parts. Last night
       # shards 1 and 2 were cancelled by ua2 in shard 3 and had to run again for nothing.
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
@@ -308,7 +310,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: QA_FAILFAST="${{ (inputs.only == '' || inputs.only == null) && '1' || '' }}" QA_ONLY="${{ matrix.only }}" QA_SHARD="${{ matrix.parts }}" QA_EXTRA="${{ matrix.extra }}" QA_PROFILE="${{ inputs.profile || 'default' }}" QA_ENV="${{ inputs.env }}" bash apps/mobile/qa/run-device-qa.sh "$GITHUB_WORKSPACE/qa.apk"
+          script: QA_ONLY="${{ matrix.only }}" QA_SHARD="${{ matrix.parts }}" QA_EXTRA="${{ matrix.extra }}" QA_PROFILE="${{ inputs.profile || 'default' }}" QA_ENV="${{ inputs.env }}" bash apps/mobile/qa/run-device-qa.sh "$GITHUB_WORKSPACE/qa.apk"
 
       # R-884 (T-01): every red flow of this piece labelled by the piece itself (APP BUG / WRONG TEST / CLOUD
       # MACHINE / UNKNOWN, each with its proof line), at the top of its summary and in qa-out/labels.json
@@ -341,8 +343,8 @@ jobs:
           retention-days: 30
 
       # R-884 (4 Dec 2026, main chat): only a red CANARY stops the round (its screens are on most flows' path,
-      # so the rest would fail too). A red part in any other piece stops only that piece (QA_FAILFAST); the
-      # other shards run on, so a test-only fix reruns just the red pieces (R-885). A canary that is red only
+      # so the rest would fail too). A red part in any other piece stops nothing (R-1069); the other shards
+      # run on, so a test-only fix reruns just the red parts. A canary that is red only
       # from cloud-machine faults does not stop the round: qa-cloud-retry.yml reruns it instead.
       - name: A red canary stops the round
         if: failure() && matrix.shard == '0-canary'
@@ -418,7 +420,10 @@ jobs:
           echo "start-state resets in this round: $n"
           [ "$n" -le 2 ] || { echo "::error::$n start-state resets in this round (more than 2): parts keep starting away from the home tabs"; exit 1; }
 
+      # R-1069 D5: runs unless the round was cancelled (C3), so a report job red for start-state resets still says
+      # which parts never ran.
       - name: Every shard green, every part run
+        if: ${{ !cancelled() }}
         run: |
           if [ -n "${{ inputs.only }}" ]; then
             echo "Partial run: one piece; its own job decides the result."

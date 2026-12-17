@@ -22,7 +22,7 @@ Usage:
   qa_shards.py check <qa-out-root>     after a whole run: every shard wrote shard-done.txt
                                        and together they ran exactly the whole run's parts and extras.
   12 Nov 2026: a whole run also holds "0-canary" (CANARY, ~10 min) and "0-affected" (the parts using what
-  changed since the last green whole run); a red canary cancels every shard (R-884: only the canary; another red piece stops only itself).
+  changed since the last green whole run); a red canary cancels every shard (R-884: only the canary; R-1069: a red part elsewhere stops nothing).
 """
 import json
 import os
