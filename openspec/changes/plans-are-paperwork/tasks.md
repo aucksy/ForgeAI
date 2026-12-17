@@ -63,19 +63,19 @@ Serves: every scenario of specs/test-trust/spec.md.
 
 ## 2. Push and land (app area: .github)
 
-- [ ] 2.1 .github: commit (subject `R-1076 F406: plans are paperwork; the robot waits for main, never lands two untested`)
+- [x] 2.1 .github: commit (subject `R-1076 F406: plans are paperwork; the robot waits for main, never lands two untested`)
   and push `land/plans-are-paperwork`. Proof: the CI run on the branch is green; in its check job the step
   "Build-check scope guard (R-887)" log shows "0 top-level folders in neither list (R-1076)"; the steps that run
   test_phone_gate.py, test_land.py, test_ci_scope.py, test_flows_gate.py, test_cloud_checks_guard_main.py and
   test_prepush_fast.py pass. Write the run id
   in the card's G4 evidence.
-- [ ] 2.2 .github: the branch touches no app or phone-test folder, so the robot starts no phone run for it. Proof:
+- [x] 2.2 .github: the branch touches no app or phone-test folder, so the robot starts no phone run for it. Proof:
   the robot's log line `**land/plans-are-paperwork: LANDED**` (land.yml run id). If change 3 lands first and the
   robot rebases this branch, its new CI run decides; a CONFLICT line: stop and write it under "Open from build".
 
 ## 3. UAT on main, after the landing (app areas: scripts, .github)
 
-- [ ] 3.1 scripts: live negative proof of the guard, without changing any branch. From a fresh checkout of
+- [x] 3.1 scripts: live negative proof of the guard, without changing any branch. From a fresh checkout of
   origin/main (it now holds this change), in Git Bash:
   `export GIT_INDEX_FILE="<scratchpad>/c7a.index"; git read-tree HEAD; b=$(printf "const r = readFileSync(join(ROOT, 'openspec/config.yaml'), 'utf8');\n" | git hash-object -w --stdin); git update-index --add --cacheinfo 100644,$b,apps/dashboard/test/zz-plan-reader.test.ts; b2=$(printf "x\n" | git hash-object -w --stdin); git update-index --add --cacheinfo 100644,$b2,newfolder/a.txt; tree=$(git write-tree); unset GIT_INDEX_FILE; python scripts/ci/ci_scope.py --guard --rev $tree; echo "exit $?"`.
   Expected: the line "::error::openspec/config.yaml is read by ['apps/dashboard/test/zz-plan-reader.test.ts'] but a
@@ -83,7 +83,7 @@ Serves: every scenario of specs/test-trust/spec.md.
   (openspec/)...", the line "::error::newfolder/ is a top-level folder in neither PAPER_DIRS nor CODE_DIRS...", and
   "exit 1". (The scratchpad path holds a space: keep the quotes.) Delete the scratch index file afterwards. Serves: A test that
   starts to read a plan is caught; A new top-level folder must be sorted.
-- [ ] 3.2 scripts: live proof of the landing lock, the same way: a scratch tree from origin/main plus
+- [x] 3.2 scripts: live proof of the landing lock, the same way: a scratch tree from origin/main plus
   `openspec/changes/plans-are-paperwork/.probe.yaml` (text `probe: 1`), then
   `c=$(git commit-tree $tree -p origin/main -m probe)`; `python scripts/ci/land.py direct-check --base origin/main --head $c; echo "exit $?"`
   prints "exit 0". Then the same with `apps/mobile/src/zz-probe.ts` added instead: it prints "LANDING LOCK" and
@@ -128,3 +128,9 @@ Serves: every scenario of specs/test-trust/spec.md.
   prints `[]`.
 
 ## Open from build
+
+- Branch name: the build used `land/c7a-paperwork` (name given in the build brief), not `land/plans-are-paperwork`. Same robot path.
+- 2.1: CI run 50042666698 green on f2468b09e; guard log 'ci_scope guard: 0 top-level folders in neither list (R-1076)'.
+- 2.2: land.yml run 50053364427: '**land/c7a-paperwork: LANDED** main 7ae8db8c7765 -> f2468b09ef52 (the commit CI passed on)'.
+- 3.1: on origin/main f2468b09e: the three ::error:: lines (plan read by zz-plan-reader.test.ts; R-1076 cite hint; newfolder/ in neither list), 'exit 1'.
+- 3.2: .probe.yaml under the plan folder: direct-check 'exit 0'; apps/mobile/src/zz-probe.ts: 'LANDING LOCK ...', 'exit 2'.

@@ -54,12 +54,12 @@
       "evidence": "Before the code edit (tests only, 17 Dec 2026): test_ci_scope 'FAILED (failures=5, errors=11)'; test_phone_gate.PlansArePaperwork 'FAILED (failures=4)'. After: 37 tests OK; PlansArePaperwork OK; guard 52 read, 0 not covered, 0 folders unsorted."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI run 50042666698 green on land/c7a-paperwork f2468b09e; guard '0 top-level folders in neither list (R-1076)'"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "no screen: no picture review"
     },
     "G6_proven": {
       "done": false,
