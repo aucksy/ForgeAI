@@ -2,6 +2,11 @@
 
 Build at medium effort in a fresh chat that reads only this folder (hard rule plan-hard-build-medium). Start only after `git ls-remote origin refs/heads/land/faster-check` prints nothing and `git grep -n "def robot_runs_journeys" origin/main -- scripts/ci/flows_to_check.py` prints a line (faster-check has landed). Work in a fresh git worktree of origin/main on the branch land/release-gate-per-test. Nothing heavy on the laptop: CI and phone runs run in GitHub Actions; locally at most one small test file at a time. The code is in design.md "Appendix A": save each block to your chat's scratchpad folder (never inside the repo), all in ONE folder, under the name its heading gives. Every edit script stops with an AssertionError naming the text it could not find when a file changed since this plan; then that task stops and the text goes under "Open from build". Commit with `git commit -F <file>`; every commit subject starts with the card id of task 0.2; end each message with the Co-Authored-By line.
 
+> **Start condition (planning chat 934d14cf, 17 Dec 2026):** do not start this build until this line is gone.
+> The owner's 17 Dec decisions (a runner edit re-runs only the parts it touches; a report-job red re-runs only the
+> parts it names) are in specs/test-trust/spec.md; the planning chat adds their code and tasks (design D5, D13) at
+> extra high effort with a critic, then deletes this line.
+
 ## 0. Change folder and card (app areas: openspec, docs)
 
 - [ ] 0.1 openspec: in the first commit on land/release-gate-per-test add `openspec/changes/release-gate-per-test/.openspec.yaml` with the two lines `schema: spec-driven` and `created: 2026-12-17` (the landing lock refuses this file on a direct push to main). Proof: `git show --stat HEAD` lists the file.
