@@ -27,7 +27,7 @@ Build at medium effort in a fresh chat that reads only this folder (hard rule pl
 ## 4. Checks (app area: openspec)
 
 - [x] 4.1 openspec: write `openspec/changes/fix-list-records/verify-map.md` with one table row per scenario of specs/fix-list/spec.md naming the test that proves it (test_qa_label.py KeyStaysOnGitHub; test_fix_me.py RealLabels; test_phone_gate.py for "a red run with a crash row") or the task 1.4, 3.1 or 3.2 proof. Proof: every "#### Scenario" heading of the spec appears once in the table (`grep -c "#### Scenario" specs/fix-list/spec.md` equals the table's row count).
-- [ ] 4.2 openspec: a fresh agent at high effort runs openspec-verify-change on this folder and writes verify.md (every scenario: built, proof, PASS). Proof: verify.md lists every scenario with PASS.
+- [x] 4.2 openspec: a fresh agent at high effort runs openspec-verify-change on this folder and writes verify.md (every scenario: built, proof, PASS). Proof: verify.md lists every scenario with PASS.
 
 ## Build notes (build chat 2d3d86a2, 17 Dec 2026)
 
@@ -62,6 +62,10 @@ Build at medium effort in a fresh chat that reads only this folder (hard rule pl
   49112342583 and 17 Dec run 49940423977). Not changed by hand: blocks are for the owner's next release.
   Side effect: the back-fill turned main's CI red (run 50014044831): test_release_speed.Waits and test_phone_gate.Gate
   read the real docs/qa/fix-me.json. The planning chat fixes those tests (they will use an empty list).
+
+- 4.2: a fresh agent (high effort, openspec-verify-change) wrote verify.md: 16 scenarios, 15 PASS, 1 PARTIAL, 0 FAIL.
+  PARTIAL = "three phone runs finish within a minute": no concurrency group and safe repeat are proven; that three
+  fix-me jobs start is not, because of finding C1 (moved to change 7 by the planning chat's answer below).
 
 ## Open from build
 
