@@ -26,10 +26,13 @@
     "apps/mobile/src/lib/updateStore.ts",
     "apps/mobile/test/build/previewApp.test.ts",
     "apps/mobile/test/lib/previewBuild.test.ts",
+    "docs/TIME-LOST/time-lost-to-faulty-tests.md",
     "docs/changes/R-1071.json",
     "docs/qa/PREVIEW-BUILDS.md",
+    "docs/qa/test-faults.jsonl",
     "docs/system-map/features.json",
     "openspec/changes/preview-phone-builds/.openspec.yaml",
+    "openspec/changes/preview-phone-builds/proposal.md",
     "openspec/changes/preview-phone-builds/tasks.md",
     "scripts/ci/preview_build.py",
     "scripts/ci/test_preview_build.py"
@@ -58,12 +61,12 @@
       "evidence": "openspec/changes/preview-phone-builds/review.md"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "apps/mobile/test/build/previewApp.test.ts, apps/mobile/test/lib/previewBuild.test.ts, scripts/ci/test_preview_build.py (12 OK); red-first push skipped by the owner speed decision (17 Dec 2026)"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "preview run 50008470052: badging, cert and config checks ok, APK on the 'preview' pre-release"
     },
     "G5_review": {
       "done": false,
@@ -79,5 +82,13 @@
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "run_faults": [
+    {
+      "run": "50000697378",
+      "flow": "apps/mobile/test/build/previewApp.test.ts (e)",
+      "fault": "test",
+      "why": "TF-123: expected a type-1 OAuth client that Firebase's google-services.json never lists"
+    }
+  ]
 }
