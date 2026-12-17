@@ -114,7 +114,6 @@ for (const size of ['phone', 'computer']) {
       await expect(fresh).toHaveText('Start as a new member');
       await expect(remove).toHaveText('Remove test member');
       await see(main.getByText('These buttons only show on your test gym.', { exact: true }));
-      await expect(main.getByText('This button only shows on your test gym.')).toHaveCount(0);
       const [fb, rb] = [await fresh.boundingBox(), await remove.boundingBox()];
       expect(fb && rb && fb.y < rb.y, 'Start as a new member sits above Remove test member').toBe(true);
       await fits('on the member page');
@@ -126,6 +125,8 @@ for (const size of ['phone', 'computer']) {
       await see(pop);
       await see(pop.getByText(/^This removes Asha Verma from this gym and deletes everything about them here, the same as "Remove test member"\. It also deletes their MettleUp app account and the workouts saved in it\.$/));
       await see(pop.getByText('You cannot undo this.', { exact: true }));
+      // Only one Asha Verma here, so the pop-up names no other person (R-874: the who line's test name).
+      await expect(pop.getByTestId('start-as-new-member-who')).toHaveCount(0);
       await see(pop.getByText(/We keep an app account that was made before they joined this gym/));
       await expect(pop.getByTestId('start-as-new-member-confirm')).toHaveText('Start as new');
       await expect(pop.getByTestId('start-as-new-member-keep')).toHaveText('Keep member');

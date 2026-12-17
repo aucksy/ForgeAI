@@ -1,5 +1,5 @@
 -- 0151 R-914 slice 2 (10 Dec 2026): a member who reinstalls the app and joins their gym again joins up with their
--- old gym entry by itself. NOT APPLIED LIVE: CI only until the owner says yes, together with the privacy line
+-- old gym entry by itself. APPLIED LIVE (schema check 17 Dec 2026: gym_member_signins exists)
 -- (draft: docs/designs/R-914-privacy-line.md), because this keeps one new item (the sign-in link below).
 --
 -- Owner's pick, 10 Dec 2026 ~13:30 IST (Release approval card 95): "A: phone or sign-in". The same checked phone

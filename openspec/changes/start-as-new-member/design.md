@@ -140,7 +140,7 @@ same on every browser.
 ```sql
 -- 0165 F395 "Start as a new member" (owner, 16 Dec 2026: "I will need Start as a new member feature in Crispy Curves
 -- admin panel which resets the member and removes the member from gym database ... along side 'Remove this test member'
--- button"). NOT APPLIED LIVE until the owner's yes naming it. Re-runnable. Apply after 0125, 0134 and 0151 (all live).
+-- button"). APPLIED LIVE 17 Dec 2026 (owner yes in the change's Gate; docs/release/live-db.json). Re-runnable. Apply after 0125, 0134 and 0151 (all live).
 -- Test: supabase/tests/0165_start_test_member_fresh.sql. Design: openspec/changes/start-as-new-member/design.md.
 -- Undo: drop function public.owner_start_test_member_fresh(text, text, uuid, text); drop function public._test_account_reset(uuid);
 --

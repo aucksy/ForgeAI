@@ -11,8 +11,7 @@
   "0138": "docs/CLAUDE-NOTES.md: 0138 not live: billing check skips a step quietly; billing is off",
   "0141": "not live (same note)",
   "0143": "R-808: needs his yes, not applied",
-  "0145": "R-808: needs his yes, not applied",
-  "0151": "R-914 reinstall: no proof in the repo on 11 Dec 2026 that it was applied; add it here with the proof once it is"
+  "0145": "R-808: needs his yes, not applied"
  },
  "migrations": {
   "0058": "docs/system-map/LIVE-STATE.md 'Whole-system facts (read 2026-11-25)': catalog read shows these files live",
@@ -48,7 +47,9 @@
   "0147": "docs/CLAUDE-NOTES.md STATE 10 Dec ~12:30 IST: \"HIS 10 Dec yes: DB live steps for 950/914/0146 + 'Yes, run them' (0136/0139/0140) -> applied live: 0149 0136 0139 0140 0146 0147 0148 0150\"",
   "0148": "docs/CLAUDE-NOTES.md STATE 10 Dec ~12:30 IST: \"HIS 10 Dec yes: DB live steps for 950/914/0146 + 'Yes, run them' (0136/0139/0140) -> applied live: 0149 0136 0139 0140 0146 0147 0148 0150\"",
   "0149": "docs/CLAUDE-NOTES.md STATE 10 Dec ~12:30 IST: \"HIS 10 Dec yes: DB live steps for 950/914/0146 + 'Yes, run them' (0136/0139/0140) -> applied live: 0149 0136 0139 0140 0146 0147 0148 0150\"",
-  "0150": "docs/CLAUDE-NOTES.md STATE 10 Dec ~12:30 IST: \"HIS 10 Dec yes: DB live steps for 950/914/0146 + 'Yes, run them' (0136/0139/0140) -> applied live: 0149 0136 0139 0140 0146 0147 0148 0150\""
+  "0150": "docs/CLAUDE-NOTES.md STATE 10 Dec ~12:30 IST: \"HIS 10 Dec yes: DB live steps for 950/914/0146 + 'Yes, run them' (0136/0139/0140) -> applied live: 0149 0136 0139 0140 0146 0147 0148 0150\"",
+  "0151": "schema check 17 Dec 2026 (chat 44cff6d5): gym_member_signins exists live",
+  "0165": "17 Dec 2026 ~13:20 IST applied by build chat af7fa1ce-91ce-44d6-8226-512781a3f133 in the Supabase SQL editor (aucksy's Project, production): Success; to_regprocedure printed both functions; anon cannot run _test_account_reset. Owner yes in openspec/changes/start-as-new-member/proposal.md Gate"
  },
  "functions": {}
 }
