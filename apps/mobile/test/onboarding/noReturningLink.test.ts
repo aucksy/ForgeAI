@@ -1,6 +1,6 @@
 /**
  * onboarding-signup-fixes task 1.10 (design D11, L9; owner yes "Yes, remove it", 17 Dec 2026): the welcome shows no
- * "Used MettleUp before? Bring back your workouts" link. Google and Apple sign-in bring workouts back; on the phone
+ * returning-member link (its words began with Used MettleUp before). Google and Apple sign-in bring workouts back; on the phone
  * sign-in view the Google restore shows directly (no link in front of it). The restore screen's phone button (old
  * phone-number accounts) stays.
  * Pure rule (welcomeStart.startButtons) plus source reads (the phone test lane has no React Native render).

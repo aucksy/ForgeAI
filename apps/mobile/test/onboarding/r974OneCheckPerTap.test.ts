@@ -192,7 +192,12 @@ describe('every screen that starts a WhatsApp check goes through the latch', () 
     expect(body).toContain('await startCheck(mobile);');
     const afterStart = body.slice(body.indexOf('await startCheck(mobile);'));
     expect(afterStart.indexOf('if (!stillHere()) return;')).toBeGreaterThan(-1);
-    expect(afterStart.indexOf('if (!stillHere()) return;')).toBeLessThan(afterStart.indexOf('openWhatsApp('));
+    // R-1081 1.3: the screens open WhatsApp through openWa (it notes the time for the 'Opening WhatsApp…' state).
+    const opens = afterStart.search(/\bopenWa\(|\bopenWhatsApp\(/);
+    expect(opens).toBeGreaterThan(-1);
+    expect(afterStart.indexOf('if (!stillHere()) return;')).toBeLessThan(opens);
+    // openWa itself opens WhatsApp at once (no second wait that could outlive the screen).
+    if (afterStart.includes('openWa(')) expect(text).toMatch(/const openWa = \(s: [^)]*\)(?:: void)? => \{\s*setOpenedAt\(Date\.now\(\)\);\s*openWhatsApp\(s\);\s*\}/);
   });
 
   it('no other file calls startCheck (a new screen must join this list and use the latch)', () => {

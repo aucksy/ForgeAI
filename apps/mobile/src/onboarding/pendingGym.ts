@@ -86,7 +86,7 @@ export function pendingGymShown(p: PendingGym | null, o: { inGym: boolean; accou
 }
 
 /** The door's card for the remembered gym (prototype words, D1). PURE. */
-export function pendingGymWords(gymName: string): { title: string; body: string; button: string } {
+export function pendingGymWords(gymName: string): { title: string; body: string; button: string; otherGym: string } {
   return {
     title: `Join ${gymName}`,
     body: `Verify your number with WhatsApp to join ${gymName}.`,

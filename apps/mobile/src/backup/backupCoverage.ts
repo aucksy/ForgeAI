@@ -156,6 +156,7 @@ export const DYNAMIC_KEYS: Readonly<Record<string, string>> = {
   'storage:shop/gymActions.ts': 'gym offer bookkeeping (shop/offer.ts)',
   'storage:shop/gymReminders.ts': 'gym reminders bookkeeping',
   'storage:shop/offerActions.ts': 'gym offer bookkeeping (shop/offer.ts)',
+  'meta:shop/workoutDone.ts': 'onboarding-signup-fixes D7: gym_icon_link_seen:<CODE>, when this phone first saw a gym link (the logo offer waits for a workout after it); stays on the phone',
 };
 
 /** Fields of a carried store that stay on the phone, and why. */

@@ -337,6 +337,7 @@ export function WelcomeGymCode({ gym, onJoin }: { gym: WaitingGym; onJoin: () =>
         label={checking ? 'Verifying the code…' : welcomeJoinLabel(gym.gymName)}
         loading={checking}
         onPress={() => void join()}
+        testID="welcome-gym-code-join"
       />
     </View>
   );

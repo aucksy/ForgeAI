@@ -108,7 +108,9 @@ describe('1.9 the remembered gym keeps the typed name (never the number)', () =>
   it('negative: the number is never saved, whatever is passed along', async () => {
     await savePendingGym({ joinCode: 'CC12AB', gymName: 'Crispy Curves', first: 'Sita', last: 'Sharma', number: '9876543210' } as never);
     const raw = meta.get(PENDING_GYM_KEY) ?? '';
-    expect(raw).not.toMatch(/\d{10}/);
+    // savedAt is a 13-digit time, so look for the number itself and for any key that could hold it.
+    expect(raw).not.toContain('9876543210');
+    expect(Object.keys(JSON.parse(raw) as Record<string, unknown>)).not.toContain('number');
     expect(raw).not.toContain('number');
   });
 
