@@ -121,4 +121,4 @@ UAT pictures), docs (live-db.json, the 0151 header line, system map).
 - Preview: no: no member app change
 - Critic review: goldfish-critic, 17 Dec 2026: 1 serious + 4 A + 5 B + 4 C; every A and B fixed in the plan (review.md)
 - No new design: copies the approved R-915 board's button and pop-up; only words differ (owner summary)
-- Owner yes: pending
+- Owner yes: "Yeah, do apply the database chain 0165 just to be extra sure and ensure this is only crispy curves." (17 Dec 2026 10:16, laptop clock; chat 44cff6d5). Names the live database change 0165 and the panel deploy after all checks; the plan adds the Crispy-Curves-only lock (design E14).

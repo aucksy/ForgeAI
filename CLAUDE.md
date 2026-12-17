@@ -27,8 +27,8 @@ Plain English starts the OpenSpec skills; fresh worktree of origin/main. Effort 
 3. goldfish-critic gets the change, the system map, openspec/specs and the code; save review.md; fix the plan.
 4. Claude Design board only for a new screen or a big layout change (product-ux playbook method). He reads the one-
    page owner summary; his yes goes into the Gate as: Owner yes: "<his words>" (date time).
-5. openspec-apply-change in a fresh build chat given only the change folder, on a land/ branch; CI; UAT by lane on
-   Android and iPhone; fresh-eyes review. A surprise: stop, ask under "## Open from build", the plan answers it.
+5. openspec-apply-change in a fresh build chat given only the change folder; a Gate "Preview: yes" change goes to
+   preview/<id> first, reaches land/ only with his "Preview yes" line (normal rule); CI; UAT by lane; fresh-eyes review.
 6. A fresh agent runs openspec-verify-change: verify.md names every scenario with built, proof and PASS.
 7. openspec-archive-change: openspec/specs and docs/system-map now say how the app works; the next plan reads them.
 His decisions go into the specs the same turn (openspec-update-change). openspec_guard refuses skipped steps.

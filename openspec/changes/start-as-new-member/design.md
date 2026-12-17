@@ -80,6 +80,10 @@ second-tap answer, the words and the UAT set-up changed.
 - E12 Second tap: the panel gives up after 15 seconds while the server may still finish. If the removal says
   NOT_FOUND and this gym's hq_audit has a 'start_test_member_fresh' row for the same target in the last 30 minutes,
   the call returns that row's stored answer with again: true (nothing more is deleted). Otherwise NOT_FOUND stands.
+- E14 Crispy Curves only (owner, 17 Dec 2026: "do apply the database chain 0165 just to be extra sure and ensure this
+  is only crispy curves"): besides the owner_test_gym flag, the function refuses NOT_TEST_GYM for every gym id other
+  than 7990a942-57f3-4154-bbaf-935bab0aa342. Live check 17 Dec 2026 (counts only, his Chrome): 1,256 gyms, 1 marked
+  owner_test_gym and it is Crispy Curves, 2 demo gyms, none both test and demo.
 - E13 Not built: a masked account (part of the e-mail) in the pop-up. It needs a second server call; the OLDER rule
   already means only an account made for this test can go.
 
@@ -203,6 +207,9 @@ begin
   select * into gr from public.gyms where gym_id = g;
   if gr.status = 'suspended' then raise exception 'SUSPENDED'; end if;
   if not coalesce(gr.owner_test_gym, false) then raise exception 'NOT_TEST_GYM'; end if;
+  -- Second lock (owner, 17 Dec 2026: "ensure this is only crispy curves"): only the Crispy Curves gym, whatever flag
+  -- any other gym ever gets.
+  if g is distinct from '7990a942-57f3-4154-bbaf-935bab0aa342'::uuid then raise exception 'NOT_TEST_GYM'; end if;
 
   -- Who: as 0134 (an app member or enquiry that points at a list person means that whole list person).
   if p_member is not null then

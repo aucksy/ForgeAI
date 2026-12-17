@@ -30,10 +30,13 @@ Preview: no (no member app change), so this change goes straight to land/.
 - [ ] 1.2 supabase: new `supabase/tests/0165_start_test_member_fresh.sql`, built like
   `supabase/tests/0132_remove_test_member.sql` (same pg_temp helper style, made-up people only, ends with
   "RESULT PASS (n checks)" or "RESULT FAIL: ..."). Fixtures: the test gym (owner_test_gym set with
-  `set_config('mettleup.gym_mark','on',true)` as 0132's test does), a real gym, a demo gym (is_demo true, set the way
+  `set_config('mettleup.gym_mark','on',true)` as 0132's test does) WITH gym_id
+  '7990a942-57f3-4154-bbaf-935bab0aa342' (design E14), a second test gym with any other id, a real gym, a demo gym (is_demo true, set the way
   0120's test or 0132's test marks gyms), an owner key and a staff session key for the test gym. Unless a check says
   otherwise, an account's auth.users.created_at is now() (made for the test). Checks, one label each:
   c1 real gym -> NOT_TEST_GYM and no row changed;
+  c1b the second test gym (owner_test_gym true, not Crispy Curves' id), its owner key and a member with a reset-able
+  account -> NOT_TEST_GYM, the member and the account still there;
   c2 staff key -> OWNER_ONLY;
   c3 app member with a gym_member_signins link to a plain auth user (Google-like e-mail) with member_items rows ->
   gym_members row gone, auth user gone, member_items gone, member_copy_trash rows for that id, answer

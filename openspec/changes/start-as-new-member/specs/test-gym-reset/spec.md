@@ -96,6 +96,10 @@ happens or not at all.
 - WHEN a real gym's owner, the front desk, a trainer or the demo gym calls it
 - THEN it is refused (NOT_TEST_GYM, OWNER_ONLY) and nothing changes; the button never shows there
 
+#### Scenario: only Crispy Curves
+- WHEN any gym other than Crispy Curves (7990a942-57f3-4154-bbaf-935bab0aa342) calls it, even one marked as a test gym
+- THEN it is refused (NOT_TEST_GYM) and nothing changes
+
 #### Scenario: another member is untouched
 - WHEN one person is started again
 - THEN every other member of the gym and their accounts stay
