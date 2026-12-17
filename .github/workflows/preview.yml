@@ -95,9 +95,13 @@ jobs:
           fi
           APK=apps/mobile/android/app/build/outputs/apk/release/app-release.apk
           BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          printf '%s' "$PREVIEW_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/preview.p12"
+          # F408 build fix (run 50000697493: "base64: invalid input"): the secrets came from Windows, so keep only
+          # the base64 letters of the key and the letters and digits of the password (its whole alphabet).
+          printf '%s' "$PREVIEW_KEYSTORE_B64" | tr -cd 'A-Za-z0-9+/=' | base64 -d > "$RUNNER_TEMP/preview.p12"
+          PREVIEW_PW="$(printf '%s' "$PREVIEW_KEY_PASSWORD" | tr -cd 'A-Za-z0-9')"
+          export PREVIEW_PW
           "$BT/apksigner" sign --ks "$RUNNER_TEMP/preview.p12" --ks-type PKCS12 --ks-key-alias preview \
-            --ks-pass env:PREVIEW_KEY_PASSWORD --key-pass env:PREVIEW_KEY_PASSWORD \
+            --ks-pass env:PREVIEW_PW --key-pass env:PREVIEW_PW \
             --out "$RUNNER_TEMP/signed.apk" "$APK"
           rm -f "$RUNNER_TEMP/preview.p12"
           mv "$RUNNER_TEMP/signed.apk" "$APK"
