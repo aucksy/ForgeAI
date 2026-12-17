@@ -14,9 +14,9 @@ on:
         description: 'A finished qa-device.yml run to read'
         required: true
 
-concurrency:
-  group: fix-me-list
-  cancel-in-progress: false
+# R-1070 (critic find 8): no concurrency group. GitHub keeps only ONE waiting run per group, so a third phone run that
+# finished while one was recording cancelled the waiting one and its record was lost. Two jobs at once are safe: each
+# reads main fresh, and a push that lost the race reads main again and records again (a record is safe to repeat).
 
 permissions:
   contents: write
@@ -36,16 +36,22 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
         run: |
+          # R-1070 (critic find 1): without pipefail, "record | tee" ended green even when the record failed.
+          set -o pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for i in 1 2 3; do
+          for i in 1 2 3 4 5; do
             git fetch -q origin main && git reset -q --hard origin/main
-            python3 scripts/ci/fix_me.py record --run "$RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
+            # rc 0 = recorded; 2 = this run's labels could not be read (nothing saved); 3 = saved, but an older red
+            # run could not be read. The list is pushed first, then the job ends with rc: a lost record is never quiet.
+            rc=0
+            python3 scripts/ci/fix_me.py record --run "$RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?
             python3 scripts/ci/fix_me.py report >> "$GITHUB_STEP_SUMMARY" || true
-            git diff --quiet -- docs/qa/fix-me.json && exit 0
+            git diff --quiet -- docs/qa/fix-me.json && exit $rc
             git add docs/qa/fix-me.json
             git commit -q -m "R-1050: fix-me list after run $RUN_ID"
-            if git push -q origin HEAD:main; then exit 0; fi
+            if git push -q origin HEAD:main; then exit $rc; fi
+            sleep $((RANDOM % 20 + 5))
           done
-          echo "::error::Could not push the fix-me list after 3 tries."
+          echo "::error::Could not push the fix-me list after 5 tries."
           exit 1
