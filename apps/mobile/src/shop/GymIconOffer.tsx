@@ -43,7 +43,7 @@ const AFTER_OPENING_MS = 500;
 type Step = 'add' | 'confirm' | 'remove' | 'notAdded' | 'blocked';
 
 export function GymIconOfferHost() {
-  const [pending, setPending] = useState<GymLink | null>(null);
+  const [queued, setQueued] = useState<GymLink | null>(null);
   const [shown, setShown] = useState<GymLink | null>(null);
   const [step, setStep] = useState<Step>('add');
   const [busy, setBusy] = useState(false);
@@ -55,7 +55,7 @@ export function GymIconOfferHost() {
   const workoutsDone = useWorkoutDone((s) => s.count);
   const [toFront, setToFront] = useState(0);
   const offerBusy = useRef(false);
-  offerBusy.current = Boolean(pending || shown);
+  offerBusy.current = Boolean(queued || shown);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
@@ -78,9 +78,9 @@ export function GymIconOfferHost() {
       if (!shouldOfferGymIcon({ linkSeen: seen, lastFinished: last })) return;
       const now = useGymShop.getState().link;
       if (!now || now.joinCode !== linkCode) return;
-      // Already offered for this gym: no pending, so the verify prompt is not held for nothing.
+      // Already offered for this gym: nothing queued, so the verify prompt is not held for nothing.
       if (await shortcutOffered(linkCode)) return;
-      if (live && !offerBusy.current) setPending(now);
+      if (live && !offerBusy.current) setQueued(now);
     })().catch((e: unknown) => console.warn('[ForgeErr] gym icon: look for a finished workout', e));
     return () => {
       live = false;
@@ -95,7 +95,7 @@ export function GymIconOfferHost() {
       if (!live) return;
       unsub = useGymShop.subscribe((s, prev) => {
         if (!s.link) {
-          setPending(null);
+          setQueued(null);
           setShown(null);
           if (prev.link && s.notice) void tell(UNLINKED_TITLE(prev.link.gymName), s.notice);
         }
@@ -116,36 +116,36 @@ export function GymIconOfferHost() {
 
   // Once the welcome opening has gone: offer it, if this phone can pin it and it was never offered.
   useEffect(() => {
-    if (!pending || opening) return undefined;
+    if (!queued || opening) return undefined;
     let live = true;
     const t = setTimeout(() => {
       // The opening came up meanwhile: wait for it to go (this runs again then).
       if (useGymTheme.getState().opening) return;
-      if (!canAddGymShortcut(pending)) {
-        setPending(null);
+      if (!canAddGymShortcut(queued)) {
+        setQueued(null);
         return;
       }
-      void shortcutOffered(pending.joinCode).then((done) => {
+      void shortcutOffered(queued.joinCode).then((done) => {
         if (!live) return;
-        if (!done && useGymShop.getState().link?.joinCode === pending.joinCode) {
+        if (!done && useGymShop.getState().link?.joinCode === queued.joinCode) {
           setStep('add');
           setWords(null);
-          setShown(pending);
+          setShown(queued);
         }
-        setPending(null);
+        setQueued(null);
       });
     }, AFTER_OPENING_MS);
     return () => {
       live = false;
       clearTimeout(t);
     };
-  }, [pending, opening]);
+  }, [queued, opening]);
 
   // R-782: the verify-membership pop-up waits while this offer is deciding or up.
   useEffect(() => {
-    useVerifyPrompt.getState().hold(Boolean(pending || shown));
+    useVerifyPrompt.getState().hold(Boolean(queued || shown));
     return () => useVerifyPrompt.getState().hold(false);
-  }, [pending, shown]);
+  }, [queued, shown]);
 
   // Is the gym's icon on the home screen now? Asked without asking Android again (ask=false).
   const check = async (link: GymLink): Promise<void> => {

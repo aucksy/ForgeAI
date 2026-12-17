@@ -52,7 +52,7 @@ describe('Release A: the Gym tab is always there, always "Gym"', () => {
 
   it('a join lands on Workout; the icon pop-up waits for the welcome to go', () => {
     const offer = read('src/shop/GymIconOffer.tsx');
-    expect(offer).toMatch(/if \(!pending \|\| opening\) return undefined/);
+    expect(offer).toMatch(/if \(!queued \|\| opening\) return undefined/);
     expect(offer).toMatch(/markShortcutOffered\(shown\.joinCode\)/);
     // R-1054 B: appOpen = ready and not on the restore screen, so the pop-up never covers it.
     expect(read('src/app/_layout.tsx')).toMatch(/const appOpen = ready && status !== 'restore';/);

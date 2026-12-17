@@ -91,7 +91,7 @@ describe('[source-text check] the wiring', () => {
   const offer = read('shop/GymIconOffer.tsx');
   const finish = read('app/session/finish.tsx');
   it('a NEW gym link no longer sets pending; the unlink notice stays', () => {
-    expect(offer).not.toMatch(/setPending\(s\.link\)/);
+    expect(offer).not.toMatch(/set(Pending|Queued)\(s\.link\)/);
     expect(offer).toMatch(/if \(prev\.link && s\.notice\) void tell\(UNLINKED_TITLE\(prev\.link\.gymName\), s\.notice\)/);
   });
   it('saves gym_icon_link_seen and offers only through the rule', () => {
@@ -106,9 +106,9 @@ describe('[source-text check] the wiring', () => {
   });
   it('everything after pending stays (canAddGymShortcut, shortcutOffered, the 500 ms wait, the verify prompt hold)', () => {
     expect(offer).toContain('const AFTER_OPENING_MS = 500;');
-    expect(offer).toMatch(/if \(!canAddGymShortcut\(pending\)\)/);
-    expect(offer).toMatch(/void shortcutOffered\(pending\.joinCode\)/);
-    expect(offer).toMatch(/useVerifyPrompt\.getState\(\)\.hold\(Boolean\(pending \|\| shown\)\)/);
+    expect(offer).toMatch(/if \(!canAddGymShortcut\(queued\)\)/);
+    expect(offer).toMatch(/void shortcutOffered\(queued\.joinCode\)/);
+    expect(offer).toMatch(/useVerifyPrompt\.getState\(\)\.hold\(Boolean\(queued \|\| shown\)\)/);
   });
   it('the workout summary bumps on unmount when it had a saved workout', () => {
     expect(finish).toContain("import { useWorkoutDone } from '@/shop/workoutDone';");

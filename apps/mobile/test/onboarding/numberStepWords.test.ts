@@ -65,8 +65,8 @@ describe('no old word left on the number step (owner rule, F405)', () => {
   it('the scan catches the old lines and lets check-in lines pass', () => {
     const hit = (s: string) => OLD_WORD.test(s) && STEP_WORD.test(s);
     expect(hit('Checking your number…')).toBe(true);
-    expect(hit('We could not check your number. Please try again.')).toBe(true);
-    expect(hit('Still checking for your message…')).toBe(true);
+    expect(hit('We could not check the number.')).toBe(true);
+    expect(hit('Still checking for the message…')).toBe(true);
     expect(hit('Check in with your gym code')).toBe(false);
     expect(hit('Verifying your number…')).toBe(false);
   });
