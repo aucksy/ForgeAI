@@ -14,11 +14,11 @@ const REPO = join(MOBILE, '..', '..');
 const read = (p: string): string => readFileSync(join(MOBILE, p), 'utf8');
 const readRepo = (p: string): string => readFileSync(join(REPO, p), 'utf8');
 
-const PREVIEW_SHA1 = 'a5f55ea3405747fed35ff93b1e32dc2a186e2ed7';
+const PREVIEW_APP_ID = '1:301992813103:android:ef4559a547b4a438091cda';
 
 type Client = {
   client_info: { mobilesdk_app_id: string; android_client_info: { package_name: string } };
-  oauth_client: { client_id: string; client_type: number; android_info?: { certificate_hash?: string } }[];
+  oauth_client: { client_id: string; client_type: number }[];
   api_key: { current_key: string }[];
 };
 
@@ -67,11 +67,13 @@ describe('F408: the MettleUp Preview test app', () => {
     expect(real?.oauth_client.map((o) => o.client_id)).toContain(
       '301992813103-a5m1pqvut8oobo5b6lpljn7al3o4u2be.apps.googleusercontent.com',
     );
+    // TF-123: Firebase's file lists only the web client (type 3) for both apps, the real one too; the Android
+    // OAuth client for (id, SHA-1) lives in the Google project, not in this file. So pin the preview app's own id.
     const preview = byPkg('com.mettleup.app.preview');
-    expect(preview).toBeDefined();
-    expect(
-      preview?.oauth_client.some((o) => o.client_type === 1 && o.android_info?.certificate_hash === PREVIEW_SHA1),
-    ).toBe(true);
+    expect(preview?.client_info.mobilesdk_app_id).toBe(PREVIEW_APP_ID);
+    expect(preview?.oauth_client.map((o) => o.client_id)).toContain(
+      '301992813103-a5m1pqvut8oobo5b6lpljn7al3o4u2be.apps.googleusercontent.com',
+    );
   });
 
   it('(f) preview.yml builds only from preview/ branches, marked first, with the preview key only', () => {
