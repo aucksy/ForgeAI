@@ -51,7 +51,7 @@ Paths in section 1 start at apps/mobile/. A test "fails before" means: written f
 
 - [ ] 6.1 .github: push to `preview/onboarding-signup-fixes` (preview.yml builds MettleUp Preview); send him the link with this "what to try" list: scan the Crispy Curves QR on Android with the camera (Play opens; only after task 4.0 passed); sign in with Google (name filled); read the heading; tap "Join and verify with WhatsApp" (no "Open WhatsApp" flash); press Back on the join screen (one card on the Gym tab); finish one workout (logo offer after the summary); open the Gym tab (one loading line). Fix his finds on that branch. After his "looks good", a NEW commit writes `Preview yes: "<his words>" (<date time>)` here.
 - [ ] 6.2 .github: push that new commit to `land/onboarding-signup-fixes`; read the robot result (CI, phones). Proof: run ids and the "landed" line.
-- [ ] 6.3 docs: system map: add or update rows in `docs/system-map/features.json` for the join screen (F399 words), the WhatsApp opening state, the Gym tab door one-card rule, the Gym section loading gate, the logo offer trigger and the /j/ link rule (each row's `wi` = its F number, `sources` = ["openspec/changes/onboarding-signup-fixes"]). Proof: a python one-liner counts one row per F number.
+- [x] 6.3 docs: DONE 17 Dec 2026: 6 rows F-phone-933..937 and F-server-623 (wi F399, F422, F437, F433, F423, F398), one per F number. system map: add or update rows in `docs/system-map/features.json` for the join screen (F399 words), the WhatsApp opening state, the Gym tab door one-card rule, the Gym section loading gate, the logo offer trigger and the /j/ link rule (each row's `wi` = its F number, `sources` = ["openspec/changes/onboarding-signup-fixes"]). Proof: a python one-liner counts one row per F number.
 - [ ] 6.4 openspec: a fresh agent (not the builder) runs openspec-verify-change and writes verify.md, one row per scenario title, with proof and PASS. Proof: verify.md.
 
 ## Open from build
@@ -116,3 +116,9 @@ Build note 12: 1.11: the logo pop-up checks "already offered" before it queues i
   not held each time the app comes to the front. No flow now shows the pop-up after a finished workout (brand-welcome
   step 3 now asserts no pop-up after a join); the rule is proven by test/shop/gymIconOffer.test.ts. src/cloud/accountWords.ts
   still holds the unused welcomeAsk line (nothing shows it).
+
+Build note 13: 5.1 step 5: the remembered-gym card shows only for a gym saved under a signed-in account (pendingGym.ts
+  pendingGymShown); the cloud QA Google stand-in signs no account in, so uat-1a-signup checks gym-door-pending-verify and
+  gym-door-other-gym only when the card shows, and the plain door either way. The rule is proven by
+  test/onboarding/pendingGymDoor.test.ts; the phone proof is his preview (6.1 "press Back on the join screen").
+  uat-1a-signup runs in part u1023 (run-device-qa.sh) after uatr1023b, with its own fresh install.

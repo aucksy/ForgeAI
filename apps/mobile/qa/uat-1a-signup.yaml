@@ -1,0 +1,338 @@
+# Part UAT, onboarding-signup-fixes task 5.1 (R-1081, "1a"): the Android sign-up a new member meets with a gym code
+# waiting, as the owner saw it, on the owner phone profile the run sets (run-device-qa.sh "PROFILE owner").
+# Run by part u1023 (run-device-qa.sh) with the run's shop gym (TCODE / TGYM). Pictures uat-1a-NN-*.png.
+# The QA stand-in 'googleSignIn' answers Google (said on screen); no real Google in the cloud phone.
+#  1. SignFirst "Sign in to join <gym>", Google answers "Sita Sharma" in the REAL Google order: late=1 on the
+#     qa-google link = the account counts as signed in first and the name arrives 1,500 ms later (SignFirst.tsx,
+#     cloud/qaGoogle.ts; build note 2).
+#  2. The join screen (JoinQuiet) holds "Sita" and "Sharma" within 5 s (design D1: the late name fills empty boxes).
+#  3. Its heading and lead (design D3, plusWords.ts ANDROID: verifyTitle, verifyLeadPre + verifyAccent +
+#     verifyLeadPost; the nested Text reads as one line on Android, as uat-rel-r1023-a-join.yaml reads it).
+#  4. "Join and verify with WhatsApp". Design D4 (waCheckPhase.ts): the card shows the opening look for 4,000 ms or
+#     while the app is away, and never the send look's big button in those first seconds.
+#     Test names: opening look = wa-check-opening; the send look's button = wa-check-waiting-open.
+#     No made-up answer here: the tap asks the live server for a code for a made-up number (+91 90000 01081), as
+#     ios-r866-verify.yaml does; nothing is ever sent to that number.
+#     The app then opens wa.me: the cloud phone has no WhatsApp app, so a browser, an "Open with" picker or nothing
+#     comes up. When something opens over the app at once, the opening look may be in front for too short a moment
+#     to be read: then only the negative step runs and picture 04b shows what was in front (NOT CERTAIN, below).
+#     Leaving and coming back is done the way uat-r658-wa-check.yaml does it (Home, then launchApp stopApp: false).
+#  5. Android Back on the waiting card = "Start again" (comeBack.backPressAction 'waiting'), back to the join screen;
+#     Back on the join screen = "Verify later" (D8): no join, the Gym tab door. With a remembered gym the door shows
+#     only that gym's card (gym-door-pending-verify) and "Join a different gym" (gym-door-other-gym), not the plain
+#     join card (design D10, pendingGym.doorParts).
+#     NOT CERTAIN ON THE CLOUD PHONE: the remembered gym is kept under the signed-in ACCOUNT (pendingGym.ts, review
+#     G4) and the QA Google stand-in signs no account in, so the cloud phone shows the plain door (same finding as
+#     uat-rel-r917-life.yaml, whole run 49474732820, U917 L4). The remembered-card steps therefore run only when
+#     that card shows; the door itself (no join, no setup questions) is proven either way.
+#  6. A joined QA gym (the made-up answer "found", sub-join-link-quiet.yaml), then the app opened afresh and the Gym
+#     tab's "My gym": "Loading your gym…" (gym-section-loading) first, then "My membership" and "Check in" TOGETHER
+#     (design D9, gymSectionReady.tsx: one loading row until every part has answered or 4 s).
+#  7. The restore screen "Welcome back" (reached as uat-rel-r1054-restore.yaml: mettleup://qa-backup?lost=1&
+#     reinstall=1, then a relaunch); its phone button (sign-first-phone) opens the phone sign-in (restore-phone-back)
+#     for old phone-number accounts.
+# Not certain without a run (each says so where it is): the opening look's moment in step 4; the remembered card
+# in step 5; whether "Loading your gym…" lasts long enough to be caught in step 6.
+# Ends on the restore screen's phone step with the stand-in sign-in marked lost; the next flow in part u1023
+# (uat-rel-r1023-c-offline.yaml STEP=sign) starts from a fresh install (clearState).
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week|Sign in to join.*"
+    timeout: 60000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+# ---------------------------------------------------------------- 1. sign in, the real Google order (late name)
+- openLink: "mettleup://qa-google?answer=ok&first=Sita&last=Sharma&late=1"
+- openLink: "mettleup://j/${TCODE}"
+# in-view: the top of SignFirst as the gym's preview arrives
+- extendedWaitUntil:
+    visible: "^Sign in to join ${TGYM}$"
+    timeout: 60000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-google"
+- takeScreenshot: uat-1a-01-sign-first
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "I.m 18 or older.*"
+- tapOn: "I.m 18 or older.*"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-google"
+- tapOn:
+    id: "sign-first-google"
+# ---------------------------------------------------------------- 2. the name arrives within 5 s
+# in-view: the join screen opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 60000
+# The 5 seconds start when the join screen is up (the name comes 1.5 s after the account counts as signed in).
+# in-view: the Name row sits right under the lead at the top of the join screen just opened
+- extendedWaitUntil:
+    visible: "^Sita Sharma$"
+    timeout: 5000
+# The boxes start open when the screen drew with no name (the late order); open them if the name came first.
+- runFlow:
+    when:
+      notVisible:
+        id: "join-quiet-first"
+    commands:
+      - tapOn:
+          id: "join-quiet-name-row"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-first"
+# in-view: the box was just brought into view by the look right above
+- assertVisible:
+    id: "join-quiet-first"
+    text: "^Sita$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-last"
+# in-view: the box was just brought into view by the look right above
+- assertVisible:
+    id: "join-quiet-last"
+    text: "^Sharma$"
+- takeScreenshot: uat-1a-02-name-filled
+# ---------------------------------------------------------------- 3. the heading and the lead (Android words)
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Verify your gym membership to unlock MettleUp Plus$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^${TGYM} members get MettleUp Plus free while their gym plan is active\\.$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-lead"
+# NEGATIVE: the iPhone's shorter heading is not the Android heading.
+- assertNotVisible: "^Verify your gym membership$"
+- takeScreenshot: uat-1a-03-heading
+# ---------------------------------------------------------------- 4. the join's first seconds: the opening look
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-phone"
+- tapOn:
+    id: "join-quiet-phone"
+- eraseText: 15
+- inputText: "9000001081"
+- runFlow:
+    when:
+      notVisible: "^9000001081$"
+    commands:
+      - tapOn:
+          id: "join-quiet-phone"
+      - eraseText: 15
+      - inputText: "9000001081"
+- hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+# in-view: the button just brought into view by the look right above
+- assertVisible: "^Join and verify with WhatsApp$"
+- tapOn:
+    id: "join-quiet-go"
+# The live server answers with a code first (a second or two), then the card shows and the app opens wa.me.
+# NOT CERTAIN: when a browser comes up over the app at once, the opening look may never be read (optional wait).
+# in-view: the waiting card takes the join screen's place at its top
+- extendedWaitUntil:
+    visible:
+      id: "wa-check-opening"
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "wa-check-opening"
+    commands:
+      # Read inside the 4 seconds of the opening look (the wait above ends the moment it shows).
+      - assertNotVisible:
+          id: "wa-check-waiting-open"
+      - assertNotVisible: "^Open WhatsApp$"
+      # in-view: the opening line is the card's first line, at the top of the page
+      - assertVisible: "^Opening WhatsApp…$"
+      - takeScreenshot: uat-1a-04-opening
+# NEGATIVE, whatever is in front: the send look's big button is not there in the first seconds.
+- assertNotVisible:
+    id: "wa-check-waiting-open"
+# The join moved on: the join screen gave way to the waiting card (a server refusal keeps it, with its line).
+- extendedWaitUntil:
+    notVisible:
+      id: "join-quiet"
+    timeout: 20000
+- takeScreenshot: uat-1a-04b-after-tap
+# Leave and come back, as uat-r658-wa-check.yaml: whatever opened, the app goes to the background, then back.
+- pressKey: Home
+- launchApp:
+    stopApp: false
+# in-view: the waiting card sits at the top of the page; back from away it says "Verifying your number…"
+- extendedWaitUntil:
+    visible:
+      id: "wa-check-checking"
+    timeout: 10000
+    optional: true
+- takeScreenshot: uat-1a-05-back-from-whatsapp
+# ---------------------------------------------------------------- 5. Back, Back: the Gym tab door
+# Back on the waiting card = "Start again": the join screen again (not a join, not the app closed).
+- pressKey: Back
+# in-view: the join screen opens again at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 15000
+- assertNotVisible:
+    id: "wa-check-checking"
+- takeScreenshot: uat-1a-06-join-again
+# Back on the join screen = "Verify later" (D8): no join, no setup questions, the Gym tab door.
+- pressKey: Back
+- extendedWaitUntil:
+    notVisible:
+      id: "join-quiet"
+    timeout: 15000
+- assertNotVisible: "Kilograms or pounds\\?"
+# in-view: the Gym tab door opens at its top
+- extendedWaitUntil:
+    visible: "^Join ${TGYM}$|^Join your gym$"
+    timeout: 30000
+- assertNotVisible: "^My membership$"
+- takeScreenshot: uat-1a-07-door
+# D10: with the gym remembered, only its card and "Join a different gym"; the plain join card stays closed.
+# NOT CERTAIN ON THE CLOUD PHONE (header, step 5): the card is kept under a signed-in account, which the QA Google
+# stand-in does not make; then the plain door above is what a member with no account sees, and these steps skip.
+- runFlow:
+    when:
+      visible:
+        id: "gym-door-pending-verify"
+    commands:
+      # in-view: the remembered gym's card is the door's first card
+      - assertVisible: "^Join ${TGYM}$"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "gym-door-other-gym"
+      - assertNotVisible:
+          id: "join-gym-card-verify"
+      - assertNotVisible:
+          id: "join-gym-card-button"
+      - assertNotVisible:
+          id: "gym-door-recommend"
+      - takeScreenshot: uat-1a-07b-door-remembered
+# ---------------------------------------------------------------- 6. a joined gym: "Loading your gym…", then all at once
+- openLink: "mettleup://j/${TCODE}"
+- runFlow:
+    file: sub-join-link-quiet.yaml
+    env:
+      CODE: "${TCODE}"
+      FIRST: "Sita"
+      LAST: "Sharma"
+      PHONE: "9000001081"
+# Open the app afresh, so the Gym part draws for the first time in this run of the app (its wait starts then).
+- launchApp:
+    stopApp: true
+    clearState: false
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 45000
+- tapOn:
+    text: "^Gym$"
+    index: 0
+# A gym with a shop opens its tab on Shop; "My gym" draws the Gym part (and its wait) when tapped.
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      visible: "^My gym$"
+    commands:
+      - tapOn: "^My gym$"
+# NOT CERTAIN: the loading row lasts only until the parts answer (at most 4 s); a fast answer can end it before this
+# look, so it is optional.
+# in-view: the loading row is the first thing under the gym's tabs
+- extendedWaitUntil:
+    visible:
+      id: "gym-section-loading"
+    timeout: 3000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "gym-section-loading"
+    commands:
+      # in-view: the loading row's words sit in the row just seen
+      - assertVisible: "^Loading your gym…$"
+      - assertNotVisible: "^Check in$"
+      - takeScreenshot: uat-1a-08-gym-loading
+# STRICT, together: once the loading row is gone, "My membership" is already there at that same moment (a when
+# condition reads the screen once, with no waiting), and "Check in" is there too.
+- extendedWaitUntil:
+    notVisible:
+      id: "gym-section-loading"
+    timeout: 15000
+- runFlow:
+    when:
+      notVisible: "^My membership$"
+    commands:
+      # Fails here = "My membership" was not on screen when the loading row went: the Gym part did not show all at once.
+      - assertTrue: "${false}"
+# in-view: the membership card is the Gym part's first card, at the top under the gym's tabs
+- assertVisible: "^My membership$"
+- assertNotVisible:
+    id: "gym-section-loading"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Check in$"
+- assertNotVisible:
+    id: "gym-section-loading"
+- takeScreenshot: uat-1a-09-gym-together
+# ---------------------------------------------------------------- 7. the restore screen's phone button
+- openLink: "mettleup://qa-backup?lost=1&reinstall=1"
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your workouts are not being backed up$"
+# The reinstall: the app starts again with the restored data and no install mark.
+- launchApp:
+    stopApp: true
+    clearState: false
+# in-view: the restore screen title sits at the top of a page just opened
+- extendedWaitUntil:
+    visible: "^Welcome back$"
+    timeout: 45000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-phone"
+- takeScreenshot: uat-1a-10-restore
+- tapOn:
+    id: "sign-first-phone"
+# in-view: the phone step opens at the top of the restore screen
+- extendedWaitUntil:
+    visible:
+      id: "restore-phone-back"
+    timeout: 10000
+- takeScreenshot: uat-1a-11-restore-phone

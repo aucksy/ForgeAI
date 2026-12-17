@@ -1,0 +1,6 @@
+{
+  "texts": {
+    "^Sita Sharma$": "uat-1a-signup.yaml: the made-up Google name the flow itself hands the QA stand-in (mettleup://qa-google?first=Sita&last=Sharma), not app words",
+    "^Sita$": "uat-1a-signup.yaml: the made-up Google first name the flow itself hands the QA stand-in (mettleup://qa-google?first=Sita), not app words"
+  }
+}

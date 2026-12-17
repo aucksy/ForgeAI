@@ -153,7 +153,10 @@
     "apps/mobile/test/onboarding/qaPhoneAnswer.test.ts",
     "openspec/changes/onboarding-signup-fixes/proof/4.0-play-production.jpg",
     "apps/mobile/qa/ios-r998-returning.yaml",
-    "apps/mobile/qa/sub-phone-by-google.yaml"
+    "apps/mobile/qa/sub-phone-by-google.yaml",
+    "apps/mobile/test/shop/r77GymTab.test.ts",
+    "apps/mobile/qa/uat-1a-signup.yaml",
+    "scripts/ci/stale-flow-words-allowlist.json"
   ],
   "screens": [
     "Join screen (Quiet list)",
