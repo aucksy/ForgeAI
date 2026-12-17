@@ -54,9 +54,9 @@ its default name SHALL NOT change.
 - **THEN** the sheet opens with "Finish workout" and "Keep going", as today
 
 ### Requirement: The save choice in the sheet
-With the save choice, the "Name" box SHALL be filled with the routine name, and under it the line "Save it as a
-routine to start it in one tap next time." SHALL show. The footer SHALL show "Save as routine and finish" (main
-button; "Save and finish" when the long words do not fit), "Just finish" and "Keep going". Both finish buttons SHALL
+With the save choice, the "Name" box SHALL be filled with the routine name, and under it the line "Save these exercises as
+a routine to start them in one tap next time." SHALL show. The footer SHALL show "Save as routine and finish" (main
+button; "Save routine and finish" when the long words do not fit), "Just finish" and "Keep going". Both finish buttons SHALL
 save the workout with the name in the box.
 
 #### Scenario: just finish
@@ -65,7 +65,7 @@ save the workout with the name in the box.
 
 #### Scenario: narrow screen
 - **WHEN** the sheet opens at his phone's large display size and the long words do not fit on one line
-- **THEN** the main button reads "Save and finish"
+- **THEN** the main button reads "Save routine and finish"
 
 #### Scenario: double tap on a finish button
 - **WHEN** the member taps "Save as routine and finish" twice quickly
@@ -113,11 +113,11 @@ be added.
 After "Save as routine and finish", the workout SHALL be saved first, then the routine SHALL be made in "My routines"
 (never a followed plan) with the workout's exercises in order and each one's working-set count (ticked sets, not
 warm-ups or drop sets). The summary SHALL show "Saved as a routine" with the name, the exercises, "Rename" and "Next
-time, find it under Routines on the Workout tab.". "Rename" opens a box with "Save" that renames the routine only.
+time, find it in "My routines" on the Workout tab.". "Rename" opens a box with "Save" that renames the routine only.
 
 #### Scenario: save and finish
 - **WHEN** the member taps "Save as routine and finish" with the name "Chest & Arms"
-- **THEN** the summary shows "Saved as a routine", "Chest & Arms", its exercises, "Rename" and "Next time, find it under Routines on the Workout tab.", and the routine is in "My routines"
+- **THEN** the summary shows "Saved as a routine", "Chest & Arms", its exercises, "Rename" and "Next time, find it in "My routines" on the Workout tab.", and the routine is in "My routines"
 
 #### Scenario: rename on the summary
 - **WHEN** the member taps "Rename", types "Push day" and taps "Save"
@@ -140,10 +140,10 @@ time, find it under Routines on the Workout tab.". "Rename" opens a box with "Sa
 - **THEN** the workout and the routine are saved on the phone and reach the backup later, as any routine does
 
 ### Requirement: Ask again after Just finish
-After "Just finish", a member with no own routines SHALL see on the summary a card "Will you do these exercises
-again?" with the exercises, a name box (the routine name), "Save as routine" and "Not now" (an empty routine id counts
-as no routine). "Save as routine" makes the routine as above and turns the card into "Saved as a routine". "Not now"
-closes the card for this summary. A member with own routines SHALL NOT see it.
+After "Just finish", a member with no own routines (an empty routine id counts as none) SHALL see on the summary a
+card "Will you do these exercises again?" with the line "Save these exercises as a routine to start them in one tap
+next time.", the exercises, a name box (the routine name), "Save as routine" and "Not now". A member with own
+routines SHALL NOT see it.
 
 #### Scenario: just finish with no routines
 - **WHEN** a member with no routines taps "Just finish" on a workout started from "Start empty workout"
@@ -156,3 +156,11 @@ closes the card for this summary. A member with own routines SHALL NOT see it.
 #### Scenario: still works: test flows that finish a workout
 - **WHEN** a test flow taps "Finish workout" or "Just finish" in the sheet
 - **THEN** the workout is saved and the summary "Workout complete" opens, and no routine is made
+
+### Requirement: Buttons of the ask-again card
+"Save as routine" SHALL make the routine as above and turn the card into "Saved as a routine". "Not now" SHALL close
+the card for this summary.
+
+#### Scenario: not now
+- **WHEN** the member taps "Not now"
+- **THEN** the card closes, no routine is made, and the workout stays saved

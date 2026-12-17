@@ -198,14 +198,12 @@ file. Work in a fresh worktree of origin/main. Stage path-scoped; never `git add
 - [ ] 7.1 Member words: every new word in this change is exactly as quoted in proposal.md "Words members read" and
   these tasks. Proof: grep the built strings against that list in the PR text; words_guard passes on commit.
 - [ ] 7.2 Help: in `deploy/panel/helpArticles.js` (line ~681), replace 'Open the Workout tab. Tap "Start routine" on
-  a routine, or "Start empty workout".' with 'Open the Workout tab. Tap the body parts you want to train, tap "Next",
-  then tap your exercises. Or tap "Start empty workout".' in the same commit as the app code. Proof: grep shows the
+  a routine, or "Start empty workout".' with
+  'Open the Workout tab. Tap the body parts you want to train, tap "Next", and then tap your exercises. You can also tap "Start" on a routine (a saved list of exercises), or tap "Start empty workout".' in the same commit as the app code. Proof: grep shows the
   new line once and the old line nowhere.
-- [ ] 7.2b Help words (promises.md items 4, 5, 7, 8) in `deploy/panel/helpArticles.js`: line ~718 becomes 'If you
-  follow a plan, or start most workouts from a routine, the Up next card at the top shows your next routine. Tap "See
-  exercises" to check it before you tap Start.'; step 4 at ~684 becomes 'When you are done, tap "Finish workout". For
-  a workout that did not start from a routine, tap "Save as routine and finish" to keep its exercises, or "Just
-  finish".' (lands with part B; part A writes only step 1); the Muscle tips line ~853 and
+- [ ] 7.2b Help words (promises.md items 4, 5, 7, 8) in `deploy/panel/helpArticles.js`: line ~718 becomes
+  'If you follow a plan or start most workouts from a routine, the Up next card at the top of the Workout tab shows your next routine. Tap "See exercises" to see its exercises before you tap "Start".'; step 4 at ~684 becomes
+  'When you are done, tap "Finish workout". If your workout did not start from a routine, tap "Save as routine and finish" to save the workout and save its exercises as a routine, or tap "Just finish" to save only the workout.' (lands with part B; part A writes only step 1); the Muscle tips line ~853 and
   `src/tracker/components/WorkoutPrefsCard.tsx` ~490 get "when Up next shows a routine"; the article
   "ready-today-and-quick-workout" (~966) gets `unreleased: 'R-372: switched off 5 Nov 2026'`. Proof: grep each new
   line once.
@@ -222,8 +220,8 @@ file. Work in a fresh worktree of origin/main. Stage path-scoped; never `git add
   `uat-rel-r436-a-memory.yaml` and any flow that waits for "from your last empty workout". Proof: unit tests for the
   two forms; parts u436 and u444 pass. If the owner picks B (keep the line), skip this task and write that here.
 - [ ] 7.6 `apps/dashboard/src/crm/brand/BrandingScreen.tsx` ~184: "This is how members will see the Workout tab."
-  becomes "This shows your colours on the Workout tab."; `branding/mettleup/store/listing-draft.txt` line FULL11
-  becomes "Each exercise shows the kilos to beat.". Proof: grep; dashboard tests green.
+  becomes "This preview shows how your gym's colours look in the member app."; `branding/mettleup/store/listing-draft.txt` line FULL11
+  becomes "Each exercise shows the weight to beat from the previous time you did it.". Proof: grep; dashboard tests green.
 
 ## 8. Preview, land, verify (.github, docs)
 

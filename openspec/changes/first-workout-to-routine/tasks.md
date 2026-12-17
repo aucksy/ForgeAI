@@ -50,15 +50,15 @@ Owner picks: the Gate's "Owner yes" line names his answers to the 2 questions. T
   line 72). Proof: `test/cloud/pack.test.ts` new cases: a map of 2 routines packs and unpacks to the same map
   ("restored backup"); every packed row starts with a number, so an old-style "Add to what's here" plan (first value
   must be a string) keeps none of them; negative: an unknown routine ref is dropped on apply.
-- [ ] 1.5 `src/tracker/lib/narrowWindow.ts`: add `'Save as routine and finish': 'Save and finish'` to `SHORT`. Proof:
-  `test/tracker/narrowWindow.test.ts` new case: a 300 dp bar at font scale 1.3 gives "Save and finish" ("narrow
+- [ ] 1.5 `src/tracker/lib/narrowWindow.ts`: add `'Save as routine and finish': 'Save routine and finish'` to `SHORT`. Proof:
+  `test/tracker/narrowWindow.test.ts` new case: a 300 dp bar at font scale 1.3 gives "Save routine and finish" ("narrow
   screen").
 
 ## 2. Member app: the Finish sheet (apps/mobile)
 
 - [ ] 2.1 `src/tracker/components/FinishSheet.tsx`: new optional props `saveChoice?: boolean` and `defaultName`
   (already there) read once; add `saveRoutine: boolean` to `FinishChoice` (existing callers send false). With
-  `saveChoice`: under the Name box the line "Save it as a routine to start it in one tap next time." (type.sub,
+  `saveChoice`: under the Name box the line "Save these exercises as a routine to start them in one tap next time." (type.sub,
   inkSecondary); the footer: `PrimaryButton` with `buttonLabel('Save as routine and finish', barW, fontScale)` (testID
   `finish-save-routine`, icon check, sends `saveRoutine: true`), then a secondary button "Just finish" (testID
   `finish-save`, sends false), then "Keep going"; when `tight`, only the main button stays pinned and "Just finish"
@@ -91,8 +91,8 @@ Owner picks: the Gate's "Owner yes" line names his answers to the 2 questions. T
   fillId?)`: with `fillId` only `syncRoutineToWorkout(fillId, items)`; else `createRoutine` then
   `syncRoutineToWorkout`; a fill error throws `RoutineFillError { routineId }` (new, exported); on success
   `markSavedFrom(id, data.session.dateISO)`. New words in `SAVE_FIRST_ROUTINE`: `ask: 'Will you do these exercises
-  again?'`, `button: 'Save as routine'` (kept), `notNow: 'Not now'`, `savedTitle: 'Saved as a routine'`, `savedLine:
-  'Next time, find it under Routines on the Workout tab.'`, `rename: 'Rename'`, `save: 'Save'`, `failed: "Couldn't
+  again?'`, `button: 'Save as routine'` (kept), `askLine: 'Save these exercises as a routine to start them in one tap next time.'`, `notNow: 'Not now'`, `savedTitle: 'Saved as a routine'`, `savedLine:
+  'Next time, find it in "My routines" on the Workout tab.'`, `rename: 'Rename'`, `save: 'Save'`, `failed: "Couldn't
   save the routine. Your workout is saved."` (kept), `retry: 'Try again'`; remove `line` and `saved`. Proof:
   `test/tracker/saveFirstRoutine.test.ts`: `routineId: ''` with 0 routines offers ("just finish with no routines");
   the given name is used; the saved-from date is written; a fill error then a retry with `fillId` makes one routine
@@ -108,7 +108,7 @@ Owner picks: the Gate's "Owner yes" line names his answers to the 2 questions. T
   "Save" calls `updateRoutine(routineId, { name })` from `src/tracker/db/routineRepo.ts` and shows the new name; the
   workout's own name does not change. Proof: scenario "rename on the summary" in UAT 6.1.
 - [ ] 3.4 Today's offer (`offersFirstRoutine`, 0 own routines, not held): replace the line and button with the card
-  "Will you do these exercises again?", the exercise names, a name box filled with `routineNameFor(...)` (muscles from
+  "Will you do these exercises again?", the line `askLine`, the exercise names, a name box filled with `routineNameFor(...)` (muscles from
   `getTrackerExercisesByIds`, own routine names taken, the workout's own name kept), "Save as routine" and "Not now".
   "Save as routine" runs `saveFirstRoutine(data, name)` and turns the card into the saved card of 3.2; "Not now" hides
   the card for this summary. Proof: scenarios "just finish with no routines" and "just finish with routines" in UAT
@@ -155,7 +155,7 @@ Owner picks: the Gate's "Owner yes" line names his answers to the 2 questions. T
   `apps/mobile/qa/run-device-qa.sh` (pattern of `part_u444`; add `uf438b` to `GATE_PARTS`). Start: gate-demo, then
   "Remove demo data" with `uat-rel-r704-b-erase.yaml`. Steps with pictures `rel-f438b-*.png`, each read: (a) pick
   Chest and Arms, start, tick a set each, "Finish workout": the sheet shows "Chest & Arms", the line, "Save as routine
-  and finish", "Just finish" (picture at his large display size: "Save and finish" if it does not fit); (b) "Save as
+  and finish", "Just finish" (picture at his large display size: "Save routine and finish" if it does not fit); (b) "Save as
   routine and finish": "Saved as a routine", "Rename" to "Push day", "Save"; (c) the tab: "Push day" with "You did
   these exercises on <weekday>."; (d) start "Push day" from its card, finish: the sheet shows "Finish workout" (no
   choice), the line is gone; (e) a new empty workout with exactly Push day's exercises: no choice; (f) erase again
@@ -176,11 +176,9 @@ Owner picks: the Gate's "Owner yes" line names his answers to the 2 questions. T
 ## 7. Words, help and notes (deploy/panel, apps/mobile, docs)
 
 - [ ] 7.1 Every new word is exactly as quoted in proposal.md; words_guard passes on commit.
-- [ ] 7.2 Help, in `deploy/panel/helpArticles.js`, same commit: in the routines article add 'When you finish a
-  workout that did not start from a routine, the app may offer "Save as routine and finish" to keep its exercises.
-  Your routines are under "Routines" on the Workout tab.'; in the start-a-workout article (near line 684) step 4
-  becomes 'When you are done, tap "Finish workout". For a workout that did not start from a routine, tap "Save as
-  routine and finish" to keep its exercises, or "Just finish".' Proof: grep finds each once.
+- [ ] 7.2 Help, in `deploy/panel/helpArticles.js`, same commit: in the routines article add
+  'A routine is a saved list of exercises that you can start again in one tap. When you tap "Finish workout" on a workout that did not start from a routine, you may see "Save as routine and finish". Tap it to save the workout and keep its exercises as a routine. Your routines are in "My routines", under "Routines" on the Workout tab.'; in the start-a-workout article (near line 684) step 4 becomes
+  'When you are done, tap "Finish workout". If your workout did not start from a routine, tap "Save as routine and finish" to save the workout and save its exercises as a routine, or tap "Just finish" to save only the workout.' Proof: grep finds each once.
 - [ ] 7.3 Member What's new draft: "When you finish a workout, you can save it as a routine. Next time, start the
   same exercises in one tap." Proof: the What's new list test stays green.
 - [ ] 7.4 PROGRESS.md waiting list line for F438 part B; docs/system-map rows F-phone-725, F-phone-832, F-phone-1111

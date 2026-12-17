@@ -32,7 +32,7 @@ theme ... top notch professional quality."
   link under it.
 - In the member's very first workout: one hint on the first set, "Do your set, then tap this box."
 - Gym owner, staff, trainer, HQ: nothing changes on their screens, except one caption on the panel's branding
-  preview ("This shows your colours on the Workout tab."). A member's workouts reach the gym panel's "last
+  preview ("This preview shows how your gym's colours look in the member app."). A member's workouts reach the gym panel's "last
   workout" exactly as today.
 
 **Who sees what** (full table in design.md).

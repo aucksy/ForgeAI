@@ -55,7 +55,7 @@ See proposal.md (Why, Owner summary) and the two specs. Facts from origin/main 5
 | `WorkoutRoutines.tsx` empty state: "<Weekday>’s workout" card | Members with 0 routines | coming back without saving; do it again | part `uf438b`; parts u436, u444 |
 | `WorkoutRoutines.tsx` stops drawing `FirstRoutineCard` (retired, question 1) | F186 guide (F-phone-725, F-phone-1111); no flow taps it | brand-new member; member with workouts and no routines | `test/tracker/firstRoutine.test.ts` stays green; part `uf438b` step (i) |
 | `src/cloud/pack.ts`, `src/cloud/copyLocal.ts`, `src/backup/backupRestore.ts`: item `'rfrom'` | Cloud copy, restore, "Add to what's here" | restored backup | `test/cloud/pack.test.ts`; new old-app test; UAT restore step |
-| `src/tracker/lib/narrowWindow.ts` `SHORT`: "Save and finish" | Every button that uses `buttonLabel` | narrow screen | `test/tracker/narrowWindow.test.ts` new case |
+| `src/tracker/lib/narrowWindow.ts` `SHORT`: "Save routine and finish" | Every button that uses `buttonLabel` | narrow screen | `test/tracker/narrowWindow.test.ts` new case |
 | New meta key `routine_save_pending_v1` | Summary, Workout tab | app closed before the summary | `test/tracker/routineSave.test.ts` |
 | New meta key `routine_from_workout_v1` | Backup file, cloud copy, restore | restored backup | `test/backup/backupCoverage.test.ts`; `test/cloud/pack.test.ts` |
 | `deploy/panel/helpArticles.js` routines article | Help page | help says where saved routines are | grep check |
@@ -150,10 +150,10 @@ and hides while the not-saved card shows.
 the sheet's button (it has `above:` "Keep going", or it follows a wait for `'Finish workout\?'`) becomes
 `"Finish workout|Just finish"`. The tap that opens the sheet (the button under the cards) stays "Finish workout".
 
-**D9. Words.** New and changed words are in the proposal (the main button's short form "Save and finish" for narrow
+**D9. Words.** New and changed words are in the proposal (the main button's short form "Save routine and finish" for narrow
 windows); they pass member-words before the board is redrawn. The
 summary offer's words change: line "Will you do these exercises again?", buttons "Save as routine" and "Not now";
-saved text "Saved as a routine" + "Next time, find it under Routines on the Workout tab.".
+saved text "Saved as a routine" + "Next time, find it in "My routines" on the Workout tab.".
 
 **D10. Design board.** The Finish sheet's footer and the summary cards are new layout: stage 2 of the board is
 redrawn and labelled with this change.

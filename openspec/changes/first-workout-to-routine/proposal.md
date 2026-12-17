@@ -16,10 +16,10 @@ session". The routine is saved in a folder by itself. Coming back, the body part
 
 **What changes for each role.**
 - Member finishing a workout that did not come from a routine, with a new set of exercises, and fewer than 4
-  routines of their own: the Finish sheet shows the name box filled with the body parts ("Chest & Arms"), the line "Save it as a
-  routine to start it in one tap next time.", and two buttons: "Save as routine and finish" and "Just finish".
+  routines of their own: the Finish sheet shows the name box filled with the body parts ("Chest & Arms"), the line "Save these exercises
+  as a routine to start them in one tap next time.", and two buttons: "Save as routine and finish" and "Just finish".
 - After "Save as routine and finish": the summary shows "Saved as a routine" with the exercises, "Rename" and "Next
-  time, find it under Routines on the Workout tab." The routine goes into "My routines".
+  time, find it in "My routines" on the Workout tab." The routine goes into "My routines".
 - After "Just finish", for a member with no routines yet: the summary asks "Will you do these exercises again?" with
   the name and "Save as routine" / "Not now" (today's offer, new words).
 - Workout tab, Routines section: a routine saved from a workout shows "You did these exercises on Monday." until it
@@ -44,8 +44,8 @@ Where a trainer or gym mates see workout names, a body-part workout shows its ne
 **Design board:** https://claude.ai/artifact/Sfi12ftceLsEXnVcdkF6gw (stage 2 "Finish", redrawn after the critic
 review).
 
-**Words members read (new or changed):** "Save it as a routine to start it in one tap next time." · "Save as
-routine and finish" (short: "Save and finish") · "Just finish" · "Saved as a routine" · "Rename" · "Save" · "Next time, find it under Routines
+**Words members read (new or changed):** "Save these exercises as a routine to start them in one tap next time." · "Save as
+routine and finish" (short: "Save routine and finish") · "Just finish" · "Saved as a routine" · "Rename" · "Save" · "Next time, find it in "My routines"
 on the Workout tab." · "Will you do these exercises again?" · "Not now" · "You did these exercises on Monday." /
 "You did these exercises on 3 Nov." · "Monday’s workout" / "Your previous workout" · "Do it again". Kept as today:
 "Save as routine", "Couldn't save the routine. Your workout is saved.", "Try again", "Keep going", "Finish workout".

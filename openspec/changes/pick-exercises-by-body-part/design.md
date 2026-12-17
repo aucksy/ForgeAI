@@ -164,8 +164,8 @@ card. Widgets, reminders, app-icon shortcuts and the watch keep today's "Up next
 the R-436 memory; the line becomes "We added the exercises you did on <day>." (no "last").
 
 **D10. Words.** Every new member word is in the proposal and went through member-words (Gemini style pass, draft3).
-The slim row reuses the heading, so it adds no words. The help article line changes to: 'Open the Workout tab. Tap
-the body parts you want to train, tap "Next", then tap your exercises. Or tap "Start empty workout".'
+The slim row reuses the heading, so it adds no words. The help article lines are in task 7.2 and 7.2b (Gemini style pass,
+draft4: "check" removed from the Up next line).
 
 **D11. Design board needed.** A new card and a new screen. The board is redrawn from this plan after the critic
 review and labelled "change pick-exercises-by-body-part design".
