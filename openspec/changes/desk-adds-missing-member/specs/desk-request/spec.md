@@ -24,7 +24,7 @@ WhatsApp opens. A repeat tap never makes a second request or a second alert with
 
 #### Scenario: request sent (owner's case F425)
 - WHEN Sita (adult, verified 9876543210) taps "Ask the desk to add me" at Crispy Curves
-- THEN the card shows "Request sent to Crispy Curves", "We sent your name and number to the {gym} desk." and "We will tell you when they reply.", and the panel's Today shows her row in "Members not on your list"
+- THEN the card shows "Request sent to Crispy Curves", "We sent your name and number to the {gym} desk." and "You will see it here as soon as they reply.", and the panel's Today shows her row in "Members not on your list"
 
 #### Scenario: the list already has her number
 - WHEN the desk added her number a minute before she taps
@@ -37,6 +37,18 @@ WhatsApp opens. A repeat tap never makes a second request or a second alert with
 #### Scenario: offline
 - WHEN she taps with no internet
 - THEN the card says "You are offline. Tap “Try again” when you are back online." and nothing is sent
+
+#### Scenario: a family member with the same number
+- WHEN Sita's brother verifies the same number on his own app and asks too
+- THEN Today shows two rows, one per person, and Sita's waiting card stays
+
+#### Scenario: already sent the join page
+- WHEN Sita sent the gym's join page earlier and that request is still open
+- THEN tapping "Ask the desk to add me" makes no new row and the card shows "Request sent to Crispy Curves" for the join request
+
+#### Scenario: gym cannot take requests
+- WHEN the gym is paused or on the basic plan
+- THEN the card says "Crispy Curves cannot take requests in the app right now. Please talk to the front desk."
 
 #### Scenario: tapped twice
 - WHEN she taps again on another day within the 30 days
@@ -65,7 +77,23 @@ person?" lines when the list has the same name with another number.
 
 #### Scenario: trainer
 - WHEN a trainer opens the bell
-- THEN the alert shows and opens Today, and the row shows no buttons for them
+- THEN the alert shows the first name only, and Today shows no "Members not on your list" card and no number to them
+
+#### Scenario: the number is on an old record
+- WHEN the number is on a record whose last plan ended over 12 months ago
+- THEN the alert says "Their number is on an old record", the row shows "Open record" and "Sell a plan to let them in.", and no "Add as member"
+
+#### Scenario: the record is used on another phone
+- WHEN the same-name record is linked to another member's app
+- THEN the line says "This record is used in the app on another phone." and there is no "Update number on this record"
+
+#### Scenario: desk role
+- WHEN a desk person (not the owner) opens the row with a same-name match
+- THEN the line shows without "Update number on this record"
+
+#### Scenario: two desks at once
+- WHEN another desk closed the request a moment before
+- THEN the row shows "Someone else already handled this request." and leaves
 
 #### Scenario: bell opens the request
 - WHEN the owner taps "See request" on the bell item
@@ -91,9 +119,13 @@ note. The app shows her membership at the next read (app to front, Gym tab, Try 
 - WHEN the desk adds Sita and closes Sell membership without a sale
 - THEN no note is sent; at her next app open she is linked and the Gym tab shows that she has no plan yet (today's no-plan card)
 
-#### Scenario: notifications off
-- WHEN "Messages from my gym" is off
-- THEN no note arrives, and the app shows her plan at the next open
+#### Scenario: notifications off, or iPhone
+- WHEN "Messages from my gym" is off, or Sita uses an iPhone (no push on iPhone today)
+- THEN no note arrives, and the app shows her plan at the next open or "Try again"
+
+#### Scenario: request no longer there
+- WHEN her request was closed or passed 30 days and she taps "Try again"
+- THEN the card offers "Ask the desk to add me" again
 
 #### Scenario: declined
 - WHEN the desk closes the request
@@ -101,7 +133,7 @@ note. The app shows her membership at the next read (app to front, Gym tab, Try 
 
 ### Requirement: Try again asks the server fresh
 "Try again" shows "Trying again…" and reads the server again each time (link, then membership). In -> the app moves on.
-Not yet -> "The desk has not replied yet. We will tell you as soon as they do."
+Not yet -> "The desk has not replied yet. You will see it here as soon as they do."
 
 #### Scenario: Try again after the desk sold the plan (owner's case F400)
 - WHEN the desk sold the plan (her pending number is already used) and she taps "Try again"
@@ -109,7 +141,7 @@ Not yet -> "The desk has not replied yet. We will tell you as soon as they do."
 
 #### Scenario: Try again before the desk acted
 - WHEN she taps "Try again" and the desk has done nothing
-- THEN after "Trying again…" the line "The desk has not replied yet. We will tell you as soon as they do." shows
+- THEN after "Trying again…" the line "The desk has not replied yet. You will see it here as soon as they do." shows
 
 #### Scenario: Try again offline
 - WHEN she taps "Try again" with no internet

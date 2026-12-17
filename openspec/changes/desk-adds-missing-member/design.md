@@ -24,97 +24,174 @@ on other branches, 17 Dec).
 - E1 The request. New RPC `member_ask_desk(p_key text) returns jsonb` (anon and authenticated, member key, security
   definer):
   - no gym -> `{error:'NO_GYM'}`; no pending row under 30 days -> `{error:'NO_PROOF'}` (under 18 never has one).
+  - the gym cannot take writes (paused or suspended by MettleUp, or on the basic or read-only plan: the same tests that
+    make crm_push answer SUSPENDED, PLAN_BASIC or PLAN_READ_ONLY, 0027:52 and 0062:182-184) -> `{error:'GYM_CLOSED'}`.
+  - takes the gym row lock first (`select ... from gyms where gym_id = ... for update`, as 0077:176).
+  - limits (as 0077:184-186): at most 30 new requests a day per gym and 3 asks a day per app member -> `{error:
+    'TOO_MANY'}`; a request of hers closed with "Close as not a member" in the last 7 days -> `{error:'DECLINED'}` (the
+    app shows the declined card, E11).
   - a claimable record now (`_r950_claimable`) -> `_r950_link`, answer `{ok:true, linked:true}`.
-  - else keep ONE open enquiry for her: the newest open enquiry at the gym with her number gets the block; else a new
-    enquiry `id = 'ask-' || <uuid without dashes>`, `name` = gym_members.name (or "App member" when empty), `phone` =
-    '+91' + number, `interest` = "Says they are a member. Their number is not on your list.", `followUpOn` = today
-    (IST), `status` 'open', `memberId` null, `source` null, `createdAt`/`updatedAt` now in ms. The block:
-    `deskAsk: {at: <ms>, appMember: <gym_members.member_id>, name: <gym_members.name>}`. `gyms.crm_version` + 1 and the
-    record's `version` = it (as 0077 does).
+  - an open enquiry at the gym with her number that has a `selfJoin` block (she already sent the join page) -> nothing
+    is added, no alert; answer `{ok:true, linked:false, sent:true, joinWaiting:true}` (the app shows today's "Request
+    sent" join card; review P4: never two requests, never a second sale).
+  - else ONE enquiry per app member, never attached to anyone else's enquiry (review A3): her own open enquiry
+    (`deskAsk.appMember` = her id) gets `deskAsk.at` = now; else a new enquiry `id = 'ask-' || <uuid without dashes>`, `name` = gym_members.name (or "App member" when
+    empty), `phone` = '+91' + number, `interest` = "Says they are a member. Their number is not on your list.",
+    `followUpOn` = today (IST), `status` 'open', `memberId` null, `source` null, `createdAt`/`updatedAt` now in ms. The
+    block: `deskAsk: {at: <ms>, appMember: <gym_members.member_id>, name: <gym_members.name>, oldRecord: <id or null>}`
+    where `oldRecord` = the list record that already has this number but that the claim rule does not link (the
+    `_r950_on_list` record: a plan that ended over 12 months ago). `gyms.crm_version` + 1 and the record's `version` =
+    it (as 0077 does), only when a row was added or changed.
   - one instant alert `_alert(gym, 'desk_ask', <enquiry id>, 'desk_ask:' || <enquiry id> || ':' || <day>, 'all', true,
     <line>, '/')` only when no 'desk_ask' alert for this enquiry was made in the last 24 hours (a repeat tap sends no
-    new alert). Line: "{first name} says they are a member, but their number is not on your list. Open "Today" to
-    see the request." (`_alert_first_name`).
+    new alert). Line (`_alert_first_name`, never the number): "{first} says they are a member, but their number is not
+    on your list. Open "Today" to see the request."; with `oldRecord`: "{first} says they are a member. Their number is
+    on an old record. Open "Today" to see the request."
   - answer `{ok:true, linked:false, sent:true, gymName}`.
 - E2 Waiting state for the app. `_join_waiting` (0161) gains, first, an open enquiry with a `deskAsk` block whose
   `appMember` is this member -> `{deskAsk: {at}}`; and a lost enquiry with `deskAsk` and a `declined` block (30 days) ->
   `{deskAskDeclined: true} || _desk_contact(gym)`. `member_membership`'s pending-number branch answers NOT_ON_ROSTER for
   these too (one exact swap, counted like 0161). `_join_waiting` takes the member id as a third argument; the old
-  2-argument function stays as a wrapper so nothing that calls it changes.
-- E3 Closing the request when she is in. `_r950_link` (0147) gains one statement at its end: every open enquiry at the
-  gym whose `deskAsk.appMember` = this member gets `status 'won'`, `memberId` = the record the sure rule picked (or null)
-  and `updatedAt` now; `crm_version` + 1. Every way in uses it (claim, relink, the plan trigger, E4).
-- E4 The desk fixes a number on a list record (the "Update number on this record" path, or any edit of a member's number). New trigger
-  `crm_records_r1082_number_set` AFTER UPDATE on crm_records for `kind = 'member'` when the normalised phone changed.
-  For each app member at the gym with a pending row for the new number (30 days, `left_at` null) AND an open `deskAsk`
-  enquiry for her, where `_sure_roster(gym, number, her name, true)` = this record and `_claim_recent_ok(new)`:
-  `_r950_link`, then `_push_note(gym, her id, 'desk_added', her id, 'desk_added:' || her id, <line>, '/shop')`. Line:
-  "{gym} added your number. Open the app to see your membership." Errors never block the desk's save (raise warning, as 0147). A NEW
-  member record does nothing here: "Add as member" goes on to Sell membership, and 0147's plan trigger links her and
-  sends "Welcome! You are a member now. Your {plan} plan starts on {day}." (unchanged). If the desk adds her and sells
-  no plan, she is linked the next time the app reads (E7) with no push.
-- E5 "Close as not a member". The panel saves `declinePatch` (logic/decline.ts) with reason null on her enquiry. New trigger
-  `crm_records_r1082_ask_closed` AFTER UPDATE on crm_records for `kind = 'enquiry'`: when the old status was open, the
-  new status is 'lost', a `deskAsk` block and a `declined` block exist: `_push_note(gym, deskAsk.appMember, 'desk_ask',
-  ..., 'desk_ask:' || enquiry id, <line>, '/shop')`. Line: "{gym} could not find your membership. Open the app to see
-  what you can do." Never the reason or the note.
+  2-argument function stays as a wrapper for other callers, and the swaps change BOTH calls inside `member_membership`
+  (0150:36 and 0147:308) to pass `m.member_id` (review S1), each counted like 0161.
+- E3 Closing the request when she is in or leaves (review A2). New trigger `gym_members_r1082_closed` AFTER UPDATE on
+  gym_members when `checkin_phone` or `roster_id` changes to a value (any way in: claim, relink, the plan trigger, E4)
+  or `left_at` is set: her open enquiries with `deskAsk.appMember` = her id get `status 'joined'` (or 'lost' with no
+  `declined` block when she left), `memberId` = her `roster_id` (or null), `updatedAt` now, and her
+  `member_pending_phones` row is deleted. In its own exception block (a basic or read-only gym never breaks the link);
+  `crm_version` + 1 only when a row changed.
+- E4 The desk changes a number on a list record ("Update number on this record", or any edit of a member's number).
+  New trigger `crm_records_r1082_number_set` AFTER UPDATE on crm_records for `kind = 'member'` when the normalised phone
+  changed. For each app member at the gym with a pending row for the new number (30 days, `left_at` null) AND an open
+  `deskAsk` enquiry for her, where `_sure_roster(gym, number, her name, true)` = this record, `_claim_recent_ok(new)`,
+  and NO other app member at the gym (left_at null) is linked to this record (`roster_id` = this record id) or has
+  the record's OLD number as `checkin_phone` (review P5, S2: never take a record from someone else's app): `_r950_link`, then `_push_note(gym, her id, 'desk_added',
+  her id, 'desk_added:' || her id || ':' || <ms>, "{gym} added your number. Open the app to see your membership.", '/shop')`, then the
+  owner's log line: `_alert(gym, 'member_joined', <record id>, 'desk_number:' || <record id> || ':' || <ms>, 'owner',
+  false, "{record name}'s number was changed after a request from the member app. They can now use the app as your
+  member.", '/')` ('member_joined' is an existing news kind). Errors never block the desk's save (own exception block, raise warning, as 0147). A NEW member record does nothing here: "Add as member" goes on to Sell membership, and 0147's plan trigger links
+  her and sends "Welcome! You are a member now. Your {plan} plan starts on {day}." (unchanged). If the desk adds her and
+  sells no plan, or renews an old record, she is linked the next time the app reads (E7) with no push.
+- E5 "Close as not a member". The panel saves `declinePatch` (logic/decline.ts) with reason null on her enquiry. New
+  trigger `crm_records_r1082_ask_closed` AFTER UPDATE on crm_records for `kind = 'enquiry'`: when the old status was
+  open, the new status is 'lost', a `deskAsk` block and a `declined` block exist: `_push_note(gym, deskAsk.appMember,
+  'desk_ask', deskAsk.appMember (her member id, a uuid: 0054:65), 'desk_ask:' || enquiry id, "{gym} could not find your membership. Open the app to see what to do
+  next.", '/shop')`. Never the reason or the note. A request closed by the keep rule (E18) has no `declined` block, so
+  no note.
 - E6 `member_push_notes` kind check gains 'desk_added' and 'desk_ask'; `gym_alerts` kind check gains 'desk_ask'. Both
   rebuilt from the check as it stands (0077 pattern), with a raise if not found. `_alert_needs` unchanged ('desk_ask'
-  is a job: 'action').
+  is a job: 'action'; 'member_joined' stays news).
 - E7 The app reads fresh, always. New `apiDeskRead(key)` in shop/gymApi.ts = `member_relink`, then, when not linked,
   `member_membership`. Answer: 'in' | 'waiting' | 'declined' | 'notSent' | 'offline'. It is used by "Try again", by the
   app coming to the front while the card shows (readComeBack), and by the Gym tab's MembershipCard when the kept answer
   says `deskAsk`. `apiRelink` keeps its signature (other callers).
 - E8 Member app, the not-on-list card (adults): "Ask the desk to add me" (primary when "Become a member" is not shown,
   else the second button) replaces "Contact the front desk" / "Call the front desk" and the "Ask at the front desk."
-  line. Tap -> busy label "Sending…" -> `apiAskDesk`:
+  line. Under the button, small text: "We send your name and verified number to {gym}." (review P9). Tap -> busy label
+  "Sending…" -> `apiAskDesk`:
   - `linked` -> the found path (`onFound`).
-  - `sent` -> the card becomes "Request sent to {gym}" (COME_BACK_WORDS.sentTitle) with the lines "The desk will add
-    you to their list soon." and "We will tell you when they reply.", buttons "Try again" and "Skip for now".
-    `noteLeft('desk')` keeps the mark (so the Gym tab and a restart know).
-  - `NO_PROOF` -> line "Your number verification has expired. Verify your number again to send your request." and button
-    "Verify your number again" (COME_BACK_WORDS.verifyAgain).
+  - `sent` -> the card becomes "Request sent to {gym}" (COME_BACK_WORDS.sentTitle) with the lines "We sent your name and
+    number to the {gym} desk." and "You will see it here as soon as they reply.", buttons "Try again" and "Skip for
+    now". `noteLeft('desk')` keeps the mark (so the Gym tab and a restart know).
+  - `sent` with `joinWaiting` -> today's join "Request sent" view (COME_BACK_WORDS.sentTitle + sentLines).
+  - `NO_PROOF` -> line "Your number verification has expired. Verify your number again to send your request." and
+    button "Verify your number again" (COME_BACK_WORDS.verifyAgain).
+  - `GYM_CLOSED` -> "{gym} cannot take requests in the app right now. Please talk to the front desk." and the desk's
+    WhatsApp or call button when a desk number is known; `TOO_MANY` -> "You have sent this request many times today.
+    Please talk to the front desk."; `DECLINED` -> the declined view (E11).
   - offline -> COME_BACK_WORDS.offline; other error -> "We could not send your request. Please try again."
-  Under 18: no request (nothing is kept for children, 0147); today's "Contact the front desk" stays for them.
+  While a request waits (the answer has `deskAsk` or `joinWaiting`), the card shows the waiting view, never "Become a
+  member" or "Ask the desk to add me" (review P7). Under 18: no request (nothing is kept for children, 0147); today's
+  "Contact the front desk" stays for them.
 - E9 "Try again" (F400): label "Trying again…" and disabled while `apiDeskRead` runs; 'in' -> `onFound`; 'waiting' ->
-  the line "The desk has not replied yet. We will tell you as soon as they do." (replaces COME_BACK_WORDS.deskNotYet);
-  'declined' -> E11; 'offline' -> COME_BACK_WORDS.offline. A second tap while busy does nothing. Each tap reads again.
-- E10 Back (F426): `backPressAction` answers a new action 'form' for steps 'notOnList' and 'sent' in the hosts
-  'joinW', 'back' and 'verifyForm' (the welcome join, welcome back and the Verify screen). 'form' = `tryAnotherNumber()`
-  with the tried number put back in the box (`useGymFirst.setState({ number: triedNumber })` after it): the number step,
-  never into the app. The request (if sent) stays at the desk; the Gym tab shows its card (E12). 'joinSwitch' and
-  'signFirst' keep their actions.
-- E11 Declined: the not-on-list card and the Gym tab card show "{gym} could not find your membership" with "Ask at the
-  front desk. New here? Become a member." and buttons "Become a member" (when the gym takes members online) and the
-  desk's WhatsApp or call button (`_desk_contact`), as R-1014 does for a declined join.
+  the line "The desk has not replied yet. You will see it here as soon as they do." (replaces
+  COME_BACK_WORDS.deskNotYet); 'declined' -> E11; 'offline' -> COME_BACK_WORDS.offline. A second tap while busy does
+  nothing. Each tap reads again. 'notSent' (no request: closed, expired, or an old WhatsApp-flow mark) -> the
+  not-on-list card again with "Ask the desk to add me" (review A5).
+- E10 Back (F426, review A8): in WelcomeScreen (the only screen that calls `backPressAction`, WelcomeScreen.tsx:781),
+  `backPressAction` answers a new action 'form' for step 'notOnList' in hosts 'joinW' and 'back' (this covers the
+  asked, waiting, not-yet and declined views of the desk path). On the Verify screen (`src/app/verify-gym.tsx`, Back
+  runs `leave()` at line 54) Back on step 'notOnList' runs the same 'form' instead of `leave()`. 'form' = `const { triedNumber, attempt } =
+  useGymFirst.getState(); tryAnotherNumber(); useGymFirst.setState({ number: triedNumber, attempt });` (keeps the old
+  attempt, so no "try the other number" line): the number step, never into the app. Step 'sent' (after the join page)
+  keeps today's 'continue' (review P7). The request (if sent) stays at the desk; the Gym tab shows its card (E12).
+  'joinSwitch', 'signFirst' and 'verifyForm' keep their actions.
+- E11 Declined: the not-on-list card and the Gym tab card show "{gym} could not find your membership" with "If you are
+  already a member, talk to the front desk. If you are new to {gym}, tap "Become a member"." (when the gym takes no
+  members online: only the first sentence), and buttons "Become a member" (when open) and the desk's WhatsApp or call
+  button (`_desk_contact`), as R-1014 does for a declined join.
 - E12 Gym tab (F426): while the answer says `deskAsk`, the Gym tab shows ONE card, testID `gym-desk-ask-card`: title
-  "Your request is with the {gym} desk", line "We sent your name and number to the desk. We will tell you when they reply.",
-  button "Try again" (E9), small "Use a different number" (`tryAnotherNumber`). No other verify card shows with it. The
-  card reuses the "Waiting for {gym} to confirm" card's look (MembershipCard's joinWaiting branch).
-- E13 The member is told (F425): the push note of E4 or 0147 (shown in the phone's notification shade and as the
-  in-app pop-up, 0054/0073, only while "Messages from my gym" is on), and the app itself: the next read (app to front,
-  Gym tab focus, Try again) finds her in and the Gym tab shows her membership; when the welcome is still open the found
-  path runs. When "Messages from my gym" is off she sees it at the next open (no push).
+  "Your request is with the {gym} desk", line "We sent your name and number to the desk. You will see it here as soon
+  as they reply.", button "Try again" (E9), small "Use a different number" (`tryAnotherNumber`). No other verify card
+  shows with it. The card reuses the "Waiting for {gym} to confirm" card's look (MembershipCard's joinWaiting branch).
+- E13 The member is told (F425): on Android, the push note of E4 or 0147 (notification shade and in-app pop-up,
+  0054/0073, only while "Messages from my gym" is on). iPhone gets no push (the app registers no push token on iPhone
+  today; privacy notice line 95). On both phones the app itself tells her: the next read (app to front, Gym tab focus,
+  Try again) finds her in and the Gym tab shows her membership; when the welcome is still open the found path runs.
+  The member words promise the app ("You will see it here"), never a push.
 - E14 Panel, Today (F425): new card `apps/dashboard/src/crm/ui/DeskAskCard.tsx` right below `<JoinedOnlineCard />` in
-  `ui/screens/Today.tsx`. Hidden when no open enquiry has a `deskAsk` block. Owner and desk only (the same permission
-  check as JoinedOnlineCard's "Make member"). Title "Members not on your list". One row per request, newest first:
+  `ui/screens/Today.tsx`. Hidden when no open enquiry has a `deskAsk` block. Enquiries that also have a `selfJoin`
+  block are skipped (they stay in "Joined online"). Owner and desk only: the same permission the Members screen's "Add member" button checks (JoinedOnlineCard has none
+  of its own); trainers never see the card or the number. Title "Members not on your list". One
+  row per request, newest first:
   - "{name} · {number} · Says they are a member" and "Asked {relative time}" (logic/dates relative words).
-  - "Add as member": `MakeMemberFlow` with the enquiry (the usual Add member form, filled in, then Sell membership).
+  - Without `oldRecord`: "Add as member": `MakeMemberFlow` with the enquiry (the usual Add member form, filled in, then
+    Sell membership).
+  - With `oldRecord`: the line "Their number is on an old record: {record name} · {plan line}. Sell a plan to let them
+    in." and the button "Open record" (navigate to that member's page, where the desk renews or restores as usual); no
+    "Add as member" (review A4).
+  - "Add as member" opens the Add member form filled in with the name, the number marked verified (`phoneChecked`) and
+    the plan picker (the plan is sold inside that form, MemberFormSheet.tsx:72-75).
   - When `sameNameOthers(members, enquiry)` finds list members with the same first and last name (case and extra spaces
-    ignored), not archived, with another number: one line per match "You already have {name} with number {number} ({plan line})."
-    with the button "Update number on this record". Tap -> confirm "Change {name}'s number from {old} to {new}? They can then use
-    the app as your member. The old number is kept in their notes." -> "Change number" / "Keep old number". Save: the member's
-    `phone` = the new number, a note line "Number changed from {old} on {date} after a request from the member app.", then the enquiry
-    `status 'won'`, `memberId` = that member. The server (E4) lets her in and tells her.
-  - "Close as not a member": confirm "Close this request? We will tell {first} that you could not find their membership." ->
-    "Close request" / "Keep request" -> `declinePatch({reason: null, note: null, at: now, byName: <staff name>})`.
-  - Each button shows "Saving…" while it saves, and an error banner "We could not save your change. Please try again." on failure.
+    ignored), not archived, with another number: one line per match "You already have {name} with number {number}
+    ({plan line}, member since {date})." For the OWNER only (question 2), the button "Update number on this record", only
+    when the claim rule accepts that record (a plan that ended within 12 months, or no plan and added within 90 days:
+    the panel's copy of 0133 `_claim_recent_ok`, review A4); when an app member is linked to that record or uses its
+    old number, no button and the line "This record is used in the app on another phone." (review S2); when the claim
+    rule refuses it, "Open record" instead. Tap -> confirm "Change {name}'s number from {old} to {new}? They can then use the app as your
+    member. We keep {old} in their notes." -> "Change number" / "Keep old number". Save: the member's `phone` = the
+    new number, a note line "Number changed from {old} on {date} after a request from the member app.", then the
+    enquiry `status 'joined'`, `memberId` = that member. The server (E4) lets her in, tells her and logs it for the owner.
+  - "Close as not a member": confirm "Close this request? We will tell {first} that you could not find their
+    membership." -> "Close request" / "Keep request" -> `declinePatch({reason: null, note: null, at: now, byName: <staff
+    name>})`.
+  - "Update number on this record" and "Close as not a member" save with `onlyIfOpen` (refused when another desk acted
+    first: the row then shows "Someone else already handled this request." and leaves). While the panel is offline the
+    three buttons are off and the row says "You are offline. These buttons work when you are back online." (review A7).
+  - Each button shows "Saving…" while it saves, and an error banner "We could not save your change. Please try again."
+    on failure.
   - Refresh: the card reads from the store, which the panel refreshes on focus and on the alert (usePanelRefresh).
 - E15 Bell (F425): `desk_ask` in logic/gymAlerts.ts kinds, alertHandled.ts ('enquiry': done when the enquiry is no
-  longer open), bellGroups.ts (group 'now', button "See request" -> Today, scrolled to `desk-ask-card`), alertInbox.ts
+  longer open), bellGroups.ts (group 'now', button "See request" -> Today, scrolled to the section id `needs-desk-asks`, as
+  `needs-online-joins` at Today.tsx:229), "Needs you" (needsYou.ts:14) counts open desk asks, alertHandled.ts matches a
+  desk_ask alert to its request by `deskAsk.at` (not by time; review A1), the server's done-rule list (0098:296) gains
+  'desk_ask' (done when the enquiry is no longer open), alertInbox.ts
   ENQUIRY_KINDS and its name regex `/^(.+?) says they are a member/`. The panel's web push and the admin phone app get it
   through the existing alert path (no new sender).
 - E16 Words in Hinglish: every new panel line gets its twin in `apps/dashboard/src/crm/lang/hinglish.ts` (table below).
+
+- E17 Privacy notice (review P1, P2): the build rewrites `docs/legal/privacy.body.html` line 41 (the "If your number is
+  not on your gym's list" item) to: "If your number is not on your gym's list: when you verify your number in the app
+  and your gym's list does not have it, we keep that verified number for up to 30 days. We use it to link you to your
+  gym automatically once the front desk adds it or accepts your request, and to tell you in the app if the gym could
+  not find you. If you tap "Ask the desk to add me", we send your name and verified number to your gym's owner and front
+  desk, so they can add you. Nothing is sent until you tap it. If you are under 18, we keep nothing and send nothing;
+  "Contact the front desk" opens WhatsApp with a message you choose whether to send." In the "what goes to your gym"
+  table (line 98 area) a new row: "Your name and verified number, when you tap "Ask the desk to add me"" | "Gym owner
+  and front desk" | "When you tap it" | "The gym keeps it as a request; we remove the link to your app after 30 days".
+  In the keep table (line 222) the row becomes "Your verified number, while your gym adds you | Up to 30 days" and a
+  new row "The link from your request at the gym to your app | Up to 30 days". A "What changed" line dated with the
+  release: "You can now ask your gym's desk to add you from the app. We send your name and verified number only when
+  you tap "Ask the desk to add me"." The Hindi twin (`privacy-hi.body.html`, same places) says the same; the public copy
+  (`apps/dashboard/public/privacy.html`) is rebuilt by its usual script; `docs/legal/data-flows.json` (line 875 entry)
+  gets `who_sees: "the gym's owner and front desk, after the member taps Ask the desk to add me"`.
+- E18 Keep rule and children (review P2, P3): new function `_desk_ask_tidy()` (no grants) run by the nightly keep-rules
+  job: `hq_keep_rules_run` (0136) gets one added line `perform public._desk_ask_tidy();` (its body copied exactly; crm_records
+  already has its own keep row, kind 'job', so no new row): every enquiry whose `deskAsk.at` is
+  over 30 days old gets `deskAsk.appMember` and `deskAsk.name` removed, and if still open, `status 'lost'` with no
+  `declined` block (so no note goes out). `gym_member_under18_delete` (0144) gains: delete her `member_pending_phones`
+  row, and run the same removal on her open requests at once. Both are copied from their current bodies exactly, with
+  these lines added.
 
 ## Words (member-words rules)
 
@@ -123,12 +200,15 @@ on other branches, 17 Dec).
 | Member | not-on-list button | Ask the desk to add me |
 | Member | button busy | Sending… |
 | Member | sent card title | Request sent to {gym} (existing) |
-| Member | sent card lines | We sent your name and number to the {gym} desk. / We will tell you when they reply. |
+| Member | under the button | We send your name and verified number to {gym}. |
+| Member | sent card lines | We sent your name and number to the {gym} desk. / You will see it here as soon as they reply. |
 | Member | Try again busy | Trying again… |
-| Member | not yet | The desk has not replied yet. We will tell you as soon as they do. |
+| Member | not yet | The desk has not replied yet. You will see it here as soon as they do. |
 | Member | no proof | Your number verification has expired. Verify your number again to send your request. |
 | Member | send failed | We could not send your request. Please try again. |
-| Member | Gym tab card | Your request is with the {gym} desk / We sent your name and number to the desk. We will tell you when they reply. / Try again / Use a different number |
+| Member | gym closed | {gym} cannot take requests in the app right now. Please talk to the front desk. |
+| Member | too many | You have sent this request many times today. Please talk to the front desk. |
+| Member | Gym tab card | Your request is with the {gym} desk / We sent your name and number to the desk. You will see it here as soon as they reply. / Try again / Use a different number |
 | Member | declined | {gym} could not find your membership / If you are already a member, talk to the front desk. If you are new to {gym}, tap "Become a member". (When the gym takes no members online: only the first sentence.) |
 | Member | push, added by number fix | {gym} added your number. Open the app to see your membership. |
 | Member | push, declined | {gym} could not find your membership. Open the app to see what to do next. |
@@ -136,7 +216,13 @@ on other branches, 17 Dec).
 | Desk | card title | Members not on your list |
 | Desk | row | {name} · {number} · Says they are a member / Asked {time} |
 | Desk | buttons | Add as member / Update number on this record / Close as not a member / Change number / Keep old number / Close request / Keep request |
-| Desk | same name | You already have {name} with number {number} ({plan line}). |
+| Desk | same name | You already have {name} with number {number} ({plan line}, member since {date}). |
+| Desk | same name, in use | This record is used in the app on another phone. |
+| Desk | old record | Their number is on an old record: {record name} · {plan line}. Sell a plan to let them in. / Open record |
+| Desk | alert, old record | {first} says they are a member. Their number is on an old record. Open "Today" to see the request. |
+| Desk | someone else acted | Someone else already handled this request. |
+| Desk | offline | You are offline. These buttons work when you are back online. |
+| Owner | news after a number change | {record name}'s number was changed after a request from the member app. They can now use the app as your member. |
 | Desk | confirm number | Change {name}'s number from {old} to {new}? They can then use the app as your member. We keep {old} in their notes. |
 | Desk | confirm close | Close this request? We will tell {first} that you could not find their membership. |
 | Desk | note on record | Number changed from {old} on {date} after a request from the member app. |
@@ -164,20 +250,21 @@ on other branches, 17 Dec).
 | Member, adult, not on the list | "Your number is not on the list" with "Become a member" (when open) and "Ask the desk to add me" | send the request |
 | Member, under 18 | today's card with "Contact the front desk" | WhatsApp or call the desk |
 | Member, request sent | "Request sent to {gym}"; Gym tab: "Your request is with the {gym} desk" | Try again, Use a different number, Skip for now |
-| Member, desk added them | push "{gym} added you…" or "Welcome! You are a member now…"; Gym tab: their membership | use the app as a member |
+| Member, desk added them | Android: push "{gym} added your number…" or "Welcome! You are a member now…"; iPhone and notes off: no push; both: Gym tab shows their membership at the next read | use the app as a member |
 | Member, declined | "{gym} could not find your membership" | Become a member, contact the desk |
-| Owner, desk | Today "Members not on your list" card, bell alert | Add as member, Update number on this record, Close as not a member |
-| Trainer | the bell alert ('all' audience, as online_join) | open Today; no buttons (no add-member right) |
+| Owner | Today "Members not on your list" card, bell alert, news line after a number change | Add as member, Open record, Update number on this record, Close as not a member |
+| Desk | Today card, bell alert | Add as member, Open record, Close as not a member (no number change: question 2) |
+| Trainer | the bell alert (first name only, 'all' audience as online_join) | nothing: the card and the number are hidden |
 
 ## Other side
 
 | Action | Who must know | What their screen shows | How told | How fast |
 |---|---|---|---|---|
-| Member taps "Ask the desk to add me" | owner, desk | Today "Members not on your list" row; bell item | instant alert (web push, admin app, bell) | seconds |
+| Member taps "Ask the desk to add me" | owner, desk | Today "Members not on your list" row; bell item | instant alert (web push, admin app, bell) | bell within 10 s (task 4.3 measures it) |
 | Desk taps "Add as member" and sells a plan | the member | Gym tab shows the plan | push "Welcome! You are a member now…" (0147) | seconds; app reads at next front |
-| Desk taps "Update number on this record" | the member | Gym tab shows the plan | push "{gym} added you…" (E4) | seconds |
+| Desk taps "Update number on this record" | the member; the owner | Gym tab shows the plan; owner news line | Android push "{gym} added your number…" (E4); owner bell news | Android note within 30 s; app at next read |
 | Desk adds the member but sells no plan | the member | Gym tab shows "no plan" after the next read | no push (in-app at next open) | next app open |
-| Desk taps "Close as not a member" | the member | declined card | push "{gym} could not find your membership…" | seconds |
+| Desk taps "Close as not a member" | the member | declined card | Android push "{gym} could not find your membership…"; iPhone at next read | Android note within 30 s |
 | Member taps Try again | nobody | — | — | — |
 
 ## Sources of truth and refresh
@@ -192,6 +279,7 @@ None in behaviour. Push notes arrive through FCM on Android and APNs on iPhone (
 
 ## Design call
 
-No new design: the panel row uses the "Joined online" row's look and button places; the member cards reuse the
-"Request sent" and "Waiting for {gym} to confirm" cards. The "You already have {name}…" line is one text line with one button
-inside the row (same style as the row's plan line). The critic checks this call (review.md).
+Design board NEEDED (review, critic B): the "You already have {name}…" sub-rows with their own buttons and confirms,
+the old-record line and the offline state make the panel's "Members not on your list" card a new card (config.yaml:53).
+The member cards reuse "Request sent" and "Waiting for {gym} to confirm" (no new member design). The board is made with
+the product-ux design method before the owner's yes; the build follows the board.

@@ -22,14 +22,17 @@ Tracker rows: F425, F400, F426. Built after change 1a (onboarding-signup-fixes) 
 **What changes for the member (Android and iPhone).**
 - "Your number is not on the list" offers "Ask the desk to add me" (it was "Contact the front desk", which opened
   WhatsApp). One tap sends their name and verified number to the gym's panel. The card then says "Request sent to
-  {gym}", "We sent your name and number to the {gym} desk." and "We will tell you when they reply."
+  {gym}", "We sent your name and number to the {gym} desk." and "You will see it here as soon as they reply."
 - "Become a member" stays for people who are new to the gym.
 - Members under 18 keep today's "Contact the front desk" (WhatsApp or call): nothing is kept for children.
+- Under the button: "We send your name and verified number to {gym}." The privacy notice changes the same day: today it
+  says nobody sees a number that is not on the list; it will say the gym sees it only after the member taps.
 - "Try again" shows "Trying again…" on the button, asks the server fresh, and moves them in as soon as the desk added them.
-  If not yet: "The desk has not replied yet. We will tell you as soon as they do."
+  If not yet: "The desk has not replied yet. You will see it here as soon as they do."
 - Back from that card goes to the step before (the number step, with their number in the box), never straight into the app.
 - The Gym tab shows one card, "Your request is with the {gym} desk", until the desk adds them. Then the app shows their plan
-  by itself and sends an alert: "{gym} added your number. Open the app to see your membership."
+  at the next open or "Try again". On Android a notification also says "{gym} added your number. Open the app to see
+  your membership." (iPhone gets no pushes today.)
 
 **What changes for the desk and owner (admin panel).**
 - A new request on Today, "Members not on your list", with the member's name and verified number filled in, and an alert in the
@@ -38,23 +41,27 @@ Tracker rows: F425, F400, F426. Built after change 1a (onboarding-signup-fixes) 
 - If the list has someone with the same name and another number, the request says "You already have {name} with number
   {number} ({plan})." and "Update number on this record" changes that record's number to the verified one (asks first; the old number stays in the record's notes). The member is let in
   at once and told.
+- If the number is on an old record (plan ended over a year ago): "Open record" and "Sell a plan to let them in."
 - "Close as not a member": closes the request; the member's app says the desk could not find them and offers "Become a member".
 
 **Who sees what and the other side:** design.md tables (both roles, how fast, how told).
 
 **Design:** the panel request uses the look of the existing "Joined online" request (same row, same buttons place);
-the member's cards reuse today's "Request sent" and "Waiting for {gym} to confirm" cards. One new piece: the "You
-already have {name}…" line inside the request. Board needed only if the critic finds it is a new card (Gate line says which).
+the member's cards reuse today's "Request sent" and "Waiting for {gym} to confirm" cards. The critic found the panel card
+is a new card (the "You already have {name}…" lines with their own buttons), so a design board comes before your yes.
 
-**Time and money.** About 3 days of build and checks (app, panel, database). Rs 0. One live database change (a new
+**Time and money.** About 4 days of build and checks (app, panel, database, privacy notice), plus the design board. Rs 0. One live database change (a new
 migration) needs your yes naming it.
 
 **Questions (each with my pick).**
 1. May I apply the database changes live: 0167 (the request, two alert kinds, two triggers) and, if they are not live
    yet, 0153 and 0161 (the join-waiting answers 0167 builds on), and deploy the panel after all checks? My pick: yes.
    The build reads which are live first and names them to you.
-2. Who sees "Update number on this record": owner and desk, or owner only? My pick: owner and desk (they add members
-   every day); the change asks first and is logged.
+2. Who may use "Update number on this record": owner only, or owner and desk? My pick: owner only for now (a wrong tap
+   could hand a member's record to a stranger; it is also hidden when another phone uses that record, and you get a
+   news line each time). The other way: owner and desk.
+3. The panel card is new (the critic's call), so it needs a design board before your yes. My pick: I make the board
+   next and show it with this summary.
 
 ## Mentor view
 
@@ -135,6 +142,6 @@ shop/comeBack.ts, onboarding/gymFirstApi.ts, shop/MembershipCard.tsx, shop/gymAp
 - Source: his test (0.85.0, 16 and 17 Dec 2026)
 - Chat: local_2181c11d (planning side session of local_3a80703d)
 - Preview: yes: it changes what a member sees in the Android app
-- Critic review: (filled after review.md)
-- Design: No new design (design.md "Design call"); the critic checks it
+- Critic review: review.md (goldfish-critic and goldfish-promises, 17 Dec 2026); every SERIOUS and A finding fixed
+- Design board: NEEDED (critic, review.md B); task 1.0; not made yet
 - Owner yes: (waiting)
