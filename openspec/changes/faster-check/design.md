@@ -703,7 +703,7 @@ if __name__ == "__main__":
 
 ## Code for task 2.1 (land.py edit script)
 
-Run from the repo root: `python <saved file> scripts/ci/land.py`. Written against land.py of land/phones-before-landing (3d8a6bc20, the same code at 5f9332585 after its rebase); all 66 tests of test_land.py pass on the result with the edited ci.yml.
+Run from the repo root: `python <saved file> scripts/ci/land.py`. Written against land.py of main 5709297f5 (R-1067 with its task 6.1a: GitHub's reason in `api()` and `start_phones_safely()`); re-proved 17 Dec 2026: every test of test_land.py passes on the result with the edited ci.yml (task 2.2).
 
 ```python
 """faster-check (R-1068) task 2.1: the robot's API thrift. Usage: python c3_land_edit.py scripts/ci/land.py
@@ -730,9 +730,16 @@ one('''def api(path, body=None, method=None):
                                  data=None if body is None else json.dumps(body).encode(),
                                  headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
                                           "User-Agent": "land-robot", **({"Authorization": f"Bearer {tok}"} if tok else {})})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        raw = r.read()
-        return json.loads(raw) if raw else {}
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            raw = r.read()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as e:
+        # R-1067 task 6.2: GitHub's answer says WHY it refused (a 422 names the input or the ref)
+        body = (e.read() or b"").decode("utf-8", "replace")[:500]
+        print(f"::error::GitHub {e.code} on {req.get_method()} {path.split('?')[0]}: {body}", flush=True)
+        e.msg = f"{e.msg}: {body}"
+        raise
 ''', '''# F406 part 3 (faster-check, R-1068): GitHub gives this robot's token about 1,000 API calls an hour for the whole repo,
 # and a robot run starts at every push to a land/ branch and at the end of every build check and phone run. So one
 # robot run reads each GET once (the memo, emptied at the start of every sweep and after any write), counts its calls,
@@ -757,13 +764,21 @@ def api(path, body=None, method=None, fresh=False):
                                  data=None if body is None else json.dumps(body).encode(),
                                  headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
                                           "User-Agent": "land-robot", **({"Authorization": f"Bearer {tok}"} if tok else {})})
-    with urllib.request.urlopen(req, timeout=30) as r:
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            API["calls"] += 1
+            left = str((getattr(r, "headers", None) or {}).get("X-RateLimit-Remaining") or "")
+            if left.isdigit():
+                API["left"] = int(left)
+            raw = r.read()
+            out = json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as e:
+        # R-1067 task 6.2: GitHub's answer says WHY it refused (a 422 names the input or the ref); it still costs a call
         API["calls"] += 1
-        left = str((getattr(r, "headers", None) or {}).get("X-RateLimit-Remaining") or "")
-        if left.isdigit():
-            API["left"] = int(left)
-        raw = r.read()
-        out = json.loads(raw) if raw else {}
+        body = (e.read() or b"").decode("utf-8", "replace")[:500]
+        print(f"::error::GitHub {e.code} on {req.get_method()} {path.split('?')[0]}: {body}", flush=True)
+        e.msg = f"{e.msg}: {body}"
+        raise
     if m == "GET":
         _GET_MEMO[path] = out
     return out
@@ -856,6 +871,15 @@ one('''def start_phones(st, lines, budget):
         return
     for it in ph["items"]:
 ''')
+# R-1067 task 6.1a made each branch's phone start safe (start_phones_safely); the low-budget flag passes through it
+one('''def start_phones_safely(st, lines, budget):
+''', '''def start_phones_safely(st, lines, budget, start=True):
+''')
+one('''        start_phones(st, lines, budget)
+        return True
+''', '''        start_phones(st, lines, budget, start=start)
+        return True
+''')
 
 # 3.2: sweep() - a fresh budget, parked branches, no phone start on a low budget, the API line
 one('''def sweep(dry=False, only=None):
@@ -887,13 +911,13 @@ one('''    states = []
                    "the next timer run reads them): " + ", ".join(parked_list))
 ''')
 one('''        if ph and ph["key"] and ph["items"] and not dry and not paused:
-            start_phones(st, lines, budget)
+            start_phones_safely(st, lines, budget)
 ''', '''        if ph and ph["key"] and ph["items"] and not dry and not paused:
             low = api_budget_low()
             if low:
                 say(lines, f"  {b}: phone runs start at a later robot run: GitHub API budget low "
                            f"({API['left']} calls left this hour)")
-            start_phones(st, lines, budget, start=not low)
+            start_phones_safely(st, lines, budget, start=not low)
 ''')
 one('''            say(lines, f"- **{b}: ROBOT ERROR** {e}")
             write_summary(lines)
