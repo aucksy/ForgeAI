@@ -28,6 +28,7 @@
     "openspec/changes/start-as-new-member/.openspec.yaml",
     "openspec/changes/start-as-new-member/design.md",
     "openspec/changes/start-as-new-member/proposal.md",
+    "openspec/changes/start-as-new-member/specs/test-gym-reset/spec.md",
     "openspec/changes/start-as-new-member/tasks.md",
     "openspec/changes/start-as-new-member/verify.md",
     "supabase/migrations/0151_reinstall_joins_up.sql",

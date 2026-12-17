@@ -57,7 +57,9 @@ function useTestGymStatus(key: string | null): boolean | null {
 
 // ------------------------------------------------------------------ the one-time line on Members, and a removal count
 
-let notice: string | null = null;
+// warn: F395 3.2 review (A3): a result that did not finish the job (an app account kept, or none found) gets the
+// panel's amber warning border (as MemberSheet and Attendance use), so it never looks like full success.
+let notice: { line: string; warn: boolean } | null = null;
 let removedCount = 0;
 const listeners = new Set<() => void>();
 const tell = () => listeners.forEach((l) => l());
@@ -75,19 +77,20 @@ export function useRemovedCount(): number {
 
 /** "You removed … completely." under the Members header, once; gone when the owner leaves Members. */
 export function RemovedNotice() {
-  const line = useSyncExternalStore(subscribe, () => notice);
+  const note = useSyncExternalStore(subscribe, () => notice);
   useEffect(
     () => () => {
       notice = null;
     },
     [],
   );
-  if (!line) return null;
+  if (!note) return null;
   return (
     <div
       role="status"
+      data-warn={note.warn ? 'true' : undefined}
       style={{
-        border: `1px solid ${color.border}`,
+        border: `1px solid ${note.warn ? color.warning : color.border}`,
         borderRadius: radius.md,
         padding: `${space.md}px ${space.lg}px`,
         marginBottom: space.lg,
@@ -96,7 +99,7 @@ export function RemovedNotice() {
         color: color.ink,
       }}
     >
-      {line}
+      {note.line}
     </div>
   );
 }
@@ -169,10 +172,12 @@ export function RemoveTestMemberButton({
     setBusy(true);
     setError(null);
     let done = W.done(name);
+    let warn = false;
     try {
       if (fresh) {
         const ans = await startTestMemberFresh(key, target);
         done = startFreshDoneWords(name, ans.accounts);
+        warn = ans.accounts.reset === 0 || ans.accounts.kept.length > 0;
       } else {
         await removeTestMember(key, target);
       }
@@ -190,7 +195,7 @@ export function RemoveTestMemberButton({
       console.warn('[remove-test-member] payment rows not cleared', e instanceof Error ? e.message : e);
     }
     await refreshNow().catch((e: unknown) => console.warn('[remove-test-member] refresh after removing', e));
-    notice = done;
+    notice = { line: done, warn };
     removedCount += 1;
     tell();
     setBusy(false);

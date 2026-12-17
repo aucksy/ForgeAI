@@ -19,6 +19,7 @@ their edits are still saving.
 #### Scenario: still works: Remove test member
 - WHEN the owner of Crispy Curves removes a test member with "Remove test member"
 - THEN the person and their gym rows go as before, and their app account stays
+- AND Members says so: "You removed {name} and everything your gym had about them. Their MettleUp app account and workouts stay, and they can join your gym again as a new member with your gym code." (build, 3.2 review)
 
 ### Requirement: Start as a new member
 
@@ -130,6 +131,7 @@ happens or not at all.
 #### Scenario: the panel says why an account was kept
 - WHEN an account was kept and none reset
 - THEN Members shows the kept line with the first reason in the order staff, Plus, real gym, another gym member, older
+- AND that line, the mixed line and the no-account line have the amber warning border; a full reset keeps the plain border (build, 3.2 review)
 
 #### Scenario: Hinglish
 - WHEN the panel is in Hinglish

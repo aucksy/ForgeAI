@@ -139,6 +139,7 @@ for (const size of ['phone', 'computer']) {
       await fresh.tap();
       await sheet(page, 'Start Asha Verma again as a new member?').getByTestId('start-as-new-member-confirm').tap();
       await see(notice(page, 'Asha Verma can start again as a new member. We deleted their MettleUp app account. Now clear the app on their phone.'));
+      await expect(notice(page, 'Asha Verma can start again')).not.toHaveAttribute('data-warn', 'true'); // full success: no amber
       await expect(notice(page, 'Asha Verma can start again')).toContainText('"Clear storage"');
       await expect(notice(page, 'Asha Verma can start again')).toContainText(PHONE_STEP_END);
       await expect(main.getByText('Asha Verma', { exact: true })).toHaveCount(0);
@@ -151,6 +152,7 @@ for (const size of ['phone', 'computer']) {
       await main.getByTestId('start-as-new-member').tap();
       await sheet(page, 'Start Bala Iyer again as a new member?').getByTestId('start-as-new-member-confirm').tap();
       await see(notice(page, 'You removed Bala Iyer from this gym. We kept their MettleUp app account, because it is also used by gym staff.'));
+      await expect(notice(page, 'You removed Bala Iyer')).toHaveAttribute('data-warn', 'true'); // amber: the job is not finished
       await expect(notice(page, 'You removed Bala Iyer')).toContainText(PHONE_STEP_END);
       await shot('members-kept');
 
@@ -160,6 +162,7 @@ for (const size of ['phone', 'computer']) {
       await main.getByTestId('start-as-new-member').tap();
       await sheet(page, 'Start Chitra Das again as a new member?').getByTestId('start-as-new-member-confirm').tap();
       await see(notice(page, 'You removed Chitra Das from this gym and deleted 1 of their MettleUp app accounts. We kept another one, because it was made before they joined this gym.'));
+      await expect(notice(page, 'You removed Chitra Das')).toHaveAttribute('data-warn', 'true'); // amber: the job is not finished
       await shot('members-mixed');
 
       // 6. No account found: the app's own path.
@@ -168,6 +171,7 @@ for (const size of ['phone', 'computer']) {
       await main.getByTestId('start-as-new-member').tap();
       await sheet(page, 'Start Dev Malhotra again as a new member?').getByTestId('start-as-new-member-confirm').tap();
       await see(notice(page, 'You removed Dev Malhotra from this gym. We could not find a MettleUp app account to delete from here.'));
+      await expect(notice(page, 'You removed Dev Malhotra')).toHaveAttribute('data-warn', 'true'); // amber: the job is not finished
       await expect(notice(page, 'You removed Dev Malhotra')).toContainText(
         'Go to the "Profile" tab, tap "Settings" (the gear at the top right), tap "Erase or start over" under "Your data", tap "Erase all data" and choose "Delete my account".',
       );

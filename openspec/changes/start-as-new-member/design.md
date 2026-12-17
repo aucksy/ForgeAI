@@ -72,6 +72,7 @@ second-tap answer, the words and the UAT set-up changed.
   code in the order STAFF, PLUS, REAL_GYM, OTHER_MEMBER, OLDER (only one reason is named). known not empty and
   reset = 0 -> kept; known not empty and reset > 0 -> mixed ({count} = reset); known empty and reset > 0 -> done;
   else -> noAccount. Unknown codes are ignored. A repeat answer (again: true) shows the same line.
+  Build (3.2 review, 17 Dec 2026): a result with reset 0 or any kept code is shown with the panel's amber warning border (color.warning, as MemberSheet and Attendance); a full reset keeps the plain border.
 - E9 Demo gym: owner_start_test_member_fresh refuses NOT_TEST_GYM (demoServer.ts, beside R-915's cases).
 - E10 No ADMIN_NEWS line and no help article: test-gym-only, as R-915 (whatsNew.ts "Not listed" comment gets F395).
 - E11 Live: the migration is applied in the Supabase SQL editor in his Chrome window that shows his personal account,
