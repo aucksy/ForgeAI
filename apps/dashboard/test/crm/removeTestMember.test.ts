@@ -30,7 +30,7 @@ describe('R-915 words (approved board, 5 Dec 2026)', () => {
     expect(W.keep).toBe('Keep member');
     expect(W.remove).toBe('Remove member');
     expect(W.removing).toBe('Removing…');
-    expect(W.done('Ravi Kumar')).toBe('You removed Ravi Kumar completely. They can now join again as a new member.');
+    expect(W.done('Ravi Kumar')).toBe('You removed Ravi Kumar and everything your gym had about them. Their MettleUp app account and workouts stay, and they can join your gym again as a new member with your gym code.');
     expect(W.errOther('Ravi Kumar')).toBe('We could not remove Ravi Kumar. Check your internet connection and try again.');
     expect(W.body2a).toBe('You cannot undo this.');
   });

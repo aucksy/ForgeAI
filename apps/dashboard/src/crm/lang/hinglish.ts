@@ -1809,8 +1809,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Keep member': 'Member rakho',
   'Remove member': 'Member hatao',
   'Removing…': 'Hata rahe hain…',
-  'You removed {name} completely. They can now join again as a new member.':
-    'Aapne {name} ko poori tarah hata diya. Ab woh naye member ki tarah phir se join kar sakte hain.',
+  'You removed {name} and everything your gym had about them. Their MettleUp app account and workouts stay, and they can join your gym again as a new member with your gym code.':
+    'Aapne {name} aur unki saari gym jaankari hata di. Unka MettleUp app account aur workouts rahenge, aur woh aapke gym code se naye member ki tarah phir se join kar sakte hain.',
   'We could not remove {name}. Check your internet connection and try again.':
     '{name} ko hata nahi paaye. Apna internet check karke phir try karein.',
   'You can only remove a member completely on a test gym. On a real gym, use "Archive member" to hide them while keeping their details.':
@@ -1823,7 +1823,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Start as a new member': 'Naye member ki tarah shuru karein',
   'Start {name} again as a new member?': '{name} ko naye member ki tarah dobara shuru karein?',
   'This removes {name} from this gym and deletes everything about them here, the same as "Remove test member". It also deletes their MettleUp app account and the workouts saved in it.':
-    '{name} is gym se hat jayenge aur yahan unki saari jaankari mit jayegi, bilkul "Remove test member" ki tarah. Unka MettleUp app account aur usme save workouts bhi mit jayenge.',
+    '{name} is gym se hat jayenge aur yahan unki saari jaankari mit jayegi, bilkul "Test member hatao" ki tarah. Unka MettleUp app account aur usme save workouts bhi mit jayenge.',
   'We keep an app account that was made before they joined this gym, or that is also used at a real gym, by gym staff, by another gym member or for MettleUp Plus. We tell you if that happens.':
     'Jo app account is gym ko join karne se pehle bana tha, ya kisi asli gym mein, gym staff ke liye, kisi aur gym member ke liye ya MettleUp Plus ke liye bhi use hota hai, use hum rakhte hain. Aisa hone par hum aapko batayenge.',
   'Start as new': 'Naye sire se shuru karein',

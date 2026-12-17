@@ -40,7 +40,7 @@ export const REMOVE_TEST_WORDS = {
   get removing() {
     return t('Removing…'); // member-words
   },
-  done: (name: string) => t('You removed {name} completely. They can now join again as a new member.', { name }), // member-words
+  done: (name: string) => t('You removed {name} and everything your gym had about them. Their MettleUp app account and workouts stay, and they can join your gym again as a new member with your gym code.', { name }), // member-words
   errOther: (name: string) => t('We could not remove {name}. Check your internet connection and try again.', { name }), // member-words
   get errRealGym() {
     return t(

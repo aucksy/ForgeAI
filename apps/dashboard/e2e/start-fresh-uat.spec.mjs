@@ -46,17 +46,35 @@ const PHONE_STEP_END = 'On an iPhone, delete the app and install it again.';
 
 const json = (body) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
 
+/**
+ * The real server deletes the person (crm_records gone, the app link gone), so the list the app pulls next no longer
+ * shows them. The pretend server does the same here (3.2 review: the pictures showed the removed person still listed).
+ */
+function forget(server, r) {
+  const a = r.request().postDataJSON() || {};
+  const rec = a.p_member ? server.records.get(`member:${a.p_member}`) : null;
+  if (rec) {
+    server.version += 1;
+    rec.x = true;
+    rec.ver = server.version;
+  }
+  if (a.p_app_member) server.appMembers = server.appMembers.filter((p) => p.member_id !== a.p_app_member);
+  return server.version;
+}
+
 /** The test-gym calls, answered on this page. `state.accounts` is read at the moment of each call. */
-async function testGymRoutes(page, state) {
+async function testGymRoutes(page, state, server) {
   await page.route(/\/rest\/v1\/rpc\/owner_test_gym_status/, (r) => r.fulfill(json(true)));
   await page.route(/\/rest\/v1\/rpc\/owner_test_removed_ids/, (r) => r.fulfill(json([])));
   await page.route(/\/rest\/v1\/rpc\/owner_start_test_member_fresh/, (r) => {
     state.freshCalls += 1;
-    return r.fulfill(json({ ok: true, version: 1, removed: REMOVED, accounts: state.accounts }));
+    const version = forget(server, r);
+    return r.fulfill(json({ ok: true, version, removed: REMOVED, accounts: state.accounts }));
   });
   await page.route(/\/rest\/v1\/rpc\/owner_remove_test_member/, (r) => {
     state.removeCalls += 1;
-    return r.fulfill(json({ ok: true, version: 1, removed: REMOVED }));
+    const version = forget(server, r);
+    return r.fulfill(json({ ok: true, version, removed: REMOVED }));
   });
 }
 
@@ -82,7 +100,7 @@ for (const size of ['phone', 'computer']) {
       await page.addInitScript(() => localStorage.setItem('forgeai.theme.v1', 'light'));
       const state = { accounts: { reset: 1, kept: [] }, freshCalls: 0, removeCalls: 0 };
       const server = await openApp(page);
-      await testGymRoutes(page, state);
+      await testGymRoutes(page, state, server);
       await startOnlineGym(page);
       server.appMembers = [appPerson('app-neha', 'Neha Gupta', null, '2026-10-16T08:00:00Z')];
       const main = page.getByRole('main');
@@ -123,6 +141,7 @@ for (const size of ['phone', 'computer']) {
       await see(notice(page, 'Asha Verma can start again as a new member. We deleted their MettleUp app account. Now clear the app on their phone.'));
       await expect(notice(page, 'Asha Verma can start again')).toContainText('"Clear storage"');
       await expect(notice(page, 'Asha Verma can start again')).toContainText(PHONE_STEP_END);
+      await expect(main.getByText('Asha Verma', { exact: true })).toHaveCount(0);
       expect(state.freshCalls).toBe(1);
       await shot('members-done');
 
@@ -159,7 +178,9 @@ for (const size of ['phone', 'computer']) {
       await addMember(page, { name: 'Esha Kapoor', phone: '98290 41005' });
       await main.getByTestId('remove-test-member').tap();
       await sheet(page, 'Remove Esha Kapoor completely?').getByTestId('remove-test-member-confirm').tap();
-      await see(notice(page, 'You removed Esha Kapoor completely. They can now join again as a new member.'));
+      await see(notice(page, 'You removed Esha Kapoor and everything your gym had about them. Their MettleUp app account and workouts stay, and they can join your gym again as a new member with your gym code.'));
+      // 3.2 review: the removed person leaves the list (the pretend server forgets them, as the real one does).
+      await expect(main.getByText('Esha Kapoor', { exact: true })).toHaveCount(0);
       expect(state.removeCalls).toBe(1);
       expect(state.freshCalls).toBe(4);
       await shot('remove-still-works');
