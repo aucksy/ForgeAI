@@ -22,6 +22,23 @@ Bring back your workouts" goes from the welcome screen, and after a half-done si
 Tracker #105 and F437 say DECIDED; the onboarding planning chat (local_2181c11d) was told to put it in the specs. Questions 2 and 3
 (next group; QR as a backup) are still open.
 
+## R-1083. F438 first routine: body parts first, save it as a routine at Finish - 17 Dec 2026
+He said (17 Dec, F438 brainstorm chat, in order): members who log a first workout should get their first routine
+from it; buttons "Save as routine and finish" / "Just finish", the routine auto-saved in a folder; one final design.
+After "Start workout" the member picks body parts (one or more), then the relevant exercises, most common first,
+single taps, search, a start button. Coming back, the body-part choice is on top and routines are secondary in the
+existing Routines section ("we do not have to have start routine at the top"). Heading static, like "which body
+parts do you want to train today?" (we drop "today": banned word). Change body parts on the same screen; show the
+full journey and cover every scenario. Body drawings must match the app theme and the gym colour, "top notch
+professional quality". Last: "Why are we not doing it for the first timers? ... to tap directly the body part is
+actually better ... once people have saved their routines, there has to be a way to then probably make it
+secondary. But I'm not able to think of a logic as to when to do that." He is away (away flag) until morning.
+What I did: two OpenSpec changes on main (pick-exercises-by-body-part, first-workout-to-routine), reviewed by
+goldfish-critic and goldfish-promises, every find fixed (review.md, promises.md); words through Gemini (draft4);
+design board redrawn (31 boards, version 1797529438-6542). Shrink rule proposed: "Up next" on top when 2 of the
+previous 3 workouts started from a routine, or a plan or gym trainer's plan is followed. His 4 questions and the
+night's decisions: tracker #106 and Release approval #118. Nothing built.
+
 ## R-1081 / R-1082. Group 1 (onboarding) planned as two OpenSpec changes - 17 Dec 2026
 Asked by the main chat local_3a80703d (planning side session): "Plan MettleUp Group 1 (onboarding) as two OpenSpec
 changes. Plan only: no code, no build." Done: `openspec/changes/onboarding-signup-fixes` (1a, R-1081: F397 F398 F399 F405

@@ -323,6 +323,77 @@
    "status": "17 Dec ~05:45 IST: change 2's robot crash fix is on main and proven; change 2 goes on with its phone proof. Change 3 (faster check) and change 5 (the fix list really records) are planned, critic-reviewed and can build now. Change 4 builds after change 3. Change 6 (one fix list per kind) is next to plan. Nothing is released, tagged or sent to members.",
    "reviewed": true,
    "html": ""
+  },
+  {
+   "num": 118,
+   "title": "First routine from the first workout (F438): what I decided while you slept",
+   "ui": true,
+   "before": "New members land on the Workout tab with \"Start empty workout\" and an empty Routines section. Most do not know exercise names or what a routine is. The summary's \"Save as routine\" offer never shows (a bug).",
+   "problem": "Your words, 17 Dec 2026: the biggest friction is getting members to use the app; most do not know what tracking or a routine is. \"Why are we not doing it for the first timers? ... to tap directly the body part is actually better ... once people have saved their routines, there has to be a way to then probably make it secondary.\"",
+   "fix": "Plan only, nothing built. Part A: the Workout tab asks \"Which body parts do you want to train?\"; tap body parts, \"Next\", tap exercises (most common first), start. Part B: at Finish, \"Save as routine and finish\" or \"Just finish\"; the saved routine shows \"You did these exercises on Monday.\" Both parts ship together on Android and iPhone, through a preview build first.",
+   "decisions": [
+    {
+     "date": "17 Dec 2026",
+     "text": "The body-part card shows from the very first open; there is no separate first-workout card (your idea, 17 Dec)."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "\"Start empty workout\" becomes a small link inside the card, with the same words and the same behaviour."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Gym trainer plans keep \"Up next\" on top (a paid Pro promise on the website), with the body parts as one slim row."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Widgets, reminders, app-icon shortcuts and the watch keep today's \"Up next\"; only the Workout tab changes."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Starting from \"Pick exercises\" first asks about an open workout, like every other start, so no workout is ever replaced; the picks are kept if the start fails."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "The Finish sheet works out the save choice when \"Finish workout\" is tapped, so the buttons never change under the member's thumb; slow phones get today's sheet."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "A repeated or named workout keeps its own name; only unnamed workouts get the body-part name (\"Chest, Back & Arms\")."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "If the routine fails to save, \"Try again\" finishes the same routine and never makes a second one. If the app is closed before the summary, the routine is made on the next open."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Ask at Finish for every new set of exercises while the member has room, not only the first workout. \"Just finish\" is one tap, like \"Finish workout\" today."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Words checked with Gemini: the short button is \"Save routine and finish\" (\"Save and finish\" made \"Just finish\" sound like it does not save). The Up next help line no longer uses the banned word \"check\"."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "The gym panel's branding preview caption becomes \"This preview shows how your gym's colours look in the member app.\" (the preview still draws the old tab)."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "A trainer or gym mate who sees workout names may now see \"Chest & Arms\" where they saw \"Evening workout\". The privacy notice already covers workout names."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Today's \"Save as routine\" offer on the summary never showed (a bug: empty workouts save an empty routine id). The new plan fixes it."
+    }
+   ],
+   "links": [
+    "https://claude.ai/artifact/Sfi12ftceLsEXnVcdkF6gw"
+   ],
+   "imgs": [],
+   "html": "",
+   "needs_yes": "Your yes to build, and your 4 answers in tracker entry #106 (shrink rule, the remembered-workout line, the \"Make your first routine\" card, and the 4-routine money rule). My picks: A for all 4.",
+   "reviewed": false,
+   "serious": [],
+   "status": "17 Dec ~23:20 IST: both plans are reviewed and fixed, the words are checked, and the design board is redrawn. Waiting for your yes. Nothing is built, released or sent to members."
   }
  ],
  "order_html": "<p>Claude ranked all 368 open problems by how often members meet them, on 30 Nov at 10:43. Phone first, then watch, then the rest. Rare problems come last.</p><p><b>Being fixed now (met every workout):</b></p><ol><li>The rest time button must look like a button.</li><li>Show the \"i\" only where it explains something.</li><li>Shorter text behind the \"i\".</li><li>Completed sets do not repeat the same line.</li><li>The \"i\" shows that it is open.</li></ol><p><b>Next:</b> drag an exercise and the list scrolls; a new exercise in a routine shows your last numbers; the suggestion box says each thing once; one clear line on the finish screen after a weak day; the same number gets the same answer on every screen.</p><p class=\"note\">iPhone: 264 fixes come free from shared code, 28 must be rebuilt, 76 need a check on the iPhone.</p>",

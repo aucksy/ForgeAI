@@ -133,4 +133,4 @@ Chat: 7b8d92ef-fd93-48f7-90dc-a3f4be129f29
 Source: new work
 Critic review: done 17 Dec 2026 (review.md, promises.md; every fix applied)
 Preview: yes: it changes what a member sees and does on the Workout tab
-Design board: https://claude.ai/artifact/Sfi12ftceLsEXnVcdkF6gw (slug cfdbff49-6285-4d30-ad42-dc6dcb8ec2e0)
+Design board: https://claude.ai/artifact/Sfi12ftceLsEXnVcdkF6gw (slug cfdbff49-6285-4d30-ad42-dc6dcb8ec2e0, version 1797529438-6542, page "Final design (plan F438)", redrawn 17 Dec 2026 after the critic review)

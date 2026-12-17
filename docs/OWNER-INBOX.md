@@ -16,6 +16,7 @@ Page: https://claude.ai/artifact/9dAdwmTA8rNXiw5BHX1SJT (private to your account
 
 | # | Decision | My pick |
 |---|---|---|
+| 106 | First routine from the first workout (F438): build both parts with my 4 picks? | A: yes, with my 4 picks |
 | 102 | MettleUp Plus: keep the 2 choices as built, and may I write the 3 wording drafts? | A: yes to both |
 | 78 | Turn on the Starter and Pro split now? | A: not yet, until the first gym pays |
 
@@ -28,6 +29,7 @@ Done, built and "Not doing" items have no rating. The page sorts by these (Best 
 
 | Item | Impact | Effort |
 |---|---|---|
+| #106 | High | Medium |
 | #103 | High | Low |
 | #102 | Medium | Low |
 | Feature: Plus page and "Find my gym" page closed while Plus is off | Low | Low |
@@ -504,7 +506,7 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 | F393 A reminder when you forget to tap "Finish workout" | Idea | Your idea, 14 Dec 2026 (R-1054): "If they finish all their sets and it has been more than, for example, 10 minutes and they have not finished it, then let us send them a notification." Parked by you the same day: "not urgent". The first design (a bar right after the last set) was dropped, because members may want to look at other exercises first. Card R-1054 holds the notes. | When every set is ticked and about 10 minutes pass without "Finish workout", the phone sends one notification: you forgot to finish your workout. Tapping it opens the Finish screen, where you can also change the workout length. Today the app only pauses the timer after 1 hour with no sets (F15). |
 | F394 The welcome-back screen can spin forever if your account does not load | Idea | Code review of R-1054, 15 Dec 2026 (finding B, not seen by a member yet). | When you sign in again and the app cannot load your account, the welcome-back screen keeps its spinner with no time limit. Fix: after about 15 seconds, show "We could not load your account" with "Try again" and "Other ways to start", on Android and iPhone. |
 | F420 Making a routine: a "Save" button, not only "Start" | Planned | [Fix] Your test, 17 Dec 2026 (R-1080 #1), seen on iPhone, maybe on Android too. Group 5 (routine save). | When you make a new routine, the main button saves it to your routines. You can still start it after it is saved. Checked on Android and iPhone. |
-| F438 First routine from the first workout: start a workout first, then "Save this as a routine?" | Idea | Your idea, 17 Dec 2026 (R-1080): the biggest friction is getting members to use the app, and they do not know what tracking or a routine is. A brainstorm chat with designs comes first; no research. Groups 2 and 4 stay queued after onboarding. | After sign-up, the app nudges the member to start their first workout. When they finish, it asks in simple words if they do this every week, and offers to save it as a routine so they never pick the exercises again. |
+| F438 First routine from the first workout: pick body parts, then save it as a routine at Finish | Waiting for you | Your idea, 17 Dec 2026 (R-1080). Plan ready 17 Dec: 2 OpenSpec changes (pick-exercises-by-body-part, first-workout-to-routine), reviewed by 2 fresh critics, every gap fixed. Waits on your yes and 4 answers in #106. Design board: https://claude.ai/artifact/Sfi12ftceLsEXnVcdkF6gw | The Workout tab asks "Which body parts do you want to train?" from the first open. The member taps body parts, then exercises (most common first), and starts. At Finish they tap "Save as routine and finish" or "Just finish". Members who mostly start from routines or follow a plan see "Up next" on top and the body parts as one slim row. |
 | F16 Plate calculator, your gym's plates and bars | Live | Shows which plates to load, using only the plates and bars your gym really has. |
 | F17 Targets (progressive overload) | Live | Each exercise suggests the next weight and reps from your history, using your weight-jump and rep-range settings. |
 | F18 Kg to beat per exercise | Live | Start screen shows "1,125 kg to beat · +15%" and the planned weight × reps for each set. |
@@ -913,6 +915,23 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 | F279 Research TLA+ for finding logic bugs | Idea | Your list, 27 Nov 2026 (O-35): research. | Find out whether TLA+ (a way to prove logic correct) would catch real bugs for its cost. |
 
 ---
+
+## 106. First routine from the first workout (F438): the plan is ready, your yes and 4 answers — 17 Dec 2026
+**Chat:** F438 first routine brainstorm (7b8d92ef)
+**Status:** WAITING FOR YOU
+**Why you see this:** you asked (17 Dec) for new members to pick body parts, then exercises, and to save their first workout as a routine. The plan is written, checked by 2 fresh reviewers, and every gap they found is fixed. Nothing is built yet. Design board: https://claude.ai/artifact/Sfi12ftceLsEXnVcdkF6gw (page "Final design (plan F438)").
+
+**What members get:** the Workout tab asks "Which body parts do you want to train?" from the very first open. They tap body parts, tap "Next", tap exercises (most common first), and start. At Finish they choose "Save as routine and finish" or "Just finish". The saved routine shows "You did these exercises on Monday." Members who start most workouts from routines, follow a plan, or have a gym trainer's plan see "Up next" on top and the body parts as one slim row.
+
+**4 questions (each stands alone):**
+1. When does the body-part card get smaller? A (my pick): it follows what the member does: when 2 of their previous 3 workouts started from a routine, or they follow a plan or have a gym trainer's plan, "Up next" goes on top and the body parts become one slim row; going back to body parts brings the full card back. B: it gets smaller once they have 3 saved routines. A is better because saving routines does not mean using them.
+2. "Start empty workout" fills in the exercises of the previous empty workout. A body-part workout will count too. A (my pick): one memory, and the line changes to "We added the exercises you did on Monday." (the old line used the banned word "last"). B: two separate memories and the old line; more code and two lists.
+3. The "Make your first routine" card on the Workout tab would almost never show after this change. A (my pick): stop showing it; its code stays, so it can come back. B: keep it, but show it only after a first workout and only when there is nothing to save. A gives a new member one way to start, not two.
+4. Money: in the free month and on Plus there is no routine limit, so a member could save 8 routines from Finish and then meet the free limit of 4 on day 31 (nothing is deleted). A (my pick): offer "Save as routine and finish" only while the member has fewer than 4 routines of their own, for everyone; "New routine" still works. B: offer it to Plus and free-month members always, and to Basic members below 4.
+
+**Decide:** Build F438 (both parts, Android and iPhone) with my 4 picks?
+- A: Yes, build both parts with my 4 picks. A preview build comes to you first. (recommended)
+- B: Change a pick first (say which number and which letter).
 
 ## 105. Your 24 test notes: grouped, and 3 decisions before the fixes start — 17 Dec 2026
 **Chat:** MettleUp test notes intake (17 Dec)
