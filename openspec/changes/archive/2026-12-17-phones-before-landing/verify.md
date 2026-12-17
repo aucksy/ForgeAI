@@ -19,7 +19,7 @@ None. (Task 6.4c, 17 Dec 2026: the "Journeys busy" proof came with task 6.4b; th
 | A change that reaches most screens | land.py `phone_items` (`broad` or more than WHOLE_OVER = 12 parts gives two whole runs) | `test_broad_or_many_parts_make_whole_runs`; live: land/flaky-fence got `Device QA (Android emulator) [land 0d7300de3f97]` (run 49940420957) | PASS: whole-run titles on both phones |
 | iPhone names that run alone | land.py `phone_items` (IOS_ALONE ios-r950, ios-r1014 alone; IOS_SKIP ios-store-shots dropped) | `test_iphone_items_alone_and_no_store_pictures`; live: land/flaky-fence trial `iPhone trial only=ios-full-workout,ios-rest-alert,ios-share-r858 [land 0d7300de3f97]` (run 49940427270) | PASS: exact titles asserted |
 | still works: a branch with no app or phone-test file | land.py `phones_state` returns `none` (verdict pass) when `needs_phones` is False; `gate_phones` keeps `land` | `test_a_branch_without_app_files_needs_no_phones`, `test_state_without_phone_files_lands_as_before`; live with the new robot: run 49970831443 `**land/system-map: LANDED** 15f5715679c5` with no phone line (docs only). (6.1's own landing, run 49933618708, still ran main's old land.py, so it is not proof of the new code.) | PASS |
-| still works: a release branch | land.py `needs_phones` (`is_release_branch` gives False); `state` passes `paused` False to `decide` for release branches | `test_a_release_branch_needs_no_phones` | PASS: test only (no release since the change) |
+| still works: a release branch | land.py `needs_phones` (`is_release_branch` gives False); `state` passes `paused` False to `decide` for release branches | test_land.py `test_a_release_branch_needs_no_phones` | PASS: test only (no release since the change) |
 
 ### Requirement: Runs carry the change key, and a clean rebase keeps it
 
@@ -35,9 +35,9 @@ None. (Task 6.4c, 17 Dec 2026: the "Journeys busy" proof came with task 6.4b; th
 |---|---|---|---|
 | All phone runs pass | land.py `state` (`gate_phones(action, phones["verdict"])`), `phones_verdict` | `test_phones_verdict`, `test_gate_phones`; live: runs 49948244413 (success) and 49948247015 (success, attempt 2), then run 49970831443: `**land/phones-proof: LANDED** adbe29c67eef (CI passed on e7a21bbf3988; ...)` | PASS |
 | A phone run is red | land.py `item_result` (failure, timed_out, startup_failure = fail), `sweep` `phones_red` line | `test_sweep_starts_missing_items_and_names_phones_red`; live: run 49945907132: `**land/phones-proof: PHONES RED** on fcd1e9c9bb44 (change key 796fb3a6f941); main untouched, branch kept for its owner. android-default: run 49940840403 (https://github.com/aucksy/ForgeAI/actions/runs/49940840403); android-owner: run 49940843448 (...)`; main stayed at 128c85701 | PASS |
-| A phone run is cancelled twice | land.py `item_result` (one cancelled = retry, two = fail); `sweep` adds ", cancelled twice" | `test_item_results` (two cancelled gives fail) | PASS: test only; the ", cancelled twice" words are code reading |
-| A red canary cancels the whole run | land.py `phones_state` `red_ids` (cancelled runs with this key and a failed job, via `failed_jobs`), `item_result(..., red_ids)` | `test_a_red_canary_is_red_not_a_cancel` | PASS: test only |
-| A change the phone tests cannot pass before it deploys | land.py `PHONES_SKIP_RE`, `phones_state` (returns verdict pass with `skip`, before `phone_plan`); `sweep` says `  <branch>: phone tests skipped: <reason>` | `test_fixes_red_and_phones_skip_pass_the_gate` (verdict pass, skip "needs the new server function", no items, `phone_plan` not called) | PASS: test for the verdict; the log line is code reading (matches the spec's words) |
+| A phone run is cancelled twice | land.py `item_result` (one cancelled = retry, two = fail); `sweep` adds ", cancelled twice" | test_land.py `test_item_results` (two cancelled gives fail) | PASS: test only; the ", cancelled twice" words are code reading |
+| A red canary cancels the whole run | land.py `phones_state` `red_ids` (cancelled runs with this key and a failed job, via `failed_jobs`), `item_result(..., red_ids)` | test_land.py `test_a_red_canary_is_red_not_a_cancel` | PASS: test only |
+| A change the phone tests cannot pass before it deploys | land.py `PHONES_SKIP_RE`, `phones_state` (returns verdict pass with `skip`, before `phone_plan`); `sweep` says `  <branch>: phone tests skipped: <reason>` | test_land.py `test_fixes_red_and_phones_skip_pass_the_gate` (verdict pass, skip "needs the new server function", no items, `phone_plan` not called) | PASS: test for the verdict; the log line is code reading (matches the spec's words) |
 | Phone runs still going | land.py `gate_phones` (`wait` turns land into `phones_wait`), `phone_line` (each item with its result and run) | `test_state_waits_for_phones_before_landing`; live: run 49940639743: `land/flaky-fence: wait (...) phones [0d7300de3f97]: android-default wait (run 49940420957), android-owner wait (run 49940423977), ios wait (run 49940427270)` | PASS |
 
 ### Requirement: Phone runs start early and one journeys run at a time
@@ -77,4 +77,4 @@ Suggestions (not blocking): a test for the `/cancel` call inside `start_phones`,
 
 ## Count
 
-PASS 23, FAIL 0.
+PASS 23 of 23 scenarios; none failed.
