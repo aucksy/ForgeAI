@@ -44,7 +44,7 @@ on other branches, 17 Dec).
 - E3 Closing the request when she is in. `_r950_link` (0147) gains one statement at its end: every open enquiry at the
   gym whose `deskAsk.appMember` = this member gets `status 'won'`, `memberId` = the record the sure rule picked (or null)
   and `updatedAt` now; `crm_version` + 1. Every way in uses it (claim, relink, the plan trigger, E4).
-- E4 The desk fixes a number on a list record (the "Same person?" path, or any edit of a member's number). New trigger
+- E4 The desk fixes a number on a list record (the "Update number on this record" path, or any edit of a member's number). New trigger
   `crm_records_r1082_number_set` AFTER UPDATE on crm_records for `kind = 'member'` when the normalised phone changed.
   For each app member at the gym with a pending row for the new number (30 days, `left_at` null) AND an open `deskAsk`
   enquiry for her, where `_sure_roster(gym, number, her name, true)` = this record and `_claim_recent_ok(new)`:
@@ -193,5 +193,5 @@ None in behaviour. Push notes arrive through FCM on Android and APNs on iPhone (
 ## Design call
 
 No new design: the panel row uses the "Joined online" row's look and button places; the member cards reuse the
-"Request sent" and "Waiting for {gym} to confirm" cards. The "Same person?" line is one text line with one button
+"Request sent" and "Waiting for {gym} to confirm" cards. The "You already have {name}…" line is one text line with one button
 inside the row (same style as the row's plan line). The critic checks this call (review.md).

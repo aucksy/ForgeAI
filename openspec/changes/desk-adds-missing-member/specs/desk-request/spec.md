@@ -57,7 +57,7 @@ person?" lines when the list has the same name with another number.
 
 #### Scenario: no same-name record
 - WHEN no list member has the same first and last name
-- THEN no "Same person?" line shows
+- THEN no "You already have" line shows
 
 #### Scenario: not our member
 - WHEN the desk taps "Close as not a member" then "Close request"

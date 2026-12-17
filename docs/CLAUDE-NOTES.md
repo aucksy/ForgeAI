@@ -22,6 +22,18 @@ Bring back your workouts" goes from the welcome screen, and after a half-done si
 Tracker #105 and F437 say DECIDED; the onboarding planning chat (local_2181c11d) was told to put it in the specs. Questions 2 and 3
 (next group; QR as a backup) are still open.
 
+## R-1081 / R-1082. Group 1 (onboarding) planned as two OpenSpec changes - 17 Dec 2026
+Asked by the main chat local_3a80703d (planning side session): "Plan MettleUp Group 1 (onboarding) as two OpenSpec
+changes. Plan only: no code, no build." Done: `openspec/changes/onboarding-signup-fixes` (1a, R-1081: F397 F398 F399 F405
+F421 F422 F423 F427 F433 F437) and `openspec/changes/desk-adds-missing-member` (1b, R-1082: F425 F400 F426), each with
+proposal (owner summary, mentor view, lock, root cause), design, specs, tasks and review.md (goldfish-critic +
+goldfish-promises), plus a member-words (Gemini) pass. Main finds: F397's cause is a late Google name, not a redraw;
+the iPhone TestFlight link he asked for breaks our own store rule (internal TestFlight only until 3 Apple blockers), so
+1a asks him A/B (pick: keep today's iPhone page until the App Store listing); the Android Play switch flips only after
+a Play production read; F400's cause is the plan trigger using up the pending number. Both wait for his named yes
+(Gate "Owner yes"). Build 1a first in a fresh chat; 1b after 1a lands. 1b needs a live database yes (0167, and 0153/0161
+if not live).
+
 ## R-1080. His 24 test notes from 0.85.0 (iPhone and Android): tracker rows, 6 groups, onboarding first - 17 Dec 2026
 (R-1077 and R-1078 were taken by other chats on their branches; F410 to F419 skipped for the same reason.)
 His ask (17 Dec 2026, typed, intake chat): "read all these issues that I'm sending, and then group them basis how

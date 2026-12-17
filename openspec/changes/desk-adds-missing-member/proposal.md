@@ -22,29 +22,29 @@ Tracker rows: F425, F400, F426. Built after change 1a (onboarding-signup-fixes) 
 **What changes for the member (Android and iPhone).**
 - "Your number is not on the list" offers "Ask the desk to add me" (it was "Contact the front desk", which opened
   WhatsApp). One tap sends their name and verified number to the gym's panel. The card then says "Request sent to
-  {gym}. The desk will add you soon. We will tell you when they reply."
+  {gym}", "We sent your name and number to the {gym} desk." and "We will tell you when they reply."
 - "Become a member" stays for people who are new to the gym.
 - Members under 18 keep today's "Contact the front desk" (WhatsApp or call): nothing is kept for children.
 - "Try again" shows "Trying again…" on the button, asks the server fresh, and moves them in as soon as the desk added them.
   If not yet: "The desk has not replied yet. We will tell you as soon as they do."
-- Back from that card goes to the step before (the join screen with their number), never straight into the app.
-- The Gym tab shows one card, "Your request is with the desk", until the desk adds them. Then the app shows their plan
+- Back from that card goes to the step before (the number step, with their number in the box), never straight into the app.
+- The Gym tab shows one card, "Your request is with the {gym} desk", until the desk adds them. Then the app shows their plan
   by itself and sends an alert: "{gym} added your number. Open the app to see your membership."
 
 **What changes for the desk and owner (admin panel).**
 - A new request on Today, "Members not on your list", with the member's name and verified number filled in, and an alert in the
   bell: "{first} says they are a member, but their number is not on your list. Open "Today" to see the request."
 - "Add as member": the usual Add member form, filled in, then Sell membership on the plan the desk picks.
-- If the list has someone with the same name and another number: "Same person?" with "Update number on this record" changes that
-  record's number to the verified one (asks first; the old number stays in the record's notes). The member is let in
+- If the list has someone with the same name and another number, the request says "You already have {name} with number
+  {number} ({plan})." and "Update number on this record" changes that record's number to the verified one (asks first; the old number stays in the record's notes). The member is let in
   at once and told.
 - "Close as not a member": closes the request; the member's app says the desk could not find them and offers "Become a member".
 
 **Who sees what and the other side:** design.md tables (both roles, how fast, how told).
 
 **Design:** the panel request uses the look of the existing "Joined online" request (same row, same buttons place);
-the member's cards reuse today's "Request sent" and "Waiting for {gym} to confirm" cards. One new piece: the "Same
-person?" line inside the request. Board needed only if the critic finds it is a new card (Gate line says which).
+the member's cards reuse today's "Request sent" and "Waiting for {gym} to confirm" cards. One new piece: the "You
+already have {name}…" line inside the request. Board needed only if the critic finds it is a new card (Gate line says which).
 
 **Time and money.** About 3 days of build and checks (app, panel, database). Rs 0. One live database change (a new
 migration) needs your yes naming it.
@@ -53,7 +53,7 @@ migration) needs your yes naming it.
 1. May I apply the database changes live: 0167 (the request, two alert kinds, two triggers) and, if they are not live
    yet, 0153 and 0161 (the join-waiting answers 0167 builds on), and deploy the panel after all checks? My pick: yes.
    The build reads which are live first and names them to you.
-2. Who sees "Same person? Use their record": owner and desk, or owner only? My pick: owner and desk (they add members
+2. Who sees "Update number on this record": owner and desk, or owner only? My pick: owner and desk (they add members
    every day); the change asks first and is logged.
 
 ## Mentor view
@@ -65,8 +65,8 @@ migration) needs your yes naming it.
 - Simpler way: keep WhatsApp and only fix Try again. Rejected: he asked to move it, and the typing at the desk is the
   real cost.
 - What not to build: no automatic merge of two records; no request without a verified number (anyone could ask for
-  anyone's membership); no request from an under-18 member to "Add as member" without the desk seeing the age line.
-- Risk: a wrong "Same person?" tap moves the number to the wrong record. Guarded: the line shows only for the same
+  anyone's membership); no request from a member under 18 (nothing is kept for children; they keep "Contact the front desk").
+- Risk: a wrong "Update number on this record" tap moves the number to the wrong record. Guarded: the line shows only for the same
   first and last name; it asks first; the old number is kept in the record's history; the owner sees it in the log.
 - Recommendation: build after 1a lands, as planned.
 
@@ -103,7 +103,7 @@ migration) needs your yes naming it.
   (add or number change), the request closed when linked, `member_membership` says "request with the desk".
 - Member app: "Ask the desk to add me", the request-sent and waiting cards, Try again with fresh data, Back to the
   step before, the alert tap opens the Gym tab.
-- Admin panel: the "Members not on your list" request on Today and in the bell; "Add as member"; "Same person? Use their
+- Admin panel: the "Members not on your list" request on Today and in the bell; "Add as member"; "Update number on this
   record"; "Close as not a member".
 
 ## Out of scope
