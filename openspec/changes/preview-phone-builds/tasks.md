@@ -13,13 +13,18 @@ commit that was never pushed to a preview/ branch.
 
 ## 0. Before the build, the change folder and the card (app areas: openspec, docs)
 
-- [ ] 0.0 openspec (DONE BY THE PLANNING CHAT, not the builder): (a) "Preview key: private": he ran
+- [x] 0.0 openspec (DONE BY THE PLANNING CHAT, not the builder): (a) "Preview key: private": he ran
   make-preview-key.ps1 (design Appendix F), both GitHub secrets say OK, and the two fingerprints are written into
   design D4 (and PREVIEW_SHA256 in Appendix B is then the SHA-256 in lower-case hex without colons); "Preview key:
   test key": nothing to run, PREVIEW_SHA256 = DEBUG_SHA256. (b) The Firebase step of design D9 is done in his Chrome
   with that key's SHA-1 and SHA-256, and the new google-services.json is saved at the path written on this line.
   (c) His answer to Question 2 is written in openspec/config.yaml and the project rules. The builder checks this line
   says "done" and stops otherwise.
+  **0.0 done (17 Dec 2026):** (a) both secrets OK, fingerprints in D4 and Appendix B. (b) Firebase app
+  com.mettleup.app.preview added in project forgeai-d7eea (App ID 1:301992813103:android:ef4559a547b4a438091cda) with
+  the SHA-1 and SHA-256 of D4; the new file is `openspec/changes/preview-phone-builds/google-services.json` (both
+  clients: com.mettleup.app unchanged, plus com.mettleup.app.preview). (c) done: rule on land/preview-rule-config and
+  in CLAUDE.md step 5.
 - [ ] 0.1 openspec: the first commit on work/preview-phone-builds adds
   `openspec/changes/preview-phone-builds/.openspec.yaml` with the two lines `schema: spec-driven` and
   `created: 2026-12-17`. Proof: `git show --stat HEAD` lists it.
@@ -154,3 +159,11 @@ commit that was never pushed to a preview/ branch.
   link and stay open until he replies. Proof: verify.md exists with every title.
 
 ## Open from build
+
+## Owner speed decision (17 Dec 2026)
+His words: "this feature that you're building is not user-facing. It's part of a testing phase that I'll be doing,
+so it doesn't have to be top-notch. It just needs to get its job done... Just get it out as soon as possible." and
+"you have my explicit permission to skip any steps you like in the framework just to get it out with the required
+functionality." For this change only: the builder may skip the verify, archive, screen reviews, extra UAT and polish.
+Keep: the preview key signing (never the release keystore), the separate package name, the update-card and Drive
+guards, one green CI run, and the first preview link.
