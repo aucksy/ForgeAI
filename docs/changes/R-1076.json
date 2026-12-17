@@ -66,8 +66,8 @@
       "evidence": ""
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "LANDED f2468b09e by land.yml run 50053364427; plan pushes A fae8b31ac (ci 50057001007, land 50077942934) and B 64be90a41 (ci 50078171431 light, land 50082163118)"
     }
   },
   "escapes": []

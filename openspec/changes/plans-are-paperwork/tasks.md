@@ -103,13 +103,13 @@ Serves: every scenario of specs/test-trust/spec.md.
   PaperDriftLands and PlansArePaperwork as the proof for (c). Serves: A plan-only push to main is a light check; still
   works: the first plan push after a fast-forward landing; A plan push no longer re-tests waiting branches; A plan
   push while main's tip check is still running.
-- [ ] 3.4 .github: the first fix-me list save on main after the landing
+- [x] 3.4 .github: the first fix-me list save on main after the landing
   (`git log origin/main --author=github-actions --format='%h %s' -3 -- docs/qa/fix-me.json`). Proof: the next land.yml
   run lands a green waiting branch at once or shows it "wait"; no "CI started on it" line for paperwork drift (run id
   and lines). When none happens within 24 h, the proof is the tests
   test_a_fix_list_save_with_no_check_is_green_when_the_commit_below_passed and test_only_the_fix_list_is_looked_past.
   Serves: A fix-me list save with no build check of its own; still works: a store-claims save is tested again.
-- [ ] 3.5 .github: two waiting branches. When, in the 7 days after the landing, one land.yml run lands a branch and a
+- [x] 3.5 .github: two waiting branches. When, in the 7 days after the landing, one land.yml run lands a branch and a
   second green branch with paperwork drift waits in the same run, its log shows for the second one "rebased to ... and
   CI started on it" (run id and lines). Otherwise the proof is the test
   test_a_second_branch_never_lands_untested_on_a_main_this_run_moved; write "did not happen by <date>". Serves: Two
@@ -117,13 +117,13 @@ Serves: every scenario of specs/test-trust/spec.md.
 
 ## 4. Verify, card and map (app areas: openspec, docs)
 
-- [ ] 4.1 docs: fill the card: G3 the fail-before line of 1.2; G4 the CI run of 2.1; G5 "no screen: no picture
+- [x] 4.1 docs: fill the card: G3 the fail-before line of 1.2; G4 the CI run of 2.1; G5 "no screen: no picture
   review"; G6 "verify.md, PASS N FAIL 0"; G7 the landed commit and the robot run of 2.2, and the runs of 3.3. status "done" after 4.2.
 - [ ] 4.2 openspec: a fresh agent (not the builder) runs openspec-verify-change and writes
   `openspec/changes/plans-are-paperwork/verify.md`: one row per scenario of specs/test-trust/spec.md, with the
   scenario's exact title, "built", the proof (run id, log line or test name from tasks 1 to 3) and PASS. Push
   verify.md and the card straight to main (both are paperwork now). verify.md never cites its own push.
-- [ ] 4.3 docs: system map: none to add. The change edits only scripts/ci and docs files; docs/system-map/gaps.json
+- [x] 4.3 docs: system map: none to add. The change edits only scripts/ci and docs files; docs/system-map/gaps.json
   tracks no scripts/ci file (checked 17 Dec). Proof: `python -c "import json;print([f for f in json.load(open('docs/system-map/gaps.json',encoding='utf-8'))['files'] if 'scripts/ci' in json.dumps(f)])"`
   prints `[]`.
 
@@ -135,3 +135,8 @@ Serves: every scenario of specs/test-trust/spec.md.
 - 3.1: on origin/main f2468b09e: the three ::error:: lines (plan read by zz-plan-reader.test.ts; R-1076 cite hint; newfolder/ in neither list), 'exit 1'.
 - 3.2: .probe.yaml under the plan folder: direct-check 'exit 0'; apps/mobile/src/zz-probe.ts: 'LANDING LOCK ...', 'exit 2'.
 - 3.3 push A fae8b31ac: ci.yml run 50057001007 success; scope 'level=full: only paperwork, but since the last full run 50038254916 (7ae8db8c7765) code changed: code: .github/workflows/land.yml' (right: the robot landed this change by fast-forward). land.yml run 50077942934 (event workflow_run, main) created 14:37:52Z, 2 s after run 50057001007 passed (14:37:50Z).
+- 3.3 push B 64be90a41: ci.yml run 50078171431 'level=light: only paperwork; its code was checked by run 50057001007 (fae8b31ac3c1)' (the run was later cancelled by a newer push to main). (c) land.yml run 50077942934 (after A): one rebase line, 'land/wait-guard: green on 9b828b81e54e, but main moved on (code)': right, its base 7ae8db8c7 is below this change's own code commit f2468b09e (git diff shows scripts/ci/*.py and land.yml). land.yml run 50082163118 (after B): no rebase line; 'land/release-gate-per-test: wait (CI pass on 56741ad33856) phones: none needed'.
+- 3.4: no fix-me list save on main since the landing (last 637e21be7, 16 Dec 00:37 UTC; change 7b makes them start again). Proof by tests, 17 Dec 15:20 UTC: test_a_fix_list_save_with_no_check_is_green_when_the_commit_below_passed and test_only_the_fix_list_is_looked_past OK (and in CI runs 50042666698, 50057001007). Live watch stays open until 18 Dec 12:49 UTC.
+- 3.5: did not happen by 17 Dec 15:20 UTC; proof test_a_second_branch_never_lands_untested_on_a_main_this_run_moved OK (same runs). Live window open until 24 Dec.
+- 4.3: gaps.json check printed [] (17 Dec).
+- Seen, not from this change: land.yml runs 50077942934 and 50082163118 log 'the phone tests could not start (HTTP 422: Unexpected inputs provided: ["key"])' for land/r953-gallery and land/r1007-bell: their old qa-device.yml has no `key` input (added by R-1067). The robot goes on with the other branches.
