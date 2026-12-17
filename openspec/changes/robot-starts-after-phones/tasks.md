@@ -9,16 +9,16 @@ runs and logs, and no fresh-eyes picture review applies.
 
 ## 0. Before you start (app areas: openspec, docs)
 
-- [ ] 0.1 .github: change 3 (faster-check, card R-1068) must be on main:
+- [x] 0.1 .github: change 3 (faster-check, card R-1068) must be on main:
   `git log origin/main --oneline --grep "R-1068" -1` prints a line, and
   `git show origin/main:.github/workflows/ci.yml | grep -c "^  mobile-zones:"` prints 1; and change 7a
   (plans-are-paperwork, R-1076) must be on main too: `git show origin/main:scripts/ci/land.py | grep -c "def
   hold_for_main"` prints 1 (without 7a, every fix-me save this change makes would re-test every waiting branch). If
   either is missing: STOP, write "waiting for change 3 / 7a" under "Open from build", and end the chat.
-- [ ] 0.2 openspec: in the first commit on the branch add
+- [x] 0.2 openspec: in the first commit on the branch add
   `openspec/changes/robot-starts-after-phones/.openspec.yaml` with the two lines `schema: spec-driven` and
   `created: 2026-12-17`. Proof: `git show --stat HEAD` lists it.
-- [ ] 0.3 docs: add `docs/changes/R-1077.json` copied from `docs/changes/_TEMPLATE.json` (R-1077 when no
+- [x] 0.3 docs: add `docs/changes/R-1077.json` copied from `docs/changes/_TEMPLATE.json` (R-1077 when no
   `R-1077.json` is on origin/main or any `origin/land/*` branch; else the next free number, used in every commit
   subject), with: title "The robot, the fix list and the cloud re-run start after robot runs"; lane "standard"; family
   "TOKEN-RUN-SILENT: GitHub raises no workflow_run for runs the workflow key started (F406 change 7b)"; findings
@@ -34,21 +34,21 @@ runs and logs, and no fresh-eyes picture review applies.
 
 Serves: every scenario of specs/test-trust/spec.md.
 
-- [ ] 1.1 scripts: save the three blocks of design.md "Appendix B" into one scratchpad folder (never inside the repo):
+- [x] 1.1 scripts: save the three blocks of design.md "Appendix B" into one scratchpad folder (never inside the repo):
   run_end.py and test_run_end.py go into the repo in 1.2; c7b_edit.py stays in the scratchpad. Proof:
   `python -c "import ast,sys;[ast.parse(open(f,encoding='utf-8').read()) for f in sys.argv[1:]]" <the three paths>`
   prints nothing, and their sha256 (LF line ends) match Appendix B; when one differs, compare it with the block again.
-- [ ] 1.2 scripts: tests first. Copy run_end.py and test_run_end.py into `scripts/ci/` (LF line ends, as saved). Then
+- [x] 1.2 scripts: tests first. Copy run_end.py and test_run_end.py into `scripts/ci/` (LF line ends, as saved). Then
   `cd scripts/ci && python -m unittest test_run_end` must end "FAILED (failures=2, errors=2)" (Wiring fails: no
   tell-robot, no after_run, no dispatch on the re-run; write that line in the card's G3 evidence). Any other count:
   stop and write the output under "Open from build".
-- [ ] 1.3 .github: from the repo root run `python <folder>/c7b_edit.py`. It prints "edited .github/workflows/<f>" for
+- [x] 1.3 .github: from the repo root run `python <folder>/c7b_edit.py`. It prints "edited .github/workflows/<f>" for
   land.yml, fix-me.yml, qa-cloud-retry.yml, ci.yml, qa-device.yml, qa-journeys.yml and ios.yml. An AssertionError
   means a file changed since this plan: stop and write it under "Open from build". Proof:
   `cd scripts/ci && python -m unittest test_run_end` prints "Ran 24 tests" and "OK";
   `python -c "import yaml,glob;[yaml.safe_load(open(f,encoding='utf-8')) for f in glob.glob('.github/workflows/*.yml')]"`
   (repo root) prints nothing; `python scripts/ci/ci_scope.py --guard` (repo root) prints "0 not covered".
-- [ ] 1.4 .github: read the ci.yml diff: tell-robot's needs list every other job of ci.yml (on change 3's ci.yml: 10
+- [x] 1.4 .github: read the ci.yml diff: tell-robot's needs list every other job of ci.yml (on change 3's ci.yml: 10
   jobs, scope to razorpay-test-mode) and the new line
   `python3 -m unittest discover -s scripts/ci -p 'test_run_end.py'  # R-1077: the run-end starts` sits right after the
   test_ci_scope.py line. Proof: `git diff --stat` lists 7 workflows and 2 new scripts only.
@@ -119,3 +119,16 @@ Serves: every scenario of specs/test-trust/spec.md.
   prints `[]` (write the system-map run id); if it still lists them, write the output under "Open from build".
 
 ## Open from build
+
+- Branch name: the build brief named `land/c7b-robot-starts`, not `land/robot-starts-after-phones`. Answer: pushed `land/c7b-robot-starts`; same robot path; the 2.2 line reads `**land/c7b-robot-starts: LANDED**`.
+- Tracker lines: the plan commit abc159b44 also edited docs/review-approval.json (F406 fix line 8, "decision 41", one serious entry). Answer: not brought in; the brief brings in only the plan folder, and main's decision 41 is now another decision (the red-label check), so the text would clash; the tracker's owner adds them to main as paperwork, as decision 42.
+- Card gates: task 0.3 keeps G3 open until proof. Answer: G3 is filled and done at build time (fail-before in 1.2, pass-after in 1.3), as 7a's card was; G4 to G7 stay open.
+- Card boundary: file_boundary also names verify.md and docs/system-map/features.json. Answer: listed ahead, because tasks 4.2 and 4.3 change them under this card.
+- 0.1, 18 Dec 2026, origin/main c6d049fa3: `git log --grep R-1068 -1` printed "c6d049fa3 R-1068 Notes: 6.1 limit 13 minutes (planning chat decision); 6.1 ticked"; mobile-zones count 1; hold_for_main count 1. Change 3 landed as 51c364543, change 7a as f2468b09e. No R-1077.json on main or any land/ branch.
+- 0.2: first commit b683777ca adds .openspec.yaml with the plan files byte for byte (same blobs as abc159b44).
+- 0.3: card docs/changes/R-1077.json; session_id is this build chat's id 934d14cf-54bc-4a3a-b0ea-42336fae3446.
+- 1.1: the three blocks saved outside the repo; ast check printed nothing; sha256 match Appendix B (run_end.py 73cc9587..., test_run_end.py 7b9440ee..., c7b_edit.py b5082863...).
+- 1.2: on main c6d049fa3 plus the two scripts: "Ran 24 tests", "FAILED (failures=2, errors=2)".
+- 1.3: c7b_edit.py printed "edited" for land.yml, fix-me.yml, qa-cloud-retry.yml, ci.yml, qa-device.yml, qa-journeys.yml and ios.yml; no AssertionError on main c6d049fa3 (newer than the plan's 21702262f). Then "Ran 24 tests" OK; the yaml check printed nothing; guard "52 named paths read, 0 not covered".
+- 1.4: ci.yml tell-robot needs: scope, inherit, check, mobile, mobile-zones, panel, journeys, journeys-pictures, database, razorpay-test-mode (10). The test_run_end line sits right after the test_ci_scope.py line. qa-device.yml needs plan, build, device-qa, report; qa-journeys.yml journeys; ios.yml build, flows, screens. `git diff --stat`: the 7 workflows (181 insertions, 5 deletions), plus the 2 new scripts and the card of task 0.3.
+- 2.1: committed and pushed by the build chat on 18 Dec 2026. The CI run id and its result are for the next chat (card G4; task 3.4 reads the same run).

@@ -19,6 +19,10 @@ on:
       run_id:
         description: 'A finished qa-device.yml run to read'
         required: true
+      attempt:
+        description: "R-1077: which try of that run told (GITHUB_RUN_ATTEMPT); a newer try going is left to its own end"
+        required: false
+        default: ""
 
 # R-1070 (critic find 8): no concurrency group. GitHub keeps only ONE waiting run per group, so a third phone run that
 # finished while one was recording cancelled the waiting one and its record was lost. Two jobs at once are safe: each
@@ -32,12 +36,22 @@ jobs:
   record:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
+      # R-1077: a run the robot started is announced by its own last job (tell-robot) while it is still finishing.
+      # Wait until it has finished, and record only a run that ended green or red, as the workflow_run trigger does.
+      - name: Wait until the run has finished (R-1077)
+        id: done
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt || inputs.attempt }}
+        run: python3 scripts/ci/run_end.py wait "$RUN_ID" --max 900 --strict --ends success,failure --attempt "$ATTEMPT"
       - name: Record the run on the fix-me list
+        if: steps.done.outputs.go == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}

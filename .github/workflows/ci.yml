@@ -350,6 +350,7 @@ jobs:
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_ci_scope.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_run_end.py'  # R-1077: the run-end starts
           python3 scripts/ci/ci_scope.py --guard
           # R-994 (test-typecheck TF-004, doc-list-missing-row TF-019/039/058): main moves only past the typecheck and the list tests
           python3 -m unittest discover -s scripts/ci -p 'test_cloud_checks_guard_main.py'
@@ -791,3 +792,33 @@ jobs:
             [ "$rc" = 75 ] || exit "$rc"
           done
           exit 1
+
+  # R-1077 (plan robot-starts-after-phones): GitHub raises no workflow_run event for a run that the
+  # workflow key (GITHUB_TOKEN) started: the robot's phone runs and build checks, the nightly and the release-round
+  # runs. So nothing woke the landing robot, the fix-me list or the cloud-fault re-run when such a run ended. This
+  # last job starts them on main with this run's id (scripts/ci/run_end.py). Only for those runs (a person's run gets
+  # GitHub's own events; a person's run re-run by the workflow key is told too), never for a timer run, and it never
+  # turns the run red (continue-on-error on the job; tell keeps inside about 90 s). Its needs list every other job of this file (scripts/ci/test_run_end.py checks it).
+  tell-robot:
+    needs: [scope, inherit, check, mobile, mobile-zones, panel, journeys, journeys-pictures, database, razorpay-test-mode]
+    if: ${{ always() && github.event_name != 'schedule' && (github.actor == 'github-actions[bot]' || github.triggering_actor == 'github-actions[bot]') && contains(github.workflow_ref, '/.github/workflows/ci.yml@') }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Checkout (this script only)
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci/run_end.py
+          sparse-checkout-cone-mode: false
+      - name: Start the robot, the fix-me list and the cloud-fault re-run for this run
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          WORKFLOW_FILE: ci.yml
+          RUN_FAILED: ${{ contains(needs.*.result, 'failure') }}
+          RUN_CANCELLED: ${{ contains(needs.*.result, 'cancelled') }}
+        run: python3 scripts/ci/run_end.py tell
