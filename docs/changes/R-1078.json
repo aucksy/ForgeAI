@@ -59,11 +59,11 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "Before the code (test only): CI run 50069496029 on red/gym-card-offline-line, the two U1014 his-case tests red in 3 time zones (expected false to be true on isJoinDeclined), 622 other files green. After: the land/ CI run (task 4.4)."
+      "evidence": "Before the code (test only): CI run 50069496029 on red/gym-card-offline-line, the two U1014 his-case tests red in 3 time zones (expected false to be true on isJoinDeclined), 622 other files green. After: the land/ CI run (task 4.4). After: land CI 50122667044 on 13a7848f1, u1014OfflineLine.test.ts 10 tests green in 3 time zones."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "land CI 50122667044 on 13a7848f1 green: 623 mobile test files, typecheck, lint, dashboard tests"
     },
     "G5_review": {
       "done": false,
