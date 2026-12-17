@@ -20,6 +20,7 @@
     ".github/workflows/qa-journeys.yml",
     "docs/LANDING.md",
     "docs/TIME-LOST/README.md",
+    "docs/TIME-LOST/other-time-lost.md",
     "docs/changes/R-1067.json",
     "docs/system-map/features.json",
     "openspec/changes/phones-before-landing/.openspec.yaml",
@@ -59,12 +60,12 @@
       "evidence": "review.md (goldfish-critic, 16 Dec 2026)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "scripts/ci/test_flows_gate.py class PhonesBeforeLanding (11 tests, task 1.5); scripts/ci/test_land.py class PhonesBeforeLanding (17 tests, task 3.4) and class OneBranchNeverStopsTheRobot (2 tests, task 6.1a: FAILED (failures=1, errors=1) before the fix, 58 OK after)."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI green on the landed commit b1bb10472 (run 49927208325, robot LANDED run 49933618708) and on the robot fix 5709297f5 pushed by the emergency door (run 49937922281); robot run 49940175429 ran the fix with success."
     },
     "G5_review": {
       "done": false,
