@@ -33,7 +33,7 @@ run in some job, under the same name and with the same command.
 
 #### Scenario: the check is fast
 - **WHEN** the CI run of a code push ends
-- **THEN** it took at most 12 minutes from start to end (about 8 to 10 expected, an estimate until task 6.1
+- **THEN** it took at most 13 minutes from start to end (was 12; planning chat decision, 17 Dec 2026) (about 8 to 10 expected, an estimate until task 6.1
   measures it), against 35 to 39 minutes before
 
 #### Scenario: two build checks side by side fit the account

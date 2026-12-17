@@ -14,7 +14,7 @@ new job names need no setting.
    `mobile`, `mobile-zones`, `panel` and `journeys`. Each heavy job does its own checkout, Node 22, `npm ci` and
    exercise pictures (about 1 minute). Expected wall time: about 8 to 10 minutes. That is an estimate from the step
    times above (a journeys part: about 1.5 min set-up plus 2,220 / 6 test-seconds; mobile-zones: about 1 min plus 2 x
-   3 min), not a measurement: task 6.1 measures every job and the queue time, and a run over 12 minutes fails it.
+   3 min), not a measurement: task 6.1 measures every job and the queue time, and a run over 13 minutes fails it (was 12; planning chat decision, 17 Dec 2026).
 2. **Heavy-job rule.** Every heavy job has `needs: [scope, inherit]` and the database job's `if:` (a light push whose
    last full run passed skips them; they show "skipped", never green). The `HEAVY` env switch of `check` goes away.
    Inside a job, a step after the set-up runs even after an earlier failure (R-920), with the same
