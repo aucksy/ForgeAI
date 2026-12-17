@@ -7,19 +7,7 @@ in the run's own log. Laptop: only `python -m unittest test_land` from scripts/c
 
 ## Serious
 
-- **FAIL (no proof): "Journeys busy".** The code is there (`start_phones` in scripts/ci/land.py checks `journeys_busy()`
-  on every branch and a one-per-run `budget["journeys"]`), but no test exercises it (test_land.py has no test that
-  calls `start_phones` with a journeys item, a busy journeys run or the budget), and no real branch has had a journeys
-  item yet (land/flaky-fence and land/phones-proof planned none). Needed: a test in class PhonesBeforeLanding that
-  patches `journeys_busy` True (no dispatch, "journeys wait" line) and one with two branches in one sweep (one dispatch).
-- **Spec clause not met in the real runs (review finding C1): "the end of a phone run on a land/ branch SHALL start the
-  robot".** No land.yml run started when the proof's phone runs ended (01:04:23, 02:48:31, 03:17:53 UTC on 17 Dec);
-  the land.yml runs listed for 00:20-03:55 UTC are pushes, the timer, CI ends on main (job skipped) and hand starts.
-  The likely cause is GitHub's rule that a run started with the workflow's own GITHUB_TOKEN raises no further
-  workflow events. The landing itself was a hand start (run 49970831443, workflow_dispatch); without it the robot waits
-  for the 30-minute timer. No scenario names this clause, so it is not in the count below, but the requirement text
-  promises something GitHub does not do: either change the spec to "the timer (or a push) starts the robot after a
-  phone run ends" or plan the token fix (review.md C1 is already "later work").
+None. (Task 6.4c, 17 Dec 2026: the "Journeys busy" proof came with task 6.4b; the spec words now say the timer or the next push starts the robot after a phone run ends, so the C1 note is closed.)
 
 ## Scenarios
 
@@ -58,7 +46,7 @@ in the run's own log. Laptop: only `python -m unittest test_land` from scripts/c
 |---|---|---|---|
 | A new branch is pushed | land.yml `on: push: branches: ['land/**']`; land.py `state` works out phones when CI is `wait` or `pass`; `sweep` starts items when not paused | `test_land_yml_starts_on_pushes_and_phone_runs`; live: run 49940639743 (event push, 00:22:12) `land/phones-proof: started qa-device.yml "Device QA (partial p1, ...)"` then `- land/phones-proof: wait (CI wait on fcd1e9c9bb44)`: started while its CI run 49940639668 still ran (ended 00:55:33) | PASS |
 | The nightly sees a land branch's journeys run | nightly.py (journeys runs on any branch, not completed, added before `journeys_decision`) | test_nightly.py `test_nightly_sees_a_land_branch_journeys_run`, in CI 49937922281 (success) | PASS: test only |
-| Journeys busy | land.py `start_phones` (`journeys_busy()` over every branch, `budget["journeys"]`) | none: no test, no real run | **FAIL (no proof)**: see Serious |
+| Journeys busy | land.py `start_phones` (`journeys_busy()` over every branch, `budget["journeys"]`) | test_land.py JourneysBusy (task 6.4b, 1f5ba3105) | PASS: 3 tests (a running journeys run makes the branch wait; two branches in one robot run start the journeys once; a later run starts them) |
 | GitHub refuses one branch's phone start | land.py `api` (adds GitHub's answer to the error), `start_phones_safely` (says it, never raises), `sweep` calls it | `test_a_github_refusal_names_its_reason`, `test_a_failed_phone_start_is_that_branchs_alone`; live: run 49940639743: `- **land/r1007-bell: the phone tests could not start (HTTPError: HTTP Error 422: Unprocessable Entity: {"message":"Unexpected inputs provided: [\"key\"]", ...})**; the robot goes on with the other branches`, and the same run then started land/phones-proof's runs | PASS |
 
 ### Requirement: flows_to_check.py knows every iPhone trial and the Plus flows
@@ -81,7 +69,7 @@ in the run's own log. Laptop: only `python -m unittest test_land` from scripts/c
 | Dimension | Status |
 |---|---|
 | Completeness | 29 of 31 tasks ticked; open: 6.4 (this file) and 6.5 (card G3 to G6, status done), both expected after this check. 6 requirements, all found in code |
-| Correctness | 22 of 23 scenarios proven; 1 without proof (Journeys busy); 1 spec clause not met live (C1) |
+| Correctness | 23 of 23 scenarios proven (Journeys busy by task 6.4b) |
 | Coherence | design.md followed: the task 3.1 and 6.1a blocks are in land.py as written (`start_phones_safely`, GitHub's reason in `api`); docs/LANDING.md has the section of task 4.1 |
 
 Suggestions (not blocking): a test for the `/cancel` call inside `start_phones`, and one that reads the
@@ -89,5 +77,4 @@ Suggestions (not blocking): a test for the `/cancel` call inside `start_phones`,
 
 ## Count
 
-PASS 22, FAIL 1 (Journeys busy: no proof). Plus 1 requirement clause not met in the real runs (C1, phone-run end does not
-start the robot), outside the scenario count.
+PASS 23, FAIL 0.

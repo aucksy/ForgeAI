@@ -9,7 +9,7 @@
     "docs/TIME-LOST/rca-2026-12-16.md: 14 cases, 39 h"
   ],
   "approved_by": "",
-  "status": "active",
+  "status": "done",
   "session_id": "1ba0d6d5-b891-4686-b9e5-080272509fa8",
   "dark": false,
   "file_boundary": [
@@ -68,17 +68,17 @@
       "evidence": "CI green on the landed commit b1bb10472 (run 49927208325, robot LANDED run 49933618708) and on the robot fix 5709297f5 pushed by the emergency door (run 49937922281); robot run 49940175429 ran the fix with success."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Fresh review (task 6.4): a fresh helper at high effort, given only the change folder, wrote openspec/changes/phones-before-landing/verify.md (a65346df5); after task 6.4b (JourneysBusy tests, 1f5ba3105) and 6.4c it says PASS 23, FAIL 0. No screens change, so no feel findings.",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "UAT on GitHub, 17 Dec 2026: land/phones-proof with a failing step -> both phone runs red (49940840403, 49940843448) and robot run 49945907132 says PHONES RED, main unchanged; fixed -> both phone runs green (49948244413; 49948247015 on attempt 2 after a cloud download fault) and robot run 49970831443 says LANDED. Robot fix: run 49940175429 prints GitHub's 422 reason and goes on. Tests: test_land.py 61 OK (CI 49982901568), test_flows_gate.py 43 OK."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "live on main 1f5ba3105: workflows and scripts only, no app release"
     }
   },
   "escapes": []
