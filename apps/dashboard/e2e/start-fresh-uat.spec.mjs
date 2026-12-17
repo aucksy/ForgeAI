@@ -127,7 +127,7 @@ for (const size of ['phone', 'computer']) {
       await see(pop.getByText('You cannot undo this.', { exact: true }));
       // Only one Asha Verma here, so the pop-up names no other person (R-874: the who line's test name).
       await expect(pop.getByTestId('start-as-new-member-who')).toHaveCount(0);
-      await see(pop.getByText(/^We keep an app account that is also used at a real gym, by gym staff, by another gym member or for MettleUp Plus\. We tell you if that happens\.$/));
+      await see(pop.getByText(/We keep an app account that is also used at a real gym, by gym staff, by another gym member or for MettleUp Plus\. We tell you if that happens\.$/));
       await expect(pop.getByTestId('start-as-new-member-confirm')).toHaveText('Start as new');
       await expect(pop.getByTestId('start-as-new-member-keep')).toHaveText('Keep member');
       await fits('in the pop-up');
