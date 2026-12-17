@@ -158,7 +158,7 @@ telephoneNumber). Every first, last and full name box asks for that name. The 10
 - THEN the box keeps "9876543210"
 
 ### Requirement: "Used MettleUp before?" is gone from the welcome
-The welcome shows no "Used MettleUp before? Bring back your workouts" link (L9). Google and Apple sign-in bring workouts
+The welcome shows no "Used MettleUp before? Bring back your workouts" link (L9; owner yes "Yes, remove it", 17 Dec 2026). Google and Apple sign-in bring workouts
 back (L12).
 
 #### Scenario: no returning link

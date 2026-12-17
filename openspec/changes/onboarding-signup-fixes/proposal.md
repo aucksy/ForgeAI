@@ -184,4 +184,7 @@ article (deploy/panel/helpArticles.js), docs/system-map rows.
 - Critic review: review.md (goldfish-critic and goldfish-promises, 17 Dec 2026); every A and SERIOUS finding fixed in
   the plan; B3 "No new design" kept (one text link and one loading row on existing screens)
 - No new design: same screens and layouts; words, one loading line and which card shows (design.md "Words")
-- Owner yes: (waiting)
+- Owner yes (removal only): "Yes, remove it" (17 Dec 2026, intake chat; #105 question 1; main 11f6b1b09). It covers
+  only the removal of "Used MettleUp before? Bring back your workouts" and the one pending-gym card (F437); it is not
+  his yes for the whole plan.
+- Owner yes: (waiting for the owner-summary step)
