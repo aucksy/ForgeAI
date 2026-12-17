@@ -22,7 +22,7 @@ preview marker (no update offer, own Drive folder), blue icon with no themed lay
     PREVIEW_KEYSTORE_B64 and PREVIEW_KEY_PASSWORD. He makes both with one click (D16); the key and password are never
     shown to anyone, never committed, never printed. The release key and release secrets are never read.
     Preview key fingerprints (public, not secret; written here by the planning chat in task 0.0):
-    SHA-1 `<task 0.0>`; SHA-256 `<task 0.0>`.
+    SHA-1 `A5:F5:5E:A3:40:57:47:FE:D3:5F:F9:3B:1E:32:DC:2A:18:6E:2E:D7`; SHA-256 `05:E8:88:2B:5B:FD:DF:32:35:2E:F6:4E:AB:0B:E4:C2:3D:62:70:9D:C8:75:A3:7A:3A:F3:F8:C3:66:71:CB:6A` (made 17 Dec 2026 05:14 UTC; both secrets OK).
   - "Preview key: test key": no re-sign; the APK keeps the public debug key (SHA-256
     fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c, SHA-1
     5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25). Risk he accepts: anyone could build a look-alike
@@ -310,7 +310,7 @@ LABEL = "MettleUp Preview"
 DEBUG_SHA256 = "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
 # The certificate every preview APK must carry: design D4 (lower-case hex, no colons). "Preview key: test key" ->
 # the same value as DEBUG_SHA256.
-PREVIEW_SHA256 = "PUT-THE-SHA-256-FROM-DESIGN-D4-HERE"
+PREVIEW_SHA256 = "05e8882b5bfddf32352ef64eab0be4c23d62709dc875a37a3af3f8c36671cb6a"
 STALE_DAYS = 60
 
 
@@ -654,7 +654,7 @@ export function isPreviewBuild(extra: unknown): boolean {
    holds `} else if (!isPreviewBuild(Constants.expoConfig?.extra)) {`; drive.ts holds
    `const PREVIEW_FOLDER_NAME = 'MettleUp Preview';` and `inPreview() ? PREVIEW_FOLDER_NAME : FOLDER_NAME`.
 
-## Appendix F: D:\Brain\tools\keys\make-preview-key.ps1 (exact text; the planning chat writes it, he runs it)
+## Appendix F: D:\Brain\tools\keys\make-preview-key.ps1 (DONE 17 Dec 2026; the live script there is the truth: it also has -DryRun, $ErrorActionPreference Continue and 3 tries per secret)
 
 ```powershell
 # F408 (17 Dec 2026): makes the private key that signs the "MettleUp Preview" test app, and stores it straight into
