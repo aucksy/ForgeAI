@@ -7,6 +7,16 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+**17 Dec 2026 evening: HIS ANSWERS to #105 questions 2 and 3 (intake chat), quoted exactly:** "Yeah, let's close the money gap
+after the onboarding journey, but let's not start it alongside it. I want to ensure that we will have enough limit left to close
+the onboarding journey first, but right after it, this gotta be something we pick up next" and "Yeah, I agree. QR can be a backup
+in that case if you're not able to uh, detect the location. Yes, then we ask them to do it. But see, my preference is that somehow
+we have to convince them to do the location thing. That is just seamless and will ensure that we are always getting the
+attendance, which is just good for clean data for any gym, right?" So: Group 2 (pay to join, F429-F432) starts only after Group 1
+is closed (archived), never alongside it. Group 4 (F221): location is the main way; the permission ask must persuade (why it
+helps the member: fair challenges, their visits counted, nobody else uses their membership); the QR shows only when the location
+cannot be read. Tracker #105 DECIDED; F221 and F429-F432 updated.
+
 **17 Dec 2026 evening: HIS ANSWER to #105 question 1 (intake chat), quoted exactly:** "Yes, remove it". So "Used MettleUp before?
 Bring back your workouts" goes from the welcome screen, and after a half-done sign-up the Gym tab shows one join card (F437).
 Tracker #105 and F437 say DECIDED; the onboarding planning chat (local_2181c11d) was told to put it in the specs. Questions 2 and 3
