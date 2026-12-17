@@ -7,6 +7,11 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+**17 Dec 2026 evening: HIS ANSWER to #105 question 1 (intake chat), quoted exactly:** "Yes, remove it". So "Used MettleUp before?
+Bring back your workouts" goes from the welcome screen, and after a half-done sign-up the Gym tab shows one join card (F437).
+Tracker #105 and F437 say DECIDED; the onboarding planning chat (local_2181c11d) was told to put it in the specs. Questions 2 and 3
+(next group; QR as a backup) are still open.
+
 ## R-1080. His 24 test notes from 0.85.0 (iPhone and Android): tracker rows, 6 groups, onboarding first - 17 Dec 2026
 (R-1077 and R-1078 were taken by other chats on their branches; F410 to F419 skipped for the same reason.)
 His ask (17 Dec 2026, typed, intake chat): "read all these issues that I'm sending, and then group them basis how

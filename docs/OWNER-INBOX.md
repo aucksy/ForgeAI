@@ -16,7 +16,6 @@ Page: https://claude.ai/artifact/9dAdwmTA8rNXiw5BHX1SJT (private to your account
 
 | # | Decision | My pick |
 |---|---|---|
-| 105 | Remove "Used MettleUp before?" and show one join card after a half-done sign-up? | A: yes, remove it |
 | 105 | What comes after the onboarding fixes: Pay to join, or Check-in by location? | A: Pay to join first |
 | 105 | Check-in by location: keep the QR check-in as a backup? | A: yes, keep it as a backup |
 | 102 | MettleUp Plus: keep the 2 choices as built, and may I write the 3 wording drafts? | A: yes to both |
@@ -843,7 +842,7 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 | F434 Admin app on an Android phone gets no alert for a new join | Planned | [Fix] Your test, 17 Dec 2026 (R-1080 #15): a Become a member from an iPhone reached the Windows admin app but not your Android phone. Group 3 (requests and alerts). | Every admin alert that reaches the computer also reaches the admin app on the phone. A test proves both. |
 | F435 Gym membership first, Shop second | Backlog | Your ask, 17 Dec 2026 (R-1080 #16): "can be backlogged". Group 6 (backlog). | When the gym's Shop is on, the membership part comes first and the Shop second. |
 | F436 Member gets no alert for a gym message, and the bell shows no count | Planned | [Fix] Your test, 17 Dec 2026 (R-1080 #18): your reply to a member's feedback reached the Gym tab but sent no alert, and the bell showed no count. Group 3 (requests and alerts). | A gym message or reply sends an alert to the member's phone (Android and iPhone), and the bell shows how many are unread. |
-| F437 After a half-done sign-up, the Gym tab shows one join card, and the old returning-member path goes | Planned | [Fix] Your test, 17 Dec 2026 (R-1080 #21, screenshot): two cards, "Join Crispy Curves" and "Join your gym". Group 1 (onboarding). The removal waits for your answer in #105. | The Gym tab shows only the gym the member started with, and carries on from the step they left. "Used MettleUp before? Bring back your workouts" goes; Google sign-in brings the workouts back. |
+| F437 After a half-done sign-up, the Gym tab shows one join card, and the old returning-member path goes | Planned | [Fix] Your test, 17 Dec 2026 (R-1080 #21, screenshot): two cards, "Join Crispy Curves" and "Join your gym". Group 1 (onboarding). **DECIDED (17 Dec 2026):** your words "Yes, remove it" (#105). | The Gym tab shows only the gym the member started with, and carries on from the step they left. "Used MettleUp before? Bring back your workouts" goes; Google sign-in brings the workouts back. |
 
 ### Platform and quality
 | Feature | Status | Details | How it will work |
@@ -921,9 +920,7 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 **Status:** WAITING FOR YOU
 **Why you see this:** you sent 24 notes from testing 0.85.0. All 24 are rows in the Feature backlog, each tagged with its group. 7 were already rows from 16 Dec (F397 to F403). Group 1 (onboarding) is planned first. 3 things are your call.
 
-**Decide:** "Used MettleUp before? Bring back your workouts" goes from the welcome screen, and after a half-done sign-up the Gym tab shows only one join card (F437). Is this the removal you meant?
-- A: Yes. Google sign-in brings back the workouts, so this path is not needed. (recommended)
-- B: Hide only the second card. Keep "Used MettleUp before?".
+**DECIDED (17 Dec 2026):** your words "Yes, remove it". "Used MettleUp before? Bring back your workouts" goes from the welcome screen, and after a half-done sign-up the Gym tab shows only one join card (F437). Google sign-in brings the workouts back.
 
 **Decide:** After the onboarding fixes, which group is next?
 - A: Pay to join first (F429 to F432): today the app can say "request sent" when the payment failed, which is a money risk. Then requests and alerts, then check-in by location. (recommended)
