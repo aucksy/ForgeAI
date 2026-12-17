@@ -18,10 +18,10 @@ with "R-1075:" (or the card id of task 0.2); end each message with the Co-Author
 
 ## 0. Change folder and card (app areas: openspec, docs)
 
-- [ ] 0.1 openspec: in the first commit on land/fixlist-per-kind add `openspec/changes/fixlist-per-kind/.openspec.yaml`
+- [x] 0.1 openspec: in the first commit on land/fixlist-per-kind add `openspec/changes/fixlist-per-kind/.openspec.yaml`
   with the two lines `schema: spec-driven` and `created: 2026-12-17` (the landing lock refuses this file on a direct
   push to main). Proof: `git show --stat HEAD` lists the file.
-- [ ] 0.2 docs: add `docs/changes/R-1075.json`. First check that `git ls-tree --name-only origin/main docs/changes/`
+- [x] 0.2 docs: add `docs/changes/R-1075.json`. First check that `git ls-tree --name-only origin/main docs/changes/`
   and every `origin/land/*` branch hold no `R-1075.json`; when one does, write "R-1075 taken" under "Open from build"
   and stop (the code blocks, the workflow's commit message and the tests name R-1075). Content (replace `<your chat id>`; the file_boundary lists every file your commits change):
 
@@ -76,11 +76,11 @@ with "R-1075:" (or the card id of task 0.2); end each message with the Co-Author
 
 ## 1. The fix list per kind (app areas: scripts, .github, docs)
 
-- [ ] 1.1 scripts: save the five blocks of design.md "Appendix A" (c6_edit.py, c6_fixme_block.py, c6_tests_fix_me.py,
+- [x] 1.1 scripts: save the five blocks of design.md "Appendix A" (c6_edit.py, c6_fixme_block.py, c6_tests_fix_me.py,
   c6_tests_phone_gate.py, c6_tests_deploy_gate.py) into `<folder>`. Proof:
   `python -c "import ast,sys;[ast.parse(open(f,encoding='utf-8').read()) for f in sys.argv[1:]]" <the five paths>`
   prints nothing.
-- [ ] 1.2 scripts (red before the fix): run `python <folder>/c6_edit.py . tests`, then, one at a time,
+- [x] 1.2 scripts (red before the fix): run `python <folder>/c6_edit.py . tests`, then, one at a time,
   `python -m unittest scripts/ci/test_fix_me.py`, `python -m unittest scripts/ci/test_phone_gate.py` and
   `python -m unittest scripts/ci/test_deploy_gate.py`. Proof: it prints "edited scripts/ci/test_fix_me.py", "edited
   scripts/ci/test_phone_gate.py" and "edited scripts/ci/test_deploy_gate.py"; the three runs end with
@@ -89,7 +89,7 @@ with "R-1075:" (or the card id of task 0.2); end each message with the Co-Author
   passes when every failing test is a new one: `python -m unittest scripts/ci/<file> 2>&1 | grep -E "^(ERROR|FAIL):" |
   grep -vcE "PerKind|KindReaders|KindRecords|FixListKinds|PanelFixList"` prints 0 for each file; else paste the names
   under "Open from build" and stop.
-- [ ] 1.3 scripts, .github, docs: run `python <folder>/c6_edit.py . code`, then, one at a time, the unittest runs of
+- [x] 1.3 scripts, .github, docs: run `python <folder>/c6_edit.py . code`, then, one at a time, the unittest runs of
   `scripts/ci/test_fix_me.py`, `test_phone_gate.py`, `test_deploy_gate.py`, `test_release_speed.py`, `test_land.py`
   and `test_ci_scope.py` (each `python -m unittest scripts/ci/<file>`). Proof: it prints the 5 lines "edited
   scripts/ci/fix_me.py", "edited scripts/ci/phone_gate.py", "edited scripts/ci/deploy_gate.py", "edited
@@ -99,7 +99,7 @@ with "R-1075:" (or the card id of task 0.2); end each message with the Co-Author
   prints 5 lines; `git grep -n "def ios_fixme_blocks\|def fixme_problems\|cron: '41" -- scripts/ci .github/workflows`
   prints 4 lines (phone_gate.py, deploy_gate.py, fix-me.yml and the test's own check in test_fix_me.py); `git diff -- docs/system-map/features.json` adds one row whose name starts "Fix list of flaky
   tests, one part per kind".
-- [ ] 1.4 scripts (live replay, read-only, into a scratch file): run
+- [x] 1.4 scripts (live replay, read-only, into a scratch file): run
   `PYTHONIOENCODING=utf-8 SSL_CERT_FILE="$(python -c 'import certifi;print(certifi.where())')" GITHUB_TOKEN=$(gh auth token) GITHUB_REPOSITORY=aucksy/ForgeAI python scripts/ci/fix_me.py sweep --since 2026-12-17 --file <folder>/replay.json > <folder>/replay.txt; echo "exit $?"`
   (SSL_CERT_FILE: this laptop's Python does not trust GitHub without it; PYTHONIOENCODING: a test title with a
   character outside the Windows code page would stop the print; CI needs neither). It reads every run since 17 Dec and
@@ -108,10 +108,10 @@ with "R-1075:" (or the card id of task 0.2); end each message with the Co-Author
   finished run(s) on main and land/ branches since 2026-12-17", it holds no "could not read" line, it ends "exit 0", and `git status --short docs/qa` prints
   nothing (the real list is untouched). Paste the first line, the "panel:" line and the count of "build check" lines.
   When a "could not read" line appears, paste it under "Open from build" and stop.
-- [ ] 1.5 .github: paste the output of `git grep -c "R-1077" -- .github/workflows/fix-me.yml` (a number when change 7b
+- [x] 1.5 .github: paste the output of `git grep -c "R-1077" -- .github/workflows/fix-me.yml` (a number when change 7b
   landed first, nothing when not). Either way task 1.3 printed "edited .github/workflows/fix-me.yml", which proves the
   sweep job and change 7b's wait step live side by side (scenario "still works: change 7b's start of the record job").
-- [ ] 1.6 scripts: commit tasks 0.1 to 1.3 as one commit "R-1075: one fix list for phone, iPhone and admin panel tests"
+- [x] 1.6 scripts: commit tasks 0.1 to 1.3 as one commit "R-1075: one fix list for phone, iPhone and admin panel tests"
   with a body that names the owner words of proposal.md "Owner summary" and design.md D2 and D4. Proof:
   `git log -1 --stat` lists `.openspec.yaml`, docs/changes/R-1075.json, scripts/ci/fix_me.py, scripts/ci/phone_gate.py,
   scripts/ci/deploy_gate.py, scripts/ci/test_fix_me.py, scripts/ci/test_phone_gate.py, scripts/ci/test_deploy_gate.py,
@@ -162,4 +162,47 @@ with "R-1075:" (or the card id of task 0.2); end each message with the Co-Author
   (G5: the verify agent), 3.1 to 3.3 (G6) and verify.md (G7), and its status to "done". Proof: verify.md lists every
   scenario with PASS, and the card check passes.
 
+## Build notes
+
+Build chat 934d14cf-54bc-4a3a-b0ea-42336fae3446 (helper), 17 Dec 2026, worktree of origin/main 79a327b3b (change 4
+landed: e34ff3e49, 79a327b3b), branch land/c6-fixlist-kinds (the name the build brief gave; tasks say
+land/fixlist-per-kind).
+
+- Start check: `git grep -c "def ios_groups_from_log" origin/main -- scripts/ci/phone_gate.py` printed
+  `origin/main:scripts/ci/phone_gate.py:1`.
+- Change 4's lines: c6_edit.py found every old text exactly once on 79a327b3b, in tests and code mode; no edit
+  needed a change. The landed change 4 has 103 tests in test_phone_gate.py (the plan's base had 86), so the counts
+  below are 106 where the plan says 89; test_ci_scope.py has 37 (plan: 18) from changes that landed since.
+- 0.1: `.openspec.yaml` is in the build commit (task 1.6 list). The plan folder itself never reached main, so it rides
+  as the branch's first commit d7112910a (byte-identical to cbd2e409a's folder: `git diff cbd2e409a HEAD --
+  openspec/changes/fixlist-per-kind` empty after it).
+- 0.2: no R-1075.json on origin/main or any origin/land/* branch. Card written with session_id of this chat and
+  `"escapes": []` copied from docs/changes/_TEMPLATE.json (the only template key the block lacked);
+  test_card_check.py OK.
+- 1.1: the five blocks saved by a script that reads design.md (478, 285, 498, 76, 46 lines); the ast check printed
+  nothing.
+- 1.2 (red before): "edited scripts/ci/test_fix_me.py", "edited scripts/ci/test_phone_gate.py", "edited
+  scripts/ci/test_deploy_gate.py". Ran 71 tests: FAILED (failures=8, errors=22). Ran 106 tests: FAILED (failures=2,
+  errors=1). Ran 9 tests: FAILED (failures=1, errors=4). The name check printed 0 for each file. The two phone_gate
+  FAILs fail for the right reason: nightly_path returned False on an old iPhone/panel entry; ios_gate returned 0
+  where 1 was expected (its first half, no iPhone entry, already passed on change 4's code).
+- 1.3: the 5 "edited" lines printed. test_fix_me 71 OK, test_phone_gate 106 OK, test_deploy_gate 9 OK,
+  test_release_speed 44 OK, test_land 61 OK, test_ci_scope 37 OK. fix-me.yml parses. The first grep printed 5 lines
+  (fix_me.py 504, 614, 665, 699, 729), the second 4 (fix-me.yml:13, deploy_gate.py:67, phone_gate.py:1196,
+  test_fix_me.py:874). features.json adds one row, F-server-623, "Fix list of flaky tests, one part per kind ...".
+- 1.4 (live replay, read-only, 17 Dec 2026 evening): "iphone: 10 finished run(s) on main and land/ branches since
+  2026-12-17; 10 not read yet" and "panel: 106 finished run(s) on main and land/ branches since 2026-12-17; 106 not
+  read yet; reading the oldest 60 now" (SWEEP_MAX: the rest the next sweep). 60 "build check" lines, 17 "iPhone
+  run" lines (builds that did not pass, gym groups cancelled before they started), no FLAKY line recorded, no
+  "could not read" line, "exit 0"; `git status --short docs/qa` printed nothing.
+- 1.5: `git grep -c "R-1077" -- .github/workflows/fix-me.yml` printed nothing (change 7b not landed yet); 1.3 printed
+  "edited .github/workflows/fix-me.yml".
+- 1.6: build commit f204ab53b, `git log -1 --stat` lists exactly the 10 files of the task.
+
 ## Open from build
+
+- Some comments still say the iPhone and panel runs are read "on main" (fix_me.py header and the docstrings of
+  record, record_other, ios_record and panel_record; fix-me.yml's two new comments; the features.json row name), while
+  the code reads main and land/ branches (D4, critic A1; the new block's own header says so). Answer: built exactly as
+  the tested plan (words only, no behaviour); the archive step rewrites them to "main and land/ branches" together
+  with the system map journeys (critic C13).
