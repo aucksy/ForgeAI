@@ -230,7 +230,7 @@ test('R-513 page, phone: the WhatsApp check not done, a message from the wrong n
   await page.locator('#last').fill('Kumar');
   await page.locator('#phone').fill('90000 77001');
   await page.locator('#next1').click();
-  await expect(page.locator('#phone-err')).toHaveText('Check your number with WhatsApp first.');
+  await expect(page.locator('#phone-err')).toHaveText('Verify your number with WhatsApp first.');
   await expect(page.locator('#step2')).toBeHidden();
   await shot(page, 'selfjoin-page-uat-whatsapp-not-done-phone');
   // The message came from another WhatsApp number: said plainly, still waiting; then the right one.

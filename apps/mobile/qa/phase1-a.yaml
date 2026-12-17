@@ -35,7 +35,8 @@ appId: com.mettleup.app
 # Google, "Join my gym", "Bring workouts", "Use without an account", then the demo. "Bring workouts" is checked
 # first, then "Use without an account" opens step 1 (checked), and Back returns here.
 # R-587 (owner, 15 Nov 2026, "drop the sign-in card"): no example bench press card here any more; the one orange
-# button is "Used MettleUp before? Bring back your workouts".
+# button was "Used MettleUp before? Bring back your workouts"; L9 (onboarding-signup-fixes D11) removed that link:
+# "Join my gym" shows and the link does not.
 # in-view: the first screen of a fresh install, at its top
 - assertVisible: "Get stronger every week"
 # R-1011: on Android the first screen signs in first (SignFirst); the start view sits under "Other ways to start".
@@ -43,7 +44,8 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Used MettleUp before. Bring back your workouts$"
+      FIND: "^Join my gym$"
+- assertNotVisible: "^Used MettleUp before. Bring back your workouts$"
 - assertNotVisible: "Example of a logged bench press"
 # Audit Phase 4 (point 6): switchers are met where they arrive. R-277: "Bring workouts" opens its own
 # screen with "From Hevy" / "From Strong" / "A MettleUp backup". Not tapped here: a pick goes on to

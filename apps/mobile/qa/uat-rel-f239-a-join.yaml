@@ -26,6 +26,7 @@ appId: com.mettleup.app
     visible:
       id: "join-quiet"
     timeout: 60000
+# in-view: the join screen just opened at its top, where this heading is
 - assertVisible: "^Verify your gym membership to unlock MettleUp Plus$"
 # D2: no old "Your name" form and no old "Join gym" button.
 - assertNotVisible: "^Your name$"

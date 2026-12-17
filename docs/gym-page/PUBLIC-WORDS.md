@@ -83,7 +83,7 @@ trial lines were approved on 15 Nov ("yes to the trial words"). New with R-563: 
 | agreeSend | Agree and send | सहमति दें और भेजें |
 | fullName | Full name | पूरा नाम |
 | mobile | Mobile number | मोबाइल नंबर |
-| verifyWhy | We check that this number is yours. You send one WhatsApp message to MettleUp. It is free. | हम जाँचते हैं कि यह नंबर आपका ही है। आप MettleUp को एक WhatsApp मैसेज भेजेंगे। इसका कोई पैसा नहीं लगता। |
+| verifyWhy | We verify that this number is yours. You send one WhatsApp message to MettleUp. It is free. | हम वेरिफ़ाई करते हैं कि यह नंबर आपका ही है। आप MettleUp को एक WhatsApp मैसेज भेजेंगे। इसका कोई पैसा नहीं लगता। |
 | verify | Verify with WhatsApp | WhatsApp से वेरिफ़ाई करें |
 | waHow | Tap the button below. WhatsApp opens with the message ready. Tap Send, then come back to this page. | नीचे बटन दबाएँ। WhatsApp में मैसेज तैयार मिलेगा। Send दबाएँ, फिर इस पेज पर वापस आएँ। |
 | waOpen | Open WhatsApp | WhatsApp खोलें |
@@ -99,7 +99,7 @@ trial lines were approved on 15 Nov ("yes to the trial words"). New with R-563: 
 | too_many | Too many messages came from other numbers. Tap "Verify with WhatsApp" again. | दूसरे नंबरों से बहुत मैसेज आए। "WhatsApp से वेरिफ़ाई करें" फिर से दबाएँ। |
 | TOO_SOON | Please wait a minute, then try again. | एक मिनट रुककर फिर कोशिश करें। |
 | V_TOO_MANY | Too many tries for this number today. Please try again tomorrow. | आज इस नंबर से बहुत बार कोशिश हो चुकी है। कल फिर कोशिश करें। |
-| V_OFF | We cannot check numbers right now. Please try again later, or join at the gym desk. | अभी नंबर की जाँच नहीं हो पा रही है। थोड़ी देर बाद कोशिश करें, या जिम के काउंटर पर जॉइन करें। |
+| V_OFF | We cannot verify numbers right now. Please try again later, or join at the gym desk. | अभी नंबर वेरिफ़ाई नहीं हो पा रहे हैं। थोड़ी देर बाद कोशिश करें, या जिम के काउंटर पर जॉइन करें। |
 | gender | Gender (you can skip this) | लिंग (चाहें तो छोड़ दें) |
 | male | Male | पुरुष |
 | female | Female | महिला |
@@ -108,7 +108,7 @@ trial lines were approved on 15 Nov ("yes to the trial words"). New with R-563: 
 | back | Back | पीछे |
 | BAD_NAME | Type your full name. | अपना पूरा नाम लिखें। |
 | BAD_PHONE | Type a 10-digit mobile number. | 10 अंकों का मोबाइल नंबर लिखें। |
-| NEED_CHECK | Check your number with WhatsApp first. | पहले WhatsApp से अपना नंबर वेरिफ़ाई करें। |
+| NEED_CHECK | Verify your number with WhatsApp first. | पहले WhatsApp से अपना नंबर वेरिफ़ाई करें। |
 | pickPlan | Pick a plan | प्लान चुनें |
 | months1 | 1 month | 1 महीना |
 | monthsN | {n} months | {n} महीने |
@@ -155,7 +155,7 @@ trial lines were approved on 15 Nov ("yes to the trial words"). New with R-563: 
 | TOO_MANY | Too many sign-ups were sent today. Please try again tomorrow, or join at the gym desk. | आज बहुत सारे फ़ॉर्म भेजे जा चुके हैं। कल फिर कोशिश करें, या जिम के काउंटर पर जॉइन करें। |
 | NOT_READY | Online sign-up is not ready yet. Please join at the gym desk. | ऑनलाइन जॉइनिंग अभी तैयार नहीं है। कृपया जिम के काउंटर पर जॉइन करें। |
 | TRY_AGAIN | Could not send. Check your internet and try again. | भेजा नहीं जा सका। इंटरनेट चेक करके फिर कोशिश करें। |
-| PROOF_AGAIN | Please check your number with WhatsApp again. | कृपया WhatsApp से अपना नंबर फिर से वेरिफ़ाई करें। |
+| PROOF_AGAIN | Please verify your number with WhatsApp again. | कृपया WhatsApp से अपना नंबर फिर से वेरिफ़ाई करें। |
 | PLAN_CHANGED | The gym changed its plans. Please pick a plan again. | जिम ने अपने प्लान बदले हैं। कृपया फिर से प्लान चुनें। |
 | pageTitle | Become a member of {gym} | {gym} के मेंबर बनें |
 | backToPage | Back to the page of {gym} | {gym} के पेज पर वापस जाएँ |

@@ -50,6 +50,7 @@ describe('R-1060 remembered gym (D1, G4)', () => {
       title: 'Join Crispy Curves',
       body: 'Verify your number with WhatsApp to join Crispy Curves.',
       button: 'Verify with WhatsApp',
+      otherGym: 'Join a different gym',
     });
     expect(call(m, 'pendingGymPath', { joinCode: 'CC12AB' })).toBe('/j/CC12AB?from=door');
     expect(typeof m.savePendingGym).toBe('function');

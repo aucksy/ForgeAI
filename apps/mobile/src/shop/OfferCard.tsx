@@ -23,6 +23,7 @@ import { offerNumbers, offerView, type OffersAnswer } from './offer';
 import { joinOffer, leaveOffer, readKeptOffer, syncOfferDates } from './offerActions';
 import { OFFER_WORDS, consentWords } from './offerWords';
 import type { GymLink } from './types';
+import { useReportReady } from './gymSectionReady';
 
 export function OfferCard({ link }: { link: GymLink }) {
   const [answer, setAnswer] = useState<OffersAnswer | null>(null);
@@ -40,6 +41,9 @@ export function OfferCard({ link }: { link: GymLink }) {
     setForMember(link.memberId);
     setAnswer(null);
   }
+  // D9: the Gym part waits for the first read (an offer, none, offline or failed all count).
+  const [answered, setAnswered] = useState(false);
+  useReportReady('offer', answered);
 
   useFocusEffect(
     useCallback(() => {
@@ -68,7 +72,9 @@ export function OfferCard({ link }: { link: GymLink }) {
           shownAt.current = null;
           setAnswer(null);
         }
-      })().catch((e: unknown) => console.warn('[ForgeErr] offer card: refresh', e));
+      })()
+        .catch((e: unknown) => console.warn('[ForgeErr] offer card: refresh', e))
+        .finally(() => setAnswered(true));
       return () => {
         live = false;
       };

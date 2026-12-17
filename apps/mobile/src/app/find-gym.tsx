@@ -52,6 +52,7 @@ import { NumberTaken } from '@/onboarding/components/NumberTaken';
 import { TextLink } from '@/onboarding/components/WelcomeParts';
 import { numberTakenButtons } from '@/onboarding/numberTaken';
 import { numberCheckNow } from '@/onboarding/numberTakenApi';
+import { phoneBoxProps } from '@/components/phoneBox';
 
 type Step = { kind: 'form' } | { kind: 'taken' } | { kind: 'waiting'; start: CheckStart } | { kind: 'checking' } | { kind: 'found'; gyms: FoundGym[]; proof: string } | { kind: 'none' };
 
@@ -322,9 +323,7 @@ export default function FindGymScreen() {
                 setPhone(mobileInput(phone, t));
                 setError(null);
               }}
-              keyboardType="phone-pad"
-              autoComplete="tel-national"
-              textContentType="telephoneNumber"
+              {...phoneBoxProps()}
               placeholder={FIND_GYM.phonePlaceholder}
               placeholderTextColor={color.inkFaint}
               accessibilityLabel={FIND_GYM.phoneLabel}
@@ -341,7 +340,8 @@ export default function FindGymScreen() {
                     setError(null);
                   }}
                   autoCapitalize="words"
-                  autoComplete="name-given"
+                  autoComplete="given-name"
+                  textContentType="givenName"
                   maxLength={40}
                   placeholder={FIND_GYM.namePlaceholder}
                   placeholderTextColor={color.inkFaint}

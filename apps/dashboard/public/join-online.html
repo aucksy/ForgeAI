@@ -393,7 +393,7 @@
       gender: 'Gender (you can skip this)', male: 'Male', female: 'Female', other: 'Other',
       next: 'Next', back: 'Back',
       BAD_NAME: 'Type your full name.', BAD_PHONE: 'Type a 10-digit mobile number.',
-      NEED_CHECK: 'Check your number with WhatsApp first.',
+      NEED_CHECK: 'Verify your number with WhatsApp first.',
       pickPlan: 'Pick a plan', months1: '1 month', monthsN: '{n} months', days1: '1 day', daysN: '{n} days',
       feeLine: '+ {fee} joining fee',
       startDate: 'Start date', startHelp: 'From today up to {last}.',
@@ -1360,7 +1360,7 @@
       .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
       .then(function (a) {
         if (!a || a.ok !== true || !/^[6-9]\d{9}$/.test(String(a.phone || '')) || typeof a.proof !== 'string') {
-          console.warn('[join] the app link did not work (' + (a && a.error ? a.error : 'no answer') + '): the WhatsApp check is used');
+          console.warn('[join] the app link did not work (' + (a && a.error ? a.error : 'no answer') + '): the WhatsApp verification is used');
           return;
         }
         // A new request from the app: start it fresh in this tab.
@@ -1372,7 +1372,7 @@
         save();
         if (started && gym) render(gym);
       })
-      .catch(function (e) { console.warn('[join] the app link could not be checked; the WhatsApp check is used', e && e.message); });
+      .catch(function (e) { console.warn('[join] the app link could not be read; the WhatsApp verification is used', e && e.message); });
     // Never more than 8 seconds of an empty page.
     return Promise.race([ask, new Promise(function (res) { setTimeout(res, 8000); })]);
   }

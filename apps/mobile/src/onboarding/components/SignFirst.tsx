@@ -25,7 +25,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Alert, Platform, Text, View } from 'react-native';
 
 import { googleNameParts, type NameParts } from '@/cloud/accountName';
-import { hasQaGoogleStandIn, qaGoogleAnswer } from '@/cloud/qaGoogle';
+import { hasQaGoogleStandIn, qaGoogleAnswer, qaPhoneRefusal } from '@/cloud/qaGoogle';
+import { ACCOUNT_WORDS } from '@/cloud/accountWords';
 import { MettleUpLogo } from '@/components/brand/MettleUpLogo';
 import { Card } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
@@ -252,6 +253,8 @@ export function SignFirst({
       setQaSaid(SIGN_FIRST_WORDS.qaSaid(way === 'apple' ? `Apple, ${qa.answer}` : qa.answer));
       if (qa.answer === 'cancel') return { kind: 'closed', way };
       if (qa.answer === 'error') return { kind: 'error', words: SIGN_FIRST_WORDS.failed(way) };
+      // R-1081 (1.10 answer): the real refused state for a phone-number account; "Sign in as ..." opens the phone screen.
+      if (qa.answer === 'phone') return qaPhoneRefusal(qa, ACCOUNT_WORDS.otherPerson);
       lastName.current = googleNameParts({ givenName: qa.first, familyName: qa.last, name: [qa.first, qa.last].filter(Boolean).join(' ') });
       return { kind: 'signed-in', setUp: true, copyFailed: false, note: null };
     }

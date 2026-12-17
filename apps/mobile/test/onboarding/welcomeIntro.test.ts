@@ -160,14 +160,14 @@ describe('[source-text check] the welcome screens behave as the design', () => {
 });
 
 describe('the first sign-in screen (phone number first)', () => {
-  it('R-917 (prototype welcomeMain): "Join my gym" first, then "Used MettleUp before?", then "Other ways to start"', () => {
-    expect(startButtons({ phoneOn: true, others: false, googleShown: true })).toEqual(['joinGymMain', 'returning', 'otherWays']);
-    expect(startButtons({ phoneOn: true, others: false, googleShown: false })).toEqual(['joinGymMain', 'returning', 'otherWays']);
+  it('R-917 (prototype welcomeMain): "Join my gym" first, then "Other ways to start" (L9: no returning-member link)', () => {
+    expect(startButtons({ phoneOn: true, others: false, googleShown: true })).toEqual(['joinGymMain', 'otherWays']);
+    expect(startButtons({ phoneOn: true, others: false, googleShown: false })).toEqual(['joinGymMain', 'otherWays']);
   });
   it('"Other ways to start" opens every other way in: Google, Bring workouts, Use without an account, the demo', () => {
-    expect(startButtons({ phoneOn: true, others: true, googleShown: true })).toEqual(['joinGymMain', 'returning', 'google', 'bringWorkouts', 'useWithoutLink', 'demo']);
+    expect(startButtons({ phoneOn: true, others: true, googleShown: true })).toEqual(['joinGymMain', 'google', 'bringWorkouts', 'useWithoutLink', 'demo']);
     // A build that cannot sign in with Google: the rest stays.
-    expect(startButtons({ phoneOn: true, others: true, googleShown: false })).toEqual(['joinGymMain', 'returning', 'bringWorkouts', 'useWithoutLink', 'demo']);
+    expect(startButtons({ phoneOn: true, others: true, googleShown: false })).toEqual(['joinGymMain', 'bringWorkouts', 'useWithoutLink', 'demo']);
   });
   it('switched off: the screen exactly as before (regression)', () => {
     expect(startButtons({ phoneOn: false, others: false, googleShown: true })).toEqual(['google', 'joinGym', 'bringWorkouts', 'useWithoutLink', 'demo']);
@@ -292,14 +292,18 @@ describe('fresh-eyes review fixes (R-587, 15 Nov 2026)', () => {
     // The phone screen no longer calls a callback that a rebuilt welcome would lose.
     expect(read('onboarding/components/WelcomePhone.tsx')).not.toContain('onSteps');
   });
-  it('G2: the phone screen offers the Google backup to a returning member, under the phone number', () => {
-    expect(SIGN_IN.returning).toBe('Used MettleUp before? Bring back your workouts');
+  it('G2: the phone screen offers the Google backup to a returning member, under the phone number (L9: shown directly)', () => {
+    expect((SIGN_IN as Record<string, unknown>).returning).toBeUndefined();
     const screen = read('onboarding/components/WelcomeScreen.tsx');
     const phoneView = screen.indexOf('<WelcomePhone');
-    const link = screen.indexOf('<TextLink label={SIGN_IN.returning}');
+    const google = screen.indexOf('<WelcomeGoogle', phoneView);
+    const nextView = screen.indexOf("view === 'gym' ?", phoneView);
     expect(phoneView).toBeGreaterThan(-1);
-    expect(link).toBeGreaterThan(phoneView);
-    expect(screen).toContain('{googleShown && !phoneCameBack ? (');
+    // The Google restore sits under the phone form, inside the phone view, with no link in front of it.
+    expect(google).toBeGreaterThan(phoneView);
+    expect(google).toBeLessThan(nextView);
+    expect(screen).toContain('{googleShown && !phoneCameBack ? (\n                <WelcomeGoogle');
+    expect(screen).not.toContain('returningOpen');
   });
   it('labels above the boxes; the hints are short examples', () => {
     const phone = read('onboarding/components/WelcomePhone.tsx');
@@ -307,7 +311,7 @@ describe('fresh-eyes review fixes (R-587, 15 Nov 2026)', () => {
     expect(phone).toContain('{SIGN_IN.nameLabel}</Text>');
     expect(phone).toContain('placeholder={SIGN_IN.phoneHint}');
     expect(phone).toContain('placeholder={SIGN_IN.nameHint}');
-    for (const w of [SIGN_IN.phoneLabel, SIGN_IN.nameLabel, SIGN_IN.phoneHint, SIGN_IN.nameHint, SIGN_IN.returning, SIGN_IN.finishSetup('Iron Gym')]) {
+    for (const w of [SIGN_IN.phoneLabel, SIGN_IN.nameLabel, SIGN_IN.phoneHint, SIGN_IN.nameHint, SIGN_IN.finishSetup('Iron Gym')]) {
       expect(usesBannedWord(w), w).toBe(false);
     }
   });

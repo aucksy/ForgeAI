@@ -65,6 +65,7 @@ import { leave, shopInputStyle } from './ShopParts';
 import { useGymHydrated } from './shopSource';
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { WholeWordsText } from '@/components/WholeWordsText';
+import { phoneBoxProps } from '@/components/phoneBox';
 
 type Done = Extract<CheckInAnswer, { ok: true }>;
 type Problem = Extract<CheckInAnswer, { ok: false }>;
@@ -305,9 +306,7 @@ export function CheckInScreen() {
               setPhone(mobileInput(phone, t));
               if (view.error) setView({ state: 'ask-phone', error: null });
             }}
-            keyboardType="phone-pad"
-            autoComplete="tel-national"
-            textContentType="telephoneNumber"
+            {...phoneBoxProps()}
             returnKeyType="go"
             onSubmitEditing={sendPhone}
             placeholder="98290 12345"

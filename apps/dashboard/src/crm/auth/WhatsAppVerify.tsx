@@ -298,7 +298,7 @@ export function WhatsAppWaiting({
         if (s.state === 'verified') {
           finished = true;
           if (s.proof) {
-            console.info('[phone-inbound] number checked');
+            console.info('[phone-inbound] number verified');
             verified.current(s.proof);
           } else {
             // The proof went out already (another tab?): start again.
@@ -330,7 +330,7 @@ export function WhatsAppWaiting({
       }
       if (away && !finished) {
         away = false;
-        console.info('[phone-inbound] back on the page: checking the message');
+        console.info('[phone-inbound] back on the page: verifying the message');
         setBackAt(Date.now());
       }
       stop();

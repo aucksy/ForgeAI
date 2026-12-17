@@ -6,8 +6,9 @@
 #  2. With a watch: the QA build's 'watchIntro' stand-in (mettleup://qa-intro?watch=...) answers for Wear OS on
 #     screen 1: "1 of 3", the watch screen with "Install on my watch", then with "On your watch" (app already
 #     there), then "3 of 3".
-#  3. The first sign-in screen: only "Used MettleUp before? Bring back your workouts" and "Other ways to start"; the link opened; the
-#     phone number screen.
+#  3. The first sign-in screen and "Other ways to start" opened. L9 (onboarding-signup-fixes D11): the start view has
+#     no "Used MettleUp before? Bring back your workouts" link any more, so the phone number screen is not photographed
+#     from here.
 #  4. "Join my gym".  5. "Bring workouts".  6. "Continue with Google" without the 18+ tick.
 #  7. "Use without an account": the 3 setup questions, then the first screen after "Start training".
 # Each branch starts from a fresh install (clearState), so no branch depends on the one before it.
@@ -101,23 +102,14 @@ appId: com.mettleup.app
     timeout: 15000
     optional: true
 - takeScreenshot: tour-09-signin-other-ways-bottom
+# L9 (D11): back at the top of the start view, "Join my gym" shows and the returning-member link does not.
 - scrollUntilVisible:
-    element: "^Used MettleUp before. Bring back your workouts$"
+    element: "^Join my gym$"
     direction: UP
     timeout: 15000
     optional: true
-- tapOn:
-    text: "^Used MettleUp before. Bring back your workouts$"
-    optional: true
-- waitForAnimationToEnd:
-    timeout: 3000
-- takeScreenshot: tour-10-phone-number-screen
-# R-587 review G2: the bottom shows "Used MettleUp before? Bring back your workouts" (the Google backup link).
-- scrollUntilVisible:
-    element: "^Used MettleUp before. Bring back your workouts$"
-    timeout: 10000
-    optional: true
-- takeScreenshot: tour-11-phone-number-screen-bottom
+- assertNotVisible: "^Used MettleUp before. Bring back your workouts$"
+- takeScreenshot: tour-10-start-view-no-returning-link
 # ---------------------------------------------------------------- 4. Join my gym
 - launchApp:
     clearState: true

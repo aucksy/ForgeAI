@@ -240,6 +240,7 @@ export function GymFirstJoin({ code, initialName, onOtherWays }: { code: string;
           }}
           autoCapitalize="words"
           autoComplete="name"
+          textContentType="name"
           placeholder="So the desk knows who you are"
           placeholderTextColor={color.inkFaint}
           accessibilityLabel={GYM_FIRST_WORDS.nameLabel}

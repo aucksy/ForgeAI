@@ -53,7 +53,7 @@ export const WELCOME_GYM_CHECK_MS = 6000;
 export type WelcomeGymCheck = { keep: true; line: string } | { keep: false; error: string };
 export function welcomeGymChecked(code: string, answer: { gymName: string } | null | 'unknown'): WelcomeGymCheck {
   if (answer === null) {
-    return { keep: false, error: `No gym has the code ${code}. Check the code with your gym's desk and type it again.` };
+    return { keep: false, error: `No gym has the code ${code}. Verify the code with your gym's desk and type it again.` };
   }
   if (answer === 'unknown') return { keep: true, line: welcomeGymKept(code) };
   const name = answer.gymName.trim();

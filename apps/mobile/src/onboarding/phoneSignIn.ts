@@ -273,8 +273,6 @@ export const SIGN_IN = {
   otherWays: 'Other ways to start',
   /** R-587: while a found member is joined and the app is set up for them. */
   opening: (gym: string): string => `Opening ${gym}…`,
-  /** R-587 review: a member on a new phone is offered the Google backup without making Google the main button. */
-  returning: 'Used MettleUp before? Bring back your workouts',
   /**
    * R-998 (F335): under the phone form on iPhone, where Google cannot sign in (R-715). A member who backed up with
    * Google on Android gets a NEW empty account from their number, so their way back is a backup file.

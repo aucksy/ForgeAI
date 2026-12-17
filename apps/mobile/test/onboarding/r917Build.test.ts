@@ -145,11 +145,13 @@ describe('R-917 after the verify', () => {
 });
 
 describe('R-917 G: the welcome with no code', () => {
-  it('"Join my gym" first, then "Used MettleUp before? Bring back your workouts", then "Other ways to start"', () => {
-    expect(startButtons({ phoneOn: true, others: false, googleShown: true })).toEqual(['joinGymMain', 'returning', 'otherWays']);
+  it('"Join my gym" first, then "Other ways to start" (L9: no returning-member link)', () => {
+    expect(startButtons({ phoneOn: true, others: false, googleShown: true })).toEqual(['joinGymMain', 'otherWays']);
     const w = read('onboarding/components/WelcomeScreen.tsx');
     expect(w).toContain("<OrangePill label={START_WORDS.joinGym} onPress={() => goView('gym')} testID=\"welcome-join-gym\" />");
-    expect(w).toContain("{has('returning') ? <TextLink label={SIGN_IN.returning} onPress={() => goView('phone')} testID=\"welcome-returning\" /> : null}");
+    // L9 (D11): NEGATIVE: the returning-member link and its testID are gone.
+    expect(w).not.toContain('SIGN_IN.returning');
+    expect(w).not.toContain('welcome-returning');
     // NEGATIVE: the old orange "Continue with phone number" is gone from the first screen.
     expect(w).not.toContain('<OrangePill label={SIGN_IN.button}');
     expect(w).toContain('testID="welcome-main"');

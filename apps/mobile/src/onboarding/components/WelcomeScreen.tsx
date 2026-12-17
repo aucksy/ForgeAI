@@ -44,8 +44,8 @@
  * R-917 (owner-approved prototype, 5 Dec 2026): a gym code waiting opens the gym's join screen first (R-1059: JoinQuiet),
  * then "Verify your gym membership" (shop/VerifyMembership; found = straight into the app on the Gym tab). "Verify
  * later" / "Continue to the app" ask "Skip backup?" when not signed in, then the 2 setup questions (the name is
- * known). With no code, the first button is "Join my gym", then "Used MettleUp before? Bring back your workouts"
- * (the phone sign-in screen), then "Other ways to start". The flow's state lives in gymFirstApi.useGymFirst.
+ * known). With no code, the first button is "Join my gym", then "Other ways to start" (L9, D11: the old returning-member
+ * link is gone). The flow's state lives in gymFirstApi.useGymFirst.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { anyCountryMobileInput } from '@forgeai/theme';
@@ -133,6 +133,7 @@ import { shownNumber } from '@/shop/verifyMembership';
 import { NamedGhost, VerifyMembership } from '@/shop/VerifyMembership';
 import { phoneBackupWords } from '@/cloud/ageRule';
 import { WholeWordsText } from '@/components/WholeWordsText';
+import { phoneBoxProps } from '@/components/phoneBox';
 
 const GOAL_OPTIONS: readonly RadioOption<Goal>[] = [
   { id: 'muscle', label: 'Build muscle' },
@@ -347,9 +348,7 @@ export function WelcomeScreen() {
   // R-587 review (G1): joined straight in, but the setup was not saved: the 3 questions, with why.
   const needsSteps = useStraightIn((s) => s.needsSteps);
   const [stepsNote, setStepsNote] = useState<string | null>(null);
-  // R-587 review (G2): "Used MettleUp before?" opened on the phone screen (the Google backup, as before).
-  const [returningOpen, setReturningOpen] = useState(false);
-  /** R-998 feel review: the phone check brought the account back: no "Used MettleUp before?" under "Welcome back". */
+  /** R-998 feel review: the phone check brought the account back: no Google restore under "Welcome back". */
   const [phoneCameBack, setPhoneCameBack] = useState(false);
   // R-998 (F335): "Bring your workouts" opened from the phone screen's backup-file link goes Back to the phone screen.
   const [bringBack, setBringBack] = useState<StartView>('main');
@@ -440,6 +439,8 @@ export function WelcomeScreen() {
   const googleBusy = useRef(false);
   /** R-1055 (D8): the gym name the Quiet join screen found, for "Verify later" on Android Back. */
   const quietGym = useRef('');
+  /** onboarding-signup-fixes D10: the name typed on the Quiet join screen, kept with the gym on Back (never the number). */
+  const quietNames = useRef<{ first: string; last: string } | null>(null);
   /** R-1055 (D8): set while a join step is drawn: Android Back moves her on (never leaves the app mid-join). */
   const joinBack = useRef<(() => boolean) | null>(null);
   const [googleRestoring, setGoogleRestoring] = useState(false);
@@ -566,15 +567,17 @@ export function WelcomeScreen() {
     }
   };
   /** R-1059 (D1, D13): "Verify later" on the join screen never joins; the Gym tab door remembers the gym. */
-  const joinLater = (gymName: string): void => {
+  const joinLater = (gymName: string, names?: { first: string; last: string } | null): void => {
     const h = useGymFirst.getState().held;
+    // D10: the typed name (or the held join's) is remembered with the gym, so the door's join screen opens with it.
+    const kept = names ?? (h ? { first: h.first, last: h.last } : null);
     const first = (h?.first ?? quietStartName({ google: googleName, draft: draft.name }).first).trim();
     // "Skip for now" after the proof joined (not on the list, B1): she is in the gym; the Gym tab says the join waits.
     if (h?.joined) return void finishOnGymTab(first, h.gymName);
     const code = h?.code ?? gymCodeWaiting ?? back?.gymCode ?? '';
-    const plan = laterPlan({ held: h, code, gymName });
+    const plan = laterPlan({ held: h, code, gymName, first: kept?.first, last: kept?.last });
     if (plan.dropHeld) dropHeldJoin();
-    if (plan.pending.code) void savePendingGym({ joinCode: plan.pending.code, gymName: plan.pending.gymName });
+    if (plan.pending.code) void savePendingGym({ joinCode: plan.pending.code, gymName: plan.pending.gymName, first: plan.pending.first, last: plan.pending.last });
     takePendingInvite();
     gym.clear();
     dropBackFind();
@@ -793,7 +796,7 @@ export function WelcomeScreen() {
       : joined && joinView !== 'quiet'
         ? () => backMovesOn(useGymFirst.getState().comeBack === 'sent' ? 'sent' : joinStep, held ? () => joinLater(joined.gymName) : verifyLater)
         : joinView === 'quiet' && quietCode
-          ? () => backMovesOn('form', () => joinLater(quietGym.current))
+          ? () => backMovesOn('form', () => joinLater(quietGym.current, quietNames.current))
           : back && !quietCode && !joined && pastSignIn
             ? () => backMovesOn(backFind?.route?.kind === 'taken' ? 'taken' : backFind?.route ? 'form' : joinStep, () => joinLater(''))
             : null;
@@ -882,21 +885,18 @@ export function WelcomeScreen() {
                 } : undefined}
               />
               {/* R-587 review (G2): a member on a new phone gets their workouts back from Google, as before; the phone
-                  number stays the main button. */}
+                  number stays the main button. L9 (onboarding-signup-fixes D11): shown directly, no
+                  returning-member link in front of it. */}
               {googleShown && !phoneCameBack ? (
-                returningOpen ? (
-                  <WelcomeGoogle
-                    small
-                    onName={(n) => (draft.name.trim() ? undefined : patch({ name: n }))}
-                    gymCodeWaiting={gymCodeWaiting != null}
-                    keptWorkouts={kept}
-                    onBusy={onGoogleBusy}
-                    onBeforeRestore={forgetSwitch}
-                    onContinue={backupOnly ? stepsAfterJoin : startSteps}
-                  />
-                ) : (
-                  <TextLink label={SIGN_IN.returning} onPress={() => setReturningOpen(true)} />
-                )
+                <WelcomeGoogle
+                  small
+                  onName={(n) => (draft.name.trim() ? undefined : patch({ name: n }))}
+                  gymCodeWaiting={gymCodeWaiting != null}
+                  keptWorkouts={kept}
+                  onBusy={onGoogleBusy}
+                  onBeforeRestore={forgetSwitch}
+                  onContinue={backupOnly ? stepsAfterJoin : startSteps}
+                />
               ) : null}
             </Animated.View>
           ) : !started && view === 'gym' ? (
@@ -967,6 +967,9 @@ export function WelcomeScreen() {
                 onLater={joinLater}
                 onGymName={(n) => {
                   quietGym.current = n;
+                }}
+                onNames={(n) => {
+                  quietNames.current = n;
                 }}
                 back={back}
                 onOtherWays={() => {
@@ -1098,13 +1101,12 @@ export function WelcomeScreen() {
 
                 {/* F203 / R-587: with its switch on, the phone number is the one orange button, and every other way
                     in waits under "Other ways to start". Off: exactly as before (welcomeStart.startButtons). */}
-                {/* R-917 (prototype welcomeMain): "Join my gym" first, then the way back for a returning member. */}
+                {/* R-917 (prototype welcomeMain): "Join my gym" first. L9 (D11): no returning-member link. */}
                 {has('joinGymMain') ? (
                   <View pointerEvents={googleRestoring ? 'none' : 'auto'} style={{ opacity: googleRestoring ? 0.5 : 1 }}>
                     <OrangePill label={START_WORDS.joinGym} onPress={() => goView('gym')} testID="welcome-join-gym" />
                   </View>
                 ) : null}
-                {has('returning') ? <TextLink label={SIGN_IN.returning} onPress={() => goView('phone')} testID="welcome-returning" /> : null}
                 {has('otherWays') ? <TextLink label={SIGN_IN.otherWays} onPress={() => setOthersOpen(true)} /> : null}
                 {/* Google: finds the member's Drive backup and offers it (gym members: the server copy). A build
                     that cannot sign in has no Google button: "Use without an account" is the orange one. */}
@@ -1233,6 +1235,7 @@ export function WelcomeScreen() {
                     autoCapitalize="words"
                     autoCorrect={false}
                     autoComplete="name"
+                    textContentType="name"
                     returnKeyType="next"
                     blurOnSubmit={false}
                     onSubmitEditing={() => phoneRef.current?.focus()}
@@ -1253,9 +1256,7 @@ export function WelcomeScreen() {
                     placeholder="e.g. +91 98765 43210"
                     placeholderTextColor={color.inkMuted}
                     accessibilityLabel="Mobile number, optional"
-                    keyboardType="phone-pad"
-                    autoComplete="tel"
-                    textContentType="telephoneNumber"
+                    {...phoneBoxProps()}
                     returnKeyType="done"
                     onSubmitEditing={onNext}
                     style={[inputStyle(), errFor('phone') ? { borderColor: color.criticalText } : null]}

@@ -176,7 +176,8 @@ describe('the welcome wires Android Back on every join step (D8; source checks, 
   });
   it('"Verify later" on Back names the gym the join screen found', () => {
     expect(src('onboarding/components/JoinQuiet.tsx')).toContain('onGymName?.(foundName);');
-    expect(src('onboarding/components/WelcomeScreen.tsx')).toContain("() => backMovesOn('form', () => joinLater(quietGym.current))");
+    // onboarding-signup-fixes D10: with the name typed there (never the number).
+    expect(src('onboarding/components/WelcomeScreen.tsx')).toContain("() => backMovesOn('form', () => joinLater(quietGym.current, quietNames.current))");
   });
   it('negative: no join step leaves the app (every join branch returns true)', () => {
     const w = src('onboarding/components/WelcomeScreen.tsx');

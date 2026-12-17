@@ -18,6 +18,7 @@ import { FRIEND_WORDS, QA_STAND_IN_NOTE, friendJoinedLine, friendMessage, friend
 import { friendLinkBase, knownFriendLinkBase } from './friendLinkBase';
 import { apiFriendInvite } from './gymApi';
 import type { GymLink } from './types';
+import { useReportReady } from './gymSectionReady';
 
 /** Remembered for the app's life once the server says it has no invites yet (no call on every visit). */
 let serverMissing = false;
@@ -33,6 +34,9 @@ export function BringFriendCard({ link, refreshKey }: { link: GymLink; refreshKe
   const [onPass, setOnPass] = useState(false);
   // R-539: join.mettleup.fit once the panel's Worker says so; app.mettleup.fit until then (and offline).
   const [base, setBase] = useState(knownFriendLinkBase);
+  // D9: the Gym part waits for the first read (an invite, none, a server without it or failed all count).
+  const [answered, setAnswered] = useState(false);
+  useReportReady('friend', answered);
   useFocusEffect(
     useCallback(() => {
       // The kept answer can be written by other cards without the QA stand-in, and after this card asks:
@@ -54,6 +58,7 @@ export function BringFriendCard({ link, refreshKey }: { link: GymLink; refreshKe
       if (serverMissing) {
         setTimeout(readPass, 1500);
         showStandIn();
+        setAnswered(true);
         return;
       }
       let live = true;
@@ -80,7 +85,8 @@ export function BringFriendCard({ link, refreshKey }: { link: GymLink; refreshKe
             console.warn('[friend] could not read the invite', r.error.kind);
           }
         })
-        .catch((e: unknown) => console.warn('[friend] reading the invite failed', e));
+        .catch((e: unknown) => console.warn('[friend] reading the invite failed', e))
+        .finally(() => setAnswered(true));
       return () => {
         live = false;
       };

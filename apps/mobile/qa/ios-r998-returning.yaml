@@ -1,6 +1,7 @@
 # iPhone R-998 (F335, 12 Dec 2026): a returning member's way back on an iPhone. Run by .github/workflows/ios.yml
 # (trial name ios-r998) on the big iPhone at normal text and the small iPhone at the largest text. TAG = big | smallxl.
-#  1. a clean install; the welcome; "Used MettleUp before? Bring back your workouts" opens the phone sign-in screen
+#  1. a clean install; the welcome (no "Used MettleUp before?" link since L9); Continue with Google refused for this
+#     phone (QA answer=phone), then "Sign in as the number ending in 4321" opens the phone sign-in screen (R-1081)
 #  2. under the phone form (iPhone has no Google sign-in, R-715): "Used Google on your old phone? Bring your workouts
 #     from a backup file"; Android never shows it (u203 5c checks that)
 #  3. the link opens "Bring your workouts" with "A MettleUp backup" and the iPhone steps to get the file off Google Drive
@@ -23,16 +24,18 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: ".*MettleUp.*"
     timeout: 30000
-# R-1057: the iPhone opens on the sign-in screen; the phone way sits on the test build's start view behind
-# "Other ways to start" (D20: store builds never show it).
-- runFlow: sub-other-ways.yaml
-# At the largest text the link can sit below the screen's edge.
+# R-1057: the iPhone opens on the sign-in screen (SignFirst).
 - runFlow:
-    file: sub-find.yaml
+    file: sub-see-id.yaml
     env:
-      FIND: "^Used MettleUp before. Bring back your workouts$"
+      FIND: "sign-first-google"
+# L9 (onboarding-signup-fixes D11): no "Used MettleUp before? Bring back your workouts" link on the welcome.
+- assertNotVisible: "^Used MettleUp before. Bring back your workouts$"
 - takeScreenshot: ios-r998-${TAG}-1-welcome
-- tapOn: "^Used MettleUp before. Bring back your workouts$"
+# R-1081 (task 1.10): the phone screen opens as it does for a member with a phone-number account: Google is refused
+# for this phone, then "Sign in as the number ending in 4321" (sub-phone-by-google.yaml; the test build's
+# 'googleSignIn' stand-in, ios.yml).
+- runFlow: sub-phone-by-google.yaml
 # in-view: the phone sign-in screen's title at the top
 - extendedWaitUntil:
     visible: "^Continue with your phone number$"

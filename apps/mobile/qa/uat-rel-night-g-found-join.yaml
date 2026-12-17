@@ -93,6 +93,7 @@ appId: com.mettleup.app
     when:
       platform: Android
     commands:
+      # in-view: the join screen just opened at its top, where this heading is
       - extendedWaitUntil:
           visible: "^Verify your gym membership to unlock MettleUp Plus$"
           timeout: 30000
@@ -100,6 +101,7 @@ appId: com.mettleup.app
     when:
       platform: iOS
     commands:
+      # in-view: the join screen just opened at its top, where this heading is
       - extendedWaitUntil:
           visible: "^Verify your gym membership$"
           timeout: 30000

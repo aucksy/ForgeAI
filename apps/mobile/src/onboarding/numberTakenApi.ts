@@ -24,7 +24,7 @@ async function askOnce(proof: string): Promise<NumberCheckTry> {
     // A transport error (abort, offline, 5xx) comes back as res.error; the server's own {error: ...} reply is in data.
     return { check, transport: err != null };
   } catch (e) {
-    console.warn('[number-taken] the check failed', e instanceof Error ? e.message : e);
+    console.warn('[number-taken] the number lookup failed', e instanceof Error ? e.message : e);
     return { check: 'no-answer', transport: true };
   } finally {
     if (timer) clearTimeout(timer);

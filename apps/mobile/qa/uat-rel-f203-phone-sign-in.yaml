@@ -1,6 +1,7 @@
 # Part UAT, F203 "Sign in with your phone number; the app finds your gym and role" (owner, 14 Nov 2026, R-493; proof
 # pick A: one free WhatsApp message). R-587 (15 Nov 2026): switched ON for every build (PHONE_SIGN_IN_ON), and the
-# first screen shows ONLY "Used MettleUp before? Bring back your workouts"; the other ways sit under "Other ways to start". A member the
+# first screen showed ONLY "Used MettleUp before? Bring back your workouts" (gone since L9; R-1081: the flow reaches the
+# phone screen through a refused Google sign-in, sub-phone-by-google.yaml); the other ways sit under "Other ways to start". A member the
 # gym knows goes straight into the gym (no Join tap, no 3 questions, no gym join screen).
 # The QA build's 'phoneSignIn' stand-in: mettleup://qa-signin?on=1&... answers with a made-up result instead of
 # WhatsApp (the screen says so). The emulator has no WhatsApp: the real message and the wait for it are not
@@ -112,11 +113,18 @@ appId: com.mettleup.app
     text: "^Signing in makes a MettleUp account that saves your workouts, routines, body weight and measurements\\. They come back when you sign in on a new phone\\.$"
 - takeScreenshot: rel-f203-2b-account-line
 # ---------------------------------------------------------------- 3. Skip: back to the first screen
+# R-1081 (onboarding-signup-fixes task 1.10): L9 removed "Used MettleUp before? Bring back your workouts" from this
+# start view. The phone screen is now reached as a member with a phone-number account reaches it: Back closes
+# "Other ways to start" (the sign-in screen again), Google is refused for this phone, and "Sign in as the number
+# ending in 4321" opens the phone screen (sub-phone-by-google.yaml).
+- assertNotVisible: "^Used MettleUp before. Bring back your workouts$"
+- back
 - runFlow:
-    file: sub-find.yaml
+    file: sub-see-id.yaml
     env:
-      FIND: "^Used MettleUp before. Bring back your workouts$"
-- tapOn: "^Used MettleUp before. Bring back your workouts$"
+      FIND: "sign-first-google"
+- assertNotVisible: "^Join my gym$"
+- runFlow: sub-phone-by-google.yaml
 - runFlow:
     file: sub-see.yaml
     env:
@@ -136,17 +144,18 @@ appId: com.mettleup.app
     env:
       FIND: "^Skip$"
 - tapOn: "^Skip$"
+# R-1081: Skip goes back to where the phone screen was opened from: the sign-in screen (SignFirst), drawn fresh, with
+# no refused words left on it ("Other ways to start" was closed, so the start view does not show).
 - runFlow:
-    file: sub-see.yaml
+    file: sub-see-id.yaml
     env:
-      FIND: "^Join my gym$"
+      FIND: "sign-first-google"
+- assertNotVisible:
+    id: "sign-first-sign-in-as"
+- assertNotVisible: "^Join my gym$"
 - assertNotVisible: "^Verify with WhatsApp$"
 # ---------------------------------------------------------------- 4. no number: told, nothing found
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^Used MettleUp before. Bring back your workouts$"
-- tapOn: "^Used MettleUp before. Bring back your workouts$"
+- runFlow: sub-phone-by-google.yaml
 - runFlow:
     file: sub-find.yaml
     env:
@@ -430,18 +439,23 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Skip$"
     optional: true
-# R-1011: the start view (with "Used MettleUp before?") sits under SignFirst's "Other ways to start".
+# R-1011: the start view sits under SignFirst's "Other ways to start". L9 (onboarding-signup-fixes D11): it has no
+# "Used MettleUp before? Bring back your workouts" link any more; Back closes it again (the sign-in screen).
 - runFlow: sub-other-ways.yaml
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Used MettleUp before. Bring back your workouts$"
-- openLink: "mettleup://qa-signin?on=1&role=member&gym=QA%20UAT%20Gym&code=${CODE}"
+      FIND: "^Join my gym$"
+- assertNotVisible: "^Used MettleUp before. Bring back your workouts$"
+- back
 - runFlow:
-    file: sub-find.yaml
+    file: sub-see-id.yaml
     env:
-      FIND: "^Used MettleUp before. Bring back your workouts$"
-- tapOn: "^Used MettleUp before. Bring back your workouts$"
+      FIND: "sign-first-google"
+- openLink: "mettleup://qa-signin?on=1&role=member&gym=QA%20UAT%20Gym&code=${CODE}"
+# R-1081 (task 1.10): the phone screen the way a phone-number account reaches it (the fresh install lost the
+# qa-google answer, so the sub-flow opens it again).
+- runFlow: sub-phone-by-google.yaml
 # R-917: the form can open scrolled down (the link sat at the bottom): back up to the number box first.
 - runFlow:
     file: sub-see-id.yaml

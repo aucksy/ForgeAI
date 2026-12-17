@@ -20,6 +20,7 @@ import { checkProblemWords, firstNameOf, mobile10, stateWords, whatsAppLink, typ
 import { checkStatus, startCheck } from '@/shop/findGymApi';
 import { useAccount } from '@/store/accountStore';
 import { color, radius, space, type } from '@/theme/tokens';
+import { phoneBoxProps } from '@/components/phoneBox';
 
 const POLL_MS = 3000;
 
@@ -156,9 +157,7 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
           setPhone(mobileInput(phone, t));
           setError(null);
         }}
-        keyboardType="phone-pad"
-        autoComplete="tel-national"
-        textContentType="telephoneNumber"
+        {...phoneBoxProps()}
         placeholder={SIGN_IN.phoneHint}
         placeholderTextColor={color.inkFaint}
         accessibilityLabel={SIGN_IN.phoneLabel}

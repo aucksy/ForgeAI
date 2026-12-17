@@ -67,6 +67,7 @@ import { findMe, goStraightIn, notePicked, qaSignInAccount, qaSignInAnswer, qaSi
 import { TextLink } from './WelcomeParts';
 import { useOnboarding } from '../store/onboardingStore';
 import { useWaCheckPhase, WaCheckWaiting } from './WaCheckWaiting';
+import { phoneBoxProps } from '@/components/phoneBox';
 
 type Step =
   | { kind: 'form' }
@@ -383,9 +384,7 @@ export function WelcomePhone({
               setPhone(mobileInput(phone, t));
               setError(null);
             }}
-            keyboardType="phone-pad"
-            autoComplete="tel-national"
-            textContentType="telephoneNumber"
+            {...phoneBoxProps()}
             placeholder={SIGN_IN.phoneHint}
             placeholderTextColor={color.inkFaint}
             accessibilityLabel={SIGN_IN.phoneLabel}
@@ -400,7 +399,8 @@ export function WelcomePhone({
               setError(null);
             }}
             autoCapitalize="words"
-            autoComplete="name-given"
+            autoComplete="given-name"
+            textContentType="givenName"
             maxLength={40}
             placeholder={SIGN_IN.nameHint}
             placeholderTextColor={color.inkFaint}

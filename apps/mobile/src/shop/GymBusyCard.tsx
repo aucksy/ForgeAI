@@ -37,6 +37,7 @@ import {
 } from './gymBusy';
 import { afterAskAgain, gymBusyAskAgain, lastGymBusy, peekGymBusy, readGymBusy, type BusyRead } from './gymBusySync';
 import type { GymLink } from './types';
+import { useReportReady } from './gymSectionReady';
 
 const BAR_MAX = 44;
 
@@ -46,6 +47,9 @@ export function GymBusyCard({ link, hours, refreshKey }: { link: GymLink; hours:
   const now = useNowTick(60000);
   const askedFor = useRef(refreshKey);
   const lastAsk = useRef(0);
+  // D9: the Gym part waits for the first read (busy, hidden or switched off all count).
+  const [answered, setAnswered] = useState(false);
+  useReportReady('busy', answered);
 
   useFocusEffect(
     useCallback(() => {
@@ -59,7 +63,9 @@ export function GymBusyCard({ link, hours, refreshKey }: { link: GymLink; hours:
       const force = askedFor.current !== refreshKey;
       askedFor.current = refreshKey;
       lastAsk.current = Date.now();
-      void readGymBusy(link, { force }).then(apply);
+      void readGymBusy(link, { force })
+        .then(apply)
+        .finally(() => setAnswered(true));
       return () => {
         live = false;
       };

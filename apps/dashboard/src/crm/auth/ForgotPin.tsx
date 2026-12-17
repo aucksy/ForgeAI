@@ -36,7 +36,7 @@ export function usePhoneCodeMode(): PhoneCodeMode {
       .then((v) => {
         if (live) setMode(v);
       })
-      .catch((e: unknown) => console.warn('[phone-code] status check failed', e));
+      .catch((e: unknown) => console.warn('[phone-code] status read failed', e));
     return () => {
       live = false;
     };

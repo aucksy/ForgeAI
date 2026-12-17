@@ -17,16 +17,22 @@ import type { GymHours } from '@forgeai/theme';
 import { TIP_SOURCE, tipBody, tipTitle, type MachineTip } from './machineBusy';
 import { readMachineTip, snoozeMachineTip } from './machineBusySync';
 import type { GymLink } from './types';
+import { useReportReady } from './gymSectionReady';
 
 export function MachineTipCard({ link, hours }: { link: GymLink; hours: GymHours | null }) {
   const [tip, setTip] = useState<MachineTip | null>(null);
+  // D9: the Gym part waits for the first read (a tip, none or switched off all count).
+  const [answered, setAnswered] = useState(false);
+  useReportReady('tip', answered);
 
   useFocusEffect(
     useCallback(() => {
       let live = true;
-      void readMachineTip(link, hours).then((t) => {
-        if (live) setTip(t);
-      });
+      void readMachineTip(link, hours)
+        .then((t) => {
+          if (live) setTip(t);
+        })
+        .finally(() => setAnswered(true));
       return () => {
         live = false;
       };

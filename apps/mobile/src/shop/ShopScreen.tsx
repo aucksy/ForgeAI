@@ -19,11 +19,12 @@ import { JoinGymCard } from '@/components/settings/JoinGymCard';
 import { StaffDoorCard } from '@/shop/StaffDoorCard';
 import { STAFF_DOOR_ON } from '@/shop/staffDoor';
 import { GymAddedYouCard } from '@/shop/GymAddedYouCard';
-import { runGymAddedCheck } from '@/shop/gymAddedYouApi';
+import { runGymAddedCheck, useGymAddedYou } from '@/shop/gymAddedYouApi';
 import { LinkRow } from '@/components/stats/parts';
 import { Card, Chip, GhostButton, Icon, PrimaryButton, Screen, type IconName } from '@/components/ui';
 import { GYM_DOOR } from '@/onboarding/connectGym';
-import { pendingGymPath, pendingGymWords, readPendingGym, type PendingGym } from '@/onboarding/pendingGym';
+import { doorParts, pendingGymPath, pendingGymWords, readPendingGym, type PendingGym } from '@/onboarding/pendingGym';
+import { TextLink } from '@/onboarding/components/WelcomeParts';
 import { InlineError } from '@/components/ui/InlineError';
 import { CHIP_TOUCH_SLOP } from '@/components/ui/Chip';
 import { PressScale } from '@/components/ui/PressScale';
@@ -44,6 +45,7 @@ import { useGymSectionRequest } from './gymSectionRequest';
 import { useRenewRequest } from './renewRequest';
 import { GYM_SECTION_LABELS, gymSectionShown, gymSections, gymShopOn, type GymSection } from './gymTab';
 import { GymHeaderMark } from './GymHeaderMark';
+import { GymReadyGate, ReportReady } from './gymSectionReady';
 import { GymHoursRow } from './GymHoursRow';
 import { GymBusyCard } from './GymBusyCard';
 import { GymTalkRow } from './GymTalkRow';
@@ -106,35 +108,47 @@ function JoinGymDoor() {
       };
     }, []),
   );
+  // onboarding-signup-fixes D10 (F437): with a remembered gym, only its card and "Join a different gym" show; the
+  // link opens the rest. "Gym added you" stays above it whenever a gym added this number (the one exception).
+  const [otherOpen, setOtherOpen] = useState(false);
+  const addedYou = useGymAddedYou((s) => s.shown.length > 0);
+  const parts = doorParts({ remembered: remembered != null, otherOpen, addedYou });
   return (
     <Screen title="Gym" right={<BrandCorner />}>
       <View style={{ gap: space.lg, paddingBottom: space.xl }}>
-        {/* R-1060 (D1): "Join <gym>" + "Verify with WhatsApp" for the remembered gym, above everything else. */}
-        {remembered ? <PendingGymCard gym={remembered} /> : null}
-        {notice ? <DemoNote text={notice} /> : null}
-        {/* F239 (R-629): "Iron Gym added you as a member." Join and Not now, above the code box. */}
-        <GymAddedYouCard />
+        {parts.notice && notice ? <DemoNote text={notice} /> : null}
+        {/* F239 (R-629): "Iron Gym added you as a member." Join and Not now, above the remembered gym and the code box. */}
+        {parts.addedYou ? <GymAddedYouCard /> : null}
+        {/* R-1060 (D1): "Join <gym>" + "Verify with WhatsApp" for the remembered gym; D10: then "Join a different gym". */}
+        {parts.pending && remembered ? <PendingGymCard gym={remembered} /> : null}
+        {parts.otherLink && remembered ? (
+          <TextLink label={pendingGymWords(remembered.gymName).otherGym} onPress={() => setOtherOpen(true)} testID="gym-door-other-gym" />
+        ) : null}
         {/* R-782 (owner, 2 Dec 2026: "One way in"): the join card is the only way in here. The R-721 "Connect your gym
             membership" card is gone; Find my gym still opens from the Plan page and the verify pop-up. */}
-        <JoinGymCard scan />
-        <View style={{ gap: space.md }}>
-          <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
-            {GYM_DOOR.perksTitle}
-          </Text>
-          {GYM_DOOR.perks.map((text, i) => (
-            <View key={text} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md }}>
-              <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: color.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name={PERK_ICONS[i] ?? 'check'} size={16} color={color.accent} />
+        {parts.joinCard ? <JoinGymCard scan /> : null}
+        {parts.perks ? (
+          <View style={{ gap: space.md }}>
+            <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
+              {GYM_DOOR.perksTitle}
+            </Text>
+            {GYM_DOOR.perks.map((text, i) => (
+              <View key={text} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md }}>
+                <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: color.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name={PERK_ICONS[i] ?? 'check'} size={16} color={color.accent} />
+                </View>
+                <Text style={{ flex: 1, fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary, paddingTop: 6 }}>{text}</Text>
               </View>
-              <Text style={{ flex: 1, fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary, paddingTop: 6 }}>{text}</Text>
-            </View>
-          ))}
-        </View>
+            ))}
+          </View>
+        ) : null}
         {/* R-1060 (prototype e2, D24): the no-gym line, then "Recommend MettleUp to my gym" (share sheet). */}
-        <View style={{ gap: space.sm }}>
-          <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkMuted }}>{GYM_DOOR.noGym}</Text>
-          <RecommendGymButton />
-        </View>
+        {parts.recommend ? (
+          <View style={{ gap: space.sm }}>
+            <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkMuted }}>{GYM_DOOR.noGym}</Text>
+            <RecommendGymButton />
+          </View>
+        ) : null}
         {/* R-458: the gym's owner or desk person opens their own gym with their admin sign-in. Hidden (R-493, owner
             14 Nov 2026): a phone-number sign-in will replace it. */}
         {STAFF_DOOR_ON ? <StaffDoorCard /> : null}
@@ -211,6 +225,9 @@ function GymShop({ link }: { link: GymLink }) {
   const [diets, setDiets] = useState<GymDietPlan[] | null>(null);
   // R-124: the gym's opening hours (the row shows once the gym has set them; kept for offline).
   const [hours, setHours] = useState<GymHours | null>(null);
+  // D9: the hours and diet reads have answered (a sync done, even with nothing set), for the Gym part's one wait.
+  const [hoursRead, setHoursRead] = useState(false);
+  const [dietRead, setDietRead] = useState(false);
   useEffect(() => {
     let live = true;
     void readGymDiets(link).then((c) => {
@@ -248,11 +265,11 @@ function GymShop({ link }: { link: GymLink }) {
       refreshProducts(),
       refreshOrders(),
       // R-120: the trainer's diet plans and measurements come by themselves (at most every 10 minutes).
-      syncGymDiets(link, { force: byPull }),
+      syncGymDiets(link, { force: byPull }).finally(() => setDietRead(true)),
       refreshGymNow().catch((e: unknown) => console.warn('[gym] refreshing the gym failed', e)),
       syncGymMeasures(link, { force: byPull }),
       // R-124: the gym's opening hours (at most every 10 minutes; a pull asks at once).
-      syncGymHours(link, { force: byPull }),
+      syncGymHours(link, { force: byPull }).finally(() => setHoursRead(true)),
     ]);
     if (diet.kind === 'fresh') setDiets(diet.copy.plans);
     if (gymHours) setHours(gymHours.hours);
@@ -322,12 +339,15 @@ function GymShop({ link }: { link: GymLink }) {
 
         <SegmentedTabs tabs={gymSections(shopOn).map((id) => ({ id, label: GYM_SECTION_LABELS[id] }))} value={section} onChange={setPicked} />
         {section === 'gym' ? (
-          <>
+          // D9 (F433): one "Loading your gym…" row until every part below has its first answer (or 4 seconds), then
+          // all at once. Keyed by the gym: a new gym starts a new wait; a pull to refresh never hides them again.
+          <GymReadyGate key={link.joinCode} gymCode={link.joinCode}>
             {/* A4: My membership lives here only (not in Settings any more). First: the most used. */}
             {/* R-966 (F359): each pull re-reads the plan too (and links a number the desk just added). */}
             <MembershipCard link={link} refreshKey={pulls} />
             {/* R-124: open or closed now, in India time (only once the gym has set its hours). */}
             <GymHoursRow hours={hours} />
+            <ReportReady part="hours" ready={hours != null || hoursRead} />
             {/* R-163: how busy the gym is now and its quiet hours (hidden until 0039 is live and the gym has enough check-ins). */}
             <GymBusyCard link={link} hours={hours} refreshKey={pulls} />
             {/* F137: "Leg day is quieter on Tuesday" (hidden until 0049 is live, switched on, and its guesses proven). */}
@@ -347,7 +367,8 @@ function GymShop({ link }: { link: GymLink }) {
             </View>
             {/* R-549 (owner, 14 Nov 2026): ONE "Message your gym" row: to the gym (0069) or a trainer (0053, R-505 paid plan only). */}
             <GymTalkRow link={link} refreshKey={pulls} />
-            {/* R-120: the diet plan the trainer sent (only once one has come). */}
+            {/* R-120: the diet plan the trainer sent (only once one has come). Plans switched off: nothing to wait for. */}
+            <ReportReady part="diet" ready={!plansOn || (diets != null && diets.length > 0) || dietRead} />
             {plansOn && diets && diets.length > 0 ? (
               <View style={{ marginTop: space.md }}>
                 <LinkRow
@@ -368,7 +389,7 @@ function GymShop({ link }: { link: GymLink }) {
             <BringFriendCard link={link} refreshKey={pulls} />
             {/* Review: with the shop off there is no Shop part, so past orders show here. */}
             {!shopOn && orderCount > 0 ? <MyOrdersRow count={orderCount} onPress={() => router.push('/shop/orders')} /> : null}
-          </>
+          </GymReadyGate>
         ) : null}
         {/* R-133: the gym's leaderboard and challenge. */}
         {section === 'board' ? <LeaderboardCard link={link} emptyText="Your gym's leaderboard shows here when your gym turns it on and your phone is online." /> : null}

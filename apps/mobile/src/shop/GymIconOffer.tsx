@@ -1,6 +1,7 @@
 /**
- * R-77 (owner, 22 Oct 2026): right after the member joins a gym — once the gym's welcome opening has
- * gone — a pop-up offers the gym's logo for the home screen (Android asks before adding it), then
+ * R-77 (owner, 22 Oct 2026), changed by onboarding-signup-fixes D7 (F423): after the first workout finished
+ * since this phone first saw the gym link (phone or watch; never during sign-up or right after joining) — and
+ * once the gym's welcome opening has gone — a pop-up offers the gym's logo for the home screen (Android asks before adding it), then
  * shows how to take the ForgeAI icon off the home screen (Android never lets an app remove its own
  * icon: gymIconWords.ts). Offered once per gym ("Not now" too); Settings → Your gym keeps "Add to
  * your home screen". Lives beside the opening in the root layout, outside the re-drawn screens, so
@@ -29,9 +30,11 @@ import {
   shortcutOffered,
 } from './gymShortcut';
 import { GYM_ICON_WORDS as W, UNLINKED_TITLE } from './gymIconWords';
+import { shouldOfferGymIcon } from './gymIconOfferRule';
 import { useGymShop } from './gymStore';
 import { useVerifyPrompt } from './verifyPrompt';
 import type { GymLink } from './types';
+import { lastFinishedAt, linkSeenAt, useWorkoutDone } from './workoutDone';
 
 /** After the opening goes, wait this long (the screens settle) before the pop-up comes up. */
 const AFTER_OPENING_MS = 500;
@@ -47,16 +50,50 @@ export function GymIconOfferHost() {
   const [words, setWords] = useState<string | null>(null);
   const opening = useGymTheme((s) => s.opening);
   const checking = useRef(false);
+  // D7: the gym link, finished workouts (`count` rises on leaving a saved workout's summary) and app-to-front.
+  const link = useGymShop((s) => s.link);
+  const workoutsDone = useWorkoutDone((s) => s.count);
+  const [toFront, setToFront] = useState(0);
+  const offerBusy = useRef(false);
+  offerBusy.current = Boolean(pending || shown);
 
-  // A NEW gym on this phone (the member's own join or switch; reading the saved link at start is not
-  // one), and the gym letting this phone go (its words in `notice`).
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') setToFront((n) => n + 1);
+    });
+    return () => sub.remove();
+  }, []);
+
+  // D7: a new link offers nothing; the first time this phone sees a link it saves when (gym_icon_link_seen:<CODE>).
+  // It looks again on a link change, a finished workout and app-to-front (a watch workout is seen then), and
+  // offers once a workout ended after that time.
+  const linkCode = link?.joinCode ?? null;
+  useEffect(() => {
+    if (!linkCode) return undefined;
+    let live = true;
+    void (async () => {
+      const seen = await linkSeenAt(linkCode);
+      const last = await lastFinishedAt();
+      if (!live || offerBusy.current) return;
+      if (!shouldOfferGymIcon({ linkSeen: seen, lastFinished: last })) return;
+      const now = useGymShop.getState().link;
+      if (!now || now.joinCode !== linkCode) return;
+      // Already offered for this gym: no pending, so the verify prompt is not held for nothing.
+      if (await shortcutOffered(linkCode)) return;
+      if (live && !offerBusy.current) setPending(now);
+    })().catch((e: unknown) => console.warn('[ForgeErr] gym icon: look for a finished workout', e));
+    return () => {
+      live = false;
+    };
+  }, [linkCode, workoutsDone, toFront]);
+
+  // The gym letting this phone go (its words in `notice`). D7: a NEW gym no longer offers here.
   useEffect(() => {
     let unsub: (() => void) | null = null;
     let live = true;
     const watch = () => {
       if (!live) return;
       unsub = useGymShop.subscribe((s, prev) => {
-        if (s.link && s.link.joinCode !== prev.link?.joinCode) setPending(s.link);
         if (!s.link) {
           setPending(null);
           setShown(null);

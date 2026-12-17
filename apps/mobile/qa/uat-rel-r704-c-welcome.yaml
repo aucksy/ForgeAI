@@ -1,7 +1,8 @@
 # Part U704, flow 3 of 3 (after uat-rel-r704-b-erase.yaml, on the intro). R-704:
-#  P4. The welcome's words with the phone sign-in on (the QA link, as F203 does): "Used MettleUp before? Bring back your workouts"
-#      and "Other ways to start"; the link still opens every other way in. The old words are gone.
-#      R-1011: on Android the first screen is SignFirst; "Used MettleUp before?" sits under "Other ways to start".
+#  P4. The welcome's words with the phone sign-in on (the QA link, as F203 does): "Other ways to start"; the link
+#      still opens every other way in. The old words are gone.
+#      R-1011: on Android the first screen is SignFirst; the start view sits under "Other ways to start".
+#      L9 (onboarding-signup-fixes D11): the start view shows NO "Used MettleUp before? Bring back your workouts".
 appId: com.mettleup.app
 ---
 - tapOn:
@@ -22,11 +23,12 @@ appId: com.mettleup.app
 - assertNotVisible: 'Everything erased\.'
 - takeScreenshot: rel-704-07-welcome
 - tapOn: "^Other ways to start$"
-# The ways under the link: today's start view, every way open (the phone way back is one of them).
+# The ways under the link: today's start view, every way open. L9: the returning-member link is gone.
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Used MettleUp before. Bring back your workouts$"
+      FIND: "^Join my gym$"
+- assertNotVisible: "^Used MettleUp before. Bring back your workouts$"
 # below: "Load demo data instead" is the last line of the start view
 - runFlow:
     file: sub-find.yaml

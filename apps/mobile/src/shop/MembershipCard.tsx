@@ -27,6 +27,7 @@ import { keepMembership, readKeptMembership } from './membershipKept';
 import { QA_MEMBERSHIP_NOTE, qaMembershipAnswer, qaMembershipOn } from './membershipQa';
 import { newestOnly, watchComeBack } from './membershipRecheck';
 import { PlanRequestPanel } from './PlanRequestPanel';
+import { useReportReady } from './gymSectionReady';
 import { isNoPlanYet } from './planRequest';
 import { MembershipPayPanel } from './PayPanel';
 import type { GymLink } from './types';
@@ -74,6 +75,9 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
     setForMember(link.memberId);
     setShown(null);
   }
+  // D9: the Gym part waits for the first answer (an answer, a kept copy, hidden or failed all count).
+  const [answered, setAnswered] = useState(false);
+  useReportReady('membership', answered);
 
   useFocusEffect(
     useCallback(() => {
@@ -87,9 +91,14 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       void (async () => {
         const kept = await readKeptMembership(link.memberId);
         const keptOk = kept && !staleAfterVerify(kept.answer) ? kept : null;
-        if (live && keptOk) setShown((s) => s ?? { answer: keptOk.answer, keptAt: keptOk.at });
+        if (live && keptOk) {
+          setShown((s) => s ?? { answer: keptOk.answer, keptAt: keptOk.at });
+          setAnswered(true);
+        }
         const r = await readMembership(link.memberKey);
         if (!live || !latest.current.isNewest(mine)) return;
+        // D9: the answer below (shown, hidden or failed) is the first answer; drawn in the same update.
+        setAnswered(true);
         // R-1014, QA builds only: the phone tests' made-up answer (declined, waiting, no plan). Kept like a real one,
         // so the offline test sees the real kept path ("No internet. As of ..."); with no signal the kept copy shows.
         // The next real answer online (after mship=off) replaces it.

@@ -20,7 +20,7 @@ describe('welcome gym code, checked when online', () => {
   it('a code no gym has is NOT kept, and says so at once', () => {
     const r = welcomeGymChecked('ZZZZZ9', null);
     expect(r.keep).toBe(false);
-    if (!r.keep) expect(r.error).toBe("No gym has the code ZZZZZ9. Check the code with your gym's desk and type it again.");
+    if (!r.keep) expect(r.error).toBe("No gym has the code ZZZZZ9. Verify the code with your gym's desk and type it again.");
   });
   it("a real gym's code is kept and names the gym", () => {
     expect(welcomeGymChecked('RAMS01', { gymName: "RAM'S FITNESS" })).toEqual({

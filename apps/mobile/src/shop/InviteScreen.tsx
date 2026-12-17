@@ -47,7 +47,7 @@ import { quietStartName, verifiedFace } from '@/onboarding/joinQuiet';
 import { switchNameWords } from '@/onboarding/switchJoin';
 import { inviteJoinView, inviteProgress, JOIN_VERIFIED_WORDS, laterPlan } from '@/onboarding/joinVerified';
 import { showLaterNote } from '@/onboarding/laterNote';
-import { clearPendingGym, savePendingGym } from '@/onboarding/pendingGym';
+import { clearPendingGym, doorStartName, readPendingGym, savePendingGym, type PendingGym } from '@/onboarding/pendingGym';
 import { useGymShop } from './gymStore';
 import { takePendingInvite } from './pendingInvite';
 import { sendPendingTick } from './termsTickRun';
@@ -75,6 +75,8 @@ export function InviteScreen() {
   const code = codeFromInvite(params.code);
   // R-782 review: opened from Find my gym (often at home), not the gate QR: no "Check in now" there.
   const fromFind = (Array.isArray(params.from) ? params.from[0] : params.from) === 'find';
+  // onboarding-signup-fixes D10: opened from the Gym tab's remembered-gym card ("Verify with WhatsApp").
+  const fromDoor = (Array.isArray(params.from) ? params.from[0] : params.from) === 'door';
   const hydrated = useGymHydrated();
   const link = useGymShop((s) => s.link);
   const [look, setLook] = useState<Look>(code ? { state: 'loading' } : { state: 'none' });
@@ -92,6 +94,21 @@ export function InviteScreen() {
   useEffect(() => {
     takePendingInvite();
   }, []);
+
+  // D10: from the door, the remembered gym's kept name fills the join screen when the account has none.
+  const [pendingHere, setPendingHere] = useState<PendingGym | null>(null);
+  useEffect(() => {
+    if (!fromDoor) return;
+    let live = true;
+    void readPendingGym(useGymShop.getState().link != null).then((p) => {
+      if (live) setPendingHere(p);
+    });
+    return () => {
+      live = false;
+    };
+  }, [fromDoor]);
+  /** D10: the name boxes as typed on the Quiet join screen, kept with the gym on Back (never the number). */
+  const quietNames = useRef<{ first: string; last: string } | null>(null);
 
 
   const ask = useCallback(async () => {
@@ -240,13 +257,17 @@ export function InviteScreen() {
   };
 
   /** "Verify later" (D1): never a join. The held join goes, the gym is remembered for the Gym tab door. */
-  const later = (): void => {
+  // A button's press passes its event: `later` takes none, so only JoinQuiet's own names reach laterWith.
+  const later = (): void => laterWith(null);
+  const laterWith = (names: { first: string; last: string } | null): void => {
     const h = useGymFirst.getState().held;
     if (h?.joined) return toGym();
     const gymName = look.state === 'found' ? look.gym.gymName : (h?.gymName ?? code ?? '');
-    const plan = laterPlan({ held: h, code: code ?? '', gymName });
+    // D10: the typed name (or the held join's) rides with the remembered gym; the number never does.
+    const kept = names ?? quietNames.current ?? (h ? { first: h.first, last: h.last } : null);
+    const plan = laterPlan({ held: h, code: code ?? '', gymName, first: kept?.first, last: kept?.last });
     if (plan.dropHeld) dropHeldJoin();
-    void savePendingGym({ joinCode: plan.pending.code, gymName: plan.pending.gymName });
+    void savePendingGym({ joinCode: plan.pending.code, gymName: plan.pending.gymName, first: plan.pending.first, last: plan.pending.last });
     showLaterNote(plan.toast);
     router.replace('/shop');
   };
@@ -331,12 +352,15 @@ export function InviteScreen() {
       ) : quietFresh && code ? (
         <JoinQuiet
           code={code}
-          start={quietStartName({ google: null, draft: name })}
+          start={doorStartName({ account: quietStartName({ google: null, draft: name }), pending: pendingHere, code, fromDoor })}
           fromGoogle={false}
           onOtherWays={toCodeBox}
           host="app"
           beforeJoin={under18Stop}
-          onLater={() => later()}
+          onLater={(_gym, names) => laterWith(names ?? null)}
+          onNames={(n) => {
+            quietNames.current = n;
+          }}
         />
       ) : (
         <Card style={{ gap: space.lg }}>
@@ -392,6 +416,7 @@ export function InviteScreen() {
                   autoFocus={editingName}
                   autoCapitalize="words"
                   autoComplete="name"
+                  textContentType="name"
                   returnKeyType="go"
                   onSubmitEditing={() => void onJoin()}
                   placeholder="So the desk knows who you are"

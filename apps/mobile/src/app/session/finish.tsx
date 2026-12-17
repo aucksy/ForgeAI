@@ -44,6 +44,7 @@ import { getBadgesEarnedIn } from '@/tracker/services/badgesService';
 import { applyRoutineOffer, takeRoutineOffer } from '@/tracker/services/routineOffer';
 import { copySoon } from '@/cloud/copySync';
 import { showIfRoutineLimit } from '@/plan/routineLimitPrompt';
+import { useWorkoutDone } from '@/shop/workoutDone';
 import { SAVE_FIRST_ROUTINE, offersFirstRoutine, routineCount, saveFirstRoutine } from '@/tracker/services/saveFirstRoutine';
 import { workoutText } from '@/tracker/services/shareText';
 import type { SessionSummaryData } from '@/tracker/services/finishSummary';
@@ -159,6 +160,18 @@ export default function FinishScreen() {
       alive = false;
     };
   }, [id]);
+
+  // onboarding-signup-fixes D7 (F423): leaving the summary of a saved workout tells the gym logo offer to look again.
+  const hadWorkout = useRef(false);
+  useEffect(() => {
+    if (data != null) hadWorkout.current = true;
+  }, [data]);
+  useEffect(
+    () => () => {
+      if (hadWorkout.current) useWorkoutDone.getState().bump();
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!data) return;

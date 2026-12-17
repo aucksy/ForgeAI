@@ -50,19 +50,17 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Skip$"
     optional: true
-# R-1011: on Android the first screen signs in first (SignFirst); the start view sits under "Other ways to start".
-- runFlow: sub-other-ways.yaml
+# R-1011: on Android the first screen signs in first (SignFirst).
 - runFlow:
-    file: sub-see.yaml
+    file: sub-see-id.yaml
     env:
-      FIND: "^Used MettleUp before. Bring back your workouts$"
+      FIND: "sign-first-google"
 # ---------------------------------------------------------------- the made-up waiting check (QA builds only)
 - openLink: "mettleup://qa-signin?on=1&wait=1"
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^Used MettleUp before. Bring back your workouts$"
-- tapOn: "^Used MettleUp before. Bring back your workouts$"
+# R-1081 (onboarding-signup-fixes task 1.10): L9 removed "Used MettleUp before? Bring back your workouts"; the phone
+# screen opens as it does for a member with a phone-number account: Google is refused for this phone, then "Sign in
+# as the number ending in 4321" (sub-phone-by-google.yaml).
+- runFlow: sub-phone-by-google.yaml
 - runFlow:
     file: sub-find.yaml
     env:

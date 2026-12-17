@@ -800,6 +800,8 @@ export default function ImportScreen() {
                   placeholder="First and last name"
                   placeholderTextColor={color.inkMuted}
                   autoCapitalize="words"
+                  autoComplete="name"
+                  textContentType="name"
                   maxLength={60}
                   accessibilityLabel="Your name"
                   style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: color.ink, paddingVertical: space.sm }}

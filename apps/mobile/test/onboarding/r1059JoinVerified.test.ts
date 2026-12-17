@@ -163,7 +163,8 @@ describe('the join screen wiring (source checks; both phones share this code)', 
   it('"Verify later" shows under the button and never joins (it calls the host, not the join)', () => {
     const q = src('onboarding/components/JoinQuiet.tsx');
     expect(q).toContain('testID="join-quiet-later"');
-    expect(q).toContain('onPress={() => onLater(gym.gymName)}');
+    // onboarding-signup-fixes D10: the typed name goes with it (never the number).
+    expect(q).toContain('onPress={() => onLater(gym.gymName, { first: first.trim(), last: last.trim() })}');
     expect(q).not.toMatch(/Join now, verify later/);
   });
   it('the phone error names "Verify later"; the privacy line is the gym-mode line (D10, D22)', () => {
@@ -180,10 +181,10 @@ describe('the join screen wiring (source checks; both phones share this code)', 
   it('the welcome and the app pass their own "Verify later" (pending gym for the door, no join)', () => {
     const w = src('onboarding/components/WelcomeScreen.tsx');
     expect(w).toContain('onLater={joinLater}');
-    expect(w).toContain('void savePendingGym({ joinCode: plan.pending.code, gymName: plan.pending.gymName });');
+    expect(w).toContain('void savePendingGym({ joinCode: plan.pending.code, gymName: plan.pending.gymName, first: plan.pending.first, last: plan.pending.last });');
     const i = src('shop/InviteScreen.tsx');
     expect(i).toContain('host="app"');
-    expect(i).toContain('void savePendingGym({ joinCode: plan.pending.code, gymName: plan.pending.gymName });');
+    expect(i).toContain('void savePendingGym({ joinCode: plan.pending.code, gymName: plan.pending.gymName, first: plan.pending.first, last: plan.pending.last });');
   });
   it('negative: the app join never shows the old tick box for a first join (D2): the fresh join is the Quiet list', () => {
     const i = src('shop/InviteScreen.tsx');

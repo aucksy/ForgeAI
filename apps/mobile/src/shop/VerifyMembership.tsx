@@ -25,6 +25,7 @@ import { FIND_GYM } from './findGym';
 import { FRONT_DESK_WORDS, notOnListBody, notOnListButtons } from './frontDesk';
 import { shownNumber, verifyPrivacyLine, verifyView } from './verifyMembership';
 import { WholeWordsText } from '@/components/WholeWordsText';
+import { phoneBoxProps } from '@/components/phoneBox';
 
 /** Read when drawn: gym branding repaints the tokens. */
 const inputStyle = () =>
@@ -139,9 +140,7 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
           <TextInput
             value={number}
             onChangeText={(t) => setVerifyNumber(mobileInput(number, t))}
-            keyboardType="phone-pad"
-            autoComplete="tel-national"
-            textContentType="telephoneNumber"
+            {...phoneBoxProps()}
             placeholder="e.g. 98765 43210"
             placeholderTextColor={color.inkFaint}
             accessibilityLabel={GYM_FIRST_WORDS.numberLabel}

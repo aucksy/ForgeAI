@@ -89,7 +89,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "No gym has the code ZZZZZ9.*"
     timeout: 30000
-- assertVisible: 'No gym has the code ZZZZZ9\. Check the code with your gym''s desk and type it again\.'
+- assertVisible: 'No gym has the code ZZZZZ9\. Verify the code with your gym''s desk and type it again\.'
 - takeScreenshot: wg-02-no-gym
 # ---------------------------------------------------------------- 3. the test gym's real code
 - runFlow:
