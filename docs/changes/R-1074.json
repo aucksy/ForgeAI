@@ -16,7 +16,7 @@
     "F406"
   ],
   "approved_by": "",
-  "status": "active",
+  "status": "done",
   "session_id": "f4a10903-c9b3-4dae-8ca4-19756620cac0",
   "dark": false,
   "file_boundary": [
@@ -45,24 +45,24 @@
       "evidence": "openspec/changes/store-truth-api/review.md (goldfish-critic, 17 Dec 2026)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "task 1.1: test_store_truth ApiOnly/ApiOnlyTracker/ReadRun before the code: FAILED (failures=9, errors=11) of 26"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "build commit 4bbd36b85 (62 tests OK; branch ci.yml run 50135139308 green)"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "no screens: review.md and verify.md"
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "store-truth.yml run 50152244764 green (api only, 0.81.0 proven, 0.84.0 production); main ci.yml run 50153256088 Live claims step green; openspec/changes/store-truth-api/verify.md 24/24 PASS"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "on main: 4bbd36b85 (landed by land.yml run 50150969456 as 02bc78739)"
     }
   },
   "escapes": []
