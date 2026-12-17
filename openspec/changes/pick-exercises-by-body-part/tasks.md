@@ -215,7 +215,7 @@ file. Work in a fresh worktree of origin/main. Stage path-scoped; never `git add
 - [ ] 7.4 PROGRESS.md waiting list: one line for F438 part A. docs/system-map rows F-phone-102, F-phone-234,
   F-phone-832 updated in the same push as the code. Proof: the system-map check in CI passes.
 
-- [ ] 7.5 R-436 line (spec "The remembered workout's line"; owner question 3): in
+- [ ] 7.5 R-436 line (spec "The remembered workout's line"; owner question 2): in
   `src/tracker/services/emptyWorkoutMemory.ts` replace `PREFILL_LINE` with a function `prefillLine(atMs, nowMs)`
   giving "We added the exercises you did on <weekday>." (0 to 6 days) or "... on <d Mon>." (older; with the year when
   not this year); update every caller and `apps/mobile/qa/uat-rel-r444-empty-workout.yaml`,

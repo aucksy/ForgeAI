@@ -15,8 +15,8 @@ session". The routine is saved in a folder by itself. Coming back, the body part
    "routine" to something they did.
 
 **What changes for each role.**
-- Member finishing a workout that did not come from a routine, with a new set of exercises, and room for one more
-  routine: the Finish sheet shows the name box filled with the body parts ("Chest & Arms"), the line "Save it as a
+- Member finishing a workout that did not come from a routine, with a new set of exercises, and fewer than 4
+  routines of their own: the Finish sheet shows the name box filled with the body parts ("Chest & Arms"), the line "Save it as a
   routine to start it in one tap next time.", and two buttons: "Save as routine and finish" and "Just finish".
 - After "Save as routine and finish": the summary shows "Saved as a routine" with the exercises, "Rename" and "Next
   time, find it under Routines on the Workout tab." The routine goes into "My routines".
@@ -25,24 +25,27 @@ session". The routine is saved in a folder by itself. Coming back, the body part
 - Workout tab, Routines section: a routine saved from a workout shows "You did these exercises on Monday." until it
   is started once. A member with no routines who finished a workout sees a card "Monday’s workout" with the
   exercises, "Do it again" and "Save as routine".
-- Every other finish (a routine, a plan day, an edit, the same exercises as a routine they have, Basic at its 4
+- Every other finish (a routine, a plan day, an edit, the same exercises as a routine they have, 4 or more own
   routines): "Finish workout" exactly as today.
-- Gym owner, staff, trainer, HQ: nothing changes. Routines stay on the member's phone and backup.
+- The "Make your first routine" guide card no longer shows (question 1).
+- Gym owner, staff, trainer, HQ: no screen changes. Routines stay on the member's phone and backup. A trainer or gym
+  mate who sees workout names may now see "Chest & Arms" where they saw "Evening workout".
 
 **Who sees what** (full table in design.md).
 | Member at Finish | Sees |
 | --- | --- |
-| New set of exercises, not from a routine, room for a routine | Name box with the body-part name, "Save as routine and finish", "Just finish", "Keep going" |
-| From a routine or plan day, an edit, same exercises as a routine, or Basic at 4 routines | "Finish workout" and "Keep going", as today |
+| New set of exercises, not from a routine, fewer than 4 own routines | Name box with the body-part name, "Save as routine and finish", "Just finish", "Keep going" |
+| From a routine or plan day, an edit, same exercises as a routine, or 4 or more own routines | "Finish workout" and "Keep going", as today |
 
-**Other side.** None new: gym staff never see routines. A finished workout reaches the gym panel's "last workout"
-as today.
+**Other side.** Gym staff never see routines. A finished workout reaches the gym panel's "last workout" as today.
+Where a trainer or gym mates see workout names, a body-part workout shows its new name, for example "Chest & Arms"
+(the privacy notice already covers workout names).
 
 **Design board:** https://claude.ai/artifact/Sfi12ftceLsEXnVcdkF6gw (stage 2 "Finish", redrawn after the critic
 review).
 
 **Words members read (new or changed):** "Save it as a routine to start it in one tap next time." · "Save as
-routine and finish" · "Just finish" · "Saved as a routine" · "Rename" · "Save" · "Next time, find it under Routines
+routine and finish" (short: "Save and finish") · "Just finish" · "Saved as a routine" · "Rename" · "Save" · "Next time, find it under Routines
 on the Workout tab." · "Will you do these exercises again?" · "Not now" · "You did these exercises on Monday." /
 "You did these exercises on 3 Nov." · "Monday’s workout" / "Your previous workout" · "Do it again". Kept as today:
 "Save as routine", "Couldn't save the routine. Your workout is saved.", "Try again", "Keep going", "Finish workout".
@@ -50,15 +53,18 @@ on the Workout tab." · "Will you do these exercises again?" · "Not now" · "Yo
 **Time and money.** About 2 days of build and checks for part B. Rs 0.
 
 **Questions (each with my pick).**
-1. The "Make your first routine" guide card on the Workout tab: hide it until the member finishes a first workout,
-   and while the "Monday’s workout" card shows (my pick, A), or keep it as today (B)? A: a new member sees one way
-   to start (the body parts), not two. The guide still shows to a member with workouts, no routines and nothing to
-   repeat.
-2. Ask at Finish for every new set of exercises while there is room (my pick, A), or only for the first workout
-   (B)? A costs no extra tap ("Just finish" replaces "Finish workout") and keeps teaching routines.
-3. A Basic member who already has 4 own routines (the free limit): no save choice at Finish, plain "Finish workout"
-   (my pick, A), or show the choice and then the Plus pop-up (B)? A never puts a sales pop-up in the middle of
-   finishing a workout; the Plus offer stays where it is today (the Routines section).
+1. The "Make your first routine" card on the Workout tab teaches routines in 4 steps. After this change, every new
+   member gets a routine from their first workout, so the card would almost never show. A (my pick): stop showing
+   it; its code stays, so it can come back. B: keep it, but show it only after a first workout and only when there is
+   no workout to save. A gives a new member one way to start (the body parts), not two.
+2. Money: in the free month and on Plus there is no routine limit. If the Finish sheet keeps offering "Save as
+   routine and finish", a member can save 8 routines in the free month, then meet the free limit of 4 on day 31
+   (nothing is deleted, but they cannot add more). A (my pick): offer the save only while the member has fewer than 4
+   routines of their own, for everyone; more routines stay possible from "New routine" and the workout menu. B: offer
+   it to Plus and free-month members with any number of routines, and to Basic members below 4.
+
+Decided by me (UX): ask at Finish for every new set of exercises while the member has room (not only the first
+workout); "Just finish" costs the same one tap as "Finish workout" today.
 
 ## Why
 
@@ -98,9 +104,9 @@ the same release, built after part A.
 
 - Right problem: yes. A first workout with no next step is where new members drop. Saving it as a routine at the
   moment of success is the cheapest bridge to a second workout.
-- Simpler way considered: keep today's "Save as routine" button on the summary only. It exists today and few use it:
-  it comes after the decision moment, and it is shown only with 0 routines. Asking in the Finish sheet puts the
-  choice where the member already taps.
+- Simpler way considered: keep today's "Save as routine" button on the summary only. It exists today but never
+  shows (a bug: empty workouts save an empty routine id), so no member has seen it. Fixing it alone still puts the
+  choice after the decision moment. Asking in the Finish sheet puts it where the member already taps.
 - Not building: no automatic saving without asking (he wants the choice), no folders picker at Finish (always "My
   routines", RP-08), no routine suggestions on top of the tab (his "secondary").
 - Risk: 47 flows tap "Finish workout" in the sheet; they get "Finish workout|Just finish" so they keep finishing the
@@ -111,6 +117,6 @@ the same release, built after part A.
 Lane: Full
 Chat: 7b8d92ef-fd93-48f7-90dc-a3f4be129f29
 Source: new work
-Critic review: pending
+Critic review: done 17 Dec 2026 (review.md; promises.md in pick-exercises-by-body-part; every fix applied)
 Preview: yes: it changes the Finish sheet, the summary and the Routines section
 Design board: https://claude.ai/artifact/Sfi12ftceLsEXnVcdkF6gw (slug cfdbff49-6285-4d30-ad42-dc6dcb8ec2e0)

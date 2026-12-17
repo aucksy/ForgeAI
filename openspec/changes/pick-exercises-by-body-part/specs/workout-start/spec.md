@@ -199,7 +199,7 @@ cards and their Start buttons, the Easy week notes and the muscle tips.
 ### Requirement: The remembered workout's line
 When "Start empty workout" fills the remembered exercises (R-436), the line SHALL read "We added the exercises you did
 on <day>." with the weekday ("Monday") for a workout in the 6 days before, else the short date ("3 Nov"). A workout
-started from "Pick exercises" SHALL be remembered the same way as an empty workout (owner question 3, pick A).
+started from "Pick exercises" SHALL be remembered the same way as an empty workout (owner question 2, pick A).
 
 #### Scenario: after a body-part workout
 - **WHEN** a member finished a Chest and Arms workout from "Pick exercises" on Monday and taps "Start empty workout" on Wednesday

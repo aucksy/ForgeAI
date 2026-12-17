@@ -160,7 +160,7 @@ start-kinds read answer; if they give up after the retry, the full card shows. `
 `WorkoutRoutines` gets an empty Up-next reference when the full card shows, so no "Up next" tag sits under a hidden
 card. Widgets, reminders, app-icon shortcuts and the watch keep today's "Up next" (outside the tab).
 
-**D14. One remembered workout, a true line (owner question 3, pick A).** Body-part workouts and empty workouts share
+**D14. One remembered workout, a true line (owner question 2, pick A).** Body-part workouts and empty workouts share
 the R-436 memory; the line becomes "We added the exercises you did on <day>." (no "last").
 
 **D10. Words.** Every new member word is in the proposal and went through member-words (Gemini style pass, draft3).
