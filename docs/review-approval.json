@@ -305,15 +305,19 @@
     {
      "date": "17 Dec 2026",
      "text": "Change 1 is built and checked: 17 parts proven, 3 built but never run. I decided it does not land until the riskiest one is proven: the iPhone second try (reinstall the app, run the test again). If that step were broken, one flaky test could turn every later test in the run red, which is a red run made by our own test tools. The proof runs on a throwaway branch (about 1.5 hours of free cloud time). The other two wait for a real event: one needs a setup step to fail, the other needs Test Lab to be switched on."
+    },
+    {
+     "text": "39. Who decides this item: Claude, not you. You tapped Approve by mistake; that approval is reversed. You asked that every decision on this item is mine, aimed at your goal: the least time spent on testing, and no cloud run or test ever red because of a faulty test. The item stays off your waiting list. Owner, 17 Dec 2026 (typed in the planning chat): \"I clicked on approve on the release approval by mistake. Instead, I was going to add a comment that I do not understand this space at all. It's all too technical for me. So I'm going to have to trust you on taking the right decisions. I just want my goal to be achieved. Least amount of time spent on testing and no cloud runs or any kind of testing fails because of faulty test. So you can reverse my approval and still keep that item removed and add it to decision record that I cannot take any decision for this item. It will be you.\"",
+     "date": "17 Dec 2026"
     }
    ],
    "serious": [
     "Found 17 Dec 2026 (proven): the fix list of flaky phone tests (your 13 Dec rule) saved nothing from 13 to 17 Dec. A download fault made it read 'nothing'. In that time protected tests (login, workout logging, member data, tests with no area) passed only on their second try. One of them, u482, did that twice on 13 Dec; your rule says that blocks the next release until the cause is found. Release 0.85.0 went out on 16 Dec without that check. No member harm is known; the test may be the flaky part, not the app. Fix: change 5 (card R-1070).",
     "Found 17 Dec 2026 (proven): from 05:11 IST no change could land: the landing robot crashed on every run (decision 35). Members and gyms saw nothing. Fixed and proven: the fix is on main since 05:35 IST, and the robot run at 05:41 IST ended well. GitHub's own reason for the old changes: 'Unexpected inputs provided: key'."
    ],
-   "needs_yes": "Read the decisions. Say \"undo\" and the number of any decision you do not want. Anything that costs money (for example a paid device farm or a paid explorer robot) waits for your yes with the exact cost. Waits for your yes (a change to how I work): every new script that reads cloud test results gets one live check on a real run before it lands (proposed after the fix-list fault; it would have caught it on 13 Dec).",
+   "needs_yes": "Nothing. You handed every decision on this item to Claude (17 Dec 2026, decision 39). Only spending money (for example a paid device farm) still comes to you, with the exact rupee cost.",
    "status": "17 Dec ~05:45 IST: change 2's robot crash fix is on main and proven; change 2 goes on with its phone proof. Change 3 (faster check) and change 5 (the fix list really records) are planned, critic-reviewed and can build now. Change 4 builds after change 3. Change 6 (one fix list per kind) is next to plan. Nothing is released, tagged or sent to members.",
-   "reviewed": false,
+   "reviewed": true,
    "html": ""
   }
  ],
@@ -469,6 +473,11 @@
    "comment": "",
    "ok": true,
    "at": "15 Dec, 10:31 am"
+  },
+  "117": {
+   "comment": "",
+   "ok": false,
+   "at": "17 Dec, 08:28 am (approve tapped by mistake; reversed 17 Dec on his words)"
   }
  }
 }
