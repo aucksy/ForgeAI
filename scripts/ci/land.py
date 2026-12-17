@@ -496,6 +496,19 @@ def start_phones(st, lines, budget):
         say(lines, f"  {b}: started {it['workflow']} \"{it['title']}\"")
 
 
+def start_phones_safely(st, lines, budget):
+    """R-1067 task 6.2: start one branch's phone runs. An error is that branch's alone: said, never raised, so one
+    branch whose phone start fails never stops the robot for every other land/ branch."""
+    try:
+        start_phones(st, lines, budget)
+        return True
+    except Exception as e:  # noqa: BLE001
+        msg = f"{st['branch']}: the phone tests could not start ({type(e).__name__}: {e})"
+        print("::error::" + msg, flush=True)
+        say(lines, f"- **{msg}**; the robot goes on with the other branches")
+        return False
+
+
 # ------------------------------------------------------------------------------------------------- git and GitHub
 def git(*args, check=True, capture=True):
     r = subprocess.run(["git", *args], capture_output=capture, text=True, encoding="utf-8", errors="replace")
@@ -517,9 +530,16 @@ def api(path, body=None, method=None):
                                  data=None if body is None else json.dumps(body).encode(),
                                  headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
                                           "User-Agent": "land-robot", **({"Authorization": f"Bearer {tok}"} if tok else {})})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        raw = r.read()
-        return json.loads(raw) if raw else {}
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            raw = r.read()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as e:
+        # R-1067 task 6.2: GitHub's answer says WHY it refused (a 422 names the input or the ref)
+        body = (e.read() or b"").decode("utf-8", "replace")[:500]
+        print(f"::error::GitHub {e.code} on {req.get_method()} {path.split('?')[0]}: {body}", flush=True)
+        e.msg = f"{e.msg}: {body}"
+        raise
 
 
 def ci_runs(sha):
@@ -673,7 +693,7 @@ def sweep(dry=False, only=None):
         if ph and ph.get("skip"):
             say(lines, f"  {b}: phone tests skipped: {ph['skip']}")
         if ph and ph["key"] and ph["items"] and not dry and not paused:
-            start_phones(st, lines, budget)
+            start_phones_safely(st, lines, budget)
         if dry or a in ("wait", "paused", "held", "phones_wait"):
             extra = f" ({st['hold']})" if st.get("hold") else ""
             if st["red_run"]:

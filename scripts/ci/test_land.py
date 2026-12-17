@@ -174,6 +174,44 @@ class DirectCheck(unittest.TestCase):
         self.assertFalse(land.emergency_reason("Fix"))
 
 
+class OneBranchNeverStopsTheRobot(unittest.TestCase):
+    """R-1067 task 6.2 (17 Dec 2026): GitHub refused a phone start with 422; the robot printed no reason and stopped
+    for every land/ branch."""
+
+    def test_a_github_refusal_names_its_reason(self):
+        import io
+        import urllib.error
+        import urllib.request
+
+        def refuse(req, timeout=30):
+            raise urllib.error.HTTPError(req.full_url, 422, "Unprocessable Entity", {},
+                                         io.BytesIO(b'{"message":"Unexpected inputs provided: key"}'))
+
+        saved = urllib.request.urlopen
+        self.addCleanup(setattr, urllib.request, "urlopen", saved)
+        urllib.request.urlopen = refuse
+        with self.assertRaises(urllib.error.HTTPError) as c:
+            land.dispatch("qa-device.yml", "land/x", {"key": "k"})
+        self.assertIn("Unexpected inputs provided", str(c.exception))
+
+    def test_a_failed_phone_start_is_that_branchs_alone(self):
+        import inspect
+        import urllib.error
+
+        def boom(st, lines, budget):
+            raise urllib.error.HTTPError("u", 422, "Unprocessable Entity: no ref", {}, None)
+
+        saved = land.start_phones
+        self.addCleanup(setattr, land, "start_phones", saved)
+        land.start_phones = boom
+        lines = []
+        self.assertFalse(land.start_phones_safely({"branch": "land/x"}, lines, {"journeys": False}))
+        self.assertTrue(any("land/x: the phone tests could not start" in l for l in lines), lines)
+        src = inspect.getsource(land.sweep)
+        self.assertIn("start_phones_safely(st, lines, budget)", src)
+        self.assertNotIn("            start_phones(st, lines, budget)", src)
+
+
 class PhoneGateAcceptsLandRuns(unittest.TestCase):
     """The release gate reads CI by commit, from any branch: a green run on land/x counts for the same commit."""
 
