@@ -11,9 +11,13 @@ app and never replaces it. Each change gets its own download link.
 
 Open the newest link and tap Update. Your test data stays. Only the newest link installs: if Android says the app is not installed, uninstall MettleUp Preview first, then install. To start fresh, press and hold the app's icon, tap App info, then Storage, and tap Clear storage. Links stay for 60 days after their last build.
 
-## Use test accounts only
+## Which Google account to use
 
-Sign in with a Google account made for testing, not one used with the real MettleUp app. The preview uses the real servers, so the same account would mix test workouts into your real ones. Its Google Drive backups go to their own folder, MettleUp Preview.
+You can use the phone owner's own Google account. You do not need a new email. The preview uses the real servers, so it
+shares that account's MettleUp workouts with the real MettleUp app. Use it on a phone where nobody trains in the real
+MettleUp app. To test as a fresh member again with the same account, tap "Start as a new member" for that person on
+Crispy Curves in the gym panel, then clear the app on the phone (press and hold the app's icon, tap App info, then
+Storage, and tap Clear storage). Its Google Drive backups go to their own folder, MettleUp Preview.
 
 ## What a preview can and cannot do
 
