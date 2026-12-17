@@ -36,27 +36,23 @@ file. Work in a fresh worktree of origin/main. Stage path-scoped; never `git add
   `continue` and `editing` (scenario "still works: open workout on top"); negative: an empty-string routine id
   does not count.
 - [ ] 1.5 Add the store action `startPicked: (list: Exercise[]) => Promise<void>` to
-  `src/tracker/store/activeWorkoutStore.ts` (additive; do not change `addExercises` or `startEmpty`): call
-  `get().startEmpty()` at once, remember `startedAt`, then build cards exactly as `addExercises` does but with
-  `buildDraftExercise(ex, 3, …)`, and apply them only if the workout is still untouched (copy the `untouched()` check
-  from `startEmptyRemembered`). Proof: new `test/tracker/startPicked.test.ts`: 4 exercises give 4 cards in order with
-  3 sets each (scenario "start with picks"); `startedEmpty` is true after; negative: if the member added an exercise
-  before the cards arrive, nothing is replaced. Existing `emptyWorkoutMemory` tests stay green (scenario "still
-  works: start empty workout with a remembered list").
-
+  `src/tracker/store/activeWorkoutStore.ts` (additive; `addExercises`, `startEmpty` and `startQuick` unchanged). Copy
+  the shape of `startQuick` (~line 2551): first build every card with `buildDraftExercise(ex, 3, …)` (card numbers and
+  `prefetchCardFacts` as `addExercises` does), and only then open the workout in ONE `set()` with the same fields
+  `startEmpty` sets, `exercises: built`, and `startedEmpty: true` (so R-436 remembers it at finish); then
+  `persistNow()`. If building throws, nothing opens and the error goes to the caller. Proof: new
+  `test/tracker/startPicked.test.ts`: 4 exercises give 4 cards in pick order with 3 sets each (scenario "start with
+  picks"); `startedEmpty` is true; negative: a builder that throws leaves `active` false and no workout saved
+  (scenario "start fails"). Existing `emptyWorkoutMemory` tests stay green.
 ## 2. Member app: body drawings (apps/mobile, scripts)
 
-- [ ] 2.1 Add `apps/mobile/scripts/gen-body-part-art.py` (copy of the board's
-  `D:/Apps/ForgeAI/review-pictures/f438-brainstorm/board/bodyart.py` parser) that reads
-  `src/tracker/catalog/bodyMapPaths.ts` and writes `src/tracker/catalog/bodyPartArt.ts` with, for each part and
-  figure (`male`, `female`): the view (`front` or `back`), `viewBox` from these crops (x, y, size as fractions of
-  the 724 x 1448 view): Chest front (0.17, 0.10, 0.66) lit `chest`; Back back (0.13, 0.09, 0.74) lit `lats`,
-  `upper_back`, `traps`, `lower_back`; Shoulders front (0.17, 0.10, 0.66) lit `front_delts`; Arms front (0.04,
-  0.13, 0.92) lit `biceps`, `triceps`, `forearms`; Legs front (0.16, 0.42, 0.68) lit `quads`, `adductors`,
-  `calves`; Core front (0.19, 0.17, 0.62) lit `abs`, `obliques`; the outline and idle paths inside the crop; the lit
-  paths. Header comment: generated, MIT source (react-native-body-highlighter), how to re-run. Proof: run the script
-  once, commit the generated file; new `test/tracker/bodyPartArt.test.ts`: 6 parts x 2 figures exist and each has
-  at least one lit path.
+- [ ] 2.1 Copy `openspec/changes/pick-exercises-by-body-part/assets/gen-body-part-art.py` to
+  `apps/mobile/scripts/gen-body-part-art.py` and extend it to write `src/tracker/catalog/bodyPartArt.ts`: for each
+  part and figure (`male`, `female`) the view (`front` or `back`), the `viewBox` from the script's `PART_ART` crops
+  (fractions of EACH view's own box, as the script's `art()` computes), and every path of that view (keep all paths;
+  the viewBox does the crop), each marked lit or not. Header comment: generated, MIT source (react-native-body-
+  highlighter), how to re-run. Proof: run the script once, commit the generated file; new
+  `test/tracker/bodyPartArt.test.ts`: 6 parts x 2 figures exist and each has at least one lit path.
 - [ ] 2.2 Create `src/tracker/components/BodyPartArt.tsx` (`React.memo`, props `part`, `figure`, `size`, `dark`):
   draws the generated paths with `react-native-svg`: body `MAP_BODY` (light look `MAP_BODY_LIGHT`), idle muscles
   `MAP_IDLE` (light `MAP_IDLE_LIGHT`), a thin outline `mapOutline(dark)`, lit muscles filled with a
@@ -86,17 +82,22 @@ file. Work in a fresh worktree of origin/main. Stage path-scoped; never `git add
   test files that name this component (`test/plan/r721RoutineLimit.test.ts`, `test/tracker/dragGrip.test.ts`,
   `test/tracker/r725DragScroll.test.ts`) stay green.
 - [ ] 3.3 In `src/app/(tabs)/workout.tsx`: in the existing focus effect next to `getTodayPlan`, also read
-  `recentRoutineIds(3)` (failure = treat as `[]`, report with `reportCaught('workout/start-kinds', e)`); keep it in
-  state; compute `fullCard = !startsFromRoutines({ following, recentRoutineIds })`; pass `topCard(card, fullCard)`
-  wherever `card` is used today (the Up next card, `onRoutine`, `week`, the tip and `upNextExtra`), so a hidden card
-  also hides its tip; pass `cardSize={fullCard ? 'full' : 'slim'}` and `onPickNext={() =>
-  router.push('/session/pick')}` to `WorkoutRoutines`. Proof: scenarios "returning member who picks by body part sees
-  the same full card", "member moves to routines", "member goes back to body parts", "member who follows a plan" in
-  UAT 6.1; unit test 1.4.
-- [ ] 3.4 Starting a workout from anywhere clears the picks: call `usePickStore.getState().clear()` inside
-  `startPicked` after `startEmpty()` (task 1.5) only. The card's ticks stay after Back from "Pick exercises" (no
-  clear there). Proof: scenarios "back from the exercises keeps the ticks" and "app killed before a start" in UAT 6.1.
-
+  `recentRoutineIds(3)` and `hasGymPlanRoutines()` (new read in `src/tracker/db/startKinds.ts`: any routine in a
+  folder whose settings hold `"fromGym"`); failures are retried with the same `readWithRetry` as `getTodayPlan`.
+  Keep a state `startKinds: 'unknown' | { routineIds, gymPlan }`. `startsFromRoutines` (task 1.4) also returns true
+  when `gymPlan` is true (promises.md item 1). While `startKinds` is 'unknown' or the plan read has not answered, the
+  card slot renders nothing; if the reads give up, the full card shows. Compute `fullCard`; pass
+  `topCard(card, fullCard)` wherever `card` is used today (the Up next card, `onRoutine`, `week`, the tip and
+  `upNextExtra`); `topCard` also hides `emptyPlan` when `fullCard`; pass `up={{ folderId: fullCard ? null :
+  upFolderId, nextId: fullCard ? null : <today's next id as now> }}` to `WorkoutRoutines` so no "Up next"/"Next" tag
+  shows above a full card; pass `cardSize` and `onPickNext={() => router.push('/session/pick')}`. Proof: unit tests
+  in `bodyPartCard.test.ts` (gym plan counts; `emptyPlan` hidden); scenarios "returning member who picks by body part
+  sees the same full card", "member moves to routines", "member goes back to body parts", "member who follows a plan",
+  "member with a trainer plan, not followed" in UAT 6.1.
+- [ ] 3.4 Picks clear only after a workout started from them: the pick screen calls
+  `usePickStore.getState().clear()` after `startPicked` resolves and the route changed. Back from "Pick exercises"
+  never clears. Proof: scenarios "back from the exercises keeps the ticks", "app killed before a start" and "start
+  fails" (picks kept) in UAT 6.1 and `startPicked.test.ts`.
 ## 4. Member app: the "Pick exercises" screen (apps/mobile)
 
 - [ ] 4.1 Create `src/tracker/components/PickRow.tsx` (`memo`): the exercise picture (tap opens the demo, as
@@ -104,45 +105,51 @@ file. Work in a fresh worktree of origin/main. Stage path-scoped; never `git add
   badge: empty ring when not picked, `color.accent` fill with the pick number when picked. The whole row (except the
   picture) toggles; `accessibilityRole="checkbox"`, `accessibilityState={{ checked }}`, label "<name>, <gear>" plus
   ", number <n>" when picked. Proof: scenarios "pick in order" and "untick the first pick" in UAT 6.1.
-- [ ] 4.2 Create `src/app/session/pick.tsx`: header title "Pick exercises" with a back control; search box
-  placeholder "Search exercises"; a horizontal row of 6 `Chip`s (PART_LABEL words, ticked = `parts`), a tap calls
-  `tap()` and `togglePart`, adding a part scrolls the list to its section; the line "Tap each exercise you want to
-  do."; then one section per ticked part (all 6 when none is ticked) in PART_ORDER, each a `PART_LABEL` heading, the
-  first 5 of `partExercises(...)`, then the link "See all <word> exercises" with words chest, back, shoulder, arm,
-  leg, core (for example "See all chest exercises"); a tap shows the whole section in place and the link goes. Data:
-  `getAllTrackerExercises()` and `getHiddenExerciseIds()` on mount and when `useExerciseList` version changes;
-  failure shows `<LoadError what="your exercises" onRetry=… />`. Proof: scenarios "one body part", "most common
+- [ ] 4.2 Create `src/app/session/pick.tsx` with the pinned-bar pattern of `src/app/session/add-exercise.tsx`
+  (`Screen scroll={false}`, `ScreenBottomHeld`, `usePinnedBarEnd`, `buttonLabel`, its R-705 short-window rules; no
+  `KeyboardAvoidingView`: the root `KeyboardRoom` already makes room). Header title "Pick exercises" with a back
+  control; search box placeholder "Search exercises"; a horizontal row of 6 `Chip`s in PART_ORDER (PART_LABEL words,
+  ticked = `parts`), a tap calls `tap()` and `togglePart`; the line "Tap each exercise you want to do."; then a
+  `SectionList`: one section per ticked part (all 6 when none is ticked) in PART_ORDER, each a `PART_LABEL` heading,
+  the first 5 of `partExercises(...)`, then the footer link "See all <word> exercises" (chest, back, shoulder, arm,
+  leg, core); a tap shows the whole section in place and the link goes; adding a part calls `scrollToLocation` to its
+  section. Data: `getAllTrackerExercises()` and `getHiddenExerciseIds()` on mount and when `useExerciseList` version
+  changes; a failed hidden read counts as none hidden (as today's list); a failed exercise read shows `<LoadError
+  what="your exercises" onRetry=… />`. Proof: scenarios "the screen opens from Next", "one body part", "most common
   first", "see all", "add a part on the exercise screen", "remove a part that has picks", "every chip off", "the card
-  follows the chips", "exercises cannot be read" (negative: the load fails once, Try again reads again; unit test
-  with a throwing reader in `test/app/pickScreen.test.ts` only if the screen test harness exists, else UAT 6.1).
+  follows the chips", "exercises cannot be read" in UAT 6.1; the load-error case also as a unit test of the screen's
+  data hook in `test/tracker/pickScreenData.test.ts`.
 - [ ] 4.3 Search on the same screen: a typed query replaces the sections with
-  `filterExercises(visible, query)` rows (PickRow, same toggling); no match shows `didYouMean` as today's list does
-  and the row "Create “<typed>”" from `createOffer`; "Create" runs `startPicked(picked)` then
-  `router.replace('/session/active')` and `router.push('/library/new?for=workout&name=' + encodeURIComponent(typed))`.
-  Clearing the box shows the sections again. Proof: scenarios "search and pick", "clear the search", "create from
-  search" in UAT 6.1; still works "add exercises mid-workout" (whole run).
-- [ ] 4.4 The tray and the button, pinned at the bottom above the safe area and the keyboard (copy the
-  `KeyboardAvoidingView` set-up of `src/app/session/add-exercise.tsx`): with picks, a horizontal row of 40 dp
-  pictures with their numbers (a tap unticks); the button "Pick exercises to start" (disabled, no pick), "Start
-  workout (1 exercise)", "Start workout (<n> exercises)". The button runs
-  `runGuarded(startingRef, async () => { await startPicked(pickedExercises); router.replace('/session/active'); },
-  () => setStartError(START_FAILED))` from `src/lib/guardedAction.ts`; the error line shows "Couldn't start the
-  workout. Try again." under the button and the picks stay. Proof: scenarios "start with picks", "an exercise done
-  before", "double tap on start" (negative: 2 quick taps open exactly one workout), "start fails" in UAT 6.1 and
-  unit test 1.5.
+  `filterExercises(visible, { query, muscle: null, equipment: null })` rows (PickRow, same toggling); no match shows
+  `didYouMean` and the row "Create “<typed>”" from `createOffer`; "Create" runs the safe start of 4.4 and then
+  `router.push('/library/new?for=workout&name=' + encodeURIComponent(typed))`. Clearing the box shows the sections
+  again. Proof: scenarios "search and pick", "clear the search", "create from search" in UAT 6.1; still works "add
+  exercises mid-workout" (whole run).
+- [ ] 4.4 The tray and the button in the pinned bar: with picks, a horizontal row of 40 dp pictures with their
+  numbers (a tap unticks); the button "Pick exercises to start" (disabled, no pick), "Start workout (1 exercise)",
+  "Start workout (<n> exercises)". The button runs `runGuarded(startingRef, safeStart, () =>
+  setStartError(START_FAILED))` (`src/lib/guardedAction.ts`) and shows its `loading` state while it runs. `safeStart`:
+  `await useActiveWorkout.getState().hydrate()`; if a workout is open, `await askAboutOpenWorkout({ startLabel:
+  'Start workout' })` (`src/tracker/services/workoutStart.ts`): 'resume' opens it with `openActiveWorkout` and stops;
+  'replaced' or 'none' goes on; then `await startPicked(pickedExercises)`, `router.replace('/session/active')`, then
+  clear the picks (3.4). The error line shows "Couldn't start the workout. Try again." under the button and the picks
+  stay. Proof: new `test/tracker/pickSafeStart.test.ts`: negative "a workout is open, Start on Pick exercises does not
+  replace it" (resume answer keeps the open workout); "double tap on start" (the guard runs once); "start fails"
+  (picks kept); scenarios "start with picks" and "an exercise done before" in UAT 6.1.
 - [ ] 4.5 Back (header back, Android back, iPhone edge swipe) leaves with the picks and parts kept (no clear). Proof:
   scenario "back and return" in UAT 6.1 (Android) and 6.2 (iPhone).
 
 ## 5. Member app: the first-set hint (apps/mobile)
 
-- [ ] 5.1 In `src/app/session/active.tsx`: on mount, when not editing, read `getWorkoutCounts(todayISO()).total`
-  once; when it is 0, the first set row of the first exercise card shows a small accent callout "Do your set, then
-  tap this box." with an arrow to its tick box, until any set is ticked or the workout ends. Put the rule in a pure
-  `showsFirstSetHint({ finishedTotal, editing, anyTicked })` in `src/tracker/lib/firstSetHint.ts`. Proof: new
-  `test/tracker/firstSetHint.test.ts`: total 0, not editing, nothing ticked shows it (scenario "first workout shows
-  the hint"); after a tick it goes (scenario "the hint goes after a tick"); total 1 hides it (scenario "no hint
-  later"); negative: an edit never shows it. Still works: "watch shows the picked workout" (flow part w).
-
+- [ ] 5.1 In `src/app/session/active.tsx`: on mount, when `!isCorrecting({ editingSessionId, pastLog })`, read
+  `getWorkoutCounts(todayISO()).total` once; when it is 0, the first set row of the first exercise card shows a small
+  accent callout "Do your set, then tap this box." with an arrow to its tick box, until any set is ticked or the
+  workout ends; the screen stays scrolled to the top for a workout started from "Pick exercises" (pass the same
+  no-scroll flag R-436's prefill uses). Rule in a pure `showsFirstSetHint({ finishedTotal, correcting, anyTicked })` in
+  `src/tracker/lib/firstSetHint.ts`. Proof: new `test/tracker/firstSetHint.test.ts`: total 0, not correcting, nothing
+  ticked shows it (scenario "first workout shows the hint"); a tick hides it (scenario "the hint goes after a tick");
+  total 1 hides it (scenario "no hint later"); negative: an edit or a past log never shows it. Still works: "watch
+  shows the picked workout" (flow part w).
 ## 6. Tests and UAT on both platforms (apps/mobile/qa, .maestro, .github)
 
 - [ ] 6.1 Android UAT: add `apps/mobile/qa/uat-rel-f438a-pick.yaml` and a part `part_uf438a` in
@@ -171,6 +178,21 @@ file. Work in a fresh worktree of origin/main. Stage path-scoped; never `git add
   exercise", "still works: a long-time member with many workouts and no routines" (the demo + 500 workouts profile).
   Any red that comes from a test's own setup gets a row in `docs/TIME-LOST/time-lost-to-faulty-tests.md` the same day.
 
+- [ ] 6.4 Before the whole run: grep `apps/mobile/qa/*.yaml` and `.maestro/**/*.yaml` for waits that only look at the
+  screen (`visible:` or `extendedWaitUntil`) and name "Start empty workout" (known: `brand-theme.yaml:69`,
+  `ios-first-screens.yaml:51`); add a `scrollUntilVisible` for "Start empty workout" before each. Proof: the grep in
+  the commit message lists each changed flow; the whole run passes.
+- [ ] 6.5 Extra UAT steps in `uat-rel-f438a-pick.yaml` (each with a picture): (n) after step (j), 2 workouts from
+  "Pick exercises" in a row bring the full card back (scenario "member goes back to body parts"); (o) start Chest
+  again: Barbell Bench Press shows the previous numbers (scenario "an exercise done before"); (p) search "zzz press",
+  "Create “zzz press”" opens the workout and the new-exercise form (scenario "create from search"); (q) tap a picture:
+  the demo opens, close keeps the picks (scenario "picture opens the demo"); (r) airplane mode: the card and "Next"
+  work (scenario "offline"); (s) a QA trainer plan (the `ugym` part's QA link) not followed: "Up next" stays on top
+  with the slim row (scenario "member with a trainer plan, not followed"); (t) the widget start: open a routine from
+  the home-screen widget QA link with "Pick exercises" under it, tap Back to "Pick exercises", tap "Start workout":
+  the open-workout question shows (scenario "a workout is already open"). Scenario "second phone or restored backup":
+  unit test that `startsFromRoutines` reads only restored rows (`bodyPartCard.test.ts`).
+
 ## 7. Words, help and notes (deploy/panel, apps/mobile, docs)
 
 - [ ] 7.1 Member words: every new word in this change is exactly as quoted in proposal.md "Words members read" and
@@ -179,11 +201,29 @@ file. Work in a fresh worktree of origin/main. Stage path-scoped; never `git add
   a routine, or "Start empty workout".' with 'Open the Workout tab. Tap the body parts you want to train, tap "Next",
   then tap your exercises. Or tap "Start empty workout".' in the same commit as the app code. Proof: grep shows the
   new line once and the old line nowhere.
+- [ ] 7.2b Help words (promises.md items 4, 5, 7, 8) in `deploy/panel/helpArticles.js`: line ~718 becomes 'If you
+  follow a plan, or start most workouts from a routine, the Up next card at the top shows your next routine. Tap "See
+  exercises" to check it before you tap Start.'; step 4 at ~684 becomes 'When you are done, tap "Finish workout". For
+  a workout that did not start from a routine, tap "Save as routine and finish" to keep its exercises, or "Just
+  finish".' (lands with part B; part A writes only step 1); the Muscle tips line ~853 and
+  `src/tracker/components/WorkoutPrefsCard.tsx` ~490 get "when Up next shows a routine"; the article
+  "ready-today-and-quick-workout" (~966) gets `unreleased: 'R-372: switched off 5 Nov 2026'`. Proof: grep each new
+  line once.
 - [ ] 7.3 Member What's new draft (in `src/` What's new list, not live until release): "Pick the body parts you want
   to train on the Workout tab, then tap the exercises you want. The most common ones come first, with pictures."
   Proof: the What's new test file for the draft list stays green.
 - [ ] 7.4 PROGRESS.md waiting list: one line for F438 part A. docs/system-map rows F-phone-102, F-phone-234,
   F-phone-832 updated in the same push as the code. Proof: the system-map check in CI passes.
+
+- [ ] 7.5 R-436 line (spec "The remembered workout's line"; owner question 3): in
+  `src/tracker/services/emptyWorkoutMemory.ts` replace `PREFILL_LINE` with a function `prefillLine(atMs, nowMs)`
+  giving "We added the exercises you did on <weekday>." (0 to 6 days) or "... on <d Mon>." (older; with the year when
+  not this year); update every caller and `apps/mobile/qa/uat-rel-r444-empty-workout.yaml`,
+  `uat-rel-r436-a-memory.yaml` and any flow that waits for "from your last empty workout". Proof: unit tests for the
+  two forms; parts u436 and u444 pass. If the owner picks B (keep the line), skip this task and write that here.
+- [ ] 7.6 `apps/dashboard/src/crm/brand/BrandingScreen.tsx` ~184: "This is how members will see the Workout tab."
+  becomes "This shows your colours on the Workout tab."; `branding/mettleup/store/listing-draft.txt` line FULL11
+  becomes "Each exercise shows the kilos to beat.". Proof: grep; dashboard tests green.
 
 ## 8. Preview, land, verify (.github, docs)
 

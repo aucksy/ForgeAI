@@ -89,6 +89,10 @@ worked out again each time the tab comes into view, from data on the phone only.
 - **WHEN** a member finishes a body-part workout and saves it as a routine
 - **THEN** that workout still counts as not started from a routine (saving does not link the finished workout)
 
+#### Scenario: member with a trainer plan, not followed
+- **WHEN** a gym sent a trainer plan with routines and the member does not follow it
+- **THEN** "Up next: <the trainer's day>" stays on top as today, and the slim body-part row shows under it
+
 #### Scenario: member who follows a plan
 - **WHEN** a member who follows a plan (a gym's plan or a program) opens the Workout tab
 - **THEN** the Up next card shows as today, and the slim body-part row with the "Start empty workout" link shows under it in place of today's "Start empty workout" button
@@ -100,18 +104,6 @@ worked out again each time the tab comes into view, from data on the phone only.
 #### Scenario: still works: a long-time member with many workouts and no routines
 - **WHEN** a member with 500 finished empty workouts and no routines opens the Workout tab
 - **THEN** the full card shows on top; "Start empty workout" in the card starts the remembered empty workout as today
-
-#### Scenario: gym colour reaches the drawings
-- **WHEN** a member of a gym with its own colour opens the Workout tab
-- **THEN** the lit muscles in the 6 tiles use the gym's accent colour, the same colour as the app's buttons
-
-#### Scenario: female figure
-- **WHEN** a member chose the female figure in Profile, "Body figure"
-- **THEN** every tile draws the female figure
-
-#### Scenario: light look
-- **WHEN** the app shows its light look
-- **THEN** the tiles use the light body colours of the Progress body map and stay readable
 
 ### Requirement: Slim card for members who start from routines
 A member who starts from routines SHALL see the Up next card on top exactly as today, and the body-part card in its
@@ -203,3 +195,12 @@ cards and their Start buttons, the Easy week notes and the muscle tips.
 #### Scenario: still works: new routine and find a plan
 - **WHEN** the member taps "New routine" or "Find a plan" below the card
 - **THEN** they open as today
+
+### Requirement: The remembered workout's line
+When "Start empty workout" fills the remembered exercises (R-436), the line SHALL read "We added the exercises you did
+on <day>." with the weekday ("Monday") for a workout in the 6 days before, else the short date ("3 Nov"). A workout
+started from "Pick exercises" SHALL be remembered the same way as an empty workout (owner question 3, pick A).
+
+#### Scenario: after a body-part workout
+- **WHEN** a member finished a Chest and Arms workout from "Pick exercises" on Monday and taps "Start empty workout" on Wednesday
+- **THEN** the workout opens with those exercises and the line "We added the exercises you did on Monday." with "Start blank"

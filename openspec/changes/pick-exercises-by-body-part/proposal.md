@@ -31,7 +31,8 @@ theme ... top notch professional quality."
   today. Under it, the body-part card is one slim row (tap it to open the full card) with the "Start empty workout"
   link under it.
 - In the member's very first workout: one hint on the first set, "Do your set, then tap this box."
-- Gym owner, staff, trainer, HQ: nothing changes on their screens. A member's workouts reach the gym panel's "last
+- Gym owner, staff, trainer, HQ: nothing changes on their screens, except one caption on the panel's branding
+  preview ("This shows your colours on the Workout tab."). A member's workouts reach the gym panel's "last
   workout" exactly as today.
 
 **Who sees what** (full table in design.md).
@@ -58,12 +59,16 @@ so it reads "Which body parts do you want to train?".
 
 **Questions (each with my pick).**
 1. When does the body-part card get smaller? A (my pick): it follows what the member does. When 2 of their previous
-   3 workouts started from a routine, "Up next" goes on top and the card becomes one slim row; when they go back to
-   body parts, the full card comes back. B: it gets smaller once the member has 3 saved routines. A is better
-   because saving routines does not mean using them; A watches what they really tap, and it can go both ways.
-2. "Start empty workout" becomes a small link inside the body-part card for members without a plan (my pick, A), or
-   stays a big button above the card (B)? A puts the body parts first, as you asked; the words and what it does do
-   not change.
+   3 workouts started from a routine, or they follow a plan or have a gym trainer's plan, "Up next" stays on top and
+   the card becomes one slim row; when they go back to body parts, the full card comes back. B: it gets smaller once
+   the member has 3 saved routines. A is better: saving routines does not mean using them, and A can go both ways.
+2. "Start empty workout" fills in the exercises of the previous empty workout today. After this change a body-part
+   workout counts too, so the line changes from "We added the exercises from your last empty workout." to "We added
+   the exercises you did on Monday." A (my pick): one memory and the new line ("last" also breaks the word rule). B:
+   keep a separate memory for body-part workouts and today's line; more code and two lists to explain.
+
+Decided by me (UX): "Start empty workout" becomes a small link inside the card, same words and same behaviour.
+Gym trainer plans keep "Up next" on top (a paid Pro promise). Widgets and reminders keep today's "Up next".
 
 ## Why
 
@@ -126,6 +131,6 @@ flows that tap "Start empty workout" keep working (the words stay). Linked chang
 Lane: Full
 Chat: 7b8d92ef-fd93-48f7-90dc-a3f4be129f29
 Source: new work
-Critic review: pending
+Critic review: done 17 Dec 2026 (review.md, promises.md; every fix applied)
 Preview: yes: it changes what a member sees and does on the Workout tab
 Design board: https://claude.ai/artifact/Sfi12ftceLsEXnVcdkF6gw (slug cfdbff49-6285-4d30-ad42-dc6dcb8ec2e0)

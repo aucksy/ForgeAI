@@ -78,6 +78,10 @@ tray and the button SHALL stay in place while the list scrolls.
 - **WHEN** the member taps "Start workout" twice quickly
 - **THEN** exactly one workout opens
 
+#### Scenario: a workout is already open
+- **WHEN** a workout is open (for example started from the home-screen widget) and the member taps "Start workout" on "Pick exercises"
+- **THEN** the app asks as it does for every other start; "Resume" opens the open workout and nothing is replaced
+
 #### Scenario: start fails
 - **WHEN** the workout cannot be opened (the phone's storage refuses)
 - **THEN** the screen stays with the picks kept and shows the app's usual start error "Couldn't start the workout. Try again."; a new tap on the button tries again

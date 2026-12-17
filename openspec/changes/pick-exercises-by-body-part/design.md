@@ -96,8 +96,8 @@ One shared code base. Differences the builder must handle:
 - Back: Android's back button and the iPhone swipe from the left edge both leave "Pick exercises" (expo-router
   stack default); both keep the picks.
 - The tray and button sit above the bottom safe area (iPhone home bar) using the screen's safe-area inset.
-- With the search keyboard open, the button stays visible above the keyboard (`KeyboardAvoidingView`, behaviour
-  "padding" on iPhone, "height" on Android), as `add-exercise.tsx` does today.
+- With the search keyboard open, the button stays visible: the pinned-bar pattern of `add-exercise.tsx`
+  (`ScreenBottomHeld`, `usePinnedBarEnd`) and the root `KeyboardRoom` do it; no `KeyboardAvoidingView`.
 - Tap feel: `tap()` from `src/lib/haptics.ts` on both; Android may feel weaker; no difference in code.
 
 ## Decisions
@@ -137,19 +137,31 @@ pure `partExercises(all, part)` in `src/tracker/lib/partExercises.ts`: exercises
 `didYouMean` and `createOffer` unchanged. Rows are a new `PickRow` (picture opens `ExerciseDemoSheet`, name,
 equipment word, number badge) because `ExerciseListRow` shows the muscle and a trailing icon and is shared.
 
-**D7. Starting uses a new store action `startPicked(list)`.** It calls `startEmpty()` (the workout opens at once,
-R-444 pattern) and then builds the cards with `buildDraftExercise(ex, 3, …)` while the workout is untouched (the
-same guard `startEmptyRemembered` uses). `startedEmpty` stays true, so R-436 remembers the list at finish; part B's
-"Do it again" relies on this. A ref blocks a second tap until the route changes. `addExercises` is not changed.
+**D7. Starting builds first, then opens in one step (review.md items 1-3).** `startPicked(list)` copies `startQuick`:
+build every card with 3 sets, then open the workout in one `set()` with `startedEmpty: true` (R-436 remembers it;
+part B's "Do it again" relies on this). Before it, the screen runs `hydrate()` and `askAboutOpenWorkout()`, like every
+other start, so an open workout is never replaced. The button shows its loading state; the picks clear only after the
+workout opened. Alternative: open at once and fill after (R-444 pattern). Rejected: the screen scrolls to the last
+card, hides the hint, and an early "+ Add exercise" drops the picks.
 
 **D8. "Create" from search starts first, then opens the existing form.** `startPicked(picks)` then
 `router.push('/library/new?for=workout&name=<typed>')`, the same path "Add exercise" uses today, so Save adds the
 new exercise to the open workout.
 
-**D9. The first-set hint reads the finished-workout count once.** `active.tsx` reads `getWorkoutCounts().total` on
-mount; when it is 0 and the workout is not an edit, the first set row of the first card shows the hint until any set
-is ticked. No stored flag: the next workout has a finished row, so the hint cannot come back. The watch gets nothing
-new.
+**D9. The first-set hint reads the finished-workout count once.** `active.tsx` reads
+`getWorkoutCounts(todayISO()).total` on mount; when it is 0 and `!isCorrecting({ editingSessionId, pastLog })`, the
+first set row shows the hint until any set is ticked. No stored flag. The watch gets nothing new.
+
+**D12. Trainer plans keep "Up next" (promises.md item 1).** A member with any routine in a gym-plan folder counts
+as "starts from routines", so the trainer's day stays on top (a paid Pro promise on the website hero).
+
+**D13. No flash on a cold open (review.md item 6).** The card slot renders nothing until the plan read and the
+start-kinds read answer; if they give up after the retry, the full card shows. `topCard` also hides `emptyPlan`, and
+`WorkoutRoutines` gets an empty Up-next reference when the full card shows, so no "Up next" tag sits under a hidden
+card. Widgets, reminders, app-icon shortcuts and the watch keep today's "Up next" (outside the tab).
+
+**D14. One remembered workout, a true line (owner question 3, pick A).** Body-part workouts and empty workouts share
+the R-436 memory; the line becomes "We added the exercises you did on <day>." (no "last").
 
 **D10. Words.** Every new member word is in the proposal and went through member-words (Gemini style pass, draft3).
 The slim row reuses the heading, so it adds no words. The help article line changes to: 'Open the Workout tab. Tap
