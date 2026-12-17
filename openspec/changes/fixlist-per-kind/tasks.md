@@ -206,3 +206,7 @@ land/fixlist-per-kind).
   the code reads main and land/ branches (D4, critic A1; the new block's own header says so). Answer: built exactly as
   the tested plan (words only, no behaviour); the archive step rewrites them to "main and land/ branches" together
   with the system map journeys (critic C13).
+- The card block of task 0.2 names gates G6_uat and G7_verify; the card check (pre-push hook and CI) wants the
+  template's G6_proven and G7_delivered and refused the first push. Answer: renamed to G6_proven and G7_delivered
+  (still not done, empty proof), as in docs/changes/_TEMPLATE.json and change 4's card R-1069; task 4.3's G6 and G7
+  are these two.

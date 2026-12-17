@@ -38,7 +38,7 @@
     "G3_tests_first": {"done": false, "evidence": ""},
     "G4_build": {"done": false, "evidence": ""},
     "G5_review": {"done": false, "evidence": ""},
-    "G6_uat": {"done": false, "evidence": ""},
-    "G7_verify": {"done": false, "evidence": ""}
+    "G6_proven": {"done": false, "evidence": ""},
+    "G7_delivered": {"done": false, "evidence": ""}
   }
 }
