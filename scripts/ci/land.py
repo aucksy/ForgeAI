@@ -21,8 +21,10 @@ every branch); .github/workflows/land.yml runs this script after every CI run an
   rebase conflict                      -> stop, say so, branch kept
   docs/LAND-PAUSED.md on main          -> nothing lands but land/release-* (a release between his approval and the
                                          tag: only its version bump lands)
-  a fault-log lock owed past 7 days    -> held (R-993): only a branch that builds an overdue lock, a release branch or
-                                         a "Fixes red:" tip lands (owed_hold)
+  a fault-log lock owed past 7 days    -> held (R-993) when the branch's own files touch the lock's area (app code
+                                         or phone tests; app or server code or JS test files; cards; checks; every
+                                         file for other causes; wait-guard); a branch that builds an overdue lock, a
+                                         release branch or a "Fixes red:" tip lands (owed_hold, test_faults.lock_area)
   phone tests (R-1067)                 -> a branch whose own diff touches apps/mobile/src, apps/dashboard/src,
                                          apps/mobile/qa or .maestro/ios: flows_to_check.py --json (from main, on the
                                          branch's files) names its Android parts (both phones; a whole run when broad
@@ -230,14 +232,19 @@ def emergency_reason(message):
 
 
 # R-993 (owner, 11 Dec 2026, "go with all 5 of your picks"): a fault-log lock may stay owed 7 days at most; after that
-# the robot lands nothing else until it is built. A branch that builds one of the overdue locks (its log gives that row
-# a lock commit) still lands, and so do release branches and red-main fixes ("Fixes red: <run>" on the tip).
+# the robot holds the branches it touches until it is built. wait-guard (R-1073, F406 decision 39, 17 Dec 2026): an
+# overdue lock holds only a branch whose own files touch its area (test_faults.lock_area: app code or phone tests;
+# app or server code or JS test files; cards; checks; every file for other causes), so the work that builds locks
+# keeps landing.
+# A branch that builds one of the overdue locks (its log gives that row a lock commit) still lands, and so do release
+# branches and red-main fixes ("Fixes red: <run>" on the tip).
 FAULT_LOG = "docs/qa/test-faults.jsonl"
 FIXES_RED_RE = re.compile(r"(?i)Fixes red:\s*#?\d+")
 
 
-def owed_hold(main_rows, branch_rows, branch, tip_message, today):
-    """None, or why this branch is held. PURE."""
+def owed_hold(main_rows, branch_rows, branch, tip_message, today, paths=None):
+    """None, or why this branch is held. PURE. paths: the branch's own changed files (merge-base..head); None (not
+    known) holds for every overdue lock, as before wait-guard."""
     import test_faults as tf
     late = tf.overdue(main_rows, today)
     if not late or is_release_branch(branch) or FIXES_RED_RE.search(tip_message or ""):
@@ -245,10 +252,16 @@ def owed_hold(main_rows, branch_rows, branch, tip_message, today):
     built = {r.get("id") for r in branch_rows if tf.SHA_RE.match(str(r.get("lock", "")))}
     if any(r["id"] in built for r in late):
         return None
-    names = "; ".join(f"{r['id']} ({r['cause']}, owed by {r['lock'][5:]}, due {tf.owed_due(r)})" for r in late[:6])
-    return (f"held: {len(late)} fault-log lock(s) owed past 7 days: {names}{' ...' if len(late) > 6 else ''}. "
-            "Build one (the check, then its commit as the row's lock in docs/qa/test-faults.jsonl) on this branch or "
-            "on its own land branch; this branch lands once none is overdue.")
+    if paths is not None:
+        late = [r for r in late if tf.holds(r, paths)]
+        if not late:
+            return None
+    names = "; ".join(f"{r['id']} ({r['cause']}, owed by {r['lock'][5:]}, due {tf.owed_due(r)}, holds branches that "
+                      f"change {tf.AREA_NAMES[tf.lock_area(r)]})" for r in late[:6])
+    return (f"held: {len(late)} fault-log lock(s) owed past 7 days touch this branch: {names}"
+            f"{' ...' if len(late) > 6 else ''}. Build one (the check, then its commit as the row's lock in "
+            "docs/qa/test-faults.jsonl) on this branch or on its own land branch; this branch lands once none that "
+            "touches it is overdue.")
 
 
 def remap_locks(text, mapping):
@@ -655,8 +668,13 @@ def state(branch, head, main_sha, paused, now, deadline=None):
     hold = None
     if action in ("land", "rebase", "rebase_land"):
         import test_faults as tf
+        own_base = git("merge-base", main_sha, head, check=False)
+        try:  # wait-guard: the branch's own files; not known (None) holds as before
+            own = git("diff", "--name-only", own_base, head).splitlines() if own_base else None
+        except LandError:
+            own = None
         hold = owed_hold(log_at(main_sha), log_at(head), branch, git("log", "-1", "--format=%B", head, check=False),
-                         tf.today_ist())
+                         tf.today_ist(), own)
         if hold:
             action = "held"
     return {"branch": branch, "head": head, "verdict": v, "action": action, "age": age, "retries": retries,

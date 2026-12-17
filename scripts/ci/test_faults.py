@@ -145,7 +145,8 @@ def row_problems(r):
 
 # ---------------------------------------------------------------- R-993: owed locks expire, weekly repeats
 # Owner, 11 Dec 2026 ("go with all 5 of your picks"): a lock may stay owed 7 days at most; then the landing robot
-# (land.py) holds other work until it is built. Rows logged before 11 Dec start their 7 days on 11 Dec.
+# (land.py) holds the land branches that touch its area (lock_area, wait-guard) until it is built. Rows logged before
+# 11 Dec start their 7 days on 11 Dec.
 FAIR_START = "2026-12-11"
 OWED_DAYS = 7
 NOT_REPEATS = ("app-bug", "inherited-red", "cloud-machine", "unknown")
@@ -167,6 +168,63 @@ def owed_due(r):
 def overdue(rows, today):
     """PURE. Rows whose lock is still owed after their due day."""
     return [r for r in rows if str(r.get("lock", "")).startswith("owed:") and owed_due(r) < today]
+
+
+# wait-guard (R-1073, F406 decision 39, 17 Dec 2026): an overdue lock holds only the land branches whose own files
+# touch its area: the files its kind of fault comes back through. A phone test fault comes back when app code or a
+# phone test changes (TF-084: a sheet got shorter; TF-071: a What's new entry pushed a link out), so its area is the
+# folders the robot runs phone tests for (land.PHONE_DIRS) plus the journeys' own tests. A unit test fault comes back
+# through app or server code or a JS test file (robot tests in scripts/ are checks: a fixed date in a panel test cannot
+# come back through them); a card fault through cards; a checker fault through checks. A branch that changes
+# none of those (scripts, workflows, docs, plans) cannot bring that fault back, and holding it only stopped the work
+# that builds the locks (on 19 Dec 2026 every waiting land branch would have stopped for TF-070 and TF-071). A cause
+# with no area here holds every branch, as before (the safe default).
+PHONE_AREA = re.compile(r"^(apps/mobile/src/|apps/dashboard/src/|apps/dashboard/e2e-live/|apps/mobile/qa/|\.maestro/)")
+TESTS_AREA = re.compile(r"^(apps/|deploy/|packages/|supabase/)|(\.test|\.spec)\.[cm]?[jt]sx?$")
+PHONE_WORKFLOWS = ("qa-device.yml", "qa-journeys.yml", "ios.yml", "ios-release.yml")
+TEST_CAUSES = ("flow-scroll", "flow-timing", "part-leans-on-earlier-part", "new-test-not-run-alone",
+               "fixture-fixed-date", "test-expects-old-words", "test-missing-native-stub", "test-typecheck",
+               "outside-service-blip")
+CHECK_CAUSES = ("checker-reads-system-ui", "checker-wrong-rule", "whole-run-cancelled")
+AREA_NAMES = {"phone": "app code or phone tests (apps/mobile/src/, apps/dashboard/src/, apps/dashboard/e2e-live/, "
+                       "apps/mobile/qa/, .maestro/)",
+              "tests": "app or server code or a JS test file (apps/, deploy/, packages/, supabase/, *.test.*, "
+                       "*.spec.*)",
+              "cards": "change cards (docs/changes/)",
+              "checks": "checks (scripts/, .github/, apps/mobile/qa/, test files)",
+              "all": "any file"}
+
+
+def lock_area(r):
+    """PURE. The area of this row's lock: a phone workflow's test fault "phone"; another test fault "tests"; card
+    paperwork "cards"; a checker fault "checks"; any other cause "all" (every branch)."""
+    cause = r.get("cause")
+    if cause in TEST_CAUSES:
+        return "phone" if r.get("workflow") in PHONE_WORKFLOWS else "tests"
+    if cause == "card-paperwork":
+        return "cards"
+    if cause in CHECK_CAUSES:
+        return "checks"
+    return "all"
+
+
+def in_area(area, path):
+    """PURE. Whether one changed file is in an area."""
+    if area == "phone":
+        return bool(PHONE_AREA.search(path))
+    if area == "tests":
+        return bool(TESTS_AREA.search(path))
+    if area == "cards":
+        return path.startswith("docs/changes/")
+    if area == "checks":
+        return is_check_path(path)
+    return True
+
+
+def holds(r, paths):
+    """PURE. Whether this overdue row holds a land branch whose own changed files are `paths`."""
+    area = lock_area(r)
+    return area == "all" or any(in_area(area, p) for p in paths or [])
 
 
 # F406 part 1 (flaky-fence-honest-results, owner's yes 16 Dec 2026): an unexplained red (verdict UNKNOWN) gets a verdict
@@ -243,7 +301,8 @@ def report(rows, today=None, days=30, lock_dates=None):
     for r in rs:
         if str(r.get("lock", "")).startswith("owed:"):
             lines.append(f"OWED: {r['id']} ({r['cause']}) lock owed by {r['lock'][5:]}, due {owed_due(r)}"
-                         + (" OVERDUE: the landing robot holds other work" if owed_due(r) < today else ""))
+                         + (f" OVERDUE: the landing robot holds land branches that change "
+                            f"{AREA_NAMES[lock_area(r)]}" if owed_due(r) < today else ""))
     return lines
 
 
@@ -403,7 +462,8 @@ def main(argv=None):
     if a.cmd == "overdue":
         late = overdue(rows, today_ist())
         for r in late:
-            print(f"OVERDUE: {r['id']} ({r['cause']}) lock {r['lock']} was due {owed_due(r)}")
+            print(f"OVERDUE: {r['id']} ({r['cause']}) lock {r['lock']} was due {owed_due(r)}; it holds land branches "
+                  f"that change {AREA_NAMES[lock_area(r)]}")
         print("no lock is past its 7 days" if not late else f"{len(late)} locks past their 7 days")
         return 1 if late else 0
     if a.cmd == "weekly":

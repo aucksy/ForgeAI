@@ -1,0 +1,73 @@
+{
+  "id": "R-1073",
+  "title": "An owed test lock holds only the work it touches",
+  "lane": "standard",
+  "family": "PRESSURE-RULE-STOPS-UNRELATED-WORK: one late test lock held every land branch (F406 change 8)",
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "landing robot script, fault log and landing doc only; no app code",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "openspec/changes/wait-guard",
+    "F406"
+  ],
+  "approved_by": "",
+  "status": "active",
+  "session_id": "b0462479-b45d-45de-bf02-6f05ca40ed66",
+  "dark": false,
+  "file_boundary": [
+    "openspec/changes/wait-guard/.openspec.yaml",
+    "openspec/changes/wait-guard/tasks.md",
+    "openspec/changes/wait-guard/replay.txt",
+    "openspec/changes/wait-guard/verify.md",
+    "docs/changes/R-1073.json",
+    "docs/qa/test-faults.jsonl",
+    "docs/LANDING.md",
+    "docs/system-map/features.json",
+    "scripts/ci/land.py",
+    "scripts/ci/test_faults.py",
+    "scripts/ci/test_land.py",
+    "scripts/ci/test_test_faults.py"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/wait-guard/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/wait-guard/review.md (goldfish-critic, 17 Dec 2026)"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

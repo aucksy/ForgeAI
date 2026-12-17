@@ -36,9 +36,14 @@ or changed test file alone. Turn it on once per clone: `git config core.hooksPat
 checkout on the laptop has it; every worktree of it shares it). Never push with `--no-verify`.
 
 **Owed locks expire (R-993, owner 11 Dec 2026):** every row of `docs/qa/test-faults.jsonl` whose lock is `owed:` is
-due 7 days after its date (rows from before 11 Dec: 7 days after 11 Dec). Once one is overdue, the robot holds every
-other land branch ("held: ... TF-nnn ...") until a branch builds an overdue lock (the check, plus its commit as the
-row's lock). Release branches and a tip that says `Fixes red: <run>` still land. See what is due:
+due 7 days after its date (rows from before 11 Dec: 7 days after 11 Dec). Once one is overdue, the robot holds each
+land branch whose own files touch that lock's area ("held: ... TF-nnn ..."; wait-guard, 17 Dec 2026): a phone test
+fault holds branches that change app code or phone tests (apps/mobile/src/, apps/dashboard/src/,
+apps/dashboard/e2e-live/, apps/mobile/qa/, .maestro/); another test fault, branches that change apps/, deploy/,
+packages/, supabase/ or a .test/.spec file; a card fault, branches that change docs/changes/; a checker fault,
+branches that change checks; any other cause, every branch. It holds them until a branch builds that lock (the
+check, plus its commit as the row's lock). Release branches and a tip that says `Fixes red: <run>` still land. See
+what is due:
 `python scripts/ci/test_faults.py report` (each OWED line shows its due day) or `test_faults.py overdue`.
 
 ## Phone tests before landing (R-1067, 16 Dec 2026)

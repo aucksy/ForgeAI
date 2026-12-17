@@ -130,6 +130,67 @@ class OwedLocksExpire(unittest.TestCase):
         self.assertFalse(tf.is_check_path("apps/mobile/src/app/index.tsx"))
 
 
+class LockAreas(unittest.TestCase):
+    """wait-guard (R-1073, F406, 17 Dec 2026): an overdue lock holds only land branches that touch its area."""
+
+    def r(self, cause, workflow):
+        return dict(row(1, cause=cause), workflow=workflow)
+
+    def test_phone_workflows_give_the_phone_area(self):
+        for wf in ("qa-device.yml", "qa-journeys.yml", "ios.yml", "ios-release.yml"):
+            self.assertEqual(tf.lock_area(self.r("flow-scroll", wf)), "phone", wf)
+
+    def test_other_test_faults_give_the_tests_area(self):
+        for c in ("fixture-fixed-date", "test-typecheck", "test-missing-native-stub", "outside-service-blip"):
+            self.assertEqual(tf.lock_area(self.r(c, "ci.yml")), "tests", c)
+
+    def test_cards_checks_and_causes_with_no_area(self):
+        self.assertEqual(tf.lock_area(self.r("card-paperwork", "release-apk.yml")), "cards")
+        for c in ("checker-reads-system-ui", "checker-wrong-rule", "whole-run-cancelled"):
+            self.assertEqual(tf.lock_area(self.r(c, "ci.yml")), "checks", c)
+        for c in ("lint-not-run-before-push", "doc-list-missing-row", "app-bug", "inherited-red", "cloud-machine",
+                  "unknown"):
+            self.assertEqual(tf.lock_area(self.r(c, "ci.yml")), "all", c)
+
+    def test_every_scoped_cause_is_a_known_cause_and_every_area_has_a_name(self):
+        self.assertEqual(set(tf.TEST_CAUSES) - set(tf.CAUSES), set())
+        self.assertEqual(set(tf.CHECK_CAUSES) - set(tf.CAUSES), set())
+        self.assertEqual(set(tf.AREA_NAMES), {"phone", "tests", "cards", "checks", "all"})
+
+    def test_in_area_reads_one_file(self):
+        yes = {"phone": ("apps/mobile/src/a.ts", "apps/dashboard/src/x.tsx", "apps/dashboard/e2e-live/s.mjs",
+                         "apps/mobile/qa/a.yaml", ".maestro/ios/a.yaml"),
+               "tests": ("apps/mobile/src/a.ts", "apps/hq/public/app.js", "deploy/panel/pay.js",
+                         "supabase/migrations/1.sql", "packages/x/a.ts", "tools/x.test.mjs"),
+               "cards": ("docs/changes/R-1.json",),
+               "checks": ("scripts/ci/x.py", ".github/workflows/ci.yml", "apps/mobile/qa/r705_narrow.py"),
+               "all": ("docs/x.md", "anything")}
+        no = {"phone": ("deploy/panel/worker.js", "scripts/ci/land.py", "apps/hq/public/app.js", "docs/x.md"),
+              "tests": ("scripts/ci/land.py", "scripts/ci/test_land.py", ".github/workflows/ci.yml", "docs/x.md",
+                        "openspec/changes/x/tasks.md"),
+              "cards": ("docs/x.md", "scripts/ci/x.py"),
+              "checks": ("docs/qa/test-faults.jsonl", "apps/mobile/src/a.ts", "docs/x.md")}
+        for area, paths in yes.items():
+            for p in paths:
+                self.assertTrue(tf.in_area(area, p), (area, p))
+        for area, paths in no.items():
+            for p in paths:
+                self.assertFalse(tf.in_area(area, p), (area, p))
+
+    def test_holds_reads_the_branch_files(self):
+        ph = self.r("flow-timing", "ios.yml")
+        self.assertTrue(tf.holds(ph, [".maestro/ios/a.yaml"]))
+        self.assertTrue(tf.holds(ph, ["apps/mobile/src/a.ts"]))
+        self.assertFalse(tf.holds(ph, ["scripts/ci/land.py", "docs/x.md"]))
+        self.assertFalse(tf.holds(ph, []))
+        self.assertTrue(tf.holds(self.r("app-bug", "ci.yml"), []))
+
+    def test_report_says_which_branches_an_overdue_lock_holds(self):
+        r = dict(row(1, date="2026-12-05", cause="flow-scroll"), workflow="qa-device.yml")
+        lines = tf.report([r], today="2026-12-19")
+        self.assertTrue(any("OVERDUE" in ln and "app code or phone tests" in ln for ln in lines), lines)
+
+
 class UnexplainedRedsExpire(unittest.TestCase):
     """F406 part 1: an UNKNOWN row is overdue 2 days after its date; rows from before 17 Dec 2026 never are."""
 
