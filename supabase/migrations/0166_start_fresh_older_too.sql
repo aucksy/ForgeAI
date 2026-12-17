@@ -2,7 +2,7 @@
 -- planning chat: asked "Should the reset also delete an older account like your parent's?", he picked "Yes, delete
 -- it": "I am testing on my mother or father's phone. They only have one account... I need to be able to use the same
 -- email address and be able to reset a member so I can use same email address to test the journey as a fresh member
--- again."). NOT APPLIED LIVE until the owner's yes naming it. Re-runnable. Apply after 0165 (live).
+-- again."). APPLIED LIVE 17 Dec 2026 (owner yes in the build chat: "Yes, do both"). Re-runnable. Apply after 0165 (live).
 -- Test: supabase/tests/0165_start_test_member_fresh.sql (c15). Design: openspec/changes/start-as-new-member/design.md.
 -- Undo: re-run the owner_start_test_member_fresh part of 0165_start_test_member_fresh.sql.
 --

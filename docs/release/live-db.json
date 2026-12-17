@@ -3,7 +3,6 @@
  "live_up_to": "0090",
  "live_up_to_why": "docs/system-map/LIVE-STATE.md (catalog read 2026-11-25): every function HQ calls (53) is present on the live database; of the files up to 0090 only 0046 was found absent. Files up to 0090 count as live except those in not_live_known.",
  "not_live_known": {
-  "0166": "F395 older accounts too (owner chose \"Yes, delete it\" 17 Dec 2026); waits for his yes naming 0166",
   "0046": "LIVE-STATE.md 25 Nov: member_gym_pack absent (not live)",
   "0091": "LIVE-STATE.md 25 Nov: not live",
   "0092": "LIVE-STATE.md 25 Nov: not live",
@@ -15,6 +14,7 @@
   "0145": "R-808: needs his yes, not applied"
  },
  "migrations": {
+  "0166": "17 Dec 2026 applied by build chat af7fa1ce in the Supabase SQL editor (aucksy's Project, production), owner yes in this chat (\"Yes, do both\"): Success; live function has no OLDER check, Crispy Curves lock present",
   "0058": "docs/system-map/LIVE-STATE.md 'Whole-system facts (read 2026-11-25)': catalog read shows these files live",
   "0059": "docs/system-map/LIVE-STATE.md 'Whole-system facts (read 2026-11-25)': catalog read shows these files live",
   "0060": "docs/system-map/LIVE-STATE.md 'Whole-system facts (read 2026-11-25)': catalog read shows these files live",
