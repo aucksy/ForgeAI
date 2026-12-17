@@ -36,8 +36,13 @@
     "supabase/tests/0165_start_test_member_fresh.sql",
     "supabase/tests/security.sql"
   ],
-  "screens": ["admin member page", "Joined in the app card"],
-  "neighbour_screens": ["Members list"],
+  "screens": [
+    "admin member page",
+    "Joined in the app card"
+  ],
+  "neighbour_screens": [
+    "Members list"
+  ],
   "iphone": {
     "machine_tag": "",
     "tag": "none",
@@ -46,14 +51,170 @@
     "real_iphone": []
   },
   "gates": {
-    "G0_family": {"done": true, "evidence": "proposal.md Mentor view"},
-    "G1_design": {"done": true, "evidence": "design.md"},
-    "G2_goldfish": {"done": true, "evidence": "review.md"},
-    "G3_tests_first": {"done": false, "evidence": ""},
-    "G4_build": {"done": false, "evidence": ""},
-    "G5_review": {"done": false, "evidence": "", "feel_findings": []},
-    "G6_proven": {"done": false, "evidence": ""},
-    "G7_delivered": {"done": false, "evidence": ""}
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Mentor view"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Tests before code, red in CI: database test alone on 5468fbf5e, run 49983905646: 'RESULT FAIL: owner_start_test_member_fresh is missing (0165 not built)'; panel unit tests alone on main, branch work/f395-panel-red run 49998766566: TS2305 'no exported member START_FRESH_WORDS / startFreshDoneWords'."
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Made on land/start-as-new-member. CI 49997713919 (5975a9e4e) all green: database 0165_start_test_member_fresh.sql RESULT PASS, 0132_remove_test_member.sql RESULT PASS (58 checks), security.sql RESULT PASS (9 checks); dashboard vitest 3036 passed; Playwright 455 passed incl. start-fresh-uat phone and computer."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "fresh-eyes-screens helper, 17 Dec 2026, role owner, moment 'testing onboarding again on a parent's phone', on the 18 UAT pictures of CI 49992301087 (no BEFORE pictures exist: R-915's were in a deleted temp folder). 21 findings, each listed in feel_findings; fixes in 6ddc83f3c and ee84d8b0c. Builder read every picture (phone and computer, English and Hinglish).",
+      "feel_findings": [
+        {
+          "screen": "Members list",
+          "what": "A1 the removed person still listed after each result",
+          "status": "fixed",
+          "fix": "the app was right (it pulls the list again); the UAT pretend server now drops the row as the real server does and asserts it is gone (6ddc83f3c)"
+        },
+        {
+          "screen": "Members list",
+          "what": "A2 the Remove test member line read like the new button's result",
+          "status": "fixed",
+          "fix": "the line now says the app account and workouts stay (6ddc83f3c; member-words with Gemini; Hinglish twin)"
+        },
+        {
+          "screen": "Members list",
+          "what": "A3 kept, mixed and no-account results looked like full success",
+          "status": "fixed",
+          "fix": "those lines get the panel's amber warning border; full success stays plain (ee84d8b0c; UAT asserts both)"
+        },
+        {
+          "screen": "admin member page",
+          "what": "B4 two look-alike red buttons",
+          "status": "not_a_problem",
+          "why": "owner-approved layout; each pop-up states the difference before anything happens"
+        },
+        {
+          "screen": "admin member page",
+          "what": "B5 Hinglish pop-up quoted the English button name",
+          "status": "fixed",
+          "fix": "it quotes \"Test member hatao\" (6ddc83f3c)"
+        },
+        {
+          "screen": "admin member page",
+          "what": "B6 the phone pop-up is mostly empty",
+          "status": "not_a_problem",
+          "why": "every panel phone pop-up is the shared full-height Sheet with buttons at the thumb; one odd pop-up would be worse"
+        },
+        {
+          "screen": "admin member page",
+          "what": "B7 the cannot-undo sentence lists five cases",
+          "status": "not_a_problem",
+          "why": "each case is a real, different reason an account is kept; the result line names the one that applied"
+        },
+        {
+          "screen": "admin member page",
+          "what": "B8 the pop-up does not say what happens on the parent's phone",
+          "status": "not_a_problem",
+          "why": "the phone steps come in the result line, at the moment they are used"
+        },
+        {
+          "screen": "Members list",
+          "what": "B9 the result line is a wall of text",
+          "status": "not_a_problem",
+          "why": "owner decision 17 Dec 2026 for this change: ship with the required function, no polish (tasks.md Open from build)"
+        },
+        {
+          "screen": "Members list",
+          "what": "B10 the result line has no close button and stays on the Joined tab",
+          "status": "not_a_problem",
+          "why": "it is one-time and leaves with the Members screen, as R-915's line"
+        },
+        {
+          "screen": "Members list",
+          "what": "B11 the mixed line does not name the kept account",
+          "status": "not_a_problem",
+          "why": "the panel must not show a person's e-mail or number from another account; the reason is named"
+        },
+        {
+          "screen": "Members list",
+          "what": "B12 no next step after success",
+          "status": "not_a_problem",
+          "why": "the line ends with the next step: clear the app on their phone"
+        },
+        {
+          "screen": "Joined in the app card",
+          "what": "B13 row buttons stretch full width",
+          "status": "not_a_problem",
+          "why": "they line up with the card edges, as R-915's button already did"
+        },
+        {
+          "screen": "Members list",
+          "what": "B14 the no-account line does not say why",
+          "status": "not_a_problem",
+          "why": "the panel cannot know why; the line gives the app's own path to delete the account"
+        },
+        {
+          "screen": "admin member page",
+          "what": "C15 No membership said several times",
+          "status": "not_a_problem",
+          "why": "older parts of the member page this change does not change"
+        },
+        {
+          "screen": "admin member page",
+          "what": "C16 DUES Fully paid with no plan",
+          "status": "not_a_problem",
+          "why": "older parts of the member page this change does not change"
+        },
+        {
+          "screen": "Members list",
+          "what": "C17 count and filter chip differ",
+          "status": "not_a_problem",
+          "why": "older parts of the Members list this change does not change"
+        },
+        {
+          "screen": "admin member page",
+          "what": "C18 the test-gym caption is small",
+          "status": "not_a_problem",
+          "why": "the caption is under both buttons and names them: These buttons only show on your test gym"
+        },
+        {
+          "screen": "admin member page",
+          "what": "C19 Start as new hides that it deletes",
+          "status": "not_a_problem",
+          "why": "the body says deletes twice and You cannot undo this in bold; the button is red"
+        },
+        {
+          "screen": "Joined in the app card",
+          "what": "C20 No orders yet repeated",
+          "status": "not_a_problem",
+          "why": "older part of the Joined card this change does not change"
+        },
+        {
+          "screen": "admin member page",
+          "what": "C21 three red buttons in one card",
+          "status": "not_a_problem",
+          "why": "Archive member is an older button this change does not change"
+        }
+      ],
+      "checks": {
+        "pictures": "18 UAT pictures read (CI 49992301087 artifact dashboard-uat-pictures, f395-*.png)",
+        "words": "member-words with Gemini gemini-4-argon: the no-account line and the new Remove test member line"
+      }
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "UAT on the pretend server, CI 49997713919: e2e/start-fresh-uat.spec.mjs phone and computer pass (done, kept, mixed, none results; Remove test member still works; Joined in the app card; Hinglish pop-up); database test covers every keep rule, the Crispy-Curves-only lock and the caller's Plus rows (fix 1414e0ad8)."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
   },
   "escapes": []
 }
