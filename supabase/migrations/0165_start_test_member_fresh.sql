@@ -19,7 +19,15 @@ set lock_timeout = '3s';
 
 create or replace function public._test_account_reset(p_uid uuid) returns void
   language plpgsql volatile security definer set search_path = public as $$
+declare
+  -- Build (CI 49992301087, test c19): 0124's Plus clean-up fires at trigger depth 1 for the auth.users cascade too
+  -- (foreign-key cascades fire their AFTER triggers when the outer statement ends). With an empty account it would
+  -- take the signed-in caller's own Plus rows. Nobody is signed in while the test account goes; then it is put back.
+  c_sub text := coalesce(current_setting('request.jwt.claim.sub', true), '');
+  c_all text := coalesce(current_setting('request.jwt.claims', true), '');
 begin
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', '', true);
   perform public.member_copy_trash_purge(now());
   insert into public.member_copy_trash (member_id, who, kind, item_id, v, data, edited_at, trashed_at)
   select m.member_id, (select public._copy_trash_who(au.email) from auth.users au where au.id = p_uid),
@@ -37,6 +45,8 @@ begin
   delete from public.profiles where id = p_uid;
   delete from auth.users where id = p_uid;
   perform set_config('mettleup.copy_trash_keep', '', true);
+  perform set_config('request.jwt.claim.sub', c_sub, true);
+  perform set_config('request.jwt.claims', c_all, true);
 end $$;
 revoke all on function public._test_account_reset(uuid) from public, anon, authenticated;
 
