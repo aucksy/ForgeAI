@@ -27,8 +27,12 @@ gym's card ("Join {gym}", "Verify your number with WhatsApp to join {gym}.", "Ve
 - THEN only "Join Crispy Curves" with "Verify with WhatsApp" shows, plus "Join a different gym"; no "Join your gym" card
 
 #### Scenario: carries on from the step left
-- WHEN the member taps "Verify with WhatsApp" on that card within 24 hours of a held join
-- THEN the join screen opens with the same name, number and benefit choices; a WhatsApp step still running shows its waiting card
+- WHEN the member taps "Verify with WhatsApp" on that card
+- THEN the join screen for that gym opens with the name they had typed or the account's name filled in; the number box is empty (no number is ever kept after "Verify later" or Back, as today); "Join and verify with WhatsApp" starts the WhatsApp step again
+
+#### Scenario: the name is never lost after Verify later
+- WHEN the member typed "Sita Sharma", tapped "Verify later", closed the app and opened the card the next day
+- THEN the join screen shows "Sita Sharma"
 
 #### Scenario: a different gym
 - WHEN the member taps "Join a different gym"
@@ -39,13 +43,22 @@ gym's card ("Join {gym}", "Verify your number with WhatsApp to join {gym}.", "Ve
 - THEN the remembered card does not show and the normal no-gym tab shows
 
 ### Requirement: The Gym section loads once, then shows all cards
-In a gym, the Gym section shows one row "Loading your gym…" with a spinner until the membership, busy, tip, offer and
-bring-a-friend cards have their first answer, or 4 seconds pass. Then all cards show at once. A pull to refresh keeps
-the cards on screen.
+In a gym, each time the Gym part draws, it shows one row "Loading your gym…" with a spinner until the membership,
+busy, tip, offer and bring-a-friend cards, the opening hours, "Message your gym" and the Diet plan row have their first
+answer (a part that is switched off or has no read counts at once), or 4 seconds pass. Then all show at once. A pull to
+refresh keeps them on screen. Hidden parts are hidden from screen readers too.
 
 #### Scenario: no card replaces another (owner's case F433)
 - WHEN a member who has not verified opens the Gym tab
 - THEN "Loading your gym…" shows, then "Verify your membership" and "Check in" show together; "Check in" never shows alone first
+
+#### Scenario: Shop part opens first
+- WHEN the gym's shop is on, the Shop part shows first, and the member opens "My gym" a minute later
+- THEN "Loading your gym…" shows first there, then all parts together (the wait starts when the Gym part draws)
+
+#### Scenario: switched-off cards
+- WHEN the gym has the busy, tip and friend cards switched off
+- THEN the wait ends as soon as the membership card, hours, message and diet rows answer; no 4-second wait
 
 #### Scenario: slow network
 - WHEN the server takes over 4 seconds
@@ -61,8 +74,9 @@ the cards on screen.
 
 ### Requirement: The gym logo offer comes after the first finished workout
 The pop-up that offers the gym's logo for the home screen never shows during sign-up or right after joining. It shows
-once per gym, when the member leaves the summary of a finished workout while in that gym, if this phone can add it
-and it was never offered. Settings, Your gym keeps "Add to your home screen" (L10).
+once per gym, after the first workout finished since this phone joined that gym (on the phone or the watch), when the
+member leaves the workout summary or the app next comes to the front, if this phone can add it and it was never
+offered. Settings, Your gym keeps "Add to your home screen" (L10).
 
 #### Scenario: no pop-up during sign-up (owner's case F423)
 - WHEN a member verifies with WhatsApp and joins a gym
@@ -71,6 +85,10 @@ and it was never offered. Settings, Your gym keeps "Add to your home screen" (L1
 #### Scenario: after the first finished workout
 - WHEN the member finishes their first workout in the gym and leaves the summary
 - THEN the logo pop-up shows once; after "Not now" it never shows again for that gym
+
+#### Scenario: a watch workout
+- WHEN the member's first workout in the gym is finished on the watch and synced
+- THEN the logo pop-up shows once the next time the app comes to the front
 
 #### Scenario: still works: logo in Settings
 - WHEN the member opens Settings, Your gym

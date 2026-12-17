@@ -29,8 +29,9 @@ F400, F425 and F426 and is built after this one lands.
 
 **What changes for a member (Android and iPhone).**
 - After Google (or Apple) sign-in, the first and last name are already filled in on the join screen.
-- The join screen heading says "Verify your gym membership to unlock MettleUp Plus" (iPhone: "... to unlock every
-  MettleUp feature", Apple's rule while iPhone payments are off). The gym's name and logo stay on the screen.
+- The join screen heading says "Verify your gym membership to unlock MettleUp Plus". iPhone says "Verify your gym
+  membership" with "Link the app to {gym} with one WhatsApp message." (verifying unlocks nothing on iPhone while iPhone
+  payments are off, so no unlock promise). The gym's name and logo stay on the screen.
 - Tapping "Join and verify with WhatsApp" goes straight to WhatsApp. A short "Opening WhatsApp…" shows for that moment.
   The "Open WhatsApp" button shows only if WhatsApp did not open, or the member comes back without sending.
 - Every waiting line on the number step says "Verifying your number…" (phone app, the join web page, the panel
@@ -41,9 +42,12 @@ F400, F425 and F426 and is built after this one lands.
 - Every name and phone box tells the phone what it is for, so the keyboard offers the saved name or number.
 - The Gym tab shows one "Loading your gym…" line, then all its cards at once. Nothing pops in or jumps.
 - After a half-done sign-up the Gym tab shows only the gym they started with ("Join Crispy Curves", "Verify with
-  WhatsApp"), which carries on from where they left. A small "Join a different gym" link opens the other ways.
+  WhatsApp"). It opens the join screen again with their name filled in (the number is never kept, as today). A small
+  "Join a different gym" link opens the other ways.
 - "Used MettleUp before? Bring back your workouts" goes from the welcome. Google or Apple sign-in brings workouts back.
-- Scanning the gym QR: Android opens MettleUp on Google Play with the gym kept; iPhone opens the TestFlight invite link.
+- Scanning the gym QR with an Android camera opens MettleUp on Google Play with the gym kept (only once the public Play
+  app is 0.83.0 or newer; the build reads that first). In WhatsApp or Instagram's own browser, and on iPhone, today's
+  gym page stays.
 
 **Who sees what and the other side:** design.md. Gym staff see nothing new; the join web page and the panel sign-in
 only change words.
@@ -54,31 +58,36 @@ after words in design.md, section "Words").
 **Time and money.** About 2 days of build and checks, both phones. Rs 0.
 
 **Questions (each with my pick).**
-1. iPhone QR: send iPhones to the TestFlight invite link (https://testflight.apple.com/join/g6kf32E3), and raise that
-   link's tester limit in App Store Connect from 5 to 1,000 so a gym's members can all get in? My pick: yes to both.
-   The other way: keep today's "coming soon" page with the gym's name until the App Store listing is live.
+1. iPhone QR. You asked for the TestFlight invite link. I push back: our own store rule says the iPhone build stays on
+   internal TestFlight until 3 Apple blockers are built (none is), the public link holds old 0.83.0, test builds expire
+   every 90 days, and Apple forbids giving test builds as part of a paid membership. A: keep today's iPhone gym page
+   (join on the web, or the desk adds them) until the App Store listing is live; then one setting sends iPhones to the
+   App Store. B: build the 3 blockers first (about 3 days, a separate change), then the invite link. My pick: A.
 2. Gym logo pop-up: once, after the first finished workout? My pick: yes. The other way: only in Settings, never a
    pop-up.
-
+3. Android Chrome QR scans skip the web "Become a member" page (they reach it from the app's own "Become a member"
+   button). My pick: yes. The other way: Android keeps the web page with a Play button (today).
 ## Mentor view
 
 - Right problem: yes. Every new member passes these screens; each flaw costs trust in the first two minutes.
 - Is the fix the whole family? F405 fixes every old-word line on the number step in all three surfaces (app, join web
   page, panel sign-in, English and Hinglish), not only the two he saw. F427 covers every name and phone box, not only
   the Gym tab. F433 covers every card of the Gym section, not only the membership card.
-- Simpler way: the F398 Android link needs only a switch turned on plus one rule for in-app browsers. The iPhone link
-  needs a new setting (the invite address) so the day the App Store listing is live, one setting moves it.
+- Simpler way: the F398 Android link needs only a switch turned on, after one read in Play Console. The iPhone already
+  has a setting (the App Store address) that moves it the day the listing is live.
 - What I would not build: a "Did WhatsApp open?" question, or a separate F399 screen. The heading change is enough.
-- Risk: Android in-app browsers (Google Lens, Instagram) can lose the gym code on the way to Play. Today they get a web
-  page for that reason. His decision is Android goes to Play; the app's own "Find my gym by number" covers a lost code,
-  so I follow his decision for every Android browser.
+- Risk: in-app browsers (WhatsApp, Instagram) open the Play web page inside the chat app, not the Play app, so they
+  keep today's page with its Play button. A camera scan opens Chrome, so the gym QR goes to Play as he asked.
+- Risk: if the public Play app is older than 0.83.0 or not live, a redirect would strand members; the build reads Play
+  Console first and keeps the switch off if not.
 - Recommendation: build as planned, Android and iPhone together, after his yes.
 
 ## Agreed-behaviour lock
 
 - L1 "Android goes straight to the Google Play Store" from the gym QR or link (R-1013, his "Yes to all", 6 Dec 2026,
   prototype v2.2 point 1; F398 row; R-1080 #19, 17 Dec).
-- L2 iPhone opens "the invite link for the time being" (R-1080 #19, 17 Dec 2026).
+- L2 iPhone opens "the invite link for the time being" (R-1080 #19, 17 Dec 2026). Conflicts with the iPhone store
+  rule (docs/ios/APP-STORE-LISTING.md:124-130, internal TestFlight only until 3 blockers): owner question Q1.
 - L3 The join screen keeps the approved Quiet list layout (board pick "Quiet list", 6 Dec 12:09; prototype v1796836800-d909).
 - L4 Second screen heading "Verify your gym membership to unlock MettleUp Plus", then the same steps, for a returning
   or a new member (F399 row, 16 Dec; R-1080 #20, 17 Dec).
@@ -98,12 +107,12 @@ One block per gap. Counted against what was agreed (the 2-per-build target) only
 agreement; his new asks are marked "new ask".
 
 - F397 name empty after sign-in. Against agreed (L6). Stage: tests (and user states). Why: the only flows that cover
-  it use the Google stand-in, which hands the name straight over (type TRIP-FAKED, already in the register, F406 row).
-  Second why: the welcome keeps the name in screen memory; the whole welcome is redrawn when the gym's colours arrive
-  (the app is rebuilt on each look change), and the name is lost. No plan named "the screen is redrawn" as a state.
-  Repeat type: the stage redesign is F406 2.2 (stand-ins only at the far edge). Fix to the stage here: the welcome's
-  user-state list gains "the app redraws in the gym's colours" (new type SCREEN-REDRAW-LOSES-INPUT), and the test sets
-  the name, redraws the screen and reads the name back.
+  it use the Google stand-in, which hands over the account and the name at the same moment (type TRIP-FAKED, already
+  in the register, F406 row). Second why (proven by code in review A1): the real Google sign-in marks the account
+  signed in before the name arrives; the join screen draws at once and reads the name only once, so the late name is
+  dropped. No plan named "the name arrives after the screen draws" as a state (new type LATE-DATA-IGNORED). Repeat
+  type: the stage redesign is F406 2.2 (stand-ins only at the far edge). Fix to the stage here: the stand-in gains a
+  "late name" mode in the real order, and the test draws the screen first and hands the name over after.
 - F398 Play link. Against agreed (L1). Type SWITCH-OFF-IN-TESTED-BUILD (in the register): tests force the switch on, his
   build runs the live setting (off). Repeat: the stage fix is F406's "switch truth" list. Here: the Gate lists every
   switch this change needs on, and the live check reads the live Worker setting, not a test copy.
@@ -123,18 +132,19 @@ agreement; his new asks are marked "new ask".
 - F437 two cards. Type PLAN-STATE-MISSING (repeat): "half-done sign-up, then the Gym tab" had no scenario in R-1060.
   Here: scenarios for each step left (join screen, waiting for WhatsApp).
 - Build 0.85.0 tally: against agreed in this change: F397, F398 (2; F399 counted from 16 Dec in the F406 review).
-  Register rows: D:/Brain/Dev-Framework/gap-register.md, two new types (SCREEN-REDRAW-LOSES-INPUT,
+  Register rows: D:/Brain/Dev-Framework/gap-register.md, two new types (LATE-DATA-IGNORED,
   WORDS-RULE-NOT-SCANNED) with this change id.
 
 ## What Changes
 
-- Member app (Android and iPhone, shared code): the join screen heading and lead line; the sign-in name kept through
-  the gym-colour redraw; a WhatsApp "opening" state on every screen that runs the WhatsApp step; "Verifying" words;
+- Member app (Android and iPhone, shared code): the join screen heading and lead line; the sign-in name taken when it
+  arrives after the screen draws; a WhatsApp "opening" state on every screen that runs the WhatsApp step; "Verifying" words;
   no saving line on the join path; the logo offer after the first finished workout; autofill hints on every name and
   phone box; one loading state on the Gym section; one join card after a half-done sign-up; "Used MettleUp before?"
   removed.
 - Join web page (apps/dashboard/public/join-online.html) and panel sign-in (apps/dashboard crm/auth): number-step words.
-- Panel Worker (deploy/panel): Android always to Play from /j/<code>; iPhone to the invite link setting.
+- Panel Worker (deploy/panel): Android Chrome to Play from /j/<code>, after the Play production read; iPhone and in-app
+  browsers unchanged.
 
 ## Out of scope
 
@@ -150,6 +160,8 @@ agreement; his new asks are marked "new ask".
 - The saving line after the WhatsApp step on the join path: his own ask (R-1080 #2). Settings, "Backup and restore"
   keeps its line (the member asked to save there).
 - The gym logo pop-up right after joining moves (not removed): it comes after the first finished workout.
+- Android Chrome visitors from the gym QR no longer see the web "Become a member" page (owner question Q3). They reach
+  it from the app's "Become a member" button. In-app browsers and iPhone keep it.
 
 ## Capabilities
 
@@ -169,6 +181,7 @@ article (deploy/panel/helpArticles.js), docs/system-map rows.
 - Source: his test (0.85.0, 16 and 17 Dec 2026)
 - Chat: local_2181c11d (planning side session of local_3a80703d)
 - Preview: yes: it changes what a member sees in the Android app
-- Critic review: (filled after review.md)
+- Critic review: review.md (goldfish-critic and goldfish-promises, 17 Dec 2026); every A and SERIOUS finding fixed in
+  the plan; B3 "No new design" kept (one text link and one loading row on existing screens)
 - No new design: same screens and layouts; words, one loading line and which card shows (design.md "Words")
 - Owner yes: (waiting)

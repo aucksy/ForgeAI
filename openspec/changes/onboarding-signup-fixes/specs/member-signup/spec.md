@@ -1,7 +1,7 @@
 # member-signup
 
 User states that apply: new, returning (with a gym link, and with no gym link), signed out, unverified, verified (from
-Find my gym), offline, slow network, app killed mid-step, the gym-colour redraw. Not apply: paused, plan expired,
+Find my gym), offline, slow network, app killed mid-step, the name arriving after the screen draws. Not apply: paused, plan expired,
 request pending (change 1b), second phone (no new rule here; a second phone signs in as today).
 
 ## ADDED Requirements
@@ -19,9 +19,10 @@ Joining waits for the WhatsApp proof (L5).
 - WHEN a returning member signs in on a new phone with no gym link and workouts come back
 - THEN the screen says "Welcome back, {first}" and "Verify with WhatsApp", as today
 
-### Requirement: The name from sign-in is filled in and survives the redraw
-The first and last name from the Google or Apple answer fill the join screen's Name row. They stay after the app
-redraws in the gym's colours, after the gym preview loads, and after "Not your gym?" and back. The member can edit them.
+### Requirement: The name from sign-in is filled in, also when it arrives late
+The first and last name from the Google or Apple answer fill the join screen's Name row, also when the answer arrives
+after the screen has drawn (the real Google sign-in marks the account signed in first). A box the member has typed in
+is never overwritten. They stay after the gym preview loads and after "Not your gym?" and back.
 
 #### Scenario: Google name fills the join screen (new member, Android)
 - WHEN a new member scans a gym QR, installs, and signs in with a Google account named "Sita Sharma"
@@ -35,19 +36,23 @@ redraws in the gym's colours, after the gym preview loads, and after "Not your g
 - WHEN a member signs in with Apple and Apple gives "Asha Rao"
 - THEN the Name row shows "Asha Rao"; WHEN Apple hides the name THEN the Name row opens with empty First and Last boxes
 
-#### Scenario: the gym-colour redraw keeps the name
-- WHEN the name is filled and the app redraws in the gym's colours (the look changes)
-- THEN the Name row still shows the same name (the owner's reported case F397)
+#### Scenario: the name arrives after the join screen draws
+- WHEN the join screen draws with empty name boxes and the Google name "Sita Sharma" arrives 1.5 seconds later
+- THEN the Name row shows "Sita Sharma" (the owner's reported case F397)
+
+#### Scenario: the member typed first
+- WHEN the member types "Anu" in First before the Google name arrives
+- THEN First keeps "Anu" and Last takes the Google last name
 
 #### Scenario: the app is killed on the join screen
 - WHEN the app is killed on the join screen before "Join and verify with WhatsApp" and opened again within 24 hours
 - THEN the account is still signed in, the join screen shows again, and the name comes from the account (Google name kept in the account profile) or the held join
 
 ### Requirement: The join screen heading says what verifying unlocks
-For a new member and for a returning member with a gym link, the join screen heading is "Verify your gym membership to
-unlock MettleUp Plus" on Android and "Verify your gym membership to unlock every MettleUp feature" on iPhone (L8). The
-lead line is "{gym} members get MettleUp Plus free while their plan is active." (iPhone: "every MettleUp feature
-free"). The gym logo stays. All other rows and the button stay.
+For a new member and for a returning member with a gym link, the join screen heading on Android is "Verify your gym
+membership to unlock MettleUp Plus" with the lead "{gym} members get MettleUp Plus free while their plan is active."
+On iPhone (payments off, verifying unlocks nothing, L8) the heading is "Verify your gym membership" with the lead "Link
+the app to {gym} with one WhatsApp message." The gym logo stays. All other rows and the button stay.
 
 #### Scenario: Android heading (owner's case F399)
 - WHEN a member reaches the join screen for Crispy Curves on Android
@@ -55,7 +60,7 @@ free"). The gym logo stays. All other rows and the button stay.
 
 #### Scenario: iPhone heading never says Plus
 - WHEN the same member uses an iPhone while iPhone payments are off
-- THEN the heading reads "Verify your gym membership to unlock every MettleUp feature" and no line on the screen contains "Plus"
+- THEN the heading reads "Verify your gym membership", the lead reads "Link the app to Crispy Curves with one WhatsApp message." and no line on the screen contains "Plus", "unlock" or "free"
 
 #### Scenario: verified face keeps its heading
 - WHEN the join screen shows verified (from Find my gym)
@@ -63,7 +68,8 @@ free"). The gym logo stays. All other rows and the button stay.
 
 ### Requirement: WhatsApp opens with no flash of the send view
 When the app opens WhatsApp by itself, the waiting card shows "Opening WhatsApp…" with a spinner and a small "Start
-again" until the app leaves. If the app is still in front 4 seconds later, the send view shows (the message to send,
+again" until the app leaves (goes to the background, or turns inactive behind the iPhone "Open in WhatsApp?" prompt).
+If the app is still active in front 4 seconds later, the send view shows (the message to send,
 "Open WhatsApp", "Start again"). Back from WhatsApp: "Verifying your number…" for 20 seconds, then "We have not got your
 message yet" with "Open WhatsApp again". This holds on every screen that runs the WhatsApp step.
 
@@ -72,8 +78,16 @@ message yet" with "Open WhatsApp again". This holds on every screen that runs th
 - THEN the "Open WhatsApp" button never shows before WhatsApp covers the app
 
 #### Scenario: WhatsApp did not open
-- WHEN WhatsApp is not installed or did not open within 4 seconds
+- WHEN the app is still active in front 4 seconds after it tried to open WhatsApp
 - THEN the send view shows with "Open WhatsApp"
+
+#### Scenario: no WhatsApp on Android
+- WHEN WhatsApp is not installed and the link opens a browser, and the member comes back
+- THEN "We have not got your message yet" shows with "Open WhatsApp", as today
+
+#### Scenario: iPhone open prompt
+- WHEN iPhone shows "Open in WhatsApp?" and the member waits 6 seconds before tapping Open
+- THEN "Opening WhatsApp…" stays (the app is inactive, not in front) and the send view never flashes
 
 #### Scenario: back without sending
 - WHEN the member comes back from WhatsApp without sending
@@ -116,8 +130,12 @@ if signing in with the proof failed, once, after landing in the app.
 - THEN no line about saving workouts to the number shows
 
 #### Scenario: saving failed
-- WHEN signing in with the proof fails or takes over 20 seconds
-- THEN after landing the app shows once: "Your backup is not on yet. Turn it on in Settings → "Backup and restore"."
+- WHEN signing in with the proof ends in failure (also after the 20-second wait)
+- THEN after landing the app shows once: "Your backup is not on yet. Turn it on in Settings → "Backup and restore".
+
+#### Scenario: slow sign-in that ends well shows no note
+- WHEN signing in with the proof takes 25 seconds and then succeeds
+- THEN no backup note shows"
 
 #### Scenario: still works: Settings backup line
 - WHEN the member turns on backup in Settings with the phone number
@@ -126,6 +144,10 @@ if signing in with the proof failed, once, after landing in the app.
 ### Requirement: Name and phone boxes offer the phone's saved details
 Every phone box in the member app asks for a phone number by its autofill hint (Android "tel", iPhone
 telephoneNumber). Every first, last and full name box asks for that name. The 10-digit rule stays (L11).
+
+#### Scenario: every name and phone box carries its hint
+- WHEN the app's source is scanned
+- THEN every phone box spreads the shared phone props and every name box has its name hint (Profile, edit profile, invite, find gym, welcome included)
 
 #### Scenario: Gym tab phone box (owner's case F427)
 - WHEN the member taps the phone box on Find my gym or Verify your gym membership
@@ -146,3 +168,7 @@ back (L12).
 #### Scenario: still works: Google sign-in brings workouts back
 - WHEN a member with a Google backup signs in on a new phone
 - THEN the workouts come back and "Welcome back" shows, as today
+
+#### Scenario: still works: an old phone-number account signs in
+- WHEN a member whose old account is a phone-number account taps the restore screen's phone button
+- THEN the phone sign-in opens and the account comes back (privacy notice promise), as today
