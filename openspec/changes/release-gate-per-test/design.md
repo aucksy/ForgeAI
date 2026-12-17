@@ -25,9 +25,9 @@ panel and journeys tests (change 5); the AI explorer trial (own change, needs hi
 |---|---|---|---|
 | D1 | Whole rounds stop using QA_FAILFAST (qa-device.yml no longer sets it). The red canary still cancels the round. | Every part runs, so a red round says which parts passed. A red piece now runs to its end instead of stopping early, so a red round can take as long as a green one (its longest piece, about 130 min); worst case a piece whose parts all fail twice takes about 260 min, under its 330 min limit (critic 8). | Keep fail fast and re-run "the failed part and every later part" (T-13): hours per red piece. |
 | D2 | Base per phone = the newest FINISHED whole round on an ancestor (round_order: commit time, then run time), red, green or timed out. A cancelled round is never the base. Only a failed plan or build job (or no readable plan) makes a round say nothing; then the next older round is read (round_pieces, newest_round). | Newest code first. One odd piece must not drop a whole round's evidence (critic 4). | The qa-labels rows (critic 5: they name the Maestro folder, not the flow file, so they never map to parts). Parts read from "part X start" lines (written per test step too: false greens). |
-| D3 | A piece that failed by itself on its first try, with a readable log, re-runs every part EXCEPT a part with its own green end line from upart() and no red one. upart() prints "PART <U> PASSED on its first try" (new line in run-device-qa.sh) or "FLAKY <U>:" when green, "PART <U> FAILED TWICE" or "NO RETRY <U>:" when red (piece_red_parts). Any other piece that did not pass (cancelled, timed out, no job, ran again, unreadable log) re-runs ALL its parts. | 78 of the 128 parts run through upart(); a runner check with no FAILED word still makes its u-part red, so a green end line is a real pass (critic 6). No green line = no proof: a crash halfway, a NO_RETRY part, a round older than this change (self-review 16). | "Began and no red end line" (false green after a crash). |
+| D3 | A piece that failed by itself on its first try, with a readable log, re-runs every part EXCEPT a part with its own green end line from upart() and no red one; when that leaves no part (every part green-ended: the piece failed outside its parts, for example more than 2 start-state resets on its phone), it re-runs ALL its parts (self-review 17). upart() prints "PART <U> PASSED on its first try" (new line in run-device-qa.sh) or "FLAKY <U>:" when green, "PART <U> FAILED TWICE" or "NO RETRY <U>:" when red (piece_red_parts). Any other piece that did not pass (cancelled, timed out, no job, ran again, unreadable log) re-runs ALL its parts. | 78 of the 128 parts run through upart(); a runner check with no FAILED word still makes its u-part red, so a green end line is a real pass (critic 6). No green line = no proof: a crash halfway, a NO_RETRY part, a round older than this change (self-review 16). | "Began and no red end line" (false green after a crash). |
 | D4 | A red or unknown A..R chain part re-runs the whole chain (one run from part A, about 128 min). | The runner runs the chain on one phone in order: parts after a red one ran on its broken state (critic 2). | Re-running only the red chain part. |
-| D5 | A finished round that is not green but has no red piece (its report job failed: more than 2 start-state resets, or qa_shards check found a part that never ran) needs a whole round (round_red_parts returns None). | Only a whole round can tell (critic 1). | Reading "no red piece" as green. |
+| D5 | When a finished round's report job failed, round_reader keeps that job's log (and, when it says more than 2 start-state resets, every piece's log), and round_red_parts adds what it names (report_red_parts): "parts never run: X" = X; "shard S ..." for a piece S that passed = all S's parts (a red piece is left to D3); "N start-state resets in this round (more than 2)" = all parts of each piece whose log has a "START-STATE RESET n:" line; "A shard failed" or "shard check: every shard finished green" = nothing more. Any other "SHARD CHECK FAILED" line, no known cause, or resets with no part check in the log (rounds before D16) = None (a whole round). A round not green with no red piece and no failed report job = None (critic 1). An unreadable report log raises: the round is "re-check" (D10). | Owner, 17 Dec 2026: "why a whole run is needed when the newest whole run broke only in its final report step? ... let's ensure that's not happening". The three causes are the report job's own checks (qa-device.yml `report`); a cause it cannot name could hide a part that never ran, so it still needs a whole round, and "Re-run failed jobs" on that round re-runs only the report job (about 5 minutes) and may clear it. | A whole round for every report-job red (16 Dec plan); reading "no red piece" as green. |
 | D6 | Every cancelled round newer than the base adds the canary parts (qa_shards.CANARY) to the red parts. | A red canary cancels the round, and its own job may then also read "cancelled" (critic 3). | Skipping cancelled rounds (today). |
 | D7 | The round's red parts not passed again on the release commit go to NIGHT_BLOCK (block every path), as R-1050's red nightlies did. The fix-me list's "reported, not required" rule no longer covers a round's red parts; change 5 brings it back per kind of test. | Owner R-1050 (2): "a red nightly blocks the next release until fixed". | |
 | D8 | A partial run counts only for the parts it PROVED: the parts its name lists, plus the A..R chain parts the runner runs first (run-device-qa.sh: only=r runs A ... R), minus a part it logged "PART X SKIPPED (partial run)". Unreadable log = proves nothing. A protected part does not count from a run where it passed only on the runner's own retry ("FLAKY <U>:", critic 15). | Closes an old gap: R-1050 counted a partial run that skipped the asked part (a server function missing). | |
@@ -36,11 +36,16 @@ panel and journeys tests (change 5); the AI explorer trial (own change, needs hi
 | D11 | gate() waits while a blocked lane's partial runs are queued or running on the release commit (up to PHONE_WAIT_SECONDS, as R-898 waits for whole runs). | A tag pushed while the re-runs run must not give a red release job (critic 7). | |
 | D12 | iPhone: base = newest finished iPhone whole run on an ancestor whose build passed and whose every group job ended. A red, cancelled, timed-out or re-run group re-runs ALL its names; they and their IOS_NEEDS partner need a trial green on its first try on the release commit. | Today any red iPhone round blocks until a new whole round is green; 40 of 85 iPhone rounds were red, many from 15-minute set-up failures, which now say nothing. Groups hold 1 to 5 names, so all of them is cheap and never misses a name that did not run (critic 11). | Verdict lines per name. |
 | D13 | Journeys: base = newest finished journeys run on an ancestor; red, green only after a re-run, or changes that reach the journeys = a green journeys run on the release commit (as today). | Same rule, newest code first. | |
+| D15 | A runner edit re-runs only its parts (release_scope.runner_scope, decide(runner=...)): each changed line of `git diff -U0 base..head -- apps/mobile/qa/run-device-qa.sh` is placed in the runner it belongs to (base text for a removed line, head text for an added one, read with the file it sources, uat-wp4b.sh). Blank or comment line = nothing; a line in a function or part block that only calls one part (`part_u344`, `upart u1023 part_u1023`) = that part; a top-level `if qa_runs X` block or `qa_runs X ...` line = the parts it runs ("! qa_runs uat" excluded); a line of `part_<p>()` = p; a line of another function = every part whose code calls it, followed through its callers (more than RUNNER_PARTS_MAX = 12 parts, a top-level caller, or no caller by name = shared); a part list line that only adds names, the old ones kept in order = the added parts. Anything else = shared = the whole round, the block line naming up to 3 shared lines. A runner edit never adds to "journeys" or "ios_whole". nightly_lane prints "test-runner edits since <base>: N in named parts (...), M in shared lines, K comments only". | Owner, 17 Dec 2026: "if it keeps changing the test runner ... we are back into the full runs again and again". Only qa-device.yml runs this file (run-journeys.sh and ios.yml do not). Replay of the 30 runner commits of 10 to 17 Dec 2026: 23 part-only, 6 shared, 1 comments only (design Appendix A proof). A part's own lines can change only its own test of the app; their side effects on later parts (state left on the phone) are test problems that the next nightly round shows, never a change in the app. | "Any runner edit = a whole round" (16 Dec plan: 31 whole rounds in 7 days); following helpers with no size limit (upart and adb reach every part: that is a whole round anyway, said plainly). |
+| D16 | qa-device.yml: the report job's step "Every shard green, every part run" gets `if: always()`. | Before, a failed reset check skipped it, so a report-job red for resets could not say whether every part ran (D5 needs both answers). | |
 | D14 | Removed: the T-13 path (t13_cover and its helpers) and R-1050's plain-green base (nightly_base, need_from_reds). Kept helpers other scripts use (failed_lines, run_jobs, matrix_from_plan_log, piece_parts, REMOVED_RECORD). t13_ok_partial is renamed usable_partial (critic 14). | One rule instead of three. | |
 
 ## Critic answers
 
-review.md holds the critic's 15 finds and one self-review find, each with the fix taken. Where each fix lives:
+review.md holds round 1 (the critic's 15 finds and one self-review find) and round 2 (17 Dec 2026: the owner's two
+decisions, D5 and D15, and self-reviews 17 and 18), each with the fix taken. Self-review 17 (a failed piece whose every
+part green-ended counted as passed) -> D3. Self-review 18 (the 16 Dec task 1.3 proof could not pass: its new test reads
+the runner line that task 1.4 adds) -> tasks 1.2 to 1.6 run every edit script first, then the tests once. Round 1:
 1 -> D5; 2 -> D4; 3 -> D6; 4 -> D2; 5, 6 and 16 -> D3; 7 -> D11; 8 -> D1; 9 -> D10; 10 -> task 4.4; 11 -> D12;
 12 -> tasks name functions and tests, not line counts; 13 -> task 0.3; 14 -> D14; 15 -> D8.
 
@@ -57,6 +62,9 @@ review.md holds the critic's 15 finds and one self-review find, each with the fi
 | fix_me.py, red_flows.py | call pg.failed_lines, pg.job_log, pg.run_jobs (kept). | still works: test_fix_me.py, test_release_speed.py unchanged except one new test. |
 | qa_dispatch.py message, qa-autostart.yml comment, qa_shards.py docstring | wording names R-1069 instead of T-13 and fail fast. | still works: words only. |
 | test_qa_shards.py | asserted "QA_FAILFAST=" is in qa-device.yml. | still works: now asserts it is not (same commit, so no red run from a stale test). |
+| release_scope.py decide() / scope() (D15) | the runner file is placed by runner_scope, not classify(); a new "runner" key in the result. | still works: decide() without `runner` treats the runner as before (a whole run); an app file on the whole-run list (src/db) still needs a whole round (RunnerScope test); the landing robot (land.py) does not call release_scope. |
+| journeys lane and iPhone gate after a runner edit (D15) | a runner edit no longer adds to "journeys" or "ios_whole". | still works: an app file change still reaches them through flows_to_check and classify(), as before. |
+| qa-device.yml report job (D16) | "Every shard green, every part run" runs with always(). | still works: a green round passes it as before; a partial run (`only`) still decides by its own job. |
 
 ## Who sees what
 
@@ -77,8 +85,11 @@ review.md holds the critic's 15 finds and one self-review find, each with the fi
 ## The 6-point checklist (openspec/config.yaml)
 
 1. Every state: no finished round (blocks, names it); plain green; red with a readable log (red pieces' parts with
-   no green end line); red piece with an unreadable log, cancelled, timed out or re-run (all its parts); red chain
-   part (whole chain); red only in its report job (whole round); a newer cancelled round (canary parts); plan or
+   no green end line); red piece with an unreadable log, cancelled, timed out or re-run (all its parts); a red piece whose parts all
+   green-ended (all its parts); red chain part (whole chain); a failed report job: a part never ran (that part),
+   more than 2 resets (each reset piece's parts), a green piece with wrong evidence (its parts), an upload failure
+   after the checks passed (nothing), a cause it does not know or an unreadable report log (whole round / re-check);
+   a runner edit: part lines (those parts), shared lines (whole round), comments (nothing); a newer cancelled round (canary parts); plan or
    build failed (says nothing, next older round); newest round unreadable (blocks, "re-check", starts nothing);
    partial run that skipped a part (does not count for it); protected part green only after a retry (does not count).
 2. The other side: see "Other side" above; members and gyms see nothing.
@@ -94,17 +105,33 @@ review.md holds the critic's 15 finds and one self-review find, each with the fi
 - A red piece with no green end lines (old rounds, the 50 parts outside upart()) re-runs whole (slower, never wrong).
 - 3 partial runs per phone on both phones plus journeys can use about 18 jobs; the 20-job account limit queues the rest.
 - run-device-qa.sh keeps its qa_failfast code (QA_FAILFAST unset = no effect); this change adds only one log line.
-- A change to run-device-qa.sh reaches every phone part, so the first release after this change lands needs a
-  whole round (the nightly round gives it).
+- This change edits upart() in run-device-qa.sh (the PASSED line), a helper every u-part calls, so D15 counts it as
+  shared: the first release after this change lands needs a whole round (the nightly round gives it).
+- D15 reads calls by name. A function reached only through a name built at run time (upart's "part_$1" default is the
+  one such case: it names a part's own function) would be missed; a function nothing calls by name is therefore shared.
+- D5 depends on the report job's words ("parts never run:", "shard S ", "start-state resets in this round (more than
+  2)", "shard check: every shard finished green"); ReportJob tests copy them, and a reworded check gives a cause the
+  check does not know, so a whole round (slower, never wrong).
 
 ## Appendix A: the exact files (tested)
 
-These are the files the proof ran (scratch worktree of origin/main 5acd56c9f): the new code (new_block.py,
+These are the files the proof ran (scratch worktree of origin/main 5acd56c9f; again on 17 Dec 2026 on origin/main
+21702262f with the D5 and D15 additions, see "Proof, 17 Dec" below): the new code (new_block.py,
 new_lane.py, new_ios.py), the tests (new_tests.py), and three edit scripts that apply every change to the repo. The
 build writes each block to a scratch folder under the names given and runs the scripts (tasks.md section 1). Each
 edit asserts its old text occurs exactly once, so a file changed since this plan stops the build with a clear error.
 
-Proof, new code: test_phone_gate.py 68 OK; test_qa_shards.py 20 OK; test_release_speed.Preflight OK;
+Proof, 17 Dec (origin/main 21702262f, tasks 1.2 to 1.6 in order): test_phone_gate.py before the edits = 1 failure +
+48 errors (the new classes); after c4_pg_edit.py and c4_rs_edit.py but before c4_rp_edit.py = 1 failure
+(test_the_runner_prints_the_green_end_line_the_gate_reads: self-review 18); after all four scripts: test_phone_gate.py
+86 OK, test_qa_shards.py OK, test_release_speed.py OK, test_flow_tools.py OK. release_scope.py on real commits:
+0b729d892 (u952 lines only) = parts ["u952"], no whole, journeys 0, ios_whole 0; e29e53fcf = runner parts ["u1023"],
+no whole; b413c757a (adb() changed) = whole "run-device-qa.sh changed shared lines: line 22 in function adb() ...",
+journeys 0, ios_whole 0. Replay of runner_scope over the 30 runner commits of 10 to 17 Dec 2026 (each commit's own
+diff): 23 part-only, 6 shared (upart, adb, the start-up part list check, a part list that lost names, a top-level
+variable, a block outside every part), 1 comments only.
+
+Proof, 16 Dec: test_phone_gate.py 68 OK; test_qa_shards.py 20 OK; test_release_speed.Preflight OK;
 test_flow_tools.py, test_fix_me.py, test_qa_label.py OK. Old code with the new tests: test_phone_gate.py 1 failure +
 30 errors. On land/phones-before-landing (change 2, a2efaa8a7) the scripts apply too and test_phone_gate.py,
 test_qa_shards.py, test_release_speed.py, test_flow_tools.py, test_land.py and test_nightly.py pass.
@@ -143,6 +170,23 @@ def round_order(run):
 # it crashed, or it is a NO_RETRY part, or it is not a u-part, or the round is older than R-1069 (critic 5, 6).
 UPART_GREEN = re.compile(r"\[qa\] (?:PART ([A-Za-z0-9_-]+) PASSED on its first try|FLAKY ([A-Za-z0-9_-]+):)")
 UPART_RED = re.compile(r"\[qa\] (?:PART ([A-Za-z0-9_-]+) FAILED TWICE|NO RETRY ([A-Za-z0-9_-]+):)")
+# D5 (owner, 17 Dec 2026: "let's ensure that's not happening"): a round whose report job failed re-runs the parts that
+# job's log names, not a whole round. The report job (qa-device.yml `report`) fails on its own for: more than 2
+# start-state resets in the round ("N start-state resets in this round (more than 2)": every part of each piece with a
+# "START-STATE RESET n:" line runs again), a part no piece ran ("SHARD CHECK FAILED: parts never run: X Y"), and a
+# piece whose evidence is wrong ("SHARD CHECK FAILED: shard S ..."; a piece that did not pass is left to
+# piece_red_parts). "A shard failed" only repeats the red pieces; "shard check: every shard finished green" says its
+# own checks passed (a later upload failed). Any other cause, or resets with no part check in the log (older rounds:
+# that step ran only when the reset step passed), = only a whole round can tell.
+REPORT_JOB = "report"
+REPORT_LOG = "@report"  # round_reader's key for the report job's log (no piece is named with an "@")
+RESETS_RED = re.compile(r"\d+ start-state resets in this round \(more than 2\)")
+RESET_LINE = re.compile(r"\[qa\] START-STATE RESET \d+:")
+CHECK_LINE = re.compile(r"SHARD CHECK FAILED: (.*?)\s*$", re.M)
+NEVER_RAN = re.compile(r"^parts never run: (.+)$")
+SHARD_BAD = re.compile(r"^shard (\S+) ")
+SHARD_FAILED = "A shard failed (see its summary)"
+CHECK_OK = "shard check: every shard finished green and ran every part"
 
 
 def round_pieces(jobs, matrix):
@@ -177,21 +221,59 @@ def piece_red_parts(listed, concl, again, log):
         return held
     green = {(m.group(1) or m.group(2)).lower() for m in UPART_GREEN.finditer(log)}
     red = {(m.group(1) or m.group(2)).lower() for m in UPART_RED.finditer(log)}
-    return held - (green - red)
+    # D3 (self-review 17, 17 Dec 2026): a piece that failed while every part shows its own green end failed outside
+    # its parts (more than 2 start-state resets on its phone: the runner sets status=1): every part runs again.
+    return (held - (green - red)) or held
+
+
+def report_red_parts(log, pieces, matrix, logs):
+    """PURE. D5: the parts a round's failed report job names, or None when only a whole round can tell (no log, a
+    cause this check does not know, or resets with no part check in the log). A piece that did not pass is left to
+    piece_red_parts. logs: {shard: log} of the pieces (round_reader reads them all when the round had resets)."""
+    if log is None:
+        return None
+    by = {e.get("shard"): e for e in matrix}
+    need, known = set(), SHARD_FAILED in log or CHECK_OK in log
+    for m in CHECK_LINE.finditer(log):
+        never, bad = NEVER_RAN.match(m.group(1)), SHARD_BAD.match(m.group(1))
+        if never:
+            need |= {p.lower() for p in never.group(1).split()}
+        elif bad and bad.group(1) in by:
+            if pieces.get(bad.group(1)) == ("success", False):
+                need |= piece_parts(by[bad.group(1)])
+        else:
+            return None
+        known = True
+    if RESETS_RED.search(log):
+        if CHECK_OK not in log and not CHECK_LINE.search(log):
+            return None
+        known = True
+        for e in matrix:
+            plog = logs.get(e.get("shard"))
+            if plog is None or RESET_LINE.search(plog):
+                need |= piece_parts(e)
+    return {p.lower() for p in need} - {"none"} if known else None
 
 
 def round_red_parts(run, pieces, matrix, logs):
-    """PURE. The parts a finished round needs again, or None when only a whole round can tell (the round is not green
-    but no piece is: its report job failed on more than 2 start-state resets or a part that never ran, critic 1).
-    A red or unknown part of the A..R chain brings the whole chain (later chain parts ran on its broken state,
-    critic 2)."""
+    """PURE. The parts a finished round needs again, or None when only a whole round can tell. When its report job
+    failed (round_reader keeps that job's log under REPORT_LOG), the parts that log names are added (D5, owner 17 Dec
+    2026); a cause it does not know = None. A round that is not green with no red piece and no failed report job =
+    None (critic 1). A red or unknown part of the A..R chain brings the whole chain (later chain parts ran on its broken
+    state, critic 2)."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import flows_to_check as ftc
-    need = set()
+    need, explained = set(), False
     for e in matrix:
         c, again = pieces.get(e.get("shard"), ("unknown", False))
         need |= piece_red_parts(sorted(piece_parts(e)), c, again, logs.get(e.get("shard")))
-    if not need and run.get("conclusion") != "success":
+    if REPORT_LOG in logs:
+        rep = report_red_parts(logs[REPORT_LOG], pieces, matrix, logs)
+        if rep is None:
+            return None
+        need |= rep
+        explained = True
+    if not need and not explained and run.get("conclusion") != "success":
         return None
     if need & set(ftc.CHAIN):
         need |= set(ftc.CHAIN)
@@ -231,7 +313,10 @@ def newest_round(runs, sha, anc, read):
 
 
 def round_reader(run):
-    """(jobs, matrix, {shard: log}) of a finished whole round: the logs of its pieces that did not pass."""
+    """(jobs, matrix, {shard: log}) of a finished whole round: the logs of its pieces that did not pass; when its
+    report job failed, that job's log (key REPORT_LOG) and, when that log says the round had more than 2 start-state
+    resets, the logs of its other pieces too (D5). An unreadable log raises: the gate names the round as unreadable
+    and starts nothing ("re-check", critic 9)."""
     jobs = run_jobs(run["id"])
     plan = next((j for j in jobs if j.get("name") == "plan"), None)
     matrix = matrix_from_plan_log(job_log(plan["id"])) if plan else None
@@ -240,6 +325,14 @@ def round_reader(run):
         m = PIECE.match(j.get("name") or "")
         if m and (j.get("conclusion") != "success" or int(j.get("run_attempt") or 1) > 1):
             logs[m.group(1)] = job_log(j["id"])
+    rep = next((j for j in jobs if j.get("name") == REPORT_JOB), None)
+    if run.get("conclusion") != "success" and rep and rep.get("conclusion") == "failure":
+        logs[REPORT_LOG] = job_log(rep["id"])
+        if RESETS_RED.search(logs[REPORT_LOG]):
+            for j in jobs:
+                m = PIECE.match(j.get("name") or "")
+                if m and m.group(1) not in logs:
+                    logs[m.group(1)] = job_log(j["id"])
     return jobs, matrix, logs
 
 
@@ -370,9 +463,16 @@ def nightly_lane(sha, lane, fixme, cfg):
         say(f"{lane}: red parts this commit no longer has (not needed): {', '.join(gone)}")
         red -= set(gone)
     say(f"{lane}: newest finished round {base['id']} on {base['head_sha'][:12]} ({base.get('html_url')}): "
-        + ("red outside its pieces (its report job): only a whole round can tell" if whole_round else
+        + ("red outside its pieces (its report job names no cause this check knows): only a whole round can tell; "
+           f"'Re-run failed jobs' on round {base['id']} re-runs only that job (about 5 minutes) and may clear it"
+           if whole_round else
            "red parts " + ",".join(sorted(red, key=_part_order)) if red else "nothing red"))
     sc = release_scope_of(base["head_sha"], sha)
+    rn = sc.get("runner")  # D15 (owner 17 Dec 2026): each check says how the test-runner edits since the base count
+    say(f"{lane}: test-runner edits since {base['head_sha'][:12]}: " + (
+        f"{rn['part_only']} in named parts ({', '.join(rn['parts']) or 'none'}), {rn['shared_n']} in shared lines, "
+        f"{rn['comments']} comments only" + (f"; shared: {'; '.join(rn['shared'][:3])}" if rn["shared"] else "")
+        if rn else "none"))
     partials = near(green_partials, sha, lane)
     for p in partials:
         p["proved"], p["flaky"] = proved_parts(p)
@@ -386,8 +486,8 @@ def nightly_lane(sha, lane, fixme, cfg):
             + "; ".join(f"`only` = {x}" for x in runs) if runs else f"a green whole round on {sha[:12]} (profile {lane})")
     red_left = covered_by(red, partials, strict)
     if whole_round:
-        NIGHT_BLOCK.append(f"{lane}: round {base['id']} on main is red outside its pieces (its report job); {todo} "
-                           "fixes it")
+        NIGHT_BLOCK.append(f"{lane}: round {base['id']} on main is red outside its pieces (its report job names no "
+                           f"cause this check knows); {todo} fixes it ('Re-run failed jobs' on that round may clear it)")
     elif red_left:
         why = (f"round {base['id']} on main is red in parts {','.join(red_left)}" if set(red_left) - canary else
                f"a newer round on main was cancelled, so its canary parts {','.join(red_left)} must pass again")
@@ -925,6 +1025,205 @@ class IosRound(unittest.TestCase):
         pg.ios_trials = lambda heads: [{"display_title": "iPhone trial only=" + gym,
                                         "status": "completed", "conclusion": "success", "run_attempt": 1}]
         self.assertEqual(pg.ios_gate("R"), 0)
+
+
+RUNNER_OLD = """#!/bin/bash
+log() {
+  echo "[qa] $*"
+}
+install_app() {
+  adb install app.apk
+}
+upart() {  # $1 = u-part name, $2 = its function
+  local n="$1" fn="${2:-part_$1}"
+  "$fn"
+}
+OLD_PARTS="a b"
+GATE_PARTS="u461 u702 uat"
+part_u461() {
+  log "u461 starts"
+  u461_helper
+}
+u461_helper() {
+  log "u461 helper"
+}
+part_u702() {
+  log "u702"
+}
+part_uat() {
+  part_u702
+}
+install_app
+if qa_runs a; then
+  log "part a"
+fi
+qa_runs u461 && ! qa_runs uat && { upart u461 part_u461; }
+qa_runs u702 && ! qa_runs uat && { upart u702 part_u702; }
+qa_runs uat && part_uat
+"""
+
+
+class RunnerScope(unittest.TestCase):
+    """R-1069 D15 (owner, 17 Dec 2026: "if it keeps changing the test runner ... we are back into the full runs again
+    and again. So let's ensure that's not happening"): a runner edit re-runs only the parts its lines belong to."""
+
+    def scope(self, new, old=RUNNER_OLD):
+        import difflib
+        import release_scope as rs
+        patch = "\n".join(difflib.unified_diff(old.splitlines(), new.splitlines(), "a", "b", n=0, lineterm=""))
+        return rs.runner_scope(patch, old, new)
+
+    def test_a_new_part_reruns_only_that_part(self):
+        new = RUNNER_OLD.replace('GATE_PARTS="u461 u702 uat"', 'GATE_PARTS="u461 u702 u1051 uat"').replace(
+            "install_app\n", 'part_u1051() {\n  log "u1051"\n}\ninstall_app\n').replace(
+            "qa_runs uat && part_uat", "qa_runs u1051 && ! qa_runs uat && { upart u1051 part_u1051; }\n"
+                                       "qa_runs uat && part_uat")
+        r = self.scope(new)
+        self.assertEqual((r["parts"], r["shared"]), ({"u1051"}, []))
+        self.assertGreaterEqual(r["part_only"], 1)
+
+    def test_one_parts_lines_rerun_only_that_part(self):
+        r = self.scope(RUNNER_OLD.replace('log "u461 starts"', 'log "u461 starts again"'))
+        self.assertEqual((r["parts"], r["shared"], r["part_only"], r["shared_n"]), ({"u461"}, [], 1, 0))
+
+    def test_a_helper_only_one_part_calls_counts_as_that_part(self):
+        self.assertEqual(self.scope(RUNNER_OLD.replace('log "u461 helper"', 'log "u461 helper 2"'))["parts"], {"u461"})
+
+    def test_a_uat_chain_call_line_is_the_part_it_calls(self):
+        new = RUNNER_OLD.replace("part_uat() {\n  part_u702\n}", "part_uat() {\n  part_u702\n  part_u461\n}")
+        self.assertEqual(self.scope(new)["parts"], {"u461"}, "never the whole uat chain")
+
+    def test_a_negated_part_on_the_line_is_not_run(self):
+        new = RUNNER_OLD.replace("{ upart u702 part_u702; }", "{ upart u702 part_u702 || true; }")
+        self.assertEqual(self.scope(new)["parts"], {"u702"}, "'! qa_runs uat' is not part uat")
+
+    def test_shared_lines_need_the_whole_round_and_name_them(self):
+        for old, new in (("adb install app.apk", "adb install -r app.apk"),            # install (shared)
+                         ("install_app\nif", "install_app\nsleep 5\nif"),               # a top-level wait
+                         ('GATE_PARTS="u461 u702 uat"', 'GATE_PARTS="u702 u461 uat"')):  # list order moved
+            r = self.scope(RUNNER_OLD.replace(old, new))
+            self.assertTrue(r["shared"], new)
+            self.assertEqual(r["shared_n"], 1, new)
+        # A helper a few parts call counts for each of them (the real upart() has more than RUNNER_PARTS_MAX callers).
+        r = self.scope(RUNNER_OLD.replace('local n="$1" fn="${2:-part_$1}"', 'local n="$1" fn="$2"'))
+        self.assertEqual((r["parts"], r["shared"]), ({"u461", "u702"}, []))
+
+    def test_a_function_nothing_calls_and_a_helper_many_parts_call_are_shared(self):
+        self.assertTrue(self.scope(RUNNER_OLD.replace("install_app\n", 'orphan() {\n  log x\n}\ninstall_app\n',
+                                                      1))["shared"], "only a name built at run time reaches it")
+        many = "".join(f'part_u9{i:02d}() {{\n  common\n}}\nqa_runs u9{i:02d} && {{ upart u9{i:02d} part_u9{i:02d}; }}\n'
+                       for i in range(13))
+        old = RUNNER_OLD + 'common() {\n  log "c"\n}\n' + many
+        import release_scope as rs
+        self.assertGreater(13, rs.RUNNER_PARTS_MAX)
+        self.assertTrue(self.scope(old.replace('log "c"', 'log "c2"'), old)["shared"])
+
+    def test_comments_and_blank_lines_change_nothing(self):
+        r = self.scope(RUNNER_OLD.replace("install_app\n", "# a note\n\ninstall_app\n", 1))
+        self.assertEqual((r["parts"], r["shared"], r["comments"]), (set(), [], 1))
+
+    def test_the_real_runner_reads(self):
+        import flows_to_check as ftc
+        import release_scope as rs
+        text = (ftc.QA / "run-device-qa.sh").read_text(encoding="utf-8")
+        regions = rs.runner_regions(text)
+        self.assertEqual(len(regions), len(text.splitlines()))
+        lines = text.splitlines()
+        uparts = [i for i, l in enumerate(lines) if l.startswith("qa_runs u") and "{ upart " in l]
+        self.assertGreater(len(uparts), 30)
+        for i in uparts:
+            self.assertEqual(regions[i][0], "part", lines[i])
+            self.assertNotIn("uat", regions[i][1], lines[i])
+        names = rs.runner_part_names(text)
+        self.assertTrue({p.lower() for p in ftc.expected_order()} <= names)
+
+    def test_decide_asks_only_for_the_parts_and_never_for_journeys_or_iphone(self):
+        import release_scope as rs
+        cfg, rep = rs.load_areas(), {"parts": [], "flows": {}, "broad": [], "unmapped": [], "ios": []}
+        part_only = self.scope(RUNNER_OLD.replace('log "u702"', 'log "u702 b"'))
+        d = rs.decide([rs.RUNNER], cfg, rep, {}, runner=part_only)
+        self.assertEqual((d["whole"], d["parts"], d["journeys"], d["ios_whole"]), ([], ["u702"], [], []))
+        self.assertEqual(d["runner"]["parts"], ["u702"])
+        shared = self.scope(RUNNER_OLD.replace("adb install app.apk", "adb install -r app.apk"))
+        d = rs.decide([rs.RUNNER], cfg, rep, {}, runner=shared)
+        self.assertTrue(d["whole"] and rs.RUNNER in d["whole"][0])
+        self.assertEqual((d["journeys"], d["ios_whole"]), ([], []))
+        self.assertTrue(rs.decide([rs.RUNNER], cfg, rep, {})["whole"], "no runner scope: a whole run, as before")
+        self.assertTrue(rs.decide(["apps/mobile/src/db/repos/sets.ts"], cfg, rep, {})["whole"], "still works")
+
+
+class ReportJob(unittest.TestCase):
+    """R-1069 D5 (owner, 17 Dec 2026: "why a whole run is needed when the newest whole run broke only in its final
+    report step? ... let's ensure that's not happening"): a failed report job re-runs only the parts it names."""
+
+    M = [{"shard": "8-x", "parts": "u750 u439", "only": "", "extra": ""},
+         {"shard": "9-y", "parts": "u702 u461", "only": "", "extra": ""},
+         {"shard": "10-z", "parts": "u344 u355", "only": "", "extra": ""}]
+    GREEN = {"8-x": ("success", False), "9-y": ("success", False), "10-z": ("success", False)}
+    RED = {"conclusion": "failure"}
+    OK = "Z shard check: every shard finished green and ran every part of the whole run (120 parts) and its extras\n"
+
+    def test_a_part_that_never_ran_reruns_only_that_part(self):
+        log = "2026-12-17T01:00:00.1Z SHARD CHECK FAILED: parts never run: u702\n"
+        self.assertEqual(pg.round_red_parts(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: log}), {"u702"})
+
+    def test_resets_rerun_every_part_of_each_piece_that_had_one(self):
+        log = ("Z start-state resets in this round: 3\n"
+               "Z ##[error]3 start-state resets in this round (more than 2): parts keep starting away\n" + self.OK)
+        logs = {pg.REPORT_LOG: log, "8-x": "Z [qa] START-STATE RESET 1: f did not begin on the home tabs\n",
+                "9-y": "Z [qa] START-STATE RESET 1: g did not begin\nZ [qa] START-STATE RESET 2: h did not begin\n",
+                "10-z": "Z [qa] PART U344 PASSED on its first try\n"}
+        self.assertEqual(pg.round_red_parts(self.RED, self.GREEN, self.M, logs), {"u750", "u439", "u702", "u461"})
+        self.assertIsNone(pg.round_red_parts(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: log.replace(self.OK, "")}),
+                          "resets with no part check (an older round): only a whole round can tell")
+
+    def test_a_red_piece_and_a_part_that_never_ran_in_a_green_piece(self):
+        pieces = dict(self.GREEN, **{"8-x": ("failure", False)})
+        logs = {"8-x": "Z [qa] PART U750 FAILED TWICE (x)\nZ [qa] PART U439 PASSED on its first try\n",
+                pg.REPORT_LOG: "Z ##[error]A shard failed (see its summary).\n"
+                               "Z SHARD CHECK FAILED: shard 8-x ended with a failure (status=1)\n"
+                               "Z SHARD CHECK FAILED: parts never run: u461\n"}
+        self.assertEqual(pg.round_red_parts(self.RED, pieces, self.M, logs), {"u750", "u461"})
+
+    def test_a_green_piece_with_wrong_evidence_reruns_all_its_parts(self):
+        log = "Z SHARD CHECK FAILED: shard 10-z has no shard-done.txt (it did not finish, or its evidence is missing)\n"
+        self.assertEqual(pg.round_red_parts(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: log}), {"u344", "u355"})
+
+    def test_a_red_piece_whose_parts_all_passed_reruns_all_its_parts(self):
+        log = ("Z [qa] PART U439 PASSED on its first try\nZ [qa] PART U750 PASSED on its first try\n"
+               "Z [qa] START-STATE RESETS FAILED: 3 resets on this emulator (more than 2)\n")
+        self.assertEqual(pg.piece_red_parts(["u439", "u750"], "failure", False, log), {"u439", "u750"})
+
+    def test_an_unknown_report_cause_needs_a_whole_round(self):
+        for log in ("Z ##[error]Unable to download artifact(s): Artifact not found\n",
+                    "Z SHARD CHECK FAILED: part u9 is in more than one shard\n"):
+            self.assertIsNone(pg.round_red_parts(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: log}), log)
+
+    def test_an_upload_failure_after_the_checks_passed_needs_nothing(self):
+        log = "Z start-state resets in this round: 1\n" + self.OK + "Z ##[error]Failed to upload the artifact\n"
+        self.assertEqual(pg.round_red_parts(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: log}), set())
+
+    def test_round_reader_reads_the_report_and_every_piece_on_resets(self):
+        saved = {n: getattr(pg, n) for n in ("run_jobs", "job_log", "matrix_from_plan_log")}
+        self.addCleanup(lambda: [setattr(pg, n, v) for n, v in saved.items()])
+        jobs = [{"id": 1, "name": "plan", "conclusion": "success"}, {"id": 2, "name": "build", "conclusion": "success"},
+                {"id": 3, "name": "device-qa (8-x)", "conclusion": "success"},
+                {"id": 4, "name": "device-qa (9-y)", "conclusion": "success"},
+                {"id": 5, "name": "report", "conclusion": "failure"}]
+        texts = {1: "plan", 3: "[qa] START-STATE RESET 1: f\n", 4: "",
+                 5: "##[error]3 start-state resets in this round (more than 2): x\n" + self.OK}
+        read = []
+        pg.run_jobs = lambda rid: jobs
+        pg.matrix_from_plan_log = lambda log: self.M[:2]
+        pg.job_log = lambda jid: read.append(jid) or texts[jid]
+        _, _, logs = pg.round_reader({"id": 9, "conclusion": "failure"})
+        self.assertEqual(sorted(k for k in logs), sorted([pg.REPORT_LOG, "8-x", "9-y"]))
+        texts[5] = "##[error]A shard failed (see its summary).\n"
+        read.clear()
+        _, _, logs = pg.round_reader({"id": 9, "conclusion": "failure"})
+        self.assertEqual((sorted(logs), sorted(read)), ([pg.REPORT_LOG], [1, 5]), "no resets: no green piece log")
+        jobs[4]["conclusion"] = "success"
+        self.assertEqual(pg.round_reader({"id": 9, "conclusion": "success"})[2], {})
 ```
 
 ### c4_test_edit.py (applies every test_phone_gate.py edit)
@@ -1263,5 +1562,283 @@ edit("apps/mobile/qa/run-device-qa.sh", [
     ('''  if [ "$status" = 0 ]; then UPART=""; status=$prev; return 0; fi''',
      '''  # R-1069: the release gate counts a u-part of a red piece only from this green end line (or FLAKY below)
   if [ "$status" = 0 ]; then log "PART $up PASSED on its first try"; UPART=""; status=$prev; return 0; fi'''),
+])
+```
+
+### runner_scope.py (D15: inserted into release_scope.py by c4_rs_edit.py)
+
+```python
+# ------------------------------------------------------------------ R-1069 D15: a runner edit re-runs only its parts
+# Owner, 17 Dec 2026: "if it keeps changing the test runner ... we are back into the full runs again and again. So
+# let's ensure that's not happening." apps/mobile/qa/run-device-qa.sh changed 31 times from 10 to 17 Dec 2026, mostly
+# to add or change one test part. Only qa-device.yml runs it (the journeys run run-journeys.sh, the iPhone ios.yml),
+# so a runner edit never asks for a journeys or iPhone run. Each changed line of the base..head diff is placed in the
+# runner it belongs to (the base runner for a removed line, the head runner for an added line), read together with
+# the file the runner sources (uat-wp4b.sh), the same way flows_to_check.part_map reads them:
+#   - a blank or comment line changes nothing;
+#   - a line inside a function or a part block that only calls one part (`part_u344`, `upart u1023 part_u1023`
+#     inside the uat chain) is that part's;
+#   - a line of a top-level `if qa_runs X` block (to its `fi`) or a top-level line that starts `qa_runs X ` belongs
+#     to the parts that line runs ("! qa_runs uat" excludes uat);
+#   - a line of function part_<p>() is part <p>'s; a line of any other function belongs to every part whose code
+#     calls that function (followed through the functions that call it); a function nothing calls by name is shared
+#     (only a name built at run time could reach it);
+#   - a line of a part list (OLD_PARTS, UAT_PARTS, GATE_PARTS, ALONE_PARTS) that only ADDS names, the old names
+#     still there in the same order, belongs to the added parts (a new test part);
+#   - every other line is shared: start-up, install, waits, start-state reset, a part list that lost or moved a
+#     name, a top-level line outside every part, a function more than RUNNER_PARTS_MAX parts call. Shared = the
+#     whole round, naming the shared lines.
+RUNNER = "apps/mobile/qa/run-device-qa.sh"
+RUNNER_SOURCED = "apps/mobile/qa/uat-wp4b.sh"  # sourced by the runner (". "$QA_DIR/uat-wp4b.sh"): one program
+RUNNER_PARTS_MAX = 12  # a function more parts than this call is shared code (upart, adb, the feel_ helpers)
+PART_LISTS = ("OLD_PARTS", "UAT_PARTS", "GATE_PARTS", "ALONE_PARTS")
+HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+FUNC_START = re.compile(r"^(\w+)\(\)\s*\{(.*)$")
+RUNS_NAME = re.compile(r"(?<!! )\bqa_runs (\w+)")  # the parts a line runs; "! qa_runs uat" excludes uat
+LIST_LINE = re.compile(r'^(%s)="([^"]*)"' % "|".join(PART_LISTS), re.M)
+CALL_LINE = re.compile(r"^\s*(?:upart\s+(\w+)(?:\s+part_\w+)?|part_(\w+))\s*(?:\|\|\s*true)?\s*;?\s*$")
+WORD = re.compile(r"[A-Za-z_]\w*")
+
+
+def runner_regions(text):
+    """PURE. One entry per line (index 0 = line 1): ("part", (p, ...)) | ("list", name) | ("free", None) |
+    ("fn", name). A function runs from `name() {` at the line start to the next `}` at the line start; a top-level
+    `if qa_runs X` block runs to the next `fi` at the line start (flows_to_check.part_map reads them the same way)."""
+    out, fn, part = [], None, None
+    for ln in (text or "").splitlines():
+        if fn is not None:
+            out.append(("fn", fn))
+            if re.match(r"^\}", ln):
+                fn = None
+            continue
+        m = FUNC_START.match(ln)
+        if m:
+            out.append(("fn", m.group(1)))
+            if not m.group(2).rstrip().endswith("}"):
+                fn = m.group(1)
+            continue
+        if part is not None:
+            out.append(("part", part))
+            if re.match(r"^fi\b", ln):
+                part = None
+            continue
+        if re.match(r"^if qa_runs \w+", ln):
+            part = tuple(RUNS_NAME.findall(ln))
+            out.append(("part", part))
+            if re.search(r";\s*fi\s*$", ln):
+                part = None
+            continue
+        if re.match(r"^qa_runs \w+ ", ln):
+            out.append(("part", tuple(RUNS_NAME.findall(ln))))
+            continue
+        m = LIST_LINE.match(ln)
+        out.append(("list", m.group(1)) if m else ("free", None))
+    return out
+
+
+def runner_part_names(text):
+    """PURE. Every part name the runner knows: its part lists and every `upart <name>` call (lower case)."""
+    names = set()
+    for m in LIST_LINE.finditer(text or ""):
+        names |= set(m.group(2).split())
+    names |= set(re.findall(r"\bupart (\w+)", text or ""))
+    return {n.lower() for n in names}
+
+
+def _list_of(text, name):
+    m = re.search(r'^%s="([^"]*)"' % name, text or "", re.M)
+    return m.group(1).split() if m else []
+
+
+def _added_only(old, new):
+    """PURE. The names `new` adds when it keeps every name of `old` in the same order, else None."""
+    it = iter(new)
+    if not all(any(n == o for n in it) for o in old):
+        return None
+    return [n for n in new if n not in old]
+
+
+class _RunnerSide:
+    """The runner (and the file it sources) at one commit: its lines, regions and who calls each function."""
+
+    def __init__(self, text, sourced):
+        self.lines = (text or "").splitlines() + (sourced or "").splitlines()
+        self.regions = runner_regions(text) + runner_regions(sourced)
+        self.names = runner_part_names((text or "") + "\n" + (sourced or ""))
+        funcs = {w for k, w in self.regions if k == "fn"}
+        self.sites, self.memo = {}, {}
+        for i, ln in enumerate(self.lines):
+            if ln.lstrip().startswith("#"):
+                continue
+            k, w = self.regions[i]
+            for word in set(WORD.findall(ln)):
+                if word in funcs and not (k == "fn" and w == word):
+                    self.sites.setdefault(word, []).append(i)
+
+    def call_part(self, line):
+        m = CALL_LINE.match(line)
+        q = (m.group(1) or m.group(2)).lower() if m else None
+        return q if q in self.names else None
+
+    def fn_parts(self, f, path=()):
+        """The parts whose code reaches function f, or None when shared code reaches it (or nothing names it)."""
+        if f.startswith("part_") and f[5:].lower() in self.names:
+            return {f[5:].lower()}
+        if f in self.memo:
+            return self.memo[f]
+        if f in path or not self.sites.get(f):
+            return None
+        out = set()
+        for i in self.sites[f]:
+            k, w = self.regions[i]
+            q = self.call_part(self.lines[i]) if k in ("fn", "part") else None
+            if q:
+                out.add(q)
+            elif k == "part":
+                out |= {p.lower() for p in w}
+            elif k == "fn":
+                r = self.fn_parts(w, path + (f,))
+                if r is None:
+                    out = None
+                    break
+                out |= r
+            else:
+                out = None
+                break
+        if out is not None and len(out) > RUNNER_PARTS_MAX:
+            out = None
+        self.memo[f] = out
+        return out
+
+
+def runner_scope(patch, old_text, new_text, old_sourced="", new_sourced=""):
+    """PURE. {"parts": set, "shared": [why], "part_only": n, "shared_n": n, "comments": n} for the -U0 diff of the
+    runner between two commits (`patch`), the runner's text at each end and the sourced file's text at each end.
+    A changed place (a diff hunk) is shared when one changed line in it is shared; part-only when its changed lines
+    belong to named parts; comments when every changed line is blank or a comment."""
+    old, new = _RunnerSide(old_text, old_sourced), _RunnerSide(new_text, new_sourced)
+    n_old, n_new = len((old_text or "").splitlines()), len((new_text or "").splitlines())
+    out = {"parts": set(), "shared": [], "part_only": 0, "shared_n": 0, "comments": 0}
+    lists_done = set()
+
+    def owner(side, n, i):
+        """('skip', None) | ('parts', [p]) | ('shared', why) for runner line i (0-based) of one side."""
+        if i >= n:
+            return "shared", f"line {i + 1}: past the end of the runner"
+        text = side.lines[i]
+        if not text.strip() or text.lstrip().startswith("#"):
+            return "skip", None
+        kind, what = side.regions[i]
+        q = side.call_part(text) if kind in ("fn", "part") else None
+        if q:
+            return "parts", [q]
+        if kind == "part":
+            return "parts", [p.lower() for p in what]
+        if kind == "fn":
+            r = side.fn_parts(what)
+            if r is not None:
+                return "parts", sorted(r)
+            return "shared", f"line {i + 1} in function {what}() (shared: start-up, waits or a helper many parts use)"
+        if kind == "list":
+            if what in lists_done:
+                return "parts", []
+            lists_done.add(what)
+            added = _added_only(_list_of(old_text, what), _list_of(new_text, what))
+            if added is not None:
+                return "parts", [p.lower() for p in added]
+            return "shared", f"the part list {what} lost or moved a name"
+        return "shared", f"line {i + 1} at the top level: {text.strip()[:80]}"
+
+    for ln in (patch or "").splitlines():
+        m = HUNK.match(ln)
+        if not m:
+            continue
+        a, b = int(m.group(1)), int(m.group(2) if m.group(2) is not None else 1)
+        c, d = int(m.group(3)), int(m.group(4) if m.group(4) is not None else 1)
+        kinds = [owner(old, n_old, a - 1 + k) for k in range(b)] + [owner(new, n_new, c - 1 + k) for k in range(d)]
+        shared = [w for k, w in kinds if k == "shared"]
+        if shared:
+            out["shared_n"] += 1
+            out["shared"] += [s for s in shared if s not in out["shared"]]
+        elif any(k == "parts" for k, _ in kinds):
+            out["part_only"] += 1
+            out["parts"] |= {p for k, w in kinds if k == "parts" for p in w}
+        else:
+            out["comments"] += 1
+    return out
+```
+
+### c4_rs_edit.py (release_scope.py and qa-device.yml: python c4_rs_edit.py <worktree>)
+
+```python
+"""R-1069 D15 and D5: applies the release_scope.py and qa-device.yml edits. python c4_rs_edit.py <repo root>
+(runner_scope.py, the block it inserts, sits next to this script). Stops with an AssertionError naming the text it
+could not find when a file changed since the plan."""
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = Path(sys.argv[1]).resolve()
+
+
+def edit(rel, pairs):
+    p = ROOT / rel
+    s = p.read_text(encoding="utf-8").replace("\r\n", "\n")
+    for old, new in pairs:
+        assert s.count(old) == 1, f"{rel}: expected once, found {s.count(old)}: {old[:80]!r}"
+        s = s.replace(old, new)
+    p.write_text(s, encoding="utf-8", newline="\n")
+    print("edited", rel)
+
+
+BLOCK = (HERE / "runner_scope.py").read_text(encoding="utf-8")
+
+edit("scripts/ci/release_scope.py", [
+    # 1. The module note names the runner rule.
+    ('''  - large-text parts are retired (owner 13 Dec 2026: "No large text test"): never asked for.
+''', '''  - large-text parts are retired (owner 13 Dec 2026: "No large text test"): never asked for;
+  - the test runner (apps/mobile/qa/run-device-qa.sh) asks only for the parts its changed lines belong to, and never
+    for a journeys or iPhone run; changed shared lines = the whole run (R-1069 D15, owner 17 Dec 2026).
+'''),
+    # 2. The runner block goes before area_parts.
+    ('''def area_parts(area, cfg, pmap):''', BLOCK.rstrip("\n") + "\n\n\ndef area_parts(area, cfg, pmap):"),
+    # 3. decide() takes the runner's own scope.
+    ('''def decide(files, cfg, rep, pmap, app_json_patch=None, journeys_hit=None):''',
+     '''def decide(files, cfg, rep, pmap, app_json_patch=None, journeys_hit=None, runner=None):'''),
+    ('''             "ios_whole": [reasons], "ios": [...], "flows": [...]}"""''',
+     '''             "ios_whole": [reasons], "ios": [...], "flows": [...], "runner": runner_scope(...) or None}
+    runner = runner_scope() of the test runner's diff (R-1069 D15); None = the runner counts as a whole-run file."""'''),
+    ('''        kind, what = classify(path, cfg)
+        if kind == "whole":''', '''        if path == RUNNER and runner is not None:
+            if runner["shared"]:
+                whole.append(f"{RUNNER} changed shared lines: " + "; ".join(runner["shared"][:3]))
+            continue
+        kind, what = classify(path, cfg)
+        if kind == "whole":'''),
+    ('''    parts = set(rep.get("parts", [])) - RETIRED_PARTS
+''', '''    parts = set(rep.get("parts", [])) - RETIRED_PARTS
+    if runner is not None:
+        parts |= set(runner["parts"]) - RETIRED_PARTS
+'''),
+    ('''            "journeys": journeys, "ios_whole": ios_whole, "ios": list(rep.get("ios", [])), "flows": sorted(hits)}''',
+     '''            "journeys": journeys, "ios_whole": ios_whole, "ios": list(rep.get("ios", [])), "flows": sorted(hits),
+            "runner": dict(runner, parts=sorted(runner["parts"])) if runner is not None else None}'''),
+    # 4. scope() reads the runner's diff and its text at both ends.
+    ('''    return decide(files, load_areas(), rep, ftc.part_map(), patch, jhit)''',
+     '''    runner = None
+    if RUNNER in files:
+        runner = runner_scope(git("diff", "-U0", f"{base}..{head}", "--", RUNNER), git("show", f"{base}:{RUNNER}"),
+                              git("show", f"{head}:{RUNNER}"), git("show", f"{base}:{RUNNER_SOURCED}"),
+                              git("show", f"{head}:{RUNNER_SOURCED}"))
+    return decide(files, load_areas(), rep, ftc.part_map(), patch, jhit, runner)'''),
+])
+
+# D5: the part check runs even when the reset check failed, so a failed report job always says which parts it saw.
+edit(".github/workflows/qa-device.yml", [
+    ('''      - name: Every shard green, every part run
+        run: |''', '''      # R-1069 D5: always(), so a report job red for start-state resets still says which parts never ran.
+      - name: Every shard green, every part run
+        if: always()
+        run: |'''),
 ])
 ```

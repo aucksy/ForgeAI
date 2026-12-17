@@ -62,9 +62,12 @@ A piece that failed by itself on its first try, with a readable log, SHALL re-ru
 own green end line ("PART <U> PASSED on its first try" or "FLAKY <U>:") and no red end line ("PART <U> FAILED
 TWICE", "NO RETRY <U>:"). A piece SHALL re-run ALL its parts when it was cancelled or timed out, has no job, ran again
 after a re-run, or its log cannot be read. A red or unknown part of the A..R chain SHALL bring the whole chain. A
-round that is not green but has no red piece SHALL re-run only the parts its report job names (a part that never
-ran) and every part of a piece that needed more than 2 start-state resets; it SHALL need a whole round only when the
-report job's own log cannot be read (owner, 17 Dec 2026: "let's ensure that's not happening").
+piece that failed while every one of its parts shows its own green end line SHALL re-run all its parts. When a
+round's report job failed, the release check SHALL also re-run the parts that job's log names: a part that never ran;
+every part of a piece that passed but whose evidence the job found wrong; and, when the round had more than 2
+start-state resets, every part of each piece that had one (owner, 17 Dec 2026: "let's ensure that's not happening").
+It SHALL need a whole round only when that log names no cause the check knows; when that log cannot be read, the check
+SHALL name the round as unreadable and start nothing, as for any round it cannot read.
 
 #### Scenario: only the red u-part
 - **WHEN** a failed piece's log shows u750 FAILED TWICE, u702 PASSED on its first try and u439 FLAKY
@@ -87,12 +90,25 @@ report job's own log cannot be read (owner, 17 Dec 2026: "let's ensure that's no
 - **THEN** only u702 (with the changed parts) must pass again on the release commit; no whole round is needed
 
 #### Scenario: red only in the report job, too many start-state resets
-- **WHEN** a round is red while every piece passed, and piece 5-uat-b needed 3 start-state resets
-- **THEN** every part of piece 5-uat-b must pass again on the release commit; no whole round is needed
+- **WHEN** a round is red while every piece passed, with 3 start-state resets in all: 2 in piece 8-x and 1 in piece 9-y
+- **THEN** every part of pieces 8-x and 9-y must pass again on the release commit; no whole round is needed
+
+#### Scenario: a piece red only because of its start-state resets
+- **WHEN** piece 5-uat-b failed after 3 start-state resets on its phone and each of its parts shows its own green end
+- **THEN** every part of piece 5-uat-b must pass again on the release commit
+
+#### Scenario: a red piece and a part that never ran in a green piece
+- **WHEN** piece 8-x is red in u750 only and the report job says u461 (in a green piece) never ran
+- **THEN** u750 and u461 must pass again on the release commit, and no other part of piece 8-x
+
+#### Scenario: red only in the report job, and its log names no known cause
+- **WHEN** a round is red while every piece passed, and its report job failed before its checks (its evidence download failed)
+- **THEN** a whole round on the release commit is needed, the block line says "red outside its pieces", and it says
+  that "Re-run failed jobs" on that round may clear it
 
 #### Scenario: red only in the report job, and its log cannot be read
 - **WHEN** a round is red while every piece passed, and its report job's log cannot be read
-- **THEN** a whole round on the release commit is needed, and the block line says "red outside its pieces"
+- **THEN** the release check names the round as unreadable and starts nothing ("re-check")
 
 ### Requirement: A test-runner edit re-runs only the parts it touches
 
@@ -100,7 +116,9 @@ Owner, 17 Dec 2026: "if it keeps changing the test runner ... we are back into t
 let's ensure that's not happening." The runner file apps/mobile/qa/run-device-qa.sh changed 32 times in the 7 days
 to 17 Dec 2026, mostly to add or change one test part. An edit of the runner that changes only the lines of named
 parts SHALL re-run only those parts on the release commit. Only an edit of the runner's shared lines (start-up,
-install, waits, start-state reset, the part list order, anything outside a named part) SHALL need a whole round.
+install, waits, start-state reset, a part list that lost or moved a name, a helper more than 12 parts call, any line
+outside a named part that no part's code owns) SHALL need a whole round. A helper function counts as the lines of
+every part whose code calls it. A runner edit SHALL NOT ask for a journeys or iPhone run (they do not use the runner).
 Each release check SHALL print how many runner edits since its base were part-only and how many were shared.
 
 #### Scenario: a new test part is added to the runner
@@ -110,6 +128,14 @@ Each release check SHALL print how many runner edits since its base were part-on
 #### Scenario: one test part's lines change
 - **WHEN** the only runner change since the base edits the lines of part u461
 - **THEN** only u461 must pass again on the release commit; no whole round is needed
+
+#### Scenario: a helper only one part calls changes
+- **WHEN** the only runner change since the base edits a helper function that only part u461's code calls
+- **THEN** only u461 must pass again on the release commit
+
+#### Scenario: a runner edit asks for no iPhone or journeys run
+- **WHEN** the only change since the base is a runner edit, part-only or shared
+- **THEN** the release check asks for no journeys run and no iPhone trial because of it
 
 #### Scenario: the runner's shared lines change
 - **WHEN** a runner change since the base edits the app install or the start-state reset lines
