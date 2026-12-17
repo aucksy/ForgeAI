@@ -72,3 +72,20 @@ runs and starts new ones. What you do:
   same branch, so a hand trial and the robot's trial cancel each other.
 
 Release branches (land/release-*) and branches without app or phone-test files land as before.
+
+## Faster build check (R-1068, 17 Dec 2026)
+
+- The build check runs as parallel jobs: `check` (quick lints), `mobile`, `mobile-zones`, `panel`, `journeys (1 of 3)`
+  to `journeys (3 of 3)` and `journeys-pictures`. It takes about 8 to 10 minutes. A RED line from the robot names the
+  job.
+- On a land/ branch a newer push stops the older build check of that branch. Push again freely; only the newest
+  commit can land.
+- On a land/ branch with no "Phones-skip:" or "Fixes red:" line, no "Journeys-checked:" line is needed: the build
+  check lists the journeys a change reaches, and the robot runs them on the branch before it lands (phone tests
+  before landing, above). A release branch, a skip line or a direct push to main still needs the journey updated or
+  a "Journeys-checked:" line.
+- The pre-push check always runs a quick step when the push changes a file that step reads (the fault log, the
+  tracker, the cards, the fixed-dates allow list), however long it took on the laptop before, up to 2 minutes.
+- The robot reports its GitHub API calls. Under 300 calls left in the hour, a branch with no push for 3 days is
+  "parked": only the robot's timer runs (set to every 15 minutes) read it. Under 100 calls left, the robot starts no
+  phone run until a later run; it still cancels phone runs that test an older push.

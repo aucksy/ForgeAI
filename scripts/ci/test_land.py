@@ -5,6 +5,8 @@ real .github/workflows folder for the family guard.
 Run: python3 -m unittest discover -s scripts/ci -p 'test_land.py'   (ci.yml and land.yml run it)
 """
 import os
+import json
+import time
 import sys
 import unittest
 
@@ -208,7 +210,7 @@ class OneBranchNeverStopsTheRobot(unittest.TestCase):
         self.assertFalse(land.start_phones_safely({"branch": "land/x"}, lines, {"journeys": False}))
         self.assertTrue(any("land/x: the phone tests could not start" in l for l in lines), lines)
         src = inspect.getsource(land.sweep)
-        self.assertIn("start_phones_safely(st, lines, budget)", src)
+        self.assertIn("start_phones_safely(st, lines, budget, start=not low)", src)
         self.assertNotIn("            start_phones(st, lines, budget)", src)
 
 
@@ -697,6 +699,169 @@ class JourneysBusy(unittest.TestCase):
             land.start_phones(_jb_st("land/b"), lines, {"journeys": False})
         disp.assert_called_once()
         self.assertEqual(disp.call_args[0][1], "land/b")
+
+
+class FasterCheckRobot(unittest.TestCase):
+    """F406 part 3 (faster-check, R-1068): the robot stays inside GitHub's API budget."""
+
+    def tearDown(self):  # plan review C8: no memo or count leaks into the next test
+        land._GET_MEMO.clear()
+        land.API.update(calls=0, left=None)
+
+    def fake_urlopen(self, lists, left="900"):
+        from unittest import mock
+        seen = []
+
+        class Resp:
+            def __init__(self, url):
+                self.url, self.headers = url, {"X-RateLimit-Remaining": left}
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self):
+                body = next((v for k, v in lists.items() if k in self.url), {})
+                return json.dumps(body).encode()
+
+        def opener(req, timeout=30):
+            seen.append(req.full_url)
+            return Resp(req.full_url)
+        land._GET_MEMO.clear()
+        land.API.update(calls=0, left=None)
+        return mock.patch.object(land.urllib.request, "urlopen", opener), seen
+
+    def test_a_get_is_read_once_per_robot_run_and_a_write_clears_it(self):
+        p, seen = self.fake_urlopen({"/x": {"a": 1}})
+        with p:
+            self.assertEqual(land.api("/x"), {"a": 1})
+            land.api("/x")
+            self.assertEqual((land.API["calls"], land.API["left"]), (1, 900))
+            land.api("/y", {"k": 1})
+            land.api("/x")
+        self.assertEqual(land.API["calls"], 3)
+        self.assertEqual(len(seen), 3)
+
+    def test_one_runs_list_serves_every_branch(self):
+        runs = {"workflow_runs": [{"id": 1, "head_branch": "land/a"}, {"id": 2, "head_branch": "land/b"}]}
+        p, seen = self.fake_urlopen({"qa-device.yml/runs?per_page=100": runs})
+        with p:
+            self.assertEqual([r["id"] for r in land.branch_runs("land/a", land.QA_WF)], [1])
+            self.assertEqual([r["id"] for r in land.branch_runs("land/b", land.QA_WF)], [2])
+        self.assertEqual(len(seen), 1, seen)
+
+    def test_a_branch_missing_from_the_list_is_asked_for_alone(self):
+        p, seen = self.fake_urlopen({"runs?branch=land%2Fc": {"workflow_runs": [{"id": 9, "head_branch": "land/c"}]},
+                                     "runs?per_page=100": {"workflow_runs": [{"id": 1, "head_branch": "land/a"}]}})
+        with p:
+            self.assertEqual([r["id"] for r in land.branch_runs("land/c", land.QA_WF)], [9])
+        self.assertEqual(len(seen), 2)
+        self.assertIn("branch=land%2Fc", seen[1])
+
+    def test_a_branch_asked_for_alone_skips_the_shared_list(self):
+        p, seen = self.fake_urlopen({"runs?branch=land%2Fa": {"workflow_runs": [{"id": 7, "head_branch": "land/a"}]},
+                                     "runs?per_page=100": {"workflow_runs": [{"id": 1, "head_branch": "land/a"}]}})
+        with p:
+            self.assertEqual([r["id"] for r in land.branch_runs("land/a", land.QA_WF, alone=True)], [7])
+        self.assertEqual(len(seen), 1)
+
+    def test_an_item_to_start_is_checked_against_the_branchs_own_runs_first(self):
+        from unittest import mock
+        key = "k" * 12
+        it = {"id": "android-default", "workflow": land.QA_WF, "title": f"t [land {key}]", "inputs": {}}
+        mine = {"id": 7, "head_branch": "land/x", "display_title": it["title"], "status": "completed",
+                "conclusion": "success", "created_at": "2026-12-17T00:00:00Z"}
+        p, seen = self.fake_urlopen({"runs?branch=land%2Fx": {"workflow_runs": [mine]},
+                                     "runs?per_page=100": {"workflow_runs": [{"id": 1, "head_branch": "land/x",
+                                                                              "display_title": "other"}]}})
+
+        def fake_git(*a, **k):
+            if a[0] == "merge-base":
+                return "b" * 40
+            if a[0] == "diff":
+                return "apps/mobile/src/x.tsx"
+            return "R-1 x"
+        with p, mock.patch.object(land, "git", fake_git), mock.patch.object(land, "change_key", lambda *a: key), \
+                mock.patch.object(land, "phone_plan", lambda *a: {}), \
+                mock.patch.object(land, "phone_items", lambda *a: [it]):
+            ph = land.phones_state("land/x", "h" * 40, "m" * 40)
+        self.assertEqual(ph["results"]["android-default"][0], "pass")
+        self.assertTrue(any("branch=land%2Fx" in u for u in seen), seen)
+
+    def test_the_journeys_check_reads_github_fresh(self):
+        p, seen = self.fake_urlopen({"qa-journeys.yml/runs?per_page=30": {"workflow_runs": [{"status": "completed"}]}})
+        with p:
+            land.journeys_busy()
+            land.journeys_busy()
+        self.assertEqual(len(seen), 2)
+
+    def test_parked_branches(self):
+        old, low = land.PARK_AFTER_S, land.PARK_BELOW_LEFT - 1
+        self.assertTrue(land.parked("land/x", old, "workflow_run", low))
+        self.assertTrue(land.parked("land/x", old, "push", low))
+        self.assertFalse(land.parked("land/x", old, "workflow_run", land.PARK_BELOW_LEFT))  # calls to spare
+        self.assertFalse(land.parked("land/x", old, "workflow_run", None))  # nothing read yet
+        self.assertFalse(land.parked("land/x", old, "schedule", low))  # the timer reads every branch
+        self.assertFalse(land.parked("land/release-0.86.0", old * 3, "push", low))  # a release branch never waits
+        self.assertFalse(land.parked("land/x", old - 1, "push", low))
+
+    def test_low_budget(self):
+        for left, low in ((None, False), (land.LOW_API_LEFT, False), (land.LOW_API_LEFT - 1, True), (0, True)):
+            land.API["left"] = left
+            self.assertIs(land.api_budget_low(), low, left)
+        land.API["left"] = None
+
+    def test_sweep_parks_an_old_branch_only_on_a_low_budget_and_never_on_the_timer(self):
+        from unittest import mock
+
+        def fake_git(*a, **k):
+            if "rev-parse" in a:
+                return "m" * 40
+            if "--format=%ct" in a:
+                return str(int(time.time()) - 4 * 86400)
+            return ""
+        for event, left, parks in (("workflow_run", 50, True), ("schedule", 50, False), ("workflow_run", 900, False)):
+            read = []
+
+            def st(b, *a, **k):
+                read.append(b)
+                land.API["left"] = left  # the first branch's reads tell how many calls are left
+                return {"branch": b, "head": "h" * 40, "verdict": "fail", "action": "red", "age": 4 * 86400,
+                        "retries": 0, "red_run": None, "hold": None, "phones": None}
+            with mock.patch.dict(os.environ, {"GITHUB_EVENT_NAME": event}), \
+                    mock.patch.object(land, "git", fake_git), mock.patch.object(land, "git_ok", lambda *a, **k: False), \
+                    mock.patch.object(land, "branches", lambda *a, **k: [("land/a", "h" * 40), ("land/old", "h" * 40)]), \
+                    mock.patch.object(land, "write_summary", lambda *a, **k: None), \
+                    mock.patch.object(land, "failed_jobs", lambda *a, **k: []), \
+                    mock.patch.object(land, "state", st):
+                text = "\n".join(land.sweep())
+            self.assertEqual(read, ["land/a"] if parks else ["land/a", "land/old"], (event, left))
+            self.assertEqual("Parked (no push for 72 h" in text, parks, text)
+            self.assertIn("GitHub API: 0 calls in this robot run", text)
+
+    def test_low_budget_starts_no_phone_run_but_still_cancels_old_ones(self):
+        from unittest import mock
+        it = {"id": "android-default", "workflow": "qa-device.yml", "title": "t", "inputs": {}}
+        st = {"branch": "land/x", "head": "h" * 40, "verdict": "pass", "action": "phones_wait", "age": 10, "retries": 0,
+              "red_run": None, "hold": None,
+              "phones": {"key": "k" * 12, "items": [it], "results": {"android-default": ("missing", None)},
+                         "verdict": "wait", "stale": []}}
+        sp = mock.Mock()
+
+        def fake_api(*a, **k):
+            land.API["left"] = 5
+            return {}
+        with mock.patch.object(land, "git", lambda *a, **k: "m" * 40 if "rev-parse" in a else ""), \
+                mock.patch.object(land, "git_ok", lambda *a, **k: False), \
+                mock.patch.object(land, "branches", lambda *a, **k: [("land/x", "h" * 40)]), \
+                mock.patch.object(land, "write_summary", lambda *a, **k: None), \
+                mock.patch.object(land, "state", lambda *a, **k: (fake_api(), st)[1]), \
+                mock.patch.object(land, "start_phones", sp):
+            text = "\n".join(land.sweep())
+        self.assertEqual(sp.call_args.kwargs, {"start": False})  # old runs are still cancelled (plan review C6)
+        self.assertIn("GitHub API budget low (5 calls left this hour)", text)
 
 
 if __name__ == "__main__":

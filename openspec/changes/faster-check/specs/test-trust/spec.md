@@ -18,7 +18,7 @@ run in some job, under the same name and with the same command.
 - **THEN** the CI run has the jobs check, mobile, mobile-zones, panel, journeys (1 of 3) to journeys (3 of 3),
   journeys-pictures, database and razorpay-test-mode, and each heavy job runs its steps
 
-#### Scenario: a light push inherits as before (still works)
+#### Scenario: still works: a light push inherits as before
 - **WHEN** a push changes only docs/ and the branch's last full push run passed
 - **THEN** `check` runs, the heavy jobs show "skipped" (never green), and the run carries `dashboard-dist` over
 
@@ -49,7 +49,7 @@ a run of main, a tag or a pull request.
 - **WHEN** a chat pushes twice to land/x within a minute
 - **THEN** the first push's CI run ends "cancelled" and the second runs to its end
 
-#### Scenario: main keeps every run (still works)
+#### Scenario: still works: main keeps every run
 - **WHEN** two notes pushes reach main within a minute
 - **THEN** both CI runs run to their end
 
@@ -58,7 +58,7 @@ a run of main, a tag or a pull request.
 The CI run SHALL provide `dashboard-dist` from the panel job, only when every panel step before it passed, and one
 `dashboard-uat-pictures` download joined from the 3 journeys parts.
 
-#### Scenario: the deploy takes the built panel (still works)
+#### Scenario: still works: the deploy takes the built panel
 - **WHEN** a full CI run passes
 - **THEN** its downloads include `dashboard-dist`, and a later light push's `inherit` job carries it over
 
@@ -81,7 +81,7 @@ tracker and store-truth files, the cards, the fixed-dates allow list), whatever 
 - **WHEN** a push changes docs/qa/test-faults.jsonl
 - **THEN** the pre-push check runs "Test-fault log rows are valid (R-928)" before the push
 
-#### Scenario: a notes push that changes nothing a check reads (still works)
+#### Scenario: still works: a notes push that changes nothing a check reads
 - **WHEN** a push changes only docs/CLAUDE-NOTES.md
 - **THEN** the pre-push check skips the slow steps as before
 
@@ -112,7 +112,7 @@ or unit test expects, or changes a line a unit test pins.
 - **THEN** the step fails with "journey J4 checks what you changed" and the "Journeys-checked:" fix text, because the
   robot runs no phone test for that push
 
-#### Scenario: a direct push to main keeps the old rule (still works)
+#### Scenario: still works: a direct push to main keeps the old rule
 - **WHEN** a push straight to main ("Direct to main because:") reaches journey J4
 - **THEN** the step fails unless the push updates J4 or names it in "Journeys-checked:"
 
@@ -120,7 +120,7 @@ or unit test expects, or changes a line a unit test pins.
 - **WHEN** the robot starts ci.yml on main for a commit it landed
 - **THEN** the step lists the journeys and does not fail for them
 
-#### Scenario: removed words still fail (still works)
+#### Scenario: still works: removed words still fail
 - **WHEN** a push removes words a phone flow still checks
 - **THEN** the step fails and names the flow
 
@@ -143,11 +143,11 @@ calls are left this hour, start no phone run under 100 calls left this hour, and
   days
 - **THEN** the robot spends no API call on land/old and lists it as parked; the next timer run reads it
 
-#### Scenario: an old branch with calls to spare (still works)
+#### Scenario: still works: an old branch with calls to spare
 - **WHEN** a CI run's end starts the robot, 900 calls are left, and land/old has had no push for 4 days
 - **THEN** the robot reads land/old as before
 
-#### Scenario: a release branch is never parked (still works)
+#### Scenario: still works: a release branch is never parked
 - **WHEN** land/release-0.86.0 has had no push for 4 days
 - **THEN** every robot run reads it
 

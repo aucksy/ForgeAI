@@ -14,9 +14,9 @@ on:
   workflow_run:
     workflows: ["CI", "Device QA (Android emulator)", "iPhone build (simulator)", "Cross-role journeys (phone + admin app + server)"]
     types: [completed]
-  # A safety sweep: a run GitHub dropped from the queue below, or a lost CI event, is picked up within 30 minutes.
+  # A safety sweep: a run GitHub dropped from the queue below, or a lost CI event, is picked up at the next timer run, set to every 15 minutes (R-1068; it also reads the parked branches).
   schedule:
-    - cron: '7,37 * * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
     inputs:
       dry:

@@ -77,3 +77,4 @@ test('R-1068 proof: one red test turns its journeys part red', async () => {
 ```
 
 ## Open from build
+- Gate format (build chat 0e43ed9c): the commit guard wanted this chat's id on 'Chat:', the planning chat's id on 'Owner yes:' (his words are in that chat) and still-works scenarios written 'Scenario: still works: <name>'. Answer: added both ids; renamed the 8 '(still works)' scenarios to that form, same words and meaning.

@@ -472,7 +472,17 @@ def phone_plan(mb, head):
         git("worktree", "remove", "--force", wt, check=False)
 
 
-def branch_runs(branch, workflow):
+def workflow_runs(workflow):
+    """The 100 newest runs of one workflow: one API call per robot run, shared by every branch (the GET memo)."""
+    return api(f"/repos/{REPO}/actions/workflows/{workflow}/runs?per_page=100").get("workflow_runs", [])
+
+
+def branch_runs(branch, workflow, alone=False):
+    """This branch's runs of one workflow, from the 100 newest runs of that workflow. A branch with none there, or
+    alone=True, is asked for on its own (its runs are older than the newest 100, or it has none yet)."""
+    mine = [] if alone else [r for r in workflow_runs(workflow) if r.get("head_branch") == branch]
+    if mine:
+        return mine
     q = urllib.parse.quote(branch, safe="")
     return api(f"/repos/{REPO}/actions/workflows/{workflow}/runs?branch={q}&per_page=100").get("workflow_runs", [])
 
@@ -494,25 +504,41 @@ def phones_state(branch, head, main_sha, deadline=None):
     if deadline and time.time() > deadline:
         return {**none, "key": key, "verdict": "wait", "later": True}
     items = phone_items(phone_plan(mb, head), key)
-    runs = {wf: branch_runs(branch, wf) for wf in (QA_WF, IOS_WF, JOURNEYS_WF)}
-    red_ids = {r["id"] for rs in runs.values() for r in rs if r.get("conclusion") == "cancelled"
-               and (r.get("display_title") or "").endswith(f"[land {key}]") and failed_jobs(r["id"])}
-    results = {i["id"]: item_result(i, runs[i["workflow"]], red_ids) for i in items}
+    used = {i["workflow"] for i in items}
+    runs = {wf: branch_runs(branch, wf) if wf in used else [r for r in workflow_runs(wf) if r.get("head_branch") == branch]
+            for wf in (QA_WF, IOS_WF, JOURNEYS_WF)}
+
+    def read(runs):
+        red_ids = {r["id"] for rs in runs.values() for r in rs if r.get("conclusion") == "cancelled"
+                   and (r.get("display_title") or "").endswith(f"[land {key}]") and failed_jobs(r["id"])}
+        return {i["id"]: item_result(i, runs[i["workflow"]], red_ids) for i in items}
+
+    results = read(runs)
+    # R-1068 (plan review C3): an item read as missing or cancelled once is about to be started, and the shared list
+    # holds only the 100 newest runs of a workflow; so first ask GitHub for this branch's own runs of that workflow.
+    again = {i["workflow"] for i in items if results[i["id"]][0] in ("missing", "retry")}
+    if again:
+        runs.update({wf: branch_runs(branch, wf, alone=True) for wf in again})
+        results = read(runs)
     stale = [r for rs in runs.values() for r in stale_runs(rs, key)]
     return {"key": key, "items": items, "results": results, "verdict": phones_verdict(results), "stale": stale}
 
 
 def journeys_busy():
-    rs = api(f"/repos/{REPO}/actions/workflows/{JOURNEYS_WF}/runs?per_page=30").get("workflow_runs", [])
+    # R-1068 (plan review C4): read fresh; another robot run may have started a journeys run a moment ago
+    rs = api(f"/repos/{REPO}/actions/workflows/{JOURNEYS_WF}/runs?per_page=30", fresh=True).get("workflow_runs", [])
     return any(r.get("status") != "completed" for r in rs)
 
 
-def start_phones(st, lines, budget):
-    """Cancel old-key runs, then start every missing or cancelled-once item; one journeys start per robot run."""
+def start_phones(st, lines, budget, start=True):
+    """Cancel old-key runs, then (start=True) start every missing or cancelled-once item; one journeys start per robot
+    run. start=False (the API budget is low, R-1068): cancel only."""
     ph, b = st["phones"], st["branch"]
     for r in ph["stale"]:
         api(f"/repos/{REPO}/actions/runs/{r['id']}/cancel", {})
         say(lines, f"  {b}: cancelled run {r['id']} ({r.get('display_title')}): it tests an older push")
+    if not start:
+        return
     for it in ph["items"]:
         if ph["results"][it["id"]][0] not in ("missing", "retry"):
             continue
@@ -525,11 +551,11 @@ def start_phones(st, lines, budget):
         say(lines, f"  {b}: started {it['workflow']} \"{it['title']}\"")
 
 
-def start_phones_safely(st, lines, budget):
+def start_phones_safely(st, lines, budget, start=True):
     """R-1067 task 6.2: start one branch's phone runs. An error is that branch's alone: said, never raised, so one
     branch whose phone start fails never stops the robot for every other land/ branch."""
     try:
-        start_phones(st, lines, budget)
+        start_phones(st, lines, budget, start=start)
         return True
     except Exception as e:  # noqa: BLE001
         msg = f"{st['branch']}: the phone tests could not start ({type(e).__name__}: {e})"
@@ -553,22 +579,69 @@ def git_ok(*args):
 REPO = os.environ.get("GITHUB_REPOSITORY", "aucksy/ForgeAI")
 
 
-def api(path, body=None, method=None):
+# F406 part 3 (faster-check, R-1068): GitHub gives this robot's token about 1,000 API calls an hour for the whole repo,
+# and a robot run starts at every push to a land/ branch and at the end of every build check and phone run. So one
+# robot run reads each GET once (the memo, emptied at the start of every sweep and after any write), counts its calls,
+# keeps the "left this hour" number GitHub sends, and starts no phone run when that number is low.
+API = {"calls": 0, "left": None}
+_GET_MEMO = {}
+LOW_API_LEFT = 100  # under this many calls left this hour a robot run starts no phone run (landing goes on)
+PARK_BELOW_LEFT = 300  # under this many calls left, a land branch with no push for 3 days waits for a timer run
+PARK_AFTER_S = 72 * 3600
+
+
+def api(path, body=None, method=None, fresh=False):
+    """fresh=True: read GitHub again even when this robot run read the same list before (a run another robot run
+    may have just started)."""
+    m = method or ("POST" if body is not None else "GET")
+    if m == "GET" and not fresh and path in _GET_MEMO:
+        return _GET_MEMO[path]
+    if m != "GET":
+        _GET_MEMO.clear()  # a write can change what the next read says
     tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or ""
-    req = urllib.request.Request("https://api.github.com" + path, method=method or ("POST" if body is not None else "GET"),
+    req = urllib.request.Request("https://api.github.com" + path, method=m,
                                  data=None if body is None else json.dumps(body).encode(),
                                  headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
                                           "User-Agent": "land-robot", **({"Authorization": f"Bearer {tok}"} if tok else {})})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
+            API["calls"] += 1
+            left = str((getattr(r, "headers", None) or {}).get("X-RateLimit-Remaining") or "")
+            if left.isdigit():
+                API["left"] = int(left)
             raw = r.read()
-            return json.loads(raw) if raw else {}
+            out = json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
-        # R-1067 task 6.2: GitHub's answer says WHY it refused (a 422 names the input or the ref)
+        # R-1067 task 6.2: GitHub's answer says WHY it refused (a 422 names the input or the ref); it still costs a call
+        API["calls"] += 1
         body = (e.read() or b"").decode("utf-8", "replace")[:500]
         print(f"::error::GitHub {e.code} on {req.get_method()} {path.split('?')[0]}: {body}", flush=True)
         e.msg = f"{e.msg}: {body}"
         raise
+    if m == "GET":
+        _GET_MEMO[path] = out
+    return out
+
+
+def api_budget_low():
+    """True when GitHub said fewer than LOW_API_LEFT calls are left this hour."""
+    return API["left"] is not None and API["left"] < LOW_API_LEFT
+
+
+def parked(branch, age_s, event, left):
+    """PURE. Only when GitHub says fewer than PARK_BELOW_LEFT calls are left this hour: a land branch with no push for
+    PARK_AFTER_S is read only by the timer's robot runs (event "schedule"), so the robot runs that every push, build
+    check and phone run start keep their calls for the branches people are working on. With calls to spare nothing is
+    parked, because GitHub may drop or delay a timer run (plan review B1). A release branch is never parked."""
+    return (event != "schedule" and left is not None and left < PARK_BELOW_LEFT and not is_release_branch(branch)
+            and age_s >= PARK_AFTER_S)
+
+
+def head_age(branch, head, now):
+    """Seconds since the branch tip's commit (a robot rebase makes a new commit, so it counts as fresh). Read only
+    when the budget is low (it fetches the branch)."""
+    git("fetch", "--quiet", "origin", f"+refs/heads/{branch}:refs/remotes/origin/{branch}")
+    return now - int(git("log", "-1", "--format=%ct", head) or now)
 
 
 def ci_runs(sha):
@@ -748,6 +821,9 @@ def do_rebase(st, main_sha, lines, land_now):
 
 def sweep(dry=False, only=None):
     lines = []
+    _GET_MEMO.clear()
+    API.update(calls=0, left=None)
+    event = os.environ.get("GITHUB_EVENT_NAME", "")
     git("fetch", "--quiet", "origin", "+refs/heads/main:refs/remotes/origin/main")
     main_sha = git("rev-parse", "refs/remotes/origin/main")
     start_main = main_sha  # R-1076: after_move() compares with it
@@ -760,12 +836,19 @@ def sweep(dry=False, only=None):
     now = int(time.time())
     budget = {"journeys": False}
     deadline = time.time() + PLAN_BUDGET_S
-    states = []
+    states, parked_list = [], []
     for b, head in found:
         try:
+            low = API["left"] is not None and API["left"] < PARK_BELOW_LEFT  # known after the first branch's reads
+            if only is None and low and parked(b, head_age(b, head, now), event, API["left"]):
+                parked_list.append(b)
+                continue
             states.append(state(b, head, main_sha, paused, now, deadline))
         except Exception as e:  # one broken branch never stops the others
             say(lines, f"- {b}: could not read its state ({type(e).__name__}: {e})")
+    if parked_list:
+        say(lines, f"Parked (no push for {PARK_AFTER_S // 3600} h and {API['left']} GitHub API calls left this hour; "
+                   "the next timer run reads them): " + ", ".join(parked_list))
     stuck = [s for s in states if s["action"] in ("red", "phones_red", "phones_wait") and s["age"] >= STUCK_AFTER_S]
     if stuck:
         say(lines, "**Stuck over 24 h:** " + ", ".join(s["branch"] for s in stuck))
@@ -775,7 +858,11 @@ def sweep(dry=False, only=None):
         if ph and ph.get("skip"):
             say(lines, f"  {b}: phone tests skipped: {ph['skip']}")
         if ph and ph["key"] and ph["items"] and not dry and not paused:
-            start_phones_safely(st, lines, budget)
+            low = api_budget_low()
+            if low:
+                say(lines, f"  {b}: phone runs start at a later robot run: GitHub API budget low "
+                           f"({API['left']} calls left this hour)")
+            start_phones_safely(st, lines, budget, start=not low)
         if dry or a in ("wait", "paused", "held", "phones_wait"):
             extra = f" ({st['hold']})" if st.get("hold") else ""
             if st["red_run"]:
@@ -808,10 +895,17 @@ def sweep(dry=False, only=None):
                            "fault with no file change: gh run rerun <id> --failed")
         except LandError as e:
             say(lines, f"- **{b}: ROBOT ERROR** {e}")
+            api_line(lines)
             write_summary(lines)
             raise
+    api_line(lines)
     write_summary(lines)
     return lines
+
+
+def api_line(lines):
+    say(lines, f"GitHub API: {API['calls']} calls in this robot run"
+               + (f", {API['left']} left this hour" if API["left"] is not None else ""))
 
 
 def write_summary(lines):
