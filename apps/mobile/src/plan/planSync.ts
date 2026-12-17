@@ -19,6 +19,8 @@ import { AppState } from 'react-native';
 
 import { onIphone } from '@/lib/onIphone';
 import { useGymShop } from '@/shop/gymStore';
+import { hasQaPassStandIn } from '@/shop/membership';
+import { setQaPassStandInBuild } from '@/shop/membershipQa';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 
 import { hasQaJoinProofStandIn, hasQaPlanStandIn, watchLockMove } from './memberPlan';
@@ -161,9 +163,12 @@ export function startPlanSync(): void {
   try {
     setQaPlanBuild(hasQaPlanStandIn(Constants.expoConfig?.extra));
     setQaJoinProofBuild(hasQaJoinProofStandIn(Constants.expoConfig?.extra));
+    // U1014 (gym-card-offline-line): the F123 pass stand-in, read once here so the gym reminders keep what the card shows.
+    setQaPassStandInBuild(hasQaPassStandIn(Constants.expoConfig?.extra));
   } catch {
     setQaPlanBuild(false);
     setQaJoinProofBuild(false);
+    setQaPassStandInBuild(false);
   }
   void (async () => {
     try {

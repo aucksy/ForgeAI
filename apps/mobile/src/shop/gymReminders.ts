@@ -44,6 +44,7 @@ import {
 import { apiAutoReminders, apiMembership } from './gymApi';
 import { useGymShop } from './gymStore';
 import { keepMembership, readKeptMembership } from './membershipKept';
+import { membershipForThisBuild } from './membershipThisBuild';
 import { OFFER_KEPT_KEY, offersFromRow, type OffersAnswer } from './offer';
 
 type NotificationsModule = typeof import('expo-notifications');
@@ -172,7 +173,9 @@ export function syncGymReminders(): Promise<void> {
     if (auto.ok) await writeJson(GYM_REMINDERS_KEY, { memberId: link.memberId, answer: autoAnswerToRow(auto.data), at: Date.now() });
     else if ('missing' in auto) noteMissing();
     else if (auto.error.kind !== 'offline' && auto.error.kind !== 'timeout') console.warn('[ForgeErr] gym reminders: asking the gym', auto.error);
-    if (plan.ok) await keepMembership(link.memberId, plan.data);
+    // U1014 (gym-card-offline-line): keep what this build shows (QA builds: the made-up answer or a stand-in), the
+    // same answer the Gym tab card keeps, so the offline card never finds a different copy.
+    if (plan.ok) await keepMembership(link.memberId, membershipForThisBuild(plan.data, link));
     else if (!('missing' in plan) && plan.error.kind !== 'offline' && plan.error.kind !== 'timeout') console.warn('[ForgeErr] gym reminders: the plan', plan.error);
     await scheduleNow();
   });

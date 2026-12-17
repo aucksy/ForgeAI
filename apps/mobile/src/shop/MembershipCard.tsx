@@ -6,7 +6,6 @@
  * "Show my workouts to the desk" (#49 step 1) was removed 2 Nov 2026 (R-279): the workout offer (#49 step 2,
  * offerActions.ts) adds the free days by itself, so the desk code was not needed any more.
  */
-import Constants from 'expo-constants';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { AppState, Linking, Text, View } from 'react-native';
@@ -14,17 +13,17 @@ import { AppState, Linking, Text, View } from 'react-native';
 import { Card, PrimaryButton } from '@/components/ui';
 import { NamedGhost } from './VerifyMembership';
 import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
-import { clockTime, todayISO } from '@/lib/date';
+import { clockTime } from '@/lib/date';
 import { color, space, type } from '@/theme/tokens';
 
-import { qaFoundStandIn } from './findGymApi';
 import { deskLink, deskMessage, FRONT_DESK_WORDS, type Desk, type DeskWhy } from './frontDesk';
 import { apiMembership, apiRelink } from './gymApi';
 import { refreshGymReminders } from './gymReminders';
 import { GymReportPanel } from './GymReportPanel';
-import { hasQaPassStandIn, keptLine, membershipView, staleAfterVerify, withQaFoundStandIn, withQaPassStandIn, type MembershipAnswer, type MembershipTone } from './membership';
+import { keptLine, membershipView, staleAfterVerify, type MembershipAnswer, type MembershipTone } from './membership';
 import { keepMembership, readKeptMembership } from './membershipKept';
 import { QA_MEMBERSHIP_NOTE, qaMembershipAnswer, qaMembershipOn } from './membershipQa';
+import { membershipForThisBuild } from './membershipThisBuild';
 import { newestOnly, watchComeBack } from './membershipRecheck';
 import { PlanRequestPanel } from './PlanRequestPanel';
 import { isNoPlanYet } from './planRequest';
@@ -101,14 +100,9 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
           return;
         }
         if (r.ok) {
-          // F123: QA builds only - the device UAT's stand-in pass until the server has 0055 (membership.ts).
-          // R-917: QA builds only - after the made-up "found" verify, a stand-in plan (the server never heard of it).
-          const answer = withQaFoundStandIn(
-            withQaPassStandIn(r.data, hasQaPassStandIn(Constants.expoConfig?.extra)),
-            qaFoundStandIn(),
-            link.name,
-            todayISO(),
-          );
+          // U1014 (gym-card-offline-line): what this build shows and keeps (QA builds: the F123 pass and R-917 found
+          // stand-ins), the same answer the gym reminders' read keeps (membershipThisBuild.ts).
+          const answer = membershipForThisBuild(r.data, link);
           setShown({ answer, keptAt: null });
           // R-86: the gym reminders follow the plan (a renewal cancels "ends soon").
           void keepMembership(link.memberId, answer).then(() => refreshGymReminders());

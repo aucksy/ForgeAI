@@ -12,6 +12,19 @@ type QaKind = 'declined' | 'waiting' | 'noplan';
 let qa: QaKind | null = null;
 const QA_DESK = { phone: '+919000000001', whatsApp: false };
 
+/**
+ * U1014 (change gym-card-offline-line): this build carries the F123 pass stand-in (app.json extra.qaStandIns has
+ * 'passMember'). Set once by planSync.startPlanSync before the first screen draws, so this file and the gym reminders
+ * stay free of expo-constants (the unit tests cannot load it). False until set; always false in store builds.
+ */
+let passBuild = false;
+export function setQaPassStandInBuild(on: boolean): void {
+  passBuild = on;
+}
+export function qaPassStandInBuild(): boolean {
+  return passBuild;
+}
+
 /** `isQaBuild` = applyQaPlan's answer (true only in a QA build). */
 export function setQaMembership(p: Record<string, string | undefined>, isQaBuild: boolean): void {
   if (!isQaBuild || p.mship === 'off') {

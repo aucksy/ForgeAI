@@ -23,6 +23,7 @@ import { apiMembership } from './gymApi';
 import { refreshGymReminders } from './gymReminders';
 import { useGymShop } from './gymStore';
 import { keepMembership, readKeptMembership } from './membershipKept';
+import { membershipForThisBuild } from './membershipThisBuild';
 import { planEndsInDays, planEndsWords } from './planEnds';
 
 export function PlanEndsCard({ hidden = false, onWant }: NoticeSlotProps = {}) {
@@ -55,8 +56,14 @@ export function PlanEndsCard({ hidden = false, onWant }: NoticeSlotProps = {}) {
         const r = await apiMembership(memberKey);
         if (!live) return;
         if (r.ok) {
-          show(r.data);
-          void keepMembership(memberId, r.data).then(() => refreshGymReminders());
+          // U1014 (gym-card-offline-line): the same answer the Gym tab card shows and keeps (QA builds: the made-up
+          // answer or a stand-in; store builds: the gym's answer unchanged).
+          const link = useGymShop.getState().link;
+          // The member left or switched gym during the read: nothing to show or keep for the old link.
+          if (!link || link.memberId !== memberId) return;
+          const answer = membershipForThisBuild(r.data, link);
+          show(answer);
+          void keepMembership(memberId, answer).then(() => refreshGymReminders());
         } else if ('missing' in r) {
           show(null);
         }

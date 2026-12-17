@@ -355,3 +355,27 @@ export function withQaPassStandIn(a: MembershipAnswer, on: boolean): MembershipA
   return { ...a, current: null, next: null, pass: company, qaStandIn: true };
 }
 
+/**
+ * U1014 (change gym-card-offline-line): the test-build inputs that turn a server answer into what this build shows.
+ * Store builds: madeUp null, passStandIn false, found null.
+ */
+export interface QaMembershipLens {
+  /** The phone tests' made-up answer (membershipQa.ts qaMembershipAnswer), or null. */
+  madeUp: MembershipAnswer | null;
+  /** This build carries the F123 'passMember' stand-in (hasQaPassStandIn). */
+  passStandIn: boolean;
+  /** The made-up "found" gym after a verify (findGymApi.ts qaFoundStandIn), or null. */
+  found: { endsOn: string | null } | null;
+  memberName: string;
+  today: string;
+}
+
+/**
+ * U1014: the ONE answer this build shows on the Gym tab and keeps on the phone for offline: the made-up QA answer when
+ * set, else the R-917 found and F123 pass stand-ins, else the server answer itself (the same object). Every writer of
+ * the kept copy (MembershipCard, gymReminders, PlanEndsCard) keeps this, so they never disagree. PURE.
+ */
+export function membershipThisBuildShows(server: MembershipAnswer, lens: QaMembershipLens): MembershipAnswer {
+  if (lens.madeUp) return lens.madeUp;
+  return withQaFoundStandIn(withQaPassStandIn(server, lens.passStandIn), lens.found, lens.memberName, lens.today);
+}
