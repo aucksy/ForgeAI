@@ -1823,7 +1823,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Start as a new member': 'Naye member ki tarah shuru karein',
   'Start {name} again as a new member?': '{name} ko naye member ki tarah dobara shuru karein?',
   'This removes {name} from this gym and deletes everything about them here, the same as "Remove test member". It also deletes their MettleUp app account and the workouts saved in it.':
-    '{name} is gym se hat jayenge aur yahan unki saari jaankari delete ho jayegi, bilkul "Remove test member" ki tarah. Unka MettleUp app account aur usme save workouts bhi delete ho jayenge.',
+    '{name} is gym se hat jayenge aur yahan unki saari jaankari mit jayegi, bilkul "Remove test member" ki tarah. Unka MettleUp app account aur usme save workouts bhi mit jayenge.',
   'We keep an app account that was made before they joined this gym, or that is also used at a real gym, by gym staff, by another gym member or for MettleUp Plus. We tell you if that happens.':
     'Jo app account is gym ko join karne se pehle bana tha, ya kisi asli gym mein, gym staff ke liye, kisi aur gym member ke liye ya MettleUp Plus ke liye bhi use hota hai, use hum rakhte hain. Aisa hone par hum aapko batayenge.',
   'Start as new': 'Naye sire se shuru karein',

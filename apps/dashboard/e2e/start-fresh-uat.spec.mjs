@@ -65,13 +65,16 @@ const notice = (page, text) => page.getByRole('status').filter({ hasText: text }
 
 for (const size of ['phone', 'computer']) {
   test.describe(size, () => {
-    test.use({ viewport: SIZES[size] });
+    // The computer is a computer (isMobile off; touch stays on for the shared helpers' tap()). With phone emulation at
+    // 1280 px a full-page picture briefly redrew the phone layout, which closed the open pop-up (TF-121, run 49985140428).
+    test.use(size === 'phone' ? { viewport: SIZES.phone } : { viewport: SIZES.computer, isMobile: false });
 
     test(`F395 ${size}: Start as a new member, four results, Remove test member still works, Hinglish pop-up`, async ({ page }) => {
       test.setTimeout(240_000);
-      const shot = async (name) => {
+      // A pop-up is pictured as the screen shows it (the page behind it cannot scroll); a page in full.
+      const shot = async (name, fullPage = true) => {
         await page.waitForTimeout(300);
-        await page.screenshot({ path: `${DIR}/f395-${size}-${name}.png`, fullPage: true });
+        await page.screenshot({ path: `${DIR}/f395-${size}-${name}.png`, fullPage });
       };
       const fits = async (where) => {
         if (size === 'phone') await expectFitsPhone(page, where);
@@ -109,7 +112,7 @@ for (const size of ['phone', 'computer']) {
       await expect(pop.getByTestId('start-as-new-member-confirm')).toHaveText('Start as new');
       await expect(pop.getByTestId('start-as-new-member-keep')).toHaveText('Keep member');
       await fits('in the pop-up');
-      await shot('popup');
+      await shot('popup', false);
       await pop.getByTestId('start-as-new-member-keep').tap();
       await expect(pop).toBeHidden();
       expect(state.freshCalls).toBe(0);
@@ -185,7 +188,7 @@ for (const size of ['phone', 'computer']) {
       await expect(popHi.getByTestId('start-as-new-member-confirm')).toHaveText('Naye sire se shuru karein');
       await see(popHi.getByText(/^Farah Khan is gym se hat jayenge/));
       await fits('in the Hinglish pop-up');
-      await shot('popup-hinglish');
+      await shot('popup-hinglish', false);
       await popHi.getByTestId('start-as-new-member-keep').tap();
       await page.evaluate(() => localStorage.setItem('forgeai.lang.v1', 'en'));
     });
