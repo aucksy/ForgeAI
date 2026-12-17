@@ -89,7 +89,7 @@ Serves: every scenario of specs/test-trust/spec.md.
   prints "exit 0". Then the same with `apps/mobile/src/zz-probe.ts` added instead: it prints "LANDING LOCK" and
   "exit 2". Nothing is pushed; the scratch commits are left unreferenced. Serves: A plan's .openspec.yaml goes
   straight to main; still works: code is refused.
-- [ ] 3.3 .github: two plan-only pushes to main after the landing (critic B6: never the verify.md push). Push A:
+- [x] 3.3 .github: two plan-only pushes to main after the landing (critic B6: never the verify.md push). Push A:
   the card fill of task 4.1 so far plus the ticks of tasks.md (`docs/changes/R-1076.json`,
   `openspec/changes/plans-are-paperwork/tasks.md`). Wait until push A's ci.yml run has finished. Push B: tick 3.3 in
   tasks.md. Proof (write each sha and run id): (a) push B's ci.yml run summary says "Build check scope: **light**"
@@ -134,3 +134,4 @@ Serves: every scenario of specs/test-trust/spec.md.
 - 2.2: land.yml run 50053364427: '**land/c7a-paperwork: LANDED** main 7ae8db8c7765 -> f2468b09ef52 (the commit CI passed on)'.
 - 3.1: on origin/main f2468b09e: the three ::error:: lines (plan read by zz-plan-reader.test.ts; R-1076 cite hint; newfolder/ in neither list), 'exit 1'.
 - 3.2: .probe.yaml under the plan folder: direct-check 'exit 0'; apps/mobile/src/zz-probe.ts: 'LANDING LOCK ...', 'exit 2'.
+- 3.3 push A fae8b31ac: ci.yml run 50057001007 success; scope 'level=full: only paperwork, but since the last full run 50038254916 (7ae8db8c7765) code changed: code: .github/workflows/land.yml' (right: the robot landed this change by fast-forward). land.yml run 50077942934 (event workflow_run, main) created 14:37:52Z, 2 s after run 50057001007 passed (14:37:50Z).
