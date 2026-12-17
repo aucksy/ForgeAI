@@ -127,9 +127,9 @@ openspec/config.yaml and the project rules (after his yes on Question 2).
 
 - Lane: Standard
 - Source: new work (F408, his ask 17 Dec 2026)
-- Chat: 44cff6d5-e187-467a-93ea-a8345c2ce441
+- Chat: 44cff6d5-e187-467a-93ea-a8345c2ce441 (plan); build chat df196188-eb84-4efa-b976-aa95b6c5267c
 - Preview: no: this change alters no member screen (it builds the tool; its two app guards act only in the preview)
 - Preview key: private ("Okay, let's go with the private key idea." 17 Dec 2026 10:16, laptop clock)
 - Critic review: goldfish-critic, 17 Dec 2026: 1 serious + 4 A + 7 B + 2 C; every A and B fixed or written down in the plan (review.md)
 - No new design: no screen changes; build tooling only
-- Owner yes: "Okay, let's go with the private key idea. ... Yeah, it can be a normal rule, but I just want to ensure that during the daytime when I'm available, sessions don't forget it, don't skip it." (17 Dec 2026 10:16, laptop clock; chat 44cff6d5). Rule: normal; his ask for a way that sessions cannot forget it is answered in openspec/config.yaml and the project rules (the Gate line in every plan) plus a machine stop that waits for his yes on its exact text.
+- Owner yes: "Okay, let's go with the private key idea. I don't totally understand the situation, but I'll go with what you recommend here." (then: "Yeah, it can be a normal rule, ..."; 17 Dec 2026 10:16, laptop clock; chat 44cff6d5-e187-467a-93ea-a8345c2ce441). Rule: normal; his ask for a way that sessions cannot forget it is answered in openspec/config.yaml and the project rules (the Gate line in every plan) plus a machine stop that waits for his yes on its exact text.

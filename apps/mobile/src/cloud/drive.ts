@@ -32,6 +32,7 @@ import {
   statusCodes,
 } from '@react-native-google-signin/google-signin';
 import { onIphone } from '@/lib/onIphone';
+import { isPreviewBuild } from '@/lib/installSource';
 
 import {
   DRIVE_NO_INTERNET,
@@ -52,6 +53,15 @@ const ZIP_PREFIX = 'mettleup-backup-';
 /** The backup folder's name (MettleUp, R-105). A folder made under the old name is still used. */
 const FOLDER_NAME = 'MettleUp';
 const OLD_FOLDER_NAME = 'ForgeAI';
+/** F408: the MettleUp Preview test app keeps its backups in its own folder, never in the real app's. */
+const PREVIEW_FOLDER_NAME = 'MettleUp Preview';
+function inPreview(): boolean {
+  try {
+    return isPreviewBuild(Constants.expoConfig?.extra);
+  } catch {
+    return false;
+  }
+}
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const DRIVE = 'https://www.googleapis.com/drive/v3';
@@ -220,7 +230,7 @@ async function ensureFolderId(token: string): Promise<string> {
   const create = await api(token, `${DRIVE}/files?fields=id`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: FOLDER_NAME, mimeType: FOLDER_MIME }),
+    body: JSON.stringify({ name: inPreview() ? PREVIEW_FOLDER_NAME : FOLDER_NAME, mimeType: FOLDER_MIME }),
   });
   const created = (await create.json()) as { id?: string };
   if (!created.id) {
@@ -232,7 +242,9 @@ async function ensureFolderId(token: string): Promise<string> {
 /** The MettleUp (or old ForgeAI) folder's id, or null when this app never made one. */
 async function findFolderId(token: string): Promise<string | null> {
   const q = encodeURIComponent(
-    `(name = '${FOLDER_NAME}' or name = '${OLD_FOLDER_NAME}') and mimeType = '${FOLDER_MIME}' and trashed = false`,
+    inPreview()
+      ? `name = '${PREVIEW_FOLDER_NAME}' and mimeType = '${FOLDER_MIME}' and trashed = false`
+      : `(name = '${FOLDER_NAME}' or name = '${OLD_FOLDER_NAME}') and mimeType = '${FOLDER_MIME}' and trashed = false`,
   );
   // orderBy=createdTime so if two devices ever race-create a duplicate folder,
   // every device deterministically converges on the earliest-created one. A folder this app made

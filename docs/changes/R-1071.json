@@ -1,0 +1,83 @@
+{
+  "id": "R-1071",
+  "title": "MettleUp Preview test app for the owner's test phones",
+  "lane": "standard",
+  "family": "PREVIEW-BEFORE-LONG-TESTS (F408)",
+  "findings": [
+    "openspec/changes/preview-phone-builds",
+    "F408"
+  ],
+  "approved_by": "",
+  "status": "active",
+  "session_id": "f408-build (side session of local_7ede1a78-f878-4c23-9e33-42ff6f3cd414)",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/preview.yml",
+    "apps/mobile/android/app/build.gradle",
+    "apps/mobile/android/app/google-services.json",
+    "apps/mobile/android/app/src/preview/AndroidManifest.xml",
+    "apps/mobile/android/app/src/preview/res/mipmap-anydpi-v26/ic_launcher.xml",
+    "apps/mobile/android/app/src/preview/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+    "apps/mobile/android/app/src/preview/res/values/colors.xml",
+    "apps/mobile/android/app/src/preview/res/values/strings.xml",
+    "apps/mobile/google-services.json",
+    "apps/mobile/src/cloud/drive.ts",
+    "apps/mobile/src/lib/installSource.ts",
+    "apps/mobile/src/lib/updateStore.ts",
+    "apps/mobile/test/build/previewApp.test.ts",
+    "apps/mobile/test/lib/previewBuild.test.ts",
+    "docs/changes/R-1071.json",
+    "docs/qa/PREVIEW-BUILDS.md",
+    "docs/system-map/features.json",
+    "openspec/changes/preview-phone-builds/.openspec.yaml",
+    "openspec/changes/preview-phone-builds/tasks.md",
+    "scripts/ci/preview_build.py",
+    "scripts/ci/test_preview_build.py"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Android test tool only; the two app guards never fire on iPhone",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Mentor view"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/preview-phone-builds/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/preview-phone-builds/review.md"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
