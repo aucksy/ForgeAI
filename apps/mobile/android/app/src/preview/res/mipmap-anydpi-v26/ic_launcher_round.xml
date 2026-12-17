@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- F408: MettleUp Preview icon: the same logo on a blue background, with no monochrome layer, so themed icons
+     (Android 13+) also show it in colour and it never looks like the real app. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/mettleup_preview_icon_background"/>
+    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+</adaptive-icon>
