@@ -7,7 +7,7 @@
  */
 import { todayISO } from '@/lib/date';
 
-import { qaFoundStandIn } from './findGymApi';
+import { qaFoundStandIn } from './findGymQa';
 import { membershipThisBuildShows, type MembershipAnswer } from './membership';
 import { qaMembershipAnswer, qaPassStandInBuild } from './membershipQa';
 import type { GymLink } from './types';
