@@ -17,6 +17,7 @@ that commit; or a run made green by "Re-run failed jobs") is flaky. This file ke
                   block). Red-then-green twice in 7 days blocks (plan review A8).
 
   python3 scripts/ci/fix_me.py record --run ID [--api]      add what the finished qa-device run shows (CI: fix-me.yml)
+  python3 scripts/ci/fix_me.py backfill --since YYYY-MM-DD   record every finished run since that day, oldest first
   python3 scripts/ci/fix_me.py report                        the list and what blocks, as plain lines
   python3 scripts/ci/fix_me.py check                         exit 1 when something on the list blocks a release
 Self-test: python3 -m unittest discover -s scripts/ci -p 'test_fix_me.py'
@@ -33,12 +34,14 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 LIST_PATH = os.path.join(ROOT, "docs", "qa", "fix-me.json")
+QA_DIR = os.path.join(ROOT, "apps", "mobile", "qa")
 MAX_AGE_DAYS = 7
 GREEN_NIGHTS_TO_LEAVE = 5
 RED_NIGHTS_BLOCK = 2
 PROTECTED_REPEAT_DAYS = 7
 PROTECTED_REPEAT_BLOCK = 2
 YAML_REF = re.compile(r"([A-Za-z0-9_.-]+\.yaml)")
+LEAD_NAME = re.compile(r"^\s*([A-Za-z0-9_.-]+):")
 CLOUD = "CLOUD MACHINE"
 EMPTY = {"_about": "Flaky phone-test flows (R-1050). Written by scripts/ci/fix_me.py from finished qa-device runs; "
                    "read by scripts/ci/phone_gate.py. Do not edit by hand except to remove a fixed entry.",
@@ -59,6 +62,36 @@ def flow_of(text):
     return m.group(1) if m else None
 
 
+def flow_named(text, field=""):
+    """The flow file a failure text names: a "<name>.yaml" in it; else the runner's WHY form "<name>: ..." (the
+    'first' of a flaky.jsonl row), else `field` (a qa-labels row's flow, written without ".yaml"), when
+    apps/mobile/qa/<name>.yaml exists. None otherwise. R-1070: flow_of alone found no flow in most rows, so a
+    flaky flow's area was never known."""
+    f = flow_of(text)
+    if f:
+        return f
+    m = LEAD_NAME.match(text or "")
+    for name in ([m.group(1)] if m else []) + ([field] if field else []):
+        name = name[:-5] if name.endswith(".yaml") else name
+        if name and os.path.isfile(os.path.join(QA_DIR, name + ".yaml")):
+            return name + ".yaml"
+    return None
+
+
+def is_info(row):
+    """PURE. An information-only check's row (where = info-<name>, R-688 L1F): such a check never fails a run."""
+    return (row.get("where") or "").startswith("info-")
+
+
+def row_flow(row):
+    """The flow file of one qa-labels row (its flow field, its why line), or None. Never for an information-only
+    check (it never fails a run), nor for a job-level row (a piece with no labels.json, labelled from its whole log:
+    its WHY line may be an earlier flow that passed on its retry) (R-1070 critic finds 2 and 15)."""
+    if is_info(row) or "job" in row:
+        return None
+    return flow_of(row.get("flow")) or flow_named(row.get("why") or "", row.get("flow") or "")
+
+
 def days_between(a, b):
     try:
         return (dt.date.fromisoformat(b) - dt.date.fromisoformat(a)).days
@@ -66,16 +99,19 @@ def days_between(a, b):
         return 0
 
 
-def add_flaky(data, flow, part, run, date, sha, cfg, why=""):
-    """PURE (mutates data). Red then green on the same commit. Returns 'protected', 'added' or 'updated'."""
+def add_flaky(data, flow, part, run, date, sha, cfg, why="", red_run=None):
+    """PURE (mutates data). Red then green on the same commit. Returns 'protected', 'added' or 'updated'.
+    red_run: the earlier run that was red, when it is not `run` itself. One red run counts once, however many green
+    runs on its commit read it again (R-1070 critic find 5)."""
     import release_scope as rs
     key = flow or f"part {part}"
+    red = red_run or run
     if rs.is_protected_flow(key if flow else "", cfg):
         reds = data.setdefault("protected_reds", [])
-        if any(r["flow"] == key and r["run"] == run and r.get("green_after") for r in reds):
+        if any(r["flow"] == key and (r.get("red_run") or r["run"]) == red and r.get("green_after") for r in reds):
             return "protected"
-        reds.append(
-            {"flow": key, "part": part, "date": date, "run": run, "sha": sha, "green_after": True, "why": why[:200]})
+        reds.append({"flow": key, "part": part, "date": date, "run": run, "red_run": red, "sha": sha,
+                     "green_after": True, "why": why[:200]})
         return "protected"
     for e in data.setdefault("entries", []):
         if e["flow"] == key:
@@ -192,34 +228,40 @@ def report_lines(data, today):
 
 
 def flaky_events(labels, prev_rows=None):
-    """PURE. [(flow, part, why)] that were red then green, from a finished run's labels.json ('flaky': the runner's own
-    second try) and, for a run made green by 'Re-run failed jobs', the earlier attempt's red rows (CLOUD rows are the
-    machine, not the test, and are left out)."""
+    """PURE. [(flow, part, why, red_run)] that were red then green, from a finished run's labels.json ('flaky': the
+    runner's own second try; red_run None = this run) and the red rows of an earlier attempt or an earlier run on the
+    commit (red_run = that run). CLOUD rows are the machine, not the test, and information-only checks never fail a
+    run: both are left out."""
     out = []
     for f in (labels or {}).get("flaky", []):
-        out.append((flow_of(f.get("first")), f.get("part"), f.get("first") or ""))
+        out.append((flow_named(f.get("first") or ""), f.get("part"), f.get("first") or "", None))
     for r in prev_rows or []:
-        if r.get("label") == CLOUD:
+        if r.get("label") == CLOUD or is_info(r):
             continue
-        fl = flow_of(r.get("flow")) or flow_of(r.get("why")) or ((r.get("flow") or "") + ".yaml" if r.get("flow") else None)
-        out.append((fl, None, r.get("why") or ""))
+        fl = row_flow(r) or ((r.get("flow") or "") + ".yaml" if r.get("flow") else None)
+        out.append((fl, None, r.get("why") or "", r.get("red_run")))
     seen, uniq = set(), []
     for e in out:
-        if (e[0], e[1]) not in seen:
-            seen.add((e[0], e[1]))
+        if (e[0], e[1], e[3]) not in seen:
+            seen.add((e[0], e[1], e[3]))
             uniq.append(e)
     return uniq
 
 
-def red_rows_flows(rows):
-    """PURE. The red flows of a run's labels rows (not the machine's own faults)."""
+def red_rows_flows(rows, all_named=True):
+    """PURE. The red flows of a run's labels rows (not the machine's own faults, not information-only checks).
+    None when a red row names no flow file (a crash the scan found, a shell check, a timed-out or cancelled piece):
+    the run's red flows are then not known, so the release check blocks naming the run, as it did while the labels
+    could not be read (R-1070 critic find 4). all_named=False: the named flows only."""
     out = set()
     for r in rows or []:
-        if r.get("label") == CLOUD:
+        if r.get("label") == CLOUD or is_info(r):
             continue
-        f = flow_of(r.get("flow")) or flow_of(r.get("why"))
+        f = row_flow(r)
         if f:
             out.add(f)
+        elif all_named:
+            return None
     return out
 
 
@@ -261,17 +303,23 @@ def _gh():
 
 def labels(pg, run_id):
     import qa_label
-    return qa_label.labels_of_run(pg.REPO, run_id, pg.TOKEN)
+    return qa_label.labels_of_run(pg.REPO, run_id, pg.TOKEN, strict=True)
 
 
 def attempt_red_rows(pg, run_id, attempt):
-    """The red flows of an earlier attempt of a run, read from its failed piece logs."""
+    """The red flows of an earlier attempt of a run, read from its failed piece logs. A piece the cloud machine broke
+    (qa_label labels its job CLOUD MACHINE: the test the cloud-fault re-run uses) is left out: a machine fault never
+    counts against a flow (R-884; R-1070 critic find 6)."""
+    import qa_label
     jobs = pg.api(f"/repos/{pg.REPO}/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100").get("jobs", [])
     rows = []
     for j in jobs:
         if not (j.get("name") or "").startswith("device-qa") or j.get("conclusion") != "failure":
             continue
-        for line in pg.failed_lines(pg.job_log(j["id"])):
+        log = pg.job_log(j["id"])
+        if qa_label.label_job(j, log).get("label") == CLOUD:
+            continue
+        for line in pg.failed_lines(log):
             if "(try 1)" in line:
                 continue
             rows.append({"label": "", "flow": flow_of(line) or "", "why": line})
@@ -287,8 +335,10 @@ def record(run_id, path=LIST_PATH):
     data = load(path)
     date = (run.get("created_at") or today_ist())[:10]
     sha = run.get("head_sha", "")
-    lab = labels(pg, run_id) or {}
-    said = []
+    lab = labels(pg, run_id)
+    said = [f"labels of run {run_id}: {len(lab.get('rows', []))} red row(s), {len(lab.get('flaky', []))} second-try "
+            "pass(es)" if lab else f"run {run_id} has no qa-labels (its report job did not run, or they expired)"]
+    lab = lab or {}
     prev = []
     attempt = int(run.get("run_attempt") or 1)
     if run.get("conclusion") == "success" and attempt > 1:
@@ -307,39 +357,81 @@ def record(run_id, path=LIST_PATH):
             if ("(owner phone" in (o.get("display_title") or "") or "profile owner" in (o.get("display_title") or "")) != \
                     ("(owner phone" in (run.get("display_title") or "") or "profile owner" in (run.get("display_title") or "")):
                 continue
-            ol = labels(pg, o["id"]) or {}
+            try:
+                ol = labels(pg, o["id"]) or {}
+            except RuntimeError as e:
+                said.append(f"could not read the qa-labels of older red run {o['id']}: its red flows were not "
+                            f"counted ({e})")
+                continue
             for r in ol.get("rows", []):
-                f = flow_of(r.get("flow")) or flow_of(r.get("why"))
+                f = row_flow(r)
                 if f and (ran is None or (pmap.get(f, set()) & ran)):
-                    prev.append(r)
-    for flow, part, why in flaky_events(lab, prev):
-        said.append(f"{flow or part}: {add_flaky(data, flow, part, run_id, date, sha, cfg, why)}")
+                    prev.append(dict(r, red_run=o["id"]))
+    for flow, part, why, red in flaky_events(lab, prev):
+        said.append(f"{flow or part}: {add_flaky(data, flow, part, run_id, date, sha, cfg, why, red)}")
     for r in lab.get("rows", []):
-        f = flow_of(r.get("flow")) or flow_of(r.get("why"))
+        f = row_flow(r)
         if f and r.get("label") != CLOUD and add_protected_red(data, f, None, run_id, date, sha, cfg):
             said.append(f"{f}: protected first-try red kept")
     if run.get("status") == "completed" and run.get("conclusion") in ("success", "failure") and is_nightly_whole(run):
-        reds = red_rows_flows(lab.get("rows", [])) if run.get("conclusion") == "failure" else set()
+        reds = red_rows_flows(lab.get("rows", []), all_named=False) if run.get("conclusion") == "failure" else set()
+        # R-1070 critic find 4: a red night whose red rows are not all named (or not readable) proves no flow green.
+        known = run.get("conclusion") != "failure" or (bool(lab) and red_rows_flows(lab.get("rows", [])) is not None)
         import flows_to_check as ftc
         import nightly
-        gone = night(data, run_id, date, reds, nightly.lane_of(run) or "default", ran_parts(pg, run_id), ftc.part_map())
-        said.append(f"nightly {run_id}: {len(reds)} red flow(s); left the list after 5 green nights: {', '.join(gone) or 'none'}")
+        gone = night(data, run_id, date, reds, nightly.lane_of(run) or "default",
+                     ran_parts(pg, run_id) if known else None, ftc.part_map())
+        said.append(f"nightly {run_id}: {len(reds)} red flow(s)" + ("" if known else ", and red rows that name no flow "
+                    "(no green nights from this run)") + f"; left the list after 5 green nights: {', '.join(gone) or 'none'}")
     save(data, path)
+    return said
+
+
+def backfill(since, path=LIST_PATH):
+    """R-1070: record every finished (green or red) phone-test run since `since` (YYYY-MM-DD), oldest first. record()
+    is safe to run twice on a run (runs, flows and nights are kept once), so this adds only what the broken download
+    missed from 13 to 17 Dec 2026."""
+    pg = _gh()
+    runs, page = [], 1
+    while True:
+        d = pg.api(f"/repos/{pg.REPO}/actions/workflows/{pg.QA_WORKFLOW}/runs?status=completed"
+                   f"&created=%3E%3D{since}&per_page=100&page={page}")
+        got = d.get("workflow_runs", [])
+        runs += [r for r in got if r.get("conclusion") in ("success", "failure")]
+        if len(got) < 100:
+            break
+        page += 1
+    said = [f"back-fill since {since}: {len(runs)} finished run(s)"]
+    for r in sorted(runs, key=lambda r: r.get("created_at") or ""):
+        try:
+            said += record(r["id"], path)
+        except RuntimeError as e:
+            said.append(f"could not read the qa-labels of run {r['id']}: nothing recorded for it ({e})")
     return said
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["record", "report", "check"])
+    ap.add_argument("cmd", choices=["record", "backfill", "report", "check"])
     ap.add_argument("--run")
+    ap.add_argument("--since")
     ap.add_argument("--file", default=LIST_PATH)
     a = ap.parse_args(argv)
-    if a.cmd == "record":
-        if not a.run:
-            raise SystemExit("record needs --run")
-        for l in record(int(a.run), a.file):
+    if a.cmd in ("record", "backfill"):
+        if not (a.run if a.cmd == "record" else a.since):
+            raise SystemExit("record needs --run, backfill needs --since")
+        # R-1070 (critic find 1): a read that failed ends the job red and names the run; never a quiet green.
+        try:
+            lines = record(int(a.run), a.file) if a.cmd == "record" else backfill(a.since, a.file)
+        except RuntimeError as e:
+            print(f"::error::{e}. Nothing was recorded; run this job again when GitHub answers.")
+            return 2
+        for l in lines:
             print(l)
-        return 0
+        bad = [l for l in lines if l.startswith("could not read")]
+        for l in bad:
+            print("::error::" + l)
+        return 3 if bad else 0
     data = load(a.file)
     lines = report_lines(data, today_ist())
     print("\n".join(lines))

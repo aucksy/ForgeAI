@@ -1,0 +1,41 @@
+{
+  "id": "R-1070",
+  "title": "The fix list really records flaky tests",
+  "lane": "standard",
+  "family": "CHECKER-READS-NOTHING: the fix list read nothing from 13 to 17 Dec (F406 part 5)",
+  "findings": ["openspec/changes/fix-list-records", "F406"],
+  "approved_by": "",
+  "status": "active",
+  "session_id": "2d3d86a2-bca8-46df-9949-fcaa42f2d264",
+  "dark": false,
+  "file_boundary": [
+    "openspec/changes/fix-list-records/.openspec.yaml",
+    "docs/changes/R-1070.json",
+    "scripts/ci/qa_label.py",
+    "scripts/ci/fix_me.py",
+    "scripts/ci/test_qa_label.py",
+    "scripts/ci/test_fix_me.py",
+    "apps/mobile/qa/run-device-qa.sh",
+    ".github/workflows/ci.yml",
+    ".github/workflows/fix-me.yml",
+    "docs/qa/fix-me.json",
+    "openspec/changes/fix-list-records/tasks.md",
+    "openspec/changes/fix-list-records/verify-map.md",
+    "openspec/changes/fix-list-records/verify.md"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {"machine_tag": "", "tag": "none", "why": "test-tool scripts only; no app code", "parity": "", "real_iphone": []},
+  "gates": {
+    "G0_family": {"done": true, "evidence": "proposal.md Root cause"},
+    "G1_design": {"done": true, "evidence": "openspec/changes/fix-list-records/design.md"},
+    "G2_goldfish": {"done": true, "evidence": "openspec/changes/fix-list-records/review.md (goldfish-critic, 17 Dec 2026)"},
+    "G3_tests_first": {"done": false, "evidence": ""},
+    "G4_build": {"done": false, "evidence": ""},
+    "G5_review": {"done": false, "evidence": ""},
+    "G6_proven": {"done": false, "evidence": ""},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "escapes": []
+}

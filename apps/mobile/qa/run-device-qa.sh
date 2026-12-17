@@ -5530,19 +5530,21 @@ phone_restore() {
 }
 upart() {  # $1 = u-part name, $2 = its function (named on the line for flows_to_check.py): runs it, and once
   # more whole when the first try is red (T-03)
-  local n="$1" fn="${2:-part_$1}" up prev first f
+  local n="$1" fn="${2:-part_$1}" up prev first f w0
   up=$(echo "$n" | tr '[:lower:]' '[:upper:]')
   log "gate part $up begins"
   case " $NO_RETRY " in *" $n "*) "$fn"; return ;; esac
   prev=$status; status=0; UPART=$n; UPART_APPBUG=0; UPART_FLOWS=""
   phone_snapshot
+  # R-1070: count the WHY lines before the first try, so "first" below is this part's own (or empty: part X)
+  w0=$(grep -c "\[qa\] WHY " "$OUT/timeline.txt" 2>/dev/null); w0=${w0:-0}
   "$fn"
   if [ "$status" = 0 ]; then UPART=""; status=$prev; return 0; fi
   if [ "$UPART_APPBUG" = 1 ] || [ "${QA_RETRY:-1}" = 0 ]; then
     [ "$UPART_APPBUG" = 1 ] && log "NO RETRY $up: the first try showed an APP BUG (the WHY line above)"
     UPART=""; status=1; return 1
   fi
-  first=$(grep "\[qa\] WHY " "$OUT/timeline.txt" 2>/dev/null | tail -1 | sed 's/^\[qa\] WHY //' | cut -c1-300)
+  first=$(grep "\[qa\] WHY " "$OUT/timeline.txt" 2>/dev/null | tail -n +$((w0 + 1)) | tail -1 | sed 's/^\[qa\] WHY //' | cut -c1-300)
   log "RETRY $up: the part failed once (${first:-see the FAILED line above}); the phone is put back and the whole part runs once more from its own start"
   mkdir -p "$OUT/try1"
   for f in $UPART_FLOWS; do

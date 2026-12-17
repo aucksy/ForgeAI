@@ -39,13 +39,16 @@ Modes (stdlib only, seconds):
 import argparse
 import datetime
 import glob
+import http.client
 import io
 import json
 import os
 import re
 import subprocess
 import sys
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
@@ -636,12 +639,28 @@ def parts_that_change_the_phone(text):
 
 # ------------------------------------------------------------------ GitHub API (report, cloud-retry)
 
+class _KeyStaysOnGitHub(urllib.request.HTTPRedirectHandler):
+    """R-1070 (F406 part 5, 17 Dec 2026): GitHub answers an artifact or job-log download with a redirect to its file
+    store, which refuses a request that still carries the GitHub key (401). So the key goes only to the host it was
+    made for (phone_gate.api_bytes does the same). Before this, every qa-labels read failed in CI and the fix-me
+    list stayed empty from 13 to 17 Dec 2026."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None and urllib.parse.urlsplit(newurl).netloc != urllib.parse.urlsplit(req.full_url).netloc:
+            new.remove_header("Authorization")
+        return new
+
+
+_OPENER = urllib.request.build_opener(_KeyStaysOnGitHub)
+
+
 def api(path, token, method="GET", raw=False):
     url = path if path.startswith("http") else "https://api.github.com" + path
     req = urllib.request.Request(url, method=method, headers={
         "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "qa-label"})
-    with urllib.request.urlopen(req, timeout=60) as r:
+    with _OPENER.open(req, timeout=60) as r:
         body = r.read()
     return body if raw else (json.loads(body) if body else {})
 
@@ -664,15 +683,28 @@ def runs_last_days(repo, workflow, token, days=7):
     return out
 
 
-def labels_of_run(repo, run_id, token):
-    try:
-        arts = api("/repos/%s/actions/runs/%s/artifacts?name=qa-labels" % (repo, run_id), token).get("artifacts", [])
-        if not arts or arts[0].get("expired"):
-            return None
-        z = zipfile.ZipFile(io.BytesIO(api(arts[0]["archive_download_url"], token, raw=True)))
-        return json.loads(z.read(LABELS_JSON).decode("utf-8"))
-    except (urllib.error.URLError, OSError, KeyError, ValueError, zipfile.BadZipFile):
-        return None
+def labels_of_run(repo, run_id, token, strict=False):
+    """The run's qa-labels (labels.json), or None when it has none (no report job ran, or it expired after 14 days).
+    A read error (a broken download too) is None, unless strict (R-1070: fix_me.py must never read "could not read"
+    as "nothing was flaky"): then it tries 3 times, 10 s apart, and raises RuntimeError naming the run. A run re-run
+    by "Re-run failed jobs" can hold one qa-labels per attempt: the newest is read."""
+    err = None
+    for attempt in range(3 if strict else 1):
+        try:
+            arts = api("/repos/%s/actions/runs/%s/artifacts?name=qa-labels" % (repo, run_id), token).get("artifacts", [])
+            arts = sorted(arts, key=lambda a: a.get("created_at") or "", reverse=True)
+            if not arts or arts[0].get("expired"):
+                return None
+            z = zipfile.ZipFile(io.BytesIO(api(arts[0]["archive_download_url"], token, raw=True)))
+            return json.loads(z.read(LABELS_JSON).decode("utf-8"))
+        except (urllib.error.URLError, OSError, http.client.HTTPException, KeyError, ValueError,
+                zipfile.BadZipFile) as e:
+            err = e
+            if strict and attempt < 2:
+                time.sleep(10)
+    if strict:
+        raise RuntimeError(f"could not read the qa-labels of run {run_id}: {type(err).__name__}: {err}")
+    return None
 
 
 def report(root, token=None, repo=None, run_id=None, workflow=None):

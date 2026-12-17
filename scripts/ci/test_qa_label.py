@@ -71,6 +71,70 @@ class Ua2(unittest.TestCase):
         self.assertTrue(qa_label.nothing_done_before(cmds, failed))
 
 
+class KeyStaysOnGitHub(unittest.TestCase):
+    """R-1070 (F406 part 5): GitHub sends a download on to its file store; the key must not go there (it answers
+    401, and the fix-me list stayed empty from 13 to 17 Dec 2026)."""
+
+    def req(self):
+        import urllib.request
+        return urllib.request.Request("https://api.github.com/repos/o/r/actions/artifacts/1/zip",
+                                      headers={"Authorization": "Bearer t", "User-Agent": "qa-label"})
+
+    def test_the_key_never_follows_a_redirect_to_another_host(self):
+        h = qa_label._KeyStaysOnGitHub()
+        new = h.redirect_request(self.req(), None, 302, "Found", {},
+                                 "https://productionresultssa13.blob.core.windows.net/a?sig=1")
+        self.assertFalse(new.has_header("Authorization"))
+        self.assertEqual(new.get_header("User-agent"), "qa-label")
+        same = h.redirect_request(self.req(), None, 302, "Found", {}, "https://api.github.com/repos/o/r/other")
+        self.assertEqual(same.get_header("Authorization"), "Bearer t")
+
+    def test_api_downloads_through_that_handler(self):
+        import inspect
+        self.assertTrue(any(isinstance(h, qa_label._KeyStaysOnGitHub) for h in qa_label._OPENER.handlers))
+        self.assertIn("_OPENER.open(", inspect.getsource(qa_label.api))
+
+    def fake_api(self, fail):
+        saved = (qa_label.api, qa_label.time.sleep)
+        self.addCleanup(lambda: (setattr(qa_label, "api", saved[0]), setattr(qa_label.time, "sleep", saved[1])))
+        qa_label.time.sleep = lambda s: None
+        tries = []
+
+        def api(path, token, method="GET", raw=False):
+            if raw:
+                tries.append(path)
+                raise fail(path)
+            return {"artifacts": [
+                {"archive_download_url": "https://api.github.com/old", "created_at": "2026-12-15T01:00:00Z",
+                 "expired": False},
+                {"archive_download_url": "https://api.github.com/new", "created_at": "2026-12-15T03:00:00Z",
+                 "expired": False}]}
+
+        qa_label.api = api
+        return tries
+
+    def test_a_strict_read_never_returns_nothing(self):
+        import urllib.error
+        tries = self.fake_api(lambda p: urllib.error.HTTPError(p, 401, "Unauthorized", {}, None))
+        self.assertIsNone(qa_label.labels_of_run("o/r", 1, "t"))
+        with self.assertRaises(RuntimeError) as c:
+            qa_label.labels_of_run("o/r", 1, "t", strict=True)
+        self.assertIn("could not read the qa-labels of run 1", str(c.exception))
+        self.assertEqual(len(tries), 1 + 3)
+        qa_label.api = lambda path, token, method="GET", raw=False: {"artifacts": []}
+        self.assertIsNone(qa_label.labels_of_run("o/r", 1, "t", strict=True), "no report job ran: nothing to read")
+
+    def test_a_broken_download_is_a_read_error_and_the_newest_labels_are_read(self):
+        # critic finds 9 and 14: a cut download (IncompleteRead) is not a crash; a re-run run's newest labels win
+        import http.client
+        tries = self.fake_api(lambda p: http.client.IncompleteRead(b""))
+        self.assertIsNone(qa_label.labels_of_run("o/r", 1, "t"))
+        self.assertEqual(tries, ["https://api.github.com/new"])
+        with self.assertRaises(RuntimeError) as c:
+            qa_label.labels_of_run("o/r", 1, "t", strict=True)
+        self.assertIn("IncompleteRead", str(c.exception))
+
+
 class CloudMachine(unittest.TestCase):
     def test_bad_system_image_download_is_cloud(self):
         got = qa_label.label_log(read("job-144689667176-zipfile.log"))
