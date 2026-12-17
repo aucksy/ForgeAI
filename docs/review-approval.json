@@ -289,13 +289,22 @@
     {
      "date": "17 Dec 2026",
      "text": "Change 5's plan was checked by a fresh critic: 17 finds, 4 serious. The serious ones: the job could not really turn red; information-only checks would have counted as red tests; a flaky part could be blamed on the wrong test; and a red nightly could have passed the release check more easily. All 17 are fixed in the plan and proven by tests (the 18 new tests fail on the old code and pass on the new)."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "From 05:11 IST the landing robot stopped for every change, not only for change 2's test. Change 2's new robot sends a new setting ('key') when it starts phone tests. The 14 older changes waiting to land do not have that setting, so GitHub refused the start and the robot crashed on every run. I decided: the robot now prints GitHub's reason and goes on with the other changes, and an older change gets its phone tests after it is moved onto the newest main. The robot could not land its own fix while it crashed, so the fix went straight to main through the emergency door the landing rules already have (change 2's builder, main 5709297f5, 05:35 IST). Lesson written down: every robot change is also tried on the changes that are already waiting."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 3 (faster check) edits the same robot code, so its plan stopped fitting. I updated its plan to keep the new fix and proved it again: all 4 of its edit steps apply on today's main and all 68 robot tests pass. It can be built now."
     }
    ],
    "serious": [
-    "Found 17 Dec 2026 (proven): the fix list of flaky phone tests (your 13 Dec rule) saved nothing from 13 to 17 Dec. A download fault made it read 'nothing'. In that time protected tests (login, workout logging, member data, tests with no area) passed only on their second try. One of them, u482, did that twice on 13 Dec; your rule says that blocks the next release until the cause is found. Release 0.85.0 went out on 16 Dec without that check. No member harm is known; the test may be the flaky part, not the app. Fix: change 5 (card R-1070)."
+    "Found 17 Dec 2026 (proven): the fix list of flaky phone tests (your 13 Dec rule) saved nothing from 13 to 17 Dec. A download fault made it read 'nothing'. In that time protected tests (login, workout logging, member data, tests with no area) passed only on their second try. One of them, u482, did that twice on 13 Dec; your rule says that blocks the next release until the cause is found. Release 0.85.0 went out on 16 Dec without that check. No member harm is known; the test may be the flaky part, not the app. Fix: change 5 (card R-1070).",
+    "Found 17 Dec 2026 (proven): from 05:11 IST no change could land: the landing robot crashed on every run (decision 35). Members and gyms saw nothing. The fix is on main since 05:35 IST; a robot run that ends well will prove it."
    ],
    "needs_yes": "Read the decisions. Say \"undo\" and the number of any decision you do not want. Anything that costs money (for example a paid device farm or a paid explorer robot) waits for your yes with the exact cost. Waits for your yes (a change to how I work): every new script that reads cloud test results gets one live check on a real run before it lands (proposed after the fix-list fault; it would have caught it on 13 Dec).",
-   "status": "17 Dec ~03:15 IST: changes 1 and 2 are being built (not on main yet). Changes 3 and 4 are planned and critic-reviewed; they build one after the other after change 2 lands. Change 5 (the fix list really records) is planned, critic-reviewed and fixed, and can build now. Change 6 (one fix list per kind) is next. Nothing is released, tagged or sent to members.",
+   "status": "17 Dec ~05:45 IST: change 2's robot crash fix is on main; change 2 goes on with its phone proof. Change 3 (faster check) and change 5 (the fix list really records) are planned, critic-reviewed and can build now. Change 4 builds after change 3. Change 6 (one fix list per kind) is next to plan. Nothing is released, tagged or sent to members.",
    "reviewed": false,
    "html": ""
   }
