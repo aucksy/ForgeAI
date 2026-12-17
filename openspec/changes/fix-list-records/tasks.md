@@ -21,8 +21,8 @@ Build at medium effort in a fresh chat that reads only this folder (hard rule pl
 
 ## 3. Proof on real runs (app areas: scripts, .github, docs)
 
-- [ ] 3.1 .github: after the landing, take the first fix-me.yml run that read a qa-device run finished after the landing (`gh run list --workflow fix-me.yml --limit 5`). Proof: `gh run view <id> --log` shows a line "labels of run <N>: ... red row(s), ... second-try pass(es)" or "run <N> has no qa-labels", pasted in the build notes; when that qa-device run had a `[qa] FLAKY` line, `git log -1 -- docs/qa/fix-me.json` on main is that job's commit and the file holds the flow.
-- [ ] 3.2 docs: back-fill the runs the broken reader missed. In a fresh git worktree of origin/main (after task 3.1), from its root run `SSL_CERT_FILE="$(python -c 'import certifi;print(certifi.where())')" GITHUB_TOKEN=$(gh auth token) GITHUB_REPOSITORY=aucksy/ForgeAI python scripts/ci/fix_me.py backfill --since 2026-12-13 > <folder>/backfill.txt; echo "exit $?"`, then `python scripts/ci/fix_me.py report >> <folder>/backfill.txt`, then commit only docs/qa/fix-me.json to main with the subject "R-1070: back-fill the fix list from 13 Dec (the reader read nothing until now)" and push. When the push is refused (a fix-me job pushed first), run `git fetch -q origin main && git reset -q --hard origin/main` in that worktree and repeat the back-fill, the report and the commit (at most 3 times). Proof: backfill.txt starts with "back-fill since 2026-12-13:", "exit 0" (or "exit 3" with each "could not read" line pasted under "Open from build"), and the report lines are pasted in the build notes. Do not change any test or the list by hand because of a block line: blocks are for the owner's next release.
+- [x] 3.1 .github: after the landing, take the first fix-me.yml run that read a qa-device run finished after the landing (`gh run list --workflow fix-me.yml --limit 5`). Proof: `gh run view <id> --log` shows a line "labels of run <N>: ... red row(s), ... second-try pass(es)" or "run <N> has no qa-labels", pasted in the build notes; when that qa-device run had a `[qa] FLAKY` line, `git log -1 -- docs/qa/fix-me.json` on main is that job's commit and the file holds the flow.
+- [x] 3.2 docs: back-fill the runs the broken reader missed. In a fresh git worktree of origin/main (after task 3.1), from its root run `SSL_CERT_FILE="$(python -c 'import certifi;print(certifi.where())')" GITHUB_TOKEN=$(gh auth token) GITHUB_REPOSITORY=aucksy/ForgeAI python scripts/ci/fix_me.py backfill --since 2026-12-13 > <folder>/backfill.txt; echo "exit $?"`, then `python scripts/ci/fix_me.py report >> <folder>/backfill.txt`, then commit only docs/qa/fix-me.json to main with the subject "R-1070: back-fill the fix list from 13 Dec (the reader read nothing until now)" and push. When the push is refused (a fix-me job pushed first), run `git fetch -q origin main && git reset -q --hard origin/main` in that worktree and repeat the back-fill, the report and the commit (at most 3 times). Proof: backfill.txt starts with "back-fill since 2026-12-13:", "exit 0" (or "exit 3" with each "could not read" line pasted under "Open from build"), and the report lines are pasted in the build notes. Do not change any test or the list by hand because of a block line: blocks are for the owner's next release.
 
 ## 4. Checks (app area: openspec)
 
@@ -48,6 +48,21 @@ Build at medium effort in a fresh chat that reads only this folder (hard rule pl
   main moved 3 times while CI ran, so the robot rebased 3 times (about 4 hours, not a test fault).
 - 4.1: verify-map.md has 16 rows; `grep -c "#### Scenario" specs/fix-list/spec.md` = 16.
 
+- 3.1: STARTED BY HAND (finding C1: fix-me.yml never starts after a phone run the robot started; see "Open from build").
+  First phone run finished after the landing: 50026746104 (land/start-as-new-member, failure, 10:42 UTC; no "[qa] FLAKY"
+  line). fix-me.yml run 50034287884 (workflow_dispatch, run_id=50026746104) is green and printed
+  "labels of run 50026746104: 0 red row(s), 0 second-try pass(es)"; nothing new to record, so no fix-me commit.
+- 3.2: back-fill in a worktree of origin/main dcc63c554: backfill.txt starts "back-fill since 2026-12-13: 81 finished
+  run(s)", "exit 0". Committed docs/qa/fix-me.json only: 89f52bfc3 "R-1070: back-fill the fix list from 13 Dec (the
+  reader read nothing until now)". Report lines:
+  Fix-me list: empty.
+  BLOCKS: protected flow uat-r1014-declined.yaml was red then green 2 times in 7 days (runs 49112342583, 49940423977): find the cause before releasing
+  BLOCKS: protected flow uat-rel-r482-d-swap.yaml was red then green 2 times in 7 days (runs 49088208127, 49112342583): find the cause before releasing
+  The plan expected one block (u482); uat-r1014-declined also passed only on a second try twice in 7 days (15 Dec run
+  49112342583 and 17 Dec run 49940423977). Not changed by hand: blocks are for the owner's next release.
+  Side effect: the back-fill turned main's CI red (run 50014044831): test_release_speed.Waits and test_phone_gate.Gate
+  read the real docs/qa/fix-me.json. The planning chat fixes those tests (they will use an empty list).
+
 ## Open from build
 
 - 3.1 (17 Dec 2026, build chat 2d3d86a2): SERIOUS. fix-me.yml never runs after a phone run the robot started. GitHub
@@ -56,3 +71,7 @@ Build at medium effort in a fresh chat that reads only this folder (hard rule pl
   (15 Dec 13:36, 15:11, 16:10; 16 Dec 11:58, 12:03; 17 Dec 05:41, 06:06, 07:55). Since R-1067 the robot starts all
   phone runs, so 3.1 cannot happen as written. Asked the planning chat: A (pick) dispatch fix-me.yml by hand for the
   first phone run after landing, run 3.2 now, trigger fix as a new change; B stop and fold the trigger fix in here.
+  Answer (planning chat 934d14cf, 17 Dec 2026): A. Start fix-me.yml by hand for the first phone run after landing as
+  the 3.1 proof, write the run id with a note that it was started by hand, and name finding C1. Run 3.2 now. Do not
+  build the trigger fix: it goes into change 7 (robot speed), where each phone run will end by starting land.yml and
+  fix-me.yml.
