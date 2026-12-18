@@ -79,8 +79,15 @@ fix. Nothing heavy on this laptop: tests run in GitHub Actions.
 
 ## 5. Live, preview and proof (all after his "release"; rule live-server-proof)
 
-- [ ] 5.1 (only he: his Apple account) He ticks Push Notifications on the App ID and makes the key (owner summary);
-  the key goes in through the "Add a key" box. Proof: `wrangler secret list` for forgeai-hq shows both names.
+- [ ] 5.1 Apple setup. DONE 18 Dec 2026 in his simpleapps108 Chrome with his yes ("logged in.. YES", main chat):
+  (a) Push Notifications ticked and saved on App ID com.mettleup.app (S65XBLXCHH). Apple said existing provisioning
+  profiles must be made again; ios-release.yml signs automatically, so the next signed build makes new ones (builds
+  before this change still drop `aps-environment` through the R-900 step, so they are not affected). (b) APNs key
+  "MettleUp push" registered: Key ID 8PFVL4Y2F8 (not secret), Sandbox & Production, Team Scoped, Team 6LR22K4WZ9.
+  Left for the build: (c) (only he: Apple allows one download) he downloads the key file; (d) after task 3.4 builds the
+  "Pick a file" button, the file goes in through the "Add a key" box as `APNS_KEY_P8`, and `APNS_KEY_ID` =
+  8PFVL4Y2F8 goes in the same box as a one-line entry. Proof: `wrangler secret list --name forgeai-hq` shows both
+  names.
 - [ ] 5.2 HQ Worker deploy (first, D13). Live read: none yet (no iPhone address). Proof: the `wrangler deploy` version id (R12).
 - [ ] 5.3 TestFlight build (ios-release.yml). Proof: run id and the export's `aps-environment` production line.
 - [ ] 5.4 Timed live journeys on his iPhone (only he has it; they go in his "what to try" list). The build chat reads
