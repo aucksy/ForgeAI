@@ -407,6 +407,57 @@
    "reviewed": true,
    "serious": [],
    "status": "18 Dec ~08:40 IST: your yes (all A) is in the plan. The build starts in a fresh chat; a preview build comes to you first. Nothing is released or sent to members."
+  },
+  {
+   "num": 119,
+   "title": "Ask the desk to add me (1b) and the combined test app 1a + 1b + F438: what I decided while you slept",
+   "ui": true,
+   "before": "A member whose number was not on the gym's list hit a dead end: the app said \"not on the list\" and offered nothing to do. The desk did not know the member was waiting.",
+   "problem": "Your words, 18 Dec 2026: \"Yes, start the 1b build now.\" At night (relayed): \"if there are any decisions to be taken, you will have to take them. Even the design decisions... I can review them in the morning.\"",
+   "fix": "Built: the member taps \"Ask the desk to add me\". The gym panel shows the request with \"Add\" and \"Update number\", and the owner gets an alert. When the desk adds the member, the app verifies them and opens on the Workout tab. All cloud checks pass (run 50332786742). One combined test app (1a + 1b + F438) is in the preview build. The database step (0167) is NOT live yet: my last click was stopped by a safety check, so it needs your yes in chat. Until then, \"Ask the desk to add me\" shows an error in the test app; everything else works.",
+   "decisions": [
+    {
+     "date": "19 Dec 2026",
+     "text": "The \"desk says no\" card (your A1 B1 C1): the card keeps \"Ask the desk to add me\", \"Try another number\" and \"Not now\". Its small line reads \"First, verify your number with WhatsApp.\" when the number is not verified yet."
+    },
+    {
+     "date": "19 Dec 2026",
+     "text": "The owner help article \"A member is not on your list\" stays hidden until the gym panel update goes live, so owners never read about a button they do not have yet."
+    },
+    {
+     "date": "19 Dec 2026",
+     "text": "Two lines go into the member What's new for the next app version: the \"Ask the desk to add me\" button, and the app opening on the Workout tab after a member verifies their gym membership."
+    },
+    {
+     "date": "19 Dec 2026",
+     "text": "The panel's \"Update number\" button shows only when the app knows the member's number. While it is not known, the button stays away, so the desk cannot save a wrong number."
+    },
+    {
+     "date": "19 Dec 2026",
+     "text": "A member who was under 18 and joins again is removed the full way: the sign-in link and the old joined entries also go. An early draft of the database step missed these two parts. I caught it and fixed it before it ran."
+    },
+    {
+     "date": "19 Dec 2026",
+     "text": "One combined test app for 1a (new sign-up), 1b (ask the desk) and F438 (pick exercises by body part). I joined the three myself. Where two changes touched the same screen (the workout summary), the app keeps both: the save-as-routine choice and the cloud copy after a finished workout."
+    },
+    {
+     "date": "19 Dec 2026",
+     "text": "Left for later (small, no harm now): the Hinglish panel line shows \"Poocha: today\" in English words; phones that already had push alerts on do not get the new keep-alive mark until the next app open; two brothers who share one phone number still see one waiting request."
+    },
+    {
+     "date": "19 Dec 2026",
+     "text": "The cloud phone tests for 1b (desk ask, iPhone desk ask, watch card size) are written after your \"looks good\", as you asked. One of them needs a new test-only database helper, which needs your yes first."
+    }
+   ],
+   "html": "",
+   "imgs": [],
+   "links": [],
+   "needs_yes": "Say \"yes, run 0167 live\" so I can add the database step for the desk ask.",
+   "reviewed": false,
+   "serious": [
+    "The database step 0167 is not live: the safety check stopped my click. Nothing changed in the database."
+   ],
+   "status": "19 Dec ~04:00 IST: built and tested in the cloud; the combined test app is being built. Nothing is released, deployed or sent to members."
   }
  ],
  "order_html": "<p>Claude ranked all 368 open problems by how often members meet them, on 30 Nov at 10:43. Phone first, then watch, then the rest. Rare problems come last.</p><p><b>Being fixed now (met every workout):</b></p><ol><li>The rest time button must look like a button.</li><li>Show the \"i\" only where it explains something.</li><li>Shorter text behind the \"i\".</li><li>Completed sets do not repeat the same line.</li><li>The \"i\" shows that it is open.</li></ol><p><b>Next:</b> drag an exercise and the list scrolls; a new exercise in a routine shows your last numbers; the suggestion box says each thing once; one clear line on the finish screen after a weak day; the same number gets the same answer on every screen.</p><p class=\"note\">iPhone: 264 fixes come free from shared code, 28 must be rebuilt, 76 need a check on the iPhone.</p>",
