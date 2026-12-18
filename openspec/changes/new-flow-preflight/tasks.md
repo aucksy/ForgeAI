@@ -321,7 +321,7 @@ appId: com.mettleup.app
       hold uat-rel-f198-dots.yaml (and the r336, r401, r438, r440, r723, r867 What's new flows): present. All 5 rows
       present: TICKED.
 
-- [ ] 1.6 qa-device.yml try-out inputs (design A1.3); proof: new cases in scripts/ci/test_tryout_workflow.py.
+- [x] 1.6 qa-device.yml try-out inputs (design A1.3); proof: new cases in scripts/ci/test_tryout_workflow.py.
       Spec: "Each flow runs in its real place on every phone it has" (scenarios "Android on both profiles", "a part
       that leans on an earlier part", "no large-text profile"); "Try-out rounds stay cheap, private and watched"
       (scenario "kept 7 days"); "The runs around the try-out keep working" (scenarios "still works: the nightly",
@@ -350,6 +350,15 @@ appId: com.mettleup.app
       empty, the run-name and the non-try-out concurrency expression equal the text on origin/main (read with
       `git show origin/main:.github/workflows/qa-device.yml`); every upload name in device-qa and report carries the
       try-out suffix; qa-tryout.yml passes `profile` only as 'owner' or 'default' (never a font scale above 1.3).
+      (h) DECIDED (testing chat, 19 Dec 2026, "## Open from build" (12)): each call's report job collects only the
+          results named for its own call: the report's download `pattern:` is `qa-out-*` + the same suffix as (d),
+          and "Gather it as qa-out/<shard>/" gets env `SUFFIX` (that suffix) and strips it from each folder name
+          (`n="${n%"$SUFFIX"}"`). Test case: the pattern and the strip line.
+      Built (19 Dec 2026): (a) to (h), plus one builder fix: device-qa's checkout is one commit deep, so the "Try-out
+      copy" step first fetches main (`git fetch --filter=blob:none --unshallow origin
+      +refs/heads/main:refs/remotes/origin/main`, as ci.yml's push range) before `git merge-base origin/main HEAD`.
+      Proof: test_tryout_workflow.py class DeviceQaTryoutInputs, 10 cases (red at commit 6e4604bd4: 5 failures and
+      3 errors; green after: 20 tests OK). The profile case is vacuous until task 1.16 fills the calling jobs.
 
 - [ ] 1.7 The copy layout: scripts/ci/tryout_soften.py `--out` writes `<out>/apps/mobile/qa/` (the whole qa folder),
       `<out>/.maestro/ios/` (the whole folder) and the symlinks `<out>/scripts`, `<out>/apps/mobile/app.json`,

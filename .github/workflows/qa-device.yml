@@ -62,7 +62,40 @@ on:
         description: "Set only by the landing robot (R-1067): the change key of a land/ branch; the run name then ends with [land <key>]. Empty for every other run."
         required: false
         default: ""
+  # R-1099 12a A1.3 (task 1.6): qa-tryout.yml calls this file three times in one round: `android-app` with
+  # build_only (plan and build only), then `android-owner` and `android-default` with tryout, the parts and the tried
+  # flows (and task 1.18's two whole calls). Every input is empty or false for every other caller, so a normal run is
+  # unchanged.
   workflow_call:
+    inputs:
+      only:
+        type: string
+        required: false
+        default: ""
+      profile:
+        type: string
+        required: false
+        default: ""
+      api:
+        type: string
+        required: false
+        default: ""
+      tryout:
+        type: boolean
+        required: false
+        default: false
+      tryout_flows:
+        type: string
+        required: false
+        default: ""
+      build_only:
+        type: boolean
+        required: false
+        default: false
+      app_key:
+        type: string
+        required: false
+        default: ""
 
 # Audit v2 (16 Oct 2026): a release needs a WHOLE run (no `only`) on API 34 on BOTH phones
 # (scripts/ci/phone_gate.py): profile default ("Device QA (Android emulator ...)", the phone every
@@ -77,8 +110,10 @@ run-name: >-
   || ((inputs.extra != '' && inputs.extra != null) && format('Device QA (Android emulator, + {0})', inputs.extra) || 'Device QA (Android emulator)'), (inputs.key != '' && inputs.key != null) && format(' [land {0}]', inputs.key) || '') }}
 
 # One whole round per branch, phone, API and extras at a time. Partial runs never cancel each other (their own group each).
+# R-1099 12a A1.3: a try-out call has its own group per round and profile (the two profile calls of one round share
+# the run id, so a partial group would make the second wait for the first).
 concurrency:
-  group: ${{ ((inputs.only == '' || inputs.only == null) && (inputs.env == '' || inputs.env == null)) && format('qa-device-whole-{0}-{1}-{2}', github.ref, inputs.profile || 'default', inputs.api || '34') || format('qa-device-partial-{0}', github.run_id) }}
+  group: ${{ inputs.tryout && format('qa-tryout-{0}-{1}', github.run_id, inputs.profile) || (((inputs.only == '' || inputs.only == null) && (inputs.env == '' || inputs.env == null)) && format('qa-device-whole-{0}-{1}-{2}', github.ref, inputs.profile || 'default', inputs.api || '34') || format('qa-device-partial-{0}', github.run_id)) }}
   # R-1050 (plan review A5): a running whole run (a nightly) is never cancelled by a newer one; the newer one waits.
   # Partial runs (release runs) have their own group each, so nothing cancels them either.
   cancel-in-progress: false
@@ -284,6 +319,8 @@ jobs:
 
   device-qa:
     needs: [plan, build]
+    # R-1099 12a A1.3: the try-out's build-only call (android-app) stops after the build.
+    if: ${{ !inputs.build_only }}
     runs-on: ubuntu-latest
     # A shard is up to ~1 h 40 min of parts (the longest, 1-history-routines); a partial run of many
     # parts can still be long (was 240 for the whole run in one piece). 11 Nov 2026: the W shard carries the
@@ -367,6 +404,23 @@ jobs:
           line=$("$sdk" --list_installed 2>/dev/null | grep -F "$img " | head -1 || true)
           echo "QA_IMAGE_LINE=$line" >> "$GITHUB_ENV"
 
+      # R-1099 12a A1.3/A1.5 (task 1.6): in a try-out round the runner runs from a copy with the tried flows softened
+      # (scripts/ci/tryout_soften.py); git keeps the flows as pushed. No second try and no start-state reset in a
+      # round. The checkout is one commit deep, so main is fetched first for the merge base (as ci.yml's push range).
+      - name: Try-out copy
+        if: ${{ inputs.tryout }}
+        env:
+          TRYOUT_FLOWS: ${{ inputs.tryout_flows }}
+        run: |
+          git fetch --quiet --filter=blob:none --unshallow origin +refs/heads/main:refs/remotes/origin/main 2>/dev/null \
+            || git fetch --quiet --filter=blob:none origin +refs/heads/main:refs/remotes/origin/main
+          python3 scripts/ci/tryout_soften.py --flows "$TRYOUT_FLOWS" --base "$(git merge-base origin/main HEAD)" --out "$RUNNER_TEMP/tryout"
+          {
+            echo "QA_RUNNER=$RUNNER_TEMP/tryout/apps/mobile/qa/run-device-qa.sh"
+            echo "QA_RETRY=0"
+            echo "QA_NO_RESET=1"
+          } >> "$GITHUB_ENV"
+
       - name: Run the workout QA on an emulator
         id: qa
         uses: reactivecircus/android-emulator-runner@v2
@@ -381,7 +435,7 @@ jobs:
           # qa-out/versions.json and the summary, right after the emulator boots; a blank never stops the run.
           script: |
             python3 scripts/ci/versions_note.py --maestro "$MAESTRO_VERSION_USED" --image "${QA_IMAGE_LINE:-}" --image "$(adb shell getprop ro.build.fingerprint)" --runtime "" --out qa-out/versions.json || true
-            QA_ONLY="${{ matrix.only }}" QA_SHARD="${{ matrix.parts }}" QA_EXTRA="${{ matrix.extra }}" QA_PROFILE="${{ inputs.profile || 'default' }}" QA_ENV="${{ inputs.env }}" bash apps/mobile/qa/run-device-qa.sh "$GITHUB_WORKSPACE/qa.apk"
+            QA_ONLY="${{ matrix.only }}" QA_SHARD="${{ matrix.parts }}" QA_EXTRA="${{ matrix.extra }}" QA_PROFILE="${{ inputs.profile || 'default' }}" QA_ENV="${{ inputs.env }}" bash "${QA_RUNNER:-apps/mobile/qa/run-device-qa.sh}" "$GITHUB_WORKSPACE/qa.apk"
 
       # R-884 (T-01): every red flow of this piece labelled by the piece itself (APP BUG / WRONG TEST / CLOUD
       # MACHINE / UNKNOWN, each with its proof line), at the top of its summary and in qa-out/labels.json
@@ -409,9 +463,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: qa-out-${{ matrix.shard }}
+          name: qa-out-${{ matrix.shard }}${{ inputs.tryout && format('-tryout-{0}{1}', inputs.profile, inputs.only == '' && '-whole' || '') || '' }}
           path: qa-out
-          retention-days: 30
+          retention-days: ${{ inputs.tryout && 7 || 30 }}
 
       # R-884 (4 Dec 2026, main chat): only a red CANARY stops the round (its screens are on most flows' path,
       # so the rest would fail too). A red part in any other piece stops nothing (R-1069); the other shards
@@ -433,7 +487,7 @@ jobs:
   # of the whole run (scripts/ci/qa_shards.py check). All the evidence in one download: qa-out/<shard>/.
   report:
     needs: [plan, device-qa]
-    if: always() && needs.plan.result == 'success'
+    if: ${{ always() && needs.plan.result == 'success' && !inputs.build_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # R-884: reads this run's jobs (a shard that left no evidence) and the last 7 days' qa-labels (fix list).
@@ -444,17 +498,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # R-1099 12a (Open from build (12)): the try-out calls of one round share the run, so each call gathers only
+      # the shards named with its own suffix (empty outside a try-out) and strips it from each folder name.
       - name: Get every shard's evidence
         uses: actions/download-artifact@v4
         with:
-          pattern: qa-out-*
+          pattern: qa-out-*${{ inputs.tryout && format('-tryout-{0}{1}', inputs.profile, inputs.only == '' && '-whole' || '') || '' }}
           path: qa-shards
 
       - name: Gather it as qa-out/<shard>/
+        env:
+          SUFFIX: ${{ inputs.tryout && format('-tryout-{0}{1}', inputs.profile, inputs.only == '' && '-whole' || '') || '' }}
         run: |
           mkdir -p qa-out
           for d in qa-shards/qa-out-*; do
-            [ -d "$d" ] && mv "$d" "qa-out/${d#qa-shards/qa-out-}"
+            n="${d#qa-shards/qa-out-}"
+            n="${n%"$SUFFIX"}"
+            [ -d "$d" ] && mv "$d" "qa-out/$n"
           done
           ls qa-out
 
@@ -469,16 +529,16 @@ jobs:
           RUN_ID: ${{ github.run_id }}
         run: |
           mkdir -p qa-labels
-          python3 scripts/ci/qa_label.py report qa-out --summary "$GITHUB_STEP_SUMMARY" --json qa-labels/labels.json \
+          python3 scripts/ci/qa_label.py report qa-out --summary "$GITHUB_STEP_SUMMARY" --json qa-labels/labels.json ${{ inputs.tryout && '--tryout' || '' }} \
             || echo "the labeller said: $?"
 
       - name: Upload the labels
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: qa-labels
+          name: qa-labels${{ inputs.tryout && format('-tryout-{0}{1}', inputs.profile, inputs.only == '' && '-whole' || '') || '' }}
           path: qa-labels
-          retention-days: 14
+          retention-days: ${{ inputs.tryout && 7 || 14 }}
           if-no-files-found: ignore
 
       # R-884 (T-02): a part that did not start on the home tabs is opened again once and counted; more than 2
@@ -509,9 +569,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: qa-out
+          name: qa-out${{ inputs.tryout && format('-tryout-{0}{1}', inputs.profile, inputs.only == '' && '-whole' || '') || '' }}
           path: qa-out
-          retention-days: 30
+          retention-days: ${{ inputs.tryout && 7 || 30 }}
 
   # R-1077 (plan robot-starts-after-phones): GitHub raises no workflow_run event for a run that the
   # workflow key (GITHUB_TOKEN) started: the robot's phone runs and build checks, the nightly and the release-round
