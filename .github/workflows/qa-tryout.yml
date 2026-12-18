@@ -1,0 +1,83 @@
+name: Try-out
+
+# R-1099 12a A1 (TF-031, F438): a new or changed phone test proves itself here before any shared run. A push to a
+# lab/ branch starts one round: the plan picks the new, changed and affected flows, Android runs them softened on the
+# owner and default phone profiles, the iPhone runs them on the big and small phone, and the report names every fault
+# in text first. The name never looks like a shared run ("Device QA (", "(partial", "iPhone trial"), so no gate or
+# fault counter counts a round. No dispatch trigger: a dispatch on main would make a red "Try-out" run on main
+# (review find 14).
+on:
+  push:
+    branches: ['lab/**']
+
+run-name: ${{ format('Try-out ({0})', github.ref_name) }}
+
+# A newer push to the same lab/ branch stops the older round (its result would be for an old version).
+concurrency:
+  group: tryout-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "plan (filled by task 1.16)"
+
+  # Every job that calls qa-device.yml or ios.yml grants actions: write and contents: write: GitHub refuses a called
+  # job that asks more than its caller grants (test_called_rights.py, review find 1).
+  android-app:
+    needs: plan
+    permissions:
+      actions: write
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "android-app (filled by task 1.16)"
+
+  android-owner:
+    needs: android-app
+    permissions:
+      actions: write
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "android-owner (filled by task 1.16)"
+
+  android-default:
+    needs: android-app
+    permissions:
+      actions: write
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "android-default (filled by task 1.16)"
+
+  ios:
+    needs: plan
+    permissions:
+      actions: write
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "ios (filled by task 1.16)"
+
+  code:
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "code (filled by task 1.16)"
+
+  # A round stopped by a newer push writes no record (cancelled); every other round reports, red or green.
+  report:
+    needs: [plan, android-app, android-owner, android-default, ios, code]
+    if: ${{ !cancelled() }}
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "report (filled by task 1.16)"
