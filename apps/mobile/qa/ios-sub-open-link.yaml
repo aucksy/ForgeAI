@@ -1,0 +1,18 @@
+# F396 (R-1085, 18 Dec 2026, TF-116): open a custom-scheme link on the iPhone simulator. iOS asks
+# "Open in "MettleUp"?" for every such link; on the big iPhone the question came 17.6 s late (run 49709860963) while
+# an earlier link was still being delivered. Wait up to 45 s for it (2.5 x the slowest seen), tap it, and wait until
+# it is gone. LINK is passed by the caller; no `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- openLink: "${LINK}"
+- extendedWaitUntil:
+    visible: "^Open$"
+    timeout: 45000
+    optional: true
+- tapOn:
+    text: "^Open$"
+    optional: true
+- extendedWaitUntil:
+    notVisible: "^Open$"
+    timeout: 15000
+    optional: true

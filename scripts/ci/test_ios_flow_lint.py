@@ -1,7 +1,10 @@
 """F406 part 1 (flaky-fence-honest-results, 16 Dec 2026): no iPhone flow uses a step the iPhone simulator ignores.
 
 The simulator has no airplane mode a test can switch and no Back key, so such a step passes while testing nothing.
-Also checks that ios.yml keeps its do-not-retry list. Seconds:
+Also checks that ios.yml keeps its do-not-retry list.
+F396 (R-1085, 18 Dec 2026, TF-116): a second check. Every forgeai:// or mettleup:// link an iPhone flow opens goes
+through apps/mobile/qa/ios-sub-open-link.yaml, which waits up to 45 s for iOS's "Open in "MettleUp"?" question (it
+came 17.6 s late on the big iPhone in run 49709860963, while the test had stopped looking after about 11 s). Seconds:
     python3 -m unittest discover -s scripts/ci -p 'test_ios_flow_lint.py'
 """
 import glob
@@ -33,6 +36,27 @@ def problems(text, name):
     return out
 
 
+SUBFLOW = "apps/mobile/qa/ios-sub-open-link.yaml"
+CUSTOM_LINK = [
+    re.compile(r"^\s*-?\s*openLink:\s*[\"']?(forgeai|mettleup)://"),  # - openLink: "forgeai://..."
+    re.compile(r"^\s*link:\s*[\"']?(forgeai|mettleup)://"),  # - openLink: / link: "mettleup://..."
+]
+LINK_MSG = "open custom links through ios-sub-open-link.yaml (it waits for the iPhone's \"Open\" question; TF-116)"
+
+
+def link_problems(text, name):
+    """['<file>:<line>: <message>'] for every custom-scheme link opened outside the subflow. Comments are not steps."""
+    if name == SUBFLOW:
+        return []
+    out = []
+    for n, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith("#"):
+            continue
+        if any(rx.search(line) for rx in CUSTOM_LINK):
+            out.append(f"{name}:{n}: {LINK_MSG}")
+    return out
+
+
 def ios_flows():
     return sorted(glob.glob(os.path.join(ROOT, "apps", "mobile", "qa", "ios-*.yaml"))
                   + glob.glob(os.path.join(ROOT, ".maestro", "ios", "*.yaml")))
@@ -55,6 +79,28 @@ class IosFlowSteps(unittest.TestCase):
                 bad += problems(f.read(), os.path.relpath(p, ROOT).replace(os.sep, "/"))
         self.assertEqual(bad, [], "iPhone flows use steps the iPhone simulator ignores (they test nothing there):\n"
                          + "\n".join(bad))
+
+    def test_the_lint_catches_custom_links_in_both_forms(self):
+        sample = ('appId: com.mettleup.app\n---\n- launchApp\n- openLink: "forgeai://j/AB12CD"\n'
+                  '- openLink:\n    link: "mettleup://qa-plan"\n# - openLink: "forgeai://j/AB12CD" in a comment is fine\n'
+                  '- openLink: "https://app.mettleup.fit/j/AB12CD"\n'
+                  '- runFlow:\n    file: ios-sub-open-link.yaml\n    env:\n      LINK: "forgeai://j/AB12CD"\n')
+        self.assertEqual(link_problems(sample, "sample.yaml"),
+                         [f"sample.yaml:4: {LINK_MSG}", f"sample.yaml:6: {LINK_MSG}"])
+
+    def test_the_subflow_file_itself_is_allowed(self):
+        with open(os.path.join(ROOT, *SUBFLOW.split("/")), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn('- openLink: "${LINK}"', text)
+        self.assertEqual(link_problems(text, SUBFLOW), [])
+        self.assertEqual(link_problems('- openLink: "mettleup://x"\n', SUBFLOW), [])
+
+    def test_todays_ios_flows_open_custom_links_through_the_subflow(self):
+        bad = []
+        for p in ios_flows():
+            with open(p, encoding="utf-8") as f:
+                bad += link_problems(f.read(), os.path.relpath(p, ROOT).replace(os.sep, "/"))
+        self.assertEqual(bad, [], f"{len(bad)} custom-scheme links opened outside the subflow:\n" + "\n".join(bad))
 
     def test_ios_yml_keeps_the_do_not_retry_list(self):
         with open(os.path.join(ROOT, ".github", "workflows", "ios.yml"), encoding="utf-8") as f:
