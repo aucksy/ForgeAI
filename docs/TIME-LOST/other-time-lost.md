@@ -3,6 +3,13 @@
 Delays that were not a faulty test: cloud machines, release paperwork, process mistakes. Faulty tests have their own file: `time-lost-to-faulty-tests.md`. This file was `running-log.md` until 15 Dec 2026.
 
 
+
+## 2026-12-19: F438 (main chat 7b8d92ef), so far
+- Red or stuck runs: none of F438's own so far. CI on fix ccde92eb5 (preview/pick-exercises-by-body-part) is running.
+- Real bug: part B's rebuilt Finish dropped the "finished a workout" cloud copy (#50/R-320); Preview only, no member.
+  Found by the 1b chat while merging; fixed in ccde92eb5 with test f438FinishCopy.test.ts. Gap REWRITE-DROPS-SIDE-EFFECT.
+- Cost: no cloud time lost yet; one extra fix push before the combined Preview.
+- Next time: a plan that rewrites a screen lists every side effect of the old code (copies, alerts, logs) and keeps each.
 ## 18 Dec 2026 (night): testing chat, from the 1a chat's report
 
 - The time-lost guard on his laptop blocked the 1a chat's stop at about 14:20 UTC with "other-time-lost.md has no entry for 2026-12-18", while main had five 18 Dec entries (about 10 minutes). Cause: GitHub's read of main timed out, and the guard read the empty answer as an empty file. Fixed 18 Dec 21:45 IST by the testing chat: a file the guard cannot read never blocks; it looks again at the next stop. The month-history check had the same flaw and got the same fix. The new test copies the real timeout and fails on the old guard (gap type UNREAD-AS-EMPTY).
