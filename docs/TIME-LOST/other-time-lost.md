@@ -3,6 +3,12 @@
 Delays that were not a faulty test: cloud machines, release paperwork, process mistakes. Faulty tests have their own file: `time-lost-to-faulty-tests.md`. This file was `running-log.md` until 15 Dec 2026.
 
 
+## 18 Dec 2026 (night): testing chat, from the 1a chat's report
+
+- The time-lost guard on his laptop blocked the 1a chat's stop at about 14:20 UTC with "other-time-lost.md has no entry for 2026-12-18", while main had five 18 Dec entries (about 10 minutes). Cause: GitHub's read of main timed out, and the guard read the empty answer as an empty file. Fixed 18 Dec 21:45 IST by the testing chat: a file the guard cannot read never blocks; it looks again at the next stop. The month-history check had the same flaw and got the same fix. The new test copies the real timeout and fails on the old guard (gap type UNREAD-AS-EMPTY).
+- The push check refused 1a commit a11c8299 because its subject named R-1085, another change (about 5 minutes). Cause: the card check asks for a card for every change id in the subject, so a mention counts as a claim. Fix owed: change 12a (R-1099) makes a commit need a card only for an id it claims. Same family as the cancel-guard and changed-words false alarms (gap type GUARD-READS-MENTION-AS-ACTION).
+- The 1a chat's 4 h 43 min wait for a tool already on main (logged by the 1a chat, 35bce0cc1) is the WAIT-NEVER-RECHECKED family; change 12d D3 stops it.
+
 ## 2026-12-18: F438 day summary (main chat 7b8d92ef)
 - Red or stuck runs: Device QA 50275887354, second try started by the robot on an old, wrong phone test; stopped at
   17:14 IST (about 25 min used; the build chat asked him instead of stopping it, about 18 min lost). Combined preview
