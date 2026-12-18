@@ -201,7 +201,7 @@ appId: com.mettleup.app
       and that case "OK" after. The usage line of flows_to_check.py names the 2 new keys. Note: "flows" lists file names
       (the report's keys, iPhone-only flows filtered out as before), not repo paths; tryout_plan.py maps them to paths.
 
-- [ ] 1.4 The plan script: new scripts/ci/tryout_plan.py (design A1.2); proof: scripts/ci/test_tryout_plan.py,
+- [x] 1.4 The plan script: new scripts/ci/tryout_plan.py (design A1.2); proof: scripts/ci/test_tryout_plan.py,
       red before, green after.
       Spec: "A lab/ push starts a try-out round for the phone tests it touches" (scenarios "a new Android flow", "a
       changed flow", "a changed Android shared step", "a changed iPhone shared step", "a phone-test tool edit", "an
@@ -242,6 +242,17 @@ appId: com.mettleup.app
       rounds (3 run ids, each with an owner and a default record) of the same test, file ids and change key give the
       exact refusal words and the other tests still run; 2 fault rounds (4 records) give none; 3 clean rounds give
       none; 3 fault rounds under another change key give none.
+      Proof (19 Dec 2026): test_tryout_plan.py before tryout_plan.py: "FAILED (errors=14)" (ModuleNotFoundError; the test
+      committed alone); after: "Ran 15 tests ... OK" (the 1.3 case, the pure helpers, the output keys, a new flow and its
+      part, 7 callers in 4 parts -> 4 stage-1 callers with whole_android true and whole_files [the sub-flow], 2 callers in 1
+      part -> 2, 5 at most and 3 at least, a PHONE_TOOLS path, an untouched flow absent, an app change that affects an old
+      flow, iPhone flows and shared steps, and the 4 refusal cases). `python scripts/ci/tryout_plan.py` on this branch
+      (39 s, git and Python only) printed whole_android true, whole_files [".github/workflows/qa-device.yml"].
+      Build notes (no new decision, each follows the design): a caller reached ONLY through a changed shared step is left
+      to stage 1 and stage 2 (design A1.2 item 3), even when flows_to_check names it; an Android flow at the top of
+      apps/mobile/qa that no part runs goes to `refused` as "not tried (no part of the phone-test runner runs it)" instead
+      of vanishing; refused entries are {"test", "why"}; changed_steps in the output = {flow path: [changed line
+      numbers]} (design A1.2 "{flow: [lines]}"); the softener maps them to T labels with `changed_steps(...)`.
 
 - [ ] 1.5 Replays of the selection rows through tryout_plan.py: TF-027, TF-071, TF-084, TF-119, TF-120; proof: the
       replay record written under this task (row, run, base, head, the flow the plan printed).
