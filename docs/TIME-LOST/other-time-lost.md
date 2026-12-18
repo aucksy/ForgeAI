@@ -6,6 +6,7 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 ## 2026-12-19: F438 (main chat 7b8d92ef), so far
 - Red or stuck runs: CI 50330925246 on c98eb0021 (preview/pick-exercises-by-body-part) red, about 20 min: the routines help article at 181 words (main's Up next line plus part B's paragraph; limit 120) and 2 promise-ratchet finds in RoutineSaveCard. Real rule breaks, not faulty tests. Fixed in 861af7bdd (part B paragraph in its own article; () => void saveName()). CI 50334058135 on ccde92eb5 carries the same 2 faults.
+- Red: CI 50334907888 on 861af7bdd, about 15 min: my own f438HiddenNames.test.ts still pinned the old rename line the fix had changed (stale test, app right; the stale-test guard caught it in CI only). Fixed in 86e5de08e; CI 50339034205 green. Next time: grep tests, not only app code, for a line you change.
 - Real bug: part B's rebuilt Finish dropped the "finished a workout" cloud copy (#50/R-320); Preview only, no member.
   Found by the 1b chat while merging; fixed in ccde92eb5 with test f438FinishCopy.test.ts. Gap REWRITE-DROPS-SIDE-EFFECT.
 - Cost: no cloud time lost yet; one extra fix push before the combined Preview.
