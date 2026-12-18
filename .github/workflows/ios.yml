@@ -44,6 +44,11 @@ concurrency:
   group: ${{ inputs.only && format('ios-trial-{0}-{1}', github.ref, inputs.only) || format('ios-{0}', github.ref) }}
   cancel-in-progress: ${{ inputs.only && true || false }}
 
+# R-1099 12a A3.1: the trial switches, in ONE table ("<trial>:<switch> ..."). A trial named here gets that stand-in in
+# its test build and the same switch in its app key; both read scripts/ci/ios_switches.py, never a name of their own.
+env:
+  TRIAL_SWITCHES: "ios-r950:memberPlan ios-r1014:memberPlan"
+
 jobs:
   # R-963 (owner, 10 Dec 2026: "make them faster without paying anything" ... "Yes, build it"): the run was ONE job on
   # one Mac, every check in a row (trial 48426537054: 282 min; a stuck Plus step held every check behind it). Now job
@@ -150,8 +155,9 @@ jobs:
       - name: App key (R-874)
         run: |
           img="${ImageOS:-} ${ImageVersion:-} $(xcodebuild -version | tr '\n' ' ')"
-          # R-950: the ios-r950 trial's build has one more stand-in, so it is kept under its own key.
-          case "${ONLY:-}" in *,ios-r950,*|*,ios-r1014,*) img="$img +memberPlan" ;; esac
+          # R-950, R-1099 12a A3.1: a trial with a switch (TRIAL_SWITCHES) has one more stand-in, so it is kept under
+          # its own key; a trial with no switch keeps today's key exactly.
+          sw=$(python3 scripts/ci/ios_switches.py "${ONLY:-}"); [ -n "$sw" ] && img="$img +$sw"
           key=$(python3 scripts/ci/ios_app_key.py "$img")
           echo "APP_KEY=ios-app-$key" >> "$GITHUB_ENV"
           echo "app key $key ($img)"
@@ -212,18 +218,19 @@ jobs:
       - name: Test-only links (QA stand-ins)
         if: env.APP_CACHED != '1'
         run: |
+          export TRIAL_SW="$(python3 scripts/ci/ios_switches.py "${ONLY:-}")"
           python3 - <<'PY'
           import json, os
           f = 'apps/mobile/app.json'
           j = json.load(open(f, encoding='utf-8'))
-          # R-950: only the ios-r950 trial (alone) adds 'memberPlan' (mettleup://qa-plan?find=none, the "not on the
+          # R-950: only a trial with a switch in TRIAL_SWITCHES (ios-r950 or ios-r1014, alone) adds it (mettleup://qa-plan?find=none, the "not on the
           # list" test answer); it also opens the plan pages, so no other flow runs on that build.
           # R-1057 D-S17 (15 Dec 2026): the iPhone now opens on the sign-in screen too. 'googleSignIn' gives this test
           # build the faint "Other ways to start" (test builds only, D20/S7) and the mettleup://qa-google answer for both
           # sign-in buttons, so flows reach the old ways in without Apple, Google or a server account.
           # R-1059 (D1): 'joinProof' lets only the made-up WhatsApp answer (mettleup://qa-plan?find=...) in, for every
           # join (qa/ios-sub-join-gym.yaml); it opens no plan pages, so it is in every iPhone test build.
-          j['expo'].setdefault('extra', {})['qaStandIns'] = ['backupStopped', 'googleSignIn', 'joinProof'] + (['memberPlan'] if (',ios-r950,' in os.environ.get('ONLY', '') or ',ios-r1014,' in os.environ.get('ONLY', '')) else [])
+          j['expo'].setdefault('extra', {})['qaStandIns'] = ['backupStopped', 'googleSignIn', 'joinProof'] + [s for s in os.environ.get('TRIAL_SW', '').split(',') if s]
           open(f, 'w', encoding='utf-8').write(json.dumps(j, indent=2, ensure_ascii=False) + chr(10))
           print('qaStandIns', j['expo']['extra']['qaStandIns'])
           PY
