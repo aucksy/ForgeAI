@@ -107,14 +107,16 @@ def refusal(test: str, file_ids: list[str], change_key: str, records: list[dict]
 
 def plan(changed: list[str], affected: list[str], pmap: dict[str, set[str]], callers: dict[str, dict[str, int]],
          tools: list[str], ios_callers: dict[str, list[str]], trial_of, ios_affected: list[str] = (),
-         refuse=lambda path: None) -> dict:
+         refuse=lambda path: None, pick_parts=None) -> dict:
     """PURE. The round's plan from hand-made inputs.
 
     changed: new or changed flow paths; affected: flow FILE NAMES from flows_to_check "flows" (Android);
     pmap: flow name -> parts (part_map); callers: changed Android sub-flow name -> {caller name: runFlow count};
     tools: changed phone-test tool paths; ios_callers: changed iPhone sub-flow path -> the other iPhone flow paths
     that run it; trial_of(name) -> iPhone trial name or None; ios_affected: trial names flows_to_check names;
-    refuse(path) -> words or None (3 fault rounds today, no test-gym key)."""
+    refuse(path) -> words or None (3 fault rounds today, no test-gym key); pick_parts(hits, pmap) -> the parts
+    (flows_to_check.pick_parts: each flow's most specific part plus the chain parts it leans on, TF-027); without it,
+    every part that runs a tried flow."""
     android, ios, ios_sub, refused = set(), set(), set(), []
     whole_files = set(tools)
     stage_only = set()  # callers reached only through a changed shared step: stage 1 picks, stage 2 covers the rest
@@ -168,6 +170,8 @@ def plan(changed: list[str], affected: list[str], pmap: dict[str, set[str]], cal
             trials.add(t)
         else:
             trials.add("ios-tryout")
+    if pick_parts is not None:
+        parts = set(pick_parts({p.rsplit("/", 1)[1]: [] for p in kept_android}, pmap))
     whole = bool(whole_files)
     return {"android_parts": sorted(parts), "android_flows": kept_android, "ios_trials": sorted(trials),
             "ios_flows": kept_ios, "whole_android": whole, "whole_files": sorted(whole_files) if whole else [],
@@ -231,7 +235,7 @@ def main(argv: list[str]) -> int:
     ios_callers = {p: ios_callers_of(p) for p in changed if p.startswith(IOS_DIR)}
     refuse = lambda path: None  # noqa: E731  (task 1.13 wires today's records into `refusal`)
     out = plan(changed, affected, pmap, callers, tools, ios_callers, F.ios_trial_name,
-               ios_affected=list(fjson.get("ios") or []), refuse=refuse)
+               ios_affected=list(fjson.get("ios") or []), refuse=refuse, pick_parts=F.pick_parts)
     steps = {}
     for path in changed:
         steps[path] = hunk_lines(git("diff", "-U0", f"{base}..{head}", "--", path))
