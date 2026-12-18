@@ -183,7 +183,7 @@ back-button report (F426). 12:41, his yes: "Yes all 3 picks".
 |---|---|---|
 | His yes on 1b came about 16 hours later than it could have | 0 build hours so far: 1b builds after 1a lands and after F396, and 1a has not landed. His time: about 5 minutes to remember and ask. One extra turn of the main chat (about 250k tokens of context). | Process: "Needs you" was written from the newest side-session note, not from a live read of every open Gate. The 3 tracker rows said "waiting for your yes" only in their Details text, with status Planned and no Decide entry, so his "Waiting for you" list did not show it. No check compared "Needs you" with the open Gates. |
 
-**Fix (waits for his yes, a hook change):** the existing "Needs you" check (needs_you_guard, a Stop hook) also reads
+**Fix (DONE 18 Dec 2026, his yes "Yes, change the check"):** the existing "Needs you" check (needs_you_guard, a Stop hook) also reads
 every Gate on origin/main with "Owner yes: (waiting)". If the reply's "Needs you" leaves one out, the reply is
 stopped once and the list is shown. Proof: on main d86f87d50 the read prints desk-adds-missing-member; after R-1097 it
 prints none.
