@@ -39,6 +39,9 @@ WHY = "# removed-check: the card is gone from this screen\n"
 WIDEN_WHY = BASE.replace('- assertVisible: "Up next: Bench Press"', WHY + '- assertVisible: ".*"')
 DROP_WHY = BASE.replace('- assertVisible:\n    text: "Workout started"\n', WHY)
 MORE = BASE + '- assertNotVisible: "Something went wrong"\n'
+# The scroll lint's own fix: a bare check becomes the shared scroll helper, which ends in assertVisible "${FIND}".
+SEE = BASE.replace('- assertVisible:\n    text: "Workout started"\n',
+                   '- runFlow:\n    file: sub-see.yaml\n    env:\n      FIND: "Workout started"\n')
 
 
 class Repo(unittest.TestCase):
@@ -107,6 +110,9 @@ class Passes(Repo):
 
     def test_a_new_flow(self):
         self.assertEqual(self.verdict("apps/mobile/qa/uat-new.yaml", None, WIDEN)[0], 0)
+
+    def test_a_check_moved_into_the_scroll_helper(self):
+        self.assertEqual(self.verdict("apps/mobile/qa/uat-x.yaml", BASE, SEE)[0], 0)
 
     def test_a_flow_that_only_adds_checks(self):
         self.assertEqual(self.verdict("apps/mobile/qa/uat-x.yaml", BASE, MORE)[0], 0)

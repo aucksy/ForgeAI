@@ -225,6 +225,17 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_risky_lines.py'
           python3 scripts/ci/risky_lines.py --base "$(git merge-base origin/main HEAD)"
 
+      # R-1099 12a A5.4: a changed flow (Android or iPhone) cannot ask for less than on main: fewer checks, a check
+      # made optional or moved under a when:, or its words widened to .*, unless '# removed-check: <why>' sits within
+      # the 3 lines above the place. Seconds.
+      - name: A changed flow cannot weaken itself (12a A5.4)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/flow_weaken.py scripts/ci/test_flow_weaken.py apps/mobile/qa/ .maestro/"
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_flow_weaken.py'
+          python3 scripts/ci/flow_weaken.py --base "$(git merge-base origin/main HEAD)"
+
       # R-896 (0.81.0: u731 looked 180 s for a card an inexact alarm pauses, which Android may run 30 min late):
       # every inexact alarm the app sets is listed with its window, and every phone-test look at what it drives
       # waits at least that long. A fixed short wait or a single look fails. Seconds.

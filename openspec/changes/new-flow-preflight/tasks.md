@@ -1605,7 +1605,7 @@ boundary is "Set up Node".
       The test's own hand lines name the live folder through a variable, so the lint's own test is not baselined.
       An empty or unknown --base (a shallow checkout with no origin/main) reads every file: slower, never weaker.
 
-- [ ] 5.7 A changed flow cannot weaken itself: new scripts/ci/flow_weaken.py and a ci.yml check step (design
+- [x] 5.7 A changed flow cannot weaken itself: new scripts/ci/flow_weaken.py and a ci.yml check step (design
       A5.4); proof: new test scripts/ci/test_flow_weaken.py, red before, green after.
       Spec: "A changed flow cannot weaken itself silently" (all 6 scenarios: "a deleted check", "an added optional
       or when", "a widened word", "a weakening with its reason", "iPhone flows too", "still works: a new flow or a
@@ -1628,6 +1628,15 @@ boundary is "Set up Node".
       add `optional: true` -> refused; wrap a check in `when:` -> refused; `"Up next: Bench Press"` -> `".*"` ->
       refused; the same with `# removed-check: the card is gone from this screen` above -> passes; a new flow and a
       flow that only adds checks -> pass; the same 4 refused cases in a .maestro/ios file -> refused.
+      Done 18 Dec 2026: scripts/ci/flow_weaken.py; ci.yml step "A changed flow cannot weaken itself (12a A5.4)"
+      right after the risky-lines step. test_flow_weaken.py red first (ModuleNotFoundError, commit c9cbc704b), then
+      12/12 OK locally (17 s). One addition found by a replay over 1500 commits of real flow history: the scroll
+      lint's own fix turns a bare assertVisible into `runFlow: sub-see.yaml` with env FIND, and sub-see.yaml ends in
+      `assertVisible: "${FIND}"`, so such a runFlow counts as an assertVisible of its FIND (case "a check moved into
+      the scroll helper" passes; red before that code, green after). Otherwise the two lints would refuse each
+      other's fix. Replay `--base HEAD~1500`: 15 "fewer checks" and a few optional/when findings, each a real
+      loosening (e.g. uat-rel-r781-a-card.yaml dropped the feedback-sheet checks with an R-908 note, not a
+      `# removed-check:` line). On this branch's own range: 0 changed flows, exit 0.
 
 - [ ] 5.8 Replays of A5 (design A5.5) through scripts/ci/test_prepush_fast.py, test_risky_lines.py and the round of
       task 5.10; proof: each row's case or run, listed here.
