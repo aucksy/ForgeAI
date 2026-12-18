@@ -681,7 +681,7 @@ export const ALL_HELP_ARTICLES = [
       '1. Open the Workout tab. Tap the body parts you want to train, tap "Next", and then tap your exercises. You can also tap "Start" on a routine (a saved list of exercises), or tap "Start empty workout". ' +
       '2. Tap "Add exercise" to add more exercises. ' +
       '3. Type the weight and reps for each set, then tap the tick. ' +
-      '4. When you are done, tap "Finish workout". ' +
+      '4. When you are done, tap "Finish workout". If your workout did not start from a routine, tap "Save as routine and finish" to save the workout and save its exercises as a routine, or tap "Just finish" to save only the workout. ' +
       'The PREVIOUS column shows what you did the previous time for each set. ' +
       'Tap an exercise name to open its page. Its History shows every time you did it. ' +
       'To choose where your previous numbers come from, open Profile, tap Settings, then "More workout choices", then "Previous numbers": "Any workout" or "Same routine".',
@@ -717,7 +717,8 @@ export const ALL_HELP_ARTICLES = [
       '4. Tap "Start routine" to begin. ' +
       'Tap a routine to see it; "Edit routine" changes it. ' +
       'If you follow a plan or start most workouts from a routine, the Up next card at the top of the Workout tab shows your next routine. Tap "See exercises" to see its exercises before you tap "Start". ' +
-      'The ⋯ menu on a routine can share it, move it to a folder, or delete it.',
+      'The ⋯ menu on a routine can share it, move it to a folder, or delete it. ' +
+      'A routine is a saved list of exercises that you can start again in one tap. When you tap "Finish workout" on a workout that did not start from a routine, you may see "Save as routine and finish". Tap it to save the workout and keep its exercises as a routine. Your routines are in "My routines", under "Routines" on the Workout tab.',
     screens: [
       'apps/mobile/src/app/routines/[id].tsx',
       'apps/mobile/src/app/routines/view/[id].tsx',

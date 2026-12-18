@@ -84,3 +84,21 @@ export async function finishSaveChoice(d: FinishDraft, limitMs = SAVE_CHOICE_LIM
     if (timer) clearTimeout(timer);
   }
 }
+
+/**
+ * F438 part B (tasks 3.4, 4.2): the routine name for exercises already done (the summary's "Will you do these
+ * exercises again?" card and the Workout tab's "Monday’s workout" card): body parts from the exercises' muscles,
+ * own routine names taken, a workout name of its own kept (a time-of-day name is not one), else the time-of-day name.
+ */
+export async function routineNameForDone(exerciseIds: readonly string[], workoutName: string | null | undefined, startedAt: number): Promise<string> {
+  const ids = [...new Set(exerciseIds)];
+  const [folders, byId] = await Promise.all([listFolders(), getTrackerExercisesByIds(ids)]);
+  const own = folders
+    .filter((f) => !f.settings.fromGym && !(f.name === PLAN_NAME && f.source == null))
+    .flatMap((f) => f.routines);
+  const exercises = ids.map((id) => byId.get(id)).filter((e): e is NonNullable<typeof e> => e != null);
+  const fallback = timeOfDayName(startedAt);
+  const named = defaultWorkoutName(workoutName, startedAt);
+  const ownName = workoutName?.trim() && named !== fallback ? named : null;
+  return routineNameFor(exercises, own.map((r) => r.name), fallback, ownName);
+}
