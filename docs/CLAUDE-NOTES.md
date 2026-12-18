@@ -17,6 +17,17 @@ Done: his yes is in the Gate of openspec/changes/desk-adds-missing-member (quest
 F425 and F426 say so. The rule he named is his existing hard rule log-every-improvement-chance (18 Dec 2026); no new
 rule saved. Root cause and the fix that waits for his yes: D:/Brain/Dev-Framework/misses-log.md (18 Dec entry) and
 docs/TIME-LOST/other-time-lost.md (18 Dec entry).
+Then he asked (same turn): "There were 24 issues that I shared in one go, and I asked you to collate everything that is
+related to onboarding. So I just wanted to double check that you have indeed planned everything that is related to
+onboarding in this 1A and 1B and have not missed out on anything."
+Checked all 24 against 1a, 1b and F396: 12 notes are in them (1a: #2 #3 #4 #5 pop-up #9 #14 #19 #20 #21; 1b: #6 #7 #8;
+F396 adds the "already has the app" path of #19). Gap found: 1b tells the desk (bell and admin phone) and the member
+(Android push) through the same alerts that #15 (F434) and #18 (F436) say do not arrive. Decided by me under his 18 Dec
+words ("anything that has to do with getting the onboarding journey out, we are doing all of it"): F434 and F436 move
+from Group 3 into Group 1, part 1b. It finishes what his 1b yes approved (the desk and the member are told), with no
+new screen. The planning chat adds them to 1b (openspec-update-change, critic on the delta). Left where he put them: #11
+#12 #13 pay to join (Group 2, his 17 Dec order), #5 logo as app icon F424 and #10 crop F428 and #16 F435 (backlog, his
+words), #17 location (Group 4), #22-24 pause plan (Group 3), #1 routine save (Group 5).
 
 ## R-1096. "Start again" moves on the waiting screen: backlog it; testing decisions only for this work - 18 Dec 2026
 
