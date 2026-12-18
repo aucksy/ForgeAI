@@ -787,10 +787,372 @@ replay table: A3 saves minutes, it stops no faulty red).
       runs' summaries hold the "Versions:" line. Delete the branch after. Any other result: write it under "## Open
       from build" and stop.
 
-## A4-A6 (next helper)
+## 4. A4 One gate before any shared run (scripts/ci, .github/workflows, apps/mobile/qa, openspec/config.yaml)
 
-The next planning helper writes sections 4 (A4), 5 (A5) and 6 (A6) here, then the closing tasks (land/ push and
-the GitHub Actions result, UAT by lane, the fresh-eyes review, openspec-verify-change by a fresh agent writing
-verify.md), all above "## Open from build".
+Built last of the six parts (after sections 5, 6, 3, 1 and 2): the plan script, the results store and the selector
+check exist when these tasks start. Names used below: "the store" = the orphan branch `tryout-results` (task 1.13);
+"the plan" = the dict `tryout_plan.py` prints (task 1.4 output keys, task 2.2 `code` key); Android profiles are
+`owner` and `default`; iPhone sizes are `big` and `small` (the TAG values of task 1.10). Every new test below mocks
+GitHub (`phone_gate.api`, `phone_gate.api_post`) and the store (a records list passed in), so it runs in seconds
+with no network.
+
+- [ ] 4.1 Try-out runs never count: new scripts/ci/tryout_runs.py (design A4.7); proof: new test
+      scripts/ci/test_tryout_ignored.py, red before (ModuleNotFoundError), green after.
+      Spec: "Every gate ignores try-out runs" (scenarios "a green try-out on the release commit", "the pilot's try/
+      run", "a running try-out is not a twin", "the robot counts no try-out as a build check", "an iPhone flow in a
+      try-out", "the pinning test"). Rows: none of its own (keeps release proof true).
+      (a) tryout_runs.py, stdlib only: `is_tryout(run: dict) -> bool` is True when `run.get("head_branch") or ""`
+          starts with `lab/` or `try/`, or `run.get("path") or ""` ends with `/qa-tryout.yml`, or
+          `run.get("display_title") or ""` starts with `Try-out`; `shared(runs: list) -> list` returns
+          `[r for r in runs if not is_tryout(r)]`.
+      (b) scripts/ci/phone_gate.py `def api(path):` [104]: keep the request; replace `return json.load(r)` with
+          `out = json.load(r)` then `if isinstance(out, dict) and isinstance(out.get("workflow_runs"), list):
+          out["workflow_runs"] = tryout_runs.shared(out["workflow_runs"])` then `return out`; the first line of
+          `api()` is `import tryout_runs` (phone_gate.py imports its local modules inside functions, as `import
+          nightly` [586] does).
+      (c) scripts/ci/qa_dispatch.py: the first line of each of `twins` [59], `would_cancel` [65] and `already_ran`
+          [74] becomes `runs = tryout_runs.shared(runs)` (they get their runs from `pg.api`, already filtered; this
+          is the second fence the pinning test reads).
+      (d) scripts/ci/land.py: the first line of `def verdict(runs):` [96] becomes `runs = tryout_runs.shared(runs)`;
+          in `def branch_runs(branch, workflow, alone=False):` [600] the list it returns is passed through
+          `tryout_runs.shared(...)`.
+      (e) test_tryout_ignored.py: one fake run list, exactly three runs at head_sha "c" * 40, all
+          `status: completed, conclusion: success`: {display_title "Device QA (partial uf438a, api 34, profile
+          owner)", head_branch "try/pilot-f438", path ".github/workflows/qa-device.yml"}, {display_title "Device QA
+          (partial uf438a, api 34, profile owner)", head_branch "lab/x", path ".github/workflows/qa-device.yml"},
+          {display_title "Try-out (lab/x)", head_branch "main", path ".github/workflows/qa-tryout.yml"}. Case 1:
+          phone_gate `green_partials("c"*40, "owner")` with `urllib.request.urlopen` patched to return that list
+          counts 0 runs. Case 2: qa_dispatch `twins(runs, "c"*40, want_key("uf438a", "owner"))` is empty. Case 3:
+          land `verdict(runs)` gives the same value as `verdict([])`. Each assert message is the gate's name
+          ("phone_gate", "qa_dispatch twins", "land verdict"), so a gate that stops ignoring them fails by name.
+          Case 4, pattern table: is_tryout is True for {head_branch "lab/f438"}, {display_title "Try-out
+          (lab/f438)"}, {path ".github/workflows/qa-tryout.yml", head_branch "main"}; False for {head_branch
+          "land/lab-fix"}, {head_branch "tryout-results"}, {head_branch "preview/try-again"}.
+      (f) Live pattern proof, run once and paste the output under this task: `gh api
+          "repos/aucksy/ForgeAI/actions/workflows/qa-device.yml/runs?per_page=100" --jq ".workflow_runs" >
+          <scratch>/runs.json` then `python -c "import json,sys; sys.path.insert(0,'scripts/ci'); import tryout_runs
+          as t; r=json.load(open(sys.argv[1])); print(sum(map(t.is_tryout,r)), len(r))" <scratch>/runs.json`.
+          Expected: a small first number (1 on 18 Dec 2026: the pilot) and 100.
+
+- [ ] 4.2 The store, extended (design A4.1 "Versions", A4.5 "Record"): scripts/ci/tryout_results.py gains
+      `change_key`, faulty records and the latest-versions files; proof: new cases in
+      scripts/ci/test_tryout_results.py.
+      Spec: "No shared run of a test without a clean try-out" (scenario "a clean rebase keeps the try-outs"); "Try-out
+      results are kept by exact versions" (scenario "other versions"); "A test version that went red as a test fault
+      is not run again" (scenario "the fixed version"). Rows: F438 red 7 and TF-148 (read by task 4.4).
+      (a) Record key `change_key` added after `app_key` in the exact key list of task 1.13; `add` fills it with
+          `land.change_key(base, sha)` [563] (base = `git merge-base origin/main <sha>`), "" when that call fails.
+      (b) New pure function `matches(rec: dict, file_ids: list, app_key: str, change_key: str, versions: dict) ->
+          bool`: True when `rec["file_ids"] == file_ids` and `rec["maestro"], rec["image"], rec["runtime"]` equal
+          `versions["maestro"], versions["image"], versions["runtime"]` and (`rec["app_key"] == app_key` or
+          (`change_key` and `rec.get("change_key") == change_key`)). `lookup` uses it and gains `--change-key`
+          (default ""). New function `load_records(kind: str | None = None) -> list[dict]` (one shallow fetch of the
+          store, then every `results/**/*.json` and `faulty/*.json` read; `kind` filters on the record's `kind`).
+      (c) New sub-command `faulty-add --test <path> --blob <12 hex> --run <id> --words <text>` writes
+          `faulty/<run_id>-<12 hex of the test path's sha1>.json` = `{"kind": "faulty", "test", "blob", "run_id",
+          "label": "WRONG TEST", "tf": "", "words", "date"}`; never deleted by the 30-day clean-up.
+      (d) New sub-command `latest --phone android|ios --file versions.json` copies the file to
+          `versions/latest-<phone>.json` in the store (same push with 3 tries). New function `latest_versions(phone)
+          -> dict` reads it, `{"maestro": "", "image": "", "runtime": ""}` when absent.
+      (e) Protect the store from deletion, once: `gh api -X POST repos/aucksy/ForgeAI/rulesets --input
+          <scratch>/rule.json` with rule.json = `{"name": "tryout-results kept", "target": "branch", "enforcement":
+          "active", "conditions": {"ref_name": {"include": ["refs/heads/tryout-results"], "exclude": []}},
+          "rules": [{"type": "deletion"}]}`. Proof: `gh api repos/aucksy/ForgeAI/rulesets --jq '.[].name'` prints
+          "tryout-results kept"; paste it under this task.
+      Test cases: a record with a different app key but the same non-empty change_key matches (clean rebase); an
+      empty change_key on both sides and a different app key does not match; a different `image` does not match;
+      `faulty-add` then `load_records("faulty")` returns that record; `latest` then `latest_versions("android")`
+      returns the file; a 31-day-old faulty file survives the clean-up.
+
+- [ ] 4.3 The one gate module: new scripts/ci/tryout_gate.py (design A4.1, A4.8 `preview_ok`); proof: new test
+      scripts/ci/test_tryout_gate.py, red before, green after.
+      Spec: "No shared run of a test without a clean try-out" (scenarios "a new Android flow without a try-out", "a
+      new flow with a clean try-out", "a changed iPhone flow without a try-out", "a changed shared step without its
+      whole try-out run", "an app change that affects old flows", "a test-only change with clean rounds", "a new unit
+      test without a try-out", "a clean rebase keeps the try-outs", "still works: a branch with no test touched",
+      "still works: a paperwork push to main"). Rows: TF-031 and every "pushed without being run once" row (A4.11).
+      Pure functions, each tested:
+      `entries(plan: dict, scope: str, part_of: dict) -> list[dict]`: one dict per test, keys `name, test, kind,
+      sides, needs_whole`. Android: every path in `android_flows` -> `{name: <part of that flow from part_of>, test:
+      <path>, kind: "android", sides: ["owner", "default"]}`; `whole_android` true -> one more `{name: "whole Android
+      run in try-out mode", test: "whole-android", kind: "android", sides: ["owner", "default"], needs_whole:
+      true}`. iPhone: every path in `ios_flows` and `whole_ios_sub` -> `{name: <file name>, test: <path>, kind:
+      "ios", sides: ["big", "small"]}`. Code: every file in `code.unit[*]`, `code.worker`, `code.panel` -> kind
+      "unit", "worker", "panel"; every J name in `code.journeys` -> kind "journey"; every app in `code.typecheck`
+      -> `{name: "type check <app>", test: <app>, kind: "typecheck"}`; code sides = [""]. `scope`:
+      `android:<parts comma-joined>` keeps Android entries whose name is in the parts (empty list = every Android
+      entry); `ios:<names>` keeps iPhone entries (all of them; the trial-to-flow mapping is the plan's job);
+      `code` keeps the 5 code kinds; `all` keeps everything.
+      `missing(entries, records, ids_of, app_key_of, change_key, versions_of) -> list[dict]`: an entry is clean
+      when, for every side in its `sides`, a record with `test == entry["test"]`, `verdict == "clean"`, `profile ==
+      side` (code: any profile) passes `tryout_results.matches(rec, ids_of(entry), app_key_of(entry), change_key,
+      versions_of(entry))`; returns the entries that are not clean.
+      `faulty(entries, faulty_records, fault_rows, ids_of) -> list[tuple]`: `(name, run_id, words)` for each
+      entry whose own blob (`ids_of(entry)[0][:12]`) equals a faulty record's `blob` for the same `test`, or a
+      `tests` token `<test>@<blob>` in a docs/qa/test-faults.jsonl row (run id from the row's run field).
+      `refusal(kind: str, name: str, topic: str = "", run: str = "", family: str = "") -> str`, exact words:
+      kind "try-out": `REFUSED (try-out): <name> has no clean try-out for this version. Push this branch to
+      lab/<topic> and wait for 'clean'.`; kind "faulty": `REFUSED (faulty version): <name> went red as a test
+      fault in run <run>. Fix the test, try it out on lab/, then run it.` plus, when family is not empty, a second
+      line `Same word or id in: <family>`; kind "preview": `REFUSED (Preview): shared phone runs on preview/ wait
+      for his Preview yes. Run a try-out on lab/<topic> instead.`; kind "held-tryout": `held: no clean try-out:
+      <name>`; kind "held-faulty": `held: faulty version: <name> went red as a test fault in run <run>`.
+      `topic_of(ref)` = the text after the first `/` (`land/pick-x` -> `pick-x`).
+      `preview_ok(tasks_text: str, away: bool) -> bool`: True when a line matches `^\s*(?:[-*]\s*)?Preview
+      yes:\s*"[^"]+"` (multiline), or when `away` and a line matches openspec_guard.py's `Preview skipped:` pattern;
+      copy both patterns from ~/.claude/hooks/openspec_guard.py (search `Preview yes` there, lines 884-885) with a
+      comment `# copied from openspec_guard.py (12a A4.8); keep the two the same`.
+      Glue (not pure; covered by tasks 4.5, 4.7 to 4.9): `plan_for(base, head)` runs `tryout_plan.plan(base, head)`
+      inside a throw-away worktree of head, made and removed the way land.py `phone_plan` [580] does; `versions(kind,
+      head)` = Maestro from `git show <head>:.github/actions/install-maestro/action.yml` (the `default:` of the
+      version input) and image and runtime from `tryout_results.latest_versions("android"|"ios")`, all three "" for
+      code kinds; `check(base, head, scope) -> (lines, exit)` = faulty first (exit 8, one refusal per hit), then
+      missing (exit 7, one try-out refusal per entry), else `([], 0)`; any store or git error -> `(["cannot read
+      try-out results: <error>"], 1)`. `robot_hold(base, head, tip) -> str | None` uses scope `code` when the tip
+      matches land.PHONES_SKIP_RE or land.FIXES_RED_RE, else `all`, and returns the first held line (names joined
+      with ", "); an error returns `held: cannot read try-out results: <error>`. `prepush(base, sha, ref) -> list`:
+      no gate (`[]`) unless ref is `refs/heads/main`, `refs/heads/land/...` (scope `all`) or
+      `refs/heads/preview/...` (scope `code`); a store error returns `[]` after printing `could not read try-out
+      results; the robot checks again`.
+      Test cases (records built in the test): a plan with new flow uat-rel-f438a-pick.yaml in part uf438a and no
+      record gives exactly `REFUSED (try-out): uf438a has no clean try-out for this version. Push this branch to
+      lab/x and wait for 'clean'.` for ref land/x; clean records on owner and default give no line; a clean record
+      on owner only gives the refusal; `whole_android` true with clean records for its 5 callers only gives the
+      "whole Android run in try-out mode" entry; an iPhone changed flow names its file; a new unit test with no
+      record gives a refusal naming the test file; a record whose app key differs but whose change key equals
+      passes; an empty plan gives `([], 0)`; robot_hold on a tip "Phones-skip: needs the new server function" with
+      a new flow and a clean unit test gives None; the same tip with a new unit test and no record gives `held: no
+      clean try-out: <file>`; preview_ok is True for `Preview yes: "looks good" (2026-12-19 10:00)` and `- Preview
+      yes: "ok" (2026-12-19 10:00)`, False for `` `Preview yes: "<his words>" (<date time>)` here.``, for `- [ ]
+      8.2 After his "looks good": ... writes `Preview yes: ...`` and for a bare `Preview yes:`; prepush with a
+      raised store error returns [] and prints the exact words.
+
+- [ ] 4.4 Faulty versions: new scripts/ci/faulty_versions.py, scripts/ci/test_faults.py row field, scripts/ci/qa_label.py
+      row suggestion, .github/workflows/qa-device.yml and ios.yml calls (design A4.5); proof: new test
+      scripts/ci/test_faulty_versions.py and new cases in scripts/ci/test_test_faults.py.
+      Spec: "A test version that went red as a test fault is not run again" (scenarios "F438 red 7 again", "the
+      fixed version", "the family is named", "an iPhone flow", "a unit test", "an app bug is not a faulty version",
+      "still works: an old main flow's wrong-test red"). Rows: F438 red 7 / TF-148 (run 50275887354).
+      (a) faulty_versions.py `record --labels <labels json> --sha <sha> --run <run id> [--tryout]`: with --tryout
+          print `try-out run: no faulty version recorded` and exit 0. Else read the labels json (its keys are those
+          qa_label.py writes with `--json`; read the writer to get them) and keep rows labelled `WRONG TEST`; for each
+          red Android part take its flows (flows_to_check.part_map() [73], inverted to part -> flows) plus their
+          sub-flows; for each red iPhone flow take its file; keep only files that are A or M in `git diff
+          --name-status $(git merge-base origin/main <sha>) <sha>`; for each, call `tryout_results.py faulty-add`
+          with its blob (`git rev-parse <sha>:<path>`, first 12 hex) and `--words` = the word or id the row's WHY
+          line quotes when selector_check.py (task 6.1) finds it missing from the app, else "". Print one line per
+          record: `faulty version recorded: <path>@<blob> (run <id>)`; an APP BUG or CLOUD MACHINE row records
+          nothing.
+      (b) `blob <path> --sha <sha>` prints `<path>@<first 12 hex of git rev-parse <sha>:<path>>`.
+      (c) scripts/ci/test_faults.py `def row_problems(r):` [123]: an optional key `tests` (a list); each item must
+          match `^(?P<path>[^@\s]+)@(?P<blob>[0-9a-f]{12})$`, else the problem text `tests: "<item>" is not
+          <path>@<12 hex blob>`. test_test_faults.py cases: `apps/mobile/qa/uat-rel-f438a-pick.yaml@1bece62b2a3c`
+          passes; upper-case hex, a path with a space and a 7-hex blob each give the problem; a row without `tests`
+          passes as before.
+      (d) qa_label.py: the suggested fault-log row it prints for a WRONG TEST verdict gains `"tests": [...]` from
+          `faulty_versions.blob` for each new or changed flow of the red part (none on main). test_qa_label.py: the
+          fixture's suggested row on main has no `tests` key (byte for byte the old output).
+      (e) .github/workflows/qa-device.yml `report` job, right after the step that runs `python3
+          scripts/ci/qa_label.py report qa-out ... --json qa-labels/labels.json` [401]: a step "Record faulty
+          versions" with `if: always() && inputs.tryout != true` running `python3 scripts/ci/faulty_versions.py
+          record --labels qa-labels/labels.json --sha "$GITHUB_SHA" --run "$GITHUB_RUN_ID"`; the job gets
+          `contents: write`. ios.yml: the same step right after the step that runs `python3 scripts/ci/qa_label.py
+          dir "$OUT" --platform ios ... --json "$OUT/labels.json"` [2139] with `--labels "$OUT/labels.json"`, the
+          same `if:` on its try-out input, `contents: write` on that job. Both jobs also run `python3
+          scripts/ci/tryout_results.py latest --phone android|ios --file <the versions.json of task 3.6>` when not a
+          try-out (the "latest" copy of design A4.1).
+      test_faulty_versions.py (a temp git repo with a local bare remote): a WRONG TEST label on part uf438a whose
+      flow was added on the branch records one faulty record with its blob; the same label with the flow unchanged
+      since main records nothing (still works: an old main flow); an APP BUG label records nothing; `--tryout`
+      records nothing; an iPhone red flow `ios-r1023-quiet-join` added on the branch records its file; `blob`
+      prints 12 lower-case hex after `@`.
+
+- [ ] 4.5 The dispatcher's gates, Android: scripts/ci/qa_dispatch.py exits 7, 8 and 9 (design A4.2, A4.8); proof:
+      new test scripts/ci/test_dispatch_gates.py, red before, green after; test_release_speed.py unchanged and green.
+      Spec: "No shared run of a test without a clean try-out" (scenarios "a new Android flow without a try-out", "a
+      new flow with a clean try-out"); "A test version that went red as a test fault is not run again" (scenarios
+      "F438 red 7 again", "the family is named"); "Shared phone runs on preview/ wait for his Preview yes"
+      (scenarios "before his Preview yes", "after his Preview yes", "a try-out before his yes"); "The runs around
+      the try-out keep working" (scenario "still works: the nightly"). Rows: F438 red 7, G8 (A4.11).
+      (a) In `main()`, right after the block that ends `print(f"ERROR: {a.ref} is at {head[:12]}, not
+          {a.sha[:12]}: a dispatch runs the ref's head")` / `return 1` [116-118], insert in this order: (1) Preview:
+          when `a.ref` starts with `preview/`, fetch `openspec/changes/<id>/tasks.md` at head (`pg.api` on
+          `/repos/{pg.REPO}/contents/openspec/changes/<id>/tasks.md?ref=<head>`, base64 `content`), and when
+          `tryout_gate.preview_ok(text, away)` is False (away = the same away flag openspec_guard.py reads; a
+          missing file counts as no line) print `tryout_gate.refusal("preview", "", topic_of(a.ref))` and return 9;
+          (2) the gate: `base = git merge-base origin/main <head>` (after `git fetch --no-tags origin main
+          <a.ref>`), `lines, code = tryout_gate.check(base, head, "android:" + a.only)`; when code is not 0 print
+          each line and return code (8 for a faulty version, 7 for no clean try-out, 1 for a store error). The
+          twin (3), nightly (6, 5) and R-927 (4) checks follow unchanged; `--check` returns before the start as
+          today, so it runs every gate and starts nothing.
+      (b) The docstring's exit list [12-19] gains: `7 = a new, changed or affected test has no clean try-out
+          (12a A4.1), 8 = a test version that went red as a test fault (12a A4.5), 9 = a preview/ ref before his
+          Preview yes (12a A4.8).`
+      test_dispatch_gates.py (pg.api, pg.api_post, rp.git and tryout_gate.plan_for patched): a plan with uf438a
+      new and no record exits 7 with the exact try-out words and posts nothing; the same with clean owner and
+      default records posts one dispatch and exits 0; a faulty record for uf438a's blob from run 50275887354
+      exits 8 with `REFUSED (faulty version): uf438a went red as a test fault in run 50275887354. Fix the test,
+      try it out on lab/, then run it.`, and with words "Up next" and selector_check `uses` patched to return
+      ["uat-x.yaml"] the next line is `Same word or id in: uat-x.yaml`; ref preview/pick-exercises-by-body-part
+      with a tasks.md holding no line exits 9 with the exact Preview words naming
+      lab/pick-exercises-by-body-part; the same with `Preview yes: "looks good" (2026-12-19 10:00)` goes on to the
+      gate; `--nightly` on main (merge-base = head, empty plan) is never refused; `--check` with every gate
+      passing prints today's OK line and posts nothing.
+
+- [ ] 4.6 R5 words in openspec/config.yaml (design A4.8 last bullet); proof: the two grep counts below print 1.
+      Made through the openspec skill (Skill `openspec`).
+      Spec: "Shared phone runs on preview/ wait for his Preview yes" (scenario "the config words").
+      (a) The tasks rule on the Preview gate (the line starting `- "Gate 'Preview: yes' (F408, his normal rule 17
+          Dec 2026)` [62]) gains at its end: `Shared phone runs (Android and iPhone, through
+          scripts/ci/qa_dispatch.py) come after that line in tasks.md; before it a plan has only unit tests, the
+          type check and try-out rounds on lab/<change id>; the dispatcher refuses earlier shared runs.`
+      (b) The apply line [74] starting `- "Gate 'Preview: yes' (his normal rule, 17 Dec 2026): never push land/
+          before tasks.md holds` becomes `- "Gate 'Preview: yes' (his normal rule, 17 Dec 2026): never push land/
+          or start a shared phone run on preview/ before tasks.md holds` with the rest of the line unchanged.
+      Proof: `grep -c "the dispatcher refuses earlier shared runs" openspec/config.yaml` prints 1 and `grep -c
+      "or start a shared phone run on preview/ before tasks.md holds" openspec/config.yaml` prints 1; and
+      `openspec.cmd validate --all --strict` (PowerShell, Node on PATH) prints no new error.
+
+- [ ] 4.7 The dispatcher starts iPhone runs: scripts/ci/qa_dispatch.py `--phone ios` (design A4.9); proof: new
+      test scripts/ci/test_dispatch_ios.py, red before, green after; one real trial in task 9.1 (4).
+      Spec: "The dispatcher starts iPhone runs" (scenarios "an iPhone trial", "a whole iPhone run", "an iPhone
+      twin", "an unknown iPhone name", "still works: Android dispatches"); "No shared run of a test without a
+      clean try-out" (scenario "a changed iPhone flow without a try-out"); "Shared phone runs on preview/ wait for
+      his Preview yes" (scenario "an iPhone run on preview/"). Rows: the hand-started `ios-r1060-door-light` run
+      (A4.11).
+      (a) New arguments: `--phone` (choices android, ios; default android) and `--mac` (default ""). With `--phone
+          android` every path is today's, byte for byte.
+      (b) `--phone ios`: `--profile` other than default, `--api` other than 34, a non-empty `--env` or `--extra`
+          each exit 1 with `ERROR: --<name> is for Android runs only`. Names = `re.split(r"[,\s]+", a.only.strip())`
+          minus empties. The allowed names come from ios.yml at head (`pg.api` contents of
+          `.github/workflows/ios.yml?ref=<head>`), regex `TRIAL_NAMES="([^"]+)"` [82], split on spaces; an unknown
+          name exits 1 with `ERROR: unknown iPhone name: <name> (ios.yml TRIAL_NAMES)`. When ios-r950 or ios-r1014
+          (land.IOS_ALONE [339]) comes with other names, exit 1 with `ERROR: <name> runs alone: start it in its own
+          run`.
+      (c) Gates as task 4.5 (Preview 9, faulty 8, try-out 7 with scope `ios:<names comma-joined>`), then the twin:
+          new pure `ios_key(title: str) -> frozenset | None` = the names split from `phone_gate.IOS_TRIAL_TITLE`
+          [1339] group 1 (on commas and spaces), `frozenset()` for a title starting `iPhone build (simulator)`, None
+          otherwise; a queued or running ios.yml run at head with the same key exits 3 with `REFUSED: run <id>
+          (<status>) already runs only=<names> on <sha12>: <url>. Write that run id on the card; do not start
+          another.` (`--nightly` keeps exits 5 and 6 for an empty --only, using the same key).
+      (d) The start: POST `/repos/{REPO}/actions/workflows/ios.yml/dispatches` with `{"ref": a.ref, "inputs":
+          {"only": " ".join(names)}}` (plus `"mac": a.mac` when given); find the new run with the same 6 x 5 s
+          search as today and print `STARTED: ios.yml only=<names or (whole run)> on <ref> (<sha12>): run <id>`.
+      (e) Docs: `grep -rlE "workflow run ios(\.yml)? " docs CLAUDE.md apps/mobile/CLAUDE.md scripts` must list no
+          file that tells a chat to start ios.yml by hand (on 18 Dec 2026 it lists only docs/CLAUDE-NOTES.md line
+          383, a past-run log, and lines naming ios-release.yml, another workflow: leave those). Any other hit is
+          changed to `python scripts/ci/qa_dispatch.py --phone ios --ref <branch> --only <names>`.
+      test_dispatch_ios.py: `--phone ios --ref land/x --only ios-gate-qr` with gates passing posts once to ios.yml
+      with inputs `{"only": "ios-gate-qr"}`; `--phone ios --ref main` posts `{"only": ""}`; `--only
+      "ios-full-workout ios-r951"` is split into 2 names; `--only ios-r1060-door-light` exits 1 naming it; `--only
+      ios-gate-qr,ios-r950` exits 1 naming ios-r950; a running run titled "iPhone trial only=ios-gate-qr [land
+      0123456789ab]" at head exits 3; `--phone ios --profile owner` exits 1; preview/x with no Preview line exits
+      9; an Android call with today's arguments posts the same dispatch as before (still works).
+
+- [ ] 4.8 The landing robot holds without clean try-outs: scripts/ci/land.py (design A4.3); proof: new test
+      scripts/ci/test_land_tryout.py, red before, green after; the existing land tests unchanged and green.
+      Spec: "No shared run of a test without a clean try-out" (scenarios "a changed shared step without its whole
+      try-out run", "the robot backs up the push check", "a clean rebase keeps the try-outs", "a red-main fix that
+      changes a test", "still works: a branch with no test touched", "still works: a phones-skip branch"); "The
+      robot works out the phone tests a land branch touches" (scenario "A phone-test tool edit"); "The runs around
+      the try-out keep working" (scenarios "still works: the landing robot", "still works: the robot's phone items
+      after clean try-outs"). Rows: TF-031 (A4.11).
+      (a) In `def state(...)` [858], right after the line `phones = phones_state(branch, head, main_sha, deadline)`
+          [881], add: `th = tryout_gate.robot_hold(git("merge-base", main_sha, head, check=False), head,
+          git("log", "-1", "--format=%B", head, check=False))` and `if th: phones = {**phones, "items": [],
+          "tryout_hold": th}` (so `start_phones_safely` [1018] has no item to start).
+      (b) In the block `if action in ("land", "rebase", "rebase_land"):`, right after `hold = owed_hold(...)` and
+          before `if hold:`, add `if not hold and phones and phones.get("tryout_hold"): hold =
+          phones["tryout_hold"]`; the existing `if hold: action = "held"` then holds the branch and the log line is
+          the hold text.
+      (c) `def phone_items(plan, key, paths=())` [373]: the branch `elif any(is_phone_tool(p) for p in paths):
+          items.append(_whole(*WHOLE_DEFAULT, key))` is removed (a tool edit is held by the try-out gate's "whole
+          Android run in try-out mode" entry instead); its docstring sentence "a phone-tool edit with no Android
+          item adds one whole default run (F406)" becomes "a phone-tool edit needs a clean whole Android try-out
+          (12a A4.3), not a strict whole run". The test that pins the old whole run (search scripts/ci/test_land*.py
+          for `is_phone_tool` or `WHOLE_DEFAULT` with a tool path) is changed to expect no item, in the same commit.
+      test_land_tryout.py (git, phones_state and the store patched): land/x with a new flow and no record ->
+      action "held", hold `held: no clean try-out: uf438a`, phones items []; with clean records on both profiles
+      -> action and items exactly as without this change; a changed sub-flow with only its callers clean -> `held:
+      no clean try-out: whole Android run in try-out mode`; a run-device-qa.sh edit with no clean whole try-out ->
+      held, and no strict whole run item; tip "Fixes red: 123" with a changed unit test and no record -> held
+      naming the test; tip "Phones-skip: needs the new server function" with a new flow -> not held; only
+      scripts/ and docs/ files -> not held; a robot rebase with the same change key and a record from before the
+      rebase -> not held.
+
+- [ ] 4.9 The pre-push hook: scripts/ci/prepush_fast.py calls the gate (design A4.4); proof: 3 new cases in
+      scripts/ci/test_prepush_fast.py.
+      Spec: "No shared run of a test without a clean try-out" (scenarios "an app change that affects old flows", "a
+      new unit test without a try-out", "a preview/ push with a new phone flow", "a preview/ push with a new unit
+      test", "still works: a paperwork push to main"); "The runs around the try-out keep working" (scenario "still
+      works: Preview builds"). Rows: TF-031 (A4.11).
+      (a) In `def check_push(p, python, node, fetch=True):` [503], right after the block that prints the hold and
+          returns (`if hold:` / `print(hold)` [535-536]) and before the steps are picked, add: `refused =
+          tryout_gate.prepush(git("merge-base", "origin/main", sha), sha, ref)` (sha and ref = the values
+          check_push already uses for this push) and `if refused: print("\n".join(refused)); return 1`.
+      (b) Docstring item 2 [12-14]: the sentence "Lock for new-test-not-run-alone: a new test meets its first run
+          on a land branch, where a red stops nothing but that branch." becomes "Lock for new-test-not-run-alone:
+          tryout_gate refuses a land/, preview/ or main push whose new, changed or affected test has no clean
+          try-out (12a A4)."
+      Cases (tryout_gate.plan_for and the store patched): land/x with a new flow and no record returns 1 and prints
+      the try-out refusal; preview/x with a new flow (phones out of scope) and clean code records returns 0;
+      preview/x with a new unit test and no record returns 1 naming the test.
+
+- [ ] 4.10 No automatic second try for a new or changed test: new scripts/ci/new_flows.py,
+      .github/workflows/qa-device.yml, apps/mobile/qa/run-device-qa.sh, .github/workflows/ios.yml,
+      scripts/ci/qa_label.py `cloud_retry` (design A4.6); proof: new test scripts/ci/test_new_flows.py, new cases in
+      scripts/ci/test_qa_label.py and scripts/ci/test_tryout_workflow.py.
+      Spec: "No automatic second try for a new or changed test" (all 9 scenarios: "the F438 automatic second try", "a
+      new flow's part on land/", "a new iPhone flow", "a wrong-test red on a new or changed flow", "a test fault
+      labelled a cloud fault on a new flow", "a try-out round", "still works: an old flow's cloud red", "still
+      works: old flows keep their tries", "still works: an old flow's wrong-test red on land/"); MODIFIED
+      "Unprotected panel tests and iPhone flows get one second try; protected ones do not" (scenario "A new or
+      changed iPhone flow fails once"); MODIFIED "A red Android phone run on a land/ branch re-runs once by itself"
+      (scenario "a faulty-test row on a new or changed flow"). Rows: attempt 2 of 50275887354 (A4.11).
+      (a) new_flows.py `--android` prints the space-joined parts (flows_to_check.part_map() [73]) of every
+          `apps/mobile/qa/*.yaml` that is A or M in `git diff --name-status $(git merge-base origin/main HEAD) HEAD`,
+          plus the parts of the callers (flows_to_check.callers_of() [155]) of a changed sub-flow; `--ios` prints
+          the space-joined file stems of A or M files under `.maestro/ios/` and of the iPhone flows tryout_plan.py
+          puts in `ios_flows`. On main (merge-base = HEAD) both print an empty line.
+      (b) qa-device.yml `plan` job [93]: output `new_parts: ${{ steps.newparts.outputs.list }}` and a step `id:
+          newparts` running `git fetch --no-tags origin main` and `echo "list=$(python3 scripts/ci/new_flows.py
+          --android)" >> "$GITHUB_OUTPUT"`. The device-qa job [218] gets env `QA_NEW_PARTS: ${{
+          needs.plan.outputs.new_parts }}` and its first run step prints `echo "QA_NEW_PARTS: $QA_NEW_PARTS"`.
+      (c) run-device-qa.sh: right before the line `if [ "$UPART_APPBUG" = 1 ] || [ "${QA_RETRY:-1}" = 0 ]; then`
+          [5586], insert the one line `case " ${QA_NEW_PARTS:-} " in *" $n "*) log "NO RETRY $up: new or changed
+          flow"; UPART=""; UPART_REDS="$UPART_REDS $n"; status=$prev; return 1 ;; esac`.
+      (d) ios.yml, in the job whose wrapper holds `case "${name#ios-}" in $pat) protected=1 ;; esac` [752]: a step
+          "New or changed flows" right after its checkout, running `git fetch --no-tags --unshallow origin || git
+          fetch --no-tags origin main` then `echo "IOS_NEW_FLOWS=$(python3 scripts/ci/new_flows.py --ios)" >>
+          "$GITHUB_ENV"` and `echo "IOS_NEW_FLOWS: $(python3 scripts/ci/new_flows.py --ios)"`; in the wrapper,
+          right after the `set +f` [754] that closes the IOS_NO_RETRY loop, add `case " ${IOS_NEW_FLOWS:-} " in *"
+          $name "*) echo "NO RETRY $name: new or changed flow"; protected=1 ;; esac`.
+      (e) qa_label.py `def cloud_retry(repo, run_id, token, summary=None):` [880], right after `run = api(...)`:
+          (1) `if tryout_runs.is_tryout(run):` return the function's no-re-run result with the reason `no re-run: a
+          try-out run`; (2) after the job logs are read, when any red job's log matches `NO RETRY (\S+): new or
+          changed flow`, or its red parts (its `PART <U> FAILED` lines; none -> the parts after `QA_NEW_PARTS:`
+          planned for the job) meet the parts on its `QA_NEW_PARTS:` line, or its red iPhone flows meet its
+          `IOS_NEW_FLOWS:` line, return the no-re-run result with the reason `no re-run: the red part runs a new or
+          changed flow`, whatever the rows' labels. Use the same return shape the function already uses for its
+          other no-re-run reasons (search `no automatic re-run` in it).
+      Cases: test_new_flows.py (temp git repo): an added flow's part is printed; a changed sub-flow prints its
+      callers' parts; main prints an empty line. test_qa_label.py: the regex takes UF438A from `... [qa] NO RETRY
+      UF438A: new or changed flow` and ios-r1023-quiet-join from `NO RETRY ios-r1023-quiet-join: new or changed
+      flow`, and matches neither `NO RETRY UF438A: red on its only try (this part never runs twice)` nor `NO RETRY
+      U705: the first try showed an APP BUG (the WHY line above)`; a run on lab/x gives `no re-run: a try-out run`;
+      a red job with `QA_NEW_PARTS: uf438a` and `PART UF438A FAILED` labelled CLOUD MACHINE gives `no re-run: the
+      red part runs a new or changed flow` (TF-148); the same job with `QA_NEW_PARTS:` empty and every row CLOUD
+      MACHINE re-runs as today. test_tryout_workflow.py: qa-device.yml's plan job has output `new_parts`, device-qa
+      has env `QA_NEW_PARTS`, run-device-qa.sh holds the case line once, ios.yml holds `IOS_NEW_FLOWS` in the
+      wrapper.
+
+- [ ] 4.11 Replays of A4 (design A4.11) with scripts/ci/qa_dispatch.py `--check`; proof: the test cases named
+      here (written in tasks 4.3 to 4.10) and one live check.
+      Spec: "The runs around the try-out keep working" (scenario "still works: the nightly"). Rows: F438 red 7 /
+      TF-148 (task 4.5 exit-8 case), attempt 2 of 50275887354 (task 4.10 TF-148 case), TF-031 (task 4.8 and 4.9
+      land/ cases), G8 (task 4.5 exit-9 case), ios-r1060-door-light (task 4.7 unknown-name case).
+      After the build is on main: `python scripts/ci/qa_dispatch.py --ref main --check` prints `OK: no run with
+      only=(whole run) profile=default api=34 is queued or running on <sha12>` or the exit-3 twin line, never a
+      REFUSED (try-out), (faulty version) or (Preview) line. Paste the output under this task.
 
 ## Open from build
