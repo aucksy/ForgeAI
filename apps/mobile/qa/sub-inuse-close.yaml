@@ -7,7 +7,8 @@
 # would land on it and do nothing (R-456, 12 Nov 2026: only "I'm back" closes it, never a tap on the
 # screen). Android Back closes it (its onRequestClose), exactly as "I'm back". The rest keeps running.
 # R-457: its spoken label starts with the kit ("Bench in use. ... Back in 90 seconds.").
-# It waits up to 2 s for it (it opens 0.3 s after the tick; a slow cloud phone needs the margin).
+# It waits up to 2 s for it (it opens 0.3 s after the tick). 2 s on purpose: loops call this each round, and a longer
+# wait per round lets a rest run out (iPhone twin, run 49940427270). A flow that needs a longer look waits itself first.
 # The UAT part (uat-rel-4-workout.yaml) checks the screen itself; this only gets it out of the way.
 appId: com.mettleup.app
 ---

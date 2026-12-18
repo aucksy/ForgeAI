@@ -63,6 +63,12 @@ appId: com.mettleup.app
     index: 0
     waitToSettleTimeoutMs: 300
 - runFlow: sub-popup-gone.yaml
+# TF-119 (17 Dec 2026): on a slow simulator In use opened after the close step's 2 s look and covered "Skip rest"
+# (run 49861271417). Wait up to 5 s for it here, once, then close it (the shared step keeps 2 s for loops).
+- extendedWaitUntil:
+    visible: '.*[Ii]n use\. .*Back in .*'
+    timeout: 5000
+    optional: true
 - runFlow:
     file: sub-ios-inuse-close.yaml
 - extendedWaitUntil:

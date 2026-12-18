@@ -41,7 +41,7 @@ Each iPhone flows job SHALL be red when any of its flow steps failed, or was ski
 its summary SHALL name each such flow and its log. A job SHALL be green only when every flow ran and passed.
 
 #### Scenario: A flow fails in a whole run
-- **WHEN** ios-gate-qr fails on both tries in the gym job
+- **WHEN** ios-gate-qr fails in the gym job (it gets one try: gate flows are on the do-not-retry list)
 - **THEN** the gym job is red and its summary names ios-gate-qr and maestro-gateqr.log
 
 #### Scenario: The flows never ran

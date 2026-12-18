@@ -34,6 +34,17 @@ About 80 minutes of that was waiting for the robot, not testing.
 - A light robot path for map-only branches (review C1 of keep-system-map-current; waits for the owner's yes).
 - The robot can wait for main's own check to finish when main moved only by paperwork, instead of a new full check. Its log line should then say "main's check still runs", not "code".
 - The weekly map run starts on Monday at 04:00 IST, when few other pushes land, so a rebase is less likely.
+## 17 Dec 2026: flaky-fence change, whole iPhone run on land/flaky-fence
+
+| What happened | Time lost | Cause | Waste? |
+|---|---|---|---|
+| iPhone whole run 49861271417: 4 of 5 groups got no Mac in attempt 1, 2 of them again in attempt 2, and the launch group again in attempts 4 and 5 (GitHub: "not acquired by Runner of type hosted even after multiple attempts"). Re-run 4 times. | ~6 h of waiting | Cloud problem (no macOS runner free) | Yes |
+| iPhone whole run 49861271417 attempt 2: plus-life (big iPhone, dark) red; the simulator ended the app in the background (new app process 97464, no crash report). Passed on attempt 4 with no change. First numbered TF-118 in the fault log; moved here because one run has one row there (TF-119). | ~78 min (the plus job of attempt 2) | Cloud problem (simulator) | Yes |
+| Robot's iPhone phone run 49940427270 (7a7839b4a): the build got no Mac in attempt 1; re-run. Proof trial 49966409343 also got no Mac in attempt 1 (about 22 min, 03:17 to 03:39 UTC); re-run. | ~5 h until the re-run, plus ~22 min | Cloud problem (no macOS runner free) | Yes |
+| Proof trial 49948163887 (task 6.4a): I picked ios-full-workout as the "later flow", but it runs in the workout job, not after ios-first-screens, so the trial proved no later flow; a second trial (49966409343) was needed. Its workout job was also red from a cloud fault (R-731 small iPhone: Maestro's driver did not start). | ~50 min | Process (wrong flow pick) | Yes |
+| CI 50013122060 (robot rebase 3bf4b7e07): razorpay-test-mode red; Razorpay's test API answered 429 'Too many requests'. Re-run of the failed job passed (TF-135). | ~10 min | Outside service (Razorpay test mode) | Yes |
+| Robot Android run 50012002281: every flow passed, but the crash scan caught one 'server ... failed (no answer)' line from the emulator's network. Re-run passed, 14:46 to 17:05 UTC (TF-136). | ~2 h 20 min | Cloud problem (emulator network) | Yes |
+| Robot iPhone trial 50012009862: attempt 1 red (r731 driver did not start; r858 gym step hit its 32 min limit), attempt 2 cancelled, attempt 3 workout job got no Mac; attempt 4 passed at 18:55 UTC (TF-137). | ~10 h from the first red to green | Cloud problem (simulator speed, no macOS runner free) | Yes |
 
 ## 16 Dec 2026 (morning): release 0.85.0 sent to Play internal testing
 
