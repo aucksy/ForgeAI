@@ -51,10 +51,13 @@ reported apart and never fails the run (pytest xfail: https://docs.pytest.org/en
   body (P2's halves, "PART X FAILED", "[qa] X ... FAILED"). `summary` calls it. A part counts as passed only when it
   returns exactly "passed"; "no result file" is not passed.
 - In `scan`'s line loop, a new branch right after the EXPECTED branch and before the crash checks: when the log is a
-  part log, the line is erring, `SERVER_FALLBACK.search(l)` holds (or its head is already in this log's allowed
-  heads) and the part passed: add the head to the allowed heads, keep `(part, time, line)` in `fallbacks`, add the
-  line's key to `fallback_keys`, write nothing to findings, `continue`. In a failed part the line falls through and
-  stays "CAUGHT ERROR (<part>): <line>".
+  part log, the line is erring, `SERVER_FALLBACK.search(l)` holds on that line itself, and the part passed: keep
+  `(part, time, line)` in `fallbacks`, add the line's key to `fallback_keys`, write nothing to findings, `continue`.
+  Every allowed line must itself match the fallback pattern (critic 2 finding 8): there is no "allowed heads" set and
+  no head clause, so a different [ForgeErr] line with the same millisecond, process id and tag is never let through.
+  Negative test: a part log holding a fallback line and, at the same millisecond, pid and tag, a different [ForgeErr]
+  error: the fallback line is allowed, the other stays "CAUGHT ERROR (<part>): <line>". In a failed part the line
+  falls through and stays "CAUGHT ERROR (<part>): <line>" (the labeller then shows it as an INFO row, see C.4).
 - A line's key is (time, process id, text): time = its first 18 characters (`MM-DD HH:MM:SS.fff`), process id = the
   first whole number after the time (logcat's default threadtime format `MM-DD HH:MM:SS.fff  PID  TID L tag: msg`,
   used by both the part logs and the final logcat), text = the line after ENTRY_HEAD, `.strip()`. A line with no
@@ -67,7 +70,12 @@ reported apart and never fails the run (pytest xfail: https://docs.pytest.org/en
   counted, and no line is excused by its text alone); when its key is in `excused_keys`, the same warning, no event.
   A line with no key, or with a key no part holds, stays a finding as now ("CAUGHT ERROR (final logcat): <line>"): a
   fallback outside every part's own log is never excused.
-- Events: over the distinct keys in `fallbacks` (part lines and final-logcat lines). Time parsed as year 2000; when
+- Canceled fetches (critic 2 finding 4): an allowed line whose text contains `Fetch request has been canceled` is
+  allowed and listed in scan.txt but never counts toward the outage limit (all 8 real lines seen so far end that
+  way). Only the other allowed lines make events. Tests: the 8 real lines give 0 counted events and pass; 3
+  non-canceled events more than 5 s apart give "SERVER OR NETWORK DOWN?".
+- Events: over the distinct keys in `fallbacks` (part lines and final-logcat lines) whose line is not a canceled
+  fetch. Time parsed as year 2000; when
   the piece holds both "12-" and "01-" times, January lines get year 2001. Sort; a line more than 5 s after the
   previous allowed line starts a new event. More than 2 events: one finding
   `SERVER OR NETWORK DOWN? (<part of the 3rd event>): <n> server fallback events in this test piece (at most 2
@@ -75,7 +83,8 @@ reported apart and never fails the run (pytest xfail: https://docs.pytest.org/en
 - scan.txt order: the scanned line, the findings or clean line, then every allowed line in full (never cut at 20):
   `[qa]   SERVER FALLBACK (<part>): <line>` and `[qa]   EXCUSED IN ITS PART (final logcat): <line>` under the header
   `[qa] Server fallbacks: <n> (the app moved to its next address)`, or the single line `[qa] Server fallbacks: 0`;
-  then the JS warnings as now. n counts SERVER FALLBACK lines only. The header lines start with one space after
+  then the JS warnings as now. n counts SERVER FALLBACK lines only. The header line then adds
+  `; <c> canceled fetches (not counted); <e> counted events (at most 2)`. The header lines start with one space after
   "[qa]", so the labeller's 3-space finding reader never reads them; they sit after the findings header, and the
   labeller reads findings only under "CRASH / ANR / JS-ERROR SCAN".
 - The docstring of `expected_errors` and line 6 of apps/mobile/test/lib/qaExpectedErrors.test.ts change "the same line
@@ -96,15 +105,21 @@ reported apart and never fails the run (pytest xfail: https://docs.pytest.org/en
 - INFO: in `label_dir`'s flow loop, a failed flow whose path's first folder starts with `info-` goes to `res["info"]`
   (a list of rows) and to `labelled`, never to `rows`. `markdown` adds one line per INFO row:
   `**INFO** (information only, never fails the run): <flow>: <why>`. `label_dir` returns `info` too.
+- Fallback line in a failed part (critic 2 finding 3): a scan row whose why is "CAUGHT ERROR (<part>): <line>" where
+  `<line>` matches qa_label's copy of the SERVER_FALLBACK pattern is its own row kind: it goes to `res["info"]` with
+  why `INFO: server fallback line in a failed part (not the cause): <line>`, never to `rows`. It is never WRONG
+  TEST, never a time-lost row and never a reason to re-run; the part's own failed flow row still decides the label.
 - SCAN_FIND gains `SERVER OR NETWORK DOWN\?`. Such a row is UNKNOWN (not APP BUG), and its why ends with
   `; check app.mettleup.fit, then re-run: gh run rerun <id> --failed` (`<id>` stays literal: the
   piece does not know its run id; the robot's red line names it).
 - Known faulty lines (critic finding 6): a new function `known_faulty(rows, log_rows)` called at the end of
   `label_dir` and of `label_job`, before sorting. It touches only rows whose why starts with "CAUGHT ERROR"; a CRASH,
-  NATIVE CRASH, ANR or any other row is never relabelled. `log_rows` = MAIN's fault log, never the branch's (a branch
-  could add a line that hides its own bug): `main_fault_rows()` runs `git fetch --quiet --depth=1 origin
-  main:refs/remotes/origin/main`, then `git show refs/remotes/origin/main:docs/qa/test-faults.jsonl` (works in a
-  sparse or shallow checkout; read once, cached). Any failure, or a broken file, = no rows: nothing is relabelled and
+  NATIVE CRASH, ANR or any other row is never relabelled, and rows from failed parts are skipped (critic 2 finding 3:
+  a fallback line there is an INFO row, above). `log_rows` = MAIN's fault log, never the branch's (a branch
+  could add a line that hides its own bug): `main_fault_rows()` runs `git fetch --quiet --no-tags --depth=1 origin
+  main` (in a full clone, where `git rev-parse --is-shallow-repository` says false, without `--depth=1`, so the clone
+  never turns shallow), then `git show FETCH_HEAD:docs/qa/test-faults.jsonl` (critic 2 finding 7: no refspec, so
+  no ref update can be refused; works in a sparse or shallow checkout; read once, cached). Any failure, or a broken file, = no rows: nothing is relabelled and
   the summary gains `Known faulty lines: main's fault log could not be read; no row was relabelled.` For each CAUGHT
   ERROR row, the first fault row in file order whose verdict is WRONG_TEST or CHECKER, that has a "line" field with no
   `line_problems`, and whose `re.search(line, row["why"])` matches, turns the row into label WRONG TEST, why `known
@@ -217,37 +232,49 @@ here they fired about 4% of the time.
   reached is recorded, and the LandError path records before it raises. `note_wait` is pure (the bullet list above;
   unit tests per action).
 - `write_rearm(waits)` writes `$RUNNER_TEMP/land-rearm.json`: `{"wanted": bool, "why": "<branch>: <why>; ...",
-  "sleep_minutes": 28}`. It is called in two places only: in the `except LandError` block right before `raise` (after
-  `write_summary`), and after the action loop right before the last `write_summary`. A dry sweep writes nothing.
-- New command `land.py rearm`, reading env `REARM_UNFINISHED` (a whole number, default 0):
-  - no file -> the sweep did not finish (the self-test or the sweep failed). `n` = REARM_UNFINISHED + 1. When `n` is
-    6 or more (critic finding 8): no dispatch; print `::warning::The landing robot did not finish 6 sweeps in a row;
-    re-arming stopped. Look at the step "Robot self-test (seconds)" or "Land what is green" of run <GITHUB_RUN_ID>. A push to a
-    land/ branch or the end of a test run wakes it again.` and write the same line to $GITHUB_STEP_SUMMARY; exit 0.
-    Below 6: wanted, why "the sweep did not finish (<n> in a row)", dispatched with `unfinished` = n.
-  - wanted -> dispatch land-rearm.yml on main with inputs `armed_by` = GITHUB_RUN_ID, `sleep_minutes` = 28 and
-    `unfinished` = 0, then print `Next sweep armed for <HH:MM> UTC (re-arm by run <GITHUB_RUN_ID>: <why>)` (HH:MM =
-    now + 28 minutes, UTC);
+  "sleep_minutes": 28}`. It is called in one place only: after the action loop, right before the last
+  `write_summary`. A dry sweep writes nothing. A robot error (critic 2 finding 1: a LandError, or any other error)
+  writes NO wait file: the `except LandError` block calls `write_summary` and raises as now, never `write_rearm`.
+  Writing the file there would hold only the branches reached before the error, so the younger branches would never
+  re-arm and a "nothing waits" file would put the robot to sleep. A run that ended in error is a sweep that did not
+  finish.
+- New command `land.py rearm` (no count input; critic 2 finding 6, the count is worked out from the robot's own
+  previous runs, so every wake, not only the re-arm chain, sees it):
+  - no file -> the sweep did not finish (the self-test failed, the sweep failed, or a robot error). `n` = 1 + the
+    number of consecutive most recent earlier land.yml runs (GET `actions/workflows/land.yml/runs`, newest first,
+    this run left out, runs with no step "Arm the next sweep (land-train D)" such as dry runs skipped) whose log of
+    that step holds `did not finish`; the count stops at the first run whose log does not. A log that cannot be read
+    counts as "did not finish" (it errs towards stopping, never towards re-arming forever). land.yml gains
+    `actions: read` for this. When `n` is 6 or more (critic finding 8): no dispatch; print `::warning::The landing
+    robot did not finish 6 sweeps in a row; re-arming stopped. Look at the step "Robot self-test (seconds)" or "Land
+    what is green" of run <GITHUB_RUN_ID>. A push to a land/ branch or the end of a test run wakes it again.` and
+    write the same line to $GITHUB_STEP_SUMMARY; exit 0. Below 6: wanted, why "the sweep did not finish (<n> in a
+    row)", printed in the step log, and dispatched.
+  - wanted -> dispatch land-rearm.yml on main with inputs `armed_by` = GITHUB_RUN_ID and `sleep_minutes` = 28, then
+    print `Next sweep armed for <HH:MM> UTC (re-arm by run <GITHUB_RUN_ID>: <why>)` (HH:MM = now + 28 minutes, UTC);
   - not wanted -> print `No re-arm: nothing waits that the robot can move on by itself.`;
   - a refused dispatch prints `::warning::` with the answer and exits 0.
-  A sweep that finishes resets the count to 0 (the next arm carries 0), so only 6 failures in a row stop it. The
-  robot never re-arms forever on a broken self-test: before this change a missing file re-armed every 28 minutes
-  with no end.
-- land.yml: inputs `rearm_run` (default "") and `unfinished` (default "0"); `run-name: ${{ inputs.rearm_run && format('Land robot (re-arm {0})',
+  A sweep that finishes prints no "did not finish", so it ends the streak; only 6 unfinished runs in a row stop it,
+  whatever woke each one (timer, push, test-run end or re-arm). Test 6.2(e): a robot error mid-sweep writes no file,
+  and `rearm` then re-arms with "did not finish (1 in a row)"; five earlier "did not finish" logs give the stop
+  warning. The robot never re-arms forever on a broken self-test: before this change a missing file re-armed every
+  28 minutes with no end.
+- land.yml: input `rearm_run` (default ""); `run-name: ${{ inputs.rearm_run && format('Land robot (re-arm {0})',
   inputs.rearm_run) || inputs.after_run && format('Land robot (told by run {0})', inputs.after_run) || 'Land robot'
-  }}`; env `REARM_RUN` on the sweep step and `REARM_UNFINISHED: ${{ inputs.unfinished || '0' }}` on the last step; a last step "Arm the next sweep (land-train D)" with `if: ${{ always() &&
-  inputs.dry != 'true' }}`, `continue-on-error: true`, running `python3 scripts/ci/land.py rearm`. Triggers,
-  concurrency (group land, no cancel) and `timeout-minutes: 30` stay (test_flows_gate.py checks them).
+  }}`; env `REARM_RUN` on the sweep step and GH_TOKEN = github.token on the last step; a last step "Arm the next
+  sweep (land-train D)" with `if: ${{ always() && inputs.dry != 'true' }}`, `continue-on-error: true`, running
+  `python3 scripts/ci/land.py rearm`. Triggers, concurrency (group land, no cancel) and `timeout-minutes: 30` stay
+  (test_flows_gate.py checks them).
 - `parked()`: a run with REARM_RUN set counts like a timer run (it reads parked branches).
-- land-rearm.yml (new): name "Land robot re-arm"; `on: workflow_dispatch` with inputs armed_by, sleep_minutes
-  (default "28") and unfinished (default "0"), and `push` on branches [main] with paths [docs/LAND-PAUSED.md]
+- land-rearm.yml (new): name "Land robot re-arm"; `on: workflow_dispatch` with inputs armed_by and sleep_minutes
+  (default "28"), and `push` on branches [main] with paths [docs/LAND-PAUSED.md]
   (critic finding 9: deleting the pause file on main wakes the robot at once; a path filter also matches a deleted
   file). run-name "Land robot re-arm (armed by run <armed_by>)" for a dispatch, "Land robot re-arm (pause file
   changed)" for a push; concurrency group land-rearm, cancel-in-progress true (a newer arm replaces the older; a push
   start replaces a sleeping arm and dispatches at once, and that sweep re-arms); one job on ubuntu-24.04,
   timeout-minutes 40, permissions actions write and contents read; step 1, only for workflow_dispatch, sleeps the
-  clamped minutes (1 to 28); step 2 runs `gh workflow run land.yml --ref main -f rearm_run=$GITHUB_RUN_ID -f
-  unfinished=<the unfinished input, or 0 for a push>` with GH_TOKEN = github.token. GitHub lets the run's own token
+  clamped minutes (1 to 28); step 2 runs `gh workflow run land.yml --ref main -f rearm_run=$GITHUB_RUN_ID` with
+  GH_TOKEN = github.token. GitHub lets the run's own token
   start a workflow_dispatch run. The pause file's creation also starts one sweep, which reads "Landing paused" and
   changes nothing. A pause file deleted by a push made with the workflow key raises no push event (GitHub rule); the
   release flow's own runs then wake the robot, and the 15-minute timer stays as a net. land.yml's own triggers stay
@@ -256,7 +283,8 @@ here they fired about 4% of the time.
 - Proof (critic finding 7): scripts/ci/sweep_gaps.py <YYYY-MM-DD> reads the land.yml runs of that UTC day (GETs
   only) and the log of each run's step "Arm the next sweep (land-train D)". A run "left work waiting" unless that log
   holds `No re-arm: nothing waits` or the stop warning `re-arming stopped`; a log that cannot be read counts as
-  waiting. For every run that left work waiting, the gap = the next land.yml run's start minus this run's end, whether
+  waiting. A run that ended in error (conclusion failure) is never skipped as "nothing waits" (critic 2 finding 1):
+  it counts as waiting whatever its log says. For every run that left work waiting, the gap = the next land.yml run's start minus this run's end, whether
   or not a re-arm run started (the old proof counted only sweeps whose re-arm started, so a robot that slept because
   the arm never started would still pass). It prints each waiting period's gap, the longest, and `PASS` when the
   longest is 32 minutes or less, else `FAIL` with the run ids of the gap and the fallback line (a Cloudflare timer,
@@ -274,13 +302,24 @@ runs already start the fix-me record:
 - fix-me.yml: new dispatch input `sweep` (default "false"). Job `record` runs only for a dispatch with sweep not
   "true", or a workflow_run from "Device QA (Android emulator)" that ended success or failure. Job `sweep` runs for
   the schedule (kept as a net), a dispatch with sweep "true", or a workflow_run from "iPhone build (simulator)" that
-  ended success or failure. The sweep's body is unchanged (it reads the iPhone and panel runs on main it has not
-  read yet; two sweeps at once are safe, as the file's no-concurrency note says: each reads main fresh and retries
-  its push 5 times).
+  ended success or failure. The sweep reads the iPhone and panel runs on main it has not read yet; two sweeps at once
+  are safe, as the file's no-concurrency note says: each reads main fresh and retries its push 5 times.
+- The run that started the sweep is passed to it and waited for (critic 2 finding 2: fix_me.py's sweep lists only
+  finished runs, and tell-robot dispatches while the iPhone run is still finishing, so the sweep could miss it). Job
+  `sweep` gains, before its sweep step and only when a run id is known, the same step as `record`'s "Wait until the
+  run has finished (R-1077)" (env RUN_ID = `github.event.workflow_run.id || inputs.run_id`, ATTEMPT likewise;
+  `python3 scripts/ci/run_end.py wait "$RUN_ID" --max 900 --strict --ends success,failure --attempt "$ATTEMPT"`). The
+  schedule start has no run id and skips the wait. The sweep step then runs `fix_me.py sweep` with `--run "$RUN_ID"`
+  when one is known: after its normal pass (which may stop at SWEEP_MAX runs), when that run's `run_key` is not in
+  docs/qa/fix-me.json's `read.iphone`, it reads it with `record_other` (same "unread" handling on an error), so the
+  run that started it is never missed. run_end.plan passes `run_id` and `attempt`
+  in `ids` as it does for record.
 - This also closes change 6 task 3.2's wait (the iPhone list waited for the timer).
 - Proof: scripts/ci/test_run_end.py gains cases (bot iPhone run red -> fix-me.yml with sweep "true"; cancelled ->
-  none; person-started -> none); test_flows_gate.py or a new text test checks fix-me.yml's two job conditions and the
-  workflow_run list.
+  none; person-started -> none); test_flows_gate.py or a new text test checks fix-me.yml's two job conditions, the
+  sweep job's wait step and the workflow_run list. Task 8.4's live proof checks the iPhone run that started the sweep
+  is RECORDED on the fix-me list (its run key is in `read.iphone` of docs/qa/fix-me.json on main), not only that a
+  sweep ran.
 - Not in H: iPhone runs on land/ branches stay unread by the list (the sweep reads main only), which is safe because
   G does not re-run iPhone runs.
 
@@ -310,8 +349,12 @@ This personal repository has no audit log, so the record is ours.
 - Log words: `<item>: cancelled by <who>: <why>. It starts again after a new push, or re-run it: gh run rerun <id>`;
   an unnamed cancel's item adds `cancelled with no name given` to its phone_line bit.
 - Guard ~/.claude/hooks/cancel_guard.py (PreToolUse on Bash|PowerShell, timeout 25 s), built ON with his yes "yes go
-  with A" (18 Dec 2026). It splits the command on `;`, `&&`, `||`, `|` and new lines; a statement that runs
-  cancel_run.py passes; a statement with `gh run cancel <id>` or `actions/runs/<id>/(force-)?cancel` is looked up
+  with A" (18 Dec 2026). It splits the command on `;`, `&&`, `||`, `|` and new lines, drops each statement's `#`
+  comment, and parses its words (shlex). A statement passes as a named cancel only when its program word is
+  `python`, `python3`, `py` or `python.exe` (any path) and the next word that is not an option is
+  `scripts/ci/cancel_run.py` (either slash, an optional leading path) (critic 2 finding 9): a comment or an echo
+  naming cancel_run.py never counts. Negative tests: `gh run cancel 1 # cancel_run.py` and `echo cancel_run.py; gh
+  run cancel 1` are both looked up as cancels. A statement with `gh run cancel <id>` or `actions/runs/<id>/(force-)?cancel` is looked up
   (`gh api repos/aucksy/ForgeAI/actions/runs/<id>`, 15 s): deny when its path ends in qa-device.yml, ios.yml or
   qa-journeys.yml and its head_branch starts with land/; allow when found otherwise, not found, or the statement names
   another repo with -R or --repo; deny when it cannot tell (no id, an id that is a shell variable, a timeout). Deny
@@ -390,7 +433,8 @@ Robot (land.py), phone verdict against the robot's action:
 | cancelled with no name, second | phones_red "cancelled twice" | phones_red | wait | no |
 | state could not be read | (not decided) | (not decided) | (not decided) | yes |
 | docs/LAND-PAUSED.md on main (any column; land/release-* excepted, as now) | paused | paused | paused | no (the pause file's removal wakes it through land-rearm.yml) |
-| sweep did not finish, under 6 in a row | (none) | (none) | (none) | yes |
+| robot error mid-sweep (no wait file saved; counts as "did not finish") | (none) | (none) | (none) | as the two rows below |
+| sweep did not finish, under 6 in a row (count from the previous land.yml runs) | (none) | (none) | (none) | yes |
 | sweep did not finish, 6th in a row | (none) | (none) | (none) | no, with the stop warning |
 | stale key | cancelled by the robot, item missing for the new key | rebase, as now | wait | yes |
 | no phone tests | land | rebase | wait | only "rebase" or "wait" rows |
@@ -440,7 +484,7 @@ qaExpectedErrors.test.ts). Finds and what the plan does with each:
 |---|---|---|
 | qa_report.py, test-faults.jsonl and qaExpectedErrors.test.ts are not in the system map | archive adds them to the landing-robot and crash-scan rows (archive note) | archive diff of docs/system-map |
 | qa_report.py is called by run-device-qa.sh and uat-wp4b.sh | already a still-works scenario ("the scan's callers") | qaServerFallback.test.ts and the land/ branch's own phone runs |
-| qa-cloud-retry.yml reads only scripts/ci (sparse) | G6: add docs/qa; still works: the re-run robot reads the same known faulty lines | test_qa_label.py checks the workflow text |
+| qa-cloud-retry.yml reads only scripts/ci (sparse) | G6: no checkout change; `known_faulty` reads main's fault log with git (`git fetch` then `git show FETCH_HEAD:docs/qa/test-faults.jsonl`), which works in the sparse checkout; still works: the re-run robot reads the same known faulty lines | test_qa_label.py checks the workflow text |
 | the fault log is read by land.py (owed locks, lock remap), prepush_fast.py (number clash), release_preflight.py, nightly.py, changed_words_guard.py, fixed_dates_guard.py and the time-lost hook | still works: none of them rejects a row with a new "line" field (each reads fields by name; checked 18 Dec 2026) | test_land.py, test_prepush_fast.py and test_test_faults.py stay green on the branch's CI |
 | test_faults.py and qa-cloud-retry.yml are named by no test (the scan matches file names) | test_test_faults.py tests test_faults.py; the new G4 text test names qa-cloud-retry.yml | the branch's CI |
 | land.py and land.yml reach 192 test files through F-server-602 | those are app tests the code checks run; land.py's own rules sit in test_land.py and test_flows_gate.py | the branch's CI |
@@ -457,7 +501,8 @@ laptop change. Members, gym owners, staff, trainers and HQ see nothing new. The 
 - Pass or fail of a part: its part-*.xml and timeline.txt, read by the scan at the piece's end.
 - Known faulty lines: docs/qa/test-faults.jsonl on MAIN (git show of origin/main), never the branch's copy; read once
   per labeller run.
-- Re-arm count of unfinished sweeps: the `unfinished` input carried from land.yml to land-rearm.yml and back.
+- Re-arm count of unfinished sweeps: worked out at each rearm from the most recent earlier land.yml runs' "Arm the
+  next sweep (land-train D)" logs (consecutive "did not finish"); no input is carried.
 - Labels for G: the red job's own log, read by qa-cloud-retry at the run's end.
 - Who cancelled: the commit comment on the run's head commit, written before the cancel, read at each sweep.
 - Who re-ran: the run's triggering_actor, read at each sweep.
@@ -480,7 +525,8 @@ the landing robot, the crash scan, the labeller and the fault log; fix features.
   label; a 3rd event reads SERVER OR NETWORK DOWN?.
 - An outage of 1 or 2 short events during a passed part passes the piece. Accepted on C's own terms: the member's
   result was right, each allowed line is listed in scan.txt, the same moment in the final logcat is matched by time,
-  process and text and counted, and a 3rd event fails the piece. C does not rely on the outage alarm (F442 is in his
+  process and text and counted, and a 3rd event fails the piece. Canceled fetches ("Fetch request has been
+  canceled") are listed but never counted, so only real failed answers make events. C does not rely on the outage alarm (F442 is in his
   backlog).
 - G re-runs a rare real bug that a test labels WRONG TEST or UNKNOWN. Mitigated: Android only, where the fix-me list
   records every red-then-green; once only; attempt 1 stays red; known faulty lines relabel only CAUGHT ERROR rows,
