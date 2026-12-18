@@ -163,19 +163,33 @@ appId: com.mettleup.app
       until 5, and fills to 3 from the next-ranked callers when fewer than 3 parts exist;
       `changed_steps(hunk_lines: list[int], manifest_steps: list[dict]) -> list[str]` returns the T labels whose
       line range overlaps a changed line;
-      `refusal(test: str, file_id: str, records: list[dict], today: str) -> str | None` returns the exact words
-      "3 rounds today for this version: read the whole test against the app, change it, then try again" when 3
-      records of today (UTC date) hold that test and that file id.
-      Output keys exactly: `android_parts, android_flows, ios_trials, ios_flows, whole_android, whole_ios_sub, code,
-      refused, changed_steps, lane_changed` (`code` is `{}` until task 2.1; `lane_changed` is filled by task 1.15).
+      `refusal(test: str, file_ids: list[str], change_key: str, records: list[dict], today: str) -> str | None`
+      returns the exact words "3 rounds today for this version: read the whole test against the app, change it,
+      then try again" when today's records (UTC date) with that `test`, equal `file_ids` and equal `change_key` hold
+      3 or more DISTINCT `run_id`s whose `verdict` is a fault (it starts with a digit, "<N> faults found ...").
+      "clean" and "not tried (...)" verdicts never count, and one round's 2 records (owner and default, or big and
+      small) count once (review find 6: counting records stopped a test after 2 rounds; keying on the test file
+      alone locked a correct flow out for the day after 3 app fixes, while the gate refused land/).
+      Output keys exactly: `android_parts, android_flows, ios_trials, ios_flows, whole_android, whole_files,
+      whole_ios_sub, code, refused, changed_steps, lane_changed` (`code` is `{}` until task 2.1; `lane_changed` is
+      filled by task 1.15).
       Base: `git merge-base origin/main HEAD`; affected flows from `flows_to_check.py --base <base> --head HEAD
-      --json` key "flows"; shared steps from `callers_of` and `sub_flows`; a phone-test tool edit (`land.is_phone_tool`)
-      sets `whole_android: true`; iPhone stage 2 (`whole_ios_sub`) = every other iPhone flow that runs the changed
-      sub-flow. A flow that is neither new, changed nor in "flows" is absent from the output.
+      --json` key "flows"; shared steps from `callers_of` and `sub_flows`. `whole_android` is true when the diff
+      holds a phone-test tool edit (`land.is_phone_tool`) or a changed Android shared sub-flow (an A or M flow under
+      apps/mobile/qa whose `callers_of` is not empty); `whole_files` = the sorted repo paths of exactly those tool
+      files and shared sub-flows (`[]` when whole_android is false; task 1.18 keys the whole run's record on their
+      blobs). iPhone stage 2 (`whole_ios_sub`) = every other iPhone flow that runs the changed sub-flow. A flow that
+      is neither new, changed nor in "flows" is absent from the output. The change key for `refusal` =
+      `land.change_key(base, "HEAD")`, "" when it returns None; today's records come from
+      `tryout_results.day_records(<UTC date>)` (task 1.13 wires that call into `main()`; until then, and with
+      `--no-history`, the records list is empty).
       Test cases, one per scenario above, on hand-made inputs (no git): a new flow lands in android_flows and its part
-      in android_parts; a changed shared sub-flow with 7 callers in 4 parts gives 4 stage-1 callers; one with 2
-      callers in 1 part gives 2; a tool path from PHONE_TOOLS gives whole_android true; an unchanged, unaffected flow
-      is absent; a 4th round gives the exact refusal words above and the other tests still run.
+      in android_parts; a changed shared sub-flow with 7 callers in 4 parts gives 4 stage-1 callers, whole_android
+      true and whole_files [its path]; one with 2 callers in 1 part gives 2; a tool path from PHONE_TOOLS gives
+      whole_android true and whole_files [that path]; an unchanged, unaffected flow is absent; 3 earlier fault
+      rounds (3 run ids, each with an owner and a default record) of the same test, file ids and change key give the
+      exact refusal words and the other tests still run; 2 fault rounds (4 records) give none; 3 clean rounds give
+      none; 3 fault rounds under another change key give none.
 
 - [ ] 1.5 Replays of the selection rows through tryout_plan.py: TF-027, TF-071, TF-084, TF-119, TF-120; proof: the
       replay record written under this task (row, run, base, head, the flow the plan printed).
@@ -206,7 +220,8 @@ appId: com.mettleup.app
           inputs.profile)`; every other case keeps today's expression unchanged (wrap today's expression as the
           false branch).
       (d) every `actions/upload-artifact` `name:` in the device-qa and report jobs gains
-          `${{ inputs.tryout && format('-tryout-{0}', inputs.profile) || '' }}` at its end, and its
+          `${{ inputs.tryout && format('-tryout-{0}{1}', inputs.profile, inputs.only == '' && '-whole' || '') || '' }}`
+          at its end (the whole calls of task 1.18 run in the same round, so their names must differ), and its
           `retention-days:` becomes `${{ inputs.tryout && 7 || <today's number> }}`.
       (e) new step "Try-out copy" right before "Run the workout QA on an emulator" [303], `if: ${{ inputs.tryout }}`:
           `python3 scripts/ci/tryout_soften.py --flows "$TRYOUT_FLOWS" --base "$(git merge-base origin/main HEAD)"
@@ -350,7 +365,8 @@ appId: com.mettleup.app
       not visible", find-id, an empty message, an unknown text); scripts/ci/tryout_fixtures/probe-commands.json (task
       1.1) with a hand-made manifest scripts/ci/tryout_fixtures/probe-manifest.json (T1 to T5 in section 1 "one", T6
       in section 2 "two") gives "2 faults found, first at step T2 (one)": T2 counted, T3 and T4 listed under it as
-      "then failed after it", T5 listed as skipped, T6 counted as the first wrapper of section 2; a hand-made commands json where the only WARNED entry is an
+      "then failed after it", T5 listed as skipped, T6 counted as the first wrapper of section 2 (task 1.18 adds
+      `--whole` and `--verdict-only`); a hand-made commands json where the only WARNED entry is an
       `optional: true` tap with no T label gives "clean"; no commands json gives "not tried (machine)"; a commands json
       with no T label gives "not tried (report found no softened steps)"; a variants file with `Up next` and `Done`
       gives the "is one of 2 variants" text; the output never holds "PASSED".
@@ -364,13 +380,25 @@ appId: com.mettleup.app
       list of records); `add` writes the file, deletes record files older than 30 days, commits and pushes with up
       to 3 tries of `git pull --rebase`. Record keys exactly: `test, kind, profile, verdict, faults, first_step,
       file_ids, app_key, maestro, image, runtime, branch, sha, run_id, round, minutes, date` (`minutes` =
-      `{build, setup, tests, wait}`); `file_ids` = the blob id (`git rev-parse HEAD:<path>`) of the test and of every
-      sub-flow from `sub_flows`. `lookup --test <path> --file-ids <json> --app-key <K> --versions <json>` runs
+      `{build, setup, tests, wait}`). `file_ids` comes from ONE function both the writer and the gate (task 4.3
+      `ids_of`) call, so the two never disagree: `file_ids(kind: str, test: str, sha: str, extra=None) ->
+      list[str]`, with `rev(p)` = `git rev-parse <sha>:<p>`. Kind "android": `[rev(test)]` + `[rev("apps/mobile/qa/"
+      + s) for s in sorted(flows_to_check.sub_flows(<test's file name>))]`; kind "ios": `[rev(test)]` + `rev` of
+      every `runFlow` `file:` value of the flow, resolved against the flow's folder and walked the same way, sorted
+      by path; kind "whole-android": `[rev(p) for p in sorted(extra)]` (extra = the plan's `whole_files`); kinds
+      "unit", "worker", "panel", "journey": `[rev(test)]` + the blobs of `extra` (task 2.3's
+      `result_key(...)["changed"]`, a dict) sorted by path; kind "typecheck": `[rev(test)]` with test = the app
+      folder (git prints the folder's tree id). New `day_records(day: str) -> list[dict]`: after the shallow fetch
+      below, every record in `results/<day>/*.json`; in this task wire tryout_plan.py `main()` to pass
+      `day_records(<UTC date>)` and the change key to `refusal` (task 1.4), skipped with `--no-history`.
+      `lookup --test <path> --file-ids <json> --app-key <K> --versions <json>` runs
       `git fetch --depth=1 origin tryout-results` and prints the newest matching record as JSON, or nothing; a record
       matches only when every file id, the app key and all three versions (maestro, image, runtime) are equal.
       Test cases (a temp git repo with a local bare remote): a record from branch lab/x matches a lookup from land/x
       with the same ids; a changed sub-flow blob, app key or runtime gives no match; two rounds write two files and
-      never edit one; a 31-day-old file is deleted by the next `add`.
+      never edit one; a 31-day-old file is deleted by the next `add`; `file_ids` on a temp repo: a flow with one
+      sub-flow gives 2 ids, test first; "typecheck" on a folder gives one 40-hex tree id; "whole-android" with 2
+      paths gives their 2 blobs in path order; `day_records` returns only that day's records.
 
 - [ ] 1.14 Counted apart (design A1.9 and A1.3): scripts/ci/test_faults.py, scripts/ci/qa_label.py `--tryout`, and
       the time-lost hook check; proof: new cases in scripts/ci/test_test_faults.py and scripts/ci/test_qa_label.py,
@@ -389,9 +417,11 @@ appId: com.mettleup.app
           `run_state` already returns "skip" for a branch starting "lab/". Proof, run once and paste the output here:
           `python -c "import sys; sys.path.insert(0, r'C:\Users\Aakash Pahuja\.claude\hooks'); import time_lost_guard as t; print(t.run_state({'status':'completed','conclusion':'failure','branch':'lab/x','wf':'qa-device.yml','created':'2026-12-20'}))"`
           expected `skip`. A different output: write it under "## Open from build" and stop.
-      (d) The round number and minutes: tryout_results.py `add` sets `round` = 1 + the records with the same test on
-          the same branch, and `minutes` from the jobs API (`wait = started_at - created_at`). New case in
-          test_tryout_results.py: two adds for uat-x on lab/x give "round 1" then "round 2".
+      (d) The round number and minutes: tryout_results.py `add` sets `round` = 1 + the number of DISTINCT `run_id`s
+          among the earlier records with the same test on the same branch (one round writes 2 records per test:
+          owner and default, or big and small; review find 6), and `minutes` from the jobs API (`wait = started_at -
+          created_at`). New case in test_tryout_results.py: round 1 for uat-x on lab/x writes an owner and a
+          default record, both "round 1"; round 2 (another run id) writes 2 more, both "round 2" (never "round 3").
 
 - [ ] 1.15 Cheap and watched, and the lane-file rule (design A1.9, A1.10): scripts/ci/tryout_plan.py and
       scripts/ci/tryout_report.py; proof: new cases in scripts/ci/test_tryout_plan.py and
@@ -434,11 +464,14 @@ appId: com.mettleup.app
           them (task 1.10 c). New case in test_tryout_soften.py: with lane_changed the copy's runner holds both
           lines and the repo's runner is unchanged.
       (b) Jobs: `plan` checks out with `fetch-depth: 0`, runs `python3 scripts/ci/tryout_plan.py > plan.json` and
-          exposes android_parts, android_flows, ios_trials, ios_flows and lane_changed as outputs; `android-app` =
-          `uses: ./.github/workflows/qa-device.yml` with `build_only: true`, `secrets: inherit`; `android-owner` and
+          exposes android_parts, android_flows, ios_trials, ios_flows, whole_android, whole_files, whole_ios_sub and
+          lane_changed as outputs; `android-app` = `uses: ./.github/workflows/qa-device.yml` with `build_only:
+          true`, `secrets: inherit` (`if:` the plan has Android flows or whole_android is true); `android-owner` and
           `android-default` = the same `uses:` with `only`, `profile`, `api: '34'`, `tryout: true`, `tryout_flows`,
           `app_key` (each `if:` the plan has Android flows); `ios` = `uses: ./.github/workflows/ios.yml` with `only`
-          and `tryout_flows` (if the plan has iPhone flows); `report` downloads every try-out artifact, runs
+          and `tryout_flows` = ios_flows and whole_ios_sub comma-joined (iPhone stage 2 runs in this one call: one
+          ios.yml call per round, task 1.10 (c)) (if either list is not empty); every calling job has the
+          permissions of task 1.2 (b); `report` downloads every try-out artifact, runs
           `python3 scripts/ci/tryout_mask.py`, `python3 scripts/ci/tryout_report.py` (summary to
           `$GITHUB_STEP_SUMMARY`) and `python3 scripts/ci/tryout_results.py add`, and fails when lane_changed is true
           and a sample verdict differs from the expected one.
@@ -462,6 +495,50 @@ appId: com.mettleup.app
       (a), (a2), (c) and (r), each with the words it wanted and what the screen showed; the summary holds no
       "PASSED"; no fault-log row is asked for. Write the run id and the four fault lines under this task, then delete
       the branch. A different count: write the report under "## Open from build" and stop.
+
+- [ ] 1.18 Stage 2: the whole Android run in try-out mode and its record (design A1.2 step 3 and 4; review find 3);
+      proof: new cases in scripts/ci/test_tryout_workflow.py, scripts/ci/test_tryout_report.py and
+      scripts/ci/test_tryout_results.py, and one real round on lab/tryout-whole.
+      Spec: "A lab/ push starts a try-out round for the phone tests it touches" (scenarios "a changed Android shared
+      step", "a phone-test tool edit"); "No shared run of a test without a clean try-out" (scenario "a changed shared
+      step without its whole try-out run"); "The robot works out the phone tests a land branch touches" (scenario "A
+      phone-test tool edit"). Replaces: the robot's strict whole default run for a tool edit (task 4.8 (c)).
+      (a) qa-tryout.yml, three new jobs. `stage1`: `needs: [plan, android-owner, android-default]`, `if: ${{
+          !cancelled() && needs.plan.outputs.whole_android == 'true' }}`, ubuntu-latest, `outputs: clean: ${{
+          steps.v.outputs.clean }}`; checkout; `actions/download-artifact@v4` with `pattern: '*-tryout-owner'` and
+          again with `pattern: '*-tryout-default'` into `qa-stage1/`; step id `v` runs `if [ '${{
+          needs.plan.outputs.android_flows }}' = '[]' ]; then echo clean=true >> "$GITHUB_OUTPUT"; else python3
+          scripts/ci/tryout_report.py --verdict-only qa-stage1 >> "$GITHUB_OUTPUT"; fi` (no stage-1 flows = a tool
+          edit alone goes straight to stage 2). `android-whole-owner` and `android-whole-default`: `needs: [plan,
+          android-app, stage1]`, `if: ${{ !cancelled() && needs.stage1.outputs.clean == 'true' &&
+          needs.android-app.result == 'success' }}`, `uses: ./.github/workflows/qa-device.yml` with `only: ''`,
+          `profile: owner` (or `default`), `api: '34'`, `tryout: true`, `tryout_flows`: the plan's android_flows
+          comma-joined (empty for a tool edit alone), `app_key`: the same value android-owner gets, `secrets:
+          inherit`, and the permissions of task 1.2 (b). A red stage 1 already names the fault, so stage 2 does not
+          run then. `report` gains `stage1`, `android-whole-owner` and `android-whole-default` in its `needs:`.
+      (b) tryout_report.py: `--verdict-only <dir>` prints exactly `clean=true` when every flow verdict of every
+          profile in `<dir>` reads "clean", else `clean=false` ("not tried (machine)" is false). `--whole` (the
+          report job passes it for the `*-tryout-*-whole` artifacts): a flow with no T label is judged strict: no
+          depth-0 FAILED entry = "clean"; a depth-0 FAILED entry = `1 fault found, first at step <that step's
+          text> (strict), line <l>`; a flow with T labels is read as today.
+      (c) tryout_results.py `add`: when the plan's whole_android is true and a `*-tryout-<profile>-whole` artifact
+          exists, one more record per profile: `test: "whole-android"`, `kind: "android"`, `profile`, `verdict`
+          "clean" when every flow of that whole call reads "clean", else `<N> faults found, first at <flow>: <its
+          first fault line>` (N = the sum), `file_ids = file_ids("whole-android", "whole-android", sha,
+          plan["whole_files"])` (task 1.13), the other keys as for any record. Stage 2 not run (stage 1 red, or
+          cancelled) writes no whole-android record.
+      Cases: qa-tryout.yml has the 3 jobs with those `needs:` and `if:` texts, both whole jobs pass `only: ''`
+      and `tryout: true` and grant `actions: write, contents: write`; `--verdict-only` on a fixture folder with 2
+      clean flows prints `clean=true`, with one "2 faults found" flow prints `clean=false`; `--whole` on a commands
+      json with no T label and no failure gives "clean", with a depth-0 FAILED `assertVisible` gives the strict
+      line; `add` with a clean whole-owner fixture writes the whole-android record whose file_ids equal
+      `file_ids("whole-android", ...)` of the plan's whole_files, and with stage 2 absent writes none.
+      (d) Round proof on the throw-away branch lab/tryout-whole (never merged): one comment line added to
+      apps/mobile/qa/run-device-qa.sh (a phone-test tool). Expected, written under this task: run id; stage1
+      prints clean=true with no stage-1 flows; both whole jobs ran 4 shards each; the summary shows a verdict for
+      each profile's whole run; the store holds 2 records with test "whole-android" whose file_ids equal the
+      blob of that run-device-qa.sh. Then `git push origin --delete lab/tryout-whole`. Any other result: write it
+      under "## Open from build" and stop.
 
 ## 2. A2 Try-out lane for code tests (.github/workflows, scripts/ci, apps/mobile/qa)
 
@@ -1126,7 +1203,9 @@ with no network.
       action "held", hold `held: no clean try-out: uf438a`, phones items []; with clean records on both profiles
       -> action and items exactly as without this change; a changed sub-flow with only its callers clean -> `held:
       no clean try-out: whole Android run in try-out mode`; a run-device-qa.sh edit with no clean whole try-out ->
-      held, and no strict whole run item; tip "Fixes red: 123" with a changed unit test and no record -> held
+      held, and no strict whole run item; the same edit with clean `whole-android` records on owner and default
+      whose file_ids equal `tryout_results.file_ids("whole-android", "whole-android", head, ["apps/mobile/qa/run-device-qa.sh"])`
+      -> not held, no strict whole run item (the task 1.18 record releases the hold); tip "Fixes red: 123" with a changed unit test and no record -> held
       naming the test; tip "Phones-skip: needs the new server function" with a new flow -> not held; only
       scripts/ and docs/ files -> not held; a robot rebase with the same change key and a record from before the
       rebase -> not held.

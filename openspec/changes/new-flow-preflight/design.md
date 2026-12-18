@@ -77,9 +77,14 @@ ios_flows, whole_android, whole_ios_sub, code: {...} (A2), refused: [...], chang
    most-used callers per screen: rank callers by how many `runFlow` lines name the sub-flow, group them by their first
    part in `part_map()` (a part = one screen area), take the top caller of each group in rank order until 5, and fill
    to 3 from the next-ranked callers when fewer than 3 groups exist; ties by file name. Stage 2 = one whole run of that
-   phone in try-out mode, started by the report job only when stage 1 reads "clean" (a red stage 1 already names the
-   fault, and the whole run would repeat it). iPhone stage 2 = every other iPhone flow that runs it (spec scenario).
-4. **A phone-test tool edit** (`land.is_phone_tool`, land.py line 352; PHONE_TOOLS line 347): `whole_android = true`.
+   phone in try-out mode, in the same round (review find 3; the report job cannot start runs): a `stage1` job reads
+   the stage-1 verdicts and, only when they read "clean", two more qa-device.yml calls run with an empty `only` and
+   `tryout: true` on owner and default (a red stage 1 already names the fault, and the whole run would repeat it).
+   The report writes one `whole-android` record per profile keyed on the blobs of `whole_files`; the gate's
+   "whole Android run in try-out mode" entry reads it. iPhone stage 2 = every other iPhone flow that runs it, in the
+   round's one ios.yml call (spec scenario).
+4. **A phone-test tool edit** (`land.is_phone_tool`, land.py line 352; PHONE_TOOLS line 347) or a changed Android
+   shared sub-flow: `whole_android = true`, and `whole_files` lists exactly those files.
 5. **Parts:** Android flows map to parts with `part_map()`; the runner's `only` already pulls in the parts a part
    leans on (run-device-qa.sh 365-387, CHAIN/ALONE in flows_to_check.py 62-63). iPhone: A1.4.
 6. **Changed steps:** for each changed flow, `git diff -U0 base..HEAD -- <flow>` hunk lines, mapped to steps in
@@ -299,11 +304,14 @@ not a pass). "Slow screen" is no longer a verdict: the strict wait inside the wr
 
 - **Never a faulty red:** the run name starts "Try-out"; test_faults.py and time_lost_guard.py skip any run whose name
   starts "Try-out" (one line each, plus a unit test each). qa_label prints no fault-log suggestion in try-out (A1.3).
-- **Round number:** 1 + the records with the same `test` on the same `branch`. Minutes per record come from the jobs
-  API (build, set-up, tests, wait = `started_at - created_at`).
-- **3 rounds a day:** tryout_plan.py counts today's records (UTC date) with the same test and the same file id; at 3 it
-  drops the test with "3 rounds today for this version: read the whole test against the app, change it, then try
-  again".
+- **Round number:** 1 + the DISTINCT run ids among earlier records with the same `test` on the same `branch` (one
+  round writes 2 records per test: owner and default, or big and small). Minutes per record come from the jobs API
+  (build, set-up, tests, wait = `started_at - created_at`). A cancelled round writes nothing (report `if: ${{
+  !cancelled() }}`).
+- **3 rounds a day:** tryout_plan.py counts today's DISTINCT run ids (UTC date) whose records hold the same test, the
+  same file ids and the same change key and a fault verdict; at 3 it drops the test with "3 rounds today for this
+  version: read the whole test against the app, change it, then try again". An app fix moves the change key, so a
+  correct, unchanged flow is never locked out by fixes to the app (review find 6).
 - **45-minute wait:** the report job reads each job's `created_at` and `started_at`; a wait over 45 minutes writes
   `::warning::` and the summary line "waiting over 45 minutes for a machine: <job>".
 - **Masking:** before any upload, `tryout_mask.py <dir>` rewrites screen-tree JSON: phone numbers matching

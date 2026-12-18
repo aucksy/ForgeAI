@@ -343,9 +343,10 @@ trees SHALL be kept 7 days.
 - **THEN** the round's summary says "waiting over 45 minutes for a machine: <job>"
 
 #### Scenario: a fourth round of the same version
-- **WHEN** a test version already had 3 rounds today
+- **WHEN** a test version (the same test file and sub-flow blobs and the same change key) already had 3 rounds today
+  that found faults (one round = one run id, whatever the number of profiles)
 - **THEN** a 4th round of it is refused with "3 rounds today for this version: read the whole test against the app,
-  change it, then try again"
+  change it, then try again"; clean rounds, cancelled rounds and rounds under another change key do not count
 
 #### Scenario: a real number in a screen tree
 - **WHEN** a screen tree holds a phone number or email that is not on the test list
