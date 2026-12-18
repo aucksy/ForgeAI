@@ -242,19 +242,22 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
 
 ## 5. Docs, map, fault log (docs, scripts/ci)
 
-- [ ] 5.1 (docs) docs/qa/test-faults.jsonl row TF-116: verdict "WRONG_TEST", cause "flow-timing", "fix": the commit of
+- [x] 5.1 (docs) docs/qa/test-faults.jsonl row TF-116: verdict "WRONG_TEST", cause "flow-timing", "fix": the commit of
   3.2, "lock": the commit of 3.4; append to "what": " Cause found 18 Dec 2026 (change gym-links-open-the-app): iOS asked
   'Open in MettleUp?' for the gym link 17.6 s after the test opened it; the test had stopped looking after about 11 s,
   so the gym link never reached the app." Then `python scripts/ci/test_faults.py check --ref WORKTREE` -> "ok".
   docs/TIME-LOST/time-lost-to-faulty-tests.md already has the TF-116 row (written at planning): replace its
   "Fix planned" words with the 2 commits.
-- [ ] 5.2 (docs, scripts/ci) Stale references: docs/system-map/features.json, F-web-105: in "entry" replace
+  Done 18 Dec 2026: fix 4ebab782a, lock cf4ea3bac; `test_faults.py check --ref WORKTREE` -> ok.
+- [x] 5.2 (docs, scripts/ci) Stale references: docs/system-map/features.json, F-web-105: in "entry" replace
   "apps/dashboard/public/.well-known/assetlinks.json:1" with "deploy/panel/wellKnown.js:1" and in "sources" replace
   "file#apps/dashboard/public/.well-known/assetlinks.json" with "file#deploy/panel/wellKnown.js"; add
   "deploy/panel/wellKnown.js:1" to F-server-104's "entry". scripts/ci/ci_scope.py line 73: the comment
   "(apple-app-site-association.json)" becomes "(PARITY.yaml; the iPhone link file moved to deploy/panel/wellKnown.js)".
   Leave apps/mobile/android/app/src/main/AndroidManifest.xml comments alone (generated). The system-map check runs in
   CI.
+  Done 18 Dec 2026; F-web-105 also lists file#deploy/panel/wellKnown.d.ts. gaps.json and GAPS.md are left to the
+  system-map job on main ("never edit by hand").
 - [ ] 5.3 (docs) docs/ios/PARITY.yaml, id verified-links: `ios: done`, reason "F396 (R-1085): the panel Worker serves
   both files (deploy/panel/wellKnown.js); live proof <date>: Google statements:check linked and Apple's copy present
   for both hosts (scripts/ci/live_links_check.py); a real iPhone opened the app from the gym QR <date>." Do this only

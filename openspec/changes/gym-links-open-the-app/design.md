@@ -62,6 +62,11 @@ upload key, docs/RELEASE-SIGNING.md) PLUS Google Play's "App signing key certifi
 verify. If Play's value equals B2:B0..., the list keeps one entry. The builder reads Play's value from Play Console
 (simpleapps108 Chrome window, MettleUp, Test and release, App integrity, App signing, "SHA-256 certificate
 fingerprint"); it is a public value, safe to commit.
+Build note (18 Dec 2026, build chat, owner away): Play Console showed an upgraded ("quantum-ready") app signing key
+in use (classical 55:97:BA:38...) and a previous app signing key (27:AF:2C:F0..., first used 24 Oct 2026; Play's own
+"Digital Asset Links JSON" snippet still names it). A phone keeps the signature it installed with until it updates,
+so the list holds 3 classical keys: B2:B0 (release), 55:97 (Play now), 27:AF (Play before). The post-quantum key is
+left out. wellKnown.js names them RELEASE_KEY_SHA256, PLAY_SIGNING_SHA256, PLAY_PREVIOUS_SIGNING_SHA256 (tasks 0.4).
 
 **D4. The iPhone file.** `{"applinks":{"details":[{"appIDs":["6LR22K4WZ9.com.mettleup.app"],"components":[{"/":"/j/*","comment":"Join a gym (same as the Android app link pathPrefix /j/)"},{"/":"/c/*","comment":"Check in at a gym (same as the Android app link pathPrefix /c/)"}]}]}}`
 (today's docs/ios copy, word for word). Team id 6LR22K4WZ9 = docs/ios/APP-STORE-SETUP.md and ios-release.yml.
@@ -104,7 +109,8 @@ except in apps/mobile/qa/ios-sub-open-link.yaml. Message: `<file>:<line>: open c
 ios-sub-open-link.yaml (it waits for the iPhone's "Open" question; TF-116)`.
 
 **D8. Android proof in the cloud.** Maestro's `autoVerify` is not reliable on API 34, so the run approves the links
-itself before the flow: `adb shell pm set-app-links-user-selection --user cur --package com.mettleup.app true all`,
+itself before the flow (build note, tasks 4.1: the check-in link runs on the phone that has just joined, because a
+phone not set up keeps a check-in link for after setup): `adb shell pm set-app-links-user-selection --user cur --package com.mettleup.app true all`,
 then saves `adb shell pm get-app-links com.mettleup.app` to the run's output as proof. The flow opens the https link
 and asserts the app's own screen (a web page cannot show it). This proves the APP side (an https gym or check-in link
 opens the right screen) without the live server. The LIVE side is proven by the live reads (D9) and the owner's

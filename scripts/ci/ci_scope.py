@@ -70,7 +70,7 @@ READ_BY_CODE = (
     "docs/legal/",  # apps/dashboard/test/crm/legalPages.test.ts, test/legal/dataFlows.test.ts, mobile joinSharing.test
     "docs/diet-plans/",  # apps/dashboard/test/crm/dietPlans.test.ts (SOURCES.md)
     "docs/exercise-library/",  # mobile exercisePictures.test.ts, .github/actions/exercise-pictures (repdb-match.json)
-    "docs/ios/",  # apps/mobile/test/lib/r716AppleBasics.test.ts (apple-app-site-association.json), PARITY.yaml
+    "docs/ios/",  # apps/mobile/test/lib/r716AppleBasics.test.ts (PARITY.yaml; the iPhone link file moved to deploy/panel/wellKnown.js)
     "docs/BACKUP-RESTORE.md",  # deploy/hq/backup.js
     "docs/gym-page/PLAN.md",  # deploy/panel/gymPageServe.js
     "docs/designs/R-637.md",  # apps/mobile/test/tracker/r637Round3.test.ts
