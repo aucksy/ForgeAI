@@ -75,11 +75,16 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       (k) run 50036727912's shape: passed part UATF203 holds R6 twice (.983 and .984), passed part UATPICS holds R8,
       the folder's logcat.txt holds R7 twice (.983 and .984): code 1; out has 2 matches of
       `/EXCUSED IN ITS PART \(final logcat\): 12-17 21:11:40\.98[34] 18853 18901/`; the only findings are
-      `CAUGHT ERROR (UATPICS)` (count the lines starting "[qa]   CAUGHT ERROR": exactly 1).
+      `CAUGHT ERROR (UATPICS)` (count the lines starting "[qa]   CAUGHT ERROR": exactly 1); no "SERVER OR NETWORK
+      DOWN" (the 2 lines 1 ms apart and their 2 final copies are 1 event).
+      (k2) the final copies add no event: passed part UATF203 holds R6 at 21:11:40.983 and R6 with its time changed
+      to 21:20:00.000; logcat.txt holds R7 at both times: code 0, 2 matches of `/EXCUSED IN ITS PART \(final
+      logcat\)/`, no "SERVER OR NETWORK DOWN" (2 events; if the copies counted as their own events it would be 4).
       (l) negative: logcat.txt holds R7 and no part log holds R6: code 1, `/CAUGHT ERROR \(final logcat\)/`.
       (m) negative: part UATF203 listed as failed holds R6, logcat.txt holds R7: code 1, both
-      `/CAUGHT ERROR \(UATF203\)/` and `/CAUGHT ERROR \(final logcat\)/` (the two copies keep different keys after
-      de-duplication, because the part log and the final logcat print the head in different forms).
+      `/CAUGHT ERROR \(UATF203\)/` and `/CAUGHT ERROR \(final logcat\)/` (a failed part's line is never allowed, so
+      its key is not in fallback_keys; the findings' de-duplication keeps both, because the part log and the final
+      logcat print the head in different forms).
       (n) negative: passed part UATF203 holds R6, logcat.txt holds R7 and the two CRASH lines of
       qaExpectedErrors.test.ts: code 1, `/APP CRASH \(final logcat\)/`.
       (o) run 49940420957's shape: expected-errors.txt "U1014\tstart-up failed", part U1014's log holds the BOOT line
@@ -89,6 +94,17 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       fallbacks: 0`.
       (q) order: in (a), the index of "scan: clean" < the index of "Server fallbacks: 1" < the index of
       "SERVER FALLBACK (INV)".
+      (r) negative, the same text at another time: passed part UATF203 holds R6 (.983); logcat.txt holds R7 with its
+      time 21:11:40.983 changed to 21:11:45.000: code 1, out matches `/CAUGHT ERROR \(final logcat\): 12-17
+      21:11:45\.000/`.
+      (s) negative, the same text from another process: passed part UATF203 holds R6; logcat.txt holds R7 with
+      "18853 18901" changed to "19999 18901": code 1, `/CAUGHT ERROR \(final logcat\)/`.
+      (t) a dashed part name: part-br-welcome.xml passed, part-br.xml failed (scan helper: passed ["BR-WELCOME"],
+      failed ["BR"]), `part-br-welcome/x/device-logcat.txt` holds R1: code 0, out matches `/SERVER FALLBACK
+      \(BR-WELCOME\): 12-17 09:28:37\.985/`.
+      (u) negative: part-br-welcome.xml failed, the same log: code 1, `/CAUGHT ERROR \(BR-WELCOME\)/`.
+      (v) negative, a final line with no time: passed part INV holds R1; logcat.txt holds R1 with its first 19
+      characters removed: code 1, `/CAUGHT ERROR \(final logcat\)/`.
       Proof (fails before): with main's qa_report.py, run case (a) by hand: make the temp folder, then
       `python apps/mobile/qa/qa_report.py scan <folder>`; it prints "CAUGHT ERROR (INV)" and exits 1. Record that
       output in the commit message.
@@ -100,42 +116,63 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
 
 - [ ] 1.3 [proof below] Edit apps/mobile/qa/qa_report.py (the fix), exactly as design.md "C. The exact allow rule":
       (1) next to `JS_SWALLOWED = re.compile(...)` add `OUR_SB`, `SERVER_FALLBACK` (the regex text of design.md,
-      character for character), `FALLBACK_EVENTS_MAX = 2`, `FALLBACK_GAP_S = 5`;
-      (2) move `result_of` out of `summary` to module level as `def part_result(out, part, results=None,
+      character for character), `FALLBACK_EVENTS_MAX = 2`, `FALLBACK_GAP_S = 5`, and `import datetime` with the
+      other imports;
+      (2) `part_of(path, out)` (critic finding 10): replace `m = re.match(r"part-([a-z0-9]+)", rel)` and its return
+      with: `first = rel.split("/")[0]`; return `first[len("part-"):].upper()` when `first.startswith("part-")`,
+      else `rel` (as now). So part-br-welcome/x/device-logcat.txt gives "BR-WELCOME", the name `parts()` gives
+      part-br-welcome.xml; part-inv/... still gives "INV". `skipped` and `fired_dialog_taps` call the same function
+      and now show the whole name of a dashed part too (that is the fix, not a side effect to undo);
+      (3) move `result_of` out of `summary` to module level as `def part_result(out, part, results=None,
       timeline=None):` (results default `dict(parts(out))`, timeline default `read(os.path.join(out,
-      "timeline.txt"))`); `summary` calls `part_result(out, p, results, timeline)` in both places;
-      (3) in `scan`: before the `for path in logs:` loop read `results` and `timeline` once and set `fallbacks = []`
-      (tuples part, time text, line), `excused_texts = set()`, `final_excused = []`; inside the loop set
-      `allowed = set()` next to `excused = set()`; a helper `def body_of(l):` returns the text after
-      `ENTRY_HEAD.match(l)` stripped, or `l.strip()` when there is no head;
-      (4) in the EXPECTED branch add `excused_texts.add(body_of(l))` before its `continue`;
-      (5) right after the EXPECTED branch, before `if any(p.search(l) for p in NATIVE_CRASH):`, add: when
+      "timeline.txt"))`), same body; `summary` calls `part_result(out, p, results, timeline)` in both places. A part
+      counts as passed only when it returns exactly "passed";
+      (4) a pure function `def entry_key(l):` -> `(time, pid, text)` or None: `head = ENTRY_HEAD.match(l)`; None when
+      there is no head; time = `re.match(r"\d\d-\d\d \d\d:\d\d:\d\d\.\d+", l).group(0)`; pid = the first
+      `re.search(r"\d+", head.group(1)[len(time):]).group(0)`; text = `l[head.end():].strip()`. Both head forms give
+      the same key: R6 and R7 both give ("12-17 21:11:40.983", "18853", the text from ": '[ForgeErr]" on);
+      (5) in `scan`: before the `for path in logs:` loop read `results = dict(parts(out))` and `timeline =
+      read(os.path.join(out, "timeline.txt"))` once and set `fallbacks = []` (tuples (part, key, line), one per
+      SERVER FALLBACK line), `copies = []` (tuples ("final logcat", key, line), the excused final copies of allowed
+      fallback lines), `fallback_keys = set()`, `excused_keys = set()`, `final_excused = []`; inside the loop set
+      `allowed = set()` next to `excused = set()`;
+      (6) in the EXPECTED branch, before its `continue`: `k = entry_key(l)`; when k, `excused_keys.add(k)`;
+      (7) right after the EXPECTED branch, before `if any(p.search(l) for p in NATIVE_CRASH):`, add: when
       `path != final and erring and (SERVER_FALLBACK.search(l) or (head and head.group(1) in allowed)) and
-      part_result(out, where, results, timeline) == "passed"`: add the head to `allowed` (when there is a head),
-      append `(where, l[:18], l.strip())` to `fallbacks`, add `body_of(l)` to `excused_texts`, `continue`;
-      (6) also before the NATIVE_CRASH check: when `path == final and erring and not any(p.search(l) for p in
-      NATIVE_CRASH) and not ANR.search(l) and body_of(l) in excused_texts`: append `l.strip()` to `final_excused`,
-      `continue` (java_crash blocks are found before the line loop and are never excused);
-      (7) a pure function `def fallback_events(fallbacks):` returns a list of events (each a list of the tuples):
-      time = `datetime.strptime("2000-" + t, "%Y-%m-%d %H:%M:%S.%f")` for the 18-character head, year 2001 for
-      a "01-" head when any head starts with "12-"; a head that does not parse is an event of its own; sort the
-      timed ones; a gap over `FALLBACK_GAP_S` seconds starts a new event; untimed events go after the timed ones;
-      (8) after the line loops: when `len(events) > FALLBACK_EVENTS_MAX`, append the finding
+      part_result(out, where, results, timeline) == "passed"`: add `head.group(1)` to `allowed` (when there is a
+      head), `k = entry_key(l)`, append `(where, k, l.strip())` to `fallbacks`, add k to `fallback_keys` when k is
+      not None, `continue`. In a failed part the line falls through and stays "CAUGHT ERROR (<part>): <line>";
+      (8) also before the NATIVE_CRASH check: when `path == final and erring and not any(p.search(l) for p in
+      NATIVE_CRASH) and not ANR.search(l)`: `k = entry_key(l)`; when `k is not None and k in fallback_keys`: append
+      `l.strip()` to `final_excused` and `("final logcat", k, l.strip())` to `copies`, `continue`; when `k is not
+      None and k in excused_keys`: append `l.strip()` to `final_excused`, `continue`. Any other final line (no key,
+      or a key no part allowed or excused) goes on to the checks below and stays a finding as now. java_crash blocks
+      are found before the line loop and are never excused;
+      (9) a pure function `def fallback_events(entries):` (entries = tuples (part, key, line)) returns a list of
+      events, each a list of entries: first keep one entry per key in list order (an entry whose key is None is
+      always kept); time of an entry = `datetime.datetime.strptime("2000-" + key[0], "%Y-%m-%d %H:%M:%S.%f")`, with
+      year 2001 for a time starting "01-" when any kept time starts "12-"; an entry with no key, or whose time does
+      not parse, is an event of its own; sort the timed entries by time; a gap over `FALLBACK_GAP_S` seconds from
+      the previous entry starts a new event; the untimed events go after the timed ones, in list order;
+      (10) after the line loops: `events = fallback_events(fallbacks + copies)` (part entries first, so a copy
+      always joins its part's entry); when `len(events) > FALLBACK_EVENTS_MAX`, append the finding
       `f"SERVER OR NETWORK DOWN? ({e[0][0]}): {len(events)} server fallback events in this test piece (at most
       {FALLBACK_EVENTS_MAX} allowed): {e[0][2]}"` where `e = events[FALLBACK_EVENTS_MAX]`;
-      (9) scan.txt lines, after the findings block or the clean line and before the "JS warnings" block: when
+      (11) scan.txt lines, after the findings block or the clean line and before the "JS warnings" block: when
       `fallbacks`: `[qa] Server fallbacks: <len(fallbacks)> (the app moved to its next address)`, then
-      `[qa]   SERVER FALLBACK (<part>): <line>` for each, then `[qa]   EXCUSED IN ITS PART (final logcat):
-      <line>` for each of `final_excused`; when there are none: `[qa] Server fallbacks: 0`, then the
-      `final_excused` lines the same way (an excused expected line is still listed). Never cut these lists.
-      (10) the `expected_errors` docstring: "anywhere else (another part, the final logcat) the same line still
-      fails" becomes "anywhere else (another part, the final logcat) the same line still fails, unless the same
-      text was excused in a part's own log"; in apps/mobile/test/lib/qaExpectedErrors.test.ts the header line
-      " *   - the same line in another part, or in the final logcat, still fails the run;" becomes
-      " *   - the same line in another part, or in the final logcat, still fails the run, unless the same text was
-      excused in a part's own log;" (the test's own final-logcat case has no part log, so it still fails: keep it
-      unchanged). Commit as "landing-train C: the scan allows the app's server fallback line in a passed part
-      (fix)". Proof: case (a) by hand now exits 0 and prints "SERVER FALLBACK (INV)"; CI runs both test files.
+      `[qa]   SERVER FALLBACK (<part>): <line>` for each of `fallbacks`, then `[qa]   EXCUSED IN ITS PART (final
+      logcat): <line>` for each of `final_excused`; when there are none: `[qa] Server fallbacks: 0`, then the
+      `final_excused` lines the same way (an excused expected line is still listed). Never cut these lists. The
+      count is SERVER FALLBACK lines only; the summary's "Crash / ANR / JS-error scan" block already copies scan.txt;
+      (12) the `expected_errors` docstring: "anywhere else (another part, the final logcat) the same line still
+      fails" becomes "anywhere else (another part, the final logcat) the same line still fails, unless a part's own
+      log excused the same moment (same time, process id and text)"; in
+      apps/mobile/test/lib/qaExpectedErrors.test.ts the header line " *   - the same line in another part, or in
+      the final logcat, still fails the run;" becomes " *   - the same line in another part, or in the final logcat,
+      still fails the run, unless a part's own log excused the same moment (same time, process id and text);" (that
+      test's own final-logcat case has no part log, so it still fails: keep it unchanged). Commit as
+      "landing-train C: the scan allows the app's server fallback line in a passed part (fix)". Proof: case (a) by
+      hand now exits 0 and prints "SERVER FALLBACK (INV)"; CI runs both test files.
 
 ## 2. C.4 to C.6: the labeller (scripts/ci/qa_label.py)
 
