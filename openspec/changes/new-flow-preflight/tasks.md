@@ -581,7 +581,7 @@ appId: com.mettleup.app
       (`--no-history` = no records). Records carry no `change_key` until task 4.2 (a), so the refusal stays silent
       until then, as planned.
 
-- [ ] 1.14 Counted apart (design A1.9 and A1.3): scripts/ci/test_faults.py, scripts/ci/qa_label.py `--tryout`, and
+- [x] 1.14 Counted apart (design A1.9 and A1.3): scripts/ci/test_faults.py, scripts/ci/qa_label.py `--tryout`, and
       the time-lost hook check; proof: new cases in scripts/ci/test_test_faults.py and scripts/ci/test_qa_label.py,
       and the hook one-liner below.
       Spec: "Try-out reds are counted apart" (scenarios "a round with faults", "the next round", "a shared run red is
@@ -603,6 +603,16 @@ appId: com.mettleup.app
           owner and default, or big and small; review find 6), and `minutes` from the jobs API (`wait = started_at -
           created_at`). New case in test_tryout_results.py: round 1 for uat-x on lab/x writes an owner and a
           default record, both "round 1"; round 2 (another run id) writes 2 more, both "round 2" (never "round 3").
+      Built (19 Dec 2026): red first (commit f1015c7ea: test_test_faults 1 failure, test_qa_label 1 error,
+      test_tryout_results 2 failures and 1 error), then green locally (52, 86 and 15 OK). (a) `guards` skips a
+      "Try-out" title first (qa-device.yml and ios.yml cases), "Device QA (owner phone, api 34)" on main still
+      guards. (b) `report --tryout` adds the one line and drops the fault-log line; without the flag the output is
+      byte for byte `markdown(report(...))` (case TryoutReport). (c) hook one-liner output, run 19 Dec 2026: `skip`.
+      (d) `round_number(earlier, test, branch, run_id)`; `add` reads every record on the fetched branch as `earlier`;
+      case: lab/x round 1 = 2 records "round 1", round 2 = 2 records "round 2", lab/other stays round 1. Minutes:
+      `minutes_from_jobs(jobs)` (wait = started_at - created_at; setup = the "Set up ..." steps; build = the rest of
+      a job named "build" or ".../ build"; tests = the rest of the other jobs) and `add --jobs <jobs api json file>`
+      (builder's reading of "minutes from the jobs API"; the report job of task 1.16 (b) passes the file).
 
 - [ ] 1.15 Cheap and watched, and the lane-file rule (design A1.9, A1.10): scripts/ci/tryout_plan.py and
       scripts/ci/tryout_report.py; proof: new cases in scripts/ci/test_tryout_plan.py and
