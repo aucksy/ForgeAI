@@ -90,7 +90,7 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
   Serves: "still works: the app's link list matches the hosts". Proof: both green in the CI run of 6.1.
   Build note: the member app's typecheck has no allowJs, so deploy/panel/wellKnown.d.ts (types beside the .js, the
   same pattern as gymPage.d.ts) lets the TypeScript test import it. hosts.test.mjs also checks the 3rd key (0.4).
-- [ ] 1.4 (deploy/panel) New test deploy/panel/wellKnown.test.mjs (node:test, same style as appLink.test.mjs; import
+- [x] 1.4 (deploy/panel) New test deploy/panel/wellKnown.test.mjs (node:test, same style as appLink.test.mjs; import
   worker from './worker.js'; env `{ ASSETS: { fetch: async () => new Response('<!doctype html>', { headers: { 'Content-Type': 'text/html' } }) } }`,
   the same `ctx` stub as appLink.test.mjs). Cases, each named after its scenario:
   (a) "Android file on the app host": GET https://app.mettleup.fit/.well-known/assetlinks.json -> 200, content-type
@@ -105,6 +105,9 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
   (g) Cache-Control is "public, max-age=3600" and X-Content-Type-Options is "nosniff".
   Commit 1.4 FIRST, alone, on the land branch; (a) to (d) must fail there (the stub answers text/html). Write that
   run id in G3. Proof: the "Panel Worker tests" step of the CI runs (`node --test deploy/panel/*.test.mjs ...`).
+  Built: committed with wellKnown.js (data only) in 73fcddf62, before worker.js asks it (a3195984d), so the reason
+  for the failure is the text/html answer, not a missing file. CI run 50332834233: "Panel Worker tests" failed
+  exactly (a), (b), (c), (d) and (g); (e) and (f) passed (546 pass, 5 fail). Written in G3.
 
 ## 2. Live check (scripts/ci, .github)
 
