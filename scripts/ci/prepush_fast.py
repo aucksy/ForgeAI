@@ -185,6 +185,21 @@ def unknown_hold(ref, main_rows, files, tip_message, today):
     return f"Unexplained test reds: {', '.join(late)}. Write a verdict in docs/qa/test-faults.jsonl first."
 
 
+def id_clash(ref, main_rows, pushed_rows, files):
+    """None, or the refusal line when a push to land/ or main changes the fault log and its numbers clash with
+    main's (machine-wait). PURE."""
+    import land
+    import test_faults as tf
+    branch = ref[len("refs/heads/"):] if ref.startswith("refs/heads/") else ref
+    if not (to_main(ref) or branch.startswith(land.LAND_PREFIX)) or FAULT_LOG not in files:
+        return None
+    probs = tf.id_problems(pushed_rows, main_rows)
+    if not probs:
+        return None
+    return (f"prepush_fast: the push of {ref} is stopped: the fault log's numbers clash with main's.\n  "
+            + "\n  ".join(probs))
+
+
 PY_TEST = re.compile(r"^scripts/(.*/)?test_[^/]+\.py$")
 NODE_TEST = re.compile(r"^(deploy|scripts|apps/hq/test)/.*\.test\.mjs$")
 VITEST = re.compile(r"^apps/(mobile|dashboard)/.*\.test\.tsx?$")
@@ -253,13 +268,50 @@ HEAVY_S = 60
 WORKERS = 4
 
 
-def pick_steps(steps, times, paper, node):
+# F406 part 3 (faster-check, R-1068): a step always runs before the push when the push changes a file it reads, whatever
+# its time here, so a notes push never reaches main past the check that reads it (16 Dec 2026: a wrong fault-log row
+# did, inside a step the laptop leaves to land CI). Keys are ci.yml step names (test_prepush_fast.py pins them).
+READS = {
+    "Test-fault log rows are valid (R-928)": ("docs/qa/test-faults.jsonl",),
+    "Live claims match the store": ("docs/OWNER-INBOX.md", "docs/release/store-truth.json"),
+    "No Gaps card check": ("docs/changes/",),
+    "Stale-test guards (R-1050)": ("docs/qa/fixed-dates-allow.json",),
+}
+# Paperwork a quick step's own script names but whose change cannot turn that step red. With READS this covers every
+# docs/ path those scripts name (test_prepush_fast.py checks it, so a new one is a choice: READS or here, with why).
+NAMED_NOT_READ = {
+    # ci_scope.py's READ_BY_CODE list: the guard reads the code that opens these files, not the files.
+    "Build-check scope guard (R-887)": ("docs/",),
+    # release.py writes and reads the landing pause file only while a release runs; this step runs its tests.
+    "Release-speed scripts and the release-ready count (R-898)": ("docs/LAND-PAUSED.md",),
+}
+# A step that reads a changed file still runs whatever its time here, up to this many seconds; a slower one is left to
+# land CI with a note, so a stuck step never holds a push for minutes (plan review B8).
+READS_CAP_S = 120
+
+
+def covers(paths, files):
+    """PURE. True when one of `files` is one of `paths` (a path ending in / covers its whole folder)."""
+    return any(f == r or (r.endswith("/") and f.startswith(r)) for f in files for r in paths)
+
+
+def reads_changed(name, files):
+    """PURE. True when `files` (the push's changed paths) holds a file the step `name` reads (READS)."""
+    return covers(READS.get(name, ()), files)
+
+
+def pick_steps(steps, times, paper, node, files=()):
     """(steps to run, [(name, why) skipped and printed], [names skipped for no node]). PURE."""
     todo, notes, no_node = [], [], []
     for s in steps:
         took = times.get(s["name"], 0)
         if s["needs"] == "node" and not node:
             no_node.append(f"{s['name']} (node not found)")
+        elif reads_changed(s["name"], files) and took <= READS_CAP_S:
+            todo.append(s)  # the push changes what it reads: never left to land CI for its time alone
+        elif reads_changed(s["name"], files):
+            notes.append((s["name"], f"left to land CI: it reads a file this push changes, but took {took:.0f} s here "
+                                     f"last time (over {READS_CAP_S} s)"))
         elif took > HEAVY_S:
             notes.append((s["name"], f"left to land CI: took {took:.0f} s here last time"))
         elif paper and took > SLOW_S:
@@ -341,7 +393,7 @@ def run_steps(work, sha, base, ref, python, node, files=()):
     os.close(fd)
     env = clean_env(node)
     todo, notes, no_node = pick_steps(quick_steps(os.path.join(work, ".github", "workflows", "ci.yml")), times,
-                                      paper, node)
+                                      paper, node, list(files))
     skipped.extend(no_node)
     for name, why in notes:
         print(f"  skip        {name} ({why})", flush=True)
@@ -475,6 +527,8 @@ def check_push(p, python, node, fetch=True):
         main_rows = tf.load(git("show", f"refs/remotes/origin/main:{FAULT_LOG}"))
         today = time.strftime("%Y-%m-%d", time.gmtime())
         hold = unknown_hold(ref, main_rows, files, git("log", "-1", "--format=%B", sha), today)
+        if not hold and FAULT_LOG in files:  # machine-wait: a number main holds for another fault stops the push
+            hold = id_clash(ref, main_rows, tf.load(git("show", f"{sha}:{FAULT_LOG}")), files)
     except ValueError as e:  # a broken fault log is the check job's to report; it never traps the push here
         hold = None
         print(f"  (could not read {FAULT_LOG} on origin/main: {e})")

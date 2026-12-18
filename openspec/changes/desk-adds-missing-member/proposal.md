@@ -53,7 +53,7 @@ is a new card (the "You already have {name}…" lines with their own buttons), s
 **Time and money.** About 4 days of build and checks (app, panel, database, privacy notice), plus the design board. Rs 0. One live database change (a new
 migration) needs your yes naming it.
 
-**Questions (each with my pick).**
+**Questions (each with my pick).** DECIDED (18 Dec 2026 12:41 IST): his words "Yes all 3 picks": 1 A, 2 A, 3 A.
 1. A live database change. This plan needs 1 new database update (file 0167: it stores the member's "Ask the desk
    to add me" request, sends the desk an alert, and tells the member when the desk acts). It builds on 2 older
    updates (files 0153 and 0161, which give the member the "the desk has not added you yet" answers). Those 2 may
@@ -124,7 +124,8 @@ migration) needs your yes naming it.
 
 - Pay to join and the bell's "See request" button for join requests (Group 2, F431). This change makes its own alert
   open its own request and tests that.
-- Pushes to the admin phone app not arriving (Group 3, F434/F436). This change uses the same alert path and the bell.
+- Notifications on iPhone for members (the iPhone app saves no push address today) and reply counts on the member's
+  bell: both wait for his yes as their own work (design E26, E27).
 
 ## Removals (his yes needed first)
 
@@ -151,5 +152,13 @@ shop/comeBack.ts, onboarding/gymFirstApi.ts, shop/MembershipCard.tsx, shop/gymAp
 - Preview: yes: it changes what a member sees in the Android app
 - Critic review: review.md (goldfish-critic and goldfish-promises, 17 Dec 2026); every SERIOUS and A finding fixed
 - Design board: https://claude.ai/artifact/3yDjr1m4UaSSwgJ8FFYYqE (made 17 Dec 2026, task 1.0; critic, review.md B);
-  waiting for his pick (owner summary question 3)
-- Owner yes: (waiting)
+  his pick A: build it as drawn (owner summary question 3)
+- Owner yes: "Yes all 3 picks" (18 Dec 2026 12:41 IST, main intake chat 921653ba-8587-4894-9656-43eb1ba03ee1). It
+  covers: question 1 A, his yes naming the live database changes 0167, and 0153 and 0161 if the build reads they are
+  not live (the build reads which are live first and tells him; the panel goes live only after all checks pass);
+  question 2 A, "Update number on this record" for the owner only; question 3 A, the design board as drawn. Order
+  unchanged: built after 1a lands and after gym-links-open-the-app (F396).
+- Scope add (18 Dec 2026, R-1097): F434 (the admin phone gets the alert) and F436's Android part (the member's Android
+  phone gets the note) join 1b, decided by the main chat under his 18 Dec words ("anything that has to do with getting
+  the onboarding journey out, we are doing all of it"). No new screen, no money step, no new live database change
+  (0167 keeps its scope; design E22-E27, tasks section 6). Critic review of this part: review.md "Delta 18 Dec".

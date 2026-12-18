@@ -1,0 +1,95 @@
+{
+  "id": "R-1090",
+  "title": "Build checks stop waiting for machines; four causes of false reds go",
+  "lane": "standard",
+  "family": "CAPACITY-NOT-COUNTED, FLAKY-TEST-NO-SECOND-TRY, SHARED-NUMBER-PER-BRANCH, LIMIT-NOT-MEASURED (F406 change 10)",
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "build-check workflow, phone-test runner, fault-log tools, landing robot, an iPhone workflow step and machine limits; no app code",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "openspec/changes/machine-wait",
+    "F406"
+  ],
+  "approved_by": "",
+  "status": "active",
+  "session_id": "934d14cf-54bc-4a3a-b0ea-42336fae3446",
+  "dark": false,
+  "file_boundary": [
+    "openspec/changes/machine-wait/.openspec.yaml",
+    "openspec/changes/machine-wait/proposal.md",
+    "openspec/changes/machine-wait/design.md",
+    "openspec/changes/machine-wait/review.md",
+    "openspec/changes/machine-wait/specs/test-trust/spec.md",
+    "openspec/changes/machine-wait/tasks.md",
+    "openspec/changes/machine-wait/clashes.txt",
+    "openspec/changes/faster-check/specs/test-trust/spec.md",
+    "openspec/changes/release-gate-per-test/specs/test-trust/spec.md",
+    "docs/changes/R-1090.json",
+    "docs/LANDING.md",
+    "docs/system-map/features.json",
+    ".github/workflows/ci.yml",
+    ".github/workflows/ios.yml",
+    ".github/workflows/exercise-clips.yml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "scripts/ci/journeys_last.py",
+    "scripts/ci/machine_load.py",
+    "scripts/ci/test_faults.py",
+    "scripts/ci/prepush_fast.py",
+    "scripts/ci/qa_label.py",
+    "scripts/ci/phone_gate.py",
+    "scripts/ci/release_preflight.py",
+    "scripts/ci/qa_shards.py",
+    "scripts/ci/land.py",
+    "scripts/ci/test_journeys_last.py",
+    "scripts/ci/test_machine_load.py",
+    "scripts/ci/test_cloud_checks_guard_main.py",
+    "scripts/ci/test_qa_label.py",
+    "scripts/ci/test_test_faults.py",
+    "scripts/ci/test_prepush_fast.py",
+    "scripts/ci/test_ios_flow_lint.py",
+    "scripts/ci/test_phone_gate.py",
+    "scripts/ci/test_land.py"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/machine-wait/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/machine-wait/review.md (goldfish-critic)"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

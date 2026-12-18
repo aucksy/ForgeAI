@@ -10,12 +10,17 @@ Other real lines are quoted from the cards: R-878 (iPhone 'Take a photo' crash; 
 driver not ready in time'), R-862 (no Mac runner).
 Run: python3 -m unittest discover -s scripts/ci -p 'test_qa_label.py'   (seconds, stdlib only)
 """
+import contextlib
+import io
 import json
 import os
+import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -25,6 +30,43 @@ FIX = os.path.join(HERE, "qa_label_fixtures")
 UA2 = os.path.join(FIX, "ua2", "part-ua2")
 ROOT = os.path.dirname(os.path.dirname(HERE))
 QA = os.path.join(ROOT, "apps", "mobile", "qa")
+
+# landing-train: real log lines copied 18 Dec 2026 (tasks.md header, R1 R6 R7 R8), byte for byte.
+R1 = ("12-17 09:28:37.985 W/ReactNativeJS( 9241): '[ForgeErr] our server address https://app.mettleup.fit/sb failed "
+      "(no answer); https://forgeai.aakashpahuja.in/sb for 10 minutes', { [Error: fetch failed: Fetch request has been "
+      "canceled] cause: undefined }")
+R6 = ("12-17 21:11:40.983 W/ReactNativeJS(18853): '[ForgeErr] our server address https://app.mettleup.fit/sb failed "
+      "(no answer); https://forgeai.aakashpahuja.in/sb for 10 minutes', { [Error: fetch failed: Fetch request has been "
+      "canceled] cause: undefined }")
+R7 = ("12-17 21:11:40.983 18853 18901 W ReactNativeJS: '[ForgeErr] our server address https://app.mettleup.fit/sb "
+      "failed (no answer); https://forgeai.aakashpahuja.in/sb for 10 minutes', { [Error: fetch failed: Fetch request "
+      "has been canceled] cause: undefined }")
+R8 = ("12-17 19:03:48.924 W/ReactNativeJS(12858): '[ForgeErr] start/account', { [Error: Call to function "
+      "'NativeDatabase.prepareAsync' has been rejected.")
+SCAN_HEAD = "[qa] CRASH / ANR / JS-ERROR SCAN: 1 finding(s)\n"
+DOWN_LINE = ("[qa]   SERVER OR NETWORK DOWN? (P3): 3 server fallback events in this test piece (at most 2 allowed): x")
+RERUN_TAIL = "; check app.mettleup.fit, then re-run: gh run rerun <id> --failed"
+
+
+TF_LINE = (r"CAUGHT ERROR \([^)]*\): .*'\[ForgeErr\] our server address "
+           r"https://(app\.mettleup\.fit|forgeai\.aakashpahuja\.in)/sb failed \(no answer")  # design.md F
+TF138 = {"id": "TF-138", "verdict": "WRONG_TEST", "line": TF_LINE}
+
+
+def setUpModule():
+    # landing-train C.6: no test reaches git for main's fault log (the main_fault_rows tests set "unread" themselves)
+    qa_label._FAULT_ROWS = []
+
+
+def label_scan(text):
+    """label_dir on a temp folder holding only scan.txt = text."""
+    tmp = tempfile.mkdtemp()
+    try:
+        with open(os.path.join(tmp, "scan.txt"), "w", encoding="utf-8") as f:
+            f.write(text)
+        return qa_label.label_dir(tmp)
+    finally:
+        shutil.rmtree(tmp)
 
 
 def read(name):
@@ -69,6 +111,65 @@ class Ua2(unittest.TestCase):
     def test_nothing_but_checks_ran_before_the_failing_step(self):
         cmds, failed = qa_label.load_commands(UA2)
         self.assertTrue(qa_label.nothing_done_before(cmds, failed))
+
+
+class JobLogLabelLines(unittest.TestCase):
+    # landing-train G2: the job-log reader reads crash-scan labels (flow names with a space). L1 is the whole F408
+    # label line as GitHub's job log holds it (log line 1493 of job 154285743726), copied 18 Dec 2026.
+    L1 = ("2026-12-17T15:42:48.9908757Z [label] APP BUG crash scan: CAUGHT ERROR (UATPICS): 12-17 19:03:48.924 "
+          "W/ReactNativeJS(12858): '[ForgeErr] start/account', { [Error: Call to function "
+          "'NativeDatabase.prepareAsync' has been rejected.")
+    ERR = "2026-12-17T15:42:48.3605931Z ##[error]The process '/usr/bin/sh' failed with exit code 1\n"
+
+    def test_a_crash_scan_app_bug_label_is_read(self):
+        got = qa_label.label_log(self.L1 + "\n" + self.ERR)
+        self.assertEqual(got["label"], qa_label.APP_BUG)
+        self.assertEqual(got["flow"], "crash scan")
+        self.assertIn("NativeDatabase.prepareAsync", got["why"])
+
+    def test_a_crash_scan_wrong_test_label_is_not_an_app_bug(self):
+        line = self.L1.replace("[label] APP BUG crash scan:", "[label] WRONG TEST crash scan: known faulty test: TF-138:")
+        got = qa_label.label_log(line + "\n" + self.ERR)
+        self.assertEqual(got["label"], qa_label.WRONG_TEST)
+        self.assertEqual(got["flow"], "crash scan")
+
+    def test_a_job_log_keeps_the_labels_the_run_printed(self):
+        # landing-train part 10 review fix 1 (SERIOUS): the run printed two APP BUG crash-scan labels, a known-faulty
+        # CAUGHT ERROR first, then a real JS ERROR. label_job must not run known_faulty again on the first one and
+        # call the whole job WRONG TEST (that re-ran a job holding a real app bug).
+        log = ("2026-12-17T21:20:00.0000000Z [label] APP BUG crash scan: CAUGHT ERROR (UATF203): " + R6 + "\n"
+               "2026-12-17T21:20:00.1000000Z [label] APP BUG crash scan: JS ERROR (UATF203): 12-17 21:12:00.000 "
+               "E/ReactNativeJS(18853): TypeError: undefined is not an object (evaluating 'x.y')\n" + self.ERR)
+        job = {"name": "device-qa (8-uat-e)", "conclusion": "failure",
+               "steps": [{"name": "Set up job", "conclusion": "success"},
+                         {"name": "Run the phone test", "conclusion": "failure"}]}
+        old = qa_label._FAULT_ROWS
+        qa_label._FAULT_ROWS = [TF138]
+        try:
+            got = qa_label.label_job(job, log)
+        finally:
+            qa_label._FAULT_ROWS = old
+        self.assertEqual(got["label"], qa_label.APP_BUG, got)
+        self.assertNotIn("known faulty test", got["why"])
+        self.assertFalse(qa_label.should_rerun([got["label"]], 1, "failure", False, "land/x", "qa-device.yml"))
+
+    def test_still_works_a_printed_wrong_test_label_in_a_job(self):
+        # negative: a label the run itself printed as WRONG TEST stays WRONG TEST through label_job
+        line = self.L1.replace("[label] APP BUG crash scan:", "[label] WRONG TEST crash scan: known faulty test: TF-138:")
+        job = {"name": "device-qa (8-uat-e)", "conclusion": "failure",
+               "steps": [{"name": "Run the phone test", "conclusion": "failure"}]}
+        got = qa_label.label_job(job, line + "\n" + self.ERR)
+        self.assertEqual(got["label"], qa_label.WRONG_TEST)
+
+    def test_still_works_a_one_word_flow_label(self):
+        got = qa_label.label_log("2026-12-17T10:00:00.0000000Z [label] UNKNOWN uat-a2: wanted text 'x'\n" + self.ERR)
+        self.assertEqual(got["label"], qa_label.UNKNOWN)
+        self.assertEqual(got["flow"], "uat-a2")
+
+    def test_still_works_a_qa_why_line(self):
+        got = qa_label.label_log("[qa] WHY u401: WRONG TEST: tapped too early\n" + self.ERR)
+        self.assertEqual(got["label"], qa_label.WRONG_TEST)
+        self.assertEqual(got["flow"], "u401")
 
 
 class KeyStaysOnGitHub(unittest.TestCase):
@@ -183,6 +284,15 @@ class CloudMachine(unittest.TestCase):
     def test_port_refused(self):
         log = "Failed to bind to address 0.0.0.0/0.0.0.0:7001\n##[error]Process completed with exit code 1.\n"
         self.assertEqual(qa_label.label_log(log)["label"], qa_label.CLOUD)
+
+    def test_device_server_died_17_dec_is_a_cloud_fault(self):
+        # machine-wait (F406 change 10): run 50126116294 (part u775 flow b, 17 Dec 2026): newer Maestro names the
+        # driver death in words, before any step ran
+        log = ("Device server died during 'deviceInfo' on emulator-5554 (1104ms since last byte): "
+               "StatusRuntimeException: UNAVAILABLE\n##[error]Process completed with exit code 1.\n")
+        got = qa_label.label_log(log)
+        self.assertEqual(got["label"], qa_label.CLOUD)
+        self.assertIn("Maestro's phone driver died or did not start", got["why"])
 
 
 class AppBug(unittest.TestCase):
@@ -364,6 +474,27 @@ class DirAndReport(unittest.TestCase):
         finally:
             shutil.rmtree(tmp)
 
+    def test_an_info_part_is_never_a_red_row(self):
+        # landing-train C.4: a failed flow under an info-* folder is information only, never a red row.
+        tmp = tempfile.mkdtemp()
+        try:
+            shutil.copytree(UA2, os.path.join(tmp, "info-w3l1f"))
+            res = qa_label.label_dir(tmp)
+            self.assertEqual(res["rows"], [])
+            self.assertEqual(len(res["info"]), 1)
+            self.assertIn("**INFO** (information only, never fails the run): ", qa_label.markdown(res))
+        finally:
+            shutil.rmtree(tmp)
+        # negative: the same flow under part-ua2/ is still one red row and no info row
+        tmp = tempfile.mkdtemp()
+        try:
+            shutil.copytree(UA2, os.path.join(tmp, "part-ua2"))
+            res = qa_label.label_dir(tmp)
+            self.assertEqual(len(res["rows"]), 1)
+            self.assertEqual(res["info"], [])
+        finally:
+            shutil.rmtree(tmp)
+
     def test_a_clean_crash_scan_is_no_app_bug(self):
         # Run 47260622636 (lbl, default): "[qa] crash / ANR / JS-error scan: clean" was labelled APP BUG.
         tmp = tempfile.mkdtemp()
@@ -406,6 +537,384 @@ class DirAndReport(unittest.TestCase):
         self.assertFalse(qa_label.should_rerun([], attempt=1, conclusion="failure", newer=False))
 
 
+class RerunTable(unittest.TestCase):
+    """landing-train G1: one subTest per cell of design.md's re-run table ("Decision tables", re-run robot)."""
+    LAND_QA = ("land/x", "qa-device.yml")
+    LAND_OTHER = (("land/x", "ios.yml"), ("land/x", "qa-journeys.yml"))
+    MAIN_QA = ("main", "qa-device.yml")
+
+    def test_every_cell(self):
+        C, W, U, A = qa_label.CLOUD, qa_label.WRONG_TEST, qa_label.UNKNOWN, qa_label.APP_BUG
+        # (row, labels, keyword arguments, land/x qa-device.yml, land/x ios.yml or qa-journeys.yml, other branch)
+        table = [
+            ("none", [], {}, True, False, False),
+            ("CLOUD only", [C], {}, True, True, True),
+            ("WRONG TEST only", [W], {}, True, False, False),
+            ("UNKNOWN only", [U], {}, True, False, False),
+            ("CLOUD + WRONG TEST + UNKNOWN", [C, W, U], {}, True, False, False),
+            ("any APP BUG", [A, W], {}, False, False, False),
+            ("log not read", [U], {"unread": True}, False, False, False),
+            ("attempt 2", [C], {"attempt": 2}, False, False, False),
+            ("newer run: later, same kind", [C], {"newer": True}, False, False, False),
+            ("newer run: later, different change key", [C], {"newer": True}, False, False, False),
+            ("conclusion cancelled", [C], {"conclusion": "cancelled"}, False, False, False),
+        ]
+        for name, labels, kw, land_qa, land_other, other in table:
+            args = {"attempt": 1, "conclusion": "failure", "newer": False, **kw}
+            cells = [(self.LAND_QA, land_qa)] + [(c, land_other) for c in self.LAND_OTHER] + [(self.MAIN_QA, other)]
+            for (branch, workflow), want in cells:
+                with self.subTest("%s / branch %s, workflow %s" % (name, branch, workflow)):
+                    self.assertEqual(qa_label.should_rerun(list(labels), branch=branch, workflow=workflow, **args), want)
+        # the other profile's later run of the same key is not newer: land/x qa-device.yml only (the rest: not applicable)
+        with self.subTest("later run of the other profile, same key / branch land/x, workflow qa-device.yml"):
+            self.assertTrue(qa_label.should_rerun([W], attempt=1, conclusion="failure", newer=False,
+                                                  branch="land/x", workflow="qa-device.yml"))
+
+
+class NewerRun(unittest.TestCase):
+    """landing-train G1b: on a land/ branch a later run is newer when its change key differs or its title without
+    the key is the same; on other branches only a later run of the same title is newer."""
+    K1, K2 = "aaaaaaaaaaaa", "bbbbbbbbbbbb"
+    EMU = "Device QA (Android emulator)"
+
+    def run_(self, title, created="2026-12-18T10:00:00Z", branch="land/x", id_=7):
+        return {"id": id_, "display_title": title, "created_at": created, "head_branch": branch}
+
+    def test_land_branch(self):
+        red = self.run_("%s [land %s]" % (self.EMU, self.K1))
+        later = lambda t: self.run_(t, "2026-12-18T10:05:00Z", id_=8)  # noqa: E731
+        self.assertTrue(qa_label.newer_run(red, [red, later("%s [land %s]" % (self.EMU, self.K1))]))
+        self.assertTrue(qa_label.newer_run(red, [red, later("%s [land %s]" % (self.EMU, self.K2))]))
+        # negative: the other profile's run of the same key
+        self.assertFalse(qa_label.newer_run(red, [red, later("Device QA (owner phone, api 34) [land %s]" % self.K1)]))
+        # negative: an earlier run with another key
+        earlier = self.run_("%s [land %s]" % (self.EMU, self.K2), "2026-12-18T09:55:00Z", id_=6)
+        self.assertFalse(qa_label.newer_run(red, [red, earlier]))
+
+    def test_main_keeps_the_same_title_rule(self):
+        red = self.run_(self.EMU, branch="main")
+        self.assertTrue(qa_label.newer_run(red, [red, self.run_(self.EMU, "2026-12-18T10:05:00Z", "main", 8)]))
+        self.assertFalse(qa_label.newer_run(red, [red, self.run_("Device QA (owner phone, api 34)",
+                                                                 "2026-12-18T10:05:00Z", "main", 8)]))
+
+
+class CloudRetry(unittest.TestCase):
+    """landing-train G1, G1a, G1b, G3: cloud_retry with the GitHub API and job logs faked."""
+    REPO = "aucksy/ForgeAI"
+    WRONG = JobLogLabelLines.L1.replace("[label] APP BUG crash scan:",
+                                        "[label] WRONG TEST crash scan: known faulty test: TF-138:")
+    APP = JobLogLabelLines.L1
+    LAND_STARTED = "**Re-run started** (land/ branch: no red job is an app bug)"
+    NOT_CLOUD = "a red job is not the cloud machine (only Android phone runs on land/ branches re-run other reds)"
+    NEWER = "a newer run started (a later run of the same kind, or one for a newer change key)"
+
+    def go(self, log, run=None, job=None, others=None):
+        r = {"id": 7, "run_attempt": 1, "conclusion": "failure", "event": "workflow_dispatch",
+             "head_repository": {"full_name": self.REPO}, "head_branch": "land/x",
+             "path": ".github/workflows/qa-device.yml", "display_title": "Device QA (Android emulator) [land aaaaaaaaaaaa]",
+             "created_at": "2026-12-18T10:00:00Z", "workflow_id": 1}
+        r.update(run or {})
+        j = {"id": 1, "name": "device-qa (8-uat-e)", "conclusion": "failure",
+             "steps": [{"name": "Set up job", "conclusion": "success"},
+                       {"name": "Run the phone test", "conclusion": "failure"}]}
+        j.update(job or {})
+        posts = []
+
+        def api(path, token, method="GET", raw=False):
+            if method == "POST":
+                posts.append(path)
+                return {}
+            if path.endswith("/actions/runs/7"):
+                return r
+            if "/actions/runs/7/jobs" in path:
+                return {"jobs": [j]}
+            if "/actions/workflows/" in path:
+                return {"workflow_runs": [r] + list(others or [])}
+            raise AssertionError("unexpected API call: " + path)
+
+        out = io.StringIO()
+        with unittest.mock.patch.object(qa_label, "api", api), \
+                unittest.mock.patch.object(qa_label, "job_log", lambda repo, jid, token: log), \
+                contextlib.redirect_stdout(out):
+            got = qa_label.cloud_retry(self.REPO, 7, "t")
+        return got, out.getvalue(), posts
+
+    def test_a_an_app_bug_row_never_reruns(self):
+        got, text, posts = self.go(self.APP + "\n" + JobLogLabelLines.ERR)
+        self.assertFalse(got)
+        self.assertIn("No re-run: an APP BUG row: a crash that passes once is still a bug.", text)
+        self.assertEqual(posts, [])
+
+    def test_b_a_wrong_test_red_on_land_reruns_once(self):
+        got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR)
+        self.assertTrue(got, text)
+        self.assertEqual(len(posts), 1)
+        self.assertTrue(posts[0].endswith("/actions/runs/7/rerun-failed-jobs"), posts)
+        self.assertIn(self.LAND_STARTED, text)
+
+    def test_c_not_on_main(self):
+        got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR, run={"head_branch": "main"})
+        self.assertFalse(got)
+        self.assertIn(self.NOT_CLOUD, text)
+        self.assertEqual(posts, [])
+
+    def test_d_not_for_iphone_or_journeys(self):
+        for path in (".github/workflows/ios.yml", ".github/workflows/qa-journeys.yml"):
+            with self.subTest(path):
+                got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR, run={"path": path})
+                self.assertFalse(got)
+                self.assertIn(self.NOT_CLOUD, text)
+                self.assertEqual(posts, [])
+
+    def test_e_still_works_iphone_and_journeys_rerun_a_cloud_red(self):
+        for path in (".github/workflows/ios.yml", ".github/workflows/qa-journeys.yml"):
+            with self.subTest(path):
+                got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR, run={"path": path},
+                                           job={"steps": []})
+                self.assertTrue(got, text)
+                self.assertEqual(len(posts), 1)
+                self.assertNotIn(self.LAND_STARTED, text)
+
+    def test_f_not_a_fork(self):
+        got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR,
+                                   run={"head_repository": {"full_name": "other/ForgeAI"}})
+        self.assertFalse(got)
+        self.assertIn("not this repository's own dispatch, schedule or push", text)
+        self.assertEqual(posts, [])
+
+    def test_g_not_a_second_attempt(self):
+        got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR, run={"run_attempt": 2})
+        self.assertFalse(got)
+        self.assertIn("not the first attempt", text)
+        self.assertEqual(posts, [])
+
+    def test_h_not_when_a_newer_change_key_started(self):
+        later = {"id": 8, "display_title": "Device QA (Android emulator) [land bbbbbbbbbbbb]",
+                 "created_at": "2026-12-18T10:05:00Z", "head_branch": "land/x"}
+        got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR, others=[later])
+        self.assertFalse(got)
+        self.assertIn(self.NEWER, text)
+        self.assertEqual(posts, [])
+
+    def test_i_the_other_profile_of_the_same_key_is_not_newer(self):
+        later = {"id": 8, "display_title": "Device QA (owner phone, api 34) [land aaaaaaaaaaaa]",
+                 "created_at": "2026-12-18T10:05:00Z", "head_branch": "land/x"}
+        got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR, others=[later])
+        self.assertTrue(got, text)
+        self.assertEqual(len(posts), 1)
+
+    def test_j_an_unread_log_never_reruns(self):
+        for branch in ("land/x", "main"):
+            with self.subTest(branch):
+                got, text, posts = self.go(None, run={"head_branch": branch})
+                self.assertFalse(got)
+                self.assertEqual(text.count("log could not be read: no automatic re-run"), 2, text)
+                self.assertEqual(posts, [])
+
+    def test_k_not_a_cancelled_run(self):
+        got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR, run={"conclusion": "cancelled"})
+        self.assertFalse(got)
+        self.assertIn("the run was not 'failure' (cancelled? a red canary stops its round: re-run it by hand)", text)
+        self.assertEqual(posts, [])
+
+    def test_the_retry_workflow_states_the_rules(self):
+        text = open(os.path.join(ROOT, ".github", "workflows", "qa-cloud-retry.yml"), encoding="utf-8").read()
+        said = " ".join(l.strip()[2:] for l in text.splitlines() if l.strip().startswith("# "))
+        for words in ("for an Android phone run (qa-device.yml) on a land/ branch when no red job is an APP BUG",
+                      "An app bug never re-runs, on any branch", "An unread log never re-runs",
+                      "every Android red-then-green goes on the fix-me list"):
+            self.assertIn(words, said)
+        for words in ("sparse-checkout: scripts/ci", "types: [completed]", "timeout-minutes: 15"):
+            self.assertIn(words, text)
+
+
+class ServerDown(unittest.TestCase):
+    """landing-train C.5: a "SERVER OR NETWORK DOWN?" scan finding is UNKNOWN with the re-run hint, never APP BUG."""
+
+    def test_a_down_line_is_one_unknown_row_with_the_rerun_hint(self):
+        rows = label_scan(SCAN_HEAD + DOWN_LINE + "\n")["rows"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["label"], qa_label.UNKNOWN)
+        self.assertEqual(rows[0]["flow"], "crash scan")
+        self.assertTrue(rows[0]["why"].endswith(RERUN_TAIL), rows[0]["why"])
+        self.assertNotIn("outage alarm", rows[0]["why"])
+
+    def test_the_fallback_count_and_allowed_lines_give_no_row(self):
+        res = label_scan(SCAN_HEAD + DOWN_LINE + "\n"
+                         "[qa] Server fallbacks: 2 (the app moved to its next address)\n"
+                         "[qa]   SERVER FALLBACK (INV): y\n")
+        self.assertEqual(len(res["rows"]), 1)
+        self.assertTrue(res["rows"][0]["why"].startswith("SERVER OR NETWORK DOWN?"))
+        self.assertEqual(res["info"], [])
+
+    def test_scan_find_ends_with_no_word_character_next(self):
+        # build answer 18 Dec 2026: the trailing \b became (?!\w); "\b" never matched after "DOWN?" + space.
+        m = qa_label.SCAN_FIND.search(DOWN_LINE)
+        self.assertIsNotNone(m)
+        self.assertEqual(m.group(1), "SERVER OR NETWORK DOWN?")
+        # negative: an existing phrase followed by a letter still does not match (as with \b)
+        self.assertIsNone(qa_label.SCAN_FIND.search("[qa]   CAUGHT ERRORS were none"))
+        self.assertIsNotNone(qa_label.SCAN_FIND.search("[qa]   CAUGHT ERROR (UATPICS): " + R8))
+
+
+class FallbackInFailedPart(unittest.TestCase):
+    """landing-train C.4 (critic 2 finding 3): a fallback line from a failed part is an INFO row, never a red row."""
+
+    INFO_HEAD = "INFO: server fallback line in a failed part (not the cause): "
+
+    def test_a_failed_parts_fallback_line_is_info(self):
+        res = label_scan(SCAN_HEAD + "[qa]   CAUGHT ERROR (UATF203): " + R6 + "\n")
+        self.assertEqual(res["rows"], [])
+        self.assertEqual(len(res["info"]), 1)
+        self.assertTrue(res["info"][0]["why"].startswith(self.INFO_HEAD + "12-17 21:11:40.983"), res["info"][0]["why"])
+        self.assertIn("**INFO** (information only, never fails the run): crash scan: INFO: server fallback",
+                      qa_label.markdown(res))
+
+    def test_the_final_logcat_copy_of_a_failed_part_is_info(self):
+        res = label_scan(SCAN_HEAD + "[qa]   CAUGHT ERROR (final logcat, copy of UATF203): " + R7 + "\n")
+        self.assertEqual(res["rows"], [])
+        self.assertEqual(len(res["info"]), 1)
+        self.assertTrue(res["info"][0]["why"].startswith(self.INFO_HEAD + "12-17 21:11:40.983 18853 18901"),
+                        res["info"][0]["why"])
+
+    def test_both_lines_give_two_info_rows(self):
+        res = label_scan(SCAN_HEAD + "[qa]   CAUGHT ERROR (UATF203): " + R6 + "\n"
+                         "[qa]   CAUGHT ERROR (final logcat, copy of UATF203): " + R7 + "\n")
+        self.assertEqual(res["rows"], [])
+        self.assertEqual(len(res["info"]), 2)
+
+    def test_a_plain_final_logcat_fallback_line_stays_an_app_bug(self):
+        res = label_scan(SCAN_HEAD + "[qa]   CAUGHT ERROR (final logcat): " + R7 + "\n")
+        self.assertEqual([r["label"] for r in res["rows"]], [qa_label.APP_BUG])
+        self.assertEqual(res["info"], [])
+
+    def test_the_f408_line_stays_an_app_bug(self):
+        res = label_scan(SCAN_HEAD + "[qa]   CAUGHT ERROR (UATPICS): " + R8 + "\n")
+        self.assertEqual([r["label"] for r in res["rows"]], [qa_label.APP_BUG])
+        self.assertEqual(res["info"], [])
+
+    def test_the_copy_of_the_pattern_matches_qa_report(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "qa_report_copy", os.path.join(qa_label.ROOT, "apps", "mobile", "qa", "qa_report.py"))
+        qa_report = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(qa_report)
+        self.assertEqual(qa_report.SERVER_FALLBACK.pattern, qa_label.SERVER_FALLBACK.pattern)
+
+
+class KnownFaulty(unittest.TestCase):
+    """landing-train C.6: a CAUGHT ERROR row that main's fault log names as a faulty test becomes WRONG TEST."""
+
+    R6_WHY = "CAUGHT ERROR (UATF203): " + R6
+
+    def one(self, label, why, log_rows, failed_parts=()):
+        return qa_label.known_faulty([qa_label.row(label, "crash scan", why)], log_rows, failed_parts)[0]
+
+    def test_a_known_faulty_line_becomes_wrong_test(self):
+        r = self.one(qa_label.APP_BUG, self.R6_WHY, [TF138])
+        self.assertEqual(r["label"], qa_label.WRONG_TEST)
+        self.assertTrue(r["why"].startswith("known faulty test: TF-138: CAUGHT ERROR (UATF203): "), r["why"])
+
+    def test_a_server_down_row_keeps_unknown(self):
+        why = ("SERVER OR NETWORK DOWN? (P3): 3 server fallback events in this test piece (at most 2 allowed): " + R1)
+        r = self.one(qa_label.UNKNOWN, why, [TF138])
+        self.assertEqual((r["label"], r["why"]), (qa_label.UNKNOWN, qa_label.short(why, 300)))
+
+    def test_a_crash_is_never_relabelled(self):
+        why = "APP CRASH (UATA1): 10-17 18:00:06.000  1234  1234 E AndroidRuntime: FATAL EXCEPTION: main"
+        r = self.one(qa_label.APP_BUG, why, [{"id": "TF-900", "verdict": "WRONG_TEST", "line": "APP CRASH.*"}])
+        self.assertEqual(r["label"], qa_label.APP_BUG)
+
+    def test_the_f408_line_keeps_app_bug(self):
+        r = self.one(qa_label.APP_BUG, "CAUGHT ERROR (UATPICS): " + R8, [TF138])
+        self.assertEqual(r["label"], qa_label.APP_BUG)
+
+    def test_a_broken_or_too_broad_line_is_skipped(self):
+        for line in (".*", "("):
+            r = self.one(qa_label.APP_BUG, self.R6_WHY, [{"id": "TF-901", "verdict": "WRONG_TEST", "line": line}])
+            self.assertEqual(r["label"], qa_label.APP_BUG, line)
+
+    def test_a_cloud_row_is_ignored(self):
+        r = self.one(qa_label.APP_BUG, self.R6_WHY, [dict(TF138, verdict="CLOUD")])
+        self.assertEqual(r["label"], qa_label.APP_BUG)
+
+    def test_a_failed_parts_row_is_skipped(self):
+        r = self.one(qa_label.APP_BUG, self.R6_WHY, [TF138], failed_parts={"UATF203"})
+        self.assertEqual((r["label"], r["why"]), (qa_label.APP_BUG, self.R6_WHY))
+        # negative: only the named part is skipped
+        r = self.one(qa_label.APP_BUG, self.R6_WHY, [TF138], failed_parts={"INV"})
+        self.assertEqual(r["label"], qa_label.WRONG_TEST)
+
+    def test_through_label_dir_a_failed_part_is_info_not_wrong_test(self):
+        tmp = tempfile.mkdtemp()
+        old = qa_label._FAULT_ROWS
+        try:
+            with open(os.path.join(tmp, "part-uatf203.xml"), "w", encoding="utf-8") as f:
+                f.write('<testsuite name="UATF203" tests="1" failures="1"></testsuite>\n')
+            with open(os.path.join(tmp, "scan.txt"), "w", encoding="utf-8") as f:
+                f.write(SCAN_HEAD + "[qa]   CAUGHT ERROR (UATF203): " + R6 + "\n")
+            qa_label._FAULT_ROWS = [TF138]
+            res = qa_label.label_dir(tmp)
+            self.assertFalse([r for r in res["rows"] if r["label"] == qa_label.WRONG_TEST])
+            self.assertNotIn("known faulty test", json.dumps(res["rows"]))
+            self.assertEqual(len(res["info"]), 1)
+        finally:
+            qa_label._FAULT_ROWS = old
+            shutil.rmtree(tmp)
+
+
+class MainFaultRows(unittest.TestCase):
+    """landing-train C.6: main's fault log comes from FETCH_HEAD, read once; any failure = None (nothing relabelled)."""
+
+    def setUp(self):
+        self.old = qa_label._FAULT_ROWS
+        qa_label._FAULT_ROWS = "unread"
+
+    def tearDown(self):
+        qa_label._FAULT_ROWS = self.old
+
+    def fake(self, shallow="false", code=0, out=""):
+        calls = []
+
+        def run(args, **kw):
+            calls.append(list(args))
+            if args[:2] == ["git", "rev-parse"]:
+                return subprocess.CompletedProcess(args, 0, shallow + "\n", "")
+            return subprocess.CompletedProcess(args, code, out, "")
+        return calls, run
+
+    def test_a_failed_git_gives_none_and_the_summary_says_so(self):
+        calls, run = self.fake(code=1)
+        with unittest.mock.patch.object(qa_label.subprocess, "run", run):
+            self.assertIsNone(qa_label.main_fault_rows())
+        self.assertIn(qa_label.FAULT_LOG_UNREAD, qa_label.markdown({"rows": [], "fault_log_unread": True}))
+        self.assertNotIn(qa_label.FAULT_LOG_UNREAD, qa_label.markdown({"rows": []}))
+
+    def test_one_row_is_read(self):
+        calls, run = self.fake(out=json.dumps(TF138) + "\n")
+        with unittest.mock.patch.object(qa_label.subprocess, "run", run):
+            self.assertEqual(qa_label.main_fault_rows(), [TF138])
+            self.assertEqual(qa_label.main_fault_rows(), [TF138])
+        self.assertEqual(len(calls), 3)  # read once a run
+
+    def test_a_broken_line_gives_none(self):
+        calls, run = self.fake(out=json.dumps(TF138) + "\nnot json\n")
+        with unittest.mock.patch.object(qa_label.subprocess, "run", run):
+            self.assertIsNone(qa_label.main_fault_rows())
+
+    def test_the_fetch_commands(self):
+        for shallow, depth in (("true", ["--depth=1"]), ("false", [])):
+            qa_label._FAULT_ROWS = "unread"
+            calls, run = self.fake(shallow=shallow)
+            with unittest.mock.patch.object(qa_label.subprocess, "run", run):
+                qa_label.main_fault_rows()
+            self.assertEqual(calls[0], ["git", "rev-parse", "--is-shallow-repository"])
+            self.assertEqual(calls[1], ["git", "fetch", "--quiet", "--no-tags"] + depth + ["origin", "main"])
+            self.assertEqual(calls[2], ["git", "show", "FETCH_HEAD:docs/qa/test-faults.jsonl"])
+            # negative: no ref is written, so no fetch is ever refused
+            self.assertFalse([a for c in calls for a in c if "refs/remotes/origin/main" in a or a.startswith("+")])
+
+
 class RetryList(unittest.TestCase):
     """T-03 reruns a whole u-part once. A part that changes the phone outside the app in shell code
     (clock, permissions, settings, disk, network) is never rerun: its setup may not be put back (review A3).
@@ -418,6 +927,95 @@ class RetryList(unittest.TestCase):
         self.assertTrue(risky, "the scan found no part at all: the scan is broken")
         self.assertEqual(sorted(set(risky) - set(no_retry)), [],
                          "these u-parts change the phone in shell code; add them to NO_RETRY in run-device-qa.sh")
+
+    def test_every_driver_death_word_is_in_the_runner_and_the_labeller(self):
+        # machine-wait (F406 change 10), family fix: a driver word added to one side only turns this red
+        text = open(os.path.join(QA, "run-device-qa.sh"), encoding="utf-8").read()
+        i = text.index("\nmaestro() {")
+        wrapper = text[i:text.index("\n}\n", i)]
+        rule = dict(qa_label.CLOUD_RULES)["Maestro's phone driver died or did not start"]
+        for word in ("DeviceServerDiedException", "MaestroDriverStartupException", "Device server died"):
+            self.assertIn(word, wrapper, word)
+            self.assertTrue(re.search(rule, word), word)
+
+    def test_every_no_retry_part_names_itself(self):
+        # machine-wait (F406 change 10): the uat chain calls these parts straight, not through upart, so each part
+        # declares QA_ONE_TRY_PART on its own first `local` line; maestro() reads it
+        text = open(os.path.join(QA, "run-device-qa.sh"), encoding="utf-8").read()
+        no_retry = qa_label.script_no_retry(text)
+        self.assertTrue(no_retry)
+        for p in no_retry:
+            i = text.index(f"\npart_{p}() {{\n")
+            first_local = next(ln for ln in text[i + 1:].splitlines()[1:] if ln.strip().startswith("local "))
+            self.assertIn(f"QA_ONE_TRY_PART={p}", first_local, p)
+
+
+class MaestroWrapperRetries(unittest.TestCase):
+    """machine-wait (F406 change 10): maestro() from run-device-qa.sh, run by bash with a fake maestro that fails."""
+    DIED = ("Device server died during 'deviceInfo' on emulator-5554 (1104ms since last byte): "
+            "StatusRuntimeException: UNAVAILABLE")  # run 50126116294, 17 Dec 2026
+
+    def wrapper(self, said, one_try="", step=False, tod=True):
+        """(calls of the fake maestro, everything the script printed)."""
+        bash = shutil.which("bash")
+        if not bash:
+            self.skipTest("no bash on this machine (CI has it)")
+        t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, t, True)
+        text = open(os.path.join(QA, "run-device-qa.sh"), encoding="utf-8").read()
+        i = text.index("\nmaestro() {")
+        fn = text[i + 1:text.index("\n}\n", i) + 2]
+        os.makedirs(os.path.join(t, "bin"))
+        os.makedirs(os.path.join(t, "tod"))
+        files = {"said.txt": said + "\n",
+                 os.path.join("bin", "maestro"): '#!/bin/bash\necho call >> "$PWD/calls"\ncat "$PWD/said.txt"\nexit 1\n'}
+        if step:
+            files[os.path.join("tod", "commands-flow.json")] = '{"metadata": {"status" : "COMPLETED"}}\n'
+        call = 'maestro test --test-output-dir "$PWD/tod" "$PWD/flow.yaml"' if tod else 'maestro test "$PWD/flow.yaml"'
+        files["run.sh"] = "\n".join([
+            'log() { echo "LOG: $*"; }', "exact_on() { :; }", "free_maestro() { echo FREED; }",
+            "qa_why() { WHY_START=0; }", "RESETS=0", 'OUT="$PWD/out"', 'PATH="$PWD/bin:$PATH"', fn, call, ""])
+        for name, body in files.items():
+            with open(os.path.join(t, name), "w", encoding="utf-8", newline="\n") as f:
+                f.write(body)
+        os.chmod(os.path.join(t, "bin", "maestro"), 0o755)
+        r = subprocess.run([bash, "run.sh"], cwd=t, capture_output=True, text=True, timeout=60,
+                           env=dict(os.environ, QA_ONE_TRY_PART=one_try))
+        calls = os.path.join(t, "calls")
+        n = len(open(calls, encoding="utf-8").read().splitlines()) if os.path.exists(calls) else 0
+        return n, r.stdout + r.stderr
+
+    def test_device_server_died_is_retried(self):
+        n, said = self.wrapper(self.DIED)
+        self.assertEqual(n, 2, said)
+        self.assertIn("FREED", said)
+        self.assertIn("freeing it and running the part once more", said)
+
+    def test_failed_to_bind_is_retried(self):
+        n, said = self.wrapper("Failed to bind to address 127.0.0.1:7001")
+        self.assertEqual(n, 2, said)
+        self.assertIn("FREED", said)
+
+    def test_one_try_part_after_a_step_is_not_retried(self):
+        n, said = self.wrapper(self.DIED, one_try="u12", step=True)
+        self.assertEqual(n, 1, said)
+        self.assertIn("it is not run again", said)
+        self.assertNotIn("FREED", said)
+
+    def test_one_try_part_before_any_step_is_retried(self):
+        n, said = self.wrapper(self.DIED, one_try="u12")
+        self.assertEqual(n, 2, said)
+        self.assertIn("this one-try part runs the flow once more because nothing on the phone changed", said)
+
+    def test_one_try_part_with_no_record_is_not_retried(self):
+        n, said = self.wrapper(self.DIED, one_try="u12", tod=False)
+        self.assertEqual(n, 1, said)
+        self.assertIn("with no step record to read", said)
+
+    def test_a_real_failed_step_is_never_retried(self):
+        n, said = self.wrapper('Assertion is false: "Done" is visible\nDeviceServerDiedException')
+        self.assertEqual(n, 1, said)
+        self.assertNotIn("FREED", said)
 
 
 if __name__ == "__main__":

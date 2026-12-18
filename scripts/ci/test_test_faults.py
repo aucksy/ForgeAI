@@ -6,7 +6,11 @@ Run: python3 -m unittest discover -s scripts/ci -p 'test_test_faults.py'
 """
 import json
 import os
+import shutil
+import stat
+import subprocess
 import sys
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -130,6 +134,67 @@ class OwedLocksExpire(unittest.TestCase):
         self.assertFalse(tf.is_check_path("apps/mobile/src/app/index.tsx"))
 
 
+class LockAreas(unittest.TestCase):
+    """wait-guard (R-1073, F406, 17 Dec 2026): an overdue lock holds only land branches that touch its area."""
+
+    def r(self, cause, workflow):
+        return dict(row(1, cause=cause), workflow=workflow)
+
+    def test_phone_workflows_give_the_phone_area(self):
+        for wf in ("qa-device.yml", "qa-journeys.yml", "ios.yml", "ios-release.yml"):
+            self.assertEqual(tf.lock_area(self.r("flow-scroll", wf)), "phone", wf)
+
+    def test_other_test_faults_give_the_tests_area(self):
+        for c in ("fixture-fixed-date", "test-typecheck", "test-missing-native-stub", "outside-service-blip"):
+            self.assertEqual(tf.lock_area(self.r(c, "ci.yml")), "tests", c)
+
+    def test_cards_checks_and_causes_with_no_area(self):
+        self.assertEqual(tf.lock_area(self.r("card-paperwork", "release-apk.yml")), "cards")
+        for c in ("checker-reads-system-ui", "checker-wrong-rule", "whole-run-cancelled"):
+            self.assertEqual(tf.lock_area(self.r(c, "ci.yml")), "checks", c)
+        for c in ("lint-not-run-before-push", "doc-list-missing-row", "app-bug", "inherited-red", "cloud-machine",
+                  "unknown"):
+            self.assertEqual(tf.lock_area(self.r(c, "ci.yml")), "all", c)
+
+    def test_every_scoped_cause_is_a_known_cause_and_every_area_has_a_name(self):
+        self.assertEqual(set(tf.TEST_CAUSES) - set(tf.CAUSES), set())
+        self.assertEqual(set(tf.CHECK_CAUSES) - set(tf.CAUSES), set())
+        self.assertEqual(set(tf.AREA_NAMES), {"phone", "tests", "cards", "checks", "all"})
+
+    def test_in_area_reads_one_file(self):
+        yes = {"phone": ("apps/mobile/src/a.ts", "apps/dashboard/src/x.tsx", "apps/dashboard/e2e-live/s.mjs",
+                         "apps/mobile/qa/a.yaml", ".maestro/ios/a.yaml"),
+               "tests": ("apps/mobile/src/a.ts", "apps/hq/public/app.js", "deploy/panel/pay.js",
+                         "supabase/migrations/1.sql", "packages/x/a.ts", "tools/x.test.mjs"),
+               "cards": ("docs/changes/R-1.json",),
+               "checks": ("scripts/ci/x.py", ".github/workflows/ci.yml", "apps/mobile/qa/r705_narrow.py"),
+               "all": ("docs/x.md", "anything")}
+        no = {"phone": ("deploy/panel/worker.js", "scripts/ci/land.py", "apps/hq/public/app.js", "docs/x.md"),
+              "tests": ("scripts/ci/land.py", "scripts/ci/test_land.py", ".github/workflows/ci.yml", "docs/x.md",
+                        "openspec/changes/x/tasks.md"),
+              "cards": ("docs/x.md", "scripts/ci/x.py"),
+              "checks": ("docs/qa/test-faults.jsonl", "apps/mobile/src/a.ts", "docs/x.md")}
+        for area, paths in yes.items():
+            for p in paths:
+                self.assertTrue(tf.in_area(area, p), (area, p))
+        for area, paths in no.items():
+            for p in paths:
+                self.assertFalse(tf.in_area(area, p), (area, p))
+
+    def test_holds_reads_the_branch_files(self):
+        ph = self.r("flow-timing", "ios.yml")
+        self.assertTrue(tf.holds(ph, [".maestro/ios/a.yaml"]))
+        self.assertTrue(tf.holds(ph, ["apps/mobile/src/a.ts"]))
+        self.assertFalse(tf.holds(ph, ["scripts/ci/land.py", "docs/x.md"]))
+        self.assertFalse(tf.holds(ph, []))
+        self.assertTrue(tf.holds(self.r("app-bug", "ci.yml"), []))
+
+    def test_report_says_which_branches_an_overdue_lock_holds(self):
+        r = dict(row(1, date="2026-12-05", cause="flow-scroll"), workflow="qa-device.yml")
+        lines = tf.report([r], today="2026-12-19")
+        self.assertTrue(any("OVERDUE" in ln and "app code or phone tests" in ln for ln in lines), lines)
+
+
 class UnexplainedRedsExpire(unittest.TestCase):
     """F406 part 1: an UNKNOWN row is overdue 2 days after its date; rows from before 17 Dec 2026 never are."""
 
@@ -201,6 +266,209 @@ class CommittedLog(unittest.TestCase):
             self.skipTest("no git history here (CI's shallow checkout)")
         with open(LOG, encoding="utf-8") as f:
             self.assertEqual(tf.lock_commit_problems(tf.load(f.read())), [])
+
+
+# machine-wait (F406 change 10): rows for class FaultIds
+A = {"id": "TF-123", "date": "2026-12-15", "workflow": "ci.yml", "signature": "main fault A", "runs": [1],
+     "verdict": "WRONG_TEST", "what": "a", "lock": "owed:R-1"}
+B = dict(A, date="2026-12-17", signature="branch fault B", runs=[2], what="b", lock="owed:R-2")
+C = dict(A, id="TF-124", date="2026-12-16", signature="land fault C", runs=[3])
+
+
+def rmtree(path):
+    """Remove a temp git repo (git's object files are read-only on Windows)."""
+    for d, _, names in os.walk(path):
+        for n in names:
+            os.chmod(os.path.join(d, n), stat.S_IREAD | stat.S_IWRITE)
+    shutil.rmtree(path, True)
+
+
+class FaultIds(unittest.TestCase):
+    """machine-wait (F406 change 10, design D3): fault numbers never clash across branches. The next number reads main
+    and every land/ branch, check names a clash, renumber gives a clashing row a free number. Each repo test makes a
+    temp git repo: "main" (log [A]), "land" (land/other: log [A, C]) and the branch "mine" from main's commit."""
+
+    def git(self, *args):
+        return subprocess.run(["git", *args], cwd=self.root, capture_output=True, text=True, encoding="utf-8",
+                              check=True).stdout.strip()
+
+    def write(self, name, text):
+        path = os.path.join(self.root, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+
+    def read(self, name):
+        with open(os.path.join(self.root, name), encoding="utf-8", newline="") as f:
+            return f.read()
+
+    def log(self, rows):
+        self.write(tf.LOG_PATH, "".join(json.dumps(r) + "\n" for r in rows))
+
+    def commit(self, msg):
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", msg)
+
+    def repo(self, land=False):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(rmtree, self.root)
+        self.git("init", "-q")
+        self.git("config", "user.email", "t@example.com")
+        self.git("config", "user.name", "t")
+        self.git("config", "core.autocrlf", "false")
+        self.log([A])
+        self.write("docs/main.md", "main: TF-123 is fault A\n")
+        self.commit("main")
+        main = self.git("rev-parse", "HEAD")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        if land:
+            self.git("checkout", "-q", "-b", "other")
+            self.log([A, C])
+            self.commit("land")
+            self.git("update-ref", "refs/remotes/origin/land/other", "HEAD")
+        self.git("checkout", "-q", "-b", "mine", main)
+
+    def renumber(self):
+        said = []
+        n = tf.renumber(root=self.root, out=said.append)
+        return n, said
+
+    def test_id_problems_names_each_clash(self):
+        both = tf.id_problems([A, B], [A])
+        self.assertEqual(len(both), 2, both)
+        self.assertIn("TF-123 is used by 2 rows in the fault log: run python3 scripts/ci/test_faults.py renumber", both)
+        self.assertTrue(any(p.startswith("TF-123 on this branch is another fault than TF-123 on main (main fault A)")
+                            for p in both), both)
+        one = tf.id_problems([B], [A])
+        self.assertEqual(len(one), 1, one)
+        self.assertTrue(one[0].startswith("TF-123 on this branch is another fault than TF-123 on main (main fault A)"),
+                        one)
+        self.assertEqual(tf.id_problems([dict(A, lock="abc1234")], [A]), [])
+        self.assertEqual(tf.id_problems([dict(B, runs=[9], date=A["date"], signature=A["signature"])], [A]), [])
+
+    def test_next_number_reads_every_list(self):
+        self.assertEqual(tf.next_number([{"id": "TF-009"}], [A], [C, {"id": "x"}]), 125)
+        self.assertEqual(tf.next_number(), 1)
+
+    def test_taken_rows_reads_main_and_land_branches(self):
+        self.repo(land=True)
+        self.assertEqual({r["id"] for r in tf.taken_rows(root=self.root)}, {"TF-123", "TF-124"})
+
+    def test_renumber_after_a_rebase(self):
+        self.repo(land=True)
+        self.log([A, B])
+        self.write("docs/mine.md", "B is TF-123\n")
+        self.commit("mine")
+        n, said = self.renumber()
+        self.assertEqual(n, 1, said)
+        rows = tf.load(self.read(tf.LOG_PATH))
+        self.assertEqual([r["id"] for r in rows], ["TF-123", "TF-125"])
+        self.assertEqual(rows[1]["signature"], "branch fault B")
+        self.assertEqual(self.read("docs/mine.md"), "B is TF-125\n")
+        self.assertEqual(self.read("docs/main.md"), "main: TF-123 is fault A\n")
+        self.assertTrue(any("renumbered TF-123 -> TF-125" in s for s in said), said)
+        self.assertEqual(self.renumber(), (0, ["nothing to renumber"]))
+
+    def test_an_edited_main_row_is_not_renumbered(self):
+        self.repo()
+        self.log([dict(A, lock="abc1234")])
+        self.commit("mine")
+        before = self.read(tf.LOG_PATH)
+        self.assertEqual(self.renumber(), (0, ["nothing to renumber"]))
+        self.assertEqual(self.read(tf.LOG_PATH), before)
+
+    def test_two_branch_rows_with_one_number(self):
+        self.repo()
+        self.log([A, dict(B, id="TF-130"), dict(C, id="TF-130")])
+        self.write("docs/mine.md", "see TF-130\n")
+        self.commit("mine")
+        n, said = self.renumber()
+        self.assertEqual(n, 1, said)
+        self.assertEqual([r["id"] for r in tf.load(self.read(tf.LOG_PATH))], ["TF-123", "TF-130", "TF-131"])
+        self.assertEqual(self.read("docs/mine.md"), "see TF-130\n")
+        self.assertTrue(any("were not changed" in s for s in said), said)
+
+    def test_renumber_stops_on_a_merge_marker(self):
+        self.repo()
+        text = "<<<<<<< HEAD\n" + self.read(tf.LOG_PATH)
+        self.write(tf.LOG_PATH, text)
+        n, said = self.renumber()
+        self.assertEqual(n, -1, said)
+        self.assertTrue(any("is not a fault row" in s for s in said), said)
+        self.assertEqual(self.read(tf.LOG_PATH), text)
+
+
+# landing-train F: the TF row's line (design.md F), a regex as the file holds it.
+TF_LINE = (r"CAUGHT ERROR \([^)]*\): .*'\[ForgeErr\] our server address "
+           r"https://(app\.mettleup\.fit|forgeai\.aakashpahuja\.in)/sb failed \(no answer")
+F408_LINE = r"CAUGHT ERROR \([^)]*\): .*'\[ForgeErr\] start/account'"
+
+
+class LineProblems(unittest.TestCase):
+    """landing-train C.6: a fault row's line must compile, start with CAUGHT ERROR, be narrow, and match no real error."""
+
+    def real(self):
+        with open(tf.REAL_APP_ERRORS, encoding="utf-8") as f:
+            return [l for l in f.read().splitlines() if l.strip()]
+
+    def test_the_fixture_file_has_six_real_lines(self):
+        real = self.real()
+        self.assertEqual(len(real), 6)
+        self.assertIn("example.invalid", real[5])
+        with open(tf.REAL_APP_ERRORS, "rb") as f:
+            self.assertFalse(f.read().startswith(b"\xef\xbb\xbf"))
+
+    def test_the_tf_line_passes(self):
+        self.assertEqual(tf.line_problems(TF_LINE, real=self.real()), [])
+        self.assertEqual(tf.line_problems(TF_LINE), [])
+
+    def test_match_all_is_refused_three_times(self):
+        p = tf.line_problems(".*")
+        self.assertEqual(len(p), 3, p)
+        self.assertEqual(p[0], "line must start with CAUGHT ERROR: only caught-error rows can be relabelled")
+        self.assertEqual(p[1], "line is too broad: at least 20 plain characters")
+        self.assertEqual(p[2], "line also matches a real app error: " + self.real()[0])
+        self.assertTrue(p[2].startswith("line also matches a real app error: APP CRASH (UATA1): "))
+
+    def test_any_caught_error_is_too_broad(self):
+        p = tf.line_problems("CAUGHT ERROR .*")
+        self.assertEqual(p, ["line is too broad: at least 20 plain characters",
+                             "line also matches a real app error: " + self.real()[3]])
+        self.assertTrue(p[1].startswith("line also matches a real app error: CAUGHT ERROR (UATA1): "))
+
+    def test_a_line_matching_the_f408_error_is_refused(self):
+        p = tf.line_problems(F408_LINE)
+        self.assertEqual(p, ["line also matches a real app error: " + self.real()[4]])
+        self.assertTrue(p[0].startswith("line also matches a real app error: CAUGHT ERROR (UATPICS): "))
+
+    def test_a_broken_pattern_is_one_message(self):
+        self.assertEqual(tf.line_problems("("), ["line must be a valid Python pattern"])
+
+    def test_a_row_with_the_designed_line_cause_and_the_tf_line_passes(self):
+        r = dict(row(138, cause="test-flags-designed-app-line", fix="abc1234", lock="def5678"), line=TF_LINE)
+        self.assertEqual(tf.row_problems(r), [])
+        self.assertIn("test-flags-designed-app-line", tf.TEST_CAUSES)
+
+    def test_a_rows_bad_line_is_reported(self):
+        r = row(138, cause="test-flags-designed-app-line", fix="abc1234", lock="def5678")
+        self.assertEqual(tf.row_problems(dict(r, line="(")), ["line must be a valid Python pattern"])
+        self.assertIn("line must start with CAUGHT ERROR: only caught-error rows can be relabelled",
+                      tf.row_problems(dict(r, line=".*")))
+        self.assertIn("line is too broad: at least 20 plain characters", tf.row_problems(dict(r, line="CAUGHT ERROR .*")))
+        p = tf.row_problems(dict(r, line=F408_LINE))
+        self.assertTrue(any(x.startswith("line also matches a real app error: CAUGHT ERROR (UATPICS): ") for x in p), p)
+
+    def test_an_unknown_cause_is_still_reported(self):
+        p = tf.row_problems(dict(row(138, cause="no-such-cause"), line=TF_LINE))
+        self.assertIn("cause must be a key of CAUSES in scripts/ci/test_faults.py (add a new kind there, with its lock)", p)
+
+    def test_a_missing_fixture_file_never_lets_a_pattern_through(self):
+        old_path, old_cache = tf.REAL_APP_ERRORS, tf._REAL_LINES
+        try:
+            tf.REAL_APP_ERRORS, tf._REAL_LINES = os.path.join(HERE, "no-such-file.txt"), None
+            self.assertEqual(tf.line_problems(TF_LINE), ["fixtures/real_app_errors.txt is missing"])
+        finally:
+            tf.REAL_APP_ERRORS, tf._REAL_LINES = old_path, old_cache
 
 
 if __name__ == "__main__":

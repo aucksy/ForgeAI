@@ -149,8 +149,10 @@ jobs:
 
       # F406 part 1: a run that could not test never ends green. Any result other than 0 (passed) and 10 (a problem
       # found), and no result at all, says why in the summary, cancels the run and fails.
+      # R-1066: a missing output equals '0' in GitHub's if (run 50236215987 skipped this step), so a crawl step that
+      # did not succeed counts as "not tested" on its own. scripts/ci/test_workflow_missing_output.py keeps it so.
       - name: Not tested
-        if: always() && steps.run.outputs.code != '0' && steps.run.outputs.code != '10'
+        if: always() && (steps.run.outcome != 'success' || (steps.run.outputs.code != '0' && steps.run.outputs.code != '10'))
         env:
           CODE: ${{ steps.run.outputs.code }}
           GH_TOKEN: ${{ github.token }}

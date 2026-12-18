@@ -1,0 +1,4 @@
+<resources>
+  <!-- F408: the MettleUp Preview icon background (blue), so it never looks like the real app. -->
+  <color name="mettleup_preview_icon_background">#1D4ED8</color>
+</resources>

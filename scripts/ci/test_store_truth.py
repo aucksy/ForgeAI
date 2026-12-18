@@ -42,6 +42,8 @@ def truth(live="0.80.0", days_ago=0, wear_production=None, waiting=None):
 PAGE_141 = 'x"]],"Some words"]],1],"141":[[["0.80.0"]],[[[36]],[[[24,"7.0"]]]]],"145":[null'
 PAGE_FALLBACK = 'abc,[[["0.79.2"]],[[[35]],[[[24,"7.0"]]]]],def'
 PAGE_VARIES = '<div>Version</div><div>Varies with device</div>'
+# The page's version slot since 10 Dec 2026 (shape only, no page text): Play shows no single version.
+PAGE_NO_VERSION = 'x"]],"Some words"]],1],"141":[[null,[]],[[[35]],[null,[]]]],"145":[null'
 
 BACKLOG = """# Project Tracker
 
@@ -122,8 +124,10 @@ class LiveVersion(unittest.TestCase):
         self.assertIsNone(s["wear_production"])
 
     def test_api_missing_or_page_unknown_is_unknown(self):
+        # store-truth-api (R-1074): with no page version and no earlier page read, nothing is proven (class ApiOnly)
         self.assertIsNone(st().build_state("0.80.0", None, iso())["phone_live"])
         self.assertIsNone(st().build_state(None, [{"track": "production", "releases": [rel(80000)]}], iso())["phone_live"])
+        self.assertIsNone(st().build_state(None, None, iso())["phone_live"])
 
     def test_wear_production(self):
         tracks = [{"track": "production", "releases": [rel(80000)]},
@@ -295,6 +299,220 @@ class Claims(unittest.TestCase):
         t = s.load_truth_file(os.path.join(ROOT, "docs", "release", "store-truth.json"))
         problems, notice = s.check_claims(text, t, dt.datetime.now(dt.timezone.utc))
         self.assertEqual(problems, [])
+
+
+PROVEN_10_DEC = {"schema": 1, "read_at": "2026-12-10T03:17:00Z", "phone_live": "0.81.0",
+                 "public_page": {"version": "0.81.0", "reason": None}}
+
+
+def api_truth(proven, completed, **kw):
+    """An api-only read: phone_live is the last page-proven version, Play's production in its own field."""
+    t = truth(proven, **kw)
+    t.update({"phone_live_source": "api only", "phone_live_proven_at": "2026-12-10T03:17:00Z",
+              "phone_production_completed": completed, "public_page": {"version": None, "reason": "x"}})
+    return t
+
+
+def prod(*rels):
+    return [{"track": "production", "releases": list(rels)}]
+
+
+class ApiOnly(unittest.TestCase):
+    """store-truth-api (R-1074, F406, 17 Dec 2026): the public page shows no single version, so a read is "api only":
+    phone_live stays the last version a page read proved, and Play's production release is written beside it."""
+
+    def test_the_real_no_version_page_shape_gives_no_version(self):
+        self.assertIsNone(st().page_version(PAGE_NO_VERSION))
+
+    def test_no_page_version_keeps_the_proven_version_and_writes_the_api_one(self):
+        s = st().build_state(None, prod(rel(85000)), iso(), prev=PROVEN_10_DEC)
+        self.assertEqual((s["phone_live"], s["phone_live_source"]), ("0.81.0", "api only"))
+        self.assertEqual(s["phone_live_proven_at"], "2026-12-10T03:17:00Z")
+        self.assertEqual(s["phone_production_completed"], "0.85.0")
+        self.assertEqual(s["phone_production_waiting"], "0.85.0")
+        self.assertEqual(s["public_page"], {"version": None, "reason": st().WHY_PAGE})
+
+    def test_an_api_only_read_carries_its_proof_date_forward(self):
+        first = st().build_state(None, prod(rel(85000)), iso(hours_ago=6), prev=PROVEN_10_DEC)
+        s = st().build_state(None, prod(rel(85000)), iso(), prev=first)
+        self.assertEqual((s["phone_live"], s["phone_live_proven_at"]), ("0.81.0", "2026-12-10T03:17:00Z"))
+
+    def test_a_carried_version_never_goes_above_play_production(self):
+        s = st().build_state(None, prod(rel(80000)), iso(), prev=PROVEN_10_DEC)
+        self.assertEqual(s["phone_live"], "0.80.0")
+
+    def test_with_no_earlier_page_read_the_phone_version_stays_unknown(self):
+        s = st().build_state(None, prod(rel(85000)), iso())
+        self.assertIsNone(s["phone_live"])
+        self.assertEqual((s["phone_live_source"], s["phone_production_completed"]), ("api only", "0.85.0"))
+        self.assertFalse(st().is_fresh(s, NOW))
+
+    def test_a_page_that_could_not_be_fetched_says_so(self):
+        s = st().build_state(None, prod(rel(85000)), iso(), page_reason=st().WHY_PAGE_FETCH, prev=PROVEN_10_DEC)
+        self.assertEqual(s["public_page"]["reason"], st().WHY_PAGE_FETCH)
+        self.assertEqual(s["phone_live"], "0.81.0")
+
+    def test_page_and_api_keep_the_lower_and_say_both(self):
+        s = st().build_state("0.84.0", prod(rel(85000)), iso(), prev=PROVEN_10_DEC)
+        self.assertEqual((s["phone_live"], s["phone_live_source"]), ("0.84.0", "public page and API"))
+        self.assertEqual((s["phone_live_proven_at"], s["phone_production_completed"]), (iso(), "0.85.0"))
+        self.assertEqual(s["phone_production_waiting"], "0.85.0")
+
+    def test_api_only_counts_only_completed_releases(self):
+        s = st().build_state(None, prod(rel(84000), rel(85000, "inProgress", fraction=0.2)), iso(), prev=PROVEN_10_DEC)
+        self.assertEqual(s["phone_production_completed"], "0.84.0")
+        self.assertEqual(s["phone_production_waiting"], "0.85.0")
+        self.assertEqual(s["phone_production_rollout"], 0.2)
+
+    def test_no_completed_production_release_stays_unknown(self):
+        s = st().build_state(None, [{"track": "internal", "releases": [rel(85000)]}], iso(), prev=PROVEN_10_DEC)
+        self.assertIsNone(s["phone_live"])
+        self.assertIsNone(s["phone_production_completed"])
+
+    def test_page_reads_hours_apart_do_not_commit_again(self):
+        a = st().build_state("0.80.0", prod(rel(81000)), iso(hours_ago=6))
+        b = st().build_state("0.80.0", prod(rel(81000)), iso())
+        self.assertFalse(st().should_commit(a, b, NOW))
+
+    def test_the_run_summary_never_says_members_get_an_api_only_version(self):
+        lines = "\n".join(st().state_lines(st().build_state(None, prod(rel(85000)), iso(), prev=PROVEN_10_DEC)))
+        self.assertIn("api only", lines)
+        self.assertIn("last version proven on members: **0.81.0**", lines)
+        self.assertIn("Play holds 0.85.0 on production; the public page shows no single version", lines)
+        self.assertNotIn("what every member gets", lines)
+        self.assertNotIn("None", lines)
+
+    def test_the_run_summary_with_nothing_proven_says_so(self):
+        lines = "\n".join(st().state_lines(st().build_state(None, prod(rel(85000)), iso())))
+        self.assertIn("no version proven yet", lines)
+        self.assertNotIn("None", lines)
+
+    def test_the_commit_line(self):
+        api = st().build_state(None, prod(rel(85000)), iso(), prev=PROVEN_10_DEC)
+        self.assertEqual(st().commit_line(api),
+                         "R-667: store read: Play production holds phone 0.85.0 (api only; proven on members: 0.81.0)")
+        self.assertEqual(st().commit_line(st().build_state("0.80.0", prod(rel(81000)), iso())),
+                         "R-667: store read: Google Play serves phone 0.80.0")
+
+
+class ApiOnlyTracker(unittest.TestCase):
+    """An api-only read moves rows to Live only up to the page-proven version; newer phone rows wait for a hand move
+    written "Published in vX (...)", which check_claims holds to Play's production."""
+
+    def run_it(self, t, tag="v0.81.0"):
+        return st().apply_live_truth(BACKLOG, t, lambda fid: tag, NOW)
+
+    def test_rows_at_or_below_the_proven_version_still_flip(self):
+        text, rep = self.run_it(api_truth("0.81.0", "0.85.0"))
+        self.assertEqual(status_of(text, "F1")[1], "Live")
+        self.assertIn("api only", rep["line"])
+        self.assertIn("0.85.0", rep["line"])
+
+    def test_rows_above_the_proven_version_wait_for_a_hand_move(self):
+        text, rep = self.run_it(api_truth("0.80.0", "0.85.0"))
+        self.assertEqual(status_of(text, "F1")[1], "Next release")
+        self.assertEqual(rep["flipped"], [])
+        f1 = [h for h in rep["held"] if h.startswith("F1 ")]
+        self.assertEqual(len(f1), 1, rep["held"])
+        self.assertIn("by hand", f1[0])
+        self.assertIn("Published in v0.81.0 (Play Console Publishing overview, D Mon YYYY).", f1[0])
+
+    def test_rows_above_play_production_are_held_with_plain_words(self):
+        text, rep = self.run_it(api_truth("0.80.0", "0.80.0"))
+        self.assertTrue(any(h.startswith("F1 ") and "production holds 0.80.0" in h for h in rep["held"]), rep["held"])
+
+    def test_wrong_auto_rows_still_move_back(self):
+        text, rep = self.run_it(api_truth("0.80.0", "0.85.0"))
+        self.assertEqual(status_of(text, "F2")[1:3], ["Next release", "Built 26 Nov."])
+        self.assertTrue(any("api only" in b for b in rep["back"]), rep["back"])
+
+    def test_watch_and_admin_rows_are_held_as_before(self):
+        text, rep = self.run_it(api_truth("0.81.0", "0.85.0"))
+        self.assertTrue(any(h.startswith("F5 ") and "by hand" in h for h in rep["held"]), rep["held"])
+        self.assertTrue(any("admin panel" in h for h in rep["held"]), rep["held"])
+
+    def test_a_hand_move_above_play_production_is_a_claim_problem(self):
+        text = BACKLOG.replace("| F6 Released fine |",
+                               "| F8 Hand moved | Live | Published in v0.86.0 (Play Console Publishing overview, "
+                               "17 Dec 2026). | |\n| F9 Hand ok | Live | Published in v0.85.0 (Play Console Publishing "
+                               "overview, 17 Dec 2026). | |\n| F6 Released fine |")
+        problems, notice = st().check_claims(text, api_truth("0.81.0", "0.85.0"), NOW)
+        self.assertIsNone(notice)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("F8", problems[0])
+        self.assertIn("0.85.0", problems[0])
+
+    def test_a_released_claim_above_the_proven_version_says_how_to_move_it_by_hand(self):
+        problems, notice = st().check_claims(BACKLOG, api_truth("0.80.0", "0.85.0"), NOW)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("F2", problems[0])
+        self.assertIn("api only", problems[0])
+        self.assertIn("Published in v0.81.0", problems[0])
+
+    def test_a_page_read_still_flips_rows_to_live(self):
+        text, rep = self.run_it(truth("0.81.0"))
+        self.assertEqual(status_of(text, "F1")[1], "Live")
+
+
+class ReadRun(unittest.TestCase):
+    """store-truth-api (R-1074): the scheduled read goes red only when Play's API cannot be read."""
+
+    def read(self, html, tracks, prev=None):
+        import contextlib
+        import io
+        import json
+        import tempfile
+        from unittest import mock
+        m = st()
+
+        def fake_tracks():
+            if isinstance(tracks, Exception):
+                raise tracks
+            return tracks
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, "truth.json")
+            if prev:
+                with open(out, "w", encoding="utf-8") as f:
+                    json.dump(prev, f)
+            env = {"GITHUB_STEP_SUMMARY": os.path.join(d, "summary.md"), "GITHUB_OUTPUT": os.path.join(d, "out.txt")}
+            buf = io.StringIO()
+            with mock.patch.object(m, "fetch_page", lambda: html), mock.patch.object(m, "read_tracks", fake_tracks), \
+                    mock.patch.dict(os.environ, env), contextlib.redirect_stdout(buf):
+                rc = m.main(["--read", "--out", out])
+            written = m.load_truth_file(out)
+        return rc, (None if prev and written == prev else written), buf.getvalue()
+
+    def test_no_version_page_and_a_readable_api_write_an_api_only_read(self):
+        rc, t, log = self.read(PAGE_NO_VERSION, prod(rel(85000)), PROVEN_10_DEC)
+        self.assertEqual(rc, 0)
+        self.assertEqual((t["phone_live"], t["phone_live_source"]), ("0.81.0", "api only"))
+        self.assertEqual(t["phone_production_completed"], "0.85.0")
+        self.assertIn("::warning title=Store read: api only::", log)
+        self.assertNotIn("::error", log)
+
+    def test_a_page_not_fetched_after_a_page_read_keeps_the_proven_version(self):
+        rc, t, log = self.read(None, prod(rel(85000)), PROVEN_10_DEC)
+        self.assertEqual(rc, 0)
+        self.assertEqual(t["public_page"]["reason"], st().WHY_PAGE_FETCH)
+        self.assertEqual(t["phone_live"], "0.81.0")
+
+    def test_an_api_that_cannot_be_read_is_red_and_writes_nothing(self):
+        rc, t, log = self.read(PAGE_NO_VERSION, RuntimeError("no Play key"), PROVEN_10_DEC)
+        self.assertEqual(rc, 1)
+        self.assertIsNone(t)
+        self.assertIn(st().WHY_API, log)
+
+    def test_no_completed_production_release_is_red_and_writes_nothing(self):
+        rc, t, log = self.read(PAGE_141, [{"track": "internal", "releases": [rel(85000)]}])
+        self.assertEqual(rc, 1)
+        self.assertIsNone(t)
+        self.assertIn(st().WHY_NO_PROD, log)
+
+    def test_a_page_with_a_version_keeps_the_page_rule(self):
+        rc, t, log = self.read(PAGE_141, prod(rel(81000)))
+        self.assertEqual(rc, 0)
+        self.assertEqual((t["phone_live"], t["phone_live_source"]), ("0.80.0", "public page and API"))
+        self.assertNotIn("::warning", log)
 
 
 if __name__ == "__main__":

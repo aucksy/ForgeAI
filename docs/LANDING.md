@@ -36,9 +36,14 @@ or changed test file alone. Turn it on once per clone: `git config core.hooksPat
 checkout on the laptop has it; every worktree of it shares it). Never push with `--no-verify`.
 
 **Owed locks expire (R-993, owner 11 Dec 2026):** every row of `docs/qa/test-faults.jsonl` whose lock is `owed:` is
-due 7 days after its date (rows from before 11 Dec: 7 days after 11 Dec). Once one is overdue, the robot holds every
-other land branch ("held: ... TF-nnn ...") until a branch builds an overdue lock (the check, plus its commit as the
-row's lock). Release branches and a tip that says `Fixes red: <run>` still land. See what is due:
+due 7 days after its date (rows from before 11 Dec: 7 days after 11 Dec). Once one is overdue, the robot holds each
+land branch whose own files touch that lock's area ("held: ... TF-nnn ..."; wait-guard, 17 Dec 2026): a phone test
+fault holds branches that change app code or phone tests (apps/mobile/src/, apps/dashboard/src/,
+apps/dashboard/e2e-live/, apps/mobile/qa/, .maestro/); another test fault, branches that change apps/, deploy/,
+packages/, supabase/ or a .test/.spec file; a card fault, branches that change docs/changes/; a checker fault,
+branches that change checks; any other cause, every branch. It holds them until a branch builds that lock (the
+check, plus its commit as the row's lock). Release branches and a tip that says `Fixes red: <run>` still land. See
+what is due:
 `python scripts/ci/test_faults.py report` (each OWED line shows its due day) or `test_faults.py overdue`.
 
 ## Phone tests before landing (R-1067, 16 Dec 2026)
@@ -67,3 +72,42 @@ runs and starts new ones. What you do:
   same branch, so a hand trial and the robot's trial cancel each other.
 
 Release branches (land/release-*) and branches without app or phone-test files land as before.
+
+## Faster build check (R-1068, 17 Dec 2026)
+
+- The build check runs as parallel jobs: `check` (quick lints), `mobile`, `mobile-zones`, `panel`, `journeys (1 of 3)`
+  to `journeys (3 of 3)`; the last part to end joins their pictures into one download. It takes about 8 to 10
+  minutes. A RED line from the robot names the job.
+- On a land/ branch a newer push stops the older build check of that branch. Push again freely; only the newest
+  commit can land.
+- On a land/ branch with no "Phones-skip:" or "Fixes red:" line, no "Journeys-checked:" line is needed: the build
+  check lists the journeys a change reaches, and the robot runs them on the branch before it lands (phone tests
+  before landing, above). A release branch, a skip line or a direct push to main still needs the journey updated or
+  a "Journeys-checked:" line.
+- The pre-push check always runs a quick step when the push changes a file that step reads (the fault log, the
+  tracker, the cards, the fixed-dates allow list), however long it took on the laptop before, up to 2 minutes.
+- The robot reports its GitHub API calls. Under 300 calls left in the hour, a branch with no push for 3 days is
+  "parked": only the robot's timer runs (set to every 15 minutes) read it. Under 100 calls left, the robot starts no
+  phone run until a later run; it still cancels phone runs that test an older push.
+
+## A clash in the fault log's numbers (machine-wait, 18 Dec 2026)
+
+Each fault in docs/qa/test-faults.jsonl has its own number, and a new number is 1 more than the highest on main
+and on every land/ branch. A push whose fault log uses a number main holds for another fault stops with "the fault
+log's numbers clash with main's". A rebase conflict in docs/qa/test-faults.jsonl:
+keep both sides' lines, finish the rebase, run python3 scripts/ci/test_faults.py renumber, commit, push. renumber
+prints every number it changed and every line it rewrote; commit messages keep their old numbers.
+
+## Landing train (F406 change 11, 18 Dec 2026)
+
+- An Android phone run (qa-device.yml) on a land/ branch that ends red with no APP BUG row re-runs its failed jobs
+  once by itself, within 15 minutes; an app bug never re-runs, and iPhone and journeys runs keep the old rule (they
+  re-run only when every red is a cloud machine fault). Attempt 1 stays red in the record, and a part that turns
+  green is listed flaky.
+- While work waits, every robot run arms the next one 28 minutes later (land-rearm.yml), so a waiting branch is
+  looked at at least every 30 minutes. Deleting docs/LAND-PAUSED.md on main wakes the robot at once.
+- Cancel a robot phone run only with python scripts/ci/cancel_run.py <run id> --who <your chat session id or owner>
+  --why "<reason>". It writes who and why on the run's commit; the robot then waits for a new push or a re-run
+  instead of starting the run again. A guard on his laptop refuses a plain gh run cancel of such a run.
+- The crash scan allows the app's own server-fallback line in a part that passed (at most 2 events a test piece; a
+  canceled fetch is listed but never counted) and lists each one under "Server fallbacks" in scan.txt.

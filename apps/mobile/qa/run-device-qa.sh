@@ -30,14 +30,26 @@ log() {
   case "$*" in "part "*" start"*|"gate part "*" begins"*) qa_failfast ;; esac
   echo "[qa] $*" | tee -a "$OUT/timeline.txt"
 }
+# R-1069 (critic round 3): bash runs this when it cannot find a command or function (a part or helper function moved
+# below its call, renamed or deleted). It runs in a subshell, so it cannot set status: it leaves a line in
+# not-found.txt, and the run's end turns red on it (the last lines of this file).
+rm -f "$OUT/not-found.txt"
+command_not_found_handle() {
+  echo "[qa] COMMAND NOT FOUND: $1" | tee -a "$OUT/timeline.txt" >&2
+  echo "$1" >> "$OUT/not-found.txt"
+  return 127
+}
 # 12 Nov 2026 (owner, 11 Nov: "fail fast"): with QA_FAILFAST=1 (every piece of a whole run, qa-device.yml) the
 # emulator stops before the NEXT part once a part failed, instead of running the rest for hours; the matrix
 # then cancels the other shards of the round. The failed part still finishes (its screenshot, hierarchy and
 # FAILED line), and the evidence so far is uploaded. Checked where every part starts (its "part X start" line).
 qa_failfast() {
-  [ "${QA_FAILFAST:-}" = 1 ] && [ "${status:-0}" != 0 ] || return 0
+  [ "${QA_FAILFAST:-}" = 1 ] || return 0
   # R-884 (T-03): inside a u-part that may still run again whole (upart below), fail fast waits for its end.
   [ -z "${UPART:-}" ] || return 0
+  # R-1069: a red u-part keeps status as it was and goes on UPART_REDS (upart below)
+  [ -z "${UPART_REDS:-}" ] || status=1
+  [ "${status:-0}" != 0 ] || return 0
   echo "[qa] FAIL FAST: a part failed (the FAILED line above); this emulator stops here, before the next part." | tee -a "$OUT/timeline.txt"
   if [ -n "${QA_SHARD_LIST:-}" ]; then
     printf 'parts=%s\nextra=%s\nstatus=%s\nstopped=fail-fast\n' "$QA_SHARD_LIST" "${QA_EXTRA_LIST:-}" "$status" > "$OUT/shard-done.txt"
@@ -129,14 +141,28 @@ maestro() {
   else
     command maestro "$@"; rc=$?
   fi
+  # machine-wait (F406 change 10): newer Maestro says "Device server died" (run 50126116294, 17 Dec 2026), and
+  # "Failed to bind to address" is a busy driver port; both are driver deaths. part_u731 and part_u775 (R-1069: they
+  # never run twice) declare QA_ONE_TRY_PART as a local, so in them the flow runs again only when it took no step:
+  # no commands*.json under --test-output-dir holds a COMPLETED or WARNED step. A call with no --test-output-dir
+  # there has no proof, so it does not run again.
   if [ "$rc" -ne 0 ] \
-     && { grep -q "DeviceServerDiedException\|MaestroDriverStartupException" "$said" 2>/dev/null \
-          || { [ -n "$out" ] && grep -q "DeviceServerDiedException" "$out" 2>/dev/null; }; } \
+     && { grep -q "DeviceServerDiedException\|MaestroDriverStartupException\|Device server died\|Failed to bind to address" "$said" 2>/dev/null \
+          || { [ -n "$out" ] && grep -q "DeviceServerDiedException\|Device server died" "$out" 2>/dev/null; }; } \
      && ! grep -q "Assertion is false\|Element not found\|No visible element" "$said" 2>/dev/null \
      && ! { [ -n "$out" ] && grep -q "Assertion is false\|Element not found" "$out" 2>/dev/null; }; then
-    log "Maestro's phone driver died or did not start before the flow ran ($(basename "${out:-maestro}")); freeing it and running the part once more"
-    free_maestro
-    command maestro "$@"; rc=$?
+    if [ -n "${QA_ONE_TRY_PART:-}" ] \
+       && { [ -z "$tod" ] || grep -rqsE '"status" *: *"(COMPLETED|WARNED)"' --include='commands*.json' "$tod"; }; then
+      log "Maestro's phone driver died in one-try part $QA_ONE_TRY_PART after the flow took a step, or with no step record to read ($(basename "${out:-maestro}")); it is not run again"
+    else
+      if [ -n "${QA_ONE_TRY_PART:-}" ]; then
+        log "Maestro's phone driver died before the flow took a step ($(basename "${out:-maestro}")); this one-try part runs the flow once more because nothing on the phone changed"
+      else
+        log "Maestro's phone driver died or did not start before the flow ran ($(basename "${out:-maestro}")); freeing it and running the part once more"
+      fi
+      free_maestro
+      command maestro "$@"; rc=$?
+    fi
   fi
   # R-884 (T-01, T-02): a red flow says why, next to its FAILED line; a part that did not even start on the
   # home tabs gets the app opened again and one more go (counted: START-STATE RESET).
@@ -1400,6 +1426,10 @@ print(json.dumps({'p_key': key, 'p_base': 0, 'p_records': [{'k': 'member', 'id':
     # "Check in now" checks in with one tap. Quoted for the phone's shell (the ? in the link).
     # R-782 review: f1v = Find my gym (from the verify pop-up) answers with this gym; the Join screen must not
     # offer "Check in now". The QA stand-in answer is set first and cleared after.
+    # TF-129: INV-e's gym message pops up (R-501) and can stay over the screen top for minutes: open and close the
+    # notification shade, which turns a pop-up into a plain notification, before the check-in parts start.
+    adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true; sleep 2
+    adb shell cmd statusbar collapse >/dev/null 2>&1 || true
     for step in f1 f1v f2 f2b f2c f3; do
       case $step in
         f1|f2c) inv_open "https://forgeai.aakashpahuja.in/j/$ci_code" ;;
@@ -1411,7 +1441,8 @@ print(json.dumps({'p_key': key, 'p_base': 0, 'p_records': [{'k': 'member', 'id':
       free_maestro
       log "part INV-$step start (member_check_in probe: $CI_PROBE)"
       # 0048: F2 gives the desk's yes to the typed number as the test gym's owner (js/desk-approve.js).
-      maestro test -e CI_URL="$inv_url" -e CI_APIKEY="$inv_key" -e CI_OWNER_KEY="$ci_session" \
+      # TF-129: CODE too, so checkin-f1.yaml can open this gym's link again after it leaves a left-over gym.
+      maestro test -e CI_URL="$inv_url" -e CI_APIKEY="$inv_key" -e CI_OWNER_KEY="$ci_session" -e CODE="$ci_code" \
         --format junit --output "$OUT/part-inv-$step.xml" --test-output-dir "$OUT/part-inv-$step" "$QA_DIR/checkin-$step.yaml" \
         > "$OUT/part-inv-$step.log" 2>&1 || { status=1; adb exec-out screencap -p > "$OUT/inv-$step-failed.png"; log "PART INV-$step FAILED (part-inv-$step.log, inv-$step-failed.png)"; }
       [ "$step" = f1v ] && inv_open "'mettleup://qa-plan?find=off'"
@@ -4876,7 +4907,7 @@ r775_round() {
   return $rc
 }
 part_u775() {
-  local rc=0
+  local rc=0 QA_ONE_TRY_PART=u775  # machine-wait: maestro() reads it (one-try rule, R-1069)
   mkdir -p "$OUT/feel" "$OUT/uat-release"
   gate_flow u775_seed gate-demo.yaml || { status=1; return 1; }
   # Android 13+: a fresh install has no notification permission until asked; a member who said Allow is the case here.
@@ -4951,7 +4982,7 @@ r731_clock() { grep -oE 'text="[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?"' "$1" 2>/dev/nul
 r919_words() { grep -oE 'workout timer stopped after [0-9]+( h)?( [0-9]+ min| min)?' "$1" 2>/dev/null | head -1; }
 r919_title_at() { grep -oE 'text="Workout paused"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' "$1" 2>/dev/null | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr '[],' '   ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
 part_u731() {
-  local rc=0 auto t0 h0 off i c1 c2 f
+  local rc=0 auto t0 h0 off i c1 c2 f QA_ONE_TRY_PART=u731  # machine-wait: maestro() reads it (one-try rule, R-1069)
   mkdir -p "$OUT/feel" "$OUT/uat-release"
   gate_flow u731_a1 uat-a1.yaml || { status=1; return 1; }
   adb shell input keyevent KEYCODE_HOME
@@ -5533,21 +5564,33 @@ phone_restore() {
   fi
   log "phone put back for the second try: clock $(adb shell date 2>/dev/null | tr -d '\r'), settings$PH_VALS, size ${PH_SIZE:-default}, density ${PH_DENS:-default}, dark mode ${PH_NIGHT:-?}"
 }
+UPART_REDS=""  # R-1069: the u-parts that ended red (upart); the run ends red when any did (its last lines)
 upart() {  # $1 = u-part name, $2 = its function (named on the line for flows_to_check.py): runs it, and once
   # more whole when the first try is red (T-03)
-  local n="$1" fn="${2:-part_$1}" up prev first f w0
+  local n="$1" fn="${2:-part_$1}" up prev first f w0 rc
   up=$(echo "$n" | tr '[:lower:]' '[:upper:]')
   log "gate part $up begins"
-  case " $NO_RETRY " in *" $n "*) "$fn"; return ;; esac
+  # R-1069: a NO_RETRY part runs once, with its own status like any u-part, and ends with a line of its own
+  case " $NO_RETRY " in *" $n "*)
+    prev=$status; status=0
+    "$fn"; rc=$?
+    [ "$rc" != 127 ] || { status=1; log "PART $up FAILED: its function $fn was not found (exit 127)"; }
+    if [ "$status" = 0 ]; then log "PART $up PASSED on its first try (it never runs twice)"; status=$prev; return 0; fi
+    log "NO RETRY $up: red on its only try (this part never runs twice)"
+    UPART_REDS="$UPART_REDS $n"; status=$prev; return 1 ;;
+  esac
   prev=$status; status=0; UPART=$n; UPART_APPBUG=0; UPART_FLOWS=""
   phone_snapshot
   # R-1070: count the WHY lines before the first try, so "first" below is this part's own (or empty: part X)
   w0=$(grep -c "\[qa\] WHY " "$OUT/timeline.txt" 2>/dev/null); w0=${w0:-0}
-  "$fn"
-  if [ "$status" = 0 ]; then UPART=""; status=$prev; return 0; fi
+  "$fn"; rc=$?
+  # R-1069 (critic round 2, A3): a part function the runner cannot find (moved below its call, renamed) is red
+  [ "$rc" != 127 ] || { status=1; log "PART $up FAILED: its function $fn was not found (exit 127)"; }
+  # R-1069: the release gate counts a u-part of a red piece only from this green end line (or FLAKY below)
+  if [ "$status" = 0 ]; then log "PART $up PASSED on its first try"; UPART=""; status=$prev; return 0; fi
   if [ "$UPART_APPBUG" = 1 ] || [ "${QA_RETRY:-1}" = 0 ]; then
     [ "$UPART_APPBUG" = 1 ] && log "NO RETRY $up: the first try showed an APP BUG (the WHY line above)"
-    UPART=""; status=1; return 1
+    UPART=""; UPART_REDS="$UPART_REDS $n"; status=$prev; return 1
   fi
   first=$(grep "\[qa\] WHY " "$OUT/timeline.txt" 2>/dev/null | tail -n +$((w0 + 1)) | tail -1 | sed 's/^\[qa\] WHY //' | cut -c1-300)
   log "RETRY $up: the part failed once (${first:-see the FAILED line above}); the phone is put back and the whole part runs once more from its own start"
@@ -5559,7 +5602,8 @@ upart() {  # $1 = u-part name, $2 = its function (named on the line for flows_to
   done
   phone_restore
   status=0; UPART_APPBUG=0; UPART_FLOWS=""
-  "$fn"
+  "$fn"; rc=$?
+  [ "$rc" != 127 ] || { status=1; log "PART $up FAILED: its function $fn was not found (exit 127)"; }
   UPART=""
   if [ "$status" = 0 ]; then
     log "FLAKY $up: failed on the first try, passed when the whole part ran again; not a blocker (qa-out/flaky.jsonl)"
@@ -5568,7 +5612,8 @@ upart() {  # $1 = u-part name, $2 = its function (named on the line for flows_to
     return 0
   fi
   log "PART $up FAILED TWICE (the first try is kept in try1/)"
-  status=1
+  # R-1069 (critic round 2, A1): status stays what it was outside the u-parts; the run ends red through UPART_REDS
+  UPART_REDS="$UPART_REDS $n"; status=$prev
   return 1
 }
 qa_runs u701 && ! qa_runs uat && { upart u701 part_u701; }
@@ -6335,6 +6380,15 @@ python3 "$QA_DIR/qa_report.py" scan "$OUT" | tee -a "$OUT/timeline.txt"
 # Every step Maestro did not run (a conditional whose condition was false, an optional tap whose
 # target was not on screen), as SKIPPED lines in the timeline (audit QA-10).
 python3 "$QA_DIR/qa_report.py" skipped "$OUT" | tee -a "$OUT/timeline.txt"
+# R-1069 (critic round 2, A1): a red u-part left status as it was (upart), so this line says whether anything OUTSIDE
+# the u-parts failed (start-up, an old part, a fixture, the crash scan above): the release gate counts a green u-part
+# end line of a red piece only when it says 0. Then the run ends red when any u-part was red. Critic round 3: a
+# command the shell could not find anywhere in the run counts as outside the u-parts (every part of the piece again).
+if [ -s "$OUT/not-found.txt" ]; then
+  status=1; log "COMMAND NOT FOUND in this run: $(sort -u "$OUT/not-found.txt" | tr '\n' ' ')"
+fi
+log "status outside the u-parts: $status (red u-parts:${UPART_REDS:- none})"
+[ -z "${UPART_REDS:-}" ] || status=1
 log "done, status $status"
 if [ -n "$QA_SHARD_LIST" ]; then
   printf 'parts=%s\nextra=%s\nstatus=%s\n' "$QA_SHARD_LIST" "$QA_EXTRA_LIST" "$status" > "$OUT/shard-done.txt"

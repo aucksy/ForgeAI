@@ -16,6 +16,7 @@ This folder answers one question: **where do our hours go when we test and relea
 
 A panel test or iPhone flow that passes on its second try is not a red run: the run summary lists it as FLAKY. Protected tests get no second try. An unexplained red needs a verdict within 2 days, or pushes stop.
 - 16 Dec 2026 (R-1067, openspec/changes/phones-before-landing): the landing robot runs the phone, iPhone and journey tests a change touches on its branch, on both phone sizes, and lands it only after they pass.
+- 17 Dec 2026 (R-1068, openspec/changes/faster-check): the build check runs as parallel jobs (about 8 to 10 minutes, was 35-39), a notes push runs the check that reads it, and the landing robot stays inside GitHub's API budget.
 
 ## Words used here
 

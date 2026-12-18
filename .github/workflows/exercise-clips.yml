@@ -1,6 +1,6 @@
 # Exercise demo clips: render recipes in tools/exercise-anim/specs with Blender (Cycles, CPU) and
 # publish the WebP/MP4/poster files to the "exercise-clips" release. Manual runs only.
-# Local runs on the owner's laptop take ~12 min per clip; here each clip is its own job (up to 20 at once).
+# Local runs on the owner's laptop take ~12 min per clip; here each clip is its own job (up to 20 at once: half of GitHub Pro's 40, so build checks keep the rest).
 name: exercise-clips
 
 on:

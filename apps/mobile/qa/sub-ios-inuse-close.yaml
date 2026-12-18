@@ -5,6 +5,9 @@
 # In use opens BY ITSELF 0.3 s after a rest starts on a machine, cable, barbell or bench move (R-304).
 appId: com.mettleup.app
 ---
+# 2 s on purpose: loops call this each round (sub-ios-rest-short.yaml), and 5 s per round let a 90 s rest run out
+# (run 49940427270 attempt 2). TF-119 (17 Dec 2026): a flow that needs a longer look waits for In use itself
+# before it calls this (ios-rest-alert-denied.yaml).
 - extendedWaitUntil:
     visible: '.*[Ii]n use\. .*Back in .*'
     timeout: 2000

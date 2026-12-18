@@ -34,6 +34,17 @@ About 80 minutes of that was waiting for the robot, not testing.
 - A light robot path for map-only branches (review C1 of keep-system-map-current; waits for the owner's yes).
 - The robot can wait for main's own check to finish when main moved only by paperwork, instead of a new full check. Its log line should then say "main's check still runs", not "code".
 - The weekly map run starts on Monday at 04:00 IST, when few other pushes land, so a rebase is less likely.
+## 17 Dec 2026: flaky-fence change, whole iPhone run on land/flaky-fence
+
+| What happened | Time lost | Cause | Waste? |
+|---|---|---|---|
+| iPhone whole run 49861271417: 4 of 5 groups got no Mac in attempt 1, 2 of them again in attempt 2, and the launch group again in attempts 4 and 5 (GitHub: "not acquired by Runner of type hosted even after multiple attempts"). Re-run 4 times. | ~6 h of waiting | Cloud problem (no macOS runner free) | Yes |
+| iPhone whole run 49861271417 attempt 2: plus-life (big iPhone, dark) red; the simulator ended the app in the background (new app process 97464, no crash report). Passed on attempt 4 with no change. First numbered TF-118 in the fault log; moved here because one run has one row there (TF-119). | ~78 min (the plus job of attempt 2) | Cloud problem (simulator) | Yes |
+| Robot's iPhone phone run 49940427270 (7a7839b4a): the build got no Mac in attempt 1; re-run. Proof trial 49966409343 also got no Mac in attempt 1 (about 22 min, 03:17 to 03:39 UTC); re-run. | ~5 h until the re-run, plus ~22 min | Cloud problem (no macOS runner free) | Yes |
+| Proof trial 49948163887 (task 6.4a): I picked ios-full-workout as the "later flow", but it runs in the workout job, not after ios-first-screens, so the trial proved no later flow; a second trial (49966409343) was needed. Its workout job was also red from a cloud fault (R-731 small iPhone: Maestro's driver did not start). | ~50 min | Process (wrong flow pick) | Yes |
+| CI 50013122060 (robot rebase 3bf4b7e07): razorpay-test-mode red; Razorpay's test API answered 429 'Too many requests'. Re-run of the failed job passed (TF-135). | ~10 min | Outside service (Razorpay test mode) | Yes |
+| Robot Android run 50012002281: every flow passed, but the crash scan caught one 'server ... failed (no answer)' line from the emulator's network. Re-run passed, 14:46 to 17:05 UTC (TF-136). | ~2 h 20 min | Cloud problem (emulator network) | Yes |
+| Robot iPhone trial 50012009862: attempt 1 red (r731 driver did not start; r858 gym step hit its 32 min limit), attempt 2 cancelled, attempt 3 workout job got no Mac; attempt 4 passed at 18:55 UTC (TF-137). | ~10 h from the first red to green | Cloud problem (simulator speed, no macOS runner free) | Yes |
 
 ## 16 Dec 2026 (morning): release 0.85.0 sent to Play internal testing
 
@@ -132,3 +143,82 @@ each plan push counted as code: the robot rebased every waiting branch and ran i
 reads openspec/ (checked 17 Dec: `git grep openspec` in scripts, .github, apps tests, packages and deploy finds
 nothing), so a plan push would land at once instead of starting a build check on every waiting branch. Planned as OpenSpec change plans-are-paperwork (card R-1076, 17 Dec 2026); it also lets the robot look past fix-me list saves, which start no build check.
 (3) The robot crash: change 2's tasks 6.1a-6.1b (planned 17 Dec 05:40 IST, main 90259bb90). The robot prints GitHub's reason, one branch never stops it, and the fix goes straight to main through the emergency door of docs/LANDING.md, because the robot cannot land anything while it crashes. Lesson for every robot change: its plan names the branches already waiting (cut before the change) as a user state, and its proof runs `land.py status` on them before it lands.
+
+## 17-18 Dec 2026: the preview test app (F408, card R-1071) took 17 hours to land
+
+**The clock (UTC):** my last push to land/preview-phone-builds at 10:28 on 17 Dec (fed3c13c8). The robot landed it at
+03:35 on 18 Dec (main 067902a97 -> 654f3f73b). Every build check (ci.yml) on the branch after that push was green:
+10 runs, from 50031684105 to 50216878887. No test was faulty. The time went to the cloud and to the process.
+
+| What happened | Time lost | Cause | Waste? |
+|---|---|---|---|
+| The two phone runs (50036724269 emulator, 50036727912 owner phone) were started at 10:57, but most test jobs only got a machine between 13:00 and 14:05. | ~2 h | Cloud: the phone queue was full of other branches' whole phone rounds | Partly |
+| One job in each run went red: owner 8-uat-e (UATF203) and emulator 4-workout (UATR630SHORT). In both, the app logged "our server address ... failed (no answer)" while the flow was meant to be online, so the crash scan counted it. The emulator job also saw a blank screen. Main's own phone run (49954327954) and other branches were red the same day. `gh run rerun --failed` passed both (emulator attempt 2 at 21:34, owner attempt 3 at 23:06). | ~4 h 30 min (red at 15:32 and 16:49, green at 21:34 and 23:06) | Cloud: the emulator's network dropped; a slow emulator | Yes |
+| My background watcher looked for a red run created after the watcher started. These runs were created at 10:57, so it missed the red, and I found it only at 18:56. | ~2 h 10 min of the row above | Process: my watcher's filter was wrong (fixed: it now reads each run's own state) | Yes |
+| The owner-phone rerun (attempt 2) was cancelled at 19:42 in the middle of part U709. No robot run says it cancelled it, so the whole run was cancelled from outside. | ~30 min | Process: unknown (maybe a session that cleans up old-commit runs; this run tests an older commit with the same change key) | Yes |
+| Main moved by code 9 times while the branch waited, so the robot rebased it and ran the build check again each time (runs 50048124274 to 50216878887; 11 min to 2 h 12 min each). | ~8 h 45 min of build-check time, queue waits included; the landing waited for the last one | Process: one landing at a time; every code landing restarts the others | Partly |
+| The build check on c99bb221e was green at 23:43, but no robot run started until I started one by hand at 01:14. Its timer (every 15 min) did not run between 23:31 and 01:14, and a build check that the robot starts never wakes the robot. | ~1 h 30 min | Process: GitHub's schedule did not run; the robot's own runs start no workflow | Yes |
+
+**Fix:** (1) My watchers read each run's own state, not when it was created. (2) A builder whose branch is green and
+sees no robot run for 20 minutes starts one: `gh workflow run land.yml --ref main`. (3) The planning chat decides
+whether the robot's missed timer and the cancelled run need their own tracker row.
+
+## 18 Dec 2026: archive of release-gate-per-test (card R-1069), land/archive-release-gate-per-test
+
+| What happened | Time lost | Cause | Waste? |
+|---|---|---|---|
+| The build check on b3ff020d6 (run 50219481635) went red in the "database" job only: "failed to bind host port 0.0.0.0:54322/tcp: address already in use", 3 tries, then "R-920: supabase start failed 3 times on a busy port". The branch changes only notes and specs, so no test was faulty. I ran `gh run rerun 50219481635 --failed`. | ~1 h (red at 03:49, found when my watcher timed out) | Cloud: the runner already had port 54322 in use | Yes |
+| My older watcher only printed the robot status when it timed out, so I saw the red late. | part of the row above | Process: the watcher waited for main, not for a red run | Yes |
+
+**Fix:** my watchers now also stop on a red `land.py status` line, not only on a landing.
+
+## 18 Dec 2026: part 1b waited 16 hours for an owner yes nobody showed him (card R-1097)
+
+**The clock (IST):** 17 Dec 20:26, the main chat told him plan 1b (desk-adds-missing-member, F400, F425, F426) needs
+his answers. Its 3 questions and design board were then ready, with "Owner yes: (waiting)" in its Gate. 6 later
+replies (18 Dec 00:43 to 12:34) said "Needs you: Nothing now". 18 Dec 12:38, he asked what happened to his
+back-button report (F426). 12:41, his yes: "Yes all 3 picks".
+
+| What | Time lost | Cause |
+|---|---|---|
+| His yes on 1b came about 16 hours later than it could have | 0 build hours so far: 1b builds after 1a lands and after F396, and 1a has not landed. His time: about 5 minutes to remember and ask. One extra turn of the main chat (about 250k tokens of context). | Process: "Needs you" was written from the newest side-session note, not from a live read of every open Gate. The 3 tracker rows said "waiting for your yes" only in their Details text, with status Planned and no Decide entry, so his "Waiting for you" list did not show it. No check compared "Needs you" with the open Gates. |
+
+**Fix (DONE 18 Dec 2026, his yes "Yes, change the check"):** the existing "Needs you" check (needs_you_guard, a Stop hook) also reads
+every Gate on origin/main with "Owner yes: (waiting)". If the reply's "Needs you" leaves one out, the reply is
+stopped once and the list is shown. Proof: on main d86f87d50 the read prints desk-adds-missing-member; after R-1097 it
+prints none.
+
+## 18 Dec 2026: GitHub left queued jobs without a machine for about 4.5 hours (land/gym-card-offline-line)
+
+Cloud delay, not a faulty test. Robot phone runs 50203975581 and 50203977802 and iPhone builds 50203980061 and
+50203982274 were all queued from 01:46 UTC. CI 50213339700 sat queued for 5 hours until it was cancelled and started
+again at about 07:00 UTC. GitHub status showed no incident, and only 12 of the 40 jobs were running. One cancelled
+check also waited 68 minutes for a machine for its last job.
+
+| What | Time lost | Cause |
+|---|---|---|
+| Robot phone runs and iPhone builds for land/gym-card-offline-line | about 4.5 hours | Queued jobs were never given a machine; a GitHub-side stall |
+| CI 50213339700 | about 5 hours, until cancelled and restarted | Same stall |
+
+**Fix next time:** a plain CI run stuck in the queue is cancelled and started again after 60 minutes. Change 11's robot
+re-arm does not cover this, so it goes to the weekly review.
+
+## 18 Dec 2026: F438 part A (card R-1088), preview/pick-exercises-by-body-part
+
+| What happened | Time lost | Cause | Waste? |
+|---|---|---|---|
+| The build ran its new phone parts in the cloud before the owner had the Preview app: Android part UF438A 4 times (50220827553, 50238638523, 50256013604, 50275887354) and the iPhone Plus trial group 3 times (50220842660, 50238655996, 50256032958). His rule preview-before-long-tests (17 Dec) says his "looks good" starts the long cloud tests. | About 10 hours of phone-run time (591 minutes in 7 finished runs; the GitHub robot started a second attempt of 50275887354 at 11:20 UTC), 6 of those runs red from faulty tests (counted in time-lost-to-faulty-tests.md) | Process: the plan put the phone proofs (tasks 6.1, 6.2) before the Preview (task 8.1); preview.yml reached main at 03:35 UTC, after the branch was cut; nothing refuses a phone run on a preview/ branch before his "looks good" | Yes |
+| The Preview app could build only after main was merged into the branch (5dff7fce0). | About 15 minutes | Process: the branch was cut from a main without preview.yml | Partly |
+| Two pushes were refused on the laptop (the phone-shard test, then a merge commit with no card id). | About 10 minutes | Process: the checks worked as meant | No |
+| The GitHub robot started a second attempt of red run 50275887354 at 11:20 UTC on the same old flow, so it could only go red again. The build chat saw it at 11:26 UTC and asked the owner whether to stop it, instead of stopping it; the main chat stopped it at 11:44 UTC. | About 25 minutes of phone-run time (11:20 to 11:44 UTC), about 18 of them after the build chat saw it | Process: the build chat took a commit title ("only the bot or the owner can name a cancel", landing-train R-1091) as a rule for every run. The cancel guard covers only robot runs on land/ branches, and even those may be stopped with cancel_run.py. A robot also re-ran a red phone part on its own. | Yes |
+
+**Fix:** the faulty-tests chat (F406 change 12, his yes 18 Dec 2026 16:22 IST) also weighs a check that refuses a phone run on a preview/ branch before his "looks good"; plans put the Preview task before any phone proof. A chat stops a run it knows will fail and reports it (the GitHub stop command for a preview/ run; cancel_run.py --who --why for a land/ robot run); the faulty-tests chat was told that a robot re-runs a red phone part on its own.
+
+## 18 Dec 2026: test fix R-1089 (land/tf129-popup-cover) waited on log-file conflicts
+
+| What happened | Time lost | Cause | Waste? |
+|---|---|---|---|
+| Test fix R-1089 (land/tf129-popup-cover): both phone runs were green by about 13:30 IST (owner run 50219836127 passed on its re-run), but main had new rows at the end of docs/qa/test-faults.jsonl and docs/TIME-LOST/time-lost-to-faulty-tests.md. The robot cannot rebase a conflict, so it kept saying "rebase" until my watcher timed out at 16:48. Second time today on this branch. I rebased by hand to c1802e125. | ~3 h | Process: two branches that each add a row to the same end of a log file always conflict; the robot does not merge them | Yes |
+
+**Fix idea (for the planning chat, not built):** mark the two append-only logs `merge=union` in .gitattributes, so a
+rebase keeps both new rows by itself. Rows that edit an older line still need a hand merge.

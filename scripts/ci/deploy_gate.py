@@ -16,6 +16,9 @@ without this check (there is no skip switch). It:
      this Worker since its last deploy-<name>-* tag (or, before the first one, the last app release) must have
      every gate of its lane before G7 done with evidence, unless its switch is proven off for "web";
   3. on PASS tags HEAD deploy-<name>-<UTC time> and pushes the tag: the next deploy judges only newer commits.
+R-1075 (fixlist-per-kind): a panel deploy also reads the admin panel part (kind panel) of docs/qa/fix-me.json on
+origin/main: a flaky panel test listed for more than 7 days stops it (fix the test). The phone and iPhone parts
+never stop a deploy, and a flaky panel test never stops the app release.
      (A gate pass means every card up to here was judged, so a deploy that then fails loses nothing.)
 
 Run: python scripts/ci/deploy_gate.py panel|hq|gate      (exit 0 = deploy may go on)
@@ -26,6 +29,7 @@ from __future__ import annotations
 import io
 import contextlib
 import datetime
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -60,6 +64,23 @@ def tag_name(name: str, now: datetime.datetime | None = None) -> str:
     return f"deploy-{name}-{t}"
 
 
+def fixme_problems(text: str, today: str) -> tuple[list[str], list[str]]:
+    """PURE. R-1075: (lines to print, problems that stop the deploy) from the text of docs/qa/fix-me.json: its admin
+    panel part (kind panel) only. A list it cannot read stops the deploy (a check that cannot read never passes)."""
+    import fix_me
+    try:
+        data = json.loads(text)
+        if not isinstance(data, dict):
+            raise ValueError("not a JSON object")
+    except ValueError as e:
+        return [], [f"could not read docs/qa/fix-me.json on origin/main ({e}): run git fetch and deploy again"]
+    shown = [l for l in fix_me.report_lines(data, today, "panel") if not l.startswith("BLOCKS: ")]
+    blocks = fix_me.blockers(data, today, "panel")
+    if blocks:  # each block is printed once, as a FAIL line; then the way out
+        shown.append(fix_me.FIX_STEPS)
+    return shown, blocks
+
+
 def main(argv: list[str]) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
@@ -84,6 +105,16 @@ def main(argv: list[str]) -> int:
         print(f"FAIL: {p}")
     if problems:
         return 1
+    if name == "panel":  # R-1075: the admin panel part of the fix list (never the phone or iPhone parts)
+        import fix_me
+        code, text = git("show", "origin/main:docs/qa/fix-me.json")
+        shown, blocks = fixme_problems(text if code == 0 else "", fix_me.today_ist())
+        for line in shown:
+            print(line)
+        for b in blocks:
+            print(f"FAIL: {b}")
+        if blocks:
+            return 1
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         rc = cc.main(["--release", "--head", head, "--deploy", name, "--cards-ref", "origin/main"])

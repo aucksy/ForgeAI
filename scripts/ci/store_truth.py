@@ -6,6 +6,13 @@ waits for Publish (managed publishing; Google issue tracker 208842993). So:
   * "what every member gets" (the LIVE phone version) = the LOWER of what the public Play page serves and the
     newest production release Play's API calls completed. A staged rollout or a release waiting for Publish
     never counts.
+  * When the page shows no single version (since 10 Dec 2026 Play shows "Varies with device"; the cause is not
+    proven), a read is "api only" (store-truth-api, R-1074): phone_live stays the last version a page read proved
+    (phone_live_proven_at), never above Play's production, and Play's newest completed production release is written
+    as phone_production_completed. So every reader of phone_live, old copies of this file included, moves rows only
+    on a version members were proven to have. Newer phone rows wait for a hand move written "Published in vX (Play
+    Console Publishing overview, D Mon YYYY).", which check_claims holds to Play's production. Only a track list that
+    cannot be read (or holds no completed production release) makes a read fail.
   * docs/release/store-truth.json holds that read. Only .github/workflows/store-truth.yml writes it.
   * The tracker (scripts/owner_inbox_page.py, mark_shipped) moves a backlog row to Live only on a fresh read
     (7 days or less) that serves the row's version, and moves a row it wrongly flipped back.
@@ -54,6 +61,13 @@ WHY_PAGE = "the public Play page did not show one version (page changed, or 'Var
 WHY_PAGE_FETCH = "the public Play page could not be fetched"
 WHY_API = "Play's track list could not be read"
 WHY_NO_PROD = "Play's track list shows no completed production release for the phone"
+# store-truth-api (R-1074, F406, 17 Dec 2026): where this read's phone version came from.
+SOURCE_PAGE = "public page and API"
+SOURCE_API = "api only"
+API_ONLY_LINE = ("the public Play page shows no single version, so Play's API is the only source; under managed "
+                 "publishing a completed release can still wait for Google's review or Publish")
+HAND_MOVE = "Published in {tag} (Play Console Publishing overview, D Mon YYYY)."
+PUBLISHED_RE = re.compile(r"^Published in v?(\d+\.\d+\.\d+)")
 
 
 # ---------- pure helpers ----------
@@ -97,9 +111,11 @@ def _newest(releases, statuses):
     return max(codes) if codes else None
 
 
-def build_state(page_ver, tracks, read_at):
+def build_state(page_ver, tracks, read_at, page_reason=None, prev=None):
     """The store-truth dict from the page's version and Play's raw track list (None = not read). PURE.
-    Holds no release-note text: only versions, codes, statuses, rollout fractions."""
+    Holds no release-note text: only versions, codes, statuses, rollout fractions. page_reason: why the page gave no
+    version (default WHY_PAGE). prev: the last committed read. With no page version the read is "api only":
+    phone_live is prev's proven version (never above Play's production), phone_production_completed is Play's."""
     summary = None
     prod_done = prod_any = wear_done = None
     rollout = None
@@ -119,9 +135,17 @@ def build_state(page_ver, tracks, read_at):
                         rollout = r.get("userFraction")
             if name == "wear:production":
                 wear_done = _newest(rels, ("completed",))
-    live = None
-    if page_ver and prod_done is not None:
-        live = min(page_ver, version_for_code(prod_done), key=vtuple)
+    completed = version_for_code(prod_done) if prod_done is not None else None
+    live, source, proven_at = None, None, None
+    if completed:
+        if page_ver:
+            live, source, proven_at = min(page_ver, completed, key=vtuple), SOURCE_PAGE, read_at
+        else:
+            source = SOURCE_API
+            carried = (prev or {}).get("phone_live")
+            if carried:
+                live = min(carried, completed, key=vtuple)
+                proven_at = (prev or {}).get("phone_live_proven_at") or (prev or {}).get("read_at")
     waiting = None
     if live and prod_any is not None and vtuple(version_for_code(prod_any)) > vtuple(live):
         waiting = version_for_code(prod_any)
@@ -129,9 +153,12 @@ def build_state(page_ver, tracks, read_at):
         "schema": 1,
         "read_at": read_at,
         "package": PACKAGE,
-        "public_page": {"version": page_ver, "reason": None if page_ver else WHY_PAGE},
+        "public_page": {"version": page_ver, "reason": None if page_ver else (page_reason or WHY_PAGE)},
         "api_reason": None if tracks is not None else WHY_API,
         "phone_live": live,
+        "phone_live_source": source,
+        "phone_live_proven_at": proven_at,
+        "phone_production_completed": completed,
         "phone_production_waiting": waiting,
         "phone_production_rollout": rollout if waiting else None,
         "wear_production": version_for_code(wear_done) if wear_done is not None else None,
@@ -186,7 +213,7 @@ def should_commit(prev, new, now):
     """Commit the new read when what Play serves changed, or the last committed read is 3+ days old. PURE."""
     if not isinstance(prev, dict):
         return True
-    strip = lambda d: {k: v for k, v in d.items() if k != "read_at"}  # noqa: E731
+    strip = lambda d: {k: v for k, v in d.items() if k not in ("read_at", "phone_live_proven_at")}  # noqa: E731
     if strip(prev) != strip(new):
         return True
     when = _read_time(prev)
@@ -269,8 +296,17 @@ def apply_live_truth(text, truth, tag_for, now):
         return text, rep
     live = vtuple(truth["phone_live"])
     wear = truth.get("wear_production")
-    rep["line"] = (f"Store read: phone {truth['phone_live']} live, Wear production {wear or 'none'}, "
-                   f"read {age_text(truth, now)} ago ({truth.get('_source', 'file')}).")
+    api_only = truth.get("phone_live_source") == SOURCE_API
+    done = truth.get("phone_production_completed")
+    if api_only:
+        rep["line"] = (f"Store read: phone {truth['phone_live']} proven on members (public Play page read "
+                       f"{str(truth.get('phone_live_proven_at'))[:10]}); Play's production holds {done} (api only: the "
+                       f"public Play page shows no single version, so newer phone rows move to Live by hand), Wear "
+                       f"production {wear or 'none'}, read {age_text(truth, now)} ago "
+                       f"({truth.get('_source', 'file')}).")
+    else:
+        rep["line"] = (f"Store read: phone {truth['phone_live']} live, Wear production {wear or 'none'}, "
+                       f"read {age_text(truth, now)} ago ({truth.get('_source', 'file')}).")
     lines = text.split("\n")
     for i, group, cells in list(_backlog_rows(text)):
         if len(cells) < 5:
@@ -292,7 +328,15 @@ def apply_live_truth(text, truth, tag_for, now):
                                    "which cannot prove the watch is live (move it by hand after a check)")
                 continue
             if vtuple(tag) > live:
-                rep["held"].append(f"{name}: in {tag}, Play serves {truth['phone_live']} to members")
+                if api_only and done and vtuple(tag) <= vtuple(done):
+                    rep["held"].append(f"{name}: in {tag}; Play's production holds {done} (api only), but the public "
+                                       "Play page shows no single version, so nothing proves members have it. Check "
+                                       "Play Console's Publishing overview, then move it by hand with Details "
+                                       "starting '" + HAND_MOVE.format(tag=tag) + "'")
+                elif api_only:
+                    rep["held"].append(f"{name}: in {tag}, Play's production holds {done or 'no completed release'}")
+                else:
+                    rep["held"].append(f"{name}: in {tag}, Play serves {truth['phone_live']} to members")
                 continue
             cells[2] = " Live "
             cells[3] = " " + ("Released in " + tag + ". " + details).strip() + " "
@@ -304,7 +348,9 @@ def apply_live_truth(text, truth, tag_for, now):
                 cells[2] = " Next release "
                 cells[3] = " " + details[m.end():].strip() + " "
                 lines[i] = "|".join(cells)
-                rep["back"].append(f"{fid}: said v{m.group(1)}, Play serves {truth['phone_live']}")
+                rep["back"].append(f"{fid}: said v{m.group(1)}, " + (
+                    f"proven on members: {truth['phone_live']} (api only)" if api_only
+                    else f"Play serves {truth['phone_live']}"))
     return "\n".join(lines), rep
 
 
@@ -315,16 +361,37 @@ def check_claims(text, truth, now):
     if not fresh:
         return [], f"Store read is {why}: the Live claims were not checked."
     live = vtuple(truth["phone_live"])
+    api_only = truth.get("phone_live_source") == SOURCE_API
+    done = truth.get("phone_production_completed") or truth["phone_live"]
     out = []
     for _, _, cells in _backlog_rows(text):
         if len(cells) < 5 or cells[2].strip() != "Live":
             continue
         m = CLAIM_RE.match(cells[3].strip())
         if m and vtuple(m.group(1)) > live:
-            out.append(f"{cells[1].strip()}: says Live, 'Released in v{m.group(1)}', but Google Play serves "
-                       f"{truth['phone_live']} to members (store read {truth.get('read_at')}). Put it back to "
-                       "Next release; the tracker moves it to Live when Play serves it.")
+            if api_only:
+                out.append(f"{cells[1].strip()}: says Live, 'Released in v{m.group(1)}', but the last version proven "
+                           f"on members is {truth['phone_live']} and Play's production holds {done} (api only, store "
+                           f"read {truth.get('read_at')}). After a check in Play Console's Publishing overview, write "
+                           "it as '" + HAND_MOVE.format(tag="v" + m.group(1)) + "'; otherwise put it back to Next "
+                           "release.")
+            else:
+                out.append(f"{cells[1].strip()}: says Live, 'Released in v{m.group(1)}', but Google Play serves "
+                           f"{truth['phone_live']} to members (store read {truth.get('read_at')}). Put it back to "
+                           "Next release; the tracker moves it to Live when Play serves it.")
+        p = PUBLISHED_RE.match(cells[3].strip())
+        if p and vtuple(p.group(1)) > vtuple(done):
+            out.append(f"{cells[1].strip()}: says Live, 'Published in v{p.group(1)}', but Google Play's production "
+                       f"holds only {done} (store read {truth.get('read_at')}). Put it back to Next release.")
     return out, None
+
+
+def commit_line(truth):
+    """The commit subject store-truth.yml writes for a read (store-truth-api). PURE."""
+    if truth.get("phone_live_source") == SOURCE_API:
+        return (f"R-667: store read: Play production holds phone {truth.get('phone_production_completed')} (api only; "
+                f"proven on members: {truth.get('phone_live') or 'none'})")
+    return f"R-667: store read: Google Play serves phone {truth.get('phone_live')}"
 
 
 def load_truth_file(path):
@@ -399,8 +466,16 @@ def _now():
 
 
 def state_lines(s):
-    out = ["## What Google Play serves (store read, R-667)", "",
-           f"- Phone, what every member gets: **{s['phone_live']}** (public Play page {s['public_page']['version']})"]
+    out = ["## What Google Play serves (store read, R-667)", ""]
+    if s.get("phone_live_source") == SOURCE_API:
+        proven = (f"**{s['phone_live']}** (public Play page read {str(s.get('phone_live_proven_at'))[:10]})"
+                  if s.get("phone_live") else "no version proven yet")
+        out.append(f"- Phone, last version proven on members: {proven}.")
+        out.append(f"- Play's production holds **{s.get('phone_production_completed')}** (api only: {API_ONLY_LINE}). "
+                   f"Public Play page: {s['public_page']['reason']}.")
+    else:
+        out.append(f"- Phone, what every member gets: **{s['phone_live']}** (public Play page "
+                   f"{s['public_page']['version']})")
     if s.get("phone_production_waiting"):
         frac = s.get("phone_production_rollout")
         held = [r.get("status") for r in (s.get("tracks") or {}).get("production") or []
@@ -409,8 +484,9 @@ def state_lines(s):
             how = "its rollout is HALTED" + (f" at {frac:.0%} of members" if frac else "")
         else:
             how = f"rolling out to {frac:.0%} of members" if frac else "waiting for Publish or Google's review"
-        out.append(f"- Play holds {s['phone_production_waiting']} on production; the public page still serves "
-                   f"{s['public_page']['version']}: {how}.")
+        page = (f"the public page still serves {s['public_page']['version']}" if s["public_page"]["version"]
+                else "the public page shows no single version")
+        out.append(f"- Play holds {s['phone_production_waiting']} on production; {page}: {how}.")
     out.append(f"- Watch (Wear OS) production: {s.get('wear_production') or 'none'}")
     out += ["", "| Track | Holds | Status |", "|---|---|---|"]
     for name, rels in sorted((s.get("tracks") or {}).items()):
@@ -430,15 +506,20 @@ def do_read(a):
         tracks = read_tracks()
     except Exception as e:  # noqa: BLE001
         print(f"::error::{WHY_API} ({type(e).__name__}).")
-    s = build_state(page_ver, tracks, now.strftime("%Y-%m-%dT%H:%M:%SZ"))
+    prev = load_truth_file(a.out)
+    s = build_state(page_ver, tracks, now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    page_reason=None if html else WHY_PAGE_FETCH, prev=prev)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
-    if not s["phone_live"]:
-        why = s["api_reason"] or (s["public_page"]["reason"] if html else WHY_PAGE_FETCH) or WHY_NO_PROD
+    if not s["phone_production_completed"]:
+        why = s["api_reason"] or WHY_NO_PROD
         _summary(summary, ["## Store read FAILED (R-667)", "", f"- {why}.",
                            "- The last good read stays; nothing moves to or from Live until a read works."])
         print(f"::error::Store read failed: {why}. Nothing was written.")
         return 1
-    prev = load_truth_file(a.out)
+    if s["phone_live_source"] == SOURCE_API:
+        print(f"::warning title=Store read: api only::{s['public_page']['reason']}. Play's production holds "
+              f"{s['phone_production_completed']} (api only); the last version proven on members stays "
+              f"{s['phone_live'] or 'unknown'}. Newer phone rows move to Live by hand.")
     commit = should_commit(prev, s, now)
     if commit:
         os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)

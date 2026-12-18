@@ -7,6 +7,72 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-1098. Gym alerts (#108): iPhone alerts yes, no second ask, bell count with Group 3 - 18 Dec 2026
+
+He said (main chat, 18 Dec 2026): "In the terms and conditions screen, we are asking them to receive messages from the
+gym. So do we really have to ask them again? Yeah, I'll go with both of your picks, except for the second number. Tell
+me if a second permission is required, because we have these toggles enabled by default, and I do remember that when
+the person does, at some point I'd remember there the default Android pop-up also pops up to allow notifications."
+Done: read the code on origin/main. He is right: after the join (GymFirstJoin.tsx and gymFirstApi.ts), when the
+"Messages from my gym" switch is on (on by default), the app calls ensureAlertPermission(), which shows Android's own
+pop-up once (if Android still can). So no second question. The planning chat's claim "the Android app never asks
+members to allow gym alerts" was wrong; it was told. Tracker #108 DECIDED: 1 A (new row F444, iPhone gym alerts, Group 1
+right after 1b, same switch then the iPhone pop-up), 2 no new ask, 3 A (bell count, Group 3, noted on F436).
+Then (F438 chat 7b8d92ef, 18 Dec 2026 13:55 IST), on the F444 plan (#109): "F444: all my picks". Done: Owner yes and
+DECIDED lines in openspec/changes/iphone-gym-alerts (proposal Gate, design R13, task 6.6): 1 A (our server sends to
+Apple), 2 A ("Pick a file" in his key box), 3 B (tell owners 7 days ahead, no re-accept, no migration). #109 DECIDED
+with his 3 Apple setup tasks; row F444 Planned (after 1b). The main chat that owns the onboarding queue was told.
+
+## R-1097. His yes on part 1b, and the root cause of my "Needs you: nothing now" miss - 18 Dec 2026
+
+He said (main chat, 18 Dec 2026, 12:41 IST): "So there is a new rule in the framework. If there is a time lost for any
+miss or mistake, it gets reported and it gets looked into, and then the framework to be updated to ensure it never
+happens again. So what is your RCA on this miss? and Yes all 3 picks"
+Done: his yes is in the Gate of openspec/changes/desk-adds-missing-member (question 1 A names live database changes
+0167, and 0153 and 0161 if not live; question 2 A, owner only; question 3 A, the board as drawn). Tracker rows F400,
+F425 and F426 say so. The rule he named is his existing hard rule log-every-improvement-chance (18 Dec 2026); no new
+rule saved. Root cause and the fix that waits for his yes: D:/Brain/Dev-Framework/misses-log.md (18 Dec entry) and
+docs/TIME-LOST/other-time-lost.md (18 Dec entry).
+Then he asked (same turn): "There were 24 issues that I shared in one go, and I asked you to collate everything that is
+related to onboarding. So I just wanted to double check that you have indeed planned everything that is related to
+onboarding in this 1A and 1B and have not missed out on anything."
+Checked all 24 against 1a, 1b and F396: 12 notes are in them (1a: #2 #3 #4 #5 pop-up #9 #14 #19 #20 #21; 1b: #6 #7 #8;
+F396 adds the "already has the app" path of #19). Gap found: 1b tells the desk (bell and admin phone) and the member
+(Android push) through the same alerts that #15 (F434) and #18 (F436) say do not arrive. Decided by me under his 18 Dec
+words ("anything that has to do with getting the onboarding journey out, we are doing all of it"): F434 and F436 move
+from Group 3 into Group 1, part 1b. It finishes what his 1b yes approved (the desk and the member are told), with no
+new screen. The planning chat adds them to 1b (openspec-update-change, critic on the delta). Left where he put them: #11
+#12 #13 pay to join (Group 2, his 17 Dec order), #5 logo as app icon F424 and #10 crop F428 and #16 F435 (backlog, his
+words), #17 location (Group 4), #22-24 pause plan (Group 3), #1 routine save (Group 5).
+
+## R-1096. "Start again" moves on the waiting screen: backlog it; testing decisions only for this work - 18 Dec 2026
+
+He said (main chat, 18 Dec 2026): "This start again issue, backlog it for now. And no, I don't want all testing decisions to be Claude's as a hard rule. I only meant the current work that we are doing to optimize the testing framework. Only during current work, take all the right decisions to achieve the goal that I've shared. In future, I will have to test the new framework."
+Done: F441 added to the feature backlog (Planned, not picked up). No rule saved: during the F406 testing-framework work, Claude and the testing chat make every testing decision; after it, testing questions may go to him again. He will test the new framework himself. Same day: he paid for GitHub Pro (40 jobs at once, Mac stays 5), the repo stays public, a normal rule plan-shows-cloud-wait was saved, and F442 (outage alarm runs only a few times a day) was added as serious.
+
+## R-1092. His F396 yes, the onboarding switch, the live-server proof rule, and the 1a faulty tests - 18 Dec 2026
+
+**His words (main intake chat, 18 Dec 2026):** "First of all, I want the faulty test situation logged in the file
+that is called time lost because of faulty test in the docs folder, and then also share the details of it to this
+chat called faulty tests root cause and a framework, and I'll talk to it about it." / "Okay, so okay, I approve the
+F396 plan, trusting your decisions there." / On when 1a's Android QR-to-Play switch goes on: "it's part of onboarding
+journey, isn't it? And I told you that is my first priority. The onboarding journey on both phone needs to be
+perfected so I can start onboarding real gym members. So you don't have to ask me when it does go on. It is the
+priority. So anything that has to do, with getting the onboarding journey out, we are doing all of it." / On the
+proposed rule: "Okay, pick it as a normal rule, but if it has costed us time and money, then I just want to ensure
+that normal rule will be followed."
+
+**What I did:**
+- The 3 faulty tests of the 1a build (branch build/r1081-onboarding, numbered TF-123..125 there) are now on main as
+  TF-132, TF-133, TF-134 in docs/TIME-LOST/time-lost-to-faulty-tests.md and docs/qa/test-faults.jsonl (main already
+  had a different TF-123; TF-126..131 are taken on other branches). The 1a build chat drops its own 3 rows when it
+  takes main, so they land once.
+- Sent the details to the chat "Faulty tests: root cause and a framework to end them".
+- F396 (gym-links-open-the-app): his yes passed to the planning chat for its Gate. The switch timing is ours to
+  decide inside the onboarding work; no more asks to him on onboarding timing.
+- Rule live-server-proof (normal): openspec/config.yaml (a tasks rule and the archive rule), the quality playbook,
+  and D:/Brain/How I Like Things/live-server-proof.md.
+
 **17 Dec 2026 evening: HIS ANSWERS to #105 questions 2 and 3 (intake chat), quoted exactly:** "Yeah, let's close the money gap
 after the onboarding journey, but let's not start it alongside it. I want to ensure that we will have enough limit left to close
 the onboarding journey first, but right after it, this gotta be something we pick up next" and "Yeah, I agree. QR can be a backup
@@ -21,6 +87,45 @@ cannot be read. Tracker #105 DECIDED; F221 and F429-F432 updated.
 Bring back your workouts" goes from the welcome screen, and after a half-done sign-up the Gym tab shows one join card (F437).
 Tracker #105 and F437 say DECIDED; the onboarding planning chat (local_2181c11d) was told to put it in the specs. Questions 2 and 3
 (next group; QR as a backup) are still open.
+
+## R-1084. F438: his yes (all A), 3 design notes, and the iPhone design rule - 18 Dec 2026
+
+Later (18 Dec 2026, after the part A preview link): I asked whether the Pick screen's greyed hint button "Pick
+exercises to start" gets the same fix as the card's "Next". He said: "Yes, same fix". Done: spec exercise-picking
+(new scenario "no pick yet"), proposal words, task 4.4 and design D10 now say a greyed, disabled "Start workout";
+the build chat builds it in the batch with his preview finds.
+He said (18 Dec ~08:25 IST, F438 chat): "Yes, go with all of the picks you have, that is A". Then 4 notes:
+1. The greyed-out "Pick a body part" button on the new-member card: "What that button gonna do, because once you have
+   selected, there is a next button." Done: the button always reads "Next", greyed out until the first tap (the common
+   pattern). Specs, tasks, design, board updated.
+2. The drawings must follow the colour the gym picks in the panel; ideally the exact colour. Already so in the plan:
+   the lit muscles use `color.accent`, the same colour as every button (board 15 shows a blue gym). Written into D5.
+3. When "Up next" is on top, the body-part row must say the member is doing something DIFFERENT from the next routine,
+   so they do not repeat it by hand; "you can decide what that phrase should be". Done: the slim row reads
+   "Pick body parts for a different workout" (Gemini style pass draft5). His reading "as soon as there are two
+   routines, Up next comes back" was corrected: Up next goes on top when 2 of the previous 3 workouts started from a
+   routine, or the member follows a plan; having routines alone does not move it.
+4. Rule change: "iPhone designs are only needed when there's something major changing, and only that design will be
+   shown part of the whole package ... same goes for prototypes". Exact edits drafted in tracker #107; waiting for his
+   yes (rule 9). He said "Yes, make them" (18 Dec ~09:05 IST): edits made, 14 iPhone copies removed from the board.
+Gates: Owner yes line written in both proposals. Board version 1797562966-32b1. Build starts in a fresh chat.
+
+## R-1083. F438 first routine: body parts first, save it as a routine at Finish - 17 Dec 2026
+He said (17 Dec, F438 brainstorm chat, in order): members who log a first workout should get their first routine
+from it; buttons "Save as routine and finish" / "Just finish", the routine auto-saved in a folder; one final design.
+After "Start workout" the member picks body parts (one or more), then the relevant exercises, most common first,
+single taps, search, a start button. Coming back, the body-part choice is on top and routines are secondary in the
+existing Routines section ("we do not have to have start routine at the top"). Heading static, like "which body
+parts do you want to train today?" (we drop "today": banned word). Change body parts on the same screen; show the
+full journey and cover every scenario. Body drawings must match the app theme and the gym colour, "top notch
+professional quality". Last: "Why are we not doing it for the first timers? ... to tap directly the body part is
+actually better ... once people have saved their routines, there has to be a way to then probably make it
+secondary. But I'm not able to think of a logic as to when to do that." He is away (away flag) until morning.
+What I did: two OpenSpec changes on main (pick-exercises-by-body-part, first-workout-to-routine), reviewed by
+goldfish-critic and goldfish-promises, every find fixed (review.md, promises.md); words through Gemini (draft4);
+design board redrawn (31 boards, version 1797529438-6542). Shrink rule proposed: "Up next" on top when 2 of the
+previous 3 workouts started from a routine, or a plan or gym trainer's plan is followed. His 4 questions and the
+night's decisions: tracker #106 and Release approval #118. Nothing built.
 
 ## R-1081 / R-1082. Group 1 (onboarding) planned as two OpenSpec changes - 17 Dec 2026
 Asked by the main chat local_3a80703d (planning side session): "Plan MettleUp Group 1 (onboarding) as two OpenSpec
@@ -567,37 +672,3 @@ Objective by morning: Android v0.82.0 tagged + submitted to Play; iPhone v0.82.0
 Decision (mine, under that permission): iPhone goes to Apple AS IT STANDS (slice 1: no Plus, no buying, gym screens hidden, sign-in not required per docs/ios/APP-STORE-LISTING.md). R-881 slice 2 (gym journey on iPhone, OQ2 yes) = next version, not tonight.
 Runs: whole phone run 47667618700 (default, 0ec8436ad); journeys started on main. iPhone trial 47663984054. Usage 88% weekly (stop line 95%).
 Still only-him: passwords, captchas, 2FA codes, payments.
-
-## STATE 6 Dec 2026 ~20:15 IST main chat 7f322364 
-Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
-- Running helpers: R-872/R-910 helper (part D re-runs 47660842703 default, 47660859105 owner; TF-027 wrong test fixed); R-934 Screen.tsx bottom-bar fix on ~30 pages (owner unlocked Screen.tsx).
-- Done today: 0134 applied live (owner yes); R-917 switches stay ON; strip kept (owner yes); backlog row added (tracker page NOT yet republished: absorb + rebuild + publish owed).
-- Next: when R-934 and part D are green and main CI green -> ONE whole phone run via scripts/ci/qa_dispatch.py (api 34, default, now includes all ~231 flows, ~3 h/part) -> release_preflight -> lead a269a5b bumps on 4f08-child? NO: new run is on main tip, so bump on main tip, tag v0.82.0 quoting "Release android and complete IPhone work" (6 Dec ~08:20 IST) -> then swap in push-lock hook, land land/r929-fixes + trial 2.
-- Owner choices still open: R-915 red Remove/Archive stacking; R-911 gym-code removals; R-881 OQ2.
-
-## R-943. Profile month line "December Â· 3 workouts" unclear â€” 8 Dec 2026
-His words: "It says December 3 workouts for some reason ... why is this line there? ... what is the meaning of this line here?" It is the month section heading of the Profile workout list. Answered in chat; backlog F355 (make it read as a heading; design board first).
-
-## R-942. Backup stops silently when the sign-in is lost â€” 8 Dec 2026
-9 Dec 16:15 IST RESUME POINT (newest): Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something. Since 16:00: tracker page republished with F355+F356 (version 1796810858-28ca; live page had no new taps/answers since 8 Dec, checked). CI on 7020c888f: only razorpay-test-mode red, again Razorpay rate limit (raw status read got 429, read as status ""); fix in razorpayTestMode.check.mjs rawStatus (3 tries 20 s apart, then exit with 'status: 429' so the ci.yml retry loop takes over) pushed after this note; then read CI on that commit. iPhone proof run ios 48276758300 (R-943) still running, waiter b7wis14dl. Usage weekly 98% at 16:10, resets 16:30; guard cron 6270f9e6 at 16:54.
-9 Dec 16:00 IST RESUME POINT (older): R-942 Android + iPhone fully proven (Android qa 48245609901 34/34; iPhone ios 48259280048 4/4, card eba730179). His new words on iPhone (aa8c7f95e: 'Use the same phone number you used before.' where googleSignInHere() is false) = my call, told him. CI was red since 5c272928d: fixed TRIAL list + whole-run allow-list (c6a72aa22) and Razorpay 429 retry (7020c888f); waiter b6vt64r8z reads CI on 7020c888f. R-943 (helper done): 4 nightly iPhone test faults fixed (670c2c219, d07446428, 8a04849b5) + trial counts R-731 sizes (df2737427); proof run ios 48276758300 (only=ios-full-workout,ios-save-to-gallery,ios-rest-alert,ios-first-screens), waiter b7wis14dl; then close R-943 G4-G6. He said 9 Dec ~15:45 'put it to backlog' for the iPhone gallery restart = F356 added to OWNER-INBOX.md. TRACKER PAGE NOT REPUBLISHED (live is behind since 8 Dec; F355+F356 missing): absorb needs the live DATA keys answers/read/notes/moves (~pos 519.7k of the DATA line, live counted line ~535), approvals (~594k), scores (~512k); then rebuild + publish_files. New chat started for data fixes (R-844 build, then R-808 questions): session local_08e4dc2a. Lesson saved: D:/Brain/Lessons/new-iphone-trial-needs-two-ci-lists.md. H-002 card closed (built 4 Dec, never closed).
-9 Dec 12:05 IST RESUME POINT (older): iPhone twin pushed 5c272928d (ios-r942-backup.yaml + ios.yml trial 'ios-r942' + test-only qaStandIns step); iPhone run dispatched on main (id = newest ios.yml workflow_dispatch run), watcher bbf1hi6lz. When it ends: read 4 sizes' logs (maestro-r942-{big,bigxl,small,smallxl}.log) + pictures ios-r942-0{1..4}-*.png from artifact iphone-screens; record on card R-942: G4 iphone_build, G5 iphone_pictures, G6 iphone_flows + iphone_life_events (run id each). Still owed on R-942 G6: regression_30d, untested_neighbours, new_person (Android). Helper (background) owns the iPhone nightly failures as card R-943: 8 Dec run 48081111780 = 'Skip rest' missing after set 2 tick (full workout small+bigxl), crash after Save to phone gallery, rest alert pictures missing, launch-screen frame; nightly not green since 3 Dec. He asked why I kept stopping; root causes + fixes in D:/Brain/How I Like Things/keep-going-through-the-plan.md (keep_working.py Next check; switch.json iphone_runs=true).
-9 Dec 11:45 IST RESUME POINT (latest): Android all done and proven: Home card (his yes), 'Sign in again' Backup screen (his yes 9 Dec, 8666adade; stored account + lost sign-in no longer says 'Signed in as'), u942 normal+big runs 48229675700/48229699272, life events 6/6 run 48238011750, CI green 48229654791. He asked WHY I kept stopping: root causes fixed: keep_working.py now blocks a stop whose '## Next' bullet lacks '(waits: ...)'/'(only you: ...)'; switch.json iphone_runs=true (was never on, so no card owed iPhone proof since 30 Nov). NOW building the iPhone twin: (1) ios.yml step before 'Make the iPhone project' writes extra.qaStandIns=['backupStopped'] into app.json (trial-only test build; changes the app key); (2) apps/mobile/qa/ios-r942-backup.yaml (fresh install -> ios-sub-welcome.yaml -> openLink mettleup://qa-backup?lost=1 + optional '^Open$' -> card -> Not now (id backup-stopped-not-now) -> again -> Sign in again (id backup-stopped-sign-in) -> 'Sign in again' screen words -> pressKey Home + launchApp stopApp:false life check -> lost=0); (3) ios.yml step 'R-942 backup card' like the R-917 step (big+bigxl, small+smallxl), trial name ios-r942 in TRIAL_NAMES and the only description; (4) add both files to card R-942 file_boundary first; dispatch ios.yml only=ios-r942 on main. Also owed on R-942 G6: regression_30d, untested_neighbours, new_person; and look at why the 8 Dec iPhone whole run 48081111780 failed (rest alerts pictures missing, crash after Save to phone gallery, full workout small/bigxl).
-9 Dec later: first u942 runs (48214711004, 48214733783) passed every step but showed a grey frame (see-through card bg + Android shadow); fixed 3e1062c4d (solid card, tint inside). Re-runs 48218529617 (normal) and 48218555042 (big text) going. CI on 8652aa12d failed tap lint + journeys note; fixed 8a87162eb (taps by test id; Journeys-checked J1 J5 unaffected). Background watch bbx0gb8is. Next: read pictures, record G5/G6 on card R-942, tell him.
-9 Dec RESUME POINT (chat compacts at 35%; read these notes first): he said "Yes, build it" to the Home card board. Built 8652aa12d (cloud/backupStopped.ts, components/BackupStoppedCard.tsx, first after 'link' in NOTICE_ORDER, Not now 3 days, Sign in again -> /settings/backup). Phone test part u942 (app/qa-backup.tsx stand-in 'backupStopped', qa/uat-rel-r942-backup-stopped.yaml) pushed next. Then: CI green -> qa_dispatch only=u942 default + owner font=2.0 -> read pictures rel-r942-*.png -> G5/G6 on card. Background CI watches: b6bzkuje5 (word fix), bv2fgg2ng (card). 11 older Backup-screen findings: backlog unless he says fix now.
-9 Dec 08:30 IST: his 2 waiting changes reached the server (member_items: a workout and a routine edited 8 Dec 13:33, saved 18:04 IST). Fresh-eyes review: 15 findings; 3 on R-942 lines fixed (4fd7a1c9f, 'safe on this phone'); 11 on older screens (welcome restore link vs Bring workouts button, five names for backup, ForgeAI name in an old file's summary, Restore button under the gesture bar at big text, long backup text) asked as fix-now-or-backlog (no answer = backlog). Home card board for his yes: https://claude.ai/artifact/2m9Rd7TTM1BBzsrk97MEBq (light + dark). Build only after his yes.
-9 Dec 07:57 IST, his words: "use till 99% - continue" (weekly at 96%, resets 9 Dec 16:30 IST). This time only: keep working and use helpers until 99%; stop new helpers at 99%.
-19:45 IST RESUME POINT: G4 done (CI 48056223136 green). G5 pictures done (qa runs 48068927186 normal, 48075382513 big text; uat-bk test fixed to scroll). Still open after the usage reset 9 Dec 16:30: fresh-eyes feel + words review (one helper), then G6; Home warning card board in Claude Design for his yes; check his 2 waiting changes reached member_items (m-94).
-Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something (8 Dec 2026).
-18:40 IST RESUME POINT: CI run 48044603224 'check' failed on 2 guard tests (termsReask date, backupCoverage keys). Fixed in 4fd59a542: DYNAMIC_KEYS names secure:/storage:cloud/sessionStore.ts; TERMS_AGREED_VERSION = 2026-12-08 (members tick the updated notice once; tell him). CI run 48050918304 'check' running - read it next. Then the same list as 18:05 below.
-18:05 IST RESUME POINT (weekly usage hit 95%; resets 9 Dec 16:30 IST): pushed d76f50064 (slice 1 code + 16 tests) and 75a62d733 (privacy EN/HI/website + help). CI runs 48044027624 and 48044603224: scope/database/razorpay green, "check" job still running at 18:05 - read its result first (curl with the git credential token; Python urllib fails on SSL here). Then: G4 evidence on card R-942; G5 pictures of Settings > Backup and restore only (touched flow, normal + big text, no whole round); Home warning card board in Claude Design for his yes; tonight check his 2 waiting changes on the server (member_items m-94, newest saved should move past 3 Dec). He asked 18:00 if we use the new test approach: answered yes (fast unit tests, touched flow only, test faults fixed not re-run).
-17:40 IST: slice 1 code pushed (d76f50064; CI run 48044027624 watched in background). His "Yes" (8 Dec ~17:40) to: the 3 new privacy lines (sec 3 iCloud: sign-in not in the copy; sec 6: Start fresh words removed; sec 7: saved workouts come back by themselves, "Delete my account" removes saved data), EN + HI + website + help article, AND dropping "Start fresh" (reverses R-680 29 Nov). Done in the next commit. STILL OPEN: Home warning card (Claude Design board for his yes), slice 2 (Restore Credentials, iPhone keychain sign-in, daily server check, recycled-number name check), check his 2 waiting changes reached the server tonight.
-APPROVED TARGET 8 Dec ~16:30 IST, his words: "Can you research the standard industry practice on this and then suggest most robust approach that considers all possible scenarios" then "Okay build it" (on my 13-situation plan). Slice 1 now: (1) waiting changes send at once after a sign-in / Bring back; (2) the status line says the true reason, never "internet" for everything, plus "Last saved"; (3) the sign-in key is kept out of Android/iCloud backups (Keychain/SecureStore, this device only); (4) after a sign-in the data comes back by itself, no restore question (retires the R-680 ask: "Start fresh" leaves the sign-in); (5) Home card when the backup stops (signed out, or nothing saved for 24 h while changes wait) with one-tap Sign in again: Claude Design board for his yes first. Slice 2: Google Restore Credentials auto sign-in, iPhone keychain sign-in, daily server check of accounts not backed up for 3 days.
-His words: "So none of the workout data is backed up anywhere? If user moves to new phone or clears app data then its gone forever? Didn't we decide to backup this data on supabase?" His screenshot of Settings > Backup and restore: "Backed up with your phone number ending in 67. Sign in again to keep saving your workouts on MettleUp." = NEEDS_SIGN_IN_KEY set (a copy got failure signed-out from the server). Server: m-94 session last refreshed 5 Dec 17:16 IST; newest item 3 Dec. Auth audit log is empty (not kept). Lead: session.ts gym link uses signInWithPassword on the SAME Supabase client as the member account, so a gym link/re-link or its sign-out can replace or end the member sign-in; also refresh-token failure. Started before 0.82.0, so not a 0.82.0 blocker. Backlog F354. He must sign in again himself (WhatsApp proof).
-FINDING 15:45 IST: auth.refresh_tokens for m-94: session b96e7fe9 rotated normally ~hourly 4-5 Dec; the LAST token (made 5 Dec 16:35:22) was revoked at 17:16:56 with NO child token = Supabase refresh-token REUSE detection revoked the whole family (someone presented an older, already-used refresh token at 17:16). Suspects: AsyncStorage (RKStorage, holds the session) is in Android Auto Backup rules, so a restore/reinstall brings back an old token; or two JS runtimes (background tasks catchUpTask/noticeTask) holding stale copies. He signed in again 8 Dec 15:43 (new session 4207e631) but by 15:46 nothing new reached member_items (still 529 w, newest 3 Dec): likely the R-680 restore question is open on his phone, or a workout is open. Card R-942 Full: open before code.
-15:55 IST: HIS STORY confirms: 5 Dec he saved a local backup, uninstalled, installed 0.81, the app reconnected to Ram Fitness by itself (Android Auto Backup restored RKStorage incl. the old Supabase refresh token) -> reuse detection killed the session. His words: "Once the phone number is connected or the email is connected, we just bring the data back automatically." Second bug he flagged: Settings says "2 changes are waiting for the internet" while online: copyStatus.waiting = queue size only; the words blame the internet for ANY stuck reason. After his 15:43 re-sign-in nothing reached the server by 15:55 (server RPCs answer in <150 ms, so the phone is not sending). Suspect: restore question opened (R-680 RESTORE_ASK) but its sheet not shown -> copy held; or MERGE_PENDING bring-back failing. Grill questions sent to him (target: automatic merge, true status words, Home warning, key kept out of Android backup).
-16:05 IST ROOT CAUSE of "waiting" while online: his Bring back tap worked ("Everything was already on this phone") so the new sign-in is fine. The 2 queued items failed as signed-out while signed out; markFailed pushed next_try_at out (copyPlan.nextTryAt: 30 s ... up to 6 h). wakeOfflineCopies only wakes last_error=offline (internet back); a NEW SIGN-IN wakes nothing, and the Bring back button does not wake them either. So they sit up to 6 h after the last failure. Not lost: they send by themselves later. Fix in R-942: a sign-in (and Bring back / app open after NEEDS_SIGN_IN clears) sets next_try_at=0 for signed-out rows; the status words name the true reason from last_error, never "internet" for everything.
-
-## R-941. Refine the watch onboarding journey â€” 8 Dec 2026
-His words: "Add to backlog that we'll need to refine the watch app onboarding journey from the point you detect there is a watch connected till the point we get them started. I would want to see the complete journey drawn out, but later. Add to backlog."
-Done: backlog F353 (Planned; step 1 = journey drawing in Claude Design for his yes, later). Builds on F67. Grill questions go with the drawing.

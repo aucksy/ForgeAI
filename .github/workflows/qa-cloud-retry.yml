@@ -1,12 +1,14 @@
 name: Cloud-fault re-run (phone and iPhone tests)
 
-# R-884 (TEST-SYSTEM-REVIEW T-05, owner 4 Dec 2026: "I just don't want time wasted in incorrect test cases"):
-# when a phone or iPhone test run ends red ONLY because of the cloud machine (no runner picked a job, the
-# emulator did not boot, an SDK / system image / font download failed, "iOS driver not ready in time", a port
-# was refused), its failed jobs run once more by themselves, so a machine fault never counts against the app.
-# Green jobs and the app build are kept (GitHub's "re-run failed jobs"; cancelled pieces of a fail-fast round
-# run again too). Every red job is labelled from its own log by scripts/ci/qa_label.py; ANY red job that is
-# not the cloud machine (an app bug, a wrong test, or not proven) = no re-run, nothing hidden.
+# R-884 (TEST-SYSTEM-REVIEW T-05, owner 4 Dec 2026: "I just don't want time wasted in incorrect test cases"), widened
+# by landing-train (F406 change 11, R-1091, 18 Dec 2026). Every red job is labelled from its own log by
+# scripts/ci/qa_label.py (APP BUG, WRONG TEST, CLOUD MACHINE or UNKNOWN). Then its failed jobs run once more by
+# themselves: for an Android phone run (qa-device.yml) on a land/ branch when no red job is an APP BUG; for iPhone
+# runs, cross-role journeys and every other branch only when every red job is the cloud machine (no runner, the
+# emulator did not boot, a download failed, "iOS driver not ready in time", a refused port). An app bug never re-runs,
+# on any branch: a crash that passes once is still a bug. An unread log never re-runs. Nothing hidden: attempt 1 stays
+# red in the run record, and every Android red-then-green goes on the fix-me list as flaky. Green jobs and the app
+# build are kept (GitHub's "re-run failed jobs"; cancelled pieces of a fail-fast round run again too).
 # Never: a second attempt, a run that was cancelled, a run with a newer run of the same kind already started
 # (a re-run would join its concurrency group and cancel the newer round), a run from a fork or a pull request.
 # Runs started through workflow_call (release-apk.yml's phone gate) are recorded under the caller and are not
@@ -18,24 +20,36 @@ on:
       - "Cross-role journeys (phone + admin app + server)"
       - "iPhone build (simulator)"
     types: [completed]
+  # R-1077: a run the workflow key started raises no workflow_run event; its own last job (tell-robot) starts
+  # this instead, with the run's id. qa_label.py cloud-retry checks the same conditions as the job's `if` below.
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'A finished phone, iPhone or journeys run whose red jobs may be the cloud machine'
+        required: true
+      attempt:
+        description: "R-1077: which try of that run told (GITHUB_RUN_ATTEMPT); a newer try going is left to its own end"
+        required: false
+        default: ""
 
 permissions:
   actions: write
   contents: read
 
 concurrency:
-  group: qa-cloud-retry-${{ github.event.workflow_run.id }}
+  group: qa-cloud-retry-${{ github.event.workflow_run.id || inputs.run_id }}
   cancel-in-progress: false
 
 jobs:
   rerun:
     if: >-
+      github.event_name == 'workflow_dispatch' || (
       github.event.workflow_run.conclusion == 'failure'
       && github.event.workflow_run.run_attempt == 1
       && github.event.workflow_run.head_repository.full_name == github.repository
-      && contains(fromJSON('["workflow_dispatch", "schedule", "push"]'), github.event.workflow_run.event)
+      && contains(fromJSON('["workflow_dispatch", "schedule", "push"]'), github.event.workflow_run.event))
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Checkout (the labeller only)
         uses: actions/checkout@v4
@@ -43,8 +57,18 @@ jobs:
           sparse-checkout: scripts/ci
           sparse-checkout-cone-mode: true
 
-      - name: Label every red job; re-run once when all of them are the cloud machine
+      # R-1077: a started run (workflow_dispatch) is announced while it is still finishing: wait for its end.
+      - name: Wait until the run has finished (R-1077)
+        id: done
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt || inputs.attempt }}
+        run: python3 scripts/ci/run_end.py wait "$RUN_ID" --max 300 --strict --ends failure --attempt "$ATTEMPT"
+
+      - name: Label every red job; re-run once when all of them are the cloud machine
+        if: steps.done.outputs.go == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
         run: python3 scripts/ci/qa_label.py cloud-retry

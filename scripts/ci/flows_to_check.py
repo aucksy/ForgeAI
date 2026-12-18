@@ -25,8 +25,11 @@ Usage:
        --ios                                          print only the iPhone trial list (ios.yml `only`, R-874)
        --json                                         print the plan for the landing robot: {"parts", "broad", "ios", "journeys"} (R-1067)
        --files a b c                                  use these changed files instead of git (tests)
-       --gate                                         R-895: FAIL when a journey or flow checks what changed and
-                                                      was not updated (or, for a journey, named as checked)
+       --gate                                         R-895: FAIL when a flow, spec or unit test checks words or
+                                                      lines this push changed and was not updated; a journey that
+                                                      checks what changed FAILS too (update it or name it as
+                                                      checked), except where the landing robot runs it before the
+                                                      push lands: then it is only listed (R-1068, robot_runs_journeys)
 """
 from __future__ import annotations
 
@@ -797,12 +800,13 @@ def changed_sources(base: str, head: str, files: list[str]) -> dict[str, tuple[s
 
 
 def gate(base: str, head: str, rep: dict, messages: list[str], all_files: list[str], jmap=None, steps=None,
-         gone=None, fstr=None, spec_texts=None, unit_texts=None) -> list[str]:
-    """Problems that fail the push (empty = pass)."""
+         gone=None, fstr=None, spec_texts=None, unit_texts=None, journeys=True) -> list[str]:
+    """Problems that fail the push (empty = pass). journeys=False (the build check since F406 part 3, R-1068): a
+    journey the push reaches is no problem, because the landing robot runs it on the land branch before it lands."""
     jmap = journey_map() if jmap is None else jmap
     steps = admin_steps() if steps is None else steps
     problems = []
-    reached = journeys_reached(rep["files"], rep["flows"], jmap, steps)
+    reached = journeys_reached(rep["files"], rep["flows"], jmap, steps) if journeys else {}
     said = checked_journeys(messages)
     touched = set(all_files)
     for j, why in sorted(reached.items()):
@@ -836,16 +840,44 @@ def gate(base: str, head: str, rep: dict, messages: list[str], all_files: list[s
     return problems
 
 
-def gate_text(problems: list[str], reached_js: list[str]) -> str:
+def robot_runs_journeys(ref: str, event: str, tip: str) -> bool:
+    """PURE. F406 part 3 (faster-check, R-1068; plan review A1): True only where the landing robot runs the journeys
+    a push reaches before that push lands, so this check lists them and does not fail on them: a land/ branch that is
+    not a release branch and whose tip has no "Phones-skip:" or "Fixes red:" line (the robot's own rules, land.py
+    phones_state), and the robot's own re-check of a landed commit on main (workflow_dispatch; that commit passed this
+    check on its land branch). Everywhere else (a release branch, a skip line, a direct push to main, any other branch)
+    the R-895 rule stays: update the journey or name it in "Journeys-checked:"."""
+    import land  # here, not at the top: only the --gate mode needs the robot's rules
+    if ref == "refs/heads/main":
+        return event == "workflow_dispatch"
+    if not ref.startswith("refs/heads/" + land.LAND_PREFIX):
+        return False
+    tip = tip or ""
+    return not (land.is_release_branch(ref[len("refs/heads/"):]) or land.FIXES_RED_RE.search(tip)
+                or land.PHONES_SKIP_RE.search(tip))
+
+
+def gate_text(problems: list[str], journeys=()) -> str:
+    """journeys = the journeys the landing robot runs for this push (listed, never a problem; R-1068)."""
     out = ["## Flows and journeys that check what you changed (R-895)", ""]
+    if journeys:
+        out += ["Journeys that check what you changed: " + ", ".join(journeys) + ". The landing robot runs them on "
+                "this land branch before it lands (R-1067); update their steps in this push when their words or story "
+                "change. No \"Journeys-checked:\" line is needed here (F406 part 3, R-1068).", ""]
     if not problems:
-        out.append("Pass: no journey or flow checks code or words this push changed without being updated or named.")
+        out.append("Pass: no journey, flow, spec or unit test checks what this push changed without being updated "
+                   "or named.")
         return "\n".join(out) + "\n"
     out += [f"- {p}" for p in problems]
-    out += ["", "Fix: update those flows / journey steps in this push. For a journey whose words did not change but "
-            "whose story might (the desk's Yes now checks the member in), run qa-journeys.yml on this commit and add "
-            "to the commit message: `Journeys-checked: " + " ".join(reached_js or ["J4"]) + " run <run id>`, or, "
-            "when it truly cannot change what the journey sees: `Journeys-checked: J4 unaffected: <why>`."]
+    fix = "Fix: update those flows, specs, unit tests and journey steps in this push."
+    js = sorted({p.split()[1] for p in problems if p.startswith("journey ")})
+    if js:
+        fix += (" For a journey whose words did not change but whose story might (the desk's Yes now checks the member "
+                "in), run qa-journeys.yml on this commit and add to the commit message: `Journeys-checked: "
+                + " ".join(js) + " run <run id>`, or, when it truly cannot change what the journey sees: "
+                "`Journeys-checked: " + js[0] + " unaffected: <why>`. A land/ branch with no \"Phones-skip:\" or "
+                "\"Fixes red:\" line needs neither: the landing robot runs its journeys (R-1068).")
+    out += ["", fix]
     return "\n".join(out) + "\n"
 
 
@@ -948,9 +980,10 @@ def main(argv):
     if "--gate" in args:
         all_files = files if files is not None else changed_files(base, head)
         msgs = git("log", "--format=%B%x00", f"{base}..{head}").split("\x00") if base else []
-        problems = gate(base, head, rep, msgs, all_files)
-        reached_js = sorted({p.split()[1] for p in problems if p.startswith("journey ")})
-        txt = gate_text(problems, reached_js)
+        robot = robot_runs_journeys(os.environ.get("GITHUB_REF", ""), os.environ.get("GITHUB_EVENT_NAME", ""),
+                                    git("log", "-1", "--format=%B", head))
+        problems = gate(base, head, rep, msgs, all_files, journeys=not robot)
+        txt = gate_text(problems, sorted(journeys_reached(rep["files"], rep["flows"])) if robot else ())
         print(txt)
         summ = opt("--summary")
         if summ:

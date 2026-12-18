@@ -7,8 +7,11 @@ name: Store truth (what Google Play really serves)
 #   2. Play's track list through the Developer API: an edit is opened, the tracks are listed, the edit is
 #      DELETED. Nothing is ever committed to Play, no track or listing changes.
 # The file is committed to main only when what Play serves changed, or the last read is 3+ days old (a heartbeat,
-# so a dead job shows as an ageing file: after 7 days nothing moves to or from Live). A failed read writes
-# nothing and turns this run red. The push uses this workflow's own token, which never starts other workflows.
+# so a dead job shows as an ageing file: after 7 days nothing moves to or from Live). A page with no single version
+# is a warning: the read is then "api only" (store-truth-api, R-1074): the phone version stays the last one a page
+# read proved, and Play's production release is written beside it. Only a track list that cannot be read (or holds
+# no completed production release) writes nothing and turns this run red. The push uses this workflow's own token,
+# which never starts other workflows.
 # Keyless Google sign-in exactly as play-upload.yml (Workload Identity Federation, repository variables).
 # Its own concurrency group: sharing play-upload's "play-edit" group could cancel a waiting upload.
 
@@ -67,8 +70,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/release/store-truth.json
-          LIVE=$(python -c "import json;print(json.load(open('docs/release/store-truth.json'))['phone_live'])")
-          git commit -q -m "R-667: store read: Google Play serves phone $LIVE"
+          MSG=$(python -c "import json,sys;sys.path.insert(0,'scripts/ci');import store_truth as s;print(s.commit_line(json.load(open('docs/release/store-truth.json'))))")
+          git commit -q -m "$MSG"
           for i in 1 2 3; do
             if git push -q origin HEAD:main; then exit 0; fi
             git pull -q --rebase origin main

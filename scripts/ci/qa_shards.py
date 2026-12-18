@@ -22,7 +22,7 @@ Usage:
   qa_shards.py check <qa-out-root>     after a whole run: every shard wrote shard-done.txt
                                        and together they ran exactly the whole run's parts and extras.
   12 Nov 2026: a whole run also holds "0-canary" (CANARY, ~10 min) and "0-affected" (the parts using what
-  changed since the last green whole run); a red canary cancels every shard (R-884: only the canary; another red piece stops only itself).
+  changed since the last green whole run); a red canary cancels every shard (R-884: only the canary; R-1069: a red part elsewhere stops nothing).
 """
 import json
 import os
@@ -45,7 +45,8 @@ SHARDS = [
     ("6-uat-c", "none"),
     # R-1050 (owner, 13 Dec 2026: "release process 100 times faster without ... compromising the accuracy"):
     # 6 shards of ~190 min became 9 of ~130 min. Same parts, same order inside a shard, nothing skipped: only
-    # more emulators at the same time (11 jobs with canary + affected; a public repo runs 20 at once, free).
+    # more emulators at the same time (11 jobs with canary + affected; GitHub Pro runs 40 at once, 18 Dec 2026).
+    # More shards would not end a whole run sooner: shard 1, the A..R chain, is the floor (machine-wait).
     ("7-uat-d", "none"),
     ("8-uat-e", "none"),
     ("9-uat-f", "none"),

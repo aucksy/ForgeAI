@@ -420,5 +420,59 @@ class PhonesBeforeLanding(unittest.TestCase):
         self.assertNotIn("ios-share-r858", F.ios_list({"ios-r862-help.yaml": ["x"]}))
 
 
+class FasterCheckJourneys(unittest.TestCase):
+    """F406 part 3 (faster-check, R-1068): where the landing robot runs the journeys a push reaches, the build check
+    lists them; everywhere else (release branches, skip lines, direct pushes to main) the R-895 rule still fails."""
+
+    def test_the_build_check_lists_journeys_but_does_not_fail_on_them(self):
+        self.assertEqual(len(F.gate("", "", rep(R687_FILES), [R687_MSG], R687_FILES, gone={})), 2)  # the library
+        self.assertEqual(F.gate("", "", rep(R687_FILES), [R687_MSG], R687_FILES, gone={}, journeys=False), [])
+
+    def test_words_still_fail_with_journeys_off(self):
+        fstr = {"u1.yaml": ["Old words here"]}
+        problems = F.gate("", "", rep([]), [], [], gone={"Old words here": "apps/mobile/src/x.tsx"}, fstr=fstr,
+                          spec_texts={}, unit_texts={}, journeys=False)
+        self.assertTrue(problems and all(p.startswith("these flows check words") for p in problems), problems)
+
+    def test_the_robot_runs_journeys_only_on_a_clean_land_branch_and_its_main_recheck(self):
+        r = F.robot_runs_journeys
+        self.assertTrue(r("refs/heads/land/rest-timer", "push", "R-1 Rest timer\n"))
+        self.assertTrue(r("refs/heads/land/rest-timer", "workflow_dispatch", "R-1 Rest timer\n"))  # after a rebase
+        self.assertTrue(r("refs/heads/main", "workflow_dispatch", "R-1 Rest timer\n"))  # the robot's re-check
+        self.assertFalse(r("refs/heads/land/rest-timer", "push", "R-1 x\n\nPhones-skip: the emulator is down today\n"))
+        self.assertFalse(r("refs/heads/land/rest-timer", "push", "R-1 x\n\nFixes red: 49861256399\n"))
+        self.assertFalse(r("refs/heads/land/release-0.86.0", "push", "Release 0.86.0\n"))
+        self.assertFalse(r("refs/heads/main", "push", "R-1 x\n\nDirect to main because: the panel is down\n"))
+        self.assertFalse(r("refs/heads/feature-x", "push", "R-1 x\n"))
+        self.assertFalse(r("", "", ""))
+
+    def test_a_skip_line_keeps_the_old_fix_text(self):
+        txt = F.gate_text(["journey J4 checks what you changed: x"])
+        self.assertIn("Journeys-checked: J4 run <run id>", txt)
+        self.assertIn("Journeys-checked: J4 unaffected: <why>", txt)
+        self.assertNotIn("Journeys that check what you changed:", txt)
+
+    def test_the_note_names_the_journeys_and_the_robot(self):
+        txt = F.gate_text([], ["J4", "J5"])
+        self.assertIn("Journeys that check what you changed: J4, J5", txt)
+        self.assertIn("landing robot runs them", txt)
+        self.assertIn("Pass:", txt)
+        words = F.gate_text(["these flows check words you changed: x"], ["J4"])
+        self.assertIn("Fix: update those flows", words)
+        self.assertNotIn("run <run id>", words)
+
+    def test_every_path_that_reaches_a_journey_also_starts_the_robots_phone_tests(self):
+        import land
+        for prefix in ("apps/mobile/qa/", ".maestro/ios/") + F.APP_DIRS + F.PANEL_DIRS:
+            self.assertTrue(prefix.startswith(land.PHONE_DIRS), prefix)
+
+    def test_main_asks_the_robot_rules_before_it_turns_journeys_off(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "flows_to_check.py"), encoding="utf-8") as f:
+            src = f.read()
+        self.assertIn('robot = robot_runs_journeys(os.environ.get("GITHUB_REF", ""), '
+                      'os.environ.get("GITHUB_EVENT_NAME", ""),', src)
+        self.assertIn("gate(base, head, rep, msgs, all_files, journeys=not robot)", src)
+
+
 if __name__ == "__main__":
     unittest.main()

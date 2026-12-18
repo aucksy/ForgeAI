@@ -164,7 +164,7 @@ See design.md, "Impact map".
 
 - Lane: Standard
 - Source: his test
-- Chat: 934d14cf-54bc-4a3a-b0ea-42336fae3446
+- Chat: 934d14cf-54bc-4a3a-b0ea-42336fae3446 (plan); build chat 0e43ed9c-5f0b-4128-b653-5df50231771d
 - Critic review: goldfish-critic, 17 Dec 2026, 1 A and 9 B findings, all answered in the plan (review.md); 8 C answered
-- Owner yes: "So you have my permission to make changes to achieve this goal." (16 Dec 2026 16:58 UTC)
+- Owner yes: "So you have my permission to make changes to achieve this goal." (16 Dec 2026 16:58 UTC, chat 934d14cf-54bc-4a3a-b0ea-42336fae3446)
 - No new design: no screen changes; workflows, scripts and the landing guide only

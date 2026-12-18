@@ -6,6 +6,49 @@
 # shop), so its Gym tab page says "Your gym" (no bag, no product grid).
 appId: com.mettleup.app
 ---
+# TF-129 (nightly 50184139090): when an earlier part stopped before its "Leave gym" (there, INV-e), the phone is
+# still in that gym and this gym's link opens the switch screen ("Switch to <gym>" / "Stay at <old gym>"), not the
+# Quiet join screen, and F1 to F3 all went red after it. Stay, leave the old gym, and open this gym's link again
+# (run-device-qa.sh passes CODE to every INV-f step), so F1 always starts from no gym.
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: "join-quiet"
+    commands:
+      # "Stay at" is the switch screen's last line, below the edge on the QA phone: scroll to it (this also waits out
+      # a slow gym lookup).
+      - scrollUntilVisible:
+          element: "^Stay at .+$"
+          centerElement: true
+          timeout: 20000
+          optional: true
+- runFlow:
+    when:
+      visible: "^Stay at .+$"
+    commands:
+      - tapOn: "^Stay at .+$"
+      - runFlow: sub-leave-gym.yaml
+      # in-view: the "Leave <gym>?" question is a sheet over the page; its button is scrolled to below
+      - extendedWaitUntil:
+          visible: 'Leave .+\?'
+          timeout: 15000
+      # As brand-theme.yaml: an open or ready order turns the button into "Cancel order and leave" / "Leave anyway".
+      - scrollUntilVisible:
+          element: "^Leave gym$|^Cancel order and leave$|^Leave anyway$"
+          centerElement: true
+          timeout: 15000
+      - tapOn: "^Leave gym$|^Cancel order and leave$|^Leave anyway$"
+      # Release A: in no gym, Settings offers "Join your gym" (a branded gym's app redraw ends first).
+      - extendedWaitUntil:
+          visible: '^Join your gym$'
+          timeout: 30000
+          optional: true
+      - openLink: "mettleup://j/${CODE}"
 # R-1059 (D1): the link opens the Quiet join screen "Join <gym>" (no "Your name" form); the join waits for the
 # WhatsApp proof, which the made-up answer stands in for (sub-join-link-quiet.yaml).
 - runFlow:

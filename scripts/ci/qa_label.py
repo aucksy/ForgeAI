@@ -88,7 +88,7 @@ CLOUD_RULES = [
      r"no devices/emulators found|device '\S+' not found|device still connecting|Simulator.*(failed to boot|timed out)|"
      r"Unable to boot device"),
     ("Maestro's phone driver died or did not start",
-     r"iOS driver not ready in time|DeviceServerDiedException|MaestroDriverStartupException|"
+     r"iOS driver not ready in time|DeviceServerDiedException|Device server died|MaestroDriverStartupException|"
      r"did not start up in time|Unable to launch XCUITest|xctrunner.*(crash|terminated)"),
     ("a port was refused or busy",
      r"Failed to bind|EADDRINUSE|address already in use|Connection refused|port \d+ is (already )?in use"),
@@ -429,7 +429,7 @@ def label_log(text, failed_step=None):
     said = []
     for l in lines:
         m = re.search(r"\[qa\] WHY (\S+): (APP BUG|WRONG TEST|CLOUD MACHINE|UNKNOWN): (.*)", l) or \
-            re.search(r"\[label\] (APP BUG|WRONG TEST|CLOUD MACHINE|UNKNOWN) (\S+): (.*)", l)
+            re.search(r"\[label\] (APP BUG|WRONG TEST|CLOUD MACHINE|UNKNOWN) (.+?): (.*)", l)
         if m:
             g = m.groups()
             said.append((g[1], g[0], g[2]) if g[0] not in ORDER else (g[0], g[1], g[2]))
@@ -472,17 +472,75 @@ def label_job(job, log_text):
     r = label_log(log_text or "", failed_step=bad.get("name") if bad else None)
     if r["label"] == UNKNOWN and bad and SETUP_STEP.search(bad.get("name", "")):
         r = row(CLOUD, bad["name"], "setup step '%s' failed before any test ran" % bad["name"])
+    # landing-train part 10 review fix 1: no known_faulty here. The run's own label_dir already applied main's fault
+    # log and printed its labels; a job log holds only the first APP BUG line, so relabelling it could hide a second,
+    # real app bug in the same job (and re-run it).
     r["job"] = job.get("name", "")
     return r
 
 
 # ------------------------------------------------------------------ a folder of evidence
 
-SCAN_FIND = re.compile(r"(APP CRASH|NATIVE CRASH|ANR|UNHANDLED JS ERROR|JS ERROR|CAUGHT ERROR|DROPBOX REPORT|MAESTRO CRASH/ANR REPORT)\b(.*)")
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# (?!\w), not \b: "\b" never matches after the "?" of "DOWN?" when a space follows; every other alternative ends
+# in a word character, so for them (?!\w) is exactly \b (landing-train build answer, 18 Dec 2026).
+SCAN_FIND = re.compile(r"(APP CRASH|NATIVE CRASH|ANR|UNHANDLED JS ERROR|JS ERROR|CAUGHT ERROR|DROPBOX REPORT|MAESTRO CRASH/ANR REPORT|SERVER OR NETWORK DOWN\?)(?!\w)(.*)")
+# A copy of apps/mobile/qa/qa_report.py's pattern (qa_label cannot import apps/mobile/qa); a test locks them equal.
+OUR_SB = r"https://(?:app\.mettleup\.fit|forgeai\.aakashpahuja\.in)/sb"
+SERVER_FALLBACK = re.compile(r"ReactNativeJS.*'\[ForgeErr\] our server address " + OUR_SB + r" failed \(no answer(?: in 10 s)?\); (?:" + OUR_SB + r"|Supabase\\?'s own) for 10 minutes'")
+
+# landing-train C.6: known faulty lines come from MAIN's fault log (never the branch's: a branch could add a line
+# that hides its own bug). Read once a run; None = could not be read (nothing is relabelled, the summary says so).
+_FAULT_ROWS = "unread"
+FAULT_LOG_UNREAD = "Known faulty lines: main's fault log could not be read; no row was relabelled."
+
+
+def main_fault_rows():
+    """main's docs/qa/test-faults.jsonl rows via FETCH_HEAD (no ref written, so no fetch is refused), or None."""
+    global _FAULT_ROWS
+    if _FAULT_ROWS != "unread":
+        return _FAULT_ROWS
+    out = None
+    try:
+        sh = subprocess.run(["git", "rev-parse", "--is-shallow-repository"], cwd=ROOT, capture_output=True,
+                            text=True, timeout=30)
+        f = subprocess.run(["git", "fetch", "--quiet", "--no-tags"] + (["--depth=1"] if sh.stdout.strip() == "true" else [])
+                           + ["origin", "main"], cwd=ROOT, capture_output=True, text=True, timeout=120)
+        if f.returncode == 0:
+            s = subprocess.run(["git", "show", "FETCH_HEAD:docs/qa/test-faults.jsonl"], cwd=ROOT, capture_output=True,
+                               text=True, timeout=60)
+            if s.returncode == 0:
+                out = [json.loads(l) for l in s.stdout.splitlines() if l.strip()]
+    except (OSError, subprocess.SubprocessError, ValueError):
+        out = None
+    _FAULT_ROWS = out
+    return out
+
+
+def known_faulty(rows, log_rows, failed_parts=()):
+    """A CAUGHT ERROR row (not from a failed part) that a WRONG_TEST or CHECKER fault row's line matches becomes
+    WRONG TEST. Every other row (crashes, ANRs, server-down rows, non-scan rows) is untouched."""
+    import test_faults
+    for r in rows:
+        why = r.get("why") or ""
+        if not why.startswith("CAUGHT ERROR"):
+            continue
+        pm = re.match(r"CAUGHT ERROR \(([^)]*)\)", why)
+        if pm and pm.group(1) in failed_parts:
+            continue
+        for f in log_rows:
+            line = f.get("line")
+            if f.get("verdict") not in ("WRONG_TEST", "CHECKER") or not line or test_faults.line_problems(line):
+                continue
+            if re.search(line, why):
+                r["label"] = WRONG_TEST
+                r["why"] = short("known faulty test: " + str(f.get("id", "")) + ": " + why, 300)
+                break
+    return rows
 
 
 def label_dir(root, steps=(), platform="android"):
-    rows, labelled = [], set()
+    rows, info, labelled = [], [], set()
     steps = [s.split("=", 1) for s in steps if "=" in s]
     for name, outcome in steps:
         if outcome == "failure" and name != "test":
@@ -504,6 +562,15 @@ def label_dir(root, steps=(), platform="android"):
         flow = os.path.basename(os.path.dirname(p))
         part_dir = os.path.join(root, rel.split("/")[0])
         fallback = os.path.join(root, "trees", flow + "-failed.json")
+        if rel.split("/")[0].startswith("info-"):
+            # landing-train C.4: an info-* part is information only, never a red row
+            r = label_flow(p, tree_fallback=fallback if os.path.isfile(fallback) else None, stop=part_dir)
+            r["where"] = rel.split("/")[0]
+            r["why"] = short(r["why"], 300)
+            info.append(r)
+            labelled.add(flow)
+            labelled.add(rel.split("/")[0])
+            continue
         r = label_flow(p, tree_fallback=fallback if os.path.isfile(fallback) else None, stop=part_dir)
         r["where"] = rel.split("/")[0]
         r["why"] = short(r["why"], 300)
@@ -519,7 +586,17 @@ def label_dir(root, steps=(), platform="android"):
             continue
         m = SCAN_FIND.search(l) if "CRASH / ANR / JS-ERROR SCAN" in section else None
         if m:
-            rows.append(row(APP_BUG, "crash scan", l.replace("[qa]", "").strip()))
+            why = l.replace("[qa]", "").strip()
+            if why.startswith("SERVER OR NETWORK DOWN?"):
+                # landing-train C.5: maybe our server was down; never an app bug (<id> stays literal)
+                rows.append(row(UNKNOWN, "crash scan", why + "; check app.mettleup.fit, then re-run: gh run rerun <id> --failed"))
+                continue
+            fm = re.match(r"CAUGHT ERROR \(([^)]*)\): (.*)", why)
+            if fm and fm.group(1) != "final logcat" and SERVER_FALLBACK.search(fm.group(2)):
+                # landing-train C.4: a failed part's fallback line is information, never the cause
+                info.append(row(UNKNOWN, "crash scan", short("INFO: server fallback line in a failed part (not the cause): " + fm.group(2), 300)))
+                continue
+            rows.append(row(APP_BUG, "crash scan", why))
     sim = read_text(os.path.join(root, "simulator.log"))
     for why, pat in CRASH_RULES[:1]:
         for m in re.finditer(pat, sim):
@@ -549,8 +626,17 @@ def label_dir(root, steps=(), platform="android"):
         last = next((l.split("[qa] ", 1)[-1] for l in reversed(timeline) if l.strip()), "no timeline")
         rows.append(row(UNKNOWN, "test", "the test step failed but no red flow or FAILED line was found "
                                          "(stopped by the time limit?); the timeline's last line: " + last))
+    # landing-train C.6: known faulty lines (main's log is fetched only when a CAUGHT ERROR row needs it)
+    unread = False
+    if any((r.get("why") or "").startswith("CAUGHT ERROR") for r in rows):
+        log_rows = main_fault_rows()
+        failed = {w[len("part-"):].upper() for w in (r.get("where") or "" for r in rows) if w.startswith("part-")} | \
+                 {os.path.basename(p)[len("part-"):-len(".xml")].upper() for p in glob.glob(os.path.join(root, "part-*.xml"))
+                  if re.search(r'failures="[1-9]', read_text(p))}
+        known_faulty(rows, log_rows or [], failed)
+        unread = log_rows is None
     rows.sort(key=lambda r: ORDER.index(r["label"]))
-    return {"rows": rows, "flaky": flaky, "resets": resets}
+    return {"rows": rows, "info": info, "flaky": flaky, "resets": resets, "fault_log_unread": unread}
 
 
 def markdown(res, title="Why it failed (R-884: labelled by the run itself)"):
@@ -567,6 +653,10 @@ def markdown(res, title="Why it failed (R-884: labelled by the run itself)"):
         out += ["", "Count: " + ", ".join("%s %d" % (k, counts[k]) for k in ORDER if k in counts)]
     else:
         out.append("No red flow or check.")
+    for r in res.get("info", []):
+        out.append("**INFO** (information only, never fails the run): %s: %s" % (r.get("flow", ""), r["why"]))
+    if res.get("fault_log_unread"):
+        out.append(FAULT_LOG_UNREAD)
     if res.get("flaky"):
         out += ["", "**Flaky (failed once, passed when the whole part ran again; not a blocker):** " +
                 ", ".join("%s (%s)" % (f.get("part"), short(f.get("first", ""), 90)) for f in res["flaky"])]
@@ -588,9 +678,36 @@ def fix_list(runs):
     return sorted(((p, n) for p, n in count.items() if n >= 2), key=lambda x: (-x[1], x[0]))
 
 
-def should_rerun(labels, attempt, conclusion, newer):
-    """T-05: re-run a finished run's failed jobs once, only when every red job is the machine."""
-    return bool(labels) and all(l == CLOUD for l in labels) and attempt == 1 and conclusion == "failure" and not newer
+def should_rerun(labels, attempt, conclusion, newer, branch="", workflow="", unread=False):
+    """T-05 and landing-train G: re-run a finished run's failed jobs once. An Android phone run (qa-device.yml) on a
+    land/ branch: when no red job is an app bug. iPhone, journeys and other branches: only when every red job is the
+    cloud machine. Never with an unread log."""
+    if not (attempt == 1 and conclusion == "failure" and not newer and not unread):
+        return False
+    if (branch or "").startswith("land/") and workflow == "qa-device.yml":
+        return APP_BUG not in labels
+    return bool(labels) and all(l == CLOUD for l in labels)
+
+
+LAND_KEY = re.compile(r" \[land ([0-9a-f]{12})\]$")
+
+
+def newer_run(run, others):
+    """landing-train G1b: is another run of the same workflow and branch created after this one? On a land/ branch:
+    when its change key differs, or its title without the "[land <key>]" tail is the same (the other profile's run
+    of the same key is not newer: both stay free to re-run). Other branches: a later run of the same title."""
+    key = lambda r: (LAND_KEY.search(r.get("display_title") or "") or [None, None])[1]  # noqa: E731
+    bare = lambda r: LAND_KEY.sub("", r.get("display_title") or "")  # noqa: E731
+    land = (run.get("head_branch") or "").startswith("land/")
+    for o in others:
+        if o["id"] == run["id"] or not o.get("created_at", "") > run.get("created_at", ""):
+            continue
+        if land:
+            if key(o) != key(run) or bare(o) == bare(run):
+                return True
+        elif o.get("display_title") == run.get("display_title"):
+            return True
+    return False
 
 
 # ------------------------------------------------------------------ the retry list (T-03)
@@ -666,10 +783,11 @@ def api(path, token, method="GET", raw=False):
 
 
 def job_log(repo, job_id, token):
+    """The job's log text, or None when it cannot be read (landing-train G1a: an unread log never re-runs)."""
     try:
         return api("/repos/%s/actions/jobs/%s/logs" % (repo, job_id), token, raw=True).decode("utf-8", "replace")
     except (urllib.error.URLError, OSError):
-        return ""
+        return None
 
 
 def runs_last_days(repo, workflow, token, days=7):
@@ -708,7 +826,7 @@ def labels_of_run(repo, run_id, token, strict=False):
 
 
 def report(root, token=None, repo=None, run_id=None, workflow=None):
-    res = {"rows": [], "flaky": [], "resets": 0, "shards": {}}
+    res = {"rows": [], "info": [], "flaky": [], "resets": 0, "shards": {}}
     for p in sorted(glob.glob(os.path.join(root, "*", LABELS_JSON))):
         shard = os.path.basename(os.path.dirname(p))
         try:
@@ -718,10 +836,15 @@ def report(root, token=None, repo=None, run_id=None, workflow=None):
         for r in d.get("rows", []):
             r["shard"] = shard
             res["rows"].append(r)
+        for r in d.get("info", []):
+            r["shard"] = shard
+            res["info"].append(r)
         for f in d.get("flaky", []):
             f["shard"] = shard
             res["flaky"].append(f)
         res["resets"] += d.get("resets", 0)
+        if d.get("fault_log_unread"):
+            res["fault_log_unread"] = True
         res["shards"][shard] = len(d.get("rows", []))
     if token and repo and run_id:
         try:
@@ -761,30 +884,51 @@ def cloud_retry(repo, run_id, token, summary=None):
     # qa-device.yml's report job is red only because a shard was: it is not a fault of its own
     if any(j.get("name") != "report" for j in red):
         red = [j for j in red if j.get("name") != "report"]
-    rows = []
+    rows, unread = [], False
     for j in red:
-        rows.append(label_job(j, job_log(repo, j["id"], token)))
+        text = job_log(repo, j["id"], token)
+        if text is None:
+            # landing-train G1a: an unread log never re-runs, on any branch
+            rows.append(row(UNKNOWN, j.get("name", "job"), "log could not be read: no automatic re-run",
+                            job=j.get("name", "")))
+            unread = True
+        else:
+            rows.append(label_job(j, text))
     newer = False
     try:
         wf = run.get("workflow_id")
         others = api("/repos/%s/actions/workflows/%s/runs?per_page=30&branch=%s" % (repo, wf, run.get("head_branch", "")), token)
-        newer = any(o["id"] != run["id"] and o.get("display_title") == run.get("display_title") and
-                    o.get("created_at", "") > run.get("created_at", "") for o in others.get("workflow_runs", []))
+        newer = newer_run(run, others.get("workflow_runs", []))
     except (urllib.error.URLError, OSError):
         newer = True  # cannot tell: never risk cancelling a newer round
     own = (run.get("head_repository") or {}).get("full_name") == repo and run.get("event") in ("workflow_dispatch", "schedule", "push")
-    go = own and should_rerun([r["label"] for r in rows], run.get("run_attempt", 1), run.get("conclusion"), newer)
+    labels = [r["label"] for r in rows]
+    branch, workflow = run.get("head_branch") or "", os.path.basename(run.get("path") or "")
+    go = own and should_rerun(labels, run.get("run_attempt", 1), run.get("conclusion"), newer, branch=branch,
+                              workflow=workflow, unread=unread)
     lines = ["### Cloud-fault re-run (R-884, T-05): run %s, attempt %s" % (run_id, run.get("run_attempt")), ""]
-    lines.append(markdown({"rows": rows}, title="Red jobs of %s" % run.get("display_title", run_id)))
-    if go:
+    lines.append(markdown({"rows": rows, "fault_log_unread": _FAULT_ROWS is None},
+                          title="Red jobs of %s" % run.get("display_title", run_id)))
+    if go and branch.startswith("land/") and workflow == "qa-device.yml":
+        api("/repos/%s/actions/runs/%s/rerun-failed-jobs" % (repo, run_id), token, method="POST")
+        lines.append("**Re-run started** (land/ branch: no red job is an app bug). Only the failed and cancelled jobs "
+                     "run again; green jobs and the build are kept. Attempt 1 stays red in the record; a part that "
+                     "turns green is listed as flaky.")
+    elif go:
         api("/repos/%s/actions/runs/%s/rerun-failed-jobs" % (repo, run_id), token, method="POST")
         lines.append("**Re-run started**: every red job was the cloud machine, not the app or the test. Only the failed "
                      "and cancelled jobs run again; green jobs and the build are kept.")
     else:
-        why = ("no red job" if not rows else "a red job is not the cloud machine" if any(r["label"] != CLOUD for r in rows)
-               else "not the first attempt" if run.get("run_attempt", 1) != 1 else "a newer run of the same kind started"
-               if newer else "the run was not 'failure' (cancelled?)" if run.get("conclusion") != "failure"
-               else "not this repository's own dispatch, schedule or push")
+        # landing-train G3: the first reason that holds, in this order
+        why = ("log could not be read: no automatic re-run" if unread
+               else "an APP BUG row: a crash that passes once is still a bug" if APP_BUG in labels
+               else "not the first attempt" if run.get("run_attempt", 1) != 1
+               else "a newer run started (a later run of the same kind, or one for a newer change key)" if newer
+               else "the run was not 'failure' (cancelled? a red canary stops its round: re-run it by hand)"
+               if run.get("conclusion") != "failure"
+               else "not this repository's own dispatch, schedule or push" if not own
+               else "a red job is not the cloud machine (only Android phone runs on land/ branches re-run other reds)"
+               if rows else "no red job")
         lines.append("No re-run: " + why + ".")
     text = "\n".join(lines) + "\n"
     print(text)

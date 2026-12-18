@@ -1,0 +1,108 @@
+## ADDED Requirements
+
+### Requirement: The iPhone asks once, at the same moment as Android
+The iPhone app SHALL show Apple's "Allow notifications" pop-up once, right after a gym join with "Messages from my
+gym" on, or when that switch turns on in Gym settings, and never twice in one app run.
+
+#### Scenario: iPhone join with messages on (owner's case F444)
+- WHEN an iPhone member joins a gym with "Messages from my gym" on, and Apple can still ask
+- THEN Apple's pop-up shows once, and after "Allow" the app saves the phone's address as 'ios'
+
+#### Scenario: messages off
+- WHEN an iPhone member joins with "Messages from my gym" off
+- THEN no pop-up shows and no address is saved
+
+#### Scenario: allowed before for a workout
+- WHEN the member allowed rest alerts earlier
+- THEN no second pop-up shows, and the address is saved as 'ios'
+
+#### Scenario: said no
+- WHEN the member taps "Don't Allow", or Apple can no longer ask
+- THEN no address is saved, the "Notifications are off" hint shows under the switch, and the app shows gym messages when it opens
+
+#### Scenario: allowed later in iPhone Settings
+- WHEN the member allows notifications in iPhone Settings and returns to the app
+- THEN the address is saved at that return
+
+#### Scenario: iPhone member already in a gym
+- WHEN an iPhone member who joined before this update opens Settings, then Reminders, or the terms sheet
+- THEN "Messages from my gym" shows, starting OFF, and turning it on asks Apple's pop-up once
+
+#### Scenario: switch turned on later
+- WHEN the member turns "Messages from my gym" on in Gym settings
+- THEN Apple's pop-up shows if Apple can still ask, and the address is saved after "Allow"
+
+#### Scenario: still works: Android asks once
+- WHEN an Android member joins with "Messages from my gym" on
+- THEN Android's own pop-up shows once, as today, and the address is saved as 'android'
+
+### Requirement: The server sends gym pop-ups to iPhones through Apple
+The gym server SHALL send every member pop-up kind that Android gets to an iPhone address through Apple, with the
+same title and line.
+
+#### Scenario: a gym reply reaches the iPhone (owner's case F436)
+- WHEN the owner replies to an iPhone member's message and the member allowed notifications
+- THEN the iPhone shows a pop-up with the gym's name and the reply within 2 minutes
+
+#### Scenario: Apple says the address is dead
+- WHEN Apple answers 410, or 400 with BadDeviceToken, Unregistered or DeviceTokenNotForTopic
+- THEN the server drops that address, as it does for a dead Android address
+
+#### Scenario: Apple's token has run out
+- WHEN Apple answers 403 ExpiredProviderToken or InvalidProviderToken
+- THEN the server makes a new token and tries once more
+
+#### Scenario: the Apple key is missing on the server
+- WHEN the server has no Apple key, or Apple answers 429 or 5xx
+- THEN that iPhone pop-up is lost and logged, the member sees the message in the app at the next open, and Android pop-ups go as before
+
+#### Scenario: an Apple address never goes to Google
+- WHEN any Google send path (member notes, gym notices, help replies) meets an iPhone address
+- THEN it does not send it and does not drop it, and the help reply goes to Apple
+
+#### Scenario: still works: Android pop-ups
+- WHEN the gym replies to an Android member
+- THEN the pop-up goes through Google's service with the same words as before
+
+### Requirement: The iPhone shows and opens the pop-up like Android
+The iPhone app SHALL show a gym pop-up as a banner while the app is open, and a tap SHALL open the same screen as on
+Android.
+
+#### Scenario: app open
+- WHEN a gym pop-up arrives while the iPhone app is open
+- THEN it shows as a banner with sound (no sound during a live workout, as Android), and no app badge
+
+#### Scenario: tap opens the right screen
+- WHEN the member taps a gym reply pop-up
+- THEN the app opens that conversation with the gym
+
+#### Scenario: still works: rest alerts on iPhone
+- WHEN a rest timer ends during a workout
+- THEN the rest alert shows as today
+
+### Requirement: The address follows the member's choices
+The app SHALL keep an iPhone address only while the member is in the gym, has "Messages from my gym" on, allows
+notifications and has accepted the terms.
+
+#### Scenario: switch off or leave the gym
+- WHEN the member turns "Messages from my gym" off or leaves the gym
+- THEN the address is removed, as on Android
+
+#### Scenario: terms not ticked yet
+- WHEN the member has not ticked the new terms
+- THEN no address is saved until they tick
+
+### Requirement: The privacy notice tells the truth
+The privacy notice SHALL say that Apple carries gym pop-ups to iPhones, with one re-ask shared with 1b when both ship
+in the same app release.
+
+#### Scenario: notice updated
+- WHEN the app release with this change ships
+- THEN the notice (English and Hindi) and the data list name Apple for iPhone pop-ups, and members are asked to agree once
+
+### Requirement: Live proof
+What the live server does SHALL be proven by dated live reads after the deploy and his pictures from his iPhone.
+
+#### Scenario: live iPhone pop-up
+- WHEN his TestFlight iPhone allows notifications and the owner replies
+- THEN the live read shows an 'ios' address and the note sent within 2 minutes, and his picture shows the pop-up

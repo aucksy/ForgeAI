@@ -9,7 +9,7 @@ The map (`features.json`, `journeys/`) was made by people and helpers: they name
 
 How to close a gap: add the file to the `entry` list of the feature it serves (or add a new feature with its journeys). The next run drops it from this page. These counts use more folders than COVERAGE.md (shared code, server functions, build plugins, Worker settings and robot actions too).
 
-**1,799 app code files: 1,406 in the map, 333 linked, 60 need a person; 1 map entries name a file that is gone.**
+**1,800 app code files: 1,410 in the map, 333 linked, 57 need a person; 1 map entries name a file that is gone.**
 
 | Area | Code files | In the map | Linked | Needs a person |
 |---|---|---|---|---|
@@ -28,10 +28,10 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 | Database changes (Supabase) | 146 | 91 | 45 | 10 |
 | Server functions (Supabase) | 6 | 0 | 6 | 0 |
 | Shared code | 12 | 0 | 12 | 0 |
-| Build and test robots | 36 | 23 | 0 | 13 |
-| All | 1799 | 1406 | 333 | 60 |
+| Build and test robots | 37 | 27 | 0 | 10 |
+| All | 1800 | 1410 | 333 | 57 |
 
-## Needs a person (60)
+## Needs a person (57)
 
 ### Member app (9)
 
@@ -104,18 +104,15 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `supabase/migrations/0163_find_any_plan.sql`: database change: no function or table shared with a database change the map knows.
 - `supabase/migrations/0164_member_number_taken.sql`: database change: no function or table shared with a database change the map knows. Touches: function member_number_taken.
 
-### Build and test robots (13)
+### Build and test robots (10)
 
 - `.github/actions/exercise-pictures/action.yml`: build or test robot: a script cannot tell its features.
-- `.github/workflows/fix-me.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/ios-beta-review.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/ios-key-check.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/ios-release.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/nightly.yml`: build or test robot: a script cannot tell its features.
-- `.github/workflows/qa-cloud-retry.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/red-flows.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/share-previews.yml`: build or test robot: a script cannot tell its features.
-- `.github/workflows/store-truth.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/watch-feel.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/watch-lock.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/whatsapp-test-reply.yml`: build or test robot: a script cannot tell its features.

@@ -39,3 +39,11 @@ export function readInstaller(native: { installerPackage?: () => string | null }
     return null;
   }
 }
+
+/**
+ * F408: true in the "MettleUp Preview" test app (com.mettleup.app.preview) only. .github/workflows/preview.yml writes
+ * app.json `extra.preview: true` in its runner (never committed), so the real app never has it. PURE.
+ */
+export function isPreviewBuild(extra: unknown): boolean {
+  return typeof extra === 'object' && extra !== null && (extra as { preview?: unknown }).preview === true;
+}

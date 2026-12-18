@@ -193,7 +193,7 @@ class Shards(unittest.TestCase):
     def test_the_workflow_builds_once_and_checks_every_shard(self):
         wf = open(os.path.join(qa_shards.ROOT, ".github", "workflows", "qa-device.yml"), encoding="utf-8").read()
         self.assertEqual(wf.count("./gradlew assembleRelease"), 1)
-        # R-884: only a red canary stops the round; a red part elsewhere stops only its own piece.
+        # R-884, R-1069: only a red canary stops the round; a red part elsewhere stops nothing.
         self.assertIn("fail-fast: false", wf)
         self.assertIn("if: failure() && matrix.shard == '0-canary'", wf)
         self.assertIn("actions/runs/${{ github.run_id }}/cancel", wf)
@@ -201,7 +201,8 @@ class Shards(unittest.TestCase):
         # R-1050 (plan review A5): a newer whole run waits; it never cancels a running one (a nightly).
         self.assertIn("cancel-in-progress: false", wf)
         self.assertNotIn("cancel-in-progress: true", wf)
-        self.assertIn("QA_FAILFAST=", wf)
+        # R-1069 (17 Dec 2026): every part of a whole round runs to its end; the gate re-runs only the red parts.
+        self.assertNotIn("QA_FAILFAST=", wf)
         self.assertIn("needs.build.outputs.sha256", wf)
         self.assertIn('python3 scripts/ci/qa_shards.py check qa-out "${{ inputs.extra }}"', wf)
         self.assertIn('QA_SHARD="${{ matrix.parts }}"', wf)

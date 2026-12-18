@@ -1,0 +1,81 @@
+{
+  "id": "R-1077",
+  "title": "The robot, the fix list and the cloud re-run start after robot runs",
+  "lane": "standard",
+  "family": "TOKEN-RUN-SILENT: GitHub raises no workflow_run for runs the workflow key started (F406 change 7b)",
+  "findings": [
+    "openspec/changes/robot-starts-after-phones",
+    "F406"
+  ],
+  "approved_by": "",
+  "status": "active",
+  "session_id": "934d14cf-54bc-4a3a-b0ea-42336fae3446",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/fix-me.yml",
+    ".github/workflows/ios.yml",
+    ".github/workflows/land.yml",
+    ".github/workflows/qa-cloud-retry.yml",
+    ".github/workflows/qa-device.yml",
+    ".github/workflows/qa-journeys.yml",
+    "apps/mobile/qa/p1-plates.yaml",
+    "docs/changes/R-1077.json",
+    "docs/system-map/features.json",
+    "openspec/changes/robot-starts-after-phones/.openspec.yaml",
+    "openspec/changes/robot-starts-after-phones/design.md",
+    "openspec/changes/robot-starts-after-phones/proposal.md",
+    "openspec/changes/robot-starts-after-phones/review.md",
+    "openspec/changes/robot-starts-after-phones/specs/test-trust/spec.md",
+    "openspec/changes/robot-starts-after-phones/tasks.md",
+    "openspec/changes/robot-starts-after-phones/verify.md",
+    "scripts/ci/run_end.py",
+    "scripts/ci/test_cloud_checks_guard_main.py",
+    "scripts/ci/test_run_end.py"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "CI workflows only; ios.yml runs are told the same way",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/robot-starts-after-phones/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/robot-starts-after-phones/review.md (goldfish-critic, 17 Dec 2026)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Before the workflow edits (run_end.py and test_run_end.py only, 18 Dec 2026, on main c6d049fa3): test_run_end 'Ran 24 tests' 'FAILED (failures=2, errors=2)' (Wiring: no tell-robot, no after_run, no wait steps). After c7b_edit.py: 'Ran 24 tests' OK; every workflow parses; ci_scope guard '52 named paths read, 0 not covered' and '0 top-level folders in neither list (R-1076)'."
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "CI run 50175945137 green on land/c7b-robot-starts e6dd46772 (a person's push): check job 'Ran 24 tests' OK for test_run_end; tell-robot skipped; ci_scope guard '52 named paths read, 0 not covered'"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "no screen: no picture review"
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "verify.md, PASS 22 FAIL 0 NOT PROVEN 3 (3.1b person re-run, 3.1c cancelled run, 3.3 nightly; trials in verify.md)"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": "landed ed447855c (land.yml 50199397785); proof branch landed 562567857 (land.yml 50222034862); 3.1 phone runs 50203970378 and 50203973213, fix-me 50212365609 and 50212572360, land.yml 50212569937; 3.2 qa-cloud-retry 50201574463; 3.3 open"
+    }
+  },
+  "escapes": []
+}

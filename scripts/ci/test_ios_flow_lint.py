@@ -65,6 +65,32 @@ class IosFlowSteps(unittest.TestCase):
         for p in ("ios-r866-verify", "r878-camera-b", "*verify*", "*plus*", "*sell*", "ios-rest-alert*"):
             self.assertIn(p, pats)
 
+    def test_the_share_step_has_45_minutes(self):
+        with open(os.path.join(ROOT, ".github", "workflows", "ios.yml"), encoding="utf-8") as f:
+            text = f.read()
+        # machine-wait (F406 change 10): 1.4 x the slowest finished share step (31.4 min over 36 runs since
+        # 18 Nov 2026), rounded up; 32 minutes stopped it 3 times in a month (the 3rd: run 50012009862 on 17 Dec)
+        i = text.index("\n      - name: Share picture on iPhone (Maestro, R-858)\n")
+        j = text.index("\n      - name: ", i + 1)
+        self.assertIn("\n        timeout-minutes: 45\n", text[i:j])
+        self.assertIn('rm -f "$RUNNER_TEMP/r858-clock-ahead"', text[i:j])
+
+    def test_the_clock_goes_back_after_the_share_step(self):
+        with open(os.path.join(ROOT, ".github", "workflows", "ios.yml"), encoding="utf-8") as f:
+            text = f.read()
+        i = text.index("\n      - name: Share picture on iPhone (Maestro, R-858)\n")
+        j = text.index("\n      - name: ", i + 1)
+        self.assertTrue(text.startswith("\n      - name: Put the Mac clock back after the share step (R-858)\n", j))
+        k = text.find("\n      - name: ", j + 1)
+        clock = text[j:k if k > 0 else len(text)]
+        for want in ("if: always() && steps.share_r858.outcome != 'skipped'", "continue-on-error: true",
+                     "timeout-minutes: 2", 'if [ -f "$RUNNER_TEMP/r858-clock-ahead" ]', "-v-1d"):
+            self.assertIn(want, clock)
+        ahead = [ln for ln in text.splitlines() if "-v+1d" in ln]
+        self.assertTrue(ahead)
+        for ln in ahead:  # family fix: every clock-ahead line leaves the marker
+            self.assertIn('&& touch "$RUNNER_TEMP/r858-clock-ahead"', ln)
+
 
 if __name__ == "__main__":
     unittest.main()
