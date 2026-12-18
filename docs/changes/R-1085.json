@@ -96,8 +96,8 @@
       "evidence": ""
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Pictures of 4.1 read (no changed screen): f396-01-https-join.png and f396-02-https-checkin.png from try-out runs 50360344805 (default) and 50360377662 (owner profile): the app's own 'Sign in to join QA Test Gym' and 'Check in at QA Test Gym' screens, no browser address bar."
     },
     "G6_proven": {
       "done": false,

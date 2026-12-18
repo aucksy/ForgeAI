@@ -191,10 +191,17 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
   "Open <link> RUNNING" to the following "Tap on (Optional) "^Open$" COMPLETED" (expected under 20 s; if any wait
   is over 40 s, write it under "Open from build" and stop). Serves: "still works: every iPhone trial".
   ios-r908-terms.yaml is run by no workflow today: the lint covers it; write "not run by any workflow" here.
+  ios-r908-terms.yaml: not run by any workflow.
+  Try-out trials (lab/f396-links e97fd95cb, 18 Dec 2026): ios-r950 50337047696 GREEN (big and small), ios-r1014
+  50337055081 GREEN, ios-r862-help 50337656425 GREEN; group 50337649202: gym (ios-gate-qr, ios-r1060-door-light,
+  ios-r783-cards, ios-r878) GREEN; plus (ios-r899-plus) RED before any F396 step: ios-sub-welcome.yaml found no "Use
+  without an account" on the welcome (a step F396 did not change; 1a changed the welcome); join group: see below.
+  ios-r950 seconds from "Open ${LINK} RUNNING" to "Tap on (Optional) "^Open$" COMPLETED" (maestro.log):
+  big iPhone 14.7 s (qa-plan link) and 6.1 s (gym link); small iPhone 9.9 s and 4.0 s. All under 20 s.
 
 ## 4. Android app side, in the cloud (apps/mobile/qa, scripts/ci)
 
-- [ ] 4.1 (apps/mobile/qa) New flow apps/mobile/qa/uat-f396-https-links.yaml. Header comment: "F396 (R-1085): the
+- [x] 4.1 (apps/mobile/qa) New flow apps/mobile/qa/uat-f396-https-links.yaml. Header comment: "F396 (R-1085): the
   Android app opens an https gym link and an https check-in link on the gym (the run approves the links with adb
   first, part_u1023; the live server is proven apart, tasks 6.3 to 6.5). TCODE, TGYM, SHOT passed by the script; no
   `env:` default (trap 22)." Steps, in order:
@@ -222,7 +229,16 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
   ${TGYM}$", "^Check in$|^Join this gym$", no address bar, picture f396-02-https-checkin, "Not now". It runs on the
   phone that has just joined the gym (after uatr1023a), which is the spec's "Android, member, https check-in link"
   state. It never taps "Check in".
-- [ ] 4.2 (apps/mobile/qa, scripts/ci) apps/mobile/qa/run-device-qa.sh, function part_u1023: after the uatr1023c3
+  Try-out (lab/f396-links, qa_dispatch.py, part u1023, API 34; 19 Dec 2026 00:30 IST):
+  round 1 (50336962175 default, 50336997266 owner): uatf396c red, a test fault: its plain launchApp restarted the app
+  and dropped the QA set-up state, so the https /c/ link met the sign-in screen (the app, not a browser, answered).
+  Fix 17e000b1e (launchApp stopApp: false). Round 2 (50348594863, 50348626788): uatf396c green on both profiles;
+  uatf396 never ran (1a's uat1a red before it). c67ded4e5 moves uatf396 before uatr1023b. Round 3 (50360344805
+  default, 50360377662 owner): uatf396c AND uatf396 green on both tries of both profiles (2 clean runs each).
+  Pictures read: f396-01-https-join = the app's "Sign in to join QA Test Gym" with "Gym code ..." (no address bar);
+  f396-02-https-checkin = the app's "Gym check-in" page, "Check in at QA Test Gym", "Check in", "Not now" (owner
+  profile, large text). Rounds: uatf396c 3 (target 2: one over), uatf396 1.
+- [x] 4.2 (apps/mobile/qa, scripts/ci) apps/mobile/qa/run-device-qa.sh, function part_u1023: after the uatr1023c3
   line, inside the same `if qa_gym shop; then` block, add exactly:
   ```
       # F396 (R-1085): approve the app's https links (Maestro autoVerify is not reliable on API 34), keep the proof.
@@ -238,7 +254,10 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
   did not hold is a WRONG_TEST row, not an app bug.
   Built as planned, plus (4.1 decision): after uatr1023a the links are approved and uatf396c runs; f396-app-links.txt
   gets one block per approval; the failure line names uatr1023a-c3, uat1a, uatf396c, uatf396; the f396-*.png pictures
-  are copied into uat-release (as 1a's pictures are).
+  are copied into uat-release (as 1a's pictures are). After round 2, uatf396 runs right after uatf396c (c67ded4e5).
+  f396-app-links.txt (round 3): both blocks list app.mettleup.fit and forgeai.aakashpahuja.in under "Enabled".
+  Each u1023 run stays red for a reason outside F396: 1a's own uat1a ("join-quiet" shown; 1a task 5.1 is still open
+  on build/r1081-onboarding). Told the main chat.
 
 ## 5. Docs, map, fault log (docs, scripts/ci)
 
