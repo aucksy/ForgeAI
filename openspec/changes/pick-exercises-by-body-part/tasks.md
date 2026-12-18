@@ -207,10 +207,9 @@ file. Work in a fresh worktree of origin/main. Stage path-scoped; never `git add
   `src/tracker/components/WorkoutPrefsCard.tsx` ~490 get "when Up next shows a routine"; the article
   "ready-today-and-quick-workout" (~966) gets `unreleased: 'R-372: switched off 5 Nov 2026'`. Proof: grep each new
   line once.
-- [ ] 7.3 Member What's new draft (in `src/` What's new list, not live until release): "Pick body parts on the
-  Workout tab, then tap the exercises you want. Common ones come first, with pictures." (107 characters; the old
-  138-character line broke the 120 limit, 18 Dec 2026. The Gemini style pass is still owed: it timed out 4 times on
-  18 Dec. The main chat sends the final line before release.)
+- [ ] 7.3 Member What's new draft (in `src/` What's new list, not live until release): "On the "Workout" tab,
+  start a workout by picking body parts, then exercises. Common ones show first, with pictures." (115 characters;
+  Gemini style pass done 18 Dec 2026, facts checked.)
   Proof: the What's new test file for the draft list stays green.
 - [ ] 7.4 PROGRESS.md waiting list: one line for F438 part A. docs/system-map rows F-phone-102, F-phone-234,
   F-phone-832 updated in the same push as the code. Proof: the system-map check in CI passes.
