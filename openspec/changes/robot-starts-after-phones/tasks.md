@@ -55,11 +55,11 @@ Serves: every scenario of specs/test-trust/spec.md.
 
 ## 2. Push and land (app area: .github)
 
-- [ ] 2.1 .github: commit (subject `R-1077 F406: the robot, the fix list and the cloud re-run start after robot runs`)
+- [x] 2.1 .github: commit (subject `R-1077 F406: the robot, the fix list and the cloud re-run start after robot runs`)
   and push `land/robot-starts-after-phones`. Proof: the branch's CI run is green, its log shows test_run_end "OK", and
   its job list has tell-robot "skipped" (a person's push: the negative case of "His case: a person's run is never
   told twice"). Write the run id in the card's G4 evidence.
-- [ ] 2.2 .github: the robot lands it (no phone parts: only .github and scripts/ci). Proof: the line
+- [x] 2.2 .github: the robot lands it (no phone parts: only .github and scripts/ci). Proof: the line
   `**land/robot-starts-after-phones: LANDED**` (land.yml run id). The robot's own check of main for this commit, if
   it starts one, is the first told run: write its tell-robot summary lines.
 
@@ -96,7 +96,7 @@ Serves: every scenario of specs/test-trust/spec.md.
   qa-device.yml --branch main -L 5 --json databaseId,event,createdAt`). Proof: its tell-robot summary lists
   "started fix-me.yml", and the fix-me.yml run after it records it (docs/qa/fix-me.json gains that run id under the
   night it counts). Serves: The nightly run on main.
-- [ ] 3.4 .github: the negative case on a person's run: the CI run of the push in 2.1 (or any later push by a chat)
+- [x] 3.4 .github: the negative case on a person's run: the CI run of the push in 2.1 (or any later push by a chat)
   shows tell-robot "skipped". Proof: `gh run view <id> --json jobs --jq '.jobs[]|select(.name=="tell-robot")|.conclusion'`
   prints "skipped". Serves: His case: a person's run is never told twice. The release's check of a v* tag is proven
   by the test test_the_release_check_on_a_tag_starts_nothing and the job's continue-on-error (Wiring); at the next
@@ -132,4 +132,7 @@ Serves: every scenario of specs/test-trust/spec.md.
 - 1.3: c7b_edit.py printed "edited" for land.yml, fix-me.yml, qa-cloud-retry.yml, ci.yml, qa-device.yml, qa-journeys.yml and ios.yml; no AssertionError on main c6d049fa3 (newer than the plan's 21702262f). Then "Ran 24 tests" OK; the yaml check printed nothing; guard "52 named paths read, 0 not covered".
 - 1.4: ci.yml tell-robot needs: scope, inherit, check, mobile, mobile-zones, panel, journeys, journeys-pictures, database, razorpay-test-mode (10). The test_run_end line sits right after the test_ci_scope.py line. qa-device.yml needs plan, build, device-qa, report; qa-journeys.yml journeys; ios.yml build, flows, screens. `git diff --stat`: the 7 workflows (181 insertions, 5 deletions), plus the 2 new scripts and the card of task 0.3.
 - Machine-count test: the pre-push check failed change 3's test_one_run_uses_at_most_9_machines_at_once ("10 not less than or equal to 9"): tell-robot is a new ci.yml job, and the plan was tried on change 3's ci.yml before that test existed. Answer: tell-robot joins the test's short jobs (scope, inherit, journeys-pictures); it needs every other job, so it never runs beside them and adds no machine at once. The test file joins the card's boundary. After: test_cloud_checks_guard_main "Ran 14 tests" OK.
-- 2.1: committed and pushed by the build chat on 18 Dec 2026. The CI run id and its result are for the next chat (card G4; task 3.4 reads the same run).
+- 2.1: committed and pushed by the build chat on 18 Dec 2026 (e6dd46772). CI run 50175945137 (event push): success; every job green but inherit (skipped) and tell-robot (skipped: a person's push). Its check job printed "Ran 24 tests in 0.731s" and "OK" right after the test_ci_scope.py line (test_run_end). Written in the card's G4.
+- 2.2: land.yml run 50199397785 (18 Dec 2026 01:14 UTC, on main bfc37491f) printed `**land/c7b-robot-starts: LANDED** ed447855c8c1 (CI passed on e6dd46772f6f; main had moved only by paperwork, which no test reads); ci.yml started on main for this commit`. The robot rebased the 3 commits over bfc37491f (R-1074 archive, paperwork): e14c0737f, 1c4790617, ed447855c. The first told run is that check of main: CI run 50199718813 (workflow_dispatch, main ed447855c); it was still queued at 01:27 UTC, so its tell-robot lines are written under 3.1 when it ends.
+- 3.1 started: land/c7b-proof pushed at 01:26 UTC 18 Dec 2026 (ff2148dc6, the one comment line in apps/mobile/qa/p1-plates.yaml). Its CI run 50201190412 (push) and the robot's land.yml run 50201190348 (push) were queued at 01:27 UTC.
+- 3.4: `gh run view 50175945137 --json jobs --jq '.jobs[]|select(.name=="tell-robot")|.conclusion'` printed "skipped" (the push in 2.1, a person's run). No v* tag has been released since the landing; the tag case stays proven by test_the_release_check_on_a_tag_starts_nothing (Wiring).

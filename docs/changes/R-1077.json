@@ -61,8 +61,8 @@
       "evidence": "Before the workflow edits (run_end.py and test_run_end.py only, 18 Dec 2026, on main c6d049fa3): test_run_end 'Ran 24 tests' 'FAILED (failures=2, errors=2)' (Wiring: no tell-robot, no after_run, no wait steps). After c7b_edit.py: 'Ran 24 tests' OK; every workflow parses; ci_scope guard '52 named paths read, 0 not covered' and '0 top-level folders in neither list (R-1076)'."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI run 50175945137 green on land/c7b-robot-starts e6dd46772 (a person's push): check job 'Ran 24 tests' OK for test_run_end; tell-robot skipped; ci_scope guard '52 named paths read, 0 not covered'"
     },
     "G5_review": {
       "done": false,
