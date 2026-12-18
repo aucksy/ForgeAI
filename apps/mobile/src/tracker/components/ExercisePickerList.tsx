@@ -34,7 +34,7 @@ import { useBubbleRoom } from '@/components/BubbleRoom';
 
 type Equipment = Exercise['equipment'];
 
-const GEAR_LABEL: Record<Equipment, string> = {
+export const GEAR_LABEL: Record<Equipment, string> = {
   barbell: 'Barbell',
   dumbbell: 'Dumbbell',
   machine: 'Machine',

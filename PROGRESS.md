@@ -8,6 +8,18 @@ R-667 (D-01, 29 Nov 2026): a tag or an upload is NOT shipped. A version moves to
 docs/release/store-truth.json (the 6-hourly machine read of Google Play, store-truth.yml) shows it live; until then it
 stays here, marked "tagged, not live yet". A release run's last step prints what each Play track really holds.
 
+### F438 part A (pick-exercises-by-body-part), on preview/pick-exercises-by-body-part, NOT on main yet
+- F438 A MEMBER APP: the Workout tab asks "Which body parts do you want to train?" (6 picture tiles in the gym's colour,
+  "Next", "Start empty workout" link); "Pick exercises" lists the most common exercises first with pictures and
+  starts the workout with 3 sets each; members who start 2 of their previous 3 workouts from a routine, follow a plan
+  or have a trainer plan keep "Up next" on top with the slim row "Pick body parts for a different workout"; a first
+  workout ever shows "Do your set, then tap this box."; the remembered empty workout's line reads "We added the
+  exercises you did on <day>.". Android and iPhone (one code base). Waits for: the preview build (preview.yml is not
+  on main), his "looks good", land/, CI, UAT, verify.
+  What's new draft (task 7.3, his pick at release): "Pick the body parts you want to train on the Workout tab, then
+  tap the exercises you want. The most common ones come first, with pictures." (138 characters: over the app's
+  120-character line limit, so it is not in whatsNew.ts yet; see the change's "Open from build").
+
 ### 0.79.0, phone + watch (APPROVED: his "release", 15 Nov 2026 ~22:20 IST, R-592; 16 Nov: "Take best decisions
 yourself to release whatever is pending", R-594b). What's new written (apps/mobile/src/lib/whatsNew.ts, entry 0.79.0
 dated 16 Nov, 6 lines, 493 of 500 Play characters, R-597); the release commit only sets app.json to 0.79.0.

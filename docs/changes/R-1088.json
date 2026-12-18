@@ -1,0 +1,83 @@
+{
+  "id": "R-1088",
+  "title": "F438 part A: pick body parts, then the most common exercises, to start a workout",
+  "lane": "full",
+  "family": "ACTIVATION: a new member cannot name exercises, so Start empty workout stops them (F438)",
+  "findings": [
+    "openspec/changes/pick-exercises-by-body-part",
+    "F438"
+  ],
+  "approved_by": "Owner yes: \"Yes, go with all of the picks you have, that is A\" (18 Dec 2026 08:25 IST, plan chat 7b8d92ef-fd93-48f7-90dc-a3f4be129f29)",
+  "status": "active",
+  "session_id": "ca6a661a-212c-49ee-9eaa-7d38563af978",
+  "dark": false,
+  "file_boundary": [
+    "PROGRESS.md",
+    "apps/dashboard/src/crm/brand/BrandingScreen.tsx",
+    "apps/mobile/qa/",
+    "apps/mobile/scripts/gen-body-part-art.py",
+    "apps/mobile/src/app/(tabs)/workout.tsx",
+    "apps/mobile/src/app/session/active.tsx",
+    "apps/mobile/src/app/session/pick.tsx",
+    "apps/mobile/src/tracker/",
+    "apps/mobile/test/",
+    ".maestro/",
+    ".github/workflows/ios.yml",
+    "branding/mettleup/store/listing-draft.txt",
+    "deploy/panel/helpArticles.js",
+    "docs/changes/R-1088.json",
+    "docs/system-map/features.json",
+    "openspec/changes/pick-exercises-by-body-part/",
+    "openspec/changes/first-workout-to-routine/proposal.md",
+    "openspec/changes/first-workout-to-routine/tasks.md"
+  ],
+  "screens": [
+    "apps/mobile/src/app/(tabs)/workout.tsx",
+    "apps/mobile/src/app/session/pick.tsx",
+    "apps/mobile/src/app/session/active.tsx"
+  ],
+  "neighbour_screens": [],
+  "touches": ["screen"],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "shared",
+    "why": "One shared code base: the card, Pick exercises and the hint are the same on iPhone; ios.yml flow f438a-pick (task 6.2)",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/pick-exercises-by-body-part/proposal.md Mentor view (new work, no gap)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/pick-exercises-by-body-part/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/pick-exercises-by-body-part/review.md and promises.md (goldfish-critic, 17 Dec 2026)"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

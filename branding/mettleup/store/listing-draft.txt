@@ -10,7 +10,7 @@ FULL7: • Tick off a set from the live workout card in your phone's notificatio
 FULL8: • The plate calculator shows which plates to load, using the plates and bars your gym really has.
 FULL9: BEAT LAST TIME (PROGRESSIVE OVERLOAD)
 FULL10: • Each exercise suggests today's weight and reps from your own history, so you add a little weight or one more rep at a time.
-FULL11: • The start screen shows the kilos to beat today.
+FULL11: • Each exercise shows the weight to beat from the previous time you did it.
 FULL12: • After your workout, see which exercises went up, stayed the same or went down since last time.
 FULL13: • A pop-up tells you the moment you set a new record: heaviest weight, most reps or best set.
 FULL14: WORKOUT PLANNER AND ROUTINES

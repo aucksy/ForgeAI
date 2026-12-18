@@ -1,0 +1,150 @@
+/**
+ * F438 (part A, design D1): the body-part card on the Workout tab, where "Start empty workout" was.
+ *  - Full: "Which body parts do you want to train?", 6 picture tiles (Chest, Back, Shoulders, Arms, Legs, Core;
+ *    tick several), the "Next" button (greyed out until a tile is ticked; opens "Pick exercises"), and the link
+ *    "Start empty workout" (R-436, exactly as before).
+ *  - Slim (members who start from routines, under Up next): one row "Pick body parts for a different workout"
+ *    with a down arrow; a tap opens the full card in place (the row stays as its heading, the arrow turns up).
+ *    It starts closed each time the tab is drawn anew; "Start empty workout" stays under the row.
+ * The ticks live in pickStore (kept while the app stays open; cleared when a workout starts from them).
+ */
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+import { Icon, PrimaryButton } from '@/components/ui';
+import { tap } from '@/lib/haptics';
+import { accentTint } from '@/theme/tint';
+import { color, radius, space, type } from '@/theme/tokens';
+
+import type { BodyFigure } from '../catalog/bodyMapPaths';
+import { PART_LABEL, PART_ORDER, usePickStore, type Part } from '../store/pickStore';
+import { useTrackerPrefs } from '../store/trackerPrefsStore';
+import { BodyPartArt } from './BodyPartArt';
+
+const HEADING = 'Which body parts do you want to train?';
+const SLIM_LINE = 'Pick body parts for a different workout';
+
+function Tile({ part, figure, checked, onPress }: { part: Part; figure: BodyFigure; checked: boolean; onPress: (p: Part) => void }) {
+  return (
+    <Pressable
+      onPress={() => onPress(part)}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+      accessibilityLabel={PART_LABEL[part]}
+      testID={`body-part-${part}`}
+      style={({ pressed }) => ({
+        flexBasis: '30%',
+        flexGrow: 1,
+        alignItems: 'center',
+        gap: space.xs,
+        paddingVertical: space.sm,
+        paddingHorizontal: space.xs,
+        borderRadius: radius.md,
+        borderWidth: checked ? 2 : 1,
+        borderColor: checked ? color.accent : color.border,
+        backgroundColor: checked ? accentTint(0.1) : pressed ? color.surfaceRaised : color.surfaceSunken,
+      })}
+    >
+      <BodyPartArt part={part} figure={figure} size={72} />
+      <Text numberOfLines={1} style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
+        {PART_LABEL[part]}
+      </Text>
+      {checked ? (
+        <View
+          style={{
+            position: 'absolute',
+            top: space.xs,
+            right: space.xs,
+            width: 20,
+            height: 20,
+            borderRadius: 10,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: color.accent,
+          }}
+        >
+          <Icon name="check" size={13} color={color.onAccent} />
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+function StartEmptyLink({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Start empty workout"
+      testID="body-part-start-empty"
+      style={({ pressed }) => ({ minHeight: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+    >
+      <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accentBright }}>Start empty workout</Text>
+    </Pressable>
+  );
+}
+
+export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 'slim'; onNext: () => void; onStartEmpty: () => void }) {
+  const parts = usePickStore((s) => s.parts);
+  const togglePart = usePickStore((s) => s.togglePart);
+  const figure = useTrackerPrefs((s) => s.bodyFigure);
+  // Slim: closed each time this card is drawn anew.
+  const [open, setOpen] = useState(false);
+  const onTile = (p: Part): void => {
+    tap();
+    togglePart(p);
+  };
+  const full = size === 'full' || open;
+
+  const tiles = (
+    <View style={{ gap: space.md }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+        {PART_ORDER.map((p) => (
+          <Tile key={p} part={p} figure={figure} checked={parts.includes(p)} onPress={onTile} />
+        ))}
+      </View>
+      <PrimaryButton label="Next" disabled={parts.length === 0} onPress={onNext} testID="body-part-next" />
+    </View>
+  );
+
+  return (
+    <View style={{ gap: space.xs }}>
+      <View
+        style={{
+          backgroundColor: color.surface,
+          borderRadius: radius.lg,
+          borderWidth: 1,
+          borderColor: color.border,
+          padding: space.md,
+          gap: space.md,
+        }}
+      >
+        {size === 'slim' ? (
+          <Pressable
+            onPress={() => {
+              tap();
+              setOpen((o) => !o);
+            }}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: open }}
+            accessibilityLabel={SLIM_LINE}
+            testID="body-part-slim"
+            style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm, opacity: pressed ? 0.7 : 1 })}
+          >
+            <BodyPartArt part="chest" figure={figure} size={28} />
+            <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{SLIM_LINE}</Text>
+            <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
+              <Icon name="chevron-right" size={18} color={color.inkSecondary} />
+            </View>
+          </Pressable>
+        ) : (
+          <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
+            {HEADING}
+          </Text>
+        )}
+        {full ? tiles : null}
+        <StartEmptyLink onPress={onStartEmpty} />
+      </View>
+    </View>
+  );
+}

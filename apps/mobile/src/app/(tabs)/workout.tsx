@@ -56,6 +56,8 @@ import { SwitcherCard, takePendingImport, type SwitchApp } from '@/tracker/compo
 import { UpNextCard } from '@/tracker/components/UpNextCard';
 import { WorkoutRoutines } from '@/tracker/components/WorkoutRoutines';
 import { followedFolder, getRoutineAnywhere } from '@/tracker/db/folderRepo';
+import { hasGymPlanRoutines, recentRoutineIds } from '@/tracker/db/startKinds';
+import { startsFromRoutines, topCard } from '@/tracker/lib/bodyPartCard';
 import { showsImportOffer, upNextCard, type UpNextAction, type UpNextToday } from '@/tracker/lib/upNext';
 import { offerEarlyEasy } from '@/tracker/plans/effort';
 import { stalledLiftsInPlan } from '@/tracker/services/coachTargets';
@@ -123,6 +125,11 @@ export default function WorkoutScreen() {
   /** R4: the folder Up next comes from (followed, or the folder of the routine done last). */
   const [upFolderId, setUpFolderId] = useState<string | null>(null);
   const [plan, setPlan] = useState<PlanNow | null>(null);
+  // F438 (D2, D13): how the member starts workouts (the previous 3 finished workouts' routines, a gym trainer's plan),
+  // and whether the Up next read has answered. Until both answer, the body-part card slot draws nothing (no flash of
+  // the tall card, then the slim row); if they give up, the full card shows.
+  const [startKinds, setStartKinds] = useState<'unknown' | 'failed' | { routineIds: (string | null)[]; gymPlan: boolean }>('unknown');
+  const [upAnswered, setUpAnswered] = useState(false);
   const [stalled, setStalled] = useState(0);
   const [counts, setCounts] = useState<{ total: number; daysThisWeek: number } | null>(null);
   const [starting, setStarting] = useState(false);
@@ -180,6 +187,7 @@ export default function WorkoutScreen() {
           if (!alive) return;
           const up = upNextToday(tp);
           setToday(up);
+          setUpAnswered(true);
           setFollowing(tp.following);
           setUpFolderId(tp.folder?.id ?? null);
           // R-58: a calm muscle tip only for the routine up next (never once it is done today).
@@ -203,7 +211,18 @@ export default function WorkoutScreen() {
           reportCaught('workout/up-next-read', e);
           if (!alive) return;
           setToday(null);
+          setUpAnswered(true);
           setUpFolderId(null);
+        });
+      // F438: read with Up next, each time the tab comes into view (phone data only).
+      const kinds = readWithRetry(() => Promise.all([recentRoutineIds(3), hasGymPlanRoutines()]), retry)
+        .then(([routineIds, gymPlan]) => {
+          if (alive) setStartKinds({ routineIds, gymPlan });
+        })
+        .catch((e: unknown) => {
+          failedNow = true;
+          reportCaught('workout/start-kinds-read', e);
+          if (alive) setStartKinds('failed');
         });
       // R-634: a failed plan read joins the reads tried again (app back to the front, or after the next save).
       const planRead = readWithRetry(getPlanNow, retry)
@@ -235,7 +254,7 @@ export default function WorkoutScreen() {
           reportCaught('workout/week-count-read', e);
           if (alive) setCounts(null);
         });
-      void Promise.all([upNext, week, planRead]).then(() => {
+      void Promise.all([upNext, week, planRead, kinds]).then(() => {
         if (alive) setReadFailed(failedNow);
       });
       void readNoticeRestDay().then((d) => {
@@ -279,15 +298,24 @@ export default function WorkoutScreen() {
 
   const editing = active && editingSessionId != null;
   const open = active && !editing ? { name: workoutName, countsLine } : null;
-  const card = upNextCard({
-    today,
-    open,
-    editing,
-    weeklyGoal,
-    doneThisWeek: counts?.daysThisWeek ?? null,
-    hasWorkouts: counts ? counts.total > 0 : null,
-    demo,
-  });
+  // F438 (D2): the full body-part card shows unless the member starts from routines (a plan, a trainer's plan, or 2
+  // of the previous 3 workouts); then Up next stays on top and the card is slim. Reads that gave up: the full card.
+  const fullCard =
+    typeof startKinds === 'object' ? !startsFromRoutines({ following, recentRoutineIds: startKinds.routineIds, gymPlan: startKinds.gymPlan }) : true;
+  const cardSize: 'full' | 'slim' | null = startKinds === 'unknown' || !upAnswered ? null : fullCard ? 'full' : 'slim';
+  // F438 (D3): no routine suggestion above a full body-part card (Resume and Resume editing stay).
+  const card = topCard(
+    upNextCard({
+      today,
+      open,
+      editing,
+      weeklyGoal,
+      doneThisWeek: counts?.daysThisWeek ?? null,
+      hasWorkouts: counts ? counts.total > 0 : null,
+      demo,
+    }),
+    fullCard,
+  );
   const importOffer = showsImportOffer({ hasWorkouts: counts ? counts.total > 0 : null, demo, open, editing });
 
   const onEasyNow = async (): Promise<void> => {
@@ -356,6 +384,14 @@ export default function WorkoutScreen() {
       },
       startFailed,
     );
+
+  // F438: "Next" on the body-part card opens Pick exercises (one page per tap).
+  const onPickNext = (): void => {
+    const now = Date.now();
+    if (now - lastPush.current < PUSH_GUARD_MS) return;
+    lastPush.current = now;
+    router.push('/session/pick');
+  };
 
   const onDiscard = (): void => {
     const isEdit = useActiveWorkout.getState().editingSessionId != null;
@@ -514,12 +550,17 @@ export default function WorkoutScreen() {
           {importOffer ? <SwitcherCard onPick={openImport} /> : null}
 
           <WorkoutRoutines
-            up={{ folderId: upFolderId, nextId: today?.status === 'next' || today?.status === 'doneToday' ? today.nextId : null }}
+            up={{
+              folderId: fullCard ? null : upFolderId,
+              nextId: !fullCard && (today?.status === 'next' || today?.status === 'doneToday') ? today.nextId : null,
+            }}
             active={active}
             plan={following ? plan : null}
             refreshKey={tick}
             startGuard={startGuard}
             onStartEmpty={() => void onStartEmpty()}
+            cardSize={cardSize}
+            onPickNext={onPickNext}
             onChanged={() => setTick((t) => t + 1)}
           />
         </View>

@@ -678,7 +678,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Log a workout and see your previous numbers',
     text:
-      '1. Open the Workout tab. Tap "Start routine" on a routine, or "Start empty workout". ' +
+      '1. Open the Workout tab. Tap the body parts you want to train, tap "Next", and then tap your exercises. You can also tap "Start" on a routine (a saved list of exercises), or tap "Start empty workout". ' +
       '2. Tap "Add exercise" to add more exercises. ' +
       '3. Type the weight and reps for each set, then tap the tick. ' +
       '4. When you are done, tap "Finish workout". ' +
@@ -688,6 +688,7 @@ export const ALL_HELP_ARTICLES = [
     screens: [
       'apps/mobile/src/app/(tabs)/workout.tsx',
       'apps/mobile/src/app/session/active.tsx',
+      'apps/mobile/src/app/session/pick.tsx',
       'apps/mobile/src/app/session/add-exercise.tsx',
       'apps/mobile/src/app/session/finish.tsx',
     ],
@@ -715,7 +716,7 @@ export const ALL_HELP_ARTICLES = [
       '3. For each exercise, set the "Sets", "Rep min" and "Rep max". You can add "Warm-up sets", a rest time, a note, or "Superset with next". ' +
       '4. Tap "Start routine" to begin. ' +
       'Tap a routine on the Workout tab to see it; "Edit routine" changes it. ' +
-      'The Up next card shows your next routine. Tap "See exercises" to check it before you tap Start. ' +
+      'If you follow a plan or start most workouts from a routine, the Up next card at the top of the Workout tab shows your next routine. Tap "See exercises" to see its exercises before you tap "Start". ' +
       'The ⋯ menu on a routine can share it, move it to a folder, or delete it.',
     screens: [
       'apps/mobile/src/app/routines/[id].tsx',
@@ -850,7 +851,7 @@ export const ALL_HELP_ARTICLES = [
       'Open Profile, tap Settings, then "More workout choices". ' +
       '"How the app picks your next weight": pick the "Weight step" (Small, Standard or Large) and the "Reps to aim for" (Match my goal, Strength, Muscle or Higher reps). ' +
       '"Previous numbers": "Any workout" or "Same routine". With "Same routine", an exercise new to a routine gets its target from your other workouts. ' +
-      '"Muscle tips": now and then, Up next suggests a few sets for a muscle group you left out.',
+      '"Muscle tips": now and then, when Up next shows a routine, it suggests a few sets for a muscle group you left out.',
     screens: [
       'apps/mobile/src/app/settings/workout-choices.tsx',
       'apps/mobile/src/app/settings/next-weight.tsx',
@@ -966,6 +967,7 @@ export const ALL_HELP_ARTICLES = [
   {
     id: 'ready-today-and-quick-workout',
     who: 'member',
+    unreleased: 'R-372: switched off 5 Nov 2026',
     title: 'See which muscles are ready today, and build a quick workout',
     text:
       'On the Workout tab, the "Muscles ready today" card names the muscles still resting from the workouts you logged. Tap it to open "Ready today": the body map shows each muscle as Ready (green), Almost ready (amber) or Still resting (red). Tap a muscle to see when it is ready. ' +

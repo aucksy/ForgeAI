@@ -79,6 +79,7 @@ import { forgetWorkoutFolders, getWorkoutFolders } from '../services/workoutFold
 import { askAboutOpenWorkout, openActiveWorkout } from '../services/workoutStart';
 import { useActiveWorkout } from '../store/activeWorkoutStore';
 import { useFolderOpen } from '../store/folderOpenStore';
+import { BodyPartCard } from './BodyPartCard';
 import { FirstRoutineCard } from './FirstRoutineCard';
 import { FolderPickerSheet } from './FolderPickerSheet';
 import { NameSheet } from './NameSheet';
@@ -227,6 +228,8 @@ export function WorkoutRoutines({
   refreshKey,
   startGuard,
   onStartEmpty,
+  cardSize,
+  onPickNext,
   onChanged,
 }: {
   /** Where Up next comes from — for the "Following" / "Up next" and "Next" tags. */
@@ -240,6 +243,10 @@ export function WorkoutRoutines({
   /** The tab's one start guard: Up next's Start and a routine's Start never run together. */
   startGuard: MutableRefObject<boolean>;
   onStartEmpty: () => void;
+  /** F438: the body-part card's size (full on top for members who pick by body part; slim under Up next; null until the reads answer: nothing drawn). */
+  cardSize: 'full' | 'slim' | null;
+  /** F438: "Next" on the body-part card (opens Pick exercises). */
+  onPickNext: () => void;
   /** Something that can change Up next was saved (follow, delete, a move…): read it again. */
   onChanged: () => void;
 }) {
@@ -517,7 +524,7 @@ export function WorkoutRoutines({
 
   return (
     <View style={{ gap: space.lg }}>
-      {!active ? <TileButton label="Start empty workout" icon="plus" onPress={onStartEmpty} /> : null}
+      {!active && cardSize ? <BodyPartCard size={cardSize} onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginTop: space.xs }}>
         <WholeWordsText accessibilityRole="header" style={{ flexShrink: 1, fontFamily: type.display, fontSize: type.size.h2, color: color.ink }}>

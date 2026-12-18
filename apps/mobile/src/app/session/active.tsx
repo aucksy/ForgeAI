@@ -43,7 +43,7 @@ import { SheetRow, TrackerSheet } from '@/tracker/components/TrackerSheet';
 import { PAUSE_WORDS, type PauseState } from '@/tracker/services/workoutPause';
 import { getRoutine } from '@/tracker/db/routineRepo';
 import { autoSpanText, COUNT_IT, defaultWorkoutName, editLeftOutText, idlePauseNote, untickedSavedCounts } from '@/tracker/services/finishCheck';
-import { PREFILL_LINE, showPrefillLine, START_BLANK, START_BLANK_A11Y } from '@/tracker/services/emptyWorkoutMemory';
+import { prefillLine, readRemembered, showPrefillLine, START_BLANK, START_BLANK_A11Y } from '@/tracker/services/emptyWorkoutMemory';
 import { copiedText } from '@/tracker/services/setEntry';
 import { bounceEmptyWorkout } from '@/tracker/services/workoutStart';
 import { holdRoutineOffer, routineUpdateOffer } from '@/tracker/services/routineOffer';
@@ -56,6 +56,9 @@ import { goBack } from '@/lib/goBack';
 import { draftToRichSets, hasWorkingSet, withoutUntickedSaved } from '@/tracker/services/draftSets';
 import { resumeExerciseKey } from '@/tracker/lib/resumeExercise';
 import { isCorrecting, useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
+import { showsFirstSetHint } from '@/tracker/lib/firstSetHint';
+import { getWorkoutCounts } from '@/tracker/services/upNextService';
+import { todayISO } from '@/lib/date';
 import { useRestTimer } from '@/tracker/store/restTimerStore';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 import { usePlateSetupFor } from '@/tracker/store/plateSetupStore';
@@ -143,6 +146,20 @@ export default function ActiveWorkoutScreen() {
   // R-436: the "Start blank" line (emptyWorkoutMemory.showPrefillLine).
   const prefillShown = useActiveWorkout((s) => showPrefillLine(s));
   const clearEmptyPrefill = useActiveWorkout((s) => s.clearEmptyPrefill);
+  // F438 (owner pick A): the line names the day of the remembered workout ("We added the exercises you did on Monday.").
+  const [prefillAt, setPrefillAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (!prefillShown) return undefined;
+    let alive = true;
+    readRemembered()
+      .then((w) => {
+        if (alive && w) setPrefillAt(w.at);
+      })
+      .catch((e: unknown) => console.warn('[ForgeErr] remembered workout: its day could not be read', e));
+    return () => {
+      alive = false;
+    };
+  }, [prefillShown]);
   const pauseNote = pausedAuto && pausedAt != null ? idlePauseNote(pausedAt, Date.now(), phoneUses24Hour()) : PAUSE_WORDS.note;
   const pauseWorkout = useActiveWorkout((s) => s.pauseWorkout);
   const resumeWorkout = useActiveWorkout((s) => s.resumeWorkout);
@@ -242,7 +259,7 @@ export default function ActiveWorkoutScreen() {
     if (known) {
       // R-436/R-444 (0.77.0 UAT pictures rel-r444-11, rel-r436-a1): the remembered empty-workout cards land
       // just after the screen opens; they are not the member's own add, so the list stays at the top with
-      // "We added the exercises from your last empty workout." in view (it scrolled to the last card).
+      // "We added the exercises you did on <day>." in view (it scrolled to the last card).
       const pre = new Set(useActiveWorkout.getState().emptyPrefill ?? []);
       const added = keys.filter((k) => !known.has(k) && !pre.has(k));
       if (added.length > 0) scrollToNew.current = added[added.length - 1];
@@ -564,6 +581,27 @@ export default function ActiveWorkoutScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [groupsKey],
   );
+  // F438 (D9): the member's very first workout (no finished workout before) shows "Do your set, then tap this box."
+  // on the first set of the first card, until any set is ticked (then not again in this workout). Read once.
+  const [finishedTotal, setFinishedTotal] = useState<number | null>(null);
+  useEffect(() => {
+    if (isCorrecting(useActiveWorkout.getState())) return undefined;
+    let alive = true;
+    getWorkoutCounts(todayISO())
+      .then((c) => {
+        if (alive) setFinishedTotal(c.total);
+      })
+      .catch((e: unknown) => console.warn('[ForgeErr] first-set hint: the workout count could not be read', e));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const anyTicked = useActiveWorkout((s) => s.exercises.some((e) => e.sets.some((x) => x.done)));
+  const hintGone = useRef(false);
+  if (anyTicked) hintGone.current = true;
+  const firstSetHint = !hintGone.current && showsFirstSetHint({ finishedTotal, correcting: isEditing, anyTicked });
+  const firstKey = exercises[0]?.key ?? null;
+
   const renderCard = useCallback(
     (item: { id: string; ex: (typeof exercises)[number] }, wrap: DragWrap) => (
       <ExerciseLogCard
@@ -573,9 +611,10 @@ export default function ActiveWorkoutScreen() {
         compact={dragKey != null}
         wrapHandle={wrap}
         canDrag={exercises.length > 1}
+        firstSetHint={firstSetHint && item.ex.key === firstKey}
       />
     ),
-    [existingGroups, targets, dragKey, exercises.length],
+    [existingGroups, targets, dragKey, exercises.length, firstSetHint, firstKey],
   );
 
   const onDiscard = (): void => {
@@ -923,7 +962,7 @@ export default function ActiveWorkoutScreen() {
 
           {/* R-436: pre-filled from the last empty workout — one line and a way back to blank,
               until the first tick. */}
-          {prefillShown && !isEditing ? (
+          {prefillShown && !isEditing && prefillAt != null ? (
             <View
               testID="empty-prefill-line"
               style={{
@@ -936,7 +975,7 @@ export default function ActiveWorkoutScreen() {
                 borderColor: color.border,
               }}
             >
-              <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>{PREFILL_LINE}</Text>
+              <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>{prefillLine(prefillAt, Date.now())}</Text>
               <GhostButton label={START_BLANK} accessibilityLabel={START_BLANK_A11Y} onPress={clearEmptyPrefill} />
             </View>
           ) : null}

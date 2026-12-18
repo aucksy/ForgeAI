@@ -115,9 +115,9 @@ the same release, built after part A.
 
 ## Gate
 Lane: Full
-Chat: 7b8d92ef-fd93-48f7-90dc-a3f4be129f29
+Chat: ca6a661a-212c-49ee-9eaa-7d38563af978 (build, 18 Dec 2026; plan chat 7b8d92ef-fd93-48f7-90dc-a3f4be129f29)
 Source: new work
 Critic review: done 17 Dec 2026 (review.md; promises.md in pick-exercises-by-body-part; every fix applied)
-Owner yes: "Yes, go with all of the picks you have, that is A" (18 Dec 2026 08:25 IST)
+Owner yes: "Yes, go with all of the picks you have, that is A" (18 Dec 2026 08:25 IST, plan chat 7b8d92ef-fd93-48f7-90dc-a3f4be129f29)
 Preview: yes: it changes the Finish sheet, the summary and the Routines section
 Design board: https://claude.ai/artifact/Sfi12ftceLsEXnVcdkF6gw (slug cfdbff49-6285-4d30-ad42-dc6dcb8ec2e0, version 1797562966-32b1, page "Final design (plan F438)", redrawn 17 Dec 2026 after the critic review and 18 Dec 2026 for his 3 notes)
