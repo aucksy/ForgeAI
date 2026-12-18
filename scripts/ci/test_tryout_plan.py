@@ -40,5 +40,128 @@ class PlannerKeys(unittest.TestCase):
         self.assertEqual(set(got), set(before) | {"flows", "specs"})
 
 
+def _plan(changed=(), affected=(), pmap=None, callers=None, tools=(), ios_callers=None, trial_of=lambda n: None,
+          refuse=lambda p: None):
+    import tryout_plan as P
+    return P.plan(list(changed), list(affected), pmap or {}, callers or {}, list(tools), ios_callers or {}, trial_of,
+                  refuse=refuse)
+
+
+class Selection(unittest.TestCase):
+    """Task 1.4: one case per spec scenario, hand-made inputs."""
+
+    def test_pure_helpers(self):
+        import tryout_plan as P
+        ns = "A\tapps/mobile/qa/uat-new.yaml\nM\t.maestro/ios/sub/ios-x.yaml\nD\tapps/mobile/qa/gone.yaml\n" \
+             "M\tapps/mobile/src/a.ts\nA\tapps/mobile/qa/notes.md\n"
+        self.assertEqual(P.new_and_changed(ns), [".maestro/ios/sub/ios-x.yaml", "apps/mobile/qa/uat-new.yaml"])
+        steps = [{"label": "T1 a", "line": 4, "end_line": 6}, {"label": "T2 b", "line": 7}, {"label": "T3", "line": 9}]
+        self.assertEqual(P.changed_steps([5, 9], steps), ["T1 a", "T3"])
+        self.assertEqual(P.hunk_lines("@@ -3,0 +4,2 @@\n+a\n+b\n@@ -10 +12 @@\n-x\n+y\n"), [4, 5, 12])
+
+    def test_a_new_flow_runs_in_its_part(self):
+        out = _plan(changed=["apps/mobile/qa/uat-new.yaml"], pmap={"uat-new.yaml": {"u9"}})
+        self.assertEqual(out["android_flows"], ["apps/mobile/qa/uat-new.yaml"])
+        self.assertEqual(out["android_parts"], ["u9"])
+        self.assertFalse(out["whole_android"])
+        self.assertEqual(out["whole_files"], [])
+
+    def test_output_keys_exactly(self):
+        self.assertEqual(list(_plan()), ["android_parts", "android_flows", "ios_trials", "ios_flows", "whole_android",
+                                         "whole_files", "whole_ios_sub", "code", "refused", "changed_steps",
+                                         "lane_changed"])
+
+    def test_a_shared_step_with_7_callers_in_4_parts(self):
+        callers = {"c1.yaml": 5, "c2.yaml": 4, "c3.yaml": 4, "c4.yaml": 3, "c5.yaml": 2, "c6.yaml": 1, "c7.yaml": 1}
+        pmap = {"c1.yaml": {"p1"}, "c2.yaml": {"p1"}, "c3.yaml": {"p2"}, "c4.yaml": {"p2"}, "c5.yaml": {"p3"},
+                "c6.yaml": {"p4"}, "c7.yaml": {"p4"}, "sub-x.yaml": {"p1"}}
+        out = _plan(changed=["apps/mobile/qa/sub-x.yaml"], pmap=pmap, callers={"sub-x.yaml": callers},
+                    affected=list(callers))
+        stage1 = [f for f in out["android_flows"] if f != "apps/mobile/qa/sub-x.yaml"]
+        self.assertEqual(stage1, ["apps/mobile/qa/c1.yaml", "apps/mobile/qa/c3.yaml", "apps/mobile/qa/c5.yaml",
+                                  "apps/mobile/qa/c6.yaml"])
+        self.assertTrue(out["whole_android"])
+        self.assertEqual(out["whole_files"], ["apps/mobile/qa/sub-x.yaml"])
+
+    def test_a_shared_step_with_2_callers_in_1_part(self):
+        import tryout_plan as P
+        self.assertEqual(P.stage1_callers({"b.yaml": 1, "a.yaml": 1}, {"a.yaml": "p", "b.yaml": "p"}),
+                         ["a.yaml", "b.yaml"])
+        out = _plan(changed=["apps/mobile/qa/sub-y.yaml"], callers={"sub-y.yaml": {"a.yaml": 1, "b.yaml": 1}},
+                    pmap={"a.yaml": {"p"}, "b.yaml": {"p"}, "sub-y.yaml": {"p"}})
+        self.assertEqual(len([f for f in out["android_flows"] if "sub-y" not in f]), 2)
+
+    def test_five_at_most_and_three_at_least(self):
+        import tryout_plan as P
+        many = {f"c{i}.yaml": 10 - i for i in range(8)}
+        self.assertEqual(len(P.stage1_callers(many, {c: c for c in many})), 5)
+        one_part = {f"c{i}.yaml": 10 - i for i in range(6)}
+        self.assertEqual(P.stage1_callers(one_part, {c: "p" for c in one_part}), ["c0.yaml", "c1.yaml", "c2.yaml"])
+
+    def test_a_phone_test_tool_edit(self):
+        import land
+        tool = land.PHONE_TOOLS[1]
+        out = _plan(tools=[tool])
+        self.assertTrue(out["whole_android"])
+        self.assertEqual(out["whole_files"], [tool])
+
+    def test_an_untouched_flow_is_absent(self):
+        out = _plan(changed=["apps/mobile/qa/uat-new.yaml"], pmap={"uat-new.yaml": {"u9"}, "uat-old.yaml": {"u1"}})
+        self.assertNotIn("apps/mobile/qa/uat-old.yaml", out["android_flows"])
+        self.assertEqual(out["android_parts"], ["u9"])
+
+    def test_an_app_change_that_affects_old_flows(self):
+        out = _plan(affected=["uat-old.yaml"], pmap={"uat-old.yaml": {"u1"}})
+        self.assertEqual(out["android_flows"], ["apps/mobile/qa/uat-old.yaml"])
+
+    def test_iphone_flows_and_shared_steps(self):
+        trial = {"ios-a.yaml": "ios-r1"}.get
+        out = _plan(changed=[".maestro/ios/ios-a.yaml", ".maestro/ios/ios-sub.yaml"], trial_of=trial,
+                    ios_callers={".maestro/ios/ios-sub.yaml": [".maestro/ios/ios-a.yaml", ".maestro/ios/ios-b.yaml"]})
+        self.assertEqual(out["ios_flows"], [".maestro/ios/ios-a.yaml", ".maestro/ios/ios-sub.yaml"])
+        self.assertEqual(out["whole_ios_sub"], [".maestro/ios/ios-b.yaml"])
+        self.assertEqual(out["ios_trials"], ["ios-r1", "ios-tryout"])
+        self.assertEqual(out["android_flows"], [])
+
+
+def _rec(run, test="apps/mobile/qa/uat-x.yaml", ids=("a", "b"), key="k1", verdict="2 faults found, first at step T2",
+         profile="owner", date="2026-12-19"):
+    return {"test": test, "file_ids": list(ids), "change_key": key, "verdict": verdict, "run_id": run,
+            "profile": profile, "date": date}
+
+
+class Refusal(unittest.TestCase):
+    def _two(self, runs, **kw):
+        return [_rec(r, profile=p, **kw) for r in runs for p in ("owner", "default")]
+
+    def test_three_fault_rounds_refuse_and_the_rest_still_run(self):
+        import tryout_plan as P
+        recs = self._two([1, 2, 3])
+        why = P.refusal("apps/mobile/qa/uat-x.yaml", ["a", "b"], "k1", recs, "2026-12-19")
+        self.assertEqual(why, "3 rounds today for this version: read the whole test against the app, change it, "
+                              "then try again")
+        refuse = lambda p: P.refusal(p, ["a", "b"], "k1", recs, "2026-12-19")  # noqa: E731
+        out = _plan(changed=["apps/mobile/qa/uat-x.yaml", "apps/mobile/qa/uat-y.yaml"],
+                    pmap={"uat-x.yaml": {"u1"}, "uat-y.yaml": {"u2"}}, refuse=refuse)
+        self.assertEqual(out["android_flows"], ["apps/mobile/qa/uat-y.yaml"])
+        self.assertEqual(out["refused"], [{"test": "apps/mobile/qa/uat-x.yaml", "why": why}])
+
+    def test_two_fault_rounds_four_records_do_not(self):
+        import tryout_plan as P
+        self.assertIsNone(P.refusal("apps/mobile/qa/uat-x.yaml", ["a", "b"], "k1", self._two([1, 2]), "2026-12-19"))
+
+    def test_three_clean_rounds_do_not(self):
+        import tryout_plan as P
+        recs = self._two([1, 2, 3], verdict="clean") + self._two([4], verdict="not tried (machine)")
+        self.assertIsNone(P.refusal("apps/mobile/qa/uat-x.yaml", ["a", "b"], "k1", recs, "2026-12-19"))
+
+    def test_another_change_key_or_day_does_not(self):
+        import tryout_plan as P
+        self.assertIsNone(P.refusal("apps/mobile/qa/uat-x.yaml", ["a", "b"], "k2", self._two([1, 2, 3]),
+                                    "2026-12-19"))
+        self.assertIsNone(P.refusal("apps/mobile/qa/uat-x.yaml", ["a", "b"], "k1", self._two([1, 2, 3]),
+                                    "2026-12-20"))
+
+
 if __name__ == "__main__":
     unittest.main()
