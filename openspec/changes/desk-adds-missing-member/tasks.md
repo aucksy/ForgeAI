@@ -236,8 +236,8 @@ section 2 start at apps/mobile/. A test "fails before" means: written first, pus
 
 ## 7. Workout tab after verify (F445) and no watch welcome screen (F446); design W1-W10, X1-X6
 
-Paths start at apps/mobile/. 7.1-7.8 need no board. 7.9-7.10 wait for the Gate line "Owner yes (F446 card look)":
-if it is not there when you reach them, build everything else and list 7.9-7.10 under "Open from build". Every new or
+Paths start at apps/mobile/. 7.1-7.8 need no board. 7.9-7.10 needed the Gate line "Owner yes (F446 card look)":
+it is in (18 Dec 2026 19:53 IST), so build them. Every new or
 changed phone flow (7.10, 7.11) first runs in a try-out round on a lab/<topic> branch (all faults in one run), then
 in the fence until 2 clean runs in a row (CLAUDE.md "Time lost" rule). Critic review of this section: review.md
 "Delta R-1099".
@@ -300,22 +300,33 @@ in the fence until 2 clean runs in a row (CLAUDE.md "Time lost" rule). Critic re
   ../../.github ../../scripts` prints nothing. New test `test/onboarding/f446NoIntro.test.ts`: `_layout.tsx` has no `IntroGate`;
   the 3 files are gone; `qaStandIns` has no 'watchIntro'; `WatchPicture` compact draws "1:24" and not "REST". Proof:
   red then green run ids, and the grep output.
-- [ ] 7.9 WAITS FOR "Owner yes (F446 card look)". The card look (X4) in `src/tracker/components/WatchStartCard.tsx`
-  and `src/components/WatchInstallCard.tsx`, exactly as the approved board; delete `WATCH_WORDS.startBody` and use
-  `cardBody` in both. The QA stand-in (X5): `src/tracker/services/qaWatch.ts` ('watchCard' in `qaStandIns`, link
-  `mettleup://qa-watch?watch=missing|installed|none`, read in `readWatchState` and `readWatchStateQuick` in QA builds
-  only), read where the set-up app reads its other qa links, so it works after setup (not only on the welcome).
-  Test `test/tracker/watchCardLook.test.ts`: both cards draw `WatchPicture` and the same body words; every
-  `WATCH_WORDS` line passes the banned-word check (moved from the deleted intro block); the stand-in does nothing
-  without 'watchCard' in `qaStandIns`. Proof: red then green.
-- [ ] 7.10 WAITS FOR "Owner yes (F446 card look)". Android UAT flow `qa/uat-f446-watch.yaml` (qa-device "uat" part,
-  owner phone profile 360 dp, font 1.3): fresh install -> the welcome shows (assert no "We found your watch") ->
-  `mettleup://qa-watch?watch=missing` -> start the first workout -> assert "Install MettleUp on your watch" and the
-  first set row visible without a scroll -> picture -> "Not now" -> finish the workout -> Workout tab -> assert "MettleUp
-  works on your watch too" -> picture. Add it as a new part `uf446` in `qa/run-device-qa.sh` (GATE_PARTS and a
-  `qa_runs uf446 && uat_flow uf446 uat-f446-watch.yaml` line, as the other parts) so whole_run_flows.py finds it run.
-  The "no watch screen" assertion cannot fail on the cloud phone (no watch); f446NoIntro.test.ts is the proof of the
-  removal. Proof: try-out run id, 2 clean fence run ids, pictures read against the board.
+- [ ] 7.9 Owner yes is in (proposal.md Gate, 18 Dec 2026 19:53 IST). The card look (design X3 + X4, "design B,
+  short"): new `src/components/WatchPicture.tsx` (X3, face 'rest'); new `src/components/WatchOfferCard.tsx` (X4:
+  hero row with glow, watch and the 2 chips, its accessibility label, the motion with `useReduceMotion()`, the footer
+  before and after a tap); `src/tracker/components/WatchStartCard.tsx` and `src/components/WatchInstallCard.tsx` keep
+  their show, hide and mark logic and render `WatchOfferCard`. Add `installFull` and `pictureLabel` to `WATCH_WORDS`;
+  delete `startBody` and `startTitle`; keep `cardTitle` (Settings reads it). The QA stand-in (X5):
+  `src/tracker/services/qaWatch.ts` ('watchCard' in `qaStandIns`, link `mettleup://qa-watch?watch=missing|installed|none`,
+  read in `readWatchState` and `readWatchStateQuick` in QA builds only), read where the set-up app reads its other qa
+  links, so it works after setup (not only on the welcome). Test `test/tracker/watchCardLook.test.ts` (written first,
+  red): (a) both cards render `WatchOfferCard` with the button "Install MettleUp on your watch" and "Not now" and no
+  title or body line; (b) for each install result (opened, installed, none, failed, unknown) the card shows that
+  result's `installNote` line and "Got it", and no Install button; (c) "Got it" closes the card and, on the Workout tab
+  card, calls `markWatchCardDone`; "Not now" does the same; (d) the hero row has `accessibilityLabel` = `pictureLabel`;
+  (e) every `WATCH_WORDS` line passes the banned-word check (moved from the deleted intro block); (f) the stand-in does
+  nothing without 'watchCard' in `qaStandIns`. Proof: red then green run ids.
+- [ ] 7.10 Owner yes is in. Android UAT flow `qa/uat-f446-watch.yaml` (qa-device "uat" part, owner phone profile
+  360 dp, font 1.3): fresh install -> the welcome shows (assert no "We found your watch") ->
+  `mettleup://qa-watch?watch=missing` -> start the first workout -> assert "Install MettleUp on your watch" and "Not
+  now", and the first set row visible without a scroll -> picture -> tap "Install MettleUp on your watch" (the cloud
+  phone has no watch, so a no-watch or fallback line shows) -> assert "Got it" visible and the Install button gone ->
+  picture -> tap "Got it" -> assert the card is gone -> finish the workout -> Workout tab -> assert "Install MettleUp on
+  your watch" -> picture -> tap "Not now" -> assert the card is gone -> leave the tab and come back -> assert it is
+  still gone. Add it as a new part `uf446` in `qa/run-device-qa.sh` (GATE_PARTS and a `qa_runs uf446 && uat_flow uf446
+  uat-f446-watch.yaml` line, as the other parts) so whole_run_flows.py finds it run. The "no watch screen" assertion
+  cannot fail on the cloud phone (no watch); f446NoIntro.test.ts is the proof of the removal. Proof: try-out run id, 2
+  clean fence run ids, pictures read against the board frames (dark; light by the system dark-mode switch if the flow
+  has it, else the board's light frames are the reference).
 - [ ] 7.11 UAT for F445 (Full lane, both phones): add to `uat-1b-desk` (4.1) after the server step: the app shows the
   Workout tab card "Your {QA gym} membership is verified." -> tap "See your membership" -> the Gym tab with the plan.
   A second run verifies on the welcome with a number on the list -> the Workout tab with the card; a third starts on

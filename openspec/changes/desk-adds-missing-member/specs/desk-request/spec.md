@@ -286,7 +286,7 @@ When a member's gym membership becomes verified, the app SHALL open the Workout 
 - THEN the Gym tab door opens, as today (R-1060)
 
 ### Requirement: No watch welcome screen, one watch offer look (F446)
-The app SHALL show the welcome at first open with no "We found your watch" screen and no wait for the watch. The watch offers SHALL stay: the active workout card at the first start and the Workout tab card after the first finished workout. After the owner's yes on the board, both cards SHALL show the small watch picture on the right.
+The app SHALL show the welcome at first open with no "We found your watch" screen and no wait for the watch. Both watch offers SHALL stay, in the approved look "design B, short", and each card SHALL always have a button that closes it.
 
 #### Scenario: first open with a watch (owner's case F446)
 - WHEN a new member opens the app on an Android phone with a Wear OS watch connected
@@ -294,15 +294,32 @@ The app SHALL show the welcome at first open with no "We found your watch" scree
 
 #### Scenario: first workout start with a watch that lacks the app
 - WHEN that member starts the first workout
-- THEN the active workout screen shows "Install MettleUp on your watch" with "Install on watch" and "Not now", and the first set row is on screen without a scroll at 360 dp and font size 1.3
+- THEN the active workout screen shows the watch card with "Install MettleUp on your watch" and "Not now", and the first set row is on screen without a scroll at 360 dp and font size 1.3
 
 #### Scenario: after the first finished workout
 - WHEN the member finishes the first workout and the watch still lacks the app
-- THEN the Workout tab shows "MettleUp works on your watch too" once
+- THEN the Workout tab shows the same watch card once
 
-#### Scenario: the new card look (after the owner's yes)
+#### Scenario: the new card look (owner yes 18 Dec 2026)
 - WHEN either watch card shows
-- THEN the words sit on the left, the small watch with its orange ring and "1:24" sits on the right, and the card is no taller than before at 360 dp and font size 1.3
+- THEN it has no title and no body line: the big watch with its moving ring and "REST 1:24" sits in the centre on a soft orange glow, "NEXT SET 60 × 9" on its left and "HEART ♥ 132" on its right, and under them "Install MettleUp on your watch" on one line and "Not now"
+- AND a screen reader reads the picture as "MettleUp on your watch: rest timer, next set and heart rate"
+- AND with reduce motion on, the ring and the heart stand still
+
+#### Scenario: the watch could not install (owner's question, 18 Dec 2026)
+- WHEN the member taps "Install MettleUp on your watch" and the watch cannot install it (no watch connected, or the watch's Play Store could not open)
+- THEN the buttons change to the result line and a "Got it" button
+- AND "Got it" closes the card, and this card never comes back
+- AND Settings > "Your watch" still offers Install, so the member can try again later
+
+#### Scenario: the watch's Play Store opened
+- WHEN the member taps "Install MettleUp on your watch" and the watch's Play Store opens on MettleUp
+- THEN the card shows "Check your watch: its Play Store is open on MettleUp. Tap Install there." and "Got it"
+- AND "Got it" closes the card for good
+
+#### Scenario: Not now
+- WHEN the member taps "Not now" on either card
+- THEN the card closes at once and that card never comes back
 
 #### Scenario: still works: a watch that has the app
 - WHEN the watch already has MettleUp
