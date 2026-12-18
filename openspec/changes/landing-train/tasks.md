@@ -190,41 +190,93 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
 
 - [ ] 2.2 SERVER OR NETWORK DOWN in scripts/ci/qa_label.py: `SCAN_FIND` gains `SERVER OR NETWORK DOWN\?` in its
       alternation; in `label_dir`'s scan loop a match whose text starts with "SERVER OR NETWORK DOWN?" makes
-      `row(UNKNOWN, "crash scan", <text> + "; check app.mettleup.fit and the outage alarm, then re-run: gh run rerun
-      <id> --failed")` (the `<id>` stays as written). Test in scripts/ci/test_qa_label.py: a scan.txt with
-      "[qa] CRASH / ANR / JS-ERROR SCAN: 1 finding(s)" and "[qa]   SERVER OR NETWORK DOWN? (P3): 3 server fallback
-      events in this test piece (at most 2 allowed): x" gives one UNKNOWN row whose why ends with "then re-run: gh
-      run rerun <id> --failed"; negative: a scan.txt that also holds "[qa] Server fallbacks: 2 (the app moved to its
-      next address)" and "[qa]   SERVER FALLBACK (INV): y" gives no row for those two lines. Proof: fails before (no
-      row for the DOWN line).
+      `row(UNKNOWN, "crash scan", <text> + "; check app.mettleup.fit, then re-run: gh run rerun <id> --failed")`
+      (the `<id>` stays as written). Test in scripts/ci/test_qa_label.py: a scan.txt with "[qa] CRASH / ANR /
+      JS-ERROR SCAN: 1 finding(s)" and "[qa]   SERVER OR NETWORK DOWN? (P3): 3 server fallback events in this test
+      piece (at most 2 allowed): x" gives one UNKNOWN row whose why ends with "; check app.mettleup.fit, then re-run:
+      gh run rerun <id> --failed" and does not hold "outage alarm"; negative: a scan.txt that also holds "[qa]
+      Server fallbacks: 2 (the app moved to its next address)" and "[qa]   SERVER FALLBACK (INV): y" gives no row
+      for those two lines. Proof: fails before (no row for the DOWN line).
 
-- [ ] 2.3 Known faulty lines in scripts/ci/qa_label.py: add `ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
-      os.path.abspath(__file__))))`, `FAULT_LOG = os.path.join(ROOT, "docs", "qa", "test-faults.jsonl")`, a cached
-      `def fault_rows():` (missing or broken file, or a broken line: those rows are left out) and
-      `def known_faulty(rows, log_rows):` exactly as design.md C.4 to C.6 (first WRONG_TEST or CHECKER row in file
-      order with a "line" that compiles and `re.search`es the row's why; the row becomes `WRONG TEST`, why
-      `known faulty test: <id>: <old why>`; a pattern that does not compile is skipped). Call
-      `known_faulty(rows, fault_rows())` at the end of `label_dir` (before its sort) and on the row in `label_job`
-      (before `r["job"] = ...`). Tests in scripts/ci/test_qa_label.py with a log_rows list given directly: the why
-      "CAUGHT ERROR (UATF203): " + R6 with the row line of design.md F becomes WRONG TEST "known faulty test:
-      TF-138: CAUGHT ERROR (UATF203): ..."; negatives: the why "SERVER OR NETWORK DOWN? (P3): 3 server fallback
-      events ...: " + R1 keeps UNKNOWN; "CAUGHT ERROR (UATPICS): " + R8 keeps APP BUG; a row whose line is "(" is
-      skipped with no error; a CLOUD row with a matching line is ignored. Proof: fails before (no known_faulty).
+- [ ] 2.3 The too-broad rules, shared by the fault-log check and the labeller (design.md C.4 to C.6, critic finding
+      6). (1) New file scripts/ci/fixtures/real_app_errors.txt (UTF-8, no byte-order mark), exactly these 6 lines in
+      the labeller's why form (the first three in Android's own log formats; the last three are the real lines R8 and
+      R1 above with their label heads):
+      `APP CRASH (UATA1): 10-17 18:00:06.000  1234  1234 E AndroidRuntime: FATAL EXCEPTION: main Process: com.mettleup.app, PID: 1234`
+      `NATIVE CRASH (UATA1): 12-17 10:00:00.000  1234  1234 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0 in tid 1234 (mqt_js), pid 1234 (com.mettleup.app)`
+      `ANR (UATA1): 12-17 10:00:00.000   500   520 E ActivityManager: ANR in com.mettleup.app (com.mettleup.app/.MainActivity)`
+      `CAUGHT ERROR (UATA1): 12-17 10:00:00.000 W/ReactNativeJS( 1234): '[ForgeErr] workout/save', { [TypeError: Cannot read property 'id' of undefined] }`
+      `CAUGHT ERROR (UATPICS): ` + R8 (byte for byte)
+      `CAUGHT ERROR (INV): ` + R1 with both addresses changed to https://example.invalid/sb.
+      (2) In scripts/ci/test_faults.py add `REAL_APP_ERRORS = os.path.join(HERE, "fixtures", "real_app_errors.txt")`
+      and a pure `def line_problems(line, real=None):` returning a list of messages, `real` defaulting to the
+      non-empty lines of REAL_APP_ERRORS (read once and cached; a missing file gives the message "fixtures/
+      real_app_errors.txt is missing" so a broken checkout never lets a pattern through): when `re.compile(line)`
+      raises `re.error`, return exactly ["line must be a valid Python pattern"]; else, in this order, add "line must
+      start with CAUGHT ERROR: only caught-error rows can be relabelled" when `not line.startswith("CAUGHT ERROR")`;
+      add "line is too broad: at least 20 plain characters" when, after removing the texts `.*?`, `.+?`, `.*`, `.+`,
+      `\S+`, `\S*`, `\w+` and `[^)]*` (in that order, as plain text) and then every character of `\()[]{}|^$.?*+`,
+      fewer than 20 characters are left; add "line also matches a real app error: <that line>" for the first real
+      line that `re.search(line, real_line)` matches. Tests in scripts/ci/test_test_faults.py class `LineProblems`:
+      the line of design.md F (with real = the fixture file) gives []; `.*` gives exactly 3 messages: "must start",
+      "too broad" and "line also matches a real app error: APP CRASH (UATA1): ..." (the 1st fixture line);
+      `CAUGHT ERROR .*` gives exactly 2: "line is too broad: at least 20 plain characters" and "line also matches a
+      real app error: CAUGHT ERROR (UATA1): ..." (the 4th fixture line); `CAUGHT ERROR
+      \([^)]*\): .*'\[ForgeErr\] start/account'` gives exactly the one "line also matches a real app error: CAUGHT
+      ERROR (UATPICS): ..." message; `(` gives exactly ["line must be a valid Python pattern"]; the fixture file has
+      6 non-empty lines and its 6th line holds "example.invalid". Proof: fails before (no line_problems).
 
-- [ ] 2.4 [scripts/ci/qa_label.py] Commit 2.1 to 2.3 as "landing-train C.4-C.6: INFO rows, server-down rows, known faulty lines". Proof: run
-      `python -m unittest discover -s scripts/ci -p test_qa_label.py` locally once (seconds); CI runs it again.
+- [ ] 2.4 Known faulty lines in scripts/ci/qa_label.py (design.md C.4 to C.6): add `ROOT =
+      os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))`, a module value `_FAULT_ROWS =
+      "unread"` (the cache), and `def main_fault_rows():` that returns the cache when it is not "unread"; else runs
+      `subprocess.run(["git", "fetch", "--quiet", "--depth=1", "origin", "main:refs/remotes/origin/main"], cwd=ROOT,
+      capture_output=True, text=True, timeout=120)`, then `subprocess.run(["git", "show",
+      "refs/remotes/origin/main:docs/qa/test-faults.jsonl"], cwd=ROOT, capture_output=True, text=True,
+      timeout=60)`; a non-zero exit of either, an `OSError` or `subprocess.SubprocessError`, or any non-empty line that
+      is not JSON gives None; else the list of parsed rows. It stores the answer in `_FAULT_ROWS` and returns it
+      (read once a run). Never the branch's own docs/qa/test-faults.jsonl. Add `FAULT_LOG_UNREAD = "Known faulty
+      lines: main's fault log could not be read; no row was relabelled."` and `def known_faulty(rows, log_rows):`
+      (`import test_faults` inside it): for each row whose why starts with "CAUGHT ERROR", the first fault row in
+      list order whose "verdict" is WRONG_TEST or CHECKER, that has a "line", whose `test_faults.line_problems(line)`
+      is empty, and with `re.search(line, row["why"])`, turns the row into label WRONG TEST, why `short("known faulty
+      test: " + id + ": " + old why, 300)`; every other row is untouched (CRASH, NATIVE CRASH, ANR, SERVER OR
+      NETWORK DOWN and all non-scan rows). Returns rows. Calls, read lazily (main's log is fetched only when some row's
+      why starts with "CAUGHT ERROR"): at the end of `label_dir` before its sort, `log_rows = main_fault_rows()`,
+      `known_faulty(rows, log_rows or [])`, and the returned dict gains `"fault_log_unread": log_rows is None`
+      (False when no row needed it); in `label_job` before `r["job"] = ...` the same for `[r]`. `markdown` adds, after
+      the INFO lines, `FAULT_LOG_UNREAD` on its own line when `res.get("fault_log_unread")`; `report` sets
+      `res["fault_log_unread"] = True` when any labels.json holds it true. Tests in scripts/ci/test_qa_label.py: a
+      `setUpModule()` that sets `qa_label._FAULT_ROWS = []` (no test reaches git; the two main_fault_rows tests set it
+      back to "unread" and restore it); class `KnownFaulty` with log_rows given directly: the why "CAUGHT ERROR
+      (UATF203): " + R6 with a WRONG_TEST row {"id": "TF-138", "line": <design.md F's line>} becomes WRONG TEST
+      "known faulty test: TF-138: CAUGHT ERROR (UATF203): ..."; negatives: the why "SERVER OR NETWORK DOWN? (P3): 3
+      server fallback events ...: " + R1 keeps UNKNOWN; an "APP CRASH (UATA1): ..." why with a fault row whose line
+      is `APP CRASH.*` keeps APP BUG; "CAUGHT ERROR (UATPICS): " + R8 keeps APP BUG; a fault row whose line is `.*`
+      or `(` is skipped with no error; a CLOUD verdict row with the matching line is ignored; `main_fault_rows` with
+      `subprocess.run` patched to return exit 1 gives None, and `markdown({"rows": [], "fault_log_unread": True})`
+      holds FAULT_LOG_UNREAD; patched to return one TF row line gives that row. Proof: fails before (no
+      known_faulty).
+
+- [ ] 2.5 [scripts/ci/qa_label.py] Commit 2.1 to 2.4 as "landing-train C.4-C.6: INFO rows, server-down rows, known
+      faulty lines and the too-broad rules". Also add `qa_label._FAULT_ROWS = []` in a `setUpModule()` (add one, or
+      add the line to the one there; `import qa_label` inside it) of
+      scripts/ci/test_fix_me.py (it calls `label_job` through fix_me.py). Proof: run `python -m unittest discover -s
+      scripts/ci -p test_qa_label.py` and `python -m unittest discover -s scripts/ci -p test_test_faults.py`
+      locally once each (seconds); CI runs them again.
 
 ## 3. F: the fault row (docs/qa/test-faults.jsonl, scripts/ci/test_faults.py)
 
 - [ ] 3.1 scripts/ci/test_faults.py: add to `CAUSES` the key `"test-flags-designed-app-line"` with the text "a
       phone-test scan rule failed a line the app writes by design (the server fallback); lock: the exact allow line
       and its test" (one entry, same style as its neighbours), and add the key to `TEST_CAUSES`. In `row_problems`,
-      after the run_minutes check: when `"line" in r`, try `re.compile(r["line"])`; on `re.error` append "line must
-      be a valid Python pattern". Tests in scripts/ci/test_test_faults.py: a WRONG_TEST row with cause
-      test-flags-designed-app-line, a fix sha, a lock sha and a line that compiles has no problems; negative: the
-      same row with line "(" has exactly the problem "line must be a valid Python pattern"; negative: a row with an
-      unknown cause still reports the cause problem. Proof: fails before (cause unknown). Commit as "landing-train F:
-      a cause for a scan rule that fails a designed app line; line patterns must compile".
+      after the run_minutes check: when `"line" in r`, extend the problems with `line_problems(r["line"])` (task
+      2.3). Tests in scripts/ci/test_test_faults.py: a WRONG_TEST row with cause test-flags-designed-app-line, a fix
+      sha, a lock sha and the line of design.md F has no problems; negatives: the same row with line "(" has exactly
+      the problem "line must be a valid Python pattern"; with line `.*` it has the "line must start with CAUGHT
+      ERROR: ..." problem; with line `CAUGHT ERROR .*` it has "line is too broad: at least 20 plain characters"; with
+      the F408-matching line of task 2.3 it has "line also matches a real app error: CAUGHT ERROR (UATPICS): ...";
+      a row with an unknown cause still reports the cause problem. Proof: fails before (cause unknown). Commit as
+      "landing-train F: a cause for a scan rule that fails a designed app line; line patterns are checked".
 
 - [ ] 3.2 [proof below, scripts/ci/test_faults.py] Work out the new id at this moment: `git fetch origin`, then
       `python -c "import sys; sys.path.insert(0, 'scripts/ci'); import test_faults as t; print(t.next_number(t.taken_rows()))"`
