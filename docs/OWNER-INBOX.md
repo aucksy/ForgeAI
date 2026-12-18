@@ -16,6 +16,9 @@ Page: https://claude.ai/artifact/9dAdwmTA8rNXiw5BHX1SJT (private to your account
 
 | # | Decision | My pick |
 |---|---|---|
+| 108 | Gym alerts on iPhone: add them to onboarding now (after 1b)? | A: yes, now |
+| 108 | Ask members once, right after they join, to allow gym alerts? | A: yes, both phones |
+| 108 | Count unread gym replies on the bell at the top? | A: yes, with Group 3 |
 | 102 | MettleUp Plus: keep the 2 choices as built, and may I write the 3 wording drafts? | A: yes to both |
 | 78 | Turn on the Starter and Pro split now? | A: not yet, until the first gym pays |
 
@@ -915,6 +918,25 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 | F279 Research TLA+ for finding logic bugs | Idea | Your list, 27 Nov 2026 (O-35): research. | Find out whether TLA+ (a way to prove logic correct) would catch real bugs for its cost. |
 
 ---
+
+## 108. Gym alerts: iPhone gets none, Android never asks, and the bell count — 18 Dec 2026
+**Chat:** MettleUp main chat (921653ba); found by the onboarding planning chat (94e9afeb) while adding F434 and F436 to 1b
+**Status:** WAITING FOR YOU
+**Why you see this:** the 1b plan now fixes the alerts on the Android admin app and the Android member app (F434, F436). While checking, the planning chat found 3 more things. Each one needs your call.
+
+**SERIOUS (proven by a live read on 18 Dec 2026):** no iPhone member gets any gym alert. The iPhone app never saves the address that alerts need, so 0 iPhones can get one. Today only TestFlight testers use the iPhone app. After 1a, every iPhone member who scans the gym QR is affected. They never hear "the desk added you", a reply or a request answer, unless they open the app.
+
+**Decide:** 1. iPhone gym alerts. It needs one Apple alert key from your Apple account, put in through the Add a key box, and one "Allow alerts?" question on the iPhone.
+- A: add it to onboarding now, as a small change right after 1b (recommended): your goal is the same onboarding on both phones.
+- B: wait until the App Store launch.
+
+**Decide:** 2. The Android app asks to allow alerts only for workout timers, never for gym messages.
+- A: ask once, right after the member's gym membership is verified, on both phones, with "Allow" and "Not now" (recommended): that is when gym alerts start to matter.
+- B: no question; the member turns it on in Settings.
+
+**Decide:** 3. Today a gym reply shows a count on the Gym tab and on the "Message your gym" row, not on the bell at the top.
+- A: the bell also counts unread gym replies, built with Group 3 (requests and alerts), not in 1b (recommended): you looked at the bell first, and members will too.
+- B: keep the count on the Gym tab only.
 
 ## 107. Change the iPhone design rule: show an iPhone screen only when it differs a lot — 18 Dec 2026
 **Chat:** F438 first routine brainstorm (7b8d92ef)
