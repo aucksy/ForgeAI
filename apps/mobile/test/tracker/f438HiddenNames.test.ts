@@ -19,8 +19,8 @@ describe('R-1088 the summary routine card names its controls', () => {
   it('the saved card: finish-routine-saved-name, finish-routine-rename, finish-routine-name, finish-routine-rename-save', () => {
     expect(t).toMatch(/testID="finish-routine-saved-name"[^]*?\{name\}/);
     expect(t).toMatch(/label=\{SAVE_FIRST_ROUTINE\.rename\}[^]*?testID="finish-routine-rename"/);
-    expect(t).toMatch(/onSubmitEditing=\{saveName\}[^]*?testID="finish-routine-name"/);
-    expect(t).toMatch(/<PrimaryButton label=\{SAVE_FIRST_ROUTINE\.save\} icon="check" onPress=\{saveName\} disabled=\{!draft\.trim\(\) \|\| busy\} testID="finish-routine-rename-save" \/>/);
+    expect(t).toMatch(/onSubmitEditing=\{\(\) => void saveName\(\)\}[^]*?testID="finish-routine-name"/);
+    expect(t).toMatch(/<PrimaryButton label=\{SAVE_FIRST_ROUTINE\.save\} icon="check" onPress=\{\(\) => void saveName\(\)\} disabled=\{!draft\.trim\(\) \|\| busy\} testID="finish-routine-rename-save" \/>/);
   });
   it('the ask card: finish-routine-ask-name, finish-routine-save (off while saving or with no name), finish-routine-not-now', () => {
     expect(t).toMatch(/onChangeText=\{onNameChange\}[^]*?testID="finish-routine-ask-name"/);
