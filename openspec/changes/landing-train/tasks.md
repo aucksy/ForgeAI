@@ -796,7 +796,7 @@ jobs:
 
 ## 7. E: one named cancel (scripts/ci/cancel_run.py, scripts/ci/land.py)
 
-- [ ] 7.1 New scripts/ci/cancel_run.py exactly as design.md E: `python scripts/ci/cancel_run.py <run id> --who <owner
+- [x] 7.1 New scripts/ci/cancel_run.py exactly as design.md E: `python scripts/ci/cancel_run.py <run id> --who <owner
       | chat session id> --why <reason>`; who must match `owner` or `^(local_)?[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`;
       why 3 to 200 characters, no "@", no run of 10 or more digits. A wrong who prints "--who must be owner or your
       chat session id (for example local_00000000-0000-0000-0000-000000000000)." and a wrong why prints "--why must
@@ -814,7 +814,7 @@ jobs:
       write; negatives: who "bob", why "ab", why "mail me at a@b.c", why "call 9876543210" each exit 2 with no gh
       call; a refused comment -> no cancel call, exit 1. Proof: fails before (no module).
 
-- [ ] 7.2 scripts/ci/land.py: add `def record_in(comments, run_id, attempt):` (PURE): the first comment whose body's
+- [x] 7.2 scripts/ci/land.py: add `def record_in(comments, run_id, attempt):` (PURE): the first comment whose body's
       first line is exactly `Robot record: cancelled run <run_id> attempt <attempt>` gives `(who, why)` from its
       "Who: " and "Why: " lines, else None; `def cancel_record(run):` calls `api(f"/repos/{REPO}/commits/
       {run['head_sha']}/comments?per_page=100")` (memoized like every GET; URLError or OSError -> None) and returns
@@ -830,7 +830,7 @@ jobs:
       unnamed one -> "cancelled"; a failed job (red_ids) wins over a record -> "fail"; phones_verdict of a
       "cancelled" item -> "wait". Proof: fails before.
 
-- [ ] 7.3 scripts/ci/land.py `phone_line`: an item whose result is "cancelled" shows
+- [x] 7.3 scripts/ci/land.py `phone_line`: an item whose result is "cancelled" shows
       `f"{it['id']}: cancelled by {who}: {why}. It starts again after a new push, or re-run it: gh run rerun {run['id']}"`
       (who and why from `ph.get("named", {})`); an item whose result is "retry" or "fail" and whose run's conclusion
       is "cancelled" gets " cancelled with no name given" after its bit. `start_phones` stays as it is (it starts only
@@ -838,7 +838,7 @@ jobs:
       "owner" and why "wrong key, pushing a fix"; the unnamed suffix; negative: a "fail" item with conclusion
       "failure" has no suffix; start_phones with a "cancelled" item makes no dispatch call. Proof: fails before.
 
-- [ ] 7.4 [proof below] docs/LANDING.md: a new section at the end, "## Landing train (F406 change 11, 18 Dec 2026)", with 4 bullets:
+- [x] 7.4 [proof below] docs/LANDING.md: a new section at the end, "## Landing train (F406 change 11, 18 Dec 2026)", with 4 bullets:
       "An Android phone run (qa-device.yml) on a land/ branch that ends red with no APP BUG row re-runs its failed
       jobs once by itself, within 15 minutes; an app bug never re-runs, and iPhone and journeys runs keep the old rule
       (they re-run only when every red is a cloud machine fault). Attempt 1 stays red in the record, and a part that turns green is listed flaky."; "While work waits,

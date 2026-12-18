@@ -97,3 +97,17 @@ and on every land/ branch. A push whose fault log uses a number main holds for a
 log's numbers clash with main's". A rebase conflict in docs/qa/test-faults.jsonl:
 keep both sides' lines, finish the rebase, run python3 scripts/ci/test_faults.py renumber, commit, push. renumber
 prints every number it changed and every line it rewrote; commit messages keep their old numbers.
+
+## Landing train (F406 change 11, 18 Dec 2026)
+
+- An Android phone run (qa-device.yml) on a land/ branch that ends red with no APP BUG row re-runs its failed jobs
+  once by itself, within 15 minutes; an app bug never re-runs, and iPhone and journeys runs keep the old rule (they
+  re-run only when every red is a cloud machine fault). Attempt 1 stays red in the record, and a part that turns
+  green is listed flaky.
+- While work waits, every robot run arms the next one 28 minutes later (land-rearm.yml), so a waiting branch is
+  looked at at least every 30 minutes. Deleting docs/LAND-PAUSED.md on main wakes the robot at once.
+- Cancel a robot phone run only with python scripts/ci/cancel_run.py <run id> --who <your chat session id or owner>
+  --why "<reason>". It writes who and why on the run's commit; the robot then waits for a new push or a re-run
+  instead of starting the run again. A guard on his laptop refuses a plain gh run cancel of such a run.
+- The crash scan allows the app's own server-fallback line in a part that passed (at most 2 events a test piece; a
+  canceled fetch is listed but never counted) and lists each one under "Server fallbacks" in scan.txt.

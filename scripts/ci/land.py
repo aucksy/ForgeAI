@@ -368,9 +368,24 @@ def phone_items(plan, key):
     return items
 
 
-def item_result(item, runs, red_ids=()):
-    """PURE. (result, run) of one phone item: pass | wait | fail | retry | missing. Only runs whose title is exactly
-    the item's title count; the newest first. red_ids: cancelled runs with a failed job (a red canary) count as red."""
+def record_in(comments, run_id, attempt):
+    """PURE. landing-train E: (who, why) from the first commit comment whose first line is exactly "Robot record:
+    cancelled run <run_id> attempt <attempt>" (written by scripts/ci/cancel_run.py before it cancels), else None."""
+    head = f"Robot record: cancelled run {run_id} attempt {attempt}"
+    for c in comments or []:
+        lines = (c.get("body") or "").splitlines()
+        if lines and lines[0] == head:
+            who = next((l[len("Who: "):] for l in lines[1:] if l.startswith("Who: ")), "")
+            why = next((l[len("Why: "):] for l in lines[1:] if l.startswith("Why: ")), "")
+            return who, why
+    return None
+
+
+def item_result(item, runs, red_ids=(), named=None):
+    """PURE. (result, run) of one phone item: pass | wait | fail | retry | missing | cancelled. Only runs whose title is
+    exactly the item's title count; the newest first. red_ids: cancelled runs with a failed job (a red canary) count as
+    red. named (landing-train E): {run id: (who, why)} of runs cancelled with scripts/ci/cancel_run.py; the newest run
+    named -> "cancelled" (the robot waits for a new push or a re-run); named runs never count toward "cancelled twice"."""
     mine = sorted((r for r in runs if r.get("display_title") == item["title"]),
                   key=lambda r: r.get("created_at") or "", reverse=True)
     ok = next((r for r in mine if r.get("status") == "completed" and r.get("conclusion") == "success"), None)
@@ -383,12 +398,16 @@ def item_result(item, runs, red_ids=()):
     if red:
         return "fail", red
     if mine:  # only cancelled or skipped runs
-        return ("retry", mine[0]) if len(mine) < 2 else ("fail", mine[0])
+        named = named or {}
+        if mine[0].get("id") in named:
+            return "cancelled", mine[0]
+        unnamed = [r for r in mine if r.get("id") not in named]
+        return ("retry", mine[0]) if len(unnamed) < 2 else ("fail", mine[0])
     return "missing", None
 
 
 def phones_verdict(results):
-    """PURE. pass | wait | fail for all items (no items = pass)."""
+    """PURE. pass | wait | fail for all items (no items = pass); a named cancel ("cancelled") is a wait."""
     rs = [r for r, _ in results.values()]
     if "fail" in rs:
         return "fail"
@@ -480,8 +499,16 @@ def phone_line(ph):
                         if login == "github-actions[bot]" else
                         f"{it['id']}: re-running its red jobs (attempt {n}, started by {login}) (run {run['id']})")
             continue
+        if res == "cancelled" and run:
+            # landing-train E: cancelled with cancel_run.py; the robot waits for a new push or a re-run
+            who, why = ph.get("named", {}).get(run["id"], ("", ""))
+            bits.append(f"{it['id']}: cancelled by {who}: {why}. It starts again after a new push, or re-run it: "
+                        f"gh run rerun {run['id']}")
+            continue
         bits.append(f"{it['id']} {res}" + (f" (run {run['id']})" if run else "")
-                    + (f" FLAKY: passed on re-run attempt {run['run_attempt']}" if flaky else ""))
+                    + (f" FLAKY: passed on re-run attempt {run['run_attempt']}" if flaky else "")
+                    + (" cancelled with no name given" if res in ("retry", "fail") and run
+                       and run.get("conclusion") == "cancelled" else ""))
     if ph.get("skip"):
         return f"phones skipped: {ph['skip']}"
     if ph.get("later"):
@@ -559,19 +586,28 @@ def phones_state(branch, head, main_sha, deadline=None):
             for wf in (QA_WF, IOS_WF, JOURNEYS_WF)}
 
     def read(runs):
-        red_ids = {r["id"] for rs in runs.values() for r in rs if r.get("conclusion") == "cancelled"
-                   and (r.get("display_title") or "").endswith(f"[land {key}]") and failed_jobs(r["id"])}
-        return {i["id"]: item_result(i, runs[i["workflow"]], red_ids) for i in items}
+        mine = [r for rs in runs.values() for r in rs if r.get("conclusion") == "cancelled"
+                and (r.get("display_title") or "").endswith(f"[land {key}]")]
+        red_ids = {r["id"] for r in mine if failed_jobs(r["id"])}
+        # landing-train E: who cancelled (cancel_run.py's record on the run's commit); a red canary is red, not named
+        named = {}
+        for r in mine:
+            if r["id"] not in red_ids:
+                rec = cancel_record(r)
+                if rec is not None:
+                    named[r["id"]] = rec
+        return {i["id"]: item_result(i, runs[i["workflow"]], red_ids, named) for i in items}, named
 
-    results = read(runs)
+    results, named = read(runs)
     # R-1068 (plan review C3): an item read as missing or cancelled once is about to be started, and the shared list
     # holds only the 100 newest runs of a workflow; so first ask GitHub for this branch's own runs of that workflow.
     again = {i["workflow"] for i in items if results[i["id"]][0] in ("missing", "retry")}
     if again:
         runs.update({wf: branch_runs(branch, wf, alone=True) for wf in again})
-        results = read(runs)
+        results, named = read(runs)
     stale = [r for rs in runs.values() for r in stale_runs(rs, key)]
-    return {"key": key, "items": items, "results": results, "verdict": phones_verdict(results), "stale": stale}
+    return {"key": key, "items": items, "results": results, "verdict": phones_verdict(results), "stale": stale,
+            "named": named}
 
 
 def journeys_busy():
@@ -696,6 +732,16 @@ def head_age(branch, head, now):
 
 def ci_runs(sha):
     return api(f"/repos/{REPO}/actions/workflows/{CI_FILE}/runs?head_sha={sha}&per_page=50").get("workflow_runs", [])
+
+
+def cancel_record(run):
+    """landing-train E: (who, why) when scripts/ci/cancel_run.py recorded this run's cancel on its commit, else None
+    (also when GitHub cannot be read: the cancel then counts as unnamed, as before)."""
+    try:
+        comments = api(f"/repos/{REPO}/commits/{run['head_sha']}/comments?per_page=100")
+    except (urllib.error.URLError, OSError):
+        return None
+    return record_in(comments, run["id"], run.get("run_attempt") or 1)
 
 
 def failed_jobs(run_id):

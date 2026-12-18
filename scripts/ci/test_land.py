@@ -1386,5 +1386,135 @@ class RearmWorkflows(unittest.TestCase):
         self.assertIn("gh workflow run land.yml --ref main -f rearm_run=777", calls)
 
 
+def _rec(run_id, attempt, who="owner", why="wrong key, pushing a fix"):
+    return {"body": f"Robot record: cancelled run {run_id} attempt {attempt}\nWho: {who}\nWhy: {why}\n"
+                    "Workflow: .github/workflows/qa-device.yml\nBranch: land/x"}
+
+
+class NamedCancel(unittest.TestCase):
+    """landing-train E (tasks 7.2, 7.3): a run cancelled with cancel_run.py waits; an unnamed cancel restarts once."""
+
+    def item(self):
+        return land.phone_items(PLAN_AC, K)[0]
+
+    def cancelled(self, run_id, created):
+        return {"id": run_id, "display_title": self.item()["title"], "status": "completed", "conclusion": "cancelled",
+                "created_at": created, "run_attempt": 1}
+
+    def test_record_in_finds_the_record_of_the_run_and_attempt(self):
+        comments = [{"body": "a person's note"}, _rec(4, 1, "owner", "older"), _rec(5, 1)]
+        self.assertEqual(land.record_in(comments, 5, 1), ("owner", "wrong key, pushing a fix"))
+
+    def test_record_in_a_record_for_another_attempt_is_not_this_cancel(self):
+        self.assertIsNone(land.record_in([_rec(5, 1)], 5, 2))
+        self.assertIsNone(land.record_in([{"body": "x Robot record: cancelled run 5 attempt 1"}], 5, 1))
+        self.assertIsNone(land.record_in([_rec(55, 1)], 5, 1))
+
+    def test_cancel_record_reads_the_commit_comments_and_a_network_error_is_none(self):
+        import urllib.error
+        run = {"id": 5, "run_attempt": 1, "head_sha": "s" * 40}
+        seen = []
+
+        def fake_api(path, *a, **k):
+            seen.append(path)
+            return [_rec(5, 1)]
+        with mock.patch.object(land, "api", fake_api):
+            self.assertEqual(land.cancel_record(run), ("owner", "wrong key, pushing a fix"))
+        self.assertEqual(seen, [f"/repos/{land.REPO}/commits/{'s' * 40}/comments?per_page=100"])
+
+        def down(*a, **k):
+            raise urllib.error.URLError("no network")
+        with mock.patch.object(land, "api", down):
+            self.assertIsNone(land.cancel_record(run))
+
+    def test_a_named_cancel_waits(self):
+        r = self.cancelled(5, "2026-12-18T10:00:00Z")
+        self.assertEqual(land.item_result(self.item(), [r], (), {5: ("owner", "x")}), ("cancelled", r))
+
+    def test_an_unnamed_cancel_restarts_once_then_is_red(self):
+        older, newer = self.cancelled(4, "2026-12-18T09:00:00Z"), self.cancelled(5, "2026-12-18T10:00:00Z")
+        self.assertEqual(land.item_result(self.item(), [newer]), ("retry", newer))
+        self.assertEqual(land.item_result(self.item(), [older, newer], (), {}), ("fail", newer))
+
+    def test_a_named_cancel_beside_an_older_unnamed_one_waits(self):
+        older, newer = self.cancelled(4, "2026-12-18T09:00:00Z"), self.cancelled(5, "2026-12-18T10:00:00Z")
+        self.assertEqual(land.item_result(self.item(), [older, newer], (), {5: ("owner", "x")}), ("cancelled", newer))
+
+    def test_named_runs_do_not_count_toward_cancelled_twice(self):
+        older, newer = self.cancelled(4, "2026-12-18T09:00:00Z"), self.cancelled(5, "2026-12-18T10:00:00Z")
+        self.assertEqual(land.item_result(self.item(), [older, newer], (), {4: ("owner", "x")}), ("retry", newer))
+
+    def test_a_failed_job_wins_over_a_record(self):
+        r = self.cancelled(5, "2026-12-18T10:00:00Z")
+        self.assertEqual(land.item_result(self.item(), [r], {5}, {5: ("owner", "x")}), ("fail", r))
+
+    def test_a_named_cancel_is_a_wait_for_the_verdict(self):
+        self.assertEqual(land.phones_verdict({"a": ("cancelled", {"id": 5}), "b": ("pass", {"id": 6})}), "wait")
+        self.assertEqual(land.phones_verdict({"a": ("cancelled", {"id": 5}), "b": ("fail", {"id": 6})}), "fail")
+
+    def test_phones_state_names_only_this_keys_cancels_with_no_failed_job(self):
+        it, owner = land.phone_items(PLAN_AC, K)
+        named_run = self.cancelled(5, "2026-12-18T10:00:00Z")
+        red_run = {**self.cancelled(3, "2026-12-18T08:00:00Z"), "display_title": owner["title"]}
+        other_key = {**self.cancelled(2, "2026-12-18T07:00:00Z"), "display_title": "Device QA [land ffffffffffff]"}
+        runs = [named_run, red_run, other_key]
+        asked = []
+
+        def fake_git(*a, **k):
+            if "merge-base" in a:
+                return "m" * 40
+            if "--name-only" in a:
+                return "apps/mobile/src/app/settings/about.tsx"
+            return ""
+
+        def record(run):
+            asked.append(run["id"])
+            return ("owner", "testing") if run["id"] in (5, 3, 2) else None
+        with mock.patch.object(land, "git", fake_git), \
+                mock.patch.object(land, "phone_plan", lambda *a, **k: PLAN_AC), \
+                mock.patch.object(land, "change_key", lambda *a, **k: K), \
+                mock.patch.object(land, "branch_runs", lambda b, wf, alone=False: runs if wf == it["workflow"] else []), \
+                mock.patch.object(land, "workflow_runs", lambda wf: []), \
+                mock.patch.object(land, "failed_jobs", lambda rid: ["canary"] if rid == 3 else []), \
+                mock.patch.object(land, "cancel_record", record):
+            ph = land.phones_state("land/x", "h" * 40, "m" * 40)
+        self.assertEqual(ph["named"], {5: ("owner", "testing")})
+        self.assertNotIn(3, asked)
+        self.assertNotIn(2, asked)
+        self.assertEqual(ph["results"][it["id"]], ("cancelled", named_run))
+        self.assertEqual(ph["results"][owner["id"]], ("fail", red_run))
+        self.assertEqual(ph["verdict"], "fail")
+
+    def ph(self, res, run, named=None):
+        return {"key": K, "items": [{"id": "a"}], "results": {"a": (res, run)}, "named": named or {}}
+
+    def test_the_named_line_says_who_why_and_how_to_start_it_again(self):
+        line = land.phone_line(self.ph("cancelled", {"id": 5, "conclusion": "cancelled"},
+                                       {5: ("owner", "wrong key, pushing a fix")}))
+        self.assertIn("a: cancelled by owner: wrong key, pushing a fix. It starts again after a new push, or re-run "
+                      "it: gh run rerun 5", line)
+
+    def test_an_unnamed_cancel_says_no_name_was_given(self):
+        self.assertIn("a retry (run 5) cancelled with no name given",
+                      land.phone_line(self.ph("retry", {"id": 5, "conclusion": "cancelled"})))
+        self.assertIn("a fail (run 5) cancelled with no name given",
+                      land.phone_line(self.ph("fail", {"id": 5, "conclusion": "cancelled"})))
+
+    def test_a_red_run_has_no_cancel_words(self):
+        line = land.phone_line(self.ph("fail", {"id": 5, "conclusion": "failure"}))
+        self.assertIn("a fail (run 5)", line)
+        self.assertNotIn("cancelled", line)
+
+    def test_start_phones_never_restarts_a_named_cancel(self):
+        disp, lines = mock.Mock(), []
+        st = {"branch": "land/x", "phones": {"stale": [], "named": {5: ("owner", "x")},
+                                             "results": {"a": ("cancelled", {"id": 5, "conclusion": "cancelled"})},
+                                             "items": [{"id": "a", "workflow": "qa-device.yml", "inputs": {},
+                                                        "title": "t"}]}}
+        with mock.patch.object(land, "dispatch", disp), mock.patch.object(land, "journeys_busy", lambda: False):
+            land.start_phones(st, lines, {"journeys": False})
+        disp.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
