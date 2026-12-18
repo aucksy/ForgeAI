@@ -80,7 +80,10 @@ def wf_file(r):
 
 
 def guards(r):
-    """PURE. A run that guards main: a guarding workflow, on main or a v* tag; whole phone runs only."""
+    """PURE. A run that guards main: a guarding workflow, on main or a v* tag; whole phone runs only. A try-out round
+    (R-1099 12a A1.9: its name starts "Try-out") is counted apart, never a guard."""
+    if (r.get("display_title") or "").startswith("Try-out"):
+        return False
     if wf_file(r) not in GUARD_FILES:
         return False
     b = r.get("head_branch") or ""

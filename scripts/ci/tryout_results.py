@@ -5,7 +5,8 @@ Store: the orphan branch `tryout-results`, one file per round `results/<YYYY-MM-
 of records), so two rounds never edit one file. A push made with the workflow key starts no workflow.
 
     python3 scripts/ci/tryout_results.py add --records <report json> --run-id <id> --attempt <n> --branch <b>
-        --sha <sha> [--date YYYY-MM-DD] [--app-key K] [--maestro V] [--image I] [--runtime R] [--minutes <json>]
+        --sha <sha> [--date YYYY-MM-DD] [--app-key K] [--maestro V] [--image I] [--runtime R]
+        [--minutes <json> | --jobs <jobs api json file>]
     python3 scripts/ci/tryout_results.py lookup --test <path> --file-ids <json> --app-key <K> --versions <json>
 
 `add` writes the round's file, deletes record files older than 30 days, commits and pushes (up to 3 tries of
@@ -151,6 +152,37 @@ def lookup(test: str, file_ids_: list[str], app_key: str, versions: dict, root: 
 
 # ------------------------------------------------------------------ writing
 
+def round_number(earlier, test, branch, run_id) -> int:
+    """A1.9: 1 + the DISTINCT run ids among earlier records of the same test on the same branch (one round writes 2
+    records per test: owner and default, or big and small)."""
+    ids = {str(e.get("run_id")) for e in earlier
+           if e.get("test") == test and e.get("branch") == branch and str(e.get("run_id")) != str(run_id)}
+    return 1 + len(ids)
+
+
+def _t(s):
+    return dt.datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+
+
+def _mins(a, b):
+    return (_t(b) - _t(a)).total_seconds() / 60 if a and b else 0.0
+
+
+def minutes_from_jobs(jobs: list[dict]) -> dict:
+    """A1.9 minutes from the jobs API (the run's jobs list): wait = started_at - created_at; setup = the "Set up ..."
+    steps; build = the rest of a build job; tests = the rest of every other job."""
+    m = {"build": 0.0, "setup": 0.0, "tests": 0.0, "wait": 0.0}
+    for j in jobs:
+        m["wait"] += max(0.0, _mins(j.get("created_at"), j.get("started_at")))
+        run = max(0.0, _mins(j.get("started_at"), j.get("completed_at")))
+        setup = sum(max(0.0, _mins(s.get("started_at"), s.get("completed_at"))) for s in j.get("steps") or []
+                    if str(s.get("name", "")).startswith("Set up"))
+        m["setup"] += setup
+        name = str(j.get("name", ""))
+        m["build" if name == "build" or name.endswith("/ build") else "tests"] += max(0.0, run - setup)
+    return {k: round(v, 1) for k, v in m.items()}
+
+
 def build_records(recs: list[dict], *, run_id, branch, sha, date, app_key="", maestro="", image="", runtime="",
                   minutes=None, root: str = ROOT, earlier=()) -> list[dict]:
     out = []
@@ -160,7 +192,7 @@ def build_records(recs: list[dict], *, run_id, branch, sha, date, app_key="", ma
         rec = {"test": r["test"], "kind": kind, "profile": r.get("profile", ""), "verdict": r.get("verdict", ""),
                "faults": int(r.get("faults") or 0), "first_step": r.get("first_step", ""), "file_ids": ids,
                "app_key": app_key, "maestro": maestro, "image": image, "runtime": runtime, "branch": branch,
-               "sha": sha, "run_id": int(run_id), "round": 1,
+               "sha": sha, "run_id": int(run_id), "round": round_number(earlier, r["test"], branch, run_id),
                "minutes": dict(minutes or {"build": 0, "setup": 0, "tests": 0, "wait": 0}), "date": date}
         out.append({k: rec[k] for k in KEYS})
     return out
@@ -171,8 +203,10 @@ def add(recs: list[dict], *, run_id, attempt, branch, sha, date=None, root: str 
     """Write results/<date>/<run_id>-<attempt>.json on the tryout-results branch and push it. Returns the path."""
     date = date or dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
     have = fetch(root, depth=None)
+    earlier = _read_files(root, "results/") if have else []
     records = build_records(recs, run_id=run_id, branch=branch, sha=sha, date=date, app_key=app_key,
-                            maestro=maestro, image=image, runtime=runtime, minutes=minutes, root=root)
+                            maestro=maestro, image=image, runtime=runtime, minutes=minutes, root=root,
+                            earlier=earlier)
     rel = f"results/{date}/{run_id}-{attempt}.json"
     cut = (dt.date.fromisoformat(date) - dt.timedelta(days=KEEP_DAYS)).isoformat()
     wt = tempfile.mkdtemp(prefix="tryout-results-")
@@ -214,6 +248,15 @@ def add(recs: list[dict], *, run_id, attempt, branch, sha, date=None, root: str 
 
 # ------------------------------------------------------------------ command line
 
+def _jobs_minutes(path):
+    """--jobs <file>: the jobs API answer ({"jobs": [...]} or a list) -> minutes (A1.9); None without it."""
+    if not path:
+        return None
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    return minutes_from_jobs(data.get("jobs", []) if isinstance(data, dict) else data)
+
+
 def main(argv: list[str]) -> int:
     args = argv[1:]
 
@@ -237,7 +280,7 @@ def main(argv: list[str]) -> int:
     rel = add(recs, run_id=opt("--run-id"), attempt=opt("--attempt", "1"), branch=opt("--branch", ""),
               sha=opt("--sha", ""), date=opt("--date"), app_key=opt("--app-key", ""), maestro=opt("--maestro", ""),
               image=opt("--image", ""), runtime=opt("--runtime", ""),
-              minutes=json.loads(opt("--minutes")) if opt("--minutes") else None)
+              minutes=(json.loads(opt("--minutes")) if opt("--minutes") else _jobs_minutes(opt("--jobs"))))
     print(f"try-out results: {len(recs)} records in {rel}")
     return 0
 

@@ -493,6 +493,7 @@ SERVER_FALLBACK = re.compile(r"ReactNativeJS.*'\[ForgeErr\] our server address "
 # that hides its own bug). Read once a run; None = could not be read (nothing is relabelled, the summary says so).
 _FAULT_ROWS = "unread"
 FAULT_LOG_UNREAD = "Known faulty lines: main's fault log could not be read; no row was relabelled."
+TRYOUT_LINE = "Try-out round: no fault-log row is asked for"
 
 
 def main_fault_rows():
@@ -963,6 +964,7 @@ def main(argv=None):
     a.add_argument("--summary")
     a.add_argument("--json")
     a.add_argument("--workflow", default="qa-device.yml")
+    a.add_argument("--tryout", action="store_true")
     sub.add_parser("cloud-retry")
     a = sub.add_parser("no-retry-check")
     a.add_argument("script")
@@ -1003,6 +1005,10 @@ def main(argv=None):
     if args.mode == "report":
         res = report(args.root, token, repo, run_id, args.workflow)
         md = markdown(res, title="Why the round failed (R-884): every red flow of every shard")
+        if args.tryout:
+            # R-1099 12a A1.3/A1.9: a try-out red is counted apart; no fault-log suggestion
+            md = "\n".join(l for l in md.split("\n") if l != FAULT_LOG_UNREAD)
+            md += TRYOUT_LINE + "\n"
         print(md)
         if args.summary:
             open(args.summary, "a", encoding="utf-8").write(md)
