@@ -788,7 +788,8 @@ jobs:
       later -> it is printed as waiting and the result is FAIL naming both run ids, exit 1 (fails if the "No re-arm"
       skip is checked before failed); (k) negative: the same run with failed False -> skipped, as in (c). Proof:
       fails before (no module); passes locally (`python -m unittest
-      discover -s scripts/ci -p test_sweep_gaps.py`, seconds).
+      discover -s scripts/ci -p test_sweep_gaps.py`, seconds). Answer: test_sweep_gaps.py added to ci.yml
+      (its own line in the "Landing robot and pre-push self-tests (R-929)" step).
 
 - [x] 6.7 [scripts/ci/land.py] Commit 6.1 to 6.6 as "landing-train D: the landing robot arms its own next sweep while work waits". Proof:
       test_land.py and test_sweep_gaps.py pass in the branch's CI; the land.yml self-test step runs test_land.py.
