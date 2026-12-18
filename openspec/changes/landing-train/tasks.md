@@ -1042,6 +1042,11 @@ jobs:
       `test_an_unread_only_sweep_under_6_still_rearms`, `test_c_a_state_that_could_not_be_read_arms`,
       `test_land_yml_can_read_its_runs_annotations` (all red before); negatives `test_c2_...` and
       `test_still_works_a_finished_sweep_without_the_mark_breaks_the_chain`.
+      Answer (review fix 5, laptop only, outside the repo): ~/.claude/hooks/cancel_guard.py GH_CANCEL also matches a
+      quoted path to gh.exe ("...\gh.exe" run cancel 123) and the list form 'gh','run','cancel' (the run id is read
+      past commas and brackets). Five deny cases added to --selftest (28 PASS) and test_cancel_guard.py (46 OK),
+      plus an allow case for the list form on a main run; the old pattern allowed all five (scratchpad
+      fix5before.py). Review items 6 and 7 stay as they are (coordinator: safe side and harmless; review.md).
 
 - [ ] 10.4 After landing: run `python scripts/ci/sweep_gaps.py <the first full UTC day after landing>` on the
       laptop (GETs only). Proof: PASS with the longest gap, written in verify.md; on FAIL, write the fallback line

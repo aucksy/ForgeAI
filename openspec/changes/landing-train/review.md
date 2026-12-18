@@ -206,3 +206,17 @@ same day. The proposal is updated here; design.md, the spec and tasks.md are upd
   words; a comment or echo never counts); negative tests "gh run cancel 1 # cancel_run.py" and
   "echo cancel_run.py; gh run cancel 1".
 - Covered: proposal E.3 and the impact row for cancels; design E, spec and tasks (other helpers).
+
+## Part 10 fresh-eyes review (18 Dec 2026)
+
+Fixed on land/landing-train, one commit each, every fix with a test red before and green after (tasks.md 10.3
+Answers):
+1. SERIOUS: label_job ran known_faulty again on a job log's first APP BUG line, so a job holding a known-faulty
+   CAUGHT ERROR and a real JS ERROR read WRONG TEST and was re-run. label_job now trusts the printed labels.
+2. The scan skipped every canceled fallback line from the outage count; now only a "(no answer)" one is skipped.
+3. A "Robot record: cancelled" comment counted from anyone; now only from github-actions[bot] or aucksy.
+4. A branch whose state could never be read re-armed the robot for ever; it now counts toward the 6-in-a-row stop.
+5. The laptop cancel guard missed a quoted path to gh.exe and the list form 'gh','run','cancel' (fixed outside the
+   repo, in ~/.claude/hooks/cancel_guard.py).
+Items 6 and 7: kept as they are on the coordinator's call (6 errs on the safe side, 7 is harmless). Their exact
+wording is in the reviewer's report to the coordinator, not in this change folder.
