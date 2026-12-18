@@ -19,6 +19,18 @@ planning chat: Gate line Owner yes (F446 card look) with his words; after any ta
 "Got it"; a scenario for "the watch could not install"; redraw the 2 tapped frames; tell the 1b build chat. #110
 DECIDED.
 
+State (main chat 921653ba, 18 Dec 2026 about 20:30 IST; chat compacts at 40% now; after it, read these notes before
+saying we never discussed or he never approved something):
+- 1a test app sent to him (releases/download/preview/mettleup-preview-onboarding-signup-fixes.apk). He then chose ONE
+  combined test app (1a + 1b), so his test waits for that. 1a build chat local_e82c923e idle; 5.x cloud runs held.
+- 1b build chat local_8f19be78 (build-1b-desk, branch build/r1097-desk from build/r1081-onboarding) is building; it
+  pushes the combined app to preview/onboarding-1a-1b and reports the link and one try list to the main chat.
+  Database part 0167 built; desk alert fix done; told to fix the "desk says no" dead end (Become a member / Contact
+  the front desk, plus Join a different gym), not accept it.
+- Planning chat local_2181c11d owns the 1a, F396, 1b and F444 plans; F445 and F446 are in 1b with his yes (Gate).
+- Faulty-tests chat local_16e560bc owns WAIT-NEVER-RECHECKED (the 9-hour 1a preview wait); it brings him the fix.
+- Next: relay the combined test app link and try list; then his "looks good" starts the long cloud tests.
+
 ## R-1101. Start 1b; watch card: design B without the text - 18 Dec 2026
 
 He said (main chat, 18 Dec 2026): "Yes, you can start one B, and I actually like the design B. The only problem is that
