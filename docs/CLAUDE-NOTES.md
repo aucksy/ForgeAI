@@ -7,6 +7,52 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-1102. Yes to the short design B watch card; the card must always close - 18 Dec 2026
+
+He said (main chat, 18 Dec 2026, about 19:53 IST): "Yes, you can build it, but I hope there is a way that it will get
+removed. What happens if they tap on install MATLAB and the watch app, for some reason on the watch they're not able to
+install it? How will they remove that card?"
+Done: checked the code and the board. Today's app keeps a "Got it" button after a tap on Install (WatchStartCard,
+WatchInstallCard), and "Not now" or "Got it" ends the card for good; the start card shows once only; Settings > Your
+watch still offers Install. But the board's after-tap frames had dropped the button: a real gap he caught. Told the
+planning chat: Gate line Owner yes (F446 card look) with his words; after any tap the card shows the result line and
+"Got it"; a scenario for "the watch could not install"; redraw the 2 tapped frames; tell the 1b build chat. #110
+DECIDED.
+
+State (main chat 921653ba, 18 Dec 2026 about 20:30 IST; chat compacts at 40% now; after it, read these notes before
+saying we never discussed or he never approved something):
+- 1a test app sent to him (releases/download/preview/mettleup-preview-onboarding-signup-fixes.apk). He then chose ONE
+  combined test app (1a + 1b), so his test waits for that. 1a build chat local_e82c923e idle; 5.x cloud runs held.
+- 1b build chat local_8f19be78 (build-1b-desk, branch build/r1097-desk from build/r1081-onboarding) is building; it
+  pushes the combined app to preview/onboarding-1a-1b and reports the link and one try list to the main chat.
+  Database part 0167 built; desk alert fix done; told to fix the "desk says no" dead end (Become a member / Contact
+  the front desk, plus Join a different gym), not accept it.
+- Planning chat local_2181c11d owns the 1a, F396, 1b and F444 plans; F445 and F446 are in 1b with his yes (Gate).
+- Faulty-tests chat local_16e560bc owns WAIT-NEVER-RECHECKED (the 9-hour 1a preview wait); it brings him the fix.
+- Next: relay the combined test app link and try list; then his "looks good" starts the long cloud tests.
+
+## R-1101. Start 1b; watch card: design B without the text - 18 Dec 2026
+
+He said (main chat, 18 Dec 2026): "Yes, you can start one B, and I actually like the design B. The only problem is that
+it's just taking too much space. I feel like you remove all the extra text, just keep the button that says install
+metal upon your watch, and then not now. And just show me that design B only and nothing else."
+Done: started the 1b build chat (local_8f19be78, build-1b-desk) from the planning chat's brief: base
+build/r1081-onboarding, one Preview app with 1a + 1b on preview/onboarding-1a-1b, long cloud tests held until his
+"looks good", tasks 7.9-7.10 held until the Gate line Owner yes (F446 card look). Sent his words to the planning chat:
+redraw the board with only design B, no title or body line, one full-width "Install MettleUp on your watch" button and
+"Not now", the after-tap line kept (feedback), heights stated. Tracker #110 waits for that board.
+
+## R-1100. F446 watch card board: "too simple ... asymmetrical ... Try again"; 1b build start - 18 Dec 2026
+
+He said (main chat, 18 Dec 2026, on board https://claude.ai/artifact/X9Ye1NKGhwQs54eD7v64DN): "What you have added is
+just way too simple. You can be more creative. And the placement is also asymmetrical. It doesn't look nice. Try again."
+Done: sent his words to the planning chat (local_2181c11d) for a round 2 board with 3 directions (balanced 2 columns
+with the watch centred; a richer card with a bigger watch, rest ring, next set and heart rate; one bold idea), dark and
+light, 360 dp, text size 1.3, both watch cards in place on the workout screen. Tracker #110 now waits for that board.
+Also (planning chat, his words): "Tell the main chat and Yes, start the 1b build now" (one test app with 1a + 1b). The
+app refused to start the build chat from a side session and from this chat while he is on Remote Control; asked him to
+say "start 1b" in this chat.
+
 ## R-1099. 1b: land on the Workout tab after verify; remove the watch welcome screen; the 1a preview stall - 18 Dec 2026
 
 He said (main chat, 18 Dec 2026): "When are you giving me the preview link for the preview app? For 1A. I need a small

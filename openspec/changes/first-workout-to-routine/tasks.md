@@ -50,7 +50,7 @@ Owner picks: the Gate's "Owner yes" line names his answers to the 2 questions. T
 
 - [x] 7.1 Every new word is exactly as quoted in proposal.md; words_guard passes on commit.
 - [x] 7.2 Help, in `deploy/panel/helpArticles.js`, same commit: in the routines article add 'A routine is a saved list of exercises that you can start again in one tap. When you tap "Finish workout" on a workout that did not start from a routine, you may see "Save as routine and finish". Tap it to save the workout and keep its exercises as a routine. Your routines are in "My routines", under "Routines" on the Workout tab.'; in the start-a-workout article (near line 684) step 4 becomes 'When you are done, tap "Finish workout". If your workout did not start from a routine, tap "Save as routine and finish" to save the workout and save its exercises as a routine, or tap "Just finish" to save only the workout.' Proof: grep finds each once.
-- [x] 7.3 Member What's new draft: "When you finish a workout, you can save it as a routine. Next time, start the same exercises in one tap." Proof: the What's new list test stays green.
+- [x] 7.3 Member What's new draft: "When you finish a workout, you can save its exercises in "My routines" to start them with one tap next time." (108 characters; Gemini style pass 18 Dec 2026, merged: Gemini added where the routine lives; its "Finish screen" name was dropped because no screen has that title.) Proof: the What's new list test stays green.
 - [x] 7.4 PROGRESS.md waiting list line for F438 part B; docs/system-map rows F-phone-725, F-phone-832, F-phone-1111 and the finish rows updated in the same push.
 
 ## 8. Preview, land, verify (.github, docs)

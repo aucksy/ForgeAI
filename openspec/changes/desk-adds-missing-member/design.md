@@ -120,6 +120,21 @@ on other branches, 17 Dec).
   already a member, talk to the front desk. If you are new to {gym}, tap "Become a member"." (when the gym takes no
   members online: only the first sentence), and buttons "Become a member" (when open) and the desk's WhatsApp or call
   button (`_desk_contact`), as R-1014 does for a declined join.
+  E11 addendum (main chat UX decisions, 18 Dec 2026, "A1 B1 C1", from the build; reason: every dead end offers a next
+  step; the first version did not fit the code: the gym preview has no "takes members online" field, "Become a
+  member" needs a WhatsApp proof under 15 minutes, and a linked member had no "Join a different gym").
+  - A1: 0167's declined answer gains one read-only field `joinOpen` (= not `_self_join_closed(g)`). Additive; no other
+    field changes. The phone keeps the last answer for offline use. 0167 is not live yet; its Gate yes covers it
+    (review.md "Build change to 0167").
+  - B1: `joinOpen` true: "Become a member" opens Verify (`/verify-gym?from=gym`), whose declined view then offers
+    the working join button; under it on the Gym tab a small line: "First, verify your number with WhatsApp."
+    `joinOpen` false: only the first sentence, and no "Become a member".
+  - C1: "Join a different gym" opens the existing join card (`JoinGymCard`) under the declined card; nothing moves
+    without her "Switch to" yes.
+  - The desk button shows as today when a desk number is known.
+  - A failed read with no kept answer counts as `joinOpen` false; a kept answer wins.
+  - One test per case: joinOpen true; joinOpen false; read failed with no kept answer; no desk number and joinOpen
+    false (the first sentence and "Join a different gym": never a dead end).
 - E12 Gym tab (F426): while the answer says `deskAsk`, the Gym tab shows ONE card, testID `gym-desk-ask-card`: title
   "Your request is with the {gym} desk", line "We sent your name and number to the desk. You will see it here as soon
   as they reply.", button "Try again" (E9), small "Use a different number" (`tryAnotherNumber`). No other verify card
@@ -133,8 +148,9 @@ on other branches, 17 Dec).
   The member words promise the app ("You will see it here"), never a push.
 - E14 Panel, Today (F425): new card `apps/dashboard/src/crm/ui/DeskAskCard.tsx` right below `<JoinedOnlineCard />` in
   `ui/screens/Today.tsx`. Hidden when no open enquiry has a `deskAsk` block. Enquiries that also have a `selfJoin`
-  block are skipped (they stay in "Joined online"). Owner and desk only: the same permission the Members screen's "Add member" button checks (JoinedOnlineCard has none
-  of its own); trainers never see the card or the number. Title "Members not on your list". One
+  block are skipped (they stay in "Joined online"). Owner and staff see it, as they see "Add member" (build answer A, 18 Dec 2026: the panel has only owner and staff
+  logins, signin.ts:16; "Add member" has no extra check, Members.tsx:106/364; a trainer is a staff login with the
+  Trainer tick and already sees member numbers on Members, so hiding the card would protect nothing). Title "Members not on your list". One
   row per request, newest first:
   - "{name} · {number} · Says they are a member" and "Asked {relative time}" (logic/dates relative words).
   - Without `oldRecord`: "Add as member": `MakeMemberFlow` with the enquiry (the usual Add member form, filled in, then
@@ -256,7 +272,7 @@ on other branches, 17 Dec).
 | Member, declined | "{gym} could not find your membership" | Become a member, contact the desk |
 | Owner | Today "Members not on your list" card, bell alert, news line after a number change | Add as member, Open record, Update number on this record, Close as not a member |
 | Desk | Today card, bell alert | Add as member, Open record, Close as not a member (no number change: question 2) |
-| Trainer | the bell alert (first name only, 'all' audience as online_join) | nothing: the card and the number are hidden |
+| Trainer (a staff login with the Trainer tick) | the bell alert (first name only, 'all' audience as online_join) | the card, as every staff login (build answer A) |
 
 ## Other side
 
@@ -354,7 +370,7 @@ Decisions:
   (ShopScreen.tsx:187,289; TrackerTabBar.tsx:266; GymTalkRow.tsx:100). Counting replies on the bell: his yes (A),
   18 Dec 2026 (#108, R-1098), built with Group 3 (requests and alerts), not in 1b; 1b leaves the bell as it is.
 - E28 Trainers: the desk_ask alert has audience 'all' (as online_join), so a trainer's device with alerts on gets the
-  push with the same first-name line as their bell (P10); a tap opens the bell, with no card and no number.
+  push with the same first-name line as their bell (P10); a tap opens the bell; Today shows the card to them as to every staff login (build answer A, 18 Dec 2026).
 
 ## Workout tab after verify (F445) and no watch welcome screen (F446); added 18 Dec 2026, R-1099
 
@@ -491,20 +507,58 @@ Decisions (W = F445, X = F446):
   "tour-first-run.yaml" (line 66; whole_run_flows.py fails on a listed flow that is gone); apps/mobile/qa/
   run-device-qa.sh drops `utour` from GATE_PARTS (line 337) and the UTOUR lines (5691-5692). The words check of the
   deleted intro test block (watchStartAndIntro.test.ts:83-91) moves to the new card test (critic C2).
-- X3 The drawing moves (no visible change). New components/WatchPicture.tsx exports `WatchPicture({ height, full })`:
+- X3 The drawing moves. New components/WatchPicture.tsx exports `WatchPicture({ height, face })`:
   IntroSlides' `WatchArt` watch body with `k = height / 300`, its colours (WATCH_BAND, WATCH_CASE, WATCH_CROWN,
-  WATCH_FACE, WATCH_TRACK) and the face words (REST, 1:24, Next: 60 kg × 9, 128). `full` (default false) draws all the
-  face words; compact draws the band, case, crown, black face, the accent ring and "1:24" only (the small words would
-  be under 8 dp). The chips row goes (only the intro used it). Hidden from screen readers (the card's words say it).
-- X4 The new card look. BUILT ONLY AFTER HIS YES ON THE BOARD https://claude.ai/artifact/X9Ye1NKGhwQs54eD7v64DN
-  (Gate line "Owner yes (F446 card look)"). The strap border is `rgba(255,255,255,0.18)` in the card (the board's fix:
-  at 0.08 the strap vanished on the card colour). One layout for
-  both watch offers: a row with the words on the left (flex 1) and `WatchPicture` (compact, height 76) on the right,
-  top-aligned with the title; the links row ("Install on watch", then "Not now" or "Got it") stays full width under
-  the row. WatchStartCard keeps its slim box; WatchInstallCard keeps its Card. Both bodies use `WATCH_WORDS.cardBody`
-  "See your rest timer and next set on your wrist." (`startBody`, which also named heart rate, goes: the shorter line
-  keeps the start card no taller than today at 360 dp and font 1.3, as the board measures). After "Install on watch"
-  the note replaces the body as today; the picture stays.
+  WATCH_FACE, WATCH_TRACK) and the strap border `rgba(255,255,255,0.18)` (at 0.08 the strap vanished on the card
+  colour). `face: 'rest'` (the only face the cards use) draws the black face, the grey track, the accent ring and two
+  words: "REST" (small caps, #9097A8) above "1:24" (Sora bold, #F4F5F7). The chips row and the other face words of
+  WatchArt go (only the intro used them). The picture itself is hidden from screen readers; the card's hero row
+  carries the label (X4).
+- X4 The new card look: "design B, short" (owner yes 18 Dec 2026 19:53 IST, Gate line in proposal.md; board
+  https://claude.ai/artifact/X9Ye1NKGhwQs54eD7v64DN, frames "Workout start", "After a tap on Install (Got it closes
+  it)" and "Workout tab", dark and light). ONE component for both offers: new `src/components/WatchOfferCard.tsx`
+  `WatchOfferCard({ busy, note, onInstall, onClose })`, used by WatchStartCard (active workout) and WatchInstallCard
+  (Workout tab); each keeps its own show/hide rules and marks (unchanged). Both cards look the same. No title and no
+  body line on the card. Layout at 360 dp (all sizes from the app tokens):
+  - The card: background `color.surface`, border 1 dp `color.border`, radius `radius.lg` (20), overflow hidden. The
+    old slim raised box of WatchStartCard goes.
+  - Hero row, height 128 dp, `accessible`, `accessibilityRole="image"`, `accessibilityLabel` =
+    `WATCH_WORDS.pictureLabel` "MettleUp on your watch: rest timer, next set and heart rate". Behind it a soft glow:
+    react-native-svg `RadialGradient` (move IntroSlides' `introGlow` code) as an ellipse 60% wide and 78% high, centred
+    at 50% / 52%, from `color.accent` at opacity 0.30 (dark) or 0.20 (light) to opacity 0 at its edge.
+    In the centre: `WatchPicture({ height: 118, face: 'rest' })`. Left chip and right chip, each 80 dp wide, 10 dp from
+    the card edge, centred on the hero height, text centred: a label (`type.size.caption`, bold, letterSpacing 0.5,
+    `color.inkMuted`) over a value (`type.size.sub`, bold). Left: "NEXT SET" over "60 × 9" (`color.ink`). Right:
+    "HEART" over "♥ 132" (#FF5A5F). These are picture words, the same in every state (as the welcome's picture was).
+  - Motion: the accent ring sweeps slowly back and forth (6 s each way, linear, between 15% and 55% of the circle
+    hidden) and the heart pulses (opacity 0.35 to 1, 1.6 s). Both stop and draw still when `useReduceMotion()`
+    (components/ui/useReduceMotion.ts) is true. Use Reanimated, as that hook does.
+  - Footer, padding 4 dp top and bottom, 12 dp left and right:
+    - Before a tap: a full-width primary button, min height 48, radius 999, `color.accent` fill, `color.onAccent`
+      text `type.size.sub` bold, one line, label `WATCH_WORDS.installFull` "Install MettleUp on your watch" (while
+      busy: `WATCH_WORDS.opening` "Opening on your watch…"). Under it a centred text button, min height 48,
+      `type.size.sub` semibold `color.inkSecondary`: `WATCH_WORDS.notNow` "Not now".
+    - After a tap on Install, whatever the result (opened, installed, no watch connected, failed, unknown): the
+      buttons go. In their place the result line (`installNote(r)`, the same lines as today: `opened`, `already`,
+      `noWatch`, `fallback`), centred, `type.size.sub` semibold `color.ink`, `accessibilityLiveRegion="polite"`, and
+      under it a centred text button `WATCH_WORDS.gotIt` "Got it" (same style as "Not now"). His condition (18 Dec
+      2026): the card ALWAYS has a way to close, also when the watch could not install.
+  - Closing: "Not now" and "Got it" both close the card at once and for good. Marks, as today: the start card is
+    marked shown (`markStartCardDone`) when it first shows, so it never comes back; the Workout tab card is marked done
+    (`markWatchCardDone`) on "Not now", on "Got it", and when the result is opened or installed. Today's rule stays:
+    when the start card ends with no watch or a failure (not opened, not installed), the Workout tab card still shows
+    once after the first finished workout, as the one second chance; its own "Not now" or "Got it" then ends it for
+    good. So each card shows at most once, and each always has a close button. Settings > "Your watch" keeps its own Install row
+    (app/settings/watch.tsx, unchanged), so a member who closed the card can still install later.
+  - Measured on the board at 360 dp and text size 1.3: the card is 234 dp before a tap (today: start card 157 dp, tab
+    card 182 dp) and 244 dp after a tap. The first set row ends 476 dp from the screen top (today 399 dp; 486 dp after
+    a tap), so it stays on screen without a scroll. "Install MettleUp on your watch" is 250 dp in a 294 dp button: one
+    line.
+  - Words: new keys in `WATCH_WORDS` (src/tracker/services/watchInstall.ts): `installFull: 'Install MettleUp on your
+    watch'` (his words) and `pictureLabel: 'MettleUp on your watch: rest timer, next set and heart rate'`. Delete
+    `startBody` and `startTitle` (no other reader; grep first). Keep `cardTitle`, `cardBody` and `install`: Settings >
+    "Your watch" still reads `cardTitle` (app/settings/watch.tsx:45); delete `cardBody` and `install` only if a grep
+    shows no reader left.
 - X5 Proof on the cloud phone. New QA-build stand-in 'watchCard' (tracker/services/qaWatch.ts): the link
   `mettleup://qa-watch?watch=missing|installed|none` sets the watch state that `readWatchState` and
   `readWatchStateQuick` answer in QA builds only (store and release builds carry no stand-in). It replaces
@@ -537,7 +591,7 @@ Impact (F445, F446):
 | `openWorkout` tap route | every notification tap | still works: a gym reminder tap opens the Gym tab | test/tracker/f445TapRoute.test.ts |
 | Workout tab notices | What's new, backup, watch, plan ends | still works: What's new shows after an update | workoutNotices tests |
 | IntroGate removal | first open, erase all data | still works: the erased bar shows on the welcome | r704 test; uat-e |
-| watch cards (X4, after his yes) | first workout start, Workout tab | still works: a watch that has the app shows no card | watchInstall tests; uat-f446-watch |
+| watch cards (X4, design B short, his yes 18 Dec 19:53) | first workout start, Workout tab | still works: a watch that has the app shows no card; "Got it" always closes the card; Settings > "Your watch" still offers Install | watchCardLook test; uat-f446-watch |
 
 Who sees what (added rows):
 

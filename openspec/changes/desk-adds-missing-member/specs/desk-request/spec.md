@@ -70,8 +70,8 @@ person?" lines when the list has the same name with another number.
 - THEN the row leaves Today and the member is told (see the member requirement)
 
 #### Scenario: trainer
-- WHEN a trainer opens the bell
-- THEN the alert shows the first name only, and Today shows no "Members not on your list" card and no number to them
+- WHEN a trainer (a staff login with the Trainer tick) opens the bell
+- THEN the alert shows the first name only, and Today shows the "Members not on your list" card as it does to every staff login, the same as "Add member"
 
 #### Scenario: the number is on an old record
 - WHEN the number is on a record whose last plan ended over 12 months ago
@@ -123,6 +123,25 @@ When the desk sells her first plan, or changes a list record's number to hers, t
 #### Scenario: declined
 - WHEN the desk closes the request
 - THEN Sita's phone gets "Crispy Curves could not find your membership. Open the app to see what to do next." and the app shows "Crispy Curves could not find your membership" with "If you are already a member, talk to the front desk. If you are new to {gym}, tap "Become a member". (When the gym takes no members online: only the first sentence.)" and its buttons
+
+#### Scenario: declined, the gym takes members online
+- WHEN the desk closed her request and the declined answer says `joinOpen` true
+- THEN the Gym tab card shows the full line, "Become a member" with the line "First, verify your number with WhatsApp." under it, and "Join a different gym"
+- AND "Become a member" opens Verify, whose declined view offers the join button
+
+#### Scenario: declined, the gym does not take members online
+- WHEN the desk closed her request and the declined answer says `joinOpen` false
+- THEN the Gym tab card shows only the first sentence, the front desk button when a desk number is known, and "Join a different gym", and no "Become a member"
+
+#### Scenario: declined, the read failed
+- WHEN the desk closed her request and the read fails with no answer kept from before
+- THEN the card shows what it shows for `joinOpen` false
+- AND when an answer was kept from before, the card uses that answer
+
+#### Scenario: declined, no desk number and the gym takes no members online
+- WHEN the desk closed her request, no desk number is known and `joinOpen` is false
+- THEN the card shows the first sentence and "Join a different gym", so she always has a next step
+- AND "Join a different gym" opens the join card under it, and nothing changes until she taps "Switch to"
 
 ### Requirement: Try again asks the server fresh
 "Try again" shows "Trying again…" and SHALL read the server again each time (link, then membership). In -> the app moves on.
@@ -286,7 +305,7 @@ When a member's gym membership becomes verified, the app SHALL open the Workout 
 - THEN the Gym tab door opens, as today (R-1060)
 
 ### Requirement: No watch welcome screen, one watch offer look (F446)
-The app SHALL show the welcome at first open with no "We found your watch" screen and no wait for the watch. The watch offers SHALL stay: the active workout card at the first start and the Workout tab card after the first finished workout. After the owner's yes on the board, both cards SHALL show the small watch picture on the right.
+The app SHALL show the welcome at first open with no "We found your watch" screen and no wait for the watch. Both watch offers SHALL stay, in the approved look "design B, short", and each card SHALL always have a button that closes it.
 
 #### Scenario: first open with a watch (owner's case F446)
 - WHEN a new member opens the app on an Android phone with a Wear OS watch connected
@@ -294,15 +313,32 @@ The app SHALL show the welcome at first open with no "We found your watch" scree
 
 #### Scenario: first workout start with a watch that lacks the app
 - WHEN that member starts the first workout
-- THEN the active workout screen shows "Install MettleUp on your watch" with "Install on watch" and "Not now", and the first set row is on screen without a scroll at 360 dp and font size 1.3
+- THEN the active workout screen shows the watch card with "Install MettleUp on your watch" and "Not now", and the first set row is on screen without a scroll at 360 dp and font size 1.3
 
 #### Scenario: after the first finished workout
 - WHEN the member finishes the first workout and the watch still lacks the app
-- THEN the Workout tab shows "MettleUp works on your watch too" once
+- THEN the Workout tab shows the same watch card once
 
-#### Scenario: the new card look (after the owner's yes)
+#### Scenario: the new card look (owner yes 18 Dec 2026)
 - WHEN either watch card shows
-- THEN the words sit on the left, the small watch with its orange ring and "1:24" sits on the right, and the card is no taller than before at 360 dp and font size 1.3
+- THEN it has no title and no body line: the big watch with its moving ring and "REST 1:24" sits in the centre on a soft orange glow, "NEXT SET 60 × 9" on its left and "HEART ♥ 132" on its right, and under them "Install MettleUp on your watch" on one line and "Not now"
+- AND a screen reader reads the picture as "MettleUp on your watch: rest timer, next set and heart rate"
+- AND with reduce motion on, the ring and the heart stand still
+
+#### Scenario: the watch could not install (owner's question, 18 Dec 2026)
+- WHEN the member taps "Install MettleUp on your watch" and the watch cannot install it (no watch connected, or the watch's Play Store could not open)
+- THEN the buttons change to the result line and a "Got it" button
+- AND "Got it" closes the card, and this card never comes back
+- AND Settings > "Your watch" still offers Install, so the member can try again later
+
+#### Scenario: the watch's Play Store opened
+- WHEN the member taps "Install MettleUp on your watch" and the watch's Play Store opens on MettleUp
+- THEN the card shows "Check your watch: its Play Store is open on MettleUp. Tap Install there." and "Got it"
+- AND "Got it" closes the card for good
+
+#### Scenario: Not now
+- WHEN the member taps "Not now" on either card
+- THEN the card closes at once and that card never comes back
 
 #### Scenario: still works: a watch that has the app
 - WHEN the watch already has MettleUp
