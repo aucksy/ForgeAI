@@ -1922,10 +1922,14 @@ HEAD:apps/mobile/src/components/DangerLink.tsx > scripts/ci/fixtures/selector/Da
       Builder notes: `named_labels(root=ROOT)` and `app_files(root=ROOT)` gained an optional root (additive, for the
       temp-tree tests); the component is the FIRST `export default function`, else `export function`, else `const
       X =` in the file (DangerLink.tsx: DangerLink, not PlainLink, so 4 and not 5); a tap text with `^...$` is
-      compared to the choice sides without its anchors. Open: see Open from build (7): the live F438 red 4 tap is
-      still advised, because the named control and the choice label sit in different files.
+      compared to the choice sides without its anchors. The live F438 red 4 tap was still advised here (the named
+      control and the choice label sit in different files); Open from build (7) DECIDED 19 Dec 2026: (c) below.
+      (c) (Open from build (7), DECIDED 19 Dec 2026) button_names.py `controls()` gains `choice_labels` (the sides
+      of a choice label that is the tap control's label or words, only when it has no literal label), and
+      `named_labels()` counts each side as an UNNAMED control with those words (`unnamed += 1`, `files` gains the
+      file), so R-874's own rule clears a words tap that such a control shows. Built and proven in task 6.4.
 
-- [ ] 6.4 Replays of A6 (design A6.4) through scripts/ci/test_selector_check.py and test_tap_lint.py; proof: each
+- [x] 6.4 Replays of A6 (design A6.4) through scripts/ci/test_selector_check.py and test_tap_lint.py; proof: each
       row's case named here and written under this task.
       Spec: "Every word and test id a flow uses is still in the app" (scenario "a removed test id"); "Words the app
       picks by state show their variants" (scenario "F438 red 7"). Rows: TF-034 (task 6.1 removed-id case), F438
@@ -1938,6 +1942,16 @@ HEAD:apps/mobile/src/components/DangerLink.tsx > scripts/ci/fixtures/selector/Da
       test_tap_lint.ChoiceLabels.test_remove_demo_data_is_not_refused_and_gets_no_advice PASS on its same-file
       fixture, but the live replay does NOT: on this base `named_hit('- tapOn: "Remove demo data"', named_labels(),
       choice_sides())` still returns ['tracker-tab-bar-remove-demo-data']; see Open from build (7).
+      **Closed 19 Dec 2026 (Open from build (7) DECIDED):** red at 1775f7af9 (3 failures of 10), green after:
+      test_tap_lint.py 10 tests OK (2.9 s); test_r874_test_guards.py (not edited) 33 OK; test_r874_button_names.py
+      36 OK. F438 red 4 on the REAL app code: test_tap_lint.TapChoiceLabels.
+      test_real_f438_red_4_tap_is_not_refused_on_the_real_app PASS (`named_labels()["Remove demo data"]` = ids
+      {tracker-tab-bar-remove-demo-data}, unnamed 1, files TrackerTabBar.tsx and settings/DataCard.tsx; `named_hit`
+      returns [] with and without `choice_sides()`). Fixture cases: test_a_tap_controls_choice_label_counts_as_
+      unnamed_in_another_file, test_inner_choice_words_of_a_tap_control_count_as_unnamed, and "Save" still refused:
+      test_save_stays_refused_when_no_tap_control_shows_it_through_a_choice_label, all PASS. Measured on this base:
+      the rule newly clears 5 named labels, each shown by a real tap control's choice label (Add a photo, Next,
+      Previous month, Next month, Remove demo data); 56 labels are new (choice sides only).
 
 ## 7. Closing (.github/workflows/ci.yml, docs/system-map, PROGRESS.md, docs/TIME-LOST)
 
@@ -2307,3 +2321,9 @@ backed up, edited in place and never committed.
   refused when an unnamed control shares the words") clears "Remove demo data", and "Save" stays refused unless a
   real tap control shows "Save" through a choice label (then a words tap truly is ambiguous). Task 6.4 stays open
   until this is decided.
+  DECIDED (testing chat, 19 Dec 2026; the owner delegated decisions): take the builder's pick. When a choice label is
+  a tap control's label (accessibilityLabel, aria-label, label or title = `{c ? 'A' : 'B'}`) or its words (right
+  after the tag or inside its first <Text>), each side counts as an UNNAMED control with those words in
+  button_names.named_labels() (`unnamed += 1`, the file added to `files`). A control with a literal label keeps it
+  (its inner choice words do not count). "Remove demo data" is cleared; "Save" stays refused unless a real tap
+  control shows it through a choice label. The per-file choice rule of task 6.3 stays as well. Built in task 6.4.
