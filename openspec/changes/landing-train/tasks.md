@@ -105,6 +105,11 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       (u) negative: part-br-welcome.xml failed, the same log: code 1, `/CAUGHT ERROR \(BR-WELCOME\)/`.
       (v) negative, a final line with no time: passed part INV holds R1; logcat.txt holds R1 with its first 19
       characters removed: code 1, `/CAUGHT ERROR \(final logcat\)/`.
+      (w) negative, same millisecond (critic 2 finding 8): passed part INV holds R1 and, right after it, R8 with its
+      head "12-17 19:03:48.924 W/ReactNativeJS(12858)" replaced by "12-17 09:28:37.985 W/ReactNativeJS( 9241)" (same
+      time, process id and tag as R1, a different [ForgeErr] error): code 1, out matches `/SERVER FALLBACK \(INV\):
+      12-17 09:28:37\.985/` and `/CAUGHT ERROR \(INV\): 12-17 09:28:37\.985 W\/ReactNativeJS\( 9241\): '\[ForgeErr\]
+      start\/account'/`. Fails with a head clause (the second line would be let through), passes without it.
       Proof (fails before): with main's qa_report.py, run case (a) by hand: make the temp folder, then
       `python apps/mobile/qa/qa_report.py scan <folder>`; it prints "CAUGHT ERROR (INV)" and exits 1. Record that
       output in the commit message.
@@ -134,14 +139,16 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       (5) in `scan`: before the `for path in logs:` loop read `results = dict(parts(out))` and `timeline =
       read(os.path.join(out, "timeline.txt"))` once and set `fallbacks = []` (tuples (part, key, line), one per
       SERVER FALLBACK line), `copies = []` (tuples ("final logcat", key, line), the excused final copies of allowed
-      fallback lines), `fallback_keys = set()`, `excused_keys = set()`, `final_excused = []`; inside the loop set
-      `allowed = set()` next to `excused = set()`;
+      fallback lines), `fallback_keys = set()`, `excused_keys = set()`, `final_excused = []` (no `allowed` set: see
+      (7));
       (6) in the EXPECTED branch, before its `continue`: `k = entry_key(l)`; when k, `excused_keys.add(k)`;
       (7) right after the EXPECTED branch, before `if any(p.search(l) for p in NATIVE_CRASH):`, add: when
-      `path != final and erring and (SERVER_FALLBACK.search(l) or (head and head.group(1) in allowed)) and
-      part_result(out, where, results, timeline) == "passed"`: add `head.group(1)` to `allowed` (when there is a
-      head), `k = entry_key(l)`, append `(where, k, l.strip())` to `fallbacks`, add k to `fallback_keys` when k is
-      not None, `continue`. In a failed part the line falls through and stays "CAUGHT ERROR (<part>): <line>";
+      `path != final and erring and SERVER_FALLBACK.search(l) and part_result(out, where, results, timeline) ==
+      "passed"`: `k = entry_key(l)`, append `(where, k, l.strip())` to `fallbacks`, add k to `fallback_keys` when k
+      is not None, `continue`. Every allowed line must itself match SERVER_FALLBACK: there is NO head clause and no
+      `allowed` set (critic 2 finding 8, decided 18 Dec 2026), so a different [ForgeErr] line with the same
+      millisecond, process id and tag is never let through. In a failed part the line falls through and stays
+      "CAUGHT ERROR (<part>): <line>";
       (8) also before the NATIVE_CRASH check: when `path == final and erring and not any(p.search(l) for p in
       NATIVE_CRASH) and not ANR.search(l)`: `k = entry_key(l)`; when `k is not None and k in fallback_keys`: append
       `l.strip()` to `final_excused` and `("final logcat", k, l.strip())` to `copies`, `continue`; when `k is not
