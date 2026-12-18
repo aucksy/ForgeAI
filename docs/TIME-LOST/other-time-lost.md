@@ -4,6 +4,12 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 18-19 Dec 2026: F396 build (R-1085, branch build/f396-links)
+- Try-out round 1 on lab/f396-links, runs 50336962175 and 50336997266, about 25 min each: my new flow used a plain launchApp, which restarts the app and drops the QA set-up (my test wrong, app right; try-out round, not a guarding run). Fixed in 17e000b1e; round 3 green for both F396 flows.
+- Round 2 (50348594863, 50348626788): uatf396 never ran because it sat behind 1a's red uat1a in the same part. Moved it earlier (c67ded4e5). uatf396c needed 3 rounds against the target of 2.
+- iPhone trial 50337649202: r917 big and r1023 small red after the new Open step; the busy simulator gave the link to the app after 97 s and 82 s, past the flows' 80-90 s wait (test timing, not F396). Not fixed; sent to the faulty-tests chat for change 12.
+- Process: the dispatch refused my iPhone name list (r862 after gate-qr needs share-r858), about 2 min; the pre-push check refused the new subflow until it was in whole-run-allowlist.json, about 3 min. The plan's file list missed both.
+- Next time: a plan that adds a phone subflow lists the whole-run allowlist and the dispatch order rules in its tasks.
 ## 2026-12-19: F438 (main chat 7b8d92ef), so far
 - Red or stuck runs: CI 50330925246 on c98eb0021 (preview/pick-exercises-by-body-part) red, about 20 min: the routines help article at 181 words (main's Up next line plus part B's paragraph; limit 120) and 2 promise-ratchet finds in RoutineSaveCard. Real rule breaks, not faulty tests. Fixed in 861af7bdd (part B paragraph in its own article; () => void saveName()). CI 50334058135 on ccde92eb5 carries the same 2 faults.
 - Red: CI 50334907888 on 861af7bdd, about 15 min: my own f438HiddenNames.test.ts still pinned the old rename line the fix had changed (stale test, app right; the stale-test guard caught it in CI only). Fixed in 86e5de08e; CI 50339034205 green. Next time: grep tests, not only app code, for a line you change.
