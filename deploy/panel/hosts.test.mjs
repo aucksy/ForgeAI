@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { APP_ORIGIN, GYMS_HOST, GYMS_ORIGIN, JOIN_LINK_PATHS, MOVE_KEYS, OLD_HOST, handleMove, joinOrigin, linksAnswer, routeFor, safePath } from './hosts.js';
 import worker from './worker.js';
 import { STAMP } from './proxy.js';
+import { ASSET_LINKS, PLAY_PREVIOUS_SIGNING_SHA256, PLAY_SIGNING_SHA256, RELEASE_KEY_SHA256 } from './wellKnown.js';
 
 const go = (host, path, search = '', method = 'GET', opts) => routeFor(host, path, search, method, opts);
 
@@ -218,12 +219,15 @@ test('wrangler: every address is a custom domain, the old one kept; the Worker r
   assert.match(raw, /"MOVE": "on"/);
 });
 
-test('Android link check: both apps, the same signing key, one file for every address', () => {
-  const links = JSON.parse(readFileSync(new URL('../../apps/dashboard/public/.well-known/assetlinks.json', import.meta.url), 'utf8'));
+// F396 (R-1085): the file now comes from wellKnown.js (the Worker answers it first); the old ForgeAI app is left out
+// and Google Play's signing keys sit beside our release key.
+test('Android link check: the MettleUp app, our release key and Play\'s signing keys, one file for every address', () => {
+  const links = ASSET_LINKS;
   const pkgs = links.map((l) => l.target.package_name).sort();
-  assert.deepEqual(pkgs, ['com.forgeai.app', 'com.mettleup.app']);
+  assert.deepEqual(pkgs, ['com.mettleup.app']);
   const prints = new Set(links.flatMap((l) => l.target.sha256_cert_fingerprints));
-  assert.deepEqual([...prints], ['B2:B0:C2:11:5C:A2:13:62:D4:EB:50:C0:70:97:5C:74:8E:2E:9B:37:93:DC:87:32:53:17:43:B5:2D:85:75:B2']);
+  for (const fp of [RELEASE_KEY_SHA256, PLAY_SIGNING_SHA256, PLAY_PREVIOUS_SIGNING_SHA256]) assert.ok(prints.has(fp), fp);
+  assert.equal(RELEASE_KEY_SHA256, 'B2:B0:C2:11:5C:A2:13:62:D4:EB:50:C0:70:97:5C:74:8E:2E:9B:37:93:DC:87:32:53:17:43:B5:2D:85:75:B2');
   for (const l of links) assert.deepEqual(l.relation, ['delegate_permission/common.handle_all_urls']);
 });
 

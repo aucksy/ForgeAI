@@ -59,7 +59,7 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
 
 ## 1. Panel Worker (deploy/panel)
 
-- [ ] 1.1 (deploy/panel) New file deploy/panel/wellKnown.js, exactly as design D1 to D4: a header comment
+- [x] 1.1 (deploy/panel) New file deploy/panel/wellKnown.js, exactly as design D1 to D4: a header comment
   "F396 (R-1085, 18 Dec 2026): the 2 files phones and stores fetch to trust our links. The Worker answers them itself
   (worker.js, first step), so no copy or deploy step can drop them (the CI copy of the built site left the hidden
   .well-known folder out; LIVE-FILE-NEVER-READ).";
@@ -70,7 +70,7 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
   (no com.forgeai.app: design D3); `export const APPLE_APP_SITE_ASSOCIATION` (D4, word for word);
   `export function wellKnownResponse(pathname, method)` (D1, D2: GET and HEAD only; the 2 exact paths; else null).
   Serves: requirement "The panel serves the link files as data". Proof: 1.4.
-- [ ] 1.2 (deploy/panel) worker.js: import `wellKnownResponse` from './wellKnown.js'; in `fetch`, directly after
+- [x] 1.2 (deploy/panel) worker.js: import `wellKnownResponse` from './wellKnown.js'; in `fetch`, directly after
   `const url = new URL(request.url);` add:
   `// F396 (R-1085): the app-link files, before any host rule (wellKnown.js).`
   `const known = wellKnownResponse(url.pathname, request.method);`
@@ -78,7 +78,7 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
   In the header comment (line 53 today), replace "Android's link check (/.well-known/assetlinks.json) is a plain
   static file." with "The app-link files (/.well-known/assetlinks.json, /.well-known/apple-app-site-association):
   wellKnown.js, answered first (F396)." Proof: 1.4.
-- [ ] 1.3 (deploy/panel, apps/dashboard, docs, apps/mobile) `git rm apps/dashboard/public/.well-known/assetlinks.json
+- [x] 1.3 (deploy/panel, apps/dashboard, docs, apps/mobile) `git rm apps/dashboard/public/.well-known/assetlinks.json
   docs/ios/apple-app-site-association.json`. deploy/panel/hosts.test.mjs, the test at lines 222-226 today: import
   `ASSET_LINKS, RELEASE_KEY_SHA256, PLAY_SIGNING_SHA256` from './wellKnown.js' instead of reading the deleted file;
   assert the package list equals `['com.mettleup.app']` (was `['com.forgeai.app', 'com.mettleup.app']`) and the
@@ -88,6 +88,8 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
   reading the deleted JSON (same assertions; rename it "the iPhone link file the Worker serves names the app and the
   Android paths"). If vitest cannot import the .js file, write that under "Open from build" and stop.
   Serves: "still works: the app's link list matches the hosts". Proof: both green in the CI run of 6.1.
+  Build note: the member app's typecheck has no allowJs, so deploy/panel/wellKnown.d.ts (types beside the .js, the
+  same pattern as gymPage.d.ts) lets the TypeScript test import it. hosts.test.mjs also checks the 3rd key (0.4).
 - [ ] 1.4 (deploy/panel) New test deploy/panel/wellKnown.test.mjs (node:test, same style as appLink.test.mjs; import
   worker from './worker.js'; env `{ ASSETS: { fetch: async () => new Response('<!doctype html>', { headers: { 'Content-Type': 'text/html' } }) } }`,
   the same `ctx` stub as appLink.test.mjs). Cases, each named after its scenario:

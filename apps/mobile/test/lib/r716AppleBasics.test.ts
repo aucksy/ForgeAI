@@ -11,6 +11,9 @@ import { describe, expect, it } from 'vitest';
 
 import { EMPTY_PLAN, type PlanBlob } from '@/plan/memberPlan';
 
+// F396 (R-1085): the iPhone link file lives in the panel Worker (one source), not in docs/ios any more.
+import { APPLE_APP_SITE_ASSOCIATION } from '../../../../deploy/panel/wellKnown.js';
+
 const MOBILE = join(__dirname, '..', '..');
 const SRC = join(MOBILE, 'src');
 const REPO = join(MOBILE, '..', '..');
@@ -67,12 +70,10 @@ describe('R-716 Apple keys in the app config', () => {
     expect([...((ios.associatedDomains as string[]) ?? [])].sort()).toEqual(hosts.map((h) => `applinks:${h}`));
   });
 
-  it('the link file in the repo names the app and the Android paths', () => {
+  it('the iPhone link file the Worker serves names the app and the Android paths', () => {
     const filters = ((expo.android as Record<string, unknown>).intentFilters as { autoVerify?: boolean; data: { pathPrefix: string }[] }[]).filter((f) => f.autoVerify);
     const paths = [...new Set(filters.flatMap((f) => f.data.map((d) => `${d.pathPrefix}*`)))].sort();
-    const aasa = JSON.parse(readFileSync(join(REPO, 'docs', 'ios', 'apple-app-site-association.json'), 'utf8')) as {
-      applinks: { details: { appIDs: string[]; components: { '/': string }[] }[] };
-    };
+    const aasa = APPLE_APP_SITE_ASSOCIATION;
     const d = aasa.applinks.details[0];
     expect(d.appIDs).toEqual([`6LR22K4WZ9.${ios.bundleIdentifier as string}`]);
     expect(d.components.map((c) => c['/']).sort()).toEqual(paths);
