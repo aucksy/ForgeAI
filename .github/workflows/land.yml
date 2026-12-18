@@ -108,6 +108,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           git checkout --quiet --force --detach "$ROBOT_SHA"
+          [ -f scripts/ci/cache_budget.py ] || { echo "cache_budget.py is not on the robot's commit yet; nothing dropped"; exit 0; }
           python3 scripts/ci/cache_budget.py --drop-landed
 
       - name: Arm the next sweep (land-train D)
