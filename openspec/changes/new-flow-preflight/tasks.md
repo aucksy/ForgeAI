@@ -76,7 +76,7 @@ PyYAML note for every workflow test: `yaml.safe_load` reads the key `on:` as the
 
 Built after A3 (section 3): the kept app and the install-maestro action exist when these tasks start.
 
-- [ ] 1.1 First A1 task, probe on lab/probe-wrap (proof: the probe run's commands.json, recorded here): Maestro
+- [x] 1.1 First A1 task, probe on lab/probe-wrap (proof: the probe run's commands.json, recorded here): Maestro
       writes the wrapper's label (design A1.10).
       Spec: "A try-out softens steps only in its own copy, in sections" (scenarios "one missed step no longer wrecks
       the rest" and "no second try inside a round"); "The try-out report names every fault in text first". Rows it
@@ -137,6 +137,13 @@ appId: com.mettleup.app
       (h) Label written "no": the wrapper's first inner command becomes `- evalScript: ${output.tstep = 'T<n>'}`
           (design A1.10 fallback). Tasks 1.8 and 1.12 then follow their "Probe fallback" lines. Optional, when or the
           skip shows "no": write the probe result under "## Open from build" and stop.
+      Probe result (19 Dec 2026 02:53 IST): run 50390361403: label written yes; optional + when + label on an inline runFlow
+      work yes; the 4th step skipped yes. Entries read: T1 COMPLETED; T2, T3, T4 WARNED, each followed by a depth-1 FAILED
+      entry `Assertion is false: "Tryout probe words the app never shows" is visible`; T5 SKIPPED; T6 WARNED after the
+      section reset, with a depth-1 FAILED entry `Element not found: Id matching regex: tryout-probe-no-such-id` (the
+      old-find form). The run itself ended "success" (every wrapper is optional). The failed child's `metadata.artifacts`
+      lists SCREEN_HIERARCHY and SCREENSHOT paths relative to the flow's output folder. Copied to
+      scripts/ci/tryout_fixtures/probe-commands.json; lab/probe-wrap deleted. No probe fallback needed.
 
 - [x] 1.2 Trigger and name: new .github/workflows/qa-tryout.yml and the ci.yml ignore line; proof: new test
       scripts/ci/test_tryout_workflow.py, red before (no file), green after.
