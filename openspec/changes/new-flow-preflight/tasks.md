@@ -1409,4 +1409,117 @@ boundary is "Set up Node".
       Cases: qa-tryout.yml has job `checks`; android-app, ios and code each need it; checks uploads
       `tryout-checks`; the syntax step is the first run step after the installs.
 
+## 6. A6 Selector and state check (scripts/ci, .github/workflows/ci.yml)
+
+Built second, right after tasks 5.1 to 5.8. Fixtures for the tests are copied from git, never read live:
+`mkdir -p scripts/ci/fixtures/selector` then `git show 5dff7fce0:apps/mobile/qa/uat-rel-f438a-pick.yaml >
+scripts/ci/fixtures/selector/uat-rel-f438a-pick.yaml`, `git show
+5dff7fce0:apps/mobile/src/tracker/catalog/catalogData.ts > scripts/ci/fixtures/selector/catalogData.ts`, `git show
+HEAD:apps/mobile/src/tracker/lib/upNext.ts > scripts/ci/fixtures/selector/upNext.ts` and `git show
+HEAD:apps/mobile/src/components/DangerLink.tsx > scripts/ci/fixtures/selector/DangerLink.tsx`.
+
+- [ ] 6.1 One selector check: new scripts/ci/selector_check.py built on scripts/ci/stale_flow_words.py (design A6.1);
+      proof: new test scripts/ci/test_selector_check.py, red before, green after.
+      Spec: "Every word and test id a flow uses is still in the app" (all 6 scenarios: "the "Barbell Back Squat"
+      line", "a removed test id", "a removed word", "steps inside a when block", "an iPhone flow", "still works:
+      words a flow types itself"); "A test version that went red as a test fault is not run again" (scenario "the
+      family is named", through `--uses`). Rows: TF-034; F438 (r) "Barbell Back Squat" (part of red 7's round).
+      (a) CLI: `selector_check.py [--base <sha>] [--all] [--files <paths>] [--uses <word or id>] [--variants
+          <out.json>]`. Flows checked: with `--all` every flow under apps/mobile/qa and .maestro/ios; else the A or
+          M flows of `<base>..HEAD` (and `lint_files.pick` paths, task 5.5) plus every flow that uses a word or id
+          the push removed: the string literals and `testID=` values on `-` lines of `git diff -U0 <base>..HEAD --
+          apps/mobile/src packages`, each searched in every flow's text. `--uses <x>` prints, one per line, every
+          flow path whose checked texts or ids contain x, and exits 0.
+      (b) Texts read: stale_flow_words.py `checked_texts` [89]. In stale_flow_words.py delete the `when_ind` skip
+          (the lines that set and test `when_ind`, [112-124]) so steps inside `when:` blocks are read; optional
+          steps stay skipped. The case in scripts/ci/test_stale_flow_words.py that expects a `when:` step to be
+          skipped now expects it read (same commit).
+      (c) Words: stale_flow_words.py `read_corpus` [371] with one change: the text of
+          apps/mobile/src/tracker/catalog/catalogData.ts has every `"aliases": [...]` array removed (regex
+          `"aliases":\s*\[[^\]]*\],?`) before it joins the corpus. Allow list: scripts/ci/stale-flow-words-allowlist.json
+          (`load_allow` [390] format `{"texts": {"<text>": "<reason of 12 or more characters>"}}`, created when
+          absent) gains `"Equipment": "a filter row title in the exercise picker (phase2-c line 423)"`.
+      (d) Test ids: every `id:` a step looks for must match a `testID` in apps/mobile/src: a literal
+          (`testID=["']([^"']+)["']` or `testID=\{\s*["']([^"']+)["']\s*\}`) equal to it, or a template
+          (``testID=\{`([^`$]*)\$\{``) whose fixed start is a prefix of it; an id holding `.*` passes when
+          `re.fullmatch(id, literal)` is true for one literal or its text before `.*` starts with a template's
+          fixed start.
+      (e) Exercise names, function `names(flow_text) -> list[(line, name, gear)]`: copy the patterns of the ready
+          script C:\Users\Aakash Pahuja\AppData\Roaming\Claude\side-session-notes\local_6683bc8f-aba5-4fa7-bb01-0b7df186bef9\flow_names_check.py
+          and keep only `<Name>, <gear>` (gear one of Barbell, Dumbbell, Machine, Cable, Bodyweight, Other), `<Name>
+          set <n>`, `Show how to do <Name>` and `Remove <Name>, number` (drop `<Name>, .*` and `Add <Name>`). The
+          name must equal a catalog `"name"` (aliases never count) and the gear word its `"equipment"`, compared
+          without case; regex anchors `^` and `$` are stripped first. A name the flow types itself (`inputText`)
+          passes.
+      (f) Refusal lines: `<flow>:<line>: looks for "<word or id>", which the app no longer has` plus ` (removed by
+          this push in <file>)` when (a)'s removed list holds it; exit 1 when any. Last line `selector check: <n>
+          flows, <m> missing, <k> variant notes`.
+      (g) ci.yml step "Phone-test words still in the app (TF-031)" [195]: its run block becomes `python3 -m
+          unittest discover -s scripts/ci -p 'test_stale_flow_words.py'`, the same line for
+          'test_selector_check.py', and `python3 scripts/ci/selector_check.py --all`; its READS (task 5.3) gains
+          `scripts/ci/selector_check.py scripts/ci/stale-flow-words-allowlist.json packages/
+          apps/mobile/src/tracker/catalog/catalogData.ts`.
+      (h) Main stays green: run `python3 scripts/ci/selector_check.py --all` on the build branch before pushing;
+          expected exit 0. A word it now finds inside a `when:` block goes on the allow list with the reason
+          `inside a when: block; found by 12a A6.1 on <date>`, and each such line is listed under this task for the
+          fresh-eyes review (task 7.4).
+      test_selector_check.py: the F438 fixture flow with the fixture catalog flags line 1093 "Barbell Back Squat"
+      and no other line; a fixture diff that removes `testID="help-button"` from a temp app file names every temp
+      flow with `id: "help-button"`, changed or not (TF-034); a diff removing the words "Add member" names the flow
+      that looks for them; a missing word inside a `when:` block is refused; a .maestro/ios temp flow with a
+      missing word is refused; "zzz press" typed by `inputText` in the same flow passes; an allow-list text passes;
+      `--uses "Up next"` on two temp flows prints only the one that looks for it; `--all` on the build branch exits
+      0 (still works).
+
+- [ ] 6.2 Variants: words the app picks by state, in scripts/ci/selector_check.py `--variants` (design A6.2); proof:
+      new cases in scripts/ci/test_selector_check.py and the F438 note below.
+      Spec: "Words the app picks by state show their variants" (scenarios "F438 red 7", "a word with one form", "a
+      note never fails the check"). Rows: F438 red 7 (counted under A1; the note and the try-out line).
+      (a) Source literal of a looked-for text: an app string literal (quotes or backticks, under apps/mobile/src)
+          turned into a regex (fixed parts escaped, each `${...}` -> `.+`) that fullmatches the text, with a first
+          fixed part of 4 or more characters.
+      (b) Siblings: (1) the other side of a choice label, regex ``\?\s*(['"`])([^'"`\n]{1,60})\1\s*:\s*(['"`])([^'"`\n]{1,60})\3``;
+          (2) other literals for the same object key within 60 lines (`^\s*(\w+):\s*(['"`])`) of the same shape
+          (both hold `${...}` or neither does), each with its condition: the nearest `if (...)`, `case ...:` or
+          `else` above it within 15 lines (the text inside the parentheses, or the case label).
+      (c) Output, a note per step and never a refusal: `<flow>:<line>: "<word>" is one of <n> variants: "<other>"
+          when <condition> (<file name> line <l>)`, one `"<other>" when ...` part per other variant, joined by
+          "; ". A word with one form writes no note. `--variants <out.json>` writes `{flow path: {"<line>":
+          [<variant fixed parts>]}}`, for example `{"apps/mobile/qa/uat-rel-f438a-pick.yaml": {"598": ["Up next: ",
+          "Done: "]}}`; tryout_report.py (task 1.12) reads it.
+      Cases (fixture upNext.ts): "Up next: Full Body A" gives 2 variants, "Up next: " and "Done: ", with the
+      condition `t?.status === 'doneToday'`; the note line for a temp flow reads `"Up next" is one of 2 variants:
+      "Done: " when t?.status === 'doneToday' (upNext.ts line <n>)` with n the line of `Done: ` in the fixture; a
+      choice label `'Removing…' : 'Remove demo data'` gives "Removing…" as the other variant of "Remove demo data";
+      a word with one literal gives no note; a run with notes and no missing word exits 0.
+
+- [ ] 6.3 The tap lint reads choice labels and counts shared ids: scripts/ci/tap_lint.py (design A6.3); proof: new
+      cases in scripts/ci/test_tap_lint.py, red before, green after.
+      Spec: "The tap lint reads choice labels and counts shared ids" (scenarios "the "Remove demo data" tap", "a
+      shared id", "still works: R-874"). Rows: F438 red 4 (counted under A1).
+      (a) `named_hit(line, labels)` [145]: before the label loop, when the tapped text equals one side of a choice
+          label (task 6.2 (b)(1) regex over apps/mobile/src, read once and cached) return [] (not refused, no id
+          advice).
+      (b) New `shared_count(test_id: str, src_root: str = "apps/mobile/src") -> int`: the file that sets the
+          literal `testID="<test_id>"` defines a component (its `export default function <Name>` or `export function
+          <Name>` or `const <Name> =`); the count = JSX uses `<Name\b` in src_root files that pass no `testID=` of
+          their own on that tag; 1 when no component is found. In `check_diff` [171], the refusal text `tap
+          `id: "<id>"` instead` gains ` (<n> controls share this id)` when n is 2 or more.
+      The choice-label reader takes `src_root` (default apps/mobile/src) so tests point it at a temp folder.
+      Cases: a temp flow tapping "Remove demo data", with a temp app file holding `{busy ? 'Removing…' : 'Remove
+      demo data'}` and a named control with those words, is not refused and gets no advice; with the DangerLink fixture and 4 temp files each using
+      `<DangerLink` without a testID, the refusal for danger-link-button reads `(4 controls share this id)`; a word
+      tap on a named control whose words are in no choice label is still refused, naming the control's id (R-874,
+      the existing case unchanged).
+      Live count proof, paste under this task: `python3 -c "import sys; sys.path.insert(0,'scripts/ci'); import
+      tap_lint; print(tap_lint.shared_count('danger-link-button'))"` prints 4 (measured 18 Dec 2026: workout.tsx,
+      session/active.tsx, CloudCard.tsx, DataCard.tsx).
+
+- [ ] 6.4 Replays of A6 (design A6.4) through scripts/ci/test_selector_check.py and test_tap_lint.py; proof: each
+      row's case named here and written under this task.
+      Spec: "Every word and test id a flow uses is still in the app" (scenario "a removed test id"); "Words the app
+      picks by state show their variants" (scenario "F438 red 7"). Rows: TF-034 (task 6.1 removed-id case), F438
+      red 7 (task 6.2 upNext case), F438 red 4 (task 6.3 Remove demo data case), F438 (r) "Barbell Back Squat" (task
+      6.1 line 1093 case).
+
 ## Open from build
