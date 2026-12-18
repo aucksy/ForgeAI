@@ -1,0 +1,75 @@
+{
+  "id": "R-1089",
+  "title": "Phone tests get past the gym message pop-up (TF-129)",
+  "lane": "light",
+  "family": "Faulty phone tests: a test did not expect the app's own on-purpose pop-up (F406)",
+  "findings": [
+    "openspec/changes/tf129-popup-cover",
+    "F406",
+    "TF-129",
+    "nightly 50184139090"
+  ],
+  "approved_by": "",
+  "status": "active",
+  "session_id": "57770703-8780-44b6-9006-ae1f525e0729",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/qa/checkin-f1.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/sub-settings-open.yaml",
+    "docs/changes/R-1089.json",
+    "docs/qa/test-faults.jsonl",
+    "docs/TIME-LOST/time-lost-to-faulty-tests.md",
+    "openspec/changes/tf129-popup-cover/.openspec.yaml",
+    "openspec/changes/tf129-popup-cover/design.md",
+    "openspec/changes/tf129-popup-cover/proposal.md",
+    "openspec/changes/tf129-popup-cover/review.md",
+    "openspec/changes/tf129-popup-cover/specs/test-trust/spec.md",
+    "openspec/changes/tf129-popup-cover/tasks.md"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Android phone-test flows and the Android test runner only; no app code",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Root cause: a test did not expect the app's own pop-up; the shared Settings opener fixed for every caller"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/tf129-popup-cover/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md (goldfish-critic 18 Dec 2026: 2 A, 4 B, 3 C; all answered)"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

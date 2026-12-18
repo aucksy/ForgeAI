@@ -59,6 +59,14 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: 'Edit profile'
+      # TF-129 (nightly 50184139090, part INV-e): a gym message the test itself sent pops up as a banner at the top
+      # of the screen (R-501, on purpose) and can stay there for minutes. The gear sits under it, so the tap below
+      # hit the banner and the page never opened. Swipe any banner away first; with no banner this upward swipe
+      # at most scrolls the feed below the header a little, and the gear in the header never moves.
+      - swipe:
+          start: "50%, 12%"
+          end: "50%, 2%"
+          duration: 400
       - tapOn: "Settings"
 - scrollUntilVisible:
     element: "^Your profile$|^Your details$"
