@@ -126,3 +126,28 @@ the panel's member save fires an AFTER UPDATE trigger (crm_push upsert, 0024:150
 
 Not read by the critic: system map, openspec/specs, gymApi.ts, membership.ts, member_claim_phone body, cloud.ts pull,
 PhoneLinksCard, alertInbox, Hinglish, demo data, the 0950 test.
+
+## Delta 18 Dec (F434, F436 added; goldfish-critic on the delta only, 18 Dec 2026)
+
+- S1 (proven) The keep-alive would turn alerts back on after "Turn off on this device", on in-app-only devices and for
+  the next person on a shared device. Fixed: E22 runs only with a per-sign-in marker set by a turn-on and removed by
+  turn-off and sign-out; tests 6.2 (e)(f).
+- A1 (proven) The F434 cause was not proven: `sent_at` is written before the send; 401/403/5xx/budget lose the push and
+  keep the row. Fixed: design states it; E22 also re-subscribes when the key changed; L1 reads `shown_at` by `sub_id`;
+  L2 needs his picture. The Worker log was not read (Cloudflare signed out in his window on 18 Dec; I did not sign in).
+- A2 (proven) A branch switch would move the phone's address to another gym. Fixed: the marker holds the gym and the
+  sign-in; test 6.2 (f).
+- A3 (proven) The app already saves at start, front, join and switch-on; only the terms tick was missing, and Android
+  never asks permission for gym notices. Fixed: E24 adds the save after the terms tick; the permission ask is a new
+  system prompt and goes to the main chat for his yes (6.7).
+- A4 (proven) `owner_talk_reply` refuses without a live row (0069:334-336), so my "no live row" cause was wrong. Fixed:
+  design says the cause is not proven; 6.1 reads `gym_talk_messages`, her row and her notes, and the workout-question
+  path.
+- A5 (proven) "Needs you" returns nothing on a quiet day and uses its own words. Fixed: E23 shows the card with only the
+  alerts line, names `PUSH_WORDS.blocked`, `PUSH_WORDS.off`, `PUSH_WORDS.turnOn`, and reads the hook's store.
+- B1 (proven) The E25 fallback insert could not work and would skip the "member who left" check. Fixed: removed; a red
+  declined test means stop and report.
+- B2 Fixed: 6.2 (b) "no save call, one `owner_web_push_on` read".
+- B3 Fixed: E22 runs only when `browserPushSupport() === 'yes'`; the shell is `CrmApp.tsx`; test 6.2 (h).
+- B4 Answered: trainers' devices get the desk_ask push with the first-name line, as their bell (E28).
+- B5 Fixed: L1 joins `gym_web_push` by `sub_id`; L2 and L3 need his pictures because `sent` is written before the send.

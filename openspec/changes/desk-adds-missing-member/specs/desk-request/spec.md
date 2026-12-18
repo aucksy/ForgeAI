@@ -186,12 +186,16 @@ off. Proof of what the live server does is a dated live read after the deploy.
 - THEN the server sends the alert within 70 seconds of the tap, and the phone shows it within 2 minutes
 
 #### Scenario: the admin phone lost its address
-- WHEN the admin app starts or comes to the front, notifications are allowed, and this sign-in has no saved address or a different one
-- THEN the app saves this device's address again, with no prompt and no message
+- WHEN this sign-in turned alerts on on this device, and at a later start the address is gone, changed, or made with an old key
+- THEN the app makes and saves the address again, with no prompt and no message
 
-#### Scenario: the admin phone's alerts are off or blocked
-- WHEN this device's alerts are off, never asked, or blocked
-- THEN "Needs you" shows the turn-on item for this device, with the words the alerts card shows for that state
+#### Scenario: alerts turned off stay off
+- WHEN a person turned alerts off on this device, signed out, or another person or branch signed in on it
+- THEN the app saves nothing and moves no address
+
+#### Scenario: the admin phone's alerts were on and are now blocked or lost
+- WHEN this sign-in turned alerts on here, and the browser now blocks them or the save failed at 2 starts in a row
+- THEN "Needs you" shows the alerts line for this device ("Alerts are blocked in this browser…", or "Alerts are off for this device." with "Turn on alerts on this device"), even when nothing else waits
 
 #### Scenario: still works: alerts on the computer and "Send a test alert"
 - WHEN the owner uses the admin app on a computer, or taps "Send a test alert"
@@ -201,9 +205,9 @@ off. Proof of what the live server does is a dated live read after the deploy.
 - WHEN the desk fixes her number, sells her a plan, or closes her request, and her Android phone allows notifications with "Messages from my gym" on
 - THEN the note shows in the notification shade within 2 minutes
 
-#### Scenario: the member's address is saved when she is moved in
-- WHEN Try again or the desk link moves her into the gym
-- THEN the app saves her Android push address for that gym in the same session
+#### Scenario: the member's address is saved after the terms tick
+- WHEN she ticks the new terms and her Android phone allows notifications with "Messages from my gym" on
+- THEN the app saves her push address in the same session
 
 #### Scenario: the declined note reaches a member who is not on the list
 - WHEN the desk closes her request as not a member

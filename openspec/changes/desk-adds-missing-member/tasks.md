@@ -183,48 +183,56 @@ section 2 start at apps/mobile/. A test "fails before" means: written first, pus
 - [ ] 5.5 openspec: a fresh agent (not the builder) runs openspec-verify-change and writes verify.md, one row per
   scenario title, with proof and PASS. Proof: verify.md.
 
-## 6. Alerts reach the phones (F434, F436; design E22-E27)
+## 6. Alerts reach the phones (F434, F436; design E22-E28)
 
-- [ ] 6.1 Live read before (Crispy Curves, gym id 7990a942-57f3-4154-bbaf-935bab0aa342, his standing yes for direct
-  reads; write "direct read" next to it): in the Supabase SQL editor (his personal Chrome window), find the member of
-  the conversation he replied to on 17 Dec (`member_talk` style thread table of 0069, reply created 17 Dec) and read
-  only that member's `gym_members` state at Crispy Curves (`left_at`, row exists). Also read
-  `select platform, count(*) from member_push_tokens where gym_id = '<CC>' group by 1`. Write the time and the answers
-  here. If the member was in the gym in the app but had no live row, stop and report to the main chat (E27).
-- [ ] 6.2 apps/dashboard E22: `src/crm/logic/pushKeepAlive.ts` (hook `usePushKeepAlive`) called from the app shell on
-  start and on return to the front; it uses `webPushApi.ts`'s existing save call. Test first
-  `test/crm/pushKeepAlive.test.ts`: (a) allowed, no saved row -> one save; (b) allowed, same address saved -> no call;
-  (c) allowed, address changed -> one save; (d) 'default' or 'denied' -> no call and no prompt; (e) save fails -> no
-  message, one save at the next start. Proof: red then green run ids.
-- [ ] 6.3 apps/dashboard E23: NeedsYou.tsx shows the turn-on item when this device's alerts are off ('default',
-  'denied', or no saved row), with the alerts card's words for that state. Test: the 3 states show it; alerts on hides
-  it. Keep the button-name lint green (a changed button needs a used test name). Proof: run id.
-- [ ] 6.4 apps/mobile E24: `src/shop/pushToken.ts` saves at app start, on return to the front, right after she is moved
-  in, after the terms are accepted, and when "Messages from my gym" turns on; no call when nothing changed. Test first
-  `test/shop/pushTokenTriggers.test.ts`, one case per trigger plus "nothing changed -> no call" and "iPhone -> no call".
-  Proof: red then green run ids.
-- [ ] 6.5 supabase E25: the 0167 test adds: a number fix makes a `desk_added` note (after the link); closing as not a
-  member makes the declined note for a member with no live `gym_members` row; a member who left gets none. If the
-  declined case fails, 0167's declined step writes the note itself (E25). Proof: CI supabase job green.
-- [ ] 6.6 Timed live journeys (rule live-server-proof), after the panel deploy and the app release, on his phones
-  (only he has them; they go in the 5.2 "what to try" list). The build chat reads each answer in the Supabase SQL
-  editor and writes the date, time and answer here:
-  - L1 He taps "Send a test alert" in the admin app on his Android phone. Read: `select created_at, sent_at, shown_at
-    from gym_alerts where gym_id = '<CC>' and kind = 'test_alert' order by created_at desc limit 1`. Pass: `shown_at`
-    within 120 s of `created_at`.
+- [ ] 6.1 Live read before (Crispy Curves, gym id 7990a942-57f3-4154-bbaf-935bab0aa342; his standing yes for direct
+  reads; write "direct read" next to it), in the Supabase SQL editor in his personal Chrome window. (a) The gym's
+  messages of 17 Dec: `select created_at, from_gym from gym_talk_messages where gym_id = '<CC>' and created_at::date =
+  '2026-12-17'` (check the column names in 0069 first; read no message text). (b) For the member of that thread:
+  whether her `gym_members` row still exists, and her `member_push_notes` of any kind since 15 Dec with `why_done`.
+  (c) If the reply was to a workout question, name that path's function and whether it calls `_push_note`. Write the
+  time and the answers here. If a gym message path makes no note, stop and report to the main chat (E27).
+- [ ] 6.2 apps/dashboard E22: `src/crm/logic/pushKeepAlive.ts` (hook `usePushKeepAlive`), called from `CrmApp.tsx` on
+  start and on return to the front; marker `mu.push.on` set in the turn-on paths and removed in "Turn off on this
+  device" and sign-out. Test first `test/crm/pushKeepAlive.test.ts`: (a) marker, allowed, server has no row -> one save;
+  (b) marker, same address on the server -> no save call, one `owner_web_push_on` read; (c) address changed -> one
+  save, marker updated; (d) subscription made with an old key -> unsubscribe, subscribe, save; (e) no marker (turned
+  off, or never on) -> nothing; (f) marker of another sign-in or another gym (branch switch) -> nothing; (g)
+  'default' or 'denied' -> no save, no prompt; (h) `browserPushSupport()` not 'yes' -> nothing, no throw; (i) save
+  fails -> no message, one save at the next start. Proof: red then green run ids.
+- [ ] 6.3 apps/dashboard E23: `NeedsYou.tsx` shows the alerts line when the marker is set and permission is 'denied'
+  (`PUSH_WORDS.blocked`) or 2 starts in a row failed (`PUSH_WORDS.off` + `PUSH_WORDS.turnOn`), also when nothing else
+  waits. Test: both cases show it; alerts on hides it; no marker hides it. A changed button needs a used test name
+  (button-name lint). Proof: run id.
+- [ ] 6.4 apps/mobile E24: after the terms tick unpauses saves (`src/shop/termsTickRun.ts`, the
+  `setTermsPaused(false)` branch at line 203), call the push save once. Test first
+  `test/shop/pushTokenAfterTerms.test.ts`: tick done + allowed + switch on -> one save; tick done + not allowed -> no
+  save; iPhone -> no save. Proof: red then green run ids.
+- [ ] 6.5 supabase E25: the 0167 test adds: a number fix makes a `desk_added` note after the link; "Close as not a
+  member" makes the declined note; a member who left gets none. A red declined case: stop and report. Proof: CI
+  supabase job green.
+- [ ] 6.6 Timed live journeys (rule live-server-proof), after the panel deploy and the app release, on his phones (only
+  he has them; they go in the 5.2 "what to try" list). He ticks the new terms on his Android member phone first. The
+  build chat reads each answer in the Supabase SQL editor and writes the date, time and answer here:
+  - L1 He opens the new admin app on his Android phone, then taps "Send a test alert" there. Read right after the tap:
+    `select a.created_at, a.sent_at, a.shown_at, w.updated_at from gym_alerts a join gym_web_push w on w.sub_id =
+    a.sub_id where a.gym_id = '<CC>' and a.kind = 'test_alert' order by a.created_at desc limit 1`. Pass: `shown_at`
+    within 120 s of `created_at`, and `w.updated_at` is the phone's app open (E22 saved it).
   - L2 His member phone taps "Ask the desk to add me". Read: `select created_at, sent_at, sent_how from gym_alerts
-    where gym_id = '<CC>' and kind = 'desk_ask' order by created_at desc limit 1`. Pass: `sent_at` within 70 s, and his
-    picture of the Android admin phone's notification with its time.
+    where gym_id = '<CC>' and kind = 'desk_ask' order by created_at desc limit 1`. Pass: `sent_at` within 70 s, AND his
+    picture of the Android admin phone's notification with its time (`sent_at` is written before the send, 0076:192,
+    so the picture is the proof of arrival).
   - L3 The desk updates the number on his Android member's record, then closes a second test request as not a member.
     Read: `select kind, created_at, done_at, why_done from member_push_notes where gym_id = '<CC>' and created_at >
-    now() - interval '1 hour' order by created_at desc limit 5`. Pass: both notes `sent`, `done_at` within 120 s, and
-    his picture of each Android notification.
+    now() - interval '1 hour' order by created_at desc limit 5`. Pass: both notes `sent` within 120 s, AND his picture
+    of each Android notification (`sent` is written before the send, 0054:214).
   - L4 The owner replies to his Android member's message. Same read. Pass: `gym_reply` `sent` within 120 s, and his
     picture.
-  - L5 After his Android member phone opens the new app. Read: `select platform, count(*) from member_push_tokens where
-    gym_id = '<CC>' group by 1`. Pass: android 1 or more.
-  A miss is a finding: fix it before 5.5. Proof: each read with its date and time.
-- [ ] 6.7 docs: tell the main chat the 2 items that wait for his yes (E26 iPhone notifications as a new row; E27 reply
-  counts on the bell). Proof: the message line here.
+  - L5 Read: `select platform, count(*) from member_push_tokens where gym_id = '<CC>' group by 1`. Pass: android 1 or
+    more.
+  A miss is a finding: fix it before 5.5. Proof: each read with its date and time, and the pictures.
+- [ ] 6.7 docs: tell the main chat the items that wait for his yes (E24 the Android permission ask for gym notices;
+  E26 iPhone notifications as a new row; E27 reply counts on the bell, and any gym message path 6.1 finds with no
+  note). Proof: the message line here.
 
 ## Open from build
