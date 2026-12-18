@@ -108,7 +108,7 @@ must answer JSON with `"linked": true`. Then Apple's `https://app-site-associati
 must answer 200 JSON holding the appID. Each problem is one plain line, for example
 `app.mettleup.fit/.well-known/assetlinks.json: text/html, not application/json`. main() prints the lines and exits 1
 when any; prints "Live app-link files: OK" and exits 0 when none. `--skip-apple` leaves out the Apple step (used only
-in task 4.3, the day of the deploy, before Apple's copy refreshes). Runs in .github/workflows/nightly.yml as a new
+in task 6.3, the day of the deploy, before Apple's copy refreshes). Runs in .github/workflows/nightly.yml as a new
 job `live-links` (D10).
 
 **D10. Nightly job (exact).**
@@ -124,8 +124,8 @@ job `live-links` (D10).
 ```
 
 **D11. Order of going live.** (1) This change lands and the panel deploys with his yes. (2) Same day: live check with
-`--skip-apple`, then Google's check. (3) Next day: the full live check (Apple's copy). (4) His phone checks (task
-4.6). (5) Only then: 1a task 4.2 (JOIN_LINK_PLAY on) and 1a task 4.3 (the TestFlight link) may go (question 1, my
+`--skip-apple`, then Google's check. (3) Next day: the full live check (Apple's copy). (4) His phone checks (tasks
+6.5 and 6.6). (5) Only then: 1a task 4.2 (JOIN_LINK_PLAY on) and 1a task 4.3 (the TestFlight link) may go (question 1, my
 pick A); (6) the ADMIN_NEWS line and the help sentence go in with the next panel deploy after (4).
 
 **D12. Owner words** (member-words with Gemini, 18 Dec 2026; phone kinds left out, so no deviceFix is needed):
@@ -153,7 +153,7 @@ pick A); (6) the ADMIN_NEWS line and the help sentence go in with the next panel
 | hosts.test.mjs line 222 (Android file fingerprints) | Android signing | still works: the file names the release key | the updated test |
 | 36 openLink lines in 15 iPhone flows | every iPhone trial and the iPhone part of releases | still works: every iPhone flow passes | ios.yml trial run of all 15 flows (task 3.5) |
 | docs/ios/PARITY.yaml verified-links | the parity check in CI | parity: done on both phones with the live proof | the parity check (ci.yml) |
-| 1a tasks 4.2, 4.3 (link switches) | Android Chrome QR, iPhone QR | the switches go live only after this proof | 1a's tasks.md gate line (task 4.7) |
+| 1a tasks 4.2, 4.3 (link switches) | Android Chrome QR, iPhone QR | the switches go live only after this proof | 1a's tasks.md gate line (task 6.7) |
 | Old ForgeAI app (com.forgeai.app) | phones still on the old package | still works: its entry stays | wellKnown.test.mjs |
 
 ## Who sees what

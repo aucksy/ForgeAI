@@ -109,7 +109,7 @@ gap hid for a month because every test read the repo copy.
 | L3 | The QR and the WhatsApp link skip the web page: they open the app, or the store | R-1013, his "Yes to all", member onboarding prototype v2.2 point 1 (6 Dec 2026), docs/changes/R-1013.json | spec app-links: installed app opens; 1a keeps the store part |
 | L4 | iPhone QR goes to the TestFlight public link for now | his decision 17 Dec 2026 (1a question 1, "whatever it takes, let's do it") | unchanged; held by Q1 until proof |
 | L5 | Android QR in Chrome goes straight to Google Play | 1a question 3, his "Yes, build 1a" (17 Dec 2026 21:01 IST) | unchanged; held by Q1 until proof |
-| L6 | iPhone TestFlight 0.85.0 stays held until F396 is understood | docs/CLAUDE-NOTES.md 16 Dec 2026 | the TF-116 cause is now proven; the hold's reason is recorded in tasks 5.x |
+| L6 | iPhone TestFlight 0.85.0 stays held until F396 is understood | docs/CLAUDE-NOTES.md 16 Dec 2026 | the TF-116 cause is now proven; the hold's reason is recorded in tasks 5.1 and 6.7 |
 
 ## Root cause
 
@@ -126,7 +126,7 @@ gap hid for a month because every test read the repo copy.
   the repo copy. The register has no such type (closest: SWITCH-OFF-IN-TESTED-BUILD, a different stage).
 - Fix to the stage: (1) tests: scripts/ci/live_links_check.py runs in nightly.yml and reads both files on both
   hosts plus Google's checker; red with plain words. (2) verify: the config.yaml line in the owner summary (his yes).
-- Proof the fixed stage flags it: task 1.9 runs live_links_check.py against production BEFORE the deploy; it must
+- Proof the fixed stage flags it: task 2.5 runs live_links_check.py against production BEFORE the deploy; it must
   print "app.mettleup.fit/.well-known/assetlinks.json: text/html, not application/json" and exit 1.
 
 **Gap 2: TF-116, the faulty iPhone test (did not reach a member; held TestFlight 0.85.0 for 2 days).**
@@ -169,7 +169,7 @@ with the panel's web page); their content moves into wellKnown.js.
 
 ## Linked changes, in order
 
-1. onboarding-signup-fixes (1a): built; its tasks 4.2 and 4.3 (the link switches) wait for this change's task 4.4
+1. onboarding-signup-fixes (1a): built; its tasks 4.2 and 4.3 (the link switches) wait for this change's tasks 6.3 to 6.7
    (question 1).
 2. gym-links-open-the-app (this change): about 30 tasks, one panel deploy, no app release.
 3. desk-adds-missing-member (1b): after 1a lands.
