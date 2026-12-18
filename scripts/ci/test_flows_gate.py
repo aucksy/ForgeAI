@@ -342,6 +342,7 @@ class PhonesBeforeLanding(unittest.TestCase):
             if line.strip() == "]":
                 break
             names.update(re.findall(r'"(ios-[a-z0-9-]+)"', line))
+        names.discard("ios-tryout")  # 12a task 1.10: try-out only, runs the tried flows; never a mapped trial
         self.assertEqual(names, set(F.IOS_TRIAL))
 
     def test_every_mapped_file_exists(self):
