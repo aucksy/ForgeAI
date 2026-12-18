@@ -813,6 +813,9 @@ jobs:
       running run -> the comment call comes before the cancel call, and the printed line; a finished run -> no
       write; negatives: who "bob", why "ab", why "mail me at a@b.c", why "call 9876543210" each exit 2 with no gh
       call; a refused comment -> no cancel call, exit 1. Proof: fails before (no module).
+      Answer (decided fix, 18 Dec 2026): ci.yml runs test_cancel_run.py on its own line (never joined with "&&") in
+      the "Landing robot and pre-push self-tests (R-929)" step, right after test_sweep_gaps.py; test_land.py
+      `test_ci_yml_runs_the_landing_train_tests_each_on_its_own_line` checks both files (failed before, passes after).
 
 - [x] 7.2 scripts/ci/land.py: add `def record_in(comments, run_id, attempt):` (PURE): the first comment whose body's
       first line is exactly `Robot record: cancelled run <run_id> attempt <attempt>` gives `(who, why)` from its

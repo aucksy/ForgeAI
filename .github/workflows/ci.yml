@@ -322,6 +322,7 @@ jobs:
           python3 -m pip install --quiet pyyaml || true
           python3 -m unittest discover -s scripts/ci -p 'test_land.py'
           python3 -m unittest discover -s scripts/ci -p 'test_sweep_gaps.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_cancel_run.py'
           python3 -m unittest discover -s scripts/ci -p 'test_prepush_fast.py'
           python3 -m unittest discover -s scripts/ci -p 'test_test_trust.py'
           python3 -m unittest discover -s scripts/ci -p 'test_ios_flow_lint.py'

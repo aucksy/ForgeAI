@@ -1299,6 +1299,14 @@ class RearmWorkflows(unittest.TestCase):
         with open(os.path.join(WF, name), encoding="utf-8") as f:
             return f.read()
 
+    def test_ci_yml_runs_the_landing_train_tests_each_on_its_own_line(self):
+        # landing-train E (decided fix, 18 Dec 2026): the cancel command's tests run in CI, each file on its own
+        # line (a line joined with "&&" hides the second file when the first is red)
+        lines = [ln.strip() for ln in self.read("ci.yml").splitlines()]
+        for f in ("test_sweep_gaps.py", "test_cancel_run.py"):
+            self.assertTrue(f"python3 -m unittest discover -s scripts/ci -p '{f}'" in lines, f"ci.yml does not run {f}")
+            self.assertFalse([ln for ln in lines if f in ln and "&&" in ln], f)
+
     def test_land_yml_arms_its_next_sweep(self):
         import yaml
         t = self.read("land.yml")
