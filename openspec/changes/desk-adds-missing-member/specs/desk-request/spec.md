@@ -175,3 +175,40 @@ request is with {gym}" with "Try again" and "Use a different number".
 #### Scenario: still works: editing a number with no app request
 - WHEN the desk edits a member's number and no app member waits for that number
 - THEN nothing else happens (no link, no note)
+
+### Requirement: Alerts reach the phones (F434, F436)
+The desk's alert reaches every admin device that has alerts on, the phone included, and the desk's note reaches the
+member's Android phone. The admin app saves its alert address again by itself and says when this device's alerts are
+off. Proof of what the live server does is a dated live read after the deploy.
+
+#### Scenario: the admin phone gets the desk's alert (owner's case F434)
+- WHEN a member taps "Ask the desk to add me", and the owner's Android admin app has alerts on
+- THEN the server sends the alert within 70 seconds of the tap, and the phone shows it within 2 minutes
+
+#### Scenario: the admin phone lost its address
+- WHEN the admin app starts or comes to the front, notifications are allowed, and this sign-in has no saved address or a different one
+- THEN the app saves this device's address again, with no prompt and no message
+
+#### Scenario: the admin phone's alerts are off or blocked
+- WHEN this device's alerts are off, never asked, or blocked
+- THEN "Needs you" shows the turn-on item for this device, with the words the alerts card shows for that state
+
+#### Scenario: still works: alerts on the computer and "Send a test alert"
+- WHEN the owner uses the admin app on a computer, or taps "Send a test alert"
+- THEN alerts arrive as before, and the test alert records when the device showed it
+
+#### Scenario: the member's Android phone gets the desk's note (owner's case F436)
+- WHEN the desk fixes her number, sells her a plan, or closes her request, and her Android phone allows notifications with "Messages from my gym" on
+- THEN the note shows in the notification shade within 2 minutes
+
+#### Scenario: the member's address is saved when she is moved in
+- WHEN Try again or the desk link moves her into the gym
+- THEN the app saves her Android push address for that gym in the same session
+
+#### Scenario: the declined note reaches a member who is not on the list
+- WHEN the desk closes her request as not a member
+- THEN a note is made for her and sent to her Android phone
+
+#### Scenario: still works: a member who left gets nothing
+- WHEN a member has left the gym
+- THEN no note is made for them

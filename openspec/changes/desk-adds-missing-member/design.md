@@ -283,3 +283,59 @@ Design board NEEDED (review, critic B): the "You already have {name}…" sub-row
 the old-record line and the offline state make the panel's "Members not on your list" card a new card (config.yaml:53).
 The member cards reuse "Request sent" and "Waiting for {gym} to confirm" (no new member design). The board is made with
 the product-ux design method before the owner's yes; the build follows the board.
+
+## Alerts reach the phones (F434, F436; added 18 Dec 2026, R-1097)
+
+Why here: 1b tells the desk through the bell and the admin phone (E15) and the member through an Android push (E13).
+His test on 17 Dec 2026 showed both paths fail (R-1080 #15 and #18). 1b is not done until they arrive. The planning
+chat decided the scope add under his 18 Dec words ("anything that has to do with getting the onboarding journey out,
+we are doing all of it"). It adds no screen, no money step and no new live database change.
+
+Live proof (18 Dec 2026 about 13:40 IST, Supabase SQL editor in his personal Chrome, counts and times only):
+- F434: the Crispy Curves online_join alert of 17 Dec was made at 19:07:39 IST and sent at 19:07:56 (17 s,
+  `sent_how` instant, urgent, audience all). The first read came at 19:08:04, after the send, so "another device read it
+  first" is ruled out. `gym_web_push` holds 2 live rows for the owner (both made 15 Nov, never saved again). The HQ
+  sender drops an address the push company calls gone (deploy/hq/panelPush.js:128-186), and the phone's row is still
+  there, so the push company took the push. The server worked. The loss is on the phone: the phone's browser blocked
+  or dropped the site's notifications, or its address went stale. Nothing re-saves an address after the first tap
+  (AlertsCards.tsx:109, NeedsYou.tsx:544-549), and the admin app shows nothing when this phone's alerts are off.
+  The phone's sign-in was last seen 14 Dec.
+- F436: no `gym_reply` note was made on 17 Dec at any gym. The reply calls `_push_note` (0139:98 -> 0069:347), which
+  returns with no note when the member has no live `gym_members` row at that gym (0054:69-73). So nothing could be
+  sent. `member_push_tokens` holds 1,214 Android addresses, 0 iPhone, and 0 at Crispy Curves: his Android test phone
+  saved no address there either (pushToken.ts:76-80 needs: joined to a gym, "Messages from my gym" on, notifications
+  allowed, terms accepted).
+- The iPhone app saves no push address at all (pushToken.ts:33,123 and noticeTaskSync.ts:20,52 stop unless Android; no
+  `aps-environment`). See E26.
+
+Decisions:
+- E22 The admin phone keeps its alert address (F434). apps/dashboard: a hook `usePushKeepAlive` in
+  `src/crm/logic/pushKeepAlive.ts`, called once from the app shell on start and when the app comes to the front. When
+  `Notification.permission === 'granted'` and the service worker is ready, it reads `pushManager.getSubscription()`;
+  with none, it subscribes again with the existing key (as the alerts card switch does). It saves through the existing
+  save call in `webPushApi.ts` when this sign-in has no saved row (webPushApi.ts:99-108 already reads that) or the
+  address differs from the last one saved on this device (localStorage `mu.push.endpoint`). It is quiet: no prompt,
+  no message, a failure tries again at the next start. If the existing save call cannot replace an address for this
+  sign-in, the build stops and reports: that would be a database change and needs his yes naming it.
+- E23 "Needs you" says when this device's alerts are off (F434). The existing turn-on item (NeedsYou.tsx:544-549)
+  shows whenever this device's alerts are off (permission 'default', or 'denied', or no saved row for this sign-in),
+  not only when the browser was never asked. It uses the words the alerts card already shows for each state; no new
+  words.
+- E24 The member's Android phone keeps its push address (F436, Android). apps/mobile `src/shop/pushToken.ts`: the save
+  runs at every app start and return to the front, right after the member is moved in (Try again or the desk link,
+  E7), after she accepts the terms, and when "Messages from my gym" turns on. It does nothing when nothing changed. The
+  4 conditions stay as they are.
+- E25 The desk's notes reach the member (1b risk). `_push_note` makes no note for a member with no live `gym_members`
+  row. The 0167 test proves a note is made in each 1b state: the desk links her by a number fix (E5 links first, then
+  the note), and the desk closes her request as not a member. If the declined note is skipped because she has no live
+  row, 0167's declined step writes the note itself with the same insert as `_push_note` (one statement, inside 1b's
+  own migration). A member who left the gym still gets nothing.
+- E26 iPhone: no change in 1b. His yes covered "iPhone gets no pushes today"; the iPhone member is told in the app at
+  the next open. The wider find (no iPhone member gets any gym notification, 0 iPhone addresses live) goes to the main
+  chat as a new tracker row: it needs Apple notification setup in his Apple account and a new permission prompt, so it
+  needs his yes.
+- E27 The 17 Dec reply and the bell (F436, rest). Task 6.1 reads why that member had no live row. If the member was in
+  the gym in the app but `_push_note` missed them, the build stops and reports to the main chat (a fix outside 1b's
+  approved database change). The member app's bell counts gym announcements only; reply counts show on the Gym tab
+  badge and the "Message your gym" row (ShopScreen.tsx:187,289; TrackerTabBar.tsx:266; GymTalkRow.tsx:100). Counting
+  replies on the bell is a design change and goes to the main chat for his yes; 1b leaves the bell as it is.

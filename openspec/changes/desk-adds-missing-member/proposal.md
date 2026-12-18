@@ -124,7 +124,8 @@ migration) needs your yes naming it.
 
 - Pay to join and the bell's "See request" button for join requests (Group 2, F431). This change makes its own alert
   open its own request and tests that.
-- Pushes to the admin phone app not arriving (Group 3, F434/F436). This change uses the same alert path and the bell.
+- Notifications on iPhone for members (the iPhone app saves no push address today) and reply counts on the member's
+  bell: both wait for his yes as their own work (design E26, E27).
 
 ## Removals (his yes needed first)
 
@@ -157,3 +158,7 @@ shop/comeBack.ts, onboarding/gymFirstApi.ts, shop/MembershipCard.tsx, shop/gymAp
   not live (the build reads which are live first and tells him; the panel goes live only after all checks pass);
   question 2 A, "Update number on this record" for the owner only; question 3 A, the design board as drawn. Order
   unchanged: built after 1a lands and after gym-links-open-the-app (F396).
+- Scope add (18 Dec 2026, R-1097): F434 (the admin phone gets the alert) and F436's Android part (the member's Android
+  phone gets the note) join 1b, decided by the main chat under his 18 Dec words ("anything that has to do with getting
+  the onboarding journey out, we are doing all of it"). No new screen, no money step, no new live database change
+  (0167 keeps its scope; design E22-E27, tasks section 6). Critic review of this part: review.md "Delta 18 Dec".
