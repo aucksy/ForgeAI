@@ -275,6 +275,25 @@ appId: com.mettleup.app
       android_flows or ios_flows (TF-119 and TF-120: in whole_ios_sub or the stage-1 callers; TF-027: its part and
       the earlier part it leans on both in android_parts). Remove the temp worktree after each row. A row whose flow
       is absent: write it under "## Open from build" and stop.
+      Replay record (19 Dec 2026, built tryout_plan.py + flows_to_check.py copied into a temp worktree of each head; land.py
+      and ci_scope.py copied too, because the older heads' land.py has no `is_phone_tool`). NOT TICKED: 4 of 5 rows are
+      absent under the recipe's base; see "## Open from build" (8).
+      - TF-027: run 47650645899, head 5a5b4a9c3 (main), created 2026-12-06T12:40:59Z; M = 5a5b4a9c3 itself, so B = head and
+        the diff is empty: absent. With B = 5a5b4a9c3~1 (R-872's own commit): android_flows holds phase3-d.yaml and
+        android_parts holds both c and d (after the fix below that picks parts with flows_to_check.pick_parts).
+      - TF-071: run 48728160545, head c3b035d4f (release-0.83.0), M b59f8f7a6, B 262fec830: the diff is 4 files and the plan
+        names only uat-rel-r858-d-neighbours.yaml (part u858); u198 (uat-rel-f198-dots.yaml) absent, because the What's new
+        change that broke it (dc8d4809e, R-966) landed on main before the release branch forked. With B = dc8d4809e~1,
+        head dc8d4809e: part u198 is in android_parts (a broad What's new change: 79 parts).
+      - TF-084: run 49024087908, head e269faf83 (main), created 2026-12-12T20:44:47Z; M = head, empty diff: absent.
+      - TF-119: run 49861271417, head 92bb66212 (land/flaky-fence, which main later fast-forwarded to): M = head, empty
+        diff: absent. Its flow ios-rest-alert-denied.yaml is in whole_ios_sub of the TF-120 replay (same branch).
+      - TF-120: run 49940427270, head 7a7839b4a, M 128c85701, B 2a3707077 (7 files): first replay read the changed iPhone
+        shared step sub-ios-inuse-close.yaml (kept in apps/mobile/qa) and its iPhone callers as Android flows no part runs
+        (refused). Fixed (commits "test that an iPhone shared step in apps/mobile/qa stays iPhone" and "keeps iPhone flows
+        of apps/mobile/qa on the iPhone"); the replay then gives whole_ios_sub [ios-full-workout, ios-rest-alert-denied,
+        ios-store-b, ios-store-c, step-ios-tick-set, sub-ios-rest-short] (TF-120's sub-ios-rest-short.yaml present),
+        whole_android true with whole_files [sub-inuse-close.yaml] (the Android shared step), refused only store-b.yaml.
 
 - [ ] 1.6 qa-device.yml try-out inputs (design A1.3); proof: new cases in scripts/ci/test_tryout_workflow.py.
       Spec: "Each flow runs in its real place on every phone it has" (scenarios "Android on both profiles", "a part
@@ -2433,3 +2452,24 @@ backed up, edited in place and never committed.
   button_names.named_labels() (`unnamed += 1`, the file added to `files`). A control with a literal label keeps it
   (its inner choice words do not count). "Remove demo data" is cleared; "Save" stays refused unless a real tap
   control shows it through a choice label. The per-file choice rule of task 6.3 stays as well. Built in task 6.4.
+- (8) Task 1.5 replays (19 Dec 2026): the recipe's base `B = git merge-base $M <sha>` with M = the last main commit
+  before the run equals the run's own head for 3 of the 5 rows (TF-027 and TF-084 ran on main; TF-119's land branch
+  was later fast-forwarded into main, so main's first-parent line holds its head), so their diff is empty and the
+  plan names nothing; TF-071's fault came from a What's new change (dc8d4809e) that was already on main when the
+  release branch forked, so the release diff cannot name u198. With the base set to the change that caused each
+  fault, the plan names the row's flow (TF-027 with c and d, TF-071 part u198, TF-120 in whole_ios_sub; record under
+  task 1.5). The replays found and fixed one plan bug (iPhone shared steps kept in apps/mobile/qa). Question for
+  planning: may task 1.5 use, per row, the base "the parent of the commit that made the fault" (TF-027 5a5b4a9c3~1,
+  TF-071 dc8d4809e~1, TF-084 and TF-119 still to find), or is the recipe changed another way? The build stopped
+  here, as task 1.5 says; tasks 1.6 to 1.18 are not started.
+- (9) Input from the F396 chat (19 Dec 2026), not folded in because no task's text allows it without a new decision:
+  a red flow in a part hides every later flow of that part (uatf396 never ran behind another chat's red uat1a).
+  On Android a try-out round runs whole parts (`only=<parts>`), and inside the copy only the tried flows are
+  softened; an untried flow of the same part stays strict, and with QA_RETRY=0 its red sets `status=1`, so
+  `gate_flow` and `uat_part` skip the part's later flows ("part X already failed on this try"), which can hide a tried
+  flow. The iPhone side already skips every flow that is neither tried nor leaned on (task 1.10 (b), "try-out:
+  skipped <flow>"). Question for planning: should the Android copy (task 1.7 / 1.8, tryout_soften.py) do the same,
+  that is run only the tried flows and what they lean on (for example the copy's runner skips a `gate_flow` /
+  `uat_part` call whose flow is neither tried nor leaned on, printing `try-out: skipped <flow>`), so another
+  branch's red flow can never hide this branch's flow? Builder's pick: yes, mirror task 1.10 (b) in the copy's
+  runner; "leaned on" = the parts flows_to_check.pick_parts adds (CHAIN) run whole, strict.
