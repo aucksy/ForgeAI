@@ -177,6 +177,17 @@ appId: com.mettleup.app
     element: 'Mark Incline Dumbbell Press set 1 complete'
     direction: UP
     timeout: 20000
+# Run 50238655996: an empty set does not tick (the app says "Add reps first"), so the numbers go in first,
+# as in the Android flow (20 kg × 10). The row sits near the top; the number pad opens below it.
+- tapOn: 'Incline Dumbbell Press set 1 weight, .*'
+- inputText: "20"
+- tapOn: 'Incline Dumbbell Press set 1 reps.*'
+- inputText: "10"
+- runFlow:
+    when:
+      visible: "^Done$"
+    commands:
+      - tapOn: "^Done$"
 - tapOn:
     text: 'Mark Incline Dumbbell Press set 1 complete'
     index: 0

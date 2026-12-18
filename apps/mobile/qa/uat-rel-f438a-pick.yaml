@@ -44,8 +44,12 @@ appId: com.mettleup.app
           file: sub-find.yaml
           env:
             FIND: "^Remove demo data$"
+      # Run 50238638523: "tracker-tab-bar-remove-demo-data" is the Workout-tab bar's button, not this page's link.
+      # This page has two links with the hidden name "danger-link-button": "Remove demo data" first, then
+      # "Erase all data". The tap lint refuses the words here (it sees only the tab-bar button), so tap the first.
       - tapOn:
-          id: "tracker-tab-bar-remove-demo-data"
+          id: "danger-link-button"
+          index: 0
       # in-view: the question is a pop-up and its title is at its top
       - extendedWaitUntil:
           visible: 'Remove the demo\?'
