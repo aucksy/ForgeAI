@@ -62,9 +62,10 @@ jobs:
     # 330, not 200 (10 Dec 2026, R-943): with R-899, R-917 and R-942 added, nightly 48387485482 passed 200 minutes
     # inside the R-899 step (steps 1-37 alone took about 200). GitHub allows 360 on its own Macs.
     timeout-minutes: 120
-    # R-1099 12a A3.2: reads the kept-app artifacts of other runs (kept_app.py, download-artifact with run-id).
+    # R-1099 12a A3.2/A3.3: reads the kept-app artifacts of other runs (kept_app.py, download-artifact with run-id);
+    # write: cache_budget.py deletes old kept apps after main's cache save.
     permissions:
-      actions: read
+      actions: write
       contents: read
     outputs:
       groups: ${{ steps.groups.outputs.groups }}
@@ -360,6 +361,13 @@ jobs:
         with:
           path: ${{ runner.temp }}/appcache
           key: ${{ env.APP_KEY }}
+
+      - name: Cache under 10 GB (R-1099)
+        if: env.APP_CACHED != '1' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/cache_budget.py
 
       - name: Keep the app for any branch (R-1099)
         if: env.APP_CACHED != '1'

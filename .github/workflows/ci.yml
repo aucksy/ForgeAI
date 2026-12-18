@@ -207,7 +207,7 @@ jobs:
       - name: Phone-test words still in the app (TF-031)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/ apps/mobile/test/ apps/mobile/qa/ .maestro/ios/ apps/mobile/src/ apps/mobile/assets/ apps/mobile/plugins/ apps/mobile/modules/ packages/ supabase/functions/ scripts/ci/selector_check.py scripts/ci/stale-flow-words-allowlist.json apps/mobile/src/tracker/catalog/catalogData.ts .github/workflows/qa-device.yml .github/workflows/ios.yml .github/workflows/store-shots.yml .github/workflows/watch-lock.yml"
+          READS: "scripts/ci/ apps/mobile/test/ apps/mobile/qa/ .maestro/ios/ apps/mobile/src/ apps/mobile/assets/ apps/mobile/plugins/ apps/mobile/modules/ packages/ supabase/functions/ scripts/ci/selector_check.py scripts/ci/stale-flow-words-allowlist.json apps/mobile/src/tracker/catalog/catalogData.ts .github/workflows/qa-device.yml .github/workflows/ios.yml .github/workflows/store-shots.yml .github/workflows/watch-lock.yml .github/workflows/preview.yml .github/workflows/land.yml"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_stale_flow_words.py'
           python3 -m unittest discover -s scripts/ci -p 'test_selector_check.py'
@@ -218,6 +218,7 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_app_key.py'
           python3 -m unittest discover -s scripts/ci -p 'test_ios_switches.py'
           python3 -m unittest discover -s scripts/ci -p 'test_kept_app.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_cache_budget.py'
           python3 scripts/ci/selector_check.py --all
           python3 -m unittest discover -s scripts/ci -p 'test_r951_doing_now_labels.py'
 

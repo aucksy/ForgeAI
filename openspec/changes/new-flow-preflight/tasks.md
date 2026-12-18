@@ -919,6 +919,17 @@ replay table: A3 saves minutes, it stops no faulty red).
       Live proof after this change lands (his normal rule on live proof): the first preview.yml run on main after
       landing; quote its "Cache saved" line, then `gh cache list --ref refs/heads/main --key gradle-` and the total
       of `gh cache list --limit 1000 --json sizeInBytes` (under 10 GB), each with its date and time, under this task.
+      **Built 19 Dec 2026 (left open for the live proof):** red at db0b8ea0d (ModuleNotFoundError cache_budget), green
+      after: test_cache_budget.py 7 tests OK (0.16 s): 10.69 GB with 67 `ios-app-` entries deletes only the oldest kept
+      apps until under 9.5 GB and never main's newest gradle or npm cache; 8 GB deletes nothing; land/x gone is
+      landed, land/y open is not (and is when its head is in main); preview.yml has no `cache: gradle`, its save is
+      main-only; ios.yml (build job now `actions: write`) and land.yml run the budget after their save / landing.
+      test_land.py and test_step_reads.py OK; ci.yml line after `test_kept_app.py`, READS gained preview.yml and
+      land.yml. Builder notes, no decision: the land.yml step first checks out "$ROBOT_SHA" and has no
+      continue-on-error (test_land.py's rule for every script step after the sweep), so cache_budget.py never exits
+      non-zero (any failure is a warning); the preview.yml and ios.yml budget steps are main-only and
+      continue-on-error; preview.yml's build job gained `permissions: contents: write, actions: write` (the
+      top-level `contents: write` plus actions). Open: the live proof above, after this change lands on main.
 
 - [ ] 3.5 Maestro pinned: new .github/actions/install-maestro/action.yml used by 6 workflows (design A3.4); proof:
       new test scripts/ci/test_tool_pins.py.

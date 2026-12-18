@@ -28,6 +28,10 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # R-1099 12a A3.3: actions: write lets cache_budget.py delete old kept apps after main's Gradle cache save.
+    permissions:
+      contents: write
+      actions: write
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -62,7 +66,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-          cache: gradle
 
       - name: Install JS dependencies
         run: npm ci
@@ -73,6 +76,17 @@ jobs:
       - name: Mark this build as the preview (app.json in this runner only; never committed)
         run: python3 scripts/ci/preview_build.py mark apps/mobile/app.json
 
+      # R-1099 12a A3.3: Gradle's cache is read on every branch but saved on main only (setup-java's Gradle cache
+      # saved 1.85 GB per branch, 5.55 GB of the 10 GB on 18 Dec 2026).
+      - name: Gradle cache (main's)
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle*', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
       - name: Build the MettleUp Preview APK
         working-directory: apps/mobile/android
         env:
@@ -82,6 +96,23 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease -PmettleupPreview=true -PappVersionName="$VNAME" -PappVersionCode="$CODE" \
             --no-daemon --stacktrace
+
+      - name: Keep the Gradle cache (main only)
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle*', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Cache under 10 GB (R-1099)
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/cache_budget.py
 
       - name: Sign with the preview key
         env:
