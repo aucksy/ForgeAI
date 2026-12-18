@@ -930,6 +930,11 @@ replay table: A3 saves minutes, it stops no faulty red).
       non-zero (any failure is a warning); the preview.yml and ios.yml budget steps are main-only and
       continue-on-error; preview.yml's build job gained `permissions: contents: write, actions: write` (the
       top-level `contents: write` plus actions). Open: the live proof above, after this change lands on main.
+      **Fix 19 Dec 2026:** Land robot run 50366271021 (land/c12a-a5 at f95774588) went red at "Drop the caches of
+      landed branches": the step checks out the robot's commit (main), which has no cache_budget.py until this change
+      lands. Red at ba22951ca (new case test_the_land_step_is_never_red_before_the_script_reaches_main), green after:
+      the step's run gains `[ -f scripts/ci/cache_budget.py ] || { echo ...; exit 0; }` after the checkout;
+      test_cache_budget.py 8 tests OK, test_land.py OK. Faulty red for the TIME-LOST log (the main chat logs it).
 
 - [x] 3.5 Maestro pinned: new .github/actions/install-maestro/action.yml used by 6 workflows (design A3.4); proof:
       new test scripts/ci/test_tool_pins.py.
