@@ -431,6 +431,14 @@ def phone_line(ph):
     for it in ph["items"]:
         res, run = ph["results"][it["id"]]
         flaky = res == "pass" and run and (run.get("run_attempt") or 1) > 1
+        if res == "wait" and run and (run.get("run_attempt") or 1) > 1:
+            # landing-train G5: a going re-run says who started it
+            n = run["run_attempt"]
+            login = (run.get("triggering_actor") or {}).get("login") or "unknown"
+            bits.append(f"{it['id']}: re-running its red jobs by itself (attempt {n}) (run {run['id']})"
+                        if login == "github-actions[bot]" else
+                        f"{it['id']}: re-running its red jobs (attempt {n}, started by {login}) (run {run['id']})")
+            continue
         bits.append(f"{it['id']} {res}" + (f" (run {run['id']})" if run else "")
                     + (f" FLAKY: passed on re-run attempt {run['run_attempt']}" if flaky else ""))
     if ph.get("skip"):

@@ -433,7 +433,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
 
 ## 5. G: one re-run by itself on land/ branches (qa_label.py, qa-cloud-retry.yml, land.py)
 
-- [ ] 5.1 [proof below] scripts/ci/qa_label.py `should_rerun(labels, attempt, conclusion, newer, branch="",
+- [x] 5.1 [proof below] scripts/ci/qa_label.py `should_rerun(labels, attempt, conclusion, newer, branch="",
       workflow="", unread=False)` (design.md G1): returns False unless `attempt == 1 and conclusion == "failure" and
       not newer and not unread`; then, when `branch.startswith("land/") and workflow == "qa-device.yml"`: `APP_BUG
       not in labels` (an empty list re-runs); else `bool(labels) and all(l == CLOUD for l in labels)` (as now).
@@ -460,7 +460,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       Proof: fails before (no newer_run; the land/ qa-device.yml cells with WRONG TEST, UNKNOWN or no labels return
       False).
 
-- [ ] 5.2 [proof below] scripts/ci/qa_label.py `job_log` and `cloud_retry` (design.md G1a, G1b, G3): `job_log`
+- [x] 5.2 [proof below] scripts/ci/qa_label.py `job_log` and `cloud_retry` (design.md G1a, G1b, G3): `job_log`
       returns None (not "") when the log cannot be read; `label_job` keeps working with None (it already reads
       `log_text or ""`). In `cloud_retry`: for each red job `text = job_log(...)`; when text is None, the job's row
       is `row(UNKNOWN, j.get("name", "job"), "log could not be read: no automatic re-run")` with `job` set, and
@@ -501,7 +501,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       re-run" twice (row and reason), on land/x and on main; (k) negative: conclusion "cancelled": False, "the run was
       not 'failure' (cancelled? a red canary stops its round: re-run it by hand)". Proof: fails before.
 
-- [ ] 5.3 [proof below] .github/workflows/qa-cloud-retry.yml (design.md G4, G6): replace the comment lines from the
+- [x] 5.3 [proof below] .github/workflows/qa-cloud-retry.yml (design.md G4, G6): replace the comment lines from the
       one starting "# R-884 (TEST-SYSTEM-REVIEW T-05" through the one ending "= no re-run, nothing hidden." with
       these words (keep the "# Never:" lines and the workflow_call lines after them as they are):
       "# R-884 (TEST-SYSTEM-REVIEW T-05, owner 4 Dec 2026: \"I just don't want time wasted in incorrect test
@@ -522,7 +522,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       re-runs", "every Android red-then-green goes on the fix-me list"; the file holds "sparse-checkout: scripts/ci",
       "types: [completed]" and "timeout-minutes: 15". Proof: fails before (no such words).
 
-- [ ] 5.4 scripts/ci/land.py `phone_line`: in the bits loop, when `res == "wait"` and `run` and
+- [x] 5.4 scripts/ci/land.py `phone_line`: in the bits loop, when `res == "wait"` and `run` and
       `(run.get("run_attempt") or 1) > 1`: login = `(run.get("triggering_actor") or {}).get("login") or "unknown"`;
       the bit is `f"{it['id']}: re-running its red jobs by itself (attempt {n}) (run {run['id']})"` when login is
       "github-actions[bot]", else `f"{it['id']}: re-running its red jobs (attempt {n}, started by {login}) (run
@@ -532,7 +532,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       negative: a going attempt-1 run gives the old "a wait (run 7)"; still works: a passed attempt-2 run still
       shows "FLAKY: passed on re-run attempt 2". Proof: fails before.
 
-- [ ] 5.5 [proof below] Commit 5.1 to 5.4 as "landing-train G: a land/ branch's red with no app-bug row re-runs once by itself".
+- [x] 5.5 [proof below] Commit 5.1 to 5.4 as "landing-train G: a land/ branch's red with no app-bug row re-runs once by itself".
       Proof: `python -m unittest discover -s scripts/ci -p test_qa_label.py` passes locally; test_land.py runs in
       CI (and in land.yml's own self-test step).
 

@@ -678,9 +678,36 @@ def fix_list(runs):
     return sorted(((p, n) for p, n in count.items() if n >= 2), key=lambda x: (-x[1], x[0]))
 
 
-def should_rerun(labels, attempt, conclusion, newer):
-    """T-05: re-run a finished run's failed jobs once, only when every red job is the machine."""
-    return bool(labels) and all(l == CLOUD for l in labels) and attempt == 1 and conclusion == "failure" and not newer
+def should_rerun(labels, attempt, conclusion, newer, branch="", workflow="", unread=False):
+    """T-05 and landing-train G: re-run a finished run's failed jobs once. An Android phone run (qa-device.yml) on a
+    land/ branch: when no red job is an app bug. iPhone, journeys and other branches: only when every red job is the
+    cloud machine. Never with an unread log."""
+    if not (attempt == 1 and conclusion == "failure" and not newer and not unread):
+        return False
+    if (branch or "").startswith("land/") and workflow == "qa-device.yml":
+        return APP_BUG not in labels
+    return bool(labels) and all(l == CLOUD for l in labels)
+
+
+LAND_KEY = re.compile(r" \[land ([0-9a-f]{12})\]$")
+
+
+def newer_run(run, others):
+    """landing-train G1b: is another run of the same workflow and branch created after this one? On a land/ branch:
+    when its change key differs, or its title without the "[land <key>]" tail is the same (the other profile's run
+    of the same key is not newer: both stay free to re-run). Other branches: a later run of the same title."""
+    key = lambda r: (LAND_KEY.search(r.get("display_title") or "") or [None, None])[1]  # noqa: E731
+    bare = lambda r: LAND_KEY.sub("", r.get("display_title") or "")  # noqa: E731
+    land = (run.get("head_branch") or "").startswith("land/")
+    for o in others:
+        if o["id"] == run["id"] or not o.get("created_at", "") > run.get("created_at", ""):
+            continue
+        if land:
+            if key(o) != key(run) or bare(o) == bare(run):
+                return True
+        elif o.get("display_title") == run.get("display_title"):
+            return True
+    return False
 
 
 # ------------------------------------------------------------------ the retry list (T-03)
@@ -756,10 +783,11 @@ def api(path, token, method="GET", raw=False):
 
 
 def job_log(repo, job_id, token):
+    """The job's log text, or None when it cannot be read (landing-train G1a: an unread log never re-runs)."""
     try:
         return api("/repos/%s/actions/jobs/%s/logs" % (repo, job_id), token, raw=True).decode("utf-8", "replace")
     except (urllib.error.URLError, OSError):
-        return ""
+        return None
 
 
 def runs_last_days(repo, workflow, token, days=7):
@@ -856,30 +884,51 @@ def cloud_retry(repo, run_id, token, summary=None):
     # qa-device.yml's report job is red only because a shard was: it is not a fault of its own
     if any(j.get("name") != "report" for j in red):
         red = [j for j in red if j.get("name") != "report"]
-    rows = []
+    rows, unread = [], False
     for j in red:
-        rows.append(label_job(j, job_log(repo, j["id"], token)))
+        text = job_log(repo, j["id"], token)
+        if text is None:
+            # landing-train G1a: an unread log never re-runs, on any branch
+            rows.append(row(UNKNOWN, j.get("name", "job"), "log could not be read: no automatic re-run",
+                            job=j.get("name", "")))
+            unread = True
+        else:
+            rows.append(label_job(j, text))
     newer = False
     try:
         wf = run.get("workflow_id")
         others = api("/repos/%s/actions/workflows/%s/runs?per_page=30&branch=%s" % (repo, wf, run.get("head_branch", "")), token)
-        newer = any(o["id"] != run["id"] and o.get("display_title") == run.get("display_title") and
-                    o.get("created_at", "") > run.get("created_at", "") for o in others.get("workflow_runs", []))
+        newer = newer_run(run, others.get("workflow_runs", []))
     except (urllib.error.URLError, OSError):
         newer = True  # cannot tell: never risk cancelling a newer round
     own = (run.get("head_repository") or {}).get("full_name") == repo and run.get("event") in ("workflow_dispatch", "schedule", "push")
-    go = own and should_rerun([r["label"] for r in rows], run.get("run_attempt", 1), run.get("conclusion"), newer)
+    labels = [r["label"] for r in rows]
+    branch, workflow = run.get("head_branch") or "", os.path.basename(run.get("path") or "")
+    go = own and should_rerun(labels, run.get("run_attempt", 1), run.get("conclusion"), newer, branch=branch,
+                              workflow=workflow, unread=unread)
     lines = ["### Cloud-fault re-run (R-884, T-05): run %s, attempt %s" % (run_id, run.get("run_attempt")), ""]
-    lines.append(markdown({"rows": rows}, title="Red jobs of %s" % run.get("display_title", run_id)))
-    if go:
+    lines.append(markdown({"rows": rows, "fault_log_unread": _FAULT_ROWS is None},
+                          title="Red jobs of %s" % run.get("display_title", run_id)))
+    if go and branch.startswith("land/") and workflow == "qa-device.yml":
+        api("/repos/%s/actions/runs/%s/rerun-failed-jobs" % (repo, run_id), token, method="POST")
+        lines.append("**Re-run started** (land/ branch: no red job is an app bug). Only the failed and cancelled jobs "
+                     "run again; green jobs and the build are kept. Attempt 1 stays red in the record; a part that "
+                     "turns green is listed as flaky.")
+    elif go:
         api("/repos/%s/actions/runs/%s/rerun-failed-jobs" % (repo, run_id), token, method="POST")
         lines.append("**Re-run started**: every red job was the cloud machine, not the app or the test. Only the failed "
                      "and cancelled jobs run again; green jobs and the build are kept.")
     else:
-        why = ("no red job" if not rows else "a red job is not the cloud machine" if any(r["label"] != CLOUD for r in rows)
-               else "not the first attempt" if run.get("run_attempt", 1) != 1 else "a newer run of the same kind started"
-               if newer else "the run was not 'failure' (cancelled?)" if run.get("conclusion") != "failure"
-               else "not this repository's own dispatch, schedule or push")
+        # landing-train G3: the first reason that holds, in this order
+        why = ("log could not be read: no automatic re-run" if unread
+               else "an APP BUG row: a crash that passes once is still a bug" if APP_BUG in labels
+               else "not the first attempt" if run.get("run_attempt", 1) != 1
+               else "a newer run started (a later run of the same kind, or one for a newer change key)" if newer
+               else "the run was not 'failure' (cancelled? a red canary stops its round: re-run it by hand)"
+               if run.get("conclusion") != "failure"
+               else "not this repository's own dispatch, schedule or push" if not own
+               else "a red job is not the cloud machine (only Android phone runs on land/ branches re-run other reds)"
+               if rows else "no red job")
         lines.append("No re-run: " + why + ".")
     text = "\n".join(lines) + "\n"
     print(text)

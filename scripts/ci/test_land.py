@@ -702,6 +702,31 @@ class PhonesBeforeLanding(unittest.TestCase):
         self.assertNotIn("FLAKY", land.phone_line(ph(1)))
 
 
+class RerunLine(unittest.TestCase):
+    """landing-train G5: a going re-run (attempt 2 or more) says who started it."""
+
+    def ph(self, res, n, login=None):
+        run = {"id": 7, "run_attempt": n}
+        if login:
+            run["triggering_actor"] = {"login": login}
+        return {"key": K, "items": [{"id": "a"}], "results": {"a": (res, run)}}
+
+    def test_the_bot_rerun_says_by_itself(self):
+        self.assertIn("a: re-running its red jobs by itself (attempt 2) (run 7)",
+                      land.phone_line(self.ph("wait", 2, "github-actions[bot]")))
+
+    def test_a_person_rerun_says_who(self):
+        line = land.phone_line(self.ph("wait", 2, "aucksy"))
+        self.assertIn("a: re-running its red jobs (attempt 2, started by aucksy) (run 7)", line)
+        self.assertNotIn("by itself", line)
+
+    def test_a_first_attempt_keeps_the_old_line(self):
+        self.assertIn("a wait (run 7)", land.phone_line(self.ph("wait", 1, "github-actions[bot]")))
+
+    def test_still_works_a_pass_on_a_rerun_is_flaky(self):
+        self.assertIn("FLAKY: passed on re-run attempt 2", land.phone_line(self.ph("pass", 2, "github-actions[bot]")))
+
+
 from unittest import mock  # noqa: E402 (test_land.py imports mock only inside functions)
 
 

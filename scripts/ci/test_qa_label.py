@@ -10,6 +10,8 @@ Other real lines are quoted from the cards: R-878 (iPhone 'Take a photo' crash; 
 driver not ready in time'), R-862 (no Mac runner).
 Run: python3 -m unittest discover -s scripts/ci -p 'test_qa_label.py'   (seconds, stdlib only)
 """
+import contextlib
+import io
 import json
 import os
 import re
@@ -505,6 +507,197 @@ class DirAndReport(unittest.TestCase):
         self.assertFalse(qa_label.should_rerun([C], attempt=1, conclusion="failure", newer=True))
         self.assertFalse(qa_label.should_rerun([C], attempt=1, conclusion="cancelled", newer=False))
         self.assertFalse(qa_label.should_rerun([], attempt=1, conclusion="failure", newer=False))
+
+
+class RerunTable(unittest.TestCase):
+    """landing-train G1: one subTest per cell of design.md's re-run table ("Decision tables", re-run robot)."""
+    LAND_QA = ("land/x", "qa-device.yml")
+    LAND_OTHER = (("land/x", "ios.yml"), ("land/x", "qa-journeys.yml"))
+    MAIN_QA = ("main", "qa-device.yml")
+
+    def test_every_cell(self):
+        C, W, U, A = qa_label.CLOUD, qa_label.WRONG_TEST, qa_label.UNKNOWN, qa_label.APP_BUG
+        # (row, labels, keyword arguments, land/x qa-device.yml, land/x ios.yml or qa-journeys.yml, other branch)
+        table = [
+            ("none", [], {}, True, False, False),
+            ("CLOUD only", [C], {}, True, True, True),
+            ("WRONG TEST only", [W], {}, True, False, False),
+            ("UNKNOWN only", [U], {}, True, False, False),
+            ("CLOUD + WRONG TEST + UNKNOWN", [C, W, U], {}, True, False, False),
+            ("any APP BUG", [A, W], {}, False, False, False),
+            ("log not read", [U], {"unread": True}, False, False, False),
+            ("attempt 2", [C], {"attempt": 2}, False, False, False),
+            ("newer run: later, same kind", [C], {"newer": True}, False, False, False),
+            ("newer run: later, different change key", [C], {"newer": True}, False, False, False),
+            ("conclusion cancelled", [C], {"conclusion": "cancelled"}, False, False, False),
+        ]
+        for name, labels, kw, land_qa, land_other, other in table:
+            args = {"attempt": 1, "conclusion": "failure", "newer": False, **kw}
+            cells = [(self.LAND_QA, land_qa)] + [(c, land_other) for c in self.LAND_OTHER] + [(self.MAIN_QA, other)]
+            for (branch, workflow), want in cells:
+                with self.subTest("%s / branch %s, workflow %s" % (name, branch, workflow)):
+                    self.assertEqual(qa_label.should_rerun(list(labels), branch=branch, workflow=workflow, **args), want)
+        # the other profile's later run of the same key is not newer: land/x qa-device.yml only (the rest: not applicable)
+        with self.subTest("later run of the other profile, same key / branch land/x, workflow qa-device.yml"):
+            self.assertTrue(qa_label.should_rerun([W], attempt=1, conclusion="failure", newer=False,
+                                                  branch="land/x", workflow="qa-device.yml"))
+
+
+class NewerRun(unittest.TestCase):
+    """landing-train G1b: on a land/ branch a later run is newer when its change key differs or its title without
+    the key is the same; on other branches only a later run of the same title is newer."""
+    K1, K2 = "aaaaaaaaaaaa", "bbbbbbbbbbbb"
+    EMU = "Device QA (Android emulator)"
+
+    def run_(self, title, created="2026-12-18T10:00:00Z", branch="land/x", id_=7):
+        return {"id": id_, "display_title": title, "created_at": created, "head_branch": branch}
+
+    def test_land_branch(self):
+        red = self.run_("%s [land %s]" % (self.EMU, self.K1))
+        later = lambda t: self.run_(t, "2026-12-18T10:05:00Z", id_=8)  # noqa: E731
+        self.assertTrue(qa_label.newer_run(red, [red, later("%s [land %s]" % (self.EMU, self.K1))]))
+        self.assertTrue(qa_label.newer_run(red, [red, later("%s [land %s]" % (self.EMU, self.K2))]))
+        # negative: the other profile's run of the same key
+        self.assertFalse(qa_label.newer_run(red, [red, later("Device QA (owner phone, api 34) [land %s]" % self.K1)]))
+        # negative: an earlier run with another key
+        earlier = self.run_("%s [land %s]" % (self.EMU, self.K2), "2026-12-18T09:55:00Z", id_=6)
+        self.assertFalse(qa_label.newer_run(red, [red, earlier]))
+
+    def test_main_keeps_the_same_title_rule(self):
+        red = self.run_(self.EMU, branch="main")
+        self.assertTrue(qa_label.newer_run(red, [red, self.run_(self.EMU, "2026-12-18T10:05:00Z", "main", 8)]))
+        self.assertFalse(qa_label.newer_run(red, [red, self.run_("Device QA (owner phone, api 34)",
+                                                                 "2026-12-18T10:05:00Z", "main", 8)]))
+
+
+class CloudRetry(unittest.TestCase):
+    """landing-train G1, G1a, G1b, G3: cloud_retry with the GitHub API and job logs faked."""
+    REPO = "aucksy/ForgeAI"
+    WRONG = JobLogLabelLines.L1.replace("[label] APP BUG crash scan:",
+                                        "[label] WRONG TEST crash scan: known faulty test: TF-138:")
+    APP = JobLogLabelLines.L1
+    LAND_STARTED = "**Re-run started** (land/ branch: no red job is an app bug)"
+    NOT_CLOUD = "a red job is not the cloud machine (only Android phone runs on land/ branches re-run other reds)"
+    NEWER = "a newer run started (a later run of the same kind, or one for a newer change key)"
+
+    def go(self, log, run=None, job=None, others=None):
+        r = {"id": 7, "run_attempt": 1, "conclusion": "failure", "event": "workflow_dispatch",
+             "head_repository": {"full_name": self.REPO}, "head_branch": "land/x",
+             "path": ".github/workflows/qa-device.yml", "display_title": "Device QA (Android emulator) [land aaaaaaaaaaaa]",
+             "created_at": "2026-12-18T10:00:00Z", "workflow_id": 1}
+        r.update(run or {})
+        j = {"id": 1, "name": "device-qa (8-uat-e)", "conclusion": "failure",
+             "steps": [{"name": "Set up job", "conclusion": "success"},
+                       {"name": "Run the phone test", "conclusion": "failure"}]}
+        j.update(job or {})
+        posts = []
+
+        def api(path, token, method="GET", raw=False):
+            if method == "POST":
+                posts.append(path)
+                return {}
+            if path.endswith("/actions/runs/7"):
+                return r
+            if "/actions/runs/7/jobs" in path:
+                return {"jobs": [j]}
+            if "/actions/workflows/" in path:
+                return {"workflow_runs": [r] + list(others or [])}
+            raise AssertionError("unexpected API call: " + path)
+
+        out = io.StringIO()
+        with unittest.mock.patch.object(qa_label, "api", api), \
+                unittest.mock.patch.object(qa_label, "job_log", lambda repo, jid, token: log), \
+                contextlib.redirect_stdout(out):
+            got = qa_label.cloud_retry(self.REPO, 7, "t")
+        return got, out.getvalue(), posts
+
+    def test_a_an_app_bug_row_never_reruns(self):
+        got, text, posts = self.go(self.APP + "\n" + JobLogLabelLines.ERR)
+        self.assertFalse(got)
+        self.assertIn("No re-run: an APP BUG row: a crash that passes once is still a bug.", text)
+        self.assertEqual(posts, [])
+
+    def test_b_a_wrong_test_red_on_land_reruns_once(self):
+        got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR)
+        self.assertTrue(got, text)
+        self.assertEqual(len(posts), 1)
+        self.assertTrue(posts[0].endswith("/actions/runs/7/rerun-failed-jobs"), posts)
+        self.assertIn(self.LAND_STARTED, text)
+
+    def test_c_not_on_main(self):
+        got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR, run={"head_branch": "main"})
+        self.assertFalse(got)
+        self.assertIn(self.NOT_CLOUD, text)
+        self.assertEqual(posts, [])
+
+    def test_d_not_for_iphone_or_journeys(self):
+        for path in (".github/workflows/ios.yml", ".github/workflows/qa-journeys.yml"):
+            with self.subTest(path):
+                got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR, run={"path": path})
+                self.assertFalse(got)
+                self.assertIn(self.NOT_CLOUD, text)
+                self.assertEqual(posts, [])
+
+    def test_e_still_works_iphone_and_journeys_rerun_a_cloud_red(self):
+        for path in (".github/workflows/ios.yml", ".github/workflows/qa-journeys.yml"):
+            with self.subTest(path):
+                got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR, run={"path": path},
+                                           job={"steps": []})
+                self.assertTrue(got, text)
+                self.assertEqual(len(posts), 1)
+                self.assertNotIn(self.LAND_STARTED, text)
+
+    def test_f_not_a_fork(self):
+        got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR,
+                                   run={"head_repository": {"full_name": "other/ForgeAI"}})
+        self.assertFalse(got)
+        self.assertIn("not this repository's own dispatch, schedule or push", text)
+        self.assertEqual(posts, [])
+
+    def test_g_not_a_second_attempt(self):
+        got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR, run={"run_attempt": 2})
+        self.assertFalse(got)
+        self.assertIn("not the first attempt", text)
+        self.assertEqual(posts, [])
+
+    def test_h_not_when_a_newer_change_key_started(self):
+        later = {"id": 8, "display_title": "Device QA (Android emulator) [land bbbbbbbbbbbb]",
+                 "created_at": "2026-12-18T10:05:00Z", "head_branch": "land/x"}
+        got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR, others=[later])
+        self.assertFalse(got)
+        self.assertIn(self.NEWER, text)
+        self.assertEqual(posts, [])
+
+    def test_i_the_other_profile_of_the_same_key_is_not_newer(self):
+        later = {"id": 8, "display_title": "Device QA (owner phone, api 34) [land aaaaaaaaaaaa]",
+                 "created_at": "2026-12-18T10:05:00Z", "head_branch": "land/x"}
+        got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR, others=[later])
+        self.assertTrue(got, text)
+        self.assertEqual(len(posts), 1)
+
+    def test_j_an_unread_log_never_reruns(self):
+        for branch in ("land/x", "main"):
+            with self.subTest(branch):
+                got, text, posts = self.go(None, run={"head_branch": branch})
+                self.assertFalse(got)
+                self.assertEqual(text.count("log could not be read: no automatic re-run"), 2, text)
+                self.assertEqual(posts, [])
+
+    def test_k_not_a_cancelled_run(self):
+        got, text, posts = self.go(self.WRONG + "\n" + JobLogLabelLines.ERR, run={"conclusion": "cancelled"})
+        self.assertFalse(got)
+        self.assertIn("the run was not 'failure' (cancelled? a red canary stops its round: re-run it by hand)", text)
+        self.assertEqual(posts, [])
+
+    def test_the_retry_workflow_states_the_rules(self):
+        text = open(os.path.join(ROOT, ".github", "workflows", "qa-cloud-retry.yml"), encoding="utf-8").read()
+        said = " ".join(l.strip()[2:] for l in text.splitlines() if l.strip().startswith("# "))
+        for words in ("for an Android phone run (qa-device.yml) on a land/ branch when no red job is an APP BUG",
+                      "An app bug never re-runs, on any branch", "An unread log never re-runs",
+                      "every Android red-then-green goes on the fix-me list"):
+            self.assertIn(words, said)
+        for words in ("sparse-checkout: scripts/ci", "types: [completed]", "timeout-minutes: 15"):
+            self.assertIn(words, text)
 
 
 class ServerDown(unittest.TestCase):
