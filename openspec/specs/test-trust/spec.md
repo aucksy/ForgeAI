@@ -428,6 +428,8 @@ For a land/ branch whose own diff touches `apps/mobile/src/`, `apps/dashboard/sr
 plan into items: Android on both phones (a whole run when the plan is broad or has more than 12 parts, else a partial
 run of the parts), iPhone trials (ios-r950 and ios-r1014 each alone, ios-store-shots never), and the journeys when
 the plan names one. A branch that touches none of those folders, and every land/release-* branch, SHALL have no items.
+A branch that edits the phone-test tools (land.PHONE_TOOLS, or a non-flow file under apps/mobile/qa/) and gets no
+Android item SHALL get one whole Android run on profile default (F406, 18 Dec 2026).
 
 #### Scenario: A change to an app screen
 - **WHEN** a land/ branch changes a file under apps/mobile/src/ and flows_to_check.py gives parts a and c

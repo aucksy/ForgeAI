@@ -28,7 +28,9 @@ every branch); .github/workflows/land.yml runs this script after every CI run an
   phone tests (R-1067)                 -> a branch whose own diff touches apps/mobile/src, apps/dashboard/src,
                                          apps/mobile/qa or .maestro/ios: flows_to_check.py --json (from main, on the
                                          branch's files) names its Android parts (both phones; a whole run when broad
-                                         or over 12 parts), iPhone trials and journeys; the robot starts them on the
+                                         or over 12 parts), iPhone trials and journeys; a branch that edits the phone-
+                                         test tools (PHONE_TOOLS) and gets no Android item has one whole run on the
+                                         default profile (F406: changes 10 and 11 landed untested); it starts them on the
                                          branch with the change key in the run name, cancels runs of an older push,
                                          and lands only when every one passed (a red one: PHONES RED, branch kept;
                                          cancelled twice: red). Never for land/release-* (the release round follows);
@@ -339,28 +341,51 @@ IOS_SKIP = ("ios-store-shots",)  # App Store pictures: it tests nothing
 LAND_KEY_RE = re.compile(r" \[land ([0-9a-f]{12})\]$")
 PHONES_SKIP_RE = re.compile(r"(?im)^\s*Phones-skip:\s*(\S.{2,})$")
 PLAN_BUDGET_S = 12 * 60  # a robot run works out new plans for 12 minutes at most; the rest wait for the next run
+# F406 (18 Dec 2026): the tools that run the phone tests. flows_to_check.py maps flows to parts, not the runner, so
+# changes 10 and 11 (run-device-qa.sh, qa_report.py, qa_label.py) landed with "phones: none needed". An edit to one
+# of these with no Android item in its plan gets ONE whole Android run on the default profile.
+PHONE_TOOLS = (".github/workflows/qa-device.yml", "scripts/ci/qa_label.py", "scripts/ci/qa_shards.py",
+               "scripts/ci/qa_dispatch.py", "scripts/ci/run_end.py", "scripts/ci/phone_gate.py")
+WHOLE_DEFAULT = ("default", "Device QA (Android emulator)")
+
+
+def is_phone_tool(path):
+    """PURE. A file that runs the phone tests (not a flow): PHONE_TOOLS, or a non-flow file under apps/mobile/qa/
+    (run-device-qa.sh, qa_report.py, the xj/xc servers...); flows (.yaml), notes (.md) and fixtures/ are not tools."""
+    if path in PHONE_TOOLS:
+        return True
+    return (path.startswith("apps/mobile/qa/") and not path.startswith("apps/mobile/qa/fixtures/")
+            and not path.endswith((".yaml", ".yml", ".md")))
 
 
 def needs_phones(branch, paths):
-    """PURE. A land branch needs phone tests when its own diff touches app or phone-test files. Never a release
-    branch: the release round on both phones starts after its version bump lands (qa-autostart.yml, R-885)."""
-    return not is_release_branch(branch) and any(p.startswith(PHONE_DIRS) for p in paths)
+    """PURE. A land branch needs phone tests when its own diff touches app or phone-test files, or the phone-test
+    tools. Never a release branch: the release round on both phones starts after its version bump lands
+    (qa-autostart.yml, R-885)."""
+    return not is_release_branch(branch) and any(p.startswith(PHONE_DIRS) or is_phone_tool(p) for p in paths)
 
 
-def phone_items(plan, key):
-    """PURE. The runs a branch needs, from flows_to_check.py --json: each with its workflow, inputs and exact title."""
+def _whole(prof, title, key):
+    return {"id": f"android-{prof}", "workflow": QA_WF, "inputs": {"api": "34", "profile": prof, "key": key},
+            "title": f"{title} [land {key}]"}
+
+
+def phone_items(plan, key, paths=()):
+    """PURE. The runs a branch needs, from flows_to_check.py --json: each with its workflow, inputs and exact title.
+    paths = the branch's own files: a phone-tool edit with no Android item adds one whole default run (F406)."""
     items = []
     parts, broad = plan.get("parts") or [], plan.get("broad") or []
     if broad or len(parts) > WHOLE_OVER:
-        for prof, title in (("default", "Device QA (Android emulator)"), ("owner", "Device QA (owner phone, api 34)")):
-            items.append({"id": f"android-{prof}", "workflow": QA_WF, "inputs": {"api": "34", "profile": prof, "key": key},
-                          "title": f"{title} [land {key}]"})
+        for prof, title in (WHOLE_DEFAULT, ("owner", "Device QA (owner phone, api 34)")):
+            items.append(_whole(prof, title, key))
     elif parts:
         only = ",".join(parts)
         for prof in ("default", "owner"):
             items.append({"id": f"android-{prof}", "workflow": QA_WF,
                           "inputs": {"only": only, "api": "34", "profile": prof, "key": key},
                           "title": f"Device QA (partial {only}, api 34, profile {prof}) [land {key}]"})
+    elif any(is_phone_tool(p) for p in paths):
+        items.append(_whole(*WHOLE_DEFAULT, key))
     names = [n for n in plan.get("ios") or [] if n not in IOS_SKIP]
     rest = [n for n in names if n not in IOS_ALONE]
     for item_id, ns in ([("ios", rest)] if rest else []) + [(n, [n]) for n in IOS_ALONE if n in names]:
@@ -599,7 +624,7 @@ def phones_state(branch, head, main_sha, deadline=None):
         return none
     if deadline and time.time() > deadline:
         return {**none, "key": key, "verdict": "wait", "later": True}
-    items = phone_items(phone_plan(mb, head), key)
+    items = phone_items(phone_plan(mb, head), key, paths)
     used = {i["workflow"] for i in items}
     runs = {wf: branch_runs(branch, wf) if wf in used else [r for r in workflow_runs(wf) if r.get("head_branch") == branch]
             for wf in (QA_WF, IOS_WF, JOURNEYS_WF)}

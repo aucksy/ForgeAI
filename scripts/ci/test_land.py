@@ -447,6 +447,36 @@ class PhonesBeforeLanding(unittest.TestCase):
         self.assertTrue(land.needs_phones("land/x", ["apps/mobile/src/app/settings/about.tsx"]))
         self.assertTrue(land.needs_phones("land/x", [".maestro/ios/plus-monthly.yaml"]))
 
+    # F406 (18 Dec 2026): changes 10 and 11 rewrote the phone-test tools and landed with "phones: none needed"
+    C10 = ["apps/mobile/qa/run-device-qa.sh", "scripts/ci/qa_label.py", "scripts/ci/test_qa_label.py"]
+    C11 = ["apps/mobile/qa/qa_report.py", "scripts/ci/qa_label.py", "scripts/ci/test_qa_label.py",
+           "scripts/ci/land.py", "docs/LANDING.md"]
+    EMPTY = {"parts": [], "broad": [], "ios": [], "journeys": []}
+
+    def tool_line(self, paths):
+        items = land.phone_items(self.EMPTY, K, paths) if land.needs_phones("land/x", paths) else []
+        return items, land.phone_line({"key": K, "items": items, "results": {i["id"]: ("wait", None) for i in items}})
+
+    def test_phone_tool_edits_get_one_whole_android_run(self):
+        for paths in (self.C10, self.C11, [".github/workflows/qa-device.yml"], ["scripts/ci/qa_label.py"]):
+            items, line = self.tool_line(paths)
+            self.assertEqual([(i["id"], i["workflow"], i["inputs"], i["title"]) for i in items],
+                             [("android-default", "qa-device.yml", {"api": "34", "profile": "default", "key": K},
+                               "Device QA (Android emulator) [land 0123456789ab]")], paths)
+            self.assertNotEqual(line, "phones: none needed", paths)
+
+    def test_robot_or_docs_edits_still_need_no_phones(self):
+        for paths in (["scripts/ci/land.py", "scripts/ci/test_land.py"], ["docs/LANDING.md"],
+                      ["apps/mobile/qa/README.md", "openspec/specs/test-trust/spec.md"]):
+            self.assertEqual(self.tool_line(paths), ([], "phones: none needed"), paths)
+        self.assertFalse(land.is_phone_tool("apps/mobile/qa/fixtures/qa-hevy.csv"))
+        self.assertFalse(land.is_phone_tool("apps/mobile/qa/brand-theme.yaml"))
+
+    def test_a_tool_edit_with_android_parts_adds_no_extra_run(self):
+        items = land.phone_items(PLAN_AC, K, self.C10)
+        self.assertEqual([i["id"] for i in items], ["android-default", "android-owner"])
+        self.assertTrue(all(i["inputs"].get("only") == "a,c" for i in items))
+
     def test_a_release_branch_needs_no_phones(self):
         self.assertFalse(land.needs_phones("land/release-0.86.0", ["apps/mobile/src/app/settings/about.tsx"]))
 
