@@ -11,6 +11,10 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
   Found by the 1b chat while merging; fixed in ccde92eb5 with test f438FinishCopy.test.ts. Gap REWRITE-DROPS-SIDE-EFFECT.
 - Cost: no cloud time lost yet; one extra fix push before the combined Preview.
 - Next time: a plan that rewrites a screen lists every side effect of the old code (copies, alerts, logs) and keeps each.
+## 19 Dec 2026: testing chat, change 12a build (R-1099)
+
+- Land robot run 50366271021 went red at "Drop the caches of landed branches" (a few minutes, no code harm). Cause: 12a's new step ran on main's robot commit, where scripts/ci/cache_budget.py does not exist yet; the step's own test checked the branch, not main. Fixed 04c52a9e6 (the step passes with a note until the script is on main; test first red); robot run 50368405748 green. Stops it next time: a robot step must only call scripts that exist on main (same family as the c11 rearm bug, ROBOT-RUNS-BRANCH-ONLY-SCRIPT).
+
 ## 18 Dec 2026 (night): testing chat, from the 1a chat's report
 
 - The time-lost guard on his laptop blocked the 1a chat's stop at about 14:20 UTC with "other-time-lost.md has no entry for 2026-12-18", while main had five 18 Dec entries (about 10 minutes). Cause: GitHub's read of main timed out, and the guard read the empty answer as an empty file. Fixed 18 Dec 21:45 IST by the testing chat: a file the guard cannot read never blocks; it looks again at the next stop. The month-history check had the same flaw and got the same fix. The new test copies the real timeout and fails on the old guard (gap type UNREAD-AS-EMPTY).
