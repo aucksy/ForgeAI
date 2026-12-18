@@ -232,6 +232,8 @@ here they fired about 4% of the time.
   - "land" whose push failed ("main moved while landing") -> "main moved while landing";
   - a branch whose state could not be read (`sweep`'s "could not read its state" line) -> "its state could not be
     read" (found while applying the review: such a branch is not in `states`, so it would never re-arm);
+  - review fix 4 (part 10, 18 Dec 2026): a sweep whose only waits are such branches counts toward the same 6-in-a-row
+    stop (a `::warning::` annotation the next runs read back; land.yml gains `checks: read`);
   - red, phones_red, held, paused -> nothing (a person moves them; G's re-run end wakes the robot by itself; the pause
     file's removal wakes it through land-rearm.yml's push trigger, below).
 - One exact place records each branch's wait (critic finding 11): in `sweep`'s action loop, the line right after `a, b

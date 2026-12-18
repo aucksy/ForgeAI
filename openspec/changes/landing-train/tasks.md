@@ -1034,6 +1034,14 @@ jobs:
       from github-actions[bot] or aucksy (`RECORD_LOGINS`); anyone else's is ignored and the cancel stays unnamed.
       Tests: test_land.py NamedCancel `test_record_in_a_record_from_anyone_else_is_ignored` (red before) and
       `test_record_in_still_works_for_the_bot_and_the_owner`.
+      Answer (review fix 4): a sweep in which only branches whose state could not be read waited counts toward the
+      same 6-in-a-row stop. rearm_plan sets "unread_only"; rearm prints `::warning::Only branches whose state could not
+      be read wait (<n> in a row)` and stops at 6; unfinished_before counts an earlier finished run whose land job's
+      annotations hold that mark (GET check-runs/<job id>/annotations, path checked on run 50261980639); land.yml gains
+      `checks: read`. Tests: test_land.py `test_unread_only_sweeps_count_toward_the_6_in_a_row_stop`,
+      `test_an_unread_only_sweep_under_6_still_rearms`, `test_c_a_state_that_could_not_be_read_arms`,
+      `test_land_yml_can_read_its_runs_annotations` (all red before); negatives `test_c2_...` and
+      `test_still_works_a_finished_sweep_without_the_mark_breaks_the_chain`.
 
 - [ ] 10.4 After landing: run `python scripts/ci/sweep_gaps.py <the first full UTC day after landing>` on the
       laptop (GETs only). Proof: PASS with the longest gap, written in verify.md; on FAIL, write the fallback line

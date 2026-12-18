@@ -50,6 +50,7 @@ concurrency:
 permissions:
   contents: write
   actions: write
+  checks: read  # landing-train review fix 4: land.py rearm reads earlier runs' warnings (check-run annotations)
 
 jobs:
   land:

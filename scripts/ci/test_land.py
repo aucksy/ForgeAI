@@ -1091,7 +1091,12 @@ class SweepRearm(unittest.TestCase):
     def test_c_a_state_that_could_not_be_read_arms(self):
         self.go({"land/y": RuntimeError("no answer")})
         self.assertEqual(self.plan(), {"wanted": True, "why": "land/y: its state could not be read",
-                                       "sleep_minutes": 28})
+                                       "sleep_minutes": 28, "unread_only": True})
+
+    def test_c2_an_unreadable_branch_next_to_real_work_is_not_unread_only(self):
+        # part 10 review fix 4 (negative): another branch's real wait keeps the plan an ordinary one
+        self.go({"land/x": _st("land/x", "wait", 10), "land/y": RuntimeError("no answer")})
+        self.assertNotIn("unread_only", self.plan())
 
     def test_d_a_dry_sweep_writes_no_file(self):
         self.go({"land/x": _st("land/x", "wait", 10), "land/y": RuntimeError("no answer")}, dry=True)
@@ -1137,13 +1142,14 @@ class SweepRearm(unittest.TestCase):
 ARM = "Arm the next sweep (land-train D)"
 
 
-def _job(kind):
-    """One earlier land.yml run's jobs: finished | unfinished | dry | skipped job."""
+def _job(kind, job_id=None):
+    """One earlier land.yml run's jobs: finished | unfinished | dry | skipped job | unread (finished, but only branches
+    whose state could not be read waited: its job carries the UNREAD_MARK warning, part 10 review fix 4)."""
     if kind == "skipped job":
         return [{"name": "land", "conclusion": "skipped", "steps": []}]
-    land_step = "success" if kind in ("finished", "dry") else "failure"
+    land_step = "success" if kind in ("finished", "dry", "unread") else "failure"
     arm = "skipped" if kind == "dry" else "success"
-    return [{"name": "land", "conclusion": "success" if land_step == "success" else "failure",
+    return [{"id": job_id, "name": "land", "conclusion": "success" if land_step == "success" else "failure",
              "steps": [{"name": "Robot self-test (seconds)", "conclusion": "success"},
                        {"name": "Land what is green", "conclusion": land_step},
                        {"name": ARM, "conclusion": arm}]}]
@@ -1166,7 +1172,10 @@ class FakeGh:
             return {"workflow_runs": [{"id": i, "event": ("push", "schedule")[n % 2]} for n, i in enumerate(self.ids)]}
         for i, kind in self.kinds.items():
             if path == f"/repos/aucksy/ForgeAI/actions/runs/{i}/jobs":
-                return {"jobs": _job(kind)}
+                return {"jobs": _job(kind, job_id=i * 10)}
+            if path == f"/repos/aucksy/ForgeAI/check-runs/{i * 10}/annotations?per_page=100":
+                return ([{"annotation_level": "warning", "message": land.UNREAD_MARK + " (2 in a row)"}]
+                        if kind == "unread" else [])
         raise AssertionError(path)
 
 
@@ -1234,6 +1243,27 @@ class RearmCommand(unittest.TestCase):
         with open(self.summary, encoding="utf-8") as f:
             self.assertIn(stop, f.read())
         self.assertEqual(rc, 0)
+
+    def test_unread_only_sweeps_count_toward_the_6_in_a_row_stop(self):
+        # part 10 review fix 4: one branch whose state can never be read stops waking the robot after 6 runs
+        plan = {"wanted": True, "why": "land/y: its state could not be read", "sleep_minutes": 28, "unread_only": True}
+        gh = FakeGh(["unread", "unfinished", "unread", "unread", "unread", "finished"])
+        self.assertEqual(land.unfinished_before("99", gh), 5)
+        start, out, rc = self.go(plan, gh=gh)
+        start.assert_not_called()
+        self.assertIn("::warning::" + land.UNREAD_MARK + " (6 in a row)", out)
+        self.assertIn("::warning::The landing robot did not finish 6 sweeps in a row; re-arming stopped.", out)
+        self.assertEqual(rc, 0)
+
+    def test_an_unread_only_sweep_under_6_still_rearms(self):
+        plan = {"wanted": True, "why": "land/y: its state could not be read", "sleep_minutes": 28, "unread_only": True}
+        start, out, _ = self.go(plan, gh=FakeGh(["unread", "finished"]))
+        self.assertEqual(start.call_count, 1)
+        self.assertIn("::warning::" + land.UNREAD_MARK + " (2 in a row)", out)
+        self.assertIn("Sweep finished: yes", out)
+
+    def test_still_works_a_finished_sweep_without_the_mark_breaks_the_chain(self):
+        self.assertEqual(land.unfinished_before("99", FakeGh(["unfinished", "finished", "unread", "unread"])), 1)
 
     def test_a_finished_sweep_resets_the_count(self):
         start, out, _ = self.go({"wanted": True, "why": "land/x: ci.yml started", "sleep_minutes": 28},
@@ -1306,6 +1336,15 @@ class RearmWorkflows(unittest.TestCase):
         for f in ("test_sweep_gaps.py", "test_cancel_run.py"):
             self.assertTrue(f"python3 -m unittest discover -s scripts/ci -p '{f}'" in lines, f"ci.yml does not run {f}")
             self.assertFalse([ln for ln in lines if f in ln and "&&" in ln], f)
+
+    def test_land_yml_can_read_its_runs_annotations(self):
+        # part 10 review fix 4: unfinished_before reads earlier runs' UNREAD_MARK warnings through the check-runs
+        # annotations API, which a GITHUB_TOKEN reads only with "checks: read" (without it every read is refused and
+        # an unreadable branch would wake the robot for ever)
+        import yaml
+        perms = yaml.safe_load(self.read("land.yml"))["permissions"]
+        self.assertEqual(perms.get("checks"), "read")
+        self.assertEqual((perms.get("contents"), perms.get("actions")), ("write", "write"))
 
     def test_land_yml_arms_its_next_sweep(self):
         import yaml

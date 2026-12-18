@@ -73,6 +73,11 @@ MAX_RETRIES = 2
 KICK_AFTER_S = 600
 STUCK_AFTER_S = 24 * 3600
 REARM_STOP_AT = 6  # landing-train D: this many unfinished sweeps in a row stop the re-arming (critic finding 8)
+# part 10 review fix 4: a sweep in which only branches whose state could not be read waited counts toward the same
+# REARM_STOP_AT stop, so one branch that can never be read stops waking the robot. rearm prints UNREAD_MARK as a
+# ::warning:: (a job annotation), and unfinished_before reads it back from earlier runs' annotations.
+UNREAD_WAIT = "its state could not be read"
+UNREAD_MARK = "Only branches whose state could not be read wait"
 REARM_SLEEP_MIN = 28  # landing-train D: a sweep that leaves work waiting arms the next one this much later
 RED = ("failure", "timed_out", "startup_failure")
 # Inputs land.py gives a push-on-main workflow it starts after a landing ({before}/{after} are filled in).
@@ -474,8 +479,12 @@ def note_wait(waits, b, a, st):
 
 
 def rearm_plan(waits):
-    """PURE. The plan land.py rearm reads after the sweep."""
-    return {"wanted": bool(waits), "why": "; ".join(f"{b}: {w}" for b, w in waits), "sleep_minutes": REARM_SLEEP_MIN}
+    """PURE. The plan land.py rearm reads after the sweep; "unread_only" (only when true) = every wait is a branch whose
+    state could not be read (review fix 4)."""
+    plan = {"wanted": bool(waits), "why": "; ".join(f"{b}: {w}" for b, w in waits), "sleep_minutes": REARM_SLEEP_MIN}
+    if waits and all(w == UNREAD_WAIT for _, w in waits):
+        plan["unread_only"] = True
+    return plan
 
 
 def sweep_event(env):
@@ -963,7 +972,7 @@ def sweep(dry=False, only=None):
         except Exception as e:  # one broken branch never stops the others
             say(lines, f"- {b}: could not read its state ({type(e).__name__}: {e})")
             if not dry:
-                waits.append((b, "its state could not be read"))
+                waits.append((b, UNREAD_WAIT))
     if parked_list:
         say(lines, f"Parked (no push for {PARK_AFTER_S // 3600} h and {API['left']} GitHub API calls left this hour; "
                    "the next timer run reads them): " + ", ".join(parked_list))
@@ -1085,7 +1094,7 @@ def unfinished_before(run_id, gh=None):
             j = land_job(gh(f"/repos/aucksy/ForgeAI/actions/runs/{r.get('id')}/jobs").get("jobs", []))
             if j is None:
                 continue  # a dry sweep or a skipped start: it neither counts nor breaks the chain
-            if sweep_finished(j):
+            if sweep_finished(j) and not unread_marked(j, gh):
                 break
             k += 1
             if k >= REARM_STOP_AT:
@@ -1093,6 +1102,18 @@ def unfinished_before(run_id, gh=None):
     except Exception as e:
         print(f"::warning::Could not read earlier robot runs: {e}; counted {k} so far.", flush=True)
     return k
+
+
+def unread_marked(job, gh):
+    """Review fix 4: True when the job's annotations hold UNREAD_MARK (its sweep finished, but only unreadable branches
+    waited). An unreadable answer is False (the run counts as finished, as before)."""
+    if not job.get("id"):
+        return False
+    try:
+        anns = gh(f"/repos/aucksy/ForgeAI/check-runs/{job['id']}/annotations?per_page=100")
+    except Exception:
+        return False
+    return isinstance(anns, list) and any(UNREAD_MARK in (a.get("message") or "") for a in anns if isinstance(a, dict))
 
 
 def rearm(path=None, now=None, run_id=None, start=None, gh=None, env=os.environ):
@@ -1115,6 +1136,14 @@ def rearm(path=None, now=None, run_id=None, start=None, gh=None, env=os.environ)
         plan = None
     if plan is not None:
         tell("Sweep finished: yes")
+        if plan.get("unread_only"):
+            n = unfinished_before(run_id, gh) + 1
+            tell(f"::warning::{UNREAD_MARK} ({n} in a row)")
+            if n >= REARM_STOP_AT:
+                tell(f"::warning::The landing robot did not finish {REARM_STOP_AT} sweeps in a row; re-arming stopped. "
+                     f"Only branches whose state could not be read waited (run {run_id}). A push to a land/ branch or "
+                     "the end of a test run wakes it again.")
+                return 0
     else:  # the self-test failed, the sweep failed, or a robot error: the sweep did not finish
         n = unfinished_before(run_id, gh) + 1
         tell(f"Sweep finished: no (did not finish {n} in a row)")
