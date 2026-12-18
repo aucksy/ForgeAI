@@ -1,0 +1,436 @@
+#!/usr/bin/env python3
+"""The try-out report (R-1099 12a A1.7; task 1.12; F438 reds 2 to 7, TF-031, TF-088).
+
+    python3 scripts/ci/tryout_report.py <round dir> [--manifest <tryout-manifest.json>] [--variants <json>]
+        [--summary <md>] [--json <records.json>] [--pictures <dir>]
+
+Reads every commands*.json under the round's folders and the softener's manifest (default: the first
+tryout-manifest.json under the round dir). Prints one verdict per flow and phone profile, and one text line per fault:
+the step's label and line, what it wanted (WANT_PATTERNS, first line of Maestro's message), what the screen showed (the
+title and the 3 texts closest to the wanted words) and at most 2 pictures. A warning right after a warning in the same
+section is listed under it as "then failed after it", not counted. A flow the branch did not try is "not judged". The
+word the old reports used for a green flow never appears: green with warnings is not a pass.
+"""
+from __future__ import annotations
+
+import difflib
+import glob
+import json
+import os
+import re
+import shutil
+import sys
+
+WANT_PATTERNS = [
+    ("look", r'^Assertion is false: "(?P<want>.*)" is (?P<neg>not )?visible$'),
+    ("look-id", r'^Assertion is false: id: (?P<want>\S+) is (?P<neg>not )?visible$'),
+    ("find", r'^No visible element found: "(?P<want>.*)"$'),
+    ("find-id", r'^No visible element found: id: (?P<want>\S+)$'),
+    ("old-find", r'^Element not found: (?P<want>.+)$'),
+]
+_WANT = [(k, re.compile(p)) for k, p in WANT_PATTERNS]
+LABEL = re.compile(r"^(?:(?P<file>\S+\.ya?ml) )?T(?P<n>\d+)(?:\s|$)")
+TSTEP = re.compile(r"output\.tstep\s*=\s*['\"](?P<label>[^'\"]+)['\"]")
+MARKS = re.compile(r"[\^$.*()\[\]?+|\\]")
+BOUNDS = re.compile(r"\[(-?\d+),(-?\d+)\]")
+STOP_WORDS = "skipped (3 warnings in a row before it)"
+
+
+# ---------- what the step wanted ----------
+
+def parse_want(message: str) -> tuple[str, str, bool]:
+    first = (message or "").split("\n", 1)[0].strip()
+    for kind, rx in _WANT:
+        m = rx.match(first)
+        if m:
+            return kind, m.group("want"), bool(m.groupdict().get("neg"))
+    return "raw", first, False
+
+
+def want_text(message: str) -> str:
+    kind, want, neg = parse_want(message)
+    vis = "not visible" if neg else "visible"
+    if kind == "look":
+        return f'wanted "{want}" {vis}'
+    if kind == "look-id":
+        return f"wanted id {want} {vis}"
+    if kind == "find":
+        return f'wanted "{want}" on the screen'
+    if kind == "find-id":
+        return f"wanted id {want} on the screen"
+    if kind == "old-find":
+        return f"wanted {want}"
+    return f'Maestro said "{want}"' if want else "(Maestro gave no message)"
+
+
+# ---------- what the screen showed ----------
+
+def screen_texts(tree) -> list[tuple[int, str]]:
+    """(top y, text) of every node's non-empty text, accessibilityText and hintText, in tree order."""
+    out = []
+
+    def walk(n):
+        if isinstance(n, dict):
+            a = n.get("attributes") if isinstance(n.get("attributes"), dict) else n
+            m = BOUNDS.findall(str(a.get("bounds", "")))
+            y = int(m[0][1]) if m else 10 ** 9
+            for k in ("text", "accessibilityText", "hintText"):
+                v = a.get(k)
+                if isinstance(v, str) and v.strip() and (y, v.strip()) not in out:
+                    out.append((y, v.strip()))
+            for c in n.get("children") or []:
+                walk(c)
+        elif isinstance(n, list):
+            for c in n:
+                walk(c)
+    walk(tree)
+    return out
+
+
+def shown_text(tree, want: str) -> str:
+    texts = screen_texts(tree)
+    if not texts:
+        return "the screen showed no text"
+    title = min(texts, key=lambda t: t[0])[1]
+    clean = MARKS.sub("", want or "").lower().strip()
+    rest = []
+    for _, t in texts:
+        if t != title and t not in rest:
+            rest.append(t)
+    rest.sort(key=lambda t: -difflib.SequenceMatcher(None, clean, t.lower()).ratio())
+    near = ", ".join(f'"{t}"' for t in rest[:3])
+    return f'the screen showed {near} (title "{title}")' if near else f'the screen showed only the title "{title}"'
+
+
+# ---------- reading commands.json ----------
+
+def _kind(c) -> str:
+    cmd = c.get("command") or {}
+    return next(iter(cmd), "")
+
+
+def _md(c) -> dict:
+    return c.get("metadata") or {}
+
+
+def _depth(c) -> int:
+    return int(_md(c).get("depth") or 0)
+
+
+def _arts(c, typ) -> list[str]:
+    return [a.get("path") for a in (_md(c).get("artifacts") or []) if a.get("type") == typ and a.get("path")]
+
+
+def wrapper_label(cmds, i) -> str | None:
+    c = cmds[i]
+    if _kind(c) != "runFlowCommand":
+        return None
+    lab = (c["command"]["runFlowCommand"] or {}).get("label") or ""
+    if LABEL.match(lab):
+        return lab
+    # Probe fallback (design A1.10): the wrapper whose first child is the `output.tstep` script.
+    if i + 1 < len(cmds) and _depth(cmds[i + 1]) > _depth(c) and _kind(cmds[i + 1]) == "evalScriptCommand":
+        m = TSTEP.search((cmds[i + 1]["command"]["evalScriptCommand"] or {}).get("scriptString") or "")
+        if m:
+            return m.group("label")
+    return None
+
+
+def children(cmds, i) -> range:
+    d, j = _depth(cmds[i]), i + 1
+    while j < len(cmds) and _depth(cmds[j]) > d:
+        j += 1
+    return range(i + 1, j)
+
+
+def short_of(label: str) -> str:
+    m = LABEL.match(label)
+    if not m:
+        return label.split(" ", 1)[0]
+    return (m.group("file") + " " if m.group("file") else "") + "T" + m.group("n")
+
+
+def profile_of(path: str) -> str:
+    p = path.replace("\\", "/")
+    m = re.search(r"-tryout-(owner|default)\b", p)
+    if m:
+        return m.group(1)
+    m = re.search(r"-(big|small)(?=$|[/\-.])", p)
+    return m.group(1) if m else "phone"
+
+
+def is_ios(flow: str) -> bool:
+    return flow.startswith(".maestro/ios/") or flow.rsplit("/", 1)[-1].startswith("ios-")
+
+
+# ---------- one flow on one profile ----------
+
+class Judge:
+    def __init__(self, flow, steps_by_label, flow_steps, variants):
+        self.flow = flow
+        self.by_label = steps_by_label
+        self.flow_steps = flow_steps
+        self.variants = variants or {}
+        self.faults = []      # each: {short, line, section_name, text, then: [...], skipped: [...]}
+        self.stop = None
+        self.seen = set()
+        self.wrappers = 0
+        self.last = {}        # (file, section) -> last status
+        self.last_fault = {}  # (file, section) -> fault
+
+    def _line_of(self, label, cmds, i, files) -> str:
+        st = self.by_label.get(label, (None, {}))[1]
+        line = st.get("line")
+        head = f"{label}, line {line}" if line else label
+        kids = [j for j in children(cmds, i) if _md(cmds[j]).get("status") == "FAILED"
+                and (_md(cmds[j]).get("error") or {}).get("message") is not None]
+        j = max(kids, key=lambda k: (_depth(cmds[k]), k)) if kids else None
+        msg = (_md(cmds[j]).get("error") or {}).get("message", "") if j is not None else ""
+        _, want, _ = parse_want(msg)
+        parts = [want_text(msg)]
+        tree = None
+        if j is not None:
+            for rel in _arts(cmds[j], "SCREEN_HIERARCHY"):
+                for base in files["bases"]:
+                    p = os.path.join(base, rel)
+                    if os.path.isfile(p):
+                        try:
+                            with open(p, encoding="utf-8") as f:
+                                tree = json.load(f)
+                        except (OSError, ValueError):
+                            tree = None
+                        break
+        parts.append(shown_text(tree, want) if tree is not None else "the screen tree was not kept")
+        owner = self.by_label.get(label, (self.flow, {}))[0] or self.flow
+        vs = (self.variants.get(owner) or {}).get(str(line)) if line else None
+        if vs:
+            low = MARKS.sub("", want).lower()
+            word = next((v for v in vs if v.lower() in low), vs[0])
+            parts.append(f"{word} is one of {len(vs)} variants")
+        pic = short_of(label).replace(" ", "-")
+        pics, srcs = [], []
+        if j is not None and _arts(cmds[j], "SCREENSHOT"):
+            pics.append(f"{pic}.png")
+            srcs.append((_arts(cmds[j], "SCREENSHOT")[0], f"{pic}.png"))
+        stop_at = j if j is not None else i
+        before = [a for k in range(stop_at) for a in _arts(cmds[k], "SCREENSHOT")]
+        if before:
+            pics.append(f"before-{pic}.png")
+            srcs.append((before[-1], f"before-{pic}.png"))
+        files["pictures"] += [(s, n) for s, n in srcs]
+        parts.append("pictures: " + (", ".join(pics) if pics else "none"))
+        return head + ": " + "; ".join(parts)
+
+    def read(self, cmds, files):
+        for i, c in enumerate(cmds):
+            lab = wrapper_label(cmds, i)
+            status = _md(c).get("status")
+            if lab is None:
+                # A depth-0 FAILED entry that is no wrapper: the flow stopped there (an unwrapped script, a STEP
+                # container whose strict step failed, the phone dropped). Designed optional steps only warn.
+                if status == "FAILED" and _depth(c) == 0 and self.stop is None:
+                    self._stopped(cmds, i, files)
+                continue
+            self.wrappers += 1
+            self.seen.add(lab)
+            st = self.by_label.get(lab, (None, {}))[1]
+            key = (LABEL.match(lab).group("file") if LABEL.match(lab) else None, st.get("section", 1))
+            prev = self.last.get(key)
+            if status == "WARNED":
+                line = self._line_of(lab, cmds, i, files)
+                if prev in (None, "COMPLETED"):
+                    f = {"short": short_of(lab), "line": st.get("line"), "section_name": st.get("section_name"),
+                         "text": line, "then": [], "skipped": []}
+                    self.faults.append(f)
+                    self.last_fault[key] = f
+                elif key in self.last_fault:
+                    self.last_fault[key]["then"].append(line)
+            elif status == "SKIPPED":
+                where = f", line {st.get('line')}" if st.get("line") else ""
+                text = f"{lab}{where}: {STOP_WORDS}"
+                if key in self.last_fault:
+                    self.last_fault[key]["skipped"].append(text)
+                else:
+                    self.faults.append({"short": short_of(lab), "line": st.get("line"),
+                                        "section_name": st.get("section_name"), "text": text, "then": [],
+                                        "skipped": [], "only_skipped": True})
+            self.last[key] = status
+
+    def _stopped(self, cmds, i, files):
+        kids = [j for j in [i, *children(cmds, i)] if _md(cmds[j]).get("status") == "FAILED"]
+        j = max(kids, key=lambda k: (_depth(cmds[k]), k))
+        msg = (_md(cmds[j]).get("error") or {}).get("message", "")
+        kind = _kind(cmds[j]).replace("Command", "") or "a step"
+        self.stop = {"kind": kind, "text": f"the flow stopped at {kind}: {want_text(msg)}"}
+
+    def verdict_and_lines(self) -> tuple[str, list[str]]:
+        lines = []
+        counted = [f for f in self.faults if not f.get("only_skipped")]
+        n = len(counted) + (1 if self.stop else 0)
+        not_reached = []
+        if not self.stop:
+            ran_when = {json.dumps(self.by_label[lab][1].get("when"), sort_keys=True)
+                        for lab in self.seen if lab in self.by_label}
+            for st in self.flow_steps:
+                w = json.dumps(st.get("when"), sort_keys=True)
+                if st["label"] not in self.seen and w in ran_when:
+                    not_reached.append(st)
+        for f in self.faults:
+            lines.append(f["text"])
+            lines += [f"then failed after it: {t}" for t in f["then"]]
+            lines += f["skipped"]
+        if self.stop:
+            tried = {self.by_label[lab][1].get("section") for lab in self.seen if lab in self.by_label}
+            names = []
+            for st in self.flow_steps:
+                if st.get("section") not in tried and st.get("section_name") not in names:
+                    names.append(st.get("section_name"))
+            lines.append(self.stop["text"] + ("; sections not tried: " + ", ".join(names) if names else ""))
+        for st in not_reached:
+            lines.append(f"{st['label']}, line {st.get('line')}: not reached (the flow stopped before it)")
+        n += len(not_reached)
+        if n == 0 and not any(f.get("only_skipped") for f in self.faults):
+            return "clean", lines
+        word = "fault" if n == 1 else "faults"
+        if counted:
+            f = counted[0]
+            return (f"{n} {word} found, first at step {f['short']} ({f['section_name']}), line {f['line']}", lines)
+        if self.stop:
+            return f"{n} {word} found, first at step {self.stop['kind']} (the flow stopped)", lines
+        if not_reached:
+            st = not_reached[0]
+            return (f"{n} {word} found, first at step {short_of(st['label'])} ({st.get('section_name')}), "
+                    f"line {st.get('line')}", lines)
+        f = self.faults[0]
+        return f"{max(n, 1)} fault found, first at step {f['short']} ({f['section_name']}), line {f['line']}", lines
+
+
+# ---------- the round ----------
+
+def _load(p):
+    try:
+        with open(p, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def _stem(path: str) -> str:
+    b = os.path.basename(path)
+    m = re.match(r"commands-\((.+)\)\.json$", b)
+    return m.group(1) if m else ""
+
+
+def report(round_dir: str, manifest: dict, variants: dict | None = None) -> dict:
+    tried = list(manifest.get("tried") or [])
+    mflows = manifest.get("flows") or {}
+    by_label = {}
+    for path, v in mflows.items():
+        for st in v.get("steps") or []:
+            by_label[st["label"]] = (path, st)
+    top_labels = {p: {st["label"] for st in (mflows.get(p) or {}).get("steps") or []} for p in tried}
+
+    files = sorted(glob.glob(os.path.join(round_dir, "**", "commands*.json"), recursive=True))
+    groups: dict[tuple[str, str], list[tuple[str, list]]] = {}
+    for p in files:
+        cmds = _load(p)
+        if not isinstance(cmds, list):
+            continue
+        labels = {wrapper_label(cmds, i) for i in range(len(cmds))} - {None}
+        flow = None
+        if labels:
+            best = max(tried, key=lambda t: len(labels & top_labels.get(t, set())), default=None)
+            if best and labels & top_labels.get(best, set()):
+                flow = best
+        if flow is None:
+            stem = _stem(p)
+            flow = next((t for t in tried if os.path.splitext(os.path.basename(t))[0] == stem), None)
+            if flow is None:
+                flow = ("apps/mobile/qa/" + stem + ".yaml") if stem else os.path.relpath(p, round_dir)
+        groups.setdefault((flow, profile_of(os.path.relpath(p, round_dir))), []).append((p, cmds))
+
+    seen_profiles = set()
+    for dirpath, dirnames, _ in os.walk(round_dir):
+        for d in dirnames + [os.path.basename(dirpath)]:
+            pr = profile_of(d)
+            if pr != "phone":
+                seen_profiles.add(pr)
+    seen_profiles |= {pr for (_, pr) in groups}
+    android = sorted(p for p in seen_profiles if p in ("owner", "default", "phone")) or ["owner", "default"]
+    iphone = sorted(p for p in seen_profiles if p in ("big", "small")) or ["big", "small"]
+
+    verdicts, lines, records, pictures = {}, ["Try-out report: one line per flow and phone profile"], [], []
+    keys = sorted(groups)
+    for t in tried:
+        for pr in (iphone if is_ios(t) else android):
+            if (t, pr) not in groups:
+                keys.append((t, pr))
+    for flow, pr in sorted(set(keys)):
+        lines.append("")
+        if flow not in tried:
+            v = "not judged (not this branch's flow)"
+            verdicts[(flow, pr)] = v
+            lines.append(f"{flow} ({pr}): {v}")
+            continue
+        got = groups.get((flow, pr))
+        if not got:
+            v, body, judge = "not tried (machine)", [], None
+        else:
+            judge = Judge(flow, by_label, (mflows.get(flow) or {}).get("steps") or [], variants)
+            for p, cmds in got:
+                ctx = {"bases": [os.path.dirname(p), os.path.dirname(os.path.dirname(p))], "pictures": []}
+                judge.read(cmds, ctx)
+                pictures += [(os.path.join(os.path.dirname(p), s), n) for s, n in ctx["pictures"]]
+            if judge.wrappers == 0:
+                v, body = "not tried (report found no softened steps)", []
+            else:
+                v, body = judge.verdict_and_lines()
+        verdicts[(flow, pr)] = v
+        lines.append(f"{flow} ({pr}): {v}")
+        lines += body
+        first = ""
+        if judge and judge.faults:
+            first = judge.faults[0]["short"]
+        records.append({"test": flow, "kind": "ios" if pr in ("big", "small") else "android", "profile": pr,
+                        "verdict": v, "faults": int(v.split(" ", 1)[0]) if v[:1].isdigit() else 0,
+                        "first_step": first})
+    return {"verdicts": verdicts, "lines": lines, "records": records, "pictures": pictures}
+
+
+def main(argv: list[str]) -> int:
+    args = argv[1:]
+
+    def opt(name):
+        return args[args.index(name) + 1] if name in args and args.index(name) + 1 < len(args) else None
+
+    vals = {opt(n) for n in ("--manifest", "--variants", "--summary", "--json", "--pictures")}
+    dirs = [a for a in args if not a.startswith("--") and a not in vals]
+    if not dirs:
+        print(__doc__.split("\n\n")[1])
+        return 2
+    rd = dirs[0]
+    mpath = opt("--manifest") or next(iter(sorted(glob.glob(os.path.join(rd, "**", "tryout-manifest.json"),
+                                                         recursive=True))), None)
+    manifest = _load(mpath) if mpath else None
+    if not isinstance(manifest, dict):
+        manifest = {"tried": [], "flows": {}}
+    variants = _load(opt("--variants")) if opt("--variants") else None
+    out = report(rd, manifest, variants)
+    text = "\n".join(out["lines"]) + "\n"
+    print(text)
+    if opt("--summary"):
+        with open(opt("--summary"), "a", encoding="utf-8") as f:
+            f.write("```\n" + text + "```\n")
+    if opt("--json"):
+        with open(opt("--json"), "w", encoding="utf-8") as f:
+            json.dump(out["records"], f, indent=1)
+    if opt("--pictures"):
+        os.makedirs(opt("--pictures"), exist_ok=True)
+        for src, name in out["pictures"]:
+            if os.path.isfile(src):
+                shutil.copy2(src, os.path.join(opt("--pictures"), name))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -495,7 +495,7 @@ appId: com.mettleup.app
       ModuleNotFoundError), green locally (6 OK). Known values compare a phone by its last 10 digits and an email in
       lower case; "+91 98765 43210" is itself a qa-flow literal, so the masked case runs with no known values.
 
-- [ ] 1.12 The report (design A1.7): new scripts/ci/tryout_report.py; proof: new test
+- [x] 1.12 The report (design A1.7): new scripts/ci/tryout_report.py; proof: new test
       scripts/ci/test_tryout_report.py.
       Spec: "The try-out report names every fault in text first" (scenarios "the pilot's faults in one round",
       "designed optional steps are not faults", "a machine fault", "a clean round", "the state a step saw", "a slow
@@ -532,6 +532,14 @@ appId: com.mettleup.app
       `optional: true` tap with no T label gives "clean"; no commands json gives "not tried (machine)"; a commands json
       with no T label gives "not tried (report found no softened steps)"; a variants file with `Up next` and `Done`
       gives the "is one of 2 variants" text; the output never holds "PASSED".
+      Built (19 Dec 2026): scripts/ci/test_tryout_report.py, 14 cases, red first (commit 0caae0016,
+      ModuleNotFoundError), green locally (14 OK); fixture scripts/ci/tryout_fixtures/probe-manifest.json. A commands
+      file belongs to the tried flow whose manifest labels it holds (else to the flow named in `commands-(<name>).json`);
+      a flow outside the manifest's `tried` list reads "not judged (not this branch's flow)" and writes no record. The
+      profile comes from the folder name (`-tryout-owner|default`, `-big|small`). A stop counts as a fault. Not wired
+      yet: "not tried (an earlier part it leans on went red: <part>)" has no input today (decision (11) A lets an
+      untried red never stop a part; only a red A..R chain part could), so the report never prints it; the verdict
+      words stay reserved for when the runner names such a part.
 
 - [ ] 1.13 Results kept by exact versions (design A1.8): new scripts/ci/tryout_results.py (`add` and `lookup`);
       proof: new test scripts/ci/test_tryout_results.py.
