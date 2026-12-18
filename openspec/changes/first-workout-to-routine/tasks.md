@@ -186,12 +186,15 @@ Owner picks: the Gate's "Owner yes" line names his answers to the 2 questions. T
 
 ## 8. Preview, land, verify (.github, docs)
 
-- [ ] 8.1 Push to `preview/first-workout-to-routine` (workflow `preview.yml`, F408) with part A already on main.
+- [ ] 8.1 One combined Preview (his words, 18 Dec 2026: "I won't be able to know unless the complete journey is
+  experienced ... give me the final preview"): push part B on top of part A to `preview/pick-exercises-by-body-part`
+  (workflow `preview.yml`, F408), in one batch with part A's preview fixes.
   Send him the link and "what to try": finish a Chest and Arms workout, save it, rename it, come back; "Just finish"
   and "Not now", then "Do it again". Fix his finds on that branch. If `.github/workflows/preview.yml` is not on
   origin/main when you reach this task, write that under "## Open from build" and stop.
-- [ ] 8.2 After his "looks good": a NEW commit that writes `Preview yes: "<his words>" (<date time>)` here; push it as
-  the head of `land/first-workout-to-routine`; read the GitHub Actions result.
+- [ ] 8.2 After his "looks good": ONE new commit that writes `Preview yes: "<his words>" (<date time>)` here AND in
+  part A's tasks.md; push it as the head of `land/pick-exercises-by-body-part` (one land for both parts); read the
+  GitHub Actions result.
 - [ ] 8.3 UAT for the Full lane on Android and iPhone at his phone settings (Pixel width, large display size, his
   font scale), on a Monday and a 1st of the month; read every picture.
 - [ ] 8.4 Fresh-eyes review: `fresh-eyes-screens` gets only the before and after pictures of the Finish sheet (with

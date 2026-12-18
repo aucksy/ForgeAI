@@ -90,6 +90,13 @@ Tracker #105 and F437 say DECIDED; the onboarding planning chat (local_2181c11d)
 
 ## R-1084. F438: his yes (all A), 3 design notes, and the iPhone design rule - 18 Dec 2026
 
+After testing the part A preview (18 Dec 2026, in the build chat): "this preview build does not have the workout
+complete journey ... I won't be able to know unless the complete journey is experienced ... give me the final
+preview. ... the card about them coming from the other apps, heavy or strong. For my target audience, that card
+needs to go at the bottom after the routines." Done: part A spec workout-start (import offer at the bottom, new
+scenario), design D1 note and table; part B tasks 8.1/8.2 = one combined Preview on preview/pick-exercises-by-body-part
+and one land for both. The build chat built the move (c023ad8af) and builds part B on the same branch.
+
 Later (18 Dec 2026, after the part A preview link): I asked whether the Pick screen's greyed hint button "Pick
 exercises to start" gets the same fix as the card's "Next". He said: "Yes, same fix". Done: spec exercise-picking
 (new scenario "no pick yet"), proposal words, task 4.4 and design D10 now say a greyed, disabled "Start workout";

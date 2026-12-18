@@ -190,7 +190,14 @@ cards and their Start buttons, the Easy week notes and the muscle tips.
 
 #### Scenario: still works: import offer on an empty app
 - **WHEN** a member with no workouts opens the Workout tab
-- **THEN** the "Moving from Hevy or Strong?" offer shows above the body-part card and opens the import as today
+- **THEN** the "Coming from Hevy or Strong?" offer shows at the bottom of the Workout tab, after the routines, and
+  opens the import as today (his yes 18 Dec 2026 after the part A preview: "For my target audience, that card needs
+  to go at the bottom after the routines"; when it shows does not change)
+
+#### Scenario: the import offer never sits above the body-part card
+- **WHEN** a new member with no workouts opens the Workout tab for the first time
+- **THEN** the body-part card is the first card under the notices and the gym's workout of the day, and the "Coming
+  from Hevy or Strong?" offer shows only below the routines
 
 #### Scenario: still works: new routine and find a plan
 - **WHEN** the member taps "New routine" or "Find a plan" below the card
