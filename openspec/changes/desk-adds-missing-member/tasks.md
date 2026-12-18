@@ -234,4 +234,77 @@ section 2 start at apps/mobile/. A test "fails before" means: written first, pus
 - [ ] 6.7 docs: if 6.1 finds a gym message path that makes no note, tell the main chat (a fix outside 0167 needs his
   yes). E26 (iPhone, F444) and E27 (bell count, Group 3) are already decided (#108). Proof: the line here.
 
+## 7. Workout tab after verify (F445) and no watch welcome screen (F446); design W1-W10, X1-X6
+
+Paths start at apps/mobile/. 7.1-7.8 need no board. 7.9-7.10 wait for the Gate line "Owner yes (F446 card look)":
+if it is not there when you reach them, build everything else and list 7.9-7.10 under "Open from build".
+
+- [ ] 7.1 Test first `test/onboarding/f445Landing.test.ts` (fails before): (a) `onFound` on the welcome sets
+  `landVerified` to the gym name and not `landOnGym`; `takeLandVerified()` returns it once, then null; (b)
+  `finishOnGymTab` still sets `landOnGym` (Skip for now); (c) `_layout.tsx` source: the `takeLandVerified` branch
+  replaces '/workout', pushes `BACK_PICK_PATH` when a pick waits (and then shows no note), else calls
+  `showVerifiedNote`; (d) verify-gym.tsx: found with no `from` and `afterJoinPath` '/workout' -> '/workout' plus the
+  note; found with `from=gym` -> '/shop' with `requestGymSection('gym')`; found with `then=checkin` -> the check-in;
+  "Verify later" unchanged; (e) MembershipCard pushes '/verify-gym?from=gym'; (f) InviteScreen found calls
+  `toVerified`; with `fromDoor` it goes to the Gym tab; `later` and `stayOld` still call `toGym`. Proof: red then green
+  run ids.
+- [ ] 7.2 `src/onboarding/gymFirstApi.ts` (W2): `landVerified: string | null` in the `GymFirst` state (default null),
+  set in `onFound` where `landOnGym: true` was set, cleared where it was cleared; `export function takeLandVerified()`.
+  `src/app/_layout.tsx` (W2): read `takeLandVerified()` before `takeLandOnGym()`, as design W2 says, and change the
+  guard of the "just welcomed" branch to `!landed && !verifiedAt && !code && !checkIn`. Proof: 7.1 green.
+- [ ] 7.3 `src/app/verify-gym.tsx` (W3): `from` param; `leave(found)` as design W3. `src/shop/MembershipCard.tsx:164`:
+  '/verify-gym?from=gym'. `src/shop/InviteScreen.tsx` (W3, W4): `toVerified()`; when `fromDoor` (1a) push
+  '/verify-gym?from=gym' (plus `&then=checkin` when asked) instead of '/verify-gym'. Proof: 7.1 green.
+- [ ] 7.4 `src/shop/verifiedNote.ts`, `src/shop/VerifiedNoteCard.tsx`, `src/lib/workoutNotices.ts` and
+  `src/app/(tabs)/workout.tsx` (W7). Words in `VERIFIED_NOTE` in verifiedNote.ts, exactly: `line: (gym) => \`Your
+  ${gym} membership is verified.\``, `see: 'See your membership'`, `close: 'Got it'`. Test
+  `test/shop/verifiedNote.test.ts` (fails before): `pickNotice` returns 'verified' before 'setupGuess' and
+  'whatsNew' and never waits a day; the card draws the line with the gym name; "See your membership" clears the store
+  and opens '/shop' with `requestGymSection('gym')`; "Got it" clears and calls `onDone`; demo -> no card. Proof: red
+  then green.
+- [ ] 7.5 Note taps (W5): `src/tracker/services/workoutAlerts.ts` `listenForAlertTaps(onRoute: (route: string, data:
+  unknown) => void)`; `src/shop/pushPlan.ts` `noteKindFromTap`; `src/tracker/components/WorkoutPresenceHost.tsx`
+  `openWorkout(route, data)` as design W5. Test `test/tracker/f445TapRoute.test.ts` (fails before): a tap with route
+  '/shop' and push 'desk_added' (data map, and data with a `body` JSON string) -> '/workout' and the note; push
+  'joined' -> same; push 'renew_due' or no push -> the Gym tab (R-86); no gym link -> the Gym tab. Proof: red then
+  green.
+- [ ] 7.6 Next open (W6): `src/shop/deskAskFront.ts` (`startDeskAskFront()`, returns a stop function), started in
+  `_layout.tsx` when status is 'ready'. Test `test/shop/deskAskFront.test.ts` (fails before): kept answer with
+  `deskAsk` + read 'in' -> keeps the fresh answer and shows the note; read 'waiting' or offline -> nothing; no
+  `deskAsk` -> no read; two fronts within a minute -> one read. Proof: red then green.
+- [ ] 7.7 supabase (W8, inside 0167 before it goes live; no new migration): the 'desk_added' line in the E4 trigger is
+  "{gym} added your number to their member list. Your membership is verified."; the 0167 test of task 6.5 asserts it.
+  Proof: CI supabase job green.
+- [ ] 7.8 Remove the watch welcome screen (X1, X2, X3): create `src/components/WatchPicture.tsx` from
+  IntroSlides.tsx's `WatchArt` (design X3); then delete `src/onboarding/components/IntroSlides.tsx`,
+  `src/onboarding/introSlides.ts`, `src/onboarding/qaIntro.ts`; `_layout.tsx` draws `<WelcomeScreen />` with no
+  `IntroGate` and no qa-intro line; `.github/workflows/qa-device.yml` drops 'watchIntro' and its comment; delete
+  `qa/tour-first-run.yaml`; the tests as design X2 lists; `src/backup/backupCoverage.ts` drops `intro_seen`. Grep
+  proof before the commit: `grep -rn "IntroGate\|introSlides\|qaIntro\|qa-intro\|watchIntro\|INTRO_" src test qa
+  ../../.github` prints nothing. New test `test/onboarding/f446NoIntro.test.ts`: `_layout.tsx` has no `IntroGate`;
+  the 3 files are gone; `qaStandIns` has no 'watchIntro'; `WatchPicture` compact draws "1:24" and not "REST". Proof:
+  red then green run ids, and the grep output.
+- [ ] 7.9 WAITS FOR "Owner yes (F446 card look)". The card look (X4) in `src/tracker/components/WatchStartCard.tsx`
+  and `src/components/WatchInstallCard.tsx`, exactly as the approved board; delete `WATCH_WORDS.startBody` and use
+  `cardBody` in both. The QA stand-in (X5): `src/tracker/services/qaWatch.ts` ('watchCard' in `qaStandIns`, link
+  `mettleup://qa-watch?watch=missing|installed|none`, read in `readWatchState` and `readWatchStateQuick` in QA builds
+  only) and its line in `_layout.tsx`'s link handler where the qa-intro line was. Test
+  `test/tracker/watchCardLook.test.ts`: both cards draw `WatchPicture` and the same body words; the stand-in does
+  nothing without 'watchCard' in `qaStandIns`. Proof: red then green.
+- [ ] 7.10 WAITS FOR "Owner yes (F446 card look)". Android UAT flow `qa/uat-f446-watch.yaml` (qa-device "uat" part,
+  owner phone profile 360 dp, font 1.3): fresh install -> the welcome shows (assert no "We found your watch") ->
+  `mettleup://qa-watch?watch=missing` -> start the first workout -> assert "Install MettleUp on your watch" and the
+  first set row visible without a scroll -> picture -> "Not now" -> finish the workout -> Workout tab -> assert "MettleUp
+  works on your watch too" -> picture. Proof: run id, pictures read against the board.
+- [ ] 7.11 UAT for F445 (Full lane, both phones): add to `uat-1b-desk` (4.1) after the server step: the app shows the
+  Workout tab card "Your {QA gym} membership is verified." -> tap "See your membership" -> the Gym tab with the plan.
+  A second run verifies on the welcome with a number on the list -> the Workout tab with the card; a third starts on
+  the Gym tab's verify card -> back on the Gym tab, no card. The iPhone twins in ios.yml do the same (no note step).
+  Regression: u950, u966, ios-r917-join, uat-e (erase), r1060 door flows green. Proof: run ids and pictures read.
+- [ ] 7.12 docs: `docs/system-map/features.json` rows for F445 and F446 (`sources`
+  ["openspec/changes/desk-adds-missing-member"]); the help article for joining (deploy/panel/helpArticles.js, the
+  member "verify your membership" article) says the app opens on the Workout tab after the verify; What's new draft
+  line (member-words): "After you verify your gym membership, the app now opens on the Workout tab, ready for your
+  workout." Proof: the rows, the article diff, the draft line.
+
 ## Open from build

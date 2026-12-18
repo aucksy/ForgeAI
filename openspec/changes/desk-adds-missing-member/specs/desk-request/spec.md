@@ -102,11 +102,11 @@ When the desk sells her first plan, or changes a list record's number to hers, t
 
 #### Scenario: desk sold a plan (owner's case F400)
 - WHEN the desk adds Sita and sells "Monthly" from today
-- THEN Sita's phone gets "Welcome! You are a member now. Your Monthly plan starts on {day}." and, at her next app open or "Try again", the Gym tab shows her plan
+- THEN Sita's phone gets "Welcome! You are a member now. Your Monthly plan starts on {day}." and, at her next app open or "Try again", the Gym tab shows her plan (where the app lands: requirement "A finished verify opens the Workout tab (F445)")
 
 #### Scenario: desk fixed the number
 - WHEN the desk uses "Update number on this record" for Sita
-- THEN Sita's phone gets "Crispy Curves added your number. Open the app to see your membership." and the Gym tab shows her plan
+- THEN Sita's phone gets "Crispy Curves added your number to their member list. Your membership is verified." and the Gym tab shows her plan
 
 #### Scenario: desk added her without a plan
 - WHEN the desk adds Sita and closes Sell membership without a sale
@@ -209,3 +209,97 @@ off. Proof of what the live server does is a dated live read after the deploy.
 #### Scenario: still works: a member who left gets nothing
 - WHEN a member has left the gym
 - THEN no note is made for them
+
+### Requirement: A finished verify opens the Workout tab (F445)
+When a member's gym membership becomes verified, the app SHALL open the Workout tab with a one-time card "Your {gym} membership is verified." and the links "See your membership" (the Gym tab) and "Got it", on both phones. A verify started from a Gym tab card SHALL return to the Gym tab. Exits that are not a verify keep today's place.
+
+#### Scenario: verified on the welcome (owner's case F445)
+- WHEN Sita verifies her number on the welcome and the Crispy Curves list has it
+- THEN the app opens on the Workout tab, and the top card says "Your Crispy Curves membership is verified." with "See your membership" and "Got it"
+
+#### Scenario: See your membership
+- WHEN Sita taps "See your membership" on that card
+- THEN the Gym tab opens on "My gym" with her plan, and the card is gone
+
+#### Scenario: Got it
+- WHEN Sita taps "Got it"
+- THEN the card is gone, and the next Workout tab notice (if any) shows
+
+#### Scenario: several gyms
+- WHEN the welcome-back verify finds her number at 2 gyms
+- THEN "Pick your gym" shows first, on top of the Workout tab, and Back returns to the Workout tab
+
+#### Scenario: verified after a join on the gym's link
+- WHEN Sita joins Crispy Curves on its link inside the app and then verifies
+- THEN the app opens the Workout tab with the card
+
+#### Scenario: verify started on the Gym tab
+- WHEN Sita taps "Verify your membership" on the Gym tab (or the remembered-gym card) and verifies
+- THEN the Gym tab shows her plan, and no card shows on the Workout tab
+
+#### Scenario: the desk added her, she taps the note
+- WHEN the desk updates her record's number and Sita taps "Crispy Curves added your number to their member list. Your membership is verified." on her Android phone
+- THEN the app opens on the Workout tab with the card
+
+#### Scenario: the desk added her, next open
+- WHEN the desk sold her plan while the app was closed (or she uses an iPhone, which gets no note) and Sita opens the app
+- THEN the app opens on the Workout tab and, after its read, the card shows
+
+#### Scenario: next open with no internet
+- WHEN Sita opens the app offline while her request waits
+- THEN no card shows and nothing breaks; the next time the app comes to the front it reads again
+
+#### Scenario: Try again on the welcome's Request sent card
+- WHEN the desk added her and Sita taps "Try again" on the welcome
+- THEN the app opens on the Workout tab with the card
+
+#### Scenario: Try again on the Gym tab card
+- WHEN the desk added her and Sita taps "Try again" on the Gym tab's "Your request is with the Crispy Curves desk" card
+- THEN she stays on the Gym tab and sees her plan; no card shows on the Workout tab
+
+#### Scenario: still works: Skip for now opens the Gym tab
+- WHEN her number is not on the list and Sita taps "Skip for now" on the welcome
+- THEN the app opens the Gym tab with her request card, as today (R-1059 B1)
+
+#### Scenario: still works: a gym reminder tap opens the Gym tab
+- WHEN Sita taps a "Your plan ends soon" reminder from her gym
+- THEN the Gym tab opens on "My gym", as today
+
+#### Scenario: still works: a check-in poster join goes to the check-in
+- WHEN Sita joins on the check-in poster and verifies
+- THEN the check-in opens, as today
+
+#### Scenario: still works: no gym after the welcome
+- WHEN a new member finishes the welcome with no gym
+- THEN the Gym tab door opens, as today (R-1060)
+
+### Requirement: No watch welcome screen, one watch offer look (F446)
+The app SHALL show the welcome at first open with no "We found your watch" screen and no wait for the watch. The watch offers SHALL stay: the active workout card at the first start and the Workout tab card after the first finished workout. After the owner's yes on the board, both cards SHALL show the small watch picture on the right.
+
+#### Scenario: first open with a watch (owner's case F446)
+- WHEN a new member opens the app on an Android phone with a Wear OS watch connected
+- THEN the welcome shows at once, with no watch screen
+
+#### Scenario: first workout start with a watch that lacks the app
+- WHEN that member starts the first workout
+- THEN the active workout screen shows "Install MettleUp on your watch" with "Install on watch" and "Not now", and the first set row is on screen without a scroll at 360 dp and font size 1.3
+
+#### Scenario: after the first finished workout
+- WHEN the member finishes the first workout and the watch still lacks the app
+- THEN the Workout tab shows "MettleUp works on your watch too" once
+
+#### Scenario: the new card look (after the owner's yes)
+- WHEN either watch card shows
+- THEN the words sit on the left, the small watch with its orange ring and "1:24" sits on the right, and the card is no taller than before at 360 dp and font size 1.3
+
+#### Scenario: still works: a watch that has the app
+- WHEN the watch already has MettleUp
+- THEN no watch card shows
+
+#### Scenario: still works: iPhone
+- WHEN a member uses an iPhone
+- THEN nothing changes: there is no watch app, no watch card and no watch screen
+
+#### Scenario: still works: erase all data
+- WHEN the member erases all data
+- THEN the welcome shows at once with the erased bar

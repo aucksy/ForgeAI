@@ -66,7 +66,7 @@ on other branches, 17 Dec).
   `deskAsk` enquiry for her, where `_sure_roster(gym, number, her name, true)` = this record, `_claim_recent_ok(new)`,
   and NO other app member at the gym (left_at null) is linked to this record (`roster_id` = this record id) or has
   the record's OLD number as `checkin_phone` (review P5, S2: never take a record from someone else's app): `_r950_link`, then `_push_note(gym, her id, 'desk_added',
-  her id, 'desk_added:' || her id || ':' || <ms>, "{gym} added your number. Open the app to see your membership.", '/shop')`, then the
+  her id, 'desk_added:' || her id || ':' || <ms>, "{gym} added your number to their member list. Your membership is verified.", '/shop')` (words changed 18 Dec 2026 by W8; the app opens a tap on the Workout tab, W5), then the
   owner's log line: `_alert(gym, 'member_joined', <record id>, 'desk_number:' || <record id> || ':' || <ms>, 'owner',
   false, "{record name}'s number was changed after a request from the member app. They can now use the app as your
   member.", '/')` ('member_joined' is an existing news kind). Errors never block the desk's save (own exception block, raise warning, as 0147). A NEW member record does nothing here: "Add as member" goes on to Sell membership, and 0147's plan trigger links
@@ -128,6 +128,8 @@ on other branches, 17 Dec).
   0054/0073, only while "Messages from my gym" is on). iPhone gets no push (the app registers no push token on iPhone
   today; privacy notice line 95). On both phones the app itself tells her: the next read (app to front, Gym tab focus,
   Try again) finds her in and the Gym tab shows her membership; when the welcome is still open the found path runs.
+  Since 18 Dec 2026 (F445, W5-W6) a note tap and the next read also show the Workout tab card "Your {gym} membership
+  is verified."
   The member words promise the app ("You will see it here"), never a push.
 - E14 Panel, Today (F425): new card `apps/dashboard/src/crm/ui/DeskAskCard.tsx` right below `<JoinedOnlineCard />` in
   `ui/screens/Today.tsx`. Hidden when no open enquiry has a `deskAsk` block. Enquiries that also have a `selfJoin`
@@ -210,7 +212,7 @@ on other branches, 17 Dec).
 | Member | too many | You have sent this request many times today. Please talk to the front desk. |
 | Member | Gym tab card | Your request is with the {gym} desk / We sent your name and number to the desk. You will see it here as soon as they reply. / Try again / Use a different number |
 | Member | declined | {gym} could not find your membership / If you are already a member, talk to the front desk. If you are new to {gym}, tap "Become a member". (When the gym takes no members online: only the first sentence.) |
-| Member | push, added by number fix | {gym} added your number. Open the app to see your membership. |
+| Member | push, added by number fix | {gym} added your number to their member list. Your membership is verified. (W8) |
 | Member | push, declined | {gym} could not find your membership. Open the app to see what to do next. |
 | Desk | alert | {first} says they are a member, but their number is not on your list. Open "Today" to see the request. |
 | Desk | card title | Members not on your list |
@@ -250,7 +252,7 @@ on other branches, 17 Dec).
 | Member, adult, not on the list | "Your number is not on the list" with "Become a member" (when open) and "Ask the desk to add me" | send the request |
 | Member, under 18 | today's card with "Contact the front desk" | WhatsApp or call the desk |
 | Member, request sent | "Request sent to {gym}"; Gym tab: "Your request is with the {gym} desk" | Try again, Use a different number, Skip for now |
-| Member, desk added them | Android: push "{gym} added your number…" or "Welcome! You are a member now…"; iPhone and notes off: no push; both: Gym tab shows their membership at the next read | use the app as a member |
+| Member, desk added them | Android: push "{gym} added your number…" or "Welcome! You are a member now…"; iPhone and notes off: no push; both: the Workout tab card "Your {gym} membership is verified." at the note tap or the next read (W5, W6), and the Gym tab shows their membership | use the app as a member |
 | Member, declined | "{gym} could not find your membership" | Become a member, contact the desk |
 | Owner | Today "Members not on your list" card, bell alert, news line after a number change | Add as member, Open record, Update number on this record, Close as not a member |
 | Desk | Today card, bell alert | Add as member, Open record, Close as not a member (no number change: question 2) |
@@ -261,8 +263,8 @@ on other branches, 17 Dec).
 | Action | Who must know | What their screen shows | How told | How fast |
 |---|---|---|---|---|
 | Member taps "Ask the desk to add me" | owner, desk | Today "Members not on your list" row; bell item | instant alert (web push, admin app, bell) | bell within 10 s (task 4.3 measures it) |
-| Desk taps "Add as member" and sells a plan | the member | Gym tab shows the plan | push "Welcome! You are a member now…" (0147) | seconds; app reads at next front |
-| Desk taps "Update number on this record" | the member; the owner | Gym tab shows the plan; owner news line | Android push "{gym} added your number…" (E4); owner bell news | Android note within 30 s; app at next read |
+| Desk taps "Add as member" and sells a plan | the member | Workout tab card "Your {gym} membership is verified." (W5, W6); Gym tab shows the plan | push "Welcome! You are a member now…" (0147) | seconds; app reads at next front |
+| Desk taps "Update number on this record" | the member; the owner | Workout tab card (W5, W6); Gym tab shows the plan; owner news line | Android push "{gym} added your number…" (E4); owner bell news | Android note within 30 s; app at next read |
 | Desk adds the member but sells no plan | the member | Gym tab shows "no plan" after the next read | no push (in-app at next open) | next app open |
 | Desk taps "Close as not a member" | the member | declined card | Android push "{gym} could not find your membership…"; iPhone at next read | Android note within 30 s |
 | Member taps Try again | nobody | — | — | — |
@@ -353,6 +355,177 @@ Decisions:
   18 Dec 2026 (#108, R-1098), built with Group 3 (requests and alerts), not in 1b; 1b leaves the bell as it is.
 - E28 Trainers: the desk_ask alert has audience 'all' (as online_join), so a trainer's device with alerts on gets the
   push with the same first-name line as their bell (P10); a tap opens the bell, with no card and no number.
+
+## Workout tab after verify (F445) and no watch welcome screen (F446); added 18 Dec 2026, R-1099
+
+His words (18 Dec 2026, main chat; CLAUDE-NOTES R-1099): "After the verification is complete, the user should not land
+on the Gym tab, but should land on the Workout tab." and "We can also remove the welcome screen which shows up if a
+watch is detected, because ... on the active workout screen there is a pop-up to install on the watch, and that is
+enough. ... the card can show the watch on the right hand side, the same kind of watch that we are showing on the
+welcome screen that we are removing now." His removal yes is in these words (rule 8). The main chat made the UX calls
+(a) to (e) below; this section turns them into decisions a builder follows.
+
+Code facts (origin/main 3498fa4a8):
+- G1 Welcome: `onFound` (onboarding/gymFirstApi.ts:848-871) sets `landOnGym: true` after a verified membership.
+  `finishOnGymTab` (onboarding/components/WelcomeScreen.tsx:553-563) sets it too, for "Skip for now" after the proof
+  joined but the number was not on the list (R-1059 B1: NOT verified). `_layout.tsx:458-466` takes it once
+  (`takeLandOnGym`, gymFirstApi.ts:875) and runs `requestGymSection('gym')` + `router.replace('/shop')`; with several
+  gyms, "Pick your gym" (`BACK_PICK_PATH`) goes on top.
+- G2 The app's verify screen (`app/verify-gym.tsx:33-40`): found -> `afterJoinPath` ('/workout' or the check-in), and
+  '/workout' is turned into the Gym tab. It opens from the join screen after a join with no proof
+  (shop/InviteScreen.tsx:202-206), from the Gym tab's "Verify your membership" card (shop/MembershipCard.tsx:164),
+  and at start-up for a check the phone closed (`_layout.tsx:474-477`).
+- G3 The join screen's held join (InviteScreen.tsx:232-239, 288): found -> `toGym` (the Gym tab, or the check-in).
+  `toGym` is also the exit of "Verify later", `later` and `stayOld` when the held join already joined (lines 244,
+  255): those are NOT verified.
+- G4 A join with a Find my gym proof already lands on the Workout tab (InviteScreen.tsx:208-209). Unchanged.
+- G5 Change 1a (build/r1081-onboarding) adds `from=door` on the join screen (opened from the Gym tab's
+  remembered-gym card, `fromDoor`) and changes none of the landing lines above.
+- G6 Note taps: `listenForAlertTaps` (tracker/services/workoutAlerts.ts:641-672) passes only `data.route`;
+  `openWorkout` (tracker/components/WorkoutPresenceHost.tsx:47-90) opens '/shop' as the Gym tab (R-86: gym
+  reminders use it too). The live 0147 'joined' note and 1b's 'desk_added' note both send '/shop'. The tap data
+  carries `push` = the note kind (deploy/hq/push.js:127); `pushFromData` (shop/pushPlan.ts:86-104) shows the walk.
+- G7 The Workout tab draws one notice at a time (lib/workoutNotices.ts `NOTICE_ORDER`, `NEVER_WAIT`;
+  app/(tabs)/workout.tsx:405-446). StraightInNoteCard ('setupGuess') is today's one-time card after a straight-in
+  welcome; its look is a Card with one line and two text links.
+- G8 (F446) `IntroGate` (onboarding/components/IntroSlides.tsx:47-70) wraps WelcomeScreen (`_layout.tsx:556-558`).
+  At first open it draws a blank screen until the meta read, then waits up to `INTRO_WATCH_GATE_MS` (2.5 s,
+  onboarding/introSlides.ts) for Wear OS; with a watch it shows "We found your watch" (the only intro screen left
+  since R-917). onboarding/qaIntro.ts, the qa-intro link (`_layout.tsx:418-419`) and the 'watchIntro' stand-in
+  (.github/workflows/qa-device.yml:172,184) exist only for it. qa/tour-first-run.yaml expects the old 2-3 screens and
+  no workflow runs it. 12 qa flows have an optional intro "Skip" step (`optional: true`); it already passes on the
+  cloud phone, which has no watch and so no intro since R-917.
+- G9 Tests that read the intro: welcomeIntro.test.ts, tracker/watchStartAndIntro.test.ts (its "intro screens" part),
+  r917GymFirst.test.ts:158-161, welcomeUat.test.ts:73-77, tracker/r957TotalEverywhere.test.ts:75 (BEAT_CARD),
+  r704-erase-later-fixes.test.ts:55-57. backup/backupCoverage.ts:75 names `intro_seen` (a left-out key no longer used
+  is harmless: test/backup/backupCoverage.test.ts:33).
+- G10 The two watch offers: `WatchStartCard` (tracker/components, at the first workout start, on the active workout
+  screen above the sets, app/session/active.tsx:880, a slim `surfaceRaised` box) and `WatchInstallCard` (components,
+  the Workout tab notice 'watch', after the first finished workout, a Card). Both are text only. Rules:
+  tracker/services/watchInstall.ts (`watchStartCardShows`, `watchCardShows`); words `WATCH_WORDS`. No QA stand-in
+  makes either card show on the cloud phone; no flow or test names their testIDs. The intro's drawing is `WatchArt`
+  (IntroSlides.tsx:431-505) with `WATCH_ART`.
+
+Decisions (W = F445, X = F446):
+- W1 The rule, both phones: a verify that completes lands on the Workout tab. A verify started from a Gym tab card
+  (the "Verify your membership" card, or 1a's remembered-gym card) goes back to the Gym tab. Exits that are NOT a
+  verify ("Skip for now", "Verify later", Back) keep today's place: "Skip for now" after a not-on-list answer still
+  opens the Gym tab, where the request card is (R-1059 B1; his words cover a completed verify only). With several gyms,
+  "Pick your gym" still comes first, on top of the Workout tab (main chat (d)).
+- W2 Welcome. `GymFirst` state gains `landVerified: string | null` (the gym's name; default null). `onFound` sets
+  `landVerified: j.gymName` where it set `landOnGym: true`, and clears it where it cleared `landOnGym`. New
+  `takeLandVerified(): string | null` (once, like `takeLandOnGym`). `finishOnGymTab` keeps `landOnGym` (unchanged).
+  `_layout.tsx` reads `const verifiedAt = takeLandVerified();` before `takeLandOnGym()`. When set:
+  `router.replace('/workout')`; then if `backPickWaiting()` -> `router.push(BACK_PICK_PATH)` and no note (the pick's
+  join is its own answer); else `showVerifiedNote(verifiedAt)`. The `landed` branch is unchanged. The guard before
+  the "just welcomed" branch becomes `!landed && !verifiedAt && !code && !checkIn`.
+- W3 The app's verify screen. `leave(found)`: found -> `to = next` (afterJoinPath: '/workout' or the check-in); the
+  line that turns '/workout' into '/shop' goes. Param `from=gym` -> found opens the Gym tab as today
+  (`requestGymSection('gym')`, `router.replace('/shop')`) with no note. When `to === '/workout'` ->
+  `showVerifiedNote(link.gymName)`. MembershipCard.tsx:164 pushes `'/verify-gym?from=gym'`. The join screen passes
+  `from=gym` on to '/verify-gym' when `fromDoor` (1a) is true, keeping `then=checkin`. "Verify later" is unchanged.
+- W4 The join screen's held join. Found (line 288) calls a new `toVerified()`: `clearJoined()`, `clearPendingGym()`;
+  `fromDoor` -> `toGym()` (Gym tab, as today); else `to = afterJoinPath(code, params.then)`: the check-in ->
+  `router.replace(to)`; '/workout' -> `router.replace('/workout')` and `showVerifiedNote(<the gym's name>)`. `later`,
+  `stayOld` and the other `toGym()` callers are unchanged (not verified).
+- W5 Note taps. `listenForAlertTaps` calls `onRoute(route, data)` (a second argument; the one caller is
+  WorkoutPresenceHost). New PURE `noteKindFromTap(data): string | null` in shop/pushPlan.ts: the same walk as
+  `pushFromData`, returns the first `push` string matching `^[a-z_]{1,30}$`. `openWorkout`: route '/shop' AND kind
+  'joined' or 'desk_added' -> `router.navigate('/workout')` and `showVerifiedNote(<the gym link's name>)` (no gym
+  link: the Gym tab as today). Every other '/shop' tap opens the Gym tab (R-86). The server routes stay '/shop' (0147
+  is live; 0167 sends '/shop' as planned), so an older app opens the Gym tab, where the plan shows: right for it.
+- W6 Next open. When the app becomes 'ready' or comes to the front, and the kept membership answer for this gym
+  (`readKeptMembership(link.memberId)`) has `deskAsk`, the app runs `apiDeskRead` once (at most once a minute; a new
+  module shop/deskAskFront.ts, started from `_layout.tsx` next to the ready effects). 'in' -> `keepMembership` with
+  the fresh answer and `showVerifiedNote(link.gymName)`; the app stays where it is (it opens on the Workout tab:
+  app/index.tsx). Offline or another answer: nothing; the next front tries again. This is how the iPhone member,
+  who gets no note until F444, learns it at the next open.
+- W7 The verified card. In-memory store shop/verifiedNote.ts: `useVerifiedNote` `{ gymName: string | null }`,
+  `showVerifiedNote(gym)`, `clearVerifiedNote()`; never saved (an app restart drops it: one-time); never in demo. New
+  notice kind 'verified' in lib/workoutNotices.ts: in `NOTICE_ORDER` right after 'link', and in `NEVER_WAIT`. New
+  shop/VerifiedNoteCard.tsx with StraightInNoteCard's look: the line (testID `workout-verified-note`), the links
+  "See your membership" (testID `workout-verified-see`: clear, `requestGymSection('gym')`, `router.navigate('/shop')`)
+  and "Got it" (testID `workout-verified-close`: clear, `onDone`). Drawn in app/(tabs)/workout.tsx right after the
+  'link' notice: `<VerifiedNoteCard hidden={notice !== 'verified'} onWant={want('verified')} onDone={noticeClosed} />`.
+- W8 Words (member-words with Gemini, 18 Dec 2026; table below). The 'desk_added' note becomes "{gym} added your number
+  to their member list. Your membership is verified." (it said "Open the app to see your membership.", but its tap
+  now opens the Workout tab: main chat (e)). 0147's 'joined' words stay (live, and "Welcome! You are a member now.
+  Your {plan} plan starts on {day}." names no screen; its rare no-plan branch "Open the app to see your plan." is met
+  by the card's link, one tap away). The 'desk_ask' (declined) note keeps '/shop' and its words: the declined card is
+  on the Gym tab.
+- W9 The Gym tab card's "Try again" (E12) answer 'in': the member stays on the Gym tab and sees the plan; no card
+  (main chat (c): started inside the Gym tab). The welcome's "Request sent" card's Try again runs `onFound` (W2).
+- W10 iPhone: the same code and landings. iPhone gets no member notes until F444; F444's tap reader (its D9) reads
+  the kind with `noteKindFromTap`, so its taps land the same way.
+- X1 Remove the watch welcome screen (his removal yes). `_layout.tsx` draws `<WelcomeScreen />` with no `IntroGate`;
+  the qa-intro link line (418-419) and its import go. Delete onboarding/components/IntroSlides.tsx (after X3 moves
+  the drawing out), onboarding/introSlides.ts and onboarding/qaIntro.ts. Nothing else imports them (grep proof). The
+  first open no longer waits up to 2.5 s on a blank screen. The `intro_seen` key stays on old phones, unread.
+- X2 QA and tests (fix the family). qa-device.yml: drop 'watchIntro' from `qaStandIns` and its comment (line 172).
+  Delete qa/tour-first-run.yaml. The 12 flows' optional intro "Skip" steps stay as they are (they pass with no intro,
+  as every cloud run since R-917 shows; editing 12 flows adds risk for nothing). Tests: delete
+  test/onboarding/welcomeIntro.test.ts; delete the "intro screens" describe and its imports in
+  test/tracker/watchStartAndIntro.test.ts (its start-card part stays); r917GymFirst.test.ts:158-161 becomes "the
+  welcome is drawn with no intro gate"; delete welcomeUat.test.ts:73-77 and its import; delete the BEAT_CARD
+  expectation and import in r957TotalEverywhere.test.ts; r704-erase-later-fixes.test.ts:55-57 checks WelcomeScreen
+  only; backupCoverage.ts drops `intro_seen`.
+- X3 The drawing moves (no visible change). New components/WatchPicture.tsx exports `WatchPicture({ height, full })`:
+  IntroSlides' `WatchArt` watch body with `k = height / 300`, its colours (WATCH_BAND, WATCH_CASE, WATCH_CROWN,
+  WATCH_FACE, WATCH_TRACK) and the face words (REST, 1:24, Next: 60 kg × 9, 128). `full` (default false) draws all the
+  face words; compact draws the band, case, crown, black face, the accent ring and "1:24" only (the small words would
+  be under 8 dp). The chips row goes (only the intro used it). Hidden from screen readers (the card's words say it).
+- X4 The new card look. BUILT ONLY AFTER HIS YES ON THE BOARD https://claude.ai/artifact/X9Ye1NKGhwQs54eD7v64DN
+  (Gate line "Owner yes (F446 card look)"). The strap border is `rgba(255,255,255,0.18)` in the card (the board's fix:
+  at 0.08 the strap vanished on the card colour). One layout for
+  both watch offers: a row with the words on the left (flex 1) and `WatchPicture` (compact, height 76) on the right,
+  top-aligned with the title; the links row ("Install on watch", then "Not now" or "Got it") stays full width under
+  the row. WatchStartCard keeps its slim box; WatchInstallCard keeps its Card. Both bodies use `WATCH_WORDS.cardBody`
+  "See your rest timer and next set on your wrist." (`startBody`, which also named heart rate, goes: the shorter line
+  keeps the start card no taller than today at 360 dp and font 1.3, as the board measures). After "Install on watch"
+  the note replaces the body as today; the picture stays.
+- X5 Proof on the cloud phone. New QA-build stand-in 'watchCard' (tracker/services/qaWatch.ts): the link
+  `mettleup://qa-watch?watch=missing|installed|none` sets the watch state that `readWatchState` and
+  `readWatchStateQuick` answer in QA builds only (store and release builds carry no stand-in). It replaces
+  'watchIntro' in `qaStandIns`. It lets a flow photograph both cards.
+- X6 iPhone: no watch app, so no watch card and no intro on iPhone today; no change there (parity line). The removal
+  runs on iPhone too (shared code): its first open loses only the meta read.
+
+Words (F445):
+
+| Who | Where | Words |
+|---|---|---|
+| Member | Workout tab card line | Your {gym} membership is verified. |
+| Member | its link | See your membership |
+| Member | its close | Got it |
+| Member | push, desk added by number fix (replaces E4's line) | {gym} added your number to their member list. Your membership is verified. |
+
+Gemini (gemini-4-argon) proposed a longer card line naming the Gym tab and "Open "Gym"" for the link; the link "See
+your membership" already says where it goes, and a longer line breaks "one short line" (main chat (b)). Its push
+idea ("to our member list") was taken in part: "added your number" alone did not say to what.
+
+Impact (F445, F446):
+
+| Touched part | Also used by | Still-works scenario | Test or flow that proves it |
+|---|---|---|---|
+| `_layout.tsx` landing after the welcome | Skip for now, no-gym door, iPhone lost code, links waiting | still works: Skip for now opens the Gym tab; still works: no gym opens the Gym tab door | test/onboarding/f445Landing.test.ts; uat-1b-desk |
+| verify-gym.tsx `leave` | join screen, Gym tab card, start-up restore, check-in poster | still works: a check-in poster join goes to the check-in | f445Landing.test.ts |
+| InviteScreen found | held join, switch, door (1a) | still works: Verify later keeps the gym for the door | f445Landing.test.ts; ios-r917-join |
+| `openWorkout` tap route | every notification tap | still works: a gym reminder tap opens the Gym tab | test/tracker/f445TapRoute.test.ts |
+| Workout tab notices | What's new, backup, watch, plan ends | still works: What's new shows after an update | workoutNotices tests |
+| IntroGate removal | first open, erase all data | still works: the erased bar shows on the welcome | r704 test; uat-e |
+| watch cards (X4, after his yes) | first workout start, Workout tab | still works: a watch that has the app shows no card | watchInstall tests; uat-f446-watch |
+
+Who sees what (added rows):
+
+| Role or state | Sees | Can do |
+|---|---|---|
+| Member, verified on the welcome or after a join | the Workout tab, with "Your {gym} membership is verified." on top | See your membership, Got it, start a workout |
+| Member, verify started from a Gym tab card | the Gym tab with the plan | use the Gym tab |
+| Member, desk added them (note tap, next open) | the Workout tab with the card | as above |
+| Member, new phone with a watch | the welcome at once (no watch screen); the watch card at the first workout start | Install on watch, Not now |
+
+Other side: no panel change. The desk's actions reach the member as in "Other side" above; only the member's landing
+place changes (note tap and next open: the Workout tab with the card).
 
 
 ## Spec preamble (desk-request, moved here 18 Dec 2026 for openspec --strict)
