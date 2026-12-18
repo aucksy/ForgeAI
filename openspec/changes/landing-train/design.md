@@ -109,6 +109,10 @@ reported apart and never fails the run (pytest xfail: https://docs.pytest.org/en
   `<line>` matches qa_label's copy of the SERVER_FALLBACK pattern is its own row kind: it goes to `res["info"]` with
   why `INFO: server fallback line in a failed part (not the cause): <line>`, never to `rows`. It is never WRONG
   TEST, never a time-lost row and never a reason to re-run; the part's own failed flow row still decides the label.
+  Final-log copy (check 3 finding 1): in the scan, a final-log line whose time, process id and text match a failed
+  part's fallback finding is written "CAUGHT ERROR (final logcat, copy of <part>): <line>" and becomes the same INFO
+  row. A final-log fallback line that matches no failed part's finding stays "CAUGHT ERROR (final logcat)" and APP
+  BUG. Task 2.2 tests both.
 - SCAN_FIND gains `SERVER OR NETWORK DOWN\?`. Such a row is UNKNOWN (not APP BUG), and its why ends with
   `; check app.mettleup.fit, then re-run: gh run rerun <id> --failed` (`<id>` stays literal: the
   piece does not know its run id; the robot's red line names it).
@@ -242,10 +246,10 @@ here they fired about 4% of the time.
   previous runs, so every wake, not only the re-arm chain, sees it):
   - no file -> the sweep did not finish (the self-test failed, the sweep failed, or a robot error). `n` = 1 + the
     number of consecutive most recent earlier land.yml runs (GET `actions/workflows/land.yml/runs`, newest first,
-    this run left out, runs with no step "Arm the next sweep (land-train D)" such as dry runs skipped) whose log of
-    that step holds `did not finish`; the count stops at the first run whose log does not. A log that cannot be read
-    counts as "did not finish" (it errs towards stopping, never towards re-arming forever). land.yml gains
-    `actions: read` for this. When `n` is 6 or more (critic finding 8): no dispatch; print `::warning::The landing
+    this run left out, runs with no step "Arm the next sweep (land-train D)" such as dry runs skipped) whose "Land
+    what is green" step result is not success; the count stops at the first run whose "Land what is green" step
+    result is success. When earlier runs cannot be read: print a warning, keep the count so far, and re-arm as
+    below. When `n` is 6 or more (critic finding 8): no dispatch; print `::warning::The landing
     robot did not finish 6 sweeps in a row; re-arming stopped. Look at the step "Robot self-test (seconds)" or "Land
     what is green" of run <GITHUB_RUN_ID>. A push to a land/ branch or the end of a test run wakes it again.` and
     write the same line to $GITHUB_STEP_SUMMARY; exit 0. Below 6: wanted, why "the sweep did not finish (<n> in a
@@ -302,7 +306,8 @@ runs already start the fix-me record:
 - fix-me.yml: new dispatch input `sweep` (default "false"). Job `record` runs only for a dispatch with sweep not
   "true", or a workflow_run from "Device QA (Android emulator)" that ended success or failure. Job `sweep` runs for
   the schedule (kept as a net), a dispatch with sweep "true", or a workflow_run from "iPhone build (simulator)" that
-  ended success or failure. The sweep reads the iPhone and panel runs on main it has not read yet; two sweeps at once
+  ended success or failure. The sweep reads the iPhone and panel runs on main and on land/ branches it has
+  not read yet (fix_me.py's sweep lists both); two sweeps at once
   are safe, as the file's no-concurrency note says: each reads main fresh and retries its push 5 times.
 - The run that started the sweep is passed to it and waited for (critic 2 finding 2: fix_me.py's sweep lists only
   finished runs, and tell-robot dispatches while the iPhone run is still finishing, so the sweep could miss it). Job
@@ -320,8 +325,8 @@ runs already start the fix-me record:
   sweep job's wait step and the workflow_run list. Task 8.4's live proof checks the iPhone run that started the sweep
   is RECORDED on the fix-me list (its run key is in `read.iphone` of docs/qa/fix-me.json on main), not only that a
   sweep ran.
-- Not in H: iPhone runs on land/ branches stay unread by the list (the sweep reads main only), which is safe because
-  G does not re-run iPhone runs.
+- Robot iPhone runs on land/ branches ARE read by the sweep (it lists main and land/ branches), so their failures
+  reach the fix-me list; G still does not re-run iPhone runs.
 
 ### E. One named cancel and the guard
 
@@ -349,12 +354,14 @@ This personal repository has no audit log, so the record is ours.
 - Log words: `<item>: cancelled by <who>: <why>. It starts again after a new push, or re-run it: gh run rerun <id>`;
   an unnamed cancel's item adds `cancelled with no name given` to its phone_line bit.
 - Guard ~/.claude/hooks/cancel_guard.py (PreToolUse on Bash|PowerShell, timeout 25 s), built ON with his yes "yes go
-  with A" (18 Dec 2026). It splits the command on `;`, `&&`, `||`, `|` and new lines, drops each statement's `#`
-  comment, and parses its words (shlex). A statement passes as a named cancel only when its program word is
+  with A" (18 Dec 2026). It splits the command on `;`, `&&`, `||`, `|`, a single `&` and new lines, also
+  takes the text inside each `$(...)` and backticks as statements of their own, drops each statement's `#` comment,
+  and parses its words (shlex). Every statement holding a cancel is checked on its own (check 3 finding 4). A statement passes as a named cancel only when its program word is
   `python`, `python3`, `py` or `python.exe` (any path) and the next word that is not an option is
   `scripts/ci/cancel_run.py` (either slash, an optional leading path) (critic 2 finding 9): a comment or an echo
   naming cancel_run.py never counts. Negative tests: `gh run cancel 1 # cancel_run.py` and `echo cancel_run.py; gh
-  run cancel 1` are both looked up as cancels. A statement with `gh run cancel <id>` or `actions/runs/<id>/(force-)?cancel` is looked up
+  run cancel 1`, `python scripts/ci/cancel_run.py 1 --who a --why b & gh run cancel 123` and `echo $(gh run cancel
+  123)` are all looked up as cancels. A statement with `gh run cancel <id>` or `actions/runs/<id>/(force-)?cancel` is looked up
   (`gh api repos/aucksy/ForgeAI/actions/runs/<id>`, 15 s): deny when its path ends in qa-device.yml, ios.yml or
   qa-journeys.yml and its head_branch starts with land/; allow when found otherwise, not found, or the statement names
   another repo with -R or --repo; deny when it cannot tell (no id, an id that is a shell variable, a timeout). Deny

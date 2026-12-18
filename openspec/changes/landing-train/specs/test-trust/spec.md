@@ -220,7 +220,7 @@ expected-error rule SHALL be checked first.
 
 ### Requirement: A 3rd fallback event fails the test piece
 The crash scan SHALL fail a test piece (one job) on its 3rd counted server fallback event with a "SERVER OR NETWORK
-DOWN?" finding. An allowed line that ends "Fetch request has been canceled" SHALL never count (the count line lists
+DOWN?" finding. An allowed line that contains "Fetch request has been canceled" SHALL never count (the count line lists
 it). Other allowed lines 5 s or less apart SHALL be one event; a line with no readable time SHALL be one of its own.
 The cap SHALL never rely on the outage alarm (watch.yml) firing.
 
@@ -232,21 +232,21 @@ The cap SHALL never rely on the outage alarm (watch.yml) firing.
 #### Scenario: run 50056730557 (land/start-as-new-member, default phone, 4-workout)
 - **WHEN** part UATGT holds 1 allowed line and part UATT74 holds 4 within 0.5 s, from both addresses and "Supabase's
   own"
-- **THEN** every one of those lines ends "Fetch request has been canceled", so the scan counts 0 events and the piece
+- **THEN** every one of those lines contains "Fetch request has been canceled", so the scan counts 0 events and the piece
   is clean
 
 #### Scenario: the 8 real fallback lines of 17 Dec
-- **WHEN** the scan's test reads all 8 real allowed fallback lines kept from the 17 Dec runs (each ends "Fetch request
+- **WHEN** the scan's test reads all 8 real allowed fallback lines kept from the 17 Dec runs (each contains "Fetch request
   has been canceled")
 - **THEN** it counts 0 events, the piece is clean, and the count line lists all 8 as canceled lines
 
 #### Scenario: negative: 3 events that were not canceled
-- **WHEN** a piece's passed parts hold 3 allowed fallback lines that do not end "Fetch request has been canceled",
+- **WHEN** a piece's passed parts hold 3 allowed fallback lines that do not contain "Fetch request has been canceled",
   each more than 5 s from the next
 - **THEN** the scan counts 3 events and the piece is red with "SERVER OR NETWORK DOWN?"
 
 #### Scenario: a 3rd event
-- **WHEN** a piece's passed parts hold allowed lines that do not end "Fetch request has been canceled" in 3 groups,
+- **WHEN** a piece's passed parts hold allowed lines that do not contain "Fetch request has been canceled" in 3 groups,
   each more than 5 s from the next
 - **THEN** the scan writes "SERVER OR NETWORK DOWN? (<part of the 3rd event>): <n> server fallback events in this test
   piece (at most 2 allowed): <first line of the 3rd event>" and the piece is red
@@ -304,7 +304,7 @@ SHALL join its part's event. Every other line SHALL fail; a crash, native crash 
   "CAUGHT ERROR (final logcat)"
 
 #### Scenario: the final copies count as events
-- **WHEN** a passed part holds 2 allowed fallback lines 1 ms apart that do not end "Fetch request has been canceled",
+- **WHEN** a passed part holds 2 allowed fallback lines 1 ms apart that do not contain "Fetch request has been canceled",
   and the final phone log repeats both
 - **THEN** the scan counts 1 event (the copies join their part's event), and the piece is not red for server events
 
@@ -312,6 +312,13 @@ SHALL join its part's event. Every other line SHALL fail; a crash, native crash 
 - **WHEN** a failed part kept a fallback line as a finding and the final phone log repeats it
 - **THEN** the final copy fails too, and the labeller writes it as the same "INFO: server fallback line in a failed
   part (not the cause)" row kind, never WRONG TEST and never a reason to re-run
+- **AND** the scan marks the copy "CAUGHT ERROR (final logcat, copy of <part>)" only when its time, process id and
+  text match that failed part's finding
+
+#### Scenario: negative: a final-log fallback line with no matching failed part
+- **WHEN** the final phone log holds a fallback line whose time, process id and text match no failed part's finding
+  and no passed part excused it
+- **THEN** it fails as "CAUGHT ERROR (final logcat)" and the labeller writes it as APP BUG, never as an INFO row
 
 #### Scenario: a crash in the final log
 - **WHEN** the final phone log holds a crash, a native crash or an ANR
@@ -328,7 +335,7 @@ Every excused line SHALL stay in scan.txt and the run summary. After its finding
   next address)"
 
 #### Scenario: canceled lines in the count line
-- **WHEN** a piece's scan allows 8 fallback lines and all 8 end "Fetch request has been canceled"
+- **WHEN** a piece's scan allows 8 fallback lines and all 8 contain "Fetch request has been canceled"
 - **THEN** scan.txt says "[qa] Server fallbacks: 8 (the app moved to its next address); 8 ended "Fetch request has
   been canceled" and do not count; counted events: 0"
 - **AND** negative: when none of the allowed lines ends that way, the count line names 0 canceled lines and the
@@ -647,8 +654,8 @@ relies on.
 
 #### Scenario: the count is worked out from earlier robot runs
 - **WHEN** the arm step of a sweep that did not finish counts how many did not finish in a row
-- **THEN** it reads the most recent land.yml runs, newest first, and counts those whose summary says "did not finish"
-  until the first that does not; it takes no input, so the count is the same whatever woke the sweep
+- **THEN** it reads the most recent land.yml runs, newest first, and counts those whose "Land what is green" step
+  result is not success, until the first whose result is success; it takes no input, so the count is the same whatever woke the sweep
 - **AND** negative: a wake from a push, a run end or the timer between failing sweeps never sets the count back to 0;
   only a land.yml run that finishes ends the row
 
@@ -835,11 +842,22 @@ instead. It is built switched on, with his yes "yes go with A" (18 Dec 2026).
 - **THEN** the guard refuses it the same way
 
 #### Scenario: the cancel command itself
-- **WHEN** a statement's program (its first command word) is python or py and the script it runs is
-  scripts/ci/cancel_run.py
+- **WHEN** a statement's program (its first command word) is python, python3, py or python.exe and the script it runs
+  is scripts/ci/cancel_run.py
 - **THEN** the guard lets it through
 - **AND** the guard reads the command words; the name cancel_run.py anywhere else (a comment, an echo, an argument)
   never counts
+- **AND** the guard splits on ;, &&, ||, |, a single & and new lines, looks inside $(...) and backticks, and checks
+  every statement holding a cancel on its own
+
+#### Scenario: negative: a plain cancel after the cancel command
+- **WHEN** a chat runs `python scripts/ci/cancel_run.py 1 --who a --why b & gh run cancel 123` and run 123 is a robot
+  phone run of a land/ branch
+- **THEN** the guard refuses the gh run cancel statement and names the cancel command
+
+#### Scenario: negative: a cancel inside $(...)
+- **WHEN** a chat runs `echo $(gh run cancel 123)` and run 123 is a robot phone run of a land/ branch
+- **THEN** the guard refuses it and names the cancel command
 
 #### Scenario: negative: the name in a comment
 - **WHEN** a chat runs `gh run cancel 1 # cancel_run.py` for a robot phone run of a land/ branch
