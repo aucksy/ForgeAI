@@ -12,6 +12,11 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - Real bugs: none he could see; "Create" after "Resume workout" did nothing (fixed in the batch).
 - Next time: any chat stops a preview run it knows will fail (the GitHub stop command); a new What's new line updates
   its list test in the same commit. Fuller entries for the day are further down.
+## 18 Dec 2026 (night): 1b build (R-1082), false alarm from the changed-words guard
+
+- The changed-words guard flagged 23 healthy test checks after F446 deleted the welcome slides (one still-used word in a regex, or a computed set line). Found on the laptop before any push, about 20 minutes. A narrow guard fix with a unit test went into build/r1097-desk; reported to the faulty-tests chat for F406 change 12.
+- The faulty red of that night is TF-149 (run 50327001641, about 12 minutes); the planned fail-first run 50326278991 is TF-150 (not time lost).
+
 ## Release 0.85.0: cloud and process learnings (moved here 16 Dec 2026)
 
 These were first written in the faulty-tests file. On 16 Dec 2026 the owner said that file holds only faulty tests and wrong test setup, so they live here.

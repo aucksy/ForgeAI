@@ -180,6 +180,12 @@ Together these 4 causes are 60 of the 83 hours.
 
 **By cause (8 reds, about 485 minutes of run time, no app bug among them; fault log TF-141 to TF-148):** a scroll too short or the wrong way on a long list, 3 (50220827553, 50220842660, 50256013604); a tap by the wrong name, 2 (50220775975, 50238638523); a step the app needs was missing, 1 (50238655996); words the app shows only in another state, 1 (50275887354); quick checks first run in the cloud, 1 (50218032865). Shared root: the new flows were not read against the app before their first cloud run, and each fix covered only the step that failed (gap type FIX-ONE-STEP-PER-RUN in D:/Brain/Dev-Framework/gap-register.md; the lasting fix is F406 change 12, new-flow-preflight).
 
+## 18 Dec 2026 1b build case (R-1082, build/r1097-desk)
+
+| Row | Date | Test | Cause | What happened | Red runs | Minutes |
+|---|---|---|---|---|---|---|
+| TF-149 | 2026-12-18 | check, mobile, mobile-zones, panel, database (CI run 50327001641) | The test still expected the old code, and one test skipped a setup step | The review fixes changed code that older tests still pinned (r1014Declined type, r978OneForm line, d24Freshness allow-list, an unused Hinglish line, 2 quiet catches, the HQ help names limit), and the new 0167 database test changed gym plan columns without the HQ switch (ERROR: HQ_ONLY). The app was right. Fixed in dd66ab5fa. Planned fail-first run 50326278991 (TF-150) is not counted: it was red on purpose. | 1 | 11.6 |
+
 ## Cases with no cause found yet
 
 | Row | Date | Test | What happened | Red runs | Minutes |
