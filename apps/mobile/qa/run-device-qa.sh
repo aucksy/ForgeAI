@@ -2784,6 +2784,13 @@ part_u1023() {
     adb shell pm set-app-links-user-selection --user cur --package com.mettleup.app true all >/dev/null 2>&1 || true
     { echo "== F396 after uatr1023a (set-up phone), before uatf396c"; adb shell pm get-app-links --user cur com.mettleup.app; } > "$OUT/uat-release/f396-app-links.txt" 2>&1 || true
     uat_flow uatf396c uat-f396-https-checkin.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e SHOT=f396 || rc=1
+    # F396 (R-1085): then a fresh phone: approve the app's https links again after pm clear, keep the proof. It runs
+    # here, before uatr1023b and uat1a, so the F396 proof does not wait on the flows after it (try-out run 50348594863).
+    adb shell pm clear com.mettleup.app >/dev/null 2>&1 || true
+    adb shell pm set-app-links-user-selection --user cur --package com.mettleup.app true all >/dev/null 2>&1 || true
+    { echo "== F396 after pm clear (fresh phone), before uatf396"; adb shell pm get-app-links --user cur com.mettleup.app; } >> "$OUT/uat-release/f396-app-links.txt" 2>&1 || true
+    uat_flow uatf396 uat-f396-https-links.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e SHOT=f396 || rc=1
+    { find "$OUT" -path "$OUT/uat-release" -prune -o -name "f396-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "f396-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
     uat_flow uatr1023b uat-rel-r1023-a-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=none -e SHOT=rel-r1023-b || rc=1
     # onboarding-signup-fixes task 5.1 (R-1081 "1a"): the late Google name fills the join screen, its Android heading,
     # "Opening WhatsApp…" first, Back to the Gym tab door, the Gym part shown all at once, the restore screen's phone
@@ -2801,12 +2808,6 @@ part_u1023() {
     adb shell svc data enable >/dev/null 2>&1 || true
     sleep 5
     uat_flow uatr1023c3 uat-rel-r1023-c-offline.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e STEP=back -e SHOT=rel-r1023-c || rc=1
-    # F396 (R-1085): approve the app's https links (Maestro autoVerify is not reliable on API 34), keep the proof.
-    adb shell pm clear com.mettleup.app >/dev/null 2>&1 || true
-    adb shell pm set-app-links-user-selection --user cur --package com.mettleup.app true all >/dev/null 2>&1 || true
-    { echo "== F396 after pm clear (fresh phone), before uatf396"; adb shell pm get-app-links --user cur com.mettleup.app; } >> "$OUT/uat-release/f396-app-links.txt" 2>&1 || true
-    uat_flow uatf396 uat-f396-https-links.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e SHOT=f396 || rc=1
-    { find "$OUT" -path "$OUT/uat-release" -prune -o -name "f396-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "f396-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   else
     log "u1023: no shop gym, flows skipped"; rc=1
   fi
