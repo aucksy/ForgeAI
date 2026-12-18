@@ -205,16 +205,16 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStabi
   {
     // DRAFT for the next release (F438 part A, task 7.3; not released: app.json is still 0.85.0, so no build shows
     // it yet). The releaser sets the real version and date when the owner's release yes is quoted, and the owner
-    // picks the top 5 lines then. Line by the main chat, 18 Dec 2026 (member-words, 107 letters); the Gemini style
-    // pass is still owed (it timed out 4 times), and the main chat sends the final words before the release.
+    // picks the top 5 lines then. Lines by the main chat, 18 Dec 2026 (member-words, both under 120 letters), with
+    // the Gemini style pass done (main 7fe9e71f7, task 7.3 in both changes).
     version: '0.86.0',
     date: '18 Dec 2026',
     stability: true,
     lines: [
       // R-1088 (F438 part A): the body-part card and "Pick exercises" on the Workout tab, Android and iPhone.
-      { text: 'Pick body parts on the Workout tab, then tap the exercises you want. Common ones come first, with pictures.' },
+      { text: 'On the "Workout" tab, start a workout by picking body parts, then exercises. Common ones show first, with pictures.' },
       // R-1088 (F438 part B, task 7.3): "Save as routine and finish" on the Finish sheet, Android and iPhone.
-      { text: 'When you finish a workout, you can save it as a routine. Next time, start the same exercises in one tap.' },
+      { text: 'When you finish a workout, you can save its exercises in "My routines" to start them with one tap next time.' },
     ],
   },
   {
