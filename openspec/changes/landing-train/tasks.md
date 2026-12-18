@@ -1017,10 +1017,19 @@ jobs:
       and passes; the branch's ci.yml
       run id is written in PROGRESS.md.
 
-- [ ] 10.2 [proof below, apps/mobile/qa/qa_report.py] Read the branch's robot phone runs when they end (the robot starts them: the change touches
+- [x] 10.2 [proof below, apps/mobile/qa/qa_report.py] Read the branch's robot phone runs when they end (the robot starts them: the change touches
       apps/mobile/qa/). Proof per run id: every piece's scan.txt has a "[qa] Server fallbacks:" line; no "CAUGHT
       ERROR" finding holds "our server address" in a passed part; any red is labelled with evidence (global rule
       20). A faulty-test red gets its fault row and time-lost row the same day.
+      Proof (18 Dec 2026): the robot started NO branch phone run ("phones: none needed", robot run 50261980639):
+      flows_to_check.py maps only apps/mobile/qa/*.yaml files to parts, so a qa_report.py change plans none
+      (`flows_to_check.py --json --base f125c3d3d --head 0c74cdf0f` -> {"parts": []}; a gap of its own, reported).
+      So a whole Android run on main 4d3b81cb8 was started through qa_dispatch.py: run 50267790351, green (12:24
+      UTC). All 10 pieces print the line: 9 say "[qa] Server fallbacks: 0"; 4-workout says "1 (the app moved to its
+      next address); 0 canceled fetches (not counted); 1 counted events (at most 2)" with its SERVER FALLBACK
+      (UATR763_OLD) line, and the piece passed. No "CAUGHT ERROR" with "our server address", no APP BUG or WRONG
+      TEST label anywhere (no red to label). The label path on a real red is still unproven live: the next red
+      phone run (main or land/) shows it.
 
 - [ ] 10.3 A fresh-eyes review by a fresh helper (high effort) of the whole diff against design.md and the spec: the
       allow rule's regex, the event count, the final-log rule, G2's pattern, the re-run reasons, the re-arm
@@ -1056,6 +1065,19 @@ jobs:
 - [ ] 10.4 After landing: run `python scripts/ci/sweep_gaps.py <the first full UTC day after landing>` on the
       laptop (GETs only). Proof: PASS with the longest gap, written in verify.md; on FAIL, write the fallback line
       in the tracker's "Waiting for you" (a GitHub key through the key box and his separate yes) and stop.
+      Not yet run (19 Dec 2026 is the first full UTC day; run it after 00:00 UTC 20 Dec). Interim only, not the proof:
+      `sweep_gaps.py 2026-12-18` at 09:40 UTC -> PASS, longest 16 min (50261980639 -> 50264947155), but pushes
+      and CI events woke the robot, not the re-arm.
+      SERIOUS live find (18 Dec 2026): the step "Arm the next sweep (land-train D)" prints `unknown command rearm`
+      (exit 1, hidden by continue-on-error) in every sweep whose last git checkout was an old branch: robot runs
+      50261980639, 50264947155, 50266260296, 50267350843, 50289136443, 50291643174, 50291908861, 50292060135,
+      50292322956. land.py do_rebase checks out each branch head; a CONFLICT does `rebase --abort` and leaves the
+      tree on that old branch (land/r953-gallery, land/r1007-bell, land/r1081-iphone-testflight have no "rearm"),
+      so the step runs that branch's old land.py. It works only when the last checkout was main-based (a landing:
+      50266794790, 50289590170 "No re-arm: nothing waits"; a clean rebase: 50287107361 "Next sweep armed for 12:07
+      UTC"). Expect 10.4 to FAIL until the step runs main's land.py (a fix with its own change: e.g. the step first
+      does `git fetch -q origin main && git checkout -q --detach FETCH_HEAD`, plus a test that it never runs a
+      branch's code).
 
 - [ ] 10.5 [proof below] Tracker (project-tracker skill): R-1091's row moves to built with the land/landing-train run ids; a new row
       for the "database call rejected" line ('[ForgeErr] start/account' NativeDatabase.prepareAsync rejected: UATR438B
