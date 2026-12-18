@@ -112,12 +112,12 @@ export function RoutineSaveCard({
               maxLength={60}
               autoFocus
               returnKeyType="done"
-              onSubmitEditing={saveName}
+              onSubmitEditing={() => void saveName()}
               accessibilityLabel="Routine name"
               testID="finish-routine-name"
               style={field()}
             />
-            <PrimaryButton label={SAVE_FIRST_ROUTINE.save} icon="check" onPress={saveName} disabled={!draft.trim() || busy} testID="finish-routine-rename-save" />
+            <PrimaryButton label={SAVE_FIRST_ROUTINE.save} icon="check" onPress={() => void saveName()} disabled={!draft.trim() || busy} testID="finish-routine-rename-save" />
           </View>
         ) : (
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }} testID="finish-routine-saved-name">
