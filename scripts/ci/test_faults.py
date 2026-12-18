@@ -30,6 +30,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+REAL_APP_ERRORS = os.path.join(HERE, "fixtures", "real_app_errors.txt")
 LOG_PATH = "docs/qa/test-faults.jsonl"
 LOG_START = "2026-12-05T18:30:00Z"  # 6 Dec 2026 00:00 IST
 
@@ -140,6 +141,51 @@ def row_problems(r):
             p.append("'n/a: app bug' is a lock only on an APP_BUG row (R-993): build the lock or write owed:R-<card>")
     if "run_minutes" in r and not isinstance(r["run_minutes"], (int, float)):
         p.append("run_minutes must be a number (filled by: test_faults.py minutes)")
+    return p
+
+
+# landing-train C.6: a row's "line" relabels a matching CAUGHT ERROR scan row as WRONG TEST (qa_label.known_faulty),
+# so a pattern that is broken, too broad or matches a real app error is refused here and skipped there.
+_REAL_LINES = None
+_BROAD_TOKENS = (".*?", ".+?", ".*", ".+", "\\S+", "\\S*", "\\w+", "[^)]*")
+_PATTERN_CHARS = "\\()[]{}|^$.?*+"
+
+
+def _real_lines():
+    """The non-empty lines of REAL_APP_ERRORS (read once), or None when the file is missing."""
+    global _REAL_LINES
+    if _REAL_LINES is None:
+        try:
+            with open(REAL_APP_ERRORS, encoding="utf-8") as f:
+                _REAL_LINES = [l for l in f.read().splitlines() if l.strip()]
+        except OSError:
+            return None
+    return _REAL_LINES
+
+
+def line_problems(line, real=None):
+    """PURE but for the cached fixture read. Why a fault row's "line" pattern is refused (empty = fine)."""
+    try:
+        re.compile(line)
+    except re.error:
+        return ["line must be a valid Python pattern"]
+    p = []
+    if not line.startswith("CAUGHT ERROR"):
+        p.append("line must start with CAUGHT ERROR: only caught-error rows can be relabelled")
+    plain = line
+    for t in _BROAD_TOKENS:
+        plain = plain.replace(t, "")
+    plain = "".join(c for c in plain if c not in _PATTERN_CHARS)
+    if len(plain) < 20:
+        p.append("line is too broad: at least 20 plain characters")
+    if real is None:
+        real = _real_lines()
+        if real is None:
+            p.append("fixtures/real_app_errors.txt is missing")
+            return p
+    hit = next((x for x in real if re.search(line, x)), None)
+    if hit is not None:
+        p.append("line also matches a real app error: " + hit)
     return p
 
 

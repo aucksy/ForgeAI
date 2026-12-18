@@ -270,7 +270,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       qa_label.SERVER_FALLBACK.pattern`. Proof: fails
       before (the R6 row is an APP BUG row).
 
-- [ ] 2.3 [proof below] The too-broad rules, shared by the fault-log check and the labeller (design.md C.4 to C.6, critic finding
+- [x] 2.3 [proof below] The too-broad rules, shared by the fault-log check and the labeller (design.md C.4 to C.6, critic finding
       6). (1) New file scripts/ci/fixtures/real_app_errors.txt (UTF-8, no byte-order mark), exactly these 6 lines in
       the labeller's why form (the first three in Android's own log formats; the last three are the real lines R8 and
       R1 above with their label heads):

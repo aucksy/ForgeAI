@@ -1,0 +1,6 @@
+APP CRASH (UATA1): 10-17 18:00:06.000  1234  1234 E AndroidRuntime: FATAL EXCEPTION: main Process: com.mettleup.app, PID: 1234
+NATIVE CRASH (UATA1): 12-17 10:00:00.000  1234  1234 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0 in tid 1234 (mqt_js), pid 1234 (com.mettleup.app)
+ANR (UATA1): 12-17 10:00:00.000   500   520 E ActivityManager: ANR in com.mettleup.app (com.mettleup.app/.MainActivity)
+CAUGHT ERROR (UATA1): 12-17 10:00:00.000 W/ReactNativeJS( 1234): '[ForgeErr] workout/save', { [TypeError: Cannot read property 'id' of undefined] }
+CAUGHT ERROR (UATPICS): 12-17 19:03:48.924 W/ReactNativeJS(12858): '[ForgeErr] start/account', { [Error: Call to function 'NativeDatabase.prepareAsync' has been rejected.
+CAUGHT ERROR (INV): 12-17 09:28:37.985 W/ReactNativeJS( 9241): '[ForgeErr] our server address https://example.invalid/sb failed (no answer); https://example.invalid/sb for 10 minutes', { [Error: fetch failed: Fetch request has been canceled] cause: undefined }

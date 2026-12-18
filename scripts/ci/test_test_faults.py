@@ -398,5 +398,60 @@ class FaultIds(unittest.TestCase):
         self.assertEqual(self.read(tf.LOG_PATH), text)
 
 
+# landing-train F: the TF row's line (design.md F), a regex as the file holds it.
+TF_LINE = (r"CAUGHT ERROR \([^)]*\): .*'\[ForgeErr\] our server address "
+           r"https://(app\.mettleup\.fit|forgeai\.aakashpahuja\.in)/sb failed \(no answer")
+F408_LINE = r"CAUGHT ERROR \([^)]*\): .*'\[ForgeErr\] start/account'"
+
+
+class LineProblems(unittest.TestCase):
+    """landing-train C.6: a fault row's line must compile, start with CAUGHT ERROR, be narrow, and match no real error."""
+
+    def real(self):
+        with open(tf.REAL_APP_ERRORS, encoding="utf-8") as f:
+            return [l for l in f.read().splitlines() if l.strip()]
+
+    def test_the_fixture_file_has_six_real_lines(self):
+        real = self.real()
+        self.assertEqual(len(real), 6)
+        self.assertIn("example.invalid", real[5])
+        with open(tf.REAL_APP_ERRORS, "rb") as f:
+            self.assertFalse(f.read().startswith(b"\xef\xbb\xbf"))
+
+    def test_the_tf_line_passes(self):
+        self.assertEqual(tf.line_problems(TF_LINE, real=self.real()), [])
+        self.assertEqual(tf.line_problems(TF_LINE), [])
+
+    def test_match_all_is_refused_three_times(self):
+        p = tf.line_problems(".*")
+        self.assertEqual(len(p), 3, p)
+        self.assertEqual(p[0], "line must start with CAUGHT ERROR: only caught-error rows can be relabelled")
+        self.assertEqual(p[1], "line is too broad: at least 20 plain characters")
+        self.assertEqual(p[2], "line also matches a real app error: " + self.real()[0])
+        self.assertTrue(p[2].startswith("line also matches a real app error: APP CRASH (UATA1): "))
+
+    def test_any_caught_error_is_too_broad(self):
+        p = tf.line_problems("CAUGHT ERROR .*")
+        self.assertEqual(p, ["line is too broad: at least 20 plain characters",
+                             "line also matches a real app error: " + self.real()[3]])
+        self.assertTrue(p[1].startswith("line also matches a real app error: CAUGHT ERROR (UATA1): "))
+
+    def test_a_line_matching_the_f408_error_is_refused(self):
+        p = tf.line_problems(F408_LINE)
+        self.assertEqual(p, ["line also matches a real app error: " + self.real()[4]])
+        self.assertTrue(p[0].startswith("line also matches a real app error: CAUGHT ERROR (UATPICS): "))
+
+    def test_a_broken_pattern_is_one_message(self):
+        self.assertEqual(tf.line_problems("("), ["line must be a valid Python pattern"])
+
+    def test_a_missing_fixture_file_never_lets_a_pattern_through(self):
+        old_path, old_cache = tf.REAL_APP_ERRORS, tf._REAL_LINES
+        try:
+            tf.REAL_APP_ERRORS, tf._REAL_LINES = os.path.join(HERE, "no-such-file.txt"), None
+            self.assertEqual(tf.line_problems(TF_LINE), ["fixtures/real_app_errors.txt is missing"])
+        finally:
+            tf.REAL_APP_ERRORS, tf._REAL_LINES = old_path, old_cache
+
+
 if __name__ == "__main__":
     unittest.main()
