@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Try-out results kept by exact versions (R-1099 12a A1.8, A1.9; tasks 1.13, 1.14 (d), 1.18 (c)).
+
+Store: the orphan branch `tryout-results`, one file per round `results/<YYYY-MM-DD>/<run_id>-<attempt>.json` (a list
+of records), so two rounds never edit one file. A push made with the workflow key starts no workflow.
+
+    python3 scripts/ci/tryout_results.py add --records <report json> --run-id <id> --attempt <n> --branch <b>
+        --sha <sha> [--date YYYY-MM-DD] [--app-key K] [--maestro V] [--image I] [--runtime R] [--minutes <json>]
+    python3 scripts/ci/tryout_results.py lookup --test <path> --file-ids <json> --app-key <K> --versions <json>
+
+`add` writes the round's file, deletes record files older than 30 days, commits and pushes (up to 3 tries of
+`git pull --rebase`). `lookup` fetches the branch one commit deep and prints the newest record whose file ids, app key
+and versions (maestro, image, runtime) are all equal, or nothing. `file_ids` is the ONE function the writer and every
+gate call, so the two never disagree.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import posixpath
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+
+BRANCH = "tryout-results"
+REMOTE_REF = "refs/remotes/origin/tryout-results"
+KEYS = ["test", "kind", "profile", "verdict", "faults", "first_step", "file_ids", "app_key", "maestro", "image",
+        "runtime", "branch", "sha", "run_id", "round", "minutes", "date"]
+KEEP_DAYS = 30
+RUNFLOW = re.compile(r"(?:file:|runFlow:)\s*['\"]?([^\s'\"]+\.ya?ml)")
+HEX40 = re.compile(r"^[0-9a-f]{40}$")
+
+
+def _git(root, *args, check=False, input=None):
+    r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       input=input)
+    if check and r.returncode:
+        raise RuntimeError(f"git {' '.join(args)}: {r.stderr.strip()[-300:]}")
+    return r
+
+
+# ------------------------------------------------------------------ file ids
+
+def _android_subs(name: str, root: str) -> list[str]:
+    import flows_to_check as F
+    qa = Path(root) / "apps" / "mobile" / "qa"
+    if qa.resolve() == F.QA.resolve():
+        return sorted(F.sub_flows(name))
+    old_qa, old_subs = F.QA, dict(F._subs)
+    F.QA, F._subs = qa, {}
+    try:
+        return sorted(F.sub_flows(name))
+    finally:
+        F.QA, F._subs = old_qa, old_subs
+
+
+def _ios_files(test: str, sha: str, root: str) -> list[str]:
+    seen, todo = set(), [test]
+    while todo:
+        p = todo.pop(0)
+        r = _git(root, "show", f"{sha}:{p}")
+        if r.returncode:
+            continue
+        for m in RUNFLOW.finditer(r.stdout):
+            sub = m.group(1)
+            if "${" in sub:
+                continue
+            rel = posixpath.normpath(posixpath.join(posixpath.dirname(p), sub))
+            if rel not in seen and rel != test:
+                seen.add(rel)
+                todo.append(rel)
+    return sorted(seen)
+
+
+def _blobs(extra, rev) -> list[str]:
+    if isinstance(extra, dict):
+        return [extra[k] if isinstance(extra[k], str) and HEX40.match(extra[k]) else rev(k) for k in sorted(extra)]
+    return [rev(p) for p in sorted(extra or [])]
+
+
+def file_ids(kind: str, test: str, sha: str, extra=None, root: str = ROOT) -> list[str]:
+    """The git ids a record is keyed on (task 1.13): the test's blob first, then what it runs or reads."""
+    def rev(p):
+        return _git(root, "rev-parse", f"{sha}:{p}").stdout.strip()
+
+    if kind == "android":
+        name = test.rsplit("/", 1)[-1]
+        return [rev(test)] + [rev("apps/mobile/qa/" + s) for s in _android_subs(name, root)]
+    if kind == "ios":
+        return [rev(test)] + [rev(p) for p in _ios_files(test, sha, root)]
+    if kind == "whole-android":
+        return [rev(p) for p in sorted(extra or [])]
+    if kind in ("unit", "worker", "panel"):
+        return [rev(test)] + _blobs(extra, rev)
+    if kind == "journey":
+        return [rev("apps/mobile/qa/run-journeys.sh")] + _blobs(extra, rev)
+    if kind == "typecheck":
+        return [rev(test)]
+    raise ValueError(f"unknown kind {kind}")
+
+
+# ------------------------------------------------------------------ reading the store
+
+def fetch(root: str = ROOT, depth: int | None = 1) -> bool:
+    args = ["fetch", "-q"] + ([f"--depth={depth}"] if depth else []) + ["origin", f"+{BRANCH}:{REMOTE_REF}"]
+    return _git(root, *args).returncode == 0
+
+
+def _read_files(root: str, prefix: str) -> list[dict]:
+    names = _git(root, "ls-tree", "-r", "--name-only", REMOTE_REF, "--", prefix).stdout.split()
+    out = []
+    for n in sorted(names):
+        if not n.endswith(".json"):
+            continue
+        try:
+            data = json.loads(_git(root, "show", f"{REMOTE_REF}:{n}").stdout)
+        except ValueError:
+            continue
+        out += [r for r in data if isinstance(r, dict)] if isinstance(data, list) else []
+    return out
+
+
+def day_records(day: str, root: str = ROOT) -> list[dict]:
+    """Every record in results/<day>/*.json (empty when the branch or the day is missing)."""
+    if not fetch(root):
+        return []
+    return _read_files(root, f"results/{day}/")
+
+
+def matches_versions(rec: dict, file_ids_: list[str], app_key: str, versions: dict) -> bool:
+    return (list(rec.get("file_ids") or []) == list(file_ids_) and rec.get("app_key") == app_key
+            and all(rec.get(k) == versions.get(k) for k in ("maestro", "image", "runtime")))
+
+
+def lookup(test: str, file_ids_: list[str], app_key: str, versions: dict, root: str = ROOT) -> dict | None:
+    if not fetch(root):
+        return None
+    hits = [r for r in _read_files(root, "results/") if r.get("test") == test
+            and matches_versions(r, file_ids_, app_key, versions)]
+    hits.sort(key=lambda r: (str(r.get("date")), int(r.get("run_id") or 0)))
+    return hits[-1] if hits else None
+
+
+# ------------------------------------------------------------------ writing
+
+def build_records(recs: list[dict], *, run_id, branch, sha, date, app_key="", maestro="", image="", runtime="",
+                  minutes=None, root: str = ROOT, earlier=()) -> list[dict]:
+    out = []
+    for r in recs:
+        kind = r.get("kind") or "android"
+        ids = r.get("file_ids") or file_ids(kind, r["test"], sha, root=root)
+        rec = {"test": r["test"], "kind": kind, "profile": r.get("profile", ""), "verdict": r.get("verdict", ""),
+               "faults": int(r.get("faults") or 0), "first_step": r.get("first_step", ""), "file_ids": ids,
+               "app_key": app_key, "maestro": maestro, "image": image, "runtime": runtime, "branch": branch,
+               "sha": sha, "run_id": int(run_id), "round": 1,
+               "minutes": dict(minutes or {"build": 0, "setup": 0, "tests": 0, "wait": 0}), "date": date}
+        out.append({k: rec[k] for k in KEYS})
+    return out
+
+
+def add(recs: list[dict], *, run_id, attempt, branch, sha, date=None, root: str = ROOT, app_key="", maestro="",
+        image="", runtime="", minutes=None) -> str:
+    """Write results/<date>/<run_id>-<attempt>.json on the tryout-results branch and push it. Returns the path."""
+    date = date or dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+    have = fetch(root, depth=None)
+    records = build_records(recs, run_id=run_id, branch=branch, sha=sha, date=date, app_key=app_key,
+                            maestro=maestro, image=image, runtime=runtime, minutes=minutes, root=root)
+    rel = f"results/{date}/{run_id}-{attempt}.json"
+    cut = (dt.date.fromisoformat(date) - dt.timedelta(days=KEEP_DAYS)).isoformat()
+    wt = tempfile.mkdtemp(prefix="tryout-results-")
+    shutil.rmtree(wt)
+    try:
+        if have:
+            _git(root, "worktree", "add", "-q", "--detach", wt, REMOTE_REF, check=True)
+            _git(wt, "checkout", "-q", "-B", BRANCH, check=True)
+        else:
+            _git(root, "worktree", "add", "-q", "--detach", wt, check=True)
+            _git(wt, "checkout", "-q", "--orphan", BRANCH, check=True)
+            _git(wt, "rm", "-rqf", "--cached", ".", check=False)
+            for n in os.listdir(wt):
+                if n != ".git":
+                    p = os.path.join(wt, n)
+                    shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
+        os.makedirs(os.path.join(wt, "results", date), exist_ok=True)
+        with open(os.path.join(wt, rel), "w", encoding="utf-8", newline="\n") as f:
+            json.dump(records, f, indent=1)
+        _git(wt, "add", rel, check=True)
+        res = os.path.join(wt, "results")
+        for day in sorted(os.listdir(res)):
+            if re.match(r"^\d{4}-\d{2}-\d{2}$", day) and day < cut:
+                _git(wt, "rm", "-rq", f"results/{day}", check=True)
+        ident = ["-c", "user.name=github-actions[bot]",
+                 "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com"]
+        _git(wt, *ident, "commit", "-q", "-m", f"try-out results {run_id}-{attempt} ({branch})", check=True)
+        for i in range(3):
+            if _git(wt, "push", "-q", "origin", f"HEAD:refs/heads/{BRANCH}").returncode == 0:
+                break
+            _git(wt, *ident, "pull", "-q", "--rebase", "origin", BRANCH)
+        else:
+            raise RuntimeError("could not push the try-out results after 3 tries")
+        return rel
+    finally:
+        _git(root, "worktree", "remove", "--force", wt)
+        shutil.rmtree(wt, ignore_errors=True)
+
+
+# ------------------------------------------------------------------ command line
+
+def main(argv: list[str]) -> int:
+    args = argv[1:]
+
+    def opt(name, default=None):
+        return args[args.index(name) + 1] if name in args and args.index(name) + 1 < len(args) else default
+
+    if not args or args[0] not in ("add", "lookup"):
+        print(__doc__.split("\n\n")[2])
+        return 2
+    if args[0] == "lookup":
+        rec = lookup(opt("--test"), json.loads(opt("--file-ids", "[]")), opt("--app-key", ""),
+                     json.loads(opt("--versions", "{}")))
+        if rec:
+            print(json.dumps(rec))
+        return 0
+    with open(opt("--records"), encoding="utf-8") as f:
+        recs = json.load(f)
+    if not recs:
+        print("try-out results: no records to keep")
+        return 0
+    rel = add(recs, run_id=opt("--run-id"), attempt=opt("--attempt", "1"), branch=opt("--branch", ""),
+              sha=opt("--sha", ""), date=opt("--date"), app_key=opt("--app-key", ""), maestro=opt("--maestro", ""),
+              image=opt("--image", ""), runtime=opt("--runtime", ""),
+              minutes=json.loads(opt("--minutes")) if opt("--minutes") else None)
+    print(f"try-out results: {len(recs)} records in {rel}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

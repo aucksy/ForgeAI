@@ -541,7 +541,7 @@ appId: com.mettleup.app
       untried red never stop a part; only a red A..R chain part could), so the report never prints it; the verdict
       words stay reserved for when the runner names such a part.
 
-- [ ] 1.13 Results kept by exact versions (design A1.8): new scripts/ci/tryout_results.py (`add` and `lookup`);
+- [x] 1.13 Results kept by exact versions (design A1.8): new scripts/ci/tryout_results.py (`add` and `lookup`);
       proof: new test scripts/ci/test_tryout_results.py.
       Spec: "Try-out results are kept by exact versions" (scenarios "the same file on another branch", "a changed
       sub-flow", "a changed app", "other versions", "a code test's result"). Rows: none of its own (A4's gate reads
@@ -573,6 +573,13 @@ appId: com.mettleup.app
       never edit one; a 31-day-old file is deleted by the next `add`; `file_ids` on a temp repo: a flow with one
       sub-flow gives 2 ids, test first; "typecheck" on a folder gives one 40-hex tree id; "whole-android" with 2
       paths gives their 2 blobs in path order; `day_records` returns only that day's records.
+      Built (19 Dec 2026): scripts/ci/test_tryout_results.py, 12 cases (temp repo, local bare remote, ~30 s), red
+      first (commit aa029e04b, ModuleNotFoundError), green locally (12 OK); test_tryout_plan.py still OK. `add` works
+      in a temporary git worktree of the fetched branch (an orphan on the first round), so the workspace is never
+      touched and the checkout's push rights carry over; `round` is 1 until task 1.14 (d). tryout_plan.py `main()`
+      now passes `day_records(<UTC date>)`, `land.change_key(base, head)` ("" when None) and `file_ids` to `refusal`
+      (`--no-history` = no records). Records carry no `change_key` until task 4.2 (a), so the refusal stays silent
+      until then, as planned.
 
 - [ ] 1.14 Counted apart (design A1.9 and A1.3): scripts/ci/test_faults.py, scripts/ci/qa_label.py `--tryout`, and
       the time-lost hook check; proof: new cases in scripts/ci/test_test_faults.py and scripts/ci/test_qa_label.py,
