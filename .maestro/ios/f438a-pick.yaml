@@ -111,10 +111,12 @@ appId: com.mettleup.app
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
       FIND: '^Incline Dumbbell Press, Dumbbell, number 1$'
-- runFlow:
-    file: ../../apps/mobile/qa/sub-see.yaml
-    env:
-      FIND: '^Triceps Pushdown, .*'
+# below: the Arms section sits under the Chest list; centred so the tap does not land behind the pinned bar
+# (run 50220842660: the row was in the tree at y 909, under the screen edge, and the tap did nothing)
+- scrollUntilVisible:
+    element: '^Triceps Pushdown, .*'
+    centerElement: true
+    timeout: 60000
 - tapOn: '^Triceps Pushdown, .*'
 - runFlow:
     file: ../../apps/mobile/qa/sub-see.yaml

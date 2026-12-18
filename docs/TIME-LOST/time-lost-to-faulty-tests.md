@@ -158,6 +158,14 @@ Together these 4 causes are 60 of the 83 hours.
 |---|---|---|---|
 | 2026-12-16 | scripts/ci/test_system_map.py, the System map job's push step (a run with nothing new), on the laptop | The test's setup was not the same as the cloud machine | Git for Windows turns line ends into CRLF (core.autocrlf=true), so git status saw an unchanged map file as changed, and the test expected a push that the real job never makes. 1 red laptop run, about 10 minutes. Fixed in the test: every git call in it sets core.autocrlf=false, as on the Linux runner (OpenSpec change keep-system-map-current). |
 
+## 18 Dec 2026 preview-branch cases (F438 part A, preview/pick-exercises-by-body-part; not runs that guard main, so not in the fault log)
+
+| Date | Test | Cause | What happened |
+|---|---|---|---|
+| 2026-12-18 | check: Phone-test tap lint (R-874), CI run 50220775975 | A quick check that takes seconds on the laptop was first run in the cloud | The new flow uat-rel-f438a-pick.yaml tapped "Remove demo data" and "Start empty workout" by their words although both have a hidden test name. 1 red run, about 3 minutes. Fixed in the next R-1088 commit (taps by id). |
+| 2026-12-18 | Android part UF438A (owner phone), run 50220827553 | The test did not wait long enough for the screen | After "See all chest exercises" the Chest list has 47 rows; the shared 15-second downward look never reached Triceps Pushdown at 360 dp and font 1.3, on both tries. 1 red run, about 61 minutes. Fixed: a 90-second centred scroll for that row. The same run also showed two real screen faults (the Shoulders label cut, the start button on two lines), fixed in the same commit. |
+| 2026-12-18 | iPhone trial ios-r899-plus, flow f438a-pick, run 50220842660 | The test tapped something off screen without scrolling to it | sub-see saw the Triceps Pushdown row in the screen tree at y 909, under the screen edge, so it did not scroll; the tap did nothing. 1 red run, about 126 minutes (the whole Plus trial group). Fixed: a centred scroll before the tap. |
+
 ## Cases with no cause found yet
 
 | Row | Date | Test | What happened | Red runs | Minutes |

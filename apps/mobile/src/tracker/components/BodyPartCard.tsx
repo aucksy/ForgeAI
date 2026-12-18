@@ -46,7 +46,14 @@ function Tile({ part, figure, checked, onPress }: { part: Part; figure: BodyFigu
       })}
     >
       <BodyPartArt part={part} figure={figure} size={72} />
-      <Text numberOfLines={1} style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
+      {/* F438 UAT (run 50220827553): at 360 dp and font 1.3 "Shoulders" showed as "Should…"; the word now
+          shrinks to fit its tile instead of being cut. */}
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+        style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}
+      >
         {PART_LABEL[part]}
       </Text>
       {checked ? (

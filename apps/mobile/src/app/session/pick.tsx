@@ -363,6 +363,7 @@ export default function PickExercisesScreen() {
         <PrimaryButton
           label={buttonLabel(long, barW, fontScale)}
           accessibilityLabel={long}
+          oneLine /* F438 UAT (run 50220827553): "Start workout (2 exercises)" wrapped onto 2 lines at 360 dp, font 1.3 */
           disabled={n === 0}
           loading={starting}
           onPress={onStart}
