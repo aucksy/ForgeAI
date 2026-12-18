@@ -142,6 +142,9 @@ reds cost re-runs and hold pushes. The owner wants builds to go ahead without hi
   once, 5 Mac".
 - A small read-only tool measures one day's build-check minutes and the most jobs at once; it is run once on the
   first busy day on 40 machines.
+- The landing robot (follow-ups from change 8's verify): a renamed file counts under its old and its new
+  path in the robot's own-file list and in the phone planner; the "no merge base" case gets a test of its own (it
+  keeps the old hold rule).
 
 ## Capabilities
 
@@ -165,6 +168,7 @@ reds cost re-runs and hold pushes. The owner wants builds to go ahead without hi
   `scripts/ci/test_prepush_fast.py`, `scripts/ci/test_ios_flow_lint.py`, `scripts/ci/test_phone_gate.py`.
 - Docs: `docs/LANDING.md`, `docs/system-map/features.json` (rows F-server-602 and F-server-613),
   `openspec/changes/faster-check/specs/test-trust/spec.md` (one scenario line names the removed job).
+- Robot follow-ups from change 8's verify: `scripts/ci/land.py` (two file lists) and `scripts/ci/test_land.py`.
 - Out of scope: the iPhone workflow's stale system-map row F-server-607 ("paused 5 Nov"); more journeys parts; more
   phone shards; a phone-machine cap; folding the database and payment checks; the old history notes that say "20
   jobs" (they keep their dated words).
