@@ -7,6 +7,11 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-1096. "Start again" moves on the waiting screen: backlog it; testing decisions only for this work - 18 Dec 2026
+
+He said (main chat, 18 Dec 2026): "This start again issue, backlog it for now. And no, I don't want all testing decisions to be Claude's as a hard rule. I only meant the current work that we are doing to optimize the testing framework. Only during current work, take all the right decisions to achieve the goal that I've shared. In future, I will have to test the new framework."
+Done: F441 added to the feature backlog (Planned, not picked up). No rule saved: during the F406 testing-framework work, Claude and the testing chat make every testing decision; after it, testing questions may go to him again. He will test the new framework himself. Same day: he paid for GitHub Pro (40 jobs at once, Mac stays 5), the repo stays public, a normal rule plan-shows-cloud-wait was saved, and F442 (outage alarm runs only a few times a day) was added as serious.
+
 ## R-1092. His F396 yes, the onboarding switch, the live-server proof rule, and the 1a faulty tests - 18 Dec 2026
 
 **His words (main intake chat, 18 Dec 2026):** "First of all, I want the faulty test situation logged in the file
