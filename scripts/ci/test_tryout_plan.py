@@ -224,5 +224,61 @@ class Refusal(unittest.TestCase):
                                     "2026-12-20"))
 
 
+class GymKey(unittest.TestCase):
+    """Task 1.15 (b): an empty QA_GYM_KEY leaves out a tried flow that makes a test gym, with the exact words."""
+
+    def test_an_empty_key_with_a_code_flow(self):
+        import tryout_plan as P
+        self.assertEqual(P.NO_GYM_KEY, "not tried (no test-gym key)")
+        code = "appId: com.mettleup.app\n---\n- inputText: ${CODE}\n"
+        plain = "appId: com.mettleup.app\n---\n- launchApp\n"
+        self.assertEqual(P.gym_refusal("", [plain, code]), "not tried (no test-gym key)")  # the sub-flow holds it
+        self.assertEqual(P.gym_refusal("", [code]), "not tried (no test-gym key)")
+        self.assertIsNone(P.gym_refusal("key", [code]))
+        self.assertIsNone(P.gym_refusal("", [plain]))
+        refuse = lambda p: P.gym_refusal("", [code] if p.endswith("uat-x.yaml") else [plain])  # noqa: E731
+        out = _plan(changed=["apps/mobile/qa/uat-x.yaml", "apps/mobile/qa/uat-y.yaml"],
+                    pmap={"uat-x.yaml": {"u1"}, "uat-y.yaml": {"u2"}}, refuse=refuse)
+        self.assertEqual(out["android_flows"], ["apps/mobile/qa/uat-y.yaml"])
+        self.assertEqual(out["refused"], [{"test": "apps/mobile/qa/uat-x.yaml", "why": "not tried (no test-gym key)"}])
+
+    def test_the_real_join_sub_flow_makes_a_gym(self):
+        import tryout_plan as P
+        texts = P.flow_texts("apps/mobile/qa/uat-rel-f239-a-join.yaml")
+        self.assertTrue(any("${CODE}" in t for t in texts))
+
+
+class LaneChanged(unittest.TestCase):
+    """Task 1.15 (c): a lane file or a "tryout" line of qa-device.yml / ios.yml runs the samples."""
+
+    LANE = [".github/workflows/qa-tryout.yml", "scripts/ci/tryout_plan.py", "scripts/ci/tryout_results.py",
+            "apps/mobile/qa/tryout-samples/good.yaml", ".maestro/ios/tryout-samples/bad.yaml",
+            "scripts/ci/tryout_samples/x.json", ".github/actions/install-maestro/action.yml"]
+
+    def test_each_lane_path(self):
+        import tryout_plan as P
+        for p in self.LANE:
+            self.assertTrue(P.lane_changed([p], ""), p)
+
+    def test_a_tryout_line_of_qa_device_or_ios(self):
+        import tryout_plan as P
+        diff = ("diff --git a/.github/workflows/qa-device.yml b/.github/workflows/qa-device.yml\n"
+                "@@ -10 +10 @@\n-      x: 1\n+      tryout_flows: ${{ inputs.tryout_flows }}\n")
+        self.assertTrue(P.lane_changed([".github/workflows/qa-device.yml"], diff))
+        other = ("diff --git a/.github/workflows/ios.yml b/.github/workflows/ios.yml\n"
+                 "@@ -10 +10 @@\n-      x: 1\n+      x: 2\n")
+        self.assertFalse(P.lane_changed([".github/workflows/ios.yml"], other))
+
+    def test_app_code_only_is_false(self):
+        import tryout_plan as P
+        self.assertFalse(P.lane_changed(["apps/mobile/src/screens/Home.tsx", "apps/mobile/src/lib/a.ts"], ""))
+        self.assertFalse(P.lane_changed(["scripts/ci/test_tryout_plan.py", "scripts/ci/land.py"], ""))
+
+    def test_the_samples_join_the_round(self):
+        import tryout_plan as P
+        self.assertEqual(P.SAMPLES, ["apps/mobile/qa/tryout-samples/good.yaml", "apps/mobile/qa/tryout-samples/bad.yaml",
+                                     ".maestro/ios/tryout-samples/good.yaml", ".maestro/ios/tryout-samples/bad.yaml"])
+
+
 if __name__ == "__main__":
     unittest.main()
