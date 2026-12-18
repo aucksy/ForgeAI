@@ -821,7 +821,7 @@ pinned Maestro; otherwise the push SHALL say that the try-out runs it.
 
 A lint SHALL refuse, in new or changed files: a test that opens a live data file under docs/ without a fixture copy;
 a `repeat` without `times`; an AI assert (assertWithAI, assertNoDefectsWithAI); `optional` on an assert without a
-"# why" line; and a workflow `runs-on` other than ubuntu-latest, macos-26 or macos-15. Lines already on main SHALL
+"# why" line; and a workflow `runs-on` other than ubuntu-latest, ubuntu-24.04, macos-26 or macos-15. Lines already on main SHALL
 sit in a baseline that may only shrink.
 
 #### Scenario: a test that reads the live fix-me list
