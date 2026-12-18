@@ -180,8 +180,9 @@ reds cost re-runs and hold pushes. The owner wants builds to go ahead without hi
 
 - Lane: Standard
 - Source: my find
+- Card: R-1090
 - Chat: 934d14cf-54bc-4a3a-b0ea-42336fae3446
-- Critic review: not run yet; goldfish-critic runs next and this line takes its result from review.md
+- Critic review: goldfish-critic, 18 Dec 2026, review.md: 2 A, 9 B, 4 C, each answered there; the plan fixes for every A and B are in progress (planning hand-over 6)
 - Preview: no: no change to what a member sees or does in the Android app
 - Owner yes: "Man, I need this testing framework ready as soon as possible, so you don't have to wait for me to start builds and all. Just do it. Just get it done." (17 Dec 2026 18:29 IST, chat 934d14cf-54bc-4a3a-b0ea-42336fae3446; decision 39)
 - No new design: no screen changes; build-check and iPhone workflow steps, the phone-test runner, fault-log tools, machine limits and docs only
