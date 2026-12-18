@@ -1407,19 +1407,31 @@ boundary is "Set up Node".
 - [ ] 5.4 One rule for every quick step before the push: scripts/ci/prepush_fast.py (design A5.1); proof: new
       cases in scripts/ci/test_prepush_fast.py, red before, green after.
       Spec: "Every quick check declares what it reads and runs before the push" (scenarios "the tap lint before the
-      F438 push", "a docs file a guard reads", "a step still slow on the changed files", "nothing left out
-      silently", "still works: a push that changes nothing a step reads"). Rows: TF-005, F438 red 1.
-      (a) Delete `READS` [274], `NAMED_NOT_READ` [282], `READS_CAP_S` [290] and the `took > HEAVY_S` "left to land
-          CI" branch of `pick_steps` [303]; `reads_changed(name, files)` now reads the step's `env.READS` from ci.yml
-          (`covers(step_reads(step), files)`, with `*` in the last part matched by fnmatch). HEAVY_S stays 60 for
-          rule (2).
+      F438 push", "a docs file a guard reads", "a step still slow on the changed files", "a step still slow on a
+      land/ push", "nothing left out silently", "still works: a push that changes nothing a step reads"). Rows:
+      TF-005, F438 red 1.
+      (a) Delete `READS` [274], `NAMED_NOT_READ` [282], `READS_CAP_S` [290], `HEAVY_S` [267] and `SLOW_S` [263]
+          with their comment blocks, and every time branch of `pick_steps` [303] (review find 15: the old time rule
+          is dropped, simpler). `pick_steps(steps, node, files)` no longer takes `times` or `paper`;
+          `reads_changed(name, files)` now reads the step's `env.READS` from ci.yml (`covers(step_reads(step),
+          files)`, with `*` in the last part matched by fnmatch). `run_steps` [384] still calls `load_times()` and
+          still writes each run step's time back (`times[s["name"]] = round(took, 1)` [410] and the save after it
+          stay), for information only: nothing reads the times to pick a step. `paper_only` stays with its tests.
+          In scripts/ci/test_prepush_fast.py, in the same commit: delete the class whose docstring starts "R-997: a
+          step over HEAVY_S seconds last time" and the case
+          `test_a_step_that_reads_a_change_but_runs_long_is_left_to_land_ci_with_a_note` (both pinned the dropped
+          time rules); in class `ReadsWhatThePushChanges` every `pick_steps` call drops its times and `paper=`
+          arguments, and the 2 cases that read the deleted dicts (`test_every_reads_name_is_a_quick_step` and
+          `test_every_docs_file_a_quick_step_script_names_is_in_reads_or_named_not_read`) are deleted, because task
+          5.3's test_step_reads.py pins the same thing on `env.READS`.
       (b) New rule per step: (1) the push changes a path in its READS -> it runs before the push with env
           `LINT_FILES` = the push's changed `apps/mobile/qa/**/*.yaml` and `.maestro/**/*.yaml` files
-          (space-joined) and a 60-second timeout; on timeout print `<step>: runs first in the try-out (over 60 s
-          here)`. (2) The push changes no path in its READS -> run it when its last time here was 60 s or less,
-          else print `<step>: not run here (it reads nothing this push changes); land CI runs it`. Every step not
-          run prints exactly one line naming where it runs. The overdue-row hold and the 2-day label hold stay
-          before the steps, unchanged.
+          (space-joined) and a 60-second timeout; on timeout it prints, when the pushed ref starts
+          `refs/heads/lab/`, `<step>: runs first in the try-out (over 60 s here)`, and on every other ref
+          `<step>: over 60 s here; land CI runs it` (review find 13: only a lab/ push gets a round). (2) The push
+          changes no path in its READS -> the step is not run, whatever its past time, and prints `<step>: not run
+          here (it reads nothing this push changes); land CI runs it`. Every step not run prints exactly one line
+          naming where it runs. The overdue-row hold and the 2-day label hold stay before the steps, unchanged.
       (c) In rule (1), when the push changes no file under scripts/ci/, `script_for` [131] drops each run line
           matching `^\s*python3 -m unittest discover -s scripts/ci -p '([^']+)'\s*$` and the push prints
           `<step>: self-tests not run here (no script changed); land CI runs them`.
@@ -1431,11 +1443,13 @@ boundary is "Set up Node".
           `check-syntax: the try-out runs it (no Maestro <pin> on this laptop)` instead. With the python engine it
           always runs (Python only).
       Cases: a push changing apps/mobile/qa/x.yaml runs the tap lint step (READS covers apps/mobile/qa/) even when
-      its last time was 79 s, with LINT_FILES = "apps/mobile/qa/x.yaml"; a step that sleeps past 60 s prints the
-      exact "runs first in the try-out" line; a push changing only docs/a.md prints one line for every step not
-      run; a push changing scripts/ci/fixtures/x.json runs the scope guard; a push changing nothing in any READS
-      picks the same steps as before this change for the same times (still works); the self-test drop prints the
-      exact line.
+      its last time was 79 s, with LINT_FILES = "apps/mobile/qa/x.yaml"; a step that sleeps past 60 s on ref
+      refs/heads/lab/x prints exactly `<step>: runs first in the try-out (over 60 s here)`, and on ref
+      refs/heads/land/x exactly `<step>: over 60 s here; land CI runs it`; a push changing only docs/a.md prints
+      one line for every step not run; a push changing scripts/ci/fixtures/x.json runs the scope guard; a push
+      changing nothing in any READS runs no step, prints one "land CI runs it" line per step and still fires the
+      overdue-row hold (still works); `pick_steps` has no `times` parameter, and after a run prepush-times.json
+      holds the run step's new time; the self-test drop prints the exact line.
 
 - [ ] 5.5 Just the changed flows: `--files` for the 7 flow lints through new scripts/ci/lint_files.py (design A5.1
       "Just the changed files"); proof: new test scripts/ci/test_lint_files.py and the timed replay below.
@@ -1832,7 +1846,7 @@ MSYS_NO_PATHCONV=1` first so `git show <commit>:<path>` keeps its path.
       encoding='utf-8').read(); t = ' '.join(open('openspec/changes/new-flow-preflight/tasks.md',
       encoding='utf-8').read().split()); n = [' '.join(x.split()) for x in re.findall(r'(?m)^#### Scenario:\s*(.+)$',
       s)]; m = [x for x in n if x not in t]; print(len(n), 'scenarios,', len(m), 'unnamed'); print(*m, sep='\n')"`.
-      Measured on the plan (18 Dec 2026, after section 9 was written): `204 scenarios, 0 unnamed` (before sections
+      Measured on the plan (18 Dec 2026, after the review fixes): `205 scenarios, 0 unnamed` (before sections
       4 to 9: 121 of 204 unnamed). A scenario added later through openspec-update-change gets its task line in the
       same commit, and this count runs again.
 

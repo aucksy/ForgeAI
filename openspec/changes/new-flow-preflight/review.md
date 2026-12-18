@@ -90,17 +90,20 @@ fixes it. Every new check names the old check it replaces ("a fix replaces or si
     the matched named control; button_names.named_labels gains `files`, additive) and a case: "Save" on a named
     control still refused; design A6.3.
 
-13. **"Runs first in the try-out" was printed for pushes that get no round.** Fix in plan: task 5.4 (b) rule (1)
-    (that line only on a lab/ push; every other push prints "over 60 s here; land CI runs it"); spec scenario "a step
-    still slow on the changed files".
+13. **"Runs first in the try-out" was printed for pushes that get no round.** Fix in plan (done): task 5.4 (b) rule
+    (1) (that line only on a refs/heads/lab/ push; every other push prints "<step>: over 60 s here; land CI runs
+    it") and its cases; design A5.1; spec requirement text, scenario "a step still slow on the changed files" (lab/)
+    and new scenario "a step still slow on a land/ push".
 
 14. **Nits on the try-out workflow.** The `workflow_dispatch` input `ref` was unused, and a dispatch on main gave a red
     "Try-out" run on main: the trigger is dropped (task 1.2 (b), design A1.1). `ios-tryout` is NOT in ios.yml's
     TRIAL_NAMES; the name check accepts it only in a try-out call, pinned in test_tryout_ios.py (task 1.10 (c)).
 
-15. **The pre-push time rule ran unchanged-input steps.** Rule (2) of task 5.4 is dropped (simpler): a step whose
-    READS the push does not touch is not run and prints its "land CI runs it" line; HEAVY_S, SLOW_S and READS_CAP_S
-    go. Spec scenario "still works: a push that changes nothing a step reads" updated.
+15. **The pre-push time rule ran unchanged-input steps.** Fix in plan (done): rule (2) of task 5.4 is dropped
+    (simpler): a step whose READS the push does not touch is not run and prints its "land CI runs it" line; HEAVY_S,
+    SLOW_S and READS_CAP_S go; `pick_steps` stops reading the times file, the runner still records times; the old
+    time-rule tests in test_prepush_fast.py are deleted in the same commit (task 5.4 (a)); design A5.1. Spec
+    requirement text and scenario "still works: a push that changes nothing a step reads" updated.
 
 ## Inputs from the chat
 

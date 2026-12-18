@@ -777,12 +777,16 @@ only (seconds, against today's 60 to 163 s whole-run times measured on this lapt
   (scripts/ci/qa_label_fixtures/ and every `fixtures/` under scripts/ci), which is what TF-024 and TF-038 missed.
 - **Pinning test** `test_step_reads.py`: every such step has a non-empty READS; every path in it exists at HEAD (a glob
   matches at least one file); a failure names the step (spec "a new step with no declared paths").
-- **prepush_fast.py:** `READS`, `NAMED_NOT_READ`, `READS_CAP_S` and the `took > HEAVY_S` branch of `pick_steps` go.
-  New rule per step: (1) the push changes a declared path -> it runs before the push, with `LINT_FILES` set (below)
-  and a 60-second timeout; on timeout it prints `<step>: runs first in the try-out (over 60 s here)` (below); (2) the push changes no declared path -> today's quick rule (run when its
-  last time here was 60 s or less; otherwise print `<step>: not run here (it reads nothing this push changes); land
-  CI runs it`). Every step not run prints one line saying where it runs (spec "nothing left out silently"). The
-  overdue-row hold and the 2-day label hold are untouched (they run before the steps).
+- **prepush_fast.py:** `READS`, `NAMED_NOT_READ`, `READS_CAP_S`, `HEAVY_S`, `SLOW_S` and every time branch of
+  `pick_steps` go; `pick_steps` stops reading the times file (the runner still records each step's time, for
+  information). New rule per step: (1) the push changes a declared path -> it runs before the push, with `LINT_FILES`
+  set (below) and a 60-second timeout; on timeout a lab/ push prints `<step>: runs first in the try-out (over 60 s
+  here)` (below) and every other push prints `<step>: over 60 s here; land CI runs it` (review find 13: only a lab/
+  push gets a round); (2) the push changes no declared path -> not run, whatever its past time, and it prints
+  `<step>: not run here (it reads nothing this push changes); land CI runs it` (review find 15: running steps whose
+  inputs did not change proved nothing; simpler). Every step not run prints one line saying where it runs (spec
+  "nothing left out silently"). The overdue-row hold and the 2-day label hold are untouched (they run before the
+  steps).
 - **Just the changed files:** the 7 flow lints (flow_scroll_lint.py, flow_direction_lint.py, flow_fault_lint.py,
   whole_run_flows.py, stale_flow_words.py, alarm_wait_lint.py, tap_lint.py) gain `--files <paths>` with a default
   from env `LINT_FILES` (space-separated). With it they read only those flow files (plus the sub-flows they run);

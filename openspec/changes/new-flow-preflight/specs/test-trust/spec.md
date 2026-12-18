@@ -776,8 +776,9 @@ False.
 
 Each ci.yml check step's script SHALL declare the paths it reads, and a test SHALL pin that every step has one. A
 push that changes a declared path SHALL run that step before the push on just the changed files (flow lints with
---files). A step still over 60 seconds on them SHALL run first in the try-out instead, and the push SHALL say so. No
-step SHALL be skipped silently or for its past time alone.
+--files). A step still over 60 seconds on them SHALL say where it runs instead: the try-out on a lab/ push, land CI
+on any other push. A step whose declared paths the push does not change SHALL not run before the push and SHALL say
+that land CI runs it. No step SHALL be skipped silently or for its past time alone.
 
 #### Scenario: the tap lint before the F438 push
 - **WHEN** a push changes a flow and the tap lint once took over 60 s here
@@ -792,9 +793,14 @@ step SHALL be skipped silently or for its past time alone.
 - **THEN** the scope guard runs before the push
 
 #### Scenario: a step still slow on the changed files
-- **WHEN** a step takes over 60 s on just the changed files
+- **WHEN** a step takes over 60 s on just the changed files of a push to lab/x
 - **THEN** the push prints "<step>: runs first in the try-out (over 60 s here)", and the try-out runs it before any
   phone
+
+#### Scenario: a step still slow on a land/ push
+- **WHEN** a step takes over 60 s on just the changed files of a push to land/x, preview/x or main
+- **THEN** the push prints "<step>: over 60 s here; land CI runs it", and never names a try-out that the push does
+  not start
 
 #### Scenario: nothing left out silently
 - **WHEN** any step is not run before the push
@@ -802,7 +808,8 @@ step SHALL be skipped silently or for its past time alone.
 
 #### Scenario: still works: a push that changes nothing a step reads
 - **WHEN** a push changes no declared path of any step
-- **THEN** it takes the same time as today, and the overdue-row and 2-day label blocks still fire
+- **THEN** no step runs before the push, each prints "<step>: not run here (it reads nothing this push changes); land
+  CI runs it", and the overdue-row and 2-day label blocks still fire
 
 ### Requirement: maestro check-syntax replaces the home-made parse step
 
