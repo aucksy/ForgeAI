@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""Which phone tests a try-out round runs (R-1099 12a A1.2; TF-031, TF-071, TF-084, TF-119, TF-120, TF-088).
+
+A push to a lab/ branch starts a round (.github/workflows/qa-tryout.yml); its plan job runs this script and passes the
+JSON on. Base = `git merge-base origin/main HEAD` (or --base / --head for a replay). The round tries:
+
+1. every new or changed flow (git diff --name-status, A or M, apps/mobile/qa/**.yaml and .maestro/ios/**.yaml);
+2. every flow the app change affects (flows_to_check.py --json key "flows");
+3. for a changed Android shared step (a flow other flows run): stage 1 = its 3 to 5 most-used callers, the top one of
+   each part (screen area), filled to 3; stage 2 = one whole Android run in try-out mode (whole_android, the
+   qa-tryout.yml stage1 and android-whole-* jobs). For a changed iPhone shared step: every other iPhone flow that runs
+   it (whole_ios_sub), in the round's one ios.yml call;
+4. a phone-test tool edit (land.is_phone_tool) also sets whole_android; whole_files lists the tool files and the
+   changed shared sub-flows (the whole run's record is keyed on their blobs).
+
+A test version with 3 fault rounds today (same test, file ids and change key) is dropped with the words of
+`refusal`; the round still runs the rest.
+
+    python3 scripts/ci/tryout_plan.py [--base B] [--head H] [--no-history]
+
+Output keys exactly: android_parts, android_flows, ios_trials, ios_flows, whole_android, whole_files, whole_ios_sub,
+code, refused, changed_steps, lane_changed. Flows are repo paths; changed_steps = {flow path: [changed line numbers]}.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+QA_DIR = "apps/mobile/qa/"
+IOS_DIR = ".maestro/ios/"
+REFUSAL = "3 rounds today for this version: read the whole test against the app, change it, then try again"
+
+
+# ------------------------------------------------------------------ pure parts
+
+def is_flow_path(path: str) -> bool:
+    return path.endswith(".yaml") and path.startswith((QA_DIR, IOS_DIR))
+
+
+def new_and_changed(name_status: str) -> list[str]:
+    """PURE. The A and M flow paths of `git diff --name-status` output (sub-folders included)."""
+    out = []
+    for ln in name_status.splitlines():
+        bits = ln.split("\t")
+        if len(bits) >= 2 and bits[0] in ("A", "M") and is_flow_path(bits[-1]):
+            out.append(bits[-1])
+    return sorted(set(out))
+
+
+def stage1_callers(callers: dict[str, int], part_of: dict[str, str]) -> list[str]:
+    """PURE. Callers ranked by their runFlow count for the sub-flow (high first, ties by file name); the top caller of
+    each part in rank order until 5; filled to 3 from the next-ranked callers when fewer than 3 parts exist."""
+    ranked = sorted(callers, key=lambda c: (-callers[c], c))
+    picked, parts = [], set()
+    for c in ranked:
+        p = part_of.get(c, c)
+        if p not in parts and len(picked) < 5:
+            parts.add(p)
+            picked.append(c)
+    for c in ranked:
+        if len(picked) >= 3:
+            break
+        if c not in picked:
+            picked.append(c)
+    return picked
+
+
+def changed_steps(hunk_lines: list[int], manifest_steps: list[dict]) -> list[str]:
+    """PURE. The T labels whose line range (`line` to `end_line`, both included) overlaps a changed line."""
+    hit = set(hunk_lines)
+    out = []
+    for s in manifest_steps:
+        lo = int(s["line"])
+        hi = int(s.get("end_line") or lo)
+        if any(lo <= n <= hi for n in hit):
+            out.append(s["label"])
+    return out
+
+
+def hunk_lines(diff_u0: str) -> list[int]:
+    """PURE. The new-side line numbers a `git diff -U0` touches (a pure deletion counts the line after it)."""
+    out = []
+    for m in re.finditer(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", diff_u0, re.M):
+        start, count = int(m.group(1)), int(m.group(2) if m.group(2) is not None else 1)
+        out.extend(range(start, start + count) if count else [start])
+    return sorted(set(out))
+
+
+def is_fault(verdict: str) -> bool:
+    return bool(verdict) and verdict[0].isdigit()
+
+
+def refusal(test: str, file_ids: list[str], change_key: str, records: list[dict], today: str) -> str | None:
+    """PURE. The refusal words when today's records (UTC date) of this test, file ids and change key hold 3 or more
+    DISTINCT run ids with a fault verdict; one round's 2 records (owner and default, big and small) count once."""
+    runs = {r.get("run_id") for r in records
+            if r.get("date", "")[:10] == today and r.get("test") == test and list(r.get("file_ids") or []) ==
+            list(file_ids) and (r.get("change_key") or "") == (change_key or "") and is_fault(r.get("verdict", ""))}
+    return REFUSAL if len(runs) >= 3 else None
+
+
+def plan(changed: list[str], affected: list[str], pmap: dict[str, set[str]], callers: dict[str, dict[str, int]],
+         tools: list[str], ios_callers: dict[str, list[str]], trial_of, ios_affected: list[str] = (),
+         refuse=lambda path: None) -> dict:
+    """PURE. The round's plan from hand-made inputs.
+
+    changed: new or changed flow paths; affected: flow FILE NAMES from flows_to_check "flows" (Android);
+    pmap: flow name -> parts (part_map); callers: changed Android sub-flow name -> {caller name: runFlow count};
+    tools: changed phone-test tool paths; ios_callers: changed iPhone sub-flow path -> the other iPhone flow paths
+    that run it; trial_of(name) -> iPhone trial name or None; ios_affected: trial names flows_to_check names;
+    refuse(path) -> words or None (3 fault rounds today, no test-gym key)."""
+    android, ios, ios_sub, refused = set(), set(), set(), []
+    whole_files = set(tools)
+    stage_only = set()  # callers reached only through a changed shared step: stage 1 picks, stage 2 covers the rest
+    for path in changed:
+        name = path.rsplit("/", 1)[1]
+        if path.startswith(IOS_DIR) or trial_of(name):
+            ios.add(path)
+            for c in ios_callers.get(path, []):
+                if c != path:
+                    ios_sub.add(c)
+            continue
+        android.add(path)
+        if callers.get(name):
+            whole_files.add(path)
+            cs = callers[name]
+            stage_only |= set(cs)
+            part_of = {c: sorted(pmap.get(c) or {c})[0] for c in cs}
+            for c in stage1_callers(cs, part_of):
+                android.add(QA_DIR + c)
+    for name in affected:
+        if name in stage_only:
+            continue
+        android.add(QA_DIR + name)
+    ios_sub -= ios
+    kept_android, parts = [], set()
+    for path in sorted(android):
+        why = refuse(path)
+        if why:
+            refused.append({"test": path, "why": why})
+            continue
+        name = path.rsplit("/", 1)[1]
+        ps = pmap.get(name)
+        if not ps and "/" in path[len(QA_DIR):]:
+            ps = None  # a flow in a sub-folder (tryout-samples) belongs to no part; the copy's runner hosts it
+        elif not ps:
+            refused.append({"test": path, "why": "not tried (no part of the phone-test runner runs it)"})
+            continue
+        kept_android.append(path)
+        parts |= set(ps or ())
+    kept_ios, trials = [], set(ios_affected)
+    for path in sorted(ios):
+        why = refuse(path)
+        if why:
+            refused.append({"test": path, "why": why})
+            continue
+        kept_ios.append(path)
+        trials.add(trial_of(path.rsplit("/", 1)[1]) or "ios-tryout")
+    for path in sorted(ios_sub):
+        t = trial_of(path.rsplit("/", 1)[1])
+        if t:
+            trials.add(t)
+        else:
+            trials.add("ios-tryout")
+    whole = bool(whole_files)
+    return {"android_parts": sorted(parts), "android_flows": kept_android, "ios_trials": sorted(trials),
+            "ios_flows": kept_ios, "whole_android": whole, "whole_files": sorted(whole_files) if whole else [],
+            "whole_ios_sub": sorted(ios_sub), "code": {}, "refused": refused, "changed_steps": {},
+            "lane_changed": False}
+
+
+# ------------------------------------------------------------------ git and the repo
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
+
+
+def runflow_count(text: str, sub: str) -> int:
+    return len(re.findall(r"(?:file:|runFlow:)\s*['\"]?(?:[^\s'\"]*/)?" + re.escape(sub) + r"\b", text))
+
+
+def ios_callers_of(path: str) -> list[str]:
+    """The other iPhone flow paths (.maestro/ios and the iPhone flows in apps/mobile/qa) that run `path`."""
+    import flows_to_check as F
+    name = path.rsplit("/", 1)[1]
+    out = []
+    for p in sorted(F.MAESTRO_IOS.rglob("*.yaml")):
+        rel = p.relative_to(F.ROOT).as_posix()
+        if rel != path and runflow_count(p.read_text(encoding="utf-8", errors="replace"), name):
+            out.append(rel)
+    return out
+
+
+def main(argv: list[str]) -> int:
+    import flows_to_check as F
+    import land
+    args = argv[1:]
+
+    def opt(name, default=None):
+        return args[args.index(name) + 1] if name in args and args.index(name) + 1 < len(args) else default
+
+    head = opt("--head", "HEAD")
+    base = opt("--base") or git("merge-base", "origin/main", head).strip()
+    if not base:
+        print("::error::tryout_plan: no merge base with origin/main", file=sys.stderr)
+        return 1
+    name_status = git("diff", "--name-status", f"{base}..{head}")
+    paths = [ln.split("\t")[-1] for ln in name_status.splitlines() if "\t" in ln]
+    changed = new_and_changed(name_status)
+    r = subprocess.run([sys.executable, os.path.join(HERE, "flows_to_check.py"), "--base", base, "--head", head,
+                        "--json"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    lines = [ln for ln in (r.stdout or "").splitlines() if ln.startswith("{")]
+    fjson = json.loads(lines[-1]) if lines else {}
+    affected = list(fjson.get("flows") or [])
+    pmap = F.part_map()
+    callers = {}
+    for path in changed:
+        if path.startswith(QA_DIR) and path.count("/") == 3:
+            name = path.rsplit("/", 1)[1]
+            cs = F.callers_of(name)
+            if cs:
+                callers[name] = {c: runflow_count((F.QA / c).read_text(encoding="utf-8", errors="replace"), name)
+                                 for c in cs}
+    tools = sorted(p for p in paths if land.is_phone_tool(p))
+    ios_callers = {p: ios_callers_of(p) for p in changed if p.startswith(IOS_DIR)}
+    refuse = lambda path: None  # noqa: E731  (task 1.13 wires today's records into `refusal`)
+    out = plan(changed, affected, pmap, callers, tools, ios_callers, F.ios_trial_name,
+               ios_affected=list(fjson.get("ios") or []), refuse=refuse)
+    steps = {}
+    for path in changed:
+        steps[path] = hunk_lines(git("diff", "-U0", f"{base}..{head}", "--", path))
+    out["changed_steps"] = steps
+    print(json.dumps(out))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
